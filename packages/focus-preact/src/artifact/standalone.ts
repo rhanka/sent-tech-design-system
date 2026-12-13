@@ -24,8 +24,8 @@ import { DECODER_LIMITS, base64, digestOf, parseStrictJson, sha256, utf8Encode }
 import { ADAPTER_MODULES, ADAPTERS, dsModuleOf } from "../adapters/index.js";
 import { EMPTY_INVENTORY, assetDataUrl, referencedAssets, verifyAssetBytes } from "../assets.js";
 import type { AssetInventory, AssetRecord } from "../assets.js";
-import { verifyImplementationClosure } from "../implementation.js";
-import { admitSnapshot, createSnapshotHandle } from "../snapshot.js";
+import { verifyBundlerCoverage, verifyImplementationClosure } from "../implementation.js";
+import { admitSnapshot, admitSnapshotHandle, createSnapshotHandle, isSnapshotHandle } from "../snapshot.js";
 import type { SnapshotHandle } from "../snapshot.js";
 import { serializeManifest, validateDossier } from "../validate/index.js";
 import { renderDossier } from "../render/ssr.js";
@@ -94,7 +94,7 @@ function toPosix(path: string): string {
 }
 
 /**
- * The contract projection the client needs: signals and events only.
+ * The contract projection the client needs: signals, events and checks.
  *
  * WHY NOT THE WHOLE SNAPSHOT
  * The runtime dispatches a declared event into a declared local signal, so it
@@ -102,6 +102,14 @@ function toPosix(path: string): string {
  * slot schemas, never the other contracts. Shipping the full table would embed
  * every schema of every island component in a document that already carries the
  * manifest; this projection is trimmed to the components actually hydrated.
+ *
+ * WHY `checks` IS PART OF THE PROJECTION (review P2-A)
+ * §7.2 requires the checks to be evaluated "against initial instances and
+ * prospective runtime state". The dispatcher does evaluate them, but a
+ * projection that drops `checks` hands it an empty list: every relational
+ * guarantee of the contract silently disappears from the artifact while the
+ * gate keeps enforcing it. The projection therefore carries the admitted check
+ * list verbatim.
  */
 export function clientContracts(handle: SnapshotHandle, components: readonly string[]): string {
   const names = [...new Set(components)].filter((component) => ADAPTERS.has(component)).sort();
@@ -114,6 +122,7 @@ export function clientContracts(handle: SnapshotHandle, components: readonly str
       id: contract.id,
       signals: contract.signals ?? [],
       events: contract.events ?? [],
+      checks: contract.checks ?? [],
     };
   });
   return JSON.stringify(projection);
@@ -159,9 +168,11 @@ export function clientEntry(handle: SnapshotHandle, components: readonly string[
 export interface BundleResult {
   readonly code: string;
   readonly bytes: number;
+  /** Every file esbuild consumed, as its metafile reports it. */
+  readonly inputs: readonly string[];
 }
 
-/** Bundle the client runtime with esbuild, as one IIFE. */
+/** Bundle the client runtime with esbuild, as one IIFE, and keep its graph. */
 export async function bundleClient(
   paths: FocusPaths,
   handle: SnapshotHandle,
@@ -173,6 +184,7 @@ export async function bundleClient(
     stdin: { contents: clientEntry(handle, components, assets), resolveDir: paths.packageRoot, loader: "ts" },
     bundle: true,
     write: false,
+    metafile: true,
     format: "iife",
     platform: "browser",
     target: "es2020",
@@ -187,7 +199,8 @@ export async function bundleClient(
   const output = result.outputFiles?.[0];
   if (output === undefined) throw new Error("esbuild produced no client bundle");
   const code = sanitize(output.text, [paths.repoRoot, paths.packageRoot]);
-  return { code, bytes: Buffer.byteLength(code, "utf8") };
+  const inputs = Object.keys(result.metafile?.inputs ?? {}).filter((path) => !path.startsWith("<"));
+  return { code, bytes: Buffer.byteLength(code, "utf8"), inputs };
 }
 
 export interface BuildOptions {
@@ -204,8 +217,29 @@ export interface BuildOptions {
   readonly ds?: Awaited<ReturnType<typeof loadDs>>;
 }
 
+/**
+ * The admitted handle of the build (spec §2.5, review P1-B).
+ *
+ * A `ContractSnapshot` is DATA: it arrives from a file, a caller or a test, and
+ * nothing about its type says it passed admission. A `SnapshotHandle` is the
+ * gate's own object, produced only by `admitSnapshotHandle`. Taking the raw shape
+ * on trust — as this function used to — made the exporter the one authority that
+ * could be talked out of admission: a duplicate contract, an out-of-order set or
+ * a lying `contractDigest` would reach the renderer without a single refusal.
+ */
 function asHandle(value: ContractSnapshot | SnapshotHandle): SnapshotHandle {
-  return "contracts" in value && "resolve" in value ? value : createSnapshotHandle(value as ContractSnapshot);
+  // Only the brand counts: the SHAPE of a handle is public, and a lookalike
+  // carries a map nothing admitted.
+  if (isSnapshotHandle(value)) return value;
+  const admission = admitSnapshotHandle(value as unknown as JsonValue);
+  if (!admission.ok || admission.handle === undefined) {
+    throw new Error(
+      `the snapshot is not admissible (${admission.refusals.length} refusal(s)):\n${admission.refusals
+        .map((item) => `  ${item.code} ${item.path} — ${item.detail}`)
+        .join("\n")}`,
+    );
+  }
+  return admission.handle;
 }
 
 export function readSnapshot(paths: FocusPaths): ContractSnapshot {
@@ -289,6 +323,19 @@ export async function buildStandalone(dossier: JsonValue, options: BuildOptions)
 
   const styles = buildStyles(rendered.usedComponents, paths);
   const client = await bundleClient(paths, handle, rendered.islandComponents, assetUrls);
+
+  // §2.2, review P1-A: the digests were recomputed from a static closure; this
+  // is the other half of the proof. Every module esbuild actually consumed must
+  // be one the verified closure recorded, with the digest it recorded, so no
+  // byte of the embedded runtime can come from outside the pinned closure.
+  const coverage = verifyBundlerCoverage(client.inputs, closure.closures, { packageDir: paths.packageRoot, repoRoot: paths.repoRoot });
+  if (coverage.length > 0) {
+    throw new Error(
+      `the client bundle consumes bytes no closure covers (${coverage.length} refusal(s)):\n${coverage
+        .map((item) => `  ${item.code} ${item.path} — ${item.detail}`)
+        .join("\n")}`,
+    );
+  }
 
   const manifest = {
     contractSnapshot: { id: snapshot.id, version: snapshot.version, digest: snapshot.snapshotDigest },

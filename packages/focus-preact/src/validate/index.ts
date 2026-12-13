@@ -147,6 +147,53 @@ function sortedUnique(refusals: Refusal[]): Refusal[] {
   );
 }
 
+/**
+ * The sections of a dossier that has not been validated yet.
+ *
+ * WHY NOT `dossier.sections` DIRECTLY
+ * The anchor index runs FIRST — a collision has to be refused before any
+ * reference resolves — but `sections` has not been checked at that point.
+ * Reading `(dossier.sections as unknown[]).entries()` on a `null`, an object or a
+ * number throws a `TypeError` out of the gate, and the gate must answer every
+ * input with a refusal list (review P1-C). A non-array is simply no sections
+ * here; the refusal is emitted by the caller that knows the right code.
+ */
+function sectionsOf(dossier: unknown): unknown[] {
+  if (!isRecord(dossier)) return [];
+  return Array.isArray(dossier.sections) ? (dossier.sections as unknown[]) : [];
+}
+
+/**
+ * Component instances and instantiated checks of a dossier, counted
+ * ITERATIVELY and before a single check is evaluated (spec §3: "Schema branches
+ * and instantiated checks MUST be counted before recursive evaluation").
+ *
+ * WHY A PREFLIGHT PASS AND NOT A TALLY DURING VALIDATION
+ * Counting while validating is counting after the fact: the 65,537th check has
+ * already run by the time the budget is compared, so an over-budget dossier
+ * spends the work the budget exists to prevent. This pass reads only the shape
+ * (`sections`, `slots`, `component`) and the resolved contract's check count,
+ * and stops at the ceiling.
+ */
+function countInstances(value: unknown, snapshot: SnapshotHandle): { instances: number; checks: number } {
+  let instances = 0;
+  let checks = 0;
+  const stack: unknown[] = [...sectionsOf(value)];
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (!isRecord(node) || node.kind !== "component") continue;
+    instances += 1;
+    const id = typeof node.component === "string" ? componentIdOfRef(node.component) : null;
+    const contract = id === null ? undefined : snapshot.contracts.get(id);
+    checks += (contract?.checks ?? []).length;
+    if (instances > PROTOCOL_LIMITS.componentInstances) break;
+    if (checks > PROTOCOL_LIMITS.totalInstantiatedChecks) break;
+    if (!isRecord(node.slots)) continue;
+    for (const list of Object.values(node.slots)) if (Array.isArray(list)) stack.push(...list);
+  }
+  return { instances, checks };
+}
+
 // ---------------------------------------------------------------------------
 // Anchors (R1–R6, global and recursive)
 // ---------------------------------------------------------------------------
@@ -175,7 +222,7 @@ export function buildAnchorIndex(dossier: ContractDossier): { anchors: AnchorEnt
       for (const [index, child] of children.entries()) walk(child, `${path}/slots/${escapePointer(name)}/${index}`);
     }
   };
-  for (const [index, section] of (dossier.sections as unknown[]).entries()) walk(section, `/sections/${index}`);
+  for (const [index, section] of sectionsOf(dossier).entries()) walk(section, `/sections/${index}`);
 
   const collisions: Refusal[] = [];
   for (const [id, entries] of [...byId.entries()].sort((left, right) => (left[0] < right[0] ? -1 : 1))) {
@@ -204,7 +251,7 @@ export function diffIdentities(previous: ContractDossier, next: ContractDossier)
         for (const [childIndex, child] of children.entries()) walk(child, `${path}/slots/${escapePointer(name)}/${childIndex}`);
       }
     };
-    for (const [sectionIndex, section] of (dossier.sections as unknown[]).entries()) walk(section, `/sections/${sectionIndex}`);
+  for (const [sectionIndex, section] of sectionsOf(dossier).entries()) walk(section, `/sections/${sectionIndex}`);
     return map;
   };
   const before = index(previous);
@@ -437,20 +484,30 @@ function eventFieldSchema(
 // Remote resource scan
 // ---------------------------------------------------------------------------
 
+/**
+ * Remote resources are refused wherever they sit in `props.values`.
+ *
+ * Iterative on purpose: the scan runs before any per-value refusal is acted on,
+ * so a deeply nested value must be refused by a budget, not by a stack overflow.
+ */
 function scanRemoteResources(value: JsonValue, path: string, declaredAssets: Set<string>, refusals: Refusal[]): void {
-  if (typeof value === "string") {
-    if (declaredAssets.has(path)) return;
-    if (REMOTE_URL.test(value)) {
-      refusals.push(refusal("COMPONENT_REMOTE_RESOURCE_FORBIDDEN", path, "remote resource references are not admissible"));
+  const stack: { node: JsonValue; path: string }[] = [{ node: value, path }];
+  while (stack.length > 0) {
+    const { node, path: at } = stack.pop() as { node: JsonValue; path: string };
+    if (typeof node === "string") {
+      if (declaredAssets.has(at)) continue;
+      if (REMOTE_URL.test(node)) {
+        refusals.push(refusal("COMPONENT_REMOTE_RESOURCE_FORBIDDEN", at, "remote resource references are not admissible"));
+      }
+      continue;
     }
-    return;
-  }
-  if (Array.isArray(value)) {
-    for (const [index, item] of value.entries()) scanRemoteResources(item, `${path}/${index}`, declaredAssets, refusals);
-    return;
-  }
-  if (isRecord(value)) {
-    for (const key of Object.keys(value)) scanRemoteResources(value[key] as JsonValue, `${path}/${escapePointer(key)}`, declaredAssets, refusals);
+    if (Array.isArray(node)) {
+      for (const [index, item] of node.entries()) stack.push({ node: item, path: `${at}/${index}` });
+      continue;
+    }
+    if (isRecord(node)) {
+      for (const key of Object.keys(node)) stack.push({ node: node[key] as JsonValue, path: `${at}/${escapePointer(key)}` });
+    }
   }
 }
 
@@ -487,10 +544,25 @@ export function validateDossier(input: unknown, options: ValidateOptions): Valid
     return emptyResult([refusal("SECTION_KIND_INVALID", "", "a dossier must be an object")]);
   }
   const dossier = input as unknown as ContractDossier;
-  const nodes = countNodes(dossier as unknown as JsonValue);
+  const nodes = countNodes(dossier as unknown as JsonValue, PROTOCOL_LIMITS.nodes);
   if (nodes > PROTOCOL_LIMITS.nodes) refusals.push(refusal("LIMIT_NODES", "", `${nodes} nodes exceed ${PROTOCOL_LIMITS.nodes}`));
-  if (depthOf(dossier as unknown as JsonValue) > PROTOCOL_LIMITS.jsonDepth) {
+  const depth = depthOf(dossier as unknown as JsonValue, PROTOCOL_LIMITS.jsonDepth);
+  if (depth > PROTOCOL_LIMITS.jsonDepth) {
     refusals.push(refusal("LIMIT_DATA_DEPTH", "", "raw JSON nesting exceeds the protocol depth"));
+  }
+  // §3: a global budget that is already exhausted refuses the dossier HERE.
+  // Continuing would run the whole recursive validation on the input the budget
+  // was meant to bound, and report a node count the caller cannot act on.
+  if (refusals.length > 0) return emptyResult(refusals);
+
+  // §3: instantiated checks are cumulative over the whole dossier and are
+  // counted before the first one is evaluated, never after.
+  const planned = countInstances(dossier, snapshot);
+  if (planned.checks > PROTOCOL_LIMITS.totalInstantiatedChecks) {
+    refusals.push(
+      refusal("LIMIT_INSTANTIATED_CHECKS", "", `${planned.checks} instantiated checks exceed ${PROTOCOL_LIMITS.totalInstantiatedChecks}`),
+    );
+    return emptyResult(refusals);
   }
 
   // 1. Global anchor index first: a collision refuses before resolution.
@@ -805,11 +877,6 @@ export function validateDossier(input: unknown, options: ValidateOptions): Valid
   }
 
   const plan = flatten(roots);
-  let instantiatedChecks = 0;
-  for (const instance of plan) instantiatedChecks += (instance.contract.checks ?? []).length;
-  if (instantiatedChecks > PROTOCOL_LIMITS.totalInstantiatedChecks) {
-    refusals.push(refusal("LIMIT_INSTANTIATED_CHECKS", "", `${instantiatedChecks} instantiated checks exceed ${PROTOCOL_LIMITS.totalInstantiatedChecks}`));
-  }
   const identity = options.previous === undefined ? null : diffIdentities(options.previous, dossier);
   for (const change of identity?.retyped ?? []) {
     refusals.push(refusal("ANCHOR_ID_MOVED_KIND", "", `anchor "${change.id}" moved from ${change.from} to ${change.to}`));
@@ -847,10 +914,20 @@ function flatten(roots: RenderedInstance[]): RenderedInstance[] {
   return out;
 }
 
+/** The longest array anywhere in a props value, walked iteratively (spec §3). */
 function maxArrayLength(value: JsonValue): number {
-  if (Array.isArray(value)) return Math.max(value.length, ...value.map((item) => maxArrayLength(item)), 0);
-  if (isRecord(value)) return Math.max(0, ...Object.values(value).map((item) => maxArrayLength(item as JsonValue)));
-  return 0;
+  let longest = 0;
+  const stack: JsonValue[] = [value];
+  while (stack.length > 0) {
+    const node = stack.pop() as JsonValue;
+    if (Array.isArray(node)) {
+      if (node.length > longest) longest = node.length;
+      for (const item of node) stack.push(item);
+      continue;
+    }
+    if (isRecord(node)) for (const item of Object.values(node)) stack.push(item as JsonValue);
+  }
+  return longest;
 }
 
 function admitSnapshotRef(dossier: ContractDossier, snapshot: SnapshotHandle, refusals: Refusal[]): void {

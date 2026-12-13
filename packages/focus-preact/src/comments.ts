@@ -176,7 +176,19 @@ export class CommentStore {
  * Double-quote a string and escape everything a YAML reader could reinterpret.
  * Short escapes for the common controls, `\u00XX` for the rest (C0, DEL, C1,
  * NEL, the Unicode line/paragraph separators and the BOM).
+ *
+ * WHY THE NONCHARACTERS ARE ESCAPED TOO
+ * YAML's `c-printable` production stops at U+FFFD: U+FFFE and U+FFFF are outside
+ * every printable range, so a reader is entitled to refuse the document, and a
+ * BOM-less UTF-8 encoder has no reason to keep them literal. The same is true of
+ * the other noncharacters (U+FDD0–U+FDEF and every plane-final U+xFFFE/U+xFFFF):
+ * they are legal JSON, illegal-ish YAML, and carry no meaning in a comment body.
+ * `\U` takes eight hex digits, so an astral noncharacter round-trips exactly.
  */
+function isNonCharacter(code: number): boolean {
+  return (code >= 0xfdd0 && code <= 0xfdef) || (code & 0xfffe) === 0xfffe;
+}
+
 function quote(text: string): string {
   let out = '"';
   for (const character of text) {
@@ -188,6 +200,8 @@ function quote(text: string): string {
     else if (character === "\t") out += "\\t";
     else if (code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029 || code === 0xfeff) {
       out += `\\u${code.toString(16).padStart(4, "0")}`;
+    } else if (isNonCharacter(code)) {
+      out += code > 0xffff ? `\\U${code.toString(16).padStart(8, "0")}` : `\\u${code.toString(16).padStart(4, "0")}`;
     } else out += character;
   }
   return `${out}"`;

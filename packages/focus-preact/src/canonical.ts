@@ -269,6 +269,18 @@ export interface StrictParseOptions {
   numericTokenBytes?: number;
 }
 
+/**
+ * A decoder option is a CEILING, never a permission (§3: "Contract-specific and
+ * host protocol limits MAY be stricter, except that ..."). An embedder may ask
+ * for a smaller budget; asking for a larger one is clamped down to the protocol
+ * maximum, so `{maxNodes: Infinity}` cannot buy an unbounded decode.
+ */
+function clampOption(requested: number | undefined, maximum: number): number {
+  if (requested === undefined) return maximum;
+  if (!Number.isFinite(requested)) return maximum;
+  return Math.min(Math.max(0, Math.floor(requested)), maximum);
+}
+
 /** Input token accounting kept by the decoder, before any materialisation. */
 export interface StrictParseCounts {
   nodes: number;
@@ -288,10 +300,10 @@ class StrictDecoder {
     private readonly text: string,
     options: StrictParseOptions,
   ) {
-    this.maxDepthLimit = options.maxDepth ?? DECODER_LIMITS.jsonDepth;
-    this.maxNodes = options.maxNodes ?? DECODER_LIMITS.nodes;
-    this.maxStringScalars = options.maxStringScalars ?? DECODER_LIMITS.stringScalars;
-    this.numericTokenBytes = options.numericTokenBytes ?? DECODER_LIMITS.numericTokenBytes;
+    this.maxDepthLimit = clampOption(options.maxDepth, DECODER_LIMITS.jsonDepth);
+    this.maxNodes = clampOption(options.maxNodes, DECODER_LIMITS.nodes);
+    this.maxStringScalars = clampOption(options.maxStringScalars, DECODER_LIMITS.stringScalars);
+    this.numericTokenBytes = clampOption(options.numericTokenBytes, DECODER_LIMITS.numericTokenBytes);
   }
 
   parse(): JsonValue {
@@ -560,7 +572,7 @@ export function scalarsOf(text: string): number {
  * text gets the exact UTF-8 length rather than its UTF-16 length.
  */
 export function parseStrictJson(input: string | Uint8Array, options: StrictParseOptions = {}): JsonValue {
-  const maxBytes = options.maxBytes ?? DECODER_LIMITS.dossierBytes;
+  const maxBytes = clampOption(options.maxBytes, DECODER_LIMITS.dossierBytes);
   const size = typeof input === "string" ? utf8ByteLength(input) : input.length;
   if (size > maxBytes) {
     throw new RefusalError("LIMIT_INPUT_BYTES", "", `${size} serialised bytes exceed ${maxBytes}`);
@@ -570,25 +582,61 @@ export function parseStrictJson(input: string | Uint8Array, options: StrictParse
   return decoder.parse();
 }
 
-/** Counts without materialising anything: values plus object keys. */
-export function countNodes(value: JsonValue): number {
-  if (Array.isArray(value)) return 1 + value.reduce((total: number, item) => total + countNodes(item), 0);
-  if (value !== null && typeof value === "object") {
-    let total = 1;
-    for (const key of Object.keys(value)) total += 1 + countNodes((value as { [key: string]: JsonValue })[key] as JsonValue);
-    return total;
+/**
+ * Counts without materialising anything: values plus object keys.
+ *
+ * WHY ITERATIVE AND BOUNDED
+ * The count is itself a budget check, so it must not be able to fail the way the
+ * input is trying to: a recursive counter turns a 10,000-deep document into a
+ * stack overflow instead of the `LIMIT_NODES` refusal it deserves, and an
+ * unbounded one walks an over-budget input to its end before saying so. The
+ * explicit stack stops as soon as the ceiling is crossed, so an over-budget
+ * value costs at most `ceiling + 1` visits.
+ */
+export function countNodes(value: JsonValue, ceiling: number = DECODER_LIMITS.nodes): number {
+  let total = 0;
+  const stack: JsonValue[] = [value];
+  while (stack.length > 0) {
+    const node = stack.pop() as JsonValue;
+    total += 1;
+    if (total > ceiling) return total;
+    if (Array.isArray(node)) {
+      for (const item of node) stack.push(item);
+      continue;
+    }
+    if (node !== null && typeof node === "object") {
+      for (const key of Object.keys(node)) {
+        total += 1;
+        if (total > ceiling) return total;
+        stack.push((node as { [key: string]: JsonValue })[key] as JsonValue);
+      }
+    }
   }
-  return 1;
+  return total;
 }
 
-export function depthOf(value: JsonValue): number {
-  if (Array.isArray(value)) return 1 + value.reduce((max: number, item) => Math.max(max, depthOf(item)), 0);
-  if (value !== null && typeof value === "object") {
-    let max = 0;
-    for (const key of Object.keys(value)) max = Math.max(max, depthOf((value as { [key: string]: JsonValue })[key] as JsonValue));
-    return 1 + max;
+/**
+ * Maximum nesting depth, iteratively and bounded by the same reasoning as
+ * `countNodes`: an over-deep document is refused, never crashed.
+ */
+export function depthOf(value: JsonValue, ceiling: number = DECODER_LIMITS.jsonDepth): number {
+  let deepest = 0;
+  let visited = 0;
+  const stack: { node: JsonValue; depth: number }[] = [{ node: value, depth: 1 }];
+  while (stack.length > 0) {
+    const { node, depth } = stack.pop() as { node: JsonValue; depth: number };
+    visited += 1;
+    if (depth > deepest) deepest = depth;
+    if (deepest > ceiling || visited > DECODER_LIMITS.nodes) return deepest;
+    if (Array.isArray(node)) {
+      for (const item of node) stack.push({ node: item, depth: depth + 1 });
+      continue;
+    }
+    if (node !== null && typeof node === "object") {
+      for (const key of Object.keys(node)) stack.push({ node: (node as { [key: string]: JsonValue })[key] as JsonValue, depth: depth + 1 });
+    }
   }
-  return 1;
+  return deepest;
 }
 
 // ---------------------------------------------------------------------------
