@@ -181,20 +181,26 @@ function samePoint(left: Vec2, right: Vec2): boolean {
 }
 
 /**
+ * True when the route really turns at `point`. A zero cross product means the run goes straight on
+ * (no turn at all) or folds back on itself (a hairpin, which the audit keeps). The router may
+ * subdivide one straight run differently on two routes, so a join nobody makes is no turn at all.
+ */
+function isTurn(before: Vec2, point: Vec2, after: Vec2): boolean {
+  const ux = point.x - before.x, uy = point.y - before.y;
+  const vx = after.x - point.x, vy = after.y - point.y;
+  return Math.abs(ux * vy - uy * vx) > EPS || ux * vx + uy * vy < 0;
+}
+
+/**
  * The interior points where the route really TURNS, each with the elbow index the fan rules read
- * (`points[i]` is elbow `i - 1`, as `segmentsOf` counts them). A point in the middle of a straight
- * run turns nothing: the router may subdivide a run differently on two members of one fan, and a
- * join nobody makes is not a neighbouring elbow.
+ * (`points[i]` is elbow `i - 1`, as `segmentsOf` counts them).
  */
 function elbowsOf(points: readonly Vec2[]): { readonly point: Vec2; readonly index: number }[] {
   const elbows: { readonly point: Vec2; readonly index: number }[] = [];
   for (let index = 1; index + 1 < points.length; index += 1) {
-    const before = points[index - 1]!, point = points[index]!, after = points[index + 1]!;
-    const ux = point.x - before.x, uy = point.y - before.y;
-    const vx = after.x - point.x, vy = after.y - point.y;
-    // A zero cross product means the run goes straight on (no turn at all) or folds back on itself
-    // (a hairpin, which the audit keeps).
-    if (Math.abs(ux * vy - uy * vx) > EPS || ux * vx + uy * vy < 0) elbows.push({ point, index: index - 1 });
+    if (isTurn(points[index - 1]!, points[index]!, points[index + 1]!)) {
+      elbows.push({ point: points[index]!, index: index - 1 });
+    }
   }
   return elbows;
 }
@@ -331,9 +337,15 @@ function splitSegment(distances: readonly number[], shared: number): number {
 }
 
 /** The hub-ordered index of the first elbow at or past the split, walking out of the shared head. */
-function splitElbow(distances: readonly number[], shared: number): number {
-  for (let index = 1; index + 1 < distances.length; index += 1) {
-    if (distances[index]! >= shared - EPS) return index - 1;
+function splitElbow(route: CheckedRoute, shared: number): number {
+  const points = hubPoints(route, route.fanHubEnd === "target" ? "target" : "source");
+  const distances = hubDistances(route);
+  for (let index = 1; index + 1 < points.length; index += 1) {
+    // Same predicate as `elbowsOf`: a join in the middle of a straight run turns nothing, so it is
+    // not where the members take leave of each other. Reading the first interior POINT made a
+    // member's redundant subdivision the split, missed the real elbow 10 px past it and reported
+    // the fan's own divergence as a clash (P2-r5).
+    if (distances[index]! >= shared - EPS && isTurn(points[index - 1]!, points[index]!, points[index + 1]!)) return index - 1;
   }
   return -1;
 }
@@ -431,8 +443,8 @@ function sharesFanDivergenceElbow(left: CheckedRoute, leftIndex: number, right: 
   if (left.fanHubEnd === undefined || left.fanHubEnd !== right.fanHubEnd) return false;
   const shared = sharedTrunkLength(left, right);
   if (shared <= 0) return false;
-  return hubElbow(left, leftIndex) === splitElbow(hubDistances(left), shared)
-    && hubElbow(right, rightIndex) === splitElbow(hubDistances(right), shared);
+  return hubElbow(left, leftIndex) === splitElbow(left, shared)
+    && hubElbow(right, rightIndex) === splitElbow(right, shared);
 }
 
 /**

@@ -466,6 +466,44 @@ describe("archimate fan trunks and hub docks", () => {
     expect(elbows(scene.map(flip))).toEqual(expected);
   });
 
+  it("reads the split elbow past a collinear join, so a cut trunk is not a clash", () => {
+    // 60 px of trunk out of the shared head, then the members take their leave: one turns up at
+    // (60,0), the other walks 10 px on and turns down. The second member's point list carries a
+    // join at (60,0) where its run does not turn, and the split scan took the first INTERIOR POINT
+    // at or past the split — that join — instead of its one real elbow at (70,0). B's split then
+    // matched no elbow of B at all, so the pair was not recognised as the divergence and the two
+    // corners were reported 10 px apart. `elbowsOf` already skips a join that turns nothing; the
+    // split scan now uses the same predicate (P2-r5).
+    const cut = [
+      fan("left", [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 100 }], "a"),
+      fan("right", [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 70, y: 0 }, { x: 70, y: -100 }], "b"),
+    ];
+    expect(audit(cut).conflicts).toEqual([]);
+    // the control: the same geometry with the redundant join gone was already clean
+    const plain = [
+      fan("left", [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 100 }], "a"),
+      fan("right", [{ x: 0, y: 0 }, { x: 70, y: 0 }, { x: 70, y: -100 }], "b"),
+    ];
+    expect(audit(plain).conflicts).toEqual([]);
+    // the same cut trunk with the hub at the other end
+    expect(audit(cut.map(flip)).conflicts).toEqual([]);
+  });
+
+  it("keeps reporting a clash far past the head when a member cuts its trunk", () => {
+    // No-widening guard, clean on the pre-fix tree as well: the same cut trunk, and 100 px further
+    // out both members take the corner (60,100), one point, so a clash. Only the divergence may be
+    // exempt, so the corner has to stay reported; skipping the collinear join moves B's split to
+    // (70,0) and must not turn that into a second licence.
+    const scene = [
+      fan("left", [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 100 }, { x: 160, y: 100 }], "a"),
+      fan("right", [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 70, y: 0 }, { x: 70, y: -100 }, { x: 30, y: -100 }, { x: 30, y: 100 }, { x: 60, y: 100 }, { x: 60, y: 200 }], "b"),
+    ];
+    const clashes = (routes: readonly CheckedRoute[]) => audit(routes).conflicts.filter((c) => c.kind === "elbow-spacing");
+    const expected = [expect.objectContaining({ kind: "elbow-spacing", routes: ["left", "right"], actual: 0 })];
+    expect(clashes(scene)).toEqual(expected);
+    expect(clashes(scene.map(flip))).toEqual(expected);
+  });
+
   it("exempts the shared dock at the fan hub end, and only there", () => {
     const coincident = [
       fan("left", [{ x: 0, y: 0 }, { x: 100, y: 0 }], "b"),
