@@ -77,4 +77,24 @@ describe('ERD Vue host, committed camera scale (§6.1/§9)', () => {
           expect(host.getCamera().zoom).toBeCloseTo(erdScale!, 12);
         } finally { wrapper.unmount(); }
       });
+
+  // A manual request is honoured whatever its value. Asking for the fit zoom is
+  // a request like any other: a host that drops it falls back to the committed
+  // ERD scale and paints the reader's zoom away. Only a reset returns to the
+  // committed scale, which is the negative control below.
+  for (const width of [992, 380])
+    it('should honour a zoom request that lands on the fit zoom at ' + width + ' px', async () => {
+      const { wrapper, erdScale } = await mountAt('engram:engram-spec@1', width);
+      const host = wrapper.vm as unknown as { getCamera: () => { zoom: number; fitZoom: number }; setZoom: (next: number) => void; fitToFrame: () => void };
+      try {
+        const fitZoom = host.getCamera().fitZoom;
+        expect(fitZoom).not.toBeCloseTo(erdScale!, 12);
+        host.setZoom(fitZoom);
+        await nextTick();
+        expect(host.getCamera().zoom).toBeCloseTo(fitZoom, 12);
+        host.fitToFrame();
+        await nextTick();
+        expect(host.getCamera().zoom).toBeCloseTo(erdScale!, 12);
+      } finally { wrapper.unmount(); }
+    });
 });

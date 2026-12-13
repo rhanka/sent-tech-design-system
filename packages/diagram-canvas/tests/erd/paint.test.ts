@@ -31,15 +31,28 @@ const baseline = JSON.parse(readFileSync(new URL('../fixtures/erd/paint-baseline
 
 /**
  * Cards the plan must paint at one audit width. Above the phone breakpoint the
- * grid draws one card per entity. Below it, a §9.4 strip carries the panel card
- * plus a reference card of the remote entity, so every relationship whose ends
- * belong to two different entities adds one card — a self-relationship does not,
- * because its two endpoints draw on the same card. Derived from the fixture, not
- * from the plan: the count stays an independent expectation.
+ * grid draws one card per entity. Below it, every relationship is one §9.4
+ * strip, and a strip paints a card of the panel's own entity plus — when its two
+ * ends belong to different entities — a reference card of the remote entity. A
+ * panel therefore repeats its own card once per relationship, and an entity that
+ * owns no relationship still gets one card of its own. Derived from the fixture,
+ * not from the plan: the count stays an independent expectation.
  */
 const expectedCards = (name: ErdFixtureName, width: number): number => {
-  const references = loadErdFixture(name).relations.filter(relation => relation.from.class !== relation.to.class).length;
-  return ERD_FIXTURE_EXPECTATIONS[name].entities + (width < 600 ? references : 0);
+  const scene = loadErdFixture(name);
+  if (width >= 600) return ERD_FIXTURE_EXPECTATIONS[name].entities;
+  // §9.1 owner of a strip: the greater incident degree, the `to` end on a tie.
+  const incident = new Map<string, number>();
+  for (const relation of scene.relations)
+    for (const end of [relation.from, relation.to]) incident.set(end.class, (incident.get(end.class) ?? 0) + 1);
+  const owner = (relation: { readonly from: { readonly class: string }; readonly to: { readonly class: string } }): string => {
+    if (relation.from.class === relation.to.class) return relation.from.class;
+    return incident.get(relation.from.class)! > incident.get(relation.to.class)! ? relation.from.class : relation.to.class;
+  };
+  const owners = new Set(scene.relations.map(owner));
+  const references = scene.relations.filter(relation => relation.from.class !== relation.to.class).length;
+  const isolated = scene.classes.filter(entity => !owners.has(entity.name)).length;
+  return scene.relations.length + references + isolated;
 };
 
 const reports = new Map<string, ErdAuditReport>();

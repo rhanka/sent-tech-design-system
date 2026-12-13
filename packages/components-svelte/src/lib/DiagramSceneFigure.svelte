@@ -978,8 +978,12 @@
     readCameraTokens();
     const before = zoom;
     const target = clampZoom(next, fit);
+    // A request is recorded whatever its value, the fit zoom included: clearing
+    // it here would restore the committed ERD scale and silently ignore the
+    // reader. Only `resetToFit` (reset, fold, resize, new document) ends a
+    // request.
     if (target === before) {
-      if (target === fit.zoom) requestedZoom = undefined;
+      requestedZoom = target;
       return;
     }
     const element = viewportEl;
@@ -990,7 +994,7 @@
             x: (element.scrollLeft + element.clientWidth / 2 - placement.translateX) / before,
             y: (element.scrollTop + element.clientHeight / 2 - placement.translateY) / before,
           };
-    requestedZoom = target === fit.zoom ? undefined : target;
+    requestedZoom = target;
     if (element === undefined || centre === undefined) return;
     void tick().then(() => {
       element.scrollLeft = centre.x * zoom + placement.translateX - element.clientWidth / 2;

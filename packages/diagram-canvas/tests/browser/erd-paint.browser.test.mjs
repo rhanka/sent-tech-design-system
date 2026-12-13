@@ -6,15 +6,18 @@
  * (844 px viewport) and asserts, from the used geometry of the mounted SVG:
  *
  * - every card paints exactly the frame the layout computed (no nested
- *   percentage-sized viewport inflating it), on a phone one card per entity
- *   plus one reference card per relationship whose ends are different entities
- *   (DESIGN-r2 §9.4);
+ *   percentage-sized viewport inflating it), on a phone one focus card per
+ *   strip on its owning entity plus one reference card per strip whose ends are
+ *   different entities, plus one card per entity owning no relationship
+ *   (DESIGN-r2 §9.1/§9.4);
  * - no card-on-card overlap and no card outside the viewBox;
  * - no line breaks inside a word and no token a standalone document cannot
  *   resolve;
  * - two markers per relationship are visible, read from the raster of the
- *   isolated document and from a hit test, never from an element count;
- * - the card surface, ink and text size a host stylesheet resolves;
+ *   isolated document and from a hit test run at every scroll offset, never from
+ *   an element count;
+ * - the card surface, ink and the CSS size of every text category against the
+ *   readability floors of §3.1 (body >= 11, title >= 12, pill >= 8);
  * - the document stays inside the viewport width.
  *
  * Run after building diagram-canvas:
@@ -49,8 +52,41 @@ for (const name of Object.keys(FIXTURES)) {
   assert.equal(scene.relations.length, FIXTURES[name].relations, `${name}: relationship count`);
   scenes[name] = scene;
 }
-const stripRelations = name => scenes[name].relations.filter(relation => relation.from.class !== relation.to.class).length;
-const paintedCards = (name, width) => FIXTURES[name].entities + (width <= PHONE_MAX_WIDTH ? stripRelations(name) : 0);
+// A phone plan paints strips (DESIGN-r2 §9.1/§9.4): one panel per owning
+// entity, one focus card per strip of that panel — a panel owning three
+// relationships repeats its own card three times, so every strip starts on the
+// edge of its own card — plus one reference card per strip whose two ends
+// belong to different entities, plus one card per entity owning no strip.
+// Mirrored from the fixture, never read back from the plan: the §9.1 owner is
+// the endpoint with more incident ends (ties go to the target).
+const ownerOfRelation = name => {
+  const scene = scenes[name];
+  const incident = new Map();
+  for (const relation of scene.relations)
+    for (const end of [relation.from, relation.to]) incident.set(end.class, (incident.get(end.class) ?? 0) + 1);
+  return relation => {
+    const from = relation.from.class, to = relation.to.class;
+    if (from === to) return from;
+    return (incident.get(from) ?? 0) > (incident.get(to) ?? 0) ? from : to;
+  };
+};
+const phoneCards = name => {
+  const scene = scenes[name];
+  const owner = ownerOfRelation(name);
+  const owned = new Map();
+  for (const relation of scene.relations) {
+    const entity = owner(relation);
+    owned.set(entity, (owned.get(entity) ?? 0) + 1);
+  }
+  const panels = [...owned.keys(), ...scene.classes.map(entity => entity.name).filter(entity => !owned.has(entity))];
+  const focus = panels.reduce((total, entity) => total + Math.max(1, owned.get(entity) ?? 0), 0);
+  const references = scene.relations.filter(relation => relation.from.class !== relation.to.class).length;
+  return focus + references;
+};
+const paintedCards = (name, width) => width <= PHONE_MAX_WIDTH ? phoneCards(name) : FIXTURES[name].entities;
+// Readability floors of DESIGN-r2 §3.1 in CSS px: body 18-unit text, 24-unit
+// title, 12-unit pill label, at the paint zoom the reader gets.
+const CSS_FLOORS = { body: 11, title: 12, pill: 8 };
 
 const server = await createServer({
   configFile: false, envDir: false, root: repoRoot,
@@ -138,11 +174,13 @@ try {
         assert.equal(perRelationship.length, expected.relations, `${label}: relationships carrying markers`);
         assert.deepEqual([...new Set(perRelationship)], [2], `${label}: markers per relationship ${JSON.stringify(report.markersPerRelationship)}`);
         assert.equal(report.markersWithInk, report.markers.length, `${label}: ${report.markers.length - report.markersWithInk} markers paint no ink in the isolated raster`);
-        assert.ok(report.markersSampled > 0, `${label}: no marker inside the viewport to hit test`);
+        // Every marker is hit-tested: the page scrolls the document to its end
+        // instead of sampling the first viewport only.
+        assert.equal(report.markersSampled, report.markers.length, `${label}: ${report.markers.length - report.markersSampled} markers never reached a visible offset`);
         // Grid widths hold every marker uncovered, and the phone strips do too
         // now that panels route on their own plan (§9.4): no covered marker is
         // tolerated at any width.
-        assert.equal(report.markersVisible, report.markersSampled, `${label}: ${report.markersSampled - report.markersVisible} markers are covered at the hit point`);
+        assert.equal(report.markersVisible, report.markers.length, `${label}: ${report.markers.length - report.markersVisible} markers are covered at the hit point`);
         assert.equal(report.paintOrder.cardsBeforeMarkers, true, `${label}: card layer paints above the markers`);
 
         // 4. No mid-word cut, and every relationship label is an r7 pill.
@@ -157,6 +195,10 @@ try {
         // scene label size belongs to the non-ERD label path).
         assert.deepEqual(report.textSizes.labels, [12], `${label}: label sizes ${report.textSizes.labels}`);
         assert.ok(report.minTextCss > 0 && report.maxTextCss > report.minTextCss, `${label}: text css range ${report.minTextCss}..${report.maxTextCss}`);
+        // The floors are the readable sizes of §3.1, read from the painted
+        // categories at the paint zoom — not merely « positive ».
+        for (const [category, floor] of Object.entries(CSS_FLOORS))
+          assert.ok(report.cssFloors[category] !== null && report.cssFloors[category] >= floor, `${label}: ${category} text paints at ${report.cssFloors[category]} CSS px, floor ${floor}`);
         assert.ok(report.raster.natural.width > 0, `${label}: isolated SVG did not rasterize`);
 
         if (pngDir !== undefined) {

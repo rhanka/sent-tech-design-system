@@ -265,8 +265,12 @@ export function useDiagramSceneViewport(
         readCameraTokens();
         const before = zoom.value;
         const target = clampZoom(next, fit.value);
+        // A request is recorded whatever its value, the fit zoom included:
+        // clearing it here would restore the committed ERD scale and silently
+        // ignore the reader. Only `resetToFit` (reset, fold, resize, new
+        // document) ends a request.
         if (target === before) {
-            if (target === fit.value.zoom) requestedZoom.value = undefined;
+            requestedZoom.value = target;
             return;
         }
         const element = viewportEl.value;
@@ -274,7 +278,7 @@ export function useDiagramSceneViewport(
             x: (element.scrollLeft + element.clientWidth / 2 - placement.value.translateX) / before,
             y: (element.scrollTop + element.clientHeight / 2 - placement.value.translateY) / before,
         };
-        requestedZoom.value = target === fit.value.zoom ? undefined : target;
+        requestedZoom.value = target;
         if (element !== undefined && centre !== undefined)
             void nextTick(() => {
                 element.scrollLeft = centre.x * zoom.value + placement.value.translateX - element.clientWidth / 2;

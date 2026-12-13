@@ -4,7 +4,7 @@ import { convertEngramErdScene, type EngramErdScene, type SemanticDocument } fro
 import { cardLineMeasurer } from '../../src/presentation/index.js';
 import { erdText } from '../../src/presentation/erd.js';
 import { ERD_PLAN_GEOMETRY, planErdGeometry, type ErdRenderPlan } from '../../src/layout/erdPlan.js';
-import { ERD_ROUTE_GEOMETRY, erdMarkerEnvelope, pillClearsOwn, routeErd } from '../../src/layout/erdRoute.js';
+import { ERD_ROUTE_GEOMETRY, createAlternativeStates, erdMarkerEnvelope, pillClearsOwn, routeErd } from '../../src/layout/erdRoute.js';
 import { loadErdFixture } from '../../test-support/erdFixtures.js';
 
 /**
@@ -165,6 +165,44 @@ describe('ERD routing acceptance (L4, DESIGN-r2 §11.2 wide)', () => {
     expect(route!.from.index).not.toBe(route!.to.index);
   });
 
+  it('should keep one alternative state per source slot, not one per side', () => {
+    // Two chains through one node are different routes when they left by
+    // different ports: the plan commits that port and the painted route starts
+    // on it, so the identity of a bounded alternative state carries the source
+    // slot alongside the source side (§6.7). Conflating them drops an
+    // arrangement the arrival dedup cannot recover.
+    const states = createAlternativeStates(ERD_ROUTE_GEOMETRY.maxAlternativeStates);
+    const pill = { x: 240, y: 96, width: 64, height: 20 };
+    expect(states.slotOf(1, 0, 1, pill, true)).toBe(0);
+    expect(states.slotOf(1, 0, 2, pill, true)).toBe(1);
+    // A known identity returns its own slot instead of claiming a new one.
+    expect(states.slotOf(1, 0, 1, pill, false)).toBe(0);
+    expect(states.slotOf(1, 0, 2, pill, false)).toBe(1);
+    // Unknown identities are not invented by a lookup.
+    expect(states.slotOf(1, 2, 7, pill, false)).toBe(-1);
+    // The pill position is part of the identity too, and a pill-less chain is
+    // its own identity rather than the pill at (-1, -1).
+    const roomy = createAlternativeStates(3);
+    expect(roomy.slotOf(3, 0, 1, undefined, true)).toBe(0);
+    expect(roomy.slotOf(3, 0, 1, pill, true)).toBe(1);
+    expect(roomy.slotOf(3, 0, 1, { ...pill, x: pill.x + 24 }, true)).toBe(2);
+    expect(roomy.count(3)).toBe(3);
+  });
+
+  it('should cap the alternative states of one bucket and drop the overflow', () => {
+    const limit = ERD_ROUTE_GEOMETRY.maxAlternativeStates;
+    const states = createAlternativeStates(limit);
+    const pill = { x: 240, y: 96, width: 64, height: 20 };
+    for (let side = 0; side < limit; side += 1) expect(states.slotOf(2, side, 1, pill, true)).toBe(side);
+    expect(states.count(2)).toBe(limit);
+    // Full: a new identity is dropped, never grown.
+    expect(states.slotOf(2, limit, 1, pill, true)).toBe(-1);
+    expect(states.count(2)).toBe(limit);
+    // Buckets are independent of one another.
+    expect(states.count(3)).toBe(0);
+    expect(states.slotOf(3, 0, 1, pill, true)).toBe(0);
+  });
+
   it('should plan the dense 55-relation archi scene inside its budget and its time bound', () => {
     const archi = convertEngramErdScene(scenes.find(scene => scene.id === 'diagram:archi@1')!).document;
     const relations = Object.keys(archi.relations).length;
@@ -229,10 +267,11 @@ describe('ERD routing acceptance (L4, DESIGN-r2 §11.2 wide)', () => {
   });
 
   it('should charge one evaluation per lattice step, not one per macro move', () => {
-    // Measured on this commit: 29_683_472 evaluations for archi@1 at 1440, i.e.
-    // 55 relations over ~540k lattice steps. Charging only the macro starts — the
-    // r2 counter — read 4.03M for the same plan, so the floor below separates the
-    // two: it is a measured lower bound, not a tuned threshold.
+    // Measured on this commit: 57_969_765 evaluations for archi@1 at 1440, i.e.
+    // 55 relations over the whole lattice, two arrangements per bounded state
+    // base (§6.7). Charging only the macro starts — the r2 counter — read 4.03M
+    // for the same plan, so the floor below separates the two: it is a measured
+    // lower bound, not a tuned threshold.
     const archi = convertEngramErdScene(scenes.find(scene => scene.id === 'diagram:archi@1')!).document;
     const result = plan(archi, 1440);
     expect(result.audit.routing.routed).toBe(result.audit.routing.relations);

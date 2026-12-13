@@ -209,8 +209,18 @@ const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(jo
 // step (376 KiB, 1,625 bytes spare) because CI's zlib has measured 1,087 bytes
 // above local on the same build, and 376 KiB would leave only 538 bytes spare
 // there; 377 KiB leaves 1,562 on that CI reading.
-const rawBudget = 1413 * 1024;
-const gzipBudget = 377 * 1024;
+// PR #445 r4 (phone per-strip cards, slot-aware alternative states, manual
+// zoom): the phone stack now repeats the owner's card once per strip, so
+// erdPlan carries the strip comment and the panel loop, and erdRoute grows the
+// extracted bucket identity. The kit measures 1,453,076 raw / 385,769 gzip
+// locally, i.e. +7,291 raw / +2,370 gzip over the r3 reading of the same
+// merged build. Each cap takes the smallest whole-KiB step that leaves at least
+// 1 KiB of headroom: 1,421 KiB raw (2,028 bytes spare). Gzip keeps one KiB
+// above its local step (378 KiB, 1,303 bytes spare) because CI's zlib has
+// measured 1,087 bytes above local on this build, and 379 KiB leaves 1,240
+// bytes spare on that CI reading.
+const rawBudget = 1421 * 1024;
+const gzipBudget = 379 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }
