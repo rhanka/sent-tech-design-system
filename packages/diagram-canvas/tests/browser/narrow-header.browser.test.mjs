@@ -16,8 +16,11 @@
  * - at every width: the painted occurrence identities equal the fixture's own
  *   inventory (`window.narrowHeader.expected`) before any geometry is read, so
  *   a card or a zone the figure never painted fails the run instead of being
- *   filtered out (r4 P2-3); every PAINTED card box lies inside the painted box
- *   of its enclosing expanded zone, resolved from the semantic parent ids in
+ *   filtered out (r4 P2-3); the identities a box was actually read from equal
+ *   that inventory too, and every box has a positive width and height, so a
+ *   wrapper that lost its painted card or zone frame fails as well (r5 P2);
+ *   every PAINTED card box lies inside the painted box of its enclosing
+ *   expanded zone, resolved from the semantic parent ids in
  *   `window.narrowHeader.parents` rather than from a geometric guess, so a card
  *   escaped from its zone is reported and never skipped (r3 P2-1); every
  *   expanded zone paints its expected title lines; and a title is either the
@@ -28,6 +31,10 @@
  *
  * Run after building diagram-canvas and the themes package:
  *   CHROME_BIN=/path/to/chromium node packages/diagram-canvas/tests/browser/narrow-header.browser.test.mjs
+ * Set `NARROW_HEADER_CDP` (for example `http://127.0.0.1:9333`) to drive a
+ * Chromium that is already running, over CDP, instead of launching one — the
+ * way `CommentAuthorship.browser.test.mjs` does. The witness then detaches at
+ * the end instead of closing the browser. Port 9222 is never used.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -42,6 +49,9 @@ import vue from "@vitejs/plugin-vue";
 const PHONE_WIDTHS = [360, 390, 414, 480];
 const HEADER_ONLY_WIDTH = 520;
 const WIDE_WIDTH = 900;
+// An already-running Chromium (the lane's, on 9333) instead of a new one.
+const CDP_URL = process.env.NARROW_HEADER_CDP;
+if (CDP_URL?.endsWith(":9222") === true) throw new Error("port 9222 is the workstation browser; point NARROW_HEADER_CDP at the lane Chromium");
 
 const server = await createServer({
   configFile: false, envDir: false,
@@ -83,6 +93,24 @@ function readGeometry() {
     zones: nodes.filter((node) => node.kind === "zone").map((node) => node.occ).sort(),
     cards: nodes.filter((node) => node.kind === "card").map((node) => node.occ).sort(),
   };
+  // The identities the two lists above kept — the ones every geometry
+  // assertion below actually reads a box from. A wrapper that outlives its
+  // painted card or zone frame vanishes from them, so the test compares these
+  // with the inventory as well, an exact set equality and not a subset (r5
+  // P2). `dimensionless` closes the other half of the same hole: a box that
+  // exists but paints nothing (0 x 0) satisfies containment trivially, so
+  // every box must have a positive width and height.
+  const measured = {
+    zones: zones.map((zone) => zone.occ).sort(),
+    cards: cards.map((card) => card.occ).sort(),
+  };
+  const dimensionless = [];
+  const requireSize = (what, occ, b) => {
+    if (b === null) dimensionless.push(`${what} ${occ}: no box`);
+    else if (!(b.width > 0 && b.height > 0)) dimensionless.push(`${what} ${occ}: ${b.width} x ${b.height}`);
+  };
+  for (const zone of zones) requireSize("zone", zone.occ, zone.box);
+  for (const card of cards) requireSize("card", card.occ, card.box);
   // Containment is resolved from the semantic parent (the document's `contains`
   // relations), never from a geometric guess: a card whose semantic parent is
   // not a painted expanded zone is reported, never skipped.
@@ -143,28 +171,38 @@ function readGeometry() {
   const headerTexts = zones.map((zone) => ({
     occ: zone.occ,
     box: box(zone.el.querySelector(".st-diagramZone-header .st-diagramCardHeader-text") ?? zone.el.querySelector(".st-diagramZone-header")),
-  })).filter((entry) => entry.box !== null);
+  }));
+  for (const text of headerTexts) requireSize("zone header", text.occ, text.box);
   const labelsOverTitles = [];
   for (const label of figure.querySelectorAll(".st-diagramSceneFigure-edgeLabel")) {
     const lb = box(label);
     for (const text of headerTexts) {
+      if (text.box === null) continue;
       const ix = Math.min(lb.right, text.box.right) - Math.max(lb.left, text.box.left);
       const iy = Math.min(lb.bottom, text.box.bottom) - Math.max(lb.top, text.box.top);
       if (ix > 1 && iy > 1) labelsOverTitles.push(`${label.textContent?.trim()} over ${text.occ}`);
     }
   }
+  const figureBox = box(figure);
+  const titleBox = box(figure.querySelector(".st-diagramSceneFigure-title"));
+  const controlsBox = box(figure.querySelector(".st-diagramSceneFigure-controls"));
+  requireSize("figure", "figure", figureBox);
+  requireSize("title", "title", titleBox);
+  requireSize("controls", "controls", controlsBox);
   return {
     layoutTarget: figure.getAttribute("data-layout-target"),
     header: figure.getAttribute("data-header"),
     zoom: figure.getAttribute("data-zoom"),
     // compileTheme scopes the tokens to [data-st-theme="sent-tech"] (set on <body> by narrow-header.ts).
     themed: getComputedStyle(figure).getPropertyValue("--st-color-blue-60").trim() !== "",
-    figure: box(figure),
-    title: box(figure.querySelector(".st-diagramSceneFigure-title")),
-    controls: box(figure.querySelector(".st-diagramSceneFigure-controls")),
+    figure: figureBox,
+    title: titleBox,
+    controls: controlsBox,
     zones: zones.length,
     cards: cards.length,
     rendered,
+    measured,
+    dimensionless,
     contained,
     cardOverflow,
     unassigned,
@@ -179,8 +217,12 @@ let profile;
 try {
   await server.listen();
   const address = server.httpServer.address();
-  profile = mkdtempSync(path.join(tmpdir(), "narrow-header-chrome-profile-"));
-  browser = await puppeteer.launch({ executablePath: process.env.CHROME_BIN, userDataDir: profile, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+  if (CDP_URL === undefined) {
+    profile = mkdtempSync(path.join(tmpdir(), "narrow-header-chrome-profile-"));
+    browser = await puppeteer.launch({ executablePath: process.env.CHROME_BIN, userDataDir: profile, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+  } else {
+    browser = await puppeteer.connect({ browserURL: CDP_URL, defaultViewport: null });
+  }
   for (const host of ["svelte", "vue"]) {
     for (const width of [...PHONE_WIDTHS, HEADER_ONLY_WIDTH, WIDE_WIDTH]) {
       const page = await browser.newPage();
@@ -212,6 +254,13 @@ try {
         const expected = await page.evaluate(() => window.narrowHeader.expected);
         assert.deepEqual(geometry.rendered.cards, [...expected.cards].sort(), `${label}: painted cards vs the fixture's cards`);
         assert.deepEqual(geometry.rendered.zones, [...expected.zones].sort(), `${label}: painted zones vs the fixture's zones`);
+        // The wrappers above can all be there while the painted card or zone
+        // frame under one of them never rendered: every geometry assertion
+        // below reads `measured`, so those identities must equal the inventory
+        // exactly, and no box may be dimensionless (r5 P2).
+        assert.deepEqual(geometry.measured.cards, [...expected.cards].sort(), `${label}: measured cards vs the fixture's cards`);
+        assert.deepEqual(geometry.measured.zones, [...expected.zones].sort(), `${label}: measured zones vs the fixture's zones`);
+        assert.deepEqual(geometry.dimensionless, [], `${label}: boxes without a positive width and height`);
         if (PHONE_WIDTHS.includes(width)) {
           assert.equal(geometry.layoutTarget, "narrow", `${label}: narrow layout target`);
         }
@@ -248,7 +297,11 @@ try {
     }
   }
 } finally {
-  await browser?.close();
+  // A connected browser belongs to the lane: detach, never shut it down.
+  if (browser !== undefined) {
+    if (CDP_URL === undefined) await browser.close();
+    else browser.disconnect();
+  }
   await server.close();
   if (profile !== undefined) rmSync(profile, { recursive: true, force: true });
 }
