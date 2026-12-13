@@ -1,8 +1,8 @@
 {
   "componentId": "app-chrome",
   "contractSource": "derived",
-  "digest": "sha256:a3ac8603036602f922f48d24ba76fa4059e5d7c40eefae889c861beb88220021",
-  "entryDigest": "sha256:3b7e9d12e20fe759cd82b0447f074cd5d0b75eb6fc53db99288facf3238950a5",
+  "digest": "sha256:e63d836219108829d366516ba58edfceaca1ebc06294548341397c6bc5835b41",
+  "entryDigest": "sha256:2197f851b1425492337ff3de59ddbfea83de188c293ae43f99bc0057ffb623c3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
