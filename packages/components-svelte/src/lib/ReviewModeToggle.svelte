@@ -24,7 +24,7 @@
 </script>
 
 <script lang="ts">
-  import { MessageSquare } from "@lucide/svelte";
+  import { MessageSquare } from "./lucide/index.js";
   import Badge from "./Badge.svelte";
   import Button from "./Button.svelte";
   import { fillLabel, resolveReviewLabels } from "./review-labels.js";

@@ -1,8 +1,8 @@
 {
   "componentId": "file-uploader",
   "contractSource": "derived",
-  "digest": "sha256:708dde245999761eb45eb0c38f25eac578c21155210c012daa533713dae7ccf7",
-  "entryDigest": "sha256:77f9449ea052c42ec6b164b544694d45d4b6dff7794779536f35f0ac215d0850",
+  "digest": "sha256:9c12a610f5a7f0101830396b07f925304dd55e5bbf4d89a5ebe9328a1f4b53ac",
+  "entryDigest": "sha256:a3080f30a4e6df6e8fe2cc2bfed29e2984eb96688f730fd7dcaec92767f6bab5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

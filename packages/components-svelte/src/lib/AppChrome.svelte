@@ -120,7 +120,7 @@
     Moon,
     Palette,
     Sun,
-  } from "@lucide/svelte";
+  } from "./lucide/index.js";
   import AppHeader from "./AppHeader.svelte";
 
   let {

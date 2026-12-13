@@ -34,7 +34,7 @@
 
 <script lang="ts">
   import { untrack } from "svelte";
-  import { ChevronDown } from "@lucide/svelte";
+  import { ChevronDown } from "./lucide/index.js";
 
   let {
     locale = "fr",

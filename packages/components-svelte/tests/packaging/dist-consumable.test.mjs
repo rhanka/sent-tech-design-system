@@ -103,6 +103,51 @@ test("dist .svelte files are plain JavaScript that the compiler accepts untouche
   }
 });
 
+test("the shipped package imports no third-party .svelte source", () => {
+  // The fourth consumer report (plume-sillage T10f): a component imported
+  // `@lucide/svelte`, whose 1667 `.svelte` files all declare
+  // `<script lang="ts">` and ship no JavaScript counterpart (their `.js` files
+  // are one-line re-exports). Svelte does not strip TypeScript, and
+  // `vite-plugin-svelte` 6/7 apply no `vitePreprocess()` unless the consumer
+  // asks for one, so the type syntax reached the browser and the page never
+  // mounted: `Unexpected token '?'`. Our own components must therefore be the
+  // only `.svelte` files in a consumer's graph.
+  const shipped = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      // `*.test.js` is compiled into dist but excluded from the tarball, and
+      // those tests hand a real lucide component to `Icon`'s `glyph` prop on
+      // purpose: that is the interop the prop promises, not a dependency.
+      else if (/\.(svelte|js|ts|css)$/.test(entry.name) && !entry.name.endsWith(".test.js")) {
+        shipped.push(path);
+      }
+    }
+  };
+  walk(DIST_DIR);
+  // A quoted specifier, not the bare word: comments and doc text may name the
+  // upstream they copied glyph data from.
+  const SPECIFIER = /(?:from\s*|import\s*\(\s*|require\s*\(\s*)["']@lucide\/svelte(?:\/[^"']*)?["']/;
+  const offenders = shipped.filter((file) => SPECIFIER.test(readFileSync(file, "utf8")));
+  assert.deepEqual(
+    offenders.map((file) => relative(PACKAGE_DIR, file)),
+    [],
+    "a shipped file still references @lucide/svelte"
+  );
+
+  // …and the package cannot reintroduce it at runtime without failing here.
+  assert.equal(
+    manifest.dependencies["@lucide/svelte"],
+    undefined,
+    "@lucide/svelte is a runtime dependency again — its glyphs must be inlined"
+  );
+  assert.ok(
+    manifest.devDependencies["@lucide/svelte"],
+    "@lucide/svelte must stay a devDependency: it is the codegen input"
+  );
+});
+
 test("a component deep import resolves through the exports map", () => {
   const resolved = import.meta.resolve(`${PACKAGE_NAME}/Button.svelte`);
   const path = fileURLToPath(resolved);
@@ -153,8 +198,14 @@ test("a plain bundler bundles the deep import and the barrel", async () => {
         // deep import is bundled here rather than only reached through the
         // barrel: any TypeScript left in it fails onLoad below.
         `import DataTable from "${PACKAGE_NAME}/DataTable.svelte";`,
+        // Accordion is the fourth reported case (plume-sillage T10f): it used
+        // to import `@lucide/svelte`, whose 1667 `<script lang="ts">` sources
+        // reached a browser without `vitePreprocess()` as TypeScript
+        // (`Unexpected token '?'`). Its icons are inlined glyph components now,
+        // so the bundle below must reach no `@lucide/svelte` file at all.
+        `import Accordion from "${PACKAGE_NAME}/Accordion.svelte";`,
         `import { ObjectPage } from "${PACKAGE_NAME}";`,
-        "export { Button, DataTable, ObjectPage };",
+        "export { Accordion, Button, DataTable, ObjectPage };",
         ""
       ].join("\n")
     );
@@ -197,7 +248,7 @@ test("a plain bundler bundles the deep import and the barrel", async () => {
     const inputs = Object.keys(result.metafile.inputs).map((input) =>
       input.replaceAll("\\", "/")
     );
-    for (const name of ["Button.svelte", "DataTable.svelte"]) {
+    for (const name of ["Button.svelte", "DataTable.svelte", "Accordion.svelte", "lucide/chevron-down.svelte"]) {
       const wanted = `packages/components-svelte/dist/${name}`;
       assert.ok(
         inputs.some((input) => input.endsWith(wanted)),
@@ -207,6 +258,14 @@ test("a plain bundler bundles the deep import and the barrel", async () => {
     assert.ok(
       inputs.some((input) => input.includes("components-svelte/dist/index.js")),
       "esbuild did not bundle the barrel entry"
+    );
+    // The fourth consumer case in one assertion: no glyph may be reached
+    // through @lucide/svelte, whose `.svelte` sources are TypeScript.
+    const lucideInputs = inputs.filter((input) => input.includes("@lucide/svelte"));
+    assert.deepEqual(
+      lucideInputs,
+      [],
+      `the bundle still reaches @lucide/svelte:\n${lucideInputs.join("\n")}`
     );
     // The CSS the icon token rules ship in must be bundled too, not dropped.
     assert.ok(

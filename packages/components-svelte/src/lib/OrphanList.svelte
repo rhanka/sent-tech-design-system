@@ -26,7 +26,7 @@
 </script>
 
 <script lang="ts">
-  import { Unlink } from "@lucide/svelte";
+  import { Unlink } from "./lucide/index.js";
   import { isUnread } from "@sentropic/design-system-review-core";
   import Badge from "./Badge.svelte";
   import Button from "./Button.svelte";

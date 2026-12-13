@@ -48,7 +48,7 @@
 
 <script lang="ts">
   import { tick } from "svelte";
-  import { CheckCircle2, ExternalLink, Link2, Pencil, RotateCcw, Trash2 } from "@lucide/svelte";
+  import { CheckCircle2, ExternalLink, Link2, Pencil, RotateCcw, Trash2 } from "./lucide/index.js";
   import {
     canEditOrDeleteComment,
     isCommentUnread,
