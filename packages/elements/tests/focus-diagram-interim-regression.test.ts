@@ -146,8 +146,17 @@ function boundaryDistance(point: { x: number; y: number }, rect: Rect): number {
   return Math.min(point.x - rect.x, rect.x + rect.width - point.x, point.y - rect.y, rect.y + rect.height - point.y);
 }
 
-/** Reading order of steps: rows of overlapping bands, then columns left to right, then top to bottom. */
-function readingOrder(boxes: ReadonlyMap<string, Rect>): string[] {
+/**
+ * Reading order of steps: rows of overlapping bands, then top to bottom, each
+ * row read in the direction its own transitions point. A phone serpent reverses
+ * its odd rows, so a row whose transitions run right to left (`4 ◀── 3`) reads
+ * right to left; a row with no transition of its own reads left to right, and so
+ * does every row of a drawing that never reverses.
+ */
+function readingOrder(
+  boxes: ReadonlyMap<string, Rect>,
+  transitions: readonly { readonly source: string; readonly target: string }[] = [],
+): string[] {
   const byTop = [...boxes].sort((a, b) => a[1].y - b[1].y || a[1].x - b[1].x);
   const rows: [string, Rect][][] = [];
   let bottom = Number.NEGATIVE_INFINITY;
@@ -160,7 +169,16 @@ function readingOrder(boxes: ReadonlyMap<string, Rect>): string[] {
       bottom = Math.max(bottom, entry[1].y + entry[1].height);
     }
   }
-  return rows.flatMap((row) => row.sort((a, b) => a[1].x - b[1].x || a[1].y - b[1].y).map(([id]) => id));
+  const forwards = (row: readonly [string, Rect][]): number => {
+    const ids = row.map(([id]) => id);
+    return transitions.filter((edge) => ids.includes(edge.source) && ids.includes(edge.target))
+      .filter((edge) => ids.indexOf(edge.source) < ids.indexOf(edge.target)).length;
+  };
+  return rows.flatMap((row) => {
+    const leftToRight = [...row].sort((a, b) => a[1].x - b[1].x || a[1].y - b[1].y);
+    const rightToLeft = [...leftToRight].reverse();
+    return (forwards(rightToLeft) > forwards(leftToRight) ? rightToLeft : leftToRight).map(([id]) => id);
+  });
 }
 
 function reaches(edges: readonly { source: string; target: string }[], from: string, to: string): boolean {
@@ -244,7 +262,8 @@ describe.each(processSections)("process@1 $id", (section) => {
   ] as const)("orders the steps along the edges — %s", (_name, svg) => {
     const measured = measureSvg(svg);
     const declared = declaredEdges(section);
-    const order = readingOrder(measured.boxes);
+    const forward = declared.filter((edge) => !reaches(declared, edge.target, edge.source));
+    const order = readingOrder(measured.boxes, forward);
     for (const edge of declared) {
       // A retry edge closes a cycle: only forward edges must read downstream.
       if (reaches(declared, edge.target, edge.source)) continue;

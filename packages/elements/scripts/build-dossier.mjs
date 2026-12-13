@@ -177,7 +177,7 @@ const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-const rawBudget = 1380 * 1024;
+const rawBudget = 1385 * 1024;
 // 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
 // 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
 // prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
@@ -209,7 +209,15 @@ const rawBudget = 1380 * 1024;
 // spare (1,459 bytes). Gzip takes 366 KiB rather than the 365 KiB its own 1 KiB
 // would allow (2,036 bytes spare), so that the documented CI zlib offset -
 // 1,907 bytes on the #441 reading - still leaves about 1 KiB spare.
-const gzipBudget = 366 * 1024;
+// PR #441 lot L4 (`process@1` serpent on a phone): the serpent adds one module to
+// the same renderer bundle (`diagram-canvas/src/layout/processPhone.ts`) plus the
+// chain and measure hooks in `layout/process.ts`, and the merged build now
+// measures 1,417,003 raw / 373,397 gzip locally. Raw takes the smallest whole-KiB
+// step leaving at least 1 KiB spare: 1,385 KiB (1,237 bytes). Gzip takes 368 KiB
+// rather than the 367 KiB its own 1 KiB would allow (2,411 bytes spare), so that
+// the documented CI zlib offset - ~1.9 KiB on the #441 reading - still leaves
+// about 1.5 KiB spare.
+const gzipBudget = 368 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }
