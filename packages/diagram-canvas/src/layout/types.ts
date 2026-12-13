@@ -492,6 +492,14 @@ export type LayoutResult =
       readonly composition?: import("./compose.js").LayoutCompositionReport;
       /** Formed fan-in and fan-out comb groups (H2.7). */
       readonly combGroups?: readonly import("./comb.js").LayoutCombGroup[];
+      /**
+       * hf-narrow r7 L3 (design §2, §3): the phone typography the drawing was
+       * measured at — its design scale and every visible role at
+       * `max(authored, 10 / scale)` world px. Present only on a narrow plan the
+       * host opted into (`narrowTwoUp`); a wide or one-column drawing carries
+       * none, so its painters keep the authored sizes byte for byte.
+       */
+      readonly narrowTypography?: import("./narrowTypography.js").NarrowTypography;
     }
   | {
       readonly status: "refused";

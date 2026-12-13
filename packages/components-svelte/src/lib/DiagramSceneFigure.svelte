@@ -1545,10 +1545,10 @@
                 {:else if isArchimateNode(semanticDocument, node)}
                   <!-- archimate@2: the same fragment builder as renderSceneSvg (one painter). -->
                   <div class="st-diagramArchimate-svg" data-archimate-live="" role="presentation" onclick={() => selectNode(node, { entityId: node.entity })}>
-                    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${rect.width} ${rect.height}`}>{@html archimateNodeFragment(semanticDocument, node, measureForCard(node.collapsed))}</svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${rect.width} ${rect.height}`}>{@html archimateNodeFragment(semanticDocument, node, measureForCard(node.collapsed), scene?.narrowTypography === undefined ? undefined : { narrowTypography: scene.narrowTypography })}</svg>
                   </div>
                   {#if node.kind === "zone"}
-                    {@const tab = archimateNodeTab(semanticDocument, node, measureForCard(node.collapsed))}
+                    {@const tab = archimateNodeTab(semanticDocument, node, measureForCard(node.collapsed), scene?.narrowTypography === undefined ? undefined : { narrowTypography: scene.narrowTypography })}
                     <button class="st-diagramArchimate-toggle" type="button" style={tab === undefined ? undefined : `width:${tab.width}px;height:${tab.height}px`} aria-label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} aria-expanded={!node.collapsed} onclick={() => toggleFold(node)}></button>
                   {/if}
                 {:else if node.kind === "card"}
@@ -1684,7 +1684,7 @@
             </svg>
             {#each sceneNodesOnPlane(scene.nodes, "box") as node (node.occurrence)}{@render sceneNode(node)}{/each}
             {#each scene.badges as badge (badge.id)}
-              <button type="button" class="st-diagramSceneFigure-flowBadge" data-flow-badge={badge.id} data-flow-state={stateOf(badge.occurrence)} aria-pressed={JSON.stringify(selectedVisible) === JSON.stringify(badge.target)} aria-describedby={descriptionId("badge", badge.id)} tabindex={badgeTab === badge.id ? 0 : -1} style={`left:${badge.box.x}px;top:${badge.box.y}px;width:${badge.box.width}px;height:${badge.box.height}px`}>{badge.text}</button>
+              <button type="button" class="st-diagramSceneFigure-flowBadge" data-flow-badge={badge.id} data-flow-state={stateOf(badge.occurrence)} aria-pressed={JSON.stringify(selectedVisible) === JSON.stringify(badge.target)} aria-describedby={descriptionId("badge", badge.id)} tabindex={badgeTab === badge.id ? 0 : -1} style={`left:${badge.box.x}px;top:${badge.box.y}px;width:${badge.box.width}px;height:${badge.box.height}px${badge.fontSize === undefined ? "" : `;font-size:${badge.fontSize}px`}`}>{badge.text}</button>
               <span class="st-diagramSceneFigure-flowDescription" id={descriptionId("badge", badge.id)}>{flowDescription(badge.target)}</span>
             {/each}
             {#each scene.nodeTargets as target (target.occurrence)}

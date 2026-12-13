@@ -660,10 +660,26 @@ export interface SceneLabelModel {
 type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelModel>>;
 const labelPlacementByLayout = new WeakMap<SceneLaidOut, Map<string, SceneLabelPlacement>>();
 
-export interface SceneBadgeModel { readonly id: string; readonly occurrence: SceneOccurrenceRef; readonly kind: "step" | "count"; readonly text: string; readonly box: Rect; readonly target: Visible }
+export interface SceneBadgeModel {
+  readonly id: string;
+  readonly occurrence: SceneOccurrenceRef;
+  readonly kind: "step" | "count";
+  readonly text: string;
+  readonly box: Rect;
+  readonly target: Visible;
+  /** Painted font size, world px: present only on a narrow drawing (design §6). */
+  readonly fontSize?: number;
+}
 export interface SceneModel {
   /** World font size for an edge label in a fitted overview, when enlarged for readability. */
   readonly overviewEdgeLabelSize?: number;
+  /**
+   * hf-narrow r7 L3 (design §2, §6): the phone typography the layout resolved —
+   * every visible role at `max(authored, floor / designScale)`. Absent on a
+   * desktop drawing, so every painter keeps its frozen sizes there and the wide
+   * output stays byte-identical.
+   */
+  readonly narrowTypography?: import("../layout/narrowTypography.js").NarrowTypography;
   readonly badges: readonly SceneBadgeModel[];
   readonly flows: FlowIndex;
   readonly flowTargets: Readonly<Record<string, FlowVisibleTarget>>;
@@ -1193,7 +1209,7 @@ export function resolveSceneAtZoom(
     if (box === undefined) continue;
     const bundle = result.flowBundles?.find((entry) => entry.id === (target.kind === "bundle" ? target.id : ""));
     const text = bundle === undefined ? step.badge : (input.flows?.countTemplate ?? "{n}").replaceAll("{n}",String(bundle.members.length));
-    badges.push({ id: target.occurrence, occurrence: target.occurrence, kind: bundle === undefined ? "step" : "count", text, box, target: target.kind === "bundle" ? { kind: "bundle", id: target.id } : { kind: "edge", occurrence: target.occurrence } });
+    badges.push({ id: target.occurrence, occurrence: target.occurrence, kind: bundle === undefined ? "step" : "count", text, box, target: target.kind === "bundle" ? { kind: "bundle", id: target.id } : { kind: "edge", occurrence: target.occurrence }, ...(result.narrowTypography === undefined ? {} : { fontSize: result.narrowTypography.roles.flowBadge }) });
     bounds = bounds === undefined ? box : rectUnion(bounds,box);
   }
   for (const arrows of Object.values(result.arrowBoxes ?? {})) for (const arrow of arrows) bounds = bounds === undefined ? arrow.box : rectUnion(bounds,arrow.box);
@@ -1623,6 +1639,7 @@ export function resolveSceneAtZoom(
     edges,
     labels: clearedLabels,
     ...(overviewEdgeLabelSize === undefined ? {} : { overviewEdgeLabelSize }),
+    ...(result.narrowTypography === undefined ? {} : { narrowTypography: result.narrowTypography }),
     r7Connectors,
     ...(isFlowDoc ? { processConnectors: true as const } : {}),
     connectorCutouts,

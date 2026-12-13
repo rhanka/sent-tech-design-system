@@ -1,7 +1,7 @@
 import { parseProcessFlowExtension, relationBaseType } from "@sentropic/diagram-core";
 import { validateFlows } from "@sentropic/diagram-core";
 import { relationVerdict } from "../visibility.js";
-import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
+import { DEFAULT_FLOW_TOKENS, FLOW_BADGE_FONT_SIZE, planFlows, placeFlowMarks } from "./flows.js";
 import { layoutErd } from "./erd.js";
 import { layoutSequence } from "./sequence.js";
 import { layoutProcess } from "./process.js";
@@ -96,11 +96,12 @@ import {
   NARROW_SMALLEST_TEXT_PX,
   NARROW_TEXT_FLOOR_CSS_PX,
   narrowDesignColumn,
-
   narrowPairPlan,
   narrowPairRows,
   type NarrowPairPlan,
 } from "./narrowTwoUp.js";
+import { narrowPairLevelOf, narrowProfileOf, narrowProfilePlan, type NarrowProfile, type NarrowProfilePlan } from "./narrowProfiles.js";
+import { NARROW_MOBILE_TEXT_FLOOR_CSS_PX, NARROW_ROUTE_INK_GUARD, mobileFontSize, narrowTypography } from "./narrowTypography.js";
 import { narrowMaxSimultaneous, planNarrowCorridors, type NarrowCorridorPlan } from "./narrowCorridors.js";
 import {
   ASPECT_16_9_TARGET,
@@ -132,7 +133,7 @@ import {
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
 import { buildScene } from "../scene.js";
-import { ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING } from "./archimateGeometry.js";
+import { ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, isArchimateDocument } from "./archimateGeometry.js";
 
 /** Relation types of archimate@2 that share one head through a fan. */
 const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggregation", "specialization"]);
@@ -933,7 +934,7 @@ export function layoutMeasured(
   const paired = result.status === "laid-out" && options.narrowTwoUp === true;
   const settled = paired && !narrowPairReadable(document, result, options)
     ? statePass({ ...probe, allowPairs: false })
-    : result;
+    : narrowedTypographyPriced(document, result, options);
   // hf-narrow Fix-3 (P2-A): the display-scaled column reserves
   // NARROW_ROUTE_GUTTERS for the routes beside it. When the routed gutters
   // are much wider (links on both sides of the stack), the fit would zoom the
@@ -964,6 +965,12 @@ function narrowPairReadable(
   result: Extract<LayoutResult, { status: "laid-out" }>,
   options: LayoutOptions,
 ): boolean {
+  // hf-narrow r7 L3 (design §2): a drawing that ships a narrow typography keeps
+  // its pair whatever the zoom: the painter raises every glyph to
+  // `max(authored, 10 / zoom)`, so the floor is a property of the text and no
+  // longer of the camera. Paired drawings without one (the composed scene) keep
+  // the r6/r7 L2 test below, byte for byte.
+  if (result.narrowTypography !== undefined) return true;
   const drawn = drawnWidthOf(document, result);
   if (!(drawn > 0)) return true;
   const cap = options.maxDisplayScale !== undefined && Number.isFinite(options.maxDisplayScale) && options.maxDisplayScale > 0
@@ -971,6 +978,48 @@ function narrowPairReadable(
     : 1;
   const zoom = Math.min(Math.max(0, options.targetWidth - 2 * FIT_PAINT_INSET) / drawn, cap);
   return NARROW_SMALLEST_TEXT_PX * zoom >= NARROW_TEXT_FLOOR_CSS_PX;
+}
+
+/**
+ * hf-narrow r7 L3 (design §2): re-price the shipped typography on the width the
+ * drawing actually paints.
+ *
+ * `bounds` is the union of the placed boxes; the painted drawing is a little
+ * wider (route lanes, label leaders, badge pockets), and the camera fits the
+ * painted ink, not the boxes. Pricing the floor on `bounds` therefore promised
+ * 10 px and painted 9.7. The width the drawing paints is
+ * {@link drawnWidthOf} — the same measurement the readability test above has
+ * used since r6 — so the two can never disagree.
+ */
+function narrowedTypographyPriced(
+  document: SemanticDocument,
+  result: LayoutResult,
+  options: LayoutOptions,
+): LayoutResult {
+  if (result.status !== "laid-out" || result.narrowTypography === undefined) return result;
+  const drawn = drawnWidthOf(document, result);
+  if (!(drawn > 0)) return result;
+  const cap = options.maxDisplayScale !== undefined && Number.isFinite(options.maxDisplayScale) && options.maxDisplayScale > 0
+    ? options.maxDisplayScale
+    : 1;
+  const usable = Math.max(0, options.targetWidth - 2 * FIT_PAINT_INSET);
+  const zoom = Math.min(cap, usable / drawn);
+  if (!(zoom > 0) || zoom >= result.narrowTypography.scale) return result;
+  return { ...result, narrowTypography: narrowTypography({ designScale: zoom, floorPx: result.narrowTypography.floorPx }) };
+}
+
+/**
+ * The floor a profile prices its text on, CSS px (hf-narrow r7 L3, design §2).
+ *
+ * An ArchiMate layer stack paints inside its frame, so its glyphs are priced on
+ * the floor itself. A flow mesh paints route lanes and badge pockets past its
+ * laid-out bounds, so it is priced on {@link NARROW_ROUTE_INK_GUARD} of the
+ * floor: the roles then land at or above 10 px once the camera fits the ink.
+ */
+function narrowFloorPxOf(profile: NarrowProfile): number {
+  return profile === "archimate"
+    ? NARROW_MOBILE_TEXT_FLOOR_CSS_PX
+    : NARROW_MOBILE_TEXT_FLOOR_CSS_PX / NARROW_ROUTE_INK_GUARD;
 }
 
 /**
@@ -1483,14 +1532,29 @@ function layoutMeasuredPass(
   // consumer passing 414) narrows exactly the compositions a forwarded frame
   // width would: a peripheral column or an unfoldable child grid keeps its
   // nominal layout at any narrow width.
-  const narrowRestackActive =
-    isNarrowLayoutWidth(options.targetWidth) &&
+  const narrowRestackComposed =
     composition !== undefined &&
     supportsNarrowRestack(composition) &&
     composition.grids.root !== undefined &&
     Array.isArray(composition.grids.root.stage_columns) &&
     composition.grids.root.stage_columns.length > 1 &&
     rootOrder.length > 2;
+  /*
+   * hf-narrow r7 L3 (design §3): the narrow plan is a layout contract, not a
+   * composition feature. An `archimate@2` layer stack and a flow mesh carry no
+   * `ds-layout-hints@2` root grid at all, so the r3 gate above never armed them
+   * and their phone drawing stayed one endless column. The host's two-up opt-in
+   * arms the same budget for them — one card pair per layer for ArchiMate, two
+   * zone columns at the root for a mesh — and everything below is unchanged.
+   */
+  const narrowProfile = narrowProfileOf({
+    archimate: isArchimateDocument(document),
+    flow: Object.values(document.relations).some((relation) => relation.type === "flow-step"),
+  });
+  const narrowRestackProfile = options.narrowTwoUp === true && rootOrder.length > 2;
+  const narrowRestackActive =
+    isNarrowLayoutWidth(options.targetWidth) &&
+    (narrowRestackComposed || (composition === undefined && narrowRestackProfile));
   const topRootOf = (id: EntityRef): EntityRef => {
     let current = id;
     let parent = placementParentOf(current);
@@ -1499,6 +1563,47 @@ function layoutMeasuredPass(
       parent = placementParentOf(current);
     }
     return current;
+  };
+  /**
+   * hf-narrow r7 L3 (design §3, "Ne pas mélanger les couches"): an ArchiMate
+   * layer is a *row*, and the two cards of one layer sit side by side.
+   *
+   * The owner's archimate@2 scene carries its layers in the `layer` attribute
+   * of every element, not in its two groupings (each of those holds one card),
+   * so the root units are ordered by layer before they are packed: business
+   * first, then application, then technology, each level's authored order kept.
+   * A grouping takes its children's layer — it is the layer's container, and a
+   * grouping of one card must not drift into another layer's row.
+   */
+  const archimateEnumOf = (id: EntityRef, key: string): string | undefined => {
+    const attributes = document.entities[id]?.attributes as
+      | Record<string, { readonly kind?: unknown; readonly value?: unknown }>
+      | undefined;
+    const attribute = attributes?.[key];
+    return attribute !== undefined && attribute.kind === "enum" && typeof attribute.value === "string"
+      ? attribute.value
+      : undefined;
+  };
+  /** ArchiMate layer vocabulary, in the order the layers stack. */
+  const ARCHIMATE_LAYERS: readonly string[] = ["strategy", "business", "application", "technology", "physical", "implementation", "migration", "motivation"];
+  const archimateLayerRankOf = (id: EntityRef, depth = 0): number => {
+    const own = archimateEnumOf(id, "layer");
+    if (own !== undefined) {
+      const index = ARCHIMATE_LAYERS.indexOf(own);
+      return index < 0 ? ARCHIMATE_LAYERS.length : index;
+    }
+    if (depth > 8) return ARCHIMATE_LAYERS.length;
+    let rank = ARCHIMATE_LAYERS.length;
+    for (const child of placedChildrenOf(id)) rank = Math.min(rank, archimateLayerRankOf(child, depth + 1));
+    return rank;
+  };
+  /** {@link rootOrder}, stable-sorted by ArchiMate layer when the profile is ArchiMate. */
+  const narrowRootOrder = (): readonly EntityRef[] => {
+    if (!narrowRestackActive || narrowProfile !== "archimate") return rootOrder;
+    return rootOrder
+      .map((id, index) => ({ id, index, rank: archimateLayerRankOf(id) }))
+      .sort((left, right) => left.rank - right.rank || left.index - right.index)
+      .map((entry) => entry.id);
   };
   /** The phone stack order: the root grid's bands flattened, then any unplaced root in root order. */
   const narrowStackOrder = (): EntityRef[] => {
@@ -1531,9 +1636,132 @@ function layoutMeasuredPass(
    * nothing; only a link that spans two rows or more needs a vertical trunk, on
    * the side its two ends share.
    */
-  const narrowPair = ((): NarrowPairPlan | undefined => {
+  const narrowPair = ((): NarrowProfilePlan | undefined => {
     if (!narrowRestackActive || options.narrowTwoUp !== true) return undefined;
     if (narrowProbe?.allowPairs === false) return undefined;
+    /*
+     * hf-narrow r7 L3 (design §3): ArchiMate pairs inside a layer, never at the
+     * root. Its two layers each hold four elements on a fixed 16:9 card, so the
+     * arrangement is authored — two cards and the 72 px Sparx gap — and only
+     * the scale is left to resolve. A link between two elements of the same
+     * layer row crosses the card gap; a link between two rows changes row
+     * inside the block corridor, which costs nothing.
+     */
+    const archimatePairDemand = (): number => {
+      const order = narrowRootOrder();
+      const rowOfRoot = new Map<EntityRef, number>();
+      const columnOfRoot = new Map<EntityRef, number>();
+      order.forEach((id, index) => {
+        rowOfRoot.set(id, Math.floor(index / 2));
+        columnOfRoot.set(id, index % 2);
+      });
+      const spans: [number, number][] = [];
+      for (const edge of graph.edges) {
+        const source = topRootOf(edge.source.entity);
+        const target = topRootOf(edge.target.entity);
+        if (source === target) continue;
+        const row = rowOfRoot.get(source);
+        if (row === undefined || row !== rowOfRoot.get(target)) continue;
+        if (columnOfRoot.get(source) === columnOfRoot.get(target)) continue;
+        spans.push([row, row + 1]);
+      }
+      return narrowMaxSimultaneous(spans);
+    };
+    if (narrowProfile === "archimate") {
+      const plan = narrowProfilePlan({
+        profile: "archimate",
+        pairLevel: "root",
+        targetWidth: options.targetWidth,
+        cardWidth: ARCHIMATE_CARD.width,
+        contentInset: ARCHIMATE_ZONE_PADDING.left,
+        cardGap: rowGaps.cardX,
+        centerDemand: archimatePairDemand(),
+        ...(options.maxDisplayScale === undefined ? {} : { maxDisplayScale: options.maxDisplayScale }),
+      });
+      if (narrowProbe !== undefined) narrowProbe.pair = plan;
+      return plan.accepted ? plan : undefined;
+    }
+    /*
+     * A composed scene keeps the L2 optimiser (`narrowPairComposed` below): it
+     * carries the root grid and the hints that optimiser was measured on, and
+     * its pairing is the zone level, not a card interior. The profile plan is
+     * for the scenes that never had a composition — which is exactly what design
+     * §3 asks the engine to consume, "indépendamment de composition.grids.root".
+     */
+    if (composition !== undefined) return undefined;
+    /**
+     * Deepest zone nesting of the drawing: 1 when the root holds cards, 2 when
+     * it holds zones full of cards. The pair level turns on it (design §3): a
+     * deep mesh pairs its cards, a plain zone scene pairs its zones.
+     */
+    const zoneDepth = ((): number => {
+      const depthOf = (id: EntityRef, depth = 1): number => {
+        if (kinds.get(id) !== "container-expanded" || depth > 8) return depth;
+        const children = placedChildrenOf(id);
+        if (children.length === 0) return depth;
+        return Math.max(...children.map((child) => depthOf(child, depth + 1)));
+      };
+      return Math.max(1, ...[...graph.nodes.keys()].map((id) => depthOf(id)));
+    })();
+    const order = narrowStackOrder();
+    if (order.length < 3) return undefined;
+    const rowOfRoot = new Map<EntityRef, number>();
+    const columnOfRoot = new Map<EntityRef, number>();
+    order.forEach((id, index) => {
+      rowOfRoot.set(id, Math.floor(index / 2));
+      columnOfRoot.set(id, index % 2);
+    });
+    const centerSpans: [number, number][] = [];
+    const leftSpans: [number, number][] = [];
+    const rightSpans: [number, number][] = [];
+    for (const edge of graph.edges) {
+      const source = topRootOf(edge.source.entity);
+      const target = topRootOf(edge.target.entity);
+      if (source === target) continue;
+      const sourceRow = rowOfRoot.get(source);
+      const targetRow = rowOfRoot.get(target);
+      if (sourceRow === undefined || targetRow === undefined) continue;
+      const sourceColumn = columnOfRoot.get(source) ?? 0;
+      const targetColumn = columnOfRoot.get(target) ?? 0;
+      const near = Math.min(sourceRow, targetRow);
+      const far = Math.max(sourceRow, targetRow);
+      const span: [number, number] = [near, far + 1];
+      const columnChange = sourceColumn !== targetColumn;
+      if (sourceRow === targetRow) {
+        centerSpans.push(span);
+      } else if (far - near === 1 && columnChange) {
+        // A row hop: the block corridor between the two rows carries the elbow.
+        continue;
+      } else if (columnChange) {
+        centerSpans.push(span);
+      } else {
+        (sourceColumn === 0 ? leftSpans : rightSpans).push(span);
+      }
+    }
+    const plan = narrowProfilePlan({
+      profile: narrowProfile,
+      pairLevel: narrowPairLevelOf(narrowProfile, zoneDepth),
+      targetWidth: options.targetWidth,
+      contentInset,
+      centerDemand: narrowMaxSimultaneous(centerSpans),
+      leftDemand: narrowMaxSimultaneous(leftSpans),
+      rightDemand: narrowMaxSimultaneous(rightSpans),
+    });
+    if (narrowProbe !== undefined) narrowProbe.pair = plan;
+    return plan.accepted ? plan : undefined;
+  })();
+  /**
+   * hf-narrow r7 L2, unchanged: the pair budget of a doc that carries a
+   * composition. It prices two zone columns, the corridor their links need and
+   * the card width the pair affords, and it is the plan L3 reads to size zones
+   * (`narrowZoneMax`, `anatomyWidth`) and to reserve the root corridors. The
+   * packing itself stays L2's too: the frame width and the zone/card gaps, so a
+   * composed drawing keeps every byte it painted at L2.
+   */
+  const narrowPairComposed = ((): NarrowPairPlan | undefined => {
+    if (!narrowRestackActive || options.narrowTwoUp !== true) return undefined;
+    if (narrowProbe?.allowPairs === false) return undefined;
+    if (composition === undefined) return undefined;
     const order = narrowStackOrder();
     if (order.length < 3) return undefined;
     const rowOfRoot = new Map<EntityRef, number>();
@@ -1579,6 +1807,13 @@ function layoutMeasuredPass(
     if (narrowProbe !== undefined) narrowProbe.pair = plan;
     return plan.accepted ? plan : undefined;
   })();
+  /**
+   * The plan whose arithmetic sizes this drawing's levels, zones and corridors:
+   * the L2 optimiser for a composed scene, the L3 profile plan otherwise. The
+   * pack itself asks a narrower question — only the profile plan reprices a
+   * level's row width and spends its gutter on every gap (see the card rows).
+   */
+  const narrowPlan = narrowPair ?? narrowPairComposed;
   // Reserve the phone column for zones and its padded interior for leaves.
   const narrowDisplayScale = narrowRestackActive && options.maxDisplayScale !== undefined
     && Number.isFinite(options.maxDisplayScale) && options.maxDisplayScale > 0 && options.maxDisplayScale < 1
@@ -1593,13 +1828,30 @@ function layoutMeasuredPass(
    */
   const narrowTwoUp = narrowRestackActive && options.narrowTwoUp === true && narrowProbe?.allowPairs !== false;
   /**
+   * hf-narrow r7 L3 (design §3, `flow scenes`, `badges`): the badge pocket is
+   * measured with the size its glyph is painted at, never with the frozen 16 px
+   * token — a pill measured for 16 and painted at 24 spills its digit, and the
+   * side corridors reserved from the same number would be wrong twice. A wide
+   * drawing keeps the token untouched.
+   */
+  const narrowFlowTokens = (() => {
+    if (narrowPair === undefined) return flowTokens;
+    const font = Math.max(
+      narrowPair.typography.roles.flowBadge,
+      mobileFontSize(FLOW_BADGE_FONT_SIZE, narrowPair.scale * NARROW_ROUTE_INK_GUARD),
+    );
+    return font <= FLOW_BADGE_FONT_SIZE
+      ? flowTokens
+      : { ...flowTokens, flowBadgeSize: Math.max(flowTokens.flowBadgeSize, Math.ceil(font + 2 * flowTokens.flowBadgePaddingX)) };
+  })();
+  /**
    * hf-narrow r7 L2: the row budget of the pair, i.e. the width its corridors
    * plus two card columns spend. An interior never pairs: once the root runs two
    * zone columns, a zone is one card wide by construction, so its own children
    * stack (design §3: a zone picks its interior arrangement under the budget its
    * parent passes, and this budget holds one card).
    */
-  const narrowPairBudgetWorld = narrowPair === undefined ? 0 : narrowPair.rowWidth;
+  const narrowPairBudgetWorld = narrowPlan === undefined ? 0 : narrowPlan.rowWidth;
   const narrowPairGap = rowGaps.cardX;
   /** Width one entity spends on its level: a card, or a zone around its own rows. */
   const narrowPlanWidth = (id: EntityRef, depth = 0): number => {
@@ -1623,8 +1875,8 @@ function layoutMeasuredPass(
    * (`card + 2 · padding`), never the one-column design column — that column is
    * what made two-up impossible. Every other level keeps Fix-3's budget.
    */
-  const narrowZoneMax = narrowPair !== undefined
-    ? narrowPair.column
+  const narrowZoneMax = narrowPlan !== undefined
+    ? narrowPlan.column
     : narrowDisplayScale === undefined || narrowFloor === undefined
       ? options.targetWidth - 10
       : narrowProbe?.floorColumn === true ? narrowFloor
@@ -1641,7 +1893,7 @@ function layoutMeasuredPass(
    * two rows, so the block corridor can carry the column changes the design's
    * horizontal corridors are for. Outside a pair nothing changes.
    */
-  if (narrowPair !== undefined) zoneGutter = narrowPair.gutter;
+  if (narrowPlan !== undefined) zoneGutter = narrowPlan.gutter;
   // hf-narrow Fix-3 (P1-A, P2-A): with a display-scaled column, a top-level
   // zone fills the column (the single stage column stretches every zone to
   // it), so the painted stack spans the frame instead of leaving an empty
@@ -1717,7 +1969,7 @@ function layoutMeasuredPass(
    */
   const phoneLeafOverflows = (): boolean =>
     narrowRestackActive && options.phoneKeepsWideCards === true && [...kinds].some(([id, kind]) => kind === "leaf" && cardWidthOf(representativeOf(id)) > narrowZoneMax);
-  if (narrowRestackActive) {
+  if (narrowRestackActive && composition !== undefined) {
     // hf-narrow: the phone column keeps the authored reading order (the
     // root grid's transverse bands flattened, then any unplaced roots in
     // root order) instead of reordering zones by link adjacency, so a
@@ -1787,7 +2039,15 @@ function layoutMeasuredPass(
     // hf-narrow r7 L2: a paired root runs two zones per row, in reading order;
     // the pair plan already reserved the corridor between the two columns and
     // sized the zone column, so the rows are plain pairs, not a width fit.
-    const rootRows = narrowPair !== undefined
+    //
+    // hf-narrow r7 L3: which plan pairs the root depends on the drawing. A
+    // composed scene pairs its zones (`narrowPairComposed`), a profile pairs at
+    // the level its own plan chose — ArchiMate at the root, a deep mesh inside
+    // its zones, where plain root pairs would halve a half.
+    const narrowRootPairs = narrowPair === undefined
+      ? narrowPairComposed !== undefined
+      : narrowPair.pairLevel === "root";
+    const rootRows = narrowRootPairs
       ? stackedOrder.flatMap((id, index) => (index % 2 === 0 ? [stackedOrder.slice(index, index + 2)] : []))
       : narrowTwoUp ? rowsOf(stackedOrder) : undefined;
     composition = {
@@ -1998,7 +2258,7 @@ function layoutMeasuredPass(
     const text = bundle === undefined ? member.step.badge : (options.flows?.countTemplate ?? "{n}").replaceAll("{n}",String(bundle.members.length));
     const badge = measure({ text, role: "flow-badge", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false });
     const old = routeSizes.get(member.occurrence as unknown as RelationRef);
-    routeSizes.set(member.occurrence as unknown as RelationRef, { width: Math.max(old?.width ?? 0, flowTokens.flowBadgeSize, badge.width + 2 * flowTokens.flowBadgePaddingX), height: Math.max(old?.height ?? 0, flowTokens.flowBadgeSize) });
+    routeSizes.set(member.occurrence as unknown as RelationRef, { width: Math.max(old?.width ?? 0, narrowFlowTokens.flowBadgeSize, badge.width + 2 * flowTokens.flowBadgePaddingX), height: Math.max(old?.height ?? 0, flowTokens.flowBadgeSize) });
   }
   // A route may cross the boundaries of its own occurrence-group ancestors
   // (L-R8): the chain is read from the projected view, never from the
@@ -2459,9 +2719,30 @@ function layoutMeasuredPass(
           shelves = boxes.map((_, index) => [index]);
         } else {
           orientation = "rows";
-          const width = (options.targetWidth - 2 * FIT_PAINT_INSET) / narrowScale - chromeWidth;
+          /*
+           * hf-narrow r7 L3 (design §1, §3): every level packs within the budget
+           * its profile resolved, not the frame. The root spends the row
+           * (`rootRowWidth`: two zone columns and their corridor for a mesh, one
+           * ArchiMate layer); an interior spends the column it was given, so a
+           * paired root never lets a zone widen back to two cards and undo the
+           * pair.
+           */
+          const width = (narrowPair === undefined
+            ? (options.targetWidth - 2 * FIT_PAINT_INSET) / narrowScale
+            : run.key === ROOT_LEVEL_KEY ? narrowPair.rootRowWidth : narrowPair.interiorRowWidth) - chromeWidth;
           shelves = narrowCardRows(boxes, width, (index) => {
           const item = run.items[index]!;
+          const following = run.items[index + 1];
+          if (narrowPair !== undefined && narrowProfile === "archimate" && run.key === ROOT_LEVEL_KEY && following !== undefined) {
+            const left = "entity" in item ? archimateLayerRankOf(item.entity) : undefined;
+            const right = "entity" in following ? archimateLayerRankOf(following.entity) : undefined;
+            if (left !== undefined && right !== undefined && left !== right) return Number.POSITIVE_INFINITY;
+          }
+          // hf-narrow r7 L3: a paired drawing spends the plan's gutter on every
+          // gap it owns, cards included — the plan priced the row with that
+          // corridor, so the pack must not silently spend a wider one and wrap
+          // a pair the budget already paid for.
+          if (narrowPair !== undefined) return narrowPair.gutter;
           const leftZone = itemHasZone(item);
           const rightZone = itemHasZone(run.items[index + 1]!);
           if (zoneRule && leftZone && rightZone) return zoneGutter;
@@ -2824,8 +3105,8 @@ function layoutMeasuredPass(
         // model wraps its text into that box and returns the height it needs, and
         // the scene painters take the width from the layout box, so engine and
         // painter agree on the measured card.
-        const anatomyWidth = !folded && narrowPair !== undefined && entry?.form === "card"
-          ? narrowPair.cardWidth
+        const anatomyWidth = !folded && narrowPlan !== undefined && entry?.form === "card"
+          ? narrowPlan.cardWidth
           : cardWidthOf(occurrence);
         // A leaf wider than the phone frame is never capped below its anatomy.
         const narrowCap = folded ? narrowZoneMax : (options.phoneKeepsWideCards === true && anatomyWidth > narrowZoneMax ? anatomyWidth : narrowLeafMax);
@@ -3038,7 +3319,7 @@ function layoutMeasuredPass(
         rootRun = { key: ROOT_LEVEL_KEY, mode: "auto", items: [], stretch: false };
         return;
       }
-      rootRun = buildLevelRun(undefined, rootOrder);
+      rootRun = buildLevelRun(undefined, narrowRootOrder());
       sizeRun(rootRun, 0, 0);
     };
     const headerIds = [...graph.nodes.keys()].filter((id) => visible(id) && kinds.get(id) !== "legend-key").sort(byString);
@@ -4028,7 +4309,7 @@ function layoutMeasuredPass(
     // declared spacing: a label sits in a lane, not at its dock, so a side
     // does not spread its slots by the label width.
     const docked = dockEdges({
-      ...(hasFlows ? { flowBadgeSize: flowTokens.flowBadgeSize } : {}),
+      ...(hasFlows ? { flowBadgeSize: narrowFlowTokens.flowBadgeSize } : {}),
       graph: routingGraph,
       rects,
       direction: "top-to-bottom",
@@ -4114,7 +4395,7 @@ function layoutMeasuredPass(
      * the camera has to shrink the whole drawing to frame them.
      */
     const narrowCorridorPlan = ((): NarrowCorridorPlan | undefined => {
-      if (narrowPair === undefined) return undefined;
+      if (narrowPlan === undefined) return undefined;
       const boxes = [...rects.entries()]
         .filter(([id]) => placementParentOf(id) === undefined)
         .map(([entity, rect]) => ({ entity, rect }));
@@ -4131,12 +4412,12 @@ function layoutMeasuredPass(
           source: topRootOf(edge.source.entity),
           target: topRootOf(edge.target.entity),
         })),
-        columnGutter: narrowPair.gutter,
+        columnGutter: narrowPlan.gutter,
         rowGutter: zoneGutter,
         bounds: {
-          x: minX - narrowPair.leftReserve,
+          x: minX - narrowPlan.leftReserve,
           y: minY - clearance,
-          width: maxX - minX + narrowPair.leftReserve + narrowPair.rightReserve,
+          width: maxX - minX + narrowPlan.leftReserve + narrowPlan.rightReserve,
           height: maxY - minY + 2 * clearance,
         },
       });
@@ -4380,7 +4661,7 @@ function layoutMeasuredPass(
               const candOverrides = new Map(workingOverrides);
               candOverrides.set(id, { source: s, target: t, turn: false });
               const candDocked = dockEdges({
-                ...(hasFlows ? { flowBadgeSize: flowTokens.flowBadgeSize } : {}),
+                ...(hasFlows ? { flowBadgeSize: narrowFlowTokens.flowBadgeSize } : {}),
                 graph: routingGraph,
                 rects,
                 direction: "top-to-bottom",
@@ -5462,9 +5743,10 @@ function layoutMeasuredPass(
     // H2.6: the aspect reserve is painted as a scene margin on both sides, so
     // the framed width and the fit box count it on each side.
     const width = bounds.width + 2 * rootReserve;
+    const narrowPaintZoom = width > 0 ? (options.targetWidth - 2 * FIT_PAINT_INSET) / width : 1;
     const zoom = bounds.empty ? 1 : Math.min(1, Math.max(
-      narrowCards ? narrowScale : MIN_ZOOM,
-      (options.targetWidth - (narrowCards ? 2 * FIT_PAINT_INSET : 0)) / width,
+      narrowCards ? (narrowPair === undefined ? narrowScale : Math.min(narrowScale, narrowPaintZoom)) : MIN_ZOOM,
+      narrowCards ? narrowPaintZoom : options.targetWidth / width,
     ));
     const camera = bounds.empty ? { x: 0, y: 0 } : { x: bounds.xmin, y: bounds.ymin };
     const view: ViewDocument = {
@@ -5641,6 +5923,9 @@ function layoutMeasuredPass(
           .map(([id, box]) => [id, { x: clean(box.x), y: clean(box.y), width: box.width, height: box.height }] as const),
       ),
       ...(Object.keys(edgeBundles).length === 0 ? {} : { edgeBundles }),
+      ...(narrowPair === undefined || composition !== undefined
+        ? {}
+        : { narrowTypography: narrowTypography({ designScale: zoom, floorPx: narrowFloorPxOf(narrowProfile) }) }),
       ...(composition === undefined ? {} : {
         legendResolved: true,
         ...(linkLegend === undefined ? {} : { linkLegend }),

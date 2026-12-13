@@ -258,3 +258,23 @@ export {
 export * from "./types.js";
 
 export { FLOW_BADGE_FONT_SIZE, FLOW_BADGE_LINE_HEIGHT, DEFAULT_FLOW_TOKENS, type FlowTokens, type FlowArrow, type FlowBundle, type FlowVisibleTarget } from "./flows.js";
+export {
+  narrowPairLevelOf,
+  narrowProfileOf,
+  narrowProfilePlan,
+  type NarrowPairLevel,
+  type NarrowProfile,
+  type NarrowProfilePlan,
+  type NarrowProfilePlanInput,
+  type NarrowProfileSignals,
+} from "./narrowProfiles.js";
+export {
+  NARROW_AUTHORED_ROLES,
+  NARROW_MOBILE_TEXT_FLOOR_CSS_PX,
+  NARROW_ROUTE_INK_GUARD,
+  mobileFontSize,
+  narrowSmallestPaintedText,
+  narrowTypography,
+  type NarrowTextRoles,
+  type NarrowTypography,
+} from "./narrowTypography.js";

@@ -1,0 +1,556 @@
+{
+  "documentId": "document:diagram-archimate",
+  "schemaVersion": {
+    "major": 1,
+    "minor": 1
+  },
+  "revision": 1,
+  "profileRefs": [
+    "archimate@2"
+  ],
+  "typeDefinitions": {
+    "flow-step": {
+      "id": "flow-step",
+      "profile": "archimate@2",
+      "baseType": "flow",
+      "attributes": [
+        {
+          "name": "step",
+          "kind": "quantity",
+          "units": [
+            "unit"
+          ],
+          "integer": true,
+          "min": 1,
+          "max": 999
+        },
+        {
+          "name": "branch",
+          "kind": "text",
+          "pattern": "^[a-z]$",
+          "patternName": "flow-branch"
+        },
+        {
+          "name": "scenario",
+          "kind": "reference",
+          "refKind": "entity",
+          "targetTypes": [
+            "flow-scenario"
+          ]
+        },
+        {
+          "name": "kind",
+          "kind": "enum",
+          "values": [
+            "sync",
+            "async",
+            "reply"
+          ]
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "maxLength": 120
+        },
+        {
+          "name": "realises",
+          "kind": "text",
+          "maxLength": 200,
+          "pattern": "^bpmn:[\\w.-]+#[\\w.-]+$",
+          "patternName": "bpmn-task"
+        }
+      ]
+    },
+    "flow-scenario": {
+      "id": "flow-scenario",
+      "profile": "archimate@2",
+      "baseType": "grouping",
+      "attributes": [
+        {
+          "name": "order",
+          "kind": "quantity",
+          "units": [
+            "unit"
+          ],
+          "integer": true,
+          "min": 1
+        }
+      ]
+    }
+  },
+  "entities": {
+    "entity:archi-business": {
+      "id": "entity:archi-business",
+      "profile": "archimate@2",
+      "type": "grouping",
+      "attributes": {
+        "aspect": {
+          "kind": "enum",
+          "value": "composite"
+        }
+      }
+    },
+    "entity:archi-application": {
+      "id": "entity:archi-application",
+      "profile": "archimate@2",
+      "type": "grouping",
+      "attributes": {
+        "aspect": {
+          "kind": "enum",
+          "value": "composite"
+        }
+      }
+    },
+    "entity:archi-requester": {
+      "id": "entity:archi-requester",
+      "profile": "archimate@2",
+      "type": "business-actor",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Demandeur"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "business"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "active"
+        }
+      }
+    },
+    "entity:archi-case": {
+      "id": "entity:archi-case",
+      "profile": "archimate@2",
+      "type": "business-process",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Traitement d'une demande"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "business"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "behaviour"
+        }
+      }
+    },
+    "entity:archi-assessor": {
+      "id": "entity:archi-assessor",
+      "profile": "archimate@2",
+      "type": "business-role",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Instructeur"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "business"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "active"
+        }
+      }
+    },
+    "entity:archi-service": {
+      "id": "entity:archi-service",
+      "profile": "archimate@2",
+      "type": "business-service",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Service de traitement"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "business"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "behaviour"
+        }
+      }
+    },
+    "entity:archi-portal": {
+      "id": "entity:archi-portal",
+      "profile": "archimate@2",
+      "type": "application-component",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Portail"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "application"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "active"
+        }
+      }
+    },
+    "entity:archi-queue": {
+      "id": "entity:archi-queue",
+      "profile": "archimate@2",
+      "type": "application-component",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "File de messages"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "application"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "active"
+        }
+      }
+    },
+    "entity:archi-store": {
+      "id": "entity:archi-store",
+      "profile": "archimate@2",
+      "type": "data-object",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Base des dossiers"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "application"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "passive"
+        }
+      }
+    },
+    "entity:archi-node": {
+      "id": "entity:archi-node",
+      "profile": "archimate@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Nœud d'exécution"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "technology"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "active"
+        }
+      }
+    },
+    "entity:archi-flow-claim": {
+      "id": "entity:archi-flow-claim",
+      "profile": "archimate@2",
+      "type": "flow-scenario",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Demande · de l'ouverture à l'avis"
+        },
+        "order": {
+          "kind": "quantity",
+          "value": 1,
+          "unit": "unit"
+        }
+      }
+    }
+  },
+  "relations": {
+    "relation:archi-assigns": {
+      "id": "relation:archi-assigns",
+      "profile": "archimate@2",
+      "type": "assignment",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-requester"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-case"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-assigns-assessor": {
+      "id": "relation:archi-assigns-assessor",
+      "profile": "archimate@2",
+      "type": "assignment",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-assessor"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-case"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-realises": {
+      "id": "relation:archi-realises",
+      "profile": "archimate@2",
+      "type": "realization",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-case"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-service"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-serves-requester": {
+      "id": "relation:archi-serves-requester",
+      "profile": "archimate@2",
+      "type": "serving",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-service"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-requester"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-serves-case": {
+      "id": "relation:archi-serves-case",
+      "profile": "archimate@2",
+      "type": "serving",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-portal"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-case"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-runs-on": {
+      "id": "relation:archi-runs-on",
+      "profile": "archimate@2",
+      "type": "serving",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-portal"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-node"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-flows-queue": {
+      "id": "relation:archi-flows-queue",
+      "profile": "archimate@2",
+      "type": "flow",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-portal"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-queue"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-writes-store": {
+      "id": "relation:archi-writes-store",
+      "profile": "archimate@2",
+      "type": "access",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-queue"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-store"
+        }
+      ],
+      "attributes": {
+        "accessMode": {
+          "kind": "enum",
+          "value": "write"
+        }
+      }
+    },
+    "relation:archi-holds-business": {
+      "id": "relation:archi-holds-business",
+      "profile": "archimate@2",
+      "type": "groupingContainment",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:archi-business"
+        },
+        {
+          "role": "child",
+          "target": "entity:archi-case"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-holds-portal": {
+      "id": "relation:archi-holds-portal",
+      "profile": "archimate@2",
+      "type": "groupingContainment",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:archi-application"
+        },
+        {
+          "role": "child",
+          "target": "entity:archi-portal"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-step-1": {
+      "id": "relation:archi-step-1",
+      "profile": "archimate@2",
+      "type": "flow-step",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-requester"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-case"
+        }
+      ],
+      "attributes": {
+        "step": {
+          "kind": "quantity",
+          "value": 1,
+          "unit": "unit"
+        },
+        "scenario": {
+          "kind": "reference",
+          "value": "entity:archi-flow-claim"
+        },
+        "label": {
+          "kind": "text",
+          "value": "Le demandeur ouvre un dossier"
+        },
+        "kind": {
+          "kind": "enum",
+          "value": "sync"
+        }
+      }
+    },
+    "relation:archi-step-2": {
+      "id": "relation:archi-step-2",
+      "profile": "archimate@2",
+      "type": "flow-step",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-case"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-service"
+        }
+      ],
+      "attributes": {
+        "step": {
+          "kind": "quantity",
+          "value": 2,
+          "unit": "unit"
+        },
+        "scenario": {
+          "kind": "reference",
+          "value": "entity:archi-flow-claim"
+        },
+        "label": {
+          "kind": "text",
+          "value": "Le traitement expose son service"
+        },
+        "kind": {
+          "kind": "enum",
+          "value": "sync"
+        }
+      }
+    },
+    "relation:archi-step-3": {
+      "id": "relation:archi-step-3",
+      "profile": "archimate@2",
+      "type": "flow-step",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-service"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-requester"
+        }
+      ],
+      "attributes": {
+        "step": {
+          "kind": "quantity",
+          "value": 3,
+          "unit": "unit"
+        },
+        "scenario": {
+          "kind": "reference",
+          "value": "entity:archi-flow-claim"
+        },
+        "label": {
+          "kind": "text",
+          "value": "Le service répond au demandeur"
+        },
+        "kind": {
+          "kind": "enum",
+          "value": "sync"
+        }
+      }
+    }
+  },
+  "ports": {},
+  "resources": {},
+  "extensions": [
+    {
+      "namespace": "sentropic:diagram-presentation",
+      "schemaVersion": "2",
+      "scope": {
+        "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:123de70212a097de",
+      "source": "{\"contractPin\":{\"id\":\"diagram-presentation\",\"version\":\"1\",\"contentDigest\":\"74dadb9c31fff7653ca31692d8db3cfea782baea8d9268a3c20982ea8ab0aeae\"},\"entities\":{\"occurrence:e.archi-business\":{\"form\":\"container\",\"text\":{\"title\":\"Métier\",\"subtitle\":\"Demande et traitement\"}},\"occurrence:e.archi-application\":{\"form\":\"container\",\"text\":{\"title\":\"Applicatif\",\"subtitle\":\"Portail, file, données\"}},\"occurrence:e.archi-requester\":{\"form\":\"card\",\"icon\":\"base\",\"text\":{\"title\":\"Demandeur\",\"kicker\":\"business\"}},\"occurrence:e.archi-case\":{\"form\":\"card\",\"icon\":\"base\",\"text\":{\"title\":\"Traitement d'une demande\",\"kicker\":\"business\"}},\"occurrence:e.archi-assessor\":{\"form\":\"card\",\"icon\":\"base\",\"text\":{\"title\":\"Instructeur\",\"kicker\":\"business\"}},\"occurrence:e.archi-service\":{\"form\":\"card\",\"icon\":\"base\",\"text\":{\"title\":\"Service de traitement\",\"kicker\":\"business\"}},\"occurrence:e.archi-portal\":{\"form\":\"card\",\"icon\":\"base\",\"text\":{\"title\":\"Portail\",\"kicker\":\"application\"}},\"occurrence:e.archi-queue\":{\"form\":\"card\",\"icon\":\"base\",\"text\":{\"title\":\"File de messages\",\"kicker\":\"application\"}},\"occurrence:e.archi-store\":{\"form\":\"card\",\"icon\":\"base\",\"text\":{\"title\":\"Base des dossiers\",\"kicker\":\"application\"}},\"occurrence:e.archi-node\":{\"form\":\"card\",\"icon\":\"base\",\"text\":{\"title\":\"Nœud d'exécution\",\"kicker\":\"technology\"}}},\"legends\":{},\"categoryTokens\":[]}"
+    }
+  ]
+}
