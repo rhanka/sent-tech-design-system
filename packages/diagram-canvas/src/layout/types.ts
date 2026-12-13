@@ -318,6 +318,14 @@ export interface LayoutOptions {
    * reading column). Off, the historical process geometry is unchanged.
    */
   readonly processRowWrap?: boolean;
+  /**
+   * Opt-in (default off): the phone restack packs its entities two per row in
+   * reading order, row-major, at every level that fits two inside the column
+   * the rest of the layout is designed on. Hosts enable it only when
+   * `narrowPairEnabled` says the pair clears that column, so a host that
+   * cannot pair keeps its one-per-row layout byte-identical.
+   */
+  readonly narrowTwoUp?: boolean;
   /** Effective host readability floor for automatic portrait packing. */
   readonly minReadableScale?: number;
   /**

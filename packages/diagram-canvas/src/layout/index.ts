@@ -160,6 +160,23 @@ export {
   type StackLayoutResult,
 } from "./compose.js";
 export {
+  NARROW_CARD_BODY_PX,
+  NARROW_COMPACT_CARD_WIDTH,
+  NARROW_PAIR_GUTTER,
+  NARROW_ROUTE_GUTTERS,
+  NARROW_TEXT_FLOOR_CSS_PX,
+  narrowCardGutter,
+  narrowCardWidth,
+  narrowDesignColumn,
+  narrowPairDisplayScale,
+  narrowPairEnabled,
+  narrowPairBudget,
+  narrowPairFits,
+  narrowPairRows,
+  narrowReadableScale,
+  withNarrowCompactCards,
+} from "./narrowTwoUp.js";
+export {
   effectiveStretch,
   groupLeaves,
   isLayoutGroup,
