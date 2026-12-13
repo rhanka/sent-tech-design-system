@@ -311,14 +311,26 @@
   const maskId = "diagram-connector-mask-" + arrowInstance;
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
+  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
+  // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
+  // from the shared geometry so the live host and renderSceneSvg stay identical.
+  const isSequence = $derived(semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "sequence@1");
+  // Flow, lifecycle and sequence drawings are authored at their reading size:
+  // the camera never enlarges them, and the frame takes the drawing's height
+  // instead of the fixed card-scene aspect ratio.
+  const ownsFrameHeight = $derived(isFlowScene || isSequence);
   // Responsive card packing also drives authored compositions at a narrow
   // frame width: the engine restacks a composed root grid single-column
   // below the phone width (hf-narrow), so withholding the width would leave
   // the wide grid to be fitted at a few percent. Wide frames keep the
   // authored composition on its nominal layout, and so does a composition
   // with peripheral columns (hf-narrow Fix-3, `forwardsNarrowLayoutWidth`).
-  const layoutWidth = $derived(targetWidth ?? (frameWidth !== undefined
-    && isNarrowLayoutWidth(frameWidth) && forwardsNarrowLayoutWidth(hints) ? frameWidth : undefined));
+  // hf-narrow r7 L5 (design §4): a flow/lifecycle/sequence drawing has no
+  // composed grid to withhold, and its phone serpent is priced on the frame
+  // width, so those scene kinds always forward it.
+  const narrowFrame = $derived(frameWidth !== undefined && isNarrowLayoutWidth(frameWidth)
+    && (forwardsNarrowLayoutWidth(hints) || ownsFrameHeight));
+  const layoutWidth = $derived(targetWidth ?? (narrowFrame ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
@@ -329,21 +341,13 @@
   const r7Mode = $derived(isR7ConnectorPresentation(presentation, view, semanticDocument));
   let maxDisplayScale = $state<number>();
   let minReadableScale = $state<number>();
-  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
-  // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
-  // from the shared geometry so the live host and renderSceneSvg stay identical.
-  const isSequence = $derived(semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "sequence@1");
-  // Flow, lifecycle and sequence drawings are authored at their reading size:
-  // the camera never enlarges them, and the frame takes the drawing's height
-  // instead of the fixed card-scene aspect ratio.
-  const ownsFrameHeight = $derived(isFlowScene || isSequence);
   // archimate@2 paints the Sparx notation at the static path's scale bounds.
   const archimateScene = $derived(isArchimateDocument(semanticDocument));
   const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : archimateScene ? ARCHIMATE_MAX_DISPLAY_SCALE : maxDisplayScale);
   const effectiveMinReadableScale = $derived(archimateScene ? ARCHIMATE_MIN_READABLE_SCALE : minReadableScale);
 
   const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
-  const portraitScale = $derived(narrow && forwardsNarrowLayoutWidth(hints)
+  const portraitScale = $derived(narrow && (forwardsNarrowLayoutWidth(hints) || ownsFrameHeight)
     ? resolveMinReadableScale(effectiveMinReadableScale, effectiveMaxDisplayScale)
     : undefined);
   // hf-narrow Fix-3 (P1-A): the narrow restack lays its phone column out in
@@ -404,6 +408,16 @@
     ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
     ...(portraitScale === undefined ? {} : { minReadableScale: portraitScale }),
     ...(narrowDisplayScale === undefined ? {} : { maxDisplayScale: narrowDisplayScale }),
+    // hf-narrow r7 L5 (design §6 "L5 — Hôtes"): activate the phone two-up plan
+    // for the scenes that qualify. The host only *offers* it on the narrow path
+    // it already forwards a width for; the engine decides, and refuses the plan
+    // (one card per row, authored cards) when the frame cannot pay for it, so
+    // desktop and the 380 px Focus dossier column keep their geometry.
+    ...(portraitScale === undefined ? {} : { narrowTwoUp: true }),
+    // hf-narrow r7 L5 (design §3 "Process@1 — serpent", §4): the phone serpent
+    // rides the same offer. `processRowWrap` also wraps a wide reading column, so
+    // it is forwarded only on the narrow path — desktop keeps its geometry.
+    ...(portraitScale === undefined ? {} : { processRowWrap: true }),
   });
 
   let layoutRevision = $state(0);
@@ -433,7 +447,11 @@
     if (!layoutPass.pending) liveLayout.prewarm(layoutInput, foldPresets, true);
   });
 
-  const portrait = $derived(layoutResult.status === "laid-out" && layoutResult.fit.narrowCards === true);
+  // hf-narrow r7 L5 (design §4): the portrait mode is a property of the frame,
+  // not of a composed grid — a phone-width frame is portrait even when the
+  // drawing (process@1, dataflow, sequence) carries no grid to restack.
+  const portrait = $derived(layoutResult.status === "laid-out"
+    && (layoutResult.fit.narrowCards === true || (narrow && ownsFrameHeight)));
 
   let viewWidth = $state<number>();
   let windowHeight = $state<number>();
@@ -917,7 +935,7 @@
   const readout = $derived(zoomReadout(zoom, fit.maxZoom));
   const placement = $derived(scenePlacement(cameraBounds, zoom, zoom > fit.zoom
     ? { fitWidth: viewWidth ?? fit.fitWidth, fitHeight: Math.max(0, viewportHeight - scrollbarHeight) }
-    : fit));
+    : fit, portrait && !viewAll ? { anchorY: "start" } : {}));
   const canZoomIn = $derived(zoom < fit.maxZoom);
   const canZoomOut = $derived(zoom > fit.minZoom);
 
@@ -1334,9 +1352,14 @@
   }
 
   const cardPropsOf = (node: SceneNodeModel) => {
+    // hf-narrow r7 L2b/L5 (design §2): a phone drawing whose plan accepted the
+    // pair paints its cards with the measured mobile anatomy the engine laid
+    // them out with — same flag on both sides, so the box never disagrees.
+    const narrowMobile = layoutResult.status === "laid-out" && layoutResult.fit.narrowCardAnatomy === true;
     const projected = projectCardProps(node.presentation, {
       entityId: node.entity,
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
+      ...(narrowMobile ? { narrowMobile } : {}),
     });
     return projected.kind === "card"
       ? {
@@ -1344,7 +1367,13 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
-          ...(portrait ? { completeText: true } : {}),
+          // Design §2: a paired phone card is measured, not completed — its title
+          // keeps two lines and its secondary line is hidden, so forcing the
+          // complete text here would undo the very anatomy the plan priced.
+          ...(portrait && !narrowMobile ? { completeText: true } : {}),
+          // The paired row measured the card narrower than its anatomy; paint it
+          // at that width so it wraps inside the zone frame it was measured in.
+          ...(narrowMobile ? { width: node.rect.width } : {}),
           height: node.rect.height,
         }
       : undefined;

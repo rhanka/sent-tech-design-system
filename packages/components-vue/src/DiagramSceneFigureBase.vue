@@ -107,6 +107,14 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
         ...(layoutWidth.value === undefined ? {} : { targetWidth: layoutWidth.value }),
         ...(portraitScale.value === undefined ? {} : { minReadableScale: portraitScale.value }),
         ...(narrowDisplayScale.value === undefined ? {} : { maxDisplayScale: narrowDisplayScale.value }),
+        // hf-narrow r7 L5 (design §6 "L5 — Hôtes"): offer the phone two-up plan on
+        // the narrow path the host already forwards a width for; the engine
+        // decides and refuses it when the frame cannot pay for it.
+        ...(portraitScale.value === undefined ? {} : { narrowTwoUp: true }),
+        // hf-narrow r7 L5 (design §3 "Process@1 — serpent", §4): the phone serpent
+        // rides the same offer; `processRowWrap` also wraps a wide reading column,
+        // so the narrow path is the only one that forwards it.
+        ...(portraitScale.value === undefined ? {} : { processRowWrap: true }),
 }));
 
 // Returning to a fold restores its original orientation and camera fit.
@@ -281,9 +289,15 @@ function restoreToggleFocus() {
 }
 watch(layoutResult, () => { void nextTick(restoreToggleFocus); }, { flush: 'post' });
 function cardPropsOf(node: SceneNodeModel) {
+    // hf-narrow r7 L2b/L5 (design §2): a phone drawing whose plan accepted the pair
+    // paints its cards with the measured mobile anatomy the engine laid them out with.
+    const narrowMobile = layoutResult.value?.status === 'laid-out' && layoutResult.value.fit.narrowCardAnatomy === true;
     const projected = projectCardProps(node.presentation, { entityId: node.entity,
-        resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value ? { completeText: true } : {}), height: node.rect.height } : undefined;
+        resolveGlyph: props.resolveGlyph ?? getDiagramGlyph, ...(narrowMobile ? { narrowMobile } : {}) });
+    // The paired row measured the card narrower than its anatomy; paint it at that
+    // width so it wraps inside the zone frame it was measured in.
+    const width = narrowMobile ? node.rect.width : undefined;
+    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value && !narrowMobile ? { completeText: true } : {}), ...(width === undefined ? {} : { width }), height: node.rect.height } : undefined;
 }
 function zonePropsOf(node: SceneNodeModel) {
     const title = node.presentation?.text.title ?? '';

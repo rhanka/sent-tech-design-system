@@ -173,7 +173,18 @@ export function cameraFit(input: CameraFitInput): CameraFit {
   const zoom = input.unconstrained === true || input.fitToWindow === true
     ? (applied > 0 ? applied : zoomFit > 0 ? zoomFit : readableFloor)
     : Math.max(readableFloor, applied);
-  const fitHeight = hasExplicitHeight
+  /*
+   * Design §4 (hf-narrow r7 L5): the portrait frame is the reader's frame, not
+   * the drawing's — `frameHeight = min(availableHeight, frameWidth · 16/9)`.
+   * A drawing taller than it scrolls; a drawing shorter than it sits at the top
+   * of the frame (`scenePlacement` anchors it there) and never shrinks the frame
+   * to its own ink, which is what used to leave a short phone scene with a
+   * postage-stamp viewport. « Tout voir » and the window-fit mode keep their own
+   * distinct behaviour (design §4): they must contain the whole drawing, so their
+   * frame is the drawing's.
+   */
+  const readerFrame = input.portrait === true && input.unconstrained !== true && input.fitToWindow !== true;
+  const fitHeight = hasExplicitHeight || readerFrame
     ? box.height
     : Math.min(box.height, Math.ceil((bounds.height * zoom + 2 * FIT_PAINT_INSET) * 64) / 64);
   return { fitWidth: box.width, fitHeight, zoomFit, zoom, minZoom: zoom, maxZoom, pans: zoom > zoomFit };

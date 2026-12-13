@@ -1796,8 +1796,18 @@ export interface ScenePlacement {
  * Where the drawing sits in the fit box at a zoom: centred on every axis it
  * fits, flush with the start on an axis it overflows (the viewport scrolls
  * that axis). Transform only — geometry is never touched (Z-6).
+ *
+ * `anchorY: "start"` pins the vertical axis to the top even when the drawing
+ * fits: design §4 asks the portrait camera for `translateY = FIT_PAINT_INSET −
+ * ink.y · zoom` and `scrollTop = 0`, so a phone reader always starts at the
+ * beginning of the drawing instead of at the middle of an empty 9:16 frame.
  */
-export function scenePlacement(bounds: Rect | undefined, zoom: number, fit: Pick<CameraFit, "fitWidth" | "fitHeight">): ScenePlacement {
+export function scenePlacement(
+  bounds: Rect | undefined,
+  zoom: number,
+  fit: Pick<CameraFit, "fitWidth" | "fitHeight">,
+  options: { readonly anchorY?: "center" | "start" | undefined } = {},
+): ScenePlacement {
   if (bounds === undefined) {
     return { contentWidth: 0, contentHeight: 0, translateX: 0, translateY: 0, overflowX: false, overflowY: false };
   }
@@ -1807,7 +1817,7 @@ export function scenePlacement(bounds: Rect | undefined, zoom: number, fit: Pick
   const overflowX = contentWidth > fit.fitWidth + 0.5;
   const overflowY = contentHeight > fit.fitHeight + 0.5;
   const startX = overflowX ? FIT_PAINT_INSET : (fit.fitWidth - bounds.width * zoom) / 2;
-  const startY = overflowY ? FIT_PAINT_INSET : (fit.fitHeight - bounds.height * zoom) / 2;
+  const startY = overflowY || options.anchorY === "start" ? FIT_PAINT_INSET : (fit.fitHeight - bounds.height * zoom) / 2;
   return {
     contentWidth,
     contentHeight,
