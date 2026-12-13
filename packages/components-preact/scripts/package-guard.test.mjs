@@ -124,6 +124,21 @@ test("non-registry dependency specs are rejected in every dependency field", () 
     "foo/bar/baz",
     "-owner/repo",
     "owner/repo/v1.2.3",
+    // Review r5, P3: three specs the ALLOWLIST accepted because they are
+    // spelled like a version or a tag, and npm classifies as LOCAL FILES before
+    // it parses either (verified against npm-package-arg 12): an archive name
+    // is a tarball on disk, `1.2.3+foo.tgz` included, because build metadata
+    // may hold dots.
+    "archive.tgz",
+    "archive.tar.gz",
+    "1.2.3+foo.tgz",
+    "archive.tar",
+    "Archive.TGZ",
+    // …and a separator makes the spec a directory, which is the other local
+    // shape npm reads before any version parse.
+    "dist/1.2.3",
+    "1.2.3/dist",
+    "vendor\\1.2.3",
   ]) {
     assert.match(
       violationsFor({ dependencies: { "lucide-preact": spec } }).join("\n"),
@@ -168,6 +183,10 @@ test("an npm: alias to a registry package is a registry spec, and only a registr
     "npm:pkg",
     "npm:",
     "npm:@scope/",
+    // Review r5, P3: the target is what npm parses, so the local-file shapes
+    // are refused there too.
+    "npm:pkg@1.2.3.tgz",
+    "npm:pkg@1.2.3/dist",
   ]) {
     assert.match(
       violationsFor({ devDependencies: { typescript: spec } }).join("\n"),
