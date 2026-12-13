@@ -1,0 +1,394 @@
+/**
+ * The wire model of "DS–Focus component contracts v1.0" as Focus v2.1 needs it
+ * on the DS side, plus the two bound tables the gate applies.
+ *
+ * WHY A LOCAL COPY OF THE PROTOCOL TYPES
+ * The protocol team owns the normative schema. This package is the DS half of
+ * lot F1: it must be able to generate, approve and validate a snapshot without
+ * a protocol release in flight. The copy is therefore marked EXPERIMENTAL and
+ * is pinned to the frozen spec revision it implements; nothing here may be
+ * published as the protocol.
+ */
+
+import type { JsonValue } from "./canonical.js";
+
+export type { JsonValue };
+
+export const CONTRACT_SNAPSHOT_FORMAT = "ds-contract-snapshot/v1" as const;
+export const COMPONENT_KIND = "component" as const;
+export const RESOURCE_ID_PREFIX = "ui://sentropic/components/" as const;
+
+/** `Name ::= Letter (Letter | Digit | "_" | "-"){0,127}` (spec §1). */
+export const NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,127}$/;
+/** `Digest ::= "sha256:" LowerHex{64}`. */
+export const DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/;
+/** `FamilyPart ::= [a-z] ([a-z] | Digit | "-"){0,62}` and dotted join. */
+export const SNAPSHOT_ID_PATTERN = /^[a-z][a-z0-9-]{0,62}(\.[a-z][a-z0-9-]{0,62})*$/;
+/** Exact SemVer 2.0.0, no ranges (spec §2.5). */
+export const SEMVER_PATTERN =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?$/;
+
+// ---------------------------------------------------------------------------
+// Closed schema meta-schema (spec §4)
+// ---------------------------------------------------------------------------
+
+export type Scalar = string | number | boolean | null;
+
+export interface ObjectSchema {
+  type: "object";
+  additionalProperties: false;
+  properties: { [key: string]: Schema };
+  required: string[];
+}
+
+export interface ArraySchema {
+  type: "array";
+  items: Schema;
+  minItems?: number;
+  maxItems: number;
+}
+
+export interface StringSchema {
+  type: "string";
+  minLength?: number;
+  maxLength: number;
+}
+
+export interface NumericSchema {
+  type: "number" | "integer";
+  minimum: number;
+  maximum: number;
+}
+
+export interface BooleanSchema {
+  type: "boolean";
+}
+
+export interface NullSchema {
+  type: "null";
+}
+
+export interface EnumSchema {
+  enum: Scalar[];
+}
+
+export interface ConstSchema {
+  const: Scalar;
+}
+
+export interface UnionSchema {
+  oneOf: NonUnionSchema[];
+}
+
+export type NonUnionSchema =
+  | ObjectSchema
+  | ArraySchema
+  | StringSchema
+  | NumericSchema
+  | BooleanSchema
+  | NullSchema
+  | EnumSchema
+  | ConstSchema;
+
+export type Schema = NonUnionSchema | UnionSchema;
+
+// ---------------------------------------------------------------------------
+// Declarations carried by a contract
+// ---------------------------------------------------------------------------
+
+export interface SlotDeclaration {
+  name: string;
+  min: number;
+  max: number;
+  children: string[];
+  text: boolean;
+}
+
+export type BindName = "filter" | "sort" | "activeTab" | "expanded" | "selection" | "value";
+
+export interface SignalDeclaration {
+  name: string;
+  bind: BindName;
+  schema: Schema;
+}
+
+export interface SetPermission {
+  action: "set";
+  state: string;
+}
+
+export interface TogglePermission {
+  action: "toggle";
+  state: string;
+}
+
+export interface SortPermission {
+  action: "sort";
+  state: string;
+}
+
+export interface FilterPermission {
+  action: "filter";
+  state: string;
+}
+
+export interface NavigatePermission {
+  action: "navigateAnchor";
+}
+
+export interface ExportPermission {
+  action: "exportComments";
+  format: "json" | "yaml";
+}
+
+export type Permission =
+  | SetPermission
+  | TogglePermission
+  | SortPermission
+  | FilterPermission
+  | NavigatePermission
+  | ExportPermission;
+
+export interface EventDeclaration {
+  name: string;
+  payloadSchema: Schema;
+  actions: Permission[];
+}
+
+export type CheckKind = "unique" | "rowWidth" | "member" | "sameLength" | "index";
+
+export interface UniqueCheck {
+  kind: "unique";
+  path: string;
+}
+
+export interface RowWidthCheck {
+  kind: "rowWidth";
+  rows: string;
+  columns: string;
+}
+
+export interface MemberCheck {
+  kind: "member";
+  value: string;
+  array: string;
+}
+
+export interface SameLengthCheck {
+  kind: "sameLength";
+  left: string;
+  right: string;
+}
+
+export interface IndexCheck {
+  kind: "index";
+  value: string;
+  array: string;
+}
+
+export type Check = UniqueCheck | RowWidthCheck | MemberCheck | SameLengthCheck | IndexCheck;
+
+export interface AssetProperty {
+  /** RFC 6901 pointer from `/props/values/...`. */
+  path: string;
+  mediaTypes: string[];
+}
+
+export type ContractStatus = "admissible" | "admissible-with-actions" | "needs-work";
+
+export interface Contract {
+  id: string;
+  contractDigest: string;
+  adapterDigest: string;
+  status: ContractStatus;
+  reason: string;
+  propsSchema: ObjectSchema;
+  slots?: SlotDeclaration[];
+  signals?: SignalDeclaration[];
+  events?: EventDeclaration[];
+  checks?: Check[];
+  assetProps?: AssetProperty[];
+}
+
+export interface ContractSnapshot {
+  format: typeof CONTRACT_SNAPSHOT_FORMAT;
+  id: string;
+  version: string;
+  snapshotDigest: string;
+  runtimeDigest: string;
+  contracts: Contract[];
+}
+
+export interface SnapshotRef {
+  id: string;
+  version: string;
+  digest: string;
+}
+
+// ---------------------------------------------------------------------------
+// Component instances (spec §5) and declarative behaviour (spec §6)
+// ---------------------------------------------------------------------------
+
+export interface ValueFromEvent {
+  from: "event";
+  field?: string;
+}
+
+export interface ValueFromState {
+  from: "state";
+  name: string;
+}
+
+export interface ValueFromLiteral {
+  from: "literal";
+  value: JsonValue;
+}
+
+export type ValueSource = ValueFromEvent | ValueFromState | ValueFromLiteral;
+
+export interface SetAction {
+  action: "set";
+  state: string;
+  value: ValueSource;
+}
+
+export interface SortAction {
+  action: "sort";
+  state: string;
+  value: ValueSource;
+}
+
+export interface FilterAction {
+  action: "filter";
+  state: string;
+  value: ValueSource;
+}
+
+export interface ToggleAction {
+  action: "toggle";
+  state: string;
+}
+
+export interface NavigateAction {
+  action: "navigateAnchor";
+  anchor: string;
+}
+
+export interface ExportAction {
+  action: "exportComments";
+  format: "json" | "yaml";
+}
+
+export type Action = SetAction | SortAction | FilterAction | ToggleAction | NavigateAction | ExportAction;
+
+export interface ComponentProps {
+  values: { [key: string]: JsonValue };
+  state?: { [key: string]: JsonValue };
+  on?: { [key: string]: Action };
+}
+
+export interface TextSlotNode {
+  kind: "text";
+  text: string;
+}
+
+export interface ComponentSection {
+  kind: typeof COMPONENT_KIND;
+  id: string;
+  component: string;
+  contractDigest: string;
+  props: ComponentProps;
+  slots?: { [key: string]: SlotNode[] };
+  caption?: string;
+  alt?: string;
+  accessibleName?: string;
+}
+
+export type SlotNode = TextSlotNode | ComponentSection;
+
+/** A section of the dossier. F1 validates `component` sections. */
+export interface DossierSection {
+  kind: string;
+  id: string;
+  [key: string]: unknown;
+}
+
+export interface ContractDossier {
+  contractSnapshot: SnapshotRef;
+  sections: DossierSection[];
+  [key: string]: unknown;
+}
+
+// ---------------------------------------------------------------------------
+// Bounds
+// ---------------------------------------------------------------------------
+
+/**
+ * Protocol maxima of spec §3. A contract or host MAY be stricter; nothing may
+ * be looser. There is deliberately no standalone HTML size cap (owner OD2):
+ * the exporter measures and reports, it never refuses for size.
+ */
+export const PROTOCOL_LIMITS = {
+  snapshotBytes: 16_777_216,
+  dossierBytes: 67_108_864,
+  manifestBytes: 1_048_576,
+  nodes: 1_000_000,
+  jsonDepth: 128,
+  contracts: 1_024,
+  componentInstances: 4_096,
+  componentDepth: 12,
+  schemaDepth: 24,
+  dataDepth: 32,
+  propertiesPerObject: 256,
+  oneOfBranches: 16,
+  totalOneOfBranches: 16_384,
+  checksPerContract: 64,
+  totalChecks: 8_192,
+  childrenPerSlot: 64,
+  itemsPerDataArray: 1_000,
+  stringScalars: 16_384,
+  numericTokenBytes: 256,
+  standaloneHtmlBytes: null,
+} as const;
+
+/**
+ * F1 host profile: the stricter engineering defaults of design §2.2, kept as a
+ * separate, documented table because spec §3 explicitly allows stricter host
+ * limits. The gate references these numbers by code, never inline.
+ */
+export interface HostLimits {
+  componentDepth: number;
+  componentInstances: number;
+  propsDepth: number;
+  propsVolumeBytes: number;
+  slotText: number;
+  slotChildren: number;
+  dataItems: number;
+  stringScalars: number;
+}
+
+export const HOST_LIMITS: HostLimits = {
+  componentDepth: 8,
+  componentInstances: 512,
+  propsDepth: 8,
+  propsVolumeBytes: 262_144,
+  slotText: 4_096,
+  slotChildren: 64,
+  dataItems: 1_000,
+  stringScalars: 16_384,
+};
+
+export type LimitTable = HostLimits;
+
+/** Resource identifier derivation and exact resolution (spec §1). */
+export function resourceIdOf(componentId: string): string {
+  return `${RESOURCE_ID_PREFIX}${componentId}`;
+}
+
+export function componentIdOfRef(reference: string): string | null {
+  if (NAME_PATTERN.test(reference)) return reference;
+  if (!reference.startsWith(RESOURCE_ID_PREFIX)) return null;
+  const tail = reference.slice(RESOURCE_ID_PREFIX.length);
+  if (!NAME_PATTERN.test(tail)) return null;
+  return tail;
+}

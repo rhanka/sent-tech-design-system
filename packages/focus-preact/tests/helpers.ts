@@ -1,0 +1,72 @@
+/**
+ * Shared test rig: paths, fixtures and the admitted snapshot.
+ *
+ * Everything is read from the package itself, never from the repository cwd, so
+ * the suite behaves the same under `vitest` from the package and from a CI job
+ * that only has the workspace.
+ */
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseStrictJson } from "../src/canonical.js";
+import type { JsonValue } from "../src/canonical.js";
+import { admitSnapshot, createSnapshotHandle } from "../src/snapshot.js";
+import type { SnapshotHandle } from "../src/snapshot.js";
+import { resolvePaths } from "../src/root.js";
+import type { FocusPaths } from "../src/root.js";
+import type { Contract, ContractDossier, ContractSnapshot } from "../src/types.js";
+
+export const PACKAGE_DIR = fileURLToPath(new URL("..", import.meta.url));
+
+export function paths(): FocusPaths {
+  return resolvePaths(PACKAGE_DIR);
+}
+
+export function readText(path: string): string {
+  return readFileSync(path, "utf8");
+}
+
+export function readJson(path: string): JsonValue {
+  return parseStrictJson(readText(path));
+}
+
+/** A committed fixture dossier, decoded strictly. */
+export function fixture(name: string): ContractDossier {
+  return readJson(join(paths().fixturesDir, name)) as unknown as ContractDossier;
+}
+
+/** A committed generated artifact, decoded strictly. */
+export function generated(name: string): JsonValue {
+  return readJson(join(paths().generatedDir, name));
+}
+
+export function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+let cached: { value: ContractSnapshot; handle: SnapshotHandle } | null = null;
+
+/** The committed snapshot, admitted once per worker. */
+export function snapshot(): { value: ContractSnapshot; handle: SnapshotHandle } {
+  if (cached === null) {
+    const value = generated("snapshot.v1.json") as unknown as ContractSnapshot;
+    const admission = admitSnapshot(value as unknown as JsonValue);
+    if (!admission.ok) {
+      throw new Error(`committed snapshot is not admissible: ${JSON.stringify(admission.refusals)}`);
+    }
+    cached = { value, handle: createSnapshotHandle(value) };
+  }
+  return cached;
+}
+
+export function contract(id: string): Contract {
+  const entry = snapshot().value.contracts.find((candidate) => candidate.id === id);
+  if (entry === undefined) throw new Error(`no contract ${id} in the snapshot`);
+  return entry;
+}
+
+/** The three F1 elements, read off the snapshot rather than retyped. */
+export function pinned(component: string): { component: string; contractDigest: string } {
+  return { component, contractDigest: contract(component).contractDigest };
+}

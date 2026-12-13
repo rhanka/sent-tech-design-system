@@ -1,0 +1,340 @@
+{
+  "format": "ds-contract-snapshot/v1",
+  "id": "sentropic.focus.preact",
+  "version": "1.0.0",
+  "runtimeDigest": "sha256:d877548be8273ae87b900909546b5452210dac268c005fd0246c497442346492",
+  "contracts": [
+    {
+      "id": "Card",
+      "adapterDigest": "sha256:4b5b8d4afdbfd7ad4ea7d7785c08391e93f1d52f444b8c53ca9a791bd463652a",
+      "status": "admissible",
+      "reason": "Declarative content and a bounded body slot",
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "interactive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "slots": [
+        {
+          "name": "body",
+          "min": 0,
+          "max": 16,
+          "children": [
+            "Card",
+            "DataTable",
+            "Tabs",
+            "Tag",
+            "Tile"
+          ],
+          "text": true
+        }
+      ],
+      "contractDigest": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+    },
+    {
+      "id": "DataTable",
+      "adapterDigest": "sha256:885bc762accf0e1463a18149501851ef1f5700fc253d13a2c66c37cb3a8ee329",
+      "status": "admissible-with-actions",
+      "reason": "Sort and filter are declarative action descriptors over local signals",
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "array",
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "maxLength": 1024
+              }
+            }
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "columns",
+          "rows"
+        ]
+      },
+      "signals": [
+        {
+          "name": "query",
+          "bind": "filter",
+          "schema": {
+            "type": "string",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "sortOrder",
+          "bind": "sort",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "column": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "direction": {
+                "enum": [
+                  "asc",
+                  "desc"
+                ]
+              }
+            },
+            "required": [
+              "column",
+              "direction"
+            ]
+          }
+        }
+      ],
+      "events": [
+        {
+          "name": "filter",
+          "payloadSchema": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "actions": [
+            {
+              "action": "filter",
+              "state": "query"
+            }
+          ]
+        },
+        {
+          "name": "sort",
+          "payloadSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "column": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "direction": {
+                "enum": [
+                  "asc",
+                  "desc"
+                ]
+              }
+            },
+            "required": [
+              "column",
+              "direction"
+            ]
+          },
+          "actions": [
+            {
+              "action": "sort",
+              "state": "sortOrder"
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "kind": "member",
+          "value": "/props/state/sortOrder/column",
+          "array": "/props/values/columns"
+        },
+        {
+          "kind": "rowWidth",
+          "rows": "/props/values/rows",
+          "columns": "/props/values/columns"
+        },
+        {
+          "kind": "unique",
+          "path": "/props/values/columns"
+        }
+      ],
+      "contractDigest": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+    },
+    {
+      "id": "Tabs",
+      "adapterDigest": "sha256:dba9026598cd360193ad159e4fecd2d8dfe8c07a0e7217ac9f278c611456a007",
+      "status": "admissible-with-actions",
+      "reason": "The active panel is a declarative integer signal, set by the tab-change event",
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "labels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        },
+        "required": [
+          "labels"
+        ]
+      },
+      "slots": [
+        {
+          "name": "panels",
+          "min": 1,
+          "max": 8,
+          "children": [
+            "Card",
+            "DataTable",
+            "Tag",
+            "Tile"
+          ],
+          "text": false
+        }
+      ],
+      "signals": [
+        {
+          "name": "active",
+          "bind": "activeTab",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          }
+        }
+      ],
+      "events": [
+        {
+          "name": "tab-change",
+          "payloadSchema": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "actions": [
+            {
+              "action": "set",
+              "state": "active"
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "kind": "index",
+          "value": "/props/state/active",
+          "array": "/slots/panels"
+        },
+        {
+          "kind": "sameLength",
+          "left": "/props/values/labels",
+          "right": "/slots/panels"
+        }
+      ],
+      "contractDigest": "sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1"
+    },
+    {
+      "id": "Tag",
+      "adapterDigest": "sha256:6b58c47a3de81131d93b9c21a2e94445623b00dd415582644e994a5a543ae57a",
+      "status": "admissible",
+      "reason": "Declarative label, tone and size",
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "tone": {
+            "enum": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "error"
+            ]
+          },
+          "size": {
+            "enum": [
+              "sm",
+              "md"
+            ]
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "contractDigest": "sha256:c462f8ae521f7c43b2b175217e5ca77beeef477112340d325dcea8fed354a5aa"
+    },
+    {
+      "id": "Tile",
+      "adapterDigest": "sha256:eccf2a0f6c2511f7e16bda4715f6af9849b77f6172f0f25d9fc312785112d2e2",
+      "status": "admissible",
+      "reason": "Declarative title, description and selectable variant; no href prop (navigation is an action)",
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "variant": {
+            "enum": [
+              "static",
+              "selectable"
+            ]
+          },
+          "selected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "contractDigest": "sha256:02ad6463bb986345a102d70aa06e12e677273f45e0a61349a7bcdd8e1b9d1d50"
+    }
+  ],
+  "snapshotDigest": "sha256:b510f6e5854a310a40d993ab85ea2846994c9599de43e0075e3b82fe452fd539"
+}
