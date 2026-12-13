@@ -1,0 +1,1076 @@
+{
+  "format": "focus-closed-schemas/v1",
+  "experimental": true,
+  "note": "Experimental local copy of the Focus v2.1 closed props and slots schemas. The protocol team owns the real schema (DS–Focus component contracts v1.0). Closed: additionalProperties is false at every object level.",
+  "contractSnapshot": {
+    "id": "sentropic.focus.preact",
+    "version": "1.0.0",
+    "digest": "sha256:b510f6e5854a310a40d993ab85ea2846994c9599de43e0075e3b82fe452fd539"
+  },
+  "components": [
+    {
+      "id": "Card",
+      "contractDigest": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e",
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "interactive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "slotsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "component"
+                    },
+                    "component": {
+                      "enum": [
+                        "Card",
+                        "DataTable",
+                        "Tabs",
+                        "Tag",
+                        "Tile"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "component"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "text"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 16384
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "text"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "required": []
+      },
+      "sectionSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "component"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "component": {
+            "const": "Card"
+          },
+          "contractDigest": {
+            "const": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+          },
+          "props": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "values": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "subtitle": {
+                    "type": "string",
+                    "maxLength": 240
+                  },
+                  "interactive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              }
+            },
+            "required": [
+              "values"
+            ]
+          },
+          "slots": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "body": {
+                "type": "array",
+                "maxItems": 16,
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "component"
+                        },
+                        "component": {
+                          "enum": [
+                            "Card",
+                            "DataTable",
+                            "Tabs",
+                            "Tag",
+                            "Tile"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "component"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "text"
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 0,
+                          "maxLength": 16384
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "text"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": []
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "accessibleName": {
+            "type": "string",
+            "maxLength": 16384
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "component",
+          "contractDigest",
+          "props"
+        ]
+      }
+    },
+    {
+      "id": "DataTable",
+      "contractDigest": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69",
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "array",
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "maxLength": 1024
+              }
+            }
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "columns",
+          "rows"
+        ]
+      },
+      "slotsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      },
+      "sectionSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "component"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "component": {
+            "const": "DataTable"
+          },
+          "contractDigest": {
+            "const": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+          },
+          "props": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "values": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "columns": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 32,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "rows": {
+                    "type": "array",
+                    "maxItems": 1000,
+                    "items": {
+                      "type": "array",
+                      "maxItems": 32,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 1024
+                      }
+                    }
+                  },
+                  "caption": {
+                    "type": "string",
+                    "maxLength": 240
+                  }
+                },
+                "required": [
+                  "columns",
+                  "rows"
+                ]
+              },
+              "state": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "maxLength": 256
+                  },
+                  "sortOrder": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "column": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "column",
+                      "direction"
+                    ]
+                  }
+                },
+                "required": [
+                  "query",
+                  "sortOrder"
+                ]
+              },
+              "on": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "filter": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "action": {
+                        "const": "filter"
+                      },
+                      "state": {
+                        "const": "query"
+                      },
+                      "value": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "const": "event"
+                              }
+                            },
+                            "required": [
+                              "from"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "const": "event"
+                              },
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "field"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "const": "state"
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "name"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "const": "literal"
+                              },
+                              "value": {
+                                "type": "string",
+                                "maxLength": 256
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "value"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "state",
+                      "value"
+                    ]
+                  },
+                  "sort": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "action": {
+                        "const": "sort"
+                      },
+                      "state": {
+                        "const": "sortOrder"
+                      },
+                      "value": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "const": "event"
+                              }
+                            },
+                            "required": [
+                              "from"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "const": "event"
+                              },
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "field"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "const": "state"
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "name"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "const": "literal"
+                              },
+                              "value": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "column": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "direction": {
+                                    "enum": [
+                                      "asc",
+                                      "desc"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "column",
+                                  "direction"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "value"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "state",
+                      "value"
+                    ]
+                  }
+                },
+                "required": []
+              }
+            },
+            "required": [
+              "values",
+              "state"
+            ]
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "accessibleName": {
+            "type": "string",
+            "maxLength": 16384
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "component",
+          "contractDigest",
+          "props"
+        ]
+      }
+    },
+    {
+      "id": "Tabs",
+      "contractDigest": "sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1",
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "labels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        },
+        "required": [
+          "labels"
+        ]
+      },
+      "slotsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "panels": {
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "component"
+                },
+                "component": {
+                  "enum": [
+                    "Card",
+                    "DataTable",
+                    "Tag",
+                    "Tile"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "component"
+              ]
+            }
+          }
+        },
+        "required": [
+          "panels"
+        ]
+      },
+      "sectionSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "component"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "component": {
+            "const": "Tabs"
+          },
+          "contractDigest": {
+            "const": "sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1"
+          },
+          "props": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "values": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "labels": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  }
+                },
+                "required": [
+                  "labels"
+                ]
+              },
+              "state": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "active": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 7
+                  }
+                },
+                "required": [
+                  "active"
+                ]
+              },
+              "on": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "tab-change": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "action": {
+                        "const": "set"
+                      },
+                      "state": {
+                        "const": "active"
+                      },
+                      "value": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "const": "event"
+                              }
+                            },
+                            "required": [
+                              "from"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "const": "event"
+                              },
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "field"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "const": "state"
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "name"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "const": "literal"
+                              },
+                              "value": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 7
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "value"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "state",
+                      "value"
+                    ]
+                  }
+                },
+                "required": []
+              }
+            },
+            "required": [
+              "values",
+              "state"
+            ]
+          },
+          "slots": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "panels": {
+                "type": "array",
+                "maxItems": 8,
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "component"
+                    },
+                    "component": {
+                      "enum": [
+                        "Card",
+                        "DataTable",
+                        "Tag",
+                        "Tile"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "component"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "panels"
+            ]
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "accessibleName": {
+            "type": "string",
+            "maxLength": 16384
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "component",
+          "contractDigest",
+          "props",
+          "slots"
+        ]
+      }
+    },
+    {
+      "id": "Tag",
+      "contractDigest": "sha256:c462f8ae521f7c43b2b175217e5ca77beeef477112340d325dcea8fed354a5aa",
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "tone": {
+            "enum": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "error"
+            ]
+          },
+          "size": {
+            "enum": [
+              "sm",
+              "md"
+            ]
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "slotsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      },
+      "sectionSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "component"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "component": {
+            "const": "Tag"
+          },
+          "contractDigest": {
+            "const": "sha256:c462f8ae521f7c43b2b175217e5ca77beeef477112340d325dcea8fed354a5aa"
+          },
+          "props": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "values": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "tone": {
+                    "enum": [
+                      "neutral",
+                      "info",
+                      "success",
+                      "warning",
+                      "error"
+                    ]
+                  },
+                  "size": {
+                    "enum": [
+                      "sm",
+                      "md"
+                    ]
+                  }
+                },
+                "required": [
+                  "label"
+                ]
+              }
+            },
+            "required": [
+              "values"
+            ]
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "accessibleName": {
+            "type": "string",
+            "maxLength": 16384
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "component",
+          "contractDigest",
+          "props"
+        ]
+      }
+    },
+    {
+      "id": "Tile",
+      "contractDigest": "sha256:02ad6463bb986345a102d70aa06e12e677273f45e0a61349a7bcdd8e1b9d1d50",
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "variant": {
+            "enum": [
+              "static",
+              "selectable"
+            ]
+          },
+          "selected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "slotsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      },
+      "sectionSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "component"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "component": {
+            "const": "Tile"
+          },
+          "contractDigest": {
+            "const": "sha256:02ad6463bb986345a102d70aa06e12e677273f45e0a61349a7bcdd8e1b9d1d50"
+          },
+          "props": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "values": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "variant": {
+                    "enum": [
+                      "static",
+                      "selectable"
+                    ]
+                  },
+                  "selected": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              }
+            },
+            "required": [
+              "values"
+            ]
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "accessibleName": {
+            "type": "string",
+            "maxLength": 16384
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "component",
+          "contractDigest",
+          "props"
+        ]
+      }
+    }
+  ]
+}

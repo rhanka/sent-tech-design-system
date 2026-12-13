@@ -1,0 +1,30 @@
+{
+  "name": "@sentropic/focus-preact",
+  "version": "0.0.0-f1",
+  "private": true,
+  "license": "MIT",
+  "description": "Experimental DS half of Focus lot F1: closed component contracts, deterministic validation, Preact SSR and Signals islands for standalone decision dossiers.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./canonical": "./src/canonical.ts",
+    "./snapshot": "./src/snapshot.ts",
+    "./validate": "./src/validate/index.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "build:standalone": "node scripts/build-standalone.mjs",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --maxWorkers=2",
+    "test:browser": "node tests/browser/artifact.browser.mjs"
+  },
+  "dependencies": {
+    "@preact/signals": "2.11.4",
+    "preact": "10.29.8"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.7",
+    "typescript": "5.9.3",
+    "vitest": "4.1.11"
+  }
+}
