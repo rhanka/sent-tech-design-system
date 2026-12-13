@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:72bd83224280b1fb3f2ca956a17c988c4d30e2961bf1c5032747747415b2baaa",
-  "entryDigest": "sha256:1a418188a54e8e58fde2b5c04a307a6b031ba80268a0656025f857125f32af05",
+  "digest": "sha256:e33a9782a4132df3e7f5b221b3b28c2d439158cd85ecd3a6c60567a78e7db333",
+  "entryDigest": "sha256:aa1341f393672d7982dbf6e58bd1d95c5f8269c7c97308093202d367cd015e48",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

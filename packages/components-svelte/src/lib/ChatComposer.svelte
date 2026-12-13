@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Send, Square } from "@lucide/svelte";
+  import { Send, Square } from "./lucide/index.js";
   import type { Snippet } from "svelte";
   import type { HTMLFormAttributes } from "svelte/elements";
   import Button from "./Button.svelte";

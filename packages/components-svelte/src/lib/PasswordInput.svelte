@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { HTMLInputAttributes } from "svelte/elements";
-  import { Eye, EyeOff } from "@lucide/svelte";
+  import { Eye, EyeOff } from "./lucide/index.js";
 
   type PasswordInputProps = Omit<HTMLInputAttributes, "class" | "size" | "type" | "value"> & {
     label?: string;

@@ -72,7 +72,7 @@
 </script>
 
 <script lang="ts">
-  import { ChevronDown } from "@lucide/svelte";
+  import { ChevronDown } from "./lucide/index.js";
 
   let {
     user = null,

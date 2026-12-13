@@ -1,8 +1,8 @@
 {
   "componentId": "time-picker",
   "contractSource": "derived",
-  "digest": "sha256:5c26f63446a5d0ebf4051b8d3e2911879d0b4c7290593df02940ebdc5fa6a956",
-  "entryDigest": "sha256:d2b0a8d19227b6054b9fdac5454590568191be3bcebe53cdbbc0232ae86ab08a",
+  "digest": "sha256:786f6588c9ea19c40dfc8f0389c2614b8e84d2dc738f6984c35063309fdc500b",
+  "entryDigest": "sha256:3f0cb359390dedfa572d8ee6ad766ef0d698523ecceb92b5e41acc80fe085d8b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

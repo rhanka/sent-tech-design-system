@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-  import { LoaderCircle, CircleCheck, CircleAlert } from "@lucide/svelte";
+  import { LoaderCircle, CircleCheck, CircleAlert } from "./lucide/index.js";
   import type { HTMLAttributes } from "svelte/elements";
 
   type AutosaveProps = Omit<HTMLAttributes<HTMLDivElement>, "class"> & {

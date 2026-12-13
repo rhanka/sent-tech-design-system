@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
-  import { X } from "@lucide/svelte";
+  import { X } from "./lucide/index.js";
 
   type TagProps = Omit<HTMLAttributes<HTMLSpanElement>, "class"> & {
     tone?: "neutral" | "success" | "warning" | "error" | "info";

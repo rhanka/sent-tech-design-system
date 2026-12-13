@@ -15,7 +15,7 @@
 </script>
 
 <script lang="ts">
-  import { X } from "@lucide/svelte";
+  import { X } from "./lucide/index.js";
 
   let {
     label,

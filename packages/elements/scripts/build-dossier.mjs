@@ -89,7 +89,15 @@ if (output.length !== 2 || entry?.fileName !== "renderer/dossier.js" || css === 
   throw new Error("The dossier kit must emit one self-contained module and one external stylesheet");
 }
 const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentComposer|CommentPin|Button|Badge|CommentAuthorship|CommentThread|OrphanList|Header|AvatarGroup|IconButton|Icon|Drawer|EmptyState)\.svelte$/;
-const inReviewClosure = (id) => reviewClosure.test(id) || id.includes("@lucide/svelte") || id.includes("dossier-review.svelte");
+// `ICONS` maps every DS name to a generated glyph component, so Button's `icon`
+// prop pulls Icon and, through the barrel, the whole DS glyph set. Those glyphs
+// used to be `@lucide/svelte` components (allowed here by package path) and are
+// our own `dist/lucide/*.svelte` files since the Svelte dist stopped shipping
+// foreign TypeScript sources. The set is exhaustive by construction, so it
+// cannot be narrowed to the glyphs a dossier happens to render.
+const glyphClosure = /[\\/]components-svelte[\\/]dist[\\/]lucide[\\/][^\\/]+\.svelte$/;
+const inReviewClosure = (id) =>
+  reviewClosure.test(id) || glyphClosure.test(id) || id.includes("dossier-review.svelte");
 const diagramClosure = /[\\/](?:DiagramSceneFigure|DiagramCard|DiagramCardHeader|DiagramZone|DiagramZoneHeader|Select)\.svelte$/;
 
 function verifyEmittedGraph(chunk, emittedPath, label) {
