@@ -148,6 +148,8 @@ describe("archimate@2 relations", () => {
       kind: "disc", centre: [Number(m[1]), Number(m[2])], radius: Number(m[3]),
     })),
   ];
+  type Poly = Extract<Shape, { readonly kind: "poly" }>;
+  const isPoly = (shape: Shape): shape is Poly => shape.kind === "poly";
   const depthIn = (shape: Shape, p: readonly [number, number]): number => {
     if (shape.kind === "disc") return shape.radius - Math.hypot(p[0] - shape.centre[0], p[1] - shape.centre[1]);
     let side = 0;
@@ -734,7 +736,7 @@ describe("archimate@2 relations", () => {
     const shapes = headShapes(svg);
     expect(shapes).toHaveLength(2);
     const disc = shapes.find((shape) => shape.kind === "disc");
-    const wedge = shapes.find((shape): shape is { readonly kind: "poly"; readonly points: readonly (readonly [number, number])[] } => shape.kind === "poly");
+    const wedge = shapes.find(isPoly);
     expect(disc?.kind).toBe("disc");
     expect(wedge?.kind).toBe("poly");
     // the two silhouettes are disjoint (touching is allowed, sharing an area is not): sample the
@@ -821,12 +823,12 @@ describe("archimate@2 relations", () => {
     const svg = renderArchimateEdgeSvg(corner);
     const shapes = headShapes(svg);
     expect(shapes).toHaveLength(1);
-    const triangle = shapes[0]!;
+    const triangle = shapes.find(isPoly)!;
     expect(triangle.kind).toBe("poly");
     // the canonical attachment is untouched: the head's tip is still the route's own last point,
     // and its base is the row the shaft must stop on
     expect(triangle.points[0]).toEqual([100, 201]);
-    const base = triangle.points.slice(1) as readonly (readonly [number, number])[];
+    const base = triangle.points.slice(1);
     expect(base.every((point) => point[1] === base[0]![1])).toBe(true);
     expect(Math.min(...base.map((point) => point[0]))).toBeLessThanOrEqual(100);
     expect(Math.max(...base.map((point) => point[0]))).toBeGreaterThanOrEqual(100);
@@ -880,8 +882,8 @@ describe("archimate@2 relations", () => {
     const shapes = headShapes(layer);
     expect(shapes).toHaveLength(4); // one per canonical group: two shared, two single
     const disc = shapes.find((shape) => shape.kind === "disc" && shape.centre[0] === 0)!;
-    const wedge = shapes.find((shape): shape is { readonly kind: "poly"; readonly points: readonly (readonly [number, number])[] } =>
-      shape.kind === "poly" && shape.points[0]![1] === 1)!;
+    const wedge = shapes.find((shape): shape is Poly => isPoly(shape) &&
+      shape.points[0]![1] === 1)!;
     expect(disc.kind).toBe("disc");
     // one scale for the two groups: the dot's radius and the arrow's length agree on it
     const dotRadius = disc.kind === "disc" ? disc.radius : 0;
