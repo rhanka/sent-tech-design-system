@@ -183,8 +183,8 @@ function checkFirstPaintCase(
  * The cases below replay the browser box so this gate sees it too.
  */
 const BROWSER_BODY_LINE_BOX = 33;
-const browserLineBoxMeasure: CardLineMeasure = (text, role, availableWidth, allocatedLines) => ({
-  ...defaultCardMeasure(text, role, availableWidth, allocatedLines),
+const browserLineBoxMeasure: CardLineMeasure = (text, role, availableWidth) => ({
+  ...defaultCardMeasure(text, role, availableWidth),
   lineHeight: BROWSER_BODY_LINE_BOX,
 });
 const BROWSER_MEASURE_LINES = cardLineMeasurer(sceneCardMeasure(browserLineBoxMeasure));
