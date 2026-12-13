@@ -424,18 +424,19 @@
               </span>
             {/if}
             {#if comment.authorship.runId}
+              {@const runId = comment.authorship.runId}
               <a
                 class="st-review-thread__run-link"
-                href={runHref(comment.authorship.runId, comment)}
+                href={runHref(runId, comment)}
                 onclick={(event) => {
                   if (onRunClick) {
                     event.preventDefault();
-                    onRunClick(comment.authorship.runId!, comment);
+                    onRunClick(runId, comment);
                   }
                 }}
               >
                 <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
-                <span>{fillLabel(copy.runLink, { runId: comment.authorship.runId })}</span>
+                <span>{fillLabel(copy.runLink, { runId })}</span>
               </a>
             {/if}
             {#if canEditDelete && !isEditing}

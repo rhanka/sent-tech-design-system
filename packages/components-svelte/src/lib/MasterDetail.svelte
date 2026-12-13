@@ -53,6 +53,8 @@
   }: MasterDetailProps = $props();
 
   let searchValue = $state("");
+  const inputValue = (event: Event) =>
+    (event.target as HTMLInputElement).value;
 </script>
 
 <div class="st-md">
@@ -75,7 +77,7 @@
             placeholder={searchPlaceholder}
             value={searchValue}
             fluid
-            oninput={(e) => (searchValue = (e.target as HTMLInputElement).value)}
+            oninput={(e) => (searchValue = inputValue(e))}
           />
         </div>
         <ul class="st-md__listItems">
