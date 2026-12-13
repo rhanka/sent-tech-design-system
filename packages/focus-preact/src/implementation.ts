@@ -52,7 +52,8 @@
  */
 
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import type { Loader, Plugin } from "esbuild";
 import { digestOf, digestOfBytes, utf8Encode } from "./canonical.js";
 import type { JsonValue } from "./canonical.js";
 import { compareRefusals } from "./codes.js";
@@ -608,6 +609,94 @@ export function normaliseBundlerInput(input: string, roots: ClosureRoots): strin
 }
 
 /**
+ * One file esbuild actually loaded, captured inside an `onLoad` plugin from the
+ * exact bytes returned to esbuild (review P1-A / P1-D).
+ *
+ * WHY THIS CLOSES THE TOCTOU GAP
+ * Hashing a file after `esbuild.build()` returns proves only what sits on disk
+ * later, never what esbuild compiled. Reading the file ONCE inside `onLoad`,
+ * hashing that exact `Uint8Array`, and handing those same bytes to esbuild as
+ * `contents` makes the digest a property of the consumed bytes by construction.
+ */
+export interface ConsumedInput {
+  /** Absolute path passed to esbuild's `onLoad`. */
+  readonly path: string;
+  /** `realpathSync(path)` captured at load time, or `null` when unresolvable. */
+  readonly realpath: string | null;
+  /** SHA-256 digest of the exact `Uint8Array` returned to esbuild as `contents`. */
+  readonly digest: string;
+  /** Exact byte length of `contents`. */
+  readonly bytes: number;
+}
+
+export interface ConsumedBytesPlugin {
+  readonly plugin: Plugin;
+  /** Every file load observed by `onLoad`, in load order. */
+  readonly consumed: readonly ConsumedInput[];
+}
+
+const LOADER_BY_EXT: Readonly<Record<string, Loader>> = {
+  ".ts": "ts",
+  ".mts": "ts",
+  ".cts": "ts",
+  ".tsx": "tsx",
+  ".js": "js",
+  ".mjs": "js",
+  ".cjs": "js",
+  ".jsx": "jsx",
+  ".json": "json",
+  ".css": "css",
+  ".txt": "text",
+};
+
+function loaderForPath(filePath: string): Loader {
+  const ext = extname(filePath).toLowerCase();
+  const loader = LOADER_BY_EXT[ext];
+  if (loader === undefined) {
+    throw new Error(`consumed-bytes plugin does not know an esbuild loader for ${filePath}`);
+  }
+  return loader;
+}
+
+/**
+ * An esbuild plugin that reads every `"file"` input ONCE inside `onLoad`,
+ * hashes those exact bytes, and returns them as `contents` to esbuild.
+ *
+ * Neither esbuild nor the verifier ever reads a file a second time, so a
+ * modification between bundling and verification (even if restored) is either
+ * detected (tampered bytes were consumed) or harmless by construction (clean
+ * bytes were consumed and verified).
+ */
+export function createConsumedBytesPlugin(options: { readonly read?: ReadBytes } = {}): ConsumedBytesPlugin {
+  const read = options.read ?? defaultRead;
+  const consumed: ConsumedInput[] = [];
+  const plugin: Plugin = {
+    name: "focus-consumed-bytes",
+    setup(build) {
+      build.onLoad({ filter: /.*/, namespace: "file" }, (args) => {
+        const raw = read(args.path);
+        const bytes = new Uint8Array(raw.byteLength);
+        bytes.set(raw);
+        const digest = digestOfBytes(bytes);
+        const real = realpathOf(args.path);
+        consumed.push({
+          path: args.path,
+          realpath: real,
+          digest,
+          bytes: bytes.byteLength,
+        });
+        return {
+          contents: bytes,
+          loader: loaderForPath(args.path),
+          resolveDir: dirname(args.path),
+        };
+      });
+    },
+  };
+  return { plugin, consumed };
+}
+
+/**
  * Every input the bundler consumed must be a recorded module of a verified
  * closure (spec §2.2, review P1-A).
  *
@@ -619,42 +708,78 @@ export function normaliseBundlerInput(input: string, roots: ClosureRoots): strin
  * the bundler drops) and must, because over-coverage only makes the digest
  * stricter. Under-coverage is refused here, before the artifact is assembled.
  *
- * WHY THE BYTES ARE READ FROM THE INPUT AND NOT FROM THE RECORD (review P1-A)
- * Hashing `absoluteOfRecorded(recorded)` proves something about a file the
- * verifier reconstructed, not about the file esbuild read: when the record was
- * ambiguous (two instances, one record) the check compared the manifest against
- * itself. The exact input is hashed, so the digest is the digest of the bytes
- * that run. A `realpathSync` comparison then binds the two identities together:
- * the record must name the very file esbuild consumed, through whatever symlink
- * the install uses, and deduplication is by absolute path for the same reason.
+ * WHY CONSUMED BYTES ARE VERIFIED WITHOUT A SECOND READ (review P1-A r4)
+ * Passing `ConsumedInput` records from `createConsumedBytesPlugin` verifies the
+ * exact digest esbuild's `onLoad` computed on the bytes it returned as
+ * `contents`, never re-reading disk after `esbuild.build()` returns. When
+ * `metafileInputs` is also supplied, every non-synthetic entry in esbuild's
+ * metafile must be accounted for in `inputs`, so no file can bypass the plugin.
  */
 export function verifyBundlerCoverage(
-  inputs: readonly string[],
+  inputs: readonly (string | ConsumedInput)[],
   closures: ReadonlyMap<string, Closure>,
   roots: ClosureRoots,
   base: string = roots.packageDir,
+  metafileInputs?: readonly string[],
 ): Refusal[] {
   const recorded = new Map<string, ClosureModule>();
   for (const closure of closures.values()) for (const module of closure.modules) recorded.set(module.path, module);
   const refusals: Refusal[] = [];
   const seen = new Set<string>();
-  for (const input of inputs) {
-    const resolved = resolveBundlerInput(input, roots, base);
-    if (resolved === null || resolved.recorded === null) {
-      refusals.push({ code: "IMPLEMENTATION_CLOSURE_INCOMPLETE", path: "/bundle", detail: `bundler consumed ${input}, which is outside the trusted tree` });
+  const capturedAbs = new Set<string>();
+  const capturedReal = new Set<string>();
+
+  for (const entry of inputs) {
+    if (typeof entry === "string") {
+      const resolved = resolveBundlerInput(entry, roots, base);
+      if (resolved === null || resolved.recorded === null) {
+        refusals.push({ code: "IMPLEMENTATION_CLOSURE_INCOMPLETE", path: "/bundle", detail: `bundler consumed ${entry}, which is outside the trusted tree` });
+        continue;
+      }
+      if (seen.has(resolved.absolute)) continue;
+      seen.add(resolved.absolute);
+      const path = resolved.recorded;
+      const module = recorded.get(path);
+      if (module === undefined) {
+        refusals.push({ code: "IMPLEMENTATION_CLOSURE_INCOMPLETE", path: `/${path}`, detail: "bundler consumed a module no closure recorded" });
+        continue;
+      }
+      const real = realpathOf(resolved.absolute);
+      const claimed = realpathOf(absoluteOfRecorded(path, roots));
+      if (real === null || claimed === null || real !== claimed) {
+        refusals.push({
+          code: "IMPLEMENTATION_CLOSURE_INCOMPLETE",
+          path: `/${path}`,
+          detail: "the bundled input and the recorded module are not the same file",
+        });
+        continue;
+      }
+      if (digestOfBytes(defaultRead(resolved.absolute)) !== module.digest) {
+        refusals.push({ code: "IMPLEMENTATION_DIGEST_MISMATCH", path: `/${path}`, detail: "the recorded digest no longer describes the bytes" });
+      }
       continue;
     }
-    if (seen.has(resolved.absolute)) continue;
-    seen.add(resolved.absolute);
+
+    const resolved = resolveBundlerInput(entry.path, roots, base);
+    if (resolved === null || resolved.recorded === null) {
+      refusals.push({ code: "IMPLEMENTATION_CLOSURE_INCOMPLETE", path: "/bundle", detail: `bundler consumed ${entry.path}, which is outside the trusted tree` });
+      continue;
+    }
+    capturedAbs.add(resolved.absolute);
+    if (entry.realpath !== null) capturedReal.add(entry.realpath);
+    // Deduplicate by `(absolute, digest)`, never by path alone: if a file were
+    // loaded twice with different bytes mid-build, both digests are verified.
+    const dedupeKey = `${resolved.absolute}\u0000${entry.digest}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
     const path = resolved.recorded;
     const module = recorded.get(path);
     if (module === undefined) {
       refusals.push({ code: "IMPLEMENTATION_CLOSURE_INCOMPLETE", path: `/${path}`, detail: "bundler consumed a module no closure recorded" });
       continue;
     }
-    const real = realpathOf(resolved.absolute);
     const claimed = realpathOf(absoluteOfRecorded(path, roots));
-    if (real === null || claimed === null || real !== claimed) {
+    if (entry.realpath === null || claimed === null || entry.realpath !== claimed) {
       refusals.push({
         code: "IMPLEMENTATION_CLOSURE_INCOMPLETE",
         path: `/${path}`,
@@ -662,10 +787,31 @@ export function verifyBundlerCoverage(
       });
       continue;
     }
-    if (digestOfBytes(defaultRead(resolved.absolute)) !== module.digest) {
-      refusals.push({ code: "IMPLEMENTATION_DIGEST_MISMATCH", path: `/${path}`, detail: "the recorded digest no longer describes the bytes" });
+    if (entry.digest !== module.digest) {
+      refusals.push({ code: "IMPLEMENTATION_DIGEST_MISMATCH", path: `/${path}`, detail: "the bytes esbuild consumed do not match the recorded digest" });
     }
   }
+
+  if (metafileInputs !== undefined) {
+    for (const metaInput of metafileInputs) {
+      if (metaInput === "<stdin>") continue;
+      const resolved = resolveBundlerInput(metaInput, roots, base);
+      if (resolved === null || resolved.recorded === null) {
+        refusals.push({ code: "IMPLEMENTATION_CLOSURE_INCOMPLETE", path: "/bundle", detail: `bundler consumed ${metaInput}, which is outside the trusted tree` });
+        continue;
+      }
+      const real = realpathOf(resolved.absolute);
+      const accounted = capturedAbs.has(resolved.absolute) || (real !== null && capturedReal.has(real));
+      if (!accounted) {
+        refusals.push({
+          code: "IMPLEMENTATION_CLOSURE_INCOMPLETE",
+          path: `/${resolved.recorded}`,
+          detail: `bundler metafile reported ${metaInput}, which was not captured by the consumed-bytes plugin`,
+        });
+      }
+    }
+  }
+
   return refusals.sort(compareRefusals);
 }
 

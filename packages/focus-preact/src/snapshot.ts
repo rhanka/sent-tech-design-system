@@ -719,30 +719,113 @@ interface Budget {
   checks: number;
 }
 
+export interface SchemaBudgetLimits {
+  readonly branches: number;
+  readonly nodes: number;
+  readonly properties: number;
+}
+
+export interface SchemaCounts {
+  branches: number;
+  nodes: number;
+  properties: number;
+}
+
+export const DEFAULT_SCHEMA_BUDGET: SchemaBudgetLimits = {
+  branches: PROTOCOL_LIMITS.totalOneOfBranches,
+  nodes: PROTOCOL_LIMITS.nodes,
+  properties: PROTOCOL_LIMITS.propertiesPerObject,
+};
+
 /**
  * Iterative walk of one schema: no recursion, so a hostile nesting cannot turn
  * the preflight itself into the stack overflow it was meant to prevent. It
  * counts every union branch everywhere — props, items, and the branches of a
  * union — not only the top-level `oneOf` of a `propsSchema`.
+ *
+ * WHY REMAINING BUDGETS ARE CHECKED BEFORE ENQUEUING (review P2-D)
+ * Enqueuing every `oneOf` branch or `properties` child before checking the
+ * cumulative branch/node/property ceilings allocates proportional to the
+ * hostile input that the preflight is supposed to refuse. Checking the
+ * remaining budget first means an over-budget `oneOf` array or `properties`
+ * map is refused with zero child reads and zero stack pushes.
  */
-function countSchema(schema: unknown, acc: { branches: number; nodes: number; properties: number }): void {
+export function countSchema(
+  schema: unknown,
+  acc: SchemaCounts,
+  limits: SchemaBudgetLimits = DEFAULT_SCHEMA_BUDGET,
+): void {
+  if (acc.branches > limits.branches || acc.nodes > limits.nodes) return;
   const stack: { node: unknown; depth: number }[] = [{ node: schema, depth: 0 }];
   while (stack.length > 0) {
     const { node, depth } = stack.pop() as { node: unknown; depth: number };
     if (!isRecord(node)) continue;
     acc.nodes += 1;
+    if (acc.nodes > limits.nodes) return;
     if (depth > PROTOCOL_LIMITS.schemaDepth) continue;
+
     if (Array.isArray(node.oneOf)) {
-      acc.branches += node.oneOf.length;
-      for (const branch of node.oneOf) stack.push({ node: branch, depth: depth + 1 });
+      const count = node.oneOf.length;
+      if (count > limits.branches - acc.branches) {
+        acc.branches += count;
+        return;
+      }
+      if (count > limits.nodes - acc.nodes - stack.length) {
+        acc.nodes += count;
+        return;
+      }
+      acc.branches += count;
+      for (let index = count - 1; index >= 0; index -= 1) {
+        stack.push({ node: node.oneOf[index], depth: depth + 1 });
+      }
     }
-    if (Array.isArray(node.enum)) acc.nodes += node.enum.length;
+
+    if (Array.isArray(node.enum)) {
+      const count = node.enum.length;
+      if (count > limits.nodes - acc.nodes) {
+        acc.nodes += count;
+        return;
+      }
+      acc.nodes += count;
+    }
+
     if (isRecord(node.properties)) {
-      const keys = Object.keys(node.properties);
+      const remainingNodes = limits.nodes - acc.nodes - stack.length;
+      const maxKeys = Math.min(limits.properties, remainingNodes);
+      const keys: string[] = [];
+      let overflowProps = false;
+      let overflowNodes = false;
+      for (const key in node.properties) {
+        if (!Object.prototype.hasOwnProperty.call(node.properties, key)) continue;
+        if (keys.length >= maxKeys) {
+          if (keys.length >= limits.properties) {
+            acc.properties = Math.max(acc.properties, limits.properties + 1);
+            overflowProps = true;
+          } else {
+            acc.nodes += keys.length + 1;
+            overflowNodes = true;
+          }
+          break;
+        }
+        keys.push(key);
+      }
+      if (overflowNodes) return;
       if (keys.length > acc.properties) acc.properties = keys.length;
-      for (const key of keys) stack.push({ node: node.properties[key], depth: depth + 1 });
+      if (!overflowProps) {
+        for (let index = keys.length - 1; index >= 0; index -= 1) {
+          const key = keys[index] as string;
+          stack.push({ node: node.properties[key], depth: depth + 1 });
+        }
+      }
     }
-    if (node.items !== undefined) stack.push({ node: node.items, depth: depth + 1 });
+
+    if (node.items !== undefined) {
+      if (1 > limits.nodes - acc.nodes - stack.length) {
+        acc.nodes += 1;
+        return;
+      }
+      stack.push({ node: node.items, depth: depth + 1 });
+    }
   }
 }
 
@@ -757,31 +840,44 @@ function preflightSnapshot(contracts: readonly unknown[]): { budget: Budget; ref
   const budget: Budget = { nodes: 0, oneOfBranches: 0, checks: 0 };
   if (contracts.length > PROTOCOL_LIMITS.contracts) {
     refusals.push(refusal("SCHEMA_LIMIT_EXCEEDED", "/contracts", `more than ${PROTOCOL_LIMITS.contracts} contracts`));
+    return { budget, refusals };
   }
   for (const [index, raw] of contracts.entries()) {
     const path = `/contracts/${index}`;
     if (!isRecord(raw)) continue;
-    const acc = { branches: 0, nodes: 0, properties: 0 };
+    const acc: SchemaCounts = { branches: budget.oneOfBranches, nodes: budget.nodes, properties: 0 };
     countSchema(raw.propsSchema, acc);
     for (const signal of Array.isArray(raw.signals) ? raw.signals : []) {
+      if (acc.branches > PROTOCOL_LIMITS.totalOneOfBranches || acc.nodes > PROTOCOL_LIMITS.nodes) break;
       if (isRecord(signal)) countSchema(signal.schema, acc);
     }
     for (const event of Array.isArray(raw.events) ? raw.events : []) {
+      if (acc.branches > PROTOCOL_LIMITS.totalOneOfBranches || acc.nodes > PROTOCOL_LIMITS.nodes) break;
       if (isRecord(event)) countSchema(event.payloadSchema, acc);
     }
-    budget.oneOfBranches += acc.branches;
-    budget.nodes += acc.nodes;
+    budget.oneOfBranches = acc.branches;
+    budget.nodes = acc.nodes;
     if (acc.properties > PROTOCOL_LIMITS.propertiesPerObject) {
       refusals.push(refusal("LIMIT_PROPS_KEYS", `${path}/propsSchema`, `an object declares more than ${PROTOCOL_LIMITS.propertiesPerObject} properties`));
     }
     const checks = Array.isArray(raw.checks) ? raw.checks.length : 0;
     budget.checks += checks;
+    if (
+      budget.oneOfBranches > PROTOCOL_LIMITS.totalOneOfBranches ||
+      budget.nodes > PROTOCOL_LIMITS.nodes ||
+      budget.checks > PROTOCOL_LIMITS.totalChecks
+    ) {
+      break;
+    }
   }
   if (budget.oneOfBranches > PROTOCOL_LIMITS.totalOneOfBranches) {
     refusals.push(refusal("SCHEMA_LIMIT_EXCEEDED", "/contracts", `total oneOf branches exceed ${PROTOCOL_LIMITS.totalOneOfBranches}`));
   }
   if (budget.checks > PROTOCOL_LIMITS.totalChecks) {
     refusals.push(refusal("SCHEMA_LIMIT_EXCEEDED", "/contracts", `total checks exceed ${PROTOCOL_LIMITS.totalChecks}`));
+  }
+  if (budget.nodes > PROTOCOL_LIMITS.nodes) {
+    refusals.push(refusal("LIMIT_NODES", "", `more than ${PROTOCOL_LIMITS.nodes} schema nodes`));
   }
   return { budget, refusals };
 }

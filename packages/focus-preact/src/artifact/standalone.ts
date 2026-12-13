@@ -24,7 +24,8 @@ import { DECODER_LIMITS, base64, digestOf, parseStrictJson, sha256, utf8Encode }
 import { ADAPTER_MODULES, ADAPTERS, dsModuleOf } from "../adapters/index.js";
 import { EMPTY_INVENTORY, assetDataUrl, referencedAssets, verifyAssetBytes } from "../assets.js";
 import type { AssetInventory, AssetRecord } from "../assets.js";
-import { verifiedClosureDigest, verifyBundlerCoverage, verifyImplementationClosure } from "../implementation.js";
+import { createConsumedBytesPlugin, verifiedClosureDigest, verifyBundlerCoverage, verifyImplementationClosure } from "../implementation.js";
+import type { ConsumedInput } from "../implementation.js";
 import { admitSnapshot, admitSnapshotHandle, createSnapshotHandle, isSnapshotHandle } from "../snapshot.js";
 import type { SnapshotHandle } from "../snapshot.js";
 import { serializeManifest, validateDossier } from "../validate/index.js";
@@ -170,6 +171,8 @@ export interface BundleResult {
   readonly bytes: number;
   /** Every file esbuild consumed, as its metafile reports it. */
   readonly inputs: readonly string[];
+  /** Exact bytes esbuild consumed through the `onLoad` plugin, hashed once. */
+  readonly consumed: readonly ConsumedInput[];
 }
 
 /** Bundle the client runtime with esbuild, as one IIFE, and keep its graph. */
@@ -180,6 +183,7 @@ export async function bundleClient(
   assets: Readonly<Record<string, string>> = {},
 ): Promise<BundleResult> {
   const { build } = await import("esbuild");
+  const tracker = createConsumedBytesPlugin();
   const result = await build({
     stdin: { contents: clientEntry(handle, components, assets), resolveDir: paths.packageRoot, loader: "ts" },
     bundle: true,
@@ -195,12 +199,13 @@ export async function bundleClient(
     legalComments: "none",
     charset: "utf8",
     logLevel: "silent",
+    plugins: [tracker.plugin],
   });
   const output = result.outputFiles?.[0];
   if (output === undefined) throw new Error("esbuild produced no client bundle");
   const code = sanitize(output.text, [paths.repoRoot, paths.packageRoot]);
-  const inputs = Object.keys(result.metafile?.inputs ?? {}).filter((path) => !path.startsWith("<"));
-  return { code, bytes: Buffer.byteLength(code, "utf8"), inputs };
+  const inputs = Object.keys(result.metafile?.inputs ?? {}).filter((path) => path !== "<stdin>");
+  return { code, bytes: Buffer.byteLength(code, "utf8"), inputs, consumed: tracker.consumed };
 }
 
 export interface BuildOptions {
@@ -312,7 +317,12 @@ export async function buildStandalone(dossier: JsonValue, options: BuildOptions)
   // §2.2, review P1-D: the SSR bundle is bound to the closure this build just
   // verified. A DS source edit, a dependency bump or a different adapter set
   // changes the digest, hence the cache key, hence the bundle that is loaded.
-  const ds = options.ds ?? (await loadDs(paths, { verifiedDigest: verifiedClosureDigest(closure) }));
+  const ds =
+    options.ds ??
+    (await loadDs(paths, {
+      verifiedDigest: verifiedClosureDigest(closure),
+      closures: closure.closures,
+    }));
   const rendered = renderDossier({
     title,
     ...(subtitle === undefined ? {} : { subtitle }),
@@ -328,12 +338,17 @@ export async function buildStandalone(dossier: JsonValue, options: BuildOptions)
   const client = await bundleClient(paths, handle, rendered.islandComponents, assetUrls);
 
   // §2.2, review P1-A: the digests were recomputed from a static closure; this
-  // is the other half of the proof. Every module esbuild actually consumed must
-  // be one the verified closure recorded, with the digest it recorded, so no
-  // byte of the embedded runtime can come from outside the pinned closure.
-  // The metafile reports inputs relative to `absWorkingDir`, which is the package
-  // root of the bundle call above, so that is the base the resolver needs.
-  const coverage = verifyBundlerCoverage(client.inputs, closure.closures, { packageDir: paths.packageRoot, repoRoot: paths.repoRoot }, paths.packageRoot);
+  // is the other half of the proof. Every module esbuild actually consumed was
+  // hashed ONCE inside `onLoad` from the exact bytes returned as `contents`, and
+  // is verified here against the closure without a second disk read, alongside
+  // metafile completeness so no input can bypass the plugin.
+  const coverage = verifyBundlerCoverage(
+    client.consumed,
+    closure.closures,
+    { packageDir: paths.packageRoot, repoRoot: paths.repoRoot },
+    paths.packageRoot,
+    client.inputs,
+  );
   if (coverage.length > 0) {
     throw new Error(
       `the client bundle consumes bytes no closure covers (${coverage.length} refusal(s)):\n${coverage
