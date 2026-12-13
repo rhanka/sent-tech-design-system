@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-  import { ChevronDown } from "@lucide/svelte";
+  import { ChevronDown } from "./lucide/index.js";
   import type { HTMLAttributes } from "svelte/elements";
 
   type AccordionProps = Omit<HTMLAttributes<HTMLDivElement>, "class" | "onchange"> & {

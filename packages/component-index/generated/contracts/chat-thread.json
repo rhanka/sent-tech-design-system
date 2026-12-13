@@ -1,8 +1,8 @@
 {
   "componentId": "chat-thread",
   "contractSource": "derived",
-  "digest": "sha256:27cd2622162c8adfbe541b582bf60324e1763db17c45313f2010a99ab35ee13e",
-  "entryDigest": "sha256:12591db73a3c6d53647b686f0b6fdd510bb6c714895c200088bf4362ed18cb24",
+  "digest": "sha256:14d392036215b22b4db3fdd77e3b468a2f25bf7e8d6475a2f38e98c36be651e8",
+  "entryDigest": "sha256:035f217c36b97962c19e2842e81eccd5d5b923f6f9b7235fb3179d4a52a126a8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

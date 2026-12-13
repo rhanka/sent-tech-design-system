@@ -72,7 +72,7 @@
   import IconButton from "./IconButton.svelte";
   import MenuPopover from "./MenuPopover.svelte";
   import Menu from "./Menu.svelte";
-  import { Boxes, ChevronDown, Globe, Menu as MenuIcon, Moon, Palette, Search as SearchIcon, Sun } from "@lucide/svelte";
+  import { Boxes, ChevronDown, Globe, Menu as MenuIcon, Moon, Palette, Search as SearchIcon, Sun } from "./lucide/index.js";
   import IdentityButton from "./IdentityButton.svelte";
   import NavDrawer from "./NavDrawer.svelte";
 

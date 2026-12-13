@@ -775,6 +775,48 @@ describe("Menu cascade — sides, groups, items change (AC-19, AC-20, AC-21, AC-
     expect(levelEl(document.body, 1)).toBeNull();
   });
 
+  // Regression: the packaging refactor moved the level-2 cast out of the
+  // template into `childList(item)`, which read `item.children`
+  // unconditionally. A second-level submenu left open while `items` shrinks
+  // resolves `levelItems(1)[openPath[1]]` to undefined and the render throws
+  // before the `items`-validation $effect prunes the stale open path.
+  it("AC-22: replacing items under an open level-2 submenu drops both panels", async () => {
+    const nested: MenuItem[] = [
+      {
+        label: "Class",
+        value: "class",
+        children: [
+          { label: "Mid", value: "mid", children: [{ label: "Deep", value: "deep" }] },
+          { label: "Second", value: "second", children: [{ label: "Leaf", value: "leaf" }] }
+        ]
+      },
+      { label: "Direct", value: "direct" }
+    ];
+    const { rerender } = render(Menu, { props: { label: "Actions", items: nested } });
+    await fireEvent.click(screen.getByRole("menuitem", { name: "Class" }));
+    await tick();
+    await fireEvent.click(levelItem(levelEl(document.body, 1), "Second"));
+    await tick();
+    expect(levelEl(document.body, 2)).toBeTruthy();
+
+    // Level 1 keeps a row (so its panel stays mounted) while the second row —
+    // the one `openPath[1]` names — is gone.
+    await rerender({
+      label: "Actions",
+      items: [
+        {
+          label: "Class",
+          value: "class",
+          children: [{ label: "Mid", value: "mid", children: [{ label: "Deep", value: "deep" }] }]
+        },
+        { label: "Direct", value: "direct" }
+      ]
+    });
+    await tick();
+    expect(levelEl(document.body, 2)).toBeNull();
+    expect(levelEl(document.body, 1)).toBeTruthy();
+  });
+
   it("AC-22/38: items change cancels a pending hover open", async () => {
     const { rerender } = render(Menu, {
       props: { label: "Actions", items: cascadeItems }

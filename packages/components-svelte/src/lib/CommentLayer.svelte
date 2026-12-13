@@ -792,7 +792,8 @@
     return () => scope.removeEventListener("keydown", onKeydown);
   });
 
-  async function startFrameCapture(invoker: HTMLElement | null) {
+  async function startFrameCapture(target: EventTarget | null) {
+    const invoker = target as HTMLElement | null;
     const source = anchorSource;
     if (source == null || !canComment || mode !== "review" || frameArmed) return;
     frameCaptureStale = false;
@@ -1726,7 +1727,7 @@
               type="button"
               variant="secondary"
               size="sm"
-              onclick={(event) => startFrameCapture(event.currentTarget as HTMLElement | null)}
+              onclick={(event) => startFrameCapture(event.currentTarget)}
             >
               {copy.addComment}
             </Button>

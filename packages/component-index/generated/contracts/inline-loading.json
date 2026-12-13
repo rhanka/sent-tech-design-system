@@ -1,8 +1,8 @@
 {
   "componentId": "inline-loading",
   "contractSource": "derived",
-  "digest": "sha256:4aa9b96c383339c3c6af315c2cc7887e9e93ddd8ffa6995be9c02d192a3c36ec",
-  "entryDigest": "sha256:f1c0a304925f8735e6604703bcd4ef47c64ab25c62a9acd9776c7fb99c149c2b",
+  "digest": "sha256:38e58cd57020f8257ef0a29a58553337ddd19d7abdc573a48dbf3b1f52059995",
+  "entryDigest": "sha256:7e5c17534da083cd34dd5cf0dcf00daa9b7a4fec669ea23763f21ce2c11c501f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

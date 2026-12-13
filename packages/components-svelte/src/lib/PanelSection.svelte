@@ -13,7 +13,7 @@
 
 <script lang="ts">
   import { getContext } from "svelte";
-  import { ChevronDown } from "@lucide/svelte";
+  import { ChevronDown } from "./lucide/index.js";
   import { PANEL_STACK_KEY, type PanelStackContext } from "./PanelStack.svelte";
 
   let { id, label, children, actions, class: className }: PanelSectionProps = $props();

@@ -1,8 +1,8 @@
 {
   "componentId": "filter-pill",
   "contractSource": "derived",
-  "digest": "sha256:9f7d52b5a20951acfa7bf92b03080b0f25588fdf146d0bd4e5c1ced552965f3e",
-  "entryDigest": "sha256:2930c435268ce73567e6074414178866914556f4e1635449ba61230bb854609b",
+  "digest": "sha256:6310728faf6fe3b9f0cae7ce7f40ae748a89926ba49b4476f932a8dce1ee02e6",
+  "entryDigest": "sha256:e48c72bf6901b7804a1e29f0a3b416ff305dfc11b231145e021aa434ef246c83",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

@@ -1,8 +1,8 @@
 {
   "componentId": "back-to-top",
   "contractSource": "derived",
-  "digest": "sha256:c10f50358868b325928f693ee5c1d1ccaab39e5f3d05768bd91d828e53af3892",
-  "entryDigest": "sha256:cd7b43c91702b00b83a82f8c4f5e10eda2085ae15a1e11436b777010680d8abd",
+  "digest": "sha256:6602240f42ea6f875028bbb7dce2ce52473bd083b8e9ff2449e13c9abddc826f",
+  "entryDigest": "sha256:c9a0ff61eceb123fb1a3e2db15a861840f49bda523ce3f8bbce538b2e89b0857",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

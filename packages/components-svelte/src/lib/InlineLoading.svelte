@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { HTMLAttributes } from "svelte/elements";
-  import { LoaderCircle, CircleCheck, CircleAlert } from "@lucide/svelte";
+  import { LoaderCircle, CircleCheck, CircleAlert } from "./lucide/index.js";
 
   type InlineLoadingProps = Omit<HTMLAttributes<HTMLDivElement>, "class"> & {
     label?: string;

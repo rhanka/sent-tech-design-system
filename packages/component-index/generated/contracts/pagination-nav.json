@@ -1,8 +1,8 @@
 {
   "componentId": "pagination-nav",
   "contractSource": "derived",
-  "digest": "sha256:54686513f6cea8d380d5c560835664ed3d231c8df14bb0d8910131d1bb9808da",
-  "entryDigest": "sha256:00294d3cf4e0e6c5345c1302aa323fa743e24fc1148ffe1429c8304138835318",
+  "digest": "sha256:b686aabf2e7e64517d4b63b3b69c1a59de0bdad863f8e47e28d15f7a1315477d",
+  "entryDigest": "sha256:c58c38e06aa68a0b2bda7e4c3f63a5a4165c9e16a644cd05a84ed1b7b4f086bb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

@@ -18,7 +18,7 @@
     CircleCheck,
     CircleAlert,
     X
-  } from "@lucide/svelte";
+  } from "./lucide/index.js";
   import Button from "./Button.svelte";
 
   type FileUploaderProps = Omit<HTMLAttributes<HTMLDivElement>, "class"> & {

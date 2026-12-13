@@ -221,6 +221,8 @@
     return { cx, cy, inner, outer, arcs, ribbons, legend };
   });
 
+  const hoveredRibbon = $derived(layout.ribbons.find((r) => r.index === hoveredLinkIndex));
+
   const dataValueItems = $derived(
     data
       .filter((link) => magnitude(link.weight) > 0)
@@ -297,8 +299,8 @@
 
   <ChartDataList {label} items={dataValueItems} />
 
-  {#if hoveredLinkIndex !== null && layout.ribbons.find((r) => r.index === hoveredLinkIndex)}
-    {@const ribbon = layout.ribbons.find((r) => r.index === hoveredLinkIndex)!}
+  {#if hoveredRibbon}
+    {@const ribbon = hoveredRibbon}
     <div
       class="st-dependencyWheelChart__tooltip"
       role="presentation"

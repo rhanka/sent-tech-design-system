@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-  import { Check } from "@lucide/svelte";
+  import { Check } from "./lucide/index.js";
   import type { HTMLAttributes } from "svelte/elements";
 
   type StepperProps = Omit<HTMLAttributes<HTMLOListElement>, "class"> & {
