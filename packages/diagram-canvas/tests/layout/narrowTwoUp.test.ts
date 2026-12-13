@@ -16,7 +16,9 @@ import {
   NARROW_CARD_BODY_PX,
   NARROW_COMPACT_CARD_WIDTH,
   NARROW_PAIR_GUTTER,
+  NARROW_PAIR_MIN_CARD_WIDTH,
   NARROW_ROUTE_GUTTERS,
+  NARROW_SMALLEST_TEXT_PX,
   NARROW_TEXT_FLOOR_CSS_PX,
   narrowCardGutter,
   narrowCardWidth,
@@ -25,7 +27,9 @@ import {
   narrowPairDisplayScale,
   narrowPairEnabled,
   narrowPairFits,
+  narrowPairPlan,
   narrowPairRows,
+  narrowPaintedTextScale,
   narrowReadableScale,
   withNarrowCompactCards,
 } from "../../src/layout/narrowTwoUp.js";
@@ -148,5 +152,56 @@ describe("phone pair grids (row-major, authored order preserved)", () => {
     const single = narrowRestackGridForPhone(grid, [first, second, third]);
     expect(single.stage_columns).toEqual(["a"]);
     expect(single.transverse_bands?.map((band) => band.items)).toEqual([[first], [second], [third]]);
+  });
+});
+
+describe("phone pair plan (design §1–§2: corridors priced before the cards)", () => {
+  it("prices the smallest painted card text, not the body", () => {
+    expect(NARROW_SMALLEST_TEXT_PX).toBe(Math.min(CARD_GEOMETRY.kicker.size, CARD_GEOMETRY.body.size));
+    expect(narrowPaintedTextScale()).toBeCloseTo(10 / 22, 10);
+    // The design refuses a zoom of 0.30 as a readability answer.
+    expect(narrowPaintedTextScale(10, 100)).toBe(DEFAULT_MIN_READABLE_SCALE);
+  });
+
+  it("fits two measured columns plus their corridor at 390 px", () => {
+    const plan = narrowPairPlan({ targetWidth: 390, contentInset: 16, centerDemand: 5 });
+    expect(plan.scale).toBeCloseTo(10 / 22, 10);
+    expect(plan.budget).toBeCloseTo((390 - 2 * FIT_PAINT_INSET) / (10 / 22), 6);
+    // 5 concurrent centre links + 1 spare track = 150 world px.
+    expect(plan.tracks).toBe(6);
+    expect(plan.gutter).toBe(150);
+    expect(plan.leftReserve).toBe(0);
+    expect(plan.rightReserve).toBe(0);
+    expect(plan.cardWidth).toBe(304);
+    expect(plan.column).toBe(304 + 32);
+    expect(plan.rowWidth).toBe(2 * 336 + 150);
+    expect(plan.rowWidth).toBeLessThanOrEqual(plan.budget);
+    expect(plan.accepted).toBe(true);
+  });
+
+  it("snaps the card down to a wrapping-stable step and narrows with the frame", () => {
+    const wide = narrowPairPlan({ targetWidth: 390, contentInset: 16, centerDemand: 5 });
+    const narrow = narrowPairPlan({ targetWidth: 360, contentInset: 16, centerDemand: 5 });
+    expect(narrow.cardWidth).toBeLessThan(wide.cardWidth);
+    expect(narrow.cardWidth % 16).toBe(0);
+    expect(narrow.rowWidth).toBeLessThanOrEqual(narrow.budget);
+    expect(narrow.accepted).toBe(true);
+  });
+
+  it("refuses a pair whose measured card would stop being a card", () => {
+    const plan = narrowPairPlan({ targetWidth: 310, contentInset: 16, centerDemand: 5 });
+    expect(plan.cardWidth).toBeLessThan(NARROW_PAIR_MIN_CARD_WIDTH);
+    expect(plan.accepted).toBe(false);
+  });
+
+  it("carries the side demand in the centre gutter, never outside the row", () => {
+    // Two lanes cost 30 + 30 world px as two corridors, 54 as one: the row keeps
+    // one centre corridor and reserves nothing beside the columns.
+    const plan = narrowPairPlan({ targetWidth: 390, contentInset: 16, centerDemand: 0, leftDemand: 1 });
+    expect(plan.tracks).toBe(2);
+    expect(plan.gutter).toBe(54);
+    expect(plan.leftReserve).toBe(0);
+    expect(plan.rightReserve).toBe(0);
+    expect(plan.rowWidth).toBe(2 * plan.column + plan.gutter);
   });
 });
