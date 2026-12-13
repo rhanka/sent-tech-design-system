@@ -36,6 +36,22 @@ export function channelCapacity(
   if (!(routeSpacing > 0)) return 1;
   return Math.floor(usable / routeSpacing) + 1;
 }
+/**
+ * hf-narrow r7 (design §1): tracks a *narrow corridor* of `width` holds.
+ *
+ * A phone level reserves its own corridors beside and between its columns
+ * (`narrowCorridors.ts`) and asks this helper how many parallel lanes a fixed
+ * gutter of that width can serve. It is the nominal `channelCapacity` reading
+ * with the router's own tokens, so a narrow corridor is never wider than the
+ * spacing it holds; the R7 zone gutter and the desktop channels are untouched.
+ */
+export function narrowChannelCapacity(
+  width: number,
+  routeSpacing: number = spacing.routeSpacing,
+  borderClearance: number = spacing.routeBorderClearance,
+): number {
+  return channelCapacity(width, routeSpacing, borderClearance);
+}
 export interface LayoutChannel {
   readonly id: string;
   /** Axis of the gap (horizontal gap separates columns). */
