@@ -1,10 +1,12 @@
 {
   "name": "@sentropic/design-system-preact",
-  "version": "0.0.0-p0.0",
-  "private": true,
+  "version": "0.1.0",
   "license": "MIT",
-  "description": "Preact + Signals components for the Sentropic design system. JSX source of truth for the Preact and the emitted React builds (lot P0 scaffold; private until lot P8).",
+  "description": "Preact + Signals components for the Sentropic design system. JSX source of truth for the Preact and the emitted React builds.",
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rhanka/sent-tech-design-system.git",
@@ -12,7 +14,8 @@
   },
   "sideEffects": [
     "./dist/runtime.js",
-    "./dist/signals.js"
+    "./dist/signals.js",
+    "./dist/styles.css"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -20,24 +23,30 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./styles.css": "./dist/styles.css"
   },
   "files": [
     "dist",
-    "!dist/.srchash"
+    "!dist/.srchash",
+    "LICENSE",
+    "LICENSE.THIRD-PARTY.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/emit-react.mjs && tsc -p .react-emit/tsconfig.json",
-    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json && node scripts/emit-react.mjs && tsc -p .react-emit/tsconfig.json --noEmit && tsc -p react/tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/emit-react.mjs && tsc -p .react-emit/tsconfig.json && node scripts/build-styles.mjs --copy",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json && node scripts/emit-react.mjs && tsc -p .react-emit/tsconfig.json --noEmit && tsc -p react/tsconfig.json && node scripts/build-styles.mjs --check",
     "test": "npm run test:emit && npm run test:scaffold && npm run test:preact && npm run test:react",
     "test:emit": "node --test scripts/emit-react.test.mjs scripts/port-metrics.test.mjs && npm run measure:port:check",
-    "test:scaffold": "node --test scripts/scaffold.test.mjs && node scripts/coverage-manifest.mjs --check && node scripts/package-guard.mjs --check",
+    "test:scaffold": "node --test scripts/scaffold.test.mjs scripts/build-styles.test.mjs scripts/package-guard.test.mjs && node scripts/coverage-manifest.mjs --check && node scripts/package-guard.mjs --check",
     "test:preact": "vitest run",
     "test:react": "node scripts/emit-react.mjs && cd ../components-react && vitest run --config ../components-preact/vitest.react.config.ts",
     "emit:react": "node scripts/emit-react.mjs",
     "measure": "node scripts/measure.mjs",
     "measure:port": "node scripts/port-metrics.mjs --write",
     "measure:port:check": "node scripts/port-metrics.mjs --check",
+    "styles:write": "node scripts/build-styles.mjs --write",
+    "test:browser": "node tests/browser/screens.browser.test.mjs",
+    "test:browser:a11y": "node tests/browser/search-a11y.browser.test.mjs",
     "probe:preact": "node scripts/probe-preact-major.mjs --write"
   },
   "dependencies": {

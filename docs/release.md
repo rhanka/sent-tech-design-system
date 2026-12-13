@@ -1,11 +1,12 @@
 # Release
 
-Sent Tech Design System publishes twenty-four public npm packages from this private workspace root:
+Sent Tech Design System publishes twenty-six public npm packages from this private workspace root:
 
 - `@sentropic/design-system-tokens`, `@sentropic/design-system-themes` (tag `core-v<version>`, published tokens first, then themes, via the `core-v` run of `npm-publish.yml`)
 - `@sentropic/design-system-svelte`
 - `@sentropic/design-system-skills`
 - `@sentropic/design-system-react`
+- `@sentropic/design-system-preact` (tag `preact-v<version>`, its own release line through `preact-publish.yml`; the JSX source of truth for the Preact and the emitted React builds, first published at `0.1.0`)
 - `@sentropic/design-system-vue`
 - `@sentropic/design-system-angular`
 - `@sentropic/design-system-theme-canada`
@@ -272,8 +273,26 @@ Measured on 2026-09-25 against the registry (`npm view <name> version` for each 
 | `@sentropic/design-system-review-core` | 0.1.0 | E404 (measured 2026-11-20) | bootstrap in `review-core-publish.yml`, tag `review-core-v<version>` |
 | `@sentropic/diagram-codecs` | 0.1.0 | unverified (new package, lot E2; `npm view @sentropic/diagram-codecs version` returns E404 until the first tag) | bootstrap in `diagram-codecs-publish.yml`, tag `diagram-codecs-v<version>` |
 | `@sentropic/design-system-citation-core` | 0.2.0 | E404 (measured 2026-12-05) | bootstrap in `citation-core-publish.yml`, tag `citation-core-v<version>` |
+| `@sentropic/design-system-preact` | 0.1.0 | unverified (never published; `private: true` in this repository until its first release lot, 2026-12-12, so no workflow here ever published it — run `npm view @sentropic/design-system-preact version` before the first tag) | bootstrap in `preact-publish.yml`, tag `preact-v<version>` |
 
 For the packages in the table (`@sentropic/diagram-canvas` and `@sentropic/diagram-codecs` pending their registry measurement), follow the bootstrap checklist above. The seven names whose registry version is behind the repository (`design-system-angular`, `dataviz-core`, `dataviz-react`, `dataviz-svelte`, `dataviz-vue`, `graph`, `design-system-skills`) exist on npm and need nothing but their tag, with the trusted publisher declared.
+
+### The Preact publication gate
+
+`preact-publish.yml`'s `verify` job is a prerequisite of both `release-guard` and `publish`, and it now ends with the two browser checks, run against the built `dist` in a pinned Chrome for Testing (`browser-actions/setup-chrome`, `CHROME_BIN`): `npm --workspace @sentropic/design-system-preact run test:browser` renders the two screens from the package and from the Svelte baselines at 1440 and 412, compares the geometry and the computed styles (a stylesheet-less negative control must diverge), and writes the PNGs; `... run test:browser:a11y` reads the Search field's computed accessible name from Chromium before and after typing. Both are local `npm run` commands too, but the gate is the point: a screen that shipped unstyled, drifted, or a field whose accessible name absorbed the clear button can no longer reach a tag. `scripts/verify-workflow-invariants.test.mjs` fails if either step loses its pinned Chrome setup or its `CHROME_BIN`.
+
+### Verifying the Preact provenance attestation
+
+`preact-publish.yml` publishes with an explicit `--provenance`, because this first publication authenticates with the temporary granular token rather than Trusted Publishing — the only flow npm signs automatically; the `publish` job's `id-token: write` permission supplies the OIDC token npm uses to sign, and the job installs npm 11.6.2, which supports the flag. Right after pushing the `preact-v<version>` tag, the release gate is the registry side:
+
+```bash
+npm view @sentropic/design-system-preact@<version> dist.attestations
+```
+
+It must print an attestation `url` and `"predicateType": "https://slsa.dev/provenance/v1"` — proof that the registry holds a SLSA provenance attestation for that exact version. No output means the publication was not signed, so the release is not accepted. Two deeper checks, when needed:
+
+- `npm audit signatures`, run in a project that installed the package: verifies the registry signature and the provenance attestation of every installed package, binding the installed tarball bytes to the signed statement.
+- `gh attestation verify <tarball> --repo rhanka/sent-tech-design-system` (gh 2.6x): verifies a GitHub *artifact* attestation for a local file; it only applies once the packed tarball carries one (an `actions/attest-build-provenance` step), which the npm publication does not create. Until then the attestation lives on the registry, and the two `npm` commands are the ones that settle it.
 
 ### citation-core
 
