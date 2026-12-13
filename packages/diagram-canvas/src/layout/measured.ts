@@ -60,6 +60,7 @@ import {
   type DiagramPresentation,
   type EntityOccurrence,
   type EntityRef,
+  type LayoutGrid,
   type OccurrenceRef,
   type PortOccurrence,
   type PortRef,
@@ -79,6 +80,7 @@ import {
   layoutGridScope,
   layoutInheritedGridScope,
   layoutStackScope,
+  narrowPairZoneGrid,
   narrowRestackGridForPhone,
   sortNarrowStackByAdjacency,
   type ComposedGridReport,
@@ -89,6 +91,7 @@ import {
   type LayoutCompositionReport,
   type StackLayoutResult,
 } from "./compose.js";
+import { NARROW_CARD_BODY_PX, NARROW_ROUTE_GUTTERS, NARROW_TEXT_FLOOR_CSS_PX, narrowDesignColumn, narrowPairBudget, narrowPairRows } from "./narrowTwoUp.js";
 import {
   ASPECT_16_9_TARGET,
   ASPECT_16_9_TOLERANCE,
@@ -510,8 +513,6 @@ const LANE_TOLERANCE = 0.5;
 const OUTER_LANES = 6;
 /** MAJ-1: at most one widening round after pass 1 (BF-6); afterwards the set only shrinks. */
 const WIDEN_ROUNDS = 1;
-/** hf-narrow Fix-3: world px the narrow restack's route gutters add around the phone column (8 each side). */
-const NARROW_ROUTE_GUTTERS = 16;
 /**
  * hf-narrow Fix-3: a display-scaled narrow layout whose routed gutters make
  * the drawing this much wider than the column plus the reserved gutters
@@ -527,6 +528,13 @@ const NARROW_GUTTER_RETRY_RATIO = 1.05;
 interface NarrowColumnProbe {
   /** Lay the column out at its content floor instead of filling the frame. */
   readonly floorColumn?: boolean;
+  /**
+   * hf-narrow r6: `false` lays this pass out one entity per row even though the
+   * host asked for the two-up arrangement. The pair's readability price is only
+   * known once a drawing exists (see `narrowPairReadable`), so the demotion is a
+   * second pass on the same nominal plan, not a host-side guess.
+   */
+  readonly allowPairs?: boolean;
   /** Column width the pass used (set only with a display-scaled narrow column). */
   column?: number;
   /** Content-floor column width of the same pass. */
@@ -902,6 +910,18 @@ export function layoutMeasured(
   };
   const probe: NarrowColumnProbe = {};
   const result = statePass(probe);
+  // hf-narrow r6 (owner 12/12, 9:16): a pair is an offer the drawing has to
+  // earn. The host asked for two cards per row at the scale its frame needs;
+  // only the finished drawing knows how wide a paired zone becomes (compact
+  // cards, their gutter, the zone paddings and the routed gutters outside the
+  // frame all add up), and the reader only sees `min(width fit, host cap)`. When
+  // that scale would paint the card body under NARROW_TEXT_FLOOR_CSS_PX the
+  // level falls back to one card per row — the fallback the owner allows,
+  // decided by the measurer on the painted result, never by a guessed constant.
+  const paired = result.status === "laid-out" && options.narrowTwoUp === true;
+  const settled = paired && !narrowPairReadable(document, result, options)
+    ? statePass({ ...probe, allowPairs: false })
+    : result;
   // hf-narrow Fix-3 (P2-A): the display-scaled column reserves
   // NARROW_ROUTE_GUTTERS for the routes beside it. When the routed gutters
   // are much wider (links on both sides of the stack), the fit would zoom the
@@ -910,12 +930,32 @@ export function layoutMeasured(
   // paddings) and keep the narrower drawing. Routed gutters change with the
   // column, so the floor, not a subtraction, bounds the retry to one pass.
   // The nominal plan is shared by both passes.
-  if (result.status !== "laid-out" || probe.column === undefined || probe.floor === undefined) return result;
+  if (settled.status !== "laid-out" || probe.column === undefined || probe.floor === undefined) return settled;
+  const drawn = drawnWidthOf(document, settled);
+  if (drawn <= (probe.column + NARROW_ROUTE_GUTTERS) * NARROW_GUTTER_RETRY_RATIO) return settled;
+  if (probe.floor >= probe.column - 1) return settled;
+  const retried = statePass({ floorColumn: true, allowPairs: false });
+  return retried.status === "laid-out" && drawnWidthOf(document, retried) < drawn ? retried : settled;
+}
+
+/**
+ * hf-narrow r6: does the phone frame paint this drawing's card body at or above
+ * the readability floor? Priced on the measured drawn width — route lanes
+ * included — and the camera's width fit, so it is the scale the reader sees and
+ * not the flat cap the host guessed before the layout existed.
+ */
+function narrowPairReadable(
+  document: SemanticDocument,
+  result: Extract<LayoutResult, { status: "laid-out" }>,
+  options: LayoutOptions,
+): boolean {
   const drawn = drawnWidthOf(document, result);
-  if (drawn <= (probe.column + NARROW_ROUTE_GUTTERS) * NARROW_GUTTER_RETRY_RATIO) return result;
-  if (probe.floor >= probe.column - 1) return result;
-  const retried = statePass({ floorColumn: true });
-  return retried.status === "laid-out" && drawnWidthOf(document, retried) < drawn ? retried : result;
+  if (!(drawn > 0)) return true;
+  const cap = options.maxDisplayScale !== undefined && Number.isFinite(options.maxDisplayScale) && options.maxDisplayScale > 0
+    ? options.maxDisplayScale
+    : 1;
+  const zoom = Math.min(Math.max(0, options.targetWidth - 2 * FIT_PAINT_INSET) / drawn, cap);
+  return NARROW_CARD_BODY_PX * zoom >= NARROW_TEXT_FLOOR_CSS_PX;
 }
 
 /**
@@ -1438,10 +1478,55 @@ function layoutMeasuredPass(
   const narrowDisplayScale = narrowRestackActive && options.maxDisplayScale !== undefined
     && Number.isFinite(options.maxDisplayScale) && options.maxDisplayScale > 0 && options.maxDisplayScale < 1
     ? options.maxDisplayScale : undefined;
+  /**
+   * hf-narrow r6 (owner 12/12, 9:16): two entities per row on a phone.
+   *
+   * A phone level — the root, a zone, a layer, a container — packs its entities
+   * two per row in reading order, row-major, instead of one endless column. A
+   * level falls back to one per row only when two of its boxes would paint the
+   * card body below {@link NARROW_TEXT_FLOOR_CSS_PX}: {@link narrowPairBudget}
+   * is the world width a row may spend so the body of a card keeps 10 CSS px
+   * once the drawing is fitted to the frame. The widths are the ones the card
+   * measurer returns for this presentation (352 for a compact card, 460 for a
+   * v1 card, the pinned 260 for an archimate element), never a guess.
+   *
+   * A pair also has to fit the column the rest of the engine is budgeted
+   * against: route lanes, gutters and label pockets are designed on
+   * `narrowZoneMax`, so a row wider than that column paints its graph past the
+   * frame (measured on this branch: connectors at world x = -1027 and 1568,
+   * and a camera that had to shrink to 5 % to frame them). A level therefore
+   * pairs only inside the smaller of the two budgets.
+   */
+  const narrowDesignBudget = narrowDisplayScale === undefined
+    ? options.targetWidth - 10
+    : Math.max(narrowDesignColumn(options.targetWidth, narrowDisplayScale), narrowColumnFloor());
+  /** The host opts in only when `narrowPairEnabled` proves the pair clears the column. */
+  const narrowTwoUp = narrowRestackActive && options.narrowTwoUp === true && narrowProbe?.allowPairs !== false;
+  const narrowPairBudgetWorld = narrowTwoUp
+    ? Math.min(narrowPairBudget(options.targetWidth), narrowDesignBudget)
+    : 0;
+  const narrowPairGap = rowGaps.cardX;
+  /** Width one entity spends on its level: a card, or a zone around its own rows. */
+  const narrowPlanWidth = (id: EntityRef, depth = 0): number => {
+    if (kinds.get(id) !== "container-expanded" || depth > 8) return cardWidthOf(representativeOf(id));
+    const plan = narrowPlanOf(id, depth);
+    return plan.width + 2 * contentInset;
+  };
+  const narrowPlanOf = (id: EntityRef, depth = 0): { readonly rows: readonly (readonly EntityRef[])[]; readonly width: number } => {
+    const children = childOrder(id, placedChildrenOf(id));
+    if (children.length === 0) return { rows: [], width: 0 };
+    const widths = children.map((child) => narrowPlanWidth(child, depth + 1));
+    const rows = narrowPairRows(widths, narrowPairBudgetWorld, () => narrowPairGap);
+    const rowWidth = (row: readonly number[]): number =>
+      row.reduce((sum, slot, position) => sum + widths[slot]! + (position > 0 ? narrowPairGap : 0), 0);
+    const width = Math.max(0, ...rows.map(rowWidth));
+    return { rows: rows.map((row) => row.map((slot) => children[slot]!)), width };
+  };
   const narrowFloor = narrowDisplayScale === undefined ? undefined : narrowColumnFloor();
   const narrowZoneMax = narrowDisplayScale === undefined || narrowFloor === undefined
     ? options.targetWidth - 10
-    : narrowProbe?.floorColumn === true ? narrowFloor : Math.max(narrowColumnBudget(narrowDisplayScale), narrowFloor);
+    : narrowProbe?.floorColumn === true ? narrowFloor
+      : Math.max(narrowColumnBudget(narrowDisplayScale), narrowFloor);
   if (narrowFloor !== undefined && narrowProbe !== undefined) {
     narrowProbe.column = narrowZoneMax;
     narrowProbe.floor = narrowFloor;
@@ -1470,7 +1555,7 @@ function layoutMeasuredPass(
    * make the drawing much wider than the frame.
    */
   function narrowColumnBudget(scale: number): number {
-    return (options.targetWidth - 2 * FIT_PAINT_INSET) / scale - NARROW_ROUTE_GUTTERS;
+    return narrowDesignColumn(options.targetWidth, scale);
   }
   /**
    * hf-narrow Fix-3 (P1-A): the content floor of the phone column — the
@@ -1482,7 +1567,7 @@ function layoutMeasuredPass(
    * ellipsized by the zone layout, never broken.
    */
   function narrowColumnFloor(): number {
-    const ceiling = (options.targetWidth - 2 * FIT_PAINT_INSET) / narrowScale - NARROW_ROUTE_GUTTERS;
+    const ceiling = narrowDesignColumn(options.targetWidth, narrowScale);
     const depthOf = (id: EntityRef): number => {
       let depth = 0;
       for (let parent = placementParentOf(id); parent !== undefined; parent = placementParentOf(parent)) depth += 1;
@@ -1584,27 +1669,45 @@ function layoutMeasuredPass(
         ...authoredStackOrder.filter((id) => kinds.get(id) === "container-expanded"),
         ...authoredStackOrder.filter((id) => kinds.get(id) !== "container-expanded"),
       ];
-    // Zone interiors (hf-narrow): the restacked root clamps every zone frame
-    // to the phone column, but an unhinted zone would still pack its cards
-    // in rows at the readable budget, leaving the second card past the
-    // clamped frame. Derive a single-column stack for such zones, mirroring
-    // the elements narrow rule: an authored `stacks[zone]` or `grids[zone]`
-    // always wins, only unhinted zones are derived.
+    // Zone interiors (hf-narrow r6, owner 12/12): two cards side by side where
+    // the readability floor allows it, otherwise the single column of the
+    // hotfix. The rows come from the same measurer the cards are painted with,
+    // so a level never promises a pair the words cannot survive; an authored
+    // `stacks[zone]` or `grids[zone]` always wins, only unhinted zones are
+    // derived.
     const derivedStacks: Record<string, { readonly axis: "column" }> = {};
+    const derivedGrids: Record<string, LayoutGrid> = {};
+    const rowsOf = (order: readonly EntityRef[]): EntityRef[][] => {
+      const widths = order.map((id) => narrowPlanWidth(id));
+      return narrowPairRows(widths, narrowPairBudgetWorld, () => narrowPairGap)
+        .map((row) => row.map((slot) => order[slot]!));
+    };
     for (const id of graph.nodes.keys()) {
       if (kinds.get(id) !== "container-expanded") continue;
       if (composition!.stacks?.[id] !== undefined || composition!.grids[id] !== undefined) continue;
-      if (placedChildrenOf(id).length < 2) continue;
-      derivedStacks[id] = { axis: "column" };
+      const children = placedChildrenOf(id);
+      if (children.length < 2) continue;
+      const rows = narrowTwoUp ? rowsOf(childOrder(id, children)) : children.map((child) => [child]);
+      if (rows.some((row) => row.length > 1)) derivedGrids[id] = narrowPairZoneGrid(rows);
+      else derivedStacks[id] = { axis: "column" };
     }
+    const rootRows = narrowTwoUp ? rowsOf(stackedOrder) : undefined;
     composition = {
       ...composition!,
       grids: {
         ...composition!.grids,
-        root: narrowRestackGridForPhone(composition!.grids.root!, stackedOrder),
+        ...derivedGrids,
+        root: narrowRestackGridForPhone(composition!.grids.root!, stackedOrder, rootRows),
       },
       stacks: { ...composition!.stacks, ...derivedStacks },
     };
+    // hf-narrow r6: a paired drawing still answers to the Fix-3 width retry
+    // below. A pair paints wider than the one-column budget by its gutter and
+    // its zone paddings, and when the routed gutters then push the ink past the
+    // column the camera either overflows the frame or drops under the
+    // readability floor; the retry sends that drawing back to one column, which
+    // is why no shipped host opts in yet (measured on this branch: ink at world
+    // x -155 and 1295 against an 800 px column).
   }
   const orderedChildren = new Map<EntityRef, EntityRef[]>();
   const orderedChildrenOf = (id: EntityRef): EntityRef[] => {

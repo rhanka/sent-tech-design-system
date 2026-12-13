@@ -455,6 +455,8 @@ export interface SceneLayoutInput {
   readonly phoneKeepsWideCards?: boolean;
   /** Opt-in wrapped `process@1` layout (Focus dossier path); default off. */
   readonly processRowWrap?: boolean;
+  /** Opt-in phone two-up packing; the host enables it when the pair fits the design column (`narrowPairEnabled`). */
+  readonly narrowTwoUp?: boolean;
   readonly previousOrientation?: SceneOrientations;
 }
 
@@ -499,6 +501,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     ...(input.maxDisplayScale === undefined ? {} : { maxDisplayScale: input.maxDisplayScale }),
     ...(input.phoneKeepsWideCards === undefined ? {} : { phoneKeepsWideCards: input.phoneKeepsWideCards }),
     ...(input.processRowWrap === undefined ? {} : { processRowWrap: input.processRowWrap }),
+    ...(input.narrowTwoUp === undefined ? {} : { narrowTwoUp: input.narrowTwoUp }),
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
