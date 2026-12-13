@@ -14,7 +14,6 @@ import {
   Target,
   X
 } from "@lucide/svelte";
-import { compile } from "svelte/compiler";
 import type { ComponentProps } from "svelte";
 import { describe, expect, it } from "vitest";
 import Icon from "./Icon.svelte";
@@ -50,11 +49,11 @@ function tokenDeclarationsFor(el: Element, rules: ReturnType<typeof iconLayerRul
 const STROKE_WIDTH_TOKEN = "stroke-width: var(--st-component-icon-strokeWidth, 2.25);";
 const STROKE_TOKEN = "stroke: var(--st-component-icon-color, currentColor);";
 
-// The CSS Svelte actually emits for Icon.svelte (what a consumer app ships).
-const svelteCss = compile(readFileSync(resolve("src/lib/Icon.svelte"), "utf8"), {
-  css: "external",
-  filename: "Icon.svelte",
-}).css?.code ?? "";
+// The stylesheet the component imports (what a consumer app ships). Icon's
+// rules are all `:global(...)`, so they live in `icon.css` rather than in a
+// `<style>` block: a stylesheet reaches a consumer's dev server as a file,
+// which a Svelte component style block does not (see `icon.css`).
+const svelteCss = readFileSync(resolve("src/lib/icon.css"), "utf8");
 const rules = iconLayerRules(svelteCss);
 
 describe("Icon — canonical DS icon set", () => {
