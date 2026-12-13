@@ -1568,7 +1568,22 @@ function layoutMeasuredPass(
     // a column keeps the adjacency order: linked cards adjacent, every route
     // a short gutter hop.
     const flatStack = rootOrder.every((id) => kinds.get(id) === "leaf");
-    const stackedOrder = flatStack ? adjacencyStackOrder() : authoredStackOrder;
+    // PR #441 r5: a free-standing root card is no zone, and between two zone
+    // frames it splits the column. Route assignment then sends an edge whose
+    // ends BOTH sit inside one zone out through the outer lane, past the
+    // frame (`config-centrale`: registre -> mesh), because the link that
+    // crosses the split card (pages -> mesh) takes the gutter inside the zone
+    // instead; the outer lane has to carry the first link's label outside the
+    // frame, and the drawing grows from 531 to 692 world px — 390 CSS px
+    // painted in the 380 px Focus dossier column. The zones keep the authored
+    // order, so the reader still meets them as written; the isolated roots
+    // follow them and the zone column stays one contiguous stack.
+    const stackedOrder = flatStack
+      ? adjacencyStackOrder()
+      : [
+        ...authoredStackOrder.filter((id) => kinds.get(id) === "container-expanded"),
+        ...authoredStackOrder.filter((id) => kinds.get(id) !== "container-expanded"),
+      ];
     // Zone interiors (hf-narrow): the restacked root clamps every zone frame
     // to the phone column, but an unhinted zone would still pack its cards
     // in rows at the readable budget, leaving the second card past the

@@ -53,8 +53,6 @@ interface Rect { readonly x: number; readonly y: number; readonly width: number;
 interface Measured {
   readonly viewBox: Rect;
   readonly displayedWidth: number;
-  /** The viewport width the SVG declares for itself (`data-viewport-width`). */
-  readonly viewportWidth: number;
   readonly boxes: ReadonlyMap<string, Rect>;
   readonly zones: ReadonlyMap<string, Rect>;
   readonly edges: ReadonlyMap<string, { readonly start: { x: number; y: number }; readonly tip: { x: number; y: number }; readonly points: { x: number; y: number }[] }>;
@@ -110,7 +108,6 @@ function measureSvg(svg: string): Measured {
   return {
     viewBox: { x: vb[0]!, y: vb[1]!, width: vb[2]!, height: vb[3]! },
     displayedWidth: num(root.match(/ width="([\d.]+)"/)?.[1]),
-    viewportWidth: num(root.match(/ data-viewport-width="([\d.]+)"/)?.[1]),
     boxes: new Map([...boxes].map(([id, rect]) => [id, moved(rect)] as const)),
     zones: new Map([...zones].map(([id, rect]) => [id, moved(rect)] as const)),
     edges: new Map([...edges].map(([id, edge]) => {
@@ -212,13 +209,8 @@ function expectInsideViewBox(measured: Measured, column: number): void {
   }
   // (A phone loop label centred on its edge may overhang a few px; the host's
   // max-width:100% then scales the drawing by under 5 percent, nothing is clipped.)
-  // The drawing as displayed fits the space it paints in, so nothing is clipped
-  // by the page. PR #441 (phone DiagramSceneFigure) fills the viewport the SVG
-  // declares instead of letterboxing inside the 380 px column, and paints the
-  // 2 px frame margin inside that viewport: the bound is the declared width,
-  // never below the column this rig asks for.
-  const fitsWidth = Number.isFinite(measured.viewportWidth) ? measured.viewportWidth + 2 : column;
-  expect(measured.displayedWidth).toBeLessThanOrEqual(Math.max(column, fitsWidth));
+  // The drawing as displayed fits the column: nothing is clipped by the page.
+  expect(measured.displayedWidth).toBeLessThanOrEqual(column);
 }
 
 function expectCardsInsideZones(section: Section, measured: Measured): void {
