@@ -67,15 +67,17 @@ export type {
 } from "./types.js";
 
 export {
+  DEFAULT_SCHEMA_BUDGET,
   admitSnapshot,
   admitSnapshotHandle,
   contractDigestOf,
+  countSchema,
   createSnapshotHandle,
   isSnapshotHandle,
   snapshotDigestOf,
   snapshotWitness,
 } from "./snapshot.js";
-export type { HandleAdmission, SnapshotAdmission, SnapshotHandle } from "./snapshot.js";
+export type { HandleAdmission, SchemaBudgetLimits, SchemaCounts, SnapshotAdmission, SnapshotHandle } from "./snapshot.js";
 
 export { buildAnchorIndex, countPlannedInstances, diffIdentities, effectiveLimits, isTextInstance, resolvePointer, serializeManifest, validateDossier, verifyManifest } from "./validate/index.js";
 export type {
@@ -113,6 +115,7 @@ export {
   closureBytes,
   closureWitness,
   collectClosure,
+  createConsumedBytesPlugin,
   declarationOf,
   dsModuleOf,
   normaliseBundlerInput,
@@ -132,6 +135,8 @@ export type {
   ClosurePackage,
   ClosureRoots,
   ClosureVerification,
+  ConsumedBytesPlugin,
+  ConsumedInput,
 } from "./implementation.js";
 
 export { evaluateChecks } from "./checks.js";

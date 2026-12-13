@@ -188,9 +188,23 @@ export function countPlannedInstances(
 ): { instances: number; checks: number } {
   let instances = 0;
   let checks = 0;
-  const stack: unknown[] = [...sectionsOf(value)];
-  while (stack.length > 0) {
-    const node = stack.pop();
+  const sections = sectionsOf(value);
+  // Check the ceiling BEFORE copying or reading top-level sections (review P2-D),
+  // and traverse via index cursors so neither `sections` nor any slot list is
+  // ever spread-copied onto the stack.
+  if (sections.length > ceiling) return { instances: ceiling + 1, checks };
+  if (sections.length === 0) return { instances, checks };
+  const frames: { list: readonly unknown[]; index: number }[] = [{ list: sections, index: 0 }];
+  let pending = sections.length;
+  while (frames.length > 0) {
+    const frame = frames[frames.length - 1]!;
+    if (frame.index >= frame.list.length) {
+      frames.pop();
+      continue;
+    }
+    const node = frame.list[frame.index];
+    frame.index += 1;
+    pending -= 1;
     if (!isRecord(node) || node.kind !== "component") continue;
     instances += 1;
     const id = typeof node.component === "string" ? componentIdOfRef(node.component) : null;
@@ -202,12 +216,13 @@ export function countPlannedInstances(
     // A slot list that cannot fit in what is left of the ceiling is answered on
     // its `length` alone (review P2-D): enqueuing it element by element would
     // allocate exactly what the ceiling exists to prevent.
-    let room = ceiling - instances - stack.length;
+    let room = ceiling - instances - pending;
     for (const list of Object.values(node.slots)) {
-      if (!Array.isArray(list)) continue;
+      if (!Array.isArray(list) || list.length === 0) continue;
       if (list.length > room) return { instances: ceiling + 1, checks };
       room -= list.length;
-      stack.push(...list);
+      pending += list.length;
+      frames.push({ list, index: 0 });
     }
   }
   return { instances, checks };
