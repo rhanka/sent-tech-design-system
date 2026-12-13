@@ -41,14 +41,17 @@ const css = computed(() => {
 });
 let styleEl: HTMLStyleElement | null = null;
 watchEffect(() => {
-  if (!accepted.value) {
+  const result = validation.value;
+  // `accepted` is a separate computed, so the validation union has to be
+  // narrowed here on `ok` itself before the theme is readable.
+  if (!result.ok || !accepted.value) {
     if (styleEl && styleEl.parentNode) {
       styleEl.parentNode.removeChild(styleEl);
     }
     styleEl = null;
     return;
   }
-  const theme = validation.value.theme;
+  const theme = result.theme;
   const selector = `style[data-st-theme-provider="${theme.id}"]`;
   const existing = document.head.querySelector<HTMLStyleElement>(selector);
   if (!existing) {
