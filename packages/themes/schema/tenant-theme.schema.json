@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentropic.dev/schemas/tenant-theme.json",
+  "title": "TenantTheme",
+  "description": "Structural JSON Schema for a tenant theme. Token values are validated against a closed per-kind grammar by validateTenantTheme / assertTenantThemeValues (packages/themes/src/values.ts); this schema only constrains the shape so apps (cv) can pre-validate JSON payloads.",
+  "type": "object",
+  "required": ["id", "label", "mode", "tokens"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,64}$",
+      "description": "Theme identifier, also used as the CSS scope [data-st-theme]."
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f<>]*$",
+      "description": "Human-readable label: printable text, no angle brackets or control characters."
+    },
+    "mode": {
+      "enum": ["light", "dark"]
+    },
+    "tokens": { "$ref": "#/$defs/tokenTree" },
+    "tokensDark": { "$ref": "#/$defs/tokenTree" }
+  },
+  "$defs": {
+    "tokenValue": {
+      "type": ["string", "number"],
+      "maxLength": 512,
+      "description": "A single token leaf. Strings must match the closed value grammar (see values.ts) and are capped at 512 characters; every control character is rejected. Numbers are fail-closed per kind: only z-index, opacity (0..1), font weight (an integer in 1..1000), line height and length leaves accept a number, it must serialise to a form that kind's CSS grammar accepts, and every other kind rejects numbers outright (supply a string). A selectChevron leaf must be `none` or a chevron rebuilt from a trusted template (buildChevron); arbitrary SVG data URIs are rejected, and the legacy stray-backslash spelling is repaired only by normalizeTenantTheme, never by assertTenantThemeValues. One traversal state bounds the whole theme, light and dark trees together, at 4096 token values and 8192 visited entries (object nodes included)."
+    },
+    "tokenTree": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+      "additionalProperties": {
+        "anyOf": [{ "$ref": "#/$defs/tokenTree" }, { "$ref": "#/$defs/tokenValue" }]
+      }
+    }
+  }
+}

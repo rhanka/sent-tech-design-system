@@ -113,6 +113,7 @@ function distFiles(pkgRelDir, ext) {
 const rootManifest = readJson("package.json");
 const richTextManifest = readJson("packages/rich-text/package.json");
 const reactManifest = readJson("packages/components-react/package.json");
+const preactManifest = readJson("packages/components-preact/package.json");
 const vueManifest = readJson("packages/components-vue/package.json");
 const angularManifest = readJson("packages/components-angular/package.json");
 const datavizSvelteManifest = readJson("packages/dataviz-svelte/package.json");
@@ -136,6 +137,7 @@ function distFilesLazy(pkgRelDir, ext) {
 }
 
 const reactComponentFiles = () => distFilesLazy("packages/components-react", "js");
+const preactComponentFiles = () => distFilesLazy("packages/components-preact", "js");
 const vueComponentFiles = () => distFilesLazy("packages/components-vue", "js");
 const angularComponentFiles = () => distFilesLazy("packages/components-angular", "js");
 const svelteComponentFiles = () => distFilesLazy("packages/components-svelte", "svelte");
@@ -289,6 +291,15 @@ const packages = [
   {
     name: "@sentropic/design-system-react",
     get requiredFiles() { return ["dist/index.js", "dist/index.d.ts", "dist/styles.css", ...reactComponentFiles()]; },
+  },
+  {
+    name: "@sentropic/design-system-preact",
+    // First public release (0.1.0). The package ships the component stylesheet
+    // of its two screens and their components, composed from the Svelte
+    // baselines by scripts/build-styles.mjs; theme variables still come from
+    // @sentropic/design-system-themes.
+    get requiredFiles() { return ["dist/index.js", "dist/index.d.ts", "dist/styles.css", ...preactComponentFiles()]; },
+    absentPatterns: ["\\.srchash$"],
   },
   {
     name: "@sentropic/design-system-skills",
@@ -486,6 +497,17 @@ const deepVerify = {
       ["react-dom", reactManifest.devDependencies["react-dom"]],
     ],
   },
+  "@sentropic/design-system-preact": {
+    // Same closure as React: the component source compiles against the themes
+    // package (and its tokens), and both are packed from the local workspace.
+    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens"],
+    // The consumer app (cv) runs Preact + Signals, and both are declared as
+    // peerDependencies of the package.
+    peers: [
+      ["preact", preactManifest.devDependencies.preact],
+      ["@preact/signals", preactManifest.devDependencies["@preact/signals"]],
+    ],
+  },
   "@sentropic/design-system-vue": {
     closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/diagram-canvas", "@sentropic/graph", "@sentropic/design-system-rich-text", reviewCoreName],
     peers: [["vue", vueManifest.devDependencies.vue]],
@@ -600,6 +622,7 @@ const vueExportDirectories = {
 
 const minExportCounts = {
   "@sentropic/design-system-react": () => reactComponentFiles().length,
+  "@sentropic/design-system-preact": () => preactComponentFiles().length,
   "@sentropic/design-system-vue": () => vuePublicExports("components-vue").length,
   "@sentropic/design-system-angular": () => angularComponentFiles().length,
   "@sentropic/dataviz-react": () => datavizReactLibFiles().length,
@@ -657,6 +680,35 @@ function ensureTarball(pkg) {
   const tarball = packWorkspace(pkg);
   tarballCache.set(pkg.name, tarball);
   return tarball;
+}
+
+// The one walk that feeds every throwaway install, transitive, roots included.
+//
+// `npm install <tarball>` resolves the tarball manifest's own `dependencies`
+// for real, against the registry, before any assertion in this script runs. A
+// workspace dependency left out of the list is therefore not "covered
+// elsewhere" - it is a registry lookup at a version the workspace holds and the
+// registry does not, which is ETARGET. That is how the Preact shard failed: its
+// strict consumer installed the tarball alone, on the assumption that the
+// manifest's themes pin was already published, while the branch pins the
+// workspace version (0.23.0) that no release carries yet. Every install below
+// takes its tarballs from here, so no call site can re-decide on its own that a
+// dependency will resolve from the registry.
+function closureTarballs(rootNames) {
+  const walked = [];
+  const packed = new Map();
+  const pending = [...rootNames];
+  while (pending.length > 0) {
+    const name = pending.shift();
+    if (packed.has(name)) continue;
+    const pkg = packages.find((candidate) => candidate.name === name);
+    assert(pkg, `closure dependency ${name} is not a smoke-pack package`);
+    const tarball = ensureTarball(pkg);
+    packed.set(name, tarball);
+    walked.push({ name, tarball });
+    pending.push(...(deepVerify[name]?.closure ?? []));
+  }
+  return walked;
 }
 
 function listTarball(tarball) {
@@ -813,17 +865,10 @@ try {
     // graph on the registry, which is how the dataviz-svelte shard failed with
     // the same ETARGET as the shard that selects design-system-svelte directly.
     // The worklist states the rule once instead of once per shard shape.
-    const pending = deepTargets.flatMap((pkg) => deepVerify[pkg.name].closure);
-    while (pending.length > 0) {
-      const depName = pending.shift();
+    for (const { name: depName, tarball } of closureTarballs(deepTargets.map((pkg) => pkg.name))) {
       if (selectedNamesSet.has(depName)) continue;
-      if (tarballCache.has(depName)) continue;
-      const depPkg = packages.find((candidate) => candidate.name === depName);
-      assert(depPkg, `closure dependency ${depName} is not a smoke-pack package`);
-      const tarball = ensureTarball(depPkg);
       installTarballs.push(tarball);
       selectedNamesSet.add(depName);
-      pending.push(...(deepVerify[depName]?.closure ?? []));
       console.log(`OK packed ${depName} (closure dependency for deep verification, not itself under test here)`);
     }
 
@@ -862,15 +907,10 @@ try {
     if (deepTargets.some((pkg) => pkg.name === "@sentropic/design-system-vue")) {
       // Include the optional elements peer because the fixture checks BPMN too.
       // Keep this consumer independent of other shards selected in a full run.
-      const consumerNames = new Set(["@sentropic/design-system-vue", "@sentropic/design-system-elements"]);
-      for (const name of consumerNames) {
-        for (const dependency of deepVerify[name]?.closure ?? []) consumerNames.add(dependency);
-      }
-      const consumerTarballs = [...consumerNames].map((name) => {
-        const pkg = packages.find((candidate) => candidate.name === name);
-        assert(pkg, `Vue consumer dependency ${name} is not a smoke-pack package`);
-        return ensureTarball(pkg);
-      });
+      const consumerTarballs = closureTarballs([
+        "@sentropic/design-system-vue",
+        "@sentropic/design-system-elements",
+      ]).map((entry) => entry.tarball);
       const strictDir = installProject(
         consumerTarballs,
         new Map([["vue", vueManifest.devDependencies.vue], ["typescript", rootManifest.devDependencies.typescript]]),
@@ -880,6 +920,37 @@ try {
       cpSync(join(root, "scripts/smoke-pack-vue-consumer.mjs"), join(strictDir, "check.mjs"));
       run("node", ["check.mjs"], { cwd: strictDir });
       console.log("OK Vue strict peer install and packed Vapor consumer types");
+    }
+
+    // The first public Preact release: a STRICT consumer, without
+    // --legacy-peer-deps, that installs the tarball, its declared peers and -
+    // like every other strict consumer here - its local closure tarballs.
+    //
+    // It used to install the tarball ALONE and let npm resolve the themes pin
+    // from the registry. That was only a valid test while the pin named a
+    // PUBLISHED version: the package declared 0.16.1 while the workspace
+    // carried 0.22.0. The pin now tracks the workspace (0.23.0) like every
+    // other framework package, so the registry has no such version and the
+    // install died with ETARGET before a single assertion ran. The property
+    // worth keeping is the one the checker measures: exactly ONE themes version
+    // installed, equal to the version the tarball declares. A pin that drifted
+    // from the workspace would still surface there, as a second nested copy.
+    if (deepTargets.some((pkg) => pkg.name === "@sentropic/design-system-preact")) {
+      const strictDir = installProject(
+        closureTarballs(["@sentropic/design-system-preact"]).map((entry) => entry.tarball),
+        new Map([
+          ["preact", preactManifest.devDependencies.preact],
+          ["@preact/signals", preactManifest.devDependencies["@preact/signals"]],
+          ["typescript", rootManifest.devDependencies.typescript],
+        ]),
+        { strict: true, dirName: "install-preact-strict" },
+      );
+      for (const file of ["consumer.tsx", "css.d.ts"]) {
+        cpSync(join(root, "scripts", "fixtures", "preact-consumer", file), join(strictDir, file));
+      }
+      cpSync(join(root, "scripts/smoke-pack-preact-consumer.mjs"), join(strictDir, "check.mjs"));
+      run("node", ["check.mjs"], { cwd: strictDir });
+      console.log("OK Preact strict consumer (screens, stylesheet, types)");
     }
   }
 
@@ -900,24 +971,14 @@ try {
       }
     }
     strictPeers.set("jsdom", rootManifest.devDependencies.jsdom);
-    // Same closure rule as the deep installs above: the strict install
-    // resolves the tarballs' own `dependencies` for real, and the svelte
-    // tarball pins themes/tokens at the workspace version (unpublished
-    // until release), so those must arrive as local tarballs too.
-    const strictTarballs = [svelteTarball, richTextTarball];
-    const strictNames = new Set(["@sentropic/design-system-svelte", "@sentropic/design-system-rich-text"]);
-    const strictPending = ["@sentropic/design-system-svelte", "@sentropic/design-system-rich-text"];
-    while (strictPending.length > 0) {
-      const name = strictPending.shift();
-      for (const closureName of deepVerify[name]?.closure ?? []) {
-        if (strictNames.has(closureName)) continue;
-        const depPkg = packages.find((candidate) => candidate.name === closureName);
-        assert(depPkg, `closure dependency ${closureName} is not a smoke-pack package`);
-        strictTarballs.push(ensureTarball(depPkg));
-        strictNames.add(closureName);
-        strictPending.push(closureName);
-      }
-    }
+    // Same closure rule as every other install: the strict install resolves
+    // the tarballs' own `dependencies` for real, and the svelte tarball pins
+    // themes/tokens at the workspace version (unpublished until release), so
+    // those must arrive as local tarballs too.
+    const strictTarballs = closureTarballs([
+      "@sentropic/design-system-svelte",
+      "@sentropic/design-system-rich-text",
+    ]).map((entry) => entry.tarball);
     const strictDir = installProject(
       strictTarballs,
       strictPeers,
