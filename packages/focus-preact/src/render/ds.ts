@@ -10,23 +10,34 @@
  * Preact would break hooks, and a duplicated renderer would break hydration
  * parity later.
  *
- * The cache key covers the DS sources that matter (the five components plus the
- * shared implementation files they can reach) and the package version: a DS
- * edit rebuilds, a re-run does not.
+ * WHY THE CACHE KEY IS A CLOSURE AND NOT AN INVENTORY (review P1-D)
+ * The key used to hash five components plus four hand-written "shared" file
+ * names. A list is a claim: a DS module that starts importing a fifth helper got
+ * a stale cached bundle reused, and the cache rule only asked whether the cached
+ * file contained the text `export`. The key now covers the CLOSURE of the five
+ * entry points — every module and package their imports reach, each with its
+ * digest, computed by the same walk that verifies the exporter's closures — and,
+ * when the build has verified one, the verified implementation digest itself.
+ *
+ * WHY THE CACHED BUNDLE IS RE-VERIFIED (review P1-D)
+ * A file present at the cache path is not evidence that this build wrote it. Each
+ * bundle carries a sidecar proof naming the key and the digest of the bytes it
+ * produced; reuse requires both to match the bytes on disk. Otherwise the bundle
+ * is rebuilt, so nothing is ever imported from an unverified cache entry.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { digestOfBytes, utf8Encode } from "../canonical.js";
+import { digestOf, digestOfBytes } from "../canonical.js";
+import type { JsonValue } from "../canonical.js";
+import { collectClosure } from "../implementation.js";
+import type { Closure } from "../implementation.js";
 import type { FocusPaths } from "../root.js";
 import type { DsModule } from "../adapters/types.js";
 
 /** The five F1 components, as DS modules (file name without extension). */
 export const DS_MODULES = ["Card", "Tag", "Tile", "DataTable", "Tabs"] as const;
-
-/** Shared source files the five components import; part of the cache key. */
-const SHARED_SOURCES = ["classNames.ts", "runtime.ts", "signals.ts", "cellDecoration.ts"] as const;
 
 export const DS_EXTERNALS = ["preact", "preact/hooks", "preact/jsx-runtime", "@preact/signals", "lucide-preact"] as const;
 
@@ -46,17 +57,40 @@ function readIfPresent(path: string): string {
   }
 }
 
-/** Stable description of what the SSR bundle is built from. */
-export function dsCacheKey(paths: FocusPaths): string {
-  const parts: string[] = [];
-  for (const module of [...DS_MODULES].sort()) {
-    parts.push(`${module}.tsx\n${readIfPresent(join(paths.componentsPreactSrc, `${module}.tsx`))}`);
+function readBytesIfPresent(path: string): Uint8Array | null {
+  try {
+    return readFileSync(path);
+  } catch {
+    return null;
   }
-  for (const source of SHARED_SOURCES) {
-    parts.push(`${source}\n${readIfPresent(join(paths.componentsPreactSrc, source))}`);
-  }
-  parts.push(readIfPresent(join(paths.repoRoot, "packages", "components-preact", "package.json")));
-  return digestOfBytes(utf8Encode(parts.join("\n")));
+}
+
+/**
+ * The source closure of the five DS modules: every file and package their
+ * imports reach, each with the digest of its bytes.
+ *
+ * This is the dynamic replacement for the hand-written `SHARED_SOURCES` list of
+ * `d3477ff1b` (review P1-D): a DS module that starts importing a new helper is
+ * covered because the walk follows the import, not because someone remembered to
+ * add the file name.
+ */
+function dsSourceClosure(paths: FocusPaths): Closure {
+  const entries = DS_MODULES.map((module) => ({
+    root: "repository" as const,
+    path: `packages/components-preact/src/${module}.tsx`,
+  }));
+  return collectClosure({ packageDir: paths.packageRoot, repoRoot: paths.repoRoot }, entries);
+}
+
+/** Stable description of what the SSR bundle is built from (review P1-D). */
+export function dsCacheKey(paths: FocusPaths, verifiedDigest?: string): string {
+  const closure = dsSourceClosure(paths);
+  return digestOf({
+    format: "focus-ssr-ds-cache/v1",
+    verified: verifiedDigest ?? null,
+    modules: closure.modules as unknown as JsonValue[],
+    packages: closure.packages as unknown as JsonValue[],
+  });
 }
 
 function entrySource(paths: FocusPaths): string {
@@ -66,12 +100,37 @@ function entrySource(paths: FocusPaths): string {
   return `${lines.join("\n")}\n`;
 }
 
-/** Build (or reuse) the SSR DS bundle and import it. */
-export async function loadDs(paths: FocusPaths): Promise<DsLoadResult> {
-  const cacheKey = dsCacheKey(paths);
+interface DsProof {
+  readonly cacheKey: string;
+  readonly digest: string;
+}
+
+/** The sidecar proof written next to a bundle, or `null` when it is unusable. */
+function readProof(path: string): DsProof | null {
+  const text = readIfPresent(path);
+  if (text.length === 0) return null;
+  try {
+    const parsed = JSON.parse(text) as { cacheKey?: unknown; digest?: unknown };
+    if (typeof parsed.cacheKey !== "string" || typeof parsed.digest !== "string") return null;
+    return { cacheKey: parsed.cacheKey, digest: parsed.digest };
+  } catch {
+    return null;
+  }
+}
+
+/** Build (or reuse, after re-verifying) the SSR DS bundle and import it. */
+export async function loadDs(paths: FocusPaths, options: { verifiedDigest?: string } = {}): Promise<DsLoadResult> {
+  const cacheKey = dsCacheKey(paths, options.verifiedDigest);
   const bundlePath = join(paths.cacheDir, `ds-${cacheKey.slice(7, 23)}.mjs`);
+  const proofPath = `${bundlePath.slice(0, -".mjs".length)}.proof.json`;
   let built = false;
-  if (!readIfPresent(bundlePath).includes("export")) {
+  const cached = readBytesIfPresent(bundlePath);
+  const proof = readProof(proofPath);
+  // Reuse requires all three: a proof, bytes, and agreement between them and
+  // this build's key (review P1-D). Anything else is rebuilt.
+  const trusted =
+    proof !== null && cached !== null && proof.cacheKey === cacheKey && proof.digest === digestOfBytes(cached);
+  if (!trusted) {
     const { build } = await import("esbuild");
     mkdirSync(paths.cacheDir, { recursive: true });
     await build({
@@ -89,6 +148,9 @@ export async function loadDs(paths: FocusPaths): Promise<DsLoadResult> {
       logLevel: "silent",
       legalComments: "none",
     });
+    const produced = readBytesIfPresent(bundlePath);
+    if (produced === null) throw new Error(`esbuild wrote no SSR bundle at ${bundlePath}`);
+    writeFileSync(proofPath, `${JSON.stringify({ cacheKey, digest: digestOfBytes(produced) } satisfies DsProof)}\n`, "utf8");
     built = true;
   }
   const module = (await import(pathToFileURL(bundlePath).href)) as DsModule;

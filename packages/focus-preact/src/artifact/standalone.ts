@@ -24,7 +24,7 @@ import { DECODER_LIMITS, base64, digestOf, parseStrictJson, sha256, utf8Encode }
 import { ADAPTER_MODULES, ADAPTERS, dsModuleOf } from "../adapters/index.js";
 import { EMPTY_INVENTORY, assetDataUrl, referencedAssets, verifyAssetBytes } from "../assets.js";
 import type { AssetInventory, AssetRecord } from "../assets.js";
-import { verifyBundlerCoverage, verifyImplementationClosure } from "../implementation.js";
+import { verifiedClosureDigest, verifyBundlerCoverage, verifyImplementationClosure } from "../implementation.js";
 import { admitSnapshot, admitSnapshotHandle, createSnapshotHandle, isSnapshotHandle } from "../snapshot.js";
 import type { SnapshotHandle } from "../snapshot.js";
 import { serializeManifest, validateDossier } from "../validate/index.js";
@@ -309,7 +309,10 @@ export async function buildStandalone(dossier: JsonValue, options: BuildOptions)
     }
   }
 
-  const ds = options.ds ?? (await loadDs(paths));
+  // §2.2, review P1-D: the SSR bundle is bound to the closure this build just
+  // verified. A DS source edit, a dependency bump or a different adapter set
+  // changes the digest, hence the cache key, hence the bundle that is loaded.
+  const ds = options.ds ?? (await loadDs(paths, { verifiedDigest: verifiedClosureDigest(closure) }));
   const rendered = renderDossier({
     title,
     ...(subtitle === undefined ? {} : { subtitle }),
@@ -328,7 +331,9 @@ export async function buildStandalone(dossier: JsonValue, options: BuildOptions)
   // is the other half of the proof. Every module esbuild actually consumed must
   // be one the verified closure recorded, with the digest it recorded, so no
   // byte of the embedded runtime can come from outside the pinned closure.
-  const coverage = verifyBundlerCoverage(client.inputs, closure.closures, { packageDir: paths.packageRoot, repoRoot: paths.repoRoot });
+  // The metafile reports inputs relative to `absWorkingDir`, which is the package
+  // root of the bundle call above, so that is the base the resolver needs.
+  const coverage = verifyBundlerCoverage(client.inputs, closure.closures, { packageDir: paths.packageRoot, repoRoot: paths.repoRoot }, paths.packageRoot);
   if (coverage.length > 0) {
     throw new Error(
       `the client bundle consumes bytes no closure covers (${coverage.length} refusal(s)):\n${coverage

@@ -75,25 +75,26 @@ export interface SnapshotHandle {
 }
 
 /**
- * The brand every admitted handle carries (review P1-B).
+ * The identities every admitted handle carries (review P1-B).
  *
  * WHY THE SHAPE ALONE IS NOT A HANDLE
  * `SnapshotHandle` is a public structural type, so anyone can write
  * `{ contracts: new Map(), resolve: () => null }` and hand it to the exporter.
  * A consumer that recognises handles by shape therefore lets an un-admitted
- * object through the one boundary the review called mandatory. The brand is a
- * module-private symbol: `buildHandle` is its only writer, so testing it is
- * asking "did this module admit this value", which is the actual question.
+ * object through the one boundary the review called mandatory.
+ *
+ * WHY A WeakSet AND NOT A SYMBOL PROPERTY
+ * A symbol-keyed brand is a PROPERTY: `Object.assign` copies it, and
+ * `Object.getOwnPropertySymbols(handle)` hands it to anyone who wants to forge a
+ * handle from the real one. Module-private membership cannot be read, copied or
+ * replayed — `buildHandle` is the only writer — so `isSnapshotHandle` answers
+ * the actual question, "did this module admit this value".
  */
-const ADMITTED_HANDLE = Symbol("sentropic.focus.preact/admitted-handle");
+const ADMITTED_HANDLES = new WeakSet<object>();
 
 /** True only for a handle `admitSnapshotHandle` produced. */
 export function isSnapshotHandle(value: unknown): value is SnapshotHandle {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    (value as { [ADMITTED_HANDLE]?: unknown })[ADMITTED_HANDLE] === true
-  );
+  return typeof value === "object" && value !== null && ADMITTED_HANDLES.has(value);
 }
 
 const STATUSES: readonly ContractStatus[] = ["admissible", "admissible-with-actions", "needs-work"];
@@ -266,22 +267,31 @@ function pointerTokens(pointer: string): string[] | null {
 /**
  * Does `schema` accept a value of the operand's shape? A union must accept one
  * in every branch: the proof has to hold whatever the branch that matches.
+ *
+ * WHY EVERY READ IS GUARDED (review P1-C)
+ * Admission is total: it answers with refusals for a snapshot whose nested
+ * schema is `null`, a string or absent. The proof therefore runs on values that
+ * are NOT schemas, and a `schema.oneOf` read on `null` is a `TypeError` out of
+ * the gate — the one outcome a refusal vocabulary exists to prevent. A value
+ * that is not a record supports no operand, so the proof fails closed.
  */
-function schemaAcceptsOperand(schema: Schema, operand: Operand): boolean {
+function schemaAcceptsOperand(schema: unknown, operand: Operand): boolean {
   if (operand === "json") return true;
   const kind = schemaKindOf(schema);
-  if (kind === "oneOf") return (schema as { oneOf: Schema[] }).oneOf.every((branch) => schemaAcceptsOperand(branch, operand));
+  if (kind === "oneOf") return (schema as { oneOf: unknown[] }).oneOf.every((branch) => schemaAcceptsOperand(branch, operand));
   if (kind !== "array") return operand === "integer" && kind === "integer";
   // A table is an array whose items are arrays: rowWidth reads rows of cells.
   if (operand === "table") {
-    const items = (schema as { items?: Schema }).items;
+    const items = (schema as { items?: unknown }).items;
     return items !== undefined && schemaAcceptsOperand(items, "array");
   }
   return operand === "array";
 }
 
-function schemaKindOf(schema: Schema): string {
-  const record = schema as unknown as { oneOf?: unknown; enum?: unknown; const?: unknown; type?: unknown };
+/** The kind of a schema-shaped value, or `""` when it is not a record at all. */
+function schemaKindOf(schema: unknown): string {
+  if (!isRecord(schema)) return "";
+  const record = schema as { oneOf?: unknown; enum?: unknown; const?: unknown; type?: unknown };
   if (Array.isArray(record.oneOf)) return "oneOf";
   if (Array.isArray(record.enum)) return "enum";
   if (record.type === undefined && "const" in record) return "const";
@@ -324,7 +334,7 @@ function provePointer(
   }
 
   if (tokens[1] === "values") {
-    let schema = root as unknown as Schema;
+    let schema: unknown = root;
     for (let index = 2; index < tokens.length; index += 1) {
       const step = descend(schema, tokens[index] as string);
       if (step === null) {
@@ -345,7 +355,7 @@ function provePointer(
       fail(`state "${String(name)}" is not a declared signal`);
       return;
     }
-    let schema: Schema = signal.schema;
+    let schema: unknown = isRecord(signal) ? signal.schema : undefined;
     for (let index = 3; index < tokens.length; index += 1) {
       const step = descend(schema, tokens[index] as string);
       if (step === null) {
@@ -364,12 +374,14 @@ function provePointer(
 /**
  * One traversal step. A union demands the step of every branch (the result is
  * the union of the branches that declare it); an array, a scalar or an
- * undeclared key is a refusal, never a lookup.
+ * undeclared key is a refusal, never a lookup. A node that is not a schema — a
+ * `null` branch, `properties: null`, an absent `signal.schema` — has no step
+ * either, and must answer instead of throwing (review P1-C).
  */
-function descend(schema: Schema, token: string): Schema | null {
+function descend(schema: unknown, token: string): Schema | null {
   const kind = schemaKindOf(schema);
   if (kind === "oneOf") {
-    const branches = (schema as { oneOf: Schema[] }).oneOf;
+    const branches = (schema as { oneOf: unknown[] }).oneOf;
     const steps = branches.map((branch) => descend(branch, token));
     if (steps.some((step) => step === null)) return null;
     const unique = new Map<string, Schema>();
@@ -378,9 +390,10 @@ function descend(schema: Schema, token: string): Schema | null {
     return resolved.length === 1 ? (resolved[0] as Schema) : ({ oneOf: resolved } as Schema);
   }
   if (kind !== "object") return null;
-  const properties = (schema as ObjectSchema).properties;
+  const properties = (schema as { properties?: unknown }).properties;
+  if (!isRecord(properties)) return null;
   if (!Object.prototype.hasOwnProperty.call(properties, token)) return null;
-  return properties[token] as Schema;
+  return properties[token] as unknown as Schema;
 }
 
 // ---------------------------------------------------------------------------
@@ -422,15 +435,20 @@ function admitSlot(slot: unknown, path: string, refusals: Refusal[]): void {
   if (typeof slot.text !== "boolean") refusals.push(refusal("SCHEMA_INVALID", `${path}/text`, "text must be a boolean"));
 }
 
-function admitSignal(signal: unknown, path: string, seen: Set<string>, bindings: Set<string>, refusals: Refusal[]): void {
+/**
+ * Admit one signal declaration; answer whether its nested schema was admitted
+ * (review P1-C — the caller needs that fact to decide if a relational proof is
+ * even possible, so it is returned rather than re-derived from `refusals`).
+ */
+function admitSignal(signal: unknown, path: string, seen: Set<string>, bindings: Set<string>, refusals: Refusal[]): boolean {
   if (!isRecord(signal)) {
     refusals.push(refusal("SCHEMA_INVALID", path, "signal declaration must be an object"));
-    return;
+    return false;
   }
   closedRecord(signal, SIGNAL_KEYS, SIGNAL_KEYS, path, refusals);
   if (typeof signal.name !== "string" || !NAME_PATTERN.test(signal.name)) {
     refusals.push(refusal("SCHEMA_INVALID", `${path}/name`, "signal name must match the Name grammar"));
-    return;
+    return false;
   }
   if (seen.has(signal.name)) refusals.push(refusal("SNAPSHOT_DUPLICATE", path, `duplicate signal ${signal.name}`));
   seen.add(signal.name);
@@ -440,7 +458,9 @@ function admitSignal(signal: unknown, path: string, seen: Set<string>, bindings:
     if (bindings.has(signal.bind)) refusals.push(refusal("SNAPSHOT_DUPLICATE", `${path}/bind`, `duplicate binding ${signal.bind}`));
     bindings.add(signal.bind);
   }
-  refusals.push(...admitSchema(signal.schema, `${path}/schema`));
+  const schemaRefusals = admitSchema(signal.schema, `${path}/schema`);
+  refusals.push(...schemaRefusals);
+  return schemaRefusals.length === 0;
 }
 
 function admitPermission(
@@ -471,29 +491,31 @@ function admitPermission(
   }
 }
 
+/** Admit one event declaration; answers whether its payload schema was admitted (review P1-C). */
 function admitEvent(
   event: unknown,
   path: string,
   seen: Set<string>,
   signals: readonly SignalDeclaration[],
   refusals: Refusal[],
-): void {
+): boolean {
   if (!isRecord(event)) {
     refusals.push(refusal("SCHEMA_INVALID", path, "event declaration must be an object"));
-    return;
+    return false;
   }
   closedRecord(event, EVENT_KEYS, EVENT_KEYS, path, refusals);
   if (typeof event.name !== "string" || !NAME_PATTERN.test(event.name)) {
     refusals.push(refusal("SCHEMA_INVALID", `${path}/name`, "event name must match the Name grammar"));
-    return;
+    return false;
   }
   if (seen.has(event.name)) refusals.push(refusal("SNAPSHOT_DUPLICATE", path, `duplicate event ${event.name}`));
   seen.add(event.name);
-  refusals.push(...admitSchema(event.payloadSchema, `${path}/payloadSchema`));
+  const schemaRefusals = admitSchema(event.payloadSchema, `${path}/payloadSchema`);
+  refusals.push(...schemaRefusals);
   const actions = event.actions;
   if (!Array.isArray(actions) || actions.length === 0) {
     refusals.push(refusal("SCHEMA_INVALID", `${path}/actions`, "an event needs at least one permission"));
-    return;
+    return false;
   }
   if (actions.length > PROTOCOL_LIMITS.oneOfBranches) {
     refusals.push(refusal("SCHEMA_LIMIT_EXCEEDED", `${path}/actions`, `more than ${PROTOCOL_LIMITS.oneOfBranches} permissions`));
@@ -504,13 +526,25 @@ function admitEvent(
   for (const [index, permission] of actions.entries()) {
     admitPermission(permission, `${path}/actions/${index}`, signals, refusals);
   }
+  return schemaRefusals.length === 0;
 }
 
+/**
+ * Admit one check declaration (spec §2.4).
+ *
+ * `prove` says whether every schema the check points into was admissible. When
+ * it was not, the pointer is still validated as a pointer (shape and escaping
+ * are structural) but `provePointer` does not run: there is no sound schema to
+ * prove against, and walking a malformed one would throw instead of refusing
+ * (review P1-C). The structural half never depends on the schema, so admission
+ * stays total in both directions.
+ */
 function admitCheck(
   check: unknown,
   path: string,
   contract: { propsSchema: Schema; signals: readonly SignalDeclaration[]; slots: readonly SlotDeclaration[] },
   refusals: Refusal[],
+  prove: boolean,
 ): void {
   if (!isRecord(check) || typeof check.kind !== "string") {
     refusals.push(refusal("SCHEMA_INVALID", path, "check must be a closed object with a kind"));
@@ -534,6 +568,7 @@ function admitCheck(
       refusals.push(refusal("CHECK_INVALID_PATH", `${path}/${field}`, `pointer ${pointer} is not RFC 6901 escaped`));
       continue;
     }
+    if (!prove) continue;
     provePointer(
       tokens,
       tokens[0] === "slots" ? contract.slots : tokens[1] === "state" ? contract.signals : contract.propsSchema,
@@ -574,7 +609,13 @@ function admitContract(value: unknown, path: string, refusals: Refusal[]): Contr
   if (!acceptsOnlyObjects(propsSchema)) {
     refusals.push(refusal("SCHEMA_INVALID", `${path}/propsSchema`, "propsSchema must accept object values only"));
   }
-  refusals.push(...admitSchema(propsSchema, `${path}/propsSchema`));
+  const propsSchemaRefusals = admitSchema(propsSchema, `${path}/propsSchema`);
+  refusals.push(...propsSchemaRefusals);
+  // Every schema a check can point into must be structurally admissible before
+  // any relational proof runs: proving a pointer against a malformed schema
+  // throws instead of refusing (review P1-C). `acceptsOnlyObjects` above is a
+  // semantic refusal, not a structural one, so it does not count here.
+  let schemasSound = propsSchemaRefusals.length === 0;
 
   const slots = optionalArray(value, "slots", path, refusals) as unknown[];
   const slotNames = new Set<string>();
@@ -597,7 +638,7 @@ function admitContract(value: unknown, path: string, refusals: Refusal[]): Contr
   const signalNames = new Set<string>();
   const bindings = new Set<string>();
   for (const [index, signal] of signals.entries()) {
-    admitSignal(signal, `${path}/signals/${index}`, signalNames, bindings, refusals);
+    if (!admitSignal(signal, `${path}/signals/${index}`, signalNames, bindings, refusals)) schemasSound = false;
   }
   checkOrder(
     signals.map((signal) => stringField(signal, "name")),
@@ -612,7 +653,7 @@ function admitContract(value: unknown, path: string, refusals: Refusal[]): Contr
   const events = optionalArray(value, "events", path, refusals) as unknown[];
   const eventNames = new Set<string>();
   for (const [index, event] of events.entries()) {
-    admitEvent(event, `${path}/events/${index}`, eventNames, declaredSignals, refusals);
+    if (!admitEvent(event, `${path}/events/${index}`, eventNames, declaredSignals, refusals)) schemasSound = false;
   }
   checkOrder(
     events.map((event) => stringField(event, "name")),
@@ -632,7 +673,7 @@ function admitContract(value: unknown, path: string, refusals: Refusal[]): Contr
     signals: declaredSignals,
     slots: slots.filter(isRecord) as unknown as SlotDeclaration[],
   };
-  for (const [index, check] of checks.entries()) admitCheck(check, `${path}/checks/${index}`, checkTarget, refusals);
+  for (const [index, check] of checks.entries()) admitCheck(check, `${path}/checks/${index}`, checkTarget, refusals, schemasSound);
 
   const assets = optionalArray(value, "assetProps", path, refusals) as unknown[];
   for (const [index, asset] of assets.entries()) {
@@ -745,16 +786,35 @@ function preflightSnapshot(contracts: readonly unknown[]): { budget: Budget; ref
   return { budget, refusals };
 }
 
-/** Cumulative node and string budgets of the whole decoded value (spec §3). */
+/**
+ * Cumulative node, depth and string budgets of the whole decoded value (spec §3).
+ *
+ * WHY THE DEPTH CEILING IS HERE AND NOT ONLY IN THE SCHEMA PREFLIGHT (review P2-B)
+ * `preflightSnapshot` bounds schema nesting through `countSchema`, but the raw
+ * value has no such walker of its own: a document that nests 10,000 objects and
+ * declares nothing would pass this preflight and only fail later, inside the
+ * digest or the writer, where the failure is a stack overflow rather than a
+ * refusal. Depth is therefore measured here, with the same convention as
+ * `depthOf` (the root is depth 1), before anything else looks at the value.
+ *
+ * WHY THE CHILD LIST IS NOT ENQUEUED BLINDLY (review P2-D)
+ * The queue is bounded like `countNodes`: a child list is pushed only when the
+ * node budget still has room for it, so the refusal itself never allocates one
+ * stack slot per element of an over-budget document.
+ */
 function preflightValue(root: JsonValue): Refusal[] {
   const refusals: Refusal[] = [];
   let nodes = 0;
-  const stack: { node: JsonValue; path: string }[] = [{ node: root, path: "" }];
+  const stack: { node: JsonValue; path: string; depth: number }[] = [{ node: root, path: "", depth: 1 }];
   while (stack.length > 0) {
-    const { node, path } = stack.pop() as { node: JsonValue; path: string };
+    const { node, path, depth } = stack.pop() as { node: JsonValue; path: string; depth: number };
     nodes += 1;
     if (nodes > PROTOCOL_LIMITS.nodes) {
       refusals.push(refusal("LIMIT_NODES", "", `more than ${PROTOCOL_LIMITS.nodes} JSON nodes`));
+      return refusals;
+    }
+    if (depth > PROTOCOL_LIMITS.jsonDepth) {
+      refusals.push(refusal("LIMIT_DATA_DEPTH", path, `nesting exceeds ${PROTOCOL_LIMITS.jsonDepth}`));
       return refusals;
     }
     if (typeof node === "string") {
@@ -764,13 +824,22 @@ function preflightValue(root: JsonValue): Refusal[] {
       continue;
     }
     if (Array.isArray(node)) {
-      for (const [index, item] of node.entries()) stack.push({ node: item, path: `${path}/${index}` });
+      if (node.length > PROTOCOL_LIMITS.nodes - nodes - stack.length) {
+        refusals.push(refusal("LIMIT_NODES", "", `more than ${PROTOCOL_LIMITS.nodes} JSON nodes`));
+        return refusals;
+      }
+      for (const [index, item] of node.entries()) stack.push({ node: item, path: `${path}/${index}`, depth: depth + 1 });
       continue;
     }
     if (isRecord(node)) {
-      for (const key of Object.keys(node)) {
+      const keys = Object.keys(node);
+      if (keys.length * 2 > PROTOCOL_LIMITS.nodes - nodes - stack.length) {
+        refusals.push(refusal("LIMIT_NODES", "", `more than ${PROTOCOL_LIMITS.nodes} JSON nodes`));
+        return refusals;
+      }
+      for (const key of keys) {
         nodes += 1;
-        stack.push({ node: node[key] as JsonValue, path: `${path}/${escapePointer(key)}` });
+        stack.push({ node: node[key] as JsonValue, path: `${path}/${escapePointer(key)}`, depth: depth + 1 });
       }
     }
   }
@@ -810,7 +879,11 @@ export function admitSnapshot(value: JsonValue): SnapshotAdmission {
   }
 
   // 1. Cumulative preflight first: nothing recursive runs on an over-budget input.
-  refusals.push(...preflightValue(value));
+  const valueRefusals = preflightValue(value);
+  refusals.push(...valueRefusals);
+  // A value that already exhausted a §3 budget is not schema-counted: the
+  // preflight that follows is the very work those budgets bound (review P2-B).
+  if (valueRefusals.length > 0) return { ok: false, refusals };
   refusals.push(...preflightSnapshot(contracts).refusals);
   if (refusals.length > 0) return { ok: false, refusals };
 
@@ -894,43 +967,98 @@ export function snapshotDigestOf(snapshot: ContractSnapshot | { [key: string]: J
   return digestOf(copyWithout(snapshot as unknown as { [key: string]: JsonValue }, "snapshotDigest"));
 }
 
-/** Recursively freeze a JSON value: an admitted snapshot never moves again. */
-function deepFreeze<T>(value: T): T {
+/**
+ * Detached deep copy of a JSON value.
+ *
+ * WHY A COPY AND NOT JUST A FREEZE (review P1-B)
+ * `buildHandle` used to freeze `{...snapshot}` — a shallow copy whose children
+ * were still the caller's objects. The caller kept a reference to every nested
+ * value and could mutate it after admission, which rewrote what the resolver and
+ * the exporter read without touching a digest. The handle therefore owns its own
+ * graph: nothing it exposes aliases the argument. Admission bounds depth before
+ * this runs, so recursion cannot exhaust the stack.
+ */
+function cloneJson<T>(value: T): T {
   if (value === null || typeof value !== "object") return value;
-  if (Object.isFrozen(value)) return value;
-  Object.freeze(value);
-  for (const child of Object.values(value as { [key: string]: unknown })) deepFreeze(child);
+  if (Array.isArray(value)) return value.map((item) => cloneJson(item)) as unknown as T;
+  const source = value as { [key: string]: unknown };
+  const prototype = Object.getPrototypeOf(source);
+  const copy: { [key: string]: unknown } = Object.create(prototype === null ? null : Object.prototype);
+  for (const key of Object.keys(source)) copy[key] = cloneJson(source[key]);
+  return copy as unknown as T;
+}
+
+/**
+ * Freeze every node of a JSON tree.
+ *
+ * The walk does not stop at an already-frozen node: a frozen parent that was
+ * frozen shallowly says nothing about its children, and skipping it left live
+ * descendants inside an "immutable" snapshot (review P1-B). Termination comes
+ * from the `WeakSet` guard, not from the freeze state.
+ */
+function freezeDeep<T>(value: T): T {
+  const pending: unknown[] = [value];
+  const visited = new WeakSet<object>();
+  while (pending.length > 0) {
+    const node = pending.pop();
+    if (node === null || typeof node !== "object" || visited.has(node)) continue;
+    visited.add(node);
+    for (const child of Object.values(node as { [key: string]: unknown })) pending.push(child);
+    Object.freeze(node);
+  }
   return value;
 }
 
 /**
- * A `ReadonlyMap` that refuses mutation at runtime.
+ * A read-only map view, encapsulated in a closure.
  *
- * WHY A PROXY AND NOT THE TYPE ALONE
- * `ReadonlyMap` is a compile-time promise, and the handle is the one object the
- * exporter and the gate share. A caller that can `contracts.set("Card", …)`
- * after admission can change what every later validation resolves without
- * touching a digest, so the promise is enforced where it is made.
+ * WHY NOT A `Proxy` AROUND A `Map` (review P1-B)
+ * `Map.prototype.forEach` hands its callback a third argument — the map itself.
+ * A proxy that binds `get` to its target therefore gave every callback the
+ * mutable backing `Map`, and `ReadonlyMap` stayed a compile-time promise. This
+ * view re-implements every read method over a private backing map and passes
+ * itself to `forEach`, so no reference to the mutable map escapes. Every method
+ * that can write simply does not exist.
  */
-function frozenMap<K, V>(entries: Iterable<readonly [K, V]>): ReadonlyMap<K, V> {
-  const target = new Map<K, V>(entries);
-  const refuse = (): never => {
-    throw new TypeError("the admitted snapshot handle is immutable");
-  };
-  return new Proxy(target, {
-    get(map, property, receiver) {
-      if (property === "set" || property === "delete" || property === "clear") return refuse;
-      const value = Reflect.get(map, property, map);
-      return typeof value === "function" ? value.bind(map) : Reflect.get(map, property, receiver);
+function readOnlyMap<K, V>(entries: Iterable<readonly [K, V]>): ReadonlyMap<K, V> {
+  const backing = new Map<K, V>(entries);
+  const view: ReadonlyMap<K, V> = {
+    get size(): number {
+      return backing.size;
     },
-  }) as ReadonlyMap<K, V>;
+    get(key: K): V | undefined {
+      return backing.get(key);
+    },
+    has(key: K): boolean {
+      return backing.has(key);
+    },
+    entries() {
+      return backing.entries();
+    },
+    keys() {
+      return backing.keys();
+    },
+    values() {
+      return backing.values();
+    },
+    [Symbol.iterator]() {
+      return backing.entries();
+    },
+    forEach(callback: (value: V, key: K, map: ReadonlyMap<K, V>) => void, thisArg?: unknown): void {
+      for (const [key, value] of backing) callback.call(thisArg, value, key, view);
+    },
+  };
+  return Object.freeze(view);
 }
 
 function buildHandle(snapshot: ContractSnapshot): SnapshotHandle {
-  const frozen = deepFreeze({
+  // Detached first, frozen second: the caller's graph is never frozen as a side
+  // effect, and the handle cannot be mutated through a surviving reference.
+  const detached = cloneJson({
     ...snapshot,
-    contracts: snapshot.contracts.map((contract) => deepFreeze({ ...contract })),
-  } as ContractSnapshot);
+    contracts: snapshot.contracts.map((contract) => ({ ...contract })),
+  }) as ContractSnapshot;
+  const frozen = freezeDeep(detached);
   const contracts = new Map<string, Contract>();
   const digests = new Map<string, string>();
   for (const contract of frozen.contracts) {
@@ -940,11 +1068,10 @@ function buildHandle(snapshot: ContractSnapshot): SnapshotHandle {
     // a consumer reading this map reads a verified value.
     digests.set(contract.id, contractDigestOf(contract));
   }
-  const sealed = frozenMap(contracts.entries());
-  const declared = frozenMap(digests.entries());
+  const sealed = readOnlyMap(contracts.entries());
+  const declared = readOnlyMap(digests.entries());
   const ref: SnapshotRef = Object.freeze({ id: frozen.id, version: frozen.version, digest: frozen.snapshotDigest });
-  return Object.freeze({
-    [ADMITTED_HANDLE]: true as const,
+  const handle: SnapshotHandle = Object.freeze({
     snapshot: frozen,
     ref,
     contracts: sealed,
@@ -963,6 +1090,10 @@ function buildHandle(snapshot: ContractSnapshot): SnapshotHandle {
       return contract;
     },
   });
+  // The ONLY writer of the brand: membership is granted after every field is in
+  // place and frozen, so a handle is never observable half-admitted.
+  ADMITTED_HANDLES.add(handle);
+  return handle;
 }
 
 export interface HandleAdmission extends SnapshotAdmission {
