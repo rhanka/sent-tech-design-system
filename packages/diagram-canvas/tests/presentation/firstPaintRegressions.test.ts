@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { distanceToPolyline } from "../../src/geometry.js";
 import { connectorPath, parseConnectorPath } from "../../src/presentation/connectorPath.js";
 import { connectorStrokeWidth } from "../../src/presentation/connectorStyle.js";
-import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
+import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure, type CardLineMeasure } from "../../src/presentation/diagramCardModel.js";
 import { layoutScene, resolveSceneAtPaintZoom, sceneFit, type SceneLaidOut } from "../../src/presentation/diagramSceneModel.js";
 import { fixture } from "../../../../tools/diagram-first-paint/fixtures.js";
 import {
@@ -60,9 +60,10 @@ function checkFirstPaintCase(
   height: number,
   collapsedOverride?: string[],
   edgeLabelSizeOverride?: number,
+  measureLinesOverride?: ReturnType<typeof cardLineMeasurer>,
 ) {
   const f = fixture(name) as Record<string, unknown>;
-  const measureLines = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
+  const measureLines = measureLinesOverride ?? cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
   const metrics = edgeLabelSizeOverride ? { ...THEME_METRICS, edgeLabelSize: edgeLabelSizeOverride } : THEME_METRICS;
   const viewWidth = width === 390 ? 374 : 1424;
   const targetWidth = (f.hints as { composition?: unknown } | undefined)?.composition !== undefined && width === 390
@@ -173,6 +174,21 @@ function checkFirstPaintCase(
   expect(errors, errors.join("\n")).toEqual([]);
 }
 
+/**
+ * RD-26 r6: the shipped theme documents a 33 px body line box at a 24 px
+ * font, so an edge label paints 33 x 18/24 = 24.75 px per line, not the 22 px
+ * floor of the pinned table measurer. The browser gate measured that box: a
+ * refit pill on a 24.75 px line box ran onto a neighbouring connector's
+ * painted ink in the folded h2 zones, which the pinned measurer never showed.
+ * The cases below replay the browser box so this gate sees it too.
+ */
+const BROWSER_BODY_LINE_BOX = 33;
+const browserLineBoxMeasure: CardLineMeasure = (text, role, availableWidth, allocatedLines) => ({
+  ...defaultCardMeasure(text, role, availableWidth, allocatedLines),
+  lineHeight: BROWSER_BODY_LINE_BOX,
+});
+const BROWSER_MEASURE_LINES = cardLineMeasurer(sceneCardMeasure(browserLineBoxMeasure));
+
 describe("diagram first-paint regressions", () => {
   it("keeps r7-connectors clear at 24px label size and on 390x844 phone", () => {
     checkFirstPaintCase("r7-connectors", 1440, 900, [], 24);
@@ -199,4 +215,15 @@ describe("diagram first-paint regressions", () => {
       checkFirstPaintCase("h2-aspect-16-9", 390, 844, [target]);
     }
   }, 30_000);
+
+  it("keeps the folded h2 zones clear with the browser 24.75 px line box", () => {
+    // RD-26 r6: the pill refit trades card clearance for route clearance, so
+    // a re-wrapped pill can sit on another connector's painted ink. With the
+    // 22 px pinned line box these scenes pass; at 24.75 px zone-engram put
+    // rel-arch-01 on rel-arch-14 and zone-assembly rel-arch-10 on rel-arch-11.
+    checkFirstPaintCase("h2-aspect-16-9", 390, 844, [], undefined, BROWSER_MEASURE_LINES);
+    for (const target of foldTargets("h2-aspect-16-9")) {
+      checkFirstPaintCase("h2-aspect-16-9", 390, 844, [target], undefined, BROWSER_MEASURE_LINES);
+    }
+  }, 60_000);
 });
