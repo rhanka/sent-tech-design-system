@@ -24,7 +24,9 @@ export function Breadcrumb({ items, label = "Breadcrumb", className, ...rest }: 
             ) : (
               <span aria-current={item.current ? "page" : undefined}>{item.label}</span>
             )}
-            {index < items.length - 1 ? <span className="st-breadcrumb__separator">/</span> : null}
+            {index < items.length - 1 ? (
+              <span className="st-breadcrumb__separator" aria-hidden="true">/</span>
+            ) : null}
           </li>
         ))}
       </ol>
