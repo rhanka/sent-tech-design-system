@@ -85,17 +85,26 @@ one's CSS. The wrapper declares both halves — `data-st-theme="<id>"` (the
 attribute every port shares) and `data-st-theme-namespace="<namespace>"` — and
 the compiled variables hang on that compound selector, so two providers of one
 theme with different namespaces own two sheets that style two disjoint subtrees:
-unmounting either leaves the other exactly as it was. A sheet already present at
-first mount is adopted only when it is of the same configuration, which the
-namespace attribute proves: a sheet carrying the id and **no** namespace
-attribute is the one `-react`, `-vue` and `-angular` write, and it belongs to
-that page, not to this provider. It is left byte-for-byte untouched — no rewrite,
-no attribute stamped on it, no removal — and the provider inserts a sheet of its
+unmounting either leaves the other exactly as it was. The sheet itself is tagged
+`data-st-theme-preact="<id>"` — this port's **ownership attribute**, shared with
+no other port — plus `data-st-theme-namespace="<namespace>"`. A sheet already
+present at first mount is adopted only when it carries both for this
+configuration. A sheet carrying `data-st-theme-provider="<id>"` is the one
+`-react`, `-vue` and `-angular` write *and adopt by*, so it belongs to that page,
+not to this provider: it is left byte-for-byte untouched — no rewrite, no
+attribute stamped on it, no removal — and the provider inserts a sheet of its
 own beside it, because rewriting it would repoint its selector at a
 `[data-st-theme-namespace]` wrapper the other ports never render and their
 existing pages would lose their theme the moment a Preact island mounts.
-`src/ThemeProvider.test.tsx` pins that with the computed style of a foreign
-wrapper before mounting, during coexistence and after unmounting.
+The isolation is symmetric because the attribute is disjoint: no other port's
+selector matches this element, so a port mounting after a Preact island cannot
+adopt or overwrite its sheet, and unmounting this provider cannot remove a sheet
+another port is still relying on. `src/ThemeProvider.test.tsx` pins the foreign
+sheet with the computed style of a foreign wrapper before mounting, during
+coexistence and after unmounting, and runs the two ports against each other in
+both mounting and both unmounting orders; `react/cross-port-theme.react.test.tsx`
+does the same on the React leg, against the React build of this provider and the
+hand-written React provider of `components-react`.
 
 The sheet is inserted in an **insertion effect**, which Preact does not have:
 `./runtime.js` maps `useInsertionEffect` to `useLayoutEffect`, and Preact runs
@@ -111,8 +120,10 @@ behaviour on both sides.
 
 `npm run build` plus `npm pack` are the release artefacts; the tarball carries
 `dist`, `LICENSE` and `LICENSE.THIRD-PARTY.md` only, and `scripts/package-guard.mjs
---check` rejects a non-registry dependency spec, a non-semver version, an
-unexpected file or an extra export. `.github/workflows/preact-publish.yml`
+--check` rejects a non-registry dependency spec — including the local shapes npm
+classifies before it parses a version or a tag: an archive name
+(`archive.tgz`, `archive.tar.gz`, `1.2.3+foo.tgz`) and anything carrying a path
+separator — a non-semver version, an unexpected file or an extra export. `.github/workflows/preact-publish.yml`
 publishes from a `preact-v<version>` tag with `--provenance` and
 `id-token: write`, so npm records a SLSA build attestation next to the tarball.
 To verify a published version:

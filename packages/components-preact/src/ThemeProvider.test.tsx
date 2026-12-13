@@ -8,11 +8,45 @@ import { ThemeProvider } from "./ThemeProvider.js";
 
 afterEach(cleanup);
 
-const styleSelector = `style[data-st-theme-provider="${sentTechTheme.id}"]`;
+// This port's ownership attribute (review r5, P2). It is not
+// `data-st-theme-provider`: that is the attribute `-react`, `-vue` and
+// `-angular` write AND adopt by, so a Preact sheet carrying it can be taken
+// over by a port that mounts later and then deleted by this provider's unmount.
+const OWNERSHIP_ATTRIBUTE = "data-st-theme-preact";
+/** The attribute every other port writes and adopts by. */
+const OTHER_PORT_ATTRIBUTE = "data-st-theme-provider";
+/** The colour another port's page keeps for as long as its sheet survives. */
+const FOREIGN_PORT_COLOR = "rgb(41, 52, 63)";
+
+const styleSelector = `style[${OWNERSHIP_ATTRIBUTE}="${sentTechTheme.id}"]`;
 
 /** The sheet of one theme CONFIGURATION: the id alone no longer identifies it. */
 const styleSelectorFor = (id: string, namespace = "st") =>
-  `style[data-st-theme-provider="${id}"][data-st-theme-namespace="${namespace}"]`;
+  `style[${OWNERSHIP_ATTRIBUTE}="${id}"][data-st-theme-namespace="${namespace}"]`;
+
+/**
+ * The stylesheet lifecycle of another port, reproduced from
+ * `packages/components-react/src/ThemeProvider.tsx:16-32` (`-vue` and `-angular` are the
+ * same three lines): adopt whatever `style[data-st-theme-provider="<id>"]`
+ * returns, rewrite its content, and remove the element on unmount only when it
+ * created it. Driving it from this suite is what makes the two directions of
+ * the isolation symmetric under test: with a distinct ownership attribute the
+ * lookup finds nothing, so the other port creates its own sheet and this
+ * provider can neither reach nor remove it.
+ */
+function acquireOtherPortSheet(themeId: string, css: string) {
+  const existing = document.head.querySelector<HTMLStyleElement>(`style[${OTHER_PORT_ATTRIBUTE}="${themeId}"]`);
+  const element = existing ?? document.createElement("style");
+  element.setAttribute(OTHER_PORT_ATTRIBUTE, themeId);
+  element.textContent = css;
+  if (existing === null) document.head.appendChild(element);
+  return {
+    element,
+    dispose: () => {
+      if (existing === null && element.parentNode !== null) element.parentNode.removeChild(element);
+    },
+  };
+}
 
 /** The scope selector the provider compiles a configuration to. */
 const scopeFor = (id: string, namespace = "st") =>
@@ -62,7 +96,7 @@ describe("ThemeProvider (Preact)", () => {
 
   it("reuses a pre-existing sheet of its own configuration in place and preserves it on unmount", () => {
     const preExisting = document.createElement("style");
-    preExisting.dataset.stThemeProvider = sentTechTheme.id;
+    preExisting.setAttribute(OWNERSHIP_ATTRIBUTE, sentTechTheme.id);
     preExisting.dataset.stThemeNamespace = "st";
     document.head.appendChild(preExisting);
     try {
@@ -88,7 +122,7 @@ describe("ThemeProvider (Preact)", () => {
     expect(document.head.querySelector(styleSelector)?.textContent).toContain(`[data-st-theme="${sentTechTheme.id}"]`);
     const customId = "p5-signal-theme";
     theme.value = { ...sentTechTheme, id: customId };
-    const customSelector = `style[data-st-theme-provider="${customId}"]`;
+    const customSelector = `style[${OWNERSHIP_ATTRIBUTE}="${customId}"]`;
     await waitFor(() => expect(wrapper?.getAttribute("data-st-theme")).toBe(customId));
     expect(document.head.querySelector(styleSelector)).toBeNull();
     expect(document.head.querySelector(customSelector)?.textContent).toContain(`[data-st-theme="${customId}"]`);
@@ -119,7 +153,7 @@ describe("ThemeProvider (Preact)", () => {
   // `data-st-theme="<id>"`. Pinned on a second tenant theme (forge), not the
   // default, so narrowing the input to `sentTechTheme` fails here.
   it("accepts any tenant theme of the themes package and compiles it with the React options", () => {
-    const forgeSelector = `style[data-st-theme-provider="${forgeTheme.id}"]`;
+    const forgeSelector = `style[${OWNERSHIP_ATTRIBUTE}="${forgeTheme.id}"]`;
     const { unmount } = render(
       <ThemeProvider theme={forgeTheme}>
         <span data-testid="forge-child">Body</span>
@@ -135,7 +169,7 @@ describe("ThemeProvider (Preact)", () => {
   });
 
   it("defaults the namespace like React and Svelte, and honours a custom one", () => {
-    const forgeSelector = `style[data-st-theme-provider="${forgeTheme.id}"]`;
+    const forgeSelector = `style[${OWNERSHIP_ATTRIBUTE}="${forgeTheme.id}"]`;
     const { unmount } = render(<ThemeProvider theme={forgeTheme}>Body</ThemeProvider>);
     expect(document.head.querySelector(forgeSelector)?.textContent).toContain("--st-semantic-text-primary");
     unmount();
@@ -148,7 +182,7 @@ describe("ThemeProvider (Preact)", () => {
   it("swaps one tenant theme for another without leaving the first stylesheet behind", async () => {
     const theme = signal(sentTechTheme);
     const { unmount } = render(<ThemeProvider theme={theme}>Body</ThemeProvider>);
-    const forgeSelector = `style[data-st-theme-provider="${forgeTheme.id}"]`;
+    const forgeSelector = `style[${OWNERSHIP_ATTRIBUTE}="${forgeTheme.id}"]`;
     expect(document.head.querySelector(styleSelector)).not.toBeNull();
     theme.value = forgeTheme;
     await waitFor(() => expect(document.head.querySelector(forgeSelector)).not.toBeNull());
@@ -178,12 +212,12 @@ describe("ThemeProvider (Preact)", () => {
   it("removes a shared stylesheet exactly once, and never a sheet it did not create", () => {
     const xrefTheme = { ...sentTechTheme, id: "p2-shared-owner" };
     const first = render(<ThemeProvider theme={xrefTheme}>First</ThemeProvider>);
-    expect(document.head.querySelectorAll(`style[data-st-theme-provider="${xrefTheme.id}"]`)).toHaveLength(1);
+    expect(document.head.querySelectorAll(`style[${OWNERSHIP_ATTRIBUTE}="${xrefTheme.id}"]`)).toHaveLength(1);
     first.unmount();
-    expect(document.head.querySelector(`style[data-st-theme-provider="${xrefTheme.id}"]`)).toBeNull();
+    expect(document.head.querySelector(`style[${OWNERSHIP_ATTRIBUTE}="${xrefTheme.id}"]`)).toBeNull();
 
     const preExisting = document.createElement("style");
-    preExisting.dataset.stThemeProvider = xrefTheme.id;
+    preExisting.setAttribute(OWNERSHIP_ATTRIBUTE, xrefTheme.id);
     document.head.appendChild(preExisting);
     try {
       const a = render(<ThemeProvider theme={xrefTheme}>A</ThemeProvider>);
@@ -219,7 +253,7 @@ describe("ThemeProvider (Preact)", () => {
     );
 
     expect(
-      document.head.querySelectorAll(`style[data-st-theme-provider="${forgeTheme.id}"]`),
+      document.head.querySelectorAll(`style[${OWNERSHIP_ATTRIBUTE}="${forgeTheme.id}"]`),
     ).toHaveLength(2);
     const stStyle = document.head.querySelector(stSelector);
     const acmeStyle = document.head.querySelector(acmeSelector);
@@ -263,14 +297,14 @@ describe("ThemeProvider (Preact)", () => {
   it("adopts only the sheet of its own configuration and never removes a foreign one", () => {
     const forgeAcme = styleSelectorFor(forgeTheme.id, "acme");
     const foreign = document.createElement("style");
-    foreign.dataset.stThemeProvider = forgeTheme.id;
+    foreign.setAttribute(OWNERSHIP_ATTRIBUTE, forgeTheme.id);
     foreign.dataset.stThemeNamespace = "acme";
     foreign.textContent = "[data-st-theme] { --acme-handwritten: 1; }";
     document.head.appendChild(foreign);
     try {
       const { unmount } = render(<ThemeProvider theme={forgeTheme}>Body</ThemeProvider>);
       expect(
-        document.head.querySelectorAll(`style[data-st-theme-provider="${forgeTheme.id}"]`),
+        document.head.querySelectorAll(`style[${OWNERSHIP_ATTRIBUTE}="${forgeTheme.id}"]`),
       ).toHaveLength(2);
       expect(foreign.textContent).toBe("[data-st-theme] { --acme-handwritten: 1; }");
       unmount();
@@ -298,7 +332,7 @@ describe("ThemeProvider (Preact)", () => {
     // What `-react`, `-vue` and `-angular` emit: the id, no namespace attribute,
     // and a scope on `[data-st-theme]` alone.
     const foreignSheet = document.createElement("style");
-    foreignSheet.dataset.stThemeProvider = themeId;
+    foreignSheet.setAttribute(OTHER_PORT_ATTRIBUTE, themeId);
     foreignSheet.textContent = `[data-st-theme="${themeId}"] .r4-foreign-probe { color: ${FOREIGN_COLOR}; }`;
     document.head.appendChild(foreignSheet);
     const foreignCss = foreignSheet.textContent;
@@ -333,7 +367,11 @@ describe("ThemeProvider (Preact)", () => {
       expect(ownSheet()).not.toBeNull();
       expect(ownSheet()).not.toBe(foreignSheet);
       expect(ownSheet()?.textContent).toContain(`[data-st-theme="${themeId}"][data-st-theme-namespace="st"]`);
-      expect(document.head.querySelectorAll(`style[data-st-theme-provider="${themeId}"]`)).toHaveLength(2);
+      // One sheet per port, each under its own ownership attribute: the foreign
+      // element is not counted as this port's, and this port's is invisible to
+      // the selector the foreign port adopts by.
+      expect(document.head.querySelectorAll(`style[${OTHER_PORT_ATTRIBUTE}="${themeId}"]`)).toHaveLength(1);
+      expect(document.head.querySelectorAll(`style[${OWNERSHIP_ATTRIBUTE}="${themeId}"]`)).toHaveLength(1);
       expect(foreignColor()).toBe(FOREIGN_COLOR);
 
       // 3. After unmounting: the Preact sheet is gone, the foreign one and its
@@ -346,6 +384,94 @@ describe("ThemeProvider (Preact)", () => {
     } finally {
       foreignHost.remove();
       foreignSheet.remove();
+    }
+  });
+
+  // Review r5, P2: the isolation was asymmetric. `-react`, `-vue` and
+  // `-angular` adopt by `style[data-st-theme-provider="<id>"]`; for as long as
+  // this port wrote that attribute, a port mounting AFTER a Preact provider
+  // adopted the Preact element, overwrote it with the id-only scope, and this
+  // provider's unmount then removed a sheet the other page still relied on.
+  // The ownership attribute is now disjoint, so each port reaches its own
+  // sheet and only its own — in every mounting and unmounting order.
+  it("writes an ownership attribute no other port matches, and never writes theirs", () => {
+    const themeId = "r5-ownership";
+    const { unmount } = render(<ThemeProvider theme={{ ...forgeTheme, id: themeId }}>Body</ThemeProvider>);
+    const sheet = document.head.querySelector(styleSelectorFor(themeId));
+    expect(sheet?.getAttribute(OWNERSHIP_ATTRIBUTE)).toBe(themeId);
+    expect(sheet?.hasAttribute(OTHER_PORT_ATTRIBUTE)).toBe(false);
+    // The selector the other three ports adopt by finds nothing, which is what
+    // stops them from overwriting this sheet.
+    expect(document.head.querySelector(`style[${OTHER_PORT_ATTRIBUTE}="${themeId}"]`)).toBeNull();
+    unmount();
+    expect(document.head.querySelector(`style[${OWNERSHIP_ATTRIBUTE}="${themeId}"]`)).toBeNull();
+  });
+
+  // The matrix below runs the two ports against each other: `otherFirst` picks
+  // the mounting order, the test picks the unmounting order, and both are read
+  // on the surviving sheet's bytes, its element identity and the computed style
+  // of the other port's own wrapper.
+  function crossPortFixture(themeId: string) {
+    const theme = { ...forgeTheme, id: themeId };
+    const css = `[data-st-theme="${themeId}"] .r5-foreign-probe { color: ${FOREIGN_PORT_COLOR}; }`;
+    const host = document.createElement("div");
+    host.dataset.stTheme = themeId;
+    const probe = document.createElement("span");
+    probe.className = "r5-foreign-probe";
+    probe.textContent = "Other port";
+    host.appendChild(probe);
+    document.body.appendChild(host);
+    return { theme, css, color: () => getComputedStyle(probe).color, cleanup: () => host.remove() };
+  }
+
+  function mountBothPorts(themeId: string, otherFirst: boolean) {
+    const fixture = crossPortFixture(themeId);
+    const mounted = otherFirst ? acquireOtherPortSheet(themeId, fixture.css) : null;
+    const preact = render(<ThemeProvider theme={fixture.theme}>Preact port</ThemeProvider>);
+    const other = mounted ?? acquireOtherPortSheet(themeId, fixture.css);
+    // Both mounted: one element per port, one ownership attribute each, and the
+    // other port's sheet adopted nothing of this one (and vice versa).
+    expect(document.head.querySelectorAll(`style[${OWNERSHIP_ATTRIBUTE}="${themeId}"]`)).toHaveLength(1);
+    expect(document.head.querySelectorAll(`style[${OTHER_PORT_ATTRIBUTE}="${themeId}"]`)).toHaveLength(1);
+    expect(document.head.querySelector(`style[${OWNERSHIP_ATTRIBUTE}="${themeId}"]`)).not.toBe(other.element);
+    expect(other.element.textContent).toBe(fixture.css);
+    expect(fixture.color()).toBe(FOREIGN_PORT_COLOR);
+    return { fixture, preact, other };
+  }
+
+  it("unmounts without taking the other port's sheet with it, in both mounting orders", () => {
+    for (const otherFirst of [false, true]) {
+      const themeId = `r5-unmount-preact-first-${otherFirst ? "other-first" : "preact-first"}`;
+      const { fixture, preact, other } = mountBothPorts(themeId, otherFirst);
+      try {
+        preact.unmount();
+        expect(document.head.querySelector(`style[${OWNERSHIP_ATTRIBUTE}="${themeId}"]`)).toBeNull();
+        expect(document.head.contains(other.element)).toBe(true);
+        expect(other.element.textContent).toBe(fixture.css);
+        expect(fixture.color()).toBe(FOREIGN_PORT_COLOR);
+        other.dispose();
+        expect(document.head.querySelector(`style[${OTHER_PORT_ATTRIBUTE}="${themeId}"]`)).toBeNull();
+      } finally {
+        fixture.cleanup();
+      }
+    }
+  });
+
+  it("keeps its own sheet when the other port unmounts first, in both mounting orders", () => {
+    for (const otherFirst of [false, true]) {
+      const themeId = `r5-unmount-other-first-${otherFirst ? "other-first" : "preact-first"}`;
+      const { fixture, preact, other } = mountBothPorts(themeId, otherFirst);
+      try {
+        const own = document.head.querySelector<HTMLStyleElement>(`style[${OWNERSHIP_ATTRIBUTE}="${themeId}"]`);
+        other.dispose();
+        expect(document.head.querySelector(`style[${OTHER_PORT_ATTRIBUTE}="${themeId}"]`)).toBeNull();
+        expect(document.head.contains(own)).toBe(true);
+        expect(own?.textContent).toContain(`[data-st-theme="${themeId}"][data-st-theme-namespace="st"]`);
+        preact.unmount();
+        expect(document.head.querySelector(`style[${OWNERSHIP_ATTRIBUTE}="${themeId}"]`)).toBeNull();
+      } finally {
+        fixture.cleanup();
+      }
     }
   });
 

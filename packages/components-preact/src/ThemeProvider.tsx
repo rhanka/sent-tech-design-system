@@ -30,16 +30,28 @@ export type ThemeProviderProps = {
 // variables hang on the compound selector. Two providers of one theme with
 // different namespaces then own two sheets that style two disjoint subtrees.
 //
-// A stylesheet that was already in the document when the first provider
-// mounted was not created here (SSR-rendered markup, a hand-inserted sheet, a
-// hoisted copy of this module); it is adopted for its content, never removed —
-// but only when it carries the namespace attribute, which is the proof that a
-// provider of THIS port wrote it. A sheet with the theme id and no namespace
-// attribute belongs to another port (see `findThemeStylesheet`): it is left
-// exactly as it is and this provider adds its own sheet next to it. Rewriting
-// it would repoint its selector at `[data-st-theme-namespace]`, an attribute
-// the React, Vue and Angular wrappers never render, so every page that already
-// hosts one of them would lose its theme the moment a Preact island mounts.
+// The OWNERSHIP ATTRIBUTE is this port's alone, and that is what makes the
+// isolation symmetric. `-react`, `-vue` and `-angular` all tag their sheet
+// `data-st-theme-provider="<id>"` and adopt whatever
+// `style[data-st-theme-provider="<id>"]` returns
+// (`packages/components-react/src/ThemeProvider.tsx:16-32`,
+// `packages/components-vue/src/ThemeProvider.vue:26-43`,
+// `packages/components-angular/src/ThemeProvider.ts:37-58`). Tagging a Preact
+// sheet with that attribute made the two directions unequal: a React provider
+// mounting AFTER a Preact one adopted the Preact element, overwrote its content
+// with the id-only compile, and then this provider's unmount removed a sheet the
+// React page was still relying on — the page lost its theme with no provider
+// left to put it back. This port therefore writes `data-st-theme-preact="<id>"`
+// and looks its sheets up by that name only: no other port writes it, so no
+// other port can adopt, overwrite or remove a sheet of this one, and this
+// provider cannot adopt, overwrite or remove theirs. Ownership is proved by that
+// attribute plus the namespace attribute; a sheet carrying either other
+// combination was not written by this port's provider and is never touched —
+// it is left exactly as it is, and this provider adds its own sheet beside it.
+// Rewriting a foreign sheet would repoint its selector at
+// `[data-st-theme-namespace]`, an attribute the React, Vue and Angular
+// wrappers never render, so every page that already hosts one of them would
+// lose its theme the moment a Preact island mounts.
 type StylesheetEntry = {
   element: HTMLStyleElement;
   owners: number;
@@ -74,21 +86,25 @@ function configurationKey(themeId: string, namespace: string, selector: string):
 }
 
 /**
- * The Preact-owned sheet already in the document for this configuration, if
- * any. Ownership is proved by the namespace attribute — this provider is the
- * only writer of it. A sheet that carries the theme id and NO namespace
- * attribute belongs to another port (`-react`, `-vue` and `-angular` all tag
- * `data-st-theme-provider="<id>"` and scope on `[data-st-theme="<id>"]`) or to
- * an earlier version of this one, and it is not this configuration's to touch:
- * adopting it would rewrite its content with the compound selector and stamp a
- * namespace attribute on it, so the wrappers of the page that owns it — which
- * carry the id alone — would stop matching their own stylesheet. It is
- * therefore never adopted, never rewritten and never removed; this provider
- * creates a sheet of its own beside it.
+ * The attribute that makes a sheet THIS port's. It is deliberately not
+ * `data-st-theme-provider`: that is the attribute `-react`, `-vue` and
+ * `-angular` write and query, so a sheet carrying it is theirs to adopt and to
+ * remove. One writer per port, one selector per port.
+ */
+const OWNERSHIP_ATTRIBUTE = "data-st-theme-preact";
+
+/**
+ * The sheet of this port already in the document for this configuration, if
+ * any. Both attributes have to match: the ownership attribute proves the sheet
+ * was written by a provider of this port (a hoisted copy of this module, an
+ * SSR-rendered one, a hand-inserted one), and the namespace attribute proves
+ * it is this configuration's and not the other namespace of the same theme. A
+ * sheet of another port carries no ownership attribute of this one, so it is
+ * never even a candidate: it is not adopted, not rewritten and not removed.
  */
 function findThemeStylesheet(themeId: string, namespace: string): HTMLStyleElement | null {
   const candidates = document.head.querySelectorAll<HTMLStyleElement>(
-    `style[data-st-theme-provider="${cssAttributeValue(themeId)}"]`,
+    `style[${OWNERSHIP_ATTRIBUTE}="${cssAttributeValue(themeId)}"]`,
   );
   for (const candidate of Array.from(candidates)) {
     if (candidate.dataset.stThemeNamespace === namespace) return candidate;
@@ -106,7 +122,7 @@ function acquireThemeStylesheet(key: string, themeId: string, namespace: string,
   }
   const existing = findThemeStylesheet(themeId, namespace);
   const element = existing ?? document.createElement("style");
-  element.dataset.stThemeProvider = themeId;
+  element.setAttribute(OWNERSHIP_ATTRIBUTE, themeId);
   element.dataset.stThemeNamespace = namespace;
   if (element.textContent !== css) element.textContent = css;
   if (existing === null) document.head.appendChild(element);
@@ -133,12 +149,16 @@ function releaseThemeStylesheet(key: string): void {
  * configuration share one `<style>` element, and it is removed when the last of
  * them unmounts. Two providers of one theme with different namespaces own two
  * sheets that style two disjoint subtrees, so unmounting either leaves the other
- * provider's CSS exactly as it was. A sheet already in the document is adopted
- * only when it is of its own configuration, which the namespace attribute
- * proves: the sheet `-react`, `-vue`, `-angular` and the earlier versions of
- * this provider write carries the id alone, and it is left untouched — this
+ * provider's CSS exactly as it was. The element carries `data-st-theme-preact`
+ * (this port's ownership attribute) and `data-st-theme-namespace`; a sheet
+ * already in the document is adopted only when it carries both for this
+ * configuration. A sheet of `-react`, `-vue` or `-angular` carries neither — it
+ * is tagged `data-st-theme-provider` — so it is left untouched and this
  * provider creates its own sheet beside it rather than rewriting a document
- * that does not belong to it.
+ * that does not belong to it. Symmetrically, no other port matches
+ * `data-st-theme-preact`, so none of them can adopt, overwrite or remove a
+ * sheet of this one: mounting and unmounting the ports in either order leaves
+ * each port's stylesheet intact until that port's last provider unmounts.
  *
  * TIMING — read this before measuring anything theme-dependent. The sheet is
  * inserted in an insertion effect. React flushes insertion effects before any
