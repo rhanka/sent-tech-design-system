@@ -21,9 +21,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { DECODER_LIMITS, base64, digestOf, parseStrictJson, sha256, utf8Encode } from "../canonical.js";
-import { ADAPTER_MODULES, ADAPTERS } from "../adapters/index.js";
-import { CONTRACT_SOURCES } from "../generate/contracts.js";
+import { ADAPTER_MODULES, ADAPTERS, dsModuleOf } from "../adapters/index.js";
+import { EMPTY_INVENTORY, assetDataUrl, referencedAssets, verifyAssetBytes } from "../assets.js";
+import type { AssetInventory, AssetRecord } from "../assets.js";
+import { verifyImplementationClosure } from "../implementation.js";
 import { admitSnapshot, createSnapshotHandle } from "../snapshot.js";
+import type { SnapshotHandle } from "../snapshot.js";
 import { serializeManifest, validateDossier } from "../validate/index.js";
 import { renderDossier } from "../render/ssr.js";
 import { loadDs } from "../render/ds.js";
@@ -42,6 +45,8 @@ export interface BuildResult {
   readonly anchors: readonly string[];
   readonly manifest: { contractSnapshot: { id: string; version: string; digest: string }; components: { id: string; contractDigest: string }[] };
   readonly title: string;
+  /** Declared asset ids actually embedded as `data:` URLs, sorted. */
+  readonly assets: readonly string[];
 }
 
 export interface SizeLine {
@@ -98,22 +103,30 @@ function toPosix(path: string): string {
  * every schema of every island component in a document that already carries the
  * manifest; this projection is trimmed to the components actually hydrated.
  */
-export function clientContracts(components: readonly string[]): string {
+export function clientContracts(handle: SnapshotHandle, components: readonly string[]): string {
   const names = [...new Set(components)].filter((component) => ADAPTERS.has(component)).sort();
   const projection = names.map((component) => {
-    const source = CONTRACT_SOURCES.find((candidate) => candidate.id === component);
-    if (source === undefined) throw new Error(`no contract source for ${component}`);
+    // The projection is read from the ADMITTED snapshot (§2.2, review P2-5),
+    // never from the authoring table: what ships is what was admitted.
+    const contract = handle.contracts.get(component);
+    if (contract === undefined) throw new Error(`${component} is not a contract of the admitted snapshot`);
     return {
-      id: source.id,
-      signals: source.signals ?? [],
-      events: source.events ?? [],
+      id: contract.id,
+      signals: contract.signals ?? [],
+      events: contract.events ?? [],
     };
   });
   return JSON.stringify(projection);
 }
 
-/** The generated client entry: only the adapters and DS components in use. */
-export function clientEntry(components: readonly string[]): string {
+/**
+ * The generated client entry: only the adapters and DS components in use.
+ *
+ * The verified asset URLs travel here too (review P1-8): after hydration a
+ * re-render must produce the same `<img src>` as the SSR markup, and the
+ * runtime may not read a file or resolve a document string to a URL.
+ */
+export function clientEntry(handle: SnapshotHandle, components: readonly string[], assets: Readonly<Record<string, string>> = {}): string {
   const names = [...components].filter((component) => ADAPTERS.has(component)).sort();
   const imports = [
     `import { start } from "./src/runtime/islands.ts";`,
@@ -136,7 +149,8 @@ export function clientEntry(components: readonly string[]): string {
     ...map,
     `  ]),`,
     `  ds: { ${names.join(", ")} },`,
-    `  contracts: new Map(JSON.parse(${JSON.stringify(clientContracts(names))}).map((contract) => [contract.id, contract])),`,
+    `  contracts: new Map(JSON.parse(${JSON.stringify(clientContracts(handle, names))}).map((contract) => [contract.id, contract])),`,
+    `  assets: new Map(Object.entries(JSON.parse(${JSON.stringify(JSON.stringify(assets))}))),`,
     `});`,
     "",
   ].join("\n");
@@ -148,10 +162,15 @@ export interface BundleResult {
 }
 
 /** Bundle the client runtime with esbuild, as one IIFE. */
-export async function bundleClient(paths: FocusPaths, components: readonly string[]): Promise<BundleResult> {
+export async function bundleClient(
+  paths: FocusPaths,
+  handle: SnapshotHandle,
+  components: readonly string[],
+  assets: Readonly<Record<string, string>> = {},
+): Promise<BundleResult> {
   const { build } = await import("esbuild");
   const result = await build({
-    stdin: { contents: clientEntry(components), resolveDir: paths.packageRoot, loader: "ts" },
+    stdin: { contents: clientEntry(handle, components, assets), resolveDir: paths.packageRoot, loader: "ts" },
     bundle: true,
     write: false,
     format: "iife",
@@ -173,9 +192,20 @@ export async function bundleClient(paths: FocusPaths, components: readonly strin
 
 export interface BuildOptions {
   readonly paths: FocusPaths;
-  readonly snapshot?: ContractSnapshot;
+  /**
+   * The admitted snapshot, or the admitted handle the gate produced (§2.2). A
+   * plain snapshot is admitted here; a handle is used as given, because only
+   * `createSnapshotHandle` produces one.
+   */
+  readonly snapshot?: ContractSnapshot | SnapshotHandle;
+  /** Trusted inventory: the exporter verifies its bytes and embeds them (§7.3). */
+  readonly assets?: AssetInventory;
   /** `ds` module override, for tests that do not want to bundle the DS. */
   readonly ds?: Awaited<ReturnType<typeof loadDs>>;
+}
+
+function asHandle(value: ContractSnapshot | SnapshotHandle): SnapshotHandle {
+  return "contracts" in value && "resolve" in value ? value : createSnapshotHandle(value as ContractSnapshot);
 }
 
 export function readSnapshot(paths: FocusPaths): ContractSnapshot {
@@ -203,16 +233,47 @@ function refuseDossier(refusals: readonly { code: string; path: string; detail: 
  */
 export async function buildStandalone(dossier: JsonValue, options: BuildOptions): Promise<BuildResult> {
   const paths = options.paths;
-  const snapshot = options.snapshot ?? readSnapshot(paths);
-  const handle = createSnapshotHandle(snapshot);
+  const handle = options.snapshot === undefined ? createSnapshotHandle(readSnapshot(paths)) : asHandle(options.snapshot);
+  const snapshot = handle.snapshot;
+
+  // Spec §2.2: the exporter verifies the implementation closure BEFORE it
+  // renders or embeds anything. A mismatch means the bytes about to ship are
+  // not the bytes the snapshot describes, and there is no safe partial build.
+  const closure = verifyImplementationClosure(snapshot, {
+    packageDir: paths.packageRoot,
+    repoRoot: paths.repoRoot,
+    dsModule: dsModuleOf,
+  });
+  if (!closure.ok) {
+    throw new Error(
+      `the implementation closure does not match the snapshot (${closure.refusals.length} refusal(s)):\n${closure.refusals
+        .map((item) => `  ${item.code} ${item.path} — ${item.detail}`)
+        .join("\n")}`,
+    );
+  }
 
   const record = dossier as { [key: string]: JsonValue };
   const title = asString(record.title) ?? "Dossier Focus";
   const subtitle = asString(record.subtitle) ?? undefined;
 
-  const validation = validateDossier(dossier, { snapshot: handle });
+  const inventory = options.assets ?? EMPTY_INVENTORY;
+  const validation = validateDossier(dossier, { snapshot: handle, assets: inventory });
   if (!validation.valid) refuseDossier(validation.refusals);
   if (validation.manifest === null) throw new Error("validated dossier has no manifest");
+
+  // §7.3: the gate never hashes asset bytes, the exporter does. One mismatch is
+  // fatal — an artifact may not embed a picture it cannot account for.
+  const verified = verifyAssetBytes(inventory);
+  if (!verified.ok) {
+    throw new Error(`asset bytes do not match the inventory digest: ${verified.mismatched.join(", ")}`);
+  }
+  const assetUrls: { [assetId: string]: string } = {};
+  for (const instance of validation.plan) {
+    for (const resolution of referencedAssets(instance.contract, instance.section, inventory)) {
+      const asset: AssetRecord | null = inventory.get(resolution.assetId);
+      if (asset !== null) assetUrls[resolution.assetId] = assetDataUrl(asset);
+    }
+  }
 
   const ds = options.ds ?? (await loadDs(paths));
   const rendered = renderDossier({
@@ -223,10 +284,11 @@ export async function buildStandalone(dossier: JsonValue, options: BuildOptions)
     plan: validation.plan,
     preserved: validation.preserved,
     anchors: validation.anchors,
+    assets: assetUrls,
   });
 
   const styles = buildStyles(rendered.usedComponents, paths);
-  const client = await bundleClient(paths, rendered.islandComponents);
+  const client = await bundleClient(paths, handle, rendered.islandComponents, assetUrls);
 
   const manifest = {
     contractSnapshot: { id: snapshot.id, version: snapshot.version, digest: snapshot.snapshotDigest },
@@ -287,6 +349,7 @@ export async function buildStandalone(dossier: JsonValue, options: BuildOptions)
     anchors: rendered.anchors,
     manifest,
     title,
+    assets: Object.keys(assetUrls).sort(),
   };
 }
 

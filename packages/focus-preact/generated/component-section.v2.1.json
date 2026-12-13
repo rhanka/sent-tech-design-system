@@ -5,7 +5,7 @@
   "contractSnapshot": {
     "id": "sentropic.focus.preact",
     "version": "1.0.0",
-    "digest": "sha256:c7f049f9e4089ca19de9eb3b494f1d27edf8f9ede7e36bf81718c99ef19eb31f"
+    "digest": "sha256:bdaeab4d199e1019e6b25fa36132b0f9deb0da92f6772596768bfdf87eda5ac5"
   },
   "schema": {
     "oneOf": [
@@ -22,10 +22,13 @@
             "maxLength": 128
           },
           "component": {
-            "const": "Card"
+            "enum": [
+              "Card",
+              "ui://sentropic/components/Card"
+            ]
           },
           "contractDigest": {
-            "const": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+            "const": "sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a"
           },
           "props": {
             "type": "object",
@@ -79,10 +82,13 @@
                           "maxLength": 128
                         },
                         "component": {
-                          "const": "Card"
+                          "enum": [
+                            "Card",
+                            "ui://sentropic/components/Card"
+                          ]
                         },
                         "contractDigest": {
-                          "const": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+                          "const": "sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a"
                         },
                         "props": {
                           "type": "object",
@@ -136,10 +142,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "Card"
+                                        "enum": [
+                                          "Card",
+                                          "ui://sentropic/components/Card"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+                                        "const": "sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a"
                                       },
                                       "props": {
                                         "type": "object",
@@ -193,10 +202,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Card"
+                                                      "enum": [
+                                                        "Card",
+                                                        "ui://sentropic/components/Card"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+                                                      "const": "sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -262,10 +274,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "DataTable"
+                                                      "enum": [
+                                                        "DataTable",
+                                                        "ui://sentropic/components/DataTable"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+                                                      "const": "sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -578,10 +593,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Tabs"
+                                                      "enum": [
+                                                        "Tabs",
+                                                        "ui://sentropic/components/Tabs"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1"
+                                                      "const": "sha256:32c09ff1967384872376416cffbee854a1362f054ea4ed76e5336f9073cd31ad"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -754,10 +772,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Tag"
+                                                      "enum": [
+                                                        "Tag",
+                                                        "ui://sentropic/components/Tag"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
+                                                      "const": "sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -831,10 +852,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Tile"
+                                                      "enum": [
+                                                        "Tile",
+                                                        "ui://sentropic/components/Tile"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
+                                                      "const": "sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -861,6 +885,19 @@
                                                             },
                                                             "selected": {
                                                               "type": "boolean"
+                                                            },
+                                                            "image": {
+                                                              "type": "object",
+                                                              "additionalProperties": false,
+                                                              "properties": {
+                                                                "assetId": {
+                                                                  "type": "string",
+                                                                  "maxLength": 128
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "assetId"
+                                                              ]
                                                             }
                                                           },
                                                           "required": [
@@ -937,10 +974,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "DataTable"
+                                        "enum": [
+                                          "DataTable",
+                                          "ui://sentropic/components/DataTable"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+                                        "const": "sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52"
                                       },
                                       "props": {
                                         "type": "object",
@@ -1253,10 +1293,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "Tabs"
+                                        "enum": [
+                                          "Tabs",
+                                          "ui://sentropic/components/Tabs"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1"
+                                        "const": "sha256:32c09ff1967384872376416cffbee854a1362f054ea4ed76e5336f9073cd31ad"
                                       },
                                       "props": {
                                         "type": "object",
@@ -1418,10 +1461,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Card"
+                                                      "enum": [
+                                                        "Card",
+                                                        "ui://sentropic/components/Card"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+                                                      "const": "sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -1487,10 +1533,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "DataTable"
+                                                      "enum": [
+                                                        "DataTable",
+                                                        "ui://sentropic/components/DataTable"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+                                                      "const": "sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -1803,10 +1852,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Tag"
+                                                      "enum": [
+                                                        "Tag",
+                                                        "ui://sentropic/components/Tag"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
+                                                      "const": "sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -1880,10 +1932,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Tile"
+                                                      "enum": [
+                                                        "Tile",
+                                                        "ui://sentropic/components/Tile"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
+                                                      "const": "sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -1910,6 +1965,19 @@
                                                             },
                                                             "selected": {
                                                               "type": "boolean"
+                                                            },
+                                                            "image": {
+                                                              "type": "object",
+                                                              "additionalProperties": false,
+                                                              "properties": {
+                                                                "assetId": {
+                                                                  "type": "string",
+                                                                  "maxLength": 128
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "assetId"
+                                                              ]
                                                             }
                                                           },
                                                           "required": [
@@ -1985,10 +2053,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "Tag"
+                                        "enum": [
+                                          "Tag",
+                                          "ui://sentropic/components/Tag"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
+                                        "const": "sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340"
                                       },
                                       "props": {
                                         "type": "object",
@@ -2062,10 +2133,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "Tile"
+                                        "enum": [
+                                          "Tile",
+                                          "ui://sentropic/components/Tile"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
+                                        "const": "sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed"
                                       },
                                       "props": {
                                         "type": "object",
@@ -2092,6 +2166,19 @@
                                               },
                                               "selected": {
                                                 "type": "boolean"
+                                              },
+                                              "image": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "assetId": {
+                                                    "type": "string",
+                                                    "maxLength": 128
+                                                  }
+                                                },
+                                                "required": [
+                                                  "assetId"
+                                                ]
                                               }
                                             },
                                             "required": [
@@ -2168,10 +2255,13 @@
                           "maxLength": 128
                         },
                         "component": {
-                          "const": "DataTable"
+                          "enum": [
+                            "DataTable",
+                            "ui://sentropic/components/DataTable"
+                          ]
                         },
                         "contractDigest": {
-                          "const": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+                          "const": "sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52"
                         },
                         "props": {
                           "type": "object",
@@ -2484,10 +2574,13 @@
                           "maxLength": 128
                         },
                         "component": {
-                          "const": "Tabs"
+                          "enum": [
+                            "Tabs",
+                            "ui://sentropic/components/Tabs"
+                          ]
                         },
                         "contractDigest": {
-                          "const": "sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1"
+                          "const": "sha256:32c09ff1967384872376416cffbee854a1362f054ea4ed76e5336f9073cd31ad"
                         },
                         "props": {
                           "type": "object",
@@ -2649,10 +2742,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "Card"
+                                        "enum": [
+                                          "Card",
+                                          "ui://sentropic/components/Card"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+                                        "const": "sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a"
                                       },
                                       "props": {
                                         "type": "object",
@@ -2706,10 +2802,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Card"
+                                                      "enum": [
+                                                        "Card",
+                                                        "ui://sentropic/components/Card"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+                                                      "const": "sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -2775,10 +2874,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "DataTable"
+                                                      "enum": [
+                                                        "DataTable",
+                                                        "ui://sentropic/components/DataTable"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+                                                      "const": "sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -3091,10 +3193,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Tabs"
+                                                      "enum": [
+                                                        "Tabs",
+                                                        "ui://sentropic/components/Tabs"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1"
+                                                      "const": "sha256:32c09ff1967384872376416cffbee854a1362f054ea4ed76e5336f9073cd31ad"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -3267,10 +3372,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Tag"
+                                                      "enum": [
+                                                        "Tag",
+                                                        "ui://sentropic/components/Tag"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
+                                                      "const": "sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -3344,10 +3452,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Tile"
+                                                      "enum": [
+                                                        "Tile",
+                                                        "ui://sentropic/components/Tile"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
+                                                      "const": "sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -3374,6 +3485,19 @@
                                                             },
                                                             "selected": {
                                                               "type": "boolean"
+                                                            },
+                                                            "image": {
+                                                              "type": "object",
+                                                              "additionalProperties": false,
+                                                              "properties": {
+                                                                "assetId": {
+                                                                  "type": "string",
+                                                                  "maxLength": 128
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "assetId"
+                                                              ]
                                                             }
                                                           },
                                                           "required": [
@@ -3450,10 +3574,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "DataTable"
+                                        "enum": [
+                                          "DataTable",
+                                          "ui://sentropic/components/DataTable"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+                                        "const": "sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52"
                                       },
                                       "props": {
                                         "type": "object",
@@ -3766,10 +3893,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "Tag"
+                                        "enum": [
+                                          "Tag",
+                                          "ui://sentropic/components/Tag"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
+                                        "const": "sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340"
                                       },
                                       "props": {
                                         "type": "object",
@@ -3843,10 +3973,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "Tile"
+                                        "enum": [
+                                          "Tile",
+                                          "ui://sentropic/components/Tile"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
+                                        "const": "sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed"
                                       },
                                       "props": {
                                         "type": "object",
@@ -3873,6 +4006,19 @@
                                               },
                                               "selected": {
                                                 "type": "boolean"
+                                              },
+                                              "image": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "assetId": {
+                                                    "type": "string",
+                                                    "maxLength": 128
+                                                  }
+                                                },
+                                                "required": [
+                                                  "assetId"
+                                                ]
                                               }
                                             },
                                             "required": [
@@ -3948,10 +4094,13 @@
                           "maxLength": 128
                         },
                         "component": {
-                          "const": "Tag"
+                          "enum": [
+                            "Tag",
+                            "ui://sentropic/components/Tag"
+                          ]
                         },
                         "contractDigest": {
-                          "const": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
+                          "const": "sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340"
                         },
                         "props": {
                           "type": "object",
@@ -4025,10 +4174,13 @@
                           "maxLength": 128
                         },
                         "component": {
-                          "const": "Tile"
+                          "enum": [
+                            "Tile",
+                            "ui://sentropic/components/Tile"
+                          ]
                         },
                         "contractDigest": {
-                          "const": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
+                          "const": "sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed"
                         },
                         "props": {
                           "type": "object",
@@ -4055,6 +4207,19 @@
                                 },
                                 "selected": {
                                   "type": "boolean"
+                                },
+                                "image": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "assetId": {
+                                      "type": "string",
+                                      "maxLength": 128
+                                    }
+                                  },
+                                  "required": [
+                                    "assetId"
+                                  ]
                                 }
                               },
                               "required": [
@@ -4131,10 +4296,13 @@
             "maxLength": 128
           },
           "component": {
-            "const": "DataTable"
+            "enum": [
+              "DataTable",
+              "ui://sentropic/components/DataTable"
+            ]
           },
           "contractDigest": {
-            "const": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+            "const": "sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52"
           },
           "props": {
             "type": "object",
@@ -4447,10 +4615,13 @@
             "maxLength": 128
           },
           "component": {
-            "const": "Tabs"
+            "enum": [
+              "Tabs",
+              "ui://sentropic/components/Tabs"
+            ]
           },
           "contractDigest": {
-            "const": "sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1"
+            "const": "sha256:32c09ff1967384872376416cffbee854a1362f054ea4ed76e5336f9073cd31ad"
           },
           "props": {
             "type": "object",
@@ -4612,10 +4783,13 @@
                           "maxLength": 128
                         },
                         "component": {
-                          "const": "Card"
+                          "enum": [
+                            "Card",
+                            "ui://sentropic/components/Card"
+                          ]
                         },
                         "contractDigest": {
-                          "const": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+                          "const": "sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a"
                         },
                         "props": {
                           "type": "object",
@@ -4669,10 +4843,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "Card"
+                                        "enum": [
+                                          "Card",
+                                          "ui://sentropic/components/Card"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+                                        "const": "sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a"
                                       },
                                       "props": {
                                         "type": "object",
@@ -4726,10 +4903,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Card"
+                                                      "enum": [
+                                                        "Card",
+                                                        "ui://sentropic/components/Card"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+                                                      "const": "sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -4795,10 +4975,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "DataTable"
+                                                      "enum": [
+                                                        "DataTable",
+                                                        "ui://sentropic/components/DataTable"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+                                                      "const": "sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -5111,10 +5294,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Tabs"
+                                                      "enum": [
+                                                        "Tabs",
+                                                        "ui://sentropic/components/Tabs"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1"
+                                                      "const": "sha256:32c09ff1967384872376416cffbee854a1362f054ea4ed76e5336f9073cd31ad"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -5287,10 +5473,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Tag"
+                                                      "enum": [
+                                                        "Tag",
+                                                        "ui://sentropic/components/Tag"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
+                                                      "const": "sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -5364,10 +5553,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Tile"
+                                                      "enum": [
+                                                        "Tile",
+                                                        "ui://sentropic/components/Tile"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
+                                                      "const": "sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -5394,6 +5586,19 @@
                                                             },
                                                             "selected": {
                                                               "type": "boolean"
+                                                            },
+                                                            "image": {
+                                                              "type": "object",
+                                                              "additionalProperties": false,
+                                                              "properties": {
+                                                                "assetId": {
+                                                                  "type": "string",
+                                                                  "maxLength": 128
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "assetId"
+                                                              ]
                                                             }
                                                           },
                                                           "required": [
@@ -5470,10 +5675,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "DataTable"
+                                        "enum": [
+                                          "DataTable",
+                                          "ui://sentropic/components/DataTable"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+                                        "const": "sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52"
                                       },
                                       "props": {
                                         "type": "object",
@@ -5786,10 +5994,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "Tabs"
+                                        "enum": [
+                                          "Tabs",
+                                          "ui://sentropic/components/Tabs"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1"
+                                        "const": "sha256:32c09ff1967384872376416cffbee854a1362f054ea4ed76e5336f9073cd31ad"
                                       },
                                       "props": {
                                         "type": "object",
@@ -5951,10 +6162,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Card"
+                                                      "enum": [
+                                                        "Card",
+                                                        "ui://sentropic/components/Card"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+                                                      "const": "sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -6020,10 +6234,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "DataTable"
+                                                      "enum": [
+                                                        "DataTable",
+                                                        "ui://sentropic/components/DataTable"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+                                                      "const": "sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -6336,10 +6553,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Tag"
+                                                      "enum": [
+                                                        "Tag",
+                                                        "ui://sentropic/components/Tag"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
+                                                      "const": "sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -6413,10 +6633,13 @@
                                                       "maxLength": 128
                                                     },
                                                     "component": {
-                                                      "const": "Tile"
+                                                      "enum": [
+                                                        "Tile",
+                                                        "ui://sentropic/components/Tile"
+                                                      ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
+                                                      "const": "sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -6443,6 +6666,19 @@
                                                             },
                                                             "selected": {
                                                               "type": "boolean"
+                                                            },
+                                                            "image": {
+                                                              "type": "object",
+                                                              "additionalProperties": false,
+                                                              "properties": {
+                                                                "assetId": {
+                                                                  "type": "string",
+                                                                  "maxLength": 128
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "assetId"
+                                                              ]
                                                             }
                                                           },
                                                           "required": [
@@ -6518,10 +6754,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "Tag"
+                                        "enum": [
+                                          "Tag",
+                                          "ui://sentropic/components/Tag"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
+                                        "const": "sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340"
                                       },
                                       "props": {
                                         "type": "object",
@@ -6595,10 +6834,13 @@
                                         "maxLength": 128
                                       },
                                       "component": {
-                                        "const": "Tile"
+                                        "enum": [
+                                          "Tile",
+                                          "ui://sentropic/components/Tile"
+                                        ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
+                                        "const": "sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed"
                                       },
                                       "props": {
                                         "type": "object",
@@ -6625,6 +6867,19 @@
                                               },
                                               "selected": {
                                                 "type": "boolean"
+                                              },
+                                              "image": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "assetId": {
+                                                    "type": "string",
+                                                    "maxLength": 128
+                                                  }
+                                                },
+                                                "required": [
+                                                  "assetId"
+                                                ]
                                               }
                                             },
                                             "required": [
@@ -6701,10 +6956,13 @@
                           "maxLength": 128
                         },
                         "component": {
-                          "const": "DataTable"
+                          "enum": [
+                            "DataTable",
+                            "ui://sentropic/components/DataTable"
+                          ]
                         },
                         "contractDigest": {
-                          "const": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+                          "const": "sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52"
                         },
                         "props": {
                           "type": "object",
@@ -7017,10 +7275,13 @@
                           "maxLength": 128
                         },
                         "component": {
-                          "const": "Tag"
+                          "enum": [
+                            "Tag",
+                            "ui://sentropic/components/Tag"
+                          ]
                         },
                         "contractDigest": {
-                          "const": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
+                          "const": "sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340"
                         },
                         "props": {
                           "type": "object",
@@ -7094,10 +7355,13 @@
                           "maxLength": 128
                         },
                         "component": {
-                          "const": "Tile"
+                          "enum": [
+                            "Tile",
+                            "ui://sentropic/components/Tile"
+                          ]
                         },
                         "contractDigest": {
-                          "const": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
+                          "const": "sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed"
                         },
                         "props": {
                           "type": "object",
@@ -7124,6 +7388,19 @@
                                 },
                                 "selected": {
                                   "type": "boolean"
+                                },
+                                "image": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "assetId": {
+                                      "type": "string",
+                                      "maxLength": 128
+                                    }
+                                  },
+                                  "required": [
+                                    "assetId"
+                                  ]
                                 }
                               },
                               "required": [
@@ -7199,10 +7476,13 @@
             "maxLength": 128
           },
           "component": {
-            "const": "Tag"
+            "enum": [
+              "Tag",
+              "ui://sentropic/components/Tag"
+            ]
           },
           "contractDigest": {
-            "const": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
+            "const": "sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340"
           },
           "props": {
             "type": "object",
@@ -7276,10 +7556,13 @@
             "maxLength": 128
           },
           "component": {
-            "const": "Tile"
+            "enum": [
+              "Tile",
+              "ui://sentropic/components/Tile"
+            ]
           },
           "contractDigest": {
-            "const": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
+            "const": "sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed"
           },
           "props": {
             "type": "object",
@@ -7306,6 +7589,19 @@
                   },
                   "selected": {
                     "type": "boolean"
+                  },
+                  "image": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "assetId": {
+                        "type": "string",
+                        "maxLength": 128
+                      }
+                    },
+                    "required": [
+                      "assetId"
+                    ]
                   }
                 },
                 "required": [

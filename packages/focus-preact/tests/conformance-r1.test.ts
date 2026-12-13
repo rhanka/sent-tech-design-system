@@ -39,7 +39,7 @@ import {
   verifyManifest,
 } from "../src/validate/index.js";
 import type { ComponentManifest } from "../src/validate/index.js";
-import { clone, contract, fixture, generated, paths, snapshot } from "./helpers.js";
+import { clone, contract, fixture, generated, inventory, paths, snapshot } from "./helpers.js";
 
 type Mutable = { [key: string]: unknown };
 
@@ -293,10 +293,10 @@ describe("P1-3 slot wire grammar (§5)", () => {
   it("accepts a bare string child and refuses a {kind:'text'} node", () => {
     const dossier = clone(fixture("dossier.demo.json")) as unknown as Mutable;
     const card = record(list(dossier.sections)[0]);
-    expect(validateDossier(dossier, { snapshot: snapshot().handle }).valid).toBe(true);
+    expect(validateDossier(dossier, { snapshot: snapshot().handle, assets: inventory() }).valid).toBe(true);
 
     (record(card.slots).body as unknown[])[0] = { kind: "text", text: "Adopter" };
-    const refused = validateDossier(dossier, { snapshot: snapshot().handle });
+    const refused = validateDossier(dossier, { snapshot: snapshot().handle, assets: inventory() });
     expect(refused.valid).toBe(false);
     // A `{kind:"text"}` object is not a `Component`: the only object form of a
     // slot child is a closed component section, and its kind must be
@@ -319,7 +319,11 @@ describe("P1-3 slot wire grammar (§5)", () => {
     const componentBranches = branches.map(record).filter((branch) => branch.properties !== undefined);
     expect(componentBranches).toHaveLength(5);
     for (const child of ["Card", "DataTable", "Tabs", "Tag", "Tile"]) {
-      const match = componentBranches.find((branch) => record(record(branch.properties).component).const === child);
+      // P1-5: both the canonical id and its derived `ui://` resource id are
+      // admitted, in §2.4 order (JCS, so the canonical id sorts first).
+      const match = componentBranches.find(
+        (branch) => JSON.stringify(record(record(branch.properties).component).enum) === JSON.stringify([child, `ui://sentropic/components/${child}`]),
+      );
       expect(match).toBeDefined();
       // A complete instance: identity, pinned digest, props envelope, strings.
       expect(record(match?.properties).kind).toEqual({ const: "component" });
@@ -338,7 +342,7 @@ describe("P1-3 slot wire grammar (§5)", () => {
     }
 
     const tagBranch = componentBranches.find(
-      (branch) => record(record(branch.properties).component).const === "Tag",
+      (branch) => (record(record(branch.properties).component).enum as unknown as string[] | undefined)?.[0] === "Tag",
     ) as Mutable;
     const instance = {
       kind: "component",

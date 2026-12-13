@@ -24,7 +24,7 @@ import type {
   SlotDeclaration,
   UnionSchema,
 } from "./types.js";
-import { PROTOCOL_LIMITS } from "./types.js";
+import { PROTOCOL_LIMITS, resourceIdOf } from "./types.js";
 
 export interface ValueIssue {
   path: string;
@@ -548,7 +548,9 @@ export function componentInstanceSchema(contract: Contract, registry: ContractLo
   const properties: { [key: string]: Schema } = {
     kind: { const: "component" },
     id: stringSchema(MAX_NAME_SCALARS, 1),
-    component: { const: contract.id },
+    // A component reference is admitted in both forms (spec §1, review P1-5):
+    // the canonical id and its derived `ui://` resource id, in §2.4 order.
+    component: { enum: [contract.id, resourceIdOf(contract.id)].sort() },
     contractDigest: { const: contract.contractDigest },
     props: propsEnvelopeSchema(contract),
   };

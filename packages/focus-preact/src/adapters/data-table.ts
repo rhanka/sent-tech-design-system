@@ -1,4 +1,4 @@
-import { list, text } from "./types.js";
+import { anchorId, list, text } from "./types.js";
 import type { AdapterContext, FocusAdapter } from "./types.js";
 
 /**
@@ -23,7 +23,7 @@ import type { AdapterContext, FocusAdapter } from "./types.js";
 export const dataTableAdapter: FocusAdapter = {
   component: "DataTable",
   interactive: true,
-  render({ h, ds, id, values, state, interactive, onEvent, caption }: AdapterContext) {
+  render({ h, ds, id, anchored, values, state, interactive, onEvent, caption }: AdapterContext) {
     const columns = list(values.columns).map((column) => text(column));
     const sourceRows = list(values.rows).map((row) => list(row).map((cell) => text(cell)));
     const query = typeof state.query === "string" ? state.query : "";
@@ -107,7 +107,7 @@ export const dataTableAdapter: FocusAdapter = {
         : undefined,
     });
 
-    return h("div", { class: "focus-datatable", "data-focus-anchor": id }, [
+    return h("div", { class: "focus-datatable", "data-focus-anchor": id, id: anchorId(id, anchored) }, [
       h("div", { class: "focus-datatable__toolbar", key: "toolbar" }, [
         filter,
         h("p", { class: "focus-datatable__count", key: "count", "aria-live": "polite" }, status),

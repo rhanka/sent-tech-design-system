@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { buildAnchorIndex, diffIdentities, validateDossier } from "../src/validate/index.js";
 import type { ContractDossier } from "../src/types.js";
-import { clone, fixture, snapshot } from "./helpers.js";
+import { clone, fixture, inventory, snapshot } from "./helpers.js";
 
 function ids(dossier: ContractDossier): string[] {
   return buildAnchorIndex(dossier).anchors.map((anchor) => anchor.id);
@@ -18,6 +18,7 @@ function ids(dossier: ContractDossier): string[] {
 function gate(dossier: ContractDossier, previous?: ContractDossier) {
   return validateDossier(dossier as unknown as never, {
     snapshot: snapshot().handle,
+    assets: inventory(),
     ...(previous === undefined ? {} : { previous }),
   });
 }

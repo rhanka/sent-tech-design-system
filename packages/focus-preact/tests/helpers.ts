@@ -13,6 +13,8 @@ import { parseStrictJson } from "../src/canonical.js";
 import type { JsonValue } from "../src/canonical.js";
 import { admitSnapshot, createSnapshotHandle } from "../src/snapshot.js";
 import type { SnapshotHandle } from "../src/snapshot.js";
+import { readAssetInventory } from "../src/assets.js";
+import type { AssetInventory } from "../src/assets.js";
 import { resolvePaths } from "../src/root.js";
 import type { FocusPaths } from "../src/root.js";
 import type { Contract, ContractDossier, ContractSnapshot } from "../src/types.js";
@@ -64,6 +66,17 @@ export function contract(id: string): Contract {
   const entry = snapshot().value.contracts.find((candidate) => candidate.id === id);
   if (entry === undefined) throw new Error(`no contract ${id} in the snapshot`);
   return entry;
+}
+
+let inventoryCache: AssetInventory | null = null;
+
+/**
+ * The committed trusted inventory (spec §7.3): the table the gate resolves an
+ * `assetId` against and the exporter verifies the bytes of.
+ */
+export function inventory(): AssetInventory {
+  if (inventoryCache === null) inventoryCache = readAssetInventory(join(paths().fixturesDir, "assets", "inventory.v1.json"));
+  return inventoryCache;
 }
 
 /** The three F1 elements, read off the snapshot rather than retyped. */

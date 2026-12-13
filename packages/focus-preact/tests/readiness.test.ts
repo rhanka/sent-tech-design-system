@@ -132,14 +132,16 @@ describe("committed artifacts are fresh", () => {
       format: string;
       experimental: boolean;
       contractSnapshot: { digest: string };
-      schema: { oneOf: { properties: { component: { const: string }; contractDigest: { const: string } } }[] };
+      schema: { oneOf: { properties: { component: { enum: string[] }; contractDigest: { const: string } } }[] };
     };
     expect(artifact.format).toBe("focus-component-section-schema/v1");
     expect(artifact.experimental).toBe(true);
     expect(artifact.contractSnapshot.digest).toBe(snapshot().value.snapshotDigest);
-    expect(artifact.schema.oneOf.map((branch) => branch.properties.component.const)).toEqual(F1);
+    // P1-5: the published branch accepts the canonical id and its `ui://` form.
+    expect(artifact.schema.oneOf.map((branch) => branch.properties.component.enum[0])).toEqual(F1);
     for (const branch of artifact.schema.oneOf) {
-      const id = branch.properties.component.const;
+      expect(branch.properties.component.enum).toEqual([branch.properties.component.enum[0], `ui://sentropic/components/${branch.properties.component.enum[0]}`]);
+      const id = branch.properties.component.enum[0]!;
       expect(branch.properties.contractDigest.const).toBe(snapshot().handle.contracts.get(id)!.contractDigest);
     }
   });

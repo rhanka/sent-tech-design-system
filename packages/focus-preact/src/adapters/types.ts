@@ -42,14 +42,35 @@ export interface AdapterContext {
   depth: number;
   /** True once the runtime is attached; false for the static render. */
   interactive: boolean;
+  /**
+   * True when this instance is NESTED. A nested instance has no `<article>`
+   * wrapper of its own, so its adapter root must carry `id="anchor-<id>"`:
+   * that is what makes `navigateAnchor` reach it (spec §5 "Anchors", R1–R6).
+   * A root instance gets its target from the section wrapper instead, so the
+   * id is never written twice.
+   */
+  anchored: boolean;
   values: Values;
   state: State;
-  /** Rendered children of one declared slot, in document order. */
+  /** Rendered children of one declared slot, in document order; text stays text. */
   children: (slot: string) => readonly unknown[] | undefined;
-  /** Trusted bridge: emits a declared event with a validated payload. */
-  onEvent: (event: string, payload: unknown) => void;
+  /**
+   * Trusted bridge: emits a declared event with a validated payload. A gesture
+   * is passed only when the caller has a real DOM event behind it (spec §6.4).
+   */
+  onEvent: (event: string, payload: unknown, gesture?: { readonly isTrusted: boolean }) => void;
+  /**
+   * Verified `data:` URL of a declared asset of this instance, or null.
+   * The runtime never resolves a document string to a file or a URL.
+   */
+  assetUrl?: (assetId: string) => string | null;
   accessibleName?: string;
   caption?: string;
+}
+
+/** `id="anchor-<id>"` for a nested instance, nothing for a root one. */
+export function anchorId(id: string, anchored: boolean): string | undefined {
+  return anchored ? `anchor-${id}` : undefined;
 }
 
 export interface FocusAdapter {

@@ -1,4 +1,4 @@
-import { list, text } from "./types.js";
+import { anchorId, list, text } from "./types.js";
 import type { AdapterContext, FocusAdapter } from "./types.js";
 
 /**
@@ -25,7 +25,7 @@ import type { AdapterContext, FocusAdapter } from "./types.js";
 export const tabsAdapter: FocusAdapter = {
   component: "Tabs",
   interactive: true,
-  render({ h, ds, id, values, state, interactive, onEvent, children, accessibleName }: AdapterContext) {
+  render({ h, ds, id, anchored, values, state, interactive, onEvent, children, accessibleName }: AdapterContext) {
     void ds;
     const labels = list(values.labels).map((label) => text(label));
     const panels = children("panels") ?? [];
@@ -83,7 +83,7 @@ export const tabsAdapter: FocusAdapter = {
       ),
     );
 
-    return h("section", { class: "st-tabs focus-tabs", "data-focus-anchor": id }, [
+    return h("section", { class: "st-tabs focus-tabs", "data-focus-anchor": id, id: anchorId(id, anchored) }, [
       h("div", { class: "st-tabs__list focus-tabs__list", role: "tablist", "aria-label": label, key: "list" }, tabs),
       h("div", { class: "focus-tabs__panels", key: "panels" }, panelNodes),
     ]);
