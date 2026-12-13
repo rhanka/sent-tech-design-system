@@ -54,15 +54,56 @@ import {
   workspaceRequire
 } from "./harness.mjs";
 
-/** Bare specifiers a shipped `.js` file names, package-level (`@scope/name`). */
-function externalSpecifiers(text) {
+/** Every module specifier a shipped `.js` file names (static and dynamic). */
+function moduleSpecifiers(text) {
+  const found = [];
+  for (const match of text.matchAll(/(?:^|\n)\s*(?:export[^;]*?from|import[^;]*?from|import)\s*["']([^"']+)["']/g)) found.push(match[1]);
+  for (const match of text.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)) found.push(match[1]);
+  return found;
+}
+
+/** Bare specifiers, package-level (`@scope/name`), out of a specifier list. */
+function externalSpecifiers(specifiers) {
   const found = new Set();
-  for (const match of text.matchAll(/(?:^|\n)\s*(?:export[^;]*?from|import[^;]*?from|import)\s*["']([^"']+)["']/g)) {
-    const specifier = match[1];
+  for (const specifier of specifiers) {
     if (specifier.startsWith(".") || specifier.startsWith("/") || specifier.startsWith("node:")) continue;
     found.add(specifier.startsWith("@") ? specifier.split("/").slice(0, 2).join("/") : specifier.split("/")[0]);
   }
   return [...found].sort();
+}
+
+/**
+ * The module closure a consumer can actually load: the `exports` map targets,
+ * followed through relative imports. A dist directory can also hold files no
+ * entry reaches — a stale build artefact from a cached `dist/`, a component
+ * removed since — and those are not runtime dependencies of anything; they are
+ * reported, not failed on.
+ */
+function reachableModules({ distDir, manifest }) {
+  const entries = ["dist/index.js"];
+  const visit = (value) => {
+    if (typeof value === "string") {
+      if (value.endsWith(".js")) entries.push(value.replace(/^\.\//, ""));
+      return;
+    }
+    if (value && typeof value === "object") Object.values(value).forEach(visit);
+  };
+  visit(manifest.exports ?? {});
+
+  const seen = new Set();
+  const queue = entries.map((entry) => entry.replace(/^dist\//, ""));
+  while (queue.length > 0) {
+    const relative = queue.pop();
+    if (seen.has(relative)) continue;
+    const absolute = path.join(distDir, relative);
+    if (!existsSync(absolute)) continue;
+    seen.add(relative);
+    for (const specifier of moduleSpecifiers(readFileSync(absolute, "utf8"))) {
+      if (!specifier.startsWith(".")) continue;
+      queue.push(path.posix.normalize(path.posix.join(path.posix.dirname(relative), specifier)));
+    }
+  }
+  return { reachable: [...seen].sort(), entries };
 }
 
 export function distConsumableSuite({ framework, packageDir, repoRoot, iconDependencies = [], forbiddenIconDependencies = [] }) {
@@ -118,22 +159,41 @@ export function distConsumableSuite({ framework, packageDir, repoRoot, iconDepen
     );
   });
 
-  test("the runtime icon source is plain JavaScript a consumer can bundle", async () => {
+  test("the runtime icon source is plain JavaScript a consumer can bundle", async (t) => {
     // The `@lucide/svelte` 0.562.0 defect: 1667 `<script lang="ts">` files and
     // no JavaScript entry, so a consumer without `vitePreprocess()` met
-    // TypeScript in the browser. Every icon source this package names must
-    // answer with JavaScript.
-    const shipped = listFiles(distDir).filter((file) => file.endsWith(".js"));
+    // TypeScript in the browser. Every icon source this package *reaches at
+    // runtime* must answer with JavaScript.
+    const { reachable, entries } = reachableModules({ distDir, manifest });
+    assert.ok(reachable.includes("index.js"), `the entry closure is empty: ${entries.join(", ")}`);
+
     const named = new Set();
-    for (const file of shipped) {
-      for (const specifier of externalSpecifiers(readFileSync(path.join(distDir, file), "utf8"))) named.add(specifier);
+    for (const file of reachable) {
+      for (const specifier of externalSpecifiers(moduleSpecifiers(readFileSync(path.join(distDir, file), "utf8")))) named.add(specifier);
     }
+
+    // Files no export reaches are not a runtime dependency, but they are how a
+    // cached `dist/` leaks a dependency the package no longer has (measured on
+    // CI, where a restored `components-vue/dist` still named `lucide-vue-next`
+    // in files the rebuild no longer emits). Reported, so it stays visible.
+    const reachableSet = new Set(reachable);
+    const orphans = [];
+    for (const file of listFiles(distDir).filter((candidate) => candidate.endsWith(".js"))) {
+      const relative = file.replaceAll(path.sep, "/");
+      if (reachableSet.has(relative)) continue;
+      for (const specifier of externalSpecifiers(moduleSpecifiers(readFileSync(path.join(distDir, file), "utf8")))) {
+        if (forbiddenIconDependencies.some((forbidden) => specifier === forbidden || specifier.startsWith(`${forbidden}/`))) {
+          orphans.push(`${relative} -> ${specifier}`);
+        }
+      }
+    }
+    if (orphans.length > 0) t.diagnostic(`unreachable dist files name a removed icon package (stale build artefact):\n  ${orphans.join("\n  ")}`);
 
     for (const forbidden of forbiddenIconDependencies) {
       assert.deepEqual(
         [...named].filter((specifier) => specifier === forbidden || specifier.startsWith(`${forbidden}/`)),
         [],
-        `the shipped dist still names ${forbidden} at runtime`
+        `the exported entry graph still names ${forbidden} at runtime`
       );
       assert.equal(manifest.dependencies?.[forbidden], undefined, `${forbidden} is a runtime dependency again`);
     }
