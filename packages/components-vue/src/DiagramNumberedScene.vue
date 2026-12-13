@@ -33,6 +33,11 @@ const maskId = 'diagram-connector-mask-' + hostId;
 const strings = computed(() => ({ ...DEFAULT_LABELS, ...props.labels }));
 const flowOptions = computed(() => ({ ...props.flows, countTemplate: strings.value.count }));
 const tokens = shallowRef<FlowTokens>(DEFAULT_FLOW_TOKENS);
+// §6.1/§9: this host also serves documents that merely carry explicit flows —
+// an ERD fed `flows` renders here — so it applies the scale a plan routed at
+// (`fit.erdScale`) as the camera's default request and cap floor, like the base
+// host. The ref lands the value as soon as the layout commits.
+const committedScale = shallowRef<number>();
 const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measureForNode, measureLines, effectiveMetrics, r7Mode, layoutWidth, portrait, portraitScale,
   fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
   viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
@@ -41,7 +46,7 @@ const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measureForNo
     undefined, () => ownedCache.clear(), () => {
       const result = layout.value;
       return result.status === "laid-out" && result.fit.narrowCards === true;
-    });
+    }, committedScale);
 defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera });
 const foldState = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));
 const collapsedNow = computed(() => props.collapsed ?? foldState.value);
@@ -93,6 +98,10 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
 
 const layoutPass = useLiveDiagramLayout(layoutInput, layoutKeys, r7Mode, () => props.foldPresets ?? []);
 const layout = computed(() => layoutPass.value.result);
+// The committed scale follows every layout commit (and every refusal/fold).
+watch(layout, result => {
+  committedScale.value = result.status === "laid-out" ? result.fit.erdScale : undefined;
+}, { immediate: true });
 const isProcessDocument = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1'));
 const scene = computed<SceneModel | undefined>(() => layout.value.status !== "laid-out" ? undefined : resolveSceneAtPaintZoom(layout.value, { document: props.document, presentation: props.presentation, measureLines: measureLines.value, flows: flowOptions.value, metrics: effectiveMetrics.value,
   ...(props.view === undefined ? {} : { view: props.view }),

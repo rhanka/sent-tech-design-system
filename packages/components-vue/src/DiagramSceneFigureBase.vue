@@ -48,6 +48,11 @@ const arrowId = 'diagram-arrow-' + hostId;
 const markerIds = connectorMarkerIds(arrowId);
 const maskId = 'diagram-connector-mask-' + hostId;
 const ownedCache = createLayoutCache();
+// §6.1/§9: the scale a plan routed at (`fit.erdScale`) is the camera's default
+// request and the floor of its display cap. It lives in a ref the viewport hook
+// reads reactively, so the committed scale lands the moment the layout commits
+// — no re-evaluation gap between the layout pass and the camera.
+const committedScale = shallowRef<number>();
 const { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, portrait, portraitScale,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
@@ -57,7 +62,7 @@ const { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines,
         () => ownedCache.clear(), () => {
             const result = layoutResult.value;
             return result.status === "laid-out" && result.fit.narrowCards === true;
-        });
+        }, committedScale);
 defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera });
 const folds = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));
 const collapsedNow = computed(() => props.collapsed ?? folds.value);
@@ -110,6 +115,10 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
 // Returning to a fold restores its original orientation and camera fit.
 const layoutPass = useLiveDiagramLayout(layoutInput, layoutKeys, true, () => props.foldPresets ?? []);
 const layoutResult = computed(() => layoutPass.value.result);
+// The committed scale follows every layout commit (and every refusal/fold).
+watch(layoutResult, result => {
+    committedScale.value = result.status === 'laid-out' ? result.fit.erdScale : undefined;
+}, { immediate: true });
 // Defect B (rapport fixe): r7 scenes resolve heads, label clearances and
 // cutouts at the actual paint zoom (same helper as the static SVG target),
 // so live and static paint the same world-unit geometry. v1 and flow
@@ -702,7 +711,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
      the SVG path, the Svelte host and the Vue host paint the same pill. */
   .st-diagramSceneFigure-edgeLabel[data-erd-pill] {
     align-items: center;
-    border-radius: 999px;
+    border-radius: var(--st-diagram-erd-pill-radius, 999px);
     box-sizing: border-box;
     font-size: var(--st-diagram-erd-pill-font-size, 12px);
     justify-content: center;

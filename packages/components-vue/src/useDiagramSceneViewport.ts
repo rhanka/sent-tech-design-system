@@ -1,4 +1,4 @@
-import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch, type Ref } from 'vue';
 import { clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, NARROW_FIT_ASPECT, isNarrowLayoutWidth, isR7ConnectorPresentation, resolveMinReadableScale, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
 import { sceneCardMeasure, cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, type CardLineMeasure } from './diagramCardModel.js';
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel, type SceneNodeModel } from './diagramSceneModel.js';
@@ -14,6 +14,7 @@ export function useDiagramSceneViewport(
     transition?: { animating: () => boolean; settle: () => void },
     onTokenMetricsChange?: () => void,
     getPortrait?: () => boolean,
+    committedScaleSource?: Readonly<Ref<number | undefined>>,
 ) {
     const scene = computed(getScene);
     const browserMeasure = shallowRef<CardLineMeasure>();
@@ -194,7 +195,18 @@ export function useDiagramSceneViewport(
     const isFlowScene = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1' || props.document.profileRefs[0] === 'state@1'));
     const ownsSequence = computed(() => props.document.profileRefs.length === 1 && props.document.profileRefs[0] === 'sequence@1');
     const ownsFrameHeight = computed(() => isFlowScene.value || ownsSequence.value);
-    const effectiveMaxDisplayScale = computed(() => ownsFrameHeight.value ? 1 : maxDisplayScale.value);
+    // §6.1/§9: a plan commits the scale it routed at (`fit.erdScale`). The camera
+    // starts there — the fit of a planned scene is its plan scale, not a rescale of
+    // the painted bounds — and the range is only ever widened, never narrowed: the
+    // committed scale is the default request, any later user zoom replaces it, a
+    // reset returns to it, and « Tout voir » / fullscreen keep their own fit.
+    const committedScale = computed(() => viewAll.value || fullscreen.value ? undefined : committedScaleSource?.value);
+    // A committed scale above the display cap widens the cap instead of being
+    // clamped away: the camera paints the plan at the scale it routed.
+    const cameraMaxScale = computed(() => committedScale.value !== undefined
+        && (maxDisplayScale.value === undefined || maxDisplayScale.value < committedScale.value)
+        ? committedScale.value : maxDisplayScale.value);
+    const effectiveMaxDisplayScale = computed(() => ownsFrameHeight.value ? 1 : cameraMaxScale.value);
     const portraitScale = computed(() => isNarrowLayoutWidth(layoutWidth.value ?? 0) && props.hints?.composition === undefined
         ? resolveMinReadableScale(minReadableScale.value, effectiveMaxDisplayScale.value)
         : undefined);
@@ -221,7 +233,7 @@ export function useDiagramSceneViewport(
         viewWidth: viewWidth.value ?? fitInput.value.viewWidth, scrollbarHeight: scrollbarHeight.value,
     }) : frameFit.value);
     const viewportHeight = computed(() => fit.value.fitHeight + (frameFit.value.pans ? scrollbarHeight.value : 0));
-    const zoom = computed(() => resolveZoom(requestedZoom.value, fit.value));
+    const zoom = computed(() => resolveZoom(requestedZoom.value ?? committedScale.value, fit.value));
     const readout = computed(() => zoomReadout(zoom.value, fit.value.maxZoom));
     const placement = computed(() => scenePlacement(cameraBounds.value, zoom.value, zoom.value > fit.value.zoom
         ? { fitWidth: viewWidth.value ?? fit.value.fitWidth, fitHeight: Math.max(0, viewportHeight.value - scrollbarHeight.value) }

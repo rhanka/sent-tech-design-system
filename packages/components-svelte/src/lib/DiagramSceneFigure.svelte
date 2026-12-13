@@ -442,6 +442,20 @@
           : undefined
       : undefined,
   );
+  // §6.1/§9: a plan commits the scale it routed at (`fit.erdScale`). The camera
+  // starts there — the fit of a planned scene is its plan scale, not a rescale of
+  // the painted bounds — and the range is only ever widened, never narrowed: the
+  // committed scale is the default request, any later user zoom replaces it, a
+  // reset returns to it, and « Tout voir » / fullscreen keep their own fit.
+  const committedScale = $derived(!viewAll && !fullscreen && layoutResult.status === "laid-out"
+    ? layoutResult.fit.erdScale
+    : undefined);
+  // A committed scale above the display cap widens the cap instead of being
+  // clamped away: the camera paints the plan at the scale it routed.
+  const cameraMaxScale = $derived(committedScale !== undefined
+    && (effectiveMaxDisplayScale === undefined || effectiveMaxDisplayScale < committedScale)
+    ? committedScale
+    : effectiveMaxDisplayScale);
   const sceneFitInput = $derived({
     // Before the frame is measured (server render, hidden mount) the fit
     // box is the nominal 16:9 box of the layout target width.
@@ -450,7 +464,7 @@
     ...(portrait ? { portrait: true } : {}),
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
     ...(viewAll ? { unconstrained: true } : {}),
-    ...(effectiveMaxDisplayScale === undefined ? {} : { maxDisplayScale: effectiveMaxDisplayScale }),
+    ...(cameraMaxScale === undefined ? {} : { maxDisplayScale: cameraMaxScale }),
     ...(effectiveMinReadableScale === undefined ? {} : { minReadableScale: effectiveMinReadableScale }),
     ...(fitToWindow ? { fitToWindow: true } : {}),
   });
@@ -899,7 +913,7 @@
     ? sceneFit({ ...fitInput, viewWidth: viewWidth ?? fitInput.viewWidth, scrollbarHeight })
     : frameFit);
   const viewportHeight = $derived(fit.fitHeight + (frameFit.pans ? scrollbarHeight : 0));
-  const zoom = $derived(resolveZoom(requestedZoom, fit));
+  const zoom = $derived(resolveZoom(requestedZoom ?? committedScale, fit));
   const readout = $derived(zoomReadout(zoom, fit.maxZoom));
   const placement = $derived(scenePlacement(cameraBounds, zoom, zoom > fit.zoom
     ? { fitWidth: viewWidth ?? fit.fitWidth, fitHeight: Math.max(0, viewportHeight - scrollbarHeight) }
@@ -2053,7 +2067,7 @@
      the SVG path, the Svelte host and the Vue host paint the same pill. */
   .st-diagramSceneFigure-edgeLabel[data-erd-pill] {
     align-items: center;
-    border-radius: 999px;
+    border-radius: var(--st-diagram-erd-pill-radius, 999px);
     box-sizing: border-box;
     font-size: var(--st-diagram-erd-pill-font-size, 12px);
     justify-content: center;

@@ -1,4 +1,4 @@
-import { validateDocument, createView, occurrenceRef, viewRef, erdEntityOccurrence, erdPortOccurrence, type SemanticDocument, type ViewDocument, type EntityOccurrence, type PortOccurrence, type RelationOccurrence, type RelationOccurrenceEndpoint, type VisualGroup, type EntityRef } from '@sentropic/diagram-core';
+import { validateDocument, createView, occurrenceRef, viewRef, erdEntityOccurrence, erdPortOccurrence, type SemanticDocument, type ViewDocument, type EntityOccurrence, type OccurrenceRef, type PortOccurrence, type RelationOccurrence, type RelationOccurrenceEndpoint, type VisualGroup, type EntityRef } from '@sentropic/diagram-core';
 import { measureErdCard, erdFields } from '../presentation/erd.js';
 import { planErdGeometry } from './erdPlan.js';
 import { refusedLayout, resolveRowPack, validateRowPack, type LayoutOptions, type LayoutResult, type LayoutWarning } from './types.js';
@@ -26,23 +26,34 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   const collapsed = new Set(options.collapsed ?? Object.values(source?.groups ?? {}).filter(g => g.collapsed).map(g => g.occurrence!));
   const entities = Object.values(document.entities).sort((a, b) => a.id < b.id ? -1 : 1);
   const ids = new Map(entities.map(e => [e.id, Object.values(source?.entityOccurrences ?? {}).find(o => o.entity === e.id)?.id ?? erdEntityOccurrence(e.id)]));
-  const cards = new Map(entities.map(e => [e.id, measureErdCard(document, e.id, collapsed.has(ids.get(e.id)!), options.measureLines, cardWidth)]));
-  const frames = new Map(plan.cards.map(card => [card.entity, card.frame]));
+  const measured = new Map(entities.map(e => [e.id, measureErdCard(document, e.id, collapsed.has(ids.get(e.id)!), options.measureLines, cardWidth)]));
   const entityOccurrences: Record<string, EntityOccurrence> = {}, portOccurrences: Record<string, PortOccurrence> = {}, relationOccurrences: Record<string, RelationOccurrence> = {}, groups: Record<string, VisualGroup> = {};
-  const rects = new Map<EntityRef, Rect>(), cardOf = new Map<EntityRef, ReturnType<typeof measureErdCard>>();
-  entities.forEach(entity => {
-    const id = ids.get(entity.id)!, card = cards.get(entity.id)!, frame = frames.get(entity.id)!;
-    const geometry: Rect = { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
-    entityOccurrences[id] = { id, entity: entity.id, geometry };
-    rects.set(entity.id, geometry);
-    cardOf.set(entity.id, card);
-    groups['fold.' + id.slice(11)] = { id: 'fold.' + id.slice(11), occurrence: id, collapsed: collapsed.has(id) };
-    for (const field of erdFields(document, entity.id))
+  // One occurrence per planned card, never per entity: the phone stack repeats
+  // the remote entity of a strip as a reference card (§9.4), so an entity can own
+  // two cards and an endpoint must draw on the card the plan routed it to.
+  // `primaryCard` remembers the first card of each entity, the only one that can
+  // carry the fold group and the row ports of its west and east sides.
+  const cardOccurrence: OccurrenceRef[] = [], primaryCard = new Map<EntityRef, number>();
+  for (const card of plan.cards) {
+    const entity = card.entity, primary = card.reference === undefined;
+    const occurrence = primary ? ids.get(entity)! : occurrenceRef('e.' + entity.slice(7) + '.ref.' + card.card);
+    if (primary && !primaryCard.has(entity)) primaryCard.set(entity, card.card);
+    cardOccurrence[card.card] = occurrence;
+    const measuredCard = measured.get(entity)!;
+    entityOccurrences[occurrence] = { id: occurrence, entity, geometry: { x: card.frame.x, y: card.frame.y, width: card.frame.width, height: card.frame.height } };
+    if (primary) groups['fold.' + occurrence.slice(11)] = { id: 'fold.' + occurrence.slice(11), occurrence, collapsed: collapsed.has(occurrence) };
+    for (const field of erdFields(document, entity))
       for (const side of ['west', 'east'] as const) {
-        const row = card.rows.find(r => r.field.id === field.id), idp = erdPortOccurrence(field.id, side);
-        portOccurrences[idp] = { id: idp, port: field.id, ownerOccurrence: id, side, order: row ? card.rows.indexOf(row) : 0, anchor: row ? (row.y + row.height / 2) / card.height : 0.5 };
+        const row = measuredCard.rows.find(r => r.field.id === field.id);
+        const idp = primary ? erdPortOccurrence(field.id, side) : occurrenceRef('p.' + side + '.' + field.id.slice(5) + '.ref.' + card.card);
+        portOccurrences[idp] = { id: idp, port: field.id, ownerOccurrence: occurrence, side, order: row ? measuredCard.rows.indexOf(row) : 0, anchor: row ? (row.y + row.height / 2) / measuredCard.height : 0.5 };
       }
-  });
+  }
+  /** The occurrence a planned end draws, and its card. */
+  const cardAt = (end: { readonly entity: string; readonly card?: number }) => {
+    const index = end.card ?? primaryCard.get(end.entity as EntityRef)!;
+    return { card: plan.cards[index]!, occurrence: cardOccurrence[index]! };
+  };
   const relations = Object.values(document.relations).sort((a, b) => a.id < b.id ? -1 : 1);
   const routeOf = new Map(plan.routes.map(route => [route.relation, route]));
   const labelBoxes: Record<string, { x: number; y: number; width: number; height: number }> = {}, erdLabels: Record<string, readonly string[]> = {};
@@ -61,14 +72,17 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
     const exact: boolean[] = [];
     for (const role of ['from', 'to'] as const) {
       const end = relation.endpoints.find(e => e.role === role)!, planned = route[role];
-      const owner = ids.get(planned.entity as EntityRef)!, port = document.ports[end.target], rect = rects.get(planned.entity as EntityRef)!;
+      const { card, occurrence: owner } = cardAt(planned);
+      const port = document.ports[end.target], rect = card.frame;
       if (port === undefined) {
         exact.push(false);
         eps.push({ role, occurrence: owner });
         continue;
       }
       const sideLength = planned.side === 'north' || planned.side === 'south' ? rect.width : rect.height;
-      const rowOccurrence = planned.side === 'east' || planned.side === 'west' ? erdPortOccurrence(port.id, planned.side) : undefined;
+      const rowOccurrence = planned.side === 'east' || planned.side === 'west'
+        ? (card.reference === undefined ? erdPortOccurrence(port.id, planned.side) : occurrenceRef('p.' + planned.side + '.' + port.id.slice(5) + '.ref.' + card.card))
+        : undefined;
       const existing = rowOccurrence === undefined ? undefined : portOccurrences[rowOccurrence];
       const atRow = existing !== undefined && Math.abs(rect.y + existing.anchor * rect.height - planned.point.y) < 1e-6;
       let sourceId: ReturnType<typeof occurrenceRef>;
@@ -79,7 +93,7 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
         if (portOccurrences[sourceId] === undefined)
           portOccurrences[sourceId] = { id: sourceId, port: port.id, ownerOccurrence: owner, side: planned.side, order: planned.coordinate / sideLength, anchor: planned.coordinate / sideLength };
       }
-      if (collapsed.has(owner)) {
+      if (card.reference === undefined && collapsed.has(owner)) {
         exact.push(false);
         eps.push({ role, occurrence: owner, semanticTarget: port.id, sourceOccurrence: sourceId });
         continue;

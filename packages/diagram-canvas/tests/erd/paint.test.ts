@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { convertEngramErdScene } from '@sentropic/diagram-core';
 import { auditErdScene, defectCounts, midWordBreaks, unresolvedTokens, type ErdAuditReport } from '../../test-support/erdAudit.js';
-import { ERD_AUDIT_WIDTHS, ERD_FIXTURE_EXPECTATIONS, ERD_FIXTURE_NAMES, erdDegrees, loadErdFixture } from '../../test-support/erdFixtures.js';
+import { ERD_AUDIT_WIDTHS, ERD_FIXTURE_EXPECTATIONS, ERD_FIXTURE_NAMES, erdDegrees, loadErdFixture, type ErdFixtureName } from '../../test-support/erdFixtures.js';
 import { ERD_GEOMETRY, erdText, measureErdCard, renderErdCardSvg, wrapErdText } from '../../src/presentation/erd.js';
 import { cardLineMeasurer } from '../../src/presentation/index.js';
 
@@ -27,6 +27,19 @@ import { cardLineMeasurer } from '../../src/presentation/index.js';
  */
 const baseline = JSON.parse(readFileSync(new URL('../fixtures/erd/paint-baseline-l0.json', import.meta.url), 'utf8')) as {
   readonly baseline: Readonly<Record<string, { readonly defects: Readonly<Record<string, number>>; readonly viewBox: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }; readonly displayScale: number }>>;
+};
+
+/**
+ * Cards the plan must paint at one audit width. Above the phone breakpoint the
+ * grid draws one card per entity. Below it, a §9.4 strip carries the panel card
+ * plus a reference card of the remote entity, so every relationship whose ends
+ * belong to two different entities adds one card — a self-relationship does not,
+ * because its two endpoints draw on the same card. Derived from the fixture, not
+ * from the plan: the count stays an independent expectation.
+ */
+const expectedCards = (name: ErdFixtureName, width: number): number => {
+  const references = loadErdFixture(name).relations.filter(relation => relation.from.class !== relation.to.class).length;
+  return ERD_FIXTURE_EXPECTATIONS[name].entities + (width < 600 ? references : 0);
 };
 
 const reports = new Map<string, ErdAuditReport>();
@@ -77,7 +90,7 @@ describe('ERD paint audit (L1 exit gates)', () => {
 
       describe(key, () => {
         it('should paint every card at its layout frame, through no percentage-sized SVG', () => {
-          expect(report.cards).toHaveLength(ERD_FIXTURE_EXPECTATIONS[name].entities);
+          expect(report.cards).toHaveLength(expectedCards(name, width));
           for (const card of report.cards) {
             expect(card.percentageSized, card.occurrence).toBe(false);
             expect(card.painted.x, card.occurrence).toBeCloseTo(card.layout.x, 6);
