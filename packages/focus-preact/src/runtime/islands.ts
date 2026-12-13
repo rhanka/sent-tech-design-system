@@ -58,7 +58,8 @@ function instanceOf(section: ComponentSection, depth: number, contracts: Readonl
   for (const [slot, list] of Object.entries(section.slots ?? {})) {
     const instances: InstanceNode[] = [];
     for (const node of list) {
-      if (node.kind === "text") continue;
+      // A string slot child is text, not an instance (spec §5); nothing to hydrate.
+      if (typeof node === "string") continue;
       instances.push(instanceOf(node, depth + 1, contracts));
     }
     children.set(slot, instances);

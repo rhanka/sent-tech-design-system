@@ -17,6 +17,7 @@ export { REFUSAL_CODES, RefusalError, compareRefusals, formatRefusal } from "./c
 export type { Refusal, RefusalCode } from "./codes.js";
 
 export {
+  DECODER_LIMITS,
   base64,
   canonicalize,
   countNodes,
@@ -27,7 +28,9 @@ export {
   escapePointer,
   isDigest,
   parseStrictJson,
+  scalarsOf,
   sha256,
+  utf8ByteLength,
   utf8Decode,
   utf8Encode,
 } from "./canonical.js";
@@ -59,13 +62,14 @@ export type {
   Schema,
   SignalDeclaration,
   SlotDeclaration,
+  SlotChild,
   SnapshotRef,
 } from "./types.js";
 
 export { admitSnapshot, contractDigestOf, createSnapshotHandle, snapshotDigestOf, snapshotWitness } from "./snapshot.js";
 export type { SnapshotAdmission, SnapshotHandle } from "./snapshot.js";
 
-export { buildAnchorIndex, diffIdentities, isTextInstance, resolvePointer, validateDossier, verifyManifest } from "./validate/index.js";
+export { buildAnchorIndex, diffIdentities, effectiveLimits, isTextInstance, resolvePointer, serializeManifest, validateDossier, verifyManifest } from "./validate/index.js";
 export type {
   AnchorEntry,
   ComponentManifest,
@@ -75,12 +79,12 @@ export type {
   ValidateOptions,
 } from "./validate/index.js";
 
-export { admitSchema, deriveSlotsSchema, validateValue } from "./json-schema.js";
+export { SLOT_INSTANCE_DEPTH, acceptsOnlyObjects, admitSchema, deriveSlotsSchema, sortByJcs, sortEnumMembers, sortedStrings, validateValue } from "./json-schema.js";
 export type { ValueIssue } from "./json-schema.js";
 
 export { documentSchema, propsEnvelopeSchema, sectionSchema } from "./document-schema.js";
 
-export { SNAPSHOT_ID, SNAPSHOT_VERSION, buildSnapshot, computeGeneratedFiles, generationSummary } from "./generate/index.js";
+export { SNAPSHOT_ID, SNAPSHOT_VERSION, buildSnapshot, canonicalContractBody, computeGeneratedFiles, generationSummary, sortSchemaSets } from "./generate/index.js";
 export type { GenerateContext, GeneratedFiles } from "./generate/index.js";
 export { READINESS_FORMAT, buildReadiness } from "./generate/readiness.js";
 export type { ReadinessReport, ReadinessRow, ReadinessVerdict } from "./generate/readiness.js";

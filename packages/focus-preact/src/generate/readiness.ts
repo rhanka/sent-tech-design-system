@@ -31,10 +31,22 @@ export const READINESS_FORMAT = "focus-readiness/v1";
 
 export type ReadinessVerdict = "admissible" | "admissible-with-actions" | "needs-work";
 
+/**
+ * How much the row's verdict is actually worth.
+ * - `verified`  the verdict comes from an approved Focus contract, admitted in
+ *                the snapshot and pinned by its `contractDigest`;
+ * - `estimated` the verdict is derived from the react index cell: no admitted
+ *                declaration, no adapter digest, no declared slots. It is a
+ *                migration estimate, never a claim that the component is
+ *                available to a conforming renderer today.
+ */
+export type ReadinessEvidence = "verified" | "estimated";
+
 export interface ReadinessRow {
   componentId: string;
   contractDigest: string;
   verdict: ReadinessVerdict;
+  evidence: ReadinessEvidence;
   reason: string;
   generated: {
     completeness: "complete" | "partial" | "none";
@@ -53,10 +65,14 @@ export interface ReadinessReport {
     index: "component-contract-index.json";
     revision: string;
     frameworkCell: "react";
+    /** What `verified` and `estimated` rows each rest on. */
+    evidence: string;
     mapping: string;
   };
   counts: {
     total: number;
+    /** `verified + estimated === total`: readiness never mixes the two. */
+    evidence: Record<ReadinessEvidence, number>;
     verdict: Record<ReadinessVerdict, number>;
     eligible: number;
     generatedVerdict: Record<ReadinessVerdict, number>;
@@ -172,6 +188,7 @@ export function buildReadiness(context: GenerateContext, snapshot: ContractSnaps
     total: 0,
     verdict: { admissible: 0, "admissible-with-actions": 0, "needs-work": 0 } as Record<ReadinessVerdict, number>,
     eligible: 0,
+    evidence: { verified: 0, estimated: 0 },
     generatedVerdict: { admissible: 0, "admissible-with-actions": 0, "needs-work": 0 } as Record<ReadinessVerdict, number>,
     needsWorkReasons,
   };
@@ -184,6 +201,7 @@ export function buildReadiness(context: GenerateContext, snapshot: ContractSnaps
     const focusId = [...approved.values()].find((candidate) => slugOf(candidate.id) === contract.componentId)?.id ?? null;
     const focusContract = focusId === null ? undefined : approved.get(focusId);
     const verdict: ReadinessVerdict = (focusContract?.status as ReadinessVerdict | undefined) ?? generated.verdict;
+    const evidence: ReadinessEvidence = focusContract === undefined ? "estimated" : "verified";
     const reason = focusContract?.reason ?? generated.reasons.join("; ");
     if (generated.verdict === "needs-work" && focusContract !== undefined) {
       needsWorkReasons["approved F1 contract supersedes the derived cell"] = (needsWorkReasons["approved F1 contract supersedes the derived cell"] ?? 0) + 1;
@@ -192,12 +210,14 @@ export function buildReadiness(context: GenerateContext, snapshot: ContractSnaps
       needsWorkReasons[key] = (needsWorkReasons[key] ?? 0) + 1;
     }
     counts.total += 1;
+    counts.evidence[evidence] += 1;
     counts.verdict[verdict] += 1;
     counts.generatedVerdict[generated.verdict] += 1;
     rows.push({
       componentId: focusId ?? contract.componentId,
       contractDigest: contract.digest,
       verdict,
+      evidence,
       reason,
       generated: {
         completeness: cell.status,
@@ -222,6 +242,10 @@ export function buildReadiness(context: GenerateContext, snapshot: ContractSnaps
       index: "component-contract-index.json",
       revision: index.revision,
       frameworkCell: "react",
+      evidence:
+        "`verified` rows carry an approved Focus contract admitted in the snapshot, with a pinned contractDigest; `estimated` rows are " +
+        "derived from the react contract cell and claim no adapter availability. The two are counted apart so a migration estimate is " +
+        "never read as a shipped adapter.",
       mapping:
         "@sentropic/design-system-react is emitted from the Preact source of truth (packages/components-preact), so the react contract " +
         "cell is the Preact cell until the index gains a preact framework key. Slot declarations are absent from that cell, so every slot " +

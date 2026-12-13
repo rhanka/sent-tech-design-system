@@ -58,23 +58,43 @@ export function utf8Encode(text: string): Uint8Array {
   return Uint8Array.from(bytes);
 }
 
+/**
+ * Fatal UTF-8 decoding, following the well-formed byte sequences of the
+ * Unicode standard (Table 3-7) rather than "guess a length from the top bits".
+ *
+ * WHY THE LEAD BYTE RANGE IS EXPLICIT
+ * A masked `first >= 0xf0` test reads `F8 88 80 80` as a four-byte sequence with
+ * a zero lead nibble and decodes it to U+8000: a byte sequence no UTF-8 encoder
+ * can produce, silently accepted at the admission boundary. Leads 0xC0, 0xC1
+ * and 0xF5–0xFF are ill-formed by construction, so they are refused before any
+ * continuation byte is read; the second-byte ranges (E0/ED/F0/F4) then follow
+ * from the overlong, surrogate and maximum-code-point checks below.
+ */
 export function utf8Decode(bytes: Uint8Array): string {
   let out = "";
-  for (let index = 0; index < bytes.length; ) {
+  let index = 0;
+  while (index < bytes.length) {
     const first = bytes[index] as number;
-    let size = 1;
-    let code = first;
-    if (first >= 0xf0) {
-      size = 4;
-      code = first & 0x07;
-    } else if (first >= 0xe0) {
-      size = 3;
-      code = first & 0x0f;
-    } else if (first >= 0xc0) {
+    if (first <= 0x7f) {
+      out += String.fromCharCode(first);
+      index += 1;
+      continue;
+    }
+    let size: number;
+    let code: number;
+    if (first >= 0xc2 && first <= 0xdf) {
       size = 2;
       code = first & 0x1f;
-    } else if (first >= 0x80) {
+    } else if (first >= 0xe0 && first <= 0xef) {
+      size = 3;
+      code = first & 0x0f;
+    } else if (first >= 0xf0 && first <= 0xf4) {
+      size = 4;
+      code = first & 0x07;
+    } else if (first >= 0x80 && first <= 0xbf) {
       throw new RefusalError("JSON_INVALID_UTF8", "", "unexpected continuation byte");
+    } else {
+      throw new RefusalError("JSON_INVALID_UTF8", "", `illegal leading byte 0x${first.toString(16).padStart(2, "0")}`);
     }
     if (index + size > bytes.length) throw new RefusalError("JSON_INVALID_UTF8", "", "truncated sequence");
     for (let offset = 1; offset < size; offset += 1) {
@@ -82,7 +102,6 @@ export function utf8Decode(bytes: Uint8Array): string {
       if ((next & 0xc0) !== 0x80) throw new RefusalError("JSON_INVALID_UTF8", "", "invalid continuation byte");
       code = (code << 6) | (next & 0x3f);
     }
-    if (size === 2 && code < 0x80) throw new RefusalError("JSON_INVALID_UTF8", "", "overlong sequence");
     if (size === 3 && code < 0x800) throw new RefusalError("JSON_INVALID_UTF8", "", "overlong sequence");
     if (size === 4 && code < 0x10000) throw new RefusalError("JSON_INVALID_UTF8", "", "overlong sequence");
     if (code > 0x10ffff) throw new RefusalError("JSON_INVALID_UTF8", "", "code point out of range");
@@ -91,6 +110,36 @@ export function utf8Decode(bytes: Uint8Array): string {
     index += size;
   }
   return out;
+}
+
+/**
+ * Exact serialised UTF-8 length, without allocating the bytes and without ever
+ * going through a lossy platform conversion: a lone surrogate is a refusal, not
+ * a `U+FFFD`. Used by every size budget of spec §3.
+ */
+export function utf8ByteLength(text: string): number {
+  let total = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    if (code < 0x80) {
+      total += 1;
+      continue;
+    }
+    if (code < 0x800) {
+      total += 2;
+      continue;
+    }
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = text.charCodeAt(index + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) throw new RefusalError("JSON_LONE_SURROGATE", "", "lone high surrogate");
+      total += 4;
+      index += 1;
+      continue;
+    }
+    if (code >= 0xdc00 && code <= 0xdfff) throw new RefusalError("JSON_LONE_SURROGATE", "", "lone low surrogate");
+    total += 3;
+  }
+  return total;
 }
 
 // ---------------------------------------------------------------------------
@@ -192,9 +241,32 @@ export function base64(bytes: Uint8Array): string {
 // Strict decoder
 // ---------------------------------------------------------------------------
 
+/**
+ * Protocol maxima of spec §3 that bound decoding itself. They are duplicated
+ * from `types.ts` on purpose: this module is the only dependency of everything
+ * else and must not import the type model to refuse an oversized input.
+ */
+export const DECODER_LIMITS = {
+  snapshotBytes: 16_777_216,
+  dossierBytes: 67_108_864,
+  manifestBytes: 1_048_576,
+  nodes: 1_000_000,
+  jsonDepth: 128,
+  stringScalars: 16_384,
+  numericTokenBytes: 256,
+} as const;
+
 export interface StrictParseOptions {
   /** Maximum raw nesting depth of the JSON text. */
   maxDepth?: number;
+  /** Maximum size of the serialised input, in UTF-8 bytes. */
+  maxBytes?: number;
+  /** Cumulative JSON nodes: values plus object keys. */
+  maxNodes?: number;
+  /** Maximum Unicode scalar values in one string. */
+  maxStringScalars?: number;
+  /** Maximum length of one numeric token, in bytes. */
+  numericTokenBytes?: number;
 }
 
 /** Input token accounting kept by the decoder, before any materialisation. */
@@ -208,10 +280,19 @@ class StrictDecoder {
   private depth = 0;
   nodes = 0;
   maxDepth = 0;
+  private readonly maxDepthLimit: number;
+  private readonly maxNodes: number;
+  private readonly maxStringScalars: number;
+  private readonly numericTokenBytes: number;
   constructor(
     private readonly text: string,
-    private readonly limit: number,
-  ) {}
+    options: StrictParseOptions,
+  ) {
+    this.maxDepthLimit = options.maxDepth ?? DECODER_LIMITS.jsonDepth;
+    this.maxNodes = options.maxNodes ?? DECODER_LIMITS.nodes;
+    this.maxStringScalars = options.maxStringScalars ?? DECODER_LIMITS.stringScalars;
+    this.numericTokenBytes = options.numericTokenBytes ?? DECODER_LIMITS.numericTokenBytes;
+  }
 
   parse(): JsonValue {
     this.skipWhitespace();
@@ -230,7 +311,7 @@ class StrictDecoder {
   }
 
   private parseValue(path: string): JsonValue {
-    this.nodes += 1;
+    this.countNode(path);
     const char = this.text[this.index];
     if (char === "{") return this.parseObject(path);
     if (char === "[") return this.parseArray(path);
@@ -254,7 +335,15 @@ class StrictDecoder {
   private enter(path: string): void {
     this.depth += 1;
     this.maxDepth = Math.max(this.maxDepth, this.depth);
-    if (this.depth > this.limit) throw new RefusalError("JSON_DEPTH_EXCEEDED", path, "nesting depth");
+    if (this.depth > this.maxDepthLimit) throw new RefusalError("JSON_DEPTH_EXCEEDED", path, "nesting depth");
+  }
+
+  /** Values and object keys share one cumulative budget (spec §3). */
+  private countNode(path: string): void {
+    this.nodes += 1;
+    if (this.nodes > this.maxNodes) {
+      throw new RefusalError("JSON_NODE_LIMIT", path, `more than ${this.maxNodes} JSON nodes`);
+    }
   }
 
   private parseObject(path: string): JsonValue {
@@ -274,7 +363,7 @@ class StrictDecoder {
       const key = this.parseString(path);
       if (seen.has(key)) throw new RefusalError("JSON_DUPLICATE_KEY", `${path}/${key}`, `duplicate key ${key}`);
       seen.add(key);
-      this.nodes += 1;
+      this.countNode(`${path}/${escapePointer(key)}`);
       this.skipWhitespace();
       if (this.text[this.index] !== ":") throw new RefusalError("JSON_INVALID", path, "expected ':'");
       this.index += 1;
@@ -377,6 +466,9 @@ class StrictDecoder {
       out += char;
       this.index += 1;
     }
+    if (scalarsOf(out) > this.maxStringScalars) {
+      throw new RefusalError("LIMIT_STRING", path, `string exceeds ${this.maxStringScalars} Unicode scalar values`);
+    }
     return out;
   }
 
@@ -414,6 +506,9 @@ class StrictDecoder {
       }
     }
     const token = this.text.slice(start, this.index);
+    if (utf8ByteLength(token) > this.numericTokenBytes) {
+      throw new RefusalError("LIMIT_NUMBER_TOKEN", path, `numeric token exceeds ${this.numericTokenBytes} bytes`);
+    }
     const value = Number(token);
     if (!Number.isFinite(value)) throw new RefusalError("JSON_NON_FINITE", path, "non-finite number");
     if (Math.abs(value) > Number.MAX_SAFE_INTEGER && !/[.eE]/.test(token)) {
@@ -446,10 +541,32 @@ export function escapePointer(token: string): string {
   return token.replace(ESCAPE_POINTER, "~0").replace(SLASH_POINTER, "~1");
 }
 
-/** Strict decoding of JSON text (or UTF-8 bytes) into inert values. */
+/** Unicode scalar values of a decoded string: a surrogate pair counts once. */
+export function scalarsOf(text: string): number {
+  let total = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    if (code >= 0xd800 && code <= 0xdbff) index += 1;
+    total += 1;
+  }
+  return total;
+}
+
+/**
+ * Strict decoding of JSON text (or UTF-8 bytes) into inert values.
+ *
+ * The size budget is checked on the *serialised* input, before a single token
+ * is read: a caller holding bytes never gets a decode, and a caller holding
+ * text gets the exact UTF-8 length rather than its UTF-16 length.
+ */
 export function parseStrictJson(input: string | Uint8Array, options: StrictParseOptions = {}): JsonValue {
+  const maxBytes = options.maxBytes ?? DECODER_LIMITS.dossierBytes;
+  const size = typeof input === "string" ? utf8ByteLength(input) : input.length;
+  if (size > maxBytes) {
+    throw new RefusalError("LIMIT_INPUT_BYTES", "", `${size} serialised bytes exceed ${maxBytes}`);
+  }
   const text = typeof input === "string" ? input : utf8Decode(input);
-  const decoder = new StrictDecoder(text, options.maxDepth ?? 128);
+  const decoder = new StrictDecoder(text, options);
   return decoder.parse();
 }
 
@@ -480,7 +597,26 @@ export function depthOf(value: JsonValue): number {
 
 const CONTROL = /[\u0000-\u001f]/;
 
+/**
+ * A canonical string is a Unicode string: a lone surrogate is not encodable, so
+ * it is refused here rather than surfacing later as a UTF-8 failure somewhere
+ * downstream. Strings and keys both pass through this check.
+ */
+function assertWellFormed(value: string): void {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(index + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) throw new RefusalError("JSON_LONE_SURROGATE", "", "lone high surrogate");
+      index += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      throw new RefusalError("JSON_LONE_SURROGATE", "", "lone low surrogate");
+    }
+  }
+}
+
 function serializeString(value: string): string {
+  assertWellFormed(value);
   if (!CONTROL.test(value)) return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
   let out = '"';
   for (const char of value) {

@@ -13,11 +13,11 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { canonicalize, copyWithout, digestOf, digestOfBytes, digestOfText, utf8Encode } from "../canonical.js";
-import type { Check, Contract, ContractSnapshot, ObjectSchema, Scalar } from "../types.js";
+import { canonicalize, copyWithout, digestOf, digestOfBytes, digestOfText, parseStrictJson } from "../canonical.js";
+import type { Contract, ContractSnapshot, ObjectSchema, Scalar, Schema } from "../types.js";
 import { CONTRACT_SNAPSHOT_FORMAT } from "../types.js";
 import { documentSchema, sectionSchema } from "../document-schema.js";
-import { deriveSlotsSchema, sortEnumMembers } from "../json-schema.js";
+import { deriveSlotsSchema, lookupOf, sortByJcs, sortEnumMembers, sortedStrings } from "../json-schema.js";
 import { admitSnapshot, contractDigestOf, snapshotDigestOf } from "../snapshot.js";
 import { CONTRACT_SOURCES } from "./contracts.js";
 import type { ContractSource } from "./contracts.js";
@@ -46,8 +46,13 @@ export interface GeneratedFiles {
   [relativePath: string]: string;
 }
 
-function readText(path: string): string {
-  return readFileSync(path, "utf8");
+/**
+ * Raw bytes, never a lossy platform decode. A trusted build input is still
+ * decoded by the fatal decoder of `canonical.ts`, so a source file that is not
+ * UTF-8 is a refusal instead of a silently rewritten digest.
+ */
+function readBytes(path: string): Uint8Array {
+  return readFileSync(path);
 }
 
 /** Declaration digest and version of one DS contract cell (Preact source of truth). */
@@ -58,7 +63,7 @@ function dsProvenance(context: GenerateContext, source: ContractSource): {
   declarationPath: string;
 } {
   const path = join(context.repoRoot, "packages", "component-index", "generated", "contracts", `${source.indexId}.json`);
-  const cell = JSON.parse(readText(path)) as {
+  const cell = parseStrictJson(readBytes(path)) as unknown as {
     frameworks: { react: { source: { package: string; version: string; declarationDigest: string; declarationPath: string } } };
   };
   const provenance = cell.frameworks.react.source;
@@ -71,7 +76,7 @@ function dsProvenance(context: GenerateContext, source: ContractSource): {
 }
 
 function adapterDigestOf(context: GenerateContext, source: ContractSource): string {
-  const moduleBytes = utf8Encode(readText(join(context.packageDir, source.adapter)));
+  const moduleBytes = readBytes(join(context.packageDir, source.adapter));
   const ds = dsProvenance(context, source);
   return digestOf({
     adapter: {
@@ -94,36 +99,73 @@ function runtimeDigestOf(context: GenerateContext): string {
     version: PACKAGE_VERSION,
     modules: RUNTIME_MODULES.map((module) => ({
       path: module,
-      digest: digestOfBytes(utf8Encode(readText(join(context.packageDir, module)))),
+      digest: digestOfBytes(readBytes(join(context.packageDir, module))),
     })),
   });
 }
 
 /**
- * §2.4 order for every `enum` a contract carries.
+ * §2.4 order for every set a contract carries.
  *
  * WHY HERE AND NOT IN THE AUTHORED SOURCE
  * The sources read in the order a human writes them (`neutral` first, `error`
- * last), and that order is not the protocol's: admission refuses an enum that
- * is not sorted by its JCS form, with CONTRACT_ORDER. Sorting once, on the way
- * out, means the rule holds for the enums written today and for any enum a
- * future contract adds — including one nested in a signal or an event payload,
- * which a fix aimed only at `propsSchema` would miss.
+ * last), and that order is not the protocol's: admission refuses a set that is
+ * not in §2.4 order with CONTRACT_ORDER. Sorting once, on the way out, means
+ * the rule holds for the sets written today and for any set a future contract
+ * adds.
  *
- * Exported because the rule is a property of the generator, not of the five
- * contracts it emits today: the test drives this function with an enum in a
- * signal and one inside a union branch.
+ * WHY CONTEXT-AWARE WALKING AND NOT A KEY-NAME SCAN
+ * A `propsSchema` may legitimately declare a property called `children` or
+ * `enum`; a walk keyed on the name alone would reorder a value that is not a
+ * contractual set. Each rule below is therefore applied where the grammar puts
+ * the set: `contracts` by id, `slots`/`signals`/`events` by name, every
+ * `children` and `mediaTypes` by string value, `assetProps` by path, and
+ * `checks`, `actions`, `enum`, `oneOf`, `required` by their §2.4 key.
  */
-export function sortEnumsDeep<T>(value: T): T {
-  if (Array.isArray(value)) return value.map((item) => sortEnumsDeep(item)) as unknown as T;
-  if (value !== null && typeof value === "object") {
-    const walked: { [key: string]: unknown } = {};
-    for (const [key, item] of Object.entries(value)) {
-      walked[key] = key === "enum" && Array.isArray(item) ? sortEnumMembers(item as Scalar[]) : sortEnumsDeep(item);
-    }
-    return walked as T;
+export function sortSchemaSets<T extends Schema>(schema: T): T {
+  const record = schema as unknown as { [key: string]: unknown };
+  if (Array.isArray(record.oneOf)) {
+    return {
+      oneOf: sortByJcs(record.oneOf.map((branch) => sortSchemaSets(branch as Schema))),
+    } as unknown as T;
   }
-  return value;
+  if (Array.isArray(record.enum)) return { enum: sortEnumMembers(record.enum as Scalar[]) } as unknown as T;
+  if (record.type === "object" && record.properties !== undefined) {
+    const properties: { [key: string]: Schema } = {};
+    for (const key of Object.keys(record.properties as { [key: string]: Schema })) {
+      properties[key] = sortSchemaSets((record.properties as { [key: string]: Schema })[key] as Schema);
+    }
+    return { ...record, properties, ...(Array.isArray(record.required) ? { required: sortedStrings(record.required as string[]) } : {}) } as unknown as T;
+  }
+  if (record.type === "array" && record.items !== undefined) {
+    return { ...record, items: sortSchemaSets(record.items as Schema) } as unknown as T;
+  }
+  return { ...record } as unknown as T;
+}
+
+/** Every contractual set of one contract body, in §2.4 order (spec §2.4). */
+export function canonicalContractBody(body: Contract): Contract {
+  return {
+    ...body,
+    propsSchema: sortSchemaSets(body.propsSchema),
+    ...(body.slots === undefined
+      ? {}
+      : { slots: body.slots.map((slot) => ({ ...slot, children: sortedStrings(slot.children) })).sort(byName) }),
+    ...(body.signals === undefined
+      ? {}
+      : { signals: body.signals.map((signal) => ({ ...signal, schema: sortSchemaSets(signal.schema) })).sort(byName) }),
+    ...(body.events === undefined
+      ? {}
+      : {
+          events: body.events
+            .map((event) => ({ ...event, payloadSchema: sortSchemaSets(event.payloadSchema), actions: sortByJcs(event.actions) }))
+            .sort(byName),
+        }),
+    ...(body.checks === undefined ? {} : { checks: sortByJcs(body.checks) }),
+    ...(body.assetProps === undefined
+      ? {}
+      : { assetProps: body.assetProps.map((asset) => ({ ...asset, mediaTypes: sortedStrings(asset.mediaTypes) })).sort(byPath) }),
+  };
 }
 
 /** Build the snapshot value (digests included) without touching the disk. */
@@ -132,17 +174,17 @@ export function buildSnapshot(context: GenerateContext): ContractSnapshot {
   const contracts = [...CONTRACT_SOURCES]
     .sort((left, right) => (left.id < right.id ? -1 : 1))
     .map((source) => {
-      const body = sortEnumsDeep({
+      const body = canonicalContractBody({
         id: source.id,
         adapterDigest: adapterDigestOf(context, source),
         status: source.status,
         reason: source.reason,
         propsSchema: source.propsSchema,
-        ...(source.slots === undefined ? {} : { slots: [...source.slots].sort(byName) }),
-        ...(source.signals === undefined ? {} : { signals: [...source.signals].sort(byName) }),
-        ...(source.events === undefined ? {} : { events: [...source.events].sort(byName) }),
-        ...(source.checks === undefined ? {} : { checks: [...source.checks].sort(byCheck) }),
-      }) as unknown as Contract;
+        ...(source.slots === undefined ? {} : { slots: source.slots }),
+        ...(source.signals === undefined ? {} : { signals: source.signals }),
+        ...(source.events === undefined ? {} : { events: source.events }),
+        ...(source.checks === undefined ? {} : { checks: source.checks }),
+      } as Contract);
       return { ...body, contractDigest: contractDigestOf(body) } as Contract;
     });
 
@@ -160,10 +202,8 @@ function byName(left: { name: string }, right: { name: string }): number {
   return left.name < right.name ? -1 : left.name > right.name ? 1 : 0;
 }
 
-function byCheck(left: Check, right: Check): number {
-  const leftKey = canonicalize(left as unknown as never);
-  const rightKey = canonicalize(right as unknown as never);
-  return leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : 0;
+function byPath(left: { path: string }, right: { path: string }): number {
+  return left.path < right.path ? -1 : left.path > right.path ? 1 : 0;
 }
 
 function json(value: unknown): string {
@@ -178,6 +218,7 @@ export function computeGeneratedFiles(context: GenerateContext): GeneratedFiles 
     throw new Error(`generated snapshot does not admit itself: ${admission.refusals.map((item) => `${item.code} ${item.path} ${item.detail}`).join("; ")}`);
   }
 
+  const registry = lookupOf(snapshot.contracts);
   const closedSchemas = {
     format: "focus-closed-schemas/v1",
     experimental: true,
@@ -189,8 +230,8 @@ export function computeGeneratedFiles(context: GenerateContext): GeneratedFiles 
       id: contract.id,
       contractDigest: contract.contractDigest,
       propsSchema: contract.propsSchema,
-      slotsSchema: deriveSlotsSchema(contract),
-      sectionSchema: sectionSchema(contract),
+      slotsSchema: deriveSlotsSchema(contract, registry),
+      sectionSchema: sectionSchema(contract, registry),
     })),
   };
 

@@ -20,11 +20,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { base64, digestOf, parseStrictJson, sha256, utf8Encode } from "../canonical.js";
+import { DECODER_LIMITS, base64, digestOf, parseStrictJson, sha256, utf8Encode } from "../canonical.js";
 import { ADAPTER_MODULES, ADAPTERS } from "../adapters/index.js";
 import { CONTRACT_SOURCES } from "../generate/contracts.js";
 import { admitSnapshot, createSnapshotHandle } from "../snapshot.js";
-import { validateDossier } from "../validate/index.js";
+import { serializeManifest, validateDossier } from "../validate/index.js";
 import { renderDossier } from "../render/ssr.js";
 import { loadDs } from "../render/ds.js";
 import { buildStyles } from "../render/styles.js";
@@ -179,8 +179,8 @@ export interface BuildOptions {
 }
 
 export function readSnapshot(paths: FocusPaths): ContractSnapshot {
-  const text = readFileSync(join(paths.generatedDir, "snapshot.v1.json"), "utf8");
-  const value = parseStrictJson(text) as unknown as ContractSnapshot;
+  const bytes = readFileSync(join(paths.generatedDir, "snapshot.v1.json"));
+  const value = parseStrictJson(bytes, { maxBytes: DECODER_LIMITS.snapshotBytes }) as unknown as ContractSnapshot;
   const admission = admitSnapshot(value as unknown as JsonValue);
   if (!admission.ok) {
     throw new Error(`generated snapshot is not admissible: ${admission.refusals.map((item) => `${item.code} ${item.path}`).join("; ")}`);
@@ -232,7 +232,9 @@ export async function buildStandalone(dossier: JsonValue, options: BuildOptions)
     contractSnapshot: { id: snapshot.id, version: snapshot.version, digest: snapshot.snapshotDigest },
     components: validation.manifest.components,
   };
-  const manifestJson = JSON.stringify(manifest, null, 2);
+  // One serializer for the gate and the exporter: the byte budget of spec §8
+  // applies to the text that actually ships inside the artifact.
+  const manifestJson = serializeManifest(manifest);
   // Hashes cover the exact inline text, newlines included: a hash computed on
   // the stylesheet alone would not match a `<style>\n…</style>` element.
   const styleText = `\n${styles.css}`;

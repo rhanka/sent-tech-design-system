@@ -251,7 +251,7 @@ describe("islands are minimal", () => {
           component: "Card",
           contractDigest: dossier.sections[0]!.contractDigest!,
           props: { values: { title: "Carte seule" } },
-          slots: { body: [{ kind: "text", text: "Un paragraphe." }] },
+          slots: { body: ["Un paragraphe."] },
         },
       ],
     };
@@ -331,10 +331,7 @@ describe("sizes are reported, never capped (OD2)", () => {
     big.sections = Array.from({ length: 6 }, (_, index) => {
       const section = clone(template) as unknown as { id: string; slots: { body: unknown[] } };
       section.id = `card-bulk-${index}`;
-      section.slots.body = Array.from({ length: 16 }, (_, line) => ({
-        kind: "text",
-        text: `${index}.${line} ${"mot ".repeat(600)}`,
-      }));
+      section.slots.body = Array.from({ length: 16 }, (_, line) => `${index}.${line} ${"mot ".repeat(600)}`);
       return section as unknown as (typeof big.sections)[number];
     });
     const result = await buildStandalone(big as unknown as JsonValue, { paths: paths() });

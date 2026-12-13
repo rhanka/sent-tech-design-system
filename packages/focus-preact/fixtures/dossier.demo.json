@@ -4,7 +4,7 @@
   "contractSnapshot": {
     "id": "sentropic.focus.preact",
     "version": "1.0.0",
-    "digest": "sha256:85f6ddec31ad10c0f64ee80c9129697bc5ba2a57eb006a6a68b576f0217cc154"
+    "digest": "sha256:c7f049f9e4089ca19de9eb3b494f1d27edf8f9ede7e36bf81718c99ef19eb31f"
   },
   "sections": [
     {
@@ -20,10 +20,7 @@
       },
       "slots": {
         "body": [
-          {
-            "kind": "text",
-            "text": "Adopter le kit Focus comme surface de lecture des dossiers, avec un export HTML autonome et des îlots de comportement locaux. Les options ci-dessous détaillent le coût, le risque et la réversibilité de chaque variante."
-          },
+          "Adopter le kit Focus comme surface de lecture des dossiers, avec un export HTML autonome et des îlots de comportement locaux. Les options ci-dessous détaillent le coût, le risque et la réversibilité de chaque variante.",
           {
             "kind": "component",
             "id": "tag-risk",
@@ -150,10 +147,7 @@
             },
             "slots": {
               "body": [
-                {
-                  "kind": "text",
-                  "text": "Aucune requête réseau, aucune ressource distante, une politique de sécurité qui n'autorise que le document lui-même. Le rendu reste complet sans JavaScript."
-                }
+                "Aucune requête réseau, aucune ressource distante, une politique de sécurité qui n'autorise que le document lui-même. Le rendu reste complet sans JavaScript."
               ]
             }
           },
@@ -170,10 +164,7 @@
             },
             "slots": {
               "body": [
-                {
-                  "kind": "text",
-                  "text": "Le paquet client ne contient que les composants interactifs réellement présents et les adaptateurs correspondants. Les tailles sont rapportées, jamais plafonnées."
-                }
+                "Le paquet client ne contient que les composants interactifs réellement présents et les adaptateurs correspondants. Les tailles sont rapportées, jamais plafonnées."
               ]
             }
           }
