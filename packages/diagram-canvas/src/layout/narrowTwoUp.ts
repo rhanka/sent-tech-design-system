@@ -14,6 +14,7 @@
  */
 import { FIT_PAINT_INSET, DEFAULT_MIN_READABLE_SCALE } from "../camera.js";
 import { CARD_GEOMETRY, CARD_GEOMETRY_V2, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
+import { NARROW_CORRIDOR_MIN_TRACKS, narrowLaneWidth } from "./narrowCorridors.js";
 
 /** Readability floor of a card body under a phone, CSS px (owner: 12/12). */
 export const NARROW_TEXT_FLOOR_CSS_PX = 10;
@@ -214,4 +215,146 @@ export function narrowPairDisplayScale(
 ): number {
   const row = 2 * cardWidth + gap + inset + routeGutters;
   return row > 0 ? (targetWidth - 2 * paintInset) / row : 1;
+}
+
+/**
+ * Smallest text a card paints, world px: the kicker at the frozen type scale
+ * (22). The r6 floor was the body (24); the design (§2) prices **every** visible
+ * text, so the pair scale is now set by the smallest one — a pair that keeps the
+ * kicker at 10 CSS px keeps the title, the body and the footer there too.
+ *
+ * Edge labels ({@link CARD_GEOMETRY.edgeLabel}, 18 px) are router chrome, still
+ * outside this floor: raising them is the typography adaptation of design §2/§3
+ * (ArchiMate type labels included), tracked as its own lot.
+ */
+export const NARROW_SMALLEST_TEXT_PX = Math.min(
+  CARD_GEOMETRY.kicker.size,
+  CARD_GEOMETRY.title.size,
+  CARD_GEOMETRY.body.size,
+  CARD_GEOMETRY.footer.size,
+);
+
+/** Narrowest card a pair may paint: below it the card stops being a card. */
+export const NARROW_PAIR_MIN_CARD_WIDTH = 240;
+
+/**
+ * The paint scale a phone pair is designed at so its **smallest** painted text
+ * keeps {@link NARROW_TEXT_FLOOR_CSS_PX}: `10 / 22 ≈ 0.4545` at the frozen type
+ * scale, never below the engine's absolute floor.
+ */
+export function narrowPaintedTextScale(
+  floorPx: number = NARROW_TEXT_FLOOR_CSS_PX,
+  smallestPx: number = NARROW_SMALLEST_TEXT_PX,
+  minReadableScale: number = DEFAULT_MIN_READABLE_SCALE,
+): number {
+  return Math.max(minReadableScale, smallestPx > 0 ? floorPx / smallestPx : 1);
+}
+
+/** What a level asks {@link narrowPairPlan} to fit. */
+export interface NarrowPairPlanInput {
+  /** Frame width the host paints into, CSS px. */
+  readonly targetWidth: number;
+  /** Widest card the level may paint (the compact anatomy width by default). */
+  readonly cardWidth?: number | undefined;
+  /** Zone padding around a card, each side (`metrics.containerPadding`). */
+  readonly contentInset?: number | undefined;
+  /** Links that must cross the centre corridor on their busiest row. */
+  readonly centerDemand?: number | undefined;
+  /** Links that need the left side corridor on its busiest row. */
+  readonly leftDemand?: number | undefined;
+  /** Links that need the right side corridor on its busiest row. */
+  readonly rightDemand?: number | undefined;
+  /** Extra centre tracks kept free for the router's own detours. */
+  readonly spareTracks?: number | undefined;
+  /** Width step the card snaps down to, world px (wrapping stability). */
+  readonly stepWidth?: number | undefined;
+  /** `FIT_PAINT_INSET` of the camera fit. */
+  readonly paintInset?: number | undefined;
+  readonly minReadableScale?: number | undefined;
+}
+
+/** The arrangement a phone level can afford, corridors priced in. */
+export interface NarrowPairPlan {
+  /** True when two columns of {@link cardWidth} fit the frame at {@link scale}. */
+  readonly accepted: boolean;
+  /** Design scale: the smallest painted text keeps the readability floor. */
+  readonly scale: number;
+  /** Card width the pair paints (measured at that width, never a fixed 352). */
+  readonly cardWidth: number;
+  /** Zone width each column gets: `cardWidth + 2 · contentInset`. */
+  readonly column: number;
+  /** Centre corridor between the two columns, world px. */
+  readonly gutter: number;
+  /** Corridor reserved left of the drawing, world px (0 when none is needed). */
+  readonly leftReserve: number;
+  /** Corridor reserved right of the drawing, world px (0 when none is needed). */
+  readonly rightReserve: number;
+  /** World width the pair row spends, corridors and reserves included. */
+  readonly rowWidth: number;
+  /** World width the frame gives at {@link scale}. */
+  readonly budget: number;
+  /** Centre tracks the plan reserves (demand + spare). */
+  readonly tracks: number;
+}
+
+/**
+ * The phone pair budget of design §1, resolved the way §2 asks: one arrangement
+ * is `2 · (card + paddings) + centre corridor + side corridors`, and it is legal
+ * only when the whole row still fits the frame at a scale that keeps every card
+ * text readable.
+ *
+ * The card is **measured**, not assumed: the plan returns the widest card the
+ * budget affords (snapped down to a wrapping-stable step) so the caller lays the
+ * cards out at that width and the painter draws them there. Two 352 px compact
+ * cards plus their paddings and a five-track centre corridor do not fit 390 px —
+ * 2 · 384 + 150 = 918 against a 853.6 world budget — which is exactly why the
+ * design refuses a fixed card width for pairs.
+ *
+ * Side corridors are priced against carrying their load in the centre instead:
+ * the cheaper of the two wins, so a level whose side links are short pays
+ * nothing for them.
+ */
+export function narrowPairPlan(input: NarrowPairPlanInput): NarrowPairPlan {
+  const scale = narrowPaintedTextScale(
+    NARROW_TEXT_FLOOR_CSS_PX,
+    NARROW_SMALLEST_TEXT_PX,
+    input.minReadableScale ?? DEFAULT_MIN_READABLE_SCALE,
+  );
+  const paintInset = input.paintInset ?? FIT_PAINT_INSET;
+  const budget = (input.targetWidth - 2 * paintInset) / scale;
+  /*
+   * Every vertical corridor of the row is the one between the two columns. A
+   * corridor of `n` lanes costs `2 · clearance + (n − 1) · pitch`, so a lanes
+   * split `a + b` costs `4 · clearance + (a + b − 2) · pitch` while one
+   * corridor of `a + b` costs `2 · clearance + (a + b − 1) · pitch`: two
+   * clearances (30) outweigh one pitch (24), so a side corridor never pays on
+   * a phone row. The plan carries the whole vertical demand in the centre
+   * gutter and reserves nothing outside, which also keeps the envelope exactly
+   * `2 · column + gutter`.
+   */
+  const tracks = Math.max(
+    NARROW_CORRIDOR_MIN_TRACKS,
+    (input.centerDemand ?? 0) + (input.leftDemand ?? 0) + (input.rightDemand ?? 0) + (input.spareTracks ?? 1),
+  );
+  const gutter = narrowLaneWidth(tracks);
+  const leftReserve = 0;
+  const rightReserve = 0;
+  const contentInset = input.contentInset ?? NARROW_PAIR_GUTTER;
+  const step = input.stepWidth ?? 16;
+  const room = (budget - gutter - leftReserve - rightReserve) / 2 - 2 * contentInset;
+  const cardWidth = Math.min(input.cardWidth ?? NARROW_COMPACT_CARD_WIDTH, Math.floor(room / step) * step);
+  const column = cardWidth + 2 * contentInset;
+  const rowWidth = leftReserve + 2 * column + gutter + rightReserve;
+  return {
+    accepted: cardWidth >= NARROW_PAIR_MIN_CARD_WIDTH && rowWidth <= budget + PAIR_TOLERANCE,
+    scale,
+    cardWidth,
+    column,
+    gutter,
+    leftReserve,
+    rightReserve,
+    rowWidth,
+    budget,
+    tracks,
+  };
 }

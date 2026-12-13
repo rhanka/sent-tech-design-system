@@ -91,7 +91,17 @@ import {
   type LayoutCompositionReport,
   type StackLayoutResult,
 } from "./compose.js";
-import { NARROW_CARD_BODY_PX, NARROW_ROUTE_GUTTERS, NARROW_TEXT_FLOOR_CSS_PX, narrowDesignColumn, narrowPairBudget, narrowPairRows } from "./narrowTwoUp.js";
+import {
+  NARROW_ROUTE_GUTTERS,
+  NARROW_SMALLEST_TEXT_PX,
+  NARROW_TEXT_FLOOR_CSS_PX,
+  narrowDesignColumn,
+
+  narrowPairPlan,
+  narrowPairRows,
+  type NarrowPairPlan,
+} from "./narrowTwoUp.js";
+import { narrowMaxSimultaneous, planNarrowCorridors, type NarrowCorridorPlan } from "./narrowCorridors.js";
 import {
   ASPECT_16_9_TARGET,
   ASPECT_16_9_TOLERANCE,
@@ -535,6 +545,8 @@ interface NarrowColumnProbe {
    * second pass on the same nominal plan, not a host-side guess.
    */
   readonly allowPairs?: boolean;
+  /** hf-narrow r7 L2: the pair budget the pass resolved, accepted or not. */
+  pair?: NarrowPairPlan;
   /** Column width the pass used (set only with a display-scaled narrow column). */
   column?: number;
   /** Content-floor column width of the same pass. */
@@ -939,10 +951,13 @@ export function layoutMeasured(
 }
 
 /**
- * hf-narrow r6: does the phone frame paint this drawing's card body at or above
- * the readability floor? Priced on the measured drawn width — route lanes
- * included — and the camera's width fit, so it is the scale the reader sees and
- * not the flat cap the host guessed before the layout existed.
+ * hf-narrow r6/r7: does the phone frame paint this drawing's **smallest** card
+ * text at or above the readability floor? Priced on the measured drawn width —
+ * route lanes included — and the camera's width fit, so it is the scale the
+ * reader sees and not the flat cap the host guessed before the layout existed.
+ * r6 priced the body (24 px); the design (§2) prices every card text, so the
+ * kicker (22 px) is the one that decides: a pair that keeps it at 10 CSS px
+ * keeps the title, the body and the footer there too.
  */
 function narrowPairReadable(
   document: SemanticDocument,
@@ -955,7 +970,7 @@ function narrowPairReadable(
     ? options.maxDisplayScale
     : 1;
   const zoom = Math.min(Math.max(0, options.targetWidth - 2 * FIT_PAINT_INSET) / drawn, cap);
-  return NARROW_CARD_BODY_PX * zoom >= NARROW_TEXT_FLOOR_CSS_PX;
+  return NARROW_SMALLEST_TEXT_PX * zoom >= NARROW_TEXT_FLOOR_CSS_PX;
 }
 
 /**
@@ -1095,7 +1110,9 @@ function layoutMeasuredPass(
   const rowPack = resolveRowPack(options.rowPack);
   const contentInset = metrics.containerPadding;
   const rowGaps = resolveRowGaps(hints, metrics);
-  const zoneGutter = resolveRowGaps(hints, metrics, zoneRule).zoneX;
+  // hf-narrow r7 L2: a paired root replaces the R7 zone gutter between its two
+  // columns with the centre corridor its links actually need (see `narrowPair`).
+  let zoneGutter = resolveRowGaps(hints, metrics, zoneRule).zoneX;
   {
     const refusals: LayoutRefusal[] = [...validateRowPack(rowPack)];
     // §3.7: a sibling-gap override above the axis cap refuses; it is never silently capped.
@@ -1474,37 +1491,115 @@ function layoutMeasuredPass(
     Array.isArray(composition.grids.root.stage_columns) &&
     composition.grids.root.stage_columns.length > 1 &&
     rootOrder.length > 2;
+  const topRootOf = (id: EntityRef): EntityRef => {
+    let current = id;
+    let parent = placementParentOf(current);
+    while (parent !== undefined) {
+      current = parent;
+      parent = placementParentOf(current);
+    }
+    return current;
+  };
+  /** The phone stack order: the root grid's bands flattened, then any unplaced root in root order. */
+  const narrowStackOrder = (): EntityRef[] => {
+    const order: EntityRef[] = [];
+    for (const band of composition?.grids.root?.transverse_bands ?? []) {
+      for (const item of band.items) {
+        const id = item as EntityRef;
+        if (rootOrder.includes(id) && !order.includes(id)) order.push(id);
+      }
+    }
+    for (const id of rootOrder) if (!order.includes(id)) order.push(id);
+    return order;
+  };
+  /*
+   * hf-narrow r7 L2 (design §1–§2): the pair plan, corridors priced in.
+   *
+   * The r6 gate compared two compact cards plus a 96 px gutter against the
+   * one-column budget, so no shipped host could ever pair: the drawing had to be
+   * narrower than the column that already held one card. The design prices the
+   * row the other way round — `2 · (card + paddings) + centre corridor + side
+   * corridors` against the frame at a scale that keeps the smallest painted text
+   * readable — and then lets the *card widen into what is left*. That is the
+   * only arithmetic that fits a phone: two 352 px cards plus their paddings and
+   * a five-track centre corridor need 918 world px against 853.6 at 390 px.
+   *
+   * The corridor demand is the maximum number of links that overlap on one row,
+   * not the number of relations in the scene (design §1). A link between two
+   * zones of the same row crosses the centre gutter; a link between adjacent
+   * rows changes column inside the row gutter (a block corridor) and costs
+   * nothing; only a link that spans two rows or more needs a vertical trunk, on
+   * the side its two ends share.
+   */
+  const narrowPair = ((): NarrowPairPlan | undefined => {
+    if (!narrowRestackActive || options.narrowTwoUp !== true) return undefined;
+    if (narrowProbe?.allowPairs === false) return undefined;
+    const order = narrowStackOrder();
+    if (order.length < 3) return undefined;
+    const rowOfRoot = new Map<EntityRef, number>();
+    const columnOfRoot = new Map<EntityRef, number>();
+    order.forEach((id, index) => {
+      rowOfRoot.set(id, Math.floor(index / 2));
+      columnOfRoot.set(id, index % 2);
+    });
+    const centerSpans: [number, number][] = [];
+    const leftSpans: [number, number][] = [];
+    const rightSpans: [number, number][] = [];
+    for (const edge of graph.edges) {
+      const source = topRootOf(edge.source.entity);
+      const target = topRootOf(edge.target.entity);
+      if (source === target) continue;
+      const sourceRow = rowOfRoot.get(source);
+      const targetRow = rowOfRoot.get(target);
+      if (sourceRow === undefined || targetRow === undefined) continue;
+      const sourceColumn = columnOfRoot.get(source) ?? 0;
+      const targetColumn = columnOfRoot.get(target) ?? 0;
+      const near = Math.min(sourceRow, targetRow);
+      const far = Math.max(sourceRow, targetRow);
+      const span: [number, number] = [near, far + 1];
+      const columnChange = sourceColumn !== targetColumn;
+      if (sourceRow === targetRow) {
+        centerSpans.push(span);
+      } else if (far - near === 1 && columnChange) {
+        // A row hop: the block corridor between the two rows carries the elbow.
+        continue;
+      } else if (columnChange) {
+        centerSpans.push(span);
+      } else {
+        (sourceColumn === 0 ? leftSpans : rightSpans).push(span);
+      }
+    }
+    const plan = narrowPairPlan({
+      targetWidth: options.targetWidth,
+      contentInset,
+      centerDemand: narrowMaxSimultaneous(centerSpans),
+      leftDemand: narrowMaxSimultaneous(leftSpans),
+      rightDemand: narrowMaxSimultaneous(rightSpans),
+    });
+    if (narrowProbe !== undefined) narrowProbe.pair = plan;
+    return plan.accepted ? plan : undefined;
+  })();
   // Reserve the phone column for zones and its padded interior for leaves.
   const narrowDisplayScale = narrowRestackActive && options.maxDisplayScale !== undefined
     && Number.isFinite(options.maxDisplayScale) && options.maxDisplayScale > 0 && options.maxDisplayScale < 1
     ? options.maxDisplayScale : undefined;
   /**
-   * hf-narrow r6 (owner 12/12, 9:16): two entities per row on a phone.
+   * hf-narrow r6/r7 (owner 12/12, 9:16): two entities per row on a phone.
    *
-   * A phone level — the root, a zone, a layer, a container — packs its entities
-   * two per row in reading order, row-major, instead of one endless column. A
-   * level falls back to one per row only when two of its boxes would paint the
-   * card body below {@link NARROW_TEXT_FLOOR_CSS_PX}: {@link narrowPairBudget}
-   * is the world width a row may spend so the body of a card keeps 10 CSS px
-   * once the drawing is fitted to the frame. The widths are the ones the card
-   * measurer returns for this presentation (352 for a compact card, 460 for a
-   * v1 card, the pinned 260 for an archimate element), never a guess.
-   *
-   * A pair also has to fit the column the rest of the engine is budgeted
-   * against: route lanes, gutters and label pockets are designed on
-   * `narrowZoneMax`, so a row wider than that column paints its graph past the
-   * frame (measured on this branch: connectors at world x = -1027 and 1568,
-   * and a camera that had to shrink to 5 % to frame them). A level therefore
-   * pairs only inside the smaller of the two budgets.
+   * The host opts in; the engine decides ({@link narrowPair}). A level falls
+   * back to one per row when the corridor plan does not clear the frame at a
+   * scale that keeps its smallest painted text readable — a measured refusal,
+   * never a host-side guess.
    */
-  const narrowDesignBudget = narrowDisplayScale === undefined
-    ? options.targetWidth - 10
-    : Math.max(narrowDesignColumn(options.targetWidth, narrowDisplayScale), narrowColumnFloor());
-  /** The host opts in only when `narrowPairEnabled` proves the pair clears the column. */
   const narrowTwoUp = narrowRestackActive && options.narrowTwoUp === true && narrowProbe?.allowPairs !== false;
-  const narrowPairBudgetWorld = narrowTwoUp
-    ? Math.min(narrowPairBudget(options.targetWidth), narrowDesignBudget)
-    : 0;
+  /**
+   * hf-narrow r7 L2: the row budget of the pair, i.e. the width its corridors
+   * plus two card columns spend. An interior never pairs: once the root runs two
+   * zone columns, a zone is one card wide by construction, so its own children
+   * stack (design §3: a zone picks its interior arrangement under the budget its
+   * parent passes, and this budget holds one card).
+   */
+  const narrowPairBudgetWorld = narrowPair === undefined ? 0 : narrowPair.rowWidth;
   const narrowPairGap = rowGaps.cardX;
   /** Width one entity spends on its level: a card, or a zone around its own rows. */
   const narrowPlanWidth = (id: EntityRef, depth = 0): number => {
@@ -1523,15 +1618,30 @@ function layoutMeasuredPass(
     return { rows: rows.map((row) => row.map((slot) => children[slot]!)), width };
   };
   const narrowFloor = narrowDisplayScale === undefined ? undefined : narrowColumnFloor();
-  const narrowZoneMax = narrowDisplayScale === undefined || narrowFloor === undefined
-    ? options.targetWidth - 10
-    : narrowProbe?.floorColumn === true ? narrowFloor
-      : Math.max(narrowColumnBudget(narrowDisplayScale), narrowFloor);
+  /**
+   * hf-narrow r7 L2: a paired level takes the column its own plan resolved
+   * (`card + 2 · padding`), never the one-column design column — that column is
+   * what made two-up impossible. Every other level keeps Fix-3's budget.
+   */
+  const narrowZoneMax = narrowPair !== undefined
+    ? narrowPair.column
+    : narrowDisplayScale === undefined || narrowFloor === undefined
+      ? options.targetWidth - 10
+      : narrowProbe?.floorColumn === true ? narrowFloor
+        : Math.max(narrowColumnBudget(narrowDisplayScale), narrowFloor);
   if (narrowFloor !== undefined && narrowProbe !== undefined) {
     narrowProbe.column = narrowZoneMax;
     narrowProbe.floor = narrowFloor;
   }
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
+  /**
+   * hf-narrow r7 L2: a paired root spends its corridors where the grid leaves
+   * gaps, so the zone gutter *is* the centre corridor (a narrow-only value: the
+   * R7 gutter of the desktop path stays 96, untouched). The same width separates
+   * two rows, so the block corridor can carry the column changes the design's
+   * horizontal corridors are for. Outside a pair nothing changes.
+   */
+  if (narrowPair !== undefined) zoneGutter = narrowPair.gutter;
   // hf-narrow Fix-3 (P1-A, P2-A): with a display-scaled column, a top-level
   // zone fills the column (the single stage column stretches every zone to
   // it), so the painted stack spans the frame instead of leaving an empty
@@ -1607,29 +1717,12 @@ function layoutMeasuredPass(
    */
   const phoneLeafOverflows = (): boolean =>
     narrowRestackActive && options.phoneKeepsWideCards === true && [...kinds].some(([id, kind]) => kind === "leaf" && cardWidthOf(representativeOf(id)) > narrowZoneMax);
-  const topRootOf = (id: EntityRef): EntityRef => {
-    let current = id;
-    let parent = placementParentOf(current);
-    while (parent !== undefined) {
-      current = parent;
-      parent = placementParentOf(current);
-    }
-    return current;
-  };
   if (narrowRestackActive) {
     // hf-narrow: the phone column keeps the authored reading order (the
     // root grid's transverse bands flattened, then any unplaced roots in
     // root order) instead of reordering zones by link adjacency, so a
     // reader meets the zones in the order the author wrote them.
-    const authoredStackOrder: EntityRef[] = [];
-    for (const band of composition!.grids.root!.transverse_bands ?? []) {
-      for (const item of band.items) {
-        if (rootOrder.includes(item as EntityRef) && !authoredStackOrder.includes(item as EntityRef)) {
-          authoredStackOrder.push(item as EntityRef);
-        }
-      }
-    }
-    for (const id of rootOrder) if (!authoredStackOrder.includes(id)) authoredStackOrder.push(id);
+    const authoredStackOrder = narrowStackOrder();
     /** {@link sortNarrowStackByAdjacency} over the cross-root link weights of the visible graph. */
     const adjacencyStackOrder = (): EntityRef[] => {
       const pairWeight = new Map<string, number>();
@@ -1691,7 +1784,12 @@ function layoutMeasuredPass(
       if (rows.some((row) => row.length > 1)) derivedGrids[id] = narrowPairZoneGrid(rows);
       else derivedStacks[id] = { axis: "column" };
     }
-    const rootRows = narrowTwoUp ? rowsOf(stackedOrder) : undefined;
+    // hf-narrow r7 L2: a paired root runs two zones per row, in reading order;
+    // the pair plan already reserved the corridor between the two columns and
+    // sized the zone column, so the rows are plain pairs, not a width fit.
+    const rootRows = narrowPair !== undefined
+      ? stackedOrder.flatMap((id, index) => (index % 2 === 0 ? [stackedOrder.slice(index, index + 2)] : []))
+      : narrowTwoUp ? rowsOf(stackedOrder) : undefined;
     composition = {
       ...composition!,
       grids: {
@@ -2721,7 +2819,14 @@ function layoutMeasuredPass(
         const occurrence = representativeOf(id);
         const entry = presentation.entities[occurrence];
         const folded = kind !== "leaf";
-        const anatomyWidth = cardWidthOf(occurrence);
+        // hf-narrow r7 L2 (design §2): a paired card is **measured** at the width
+        // the pair plan afforded, not painted at its nominal 352 px. The card
+        // model wraps its text into that box and returns the height it needs, and
+        // the scene painters take the width from the layout box, so engine and
+        // painter agree on the measured card.
+        const anatomyWidth = !folded && narrowPair !== undefined && entry?.form === "card"
+          ? narrowPair.cardWidth
+          : cardWidthOf(occurrence);
         // A leaf wider than the phone frame is never capped below its anatomy.
         const narrowCap = folded ? narrowZoneMax : (options.phoneKeepsWideCards === true && anatomyWidth > narrowZoneMax ? anatomyWidth : narrowLeafMax);
         const cap = narrowRestackActive ? narrowCap : Infinity;
@@ -3699,6 +3804,13 @@ function layoutMeasuredPass(
     // gutters instead of detouring around the column to the east. Without
     // this, one span-2 link widens the narrow viewBox back to ~1330. Runs
     // even with zero route spacing (narrow shares the gutter).
+    //
+    // hf-narrow r7 (design §1, docks): a level that packs two zones per row
+    // has *neighbours*, and two neighbouring zones dock east/west on the side
+    // that faces each other: their link then crosses the one reserved column
+    // corridor instead of dropping into the row gutter and coming back up.
+    // Ends that share no row keep the vertical pair, which is what the row
+    // gutters are for.
     if (narrowRestackActive) {
       for (const edge of drawnEdges) {
         const source = edge.source.entity;
@@ -3711,6 +3823,15 @@ function layoutMeasuredPass(
         if (sRect === undefined || tRect === undefined) continue;
         const sCenterY = sRect.y + sRect.height / 2;
         const tCenterY = tRect.y + tRect.height / 2;
+        // Vertical overlap of the two boxes: they sit on one row, side by side.
+        const overlap = Math.min(sRect.y + sRect.height, tRect.y + tRect.height) - Math.max(sRect.y, tRect.y);
+        const sameRow = narrowTwoUp && overlap > 0;
+        if (sameRow && sRect.x !== tRect.x) {
+          const sSide: PortSide = sRect.x < tRect.x ? "east" : "west";
+          const tSide: PortSide = sSide === "east" ? "west" : "east";
+          sideOverrides.set(edge.occurrence as unknown as RelationRef, { source: sSide, target: tSide, turn: false });
+          continue;
+        }
         const sSide: PortSide = sCenterY <= tCenterY ? "south" : "north";
         const tSide: PortSide = sSide === "south" ? "north" : "south";
         sideOverrides.set(edge.occurrence as unknown as RelationRef, { source: sSide, target: tSide, turn: false });
@@ -3982,6 +4103,44 @@ function layoutMeasuredPass(
     // some: the drawing grown to `targetAspect` (16:9) is what a fit frames
     // anyway, so lanes and labels inside it cost no display scale. Past it,
     // one lane and its label row are allowed on each side, no more.
+    /*
+     * hf-narrow r7 L1/L2 (design §1): the corridor plan of a paired phone root.
+     *
+     * The plan is read off the *placed* top-level zone boxes — their two
+     * columns, their rows, their gaps — so the lanes the router is offered are
+     * the tracks the grid actually leaves, and the bounds it may not leave are
+     * the envelope the pair plan already priced. Without them the router opens
+     * perimeter tracks outside the zones (r6 measured ink at world x = -155) and
+     * the camera has to shrink the whole drawing to frame them.
+     */
+    const narrowCorridorPlan = ((): NarrowCorridorPlan | undefined => {
+      if (narrowPair === undefined) return undefined;
+      const boxes = [...rects.entries()]
+        .filter(([id]) => placementParentOf(id) === undefined)
+        .map(([entity, rect]) => ({ entity, rect }));
+      if (boxes.length === 0) return undefined;
+      const minX = Math.min(...boxes.map((box) => box.rect.x));
+      const maxX = Math.max(...boxes.map((box) => box.rect.x + box.rect.width));
+      const minY = Math.min(...boxes.map((box) => box.rect.y));
+      const maxY = Math.max(...boxes.map((box) => box.rect.y + box.rect.height));
+      const clearance = Math.max(metrics.clearance, borderClearance);
+      return planNarrowCorridors({
+        boxes,
+        links: plainEdges.map((edge) => ({
+          relation: edge.relation,
+          source: topRootOf(edge.source.entity),
+          target: topRootOf(edge.target.entity),
+        })),
+        columnGutter: narrowPair.gutter,
+        rowGutter: zoneGutter,
+        bounds: {
+          x: minX - narrowPair.leftReserve,
+          y: minY - clearance,
+          width: maxX - minX + narrowPair.leftReserve + narrowPair.rightReserve,
+          height: maxY - minY + 2 * clearance,
+        },
+      });
+    })();
     const outerLanes: number[] = [];
     const outerLanesX: number[] = [];
     let labelLimit: Rect | undefined;
@@ -4008,7 +4167,7 @@ function layoutMeasuredPass(
       const spareY = narrowRestackActive ? 0 : Math.max(0, width / rowPack.targetAspect - height) / 2;
       const allowance = edgeClearance + pitch;
       if (narrowRestackActive) {
-        labelLimit = { x: left, y: drawingTop, width, height };
+        labelLimit = narrowCorridorPlan?.bounds ?? { x: left, y: drawingTop, width, height };
       } else {
         labelLimit = {
           x: left - spareX - edgeClearance - pitchX,
@@ -4057,7 +4216,12 @@ function layoutMeasuredPass(
         clearance: borderClearance,
         routeSpacing,
         barriers: sortedBarriers,
-        lanes: { xs: outerLanesX, ys: outerLanes },
+        ...(narrowCorridorPlan === undefined
+          ? { lanes: { xs: outerLanesX, ys: outerLanes } }
+          : {
+            lanes: { xs: narrowCorridorPlan.laneXs, ys: narrowCorridorPlan.laneYs },
+            routingBounds: narrowCorridorPlan.bounds,
+          }),
         ...(repairMemo === undefined ? {} : { repairMemo }),
         ...(priority === undefined ? {} : { priority }),
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),
