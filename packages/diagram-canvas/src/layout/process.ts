@@ -22,6 +22,7 @@ import {
 } from "@sentropic/diagram-core";
 import type { Rect, Vec2 } from "../transform.js";
 import { scaleEdgeLabelMeasurer, type LineMeasurer } from "./measure.js";
+import { layoutProcessPhone, processPhoneColumnWidth, processPhoneReadableScale } from "./processPhone.js";
 import { layoutWrappedProcess } from "./processWrap.js";
 import { refusedLayout, type FlowDirection, type LayoutOptions, type LayoutResult, type LayoutWarning } from "./types.js";
 
@@ -137,19 +138,27 @@ function wrapLines(
   return lines.slice(0, maxLines);
 }
 
-/** Measure a compact process-box footprint within `[140, 220] x [52, 84]` px. */
+/**
+ * Measure a compact process-box footprint within `[140, 220] x [52, 84]` px.
+ *
+ * `widthCap` (phone serpent) narrows the box — and the text column with it — to
+ * the width the caller's row budget allows. It never widens a box: absent, or
+ * above the natural width, the measurement is the historical one, byte for byte.
+ */
 export function measureProcessStepBox(
   title: string,
   subtitle: string | undefined,
   numbered: boolean,
   measureLines?: LineMeasurer,
+  widthCap?: number,
 ): MeasuredProcessStepBox {
   const b = PROCESS_BOX_BOUNDS;
   const badgeReserve = numbered ? b.badgeSize + b.badgeGap : 0;
   const titleW = approxTextWidth(title, b.titleSize);
   const subW = subtitle ? approxTextWidth(subtitle, b.subtitleSize) : 0;
   const idealWidth = Math.max(titleW, subW) + b.paddingX * 2 + badgeReserve;
-  const width = Math.max(b.minWidth, Math.min(b.maxWidth, Math.ceil(idealWidth)));
+  const cap = widthCap === undefined ? b.maxWidth : Math.max(b.minWidth, Math.min(b.maxWidth, widthCap));
+  const width = Math.max(b.minWidth, Math.min(cap, Math.ceil(idealWidth)));
   const innerWidth = Math.max(40, width - b.paddingX * 2 - badgeReserve);
   const titleLines = wrapLines(title, innerWidth, 2, b.titleSize, measureLines);
   const subtitleLines = subtitle ? wrapLines(subtitle, innerWidth, 1, b.subtitleSize, measureLines) : [];
@@ -175,6 +184,53 @@ interface CycleBreakResult {
   readonly backEdges: readonly ProcessEdge[];
   readonly selfLoops: readonly ProcessEdge[];
   readonly reversedIds: ReadonlySet<string>;
+}
+
+/**
+ * Painted size of one flow edge label, at the phone column as on the historical
+ * grid: 12 px against the 18 px measurement base, with the same fallback when no
+ * measurer is injected.
+ */
+function processEdgeLabelSize(
+  edge: ProcessEdge,
+  options: LayoutOptions,
+): { readonly width: number; readonly height: number } | undefined {
+  if (edge.label === undefined) return undefined;
+  if (options.measureLines === undefined) return { width: approxTextWidth(edge.label, 12) + 8, height: 18.7 };
+  const measure = scaleEdgeLabelMeasurer(options.measureLines, options.metrics?.edgeLabelSize ?? 12, 18);
+  const size = measure({ text: edge.label, role: "edge-label", availableWidth: 400, allocatedLines: 1, folded: false });
+  return { width: size.width, height: size.height };
+}
+
+/**
+ * L4 (owner 9:16): the single chain an unlaned flow's transitions draw, from its
+ * source to its sink — `undefined` as soon as the flow branches, merges, loops
+ * or splits, so a serpent is never drawn over an arrangement the author did not
+ * state. The order follows the transitions themselves, never an id sort.
+ */
+function processChainOrder(
+  steps: readonly Entity[],
+  edges: readonly ProcessEdge[],
+  selfLoops: readonly ProcessEdge[],
+): readonly EntityRef[] | undefined {
+  if (steps.length < 2 || selfLoops.length > 0 || edges.length !== steps.length - 1) return undefined;
+  const successor = new Map<EntityRef, EntityRef>();
+  const hasPredecessor = new Set<EntityRef>();
+  for (const edge of edges) {
+    if (successor.has(edge.from) || hasPredecessor.has(edge.to)) return undefined;
+    successor.set(edge.from, edge.to);
+    hasPredecessor.add(edge.to);
+  }
+  // A cycle has no source: every step would carry a predecessor.
+  const source = steps.find((step) => !hasPredecessor.has(step.id));
+  if (source === undefined) return undefined;
+  const order: EntityRef[] = [];
+  let current: EntityRef | undefined = source.id;
+  while (current !== undefined) {
+    order.push(current);
+    current = successor.get(current);
+  }
+  return order.length === steps.length ? order : undefined;
 }
 
 function reachesInDag(adj: ReadonlyMap<string, string[]>, from: string, to: string): boolean {
@@ -1538,6 +1594,63 @@ export function layoutProcess(
     cycleBroken.forwardEdges,
   );
 
+  // L4 (owner 9:16): a linear chain reads as a serpent on a phone — two steps
+  // per row, odd rows right to left — before the historical LR/TB selection ever
+  // runs. Branches, merges, cycles, swimlanes and an authored direction keep
+  // their ranks and their real endpoints; the same opt-in that gates the phone
+  // wrap gates this one, and a serpent that cannot be drawn legally (a label
+  // with no clear pocket) falls through to the historical geometry.
+  const phoneEligible =
+    options.processRowWrap === true &&
+    !isDataflow &&
+    lanes.length === 0 &&
+    flowExt?.direction === undefined &&
+    options.targetWidth <= 390;
+  if (phoneEligible) {
+    const chain = processChainOrder(steps, edges, cycleBroken.selfLoops);
+    if (chain !== undefined) {
+      const columnWidth = processPhoneColumnWidth(options.targetWidth);
+      const placement = layoutProcessPhone({
+        order: chain,
+        // Uniform cells: a column's boxes share one width, so a row-to-row
+        // transition is one straight vertical, never a 1.5 px jog.
+        steps: steps.map((step) => ({ id: step.id, width: columnWidth, height: boxes.get(step.id)!.height })),
+        edges: edges.map((edge) => {
+          const label = processEdgeLabelSize(edge, options);
+          return { id: edge.id, from: edge.from, to: edge.to, ...(label === undefined ? {} : { label }) };
+        }),
+        targetWidth: options.targetWidth,
+      });
+      const readable =
+        placement !== undefined &&
+        Math.min(1, options.targetWidth / placement.width) + 1e-9 >= processPhoneReadableScale();
+      if (placement !== undefined && readable) {
+        const stepRects = new Map<EntityRef, Rect>();
+        for (const [id, rect] of placement.rects) stepRects.set(id as EntityRef, rect);
+        return finishProcessLayout(
+          document,
+          options,
+          source,
+          steps,
+          lanes,
+          edges,
+          {
+            direction: "top-to-bottom",
+            stepRects,
+            laneRects: new Map(),
+            waypointsByRelation: placement.routes,
+            width: placement.width,
+            height: placement.height,
+            labelBoxesByRelation: placement.labels,
+          },
+          "top-to-bottom",
+          resolvedNotation,
+          isDataflow,
+        );
+      }
+    }
+  }
+
   // Stage lanes: one horizontal band per declared stage, steps ranked inside
   // their lane, lanes stacked along the flow. Uses compact stage geometry for
   // every laned flow except explicitly authored TB, so the 14-step flows fit
@@ -1655,20 +1768,9 @@ function wrapProcessGeometry(
   options: LayoutOptions,
 ): PlacedGeometry {
   const metrics = options.metrics?.labelMargin ?? 4;
-  // Flow edge labels paint at 12 px against the 18 px measurement base.
-  const measureLabel =
-    options.measureLines === undefined
-      ? undefined
-      : scaleEdgeLabelMeasurer(options.measureLines, options.metrics?.edgeLabelSize ?? 12, 18);
   const backIds = new Set(cycleBroken.backEdges.map((edge) => edge.id));
-  const labelSize = (edge: ProcessEdge): { width: number; height: number } | undefined => {
-    if (edge.label === undefined) return undefined;
-    const size =
-      measureLabel === undefined
-        ? { width: approxTextWidth(edge.label, 12) + 8, height: 18.7 }
-        : measureLabel({ text: edge.label, role: "edge-label", availableWidth: 400, allocatedLines: 1, folded: false });
-    return { width: size.width, height: size.height };
-  };
+  const labelSize = (edge: ProcessEdge): { width: number; height: number } | undefined =>
+    processEdgeLabelSize(edge, options);
   const wrapEdges = edges
     .filter((edge) => edge.from !== edge.to && boxes.has(edge.from) && boxes.has(edge.to))
     .map((edge) => {
