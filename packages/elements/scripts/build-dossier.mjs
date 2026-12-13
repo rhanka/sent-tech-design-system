@@ -199,8 +199,28 @@ const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(jo
 // extra KiB because CI's zlib has measured ~1.1-1.2 KiB above local on the two
 // previous readings (364,730 against 363,643 for PR #444, 362,047 against
 // 360,866 for this branch), which still leaves ~1 KiB spare on the CI reading.
-const rawBudget = 1376 * 1024;
-const gzipBudget = 364 * 1024;
+// PR #446 (corridors and phone fan hub) merged with PR #443: on its own branch it
+// measured 1,393,120 raw / 365,313 gzip locally (CI 1,393,085 / 366,437), but the
+// two features share one renderer bundle, so its delta is read off the merged
+// build rather than added to its pre-merge steps. The merge measures 1,418,552 raw
+// / 373,953 gzip locally, and each cap takes the smallest whole-KiB step that
+// leaves at least 1 KiB of headroom on the larger reading: 1,387 KiB raw (1,736
+// bytes spare over local, the higher of the two) and 368 KiB gzip (1,698 bytes
+// spare over local + 1,181, the largest CI-above-local zlib delta recorded above).
+// PR #446 r3 (head clipping, shared-head groups, atomic redock): CI at 5416160bc
+// measured 1,421,708 raw / 376,292 gzip, locally 1,421,743 raw / 374,952 gzip,
+// both past the 1,387/368 KiB caps. Each cap takes the smallest whole-KiB step
+// that leaves at least 1 KiB of headroom on the larger of the two readings:
+// 1,390 KiB raw (1,617 bytes spare over local, 1,652 over CI) and 369 KiB gzip
+// (1,564 over CI, 2,904 over local).
+// PR #446 r4 (serialised head silhouettes, geometric fan trunks, member-frame
+// corridors, painter-owned tab geometry): locally 1,423,371 raw / 375,472 gzip,
+// i.e. 11 bytes past the raw cap and 2,384 bytes inside the gzip one. Only raw
+// moves, and one KiB is not enough: 1,391 KiB would leave 1,013 bytes, short of
+// the 1 KiB of headroom this file keeps, so raw takes 1,392 KiB (2,037 bytes
+// spare over local, the higher of the two readings last round), gzip stays 369.
+const rawBudget = 1392 * 1024;
+const gzipBudget = 369 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }

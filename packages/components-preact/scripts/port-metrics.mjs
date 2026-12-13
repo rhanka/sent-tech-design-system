@@ -24,7 +24,7 @@
 //
 //   node scripts/port-metrics.mjs            print the report
 //   node scripts/port-metrics.mjs --write    also write measurements/port-metrics.{json,txt}
-//   node scripts/port-metrics.mjs --check    fail when the committed files differ
+//   node scripts/port-metrics.mjs --check    fail, naming the drifted figures, when the committed files differ
 //   node scripts/port-metrics.mjs --ref=<commit>
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -322,6 +322,56 @@ export function round(value, digits = 1) {
 /** Hours of a lot at a rate (seconds per line) and a judgment factor. */
 export function hours(lines, secondsPerLine, factor = 1) {
   return round((lines * secondsPerLine * factor) / 3600, 1);
+}
+
+/** A figure of the measurement, short enough to keep the reason on one line. */
+function figure(value) {
+  if (value === undefined) return "missing";
+  const text = JSON.stringify(value) ?? String(value);
+  return text.length > 40 ? `${text.slice(0, 37)}...` : text;
+}
+
+/** Label of an array item: its own name when it has one, else its index. */
+function itemLabel(committed, expected, index) {
+  for (const item of [expected, committed]) {
+    if (item === null || typeof item !== "object") continue;
+    const name = item.module ?? item.lot ?? item.label ?? item.category ?? item.name;
+    if (name !== undefined) return name;
+  }
+  return index;
+}
+
+/**
+ * Every figure that a fresh measurement no longer reproduces, as
+ * `path committed -> expected` (or `path.length n -> m`). Arrays are labelled
+ * by their item's `module` / `lot` / `label`, so a stale `--check` names the
+ * metric that moved and not only the file it lives in.
+ */
+export function driftPaths(committed, expected, path = "") {
+  if (committed === expected) return [];
+  if (Array.isArray(committed) && Array.isArray(expected)) {
+    const out = committed.length === expected.length ? [] : [`${path}.length ${committed.length} -> ${expected.length}`];
+    for (let index = 0; index < Math.min(committed.length, expected.length); index += 1) {
+      out.push(...driftPaths(committed[index], expected[index], `${path}[${itemLabel(committed[index], expected[index], index)}]`));
+    }
+    return out;
+  }
+  const bothObjects = [committed, expected].every((value) => value !== null && typeof value === "object" && !Array.isArray(value));
+  if (!bothObjects) return [`${path} ${figure(committed)} -> ${figure(expected)}`];
+  return [...new Set([...Object.keys(committed), ...Object.keys(expected)])].flatMap((key) =>
+    driftPaths(committed[key], expected[key], path ? `${path}.${key}` : key),
+  );
+}
+
+/**
+ * One-line reason of a stale `--check`, naming the drifted figures (the first
+ * `shown` of them) so the failure says why it fails.
+ */
+export function staleReason(committed, expected, shown = 3) {
+  const drifted = driftPaths(committed, expected);
+  if (drifted.length === 0) return "the JSON figures match, so the text report differs";
+  const rest = drifted.length > shown ? `, and ${drifted.length - shown} more` : "";
+  return `${drifted.length} figure(s) drifted: ${drifted.slice(0, shown).join(", ")}${rest}`;
 }
 
 /**
@@ -802,7 +852,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       [textFile, text],
     ].filter(([file, expected]) => readFileSync(file, "utf8") !== expected);
     if (stale.length > 0) {
-      console.error(`Stale: ${stale.map(([file]) => file).join(", ")}. Run: npm run measure:port`);
+      let reason = "the committed JSON cannot be read as a measurement";
+      try {
+        reason = staleReason(JSON.parse(readFileSync(jsonFile, "utf8")), result);
+      } catch {
+        // Keep the unreadable-JSON reason above: the files are stale either way.
+      }
+      console.error(`Stale: ${stale.map(([file]) => file).join(", ")}. ${reason}. Run: npm run measure:port`);
       process.exit(1);
     }
     console.log("measurements/port-metrics.{json,txt} match the repository.");
