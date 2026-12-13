@@ -174,8 +174,18 @@ function sectionsOf(dossier: unknown): unknown[] {
  * spends the work the budget exists to prevent. This pass reads only the shape
  * (`sections`, `slots`, `component`) and the resolved contract's check count,
  * and stops at the ceiling.
+ *
+ * WHY IT IS EXPORTED AND WHY IT TAKES A CEILING (review P2-B)
+ * The caller needs BOTH numbers before the walk, not only the check total; and
+ * the ceiling defaults to the PROTOCOL maximum, which is the one that makes the
+ * walk unbounded. A stricter host table is still enforced section by section,
+ * where the refusal can name the section it refuses.
  */
-function countInstances(value: unknown, snapshot: SnapshotHandle): { instances: number; checks: number } {
+export function countPlannedInstances(
+  value: unknown,
+  snapshot: SnapshotHandle,
+  ceiling: number = PROTOCOL_LIMITS.componentInstances,
+): { instances: number; checks: number } {
   let instances = 0;
   let checks = 0;
   const stack: unknown[] = [...sectionsOf(value)];
@@ -186,10 +196,19 @@ function countInstances(value: unknown, snapshot: SnapshotHandle): { instances: 
     const id = typeof node.component === "string" ? componentIdOfRef(node.component) : null;
     const contract = id === null ? undefined : snapshot.contracts.get(id);
     checks += (contract?.checks ?? []).length;
-    if (instances > PROTOCOL_LIMITS.componentInstances) break;
+    if (instances > ceiling) break;
     if (checks > PROTOCOL_LIMITS.totalInstantiatedChecks) break;
     if (!isRecord(node.slots)) continue;
-    for (const list of Object.values(node.slots)) if (Array.isArray(list)) stack.push(...list);
+    // A slot list that cannot fit in what is left of the ceiling is answered on
+    // its `length` alone (review P2-D): enqueuing it element by element would
+    // allocate exactly what the ceiling exists to prevent.
+    let room = ceiling - instances - stack.length;
+    for (const list of Object.values(node.slots)) {
+      if (!Array.isArray(list)) continue;
+      if (list.length > room) return { instances: ceiling + 1, checks };
+      room -= list.length;
+      stack.push(...list);
+    }
   }
   return { instances, checks };
 }
@@ -556,8 +575,18 @@ export function validateDossier(input: unknown, options: ValidateOptions): Valid
   if (refusals.length > 0) return emptyResult(refusals);
 
   // §3: instantiated checks are cumulative over the whole dossier and are
-  // counted before the first one is evaluated, never after.
-  const planned = countInstances(dossier, snapshot);
+  // counted before the first one is evaluated, never after. Instances are a
+  // protocol budget too: a dossier already over `componentInstances` is refused
+  // here, before the walk expands a single one of them (review P2-B). The
+  // caller's own table may be stricter; that ceiling stays a per-section
+  // refusal, because a host budget names the section it refuses.
+  const planned = countPlannedInstances(dossier, snapshot);
+  if (planned.instances > PROTOCOL_LIMITS.componentInstances) {
+    refusals.push(
+      refusal("LIMIT_COMPONENT_INSTANCES", "", `${planned.instances} component instances exceed ${PROTOCOL_LIMITS.componentInstances}`),
+    );
+    return emptyResult(refusals);
+  }
   if (planned.checks > PROTOCOL_LIMITS.totalInstantiatedChecks) {
     refusals.push(
       refusal("LIMIT_INSTANTIATED_CHECKS", "", `${planned.checks} instantiated checks exceed ${PROTOCOL_LIMITS.totalInstantiatedChecks}`),

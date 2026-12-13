@@ -592,6 +592,14 @@ export function parseStrictJson(input: string | Uint8Array, options: StrictParse
  * unbounded one walks an over-budget input to its end before saying so. The
  * explicit stack stops as soon as the ceiling is crossed, so an over-budget
  * value costs at most `ceiling + 1` visits.
+ *
+ * WHY THE CHILDREN ARE NOT ENQUEUED BLINDLY (review P2-D)
+ * Iteration alone does not bound the work: pushing a 10,000,000-element array
+ * costs one stack slot per element before a single budget is compared, so the
+ * refusal itself allocates what the ceiling exists to prevent. The remaining
+ * room — `ceiling` minus what is counted and what is already queued — is
+ * therefore checked BEFORE a child list is walked, and an array that cannot fit
+ * is refused on its `length` alone.
  */
 export function countNodes(value: JsonValue, ceiling: number = DECODER_LIMITS.nodes): number {
   let total = 0;
@@ -600,14 +608,19 @@ export function countNodes(value: JsonValue, ceiling: number = DECODER_LIMITS.no
     const node = stack.pop() as JsonValue;
     total += 1;
     if (total > ceiling) return total;
+    // Everything still uncounted: the queue plus the children about to join it.
+    const room = ceiling - total - stack.length;
     if (Array.isArray(node)) {
+      if (node.length > room) return ceiling + 1;
       for (const item of node) stack.push(item);
       continue;
     }
     if (node !== null && typeof node === "object") {
-      for (const key of Object.keys(node)) {
+      const keys = Object.keys(node);
+      // A key and its value are both nodes (spec §3), so room is spent in pairs.
+      if (keys.length * 2 > room) return ceiling + 1;
+      for (const key of keys) {
         total += 1;
-        if (total > ceiling) return total;
         stack.push((node as { [key: string]: JsonValue })[key] as JsonValue);
       }
     }
@@ -618,6 +631,10 @@ export function countNodes(value: JsonValue, ceiling: number = DECODER_LIMITS.no
 /**
  * Maximum nesting depth, iteratively and bounded by the same reasoning as
  * `countNodes`: an over-deep document is refused, never crashed.
+ *
+ * The queue is bounded by the same rule as `countNodes` (review P2-D): a child
+ * list is only enqueued when the protocol node budget still has room for it, so
+ * a document that cannot fit is answered without one stack slot per element.
  */
 export function depthOf(value: JsonValue, ceiling: number = DECODER_LIMITS.jsonDepth): number {
   let deepest = 0;
@@ -628,12 +645,18 @@ export function depthOf(value: JsonValue, ceiling: number = DECODER_LIMITS.jsonD
     visited += 1;
     if (depth > deepest) deepest = depth;
     if (deepest > ceiling || visited > DECODER_LIMITS.nodes) return deepest;
+    const room = DECODER_LIMITS.nodes - visited - stack.length;
     if (Array.isArray(node)) {
+      if (node.length > room) return deepest;
       for (const item of node) stack.push({ node: item, depth: depth + 1 });
       continue;
     }
     if (node !== null && typeof node === "object") {
-      for (const key of Object.keys(node)) stack.push({ node: (node as { [key: string]: JsonValue })[key] as JsonValue, depth: depth + 1 });
+      const keys = Object.keys(node);
+      if (keys.length > room) return deepest;
+      for (const key of keys) {
+        stack.push({ node: (node as { [key: string]: JsonValue })[key] as JsonValue, depth: depth + 1 });
+      }
     }
   }
   return deepest;

@@ -51,7 +51,7 @@
  * same digest.
  */
 
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { digestOf, digestOfBytes, utf8Encode } from "./canonical.js";
 import type { JsonValue } from "./canonical.js";
@@ -285,6 +285,15 @@ function recordFile(walk: Walk, absolute: string): string {
  * `dist/preact.module.js` pulls in nothing, but `preact/hooks` and
  * `@preact/signals` re-export from `preact` and `@preact/signals-core`, and a
  * walk that stopped at the entry would leave those bytes outside the digest.
+ *
+ * WHY THE RECORD IS KEYED ON THE RESOLVED INSTANCE (review P1-A)
+ * The key used to be `(name, specifier)`. A package manager can install two
+ * versions of one name — one hoisted, one nested under another package — and the
+ * second resolution then hit the key of the first and returned before recording
+ * anything. The closure described one instance and the bundle could contain the
+ * other. The key is therefore the recorded path of the instance the resolution
+ * produced, so every instance keeps its own record, its own version and its own
+ * bytes.
  */
 function visitBare(walk: Walk, fromDirectory: string, specifier: string): void {
   const { name, subpath } = splitSpecifier(specifier);
@@ -297,9 +306,9 @@ function visitBare(walk: Walk, fromDirectory: string, specifier: string): void {
   if (resolved === null || !existsSync(resolved)) {
     throw new Error(`implementation closure cannot resolve ${specifier} inside ${name}`);
   }
-  const key = `${name}\u0000${specifier}`;
-  if (walk.packages.has(key)) return;
   const recorded = recordFile(walk, resolved);
+  const key = `${recorded}\u0000${specifier}`;
+  if (walk.packages.has(key)) return;
   walk.packages.set(key, {
     name,
     version: typeof manifest.version === "string" ? manifest.version : "",
@@ -362,7 +371,15 @@ export function collectClosure(roots: ClosureRoots, entries: readonly ClosureEnt
   return {
     modules: [...walk.modules.values()].sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0)),
     packages: [...walk.packages.values()].sort((left, right) =>
-      left.specifier < right.specifier ? -1 : left.specifier > right.specifier ? 1 : 0,
+      left.specifier !== right.specifier
+        ? left.specifier < right.specifier
+          ? -1
+          : 1
+        : left.path < right.path
+          ? -1
+          : left.path > right.path
+            ? 1
+            : 0,
     ),
   };
 }
@@ -506,25 +523,88 @@ export function verifyImplementationClosure(
 }
 
 /**
- * Map one input esbuild reported to the machine-independent path a closure
- * records, or `null` when the input is not a file of the trusted tree.
+ * What the coverage proof knows about one input esbuild reported (review P1-A).
  *
- * A `node_modules` path is keyed on its LAST `node_modules/` segment, so the
- * record is `node_modules/preact/dist/preact.module.js` whatever symlink or
- * store the install lives in. Everything else is resolved from the package root
- * and read back through the same rule the walk uses.
+ * The three fields are deliberately separate: `absolute` is the file esbuild
+ * actually consumed, `recorded` is the closure path that claims those bytes, and
+ * `input` is kept verbatim so a refusal can quote what the bundler said.
  */
-export function normaliseBundlerInput(input: string, roots: ClosureRoots): string | null {
-  const marker = "/node_modules/";
-  const at = input.lastIndexOf(marker);
-  if (at >= 0) return `node_modules/${input.slice(at + marker.length)}`;
-  if (input.startsWith("<")) return null;
-  const absolute = isAbsolute(input) ? input : resolve(roots.packageDir, input);
+export interface BundlerInput {
+  /** Exactly what the bundler reported, untouched. */
+  readonly input: string;
+  /** The file that input refers to, absolute and not symlink-resolved. */
+  readonly absolute: string;
+  /** The closure path claiming those bytes, or `null` outside the trusted tree. */
+  readonly recorded: string | null;
+}
+
+/**
+ * The closure path that claims `absolute`, or `null` outside the trusted tree.
+ *
+ * Package-first then repository, exactly like the walk's `recordPath`, so the
+ * record and the file it names never disagree. A file outside both roots keeps
+ * its instance through the FIRST `node_modules/` segment, which is the only cut
+ * that does not collapse a nested install onto its hoisted twin.
+ */
+function recordedOf(absolute: string, roots: ClosureRoots): string | null {
   const inPackage = relative(roots.packageDir, absolute);
   if (!inPackage.startsWith("..") && !inPackage.startsWith("/")) return toPosix(inPackage);
   const inRepo = relative(roots.repoRoot, absolute);
   if (!inRepo.startsWith("..") && !inRepo.startsWith("/")) return toPosix(inRepo);
+  const marker = "/node_modules/";
+  const at = absolute.indexOf(marker);
+  return at >= 0 ? `node_modules/${absolute.slice(at + marker.length)}` : null;
+}
+
+/**
+ * Resolve one esbuild metafile input to `(absolute file, claimed closure path)`,
+ * or `null` when it is not a file of the trusted tree (review P1-A).
+ *
+ * WHY THE OLD RULE WAS NOT INJECTIVE
+ * It cut every `node_modules` path at its LAST `/node_modules/` segment, so a
+ * nested install and its hoisted twin — same package name, different bytes —
+ * both mapped to `node_modules/<name>/<file>`. The verifier then hashed the
+ * RECONSTRUCTED path instead of the file esbuild consumed, which is why the
+ * collapse was invisible: the digest it compared was not the digest of the bytes
+ * that ran.
+ *
+ * WHY THIS RULE IS
+ * The file is found first, by the bundler's own rule (`absWorkingDir`-relative,
+ * which is `base`) and only then by the repository, then the package root. The
+ * absolute path is what gets hashed, and the record is derived from that
+ * absolute path with the walk's own rule, so `local/node_modules/dep/...` and
+ * `node_modules/dep/...` stay two records. When no candidate exists the input is
+ * refused: a bundler cannot have consumed a file that is not there.
+ */
+export function resolveBundlerInput(
+  input: string,
+  roots: ClosureRoots,
+  base: string = roots.packageDir,
+): BundlerInput | null {
+  if (input.startsWith("<")) return null;
+  const absolute = isAbsolute(input) ? input : trustedCandidate(input, roots, base);
+  if (absolute === null) return null;
+  return { input, absolute, recorded: recordedOf(absolute, roots) };
+}
+
+/** The existing file `input` names, tried in the order the trusted tree resolves. */
+function trustedCandidate(input: string, roots: ClosureRoots, base: string): string | null {
+  const candidates = [resolve(base, input), resolve(roots.repoRoot, input)];
+  const inPackage = resolve(roots.packageDir, input);
+  if (inPackage !== candidates[0]) candidates.push(inPackage);
+  for (const candidate of candidates) if (existsSync(candidate)) return candidate;
   return null;
+}
+
+/**
+ * Map one input esbuild reported to the machine-independent path a closure
+ * records, or `null` when the input is not a file of the trusted tree.
+ *
+ * Kept as the path-only view of `resolveBundlerInput`, so the two can never
+ * disagree about which record an input claims.
+ */
+export function normaliseBundlerInput(input: string, roots: ClosureRoots): string | null {
+  return resolveBundlerInput(input, roots)?.recorded ?? null;
 }
 
 /**
@@ -538,35 +618,83 @@ export function normaliseBundlerInput(input: string, roots: ClosureRoots): strin
  * the closure. The static walk over-covers (it reads `import type` lines, which
  * the bundler drops) and must, because over-coverage only makes the digest
  * stricter. Under-coverage is refused here, before the artifact is assembled.
+ *
+ * WHY THE BYTES ARE READ FROM THE INPUT AND NOT FROM THE RECORD (review P1-A)
+ * Hashing `absoluteOfRecorded(recorded)` proves something about a file the
+ * verifier reconstructed, not about the file esbuild read: when the record was
+ * ambiguous (two instances, one record) the check compared the manifest against
+ * itself. The exact input is hashed, so the digest is the digest of the bytes
+ * that run. A `realpathSync` comparison then binds the two identities together:
+ * the record must name the very file esbuild consumed, through whatever symlink
+ * the install uses, and deduplication is by absolute path for the same reason.
  */
 export function verifyBundlerCoverage(
   inputs: readonly string[],
   closures: ReadonlyMap<string, Closure>,
   roots: ClosureRoots,
+  base: string = roots.packageDir,
 ): Refusal[] {
   const recorded = new Map<string, ClosureModule>();
   for (const closure of closures.values()) for (const module of closure.modules) recorded.set(module.path, module);
   const refusals: Refusal[] = [];
   const seen = new Set<string>();
   for (const input of inputs) {
-    const path = normaliseBundlerInput(input, roots);
-    if (path === null) {
+    const resolved = resolveBundlerInput(input, roots, base);
+    if (resolved === null || resolved.recorded === null) {
       refusals.push({ code: "IMPLEMENTATION_CLOSURE_INCOMPLETE", path: "/bundle", detail: `bundler consumed ${input}, which is outside the trusted tree` });
       continue;
     }
-    if (seen.has(path)) continue;
-    seen.add(path);
+    if (seen.has(resolved.absolute)) continue;
+    seen.add(resolved.absolute);
+    const path = resolved.recorded;
     const module = recorded.get(path);
     if (module === undefined) {
       refusals.push({ code: "IMPLEMENTATION_CLOSURE_INCOMPLETE", path: `/${path}`, detail: "bundler consumed a module no closure recorded" });
       continue;
     }
-    const bytes = defaultRead(absoluteOfRecorded(path, roots));
-    if (digestOfBytes(bytes) !== module.digest) {
+    const real = realpathOf(resolved.absolute);
+    const claimed = realpathOf(absoluteOfRecorded(path, roots));
+    if (real === null || claimed === null || real !== claimed) {
+      refusals.push({
+        code: "IMPLEMENTATION_CLOSURE_INCOMPLETE",
+        path: `/${path}`,
+        detail: "the bundled input and the recorded module are not the same file",
+      });
+      continue;
+    }
+    if (digestOfBytes(defaultRead(resolved.absolute)) !== module.digest) {
       refusals.push({ code: "IMPLEMENTATION_DIGEST_MISMATCH", path: `/${path}`, detail: "the recorded digest no longer describes the bytes" });
     }
   }
   return refusals.sort(compareRefusals);
+}
+
+/** `realpathSync`, answered as `null` for a path that does not exist. */
+function realpathOf(path: string): string | null {
+  try {
+    return realpathSync(path);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One digest over the closures this build verified (review P1-D).
+ *
+ * WHY THE CACHE NEEDS IT
+ * The DS bundle cache is keyed on what the build depends on. A key computed from
+ * a hand-written list of filenames is a claim, not a proof: it can miss a module
+ * the bundle really reads. This digest is computed from the verification result
+ * itself — the runtime digest plus every adapter digest, all derived from the
+ * closure the exporter walked — so the key says "this exact verified build" and
+ * a change anywhere in the closure changes it.
+ */
+export function verifiedClosureDigest(verification: ClosureVerification): string {
+  return digestOf({
+    format: IMPLEMENTATION_FORMAT,
+    runtime: verification.runtimeDigest,
+    adapters: verification.adapters.map((adapter) => ({ id: adapter.id, digest: adapter.digest })) as unknown as JsonValue,
+  });
 }
 
 /**

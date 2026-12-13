@@ -77,7 +77,7 @@ export {
 } from "./snapshot.js";
 export type { HandleAdmission, SnapshotAdmission, SnapshotHandle } from "./snapshot.js";
 
-export { buildAnchorIndex, diffIdentities, effectiveLimits, isTextInstance, resolvePointer, serializeManifest, validateDossier, verifyManifest } from "./validate/index.js";
+export { buildAnchorIndex, countPlannedInstances, diffIdentities, effectiveLimits, isTextInstance, resolvePointer, serializeManifest, validateDossier, verifyManifest } from "./validate/index.js";
 export type {
   AnchorEntry,
   ComponentManifest,
@@ -116,12 +116,15 @@ export {
   declarationOf,
   dsModuleOf,
   normaliseBundlerInput,
+  resolveBundlerInput,
   runtimeClosure,
   runtimeDigestOf,
+  verifiedClosureDigest,
   verifyBundlerCoverage,
   verifyImplementationClosure,
 } from "./implementation.js";
 export type {
+  BundlerInput,
   Closure,
   ClosureDeclaration,
   ClosureEntryPoint,
