@@ -417,9 +417,22 @@ const PINS = () => {
   const chevrons = [...document.querySelectorAll("#accordion .st-accordion__icon svg, #accordion st-icon svg, #accordion .st-accordion__trigger svg")];
   const rows = document.querySelectorAll("#table tbody tr");
   const styleTags = [...document.querySelectorAll("style[data-vite-dev-id]")].map((style) => style.getAttribute("data-vite-dev-id"));
-  const iconRuleSheets = [...document.querySelectorAll("style")]
-    .filter((style) => (style.textContent ?? "").includes("--st-component-icon-strokeWidth"))
-    .map((style) => style.getAttribute("data-vite-dev-id") ?? "(anonymous style element)");
+  // Where the icon token rule actually lives: a Vite-served CSS module arrives
+  // as a `<style data-vite-dev-id>` element, an esbuild production bundle as a
+  // `<link rel=stylesheet>`; both have to answer, in both modes.
+  const hasIconTokenRule = (text) => (text ?? "").includes("--st-component-icon-strokeWidth");
+  const iconRuleSheets = [...document.querySelectorAll("style[data-vite-dev-id]")]
+    .filter((style) => hasIconTokenRule(style.textContent))
+    .map((style) => style.getAttribute("data-vite-dev-id"));
+  for (const sheet of document.styleSheets) {
+    let rules = "";
+    try {
+      rules = [...sheet.cssRules].map((rule) => rule.cssText).join("\n");
+    } catch {
+      rules = "";
+    }
+    if (hasIconTokenRule(rules)) iconRuleSheets.push(sheet.href ?? "(inline stylesheet)");
+  }
   const sheets = [...document.styleSheets].map((sheet) => sheet.href ?? "(inline)");
   return {
     bodyText: document.body.textContent.replace(/\\s+/g, " ").trim().slice(0, 200),
@@ -482,7 +495,36 @@ async function drive(url, page) {
     document.documentElement.style.removeProperty("--st-component-icon-strokeWidth");
     return themedStroke;
   });
-  return { pins: { ...pins, themedStroke: themed }, problems };
+  const pinned = { ...pins, themedStroke: themed };
+
+  // The half jsdom cannot answer: that the shipped stylesheet's token rules
+  // actually reach the SVG in a browser and compute to the DS defaults. Kept
+  // out of the assertion set on purpose: the chevron's own stroke and path,
+  // which disagree in Angular for a pre-existing reason recorded in the
+  // packaging audit (it does not render through the Icon component there).
+  const expected = {
+    accordionTriggers: 3,
+    chevronCount: 3,
+    chevronBox: "18",
+    buttonCount: 1,
+    buttonIcon: true,
+    buttonText: "Settings",
+    iconLabel: "Settings icon",
+    iconRole: "img",
+    defaultStroke: "2.25px",
+    explicitStroke: "1.5px",
+    themedStroke: "3px",
+    tableRows: 2
+  };
+  for (const [name, value] of Object.entries(expected)) {
+    if (JSON.stringify(pinned[name]) !== JSON.stringify(value)) {
+      problems.push(`pin ${name}: expected ${JSON.stringify(value)}, got ${JSON.stringify(pinned[name])}`);
+    }
+  }
+  if (!/st-icon/.test(pinned.iconClass ?? "")) problems.push(`pin iconClass: no st-icon class in ${JSON.stringify(pinned.iconClass)}`);
+  if (!/plume/.test(pinned.tableText ?? "")) problems.push("pin tableText: the first row did not render");
+  if ((pinned.iconRuleSheets ?? []).length === 0) problems.push("pin iconRuleSheets: no stylesheet carries --st-component-icon-strokeWidth");
+  return { pins: pinned, problems };
 }
 
 /* ---------------------------------------------------------------- main */
