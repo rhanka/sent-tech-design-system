@@ -59,19 +59,29 @@
  * outright, and an accepted number must also serialise to a form its kind's
  * grammar matches.
  *
- * BOUNDS: ingestion is bounded before anything is enumerated. A string payload
- * is measured in O(1) against MAX_PAYLOAD_BYTES; an object payload is charged
- * as it is read, and the top-level scan is a lazy `for…in` bounded by
- * MAX_THEME_PROPERTIES. Strings are capped at MAX_VALUE_LENGTH, and ONE
- * traversal state — shared by the light and dark trees — bounds the whole theme
- * at MAX_TOKEN_COUNT leaves and MAX_VISITED_ENTRIES visited entries (object
- * nodes and `undefined` placeholders included). Nothing is materialised up
- * front: no Object.keys/Object.entries, and traversal stops AT ONCE when a
- * budget is exceeded, the top-level scan included, so neither a wide tree of
- * empty objects nor a doubled pair of trees can turn validation into unbounded
- * work. Diagnostics are bounded in count AND size: MAX_ERRORS rejections,
- * paths truncated to MAX_PATH_LENGTH, MAX_DIAGNOSTIC_CHARS characters in total,
- * and MAX_UNKNOWN_PROPERTIES unknown top-level properties before the rest are
+ * BOUNDS: two payload bounds, kept apart because they bound different things.
+ * TEXT is measured exactly: `parseTenantTheme` runs an O(1) code-unit pre-check
+ * and then the real UTF-8 byte length against MAX_SERIALIZED_PAYLOAD_BYTES,
+ * BEFORE `JSON.parse` is called, so an oversized document is refused without
+ * being parsed — the strict limit callers can rely on. An OBJECT payload
+ * cannot be measured (its bytes are gone), so the walk charges it against the
+ * separate MAX_OBJECT_PAYLOAD_BYTES as keys and values are read: an
+ * application-level accounting, not a serialization measurement. JavaScript has
+ * no lazy enumeration primitive and a Proxy can enumerate forever, so no walk
+ * can bound an engine's enumeration of an object it is handed; untrusted text
+ * must therefore enter through `parseTenantTheme`. The top-level scan is a lazy
+ * `for…in` bounded by MAX_THEME_PROPERTIES. Strings are capped at
+ * MAX_VALUE_LENGTH, and ONE traversal state — shared by the light and dark
+ * trees — bounds the whole theme at MAX_TOKEN_COUNT leaves and
+ * MAX_VISITED_ENTRIES visited entries (object nodes and `undefined`
+ * placeholders included). Nothing is materialised up front: no
+ * Object.keys/Object.entries, and traversal stops AT ONCE when a budget is
+ * exceeded, the top-level scan included, so neither a wide tree of empty
+ * objects nor a doubled pair of trees can turn validation into unbounded work.
+ * Diagnostics are bounded in count AND size: MAX_ERRORS rejections, paths
+ * truncated to MAX_PATH_LENGTH, MAX_DIAGNOSTIC_CHARS characters in total — the
+ * truncation marker reserved and charged inside that same budget — and
+ * MAX_UNKNOWN_PROPERTIES unknown top-level properties before the rest are
  * summarised in a single error.
  *
  * PROTOTYPE SAFETY: `__proto__`, `constructor` and `prototype` are rejected as
@@ -103,7 +113,7 @@
  *    `"0.75rem 0"` radius on stmicroelectronics).
  */
 
-import type { TenantTheme } from "./schema.js";
+import { MAX_THEME_ID_LENGTH, MAX_THEME_LABEL_LENGTH, type TenantTheme } from "./schema.js";
 
 export interface ThemeValueError {
   path: string;
@@ -120,10 +130,6 @@ const KEY_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_KEY_LENGTH = 64;
 const MAX_DEPTH = 10;
 const MAX_ERRORS = 50;
-/** Longest accepted theme id, matching ID_RE. */
-const MAX_ID_LENGTH = 64;
-/** Longest accepted theme label, matching LABEL_RE. */
-const MAX_LABEL_LENGTH = 120;
 /** Longest accepted token value. The longest shipped value (a chevron) is 317. */
 const MAX_VALUE_LENGTH = 512;
 /** Most token leaves one theme may carry, light and dark trees together. */
@@ -144,19 +150,48 @@ const MAX_UNKNOWN_PROPERTIES = 8;
  */
 const MAX_THEME_PROPERTIES = 256;
 /**
- * Largest accepted ingestion payload, in JSON bytes, light and dark trees
- * together. The largest shipped theme (`devmtl`) serialises to 29 KB, so 256 KiB
- * leaves room for a doubled light + dark pair while still bounding a hostile
- * payload. A string payload is measured once, in O(1), and a token tree is
- * charged as it is read, so the limit never requires enumerating the input.
+ * Largest accepted serialized payload, in UTF-8 bytes. The largest shipped
+ * theme (`devmtl`) serialises to 29 KB, so 256 KiB leaves room for a doubled
+ * light + dark pair while still bounding a hostile document.
+ *
+ * This is the STRICT limit, and it applies to text: `parseTenantTheme` refuses
+ * an oversized document BEFORE it is parsed — one O(1) code-unit pre-check,
+ * then the real UTF-8 byte count — so an oversized payload is never handed to
+ * `JSON.parse`, and the property enumeration that follows is bounded by the
+ * limit the document already passed.
  */
-const MAX_PAYLOAD_BYTES = 262_144;
+const MAX_SERIALIZED_PAYLOAD_BYTES = 262_144;
+/**
+ * Largest object payload one theme may charge, in JSON bytes, light and dark
+ * trees together. This is the OBJECT-LEVEL budget, kept separate from the
+ * serialized limit because it is an application-level accounting rather than a
+ * measurement: an object handed to `validateTenantTheme` has already been
+ * parsed, so its bytes are gone and the walk charges 4 bytes of member syntax,
+ * the key length and the value length as it reads each entry.
+ *
+ * JavaScript has no lazy property-enumeration primitive, and a Proxy can
+ * enumerate forever, so no walk can bound an engine's enumeration of an object
+ * it is handed: this budget bounds this module's own processing — leaves,
+ * visited entries and charged bytes — never the caller's enumeration. Untrusted
+ * JSON text therefore enters through `parseTenantTheme`, where the strict
+ * serialized limit applies before anything is parsed.
+ */
+const MAX_OBJECT_PAYLOAD_BYTES = 262_144;
 /** Estimated JSON syntax cost of one `"key":value,` member. */
 const ENTRY_JSON_OVERHEAD = 4;
 /** Longest diagnostic path kept verbatim; longer paths are truncated. */
 const MAX_PATH_LENGTH = 200;
 /** Total characters of diagnostics one theme may produce, all errors together. */
 const MAX_DIAGNOSTIC_CHARS = 8192;
+/**
+ * Reason appended when the aggregate diagnostic budget is exhausted. Its length
+ * is reserved inside MAX_DIAGNOSTIC_CHARS, so the marker is charged like any
+ * other rejection and the aggregate — marker included — cannot exceed the
+ * declared budget.
+ */
+const TRUNCATION_MARKER_REASON = `Diagnostics truncated: more than ${MAX_DIAGNOSTIC_CHARS} characters of rejections`;
+/** Characters the truncation marker costs, reserved inside the same budget. */
+const TRUNCATION_MARKER_COST = TRUNCATION_MARKER_REASON.length;
 
 /** Top-level Theme properties, matching the JSON Schema's additionalProperties: false. */
 const THEME_KEYS = new Set(["id", "label", "mode", "tokens", "tokensDark"]);
@@ -446,6 +481,27 @@ function byteLength(value: string): number {
 }
 
 /**
+ * Whether a JSON text fits the strict serialized payload limit, measured in
+ * UTF-8 bytes. `text.length` counts UTF-16 code units, which never exceeds the
+ * byte count, so it is a sound O(1) pre-check: an over-long text is refused
+ * without being measured. Below that bound the exact byte count is computed
+ * once, so a payload of multi-byte characters cannot pass on a code-unit
+ * reading.
+ */
+function withinSerializedPayload(text: string): boolean {
+  if (text.length > MAX_SERIALIZED_PAYLOAD_BYTES) return false;
+  return byteLength(text) <= MAX_SERIALIZED_PAYLOAD_BYTES;
+}
+
+/** The single rejection for a serialized payload above the strict limit. */
+function serializedPayloadError(): ThemeValueError {
+  return {
+    path: "",
+    reason: `Unsupported theme payload: more than ${MAX_SERIALIZED_PAYLOAD_BYTES} bytes of JSON`
+  };
+}
+
+/**
  * Truncate a diagnostic path, keeping its head and its leaf segment: an
  * attacker controls both, so a rejection must never echo an unbounded name.
  */
@@ -721,18 +777,19 @@ interface WalkState {
 
 /**
  * Record one rejection, truncated to MAX_PATH_LENGTH and bounded by the
- * aggregate diagnostic budget. Pushing is a no-op once the walk has stopped.
+ * aggregate diagnostic budget. The truncation marker is reserved and charged
+ * inside that same budget, so the aggregate never exceeds it. Pushing is a
+ * no-op once the walk has stopped.
  */
 function record(state: WalkState, path: string, reason: string): void {
   if (state.stopped) return;
   const entry: ThemeValueError = { path: truncatePath(path), reason };
   const cost = entry.path.length + entry.reason.length;
-  if (state.errorChars + cost > MAX_DIAGNOSTIC_CHARS) {
+  if (state.errorChars + cost + TRUNCATION_MARKER_COST > MAX_DIAGNOSTIC_CHARS) {
     // Never drop rejections silently: the caller is told the list is partial.
-    state.errors.push({
-      path: "",
-      reason: `Diagnostics truncated: more than ${MAX_DIAGNOSTIC_CHARS} characters of rejections`
-    });
+    // The marker's own length was reserved above, so it fits the budget too.
+    state.errorChars += TRUNCATION_MARKER_COST;
+    state.errors.push({ path: "", reason: TRUNCATION_MARKER_REASON });
     state.stopped = true;
     return;
   }
@@ -748,15 +805,21 @@ function stop(state: WalkState, path: string, reason: string): void {
 }
 
 /**
- * Charge the ingestion payload budget and stop the walk as soon as it is
+ * Charge the object-level payload budget and stop the walk as soon as it is
  * exceeded. Charging happens before the entry is inspected, so an oversized
- * value is refused without being scanned.
+ * value is refused without being scanned. The charge is an accounting of the
+ * bytes this module reads, not a measurement of the caller's serialization:
+ * see MAX_OBJECT_PAYLOAD_BYTES.
  */
 function charge(state: WalkState, path: string, bytes: number): boolean {
   if (state.stopped) return false;
   state.bytes += bytes;
-  if (state.bytes > MAX_PAYLOAD_BYTES) {
-    stop(state, path, `Unsupported theme payload: more than ${MAX_PAYLOAD_BYTES} bytes of JSON`);
+  if (state.bytes > MAX_OBJECT_PAYLOAD_BYTES) {
+    stop(
+      state,
+      path,
+      `Unsupported theme payload: more than ${MAX_OBJECT_PAYLOAD_BYTES} bytes of JSON (object budget, charged as the tree is read)`
+    );
     return false;
   }
   return true;
@@ -882,16 +945,12 @@ function validateTheme(input: unknown, mode: ValidationMode): ThemeValidation {
     repairLegacyChevron: mode.repairLegacyChevron
   };
 
-  // Ingestion bound, before any other work: `length` is an O(1) read and never
-  // exceeds the UTF-8 byte length, so an oversized JSON text is refused without
-  // being measured or parsed.
-  if (typeof input === "string" && input.length > MAX_PAYLOAD_BYTES) {
-    return {
-      ok: false,
-      errors: [
-        { path: "", reason: `Unsupported theme payload: more than ${MAX_PAYLOAD_BYTES} bytes of JSON` }
-      ]
-    };
+  // Ingestion bound, before any other work. A string is refused on its exact
+  // serialized size (O(1) code-unit pre-check, then the UTF-8 byte count); an
+  // object cannot be measured here — its bytes are already gone — so it is
+  // charged against the separate object-level budget by the walk.
+  if (typeof input === "string" && !withinSerializedPayload(input)) {
+    return { ok: false, errors: [serializedPayloadError()] };
   }
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return { ok: false, errors: [{ path: "", reason: "Theme must be an object" }] };
@@ -942,7 +1001,7 @@ function validateTheme(input: unknown, mode: ValidationMode): ThemeValidation {
   // string of any size, so oversized values are refused on a length read.
   if (typeof theme.id !== "string") {
     record(state, "id", "Theme id is required");
-  } else if (theme.id.length > MAX_ID_LENGTH) {
+  } else if (theme.id.length > MAX_THEME_ID_LENGTH) {
     record(state, "id", "Theme id must match /^[a-z0-9-]{1,64}$/");
   } else if (theme.id.trim().length === 0) {
     record(state, "id", "Theme id is required");
@@ -952,7 +1011,7 @@ function validateTheme(input: unknown, mode: ValidationMode): ThemeValidation {
 
   if (typeof theme.label !== "string") {
     record(state, "label", "Theme label is required");
-  } else if (theme.label.length > MAX_LABEL_LENGTH) {
+  } else if (theme.label.length > MAX_THEME_LABEL_LENGTH) {
     record(
       state,
       "label",
@@ -1004,6 +1063,33 @@ function validateTheme(input: unknown, mode: ValidationMode): ThemeValidation {
 
 function describeErrors(errors: ThemeValueError[]): string {
   return errors.map((e) => `${e.path || "(theme)"}: ${e.reason}`).join("; ");
+}
+
+/**
+ * Ingest an untrusted tenant theme document: measure the JSON text, parse it,
+ * then validate it exactly like an object payload.
+ *
+ * This is the entry point for remote tenant themes, and the only one that can
+ * enforce a real serialized limit: the strict UTF-8 byte bound is applied
+ * BEFORE `JSON.parse` runs, so an oversized document is refused without being
+ * parsed, and the property enumeration that follows is bounded by the limit the
+ * document already passed. Never throws, and never echoes the text — a
+ * rejection names the rule, not the payload.
+ */
+export function parseTenantTheme(text: unknown): ThemeValidation {
+  if (typeof text !== "string") {
+    return { ok: false, errors: [{ path: "", reason: "Theme payload must be a JSON string" }] };
+  }
+  if (!withinSerializedPayload(text)) {
+    return { ok: false, errors: [serializedPayloadError()] };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { ok: false, errors: [{ path: "", reason: "Theme payload is not valid JSON" }] };
+  }
+  return validateTenantTheme(parsed);
 }
 
 /**

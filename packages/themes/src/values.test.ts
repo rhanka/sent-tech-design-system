@@ -309,6 +309,15 @@ describe("ingestion payload bound", () => {
     expect(firstError("{}")).toBe("Theme must be an object");
   });
 
+  it("measures the serialized payload in UTF-8 bytes, not code units", () => {
+    // 140,000 two-byte characters: 140,000 code units, i.e. under the limit,
+    // but 280,000 UTF-8 bytes, i.e. over it. A code-unit-only measurement
+    // would let a payload of twice the admitted size through the bound.
+    const payload = "é".repeat(140_000);
+    expect(payload.length).toBeLessThan(262_144);
+    expect(firstError(payload)).toMatch(/more than 262144 bytes of JSON/);
+  });
+
   it("refuses an oversized value on its length read, before the guards scan it", () => {
     const result = validateTenantTheme(themeAt("color", `#${"a".repeat(1_000_000)}`));
     expect(result.ok).toBe(false);
@@ -372,6 +381,32 @@ describe("diagnostic size is bounded", () => {
       expect(result.errors[0].reason).toMatch(/Invalid token key/);
       expect(result.errors[0].reason.length).toBeLessThan(200);
     }
+  });
+
+  it("charges the truncation marker inside the aggregate budget", () => {
+    // Each rejection costs `path + reason`, so growing the repeated key by one
+    // character slides the residual gap against MAX_DIAGNOSTIC_CHARS by one:
+    // the sweep crosses the marker's own length, and the invariant — the
+    // aggregate, truncation marker included, never exceeds the declared
+    // budget — is pinned at every point of the curve.
+    let markers = 0;
+    for (let keyLength = 30; keyLength <= 60; keyLength += 1) {
+      const longKey = "k".repeat(keyLength);
+      const tokens: Record<string, unknown> = {};
+      for (let index = 0; index < 60; index += 1) {
+        tokens[`b${index}`] = { [longKey]: { [longKey]: "red;evil" } };
+      }
+      const result = validateTenantTheme({ id: "loud", label: "Loud", mode: "light", tokens });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        const total = result.errors.reduce((sum, error) => sum + error.path.length + error.reason.length, 0);
+        expect(total, `key length ${keyLength}`).toBeLessThanOrEqual(8192);
+        if (/Diagnostics truncated/.test(result.errors[result.errors.length - 1].reason)) markers += 1;
+      }
+    }
+    // The sweep must actually exercise the truncation marker, not just stay
+    // under the budget by producing few rejections.
+    expect(markers).toBeGreaterThan(0);
   });
 
   it("bounds the aggregate size of the diagnostics", () => {

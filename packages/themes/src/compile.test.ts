@@ -4,6 +4,27 @@ import { describe, expect, it } from "vitest";
 import { createComponent, foundation, semantic } from "@sentropic/design-system-tokens";
 import { compileTheme, compileThemeStyleTag, compileThemeWithModes, validateCompileOptions } from "./compile.js";
 import { sentTechTheme } from "./themes/sent-tech.js";
+import { assertTenantTheme } from "./schema.js";
+
+/**
+ * Record the length of every string handed to `String.prototype.trim` while
+ * `run` executes. `trim()` copies the whole string, so this is the observation
+ * that proves a metadata guard runs on the length read and not after the copy.
+ */
+function trimLengthsDuring(run: () => void): number[] {
+  const originalTrim = String.prototype.trim;
+  const lengths: number[] = [];
+  String.prototype.trim = function (this: string): string {
+    lengths.push(this.length);
+    return originalTrim.call(this);
+  };
+  try {
+    run();
+  } finally {
+    String.prototype.trim = originalTrim;
+  }
+  return lengths;
+}
 
 describe("compileTheme", () => {
   it("compiles a tenant theme into scoped CSS variables", () => {
@@ -86,6 +107,48 @@ describe("compileTheme", () => {
       expect(diskCss, `${id}.css archimate businessFill`).toContain("--st-component-diagramArchimate-businessFill:");
       expect(diskCss, `${id}.css archimate nodeWidth`).toContain("--st-component-diagramArchimate-nodeWidth: 260px;");
     }
+  });
+});
+
+describe("tenant theme metadata is bounded before it is copied", () => {
+  // The longest accepted metadata: the label bound is the larger of the two.
+  const MAX_METADATA_LENGTH = 120;
+  const oversized = (character: string) => character.repeat(1_000_000);
+
+  it("refuses an oversized id and an oversized label on their length read", () => {
+    const idLengths = trimLengthsDuring(() => {
+      expect(() =>
+        assertTenantTheme({ id: oversized("a"), label: "Probe", mode: "light", tokens: {} })
+      ).toThrow(/Theme id must match/);
+    });
+    expect(idLengths.filter((length) => length > MAX_METADATA_LENGTH)).toEqual([]);
+
+    const labelLengths = trimLengthsDuring(() => {
+      expect(() =>
+        assertTenantTheme({ id: "probe", label: oversized("b"), mode: "light", tokens: {} })
+      ).toThrow(/Theme label must be printable/);
+    });
+    expect(labelLengths.filter((length) => length > MAX_METADATA_LENGTH)).toEqual([]);
+  });
+
+  it("keeps the compiler's preliminary assertion on the same bounds", () => {
+    const theme = (id: string) => ({ id, label: "Probe", mode: "light" as const, tokens: {} });
+    // compileTheme runs assertTenantTheme (shape) before normalizeTenantTheme
+    // (values): neither path may copy a caller-controlled metadata string.
+    const idLengths = trimLengthsDuring(() => {
+      expect(() => compileTheme(theme(oversized("a")))).toThrow(/Theme id/);
+    });
+    expect(idLengths.filter((length) => length > MAX_METADATA_LENGTH)).toEqual([]);
+
+    const labelLengths = trimLengthsDuring(() => {
+      expect(() => compileTheme({ ...theme("probe"), label: oversized("b") })).toThrow(/Theme label/);
+    });
+    expect(labelLengths.filter((length) => length > MAX_METADATA_LENGTH)).toEqual([]);
+  });
+
+  it("still accepts metadata at the accepted bounds", () => {
+    expect(() => assertTenantTheme({ id: "a".repeat(64), label: "b".repeat(120), mode: "light", tokens: {} })).not.toThrow();
+    expect(() => assertTenantTheme({ id: "probe", label: "Probe", mode: "light", tokens: {} })).not.toThrow();
   });
 });
 
