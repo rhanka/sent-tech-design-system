@@ -171,18 +171,32 @@ function dedent(block) {
     .join("\n");
 }
 
-export function styleBlocks(source, file = "component.svelte") {
+// A baseline can carry its rules in a stylesheet beside the component instead
+// of a `<style>` block: `Icon`'s are all `:global(...)`, so nothing needs
+// Svelte's scoping and they live in `icon.css`, which the component imports.
+// A consumer's dev server then reads a real file rather than a virtual style
+// module. The baseline of such a component is that stylesheet.
+function importedStylesheets(source, dir) {
+  return [...source.matchAll(/import\s+"(\.\/[^"]+\.css)"/g)].map(([, imported]) =>
+    readFileSync(join(dir, imported), "utf8"),
+  );
+}
+
+export function styleBlocks(source, file = "component.svelte", dir) {
   const blocks = [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((match) => match[1]);
-  if (blocks.length === 0) {
+  if (blocks.length > 0) return blocks.map((block) => unwrapGlobal(dedent(block)));
+  const imported = dir === undefined ? [] : importedStylesheets(source, dir);
+  if (imported.length === 0) {
     throw new Error(`${file}: no <style> block to compose from the Svelte baseline`);
   }
-  return blocks.map((block) => unwrapGlobal(dedent(block)));
+  return imported.map((css) => unwrapGlobal(dedent(css)));
 }
 
 export function composeStyles(svelteLibDir = defaultSvelteLibDir, baseline = BASELINE) {
   const sections = baseline.map((name) => {
     const relative = `packages/components-svelte/src/lib/${name}.svelte`;
-    const css = styleBlocks(readFileSync(join(svelteLibDir, `${name}.svelte`), "utf8"), relative).join("\n\n");
+    const source = readFileSync(join(svelteLibDir, `${name}.svelte`), "utf8");
+    const css = styleBlocks(source, relative, svelteLibDir).join("\n\n");
     return `/* --- ${name}: ${relative} --- */\n${css}`;
   });
   return `${HEADER}\n${sections.join("\n\n")}\n\n${PORT_RULES}`;
