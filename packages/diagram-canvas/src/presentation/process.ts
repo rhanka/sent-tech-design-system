@@ -184,7 +184,12 @@ export function measureProcessBox(
   const category = entity ? textAttr(entity, "category") : undefined;
   const swatch =
     category === undefined ? undefined : (options.categorySwatches?.get(category) ?? processCategorySlotSwatch(0));
-  const measured = measureProcessStepBox(title, subtitle, stepNumber !== undefined, options.measureLines);
+  // The box the layout placed is the width the painter must wrap into: a phone
+  // serpent narrows the step box below its natural width, and a title wrapped
+  // for 220 px would paint past a 171 px frame. The cap never widens: every
+  // historical geometry places at or above the measured width, so its lines —
+  // and its SVG — are unchanged.
+  const measured = measureProcessStepBox(title, subtitle, stepNumber !== undefined, options.measureLines, options.width);
 
   return {
     kind: "flow-node",
