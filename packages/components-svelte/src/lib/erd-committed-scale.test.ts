@@ -67,4 +67,21 @@ describe('ERD Svelte host, committed camera scale (§6.1/§9)', () => {
         await tick();
         expect(mounted.component.getCamera().zoom).toBeCloseTo(erdScale!, 12);
       });
+
+  // A manual request is honoured whatever its value. Asking for the fit zoom is
+  // a request like any other: a host that drops it falls back to the committed
+  // ERD scale and paints the reader's zoom away. Only a reset returns to the
+  // committed scale, which is the negative control below.
+  for (const width of [992, 380])
+    it('should honour a zoom request that lands on the fit zoom at ' + width + ' px', async () => {
+      const { mounted, erdScale } = await mountAt('engram:engram-spec@1', width);
+      const fitZoom = mounted.component.getCamera().fitZoom;
+      expect(fitZoom).not.toBeCloseTo(erdScale!, 12);
+      mounted.component.setZoom(fitZoom);
+      await tick();
+      expect(mounted.component.getCamera().zoom).toBeCloseTo(fitZoom, 12);
+      mounted.component.fitToFrame();
+      await tick();
+      expect(mounted.component.getCamera().zoom).toBeCloseTo(erdScale!, 12);
+    });
 });

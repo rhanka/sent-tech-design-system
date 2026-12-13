@@ -25,7 +25,20 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   const plan = planned.plan, cardWidth = plan.skeleton.cardWidth;
   const collapsed = new Set(options.collapsed ?? Object.values(source?.groups ?? {}).filter(g => g.collapsed).map(g => g.occurrence!));
   const entities = Object.values(document.entities).sort((a, b) => a.id < b.id ? -1 : 1);
-  const ids = new Map(entities.map(e => [e.id, Object.values(source?.entityOccurrences ?? {}).find(o => o.entity === e.id)?.id ?? erdEntityOccurrence(e.id)]));
+  // The primary occurrence of an entity is the one a view carries from one
+  // layout to the next. A reference card is a SECOND occurrence of the same
+  // entity — the phone stack repeats the remote entity of a strip, and the owner
+  // of a multi-strip panel (§9.4) — so its id must never be adopted as the
+  // primary one: the deterministic reference id of the new plan would then name
+  // two planned cards, and one of the two records would silently shadow the
+  // other. The two namespaces are therefore read apart, not by occurrence order.
+  const referenceOccurrence = (entity: EntityRef, card: number): OccurrenceRef => occurrenceRef('e.' + entity.slice(7) + '.ref.' + card);
+  const referenceId = /\.ref\.\d+$/;
+  const carriedPrimary = new Map<EntityRef, OccurrenceRef>();
+  for (const occurrence of Object.values(source?.entityOccurrences ?? {}))
+    if (!referenceId.test(occurrence.id) && !carriedPrimary.has(occurrence.entity))
+      carriedPrimary.set(occurrence.entity, occurrence.id);
+  const ids = new Map(entities.map(e => [e.id, carriedPrimary.get(e.id) ?? erdEntityOccurrence(e.id)]));
   const measured = new Map(entities.map(e => [e.id, measureErdCard(document, e.id, collapsed.has(ids.get(e.id)!), options.measureLines, cardWidth)]));
   const entityOccurrences: Record<string, EntityOccurrence> = {}, portOccurrences: Record<string, PortOccurrence> = {}, relationOccurrences: Record<string, RelationOccurrence> = {}, groups: Record<string, VisualGroup> = {};
   // One occurrence per planned card, never per entity: the phone stack repeats
@@ -36,7 +49,7 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   const cardOccurrence: OccurrenceRef[] = [], primaryCard = new Map<EntityRef, number>();
   for (const card of plan.cards) {
     const entity = card.entity, primary = card.reference === undefined;
-    const occurrence = primary ? ids.get(entity)! : occurrenceRef('e.' + entity.slice(7) + '.ref.' + card.card);
+    const occurrence = primary ? ids.get(entity)! : referenceOccurrence(entity, card.card);
     if (primary && !primaryCard.has(entity)) primaryCard.set(entity, card.card);
     cardOccurrence[card.card] = occurrence;
     const measuredCard = measured.get(entity)!;

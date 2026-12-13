@@ -74,19 +74,23 @@ export const ERD_PLAN_GEOMETRY = {
   /** At most 28 grid skeletons (§6.7). */
   maxSkeletons: 28,
   /**
-   * At most 60,000,000 candidate evaluations across grid attempts (§6.7).
+   * At most 120,000,000 candidate evaluations across grid attempts (§6.7).
    * The unit is one lattice step: a step served from the cached step list is
    * charged like any other, so the count is the search's real work and not an
    * undercount of it — the previous accounting reported 4.03M for archi@1 where
-   * this one reports 29.68M. Sized from measurement: archi@1, the dense
-   * 55-relation acceptance scene, spends 29.68M and lays out in ~4.5 s;
-   * engram-session@1 spends 0.54M. The ceiling is the measured need of the
-   * densest scene with headroom for its Phase C growth, not a number tuned to
-   * an undercounted metric.
+   * this one reports 57.97M. Sized from measurement: archi@1, the dense
+   * 55-relation acceptance scene, spends 57.97M and lays out in ~7 s;
+   * engram-session@1 spends 0.54M. Two arrangements per bounded state base, one
+   * per source side and source slot (§6.7), cost 1.95× the side-only identity on
+   * that scene and route it in 312 crossings instead of 318; both ceilings scale
+   * by that measured factor and keep their policy, two attempts' worth in total
+   * and one attempt inside the per-skeleton ceiling. The ceiling stays the
+   * measured need of the densest scene with headroom for its Phase C growth, not
+   * a number tuned to an undercounted metric.
    */
-  maxCandidateEvaluations: 60_000_000,
-  /** Evaluations one skeleton may spend before it is abandoned for the next (§6.7); one archi attempt needs 29.68M. */
-  skeletonEvaluations: 30_000_000,
+  maxCandidateEvaluations: 120_000_000,
+  /** Evaluations one skeleton may spend before it is abandoned for the next (§6.7); one archi attempt needs 57.97M. */
+  skeletonEvaluations: 60_000_000,
   /** Grid search is skipped past these sizes; panel mode takes over (§6.7). */
   maxGridEntities: 128,
   maxGridRelations: 256,
@@ -737,6 +741,14 @@ export function erdPhonePanels(document: SemanticDocument, relationIds: readonly
  * that drew both ends on the owner's card would turn `A → B` into a self-loop
  * and mint a port of `B` owned by `A`. A relationship whose two endpoints
  * belong to the same entity keeps a single card and the U on its south edge.
+ *
+ * A panel that owns several relationships repeats its own card once per strip
+ * for the same reason: the focus end has to sit on the bottom edge of the card
+ * directly above it, and one shared card only serves the first strip, because
+ * every later strip starts below the previous one's reference card. The first
+ * of those cards is the entity's primary occurrence — it carries the fold
+ * group and the row ports — and the repeats are reference occurrences of the
+ * panel's own entity, exactly like the remote cards.
  */
 function planErdPhone(
   document: SemanticDocument, ranking: ErdRanking, relationIds: readonly string[],
@@ -759,10 +771,23 @@ function planErdPhone(
   };
   let visibleFields = 0, cursor = P.inset;
   for (const panel of panels) {
-    const focus = pushCard(panel.entity, cursor);
+    // §9.3: a strip starts and ends on the south and north edges of two cards
+    // that sit `gap` apart, so every strip of a panel needs its own pair. A
+    // panel that owns three relationships therefore repeats its own card once
+    // per strip: reusing one focus card would put the focus end of the second
+    // and third strips below the first strip's reference card, off its own
+    // card and on the way through the cards in between (§9.4). The panel's
+    // first card stays the entity's primary occurrence — the only one that can
+    // carry the fold group and the row ports of its west and east sides.
+    let focus = pushCard(panel.entity, cursor);
+    const first = focus;
     visibleFields += measureErdCard(document, panel.entity, false, measure, cardWidth).rows.filter(row => !row.overflow).length;
     let y = cursor + cardHeight;
-    for (const id of panel.relations) {
+    for (const [index, id] of panel.relations.entries()) {
+      if (index > 0) {
+        focus = pushCard(panel.entity, y + P.panelInset, panel.entity);
+        y = frames[focus]!.y + cardHeight;
+      }
       const pill = pills.get(id);
       // Focus card bottom to the next card of the strip: an unlabelled strip
       // only needs the marker reach of both ends, a labelled one adds the pill
@@ -772,9 +797,9 @@ function planErdPhone(
       const x0 = P.inset + portStart, x1 = P.inset + portEnd;
       const relation = document.relations[id]!;
       const ends = relation.endpoints.slice(0, 2).map(end => ({ role: end.role, owner: erdEndpointOwner(document, end.target) }));
-      const first = ends.find(end => end.role === 'from') ?? ends[0]!;
-      const second = ends.find(end => end !== first) ?? first;
-      const remote = first.owner === panel.entity ? second.owner : first.owner;
+      const from = ends.find(end => end.role === 'from') ?? ends[0]!;
+      const to = ends.find(end => end !== from) ?? from;
+      const remote = from.owner === panel.entity ? to.owner : from.owner;
       const selfLoop = remote === panel.entity;
       // A self-relationship stays on one card: both endpoints draw on the same
       // occurrence, which is exactly the semantic shape of the relationship.
@@ -787,7 +812,7 @@ function planErdPhone(
       const remoteEnd: ErdRoutedEnd = selfLoop
         ? { entity: panel.entity, card: focus, side: 'south', index: Math.round((portEnd - portStart) / ERD_PLAN_GEOMETRY.slotPitch), coordinate: portEnd, point: remotePoint }
         : { entity: remote, card: neighbour, side: 'north', index: Math.round((portEnd - portStart) / ERD_PLAN_GEOMETRY.slotPitch), coordinate: portEnd, point: remotePoint };
-      const fromOnFocus = first.owner === panel.entity || selfLoop;
+      const fromOnFocus = from.owner === panel.entity || selfLoop;
       const points: ErdPoint[] = fromOnFocus
         ? [focusPoint, runStart, runEnd, remotePoint]
         : [remotePoint, runEnd, runStart, focusPoint];
@@ -799,7 +824,7 @@ function planErdPhone(
       classes.corridor += 1;
       y = selfLoop ? y + gap : neighbourTop + cardHeight;
     }
-    block[focus] = y - cursor;
+    block[first] = y - cursor;
     while (block.length < frames.length) block.push(0);
     cursor = y + 2 * P.panelInset;
   }

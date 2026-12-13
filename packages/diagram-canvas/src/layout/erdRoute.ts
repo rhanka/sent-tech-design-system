@@ -48,10 +48,13 @@ export const ERD_ROUTE_GEOMETRY = {
   /**
    * Alternative arrangements one search state may hold (§6.7). The state key
    * folds the node, the direction, the pill flag and the bend count; a state
-   * that also conflated the source side and the pill position would lose one
-   * of two genuinely different routes through the same node. Two is the bound
-   * that recovers the pair without multiplying the search by the slot count:
-   * measured on archi@1, keying every source slot in was 2.4x the wall time.
+   * that also conflated the source port would lose one of two genuinely
+   * different routes through the same node, because the plan commits the port
+   * the chain left from and paints it as the endpoint. The identity therefore
+   * carries the source side and the source slot. Measured on archi@1, that
+   * identity costs 1.95× the candidate evaluations of a side-only bucket
+   * (29.68M -> 57.97M) and routes the scene in 312 crossings instead of 318;
+   * keying every state by port instead of bucketing them was 2.4× the wall time.
    */
   maxAlternativeStates: 2,
   /** Stretch verdicts the per-solve cache may hold; it is flushed past this. */
@@ -667,6 +670,51 @@ const TURNS_HORIZONTAL: readonly number[] = [1, 3];
 const TURNS_VERTICAL: readonly number[] = [0, 2];
 const dirOf = (side: ErdSide): number => SIDES.indexOf(side);
 
+/**
+ * Arrangements kept per (node, direction, pill flag, bends) bucket, i.e. the
+ * bounded alternative states of §6.7. A bucket holds one entry per (source
+ * side, source slot, pill position): those are what make two chains through one
+ * node different routes, and conflating them loses an arrangement the arrival
+ * dedup cannot recover. Two source ports of one side are as distinct as two
+ * sides — the plan commits one of them and the painted route starts on it — so
+ * the slot is part of the identity, not just the side. The bucket is capped, so
+ * the state space stays `limit` entries per base instead of one per slot.
+ */
+export interface ErdAlternativeStates {
+  /**
+   * Slot of one identity under `base`; with `reserve` a new identity claims the
+   * next free slot, and -1 means the bucket is full or the identity unknown.
+   */
+  slotOf(base: number, side: number, slot: number, pillRect: Rect | undefined, reserve: boolean): number;
+  /** Identities kept under `base`, 0 when the base was never seen. */
+  count(base: number): number;
+}
+
+/**
+ * Identities are compared as scalars in parallel arrays: the push path runs
+ * millions of times, so no key string is built per node.
+ */
+export const createAlternativeStates = (limit: number): ErdAlternativeStates => {
+  const seen = new Map<number, { sides: number[]; slots: number[]; x: number[]; y: number[] }>();
+  return {
+    slotOf(base, side, slot, pillRect, reserve) {
+      const px = pillRect === undefined ? -1 : pillRect.x, py = pillRect === undefined ? -1 : pillRect.y;
+      const known = seen.get(base);
+      if (known === undefined) {
+        if (!reserve) return -1;
+        seen.set(base, { sides: [side], slots: [slot], x: [px], y: [py] });
+        return 0;
+      }
+      for (let index = 0; index < known.sides.length; index += 1)
+        if (known.sides[index] === side && known.slots[index] === slot && known.x[index] === px && known.y[index] === py) return index;
+      if (!reserve || known.sides.length >= limit) return -1;
+      known.sides.push(side); known.slots.push(slot); known.x.push(px); known.y.push(py);
+      return known.sides.length - 1;
+    },
+    count(base) { return seen.get(base)?.sides.length ?? 0; }
+  };
+};
+
 function searchLattice(context: Context, request: ErdRouteRequest, maxBends: number, sources: readonly Candidate[], targets: readonly Candidate[]): ErdRoute | undefined {
   const problem = context.problem;
   const xset = new Set<number>(problem.trackX), yset = new Set<number>(problem.trackY);
@@ -764,39 +812,10 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
     for (const target of targets) bound = Math.min(bound, Math.abs(x - target.stubEnd.x) + Math.abs(y - target.stubEnd.y));
     return bound;
   };
-  /**
-   * Arrangements kept per (node, direction, pill flag, bends) bucket, i.e. the
-   * bounded alternative states of §6.7. A bucket holds one entry per (source
-   * side, pill position): those are what make two chains through one node
-   * different routes, and conflating them loses an arrangement the arrival
-   * dedup cannot recover. The bucket is capped, so the state space stays
-   * `maxAlternativeStates` times the conflated one instead of the slot count.
-   */
   const maxAlternatives = ERD_ROUTE_GEOMETRY.maxAlternativeStates;
-  /**
-   * Identities seen under one state base, in first-seen order, as scalars: the
-   * push path runs millions of times, so it compares numbers instead of
-   * building a key string per node.
-   */
-  const alternatives = new Map<number, { sides: number[]; x: number[]; y: number[] }>();
-  /**
-   * Slot of one identity under `base`; with `reserve` a new identity claims the
-   * next free slot, and -1 means the bucket is full or the identity unknown.
-   */
-  const slotOf = (base: number, side: number, pillRect: Rect | undefined, reserve: boolean): number => {
-    const px = pillRect === undefined ? -1 : pillRect.x, py = pillRect === undefined ? -1 : pillRect.y;
-    const known = alternatives.get(base);
-    if (known === undefined) {
-      if (!reserve) return -1;
-      alternatives.set(base, { sides: [side], x: [px], y: [py] });
-      return 0;
-    }
-    for (let slot = 0; slot < known.sides.length; slot += 1)
-      if (known.sides[slot] === side && known.x[slot] === px && known.y[slot] === py) return slot;
-    if (!reserve || known.sides.length >= maxAlternatives) return -1;
-    known.sides.push(side); known.x.push(px); known.y.push(py);
-    return known.sides.length - 1;
-  };
+  // The bucket identity, extracted: `createAlternativeStates` is where the
+  // (side, slot, pill) identity and its cap live.
+  const alternatives = createAlternativeStates(maxAlternatives);
   const best = new Map<number, number>();
   const bestOf = (base: number, slot: number): number => (slot < 0 ? Infinity : best.get(base * maxAlternatives + slot) ?? Infinity);
   /** Record the cost of one state; the key carries the bucket slot. */
@@ -946,8 +965,10 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
         }
         const cost = parentCost + length + crossings * ERD_ROUTE_GEOMETRY.crossingCost + (from === undefined ? 0 : bendCost) + Math.max(0, baseBends - 2) * 6000;
         const base = stateBase(id, d, hosted, Math.min(baseBends, maxBends));
-        const known = slotOf(base, dirOf(source.side), pillRect, false);
-        const slot = known >= 0 ? known : slotOf(base, dirOf(source.side), pillRect, true);
+        // The source slot is part of the identity: two chains that leave the
+        // same side from different ports land on different painted routes.
+        const known = alternatives.slotOf(base, dirOf(source.side), source.index, pillRect, false);
+        const slot = known >= 0 ? known : alternatives.slotOf(base, dirOf(source.side), source.index, pillRect, true);
         // A bucket that already holds `maxAlternativeStates` arrangements keeps
         // them: the extra arrangement is dropped rather than grown, so the state
         // space stays bounded whatever the lattice holds.
@@ -992,7 +1013,7 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
     if (problem.budget.remaining < 0) return undefined;
     const node = entry.value;
     const nodeBase = stateBase(node.id, node.dir, node.pill, Math.min(node.bends, maxBends));
-    const nodeSlot = slotOf(nodeBase, dirOf(node.source.side), node.pillRect, false);
+    const nodeSlot = alternatives.slotOf(nodeBase, dirOf(node.source.side), node.source.index, node.pillRect, false);
     if (bestOf(nodeBase, nodeSlot) < node.cost - EPS) continue;
     const turns = node.dir === 0 || node.dir === 2 ? TURNS_HORIZONTAL : TURNS_VERTICAL;
     const hereX = xs[node.ix]!, hereY = ys[node.iy]!;

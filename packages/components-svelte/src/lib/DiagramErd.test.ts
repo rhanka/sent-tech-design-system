@@ -36,11 +36,34 @@ describe('ERD Svelte host', () => {
       await fireEvent.click(button);
       await tick();
       expect(node.querySelectorAll('[data-erd-field]')).toHaveLength(fields);
-    });
+      // archi@1 plans in ~7.5 s at its dense 55-relationship grid (§6.7), and
+      // this test lays it out three times (mount, fold, unfold).
+    }, source.id === 'diagram:archi@1' ? 120_000 : undefined);
 });
 
 describe('ERD Svelte host, phone panels (DESIGN-r2 §9)', () => {
   const scene = scenes.find(candidate => candidate.id === 'engram:engram-spec@1')!;
+  // Cards a phone plan paints, mirrored from the fixture alone (§9.1 ownership,
+  // §9.4 strips): the owner of a strip is the endpoint with more incident ends
+  // (ties go to the target), a panel paints one focus card per strip it owns —
+  // three relationships mean three focus cards — and a strip whose ends belong
+  // to different entities adds one reference card. An entity owning no strip
+  // still gets its single card.
+  const phoneCards = (source: EngramErdScene): number => {
+    const incident = new Map<string, number>();
+    for (const relation of source.relations)
+      for (const end of [relation.from, relation.to]) incident.set(end.class, (incident.get(end.class) ?? 0) + 1);
+    const ownerOf = (relation: EngramErdScene['relations'][number]): string => {
+      const from = relation.from.class, to = relation.to.class;
+      if (from === to) return from;
+      return (incident.get(from) ?? 0) > (incident.get(to) ?? 0) ? from : to;
+    };
+    const owned = new Map<string, number>();
+    for (const relation of source.relations) owned.set(ownerOf(relation), (owned.get(ownerOf(relation)) ?? 0) + 1);
+    const panels = [...owned.keys(), ...source.classes.map(entity => entity.name).filter(entity => !owned.has(entity))];
+    const focus = panels.reduce((total, entity) => total + Math.max(1, owned.get(entity) ?? 0), 0);
+    return focus + source.relations.filter(relation => relation.from.class !== relation.to.class).length;
+  };
   for (const width of [340, 360, 390, 412])
     it('should never scroll the drawing sideways at ' + width + ' px', async () => {
       const data = convertEngramErdScene(scene);
@@ -53,11 +76,10 @@ describe('ERD Svelte host, phone panels (DESIGN-r2 §9)', () => {
       // The rendered overflow, not a plan flag: the drawing's own extent is the
       // width the host would have to scroll, and it stays inside the viewport.
       expect(contentWidth).toBeLessThanOrEqual(width);
-      // §9.4: a strip repeats the remote entity as a reference card, so a phone
-      // drawing carries one card per entity plus one per relationship whose two
-      // ends belong to different entities. Derived from the fixture, not the plan.
-      expect(root.querySelectorAll('[data-scene-kind="erd"]'))
-        .toHaveLength(scene.classes.length + scene.relations.filter(relation => relation.from.class !== relation.to.class).length);
+      // §9.4: every strip starts on the edge of its own card, so the drawing
+      // carries one card per strip plus one reference card per cross-entity
+      // strip. Derived from the fixture, not read back from the plan.
+      expect(root.querySelectorAll('[data-scene-kind="erd"]')).toHaveLength(phoneCards(scene));
     });
 });
 

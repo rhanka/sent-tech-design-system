@@ -4,10 +4,12 @@
  * jsdom has no layout, so the unit audit can only read the serialized markup.
  * This page mounts the real serialized SVG in a real browser and measures what
  * the reader sees: the painted frame of every entity card against the frame the
- * layout computed, the CSS size of every text category, marker ink at the
- * marker's own location in a raster of the isolated document (markers are never
- * inferred from an element count), the card surface a host stylesheet resolves,
- * and the paint order of the card layer against the marker layer.
+ * layout computed, the CSS size of every text category (and its floor per
+ * category, §3.1), marker ink at the marker's own location in a raster of the
+ * isolated document (markers are never inferred from an element count), every
+ * marker hit-tested by scrolling the document to its end, the card surface a
+ * host stylesheet resolves, and the paint order of the card layer against the
+ * marker layer.
  *
  * The page exposes `window.erdPaint`; `erd-paint.browser.test.mjs` drives it.
  * Query: `?fixture=erd-hub-12|erd-core-4&width=<target width>`.
@@ -67,20 +69,44 @@ function topShapeAt(x: number, y: number, svg: SVGSVGElement): Element | null {
   return null;
 }
 
-/** Markers below the fold cannot be hit-tested at a fixed 900 px viewport; they are raster-only. */
-function markerHits(marker: Element, svg: SVGSVGElement): { hits: number; sampled: boolean } {
-  const box = marker.getBoundingClientRect();
-  if (box.width <= 0 || box.height <= 0) return { hits: 0, sampled: false };
-  const visible = box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth;
-  if (!visible) return { hits: 0, sampled: false };
-  const steps = 12;
-  let hits = 0;
-  for (let i = 0; i < steps; i += 1)
-    for (let j = 0; j < steps; j += 1) {
-      const element = topShapeAt(box.left + (box.width * (i + 0.5)) / steps, box.top + (box.height * (j + 0.5)) / steps, svg);
-      if (element !== null && element.closest("[data-erd-marker]") === marker) hits += 1;
-    }
-  return { hits, sampled: true };
+/**
+ * Marker hit test over the whole document, not just the first viewport. The
+ * scroller is walked to its end and every fully visible marker is sampled once,
+ * so a document taller than the window is witnessed completely instead of
+ * passing on the markers that happened to be on screen. The scroll is restored.
+ * A marker no offset brings into view stays unsampled, and the driver reports
+ * the shortfall rather than reading it as a pass.
+ */
+async function sampleMarkers(markers: readonly Element[], svg: SVGSVGElement): Promise<{ hits: number; sampled: boolean }[]> {
+  const results = markers.map(() => ({ hits: 0, sampled: false }));
+  const scroller = document.scrollingElement ?? document.documentElement;
+  const end = Math.max(0, scroller.scrollHeight - innerHeight);
+  const step = Math.max(120, Math.floor(innerHeight / 2));
+  const settle = () => new Promise<void>(resolve => { requestAnimationFrame(() => resolve()); });
+  const sampleAt = (index: number, marker: Element): void => {
+    const result = results[index]!;
+    if (result.sampled) return;
+    const box = marker.getBoundingClientRect();
+    if (box.width <= 0 || box.height <= 0) return;
+    if (box.top < 0 || box.left < 0 || box.bottom > innerHeight || box.right > innerWidth) return;
+    const steps = 12;
+    let hits = 0;
+    for (let i = 0; i < steps; i += 1)
+      for (let j = 0; j < steps; j += 1) {
+        const element = topShapeAt(box.left + (box.width * (i + 0.5)) / steps, box.top + (box.height * (j + 0.5)) / steps, svg);
+        if (element !== null && element.closest("[data-erd-marker]") === marker) hits += 1;
+      }
+    results[index] = { hits, sampled: true };
+  };
+  for (let offset = 0; ; offset += step) {
+    scroller.scrollTop = Math.min(offset, end);
+    await settle();
+    for (let index = 0; index < markers.length; index += 1) sampleAt(index, markers[index]!);
+    if (scroller.scrollTop >= end) break;
+  }
+  scroller.scrollTop = 0;
+  await settle();
+  return results;
 }
 
 /** The isolated document, painted by the browser through the `img` path. */
@@ -160,16 +186,15 @@ async function measure() {
     }
     return "";
   };
-  const markers = [...svg.querySelectorAll("[data-erd-marker]")].map(marker => {
-    const hits = markerHits(marker, svg);
-    return {
-      occurrence: edgeOf(marker),
-      cardinality: marker.getAttribute("data-erd-marker") ?? "",
-      box: rectOf((marker as SVGGraphicsElement).getBBox() as unknown as SVGRect),
-      hits: hits.hits,
-      sampled: hits.sampled,
-    };
-  });
+  const markerElements = [...svg.querySelectorAll("[data-erd-marker]")];
+  const markerHits = await sampleMarkers(markerElements, svg);
+  const markers = markerElements.map((marker, index) => ({
+    occurrence: edgeOf(marker),
+    cardinality: marker.getAttribute("data-erd-marker") ?? "",
+    box: rectOf((marker as SVGGraphicsElement).getBBox() as unknown as SVGRect),
+    hits: markerHits[index]!.hits,
+    sampled: markerHits[index]!.sampled,
+  }));
 
   // Paint order is document order: every card must precede every marker.
   const order = [...svg.querySelectorAll("[data-erd-card],[data-erd-marker]")].map(element => (element.hasAttribute("data-erd-card") ? "card" : "marker"));
@@ -251,6 +276,15 @@ async function measure() {
   const painted = cards.flatMap(card => card.surface === null ? [] : [{ x: (card.translate[0] ?? 0) + card.surface.x, y: (card.translate[1] ?? 0) + card.surface.y, width: card.surface.width, height: card.surface.height }]);
   const outsideViewBox = painted.filter(box => box.x < viewBox.x - 1e-6 || box.y < viewBox.y - 1e-6 || box.x + box.width > viewBox.x + viewBox.width + 1e-6 || box.y + box.height > viewBox.y + viewBox.height + 1e-6).length;
   const occurrences = [...new Set(markers.map(marker => marker.occurrence))];
+  // Readability floors of §3.1 in CSS px, per text category: the smallest size
+  // painted in any card row (18 world units), card title (24) and pill (12),
+  // scaled by the paint zoom the reader actually gets. A category missing from
+  // the picture reports null, which fails the driver's floor instead of passing
+  // on a positive size.
+  const floorOf = (worldUnits: number): number | null => {
+    const painted = texts.filter(text => text.fontSize === worldUnits).map(text => text.cssPx);
+    return painted.length === 0 ? null : round(Math.min(...painted), 3);
+  };
   const second = render();
 
   return {
@@ -279,6 +313,7 @@ async function measure() {
     midWordBreaks: midWord,
     labels: { total: labels.length, pills: labels.filter(pill).length },
     textSizes: { card: sizes(cards.flatMap(card => card.texts)), labels: sizes(texts.slice(cards.reduce((total, card) => total + card.texts.length, 0))) },
+    cssFloors: { body: floorOf(18), title: floorOf(24), pill: floorOf(12) },
     minTextCss: round(Math.min(...texts.map(text => text.cssPx)), 3),
     maxTextCss: round(Math.max(...texts.map(text => text.cssPx)), 3),
     unresolvedTokens: unresolvedTokens(pass.svg),
