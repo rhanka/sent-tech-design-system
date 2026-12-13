@@ -749,6 +749,15 @@ export const DEFAULT_SCHEMA_BUDGET: SchemaBudgetLimits = {
  * hostile input that the preflight is supposed to refuse. Checking the
  * remaining budget first means an over-budget `oneOf` array or `properties`
  * map is refused with zero child reads and zero stack pushes.
+ *
+ * WHY AN OVERFLOW IS REPORTED AS `limit + 1` AND NOT AS WHAT WAS ENQUEUED (P2-H)
+ * The overflow test counts what is PENDING on the stack as well as what is
+ * counted, because those entries are about to be counted too. Adding only the
+ * refused child back — as r8 did — can leave the counter below the ceiling it
+ * just exceeded, and the caller then sees a schema that fits: the walk stops
+ * early and the refusal never happens. Every overflow therefore saturates the
+ * counter it overflowed at `limit + 1`, so "exhausted" is always visible in the
+ * numbers the caller reads.
  */
 export function countSchema(
   schema: unknown,
@@ -767,11 +776,11 @@ export function countSchema(
     if (Array.isArray(node.oneOf)) {
       const count = node.oneOf.length;
       if (count > limits.branches - acc.branches) {
-        acc.branches += count;
+        acc.branches = Math.max(acc.branches + count, limits.branches + 1);
         return;
       }
       if (count > limits.nodes - acc.nodes - stack.length) {
-        acc.nodes += count;
+        acc.nodes = limits.nodes + 1;
         return;
       }
       acc.branches += count;
@@ -783,7 +792,7 @@ export function countSchema(
     if (Array.isArray(node.enum)) {
       const count = node.enum.length;
       if (count > limits.nodes - acc.nodes) {
-        acc.nodes += count;
+        acc.nodes = limits.nodes + 1;
         return;
       }
       acc.nodes += count;
@@ -802,7 +811,7 @@ export function countSchema(
             acc.properties = Math.max(acc.properties, limits.properties + 1);
             overflowProps = true;
           } else {
-            acc.nodes += keys.length + 1;
+            acc.nodes = limits.nodes + 1;
             overflowNodes = true;
           }
           break;
@@ -821,7 +830,7 @@ export function countSchema(
 
     if (node.items !== undefined) {
       if (1 > limits.nodes - acc.nodes - stack.length) {
-        acc.nodes += 1;
+        acc.nodes = limits.nodes + 1;
         return;
       }
       stack.push({ node: node.items, depth: depth + 1 });
@@ -897,16 +906,24 @@ function preflightSnapshot(contracts: readonly unknown[]): { budget: Budget; ref
  * The queue is bounded like `countNodes`: a child list is pushed only when the
  * node budget still has room for it, so the refusal itself never allocates one
  * stack slot per element of an over-budget document.
+ *
+ * WHY THE KEYS ARE NOT LISTED FIRST (review P2-G)
+ * `Object.keys` builds one string per property BEFORE the first budget
+ * comparison, which is the array-copy defect one level down: the refusal costs
+ * what the budget exists to prevent. The properties are therefore visited with
+ * `for…in` plus a `hasOwn` guard, and the remaining room is re-checked after
+ * each one. The budget is an argument so the bound can be exercised without a
+ * million-node object.
  */
-function preflightValue(root: JsonValue): Refusal[] {
+export function preflightSnapshotValue(root: JsonValue, nodeBudget: number = PROTOCOL_LIMITS.nodes): Refusal[] {
   const refusals: Refusal[] = [];
   let nodes = 0;
   const stack: { node: JsonValue; path: string; depth: number }[] = [{ node: root, path: "", depth: 1 }];
   while (stack.length > 0) {
     const { node, path, depth } = stack.pop() as { node: JsonValue; path: string; depth: number };
     nodes += 1;
-    if (nodes > PROTOCOL_LIMITS.nodes) {
-      refusals.push(refusal("LIMIT_NODES", "", `more than ${PROTOCOL_LIMITS.nodes} JSON nodes`));
+    if (nodes > nodeBudget) {
+      refusals.push(refusal("LIMIT_NODES", "", `more than ${nodeBudget} JSON nodes`));
       return refusals;
     }
     if (depth > PROTOCOL_LIMITS.jsonDepth) {
@@ -920,21 +937,21 @@ function preflightValue(root: JsonValue): Refusal[] {
       continue;
     }
     if (Array.isArray(node)) {
-      if (node.length > PROTOCOL_LIMITS.nodes - nodes - stack.length) {
-        refusals.push(refusal("LIMIT_NODES", "", `more than ${PROTOCOL_LIMITS.nodes} JSON nodes`));
+      if (node.length > nodeBudget - nodes - stack.length) {
+        refusals.push(refusal("LIMIT_NODES", "", `more than ${nodeBudget} JSON nodes`));
         return refusals;
       }
       for (const [index, item] of node.entries()) stack.push({ node: item, path: `${path}/${index}`, depth: depth + 1 });
       continue;
     }
     if (isRecord(node)) {
-      const keys = Object.keys(node);
-      if (keys.length * 2 > PROTOCOL_LIMITS.nodes - nodes - stack.length) {
-        refusals.push(refusal("LIMIT_NODES", "", `more than ${PROTOCOL_LIMITS.nodes} JSON nodes`));
-        return refusals;
-      }
-      for (const key of keys) {
+      for (const key in node) {
+        if (!Object.prototype.hasOwnProperty.call(node, key)) continue;
         nodes += 1;
+        if (nodes + stack.length > nodeBudget) {
+          refusals.push(refusal("LIMIT_NODES", "", `more than ${nodeBudget} JSON nodes`));
+          return refusals;
+        }
         stack.push({ node: node[key] as JsonValue, path: `${path}/${escapePointer(key)}`, depth: depth + 1 });
       }
     }
@@ -975,7 +992,7 @@ export function admitSnapshot(value: JsonValue): SnapshotAdmission {
   }
 
   // 1. Cumulative preflight first: nothing recursive runs on an over-budget input.
-  const valueRefusals = preflightValue(value);
+  const valueRefusals = preflightSnapshotValue(value);
   refusals.push(...valueRefusals);
   // A value that already exhausted a §3 budget is not schema-counted: the
   // preflight that follows is the very work those budgets bound (review P2-B).

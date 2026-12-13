@@ -175,25 +175,46 @@ function sectionsOf(dossier: unknown): unknown[] {
  * (`sections`, `slots`, `component`) and the resolved contract's check count,
  * and stops at the ceiling.
  *
+ * WHY ONLY `kind: "component"` NODES COUNT (review P2-F)
+ * The budget is `componentInstances`: the number of component instances the
+ * renderer will build. r8 counted every queued SECTION and every slot ENTRY,
+ * which is a different quantity — a dossier of 4,097 preserved prose sections
+ * contains zero component instances and was refused as if it held 4,097, and a
+ * slot of text children spent the instance budget one string at a time. A
+ * preserved section is preserved precisely because F1 does not render it
+ * (`validateDossier` pushes it to `preserved` untouched), so it cannot
+ * instantiate anything. The traversal is still bounded — by the global JSON node
+ * budget, which every visited node spends — so an over-budget WALK is refused
+ * without the ceiling having to stand in for it.
+ *
  * WHY IT IS EXPORTED AND WHY IT TAKES A CEILING (review P2-B)
  * The caller needs BOTH numbers before the walk, not only the check total; and
  * the ceiling defaults to the PROTOCOL maximum, which is the one that makes the
  * walk unbounded. A stricter host table is still enforced section by section,
  * where the refusal can name the section it refuses.
+ *
+ * WHY IT ALSO REPORTS `exhausted`
+ * A traversal stopped by the node budget has not counted the whole dossier, and
+ * a partial count that looks like a complete one is exactly how a budget gets
+ * under-reported. The flag says so out loud; `validateDossier` never sees it set,
+ * because the JSON node preflight refuses an over-budget dossier before this
+ * pass runs.
  */
 export function countPlannedInstances(
   value: unknown,
   snapshot: SnapshotHandle,
   ceiling: number = PROTOCOL_LIMITS.componentInstances,
-): { instances: number; checks: number } {
+  nodeBudget: number = PROTOCOL_LIMITS.nodes,
+): { instances: number; checks: number; exhausted: boolean } {
   let instances = 0;
   let checks = 0;
+  let visited = 0;
+  let exhausted = false;
   const sections = sectionsOf(value);
-  // Check the ceiling BEFORE copying or reading top-level sections (review P2-D),
-  // and traverse via index cursors so neither `sections` nor any slot list is
-  // ever spread-copied onto the stack.
-  if (sections.length > ceiling) return { instances: ceiling + 1, checks };
-  if (sections.length === 0) return { instances, checks };
+  if (sections.length === 0) return { instances, checks, exhausted };
+  // The stack is bounded BEFORE it is filled: an array that cannot fit in the
+  // node budget is answered on its `length`, never copied (review P2-D).
+  if (sections.length > nodeBudget) return { instances, checks, exhausted: true };
   const frames: { list: readonly unknown[]; index: number }[] = [{ list: sections, index: 0 }];
   let pending = sections.length;
   while (frames.length > 0) {
@@ -205,6 +226,8 @@ export function countPlannedInstances(
     const node = frame.list[frame.index];
     frame.index += 1;
     pending -= 1;
+    visited += 1;
+    if (visited > nodeBudget) break;
     if (!isRecord(node) || node.kind !== "component") continue;
     instances += 1;
     const id = typeof node.component === "string" ? componentIdOfRef(node.component) : null;
@@ -213,19 +236,34 @@ export function countPlannedInstances(
     if (instances > ceiling) break;
     if (checks > PROTOCOL_LIMITS.totalInstantiatedChecks) break;
     if (!isRecord(node.slots)) continue;
-    // A slot list that cannot fit in what is left of the ceiling is answered on
-    // its `length` alone (review P2-D): enqueuing it element by element would
-    // allocate exactly what the ceiling exists to prevent.
-    let room = ceiling - instances - pending;
-    for (const list of Object.values(node.slots)) {
+    // `for…in` + `hasOwn`, not `Object.values`: the slot names are read one at a
+    // time and each enqueue is checked against what is left of the node budget,
+    // so a slots map that cannot fit is refused without materialising it
+    // (review P2-G).
+    const slots = node.slots as { [name: string]: unknown };
+    for (const name in slots) {
+      if (!Object.prototype.hasOwnProperty.call(slots, name)) continue;
+      // A slot NAME is a node of the JSON model, so it spends the budget before
+      // its children are looked at: a slots map of a million names costs the
+      // budget, not the map (review P2-G).
+      visited += 1;
+      if (visited > nodeBudget) {
+        exhausted = true;
+        break;
+      }
+      const list = slots[name];
       if (!Array.isArray(list) || list.length === 0) continue;
-      if (list.length > room) return { instances: ceiling + 1, checks };
-      room -= list.length;
+      if (list.length > nodeBudget - visited - pending) {
+        exhausted = true;
+        break;
+      }
       pending += list.length;
       frames.push({ list, index: 0 });
     }
+    if (exhausted) break;
   }
-  return { instances, checks };
+  if (visited > nodeBudget) exhausted = true;
+  return { instances, checks, exhausted };
 }
 
 // ---------------------------------------------------------------------------

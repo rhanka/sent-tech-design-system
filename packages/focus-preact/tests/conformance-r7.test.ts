@@ -13,7 +13,7 @@
  * file fail to load and hide six findings behind one module error.
  */
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -25,7 +25,7 @@ import type { JsonValue } from "../src/canonical.js";
 import { REFUSAL_CODES } from "../src/codes.js";
 import * as implementation from "../src/implementation.js";
 import type { Closure, ClosureRoots, ClosureVerification } from "../src/implementation.js";
-import { dsCacheKey, loadDs } from "../src/render/ds.js";
+import { dsBuildKey, loadDs } from "../src/render/ds.js";
 import type { DsLoadResult } from "../src/render/ds.js";
 import type { FocusPaths } from "../src/root.js";
 import { admitSnapshot, admitSnapshotHandle, isSnapshotHandle } from "../src/snapshot.js";
@@ -51,7 +51,12 @@ interface CoverageApi {
 }
 
 interface GateApi {
-  countPlannedInstances(value: unknown, snapshot: SnapshotHandle): { instances: number; checks: number };
+  countPlannedInstances(
+    value: unknown,
+    snapshot: SnapshotHandle,
+    ceiling?: number,
+    nodeBudget?: number,
+  ): { instances: number; checks: number; exhausted: boolean };
 }
 
 const coverage = implementation as unknown as CoverageApi;
@@ -318,17 +323,18 @@ describe("P1-C — structural schema admission completes before relational proof
 // P1-D — SSR provenance is checked, not assumed (§2.2, §10)
 // ---------------------------------------------------------------------------
 
-type CacheKeyFn = (paths: FocusPaths, verifiedDigest?: string) => string;
+type BuildKeyFn = (paths: FocusPaths, options?: { verifiedDigest?: string }) => string;
 type LoadDsFn = (paths: FocusPaths, options?: { verifiedDigest?: string }) => Promise<DsLoadResult>;
 
 describe("P1-D — the SSR bundle is bound to the verified closure (§2.2, §10)", () => {
-  it("keys the SSR cache on the verified implementation closure", () => {
-    const keyOf = dsCacheKey as unknown as CacheKeyFn;
+  it("keys the SSR build on the verified implementation closure", () => {
+    const keyOf = dsBuildKey as unknown as BuildKeyFn;
     const first = `sha256:${"a".repeat(64)}`;
     const second = `sha256:${"b".repeat(64)}`;
-    // A cache entry keyed on a hand-written inventory cannot see the closure.
-    expect(keyOf(paths(), first)).not.toBe(keyOf(paths(), second));
-    expect(keyOf(paths(), first)).toBe(keyOf(paths(), first));
+    // An identity that ignores the closure it claims to build from cannot tell
+    // two closures apart.
+    expect(keyOf(paths(), { verifiedDigest: first })).not.toBe(keyOf(paths(), { verifiedDigest: second }));
+    expect(keyOf(paths(), { verifiedDigest: first })).toBe(keyOf(paths(), { verifiedDigest: first }));
 
     const verification = implementation.verifyImplementationClosure(snapshot().value, {
       ...roots(),
@@ -337,26 +343,26 @@ describe("P1-D — the SSR bundle is bound to the verified closure (§2.2, §10)
     expect(verification.ok).toBe(true);
     const verified = coverage.verifiedClosureDigest(verification);
     expect(verified).toMatch(/^sha256:[0-9a-f]{64}$/);
-    expect(keyOf(paths(), verified)).not.toBe(keyOf(paths(), first));
-    // Two different verified closures mean two different cache entries.
+    expect(keyOf(paths(), { verifiedDigest: verified })).not.toBe(keyOf(paths(), { verifiedDigest: first }));
+    // Two different verified closures are two different builds.
     const altered = { ...verification, runtimeDigest: second } as ClosureVerification;
     expect(coverage.verifiedClosureDigest(altered)).not.toBe(verified);
   });
 
-  it("verifies a cached bundle before importing it", async () => {
-    const load = loadDs as unknown as LoadDsFn;
-    const first = await load(paths());
-    const cached = readFileSync(first.bundlePath, "utf8");
-    expect(cached).toContain("export");
-
-    // A cache entry is a claim, not a proof: keep every marker the reuse rule of
-    // `d3477ff1b` looked for, and change the bytes.
-    writeFileSync(first.bundlePath, `${cached}\n// injected by a tampered cache\n`, "utf8");
-    const second = await load(paths());
-    expect(second.bundlePath).toBe(first.bundlePath);
-    expect(second.built).toBe(true);
-    expect(readFileSync(first.bundlePath, "utf8")).not.toContain("injected by a tampered cache");
-    expect(second.bundleBytes).toBe(first.bundleBytes);
+  it("keeps no bundle on disk for a cache to be tampered with", async () => {
+    const cacheDir = mkdtempSync(join(tmpdir(), "focus-r7-ssr-nodisk-"));
+    try {
+      const isolated: FocusPaths = { ...paths(), cacheDir };
+      const loaded = await (loadDs as unknown as LoadDsFn)(isolated);
+      expect(loaded.built).toBe(true);
+      expect(loaded.bundleBytes).toBeGreaterThan(0);
+      // The r6/r7 loader answered with a `bundlePath` under `.focus-cache`; the
+      // verified bytes are now imported from memory, so no such file exists.
+      expect("bundlePath" in loaded).toBe(false);
+      expect(readdirSync(cacheDir)).toEqual([]);
+    } finally {
+      rmSync(cacheDir, { recursive: true, force: true });
+    }
   }, 180_000);
 
   it("threads the verified closure into the build's SSR load", async () => {
@@ -370,8 +376,10 @@ describe("P1-D — the SSR bundle is bound to the verified closure (§2.2, §10)
       dsModule: dsModuleOf,
     });
     const verified = coverage.verifiedClosureDigest(verification);
+    const keyOf = dsBuildKey as unknown as BuildKeyFn;
     const loaded = await (loadDs as unknown as LoadDsFn)(paths(), { verifiedDigest: verified });
-    expect(loaded.cacheKey).toBe((dsCacheKey as unknown as CacheKeyFn)(paths(), verified));
+    expect(loaded.key).toBe(keyOf(paths(), { verifiedDigest: verified }));
+    expect(loaded.key).not.toBe(keyOf(paths(), { verifiedDigest: `sha256:${"c".repeat(64)}` }));
   }, 180_000);
 });
 
@@ -457,7 +465,11 @@ describe("P2-D — an over-budget walk allocates nothing it refuses (§3)", () =
     expect(array.indexReads()).toBe(0);
   });
 
-  it("counts instances without enqueuing an over-ceiling slot list", () => {
+  // CORRECTION (r9): the slot below used to be counted as 4,097 component
+  // instances, which is the defect P2-F describes — slot strings are not
+  // instances. What survives is the allocation property: a slot list too large
+  // for the node budget is answered on its `length`, never enqueued or read.
+  it("counts instances without enqueuing a slot list that cannot fit the node budget", () => {
     expect(gateApi.countPlannedInstances).toBeTypeOf("function");
     const children = countingArray(PROTOCOL_LIMITS.componentInstances + 1);
     const dossier = {
@@ -472,8 +484,14 @@ describe("P2-D — an over-budget walk allocates nothing it refuses (§3)", () =
         },
       ],
     };
-    const planned = gateApi.countPlannedInstances(dossier as unknown as ContractDossier, snapshot().handle);
-    expect(planned.instances).toBeGreaterThan(PROTOCOL_LIMITS.componentInstances);
+    const planned = gateApi.countPlannedInstances(
+      dossier as unknown as ContractDossier,
+      snapshot().handle,
+      PROTOCOL_LIMITS.componentInstances,
+      8,
+    );
+    expect(planned.exhausted).toBe(true);
+    expect(planned.instances).toBe(1);
     expect(children.indexReads()).toBe(0);
   });
 });

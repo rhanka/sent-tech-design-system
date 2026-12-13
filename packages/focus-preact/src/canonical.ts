@@ -600,6 +600,14 @@ export function parseStrictJson(input: string | Uint8Array, options: StrictParse
  * room — `ceiling` minus what is counted and what is already queued — is
  * therefore checked BEFORE a child list is walked, and an array that cannot fit
  * is refused on its `length` alone.
+ *
+ * WHY THE KEYS ARE WALKED WITH `for…in` AND NOT WITH `Object.keys` (review P2-G)
+ * `Object.keys` materialises one string per property of the hostile object
+ * BEFORE the first budget comparison, so the refusal itself allocates
+ * proportional to the input it was meant to refuse — the same defect as the
+ * array copy, one level down. `for…in` plus a `hasOwn` guard visits the
+ * properties one at a time and the remaining room is re-checked after each, so
+ * an over-budget object costs the budget and not the object.
  */
 export function countNodes(value: JsonValue, ceiling: number = DECODER_LIMITS.nodes): number {
   let total = 0;
@@ -616,11 +624,11 @@ export function countNodes(value: JsonValue, ceiling: number = DECODER_LIMITS.no
       continue;
     }
     if (node !== null && typeof node === "object") {
-      const keys = Object.keys(node);
       // A key and its value are both nodes (spec §3), so room is spent in pairs.
-      if (keys.length * 2 > room) return ceiling + 1;
-      for (const key of keys) {
+      for (const key in node) {
+        if (!Object.prototype.hasOwnProperty.call(node, key)) continue;
         total += 1;
+        if (total + stack.length > ceiling) return ceiling + 1;
         stack.push((node as { [key: string]: JsonValue })[key] as JsonValue);
       }
     }
@@ -635,8 +643,16 @@ export function countNodes(value: JsonValue, ceiling: number = DECODER_LIMITS.no
  * The queue is bounded by the same rule as `countNodes` (review P2-D): a child
  * list is only enqueued when the protocol node budget still has room for it, so
  * a document that cannot fit is answered without one stack slot per element.
+ *
+ * Keys are walked the same way as `countNodes` (review P2-G): `for…in` plus
+ * `hasOwn`, one property at a time, so an object with a million keys is refused
+ * after the budget, not after the object.
  */
-export function depthOf(value: JsonValue, ceiling: number = DECODER_LIMITS.jsonDepth): number {
+export function depthOf(
+  value: JsonValue,
+  ceiling: number = DECODER_LIMITS.jsonDepth,
+  nodeBudget: number = DECODER_LIMITS.nodes,
+): number {
   let deepest = 0;
   let visited = 0;
   const stack: { node: JsonValue; depth: number }[] = [{ node: value, depth: 1 }];
@@ -644,17 +660,17 @@ export function depthOf(value: JsonValue, ceiling: number = DECODER_LIMITS.jsonD
     const { node, depth } = stack.pop() as { node: JsonValue; depth: number };
     visited += 1;
     if (depth > deepest) deepest = depth;
-    if (deepest > ceiling || visited > DECODER_LIMITS.nodes) return deepest;
-    const room = DECODER_LIMITS.nodes - visited - stack.length;
+    if (deepest > ceiling || visited > nodeBudget) return deepest;
+    const room = nodeBudget - visited - stack.length;
     if (Array.isArray(node)) {
       if (node.length > room) return deepest;
       for (const item of node) stack.push({ node: item, depth: depth + 1 });
       continue;
     }
     if (node !== null && typeof node === "object") {
-      const keys = Object.keys(node);
-      if (keys.length > room) return deepest;
-      for (const key of keys) {
+      for (const key in node) {
+        if (!Object.prototype.hasOwnProperty.call(node, key)) continue;
+        if (visited + stack.length >= nodeBudget) return deepest;
         stack.push({ node: (node as { [key: string]: JsonValue })[key] as JsonValue, depth: depth + 1 });
       }
     }
