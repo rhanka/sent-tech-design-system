@@ -231,11 +231,11 @@ closure only) rather than the snapshot. The builder prints a size report split b
 SSR HTML, runtime JS and CSS, raw and gzip:
 
 ```
-artifact   97412 B (5 components, 2 island(s))
+artifact   97472 B (5 components, 2 island(s))
   ssr-html        12643 B raw     2994 B gzip
   runtime-js      61811 B raw    24143 B gzip
-  css             18105 B raw     3483 B gzip
-  total           97412 B raw    33869 B gzip
+  css             18165 B raw     3503 B gzip
+  total           97472 B raw    33885 B gzip
 ```
 
 Two builds of the same dossier are byte-identical. The server render is complete
