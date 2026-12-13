@@ -132,9 +132,13 @@
     );
   }
 
-  /** `children` of an action row, `undefined` for divider and group rows. */
-  const childList = (item: MenuItem): MenuItem[] | undefined => {
-    const children = (item as MenuActionItem).children;
+  /**
+   * `children` of an action row, `undefined` for divider and group rows.
+   * Accepts a missing item: a panel one level down can outlive the row that
+   * held it until the `items`-validation $effect prunes `openPath`.
+   */
+  const childList = (item: MenuItem | undefined): MenuItem[] | undefined => {
+    const children = (item as MenuActionItem | undefined)?.children;
     return Array.isArray(children) ? children : undefined;
   };
 

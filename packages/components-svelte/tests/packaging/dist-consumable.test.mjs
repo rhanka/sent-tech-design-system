@@ -1,5 +1,5 @@
 /**
- * Published-dist consumability, the two packaging defects reported against
+ * Published-dist consumability, the packaging defects reported against
  * `@sentropic/design-system-svelte@0.73.0`:
  *
  * 1. every `dist/*.svelte` must be plain JavaScript — no `lang="ts"`, no type
@@ -14,27 +14,47 @@
  *    `svelte` condition, plain esbuild the `default` one), and every entry the
  *    map answered before still answers.
  *
- * WHAT THIS DOES NOT COVER: no component is mounted — `compile()` proves the
- * shipped file parses and needs no TypeScript transform, not that it renders.
- * No bundler runs either: esbuild / esbuild-svelte are not workspace
- * dependencies and this test installs nothing, so it exercises the compile step
- * those plug-ins delegate to.
+ * Three consumer witnesses back point 2 up, because "it compiles here" is not
+ * the same claim as "a consumer can use it":
+ *
+ * - a real esbuild bundle of an entry that deep-imports `Button.svelte` and the
+ *   barrel. esbuild never asks for the `svelte` condition, so serving that
+ *   entry is `default`-condition resolution, and the bundle only builds if the
+ *   shipped template compiles without preprocessing;
+ * - the same deep import resolved by a Node child process started *without*
+ *   `--conditions=svelte`, which is the `default` entry alone;
+ * - `tests/packaging/consumer/consumer.ts` type-checked with `tsc -p` and
+ *   `moduleResolution: bundler`: the default export's props and a generic
+ *   declaration carried by a component's `.svelte.d.ts` (`DataTableColumn<R>`)
+ *   are both inferred through the deep import. The fixture asserts negatively
+ *   (`@ts-expect-error`), so a declaration that degraded to `any` fails there.
+ *
+ * WHAT THIS DOES NOT COVER: no component is mounted — `compile()`, esbuild and
+ * `tsc` prove the shipped file parses, bundles and types, not that it renders.
+ * The bundle runs no application code either; it is inspected, not executed.
  *
  * Needs a built `dist/`; runs through the package script `test:dist`
- * (`node --conditions=svelte --test tests/packaging/dist-consumable.test.mjs`),
- * never through `vitest run src`, which stays dist-free.
+ * (`node --conditions=svelte --test "tests/packaging/*.test.mjs"`), never
+ * through `vitest run src`, which stays dist-free.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compile } from "svelte/compiler";
 
 const PACKAGE_DIR = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
+const REPO_ROOT = dirname(dirname(PACKAGE_DIR));
 const DIST_DIR = join(PACKAGE_DIR, "dist");
 const PACKAGE_NAME = "@sentropic/design-system-svelte";
 const manifest = JSON.parse(readFileSync(join(PACKAGE_DIR, "package.json"), "utf8"));
+
+/** `require` anchored at the workspace root: esbuild and tsc live there. */
+const requireWorkspace = createRequire(join(REPO_ROOT, "package.json"));
 
 /** Every `.svelte` file under `dist/`, at any depth, package-relative. */
 function distSvelteFiles(dir = DIST_DIR) {
@@ -114,4 +134,104 @@ test("every previously published entry is still exported", () => {
       `the exports map no longer answers \`${entry}\``
     );
   }
+});
+
+test("a plain bundler bundles the deep import and the barrel", async () => {
+  // esbuild is what the defect was reported against. It is a pinned
+  // devDependency of the workspace's ui-ontology, so a root install always
+  // provides it; resolve it from there rather than declaring it twice.
+  const { build } = requireWorkspace("esbuild");
+  const work = mkdtempSync(join(tmpdir(), "st-svelte-bundle-"));
+  try {
+    writeFileSync(
+      join(work, "entry.js"),
+      [
+        `import Button from "${PACKAGE_NAME}/Button.svelte";`,
+        `import { DataTable } from "${PACKAGE_NAME}";`,
+        "export { Button, DataTable };",
+        ""
+      ].join("\n")
+    );
+
+    const result = await build({
+      absWorkingDir: work,
+      entryPoints: ["entry.js"],
+      bundle: true,
+      write: false,
+      metafile: true,
+      format: "esm",
+      platform: "browser",
+      // No `svelte` condition: this is the `default` entry, the one a bundler
+      // without Svelte awareness reads.
+      logLevel: "silent",
+      nodePaths: [join(REPO_ROOT, "node_modules")],
+      plugins: [
+        {
+          name: "svelte",
+          setup(build) {
+            // What esbuild-svelte does: compile the shipped file, unmodified.
+            build.onLoad({ filter: /\.svelte$/ }, async (args) => {
+              const source = readFileSync(args.path, "utf8");
+              const { js } = compile(source, {
+                filename: args.path,
+                generate: "client"
+              });
+              return { contents: js.code, loader: "js", resolveDir: dirname(args.path) };
+            });
+          }
+        }
+      ]
+    });
+
+    assert.deepEqual(result.errors, []);
+    const inputs = Object.keys(result.metafile.inputs);
+    const wanted = "packages/components-svelte/dist/Button.svelte";
+    assert.ok(
+      inputs.some((input) => input.replaceAll("\\", "/").endsWith(wanted)),
+      `esbuild did not bundle ${wanted}; inputs were:\n${inputs.join("\n")}`
+    );
+    assert.ok(
+      inputs.some((input) => input.includes("components-svelte/dist/index.js")),
+      "esbuild did not bundle the barrel entry"
+    );
+    assert.ok(result.outputFiles[0].text.length > 1000, "the bundle came out empty");
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("the deep import and its types answer without the svelte condition", () => {
+  // `default`, not `svelte`: a child process that never asked for the condition.
+  // A missing `default` entry raises ERR_PACKAGE_PATH_NOT_EXPORTED here.
+  const specifier = JSON.stringify(`${PACKAGE_NAME}/Button.svelte`);
+  const script = `console.log(import.meta.resolve(${specifier}));`;
+  const env = { ...process.env };
+  delete env.NODE_OPTIONS;
+
+  const resolved = execFileSync(process.execPath, ["--input-type=module", "-e", script], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    env
+  }).trim();
+
+  assert.equal(manifest.exports["./*.svelte"].default, "./dist/*.svelte");
+  assert.equal(fileURLToPath(resolved), resolve(DIST_DIR, "Button.svelte"));
+});
+
+test("a consumer infers types through the deep import, generics included", () => {
+  // `typescript` is a pinned devDependency of the workspace root. The fixture
+  // asserts props and a generic declaration negatively, so declarations that
+  // degraded to `any` leave `@ts-expect-error` unused and fail there.
+  const tsc = join(dirname(requireWorkspace.resolve("typescript/package.json")), "bin/tsc");
+  const result = spawnSync(
+    process.execPath,
+    [tsc, "-p", join(PACKAGE_DIR, "tests/packaging/consumer")],
+    { cwd: REPO_ROOT, encoding: "utf8" }
+  );
+
+  assert.equal(
+    result.status,
+    0,
+    `tsc rejected the consumer fixture:\n${result.stdout ?? ""}${result.stderr ?? ""}`
+  );
 });
