@@ -215,7 +215,14 @@ describe("React design system catalogue", () => {
 
     const wrapper = screen.getByRole("button", { name: "Inside" }).parentElement;
     expect(wrapper?.getAttribute("data-st-theme")).toBe(sentTechTheme.id);
-    const style = document.head.querySelector("style[data-st-theme-provider='sent-tech']");
+    // The sheet carries the theme id on the ownership attribute of the module
+    // that wrote it: the hand-written provider tags `data-st-theme-provider`,
+    // and the React build emitted from the Preact source — the module this
+    // barrel resolves to in the preact React leg — tags `data-st-theme-preact`.
+    // Both compile the same scope, which is what this case pins.
+    const style = document.head.querySelector(
+      "style[data-st-theme-provider='sent-tech'], style[data-st-theme-preact='sent-tech']",
+    );
     expect(style?.textContent).toContain('[data-st-theme="sent-tech"]');
     expect(style?.textContent).toContain("--st-semantic-text-primary");
   });
@@ -235,7 +242,11 @@ describe("React design system catalogue", () => {
       ),
     ).not.toThrow();
     expect(screen.getByRole("button", { name: "Still here" })).toBeTruthy();
-    expect(document.head.querySelector("style[data-st-theme-provider='probe']")).toBeNull();
+    expect(
+      document.head.querySelector(
+        "style[data-st-theme-provider='probe'], style[data-st-theme-preact='probe']",
+      ),
+    ).toBeNull();
   });
 
   it("rejects an unsafe namespace before rendering and removes the style it installed", () => {
@@ -244,7 +255,11 @@ describe("React design system catalogue", () => {
         <Button>Inside</Button>
       </ThemeProvider>,
     );
-    const styleSelector = "style[data-st-theme-provider='sent-tech']";
+    // Same pair of ownership attributes as the case above: the hand-written
+    // provider tags the sheet `data-st-theme-provider`, the React build emitted
+    // from the Preact source tags it `data-st-theme-preact`.
+    const styleSelector =
+      "style[data-st-theme-provider='sent-tech'], style[data-st-theme-preact='sent-tech']";
     expect(document.head.querySelector(styleSelector)).not.toBeNull();
     expect(() =>
       rerender(
