@@ -20,8 +20,22 @@
  * Every relative import reachable from the entry points (the five adapters and
  * their DS components, `src/runtime/islands.ts` and its own imports), plus every
  * bare package those reach — `preact`, `preact/hooks`, `preact/jsx-runtime`,
- * `@preact/signals`, `lucide-preact`. The package record pins the exact
- * published release (version) and the bytes of the module esbuild resolves.
+ * `@preact/signals`, `lucide-preact` — AND the modules inside those packages.
+ * The package record pins the exact published release (version) and the bytes of
+ * the module esbuild resolves; the walk then continues INSIDE the package, so
+ * `preact/dist/preact.module.js`, `preact/hooks/dist/hooks.module.js`,
+ * `@preact/signals-core/dist/signals-core.module.js` and everything they import
+ * are modules of the closure in their own right (review P1-A: a walk that stops
+ * at the package entry describes an inventory, not the build).
+ *
+ * WHY THE CONDITIONS FOLLOW THE BUNDLER
+ * `exports` conditions are resolved in the order esbuild resolves them for the
+ * artifact it builds (`platform: "browser"`, ESM), so `preact` resolves to
+ * `dist/preact.module.js` here exactly as it does in the bundle. A different
+ * order would hash a file the artifact never contains and miss the one it does.
+ * `verifyBundlerCoverage` then proves the equivalence the other way round: every
+ * input esbuild reports for the real bundle is a recorded module of this
+ * closure, with the same digest.
  *
  * WHY THE WALK INCLUDES `import type`
  * A type-only import is dropped by the bundler, so including it over-covers by
@@ -38,7 +52,7 @@
  */
 
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { digestOf, digestOfBytes, utf8Encode } from "./canonical.js";
 import type { JsonValue } from "./canonical.js";
 import { compareRefusals } from "./codes.js";
@@ -107,8 +121,16 @@ function adapterFileOf(component: string): string {
 /** A JS/TS module candidate list: `.js` specifiers resolve to TS sources. */
 const CANDIDATE_SUFFIXES = ["", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", "/index.ts", "/index.tsx", "/index.js"];
 
+/**
+ * ESM edges, tolerant of minification.
+ *
+ * `\s*` after the keyword, not `\s+`: a published dist file writes
+ * `import{createElement}from"preact"` and `export{signal}from"@preact/signals-core"`,
+ * and a walk that required whitespace there silently lost every edge of every
+ * dependency that ships minified — the closure then described the first hop only.
+ */
 const IMPORT_PATTERNS = [
-  /(?:^|[\s;{}()])(?:import|export)\s+(?:type\s+)?[^'"`;]*?\bfrom\s*["']([^"']+)["']/g,
+  /(?:^|[\s;{}()])(?:import|export)\s*(?:type\s+)?[^'"`;]*?\bfrom\s*["']([^"']+)["']/g,
   /(?:^|[\s;{}()])(?:import|export)\s*["']([^"']+)["']/g,
   /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
   /\brequire\s*\(\s*["']([^"']+)["']\s*\)/g,
@@ -119,6 +141,21 @@ function stripComments(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
 }
 
+/**
+ * A specifier never contains whitespace, a quote or a backslash.
+ *
+ * WHY THE GUARD IS PART OF THE SCANNER
+ * The patterns above are regexes over source text, and a string that ends with
+ * the word `export` followed by a `")` reads as the start of an import to a
+ * greedy pattern. Before this guard, `visitBare` returned silently for the
+ * garbage, which is the worst of both worlds: a real unresolvable package was
+ * ignored and a false positive was invisible. Rejecting anything that cannot be
+ * a module specifier keeps the walk honest in both directions.
+ */
+function isSpecifier(value: string): boolean {
+  return value.length > 0 && value.length <= 256 && !/[\s"'`\\]/.test(value);
+}
+
 function specifiersOf(text: string): string[] {
   const stripped = stripComments(text);
   const found = new Set<string>();
@@ -126,7 +163,7 @@ function specifiersOf(text: string): string[] {
     pattern.lastIndex = 0;
     for (const match of stripped.matchAll(pattern)) {
       const specifier = match[1];
-      if (typeof specifier === "string" && specifier !== "") found.add(specifier);
+      if (typeof specifier === "string" && isSpecifier(specifier)) found.add(specifier);
     }
   }
   return [...found].sort();
@@ -169,8 +206,8 @@ function splitSpecifier(specifier: string): { name: string; subpath: string } {
   return { name: nameParts.join("/"), subpath: parts.slice(nameParts.length).join("/") };
 }
 
-/** `exports` conditions in the order esbuild resolves an ESM import. */
-const CONDITIONS = ["import", "browser", "module", "default"] as const;
+/** `exports` conditions in the order esbuild resolves a browser ESM import. */
+const CONDITIONS = ["browser", "import", "module", "default"] as const;
 
 function pickCondition(entry: unknown): string | null {
   if (typeof entry === "string") return entry;
@@ -218,6 +255,8 @@ interface Walk {
   readonly packages: Map<string, ClosurePackage>;
   /** Recorded path -> absolute path, so the walk never re-derives one from the other. */
   readonly absolute: Map<string, string>;
+  /** Recorded paths still to scan. A bare package entry joins this queue. */
+  readonly queue: string[];
   readonly read: ReadBytes;
   readonly roots: ClosureRoots;
 }
@@ -237,24 +276,38 @@ function recordFile(walk: Walk, absolute: string): string {
   return key;
 }
 
+/**
+ * Record a bare package AND walk into it.
+ *
+ * The package record says "this release, this entry, these bytes". The entry is
+ * also a MODULE of the closure, and it is queued like any other, because the
+ * bytes that actually run are the ones the entry imports: preact's
+ * `dist/preact.module.js` pulls in nothing, but `preact/hooks` and
+ * `@preact/signals` re-export from `preact` and `@preact/signals-core`, and a
+ * walk that stopped at the entry would leave those bytes outside the digest.
+ */
 function visitBare(walk: Walk, fromDirectory: string, specifier: string): void {
   const { name, subpath } = splitSpecifier(specifier);
   const packageDir = findPackageDir(fromDirectory, name, walk.roots.repoRoot);
-  if (packageDir === null) return;
+  if (packageDir === null) throw new Error(`implementation closure cannot find package ${name} from ${fromDirectory}`);
   const manifestBytes = walk.read(join(packageDir, "package.json"));
   const manifest = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(manifestBytes)) as { version?: unknown };
   const entry = entryFromManifest(manifest as unknown as { [key: string]: unknown }, subpath);
   const resolved = entry === null ? null : resolve(packageDir, entry);
-  if (resolved === null || !existsSync(resolved)) return;
-  const recorded = toPosix(join("node_modules", name, relative(packageDir, resolved)));
-  if (walk.packages.has(`${name}\u0000${specifier}`)) return;
-  walk.packages.set(`${name}\u0000${specifier}`, {
+  if (resolved === null || !existsSync(resolved)) {
+    throw new Error(`implementation closure cannot resolve ${specifier} inside ${name}`);
+  }
+  const key = `${name}\u0000${specifier}`;
+  if (walk.packages.has(key)) return;
+  const recorded = recordFile(walk, resolved);
+  walk.packages.set(key, {
     name,
     version: typeof manifest.version === "string" ? manifest.version : "",
     specifier,
     path: recorded,
-    digest: digestOfBytes(walk.read(resolved)),
+    digest: (walk.modules.get(recorded) as ClosureModule).digest,
   });
+  walk.queue.push(recorded);
 }
 
 function absoluteOf(roots: ClosureRoots, entry: ClosureEntryPoint): string {
@@ -262,21 +315,34 @@ function absoluteOf(roots: ClosureRoots, entry: ClosureEntryPoint): string {
 }
 
 /**
+ * The JSX runtime the exporter compiles against (`jsxImportSource: "preact"`).
+ *
+ * WHY IT IS AN EDGE THE SCANNER CANNOT SEE
+ * A JSX element compiles to a call into `preact/jsx-runtime`, and that import
+ * exists in the OUTPUT, not in any source text: esbuild injects it from a build
+ * option. A walk over source specifiers therefore cannot record these bytes, and
+ * the bundler-coverage check refused the artifact for consuming a module no
+ * closure knew. Recording it here is the honest fix — the bytes do run — and
+ * over-coverage is the safe direction for a digest, as `visitBare` argues.
+ */
+export const JSX_RUNTIME_SPECIFIER = "preact/jsx-runtime";
+
+/**
  * Walk the import graph from `entries`, recording every module and every bare
  * package it can reach. Deterministic: the result is sorted by path.
  */
 export function collectClosure(roots: ClosureRoots, entries: readonly ClosureEntryPoint[], read: ReadBytes = defaultRead): Closure {
-  const walk: Walk = { modules: new Map(), packages: new Map(), absolute: new Map(), read, roots };
-  const queue: string[] = [];
+  const walk: Walk = { modules: new Map(), packages: new Map(), absolute: new Map(), queue: [], read, roots };
   for (const entry of entries) {
     const absolute = absoluteOf(roots, entry);
     if (!existsSync(absolute)) throw new Error(`implementation entry point is missing: ${entry.path}`);
-    queue.push(recordFile(walk, absolute));
+    walk.queue.push(recordFile(walk, absolute));
   }
+  visitBare(walk, roots.packageDir, JSX_RUNTIME_SPECIFIER);
 
   const visited = new Set<string>();
-  while (queue.length > 0) {
-    const recorded = queue.shift() as string;
+  while (walk.queue.length > 0) {
+    const recorded = walk.queue.shift() as string;
     if (visited.has(recorded)) continue;
     visited.add(recorded);
     const absolute = walk.absolute.get(recorded) as string;
@@ -285,7 +351,7 @@ export function collectClosure(roots: ClosureRoots, entries: readonly ClosureEnt
       if (specifier.startsWith(".") || specifier.startsWith("/")) {
         const located = locateModule(dirname(absolute), specifier);
         if (located === null) throw new Error(`implementation closure cannot resolve ${specifier} from ${recorded}`);
-        queue.push(recordFile(walk, located.absolute));
+        walk.queue.push(recordFile(walk, located.absolute));
         continue;
       }
       if (specifier.startsWith("node:")) continue;
@@ -311,23 +377,49 @@ export function adapterClosure(roots: ClosureRoots, component: string, dsModule:
   return collectClosure(roots, adapterEntryPoints(component, dsModule), read);
 }
 
+/**
+ * What a digest commits to, beyond the bytes: the DECLARATION (spec §2.2).
+ *
+ * WHY IT BELONGS IN THE PAYLOAD
+ * `adapterDigest` covers "the trusted adapter and its implementation
+ * dependencies". A digest computed over a closure alone says nothing about
+ * WHICH adapter and WHICH DS module that closure was walked from, so the same
+ * bytes could be declared under a different pairing and still verify. Binding
+ * the declaration into the digest means a snapshot cannot re-point `Card` at
+ * another component's implementation without changing the digest the gate
+ * checks — which is exactly the obligation §2.2 puts on the record.
+ */
+export interface ClosureDeclaration {
+  /** Package-relative adapter entry, e.g. `src/adapters/card.ts`. */
+  readonly adapter: string;
+  /** Repository-relative DS module, e.g. `packages/components-preact/src/Card.tsx`. */
+  readonly implementation: string;
+}
+
+/** The declaration of one component, derived from the same table the walk uses. */
+export function declarationOf(component: string, dsModule: string): ClosureDeclaration {
+  const [adapter, implementation] = adapterEntryPoints(component, dsModule);
+  return { adapter: (adapter as ClosureEntryPoint).path, implementation: (implementation as ClosureEntryPoint).path };
+}
+
 /** `runtimeDigest`: the trusted runtime bundle, as a closure. */
 export function runtimeDigestOf(closure: Closure): string {
   return digestOf({
     format: IMPLEMENTATION_FORMAT,
     kind: "runtime",
-    entry: RUNTIME_ENTRY.path,
+    declaration: { runtime: RUNTIME_ENTRY.path } as unknown as JsonValue,
     modules: closure.modules as unknown as JsonValue[],
     packages: closure.packages as unknown as JsonValue[],
   });
 }
 
-/** `adapterDigest`: the adapter and its implementation dependencies. */
-export function adapterDigestOf(component: string, closure: Closure): string {
+/** `adapterDigest`: the adapter, its declaration and its implementation dependencies. */
+export function adapterDigestOf(component: string, declaration: ClosureDeclaration, closure: Closure): string {
   return digestOf({
     format: IMPLEMENTATION_FORMAT,
     kind: "adapter",
     component,
+    declaration: { adapter: declaration.adapter, implementation: declaration.implementation } as unknown as JsonValue,
     modules: closure.modules as unknown as JsonValue[],
     packages: closure.packages as unknown as JsonValue[],
   });
@@ -347,7 +439,14 @@ export interface ClosureVerification {
   readonly refusals: Refusal[];
   readonly runtimeDigest: string;
   readonly adapters: { readonly id: string; readonly digest: string }[];
+  /** The closures themselves, so the exporter can prove bundler coverage. */
+  readonly closures: ReadonlyMap<string, Closure>;
+  /** The declarations each adapter digest commits to. */
+  readonly declarations: ReadonlyMap<string, ClosureDeclaration>;
 }
+
+/** The key of the runtime closure in `ClosureVerification.closures`. */
+export const RUNTIME_CLOSURE_KEY = "\u0000runtime";
 
 /**
  * Recompute the implementation closure of an admitted snapshot and compare it
@@ -365,8 +464,12 @@ export function verifyImplementationClosure(
   const refusals: Refusal[] = [];
   const read = options.read ?? defaultRead;
   const roots: ClosureRoots = { packageDir: options.packageDir, repoRoot: options.repoRoot };
+  const closures = new Map<string, Closure>();
+  const declarations = new Map<string, ClosureDeclaration>();
 
-  const runtime = runtimeDigestOf(runtimeClosure(roots, read));
+  const runtimeClosureOf = runtimeClosure(roots, read);
+  closures.set(RUNTIME_CLOSURE_KEY, runtimeClosureOf);
+  const runtime = runtimeDigestOf(runtimeClosureOf);
   if (runtime !== snapshot.runtimeDigest) {
     refusals.push({
       code: "IMPLEMENTATION_DIGEST_MISMATCH",
@@ -377,7 +480,11 @@ export function verifyImplementationClosure(
 
   const adapters: { id: string; digest: string }[] = [];
   for (const contract of snapshot.contracts) {
-    const digest = adapterDigestOf(contract.id, adapterClosure(roots, contract.id, options.dsModule(contract.id), read));
+    const declaration = declarationOf(contract.id, options.dsModule(contract.id));
+    const closure = adapterClosure(roots, contract.id, options.dsModule(contract.id), read);
+    closures.set(contract.id, closure);
+    declarations.set(contract.id, declaration);
+    const digest = adapterDigestOf(contract.id, declaration, closure);
     adapters.push({ id: contract.id, digest });
     if (digest !== contract.adapterDigest) {
       refusals.push({
@@ -388,7 +495,97 @@ export function verifyImplementationClosure(
     }
   }
 
-  return { ok: refusals.length === 0, refusals: refusals.sort(compareRefusals), runtimeDigest: runtime, adapters };
+  return {
+    ok: refusals.length === 0,
+    refusals: refusals.sort(compareRefusals),
+    runtimeDigest: runtime,
+    adapters,
+    closures,
+    declarations,
+  };
+}
+
+/**
+ * Map one input esbuild reported to the machine-independent path a closure
+ * records, or `null` when the input is not a file of the trusted tree.
+ *
+ * A `node_modules` path is keyed on its LAST `node_modules/` segment, so the
+ * record is `node_modules/preact/dist/preact.module.js` whatever symlink or
+ * store the install lives in. Everything else is resolved from the package root
+ * and read back through the same rule the walk uses.
+ */
+export function normaliseBundlerInput(input: string, roots: ClosureRoots): string | null {
+  const marker = "/node_modules/";
+  const at = input.lastIndexOf(marker);
+  if (at >= 0) return `node_modules/${input.slice(at + marker.length)}`;
+  if (input.startsWith("<")) return null;
+  const absolute = isAbsolute(input) ? input : resolve(roots.packageDir, input);
+  const inPackage = relative(roots.packageDir, absolute);
+  if (!inPackage.startsWith("..") && !inPackage.startsWith("/")) return toPosix(inPackage);
+  const inRepo = relative(roots.repoRoot, absolute);
+  if (!inRepo.startsWith("..") && !inRepo.startsWith("/")) return toPosix(inRepo);
+  return null;
+}
+
+/**
+ * Every input the bundler consumed must be a recorded module of a verified
+ * closure (spec §2.2, review P1-A).
+ *
+ * WHY THIS IS THE EQUIVALENCE PROOF
+ * `runtimeDigest` and `adapterDigest` are computed by a static walk; esbuild
+ * computes its own graph. This function compares the two in the only direction
+ * that can be dishonest: a byte that reaches the artifact without appearing in
+ * the closure. The static walk over-covers (it reads `import type` lines, which
+ * the bundler drops) and must, because over-coverage only makes the digest
+ * stricter. Under-coverage is refused here, before the artifact is assembled.
+ */
+export function verifyBundlerCoverage(
+  inputs: readonly string[],
+  closures: ReadonlyMap<string, Closure>,
+  roots: ClosureRoots,
+): Refusal[] {
+  const recorded = new Map<string, ClosureModule>();
+  for (const closure of closures.values()) for (const module of closure.modules) recorded.set(module.path, module);
+  const refusals: Refusal[] = [];
+  const seen = new Set<string>();
+  for (const input of inputs) {
+    const path = normaliseBundlerInput(input, roots);
+    if (path === null) {
+      refusals.push({ code: "IMPLEMENTATION_CLOSURE_INCOMPLETE", path: "/bundle", detail: `bundler consumed ${input}, which is outside the trusted tree` });
+      continue;
+    }
+    if (seen.has(path)) continue;
+    seen.add(path);
+    const module = recorded.get(path);
+    if (module === undefined) {
+      refusals.push({ code: "IMPLEMENTATION_CLOSURE_INCOMPLETE", path: `/${path}`, detail: "bundler consumed a module no closure recorded" });
+      continue;
+    }
+    const bytes = defaultRead(absoluteOfRecorded(path, roots));
+    if (digestOfBytes(bytes) !== module.digest) {
+      refusals.push({ code: "IMPLEMENTATION_DIGEST_MISMATCH", path: `/${path}`, detail: "the recorded digest no longer describes the bytes" });
+    }
+  }
+  return refusals.sort(compareRefusals);
+}
+
+/**
+ * Where a recorded closure path lives on disk, for a byte re-read.
+ *
+ * `recordPath` is NOT injective by inspection: it writes a path relative to the
+ * package when the file is inside it, and relative to the repository otherwise,
+ * so a recorded DS module reads `packages/components-preact/src/...` and a
+ * recorded dependency reads `node_modules/preact/...`. The inverse therefore
+ * tries the package root first — the same order the walk uses — and falls back
+ * to the repository root. Assuming one root instead of guessing right resolves
+ * every DS module to `<package>/packages/components-preact/src/...`, a file
+ * that does not exist, and the byte check then fails on a module it should have
+ * confirmed.
+ */
+export function absoluteOfRecorded(recorded: string, roots: ClosureRoots): string {
+  const inPackage = join(roots.packageDir, recorded);
+  if (existsSync(inPackage)) return inPackage;
+  return join(roots.repoRoot, recorded);
 }
 
 /** One-line witness for the report and the tests. */

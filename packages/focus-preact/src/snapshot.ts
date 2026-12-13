@@ -28,6 +28,7 @@
 import type { JsonValue } from "./canonical.js";
 import { canonicalize, copyWithout, digestOf, escapePointer, isDigest, scalarsOf } from "./canonical.js";
 import type { Refusal, RefusalCode } from "./codes.js";
+import { RefusalError, formatRefusal } from "./codes.js";
 import { acceptsOnlyObjects, admitSchema, compareOrdinal, isObjectSchema, sameOrder } from "./json-schema.js";
 import type { ContractLookup } from "./json-schema.js";
 import { deriveSlotsSchema } from "./json-schema.js";
@@ -73,6 +74,28 @@ export interface SnapshotHandle {
   readonly digests: { snapshot: string; contracts: ReadonlyMap<string, string> };
 }
 
+/**
+ * The brand every admitted handle carries (review P1-B).
+ *
+ * WHY THE SHAPE ALONE IS NOT A HANDLE
+ * `SnapshotHandle` is a public structural type, so anyone can write
+ * `{ contracts: new Map(), resolve: () => null }` and hand it to the exporter.
+ * A consumer that recognises handles by shape therefore lets an un-admitted
+ * object through the one boundary the review called mandatory. The brand is a
+ * module-private symbol: `buildHandle` is its only writer, so testing it is
+ * asking "did this module admit this value", which is the actual question.
+ */
+const ADMITTED_HANDLE = Symbol("sentropic.focus.preact/admitted-handle");
+
+/** True only for a handle `admitSnapshotHandle` produced. */
+export function isSnapshotHandle(value: unknown): value is SnapshotHandle {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { [ADMITTED_HANDLE]?: unknown })[ADMITTED_HANDLE] === true
+  );
+}
+
 const STATUSES: readonly ContractStatus[] = ["admissible", "admissible-with-actions", "needs-work"];
 
 /** `bind` names the trusted adapters implement (spec §6.1: never a traversal). */
@@ -114,6 +137,21 @@ const ASSET_KEYS = ["path", "mediaTypes"] as const;
 
 function isRecord(value: unknown): value is { [key: string]: JsonValue } {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * A declaration member's field, read WITHOUT assuming the member's shape.
+ *
+ * Admission is total (review P1-C): a declaration array may hold `null`, a
+ * string or a number, and every later pass — the ordering keys of §2.4, the
+ * cumulative preflight, the digest recomputation — must answer with a refusal
+ * rather than a JavaScript exception. Each pass therefore reads through this
+ * helper, which yields the empty string for anything that is not a record.
+ */
+function stringField(value: unknown, key: string): string {
+  if (!isRecord(value)) return "";
+  const field = value[key];
+  return typeof field === "string" ? field : "";
 }
 
 function refusal(code: Refusal["code"], path: string, detail: string): Refusal {
@@ -273,7 +311,7 @@ function provePointer(
   if (tokens[0] === "slots") {
     const declared = root as unknown as SlotDeclaration[];
     const slotName = tokens[1];
-    if (slotName === undefined || !declared.some((slot) => slot.name === slotName)) {
+    if (slotName === undefined || !declared.some((slot) => isRecord(slot) && slot.name === slotName)) {
       fail(`slot "${String(slotName)}" is not declared`);
       return;
     }
@@ -302,7 +340,7 @@ function provePointer(
   if (tokens[1] === "state") {
     const signals = root as unknown as SignalDeclaration[];
     const name = tokens[2];
-    const signal = signals.find((candidate) => candidate.name === name);
+    const signal = signals.find((candidate) => isRecord(candidate) && candidate.name === name);
     if (name === undefined || signal === undefined) {
       fail(`state "${String(name)}" is not a declared signal`);
       return;
@@ -428,7 +466,7 @@ function admitPermission(
     return;
   }
   if (permission.action === "navigateAnchor") return;
-  if (typeof permission.state !== "string" || !signals.some((signal) => signal.name === permission.state)) {
+  if (typeof permission.state !== "string" || !signals.some((signal) => isRecord(signal) && signal.name === permission.state)) {
     refusals.push(refusal("SCHEMA_INVALID", `${path}/state`, "permission state must name a declared signal"));
   }
 }
@@ -542,14 +580,14 @@ function admitContract(value: unknown, path: string, refusals: Refusal[]): Contr
   const slotNames = new Set<string>();
   for (const [index, slot] of slots.entries()) {
     admitSlot(slot, `${path}/slots/${index}`, refusals);
-    const name = (slot as { name?: unknown }).name;
-    if (typeof name === "string") {
+    const name = stringField(slot, "name");
+    if (name !== "") {
       if (slotNames.has(name)) refusals.push(refusal("SNAPSHOT_DUPLICATE", `${path}/slots/${index}`, `duplicate slot ${name}`));
       slotNames.add(name);
     }
   }
   checkOrder(
-    slots.map((slot) => String((slot as { name?: unknown }).name)),
+    slots.map((slot) => stringField(slot, "name")),
     `${path}/slots`,
     "slots must be sorted by name",
     refusals,
@@ -562,12 +600,14 @@ function admitContract(value: unknown, path: string, refusals: Refusal[]): Contr
     admitSignal(signal, `${path}/signals/${index}`, signalNames, bindings, refusals);
   }
   checkOrder(
-    signals.map((signal) => String((signal as { name?: unknown }).name)),
+    signals.map((signal) => stringField(signal, "name")),
     `${path}/signals`,
     "signals must be sorted by name",
     refusals,
   );
-  const declaredSignals = signals as unknown as SignalDeclaration[];
+  // Members that are not records were refused above; downstream consumers get the
+  // well-formed ones only, so a null member cannot be dereferenced later.
+  const declaredSignals = signals.filter(isRecord) as unknown as SignalDeclaration[];
 
   const events = optionalArray(value, "events", path, refusals) as unknown[];
   const eventNames = new Set<string>();
@@ -575,7 +615,7 @@ function admitContract(value: unknown, path: string, refusals: Refusal[]): Contr
     admitEvent(event, `${path}/events/${index}`, eventNames, declaredSignals, refusals);
   }
   checkOrder(
-    events.map((event) => String((event as { name?: unknown }).name)),
+    events.map((event) => stringField(event, "name")),
     `${path}/events`,
     "events must be sorted by name",
     refusals,
@@ -590,7 +630,7 @@ function admitContract(value: unknown, path: string, refusals: Refusal[]): Contr
   const checkTarget = {
     propsSchema,
     signals: declaredSignals,
-    slots: slots as unknown as SlotDeclaration[],
+    slots: slots.filter(isRecord) as unknown as SlotDeclaration[],
   };
   for (const [index, check] of checks.entries()) admitCheck(check, `${path}/checks/${index}`, checkTarget, refusals);
 
@@ -613,13 +653,13 @@ function admitContract(value: unknown, path: string, refusals: Refusal[]): Contr
     }
   }
   checkOrder(
-    assets.map((asset) => String((asset as { path?: unknown }).path)),
+    assets.map((asset) => stringField(asset, "path")),
     `${path}/assetProps`,
     "assetProps must be sorted by path",
     refusals,
   );
   checkDuplicates(
-    assets.map((asset) => String((asset as { path?: unknown }).path)),
+    assets.map((asset) => stringField(asset, "path")),
     `${path}/assetProps`,
     "duplicate asset path",
     refusals,
@@ -683,10 +723,10 @@ function preflightSnapshot(contracts: readonly unknown[]): { budget: Budget; ref
     const acc = { branches: 0, nodes: 0, properties: 0 };
     countSchema(raw.propsSchema, acc);
     for (const signal of Array.isArray(raw.signals) ? raw.signals : []) {
-      countSchema((signal as { schema?: unknown }).schema, acc);
+      if (isRecord(signal)) countSchema(signal.schema, acc);
     }
     for (const event of Array.isArray(raw.events) ? raw.events : []) {
-      countSchema((event as { payloadSchema?: unknown }).payloadSchema, acc);
+      if (isRecord(event)) countSchema(event.payloadSchema, acc);
     }
     budget.oneOfBranches += acc.branches;
     budget.nodes += acc.nodes;
@@ -799,10 +839,11 @@ export function admitSnapshot(value: JsonValue): SnapshotAdmission {
   const known = new Set([...admitted.values()].map((contract) => contract.id));
   for (const [index, contract] of admitted) {
     if (!Array.isArray(contract.slots)) continue;
-    for (const slot of contract.slots) {
-      const name = typeof (slot as { name?: unknown }).name === "string" ? (slot as { name: string }).name : "";
-      if (!Array.isArray((slot as { children?: unknown }).children)) continue;
-      for (const child of (slot as { children: unknown[] }).children) {
+    for (const slot of contract.slots as unknown[]) {
+      const name = stringField(slot, "name");
+      const children = isRecord(slot) ? slot.children : undefined;
+      if (!Array.isArray(children)) continue;
+      for (const child of children) {
         if (typeof child !== "string" || !known.has(child)) {
           refusals.push(refusal("SCHEMA_INVALID", `/contracts/${index}/slots/${escapePointer(name)}`, `slot child ${String(child)} is absent from the snapshot`));
         }
@@ -825,9 +866,12 @@ export function admitSnapshot(value: JsonValue): SnapshotAdmission {
     }
   }
   for (const [index, raw] of contracts.entries()) {
-    const expected = (raw as { contractDigest?: unknown }).contractDigest;
+    // A member that is not a record was already refused above; it has no
+    // contractDigest to recompute, and reading one would throw.
+    if (!isRecord(raw)) continue;
+    const expected = raw.contractDigest;
     try {
-      const actual = contractDigestOf(raw as { [key: string]: JsonValue });
+      const actual = contractDigestOf(raw);
       if (actual !== expected) {
         refusals.push(refusal("SNAPSHOT_DIGEST_MISMATCH", `/contracts/${index}/contractDigest`, `recomputed ${actual}`));
       }
@@ -850,33 +894,116 @@ export function snapshotDigestOf(snapshot: ContractSnapshot | { [key: string]: J
   return digestOf(copyWithout(snapshot as unknown as { [key: string]: JsonValue }, "snapshotDigest"));
 }
 
-/** Build the resolution handle once the snapshot is admitted. */
-export function createSnapshotHandle(snapshot: ContractSnapshot): SnapshotHandle {
+/** Recursively freeze a JSON value: an admitted snapshot never moves again. */
+function deepFreeze<T>(value: T): T {
+  if (value === null || typeof value !== "object") return value;
+  if (Object.isFrozen(value)) return value;
+  Object.freeze(value);
+  for (const child of Object.values(value as { [key: string]: unknown })) deepFreeze(child);
+  return value;
+}
+
+/**
+ * A `ReadonlyMap` that refuses mutation at runtime.
+ *
+ * WHY A PROXY AND NOT THE TYPE ALONE
+ * `ReadonlyMap` is a compile-time promise, and the handle is the one object the
+ * exporter and the gate share. A caller that can `contracts.set("Card", …)`
+ * after admission can change what every later validation resolves without
+ * touching a digest, so the promise is enforced where it is made.
+ */
+function frozenMap<K, V>(entries: Iterable<readonly [K, V]>): ReadonlyMap<K, V> {
+  const target = new Map<K, V>(entries);
+  const refuse = (): never => {
+    throw new TypeError("the admitted snapshot handle is immutable");
+  };
+  return new Proxy(target, {
+    get(map, property, receiver) {
+      if (property === "set" || property === "delete" || property === "clear") return refuse;
+      const value = Reflect.get(map, property, map);
+      return typeof value === "function" ? value.bind(map) : Reflect.get(map, property, receiver);
+    },
+  }) as ReadonlyMap<K, V>;
+}
+
+function buildHandle(snapshot: ContractSnapshot): SnapshotHandle {
+  const frozen = deepFreeze({
+    ...snapshot,
+    contracts: snapshot.contracts.map((contract) => deepFreeze({ ...contract })),
+  } as ContractSnapshot);
   const contracts = new Map<string, Contract>();
   const digests = new Map<string, string>();
-  for (const contract of snapshot.contracts) {
+  for (const contract of frozen.contracts) {
     contracts.set(contract.id, contract);
-    digests.set(contract.id, contract.contractDigest);
+    // The DIGEST the handle reports is the one admission recomputed, not the
+    // one the file declares: by the time a handle exists the two are equal, and
+    // a consumer reading this map reads a verified value.
+    digests.set(contract.id, contractDigestOf(contract));
   }
-  return {
-    snapshot,
-    ref: { id: snapshot.id, version: snapshot.version, digest: snapshot.snapshotDigest },
-    contracts,
-    digests: { snapshot: snapshot.snapshotDigest, contracts: digests },
+  const sealed = frozenMap(contracts.entries());
+  const declared = frozenMap(digests.entries());
+  const ref: SnapshotRef = Object.freeze({ id: frozen.id, version: frozen.version, digest: frozen.snapshotDigest });
+  return Object.freeze({
+    [ADMITTED_HANDLE]: true as const,
+    snapshot: frozen,
+    ref,
+    contracts: sealed,
+    digests: Object.freeze({ snapshot: snapshotDigestOf(frozen), contracts: declared }),
     resolveId(reference: string): string | null {
       const id = componentIdOfRef(reference);
-      if (id === null || !contracts.has(id)) return null;
+      if (id === null || !sealed.has(id)) return null;
       return id;
     },
     resolve(reference: string, contractDigest: string): Contract | null {
       const id = componentIdOfRef(reference);
       if (id === null) return null;
-      const contract = contracts.get(id);
+      const contract = sealed.get(id);
       if (contract === undefined) return null;
       if (contract.contractDigest !== contractDigest) return null;
       return contract;
     },
-  };
+  });
+}
+
+export interface HandleAdmission extends SnapshotAdmission {
+  /** Present only when the snapshot was admitted. */
+  handle?: SnapshotHandle;
+}
+
+/**
+ * Admit a value and build its handle in ONE step (spec §2.5, review P1-B).
+ *
+ * WHY THE TWO ARE NOT SEPARABLE
+ * A handle is the gate's view of "the approved snapshot": it is what
+ * `validateDossier`, the resolver and the exporter read. A factory that takes a
+ * `ContractSnapshot` on trust turns every caller into an approval authority, so
+ * this is the only way to obtain one, and it answers with refusals rather than
+ * with a handle when admission fails.
+ */
+export function admitSnapshotHandle(value: JsonValue): HandleAdmission {
+  const admission = admitSnapshot(value);
+  if (!admission.ok || admission.snapshot === undefined) return { ok: false, refusals: admission.refusals };
+  return { ok: true, refusals: admission.refusals, snapshot: admission.snapshot, handle: buildHandle(admission.snapshot) };
+}
+
+/**
+ * Build the resolution handle of an admitted snapshot.
+ *
+ * Admission runs again: `createSnapshotHandle` is an invariant, not a
+ * trust boundary, so a value that admission refuses throws here instead of
+ * producing a handle nothing verified.
+ */
+export function createSnapshotHandle(snapshot: ContractSnapshot): SnapshotHandle {
+  const admission = admitSnapshot(snapshot as unknown as JsonValue);
+  if (!admission.ok) {
+    const first = admission.refusals[0];
+    throw new RefusalError(
+      first?.code ?? "SNAPSHOT_FORMAT",
+      first?.path ?? "",
+      `the snapshot is not admissible (${admission.refusals.length} refusal(s)): ${admission.refusals.map(formatRefusal).join("; ")}`,
+    );
+  }
+  return buildHandle(snapshot);
 }
 
 /** Human-checkable digest witness: canonical bytes and their digest. */

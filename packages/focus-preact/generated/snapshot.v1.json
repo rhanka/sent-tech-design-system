@@ -2,11 +2,11 @@
   "format": "ds-contract-snapshot/v1",
   "id": "sentropic.focus.preact",
   "version": "1.0.0",
-  "runtimeDigest": "sha256:47f6d9203560689ea34a826e62f95d8b5f5c214d663d841b51459d866fc84427",
+  "runtimeDigest": "sha256:11326da6e4c30f7b20513bca909fe48ea6ac4a8036261fa439ab8e3dfe14d6e5",
   "contracts": [
     {
       "id": "Card",
-      "adapterDigest": "sha256:75ef12e2c10e9e5126ed1cebbf07393a0831249aa863d90ad570ee9e01dc75cb",
+      "adapterDigest": "sha256:05190783c963d126935aad890d51a44aca7c434193bb462ca6959077526a2eee",
       "status": "admissible",
       "reason": "Declarative content and a bounded body slot",
       "propsSchema": {
@@ -45,11 +45,11 @@
           "text": true
         }
       ],
-      "contractDigest": "sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a"
+      "contractDigest": "sha256:9ff8817479ce663292701307902d73bbe6d8985c4c6f90b08e089c20677cd61a"
     },
     {
       "id": "DataTable",
-      "adapterDigest": "sha256:079a6bfa49e55f02ed2569b1882dc92273fb198838c85d42da2a075bfe5625ba",
+      "adapterDigest": "sha256:0a506f47df105bebf3bc71a7aafae0944c42b3b20b51099c7edffea876ed4cda",
       "status": "admissible-with-actions",
       "reason": "Sort and filter are declarative action descriptors over local signals",
       "propsSchema": {
@@ -184,11 +184,11 @@
           "path": "/props/values/columns"
         }
       ],
-      "contractDigest": "sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52"
+      "contractDigest": "sha256:2a1e83df6b0f5aff5eb70a5a1dbc1f972da172a00e5de99c4fe5392125940004"
     },
     {
       "id": "Tabs",
-      "adapterDigest": "sha256:d74f86cadf9e46f0a01e880138e329bd1dfe8d8c5fb31066eca6b29691aaf0f9",
+      "adapterDigest": "sha256:b6699a08fec71674ef6663c0b0c64c224c3fa02ae10ef15bb2ff10c2457cf869",
       "status": "admissible-with-actions",
       "reason": "The active panel is a declarative integer signal, set by the tab-change event",
       "propsSchema": {
@@ -263,11 +263,11 @@
           "right": "/slots/panels"
         }
       ],
-      "contractDigest": "sha256:32c09ff1967384872376416cffbee854a1362f054ea4ed76e5336f9073cd31ad"
+      "contractDigest": "sha256:ec55b84323c4a2dab4afc50f38e21990e54f6f9e88ba0c99130412dff878538d"
     },
     {
       "id": "Tag",
-      "adapterDigest": "sha256:ebfd416931b504da01afc1571b20d09ee794f0abad07ff7e35596cf62fdb7299",
+      "adapterDigest": "sha256:e2b1350b19eb3237fefab689a43d48e9cc16a488e95b17de6e0b32b3c5cb9742",
       "status": "admissible",
       "reason": "Declarative label, tone and size",
       "propsSchema": {
@@ -299,11 +299,11 @@
           "label"
         ]
       },
-      "contractDigest": "sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340"
+      "contractDigest": "sha256:4dced09ec7b9b591f7c3db30ceb2724c9ea9415c5c6096ab834358198887a451"
     },
     {
       "id": "Tile",
-      "adapterDigest": "sha256:5c5e9c70d8546cf8e9b0c178f8d92c65b483cb10a0c5fb752c8fceba9994f868",
+      "adapterDigest": "sha256:f4bd0374c702049bdea11277a8ecec4a72f94eb140503a96c28514cc7cb27d2d",
       "status": "admissible",
       "reason": "Declarative title, description and selectable variant; no href prop (navigation is an action)",
       "propsSchema": {
@@ -355,8 +355,8 @@
           ]
         }
       ],
-      "contractDigest": "sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed"
+      "contractDigest": "sha256:8a8c4ef8a7d2c96e3656637ed691d09629365ec3e3d3df487f04453f314df4f6"
     }
   ],
-  "snapshotDigest": "sha256:bdaeab4d199e1019e6b25fa36132b0f9deb0da92f6772596768bfdf87eda5ac5"
+  "snapshotDigest": "sha256:ad2905aa02d2be5fba374850063f926483306d5188cb235ae6d5eed00856fef0"
 }

@@ -66,8 +66,16 @@ export type {
   SnapshotRef,
 } from "./types.js";
 
-export { admitSnapshot, contractDigestOf, createSnapshotHandle, snapshotDigestOf, snapshotWitness } from "./snapshot.js";
-export type { SnapshotAdmission, SnapshotHandle } from "./snapshot.js";
+export {
+  admitSnapshot,
+  admitSnapshotHandle,
+  contractDigestOf,
+  createSnapshotHandle,
+  isSnapshotHandle,
+  snapshotDigestOf,
+  snapshotWitness,
+} from "./snapshot.js";
+export type { HandleAdmission, SnapshotAdmission, SnapshotHandle } from "./snapshot.js";
 
 export { buildAnchorIndex, diffIdentities, effectiveLimits, isTextInstance, resolvePointer, serializeManifest, validateDossier, verifyManifest } from "./validate/index.js";
 export type {
@@ -95,19 +103,33 @@ export type { AssetInventory, AssetRecord, AssetResolution, MediaType } from "./
 
 export {
   IMPLEMENTATION_FORMAT,
+  JSX_RUNTIME_SPECIFIER,
+  RUNTIME_CLOSURE_KEY,
   RUNTIME_ENTRY,
+  absoluteOfRecorded,
   adapterClosure,
   adapterDigestOf,
   adapterEntryPoints,
   closureBytes,
   closureWitness,
   collectClosure,
+  declarationOf,
   dsModuleOf,
+  normaliseBundlerInput,
   runtimeClosure,
   runtimeDigestOf,
+  verifyBundlerCoverage,
   verifyImplementationClosure,
 } from "./implementation.js";
-export type { Closure, ClosureEntryPoint, ClosureModule, ClosurePackage, ClosureRoots, ClosureVerification } from "./implementation.js";
+export type {
+  Closure,
+  ClosureDeclaration,
+  ClosureEntryPoint,
+  ClosureModule,
+  ClosurePackage,
+  ClosureRoots,
+  ClosureVerification,
+} from "./implementation.js";
 
 export { evaluateChecks } from "./checks.js";
 

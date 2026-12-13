@@ -227,7 +227,7 @@ describe("islands are minimal", () => {
       events: unknown[];
     }[];
     expect(projection.map((contract) => contract.id)).toEqual(["Card", "DataTable", "Tabs"]);
-    for (const contract of projection) expect(Object.keys(contract).sort()).toEqual(["events", "id", "signals"]);
+    for (const contract of projection) expect(Object.keys(contract).sort()).toEqual(["checks", "events", "id", "signals"]);
     expect(projection[1]!.signals).toHaveLength(2);
     expect(projection[1]!.events.map((event) => (event as { name: string }).name)).toEqual(["filter", "sort"]);
 
@@ -236,7 +236,7 @@ describe("islands are minimal", () => {
     expect(embedded).not.toBeNull();
     const shipped = JSON.parse(embedded![1] as string) as { id: string }[];
     expect(shipped.map((contract) => contract.id)).toEqual(["Card", "DataTable", "Tabs"]);
-    for (const contract of shipped) expect(Object.keys(contract).sort()).toEqual(["events", "id", "signals"]);
+    for (const contract of shipped) expect(Object.keys(contract).sort()).toEqual(["checks", "events", "id", "signals"]);
     expect(demo.html).not.toContain("propsSchema");
   });
 

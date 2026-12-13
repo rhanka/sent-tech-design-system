@@ -20,6 +20,7 @@ import { admitSnapshot, contractDigestOf, snapshotDigestOf } from "../snapshot.j
 import {
   adapterClosure,
   adapterDigestOf as adapterDigestOfComponent,
+  declarationOf,
   runtimeClosure,
   runtimeDigestOf as runtimeDigestOfClosure,
 } from "../implementation.js";
@@ -56,7 +57,11 @@ function closureRoots(context: GenerateContext): ClosureRoots {
  * byte, so generation and verification agree by construction.
  */
 function adapterDigestOf(context: GenerateContext, source: ContractSource): string {
-  return adapterDigestOfComponent(source.id, adapterClosure(closureRoots(context), source.id, source.dsModule));
+  return adapterDigestOfComponent(
+    source.id,
+    declarationOf(source.id, source.dsModule),
+    adapterClosure(closureRoots(context), source.id, source.dsModule),
+  );
 }
 
 function runtimeDigestOf(context: GenerateContext): string {

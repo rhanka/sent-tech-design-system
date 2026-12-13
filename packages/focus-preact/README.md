@@ -145,12 +145,12 @@ pin those numbers. The current values:
 
 | artefact | digest |
 | --- | --- |
-| snapshot `sentropic.focus.preact@1.0.0` | `sha256:bdaeab4d199e1019e6b25fa36132b0f9deb0da92f6772596768bfdf87eda5ac5` |
-| `Card` | `sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a` |
-| `DataTable` | `sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52` |
-| `Tabs` | `sha256:32c09ff1967384872376416cffbee854a1362f054ea4ed76e5336f9073cd31ad` |
-| `Tag` | `sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340` |
-| `Tile` | `sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed` |
+| snapshot `sentropic.focus.preact@1.0.0` | `sha256:ad2905aa02d2be5fba374850063f926483306d5188cb235ae6d5eed00856fef0` |
+| `Card` | `sha256:9ff8817479ce663292701307902d73bbe6d8985c4c6f90b08e089c20677cd61a` |
+| `DataTable` | `sha256:2a1e83df6b0f5aff5eb70a5a1dbc1f972da172a00e5de99c4fe5392125940004` |
+| `Tabs` | `sha256:ec55b84323c4a2dab4afc50f38e21990e54f6f9e88ba0c99130412dff878538d` |
+| `Tag` | `sha256:4dced09ec7b9b591f7c3db30ceb2724c9ea9415c5c6096ab834358198887a451` |
+| `Tile` | `sha256:8a8c4ef8a7d2c96e3656637ed691d09629365ec3e3d3df487f04453f314df4f6` |
 
 `runtimeDigest` and `adapterDigest` are **import closures**, not bundle bytes
 (spec §2.2). `runtimeDigest` is the closure of `src/runtime/islands.ts`;

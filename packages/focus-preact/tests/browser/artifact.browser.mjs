@@ -9,6 +9,8 @@
  *    network requests (the file load itself excluded);
  *  - DataTable sorting and filtering answer to a click, Tabs switching answers
  *    to a click, and the ARIA state moves with them;
+ *  - a tampered instance whose relational CHECK is violated refuses the click
+ *    and leaves the tab selection where it was (the projected checks are real);
  *  - comment drafts stay in memory and export as JSON and YAML;
  *  - with JavaScript disabled, every row, every panel and every section is
  *    still visible;
@@ -175,6 +177,44 @@ async function readState(page) {
   });
 }
 
+/**
+ * A tampered artifact: one Tabs instance with three labels and two panels.
+ *
+ * WHY THIS IS THE NEGATIVE CONTROL FOR P2-A
+ * The instance's own state stays valid (`active: 0`), so hydration succeeds; the
+ * only thing wrong is a RELATIONAL fact — the label list and the panel slot have
+ * different lengths, and index 2 is outside the panels. Those are exactly the
+ * `checks` the client projection must carry. A build that ships them refuses the
+ * click and the selection does not move; a build that dropped them applies it.
+ */
+const TABS_LABELS = "&quot;labels&quot;:[&quot;Conformité&quot;,&quot;Performance&quot;]";
+const TABS_LABELS_THREE = "&quot;labels&quot;:[&quot;Conformité&quot;,&quot;Performance&quot;,&quot;Budget&quot;]";
+
+function tamperTabs(html) {
+  const parts = html.split(TABS_LABELS);
+  if (parts.length !== 2) throw new Error(`expected exactly one Tabs label array in the artifact, found ${parts.length - 1}`);
+  return parts.join(TABS_LABELS_THREE);
+}
+
+async function auditProjectedChecks(browser, html) {
+  const tamperedPath = resolve(packageRoot, ".focus-cache", "browser-check-checks.html");
+  writeFileSync(tamperedPath, tamperTabs(html), "utf8");
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1440, height: 1000, deviceScaleFactor: 1 });
+  await page.goto(pathToFileURL(tamperedPath).href, { waitUntil: "load" });
+  await page.waitForFunction(() => document.querySelectorAll('[role="tab"]').length === 3, { timeout: 10_000 });
+  const before = await readState(page);
+  check(before.selected.length === 3, "the tampered instance offers a third tab label", String(before.selected.length));
+  const third = await page.evaluateHandle(() => [...document.querySelectorAll('[role="tab"]')][2]);
+  await third.asElement().click();
+  await new Promise((resolveWaiter) => setTimeout(resolveWaiter, 120));
+  const after = await readState(page);
+  check(after.selected.join(",") === "true,false,false", "a violated check leaves the tab selection unchanged", after.selected.join(","));
+  check(after.runtimeErrors.includes("CHECK_FAILED"), "the refusal names CHECK_FAILED", after.runtimeErrors.join(","));
+  check(after.panels.filter((panel) => !panel.hidden).length === 1, "no panel is revealed by a refused tab change", JSON.stringify(after.panels.map((panel) => panel.hidden)));
+  await page.close();
+}
+
 async function auditPresentation(page, width) {
   const audit = await page.evaluate(() => {
     const text = (selector) => document.querySelector(selector)?.textContent?.trim() ?? "";
@@ -296,6 +336,9 @@ async function main() {
   state = await readState(page);
   check(state.selected.join(",") === "false,true", "the second tab becomes selected", state.selected.join(","));
   check(state.panels[0].hidden && !state.panels[1].hidden, "the second panel replaces the first", JSON.stringify(state.panels.map((panel) => panel.hidden)));
+
+  // The projected checks are the ones the runtime evaluates (review P2-A).
+  await auditProjectedChecks(browser, readFileSync(artifactPath, "utf8"));
 
   // Comment drafts: memory only, exported on demand.
   await page.type("[data-focus-comment-body]", "Vérifier la mention du plafond de taille.");
