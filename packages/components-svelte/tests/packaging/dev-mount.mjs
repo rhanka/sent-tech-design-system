@@ -1,5 +1,6 @@
 /**
- * Vite dev-server mount witness — `ObjectPage` → `Button` → `Icon`.
+ * Vite dev-server mount witness — `Accordion` (with its chevrons),
+ * `ObjectPage` → `Button` → `Icon`, and `DataTable`.
  *
  * The 0.73.0 report (plume-sillage T2b/T10a) is a dev-only failure: with the
  * package installed under `node_modules`, `Icon`'s style sub-request
@@ -19,10 +20,19 @@
  * This witness reproduces the consumer's layout — the built package is copied
  * into a real `node_modules/@sentropic/design-system-svelte` under a throwaway
  * app — starts a real Vite dev server from this workspace's `vite`, mounts
- * `ObjectPage`, a `Button` carrying an `Icon` and two bare `Icon`s, and drives
- * it in headless Chromium over CDP. It fails on any Vite error log, console
- * error, failed request, or missing render, and pins that no `?svelte&type=style`
- * module exists for `Icon` while `icon.css` reaches the document.
+ * `Accordion`, `ObjectPage` (`Button` with its `Icon`, two bare `Icon`s) and
+ * `DataTable`, and drives it in headless Chromium over CDP. It fails on any Vite
+ * error log, console error, failed request, or missing render, and pins that no
+ * `?svelte&type=style` module exists for `Icon` while `icon.css` reaches the
+ * document.
+ *
+ * The consumer's fourth report (plume-sillage T10f) also pins the icon source:
+ * with no `vitePreprocess()` in the consumer's config — the default since
+ * vite-plugin-svelte 4 — `@lucide/svelte`'s 1667 `<script lang="ts">` sources
+ * reach the browser as TypeScript (`Unexpected token '?'`). No glyph may come
+ * from that package any more, so this run asserts that nothing in
+ * `@lucide/svelte` is fetched at all, and that the chevrons an `Accordion`
+ * renders are the DS's own, byte-identical components.
  *
  * Usage: node packages/components-svelte/tests/packaging/dev-mount.mjs
  * CDP endpoint: ST_CDP_ENDPOINT (default http://127.0.0.1:9333). Exit 0 on
@@ -51,7 +61,17 @@ function ok(label) {
 }
 
 function needDist() {
-  for (const file of ["index.js", "ObjectPage.svelte", "Button.svelte", "Icon.svelte", "icon.css"]) {
+  for (const file of [
+    "index.js",
+    "ObjectPage.svelte",
+    "Button.svelte",
+    "Icon.svelte",
+    "icon.css",
+    "Accordion.svelte",
+    "DataTable.svelte",
+    "lucide/index.js",
+    "lucide/chevron-down.svelte"
+  ]) {
     if (!existsSync(path.join(DIST_DIR, file))) {
       throw new Error(`packages/components-svelte/dist/${file} missing — run npm run build first`);
     }
@@ -105,6 +125,8 @@ function stageConsumer(work) {
       '    <div id="toolbar"></div>',
       '    <div id="icon"></div>',
       '    <div id="icon-explicit"></div>',
+      '    <div id="accordion"></div>',
+      '    <div id="table"></div>',
       '    <script type="module" src="/main.js"></script>',
       "  </body>",
       "</html>",
@@ -118,6 +140,8 @@ function stageConsumer(work) {
       `import ObjectPage from "${PACKAGE_NAME}/ObjectPage.svelte";`,
       `import Button from "${PACKAGE_NAME}/Button.svelte";`,
       `import Icon from "${PACKAGE_NAME}/Icon.svelte";`,
+      `import Accordion from "${PACKAGE_NAME}/Accordion.svelte";`,
+      `import DataTable from "${PACKAGE_NAME}/DataTable.svelte";`,
       "",
       "mount(ObjectPage, {",
       '  target: document.getElementById("page"),',
@@ -142,6 +166,28 @@ function stageConsumer(work) {
       '  target: document.getElementById("icon-explicit"),',
       '  props: { name: "target", strokeWidth: 1.5 }',
       "});",
+      "",
+      "// The T10f report: an Accordion renders a chevron per item, and those",
+      "// chevrons used to be @lucide/svelte components loaded as TypeScript.",
+      "mount(Accordion, {",
+      '  target: document.getElementById("accordion"),',
+      "  props: {",
+      "    items: [",
+      '      { id: "one", title: "First", content: "First panel body." },',
+      '      { id: "two", title: "Second", content: "Second panel body." },',
+      '      { id: "three", title: "Third", content: "Third panel body." }',
+      "    ],",
+      '    open: ["one"]',
+      "  }",
+      "});",
+      "",
+      "mount(DataTable, {",
+      '  target: document.getElementById("table"),',
+      "  props: {",
+      '    columns: [{ key: "name", label: "Name" }, { key: "state", label: "State" }],',
+      '    rows: [{ id: "r1", name: "plume", state: "open" }, { id: "r2", name: "sillage", state: "closed" }]',
+      "  }",
+      "});",
       ""
     ].join("\n")
   );
@@ -154,7 +200,10 @@ function stageConsumer(work) {
       "  plugins: [svelte()],",
       "  // Linked dependencies resolve outside this throwaway root (the workspace",
       "  // node_modules is itself linked), so the harness allows the serving paths.",
-      "  server: { fs: { strict: false } }",
+      "  // Polling for the same reason the consumer's own config uses it: shared",
+      "  // hosts exhaust the inotify watch limit, and an EMFILE from the watcher is",
+      "  // noise this witness has no business failing on.",
+      "  server: { fs: { strict: false }, watch: { usePolling: true } }",
       "};",
       ""
     ].join("\n")
@@ -240,14 +289,21 @@ async function main() {
     });
 
     await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: "networkidle2", timeout: 30_000 });
-    await page.waitForFunction(() => document.querySelector("#page .st-op") !== null, { timeout: 15_000 });
-    ok("page mounted: .st-op is in the document");
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#page .st-op") !== null &&
+        document.querySelector("#accordion .st-accordion__trigger") !== null &&
+        document.querySelector("#table table") !== null,
+      { timeout: 15_000 }
+    );
+    ok("page mounted: .st-op, the Accordion triggers and the DataTable are in the document");
 
     const rendered = await page.evaluate(() => {
       const text = (selector) => document.querySelector(selector)?.textContent?.trim() ?? null;
       const icon = document.querySelector("#icon svg");
       const buttonIcon = document.querySelector("#toolbar button.st-button svg");
       const explicit = document.querySelector("#icon-explicit svg");
+      const chevrons = [...document.querySelectorAll("#accordion .st-accordion__icon svg")];
       const devStyles = [...document.querySelectorAll("style[data-vite-dev-id]")].map(
         (style) => style.getAttribute("data-vite-dev-id") ?? ""
       );
@@ -270,7 +326,23 @@ async function main() {
         explicitStroke: explicit ? getComputedStyle(explicit).strokeWidth : null,
         iconRuleSheets,
         iconCssModules: devStyles.filter((id) => id.endsWith("/icon.css")),
-        allDevStyles: devStyles.length
+        allDevStyles: devStyles.length,
+        accordionItems: document.querySelectorAll("#accordion .st-accordion__item").length,
+        accordionOpen: document.querySelectorAll("#accordion .st-accordion__item--open").length,
+        accordionPanel: text("#accordion .st-accordion__panel"),
+        chevronCount: chevrons.length,
+        chevronClass: chevrons[0]?.getAttribute("class") ?? null,
+        chevronPath: chevrons[0]?.querySelector("path")?.getAttribute("d") ?? null,
+        chevronStroke: chevrons[0] ? getComputedStyle(chevrons[0]).strokeWidth : null,
+        chevronBox: chevrons[0]?.getAttribute("width") ?? null,
+        tableRows: document.querySelectorAll("#table table tbody tr").length,
+        // Every module the browser really fetched: no glyph may come from the
+        // lucide package any more (its sources are TypeScript a consumer does
+        // not preprocess), and none of them may be a raw `.svelte` request.
+        lucideRequests: performance
+          .getEntriesByType("resource")
+          .map((entry) => entry.name)
+          .filter((name) => name.includes("@lucide"))
       };
     });
 
@@ -295,6 +367,31 @@ async function main() {
     if (rendered.iconRuleSheets.length !== 1 || !rendered.iconRuleSheets[0].endsWith("/icon.css")) {
       fail("icon-rule-sheet", `token rule carried by: ${JSON.stringify(rendered.iconRuleSheets)}`);
     } else ok("the icon token rule arrives from icon.css, not a component style module");
+
+    // The T10f report: an Accordion must mount and draw its own chevrons, with
+    // the shipped visuals — 18px box, token stroke 2.25, lucide's path payload
+    // and its class contract.
+    if (rendered.accordionItems !== 3) fail("accordion", `items: ${rendered.accordionItems}`);
+    else ok("Accordion renders one row per item");
+    if (rendered.accordionOpen !== 1 || rendered.accordionPanel !== "First panel body.") {
+      fail("accordion-open", `open rows: ${rendered.accordionOpen}, panel: ${JSON.stringify(rendered.accordionPanel)}`);
+    } else ok("Accordion opens the requested item only");
+    if (rendered.chevronCount !== 3) fail("accordion-icon", `chevrons: ${rendered.chevronCount}`);
+    else ok("Accordion renders one chevron per item");
+    if (rendered.chevronClass !== "lucide-icon lucide lucide-chevron-down") {
+      fail("accordion-icon-class", `class is ${JSON.stringify(rendered.chevronClass)}`);
+    } else ok("the chevron keeps lucide's class contract");
+    if (rendered.chevronPath !== "m6 9 6 6 6-6") {
+      fail("accordion-icon-path", `path is ${JSON.stringify(rendered.chevronPath)}`);
+    } else ok("the chevron keeps lucide's path payload");
+    if (rendered.chevronBox !== "18" || rendered.chevronStroke !== "2.25px") {
+      fail("accordion-icon-box", `width ${rendered.chevronBox}, stroke ${rendered.chevronStroke}`);
+    } else ok("the chevron renders at 18px with the DS token stroke");
+    if (rendered.tableRows !== 2) fail("data-table", `rows: ${rendered.tableRows}`);
+    else ok("DataTable renders its rows");
+    if (rendered.lucideRequests.length > 0) {
+      fail("no-lucide-module", `the page fetched ${rendered.lucideRequests.length}: ${rendered.lucideRequests[0]}`);
+    } else ok("no module from @lucide/svelte is fetched");
 
     // The token rule follows the theme variable, which is what a theme does.
     const themed = await page.evaluate(() => {

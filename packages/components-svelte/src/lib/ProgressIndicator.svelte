@@ -16,7 +16,7 @@
 
 <script lang="ts">
   import type { HTMLAttributes } from "svelte/elements";
-  import { Check, X } from "@lucide/svelte";
+  import { Check, X } from "./lucide/index.js";
 
   type ProgressIndicatorProps = Omit<HTMLAttributes<HTMLOListElement>, "class"> & {
     items: ProgressIndicatorItem[];

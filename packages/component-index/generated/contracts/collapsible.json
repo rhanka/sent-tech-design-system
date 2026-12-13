@@ -1,8 +1,8 @@
 {
   "componentId": "collapsible",
   "contractSource": "derived",
-  "digest": "sha256:173b6f9a8a10ad7a5729f1b0a7424b4d5392b70d0c7cb080dd32ff99fbd525f6",
-  "entryDigest": "sha256:ce9af991876c9f406e7cb0508979e5af1ffca3846f72ebac69cc4ce45f63c208",
+  "digest": "sha256:a9adf3a072a80ee46f37d0e83a7d1c4697a3649b85c01227a7596637f9402944",
+  "entryDigest": "sha256:9dd1da478558492097a1626a3393ee598939787c8c7b6cf709e29d9fcd41d27c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

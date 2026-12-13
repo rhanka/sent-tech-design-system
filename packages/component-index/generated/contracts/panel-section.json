@@ -1,8 +1,8 @@
 {
   "componentId": "panel-section",
   "contractSource": "derived",
-  "digest": "sha256:31cd0c18c78bffcdb7abace8f3e06b67b1a46fd802ea8a6de3d094a289ffa120",
-  "entryDigest": "sha256:25f6c4b9b52a915d2d66edcf3f2550ae1d3d20c3218587600d8d35f87d85becb",
+  "digest": "sha256:887b32e04ae7ed3637ac0aee335fe002729774b25d9d51dcd00aba7ca16adf69",
+  "entryDigest": "sha256:1cbf5fcbcfc42c1fbce4a9769844d1992b2cfdb0af82c64ff230635c803e3b78",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

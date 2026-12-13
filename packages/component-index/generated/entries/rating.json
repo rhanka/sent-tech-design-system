@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:e1992755795566a94ebf81f7785ea61949143b59e668ce6d47a0abac55ce99f8",
+      "digest": "sha256:d0d3408bb9b6d8b8e2c3f74bd597ab7ff1857580e50e1661a07b3aa9af073aab",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Rating.svelte",
@@ -40,7 +40,7 @@
     "en": "Star rating, read-only or interactive, with half-stars.",
     "fr": "Note par étoiles, lecture seule ou interactive, demi-étoiles."
   },
-  "digest": "sha256:6d401f9541261f6cdca69069833085d823c6ae1ce5398d8c56fa88ce595b27d7",
+  "digest": "sha256:c33716b9ae4fea31fa298c1c56fe316e8f4cb1f3574b53b341f0c3c9e3339a54",
   "displayName": "Rating",
   "format": "component-entry/v1",
   "frameworks": [

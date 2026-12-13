@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:f5bbea1f0f85598052bb0e3de1b1c01020e05034133c8b5d6f60b1edc93683a3",
+      "digest": "sha256:c5e832717b217987f519f8ca961358e836de2f72903e640c9c7778a72243f5e5",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Tag.svelte",
@@ -40,7 +40,7 @@
     "en": "Short-label tag/chip.",
     "fr": "Tag/chip à libellé court."
   },
-  "digest": "sha256:975864ab7f2ed3d46bc0dda67bbe406bcef7fd5d8c6e98f6fc6bd2d65fb7fa65",
+  "digest": "sha256:f6a79aad55f87ae4be2ed03700e569ffe4d2cab6cdf77445914b28f525562d92",
   "displayName": "Tag",
   "format": "component-entry/v1",
   "frameworks": [

@@ -45,7 +45,7 @@
 </script>
 
 <script lang="ts">
-  import { Ellipsis } from "@lucide/svelte";
+  import { Ellipsis } from "./lucide/index.js";
   import { setContext, tick } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import Menu from "./Menu.svelte";

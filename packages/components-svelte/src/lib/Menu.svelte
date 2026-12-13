@@ -44,7 +44,7 @@
 </script>
 
 <script lang="ts">
-  import { ChevronLeft, ChevronRight } from "@lucide/svelte";
+  import { ChevronLeft, ChevronRight } from "./lucide/index.js";
   import { getContext, onDestroy, tick, untrack } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import {

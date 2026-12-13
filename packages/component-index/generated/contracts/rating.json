@@ -1,8 +1,8 @@
 {
   "componentId": "rating",
   "contractSource": "derived",
-  "digest": "sha256:34576126df7cc68bbf235e869b851bf653a8430e51f594d34a29441434341fc8",
-  "entryDigest": "sha256:6d401f9541261f6cdca69069833085d823c6ae1ce5398d8c56fa88ce595b27d7",
+  "digest": "sha256:0e5fb4d6bc9196da487d8ff91359e06e3f83ca18daf29f9298bbad255904423b",
+  "entryDigest": "sha256:c33716b9ae4fea31fa298c1c56fe316e8f4cb1f3574b53b341f0c3c9e3339a54",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

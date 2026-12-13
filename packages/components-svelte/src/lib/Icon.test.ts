@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render } from "@testing-library/svelte";
+// Third-party glyphs the `glyph` prop must keep accepting: the DS ships its
+// own icons, but a consumer may still hand us one straight from lucide.
+import { EyeOff as LucideEyeOff, Rocket } from "@lucide/svelte";
+import type { ComponentProps } from "svelte";
+import { describe, expect, it } from "vitest";
+import Icon from "./Icon.svelte";
+import { ICONS, ICON_NAMES, type IconGlyph } from "./icons.js";
 import {
   ChevronDown,
   ChevronRight,
@@ -9,15 +16,10 @@ import {
   EyeOff,
   Layers,
   MessageSquare,
-  Rocket,
   Settings,
   Target,
   X
-} from "@lucide/svelte";
-import type { ComponentProps } from "svelte";
-import { describe, expect, it } from "vitest";
-import Icon from "./Icon.svelte";
-import { ICONS, ICON_NAMES, type IconGlyph } from "./icons.js";
+} from "./lucide/index.js";
 
 // The icon token rules shipped in the `@layer st-icon` block of a stylesheet,
 // as [{ selector, declarations }]. Empty when the block is absent.
@@ -182,12 +184,12 @@ describe("W-1.0 icon catalogue — CA-L1 fold-in (comment) and circle-dashed", (
 
 describe("Icon — glyph prop (any lucide icon)", () => {
   it("renders an svg for a glyph passed directly", () => {
-    const { container } = render(Icon, { props: { glyph: EyeOff as unknown as IconGlyph } });
+    const { container } = render(Icon, { props: { glyph: LucideEyeOff as unknown as IconGlyph } });
     expect(container.querySelector("svg")).toBeTruthy();
   });
 
   it("renders the same svg for glyph as for the name mapping to the same lucide icon", () => {
-    // ICONS["eye-off"] IS EyeOff (see the catalogue test above): the glyph
+    // ICONS["eye-off"] is our eye-off glyph (see the catalogue test above): the glyph
     // path must render exactly what the name path renders.
     const byName = render(Icon, { props: { name: "eye-off" } });
     const byGlyph = render(Icon, { props: { glyph: ICONS["eye-off"] } });
@@ -201,7 +203,7 @@ describe("Icon — glyph prop (any lucide icon)", () => {
   it("applies size, strokeWidth, title and class to a glyph", () => {
     const { container } = render(Icon, {
       props: {
-        glyph: EyeOff as unknown as IconGlyph,
+        glyph: LucideEyeOff as unknown as IconGlyph,
         size: 24,
         strokeWidth: 1.5,
         title: "Masquer",
@@ -280,12 +282,21 @@ describe("Icon — site marketing set (additive)", () => {
   });
 
   it("maps legacy lucide aliases to their canonical glyphs", async () => {
-    const lucide = await import("@lucide/svelte");
-    expect(ICONS["alert-triangle"]).toBe(lucide.TriangleAlert);
-    expect(ICONS["check-circle-2"]).toBe(lucide.CircleCheck);
-    expect(ICONS.unlock).toBe(lucide.LockOpen);
-    expect(ICONS.map).toBe(lucide.Map);
-    expect(ICONS.close).toBe(lucide.X);
-    expect(ICONS["message-square"]).toBe(lucide.MessageSquare);
+    // The DS names below survive the upstream renames (`AlertTriangle` →
+    // `TriangleAlert`, `CheckCircle2` → `CircleCheck`, `Unlock` → `LockOpen`):
+    // each resolves to the canonical glyph component, never to a second copy.
+    const glyphs = await import("./lucide/index.js");
+    expect(ICONS["alert-triangle"]).toBe(glyphs.TriangleAlert);
+    expect(ICONS["check-circle-2"]).toBe(glyphs.CircleCheck);
+    expect(ICONS.unlock).toBe(glyphs.LockOpen);
+    expect(ICONS.map).toBe(glyphs.Map);
+    expect(ICONS.close).toBe(glyphs.X);
+    expect(ICONS["message-square"]).toBe(glyphs.MessageSquare);
+    // A deprecated lucide name is the same component as its canonical one, so
+    // `ICONS` can never hold two glyphs for one drawing.
+    expect(glyphs.AlertCircle).toBe(glyphs.CircleAlert);
+    expect(glyphs.ChevronDownCircle).toBe(glyphs.CircleChevronDown);
+    expect(glyphs.FileIcon).toBe(glyphs.File);
+    expect(glyphs.Ellipsis).toBe(glyphs.MoreHorizontal);
   });
 });

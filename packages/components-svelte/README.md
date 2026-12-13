@@ -83,6 +83,14 @@ Consequences worth knowing:
 - Our own gate compiles every shipped file with `svelte/compiler` on each release, bundles the deep import with esbuild and type-checks a consumer against the declarations (`packages/components-svelte/tests/packaging`), so a file that a bundler cannot parse cannot ship. What it does *not* do is reproduce every consumer bundler configuration — if you find an arrangement where a correct tarball still fails to build, that is worth reporting, with the `sha256sum` of the file and the first line that fails.
 
 
+## Icons
+
+The package renders its own icon components and has **no runtime dependency on `@lucide/svelte`**. `src/lib/lucide/` holds one component per glyph, generated from lucide 0.562.0 by `npm --workspace @sentropic/design-system-svelte run icons:generate`: the drawing (`[tag, attributes]` pairs) is inlined and rendered by `Glyph.svelte`, which reproduces lucide's DOM exactly — the same 24×24 attributes, the same `lucide-icon lucide lucide-<name>` class, the same `size` / `strokeWidth` / `absoluteStrokeWidth` / `color` props — so a theme stylesheet targeting those class names keeps working.
+
+That matters because `@lucide/svelte` ships 1667 `.svelte` files and every one of them is TypeScript; its `.js` entries are one-line re-exports, so there is no plain-JavaScript entry to fall back on. Importing it put `lang="ts"` sources in your `node_modules` import graph, and `vite-plugin-svelte` 6/7 no longer preprocess dependencies, so the annotations reached the browser. Our components ship as JavaScript like the rest of the package (see above), which removes the question for consumers.
+
+`Icon`'s `glyph` prop still accepts any lucide component you install yourself, for a drawing outside the shipped set.
+
 ## Component CSS and your dev server
 
 Almost every component keeps its CSS in its own `<style>` block, which Svelte scopes at compile time. `Icon` is the exception: all of its rules are `:global(...)` (they drive the `st-icon` custom properties, nothing Svelte could scope), so it imports a real stylesheet instead — `dist/Icon.svelte` opens with `import "./icon.css"`, and `dist/icon.css` ships beside it. Your bundler has to place that import; the package marks `**/*.css` as side effects so it is not shaken away.

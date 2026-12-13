@@ -1,8 +1,8 @@
 {
   "componentId": "overflow-menu",
   "contractSource": "derived",
-  "digest": "sha256:f2ba706fce641f43837735d15653a2142fc11738ea5031287e43d49cdf5f24e6",
-  "entryDigest": "sha256:04e3bff46cd50c4b7cedab5b800c7b30ec5c4f6f6ea49513dfacfdaeb296907c",
+  "digest": "sha256:3f5d662e907cf9f67dd6c673189c1933886c50930f7b0e0bd1e44576861f7c6e",
+  "entryDigest": "sha256:e4ad0d6d49bd20a5f9f643bf58f42290972e529ba8eef3c5b351c26e5f77d70d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
