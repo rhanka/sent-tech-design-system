@@ -245,7 +245,16 @@
    component CSS after the app's global CSS, so without that declaration the
    token rules beat layered utilities on the icon. The fallbacks reproduce
    the former render when no theme is loaded. Same rules as the
-   React/Vue/Angular styles.css. */
+   React/Vue/Angular styles.css.
+
+   A stylesheet rather than a `<style>` block: these selectors were all
+   `:global(...)` in the component, so Svelte has nothing to scope, and a block
+   would be delivered as the virtual `Icon.svelte?svelte&type=style&lang.css`
+   module. That module is not resolvable in a consumer's dev server when the
+   package sits in `node_modules` (Vite stamps those ids with `?v=`, and
+   vite-plugin-svelte 6 looks the compiled CSS up by the query-less filename),
+   so the raw component source was fed to PostCSS and the page never mounted.
+   A real stylesheet is read from disk and is immune to that. */
 @layer st-icon {
   :where(.st-icon[stroke-width="2.25"]:not([data-st-icon-stroke])) {
     stroke-width: var(--st-component-icon-strokeWidth, 2.25);

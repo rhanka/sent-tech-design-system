@@ -15,13 +15,44 @@ test("the committed src/styles.css is the composition of the Svelte baselines", 
   assert.deepEqual(checkStyles().violations, []);
 });
 
-test("every baseline component is a Svelte baseline with a style block", () => {
+test("every baseline component is a Svelte baseline with a style block or an imported stylesheet", () => {
   for (const name of BASELINE) {
     const source = readFileSync(
       resolve(packageDir, "..", "components-svelte", "src", "lib", `${name}.svelte`),
       "utf8",
     );
-    assert.ok(source.includes("<style"), `${name}.svelte has no <style> block`);
+    // Real markup or a real import, never a mention in a comment: `Icon`'s
+    // prose explains why its rules moved out of a `<style>` block.
+    const hasBlock = /<style[^>]*>/.test(source);
+    const importsStylesheet = /import\s+"\.\/[^"]+\.css"/.test(source);
+    assert.ok(
+      hasBlock || importsStylesheet,
+      `${name}.svelte has neither a <style> block nor an imported stylesheet`,
+    );
+  }
+});
+
+test("a component that imports a stylesheet composes it as its baseline", () => {
+  const work = mkdtempSync(join(tmpdir(), "preact-styles-"));
+  try {
+    mkdirSync(join(work, "src"));
+    writeFileSync(
+      join(work, "Linked.svelte"),
+      "<script lang=\"ts\">\n  import \"./linked.css\";\n</script>\n<div class=\"st-linked\"></div>\n",
+    );
+    writeFileSync(
+      join(work, "linked.css"),
+      "/* the rules a dev server reads from disk */\n:where(.st-linked) {\n  color: red;\n}\n",
+    );
+    assert.deepEqual(styleBlocks(readFileSync(join(work, "Linked.svelte"), "utf8"), "Linked.svelte", work), [
+      "/* the rules a dev server reads from disk */\n:where(.st-linked) {\n  color: red;\n}",
+    ]);
+    assert.match(composeStyles(work, ["Linked"]), /where\(\.st-linked\) \{\n  color: red;/);
+    // A missing stylesheet still fails loudly rather than composing nothing.
+    rmSync(join(work, "linked.css"));
+    assert.throws(() => composeStyles(work, ["Linked"]), /ENOENT/);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
   }
 });
 
@@ -56,10 +87,11 @@ test(":global() wrappers are unwrapped, comments are kept", () => {
     ["/* .st-a > :global(.st-b) stays readable in a comment */\n.st-a > .st-b { color: red; }"],
   );
   // The real Button baseline uses the wrapper for its glyph; the generated file
-  // must carry the plain selector.
+  // must carry the plain selector. Comments keep their prose, so the wrapper
+  // they may quote is read away before the "no wrapper survives" check.
   const css = readFileSync(resolve(packageDir, "src", "styles.css"), "utf8");
   assert.ok(css.includes(".st-button > .st-icon"));
-  assert.ok(!css.includes(":global("));
+  assert.ok(!css.replace(/\/\*[\s\S]*?\*\//g, "").includes(":global("));
 });
 
 test("a component with no style block is a composition error, not an empty section", () => {
