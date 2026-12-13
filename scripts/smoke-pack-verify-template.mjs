@@ -237,6 +237,30 @@ async function verifyReact() {
   assertModuleExports("@sentropic/design-system-react", mod, minExportCounts["@sentropic/design-system-react"] ?? 0);
 }
 
+// Preact: the packed tarball is imported for real beside its two peers, and
+// the two screens of the first public release are asserted by name - they are
+// the reason the package exists, and a tree that lost them would still match a
+// bare export count. The component stylesheet is part of the contract too
+// (every page would be unstyled without it), so the subpath export is resolved
+// and its content checked, not just listed in the tarball.
+async function verifyPreact() {
+  const mod = await import("@sentropic/design-system-preact");
+  assertModuleExports("@sentropic/design-system-preact", mod, minExportCounts["@sentropic/design-system-preact"] ?? 0);
+  for (const name of ["ListReportPage", "ObjectPage", "ThemeProvider", "SideNav", "Breadcrumb", "Button", "Badge", "Search", "DataTable"]) {
+    if (typeof mod[name] !== "function") {
+      fail("@sentropic/design-system-preact", "missing " + name + " export (or not a function)");
+    }
+  }
+  const cssPath = fileURLToPath(import.meta.resolve("@sentropic/design-system-preact/styles.css"));
+  const css = readFileSync(cssPath, "utf8");
+  for (const selector of [".st-lrp__body", ".st-op__kpi-row", ".st-sidenav", ".st-breadcrumb"]) {
+    if (!css.includes(selector)) {
+      fail("@sentropic/design-system-preact", "styles.css is missing " + selector);
+    }
+  }
+  console.log("OK @sentropic/design-system-preact: entry imported, screens exported, stylesheet subpath resolved");
+}
+
 async function verifyVue() {
   const mod = await import("@sentropic/design-system-vue");
   assertModuleExports("@sentropic/design-system-vue", mod, minExportCounts["@sentropic/design-system-vue"] ?? 0);
@@ -869,6 +893,7 @@ const verifiers = {
   "@sentropic/design-system-skills": verifySkills,
   "@sentropic/design-system-svelte": verifySvelte,
   "@sentropic/design-system-react": verifyReact,
+  "@sentropic/design-system-preact": verifyPreact,
   "@sentropic/design-system-vue": verifyVue,
   "@sentropic/design-system-angular": verifyAngular,
   "@sentropic/graph": verifyGraph,

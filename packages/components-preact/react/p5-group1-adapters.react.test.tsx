@@ -25,7 +25,12 @@ import { ThemeProvider } from "../.react-emit/src/ThemeProvider.js";
 afterEach(() => {
   cleanup();
   document.body.innerHTML = "";
-  for (const style of Array.from(document.head.querySelectorAll("style[data-st-theme-provider]"))) {
+  // Both ownership attributes: the emitted build of this package tags its
+  // sheet `data-st-theme-preact`, the hand-written React provider
+  // `data-st-theme-provider`.
+  for (const style of Array.from(
+    document.head.querySelectorAll("style[data-st-theme-preact], style[data-st-theme-provider]"),
+  )) {
     style.remove();
   }
 });
@@ -216,7 +221,7 @@ describe("P5 group 1 emitted hard-set modules on React leg (Portal, ThemeProvide
   });
 
   it("emitted ThemeProvider injects CSS before child useLayoutEffect and swaps cleanly on prop change", () => {
-    const styleSelector = `style[data-st-theme-provider="${sentTechTheme.id}"]`;
+    const styleSelector = `style[data-st-theme-preact="${sentTechTheme.id}"]`;
     let seenByChildLayout: boolean | undefined;
     function Probe() {
       useLayoutEffect(() => {
@@ -240,9 +245,9 @@ describe("P5 group 1 emitted hard-set modules on React leg (Portal, ThemeProvide
       </ThemeProvider>,
     );
     expect(document.head.querySelector(styleSelector)).toBeNull();
-    const customStyle = document.head.querySelector('style[data-st-theme-provider="react-custom"]');
+    const customStyle = document.head.querySelector('style[data-st-theme-preact="react-custom"]');
     expect(customStyle?.textContent).toContain("--rc-semantic-text-primary");
     unmount();
-    expect(document.head.querySelector('style[data-st-theme-provider="react-custom"]')).toBeNull();
+    expect(document.head.querySelector('style[data-st-theme-preact="react-custom"]')).toBeNull();
   });
 });
