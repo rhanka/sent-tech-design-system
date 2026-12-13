@@ -255,17 +255,24 @@ function hubPoints(route: CheckedRoute, hubEnd: "source" | "target"): readonly V
   return hubEnd === "source" ? route.points : [...route.points].reverse();
 }
 
-/** Distance from the fan hub end to every point of the route, indexed like `route.points`. */
+/**
+ * Distance from the fan hub end to every point of the route, in HUB order: index `0` is the point
+ * that carries the shared head, whatever end of the route that is (`hubPoint`, `hubSegment` and
+ * `hubElbow` map a hub-ordered index back to `route.points`). Every fan rule reads a route out of
+ * its shared head, so the indexing must not depend on which end that is: scanning a target-hub
+ * route by point index started at the point FARTHEST from the head and read the wrong split (P2-r4).
+ */
 function hubDistances(route: CheckedRoute): readonly number[] {
   const distances = route.points.map(() => 0);
+  const last = route.points.length - 1;
   if (route.fanHubEnd === "target") {
-    for (let index = route.points.length - 2; index >= 0; index -= 1) {
+    for (let index = last - 1; index >= 0; index -= 1) {
       distances[index] = distances[index + 1]! + Math.hypot(route.points[index]!.x - route.points[index + 1]!.x, route.points[index]!.y - route.points[index + 1]!.y);
     }
-  } else {
-    for (let index = 1; index < route.points.length; index += 1) {
-      distances[index] = distances[index - 1]! + Math.hypot(route.points[index]!.x - route.points[index - 1]!.x, route.points[index]!.y - route.points[index - 1]!.y);
-    }
+    return distances.reverse();
+  }
+  for (let index = 1; index <= last; index += 1) {
+    distances[index] = distances[index - 1]! + Math.hypot(route.points[index]!.x - route.points[index - 1]!.x, route.points[index]!.y - route.points[index - 1]!.y);
   }
   return distances;
 }
@@ -311,9 +318,10 @@ function sharedTrunkLength(left: CheckedRoute, right: CheckedRoute): number {
 }
 
 /**
- * The index of the first segment, counted from the hub, that reaches `shared`: the one where the two
- * members take leave of each other. A segment that ends exactly on the split (the common case when
- * one member is subdivided there) IS that segment; one that only starts there is the next one.
+ * The hub-ordered index of the first segment that reaches `shared`: the one where the two members
+ * take leave of each other. A segment that ends exactly on the split (the common case when one
+ * member is subdivided there) IS that segment; one that only starts there is the next one.
+ * `distances` are hub distances in hub order, so the scan starts at the shared head.
  */
 function splitSegment(distances: readonly number[], shared: number): number {
   for (let index = 0; index + 1 < distances.length; index += 1) {
@@ -322,13 +330,17 @@ function splitSegment(distances: readonly number[], shared: number): number {
   return -1;
 }
 
-/** The index of the first elbow, counted from the hub, that sits at or past the split. */
+/** The hub-ordered index of the first elbow at or past the split, walking out of the shared head. */
 function splitElbow(distances: readonly number[], shared: number): number {
   for (let index = 1; index + 1 < distances.length; index += 1) {
     if (distances[index]! >= shared - EPS) return index - 1;
   }
   return -1;
 }
+
+/** The hub-ordered index of a point of the route (`0` carries the shared head). */
+const hubPoint = (route: CheckedRoute, point: number): number =>
+  route.fanHubEnd === "target" ? route.points.length - 1 - point : point;
 
 /** The index of a segment counted from the hub (a target-hub route travels its points backwards). */
 const hubSegment = (route: CheckedRoute, segment: number): number =>
@@ -338,6 +350,20 @@ const hubSegment = (route: CheckedRoute, segment: number): number =>
 const hubElbow = (route: CheckedRoute, elbow: number): number =>
   route.fanHubEnd === "target" ? route.points.length - 3 - elbow : elbow;
 
+/**
+ * Hub distance, on one segment of the route, of the point at `coord` on that segment's axis: the
+ * segment carries one hub distance at each of its ends and runs straight between them, so the
+ * position along it is linear in the hub distance. `distances` are hub distances in hub order.
+ */
+function hubDistanceAt(route: CheckedRoute, distances: readonly number[], segment: OrthSegment, coord: number): number {
+  const from = segment.horizontal ? segment.a.x : segment.a.y;
+  const to = segment.horizontal ? segment.b.x : segment.b.y;
+  const start = distances[hubPoint(route, segment.index)]!;
+  const end = distances[hubPoint(route, segment.index + 1)]!;
+  const t = Math.abs(to - from) <= EPS ? 0 : (coord - from) / (to - from);
+  return start + (end - start) * t;
+}
+
 /** The shared trunk out of one head: the only thing two members of a fan may coincide on. */
 function sharesFanTrunk(left: CheckedRoute, leftIndex: number, right: CheckedRoute, rightIndex: number): boolean {
   if (left.fanGroupId === undefined || left.fanGroupId !== right.fanGroupId) return false;
@@ -345,9 +371,30 @@ function sharesFanTrunk(left: CheckedRoute, leftIndex: number, right: CheckedRou
   if (shared <= 0) return false;
   const within = (route: CheckedRoute, index: number): boolean => {
     const distances = hubDistances(route);
-    return Math.max(distances[index]!, distances[index + 1]!) <= shared + EPS;
+    const segment = hubSegment(route, index);
+    return Math.max(distances[segment]!, distances[segment + 1]!) <= shared + EPS;
   };
   return within(left, leftIndex) && within(right, rightIndex);
+}
+
+/**
+ * The piece of two collinear segments that really overlaps lies inside the shared trunk: both ends
+ * of the overlapping interval are within `shared` of the head on BOTH routes, so every point of it
+ * is on the run the two members travel together. Comparing whole segments instead reports the trunk
+ * of a member that walks it in one step against a member that subdivides it — the same run counted
+ * as an overlap because one of the two segments reaches past the split (P2-r4).
+ */
+function sharesFanTrunkInterval(left: CheckedRoute, leftSegment: OrthSegment, right: CheckedRoute, rightSegment: OrthSegment): boolean {
+  if (left.fanGroupId === undefined || left.fanGroupId !== right.fanGroupId) return false;
+  const shared = sharedTrunkLength(left, right);
+  if (shared <= 0) return false;
+  const lo = Math.max(leftSegment.lo, rightSegment.lo), hi = Math.min(leftSegment.hi, rightSegment.hi);
+  if (hi - lo <= EPS) return false;
+  const within = (route: CheckedRoute, segment: OrthSegment): boolean => {
+    const distances = hubDistances(route);
+    return Math.max(hubDistanceAt(route, distances, segment, lo), hubDistanceAt(route, distances, segment, hi)) <= shared + EPS;
+  };
+  return within(left, leftSegment) && within(right, rightSegment);
 }
 
 /** The joins where two members of a fan leave the trunk: the elbows ON the shared run. */
@@ -355,7 +402,7 @@ function sharesFanTrunkElbow(left: CheckedRoute, leftIndex: number, right: Check
   if (left.fanGroupId === undefined || left.fanGroupId !== right.fanGroupId) return false;
   const shared = sharedTrunkLength(left, right);
   if (shared <= 0) return false;
-  const within = (route: CheckedRoute, elbow: number): boolean => hubDistances(route)[elbow + 1]! <= shared + EPS;
+  const within = (route: CheckedRoute, elbow: number): boolean => hubDistances(route)[hubElbow(route, elbow) + 1]! <= shared + EPS;
   return within(left, leftIndex) && within(right, rightIndex);
 }
 
@@ -366,14 +413,16 @@ function sharesFanTrunkElbow(left: CheckedRoute, leftIndex: number, right: Check
  * and at 90 px out is one run for 40 px, not two overlapping routes. It is NOT a licence for the
  * rest of that segment (past the shorter member's turn the run is that member's alone) nor for any
  * later one: the audit still reports a member that doubles back onto another's route further out.
+ * Both sides are compared in HUB order, so the same geometry gives the same answer whichever end
+ * carries the head.
  */
 function sharesFanDivergence(left: CheckedRoute, leftIndex: number, right: CheckedRoute, rightIndex: number): boolean {
   if (left.fanGroupId === undefined || left.fanGroupId !== right.fanGroupId) return false;
   if (left.fanHubEnd === undefined || left.fanHubEnd !== right.fanHubEnd) return false;
   const shared = sharedTrunkLength(left, right);
   if (shared <= 0) return false;
-  return hubSegment(left, leftIndex) === hubSegment(left, splitSegment(hubDistances(left), shared))
-    && hubSegment(right, rightIndex) === hubSegment(right, splitSegment(hubDistances(right), shared));
+  return hubSegment(left, leftIndex) === splitSegment(hubDistances(left), shared)
+    && hubSegment(right, rightIndex) === splitSegment(hubDistances(right), shared);
 }
 
 /** The split seen from the other end of the routes: the first elbow the two members take apart. */
@@ -382,8 +431,8 @@ function sharesFanDivergenceElbow(left: CheckedRoute, leftIndex: number, right: 
   if (left.fanHubEnd === undefined || left.fanHubEnd !== right.fanHubEnd) return false;
   const shared = sharedTrunkLength(left, right);
   if (shared <= 0) return false;
-  return hubElbow(left, leftIndex) === hubElbow(left, splitElbow(hubDistances(left), shared))
-    && hubElbow(right, rightIndex) === hubElbow(right, splitElbow(hubDistances(right), shared));
+  return hubElbow(left, leftIndex) === splitElbow(hubDistances(left), shared)
+    && hubElbow(right, rightIndex) === splitElbow(hubDistances(right), shared);
 }
 
 /**
@@ -454,6 +503,7 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
           const sep = Math.abs(segA.coord - segB.coord);
           // Segments shared by members of the same comb (trunk / hub segment) are exempt among themselves (§4.6 step 7).
           if ((sameComb || sharesFanTrunk(left.route, segA.index, right.route, segB.index)
+            || sharesFanTrunkInterval(left.route, segA, right.route, segB)
             || sharesFanDivergence(left.route, segA.index, right.route, segB.index)) && sep <= EPS) continue;
           // A shared port can have a short escape stub. Long overlaps and
           // coincident straight routes remain conflicts.

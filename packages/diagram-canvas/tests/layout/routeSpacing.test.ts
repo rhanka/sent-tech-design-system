@@ -367,6 +367,14 @@ describe("archimate fan trunks and hub docks", () => {
     id, source: "hub", target, points, arrowhead: "none",
     ...(hubEnd === undefined ? {} : { fanGroupId: "fan:assignment|hub", fanHubEnd: hubEnd }),
   });
+  /** The same geometry with the fan hub at the other end: point lists reversed, source and target swapped. */
+  const flip = (route: CheckedRoute): CheckedRoute => ({
+    ...route,
+    points: [...route.points].reverse(),
+    source: route.target,
+    target: route.source,
+    fanHubEnd: route.fanHubEnd === "target" ? "source" : "target",
+  });
   const audit = (routes: readonly CheckedRoute[]) => checkRouteSpacing({ rects: new Map(), routes, routeSpacing: 24, borderClearance: 15 });
   const overlaps = (report: ReturnType<typeof audit>) => report.conflicts.filter((c) => c.kind === "segment-overlap");
   const ports = (report: ReturnType<typeof audit>) => report.conflicts.filter((c) => c.kind === "port-spacing");
@@ -410,6 +418,52 @@ describe("archimate fan trunks and hub docks", () => {
     // after 25 px, turns round and comes back onto the first member's own run at 30..60
     const late = fan("right", [{ x: 0, y: 0 }, { x: 25, y: 0 }, { x: 25, y: -30 }, { x: 100, y: -30 }, { x: 100, y: 0 }, { x: 30, y: 0 }], "b");
     expect(overlaps(audit([plain, late]))).toHaveLength(1);
+  });
+
+  it("exempts the piece of a run that lies inside the trunk, however one member subdivides it", () => {
+    // The trunk is 60 px out of the shared head. One member walks it in one 100 px segment, the
+    // other in three 20 px steps: the piece they really have in common is the trunk itself. A
+    // whole-segment test sees the middle step [20,40] against [0,100] and exempts neither (the
+    // step is past its own split, the long segment reaches past the trunk), so it reported the
+    // shared run as an overlap (P2-r4).
+    const scene = [
+      fan("left", [{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 40, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 100 }], "a"),
+      fan("right", [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: -100 }], "b"),
+    ];
+    expect(audit(scene).conflicts).toEqual([]);
+    // the same two routes with the hub at the other end audit the same way
+    expect(audit(scene.map(flip)).conflicts).toEqual([]);
+  });
+
+  it("reads the split of a target-hub fan from the hub, so a mirrored pair reports the same conflict", () => {
+    // Two members share the 100 px run into the head they converge on; past it, and 40 px from the
+    // hub end of the route, they come back onto the line y = 0 and overlap for 20 px. That is a
+    // real clash, nowhere near the shared trunk. `hubDistances` runs down the point list for a
+    // target-hub route, but the split scan started at index zero — the segment FARTHEST from the
+    // head — and read this pair as the one divergence a fan is allowed, so nothing was reported.
+    // The mirrored source-hub scene, the same geometry, always reported it (P2-r4).
+    const scene = [
+      fan("left", [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], "a", "target"),
+      fan("right", [{ x: 40, y: 0 }, { x: 60, y: 0 }, { x: 60, y: -40 }, { x: 100, y: -40 }, { x: 100, y: 0 }, { x: 100, y: 100 }], "b", "target"),
+    ];
+    const expected = [expect.objectContaining({ kind: "segment-overlap", routes: ["left", "right"] })];
+    expect(overlaps(audit(scene))).toEqual(expected);
+    expect(overlaps(audit(scene.map(flip)))).toEqual(expected);
+  });
+
+  it("reads the elbows of a target-hub fan from the hub too: a clash far from the head is not the split", () => {
+    // 10 px of trunk out of the shared head, then both members take the same corner (60,60) 200 px
+    // away: their elbows are on one point, which is a clash. The split scan counted elbows from the
+    // far end on a target-hub route, found the hub-nearest elbow (the join ON the trunk) and called
+    // the pair the one divergence a fan may share. The mirrored source-hub scene reported it (P2-r4).
+    const scene = [
+      fan("left", [{ x: 0, y: 60 }, { x: 60, y: 60 }, { x: 60, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], "a", "target"),
+      fan("right", [{ x: 40, y: 60 }, { x: 60, y: 60 }, { x: 60, y: -40 }, { x: 100, y: -40 }, { x: 100, y: 90 }, { x: 100, y: 100 }], "b", "target"),
+    ];
+    const elbows = (routes: readonly CheckedRoute[]) => audit(routes).conflicts.filter((c) => c.kind === "elbow-spacing");
+    const expected = [expect.objectContaining({ kind: "elbow-spacing", routes: ["left", "right"], actual: 0 })];
+    expect(elbows(scene)).toEqual(expected);
+    expect(elbows(scene.map(flip))).toEqual(expected);
   });
 
   it("exempts the shared dock at the fan hub end, and only there", () => {
