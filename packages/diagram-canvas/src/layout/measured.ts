@@ -1091,6 +1091,14 @@ function layoutMeasuredPass(
   const narrowCards = isNarrowLayoutWidth(options.targetWidth);
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
   /**
+   * hf-narrow r7 L5 (design §4): the readability floor the **plans** must price.
+   * « Si le zoom calculé est inférieur au seuil de lisibilité, le layout doit
+   * être recalculé, plutôt que de forcer le zoom à son plancher » — so a plan
+   * whose scale cannot pay the theme's floor is not a legal candidate and the
+   * level falls back to one card per row instead of overflowing the frame.
+   */
+  const narrowReadableFloor = resolveMinReadableScale(options.minReadableScale, options.maxDisplayScale);
+  /**
    * hf-narrow r7 L2b (design §2, §7): the **phone card anatomy** — kicker line
    * retired, secondary line hidden, box measured to its own lines — is offered
    * on the same terms as the pair itself: the host opted in, the pass still
@@ -1767,6 +1775,7 @@ function layoutMeasuredPass(
       leftDemand: narrowMaxSimultaneous(leftSpans),
       rightDemand: narrowMaxSimultaneous(rightSpans),
       ...(narrowMobileRequested ? { smallestTextPx: NARROW_MOBILE_SMALLEST_TEXT_PX } : {}),
+      minReadableScale: narrowReadableFloor,
     });
     if (narrowProbe !== undefined) narrowProbe.pair = plan;
     return plan.accepted ? plan : undefined;
@@ -1825,6 +1834,7 @@ function layoutMeasuredPass(
       leftDemand: narrowMaxSimultaneous(leftSpans),
       rightDemand: narrowMaxSimultaneous(rightSpans),
       ...(narrowMobileRequested ? { smallestTextPx: NARROW_MOBILE_SMALLEST_TEXT_PX } : {}),
+      minReadableScale: narrowReadableFloor,
     });
     if (narrowProbe !== undefined) narrowProbe.pair = plan;
     return plan.accepted ? plan : undefined;

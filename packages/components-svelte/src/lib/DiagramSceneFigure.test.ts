@@ -1123,15 +1123,28 @@ it("hf-narrow Fix-2 (P1-1): the composed website scene is readable and stacked a
 
   // Fit: the composed narrow restack wins at phone width.
   expect(view.figure.dataset.layoutTarget).toBe("narrow");
-  expect(view.zoom()).toBeGreaterThanOrEqual(0.5);
+  // hf-narrow r7 L5 (design §5): the promise is no longer a fixed 0.5 scale but
+  // "every visible text at least 10 CSS px". The paired drawing is wider, so it
+  // paints at a smaller zoom and pays that floor on its body (24 world px): the
+  // plan only accepts a pair whose scale keeps the body at 10 px or more.
+  expect(view.lastLayout().fit.narrowCardAnatomy).toBe(true);
+  expect(24 * view.zoom()).toBeGreaterThanOrEqual(10);
   expect(view.readout()).not.toBe("14 %");
 
-  // All 7 zones stacked single-column in authored (band) order.
+  // Seven zones on four rows of two, in authored (band) order (design §5:
+  // « 7 zones, jusqu'à 4 rangées »). The root level pairs; the odd zone keeps
+  // the last row to itself.
   const zoneOrder = ["agents", "coordination", "decision", "design", "memoire", "plateforme", "vitrine"];
-  const zoneRects = zoneOrder.map((zone) => view.rectOf(zone));
-  for (let i = 1; i < zoneRects.length; i += 1) {
-    expect(zoneRects[i]!.y).toBeGreaterThan(zoneRects[i - 1]!.y);
-    expect(zoneRects[i]!.x).toBe(zoneRects[0]!.x);
+  const zoneRows = new Map<number, Rect[]>();
+  for (const zone of zoneOrder) {
+    const rect = view.rectOf(zone);
+    const key = Math.round(rect.y);
+    zoneRows.set(key, [...(zoneRows.get(key) ?? []), rect]);
+  }
+  const rows = [...zoneRows.entries()].sort(([a], [b]) => a - b);
+  expect(rows.map(([, rects]) => rects.length)).toEqual([2, 2, 2, 1]);
+  for (const [, rects] of rows) {
+    if (rects.length === 2) expect(rects[1]!.x).toBeGreaterThan(rects[0]!.x);
   }
 
   // No card overflows its zone.
@@ -1155,11 +1168,13 @@ it("hf-narrow Fix-2 (P1-1): the composed website scene is readable and stacked a
     }
   }
 
-  // Fix-3 (P1-A): every card keeps its painted (anatomy) width inside its
-  // zone: the phone column is laid out at the 0.62 display scale.
-  for (const cards of Object.values(containment)) {
-    for (const card of cards) expect(view.rectOf(card).width).toBe(460);
-  }
+  // Fix-3 (P1-A) kept its promise — a card is never stretched by the zone that
+  // holds it — and r7 L2b/L5 pairs them: every card of the scene now paints at
+  // the one width the pair plan afforded, and that width is a card, never a
+  // sliver (the plan refuses below 240).
+  const cardWidths = new Set(Object.values(containment).flat().map((card) => view.rectOf(card).width));
+  expect([...cardWidths]).toHaveLength(1);
+  expect([...cardWidths][0]).toBeGreaterThanOrEqual(240);
 
   // Header: title on its own row above the controls. Fix-3 (P1-C): the
   // stacked header follows the measured figure width (`data-header`), not a
@@ -1218,7 +1233,14 @@ it("hf-narrow Fix-3 (P1-C): a wide figure keeps the shared header row", async ()
 
 it("uses single-card rows when the theme's readability floor prevents pairing", async () => {
   setWindow(390, 844);
-  setToken("--st-component-diagramScene-minReadableScale", "0.50");
+  // hf-narrow r7 L2b/L5 moved the card pricing off the retired 22 px kicker onto
+  // the 24 px body and onto the frame: at the 0.50 floor a pair still fits
+  // (24 × 0.5 = 12 px, and the measured card clears its 240 px minimum). The
+  // refusal the design keeps is the one where the floor leaves no room for two
+  // columns, so the test asks the theme for a 0.72 floor — a scale this frame
+  // cannot pair at, and one the drawing still fits one card per row.
+  setToken("--st-component-diagramScene-minReadableScale", "0.72");
+  setToken("--st-component-diagramScene-maxDisplayScale", "0.72");
   const view = mount(sceneOf("portrait-readable", ["a", "b", "c"].map(id => ({ id }))));
   await tick();
 

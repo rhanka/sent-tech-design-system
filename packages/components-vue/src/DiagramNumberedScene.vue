@@ -91,6 +91,12 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
     ...(layoutWidth.value === undefined ? {} : { targetWidth: layoutWidth.value }),
     ...(portraitScale.value === undefined ? {} : { minReadableScale: portraitScale.value }),
     ...(narrowDisplayScale.value === undefined ? {} : { maxDisplayScale: narrowDisplayScale.value }),
+    // hf-narrow r7 L5 (design §6 "L5 — Hôtes"): the numbered-flow host offers the
+    // same phone plan as the figure, on the narrow path it already forwards a
+    // width for; the engine decides and refuses it when the frame cannot pay for
+    // it, so a wide flow host keeps its geometry byte for byte.
+    ...(portraitScale.value === undefined ? {} : { narrowTwoUp: true }),
+    ...(portraitScale.value === undefined ? {} : { processRowWrap: true }),
 }));
 
 const layoutPass = useLiveDiagramLayout(layoutInput, layoutKeys, r7Mode, () => props.foldPresets ?? []);

@@ -37,12 +37,20 @@ export function useDiagramSceneViewport(
     // below the phone width (hf-narrow). Wide frames keep the nominal layout,
     // and so does a composition with peripheral columns (hf-narrow Fix-3,
     // `forwardsNarrowLayoutWidth`).
+    // hf-narrow r7 L5 (design §4): a flow/lifecycle/sequence drawing has no
+    // composed grid to withhold, and its phone serpent is priced on the frame
+    // width, so those scene kinds always forward it.
     const layoutWidth = computed(() => props.targetWidth ?? (frameWidth.value !== undefined
-        && isNarrowLayoutWidth(frameWidth.value) && forwardsNarrowLayoutWidth(props.hints) ? frameWidth.value : undefined));
+        && isNarrowLayoutWidth(frameWidth.value)
+        && (forwardsNarrowLayoutWidth(props.hints) || ownsFrameHeight.value) ? frameWidth.value : undefined));
     // hf-narrow Fix-3 (P1-C): below a 600 px figure width the header stacks
     // the title above the controls (`data-header="stacked"`).
     const headerStacked = computed(() => frameWidth.value !== undefined && isNarrowHeaderWidth(frameWidth.value));
-    const portrait = computed(() => getPortrait?.() === true);
+    // hf-narrow r7 L5 (design §4): the portrait mode is a property of the frame,
+    // not of a composed grid — a phone-width frame is portrait even when the
+    // drawing (process@1, dataflow, sequence) carries no grid to restack.
+    const portrait = computed(() => getPortrait?.() === true
+        || (ownsFrameHeight.value && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value)));
     const viewWidth = shallowRef<number>();
     const windowHeight = shallowRef<number>();
     const measuredFrameHeight = shallowRef<number>();
@@ -203,7 +211,8 @@ export function useDiagramSceneViewport(
     const ownsSequence = computed(() => props.document.profileRefs.length === 1 && props.document.profileRefs[0] === 'sequence@1');
     const ownsFrameHeight = computed(() => isFlowScene.value || ownsSequence.value);
     const effectiveMaxDisplayScale = computed(() => ownsFrameHeight.value ? 1 : maxDisplayScale.value);
-    const portraitScale = computed(() => isNarrowLayoutWidth(layoutWidth.value ?? 0) && forwardsNarrowLayoutWidth(props.hints)
+    const portraitScale = computed(() => isNarrowLayoutWidth(layoutWidth.value ?? 0)
+        && (forwardsNarrowLayoutWidth(props.hints) || ownsFrameHeight.value)
         ? resolveMinReadableScale(minReadableScale.value, effectiveMaxDisplayScale.value)
         : undefined);
     // hf-narrow Fix-3 (P1-A): the narrow restack lays its phone column out in
@@ -238,7 +247,7 @@ export function useDiagramSceneViewport(
     const readout = computed(() => zoomReadout(zoom.value, fit.value.maxZoom));
     const placement = computed(() => scenePlacement(cameraBounds.value, zoom.value, zoom.value > fit.value.zoom
         ? { fitWidth: viewWidth.value ?? fit.value.fitWidth, fitHeight: Math.max(0, viewportHeight.value - scrollbarHeight.value) }
-        : fit.value));
+        : fit.value, portrait.value && !viewAll.value ? { anchorY: 'start' } : {}));
     const camera = computed<DiagramSceneCamera>(() => ({
         zoom: zoom.value, readout: readout.value, minZoom: fit.value.minZoom,
         maxZoom: fit.value.maxZoom, fitZoom: fit.value.zoom,

@@ -67,6 +67,8 @@
     surface,
     complete,
     foldedWidth,
+    narrowMobile,
+    width,
     measure = defaultCardMeasure,
     onSelect,
     onDiagnostic,
@@ -96,6 +98,11 @@
         ...(anatomy === undefined ? {} : { anatomy }),
         ...(complete === undefined ? {} : { complete }),
         ...(foldedWidth === undefined ? {} : { foldedWidth }),
+        ...(narrowMobile === true ? { narrowMobile: true } : {}),
+        // hf-narrow r7 L5: a paired phone row measures its cards at the width the
+        // corridor budget affords; without it the card paints its anatomy width
+        // and overflows the zone frame the engine measured around it.
+        ...(width === undefined ? {} : { width }),
       },
       measure,
     ),

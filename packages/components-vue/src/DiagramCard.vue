@@ -41,7 +41,7 @@ export interface DiagramCardProps extends DiagramCardData {
     /** One call per diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: CardDiagnostic) => void;
 }
-const { autoSize = true, completeText, height, entityId, kicker, title, body, detailCount, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, toggle, align, bodyMode, anatomy, surface, complete, foldedWidth, measure = defaultCardMeasure, } = defineProps<DiagramCardProps>();
+const { autoSize = true, completeText, height, entityId, kicker, title, body, detailCount, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, toggle, align, bodyMode, anatomy, surface, complete, foldedWidth, narrowMobile, width, measure = defaultCardMeasure, } = defineProps<DiagramCardProps>();
 /** Owner addendum 1: a folded zone keeps its depth background. Only zone-collapsed cards carry `surface`. W1-12: switch toggle hover token only on surface2. */
 const surfaceStyle = computed(() => surface === undefined ? "" : `;--st-component-diagramCard-surface:var(--st-component-diagramZone-${surface}, var(--st-semantic-surface-${surface === "surface1" ? "raised" : "subtle"}))${surface === "surface2" ? ";--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)));--st-component-iconButton-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)))" : ""}`);
 const resolvedTonePaint = computed(() => tonePaint ?? resolveDirectDiagramTone(tone));
@@ -82,6 +82,11 @@ const layout = computed(() => layoutCard({
     ...(anatomy === undefined ? {} : { anatomy }),
     ...(complete === undefined ? {} : { complete }),
     ...(foldedWidth === undefined ? {} : { foldedWidth }),
+    ...(narrowMobile === true ? { narrowMobile: true } : {}),
+    // hf-narrow r7 L5: a paired phone row measures its cards at the width the
+    // corridor budget affords; without it the card paints its anatomy width and
+    // overflows the zone frame the engine measured around it.
+    ...(width === undefined ? {} : { width }),
 }, measure));
 const overflowSlot = computed(() => layout.value.diagnostics.find((diagnostic) => diagnostic.code === "card-overflow" && diagnostic.reason !== "fallback-v1")?.slot);
 const unknownIcon = computed(() => layout.value.diagnostics.some((diagnostic) => diagnostic.code === "card-icon-unknown"));

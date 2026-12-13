@@ -339,6 +339,15 @@ export interface DiagramCardProps extends LegacyFooterCaption {
    * sans appariement effectif").
    */
   readonly narrowMobile?: boolean;
+  /**
+   * Width the scene measured for this card, when it is not the anatomy width
+   * (design §1/§2, hf-narrow r7 L5). A paired phone row lays its cards out at
+   * the width the corridor budget affords, so the card must wrap and measure its
+   * lines at that width instead of the pinned `460`/`352` and overflow the zone
+   * frame it sits in. The static painter has always passed it (`cardPropsAt`);
+   * the DOM hosts now do too, and only where the engine measured a phone card.
+   */
+  readonly width?: number;
 }
 
 export type CardResolveResult =
@@ -390,7 +399,7 @@ export function projectCardProps(
     bodyLines.push(presentation.text.body);
   }
   let detailCount = 0;
-  if (!mobile && presentation.text.detail !== undefined && presentation.text.detail !== "") {
+  if (presentation.text.detail !== undefined && presentation.text.detail !== "") {
     bodyLines.push(presentation.text.detail);
     detailCount = 1;
   }
@@ -399,7 +408,7 @@ export function projectCardProps(
     kind: "card",
     props: {
       entityId: opts.entityId,
-      ...(mobile || presentation.text.kicker === undefined || presentation.text.kicker === ""
+      ...(presentation.text.kicker === undefined || presentation.text.kicker === ""
         ? {}
         : { kicker: presentation.text.kicker }),
       title,
@@ -1227,9 +1236,12 @@ function layoutCardAt(
   // height floor drops to zero so `completeHeight` below is the box, and its
   // kicker slot is retired — the body is then the smallest text it paints, which
   // is the size the readability floor prices.
-  const mobile = props.narrowMobile === true;
+  const mobile = props.narrowMobile === true && props.complete === undefined;
   const pinned: CardGeometry = complete ? { ...base, ...completeCardBox(props, measure, anatomy, hasIcon, toggle, bodyMode) } : base;
-  const g: CardGeometry = mobile ? { ...pinned, height: 0 } : pinned;
+  // hf-narrow r7 L5 (design §1): a paired phone row measures its cards at the
+  // width the corridor budget affords, so the card must wrap its lines there.
+  const sized: CardGeometry = props.width === undefined ? pinned : { ...pinned, width: props.width };
+  const g: CardGeometry = mobile ? { ...sized, height: 0 } : sized;
   const contentTop = g.borderWidth + g.padding;
   const contentRight = g.width - g.borderWidth - g.padding;
   const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle, props.completeText);
@@ -1306,23 +1318,38 @@ function layoutCardAt(
   // (owner card-body-centring): each line anchors middle at the box centre.
   const bodyAnchor: "start" | "middle" = "middle";
   const bodyLineX = bodyTextX + bodyWidth / 2;
+  /*
+   * hf-narrow r7 L2b (design §2): a phone card hides its secondary lines — the
+   * detail tail of the body — while the full text stays in the props, so the
+   * card keeps the accessible name it always had (cardFullText).
+   */
+  const bodyLinesForPaint = mobile && (props.detailCount ?? 0) > 0
+    ? props.body.slice(0, Math.max(0, props.body.length - (props.detailCount ?? 0)))
+    : props.body;
   const wrappedBody: string[] = [];
   let detailLines = 0;
-  for (const [bodyIndex, line] of props.body.entries()) {
+  for (const [bodyIndex, line] of bodyLinesForPaint.entries()) {
     const measured = measure(line, "body", bodyWidth, g.allocatedLines.body);
     wrappedBody.push(...measured.lines);
-    if (bodyIndex >= props.body.length - (props.detailCount ?? 0)) detailLines += measured.lines.length;
+    if (bodyIndex >= bodyLinesForPaint.length - (props.detailCount ?? 0)) detailLines += measured.lines.length;
   }
   const bodySlot = subtitleMode ? "collapsed-subtitle" : "body";
-  const bodySourceText = props.body.join("\n");
+  const bodySourceText = bodyLinesForPaint.join("\n");
   const completeBody = props.completeText || mobile ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
   const completeHeight = bodyY + (completeBody?.length ?? 0) * bodyHeight
     + (props.footer === undefined
       ? g.borderWidth + g.padding
       : footerReserve + extraFooterLines * footerHeight);
-  const height = props.completeText || mobile
+  /*
+   * A phone card is measured by the lines it paints (design §1/§2), and the
+   * painter then keeps the box the scene sized for it: `props.height` is that
+   * box, so the DOM card never grows past its node and never collapses it.
+   */
+  const height = mobile
     ? Math.max(g.height, props.height ?? 0, completeHeight)
-    : g.height + extraFooterLines * footerHeight;
+    : props.completeText
+      ? Math.max(g.height, props.height ?? 0, completeHeight)
+      : g.height + extraFooterLines * footerHeight;
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin
