@@ -234,6 +234,18 @@ export const NARROW_SMALLEST_TEXT_PX = Math.min(
   CARD_GEOMETRY.footer.size,
 );
 
+/**
+ * Smallest text a **phone-anatomy** card paints (design §2, hf-narrow r7 L2b):
+ * the kicker is folded away and the secondary line hidden, so the body is what
+ * sets the readability scale — `10 / 24 ≈ 0.417` instead of `10 / 22 ≈ 0.4545`.
+ * Every world width the frame affords grows by the same 9 %.
+ */
+export const NARROW_MOBILE_SMALLEST_TEXT_PX = Math.min(
+  CARD_GEOMETRY.title.size,
+  CARD_GEOMETRY.body.size,
+  CARD_GEOMETRY.footer.size,
+);
+
 /** Narrowest card a pair may paint: below it the card stops being a card. */
 export const NARROW_PAIR_MIN_CARD_WIDTH = 240;
 
@@ -271,6 +283,12 @@ export interface NarrowPairPlanInput {
   /** `FIT_PAINT_INSET` of the camera fit. */
   readonly paintInset?: number | undefined;
   readonly minReadableScale?: number | undefined;
+  /**
+   * World px of the smallest text the pair paints, which sets the scale. The
+   * compact anatomy prices its kicker (22); a phone-anatomy card
+   * ({@link NARROW_MOBILE_SMALLEST_TEXT_PX}) prices its body (24).
+   */
+  readonly smallestTextPx?: number | undefined;
 }
 
 /** The arrangement a phone level can afford, corridors priced in. */
@@ -317,7 +335,7 @@ export interface NarrowPairPlan {
 export function narrowPairPlan(input: NarrowPairPlanInput): NarrowPairPlan {
   const scale = narrowPaintedTextScale(
     NARROW_TEXT_FLOOR_CSS_PX,
-    NARROW_SMALLEST_TEXT_PX,
+    input.smallestTextPx ?? NARROW_SMALLEST_TEXT_PX,
     input.minReadableScale ?? DEFAULT_MIN_READABLE_SCALE,
   );
   const paintInset = input.paintInset ?? FIT_PAINT_INSET;

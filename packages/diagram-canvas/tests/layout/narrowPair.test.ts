@@ -27,7 +27,7 @@ import { describe, expect, it } from "vitest";
 import { buildScene } from "../../src/scene.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import { layoutScene, resolveSceneAtZoom, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
-import { NARROW_SMALLEST_TEXT_PX, NARROW_TEXT_FLOOR_CSS_PX } from "../../src/layout/narrowTwoUp.js";
+import { NARROW_MOBILE_SMALLEST_TEXT_PX, NARROW_TEXT_FLOOR_CSS_PX } from "../../src/layout/narrowTwoUp.js";
 
 const measure = sceneCardMeasure(defaultCardMeasure);
 const raw = JSON.parse(
@@ -199,7 +199,11 @@ describe.each([360, 390])("paired phone layout at %i px (sentropic-tools)", (wid
   });
 
   it("keeps the smallest painted card text at the 10 CSS px floor", () => {
-    expect(NARROW_SMALLEST_TEXT_PX * paired.zoom).toBeGreaterThanOrEqual(NARROW_TEXT_FLOOR_CSS_PX);
+    // hf-narrow r7 L2b (design §2): the paired drawing lays its cards out with the
+    // phone anatomy, which retires the kicker — the body is what the reader sees
+    // smallest, and it is what the floor is asserted on.
+    expect(paired.laidOut.status === "laid-out" && paired.laidOut.fit.narrowCardAnatomy).toBe(true);
+    expect(NARROW_MOBILE_SMALLEST_TEXT_PX * paired.zoom).toBeGreaterThanOrEqual(NARROW_TEXT_FLOOR_CSS_PX);
   });
 
   it("keeps the complete ink inside the frame", () => {

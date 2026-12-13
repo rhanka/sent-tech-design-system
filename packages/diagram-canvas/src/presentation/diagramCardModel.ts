@@ -117,6 +117,14 @@ export function anatomyCardGeometry(anatomy: DiagramAnatomy | undefined): typeof
 }
 
 /**
+ * Title lines a phone card keeps (design §2, hf-narrow r7 L2b). The narrow card
+ * retires its kicker and measures its own height; the title is what carries the
+ * card's meaning, so it keeps two lines and the rest is shortened with `…`,
+ * never wrapped into a box the phone would have to scroll.
+ */
+export const NARROW_MOBILE_TITLE_LINES = 2;
+
+/**
  * Owner 02/12 — complete wrapper boxes. A folded container is a COMPLETE
  * card: kicker, full title and description, never shortened with `…`.
  * Its box starts at the anatomy width (460 v1, 352 v2) and widens in
@@ -320,6 +328,17 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly complete?: "description" | "subtitle";
   /** Width already reserved by scene placement for a complete folded card. */
   readonly foldedWidth?: number;
+  /**
+   * Phone card anatomy (design §2, hf-narrow r7 L2b): the kicker line is folded
+   * away and the secondary line with it, so the smallest text the card paints is
+   * its **body**; the box is then the height those lines need instead of a
+   * pinned `154`/`200`, which is what lets seven zones fit a 9:16 frame.
+   *
+   * Only a paired phone drawing sets it (`NarrowProfilePlan` accepted and the
+   * host opted in), never a wide view (design §7: "ne pas compacter les cartes
+   * sans appariement effectif").
+   */
+  readonly narrowMobile?: boolean;
 }
 
 export type CardResolveResult =
@@ -340,6 +359,14 @@ export interface ProjectCardOptions {
    * `"left"`; centred scenes pass `"center"`.
    */
   readonly align?: "left" | "center";
+  /**
+   * Phone card anatomy (design §2, hf-narrow r7 L2b): the projection drops the
+   * kicker line and the secondary (`detail`) line, so the card paints its title
+   * and its body only and the body becomes the smallest text of the drawing.
+   * The measurer and every painter pass the same flag, so the box a level was
+   * measured with is the box it paints in.
+   */
+  readonly narrowMobile?: boolean;
 }
 
 /**
@@ -357,12 +384,13 @@ export function projectCardProps(
   if (presentation === undefined || presentation.form !== "card") return { kind: "label" };
   const title = presentation.text.title ?? "";
   if (title === "") return { kind: "label" };
+  const mobile = opts.narrowMobile === true;
   const bodyLines: string[] = [];
   if (presentation.text.body !== undefined && presentation.text.body !== "") {
     bodyLines.push(presentation.text.body);
   }
   let detailCount = 0;
-  if (presentation.text.detail !== undefined && presentation.text.detail !== "") {
+  if (!mobile && presentation.text.detail !== undefined && presentation.text.detail !== "") {
     bodyLines.push(presentation.text.detail);
     detailCount = 1;
   }
@@ -371,7 +399,7 @@ export function projectCardProps(
     kind: "card",
     props: {
       entityId: opts.entityId,
-      ...(presentation.text.kicker === undefined || presentation.text.kicker === ""
+      ...(mobile || presentation.text.kicker === undefined || presentation.text.kicker === ""
         ? {}
         : { kicker: presentation.text.kicker }),
       title,
@@ -398,6 +426,7 @@ export function projectCardProps(
         const align = presentation.align ?? opts.align;
         return align === undefined ? {} : { align };
       })(),
+      ...(mobile ? { narrowMobile: true } : {}),
     },
   };
 }
@@ -1194,7 +1223,13 @@ function layoutCardAt(
   // Owner 02/12 — a complete box (folded container) sizes itself to hold its
   // full text; every other card keeps the frozen anatomy box.
   const complete = props.complete !== undefined;
-  const g: CardGeometry = complete ? { ...base, ...completeCardBox(props, measure, anatomy, hasIcon, toggle, bodyMode) } : base;
+  // hf-narrow r7 L2b (design §2): the phone card is measured, not pinned. Its
+  // height floor drops to zero so `completeHeight` below is the box, and its
+  // kicker slot is retired — the body is then the smallest text it paints, which
+  // is the size the readability floor prices.
+  const mobile = props.narrowMobile === true;
+  const pinned: CardGeometry = complete ? { ...base, ...completeCardBox(props, measure, anatomy, hasIcon, toggle, bodyMode) } : base;
+  const g: CardGeometry = mobile ? { ...pinned, height: 0 } : pinned;
   const contentTop = g.borderWidth + g.padding;
   const contentRight = g.width - g.borderWidth - g.padding;
   const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle, props.completeText);
@@ -1217,7 +1252,7 @@ function layoutCardAt(
     });
   }
 
-  const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
+  const kickerTexts = props.kicker === undefined || mobile ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
   const footerWidth = contentRight - g.headerInset;
   const footerTexts = props.footer === undefined ? []
     : props.legacyFooterCaption === true && !props.completeText
@@ -1232,7 +1267,10 @@ function layoutCardAt(
     : lineBoxHeight(g.footer.size) + g.ruleHeight + 2 * g.ruleMargin + g.borderWidth + g.footerBottomInset;
   const titleBudget = Math.max(1, Math.min(g.allocatedLines.title, Math.floor((g.height - contentTop - g.gap - footerReserve
     - (props.body.length > 0 ? lineBoxHeight(g.body.size) : 0) - kickerTexts.length * lineBoxHeight(g.kicker.size)) / lineBoxHeight(g.title.size))));
-  const titleTexts = fitSlot(props.title, "title", headerTextWidth, titleBudget);
+  const titleTexts = mobile
+    ? truncateSlot(props.title, "title", headerTextWidth, NARROW_MOBILE_TITLE_LINES, measure,
+      diagnostic => diagnostics.push({ ...diagnostic, code: "card-overflow", slot: "title", entityId: props.entityId }))
+    : fitSlot(props.title, "title", headerTextWidth, titleBudget);
   // Optional slots (review pass 2, item 10): one shared derivation — the
   // 70 px icon floor applies only when the icon is present, and the text
   // band is centred in the block exactly like the Svelte header row.
@@ -1277,12 +1315,14 @@ function layoutCardAt(
   }
   const bodySlot = subtitleMode ? "collapsed-subtitle" : "body";
   const bodySourceText = props.body.join("\n");
-  const completeBody = props.completeText ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
+  const completeBody = props.completeText || mobile ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
   const completeHeight = bodyY + (completeBody?.length ?? 0) * bodyHeight
     + (props.footer === undefined
       ? g.borderWidth + g.padding
       : footerReserve + extraFooterLines * footerHeight);
-  const height = props.completeText ? Math.max(g.height, props.height ?? 0, completeHeight) : g.height + extraFooterLines * footerHeight;
+  const height = props.completeText || mobile
+    ? Math.max(g.height, props.height ?? 0, completeHeight)
+    : g.height + extraFooterLines * footerHeight;
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin

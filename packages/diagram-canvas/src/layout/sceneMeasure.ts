@@ -14,6 +14,12 @@ const WHOLE = Number.MAX_SAFE_INTEGER;
 export function measureSceneBox(
   presentation: (EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned) | undefined, occurrence: OccurrenceRef,
   width: number | undefined, collapsed: boolean, measure: LineMeasurer, containerPadding?: number, completeText = false,
+  /**
+   * hf-narrow r7 L2b (design §2): measure the card with the phone anatomy — no
+   * kicker line, no secondary line, a content-driven box height. The painter is
+   * handed the same flag, so the box measured here is the box it draws.
+   */
+  narrowMobile = false,
 ) {
   const zone = presentation?.form === "container" || presentation?.form === "legend";
   const measured = new Map<string, LineLayout>();
@@ -39,7 +45,7 @@ export function measureSceneBox(
   const resolveGlyph = () => ({ face: "" });
   const projected = zone
     ? projectZoneProps(presentation, { entityId: occurrence, collapsed, ...(width === undefined ? {} : { width }), ...(containerPadding === undefined ? {} : { containerPadding }), toggleLabel: "toggle", resolveGlyph })
-    : projectCardProps(presentation, { entityId: occurrence, resolveGlyph });
+    : projectCardProps(presentation, { entityId: occurrence, resolveGlyph, narrowMobile });
   const props = projected.kind === "label" ? { entityId: occurrence, title: presentation?.text.title ?? "", body: [] } : projected.props;
   const layout = projected.kind === "zone"
     ? layoutZone({ ...projected.props, autoSize: true, completeText }, cardMeasure)

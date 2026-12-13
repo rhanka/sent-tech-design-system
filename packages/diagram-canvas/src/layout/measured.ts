@@ -92,6 +92,7 @@ import {
   type StackLayoutResult,
 } from "./compose.js";
 import {
+  NARROW_MOBILE_SMALLEST_TEXT_PX,
   NARROW_ROUTE_GUTTERS,
   NARROW_SMALLEST_TEXT_PX,
   NARROW_TEXT_FLOOR_CSS_PX,
@@ -977,7 +978,14 @@ function narrowPairReadable(
     ? options.maxDisplayScale
     : 1;
   const zoom = Math.min(Math.max(0, options.targetWidth - 2 * FIT_PAINT_INSET) / drawn, cap);
-  return NARROW_SMALLEST_TEXT_PX * zoom >= NARROW_TEXT_FLOOR_CSS_PX;
+  /*
+   * hf-narrow r7 L2b (design §2): a drawing whose cards use the phone anatomy
+   * paints no kicker, so its smallest card text is the body — the size the plan
+   * priced the frame on. Pricing the retired kicker here would demote a pair
+   * the drawing already reads.
+   */
+  const smallest = result.fit.narrowCardAnatomy === true ? NARROW_MOBILE_SMALLEST_TEXT_PX : NARROW_SMALLEST_TEXT_PX;
+  return smallest * zoom >= NARROW_TEXT_FLOOR_CSS_PX;
 }
 
 /**
@@ -1082,9 +1090,20 @@ function layoutMeasuredPass(
   // the exact contract (narrowCards false).
   const narrowCards = isNarrowLayoutWidth(options.targetWidth);
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
+  /**
+   * hf-narrow r7 L2b (design §2, §7): the **phone card anatomy** — kicker line
+   * retired, secondary line hidden, box measured to its own lines — is offered
+   * on the same terms as the pair itself: the host opted in, the pass still
+   * allows pairs, and the plan below accepts. It is never armed on a drawing
+   * that ends up one card per row ("ne pas compacter les cartes sans
+   * appariement effectif").
+   */
+  const narrowMobileRequested = options.narrowTwoUp === true && narrowProbe?.allowPairs !== false;
+  /** Resolved once the plan exists (see `narrowPlan`); read by `sceneBoxAt`. */
+  let narrowMobileCards = false;
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
   const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean) => {
-    const key = `${id}|${width}|${collapsed}`;
+    const key = `${id}|${width}|${collapsed}|${narrowMobileCards ? "m" : "p"}`;
     let box = sceneBoxCache.get(key);
     if (box === undefined) {
       const rawEntry = presentation.entities[id];
@@ -1092,7 +1111,8 @@ function layoutMeasuredPass(
       const kind = kinds.get(projected.entityOccurrences[id]?.entity!);
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
-        id, width, collapsed, measure, metrics.containerPadding, narrowCards);
+        id, width, collapsed, measure, metrics.containerPadding, narrowCards,
+        narrowMobileCards && entry?.form === "card" && !expanded);
       // archimate@2: every card is one 16:9 box and every expanded zone keeps exactly 72 above its first row (its tab is 54).
       const archimateEntity = document.entities[projected.entityOccurrences[id]?.entity!];
       if (archimateEntity?.profile === ARCHIMATE2_PROFILE_ID) {
@@ -1107,7 +1127,7 @@ function layoutMeasuredPass(
       sceneBoxCache.set(key, box);
       if (width === undefined && collapsed) {
         // Placement can reuse the measurement at the width chosen by the card.
-        sceneBoxCache.set(`${id}|${box.width}|true`, box);
+        sceneBoxCache.set(`${id}|${box.width}|true|${narrowMobileCards ? "m" : "p"}`, box);
       }
     }
     return box;
@@ -1746,6 +1766,7 @@ function layoutMeasuredPass(
       centerDemand: narrowMaxSimultaneous(centerSpans),
       leftDemand: narrowMaxSimultaneous(leftSpans),
       rightDemand: narrowMaxSimultaneous(rightSpans),
+      ...(narrowMobileRequested ? { smallestTextPx: NARROW_MOBILE_SMALLEST_TEXT_PX } : {}),
     });
     if (narrowProbe !== undefined) narrowProbe.pair = plan;
     return plan.accepted ? plan : undefined;
@@ -1803,6 +1824,7 @@ function layoutMeasuredPass(
       centerDemand: narrowMaxSimultaneous(centerSpans),
       leftDemand: narrowMaxSimultaneous(leftSpans),
       rightDemand: narrowMaxSimultaneous(rightSpans),
+      ...(narrowMobileRequested ? { smallestTextPx: NARROW_MOBILE_SMALLEST_TEXT_PX } : {}),
     });
     if (narrowProbe !== undefined) narrowProbe.pair = plan;
     return plan.accepted ? plan : undefined;
@@ -1814,6 +1836,12 @@ function layoutMeasuredPass(
    * level's row width and spends its gutter on every gap (see the card rows).
    */
   const narrowPlan = narrowPair ?? narrowPairComposed;
+  /*
+   * The phone card anatomy is armed only where the pair was: a plan this
+   * drawing accepted, on a restacked phone level. Any other drawing keeps the
+   * card it has always painted (design §7).
+   */
+  narrowMobileCards = narrowMobileRequested && narrowRestackActive && narrowPlan !== undefined;
   // Reserve the phone column for zones and its padded interior for leaves.
   const narrowDisplayScale = narrowRestackActive && options.maxDisplayScale !== undefined
     && Number.isFinite(options.maxDisplayScale) && options.maxDisplayScale > 0 && options.maxDisplayScale < 1
@@ -5909,6 +5937,7 @@ function layoutMeasuredPass(
         pans: width * zoom > options.targetWidth,
         phone: options.targetWidth <= PHONE_MAX_WIDTH,
         ...(narrowCards ? { narrowCards: true as const } : {}),
+        ...(narrowMobileCards ? { narrowCardAnatomy: true as const } : {}),
       },
       warnings,
       measurements,

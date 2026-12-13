@@ -108,6 +108,15 @@ export interface NarrowProfilePlanInput {
   readonly maxDisplayScale?: number | undefined;
   /** Width step the card snaps down to, world px (wrapping stability). */
   readonly stepWidth?: number | undefined;
+  /**
+   * World px of the smallest text the paired level paints, which is what sets
+   * the readability scale (design §2: "la taille minimale doit être calculée
+   * pour tous les textes visibles"). The measured-card path assumes the card
+   * kicker (22) — the r6/r7 L2 anatomy. A card laid out with the phone anatomy
+   * (`narrowMobile`: kicker retired, secondary line hidden) paints its **body**
+   * (24) as its smallest text, and prices the floor on that instead.
+   */
+  readonly smallestTextPx?: number | undefined;
 }
 
 /** The narrow plan of one profile: four widths, one scale, one typography. */
@@ -214,7 +223,7 @@ export function narrowProfilePlan(input: NarrowProfilePlanInput): NarrowProfileP
    * each. `interior`: one zone column, two cards per zone row — the shape a deep
    * mesh wants, where the zones nest five deep.
    */
-  const scale = narrowPaintedTextScale(NARROW_TEXT_FLOOR_CSS_PX, NARROW_AUTHORED_ROLES.cardKicker, minReadable);
+  const scale = narrowPaintedTextScale(NARROW_TEXT_FLOOR_CSS_PX, input.smallestTextPx ?? NARROW_AUTHORED_ROLES.cardKicker, minReadable);
   const budget = usable / scale;
   const step = input.stepWidth ?? 16;
   const nominal = input.cardWidth ?? NARROW_COMPACT_CARD_WIDTH;
