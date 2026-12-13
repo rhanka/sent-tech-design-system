@@ -30,6 +30,7 @@
  */
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync, cpSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { createServer as createNetServer } from "node:net";
 import http from "node:http";
 import path from "node:path";
@@ -201,16 +202,30 @@ const HTML = [
 
 function linkInto(modulesDir, name, fromDir) {
   const requireFrom = createRequire(path.join(fromDir, "package.json"));
-  let resolved;
+  let manifest;
   try {
-    resolved = path.dirname(requireFrom.resolve(`${name}/package.json`));
+    manifest = requireFrom.resolve(`${name}/package.json`);
   } catch {
+    // Not every package exports its `package.json`, and the entry file is not
+    // always at the package root (`@preact/signals` points into `dist/`), so
+    // walk up from the resolved entry to the nearest package.json instead of
+    // assuming the entry's directory is the package directory.
     try {
-      resolved = path.dirname(requireFrom.resolve(name));
+      let dir = path.dirname(requireFrom.resolve(name));
+      for (;;) {
+        if (existsSync(path.join(dir, "package.json"))) {
+          manifest = path.join(dir, "package.json");
+          break;
+        }
+        const parent = path.dirname(dir);
+        if (parent === dir) return false;
+        dir = parent;
+      }
     } catch {
       return false;
     }
   }
+  const resolved = path.dirname(manifest);
   const linkPath = path.join(modulesDir, name);
   if (existsSync(linkPath)) return true;
   mkdirSync(path.dirname(linkPath), { recursive: true });
@@ -225,8 +240,17 @@ function stage(work) {
   mkdirSync(path.join(modules, "@sentropic"), { recursive: true });
 
   // Peer/framework runtimes and tools, always from this workspace: no install.
+  // Scope directories are expanded by name: `@preact` has no package.json of
+  // its own, and the staging directory is outside the repo now, so a missed
+  // link cannot fall back to the workspace's node_modules.
   for (const entry of readdirSync(path.join(REPO_ROOT, "node_modules"), { withFileTypes: true })) {
     if (entry.name.startsWith(".") || entry.name === "@sentropic") continue;
+    if (entry.name.startsWith("@")) {
+      for (const scoped of readdirSync(path.join(REPO_ROOT, "node_modules", entry.name))) {
+        linkInto(modules, `${entry.name}/${scoped}`, REPO_ROOT);
+      }
+      continue;
+    }
     linkInto(modules, entry.name, REPO_ROOT);
   }
   for (const name of readdirSync(path.join(REPO_ROOT, "node_modules", "@sentropic"))) {
@@ -530,7 +554,9 @@ async function drive(url, page) {
 /* ---------------------------------------------------------------- main */
 
 async function main() {
-  const work = mkdtempSync(path.join(REPO_ROOT, "tmp", "consumer-witness-dev-"));
+  // OS temp dir: a fresh CI checkout has no `tmp/`, and this witness has to
+  // run there too.
+  const work = mkdtempSync(path.join(tmpdir(), "st-consumer-witness-dev-"));
   const puppeteer = (await import(path.join(REPO_ROOT, "node_modules", "puppeteer-core", "lib", "puppeteer", "puppeteer-core.js"))).default;
   let server;
   let browser;
