@@ -60,9 +60,10 @@ describe("ThemeProvider (Preact)", () => {
     expect(document.head.querySelector(styleSelector)).toBeNull();
   });
 
-  it("reuses a pre-existing theme stylesheet in place and preserves it on unmount", () => {
+  it("reuses a pre-existing sheet of its own configuration in place and preserves it on unmount", () => {
     const preExisting = document.createElement("style");
     preExisting.dataset.stThemeProvider = sentTechTheme.id;
+    preExisting.dataset.stThemeNamespace = "st";
     document.head.appendChild(preExisting);
     try {
       const { unmount } = render(<ThemeProvider theme={sentTechTheme}>Body</ThemeProvider>);
@@ -278,6 +279,73 @@ describe("ThemeProvider (Preact)", () => {
       expect(document.head.querySelector(forgeAcme)).toBe(foreign);
     } finally {
       foreign.remove();
+    }
+  });
+
+  // Review r4, P2: adopting a sheet that carries no namespace attribute
+  // rewrote it and stamped the attribute on it, so a React, Vue or Angular page
+  // that already had its theme stylesheet lost it as soon as a Preact island
+  // mounted: those wrappers carry `data-st-theme` alone and stop matching a
+  // compound scope. A foreign sheet is now left exactly as it is, and the
+  // provider adds a sheet of its own beside it. Computed style is read BEFORE
+  // mounting, DURING coexistence and AFTER unmounting, because that is what the
+  // foreign page actually loses.
+  it("leaves another port's namespace-less sheet untouched and adds its own, before, during and after", () => {
+    const themeId = "r4-mixed-port";
+    const theme = { ...forgeTheme, id: themeId };
+    const FOREIGN_COLOR = "rgb(11, 22, 33)";
+
+    // What `-react`, `-vue` and `-angular` emit: the id, no namespace attribute,
+    // and a scope on `[data-st-theme]` alone.
+    const foreignSheet = document.createElement("style");
+    foreignSheet.dataset.stThemeProvider = themeId;
+    foreignSheet.textContent = `[data-st-theme="${themeId}"] .r4-foreign-probe { color: ${FOREIGN_COLOR}; }`;
+    document.head.appendChild(foreignSheet);
+    const foreignCss = foreignSheet.textContent;
+
+    // The foreign port's own wrapper, outside the provider's subtree.
+    const foreignHost = document.createElement("div");
+    foreignHost.dataset.stTheme = themeId;
+    const foreignProbe = document.createElement("span");
+    foreignProbe.className = "r4-foreign-probe";
+    foreignProbe.textContent = "Foreign port";
+    foreignHost.appendChild(foreignProbe);
+    document.body.appendChild(foreignHost);
+
+    const foreignColor = () => getComputedStyle(foreignProbe).color;
+    const ownSheet = () => document.head.querySelector(styleSelectorFor(themeId, "st"));
+
+    try {
+      // 1. Before mounting: the foreign sheet styles its own page.
+      expect(foreignColor()).toBe(FOREIGN_COLOR);
+
+      // 2. During coexistence: same sheet, same bytes, same computed style, and
+      //    a second, Preact-owned sheet that carries the compound scope.
+      const { unmount } = render(
+        <ThemeProvider theme={theme}>
+          <span className="r4-preact-probe">Preact</span>
+        </ThemeProvider>,
+      );
+      expect(document.head.contains(foreignSheet)).toBe(true);
+      expect(foreignColor()).toBe(FOREIGN_COLOR);
+      expect(foreignSheet.textContent).toBe(foreignCss);
+      expect(foreignSheet.hasAttribute("data-st-theme-namespace")).toBe(false);
+      expect(ownSheet()).not.toBeNull();
+      expect(ownSheet()).not.toBe(foreignSheet);
+      expect(ownSheet()?.textContent).toContain(`[data-st-theme="${themeId}"][data-st-theme-namespace="st"]`);
+      expect(document.head.querySelectorAll(`style[data-st-theme-provider="${themeId}"]`)).toHaveLength(2);
+      expect(foreignColor()).toBe(FOREIGN_COLOR);
+
+      // 3. After unmounting: the Preact sheet is gone, the foreign one and its
+      //    computed style are not.
+      unmount();
+      expect(ownSheet()).toBeNull();
+      expect(document.head.contains(foreignSheet)).toBe(true);
+      expect(foreignSheet.textContent).toBe(foreignCss);
+      expect(foreignColor()).toBe(FOREIGN_COLOR);
+    } finally {
+      foreignHost.remove();
+      foreignSheet.remove();
     }
   });
 

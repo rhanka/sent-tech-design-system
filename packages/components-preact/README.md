@@ -86,10 +86,16 @@ attribute every port shares) and `data-st-theme-namespace="<namespace>"` — and
 the compiled variables hang on that compound selector, so two providers of one
 theme with different namespaces own two sheets that style two disjoint subtrees:
 unmounting either leaves the other exactly as it was. A sheet already present at
-first mount (SSR markup, a hand-inserted copy, the one `-react`/`-vue`/`-angular`
-write, which carries the id and no namespace attribute) is adopted and never
-removed; a sheet without a namespace attribute belongs to the default namespace
-and to no other.
+first mount is adopted only when it is of the same configuration, which the
+namespace attribute proves: a sheet carrying the id and **no** namespace
+attribute is the one `-react`, `-vue` and `-angular` write, and it belongs to
+that page, not to this provider. It is left byte-for-byte untouched — no rewrite,
+no attribute stamped on it, no removal — and the provider inserts a sheet of its
+own beside it, because rewriting it would repoint its selector at a
+`[data-st-theme-namespace]` wrapper the other ports never render and their
+existing pages would lose their theme the moment a Preact island mounts.
+`src/ThemeProvider.test.tsx` pins that with the computed style of a foreign
+wrapper before mounting, during coexistence and after unmounting.
 
 The sheet is inserted in an **insertion effect**, which Preact does not have:
 `./runtime.js` maps `useInsertionEffect` to `useLayoutEffect`, and Preact runs
