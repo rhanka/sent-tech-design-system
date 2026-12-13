@@ -53,7 +53,11 @@ describe('ERD Svelte host, phone panels (DESIGN-r2 §9)', () => {
       // The rendered overflow, not a plan flag: the drawing's own extent is the
       // width the host would have to scroll, and it stays inside the viewport.
       expect(contentWidth).toBeLessThanOrEqual(width);
-      expect(root.querySelectorAll('[data-scene-kind="erd"]')).toHaveLength(scene.classes.length);
+      // §9.4: a strip repeats the remote entity as a reference card, so a phone
+      // drawing carries one card per entity plus one per relationship whose two
+      // ends belong to different entities. Derived from the fixture, not the plan.
+      expect(root.querySelectorAll('[data-scene-kind="erd"]'))
+        .toHaveLength(scene.classes.length + scene.relations.filter(relation => relation.from.class !== relation.to.class).length);
     });
 });
 

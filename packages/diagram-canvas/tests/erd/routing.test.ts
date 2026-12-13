@@ -4,7 +4,7 @@ import { convertEngramErdScene, type EngramErdScene, type SemanticDocument } fro
 import { cardLineMeasurer } from '../../src/presentation/index.js';
 import { erdText } from '../../src/presentation/erd.js';
 import { ERD_PLAN_GEOMETRY, planErdGeometry, type ErdRenderPlan } from '../../src/layout/erdPlan.js';
-import { ERD_ROUTE_GEOMETRY, erdMarkerEnvelope, routeErd } from '../../src/layout/erdRoute.js';
+import { ERD_ROUTE_GEOMETRY, erdMarkerEnvelope, pillClearsOwn, routeErd } from '../../src/layout/erdRoute.js';
 import { loadErdFixture } from '../../test-support/erdFixtures.js';
 
 /**
@@ -203,6 +203,66 @@ describe('ERD routing acceptance (L4, DESIGN-r2 §11.2 wide)', () => {
     expect(tight.budget.remaining).toBeLessThan(0);
     expect(solution.failed.length).toBeGreaterThan(0);
     expect(solution.routes.size + solution.failed.length).toBe(requests.length);
+  });
+
+  it('should report every relationship it did not route when the budget runs out, including a deferred one', () => {
+    const cards = new Map([
+      ['a', { x: 0, y: 0, width: 240, height: 135 }],
+      ['b', { x: 600, y: 0, width: 240, height: 135 }]
+    ]);
+    // The self-loop is deferred to the second pass by the first pass; the two
+    // cross-entity requests then spend what is left. Exhaustion used to report
+    // only the requests it had not started, dropping the deferred one.
+    const requests = [
+      { relation: 'self', from: { entity: 'a' }, to: { entity: 'a' } },
+      { relation: 'r1', from: { entity: 'a' }, to: { entity: 'b' } },
+      { relation: 'r2', from: { entity: 'a' }, to: { entity: 'b' } }
+    ];
+    const all = requests.map(request => request.relation).sort();
+    for (const remaining of [0, 1, 3, 5]) {
+      const budget = { remaining };
+      const solution = routeErd({ cards, world: { width: 1000, height: 600 }, trackX: [300, 400, 500], trackY: [200, 300, 400], requests, budget });
+      // Completeness: every request is either committed or named as failed.
+      expect([...solution.routes.keys(), ...solution.failed].sort(), 'remaining ' + remaining).toEqual(all);
+      expect(solution.routes.size + solution.failed.length, 'remaining ' + remaining).toBe(requests.length);
+    }
+  });
+
+  it('should charge one evaluation per lattice step, not one per macro move', () => {
+    // Measured on this commit: 29_683_472 evaluations for archi@1 at 1440, i.e.
+    // 55 relations over ~540k lattice steps. Charging only the macro starts — the
+    // r2 counter — read 4.03M for the same plan, so the floor below separates the
+    // two: it is a measured lower bound, not a tuned threshold.
+    const archi = convertEngramErdScene(scenes.find(scene => scene.id === 'diagram:archi@1')!).document;
+    const result = plan(archi, 1440);
+    expect(result.audit.routing.routed).toBe(result.audit.routing.relations);
+    expect(result.solver.candidateEvaluations).toBeGreaterThan(15_000_000);
+    expect(result.solver.candidateEvaluations).toBeLessThanOrEqual(ERD_PLAN_GEOMETRY.maxCandidateEvaluations);
+  }, 120_000);
+
+  it('should refuse a pill whose only placements overlap its own route or a marker', () => {
+    // A C-shape whose two runs are 30 apart: a 56-tall pill centred on the upper
+    // run cannot clear the lower one within the 4-unit clearance.
+    const points = [{ x: 240, y: 100 }, { x: 460, y: 100 }, { x: 460, y: 130 }, { x: 240, y: 130 }];
+    const ends = [{ point: points[0]!, side: 'east' as const }, { point: points[3]!, side: 'east' as const }];
+    expect(pillClearsOwn({ x: 300, y: 72, width: 48, height: 56 }, points, ends)).toBe(false);
+    // The same pill on a single run, and a pill that would sit on a marker, both
+    // stay refused; only a clear placement is accepted.
+    const straight = [{ x: 240, y: 100 }, { x: 660, y: 100 }];
+    expect(pillClearsOwn({ x: 300, y: 72, width: 48, height: 56 }, straight, [{ point: straight[0]!, side: 'east' }])).toBe(true);
+    expect(pillClearsOwn({ x: 244, y: 72, width: 48, height: 56 }, straight, [{ point: straight[0]!, side: 'east' }])).toBe(false);
+    expect(pillClearsOwn(undefined, straight, [])).toBe(true);
+  });
+
+  it('should place every committed pill clear of its own route and of both markers', () => {
+    for (const [name, document] of [['erd-hub-12', hub], ['erd-core-4', core]] as const)
+      for (const width of [992, 380]) {
+        const result = plan(document, width);
+        for (const route of result.routes) {
+          const pill = route.pill === undefined ? undefined : { x: route.pill.box.x, y: route.pill.box.y, width: route.pill.box.width, height: route.pill.box.height };
+          expect(pillClearsOwn(pill, route.points, [route.from, route.to]), name + '@' + width + ' ' + route.relation).toBe(true);
+        }
+      }
   });
 
   it('should never commit a route that crosses or doubles back over itself', () => {

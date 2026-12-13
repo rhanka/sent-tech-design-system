@@ -45,6 +45,15 @@ export const ERD_ROUTE_GEOMETRY = {
   maxFrontier: 120_000,
   /** Feasible arrivals one search may keep as rewrite candidates. */
   maxArrivals: 512,
+  /**
+   * Alternative arrangements one search state may hold (§6.7). The state key
+   * folds the node, the direction, the pill flag and the bend count; a state
+   * that also conflated the source side and the pill position would lose one
+   * of two genuinely different routes through the same node. Two is the bound
+   * that recovers the pair without multiplying the search by the slot count:
+   * measured on archi@1, keying every source slot in was 2.4x the wall time.
+   */
+  maxAlternativeStates: 2,
   /** Stretch verdicts the per-solve cache may hold; it is flushed past this. */
   maxEdgeCache: 400_000
 } as const;
@@ -79,6 +88,13 @@ export interface ErdRouteProblem {
 
 export interface ErdRoutedEnd {
   readonly entity: string;
+  /**
+   * The planned card this end draws on, when one entity has several: the phone
+   * stack repeats the remote entity of a strip as a reference card (§9.4), and
+   * the end must land on that occurrence, not on the entity's first card. Grid
+   * ends leave it unset — one card per entity there.
+   */
+  readonly card?: number;
   readonly side: ErdSide;
   readonly index: number;
   readonly coordinate: number;
@@ -444,6 +460,10 @@ function commit(context: Context, request: ErdRouteRequest, from: Candidate, to:
   // search validates one lattice stretch at a time, so this is the only place
   // that sees the whole polyline; a self-intersecting one is never committed.
   if (selfIntersects(points)) return undefined;
+  // A pill that does not clear the whole polyline is never committed either,
+  // whatever pass found the route: the invariant belongs to the geometry the
+  // drawing publishes, not to one solver's candidate ordering.
+  if (pill !== undefined && !pillClearsOwn(pill, points, [from, to])) return undefined;
   const bends = Math.max(0, points.length - 2);
   const route: ErdRoute = {
     relation: request.relation, points, from: toEnd(from), to: toEnd(to),
@@ -504,10 +524,16 @@ function selfIntersects(points: readonly ErdPoint[]): boolean {
   return false;
 }
 
-/** Whole-route self check: the pill must clear the route's own other segments and markers. */function pillClearsOwn(pill: Rect | undefined, points: readonly ErdPoint[], from: Candidate, to: Candidate): boolean {
+/**
+ * Whole-route self check: the pill must clear the route's own other segments and
+ * markers. Exported so the invariant is testable on its own: a corridor whose
+ * only pill placements overlap the route itself must be refused, never committed
+ * because no clear placement was found (r2's `bestClear ?? best`).
+ */
+export function pillClearsOwn(pill: Rect | undefined, points: readonly ErdPoint[], ends: readonly { readonly point: ErdPoint; readonly side: ErdSide }[]): boolean {
   if (pill === undefined) return true;
   const grown = inflate(pill, ERD_ROUTE_GEOMETRY.pillClearance);
-  for (const end of [from, to]) if (overlapsOpen(grown, erdMarkerEnvelope(end.point, end.side))) return false;
+  for (const end of ends) if (overlapsOpen(grown, erdMarkerEnvelope(end.point, end.side))) return false;
   const centre = pill.y + pill.height / 2, middle = pill.x + pill.width / 2;
   for (const segment of toSegments(points)) {
     const hosts = segment.horizontal && same(segment.a.y, centre)
@@ -738,33 +764,46 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
     for (const target of targets) bound = Math.min(bound, Math.abs(x - target.stubEnd.x) + Math.abs(y - target.stubEnd.y));
     return bound;
   };
-  // The best cost per search state, keyed numerically: the walk builds it
-  // millions of times, so the base stays an integer Smi. It folds the node, the
-  // arrival direction, the pill flag, the bend count and the source port, so
-  // two chains that reach one node by different ports never deduplicate. The
-  // pill's *position* decides whether the finished route is feasible, so a
-  // labelled
-  // chain folds it in through a second, string-keyed level that is only touched
-  // once a pill is hosted.
-  const bendBuckets = maxBends >= 99 ? 1 : maxBends + 1;
-  // The source side is part of the state identity: chains that leave by
-  // different sides are different routes. The exact slot of a side is not,
-  // because the caller already enumerates the ports in cost order and the
-  // finished rule is validated as a whole; keeping every slot would multiply
-  // the states by the slot count (measured: 8x, and over any budget).
-  // Dedup state: node, direction, pill flag and bend count. The source port is
-  // deliberately *not* part of the key: keying it in was measured at 2.4x the
-  // wall time (archi@1 5.1 s against 2.1 s, 10.7M charges against 4.0M) and is
-  // what pushed the dense scenes over the plan budget. The two ports of one
-  // arrangement are still kept apart where it matters, on the arrival dedup
-  // below, which keys the target port *and* the pill position.
+  /**
+   * Arrangements kept per (node, direction, pill flag, bends) bucket, i.e. the
+   * bounded alternative states of §6.7. A bucket holds one entry per (source
+   * side, pill position): those are what make two chains through one node
+   * different routes, and conflating them loses an arrangement the arrival
+   * dedup cannot recover. The bucket is capped, so the state space stays
+   * `maxAlternativeStates` times the conflated one instead of the slot count.
+   */
+  const maxAlternatives = ERD_ROUTE_GEOMETRY.maxAlternativeStates;
+  /**
+   * Identities seen under one state base, in first-seen order, as scalars: the
+   * push path runs millions of times, so it compares numbers instead of
+   * building a key string per node.
+   */
+  const alternatives = new Map<number, { sides: number[]; x: number[]; y: number[] }>();
+  /**
+   * Slot of one identity under `base`; with `reserve` a new identity claims the
+   * next free slot, and -1 means the bucket is full or the identity unknown.
+   */
+  const slotOf = (base: number, side: number, pillRect: Rect | undefined, reserve: boolean): number => {
+    const px = pillRect === undefined ? -1 : pillRect.x, py = pillRect === undefined ? -1 : pillRect.y;
+    const known = alternatives.get(base);
+    if (known === undefined) {
+      if (!reserve) return -1;
+      alternatives.set(base, { sides: [side], x: [px], y: [py] });
+      return 0;
+    }
+    for (let slot = 0; slot < known.sides.length; slot += 1)
+      if (known.sides[slot] === side && known.x[slot] === px && known.y[slot] === py) return slot;
+    if (!reserve || known.sides.length >= maxAlternatives) return -1;
+    known.sides.push(side); known.x.push(px); known.y.push(py);
+    return known.sides.length - 1;
+  };
   const best = new Map<number, number>();
-
+  const bestOf = (base: number, slot: number): number => (slot < 0 ? Infinity : best.get(base * maxAlternatives + slot) ?? Infinity);
+  /** Record the cost of one state; the key carries the bucket slot. */
+  const noteBest = (base: number, slot: number, cost: number): void => { best.set(base * maxAlternatives + slot, cost); };
+  const bendBuckets = maxBends >= 99 ? 1 : maxBends + 1;
   const stateBase = (id: number, dir: number, pill: boolean, bends: number): number =>
     ((id * 4 + dir) * 2 + (pill ? 1 : 0)) * bendBuckets + (bendBuckets === 1 ? 0 : bends);
-  const bestOf = (base: number): number => best.get(base) ?? Infinity;
-  /** Record the cost of one state; the key already carries the pill flag. */
-  const noteBest = (base: number, cost: number): void => { best.set(base, cost); };
   const bendCost = maxBends >= 99 ? ERD_ROUTE_GEOMETRY.unlimitedBendCost : ERD_ROUTE_GEOMETRY.bendCost;
   const labelled = request.pill !== undefined;
   interface Arrival { cost: number; node: SearchNode; target: Candidate; pill: Rect | undefined; crossings: number }
@@ -799,8 +838,7 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
   // walk runs millions of times on a hub scene and one allocation per step is
   // most of the garbage the solve produces.
   const expand = (startX: number, startY: number, startIx: number, startIy: number, d: number, from: SearchNode | undefined, source: Candidate, fromPort: boolean): void => {
-    // One cached macro traversal is one candidate operation: the walk itself runs
-    // along already validated unit edges, so it is charged here, once.
+    // Starting one macro traversal is one candidate operation.
     problem.budget.remaining -= 1;
     if (problem.budget.remaining < 0 || exhausted) return;
     const step = DIRS[d]!, horizontal = d === 1 || d === 3, stepX = step.x, stepY = step.y;
@@ -821,6 +859,10 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
       const nextIx = ix + stepX, nextIy = iy + stepY;
       if (nextIx < 0 || nextIx >= nx || nextIy < 0 || nextIy >= ny) return;
       const nodeX = xs[nextIx]!, nodeY = ys[nextIy]!;
+      // Every lattice step is one candidate operation, however cheap the cached
+      // edge verdict makes it: the walk is the work, so the counter counts it
+      // and the budget stops the walk at the step that spends the last charge.
+      problem.budget.remaining -= 1;
       if (problem.budget.remaining < 0 || exhausted) return;
       if (length === 0 && fromPort) {
         // Stub from the port to the first lattice node; it needs its own test.
@@ -869,10 +911,14 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
           const terminal: SearchNode = {
             id, ix, iy, dir: d, pill: hosted, bends, cost: total, parent: from, pillRect, crossings: parentCrossings + crossings + closing, source
           };
-          if (!pillClearsOwn(pillRect, chainPoints(terminal, target), source, target)) continue;
+          const points = chainPoints(terminal, target);
+          if (!pillClearsOwn(pillRect, points, [source, target])) continue;
           // The bound is what ends the search, so only an arrival the router
-          // would actually commit may lower it (§6.7): pricing the route with a
-          // refused arrival would prune the shapes that still fit.
+          // would actually commit may lower it (§6.7): the whole polyline is
+          // validated here — pill clearance AND self-intersection — because
+          // `commit` refuses a self-intersecting route, and pricing the search
+          // with an arrival that will be refused prunes the shapes that fit.
+          if (selfIntersects(points)) continue;
           if (bound === undefined || total < bound - EPS) bound = total;
           // Bounded arrivals: a search that keeps more feasible endpoints than
           // this stops, and the cheapest one it already holds is committed.
@@ -900,11 +946,16 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
         }
         const cost = parentCost + length + crossings * ERD_ROUTE_GEOMETRY.crossingCost + (from === undefined ? 0 : bendCost) + Math.max(0, baseBends - 2) * 6000;
         const base = stateBase(id, d, hosted, Math.min(baseBends, maxBends));
-        if (baseBends <= maxBends && bestOf(base) > cost + EPS) {
+        const known = slotOf(base, dirOf(source.side), pillRect, false);
+        const slot = known >= 0 ? known : slotOf(base, dirOf(source.side), pillRect, true);
+        // A bucket that already holds `maxAlternativeStates` arrangements keeps
+        // them: the extra arrangement is dropped rather than grown, so the state
+        // space stays bounded whatever the lattice holds.
+        if (baseBends <= maxBends && slot >= 0 && bestOf(base, slot) > cost + EPS) {
           // The frontier is bounded too: past its cap the search stops and the
           // relation is reported as failed instead of growing without limit.
           if (heap.size >= ERD_ROUTE_GEOMETRY.maxFrontier) { exhausted = true; return; }
-          noteBest(base, cost);
+          noteBest(base, slot, cost);
           heap.push(cost + heuristic(nodeX, nodeY), {
             id, ix, iy, dir: d, pill: hosted, bends: baseBends, cost, parent: from, pillRect, crossings: parentCrossings + crossings, source
           });
@@ -940,7 +991,9 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
     problem.budget.remaining -= 1;
     if (problem.budget.remaining < 0) return undefined;
     const node = entry.value;
-    if (bestOf(stateBase(node.id, node.dir, node.pill, Math.min(node.bends, maxBends))) < node.cost - EPS) continue;
+    const nodeBase = stateBase(node.id, node.dir, node.pill, Math.min(node.bends, maxBends));
+    const nodeSlot = slotOf(nodeBase, dirOf(node.source.side), node.pillRect, false);
+    if (bestOf(nodeBase, nodeSlot) < node.cost - EPS) continue;
     const turns = node.dir === 0 || node.dir === 2 ? TURNS_HORIZONTAL : TURNS_VERTICAL;
     const hereX = xs[node.ix]!, hereY = ys[node.iy]!;
     for (const turn of turns) expand(hereX, hereY, node.ix, node.iy, turn, node, node.source, false);
@@ -974,10 +1027,13 @@ function tryCorridor(context: Context, request: ErdRouteRequest): ErdRoute | und
   const labelled = request.pill !== undefined;
   const stub = ERD_ROUTE_GEOMETRY.stub;
   type Shape = { cost: number; from: Candidate; to: Candidate; points: ErdPoint[]; pill: Rect | undefined; crossings: number };
-  // Pill feasibility is a preference, not a veto: a shape whose pill clears the
-  // whole route wins over a cheaper one whose pill does not, and a schema whose
-  // labels have nowhere clean to sit still lays out.
-  let best: Shape | undefined, bestClear: Shape | undefined;
+  // A pill that overlaps a card, a marker, another pill or its own route is not
+  // a shape the router may commit (§8.2): the candidate is refused outright and
+  // the caller's Phase C answers by widening the channel the pill needs, so the
+  // geometry it commits is always one it can paint. A schema whose labels have
+  // nowhere to sit inside the channel bound is refused as a whole rather than
+  // published with an overlapping pill.
+  let best: Shape | undefined;
   const consider = (fromC: Candidate, toC: Candidate, bends: readonly ErdPoint[], portions: readonly { y: number; a: number; b: number }[]): void => {
     problem.budget.remaining -= 1;
     if (problem.budget.remaining < 0) return;
@@ -990,7 +1046,6 @@ function tryCorridor(context: Context, request: ErdRouteRequest): ErdRoute | und
       length += Math.abs(segment.b.x - segment.a.x) + Math.abs(segment.b.y - segment.a.y);
     }
     let pill: Rect | undefined;
-    let clear = true;
     if (labelled) {
       const ownA = erdMarkerEnvelope(fromC.point, fromC.side), ownB = erdMarkerEnvelope(toC.point, toC.side);
       for (const portion of portions) {
@@ -998,13 +1053,11 @@ function tryCorridor(context: Context, request: ErdRouteRequest): ErdRoute | und
         if (pill !== undefined) break;
       }
       if (pill === undefined) return;
-      clear = pillClearsOwn(pill, points, fromC, toC);
+      if (!pillClearsOwn(pill, points, [fromC, toC])) return;
     }
     const cost = crossings * ERD_ROUTE_GEOMETRY.crossingCost + length
       + Math.max(0, points.length - 2) * ERD_ROUTE_GEOMETRY.bendCost + fromC.cost + toC.cost;
-    const shape = { cost, from: fromC, to: toC, points, pill, crossings };
-    if (clear && (bestClear === undefined || cost < bestClear.cost - EPS)) bestClear = shape;
-    if (best === undefined || cost < best.cost - EPS) best = shape;
+    if (best === undefined || cost < best.cost - EPS) best = { cost, from: fromC, to: toC, points, pill, crossings };
   };
   for (const fromC of sources) {
     if (problem.budget.remaining < 0) break;
@@ -1056,9 +1109,8 @@ function tryCorridor(context: Context, request: ErdRouteRequest): ErdRoute | und
       }
     }
   }
-  const chosen = bestClear ?? best;
-  if (chosen === undefined) return undefined;
-  return commit(context, request, chosen.from, chosen.to, chosen.points, chosen.pill, chosen.crossings);
+  if (best === undefined) return undefined;
+  return commit(context, request, best.from, best.to, best.points, best.pill, best.crossings);
 }
 
 function tryLattice(context: Context, request: ErdRouteRequest, maxBends: number): ErdRoute | undefined {
@@ -1107,6 +1159,10 @@ export function routeErd(problem: ErdRouteProblem): ErdRouteSolution {
       // relation it did not reach is reported as failed instead of being retried
       // by a solver that has already given up.
       if (problem.budget.remaining < 0) {
+        // Everything this pass has already deferred is as unroutable as what it
+        // never reached: both lists are reported, so the refusal is total and
+        // `routes.size + failed.length === requests.length` holds on every exit.
+        for (const deferred of next) failed.push(deferred.relation);
         for (let rest = index; rest < pending.length; rest += 1) failed.push(pending[rest]!.relation);
         spent = true;
         break;

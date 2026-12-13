@@ -74,16 +74,19 @@ export const ERD_PLAN_GEOMETRY = {
   /** At most 28 grid skeletons (§6.7). */
   maxSkeletons: 28,
   /**
-   * At most 12,000,000 candidate evaluations across grid attempts (§6.7).
-   * Sized from measurement once every operation is charged: archi@1, the dense
-   * 55-relation acceptance scene, spends 4.03M on its first skeleton and lays
-   * out in 2.1 s; engram-session@1 spends 0.54M. The ceiling is the measured
-   * need of the densest scene with headroom for its Phase C growth, not a
-   * number tuned to an undercounted metric.
+   * At most 60,000,000 candidate evaluations across grid attempts (§6.7).
+   * The unit is one lattice step: a step served from the cached step list is
+   * charged like any other, so the count is the search's real work and not an
+   * undercount of it — the previous accounting reported 4.03M for archi@1 where
+   * this one reports 29.68M. Sized from measurement: archi@1, the dense
+   * 55-relation acceptance scene, spends 29.68M and lays out in ~4.5 s;
+   * engram-session@1 spends 0.54M. The ceiling is the measured need of the
+   * densest scene with headroom for its Phase C growth, not a number tuned to
+   * an undercounted metric.
    */
-  maxCandidateEvaluations: 12_000_000,
-  /** Evaluations one skeleton may spend before it is abandoned for the next (§6.7); one archi attempt needs 4.03M. */
-  skeletonEvaluations: 6_000_000,
+  maxCandidateEvaluations: 60_000_000,
+  /** Evaluations one skeleton may spend before it is abandoned for the next (§6.7); one archi attempt needs 29.68M. */
+  skeletonEvaluations: 30_000_000,
   /** Grid search is skipped past these sizes; panel mode takes over (§6.7). */
   maxGridEntities: 128,
   maxGridRelations: 256,
@@ -343,6 +346,12 @@ export interface ErdFrame extends Rect {
   readonly rank: number;
   readonly band: number;
   readonly column: number;
+  /**
+   * Set when this frame is the reference card of a phone strip (§9.4): a second
+   * occurrence of `entity`, drawn so the remote end of a relationship has a real
+   * card of its own entity to land on. The value repeats `entity`.
+   */
+  readonly reference?: EntityRef;
 }
 
 export interface ErdGrid {
@@ -508,7 +517,11 @@ export interface ErdPlanRefusal {
 }
 
 export interface ErdCardFrame {
+  /** Index of the card in the plan, and of its occurrence in the view. */
+  readonly card: number;
   readonly entity: EntityRef;
+  /** Set on the reference card of a phone strip: the remote entity it repeats (§9.4). */
+  readonly reference?: EntityRef;
   readonly rank: number;
   readonly band: number;
   readonly column: number;
@@ -715,9 +728,15 @@ export function erdPhonePanels(document: SemanticDocument, relationIds: readonly
  * the card edges, two vertical stubs and one horizontal run of `width − 48`
  * carrying the pill. No connector leaves its panel, so no two strips can cross
  * and the drawing is exactly 288 world units wide: the construction fits every
- * supported phone viewport at scale 1, with the pill at its 12 px type size. The
- * neighbour of a strip is the pill's endpoint line and the host's annex table
- * (in-panel reference), not a second routed occurrence.
+ * supported phone viewport at scale 1, with the pill at its 12 px type size.
+ *
+ * A strip carries two cards, never one: the panel's own card, and a reference
+ * card of the remote entity the strip points at (§9.4). The remote end of the
+ * relationship therefore lands on a real occurrence of the entity its semantic
+ * target belongs to, which is what keeps endpoint ownership honest — a facade
+ * that drew both ends on the owner's card would turn `A → B` into a self-loop
+ * and mint a port of `B` owned by `A`. A relationship whose two endpoints
+ * belong to the same entity keeps a single card and the U on its south edge.
  */
 function planErdPhone(
   document: SemanticDocument, ranking: ErdRanking, relationIds: readonly string[],
@@ -732,31 +751,59 @@ function planErdPhone(
   const panels = erdPhonePanels(document, relationIds);
   const frames: ErdFrame[] = [], bands: ErdBand[] = [], block: number[] = [], routes = new Map<string, ErdRoute>();
   const classes: Record<ErdRouteClass, number> = { straight: 0, corridor: 0, detour: 0 };
+  const pushCard = (entity: EntityRef, y: number, reference?: EntityRef): number => {
+    const index = frames.length, rank = ranking.rankOf[entity] ?? 0;
+    bands.push({ rank, index, entities: [entity] });
+    frames.push({ entity, rank, band: index, column: 0, x: P.inset, y, width: cardWidth, height: cardHeight, ...(reference === undefined ? {} : { reference }) });
+    return index;
+  };
   let visibleFields = 0, cursor = P.inset;
   for (const panel of panels) {
-    const band = frames.length, rank = ranking.rankOf[panel.entity] ?? 0;
-    bands.push({ rank, index: band, entities: [panel.entity] });
-    frames.push({ entity: panel.entity, rank, band, column: 0, x: P.inset, y: cursor, width: cardWidth, height: cardHeight });
+    const focus = pushCard(panel.entity, cursor);
     visibleFields += measureErdCard(document, panel.entity, false, measure, cardWidth).rows.filter(row => !row.overflow).length;
     let y = cursor + cardHeight;
     for (const id of panel.relations) {
       const pill = pills.get(id);
+      // Focus card bottom to the next card of the strip: an unlabelled strip
+      // only needs the marker reach of both ends, a labelled one adds the pill
+      // and its clearance (§9.3).
       const gap = pill === undefined ? P.plainGap : P.labelledGap + pill.height;
       const runY = pill === undefined ? y + P.portStart : y + P.stripInset + pill.height / 2;
       const x0 = P.inset + portStart, x1 = P.inset + portEnd;
-      const points: ErdPoint[] = [{ x: x0, y }, { x: x0, y: runY }, { x: x1, y: runY }, { x: x1, y }];
-      const from: ErdRoutedEnd = { entity: panel.entity, side: 'south', index: 0, coordinate: portStart, point: points[0]! };
-      const to: ErdRoutedEnd = { entity: panel.entity, side: 'south', index: Math.round((portEnd - portStart) / ERD_PLAN_GEOMETRY.slotPitch), coordinate: portEnd, point: points[3]! };
+      const relation = document.relations[id]!;
+      const ends = relation.endpoints.slice(0, 2).map(end => ({ role: end.role, owner: erdEndpointOwner(document, end.target) }));
+      const first = ends.find(end => end.role === 'from') ?? ends[0]!;
+      const second = ends.find(end => end !== first) ?? first;
+      const remote = first.owner === panel.entity ? second.owner : first.owner;
+      const selfLoop = remote === panel.entity;
+      // A self-relationship stays on one card: both endpoints draw on the same
+      // occurrence, which is exactly the semantic shape of the relationship.
+      const neighbour = selfLoop ? focus : pushCard(remote, y + gap, remote);
+      const neighbourTop = frames[neighbour]!.y;
+      const focusPoint: ErdPoint = { x: x0, y };
+      const remotePoint: ErdPoint = { x: x1, y: selfLoop ? y : neighbourTop };
+      const runStart: ErdPoint = { x: x0, y: runY }, runEnd: ErdPoint = { x: x1, y: runY };
+      const focusEnd: ErdRoutedEnd = { entity: panel.entity, card: focus, side: 'south', index: 0, coordinate: portStart, point: focusPoint };
+      const remoteEnd: ErdRoutedEnd = selfLoop
+        ? { entity: panel.entity, card: focus, side: 'south', index: Math.round((portEnd - portStart) / ERD_PLAN_GEOMETRY.slotPitch), coordinate: portEnd, point: remotePoint }
+        : { entity: remote, card: neighbour, side: 'north', index: Math.round((portEnd - portStart) / ERD_PLAN_GEOMETRY.slotPitch), coordinate: portEnd, point: remotePoint };
+      const fromOnFocus = first.owner === panel.entity || selfLoop;
+      const points: ErdPoint[] = fromOnFocus
+        ? [focusPoint, runStart, runEnd, remotePoint]
+        : [remotePoint, runEnd, runStart, focusPoint];
       routes.set(id, {
-        relation: id, points, from, to, bends: 2, crossings: 0, routeClass: 'corridor',
+        relation: id, points, from: fromOnFocus ? focusEnd : remoteEnd, to: fromOnFocus ? remoteEnd : focusEnd,
+        bends: 2, crossings: 0, routeClass: 'corridor',
         ...(pill === undefined ? {} : { pill: { x: (x0 + x1) / 2 - pill.width / 2, y: runY - pill.height / 2, width: pill.width, height: pill.height } })
       });
       classes.corridor += 1;
-      y += gap;
+      y = selfLoop ? y + gap : neighbourTop + cardHeight;
     }
-    block.push(y - (cursor + cardHeight));
+    block[focus] = y - cursor;
+    while (block.length < frames.length) block.push(0);
     cursor = y + 2 * P.panelInset;
   }
+  while (block.length < frames.length) block.push(0);
   const height = cursor + P.inset;
   const grid: ErdGrid = { frames, width, height, trackX: [], trackY: [] };
   const scale = Math.min(1, contentWidth / width);
@@ -939,10 +986,11 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
   const { chosen, solved } = pass;
   const cardWidth = chosen.cardWidth;
   const grid = solved.grid;
-  const cards: ErdCardFrame[] = grid.frames.map(frame => {
+  const cards: ErdCardFrame[] = grid.frames.map((frame, index) => {
     const card = measureErdCard(document, frame.entity, false, options.measureLines, cardWidth);
     return {
-      entity: frame.entity, rank: frame.rank, band: frame.band, column: frame.column,
+      card: index, entity: frame.entity, rank: frame.rank, band: frame.band, column: frame.column,
+      ...(frame.reference === undefined ? {} : { reference: frame.reference }),
       frame: { x: frame.x, y: frame.y, width: frame.width, height: frame.height },
       detail: card.detail, visibleFields: card.rows.filter(row => !row.overflow).length, hiddenFields: card.hiddenFields
     };
@@ -950,7 +998,7 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
   const world: Rect = { x: 0, y: 0, width: grid.width, height: grid.height };
   const scale = solved.scale;
   const css = { width: round(world.width * scale), height: round(world.height * scale) };
-  const reservations = erdLabelReservations(document, grid.frames, options.measureLines);
+  const reservations = erdLabelReservations(document, grid.frames.filter(frame => frame.reference === undefined), options.measureLines);
   const routes: ErdPlanRoute[] = relationIds.flatMap(id => {
     const route = solved!.solution.routes.get(id);
     if (route === undefined) return [];
@@ -964,7 +1012,7 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
     }];
   });
   const slots: ErdSlot[] = routes.flatMap(route => (['from', 'to'] as const).map(role => {
-    const end = route[role], rect = cards.find(card => card.entity === end.entity)!.frame;
+    const end = route[role], rect = cards[end.card ?? cards.find(card => card.entity === end.entity)!.card]!.frame;
     const length = end.side === 'north' || end.side === 'south' ? rect.width : rect.height;
     return { relation: route.relation, role, entity: end.entity as EntityRef, side: end.side, coordinate: end.coordinate, capacity: erdSlotCapacity(length), index: end.index };
   }));

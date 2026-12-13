@@ -6,7 +6,9 @@
  * (844 px viewport) and asserts, from the used geometry of the mounted SVG:
  *
  * - every card paints exactly the frame the layout computed (no nested
- *   percentage-sized viewport inflating it);
+ *   percentage-sized viewport inflating it), on a phone one card per entity
+ *   plus one reference card per relationship whose ends are different entities
+ *   (DESIGN-r2 §9.4);
  * - no card-on-card overlap and no card outside the viewBox;
  * - no line breaks inside a word and no token a standalone document cannot
  *   resolve;
@@ -31,17 +33,24 @@ const FIXTURES = {
   "erd-core-4": { entities: 4, relations: 3 },
 };
 const VIEWPORTS = [{ width: 992, height: 900 }, { width: 380, height: 844 }];
+// A phone plan paints strips (DESIGN-r2 §9.4): one card per entity plus one
+// reference card per relationship whose two ends belong to different entities.
+const PHONE_MAX_WIDTH = 390;
 const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 const pngDir = process.env.ERD_PNG_DIR;
 if (pngDir !== undefined) mkdirSync(pngDir, { recursive: true });
 
 // The fixtures are the acceptance baseline: their shape is read from disk, not
 // duplicated here, so a fixture edit cannot silently relax the page assertions.
+const scenes = {};
 for (const name of Object.keys(FIXTURES)) {
   const scene = JSON.parse(readFileSync(join(repoRoot, "packages/diagram-canvas/tests/fixtures/erd", name + ".json"), "utf8"));
   assert.equal(scene.classes.length, FIXTURES[name].entities, `${name}: entity count`);
   assert.equal(scene.relations.length, FIXTURES[name].relations, `${name}: relationship count`);
+  scenes[name] = scene;
 }
+const stripRelations = name => scenes[name].relations.filter(relation => relation.from.class !== relation.to.class).length;
+const paintedCards = (name, width) => FIXTURES[name].entities + (width <= PHONE_MAX_WIDTH ? stripRelations(name) : 0);
 
 const server = await createServer({
   configFile: false, envDir: false, root: repoRoot,
@@ -80,7 +89,7 @@ try {
         assert.equal(report.deterministic, true, `${label}: two renders differ`);
 
         // 1. Painted bounds equal computed bounds, in world units.
-        assert.equal(report.cards.length, expected.entities, `${label}: cards`);
+        assert.equal(report.cards.length, paintedCards(name, viewport.width), `${label}: cards`);
         for (const card of report.cards) {
           assert.notEqual(card.layout, null, `${label}: ${card.occurrence} missing from the scene model`);
           assert.ok(Math.abs(card.translate[0] - card.layout.x) <= 1e-6, `${label}: ${card.occurrence} translate x ${card.translate[0]} vs ${card.layout.x}`);
@@ -104,9 +113,8 @@ try {
         assert.ok(Math.abs(report.cssPerWorld - report.displayScale) <= 0.01, `${label}: css/world ${report.cssPerWorld} vs display scale ${report.displayScale}`);
         assert.ok(Math.abs(report.root.widthAttribute - report.root.width) <= 1, `${label}: intrinsic width ${report.root.widthAttribute} vs painted ${report.root.width}`);
         // The drawing fits the reading width: the plan commits its own scale
-        // (DESIGN-r2 §3), so no width scrolls horizontally. Below 600 the plan
-        // still draws the grid at the camera floor (phone panels are lot L6),
-        // which fits the viewport but stays under the text floor.
+        // (DESIGN-r2 §3), so no width scrolls horizontally. On a phone the
+        // strips paint at their own scale (§9.4), which fits the viewport.
         assert.ok(report.page.scrollWidth <= viewport.width, `${label}: page scrolls horizontally (${report.page.scrollWidth} > ${viewport.width})`);
 
         // 2. Isolated surfaces the standalone document resolves on its own.
@@ -131,11 +139,10 @@ try {
         assert.deepEqual([...new Set(perRelationship)], [2], `${label}: markers per relationship ${JSON.stringify(report.markersPerRelationship)}`);
         assert.equal(report.markersWithInk, report.markers.length, `${label}: ${report.markers.length - report.markersWithInk} markers paint no ink in the isolated raster`);
         assert.ok(report.markersSampled > 0, `${label}: no marker inside the viewport to hit test`);
-        // Grid widths hold every marker uncovered. Below 600 the plan still draws
-        // the grid at the camera floor (phone panels are lot L6, routing is lot L4):
-        // there the covered count is only pinned, at most one marker per case.
-        if (viewport.width >= 992) assert.equal(report.markersVisible, report.markersSampled, `${label}: ${report.markersSampled - report.markersVisible} markers are covered at the hit point`);
-        else assert.ok(report.markersSampled - report.markersVisible <= 1, `${label}: ${report.markersSampled - report.markersVisible} markers are covered at the hit point (L4/L6 debt, pinned at 1)`);
+        // Grid widths hold every marker uncovered, and the phone strips do too
+        // now that panels route on their own plan (§9.4): no covered marker is
+        // tolerated at any width.
+        assert.equal(report.markersVisible, report.markersSampled, `${label}: ${report.markersSampled - report.markersVisible} markers are covered at the hit point`);
         assert.equal(report.paintOrder.cardsBeforeMarkers, true, `${label}: card layer paints above the markers`);
 
         // 4. No mid-word cut, and every relationship label is an r7 pill.

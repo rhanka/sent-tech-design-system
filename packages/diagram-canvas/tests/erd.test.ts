@@ -31,6 +31,9 @@ describe('ERD measured layout and SVG', () => {
     if (result.status !== 'laid-out') throw new Error('engram-spec refused');
     const scene = resolveScene(result, { ...data, measureLines: options.measureLines });
     expect(scene.labels.length).toBeGreaterThan(0);
+    // §8.1: one pill per relationship, counted from the fixture — not from the
+    // plan, which would make the assertion agree with whatever the plan emitted.
+    expect(scene.labels).toHaveLength(source.relations.length);
     for (const label of scene.labels) {
       expect(label.leader, label.occurrence).toBeUndefined();
       expect(label.erdPill, label.occurrence).toBe(true);
