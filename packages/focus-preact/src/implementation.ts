@@ -137,9 +137,17 @@ const IMPORT_PATTERNS = [
   /\brequire\s*\(\s*["']([^"']+)["']\s*\)/g,
 ];
 
-/** Comments carry examples, not edges: strip them before scanning specifiers. */
+/**
+ * Comments carry examples, not edges: strip them before scanning specifiers.
+ *
+ * The line-comment rule must not fire inside a `scheme://` sequence (review
+ * P1-H): `file:///…/preact.mjs` contains a `//` whose second slash is preceded
+ * by the first one, and treating it as a comment silently swallowed every URL
+ * specifier — including the Preact imports the SSR bundle is required to prove.
+ * A comment never starts on `/` or `:`, so both are excluded.
+ */
 function stripComments(text: string): string {
-  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:/])\/\/[^\n]*/g, "$1");
 }
 
 /**
@@ -168,6 +176,19 @@ function specifiersOf(text: string): string[] {
     }
   }
   return [...found].sort();
+}
+
+/**
+ * Every module specifier a text imports or re-exports, sorted.
+ *
+ * WHY THE BUNDLE IS SCANNED WITH THE SAME SCANNER (review P1-H)
+ * The SSR bundle is required to import nothing but the verified Preact files.
+ * That is a property of the OUTPUT, so it is read off the output with the same
+ * tolerant scanner the closure walk uses, rather than trusted to the resolver
+ * plugin that produced it.
+ */
+export function moduleSpecifiersOf(text: string): string[] {
+  return specifiersOf(text);
 }
 
 function toPosix(path: string): string {
@@ -207,25 +228,45 @@ function splitSpecifier(specifier: string): { name: string; subpath: string } {
   return { name: nameParts.join("/"), subpath: parts.slice(nameParts.length).join("/") };
 }
 
-/** `exports` conditions in the order esbuild resolves a browser ESM import. */
-const CONDITIONS = ["browser", "import", "module", "default"] as const;
+/**
+ * What one resolution is allowed to consult (review P1-H).
+ *
+ * `exports` conditions are not one list: the CLIENT artifact is built with
+ * `platform: "browser"` and therefore reads `browser` first, while the SERVER
+ * renderers run on Node and read `node` first. Two different answers for the
+ * same specifier — `preact/hooks` is `dist/hooks.module.js` in the browser and
+ * `hooks/dist/hooks.mjs` on Node — so a walk that only knows the browser order
+ * hashes files the server never loads and misses the ones it does. The
+ * condition list is therefore an argument of the walk, never a global.
+ */
+export type ResolveConditions = readonly string[];
 
-function pickCondition(entry: unknown): string | null {
+/** The order esbuild resolves a browser ESM import with (the client artifact). */
+export const BROWSER_RESOLVE_CONDITIONS: ResolveConditions = ["browser", "import", "module", "default"];
+
+/** The order Node itself resolves an ESM import with (the SSR dependencies). */
+export const NODE_EXECUTION_CONDITIONS: ResolveConditions = ["node", "import", "module", "default"];
+
+function pickCondition(entry: unknown, conditions: ResolveConditions): string | null {
   if (typeof entry === "string") return entry;
   if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return null;
   const map = entry as { [key: string]: unknown };
-  for (const condition of CONDITIONS) {
-    const picked = pickCondition(map[condition]);
+  for (const condition of conditions) {
+    const picked = pickCondition(map[condition], conditions);
     if (picked !== null) return picked;
   }
   return null;
 }
 
-function entryFromManifest(manifest: { [key: string]: unknown }, subpath: string): string | null {
+function entryFromManifest(
+  manifest: { [key: string]: unknown },
+  subpath: string,
+  conditions: ResolveConditions,
+): string | null {
   const exportsField = manifest.exports;
   const key = subpath === "" ? "." : `./${subpath}`;
   if (exportsField !== null && typeof exportsField === "object") {
-    const picked = pickCondition((exportsField as { [key: string]: unknown })[key]);
+    const picked = pickCondition((exportsField as { [key: string]: unknown })[key], conditions);
     if (picked !== null) return picked;
   }
   if (subpath === "") {
@@ -260,6 +301,8 @@ interface Walk {
   readonly queue: string[];
   readonly read: ReadBytes;
   readonly roots: ClosureRoots;
+  /** `exports` conditions of the resolution being walked (review P1-H). */
+  readonly conditions: ResolveConditions;
 }
 
 function recordPath(walk: Walk, absolute: string): string {
@@ -302,7 +345,7 @@ function visitBare(walk: Walk, fromDirectory: string, specifier: string): void {
   if (packageDir === null) throw new Error(`implementation closure cannot find package ${name} from ${fromDirectory}`);
   const manifestBytes = walk.read(join(packageDir, "package.json"));
   const manifest = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(manifestBytes)) as { version?: unknown };
-  const entry = entryFromManifest(manifest as unknown as { [key: string]: unknown }, subpath);
+  const entry = entryFromManifest(manifest as unknown as { [key: string]: unknown }, subpath, walk.conditions);
   const resolved = entry === null ? null : resolve(packageDir, entry);
   if (resolved === null || !existsSync(resolved)) {
     throw new Error(`implementation closure cannot resolve ${specifier} inside ${name}`);
@@ -340,16 +383,54 @@ export const JSX_RUNTIME_SPECIFIER = "preact/jsx-runtime";
 /**
  * Walk the import graph from `entries`, recording every module and every bare
  * package it can reach. Deterministic: the result is sorted by path.
+ *
+ * `options.conditions` defaults to the browser order, so the client closure —
+ * and every digest computed from it — is unchanged by the server-side walk that
+ * needs Node's order instead (review P1-H).
  */
-export function collectClosure(roots: ClosureRoots, entries: readonly ClosureEntryPoint[], read: ReadBytes = defaultRead): Closure {
-  const walk: Walk = { modules: new Map(), packages: new Map(), absolute: new Map(), queue: [], read, roots };
+export function collectClosure(
+  roots: ClosureRoots,
+  entries: readonly ClosureEntryPoint[],
+  read: ReadBytes = defaultRead,
+  options: { readonly conditions?: ResolveConditions } = {},
+): Closure {
+  const walk = createWalk(roots, read, options.conditions ?? BROWSER_RESOLVE_CONDITIONS);
   for (const entry of entries) {
     const absolute = absoluteOf(roots, entry);
     if (!existsSync(absolute)) throw new Error(`implementation entry point is missing: ${entry.path}`);
     walk.queue.push(recordFile(walk, absolute));
   }
   visitBare(walk, roots.packageDir, JSX_RUNTIME_SPECIFIER);
+  return drain(walk);
+}
 
+/**
+ * The closure of bare package specifiers, resolved from the package root.
+ *
+ * WHY IT EXISTS (review P1-H)
+ * The SSR renderer runs on Node, and the only modules it loads outside its own
+ * verified bundle are the Preact ones. Their identity is therefore a question
+ * about specifier resolution: `preact/hooks` is a different file in the browser
+ * and on Node. This walk answers exactly that question, with the condition list
+ * the caller passes, so the files that will run are the files that get hashed.
+ */
+export function packageClosure(
+  roots: ClosureRoots,
+  specifiers: readonly string[],
+  read: ReadBytes = defaultRead,
+  options: { readonly conditions?: ResolveConditions } = {},
+): Closure {
+  const walk = createWalk(roots, read, options.conditions ?? BROWSER_RESOLVE_CONDITIONS);
+  for (const specifier of specifiers) visitBare(walk, roots.packageDir, specifier);
+  return drain(walk);
+}
+
+function createWalk(roots: ClosureRoots, read: ReadBytes, conditions: ResolveConditions): Walk {
+  return { modules: new Map(), packages: new Map(), absolute: new Map(), queue: [], read, roots, conditions };
+}
+
+/** Scan everything queued, then answer the closure sorted and machine-independent. */
+function drain(walk: Walk): Closure {
   const visited = new Set<string>();
   while (walk.queue.length > 0) {
     const recorded = walk.queue.shift() as string;

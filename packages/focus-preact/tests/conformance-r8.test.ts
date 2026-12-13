@@ -10,7 +10,7 @@
  * against `930101278` without failing at module-load time.
  */
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -77,33 +77,29 @@ interface DsBuildRecipe {
   readonly external: readonly string[];
   readonly legalComments: "none" | "inline" | "eof" | "linked" | "external";
   readonly entryModules: readonly string[];
+  readonly mainFields: readonly string[];
+  readonly conditions: readonly string[];
+  readonly tsconfigRaw: string;
 }
 
-interface DsProof {
-  readonly format: string;
-  readonly cacheKey: string;
-  readonly recipeDigest: string;
-  readonly inputsDigest: string;
-  readonly inputs: readonly { readonly path: string; readonly digest: string }[];
-  readonly bundleDigest: string;
-  readonly proofDigest: string;
+interface DsBuildKeyOptions {
+  readonly verifiedDigest?: string;
+  readonly recipe?: Partial<DsBuildRecipe>;
+  readonly entrySource?: string;
 }
 
 interface DsRenderR8 {
-  dsCacheKey(
-    paths: FocusPaths,
-    verifiedDigest?: string,
-    options?: { readonly recipe?: Partial<DsBuildRecipe>; readonly entrySource?: string },
-  ): string;
+  dsBuildKey(paths: FocusPaths, options?: DsBuildKeyOptions): string;
   loadDs(
     paths: FocusPaths,
     options?: {
       readonly verifiedDigest?: string;
       readonly closures?: ReadonlyMap<string, Closure>;
       readonly recipe?: Partial<DsBuildRecipe>;
+      readonly entrySource?: string;
       readonly read?: ReadBytes;
     },
-  ): Promise<DsLoadResult & { readonly consumed?: readonly ConsumedInput[]; readonly proof?: DsProof }>;
+  ): Promise<DsLoadResult>;
 }
 
 interface SnapshotR8 {
@@ -330,12 +326,12 @@ describe("P1-A — esbuild onLoad hashes consumed bytes once, closing TOCTOU (§
 });
 
 // ---------------------------------------------------------------------------
-// P1-D — SSR esbuild uses consumed-bytes plugin & binds sidecar to inputs + recipe
+// P1-D — SSR provenance is the record of THIS build: inputs, recipe, bytes
 // ---------------------------------------------------------------------------
 
-describe("P1-D — SSR sidecar attests to consumed inputs and build recipe (§2.2, §10)", () => {
-  it("writes a sidecar bound to the consumed input digests and the build recipe", async () => {
-    const cacheDir = makeTempDir("focus-r8-ssr-cache-");
+describe("P1-D — SSR provenance binds the consumed inputs, the recipe and the bytes (§2.2, §10)", () => {
+  it("records the consumed input digests, the recipe and the bundle in one provenance record", async () => {
+    const cacheDir = makeTempDir("focus-r8-ssr-prov-");
     const isolatedPaths: FocusPaths = { ...paths(), cacheDir };
     const verification = implementation.verifyImplementationClosure(snapshot().value, {
       ...realRoots(),
@@ -350,33 +346,45 @@ describe("P1-D — SSR sidecar attests to consumed inputs and build recipe (§2.
     });
     expect(loaded.built).toBe(true);
 
-    const proofPath = `${loaded.bundlePath.slice(0, -".mjs".length)}.proof.json`;
-    const proof = JSON.parse(readFileSync(proofPath, "utf8")) as DsProof;
-    expect(proof.format).toBe("focus-ssr-ds-proof/v2");
-    expect(proof.cacheKey).toBe(loaded.cacheKey);
-    expect(proof.recipeDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
-    expect(proof.inputsDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
-    expect(proof.bundleDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
-    expect(proof.proofDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
-    expect(Array.isArray(proof.inputs)).toBe(true);
-    expect(proof.inputs.length).toBeGreaterThanOrEqual(5);
+    const provenance = loaded.provenance as unknown as {
+      readonly format: string;
+      readonly recipeDigest: string;
+      readonly inputsDigest: string;
+      readonly inputs: readonly { readonly path: string; readonly digest: string }[];
+      readonly bundleDigest: string;
+      readonly preactDigest: string;
+      readonly esbuild: string;
+      readonly digest: string;
+    };
+    expect(provenance.format).toBe("focus-ssr-ds-provenance/v1");
+    expect(provenance.recipeDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(provenance.inputsDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(provenance.bundleDigest).toBe(loaded.bundleDigest);
+    expect(provenance.preactDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(provenance.inputs.length).toBeGreaterThanOrEqual(5);
 
-    const recordedPaths = proof.inputs.map((entry) => entry.path);
+    const recordedPaths = provenance.inputs.map((entry) => entry.path);
     for (const module of ["Card", "DataTable", "Tabs", "Tag", "Tile"]) {
       expect(recordedPaths).toContain(`packages/components-preact/src/${module}.tsx`);
     }
-
-    // Reuse succeeds when sidecar and bundle are intact.
-    const reused = await dsApi.loadDs(isolatedPaths, {
-      verifiedDigest,
-      closures: verification.closures,
-    });
-    expect(reused.built).toBe(false);
-    expect(reused.bundlePath).toBe(loaded.bundlePath);
+    // The record is a digest of its own fields: it cannot be edited coherently
+    // without changing `digest`.
+    expect(provenance.digest).toBe(
+      digestOf({
+        format: "focus-ssr-ds-provenance/v1",
+        recipeDigest: provenance.recipeDigest,
+        inputsDigest: provenance.inputsDigest,
+        bundleDigest: provenance.bundleDigest,
+        preactDigest: provenance.preactDigest,
+        esbuild: provenance.esbuild,
+      }),
+    );
+    // Nothing was left on disk for a later run to trust.
+    expect(readdirSync(cacheDir)).toEqual([]);
   }, 180_000);
 
-  it("rebuilds when the sidecar recipeDigest or input digests are forged", async () => {
-    const cacheDir = makeTempDir("focus-r8-ssr-forged-");
+  it("serves a repeated load from the in-process memo and rebuilds when the identity moves", async () => {
+    const cacheDir = makeTempDir("focus-r8-ssr-memo-");
     const isolatedPaths: FocusPaths = { ...paths(), cacheDir };
     const verification = implementation.verifyImplementationClosure(snapshot().value, {
       ...realRoots(),
@@ -385,50 +393,24 @@ describe("P1-D — SSR sidecar attests to consumed inputs and build recipe (§2.
     const verifiedDigest = implementation.verifiedClosureDigest(verification);
 
     const first = await dsApi.loadDs(isolatedPaths, { verifiedDigest, closures: verification.closures });
-    const proofPath = `${first.bundlePath.slice(0, -".mjs".length)}.proof.json`;
-    const originalProof = JSON.parse(readFileSync(proofPath, "utf8")) as DsProof;
-    expect(originalProof.format).toBe("focus-ssr-ds-proof/v2");
+    const reused = await dsApi.loadDs(isolatedPaths, { verifiedDigest, closures: verification.closures });
+    expect(reused.built).toBe(false);
+    expect(reused.bundleDigest).toBe(first.bundleDigest);
+    expect(reused.module).toBe(first.module);
 
-    // Forgery 1: alter recipeDigest in the sidecar.
-    writeFileSync(
-      proofPath,
-      `${JSON.stringify({ ...originalProof, recipeDigest: `sha256:${"f".repeat(64)}` })}\n`,
-      "utf8",
-    );
-    const afterRecipeTamper = await dsApi.loadDs(isolatedPaths, { verifiedDigest, closures: verification.closures });
-    expect(afterRecipeTamper.built).toBe(true);
-
-    // Forgery 2: alter an input digest AND recompute inputsDigest + proofDigest so
-    // the sidecar is self-consistent, yet disagrees with the verified closure.
-    const forgedInputs = originalProof.inputs.map((entry, idx) =>
-      idx === 0 ? { ...entry, digest: `sha256:${"e".repeat(64)}` } : entry,
-    );
-    const forgedInputsDigest = digestOf({
-      format: "focus-ssr-ds-inputs/v1",
-      inputs: forgedInputs as unknown as JsonValue[],
+    // A different recipe is a different build, even in the same process.
+    const narrower = await dsApi.loadDs(isolatedPaths, {
+      verifiedDigest,
+      closures: verification.closures,
+      recipe: { entryModules: ["Card", "Tag", "Tile", "DataTable"] },
     });
-    const forgedProofDigest = digestOf({
-      format: "focus-ssr-ds-proof/v2",
-      cacheKey: originalProof.cacheKey,
-      recipeDigest: originalProof.recipeDigest,
-      inputsDigest: forgedInputsDigest,
-      bundleDigest: originalProof.bundleDigest,
-    });
-    writeFileSync(
-      proofPath,
-      `${JSON.stringify({
-        ...originalProof,
-        inputs: forgedInputs,
-        inputsDigest: forgedInputsDigest,
-        proofDigest: forgedProofDigest,
-      })}\n`,
-      "utf8",
-    );
-    const afterInputTamper = await dsApi.loadDs(isolatedPaths, { verifiedDigest, closures: verification.closures });
-    expect(afterInputTamper.built).toBe(true);
+    expect(narrower.built).toBe(true);
+    expect(narrower.bundleDigest).not.toBe(first.bundleDigest);
+    expect(narrower.key).not.toBe(first.key);
+    expect(readdirSync(cacheDir)).toEqual([]);
   }, 180_000);
 
-  it("refuses SSR bundling and writes no cache entry if consumed bytes disagree with the verified closure", async () => {
+  it("refuses SSR bundling and leaves nothing behind if consumed bytes disagree with the verified closure", async () => {
     const cacheDir = makeTempDir("focus-r8-ssr-toctou-");
     const isolatedPaths: FocusPaths = { ...paths(), cacheDir };
     const verification = implementation.verifyImplementationClosure(snapshot().value, {
@@ -448,53 +430,60 @@ describe("P1-D — SSR sidecar attests to consumed inputs and build recipe (§2.
       return bytes;
     };
 
+    // The refusal is now EARLIER than the esbuild coverage check: the
+    // node-conditioned source closure disagrees with the verified closure
+    // before a byte is compiled.
     await expect(
       dsApi.loadDs(isolatedPaths, {
         verifiedDigest,
         closures: verification.closures,
         read: tamperedRead,
       }),
-    ).rejects.toThrow(/IMPLEMENTATION_DIGEST_MISMATCH/);
+    ).rejects.toThrow(/not the byte sequence the snapshot verified/);
 
-    // No poisoned bundle or proof may have been written to the cache directory.
-    const expectedKey = dsApi.dsCacheKey(isolatedPaths, verifiedDigest);
-    const bundlePath = join(cacheDir, `ds-${expectedKey.slice(7, 23)}.mjs`);
-    const proofPath = join(cacheDir, `ds-${expectedKey.slice(7, 23)}.proof.json`);
-    expect(existsSync(bundlePath)).toBe(false);
-    expect(existsSync(proofPath)).toBe(false);
+    // There is no cache directory to poison any more: the refusal left no bytes
+    // anywhere, and the tampered build is not memoised either.
+    expect(readdirSync(cacheDir)).toEqual([]);
+    const clean = await dsApi.loadDs(isolatedPaths, { verifiedDigest, closures: verification.closures });
+    expect(clean.built).toBe(true);
+    expect(clean.bundleDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
   }, 180_000);
 });
 
 // ---------------------------------------------------------------------------
-// P2-E — SSR cache key covers full build recipe and entry-source identity
+// P2-E — the SSR build identity covers every recipe field, the toolchain and the
+// TypeScript configuration
 // ---------------------------------------------------------------------------
 
-describe("P2-E — SSR cache key changes when any build recipe field or entry source changes", () => {
-  it("produces a distinct cache key for every recipe field and for entry-source changes", () => {
+describe("P2-E — the SSR build identity changes when any recipe field or its toolchain changes", () => {
+  it("produces a distinct build key for every recipe field and for entry-source changes", () => {
     const verified = `sha256:${"a".repeat(64)}`;
-    const base = dsApi.dsCacheKey(paths(), verified);
+    const keyOf = dsApi.dsBuildKey;
+    const base = keyOf(paths(), { verifiedDigest: verified });
     expect(base).toMatch(/^sha256:[0-9a-f]{64}$/);
-    expect(dsApi.dsCacheKey(paths(), verified)).toBe(base);
+    expect(keyOf(paths(), { verifiedDigest: verified })).toBe(base);
 
     const mutations: { label: string; options: { recipe?: Partial<DsBuildRecipe>; entrySource?: string } }[] = [
       { label: "external (add one)", options: { recipe: { external: [...dsRender.DS_EXTERNALS, "extra-pkg"] } } },
       { label: "external (drop one)", options: { recipe: { external: dsRender.DS_EXTERNALS.slice(1) } } },
-      { label: "platform (node)", options: { recipe: { platform: "node" } } },
       { label: "platform (browser)", options: { recipe: { platform: "browser" } } },
       { label: "target", options: { recipe: { target: "es2020" } } },
       { label: "jsx", options: { recipe: { jsx: "transform" } } },
       { label: "jsxImportSource", options: { recipe: { jsxImportSource: "react" } } },
       { label: "format", options: { recipe: { format: "cjs" } } },
       { label: "legalComments", options: { recipe: { legalComments: "inline" } } },
+      { label: "mainFields", options: { recipe: { mainFields: ["main"] } } },
+      { label: "conditions", options: { recipe: { conditions: ["browser", "import", "module", "default"] } } },
+      { label: "tsconfigRaw", options: { recipe: { tsconfigRaw: '{"compilerOptions":{}}' } } },
       { label: "entryModules", options: { recipe: { entryModules: ["Card", "Tag", "Tile", "DataTable"] } } },
       { label: "entrySource", options: { entrySource: "// different entry source\n" } },
     ];
 
     const seen = new Set<string>([base]);
     for (const item of mutations) {
-      const key = dsApi.dsCacheKey(paths(), verified, item.options);
-      expect(key, `expected changing ${item.label} to change the cache key`).not.toBe(base);
-      expect(seen.has(key), `expected ${item.label} to produce a unique cache key`).toBe(false);
+      const key = keyOf(paths(), { verifiedDigest: verified, ...item.options });
+      expect(key, `expected changing ${item.label} to change the build key`).not.toBe(base);
+      expect(seen.has(key), `expected ${item.label} to produce a unique build key`).toBe(false);
       seen.add(key);
     }
   });
@@ -541,27 +530,47 @@ describe("P2-D — countSchema and countPlannedInstances check budget before enq
     expect(smallProps.valueReads()).toBe(0);
   });
 
-  it("countPlannedInstances refuses an over-ceiling top-level sections array without copying or reading it", () => {
-    const sections = countingArray(PROTOCOL_LIMITS.componentInstances + 1, 0);
+  // CORRECTION (r9): the two tests below used to assert that any array of
+  // 4,097 top-level sections, or any slot of 100 strings, WAS an instance
+  // overflow. That encoded the defect P2-F describes — preserved non-component
+  // sections and slot strings were counted as component instances — so the
+  // expectations are corrected here instead of being kept as history.
+  it("refuses a top-level sections array that cannot fit the node budget without copying or reading it", () => {
+    const sections = countingArray(10_000, 0);
     const planned = countPlannedInstances(
       { sections: sections.proxy } as unknown as ContractDossier,
       snapshot().handle,
-    );
-    expect(planned.instances).toBeGreaterThan(PROTOCOL_LIMITS.componentInstances);
-    expect(sections.indexReads()).toBe(0);
-
-    const smallCeilingSections = countingArray(10_000, 0);
-    const customPlanned = countPlannedInstances(
-      { sections: smallCeilingSections.proxy } as unknown as ContractDossier,
-      snapshot().handle,
+      PROTOCOL_LIMITS.componentInstances,
       8,
     );
-    expect(customPlanned.instances).toBeGreaterThan(8);
-    expect(smallCeilingSections.indexReads()).toBe(0);
+    expect(planned.exhausted).toBe(true);
+    expect(planned.instances).toBe(0);
+    expect(sections.indexReads()).toBe(0);
+
+    // Corrected expectation: a preserved (non-component) section is not an
+    // component instance, so 4,097 of them spend node budget and nothing else.
+    const preserved = Array.from({ length: PROTOCOL_LIMITS.componentInstances + 1 }, (_unused, index) => ({
+      kind: "prose",
+      id: `preserved-${index}`,
+      body: "text",
+    }));
+    const countedPreserved = countPlannedInstances(
+      { sections: preserved } as unknown as ContractDossier,
+      snapshot().handle,
+    );
+    expect(countedPreserved.instances).toBe(0);
+    expect(countedPreserved.exhausted).toBe(false);
   });
 
-  it("countPlannedInstances traverses top-level sections incrementally without copying the whole array", () => {
-    const slotChildren = countingArray(100, 0);
+  it("countPlannedInstances walks component instances incrementally without copying the sections array", () => {
+    const slotItem = {
+      kind: "component",
+      id: "slot-child",
+      component: "Card",
+      contractDigest: contract("Card").contractDigest,
+      props: { values: { title: "x" } },
+    };
+    const slotChildren = countingArray(PROTOCOL_LIMITS.componentInstances + 1, slotItem);
     const backing: unknown[] = new Array(4_000).fill(0);
     backing[0] = {
       kind: "component",
@@ -582,10 +591,11 @@ describe("P2-D — countSchema and countPlannedInstances check budget before enq
       { sections: sectionsProxy } as unknown as ContractDossier,
       snapshot().handle,
     );
-    expect(planned.instances).toBeGreaterThan(PROTOCOL_LIMITS.componentInstances);
-    // Only the first section was read before the nested slot pushed total past 4,096;
-    // the remaining 3,999 sections were never copied or read, and 0 slot items were read.
+    expect(planned.instances).toBe(PROTOCOL_LIMITS.componentInstances + 1);
+    // Only the first section was read: the ceiling was reached inside its slot,
+    // so the remaining 3,999 sections were never copied or read, and the slot
+    // was abandoned one item past the ceiling.
     expect(sectionReads).toBe(1);
-    expect(slotChildren.indexReads()).toBe(0);
+    expect(slotChildren.indexReads()).toBe(PROTOCOL_LIMITS.componentInstances);
   });
 });

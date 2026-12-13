@@ -5,12 +5,12 @@
   "contractSnapshot": {
     "id": "sentropic.focus.preact",
     "version": "1.0.0",
-    "digest": "sha256:fc4336a245ca6225bad4d29f617c1bdfbaa21e103ab04d9365b20564edac0b42"
+    "digest": "sha256:6ad3608eab30623cc9aee6c987bce92e9120892879dfce5774aea03884ae8c65"
   },
   "components": [
     {
       "id": "Card",
-      "contractDigest": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd",
+      "contractDigest": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e",
       "propsSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -60,7 +60,7 @@
                       ]
                     },
                     "contractDigest": {
-                      "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                      "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                     },
                     "props": {
                       "type": "object",
@@ -120,7 +120,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                    "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                   },
                                   "props": {
                                     "type": "object",
@@ -180,7 +180,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                                  "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -252,7 +252,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                                  "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -571,7 +571,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b"
+                                                  "const": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -750,7 +750,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                                  "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -830,7 +830,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                                  "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -952,7 +952,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                    "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                   },
                                   "props": {
                                     "type": "object",
@@ -1271,7 +1271,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b"
+                                    "const": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
                                   },
                                   "props": {
                                     "type": "object",
@@ -1439,7 +1439,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                                  "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -1511,7 +1511,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                                  "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -1830,7 +1830,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                                  "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -1910,7 +1910,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                                  "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -2031,7 +2031,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                    "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                   },
                                   "props": {
                                     "type": "object",
@@ -2111,7 +2111,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                    "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                   },
                                   "props": {
                                     "type": "object",
@@ -2233,7 +2233,7 @@
                       ]
                     },
                     "contractDigest": {
-                      "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                      "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                     },
                     "props": {
                       "type": "object",
@@ -2552,7 +2552,7 @@
                       ]
                     },
                     "contractDigest": {
-                      "const": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b"
+                      "const": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
                     },
                     "props": {
                       "type": "object",
@@ -2720,7 +2720,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                    "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                   },
                                   "props": {
                                     "type": "object",
@@ -2780,7 +2780,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                                  "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -2852,7 +2852,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                                  "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -3171,7 +3171,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b"
+                                                  "const": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -3350,7 +3350,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                                  "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -3430,7 +3430,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                                  "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -3552,7 +3552,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                    "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                   },
                                   "props": {
                                     "type": "object",
@@ -3871,7 +3871,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                    "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                   },
                                   "props": {
                                     "type": "object",
@@ -3951,7 +3951,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                    "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                   },
                                   "props": {
                                     "type": "object",
@@ -4072,7 +4072,7 @@
                       ]
                     },
                     "contractDigest": {
-                      "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                      "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                     },
                     "props": {
                       "type": "object",
@@ -4152,7 +4152,7 @@
                       ]
                     },
                     "contractDigest": {
-                      "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                      "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                     },
                     "props": {
                       "type": "object",
@@ -4253,7 +4253,7 @@
             ]
           },
           "contractDigest": {
-            "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+            "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
           },
           "props": {
             "type": "object",
@@ -4313,7 +4313,7 @@
                           ]
                         },
                         "contractDigest": {
-                          "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                          "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                         },
                         "props": {
                           "type": "object",
@@ -4373,7 +4373,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                        "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                       },
                                       "props": {
                                         "type": "object",
@@ -4433,7 +4433,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                                      "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -4505,7 +4505,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                                      "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -4824,7 +4824,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b"
+                                                      "const": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -5003,7 +5003,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                                      "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -5083,7 +5083,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                                      "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -5205,7 +5205,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                        "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                       },
                                       "props": {
                                         "type": "object",
@@ -5524,7 +5524,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b"
+                                        "const": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
                                       },
                                       "props": {
                                         "type": "object",
@@ -5692,7 +5692,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                                      "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -5764,7 +5764,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                                      "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -6083,7 +6083,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                                      "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -6163,7 +6163,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                                      "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -6284,7 +6284,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                        "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                       },
                                       "props": {
                                         "type": "object",
@@ -6364,7 +6364,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                        "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                       },
                                       "props": {
                                         "type": "object",
@@ -6486,7 +6486,7 @@
                           ]
                         },
                         "contractDigest": {
-                          "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                          "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                         },
                         "props": {
                           "type": "object",
@@ -6805,7 +6805,7 @@
                           ]
                         },
                         "contractDigest": {
-                          "const": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b"
+                          "const": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
                         },
                         "props": {
                           "type": "object",
@@ -6973,7 +6973,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                        "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                       },
                                       "props": {
                                         "type": "object",
@@ -7033,7 +7033,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                                      "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -7105,7 +7105,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                                      "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -7424,7 +7424,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b"
+                                                      "const": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -7603,7 +7603,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                                      "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -7683,7 +7683,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                                      "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -7805,7 +7805,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                        "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                       },
                                       "props": {
                                         "type": "object",
@@ -8124,7 +8124,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                        "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                       },
                                       "props": {
                                         "type": "object",
@@ -8204,7 +8204,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                        "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                       },
                                       "props": {
                                         "type": "object",
@@ -8325,7 +8325,7 @@
                           ]
                         },
                         "contractDigest": {
-                          "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                          "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                         },
                         "props": {
                           "type": "object",
@@ -8405,7 +8405,7 @@
                           ]
                         },
                         "contractDigest": {
-                          "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                          "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                         },
                         "props": {
                           "type": "object",
@@ -8511,7 +8511,7 @@
     },
     {
       "id": "DataTable",
-      "contractDigest": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144",
+      "contractDigest": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a",
       "propsSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -8573,7 +8573,7 @@
             ]
           },
           "contractDigest": {
-            "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+            "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
           },
           "props": {
             "type": "object",
@@ -8876,7 +8876,7 @@
     },
     {
       "id": "Tabs",
-      "contractDigest": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b",
+      "contractDigest": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69",
       "propsSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -8925,7 +8925,7 @@
                       ]
                     },
                     "contractDigest": {
-                      "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                      "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                     },
                     "props": {
                       "type": "object",
@@ -8985,7 +8985,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                    "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                   },
                                   "props": {
                                     "type": "object",
@@ -9045,7 +9045,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                                  "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -9117,7 +9117,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                                  "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -9436,7 +9436,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b"
+                                                  "const": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -9615,7 +9615,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                                  "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -9695,7 +9695,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                                  "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -9817,7 +9817,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                    "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                   },
                                   "props": {
                                     "type": "object",
@@ -10136,7 +10136,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b"
+                                    "const": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
                                   },
                                   "props": {
                                     "type": "object",
@@ -10304,7 +10304,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                                  "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -10376,7 +10376,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                                  "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -10695,7 +10695,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                                  "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -10775,7 +10775,7 @@
                                                   ]
                                                 },
                                                 "contractDigest": {
-                                                  "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                                  "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                                 },
                                                 "props": {
                                                   "type": "object",
@@ -10896,7 +10896,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                    "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                   },
                                   "props": {
                                     "type": "object",
@@ -10976,7 +10976,7 @@
                                     ]
                                   },
                                   "contractDigest": {
-                                    "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                    "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                   },
                                   "props": {
                                     "type": "object",
@@ -11098,7 +11098,7 @@
                       ]
                     },
                     "contractDigest": {
-                      "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                      "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                     },
                     "props": {
                       "type": "object",
@@ -11417,7 +11417,7 @@
                       ]
                     },
                     "contractDigest": {
-                      "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                      "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                     },
                     "props": {
                       "type": "object",
@@ -11497,7 +11497,7 @@
                       ]
                     },
                     "contractDigest": {
-                      "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                      "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                     },
                     "props": {
                       "type": "object",
@@ -11596,7 +11596,7 @@
             ]
           },
           "contractDigest": {
-            "const": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b"
+            "const": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
           },
           "props": {
             "type": "object",
@@ -11764,7 +11764,7 @@
                           ]
                         },
                         "contractDigest": {
-                          "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                          "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                         },
                         "props": {
                           "type": "object",
@@ -11824,7 +11824,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                        "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                       },
                                       "props": {
                                         "type": "object",
@@ -11884,7 +11884,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                                      "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -11956,7 +11956,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                                      "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -12275,7 +12275,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b"
+                                                      "const": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -12454,7 +12454,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                                      "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -12534,7 +12534,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                                      "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -12656,7 +12656,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                        "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                       },
                                       "props": {
                                         "type": "object",
@@ -12975,7 +12975,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b"
+                                        "const": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
                                       },
                                       "props": {
                                         "type": "object",
@@ -13143,7 +13143,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd"
+                                                      "const": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -13215,7 +13215,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                                                      "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -13534,7 +13534,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                                      "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -13614,7 +13614,7 @@
                                                       ]
                                                     },
                                                     "contractDigest": {
-                                                      "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                                      "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                                     },
                                                     "props": {
                                                       "type": "object",
@@ -13735,7 +13735,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                                        "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                                       },
                                       "props": {
                                         "type": "object",
@@ -13815,7 +13815,7 @@
                                         ]
                                       },
                                       "contractDigest": {
-                                        "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                                        "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                                       },
                                       "props": {
                                         "type": "object",
@@ -13937,7 +13937,7 @@
                           ]
                         },
                         "contractDigest": {
-                          "const": "sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144"
+                          "const": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
                         },
                         "props": {
                           "type": "object",
@@ -14256,7 +14256,7 @@
                           ]
                         },
                         "contractDigest": {
-                          "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+                          "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
                         },
                         "props": {
                           "type": "object",
@@ -14336,7 +14336,7 @@
                           ]
                         },
                         "contractDigest": {
-                          "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+                          "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
                         },
                         "props": {
                           "type": "object",
@@ -14441,7 +14441,7 @@
     },
     {
       "id": "Tag",
-      "contractDigest": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4",
+      "contractDigest": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17",
       "propsSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -14496,7 +14496,7 @@
             ]
           },
           "contractDigest": {
-            "const": "sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4"
+            "const": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
           },
           "props": {
             "type": "object",
@@ -14560,7 +14560,7 @@
     },
     {
       "id": "Tile",
-      "contractDigest": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102",
+      "contractDigest": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b",
       "propsSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -14626,7 +14626,7 @@
             ]
           },
           "contractDigest": {
-            "const": "sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102"
+            "const": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
           },
           "props": {
             "type": "object",
