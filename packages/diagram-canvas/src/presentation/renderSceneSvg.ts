@@ -168,7 +168,9 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     }
     const props={entityId:node.entity,resolveGlyph:input.resolveGlyph??getDiagramGlyph};
     const hideLegendToggle=scene.r7Connectors&&node.presentation?.form==='legend';
-    const projected=node.kind==='zone'?projectZoneProps(node.presentation,{...props,collapsed:node.collapsed,...(input.metrics?.containerPadding===undefined?{}:{containerPadding:input.metrics.containerPadding}),width:node.rect.width,height:node.rect.height,...(hideLegendToggle?{}:{toggleLabel:node.collapsed?'Expand':'Collapse'})}):projectCardProps(node.presentation,props);
+    // hf-narrow r7 L2b (design §2): the phone card anatomy the level was measured with.
+    const narrowMobile=result.fit.narrowCardAnatomy===true;
+    const projected=node.kind==='zone'?projectZoneProps(node.presentation,{...props,collapsed:node.collapsed,...(input.metrics?.containerPadding===undefined?{}:{containerPadding:input.metrics.containerPadding}),width:node.rect.width,height:node.rect.height,...(hideLegendToggle?{}:{toggleLabel:node.collapsed?'Expand':'Collapse'})}):projectCardProps(node.presentation,narrowMobile?{...props,narrowMobile}:props);
     if(projected.kind==='label'){
       if(node.kind==='legend-key'&&node.swatch!==undefined){
         const swY=(node.rect.height-16)/2;

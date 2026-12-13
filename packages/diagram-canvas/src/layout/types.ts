@@ -394,6 +394,13 @@ export interface LayoutFit {
   readonly phone: boolean;
   /** Portrait card layout uses fully wrapped, content-sized cards. */
   readonly narrowCards?: true;
+  /**
+   * hf-narrow r7 L2b (design §2): the cards of this drawing were measured with
+   * the phone anatomy — kicker retired, secondary line hidden, box sized to its
+   * own lines. Painters project them with `narrowMobile` so the box a level was
+   * measured with is the box it draws.
+   */
+  readonly narrowCardAnatomy?: true;
 }
 
 /** A rule the engine could not fully satisfy on this input, reported instead of dropped. */
