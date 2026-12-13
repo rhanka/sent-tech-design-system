@@ -26,7 +26,20 @@ import {
   type StrokeStyle,
 } from "@sentropic/diagram-core";
 import type { FlowArrow, FlowBundle, FlowVisibleTarget } from "../layout/flows.js";
-import { distanceToPolyline, rectContainsRect, rectFromPoints } from "../geometry.js";
+import { rectContainsRect, rectFromPoints } from "../geometry.js";
+import {
+  centreOnPainted,
+  compactPaintedPath,
+  exposedInkSegments,
+  inkSeatTier,
+  inkSegmentDistance,
+  inkTouchesBox,
+  labelInkNeed,
+  runSeatCentres,
+  sharedTrackCovers,
+  SEAT_CENTRES_PER_RUN,
+  type InkSegment,
+} from "./labelInk.js";
 import { computeProcessStepNumbers } from "../layout/process.js";
 import { DEFAULT_FLOW_STRINGS, type Visible } from "./flowModel.js";
 import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
@@ -881,100 +894,135 @@ function rectAxisGap(a: Rect, b: Rect): number {
   return Math.max(b.x - (a.x + a.width), a.x - (b.x + b.width), b.y - (a.y + a.height), a.y - (b.y + b.height));
 }
 
-/** Shortest distance between an axis-aligned box and a segment; zero when they touch. */
-function segmentBoxDistance(box: Rect, a: Vec2, b: Vec2): number {
-  const minx = Math.min(a.x, b.x);
-  const maxx = Math.max(a.x, b.x);
-  const miny = Math.min(a.y, b.y);
-  const maxy = Math.max(a.y, b.y);
-  if (!(maxx < box.x || minx > box.x + box.width || maxy < box.y || miny > box.y + box.height)) return 0;
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len2 = dx * dx + dy * dy;
-  const toSegment = (px: number, py: number): number => {
-    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len2));
-    return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
-  };
-  const toBox = (px: number, py: number): number =>
-    Math.hypot(Math.max(box.x - px, 0, px - (box.x + box.width)), Math.max(box.y - py, 0, py - (box.y + box.height)));
-  const right = box.x + box.width;
-  const bottom = box.y + box.height;
-  return Math.min(
-    toBox(a.x, a.y), toBox(b.x, b.y),
-    toSegment(box.x, box.y), toSegment(box.x, bottom), toSegment(right, box.y), toSegment(right, bottom),
-  );
-}
-
 /** RD-26 r6: the painted ink of one connector, as the label clearance gate measures it. */
 interface ScenePaintedInk {
   readonly occurrence: SceneOccurrenceRef;
+  readonly combCarrier: string | undefined;
   /** The label margin plus the painted half stroke, in world units. */
   readonly need: number;
-  readonly points: readonly Vec2[];
+  /** The pieces of the painted path the surfaces above the connector layer leave exposed. */
+  readonly segments: readonly InkSegment[];
   readonly minX: number;
   readonly maxX: number;
   readonly minY: number;
   readonly maxY: number;
 }
 
+/**
+ * How much of a surface painted above the connector layer the gate assumes
+ * opaque: the harness keeps the card box inset by 8 world units, away from the
+ * rounded corners, so a stroke touching the box edge still counts as exposed.
+ * Reading the ink the gate cannot see would move pills the gate accepts.
+ */
+const INK_OCCLUDER_INSET = 8;
+
+/** The gate's tolerance on a shared track, in world units. */
+const INK_TOLERANCE = 1 / 64;
+
+/**
+ * Whether a pill's own comb lets it sit on `other`'s ink: same comb, and the
+ * offending piece lies on the pill's own visible track.
+ */
+function combTrackSkip(
+  other: ScenePaintedInk,
+  own: ScenePaintedInk | undefined,
+  box: Rect,
+  reach: number,
+): ((a: Vec2, b: Vec2) => boolean) | undefined {
+  if (own === undefined || other.combCarrier === undefined || other.combCarrier !== own.combCarrier) return undefined;
+  const grown: Rect = { x: box.x - reach, y: box.y - reach, width: box.width + 2 * reach, height: box.height + 2 * reach };
+  return (a, b) => sharedTrackCovers(grown, a, b, own.segments, INK_TOLERANCE);
+}
+
+/**
+ * The surfaces the gate lets hide connector ink: cards, collapsed zones and
+ * the mask cutouts, each read through `INK_OCCLUDER_INSET`.
+ */
+function inkOccludersOf(nodes: readonly SceneNodeModel[], cutouts: readonly Rect[]): Rect[] {
+  return [
+    ...nodes
+      .filter((node) => node.kind === "card" || (node.kind === "zone" && node.collapsed))
+      .map((node) => ({
+        x: node.rect.x + INK_OCCLUDER_INSET,
+        y: node.rect.y + INK_OCCLUDER_INSET,
+        width: node.rect.width - 2 * INK_OCCLUDER_INSET,
+        height: node.rect.height - 2 * INK_OCCLUDER_INSET,
+      })),
+    ...cutouts,
+  ];
+}
+
+/**
+ * The ink of every edge as the clearance gate measures it, plus the painted
+ * path each pill has to stay on. One builder feeds both the seat search and
+ * `paintLabelAuditViolations`, so the repair and the audit cannot disagree
+ * about what a violation is.
+ */
+function paintedInkOf(
+  edges: readonly SceneEdgeModel[],
+  cornerRadius: number,
+  strokeMetrics: Parameters<typeof connectorStrokeWidth>[1],
+  margin: number,
+  occluders: readonly Rect[],
+): { readonly ink: ScenePaintedInk[]; readonly paths: ReadonlyMap<SceneOccurrenceRef, readonly Vec2[]> } {
+  const paths = new Map<SceneOccurrenceRef, readonly Vec2[]>();
+  const ink = edges.map((edge) => {
+    const painted = compactPaintedPath(parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)));
+    const strokeWidth = connectorStrokeWidth(edge, strokeMetrics);
+    const segments = painted.slice(1).flatMap((point, index) =>
+      exposedInkSegments(painted[index]!, point, occluders, strokeWidth / 2));
+    paths.set(edge.occurrence, painted);
+    let minX = Number.POSITIVE_INFINITY, maxX = Number.NEGATIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY, maxY = Number.NEGATIVE_INFINITY;
+    for (const [from, to] of segments) {
+      for (const point of [from, to]) {
+        if (point.x < minX) minX = point.x;
+        if (point.x > maxX) maxX = point.x;
+        if (point.y < minY) minY = point.y;
+        if (point.y > maxY) maxY = point.y;
+      }
+    }
+    return {
+      occurrence: edge.occurrence,
+      combCarrier: edge.combCarrier,
+      need: labelInkNeed(margin, strokeWidth),
+      segments, minX, maxX, minY, maxY,
+    };
+  });
+  return { ink, paths };
+}
+
+/** Whether one connector's exposed ink comes closer than its own `need` to `box`. */
+function inkTouchesEntry(box: Rect, entry: ScenePaintedInk, own: ScenePaintedInk | undefined): boolean {
+  const reach = own === undefined ? 0 : entry.need;
+  return inkTouchesBox(box, entry.segments, entry.need, combTrackSkip(entry, own, box, reach));
+}
+
 /** Other connectors whose painted ink comes closer than its own need to `box`. */
-function foreignInkOffenders(box: Rect, own: SceneOccurrenceRef, ink: readonly ScenePaintedInk[]): SceneOccurrenceRef[] {
+function foreignInkOffenders(
+  box: Rect,
+  own: ScenePaintedInk | undefined,
+  ink: readonly ScenePaintedInk[],
+): SceneOccurrenceRef[] {
   const offenders: SceneOccurrenceRef[] = [];
   for (const entry of ink) {
-    if (entry.occurrence === own) continue;
+    if (entry === own) continue;
     if (entry.maxX < box.x - entry.need || entry.minX > box.x + box.width + entry.need
       || entry.maxY < box.y - entry.need || entry.minY > box.y + box.height + entry.need) continue;
-    if (inkPointsTouchBox(box, entry)) offenders.push(entry.occurrence);
+    if (inkTouchesEntry(box, entry, own)) offenders.push(entry.occurrence);
   }
   return offenders;
 }
 
 /** `foreignInkOffenders` for the seat search, which only asks whether any ink is there. */
-function touchesForeignInk(box: Rect, own: SceneOccurrenceRef, ink: readonly ScenePaintedInk[]): boolean {
+function touchesForeignInk(box: Rect, own: ScenePaintedInk | undefined, ink: readonly ScenePaintedInk[]): boolean {
   for (const entry of ink) {
-    if (entry.occurrence === own) continue;
+    if (entry === own) continue;
     if (entry.maxX < box.x - entry.need || entry.minX > box.x + box.width + entry.need
       || entry.maxY < box.y - entry.need || entry.minY > box.y + box.height + entry.need) continue;
-    if (inkPointsTouchBox(box, entry)) return true;
+    if (inkTouchesEntry(box, entry, own)) return true;
   }
   return false;
-}
-
-/** Whether one painted polyline comes closer than its own `need` to `box`. */
-function inkPointsTouchBox(box: Rect, entry: ScenePaintedInk): boolean {
-  const left = box.x - entry.need;
-  const right = box.x + box.width + entry.need;
-  const top = box.y - entry.need;
-  const bottom = box.y + box.height + entry.need;
-  for (let index = 1; index < entry.points.length; index += 1) {
-    const a = entry.points[index - 1]!;
-    const b = entry.points[index]!;
-    // Segment bounds reject most of a densely sampled path before the
-    // exact box-to-segment distance, which costs six hypothenuses.
-    if (Math.min(a.x, b.x) > right || Math.max(a.x, b.x) < left
-      || Math.min(a.y, b.y) > bottom || Math.max(a.y, b.y) < top) continue;
-    if (segmentBoxDistance(box, a, b) < entry.need) return true;
-  }
-  return false;
-}
-
-/** Collinear and repeated samples add nothing to a polyline's distance. */
-function compactPolyline(points: readonly Vec2[]): Vec2[] {
-  const compact: Vec2[] = [];
-  for (const point of points) {
-    const last = compact[compact.length - 1];
-    if (last !== undefined && last.x === point.x && last.y === point.y) continue;
-    if (last !== undefined && compact.length >= 2) {
-      const previous = compact[compact.length - 2]!;
-      const cross = (last.x - previous.x) * (point.y - previous.y) - (last.y - previous.y) * (point.x - previous.x);
-      if (cross === 0) {
-        compact[compact.length - 1] = point;
-        continue;
-      }
-    }
-    compact.push(point);
-  }
-  return compact;
 }
 
 /** The Option A guard invariant: a pill stays inside the zone enclosing its route. */
@@ -1021,13 +1069,14 @@ interface ForeignInkVariant {
  * pill off another connector's painted ink, searched along the straight runs
  * of the pill's own route (its centre stays on the route, both directions,
  * bounded per run). Ranked acceptance: ink with cards and zone, then ink with
- * cards, then ink with zone, then ink alone — the clearance gate is a
- * contract, the 6 CSS px card gap and the zone guard are preferences — and
- * nothing when no seat clears ink: the caller keeps its seat and reports the
- * conflict.
+ * cards, then ink with zone, then ink alone — and nothing when no seat clears
+ * ink: the caller keeps its measured seat and reports the conflict. A seat
+ * that paints the pill over a card is never accepted; the zone the measured
+ * seat sits in is a floor of the graded pass, relaxed only when no in-zone
+ * seat clears the gate, because the clearance contract outranks containment.
  */
 function foreignInkSeat(input: {
-  readonly own: SceneOccurrenceRef;
+  readonly own: ScenePaintedInk | undefined;
   readonly ink: readonly ScenePaintedInk[];
   readonly route: readonly Vec2[];
   /** The painted path of the own route: the seat must keep its centre on it. */
@@ -1037,101 +1086,88 @@ function foreignInkSeat(input: {
   readonly cards: readonly Rect[];
   readonly cardNeed: number;
   readonly zone: Rect | undefined;
+  /** Whether the measured seat already sits inside the Option A zone guard. */
+  readonly guard: { readonly zone: boolean };
   readonly margin: number;
   readonly variants: readonly ForeignInkVariant[];
+  /** Caps both the seats one variant generates and the ones it evaluates. */
   readonly maxSeats: number;
 }): { readonly lines: readonly string[]; readonly box: Rect } | undefined {
   const { ink, own, zone, margin, variants } = input;
+  const foreignInk = ink.filter((entry) => entry !== own);
   type Seat = { readonly lines: readonly string[]; readonly box: Rect };
-  let cardSeat: Seat | undefined;
-  let zoneSeat: Seat | undefined;
-  let inkSeat: Seat | undefined;
-  for (const variant of variants) {
-    const seats: { readonly box: Rect; readonly distance: number }[] = [];
-    for (let index = 1; index < input.route.length; index += 1) {
-      const a = input.route[index - 1]!;
-      const b = input.route[index]!;
-      const horizontal = a.y === b.y && a.x !== b.x;
-      const vertical = a.x === b.x && a.y !== b.y;
-      if (!horizontal && !vertical) continue;
-      const segLo = horizontal ? Math.min(a.x, b.x) : Math.min(a.y, b.y);
-      const segHi = horizontal ? Math.max(a.x, b.x) : Math.max(a.y, b.y);
-      // The painted path cuts the corner pockets, so keep the centre off them.
-      const straight = segHi - segLo > 2 * input.cornerRadius;
-      const lo = straight ? segLo + input.cornerRadius : segLo;
-      const hi = straight ? segHi - input.cornerRadius : segHi;
-      const coord = horizontal ? a.y : a.x;
-      const along = horizontal ? variant.inkWidth : variant.height;
-      const cross = horizontal ? variant.height : variant.inkWidth;
-      const centres: number[] = [horizontal ? input.centre.x : input.centre.y, lo, hi, (lo + hi) / 2];
-      for (let step = 0; step <= 16; step += 1) centres.push(lo + (hi - lo) * step / 16);
-      // Escape seats: just clear of each blocker the run can meet — a card
-      // edge (with its clearance) or the end of a painted segment within reach
-      // across the run. A blocker that misses the run's cross band, or whose
-      // escape lands outside the straight middle, leaves that seat clamped onto
-      // `lo` or `hi`, which the ladder already holds.
-      for (const card of input.cards) {
-        const cardLo = horizontal ? card.x : card.y;
-        const cardHi = cardLo + (horizontal ? card.width : card.height);
-        const cardCrossLo = horizontal ? card.y : card.x;
-        const cardCrossHi = cardCrossLo + (horizontal ? card.height : card.width);
-        if (cardCrossHi + input.cardNeed < coord - cross / 2 || cardCrossLo - input.cardNeed > coord + cross / 2) continue;
-        for (const raw of [cardLo - input.cardNeed - along / 2, cardHi + input.cardNeed + along / 2]) {
-          if (raw > lo && raw < hi) centres.push(raw);
+  const search = (guard: { readonly zone: boolean }): Seat | undefined => {
+    let cardSeat: Seat | undefined;
+    let zoneSeat: Seat | undefined;
+    let inkSeat: Seat | undefined;
+    for (const variant of variants) {
+      const seats: { readonly box: Rect; readonly distance: number }[] = [];
+      for (let index = 1; index < input.route.length; index += 1) {
+        const a = input.route[index - 1]!;
+        const b = input.route[index]!;
+        const horizontal = a.y === b.y && a.x !== b.x;
+        const vertical = a.x === b.x && a.y !== b.y;
+        if (!horizontal && !vertical) continue;
+        // The painted path cuts the corner pockets and the arrowhead pullback
+        // cuts the arrival end, so every seat centre is measured against the
+        // painted path rather than assumed on it.
+        const centres = runSeatCentres({
+          run: [a, b],
+          centre: horizontal ? input.centre.x : input.centre.y,
+          cornerRadius: input.cornerRadius,
+          painted: input.painted,
+          along: horizontal ? variant.inkWidth : variant.height,
+          across: horizontal ? variant.height : variant.inkWidth,
+          cardNeed: input.cardNeed,
+          cards: input.cards,
+          ink: foreignInk,
+          limit: SEAT_CENTRES_PER_RUN,
+        });
+        for (const seatCentre of centres) {
+          const box: Rect = {
+            x: seatCentre.x - variant.width / 2, y: seatCentre.y - variant.height / 2,
+            width: variant.width, height: variant.height,
+          };
+          const distance = Math.hypot(seatCentre.x - input.centre.x, seatCentre.y - input.centre.y);
+          seats.push({ box, distance });
         }
       }
-      for (const entry of ink) {
-        if (entry.occurrence === own) continue;
-        const entryCrossLo = horizontal ? entry.minY : entry.minX;
-        const entryCrossHi = horizontal ? entry.maxY : entry.maxX;
-        if (entryCrossHi + entry.need < coord - cross / 2 || entryCrossLo - entry.need > coord + cross / 2) continue;
-        const entryLo = horizontal ? entry.minX : entry.minY;
-        const entryHi = horizontal ? entry.maxX : entry.maxY;
-        for (const raw of [entryLo - entry.need - along / 2, entryHi + entry.need + along / 2]) {
-          if (raw > lo && raw < hi) centres.push(raw);
-        }
-      }
-      const seenCentres = new Set<number>();
-      for (const raw of centres) {
-        const clamped = Math.min(Math.max(raw, lo), hi);
-        const key = Math.round(clamped * 100);
-        if (seenCentres.has(key)) continue;
-        seenCentres.add(key);
-        const seatCentre = horizontal ? { x: clamped, y: coord } : { x: coord, y: clamped };
-        // The pill keeps its centre on its own painted route. Inside the
-        // straight middle that is true by construction; a run shorter than two
-        // corner radii has no straight middle, and a seat clamped onto its
-        // corner would drift off the painted arc.
-        if (!straight && distanceToPolyline(seatCentre, input.painted) > 0.5) continue;
-        const box: Rect = horizontal
-          ? { x: clamped - variant.width / 2, y: coord - variant.height / 2, width: variant.width, height: variant.height }
-          : { x: coord - variant.width / 2, y: clamped - variant.height / 2, width: variant.width, height: variant.height };
-        const distance = Math.hypot(seatCentre.x - input.centre.x, seatCentre.y - input.centre.y);
-        seats.push({ box, distance });
+      seats.sort((left, right) => left.distance - right.distance);
+      if (seats.length > input.maxSeats) seats.length = input.maxSeats;
+      const seenBoxes = new Set<string>();
+      let evaluated = 0;
+      for (const { box } of seats) {
+        if (evaluated >= input.maxSeats) break;
+        const key = `${Math.round(box.x * 2)},${Math.round(box.y * 2)},${Math.round(box.width * 2)},${Math.round(box.height * 2)}`;
+        if (seenBoxes.has(key)) continue;
+        seenBoxes.add(key);
+        evaluated += 1;
+        const inkBox: Rect = variant.inkWidth <= variant.width
+          ? box
+          : { x: box.x + (box.width - variant.inkWidth) / 2, y: box.y, width: variant.inkWidth, height: box.height };
+        if (touchesForeignInk(inkBox, own, ink)) continue;
+        // The graded pass never gives up the zone the measured seat sits in,
+        // and no pass ever paints the pill over a card. Ink outranks the
+        // 6 CSS px cushion where the measured seat broke it.
+        const tier = inkSeatTier({
+          cardsClear: input.cards.every((card) => rectAxisGap(box, card) >= input.cardNeed - 1e-6),
+          cardOverlap: input.cards.some((card) => rectAxisGap(box, card) < -1e-6),
+          zoneClear: boxInsideZone(box, zone, margin),
+          guard,
+        });
+        if (tier === undefined) continue;
+        if (tier === "clear") return { lines: variant.lines, box };
+        if (tier === "cards") cardSeat ??= { lines: variant.lines, box };
+        else if (tier === "zone") zoneSeat ??= { lines: variant.lines, box };
+        else inkSeat ??= { lines: variant.lines, box };
       }
     }
-    seats.sort((left, right) => left.distance - right.distance);
-    const seenBoxes = new Set<string>();
-    let evaluated = 0;
-    for (const { box } of seats) {
-      if (evaluated >= input.maxSeats) break;
-      const key = `${Math.round(box.x * 2)},${Math.round(box.y * 2)},${Math.round(box.width * 2)},${Math.round(box.height * 2)}`;
-      if (seenBoxes.has(key)) continue;
-      seenBoxes.add(key);
-      evaluated += 1;
-      const inkBox: Rect = variant.inkWidth <= variant.width
-        ? box
-        : { x: box.x + (box.width - variant.inkWidth) / 2, y: box.y, width: variant.inkWidth, height: box.height };
-      if (touchesForeignInk(inkBox, own, ink)) continue;
-      const cardsClear = input.cards.every((card) => rectAxisGap(box, card) >= input.cardNeed - 1e-6);
-      const zoneClear = boxInsideZone(box, zone, margin);
-      if (cardsClear && zoneClear) return { lines: variant.lines, box };
-      if (cardsClear) cardSeat ??= { lines: variant.lines, box };
-      else if (zoneClear) zoneSeat ??= { lines: variant.lines, box };
-      else inkSeat ??= { lines: variant.lines, box };
-    }
-  }
-  return cardSeat ?? zoneSeat ?? inkSeat;
+    return cardSeat ?? zoneSeat ?? inkSeat;
+  };
+  // The zone guard is a floor only while an in-zone seat can still clear the
+  // gate: the clearance contract outranks containment, so a pill leaves its
+  // zone rather than paint over a foreign connector.
+  return search(input.guard) ?? (input.guard.zone ? search({ zone: false }) : undefined);
 }
 
 /**
@@ -1992,26 +2028,9 @@ export function resolveSceneAtZoom(
       const clears = (candidate: SceneLabelModel): boolean => clearsCards(candidate.box, need - 1e-6);
       // RD-26 O-2 §10.2: wrapping grows the box perpendicular to the route;
       // a candidate must also keep clearance from unrelated routes, or the
-      // card fix trades one violation for another.
-      const segRectDist = (box: Rect, a: Vec2, b: Vec2): number => {
-        const minx = Math.min(a.x, b.x);
-        const maxx = Math.max(a.x, b.x);
-        const miny = Math.min(a.y, b.y);
-        const maxy = Math.max(a.y, b.y);
-        if (!(maxx < box.x || minx > box.x + box.width || maxy < box.y || miny > box.y + box.height)) return 0;
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const len2 = dx * dx + dy * dy;
-        const ptSeg = (px: number, py: number): number => {
-          const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len2));
-          return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
-        };
-        const ptBox = (p: Vec2): number =>
-          Math.hypot(Math.max(box.x - p.x, 0, p.x - (box.x + box.width)), Math.max(box.y - p.y, 0, p.y - (box.y + box.height)));
-        const right = box.x + box.width;
-        const bottom = box.y + box.height;
-        return Math.min(ptBox(a), ptBox(b), ptSeg(box.x, box.y), ptSeg(box.x, bottom), ptSeg(right, box.y), ptSeg(right, bottom));
-      };
+      // card fix trades one violation for another. These runs are orthogonal,
+      // so the shared exact predicate agrees with a bounding-box test.
+      const segRectDist = inkSegmentDistance;
       // Route clearance is measured against the sharp route segments (the
       // painted corner arcs cut the corner pockets short and would
       // overstate clearance near bends).
@@ -2182,27 +2201,15 @@ export function resolveSceneAtZoom(
   const inkCandidate = placeLinkLabels
     && clearedLabels.some((label) => label.onRoute === true && label.bundle === undefined && label.erd !== true);
   if (inkCandidate) {
-    const ink: ScenePaintedInk[] = edges.map((edge) => {
-      const points = compactPolyline(parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)));
-      let minX = Number.POSITIVE_INFINITY, maxX = Number.NEGATIVE_INFINITY;
-      let minY = Number.POSITIVE_INFINITY, maxY = Number.NEGATIVE_INFINITY;
-      for (const point of points) {
-        if (point.x < minX) minX = point.x;
-        if (point.x > maxX) maxX = point.x;
-        if (point.y < minY) minY = point.y;
-        if (point.y > maxY) maxY = point.y;
-      }
-      return {
-        occurrence: edge.occurrence,
-        need: margin + connectorStrokeWidth(edge, strokeMetrics) / 2,
-        points, minX, maxX, minY, maxY,
-      };
-    });
+    // What the gate counts as painted: the centreline clipped out of every
+    // surface painted above the connector layer, not the whole path.
+    const { ink, paths: inkPaths } = paintedInkOf(
+      edges, cornerRadius, strokeMetrics, margin, inkOccludersOf(nodes, connectorCutouts));
     const inkCardRects = nodes.filter((node) => node.kind === "card").map((node) => node.rect);
     const inkCardNeed = PILL_CARD_CLEARANCE_CSS_PX / Math.min(clearanceZoom, result.fit.zoom);
     const rectsByOccurrence = new Map<string, Rect>(nodes.map((node) => [node.occurrence, node.rect] as const));
     const routesByOccurrence = new Map(edges.map((edge) => [edge.occurrence, edge.points] as const));
-    const paintedByOccurrence = new Map(ink.map((entry) => [entry.occurrence, entry.points] as const));
+    const inkByOccurrence = new Map(ink.map((entry) => [entry.occurrence, entry] as const));
     const conflicts: SceneLabelInkConflict[] = [];
     clearedLabels = clearedLabels.map((label) => {
       if (label.onRoute !== true || label.bundle !== undefined || label.erd === true) return label;
@@ -2222,11 +2229,11 @@ export function resolveSceneAtZoom(
       const inkBox: Rect = lineWidth <= label.box.width
         ? label.box
         : { x: label.box.x + (label.box.width - lineWidth) / 2, y: label.box.y, width: lineWidth, height: label.box.height };
-      const offenders = foreignInkOffenders(inkBox, label.occurrence, ink);
+      const ownInk = inkByOccurrence.get(label.occurrence);
+      const offenders = foreignInkOffenders(inkBox, ownInk, ink);
       if (offenders.length === 0) return label;
       const route = routesByOccurrence.get(label.occurrence);
-      const painted = paintedByOccurrence.get(label.occurrence);
-      if (route === undefined || painted === undefined) {
+      if (route === undefined || ownInk === undefined) {
         conflicts.push({ occurrence: label.occurrence, against: offenders });
         return label;
       }
@@ -2270,10 +2277,10 @@ export function resolveSceneAtZoom(
           && entry.maxY >= sweptTop - entry.need && entry.minY <= sweptBottom + entry.need));
       const seenVariants = new Set<string>();
       const seat = foreignInkSeat({
-        own: label.occurrence,
+        own: ownInk,
         ink: reachableInk,
         route,
-        painted,
+        painted: inkPaths.get(label.occurrence) ?? [],
         centre: { x: label.box.x + label.box.width / 2, y: label.box.y + label.box.height / 2 },
         cornerRadius,
         cards: inkCardRects,
@@ -2281,6 +2288,10 @@ export function resolveSceneAtZoom(
         // A pill already outside its zone is not zone-constrained (the guard
         // could not contain it on its own segment either).
         zone: zone !== undefined && boxInsideZone(label.box, zone, margin) ? zone : undefined,
+        // The zone the measured seat already sits in is a floor for the
+        // repair; the card cushion is only a ranking preference, but a card
+        // overlap never is.
+        guard: { zone: zone !== undefined && boxInsideZone(label.box, zone, margin) },
         margin,
         variants: variants.filter((variant) => {
           // Two variants with the same lines in the same box search the same seats.
@@ -2643,42 +2654,25 @@ function paintLabelAuditViolations(scene: SceneModel, scale: number, input: Scen
   const metrics = input.metrics;
   const cornerRadius = metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS;
   const labelMargin = metrics?.labelMargin ?? DEFAULT_LAYOUT_METRICS.labelMargin;
-  const paintedOf = (edge: SceneEdgeModel): readonly Vec2[] =>
-    parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld));
-  const painted = scene.edges.map((edge) => ({ edge, points: paintedOf(edge) }));
-  const segRectDist = (box: Rect, a: Vec2, b: Vec2): number => {
-    const minx = Math.min(a.x, b.x);
-    const maxx = Math.max(a.x, b.x);
-    const miny = Math.min(a.y, b.y);
-    const maxy = Math.max(a.y, b.y);
-    if (!(maxx < box.x || minx > box.x + box.width || maxy < box.y || miny > box.y + box.height)) return 0;
-    const ptSeg = (px: number, py: number): number => {
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const t = dx === 0 && dy === 0 ? 0 : Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / (dx * dx + dy * dy)));
-      return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
-    };
-    const ptBox = (p: Vec2): number =>
-      Math.hypot(Math.max(box.x - p.x, 0, p.x - (box.x + box.width)), Math.max(box.y - p.y, 0, p.y - (box.y + box.height)));
-    return Math.min(ptBox(a), ptBox(b), ...[box.x, box.x + box.width].flatMap((x) => [box.y, box.y + box.height].map((y) => ptSeg(x, y))));
-  };
+  // Same predicate as the seat search: what the gate counts as painted ink.
+  const { ink, paths } = paintedInkOf(
+    scene.edges, cornerRadius, metrics, labelMargin, inkOccludersOf(scene.nodes, scene.connectorCutouts));
+  const inkByOccurrence = new Map(ink.map((entry) => [entry.occurrence, entry] as const));
   let violations = 0;
   const baseLabelSize = metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
   if ((scene.overviewEdgeLabelSize ?? baseLabelSize) * scale < MIN_EDGE_LABEL_CSS_PX - 1e-9) violations += 1;
   for (const label of scene.labels) {
     if (label.leader !== undefined || label.erd === true) continue;
-    const own = painted.find((entry) => entry.edge.occurrence === label.occurrence);
-    if (own === undefined) continue;
+    const own = inkByOccurrence.get(label.occurrence);
+    const ownPath = paths.get(label.occurrence);
+    if (own === undefined || ownPath === undefined) continue;
     const centre = { x: label.box.x + label.box.width / 2, y: label.box.y + label.box.height / 2 };
-    if (distanceToPolyline(centre, own.points) > 0.5) violations += 1;
-    for (const other of painted) {
-      if (other.edge.occurrence === label.occurrence) continue;
-      const need = labelMargin + connectorStrokeWidth(other.edge, metrics) / 2;
-      let hit = false;
-      for (let i = 1; i < other.points.length && !hit; i += 1) {
-        if (segRectDist(label.box, other.points[i - 1]!, other.points[i]!) < need) hit = true;
-      }
-      if (hit) violations += 1;
+    if (!centreOnPainted(centre, ownPath)) violations += 1;
+    for (const other of ink) {
+      if (other === own) continue;
+      if (other.maxX < label.box.x - other.need || other.minX > label.box.x + label.box.width + other.need
+        || other.maxY < label.box.y - other.need || other.minY > label.box.y + label.box.height + other.need) continue;
+      if (inkTouchesEntry(label.box, other, own)) violations += 1;
     }
   }
   return violations;
