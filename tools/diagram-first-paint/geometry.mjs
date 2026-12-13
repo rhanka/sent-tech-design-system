@@ -1,3 +1,22 @@
+// Every opaque surface is decomposed into its exact union of two central
+// rectangles and four corner disks, so a stroke along a flat side is hidden
+// while one grazing a curved corner still paints. `radius` is in the box's own
+// units and is clamped to half the shorter side. A square surface degenerates to
+// the plain box: it must not keep a `radius` key, which would read as a zero
+// disk in `segmentInterval` and hide nothing at all.
+export function surfaceOccluders(rect, radius = 0) {
+  const width = rect.width ?? (rect.right - rect.left);
+  const height = rect.height ?? (rect.bottom - rect.top);
+  const corner = Math.min(Math.max(radius, 0), width / 2, height / 2);
+  if (!(corner > 0)) return [{ left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }];
+  return [
+    { left: rect.left + corner, top: rect.top, right: rect.right - corner, bottom: rect.bottom },
+    { left: rect.left, top: rect.top + corner, right: rect.right, bottom: rect.bottom - corner },
+    ...[rect.left + corner, rect.right - corner].flatMap(x =>
+      [rect.top + corner, rect.bottom - corner].map(y => ({ x, y, radius: corner }))),
+  ];
+}
+
 export function segmentInterval(box, a, b) {
   if ('radius' in box) {
     const dx = b.x - a.x, dy = b.y - a.y, x = a.x - box.x, y = a.y - box.y;

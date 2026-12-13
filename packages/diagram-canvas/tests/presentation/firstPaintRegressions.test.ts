@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPolyline } from "../../src/geometry.js";
-import { connectorPath, parseConnectorPath } from "../../src/presentation/connectorPath.js";
+import { connectorPath } from "../../src/presentation/connectorPath.js";
 import { connectorStrokeWidth } from "../../src/presentation/connectorStyle.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure, type CardLineMeasure } from "../../src/presentation/diagramCardModel.js";
-import { layoutScene, resolveSceneAtPaintZoom, sceneFit, type SceneLaidOut } from "../../src/presentation/diagramSceneModel.js";
+import { layoutScene, resolveSceneAtPaintZoom, scaleEdgeLabelMeasurer, sceneFit, type SceneLaidOut } from "../../src/presentation/diagramSceneModel.js";
+import { pillInkFootprint, pillLineWidth } from "../../src/presentation/labelInk.js";
+import { DEFAULT_EDGE_LABEL_SIZE } from "../../src/camera.js";
 import { fixture } from "../../../../tools/diagram-first-paint/fixtures.js";
 import {
   connectorFindings,
@@ -12,6 +13,7 @@ import {
   roundedElbowFindings,
   segmentInterval,
   sharedTrackCovers,
+  surfaceOccluders,
 } from "../../../../tools/diagram-first-paint/geometry.mjs";
 import { expectedLegendStyles, foldTargets } from "../../../../tools/diagram-first-paint/scenes.js";
 
@@ -52,6 +54,48 @@ function segmentDistance(
     return Math.hypot(x - a.x - t * dx, y - a.y - t * dy);
   };
   return Math.min(pointToBox(a), pointToBox(b), ...[box.left, box.right].flatMap(x => [box.top, box.bottom].map(y => pointToSegment(x, y))));
+}
+
+type VisiblePath = {
+  readonly id: string;
+  readonly nonScaling: boolean;
+  readonly stroke: number;
+  readonly combCarrier: string | undefined;
+  readonly segments: readonly (readonly [{ x: number; y: number }, { x: number; y: number }])[];
+};
+
+/**
+ * The gate's clearance predicate (RD-26 r8, P1.1/P1.2), over the exposed ink of
+ * every connector except the pill's carrier: the shortest distance from the box
+ * to the stroke, less half that stroke, against the label margin, with the comb
+ * exemption on a shared track. Returns one line per offending piece.
+ */
+function foreignInkOffenders(
+  box: { left: number; top: number; right: number; bottom: number },
+  ownId: string,
+  visiblePaths: readonly VisiblePath[],
+  labelMargin: number,
+  scale: number,
+  strokeReserveScale: number,
+): string[] {
+  const ownVis = visiblePaths.find(p => p.id === ownId);
+  const offenders: string[] = [];
+  for (const p of visiblePaths) {
+    if (p === ownVis) continue;
+    const strokeShortfall = p.nonScaling ? p.stroke * (1 - strokeReserveScale) : 0;
+    const minGap = Math.max(0, labelMargin * scale - strokeShortfall);
+    for (const [a, b] of p.segments) {
+      const dist = (segmentDistance(box, a, b) - p.stroke) * scale;
+      if (dist + 1 / 64 < minGap) {
+        if (ownVis?.combCarrier !== undefined && ownVis.combCarrier === p.combCarrier) {
+          const reach = (minGap / scale) + p.stroke;
+          if (sharedTrackCovers({ left: box.left - reach, top: box.top - reach, right: box.right + reach, bottom: box.bottom + reach }, a, b, ownVis.segments, 1 / 64)) continue;
+        }
+        offenders.push(`${ownId} clearance ${dist.toFixed(3)} < ${minGap.toFixed(3)} at ${p.id}`);
+      }
+    }
+  }
+  return offenders;
 }
 
 function checkFirstPaintCase(
@@ -108,12 +152,44 @@ function checkFirstPaintCase(
     right: n.rect.x + n.rect.width,
     bottom: n.rect.y + n.rect.height,
   }));
-  const occluders = [
+  // The gate's occlusion model (RD-26 r8, P1.1): every opaque surface painted
+  // above the connector layer decomposed by its real corner radius — cards and
+  // collapsed zones are square, a numbered flow badge is a pill, the link
+  // legend rounds at 8 — plus the connector mask cutouts, which hide ink under
+  // zone footers. `measure()` reads the cutouts off the connector group's mask
+  // and `check()` appends them to the decomposed surfaces, so a twin that left
+  // them out would see ink the browser hides. The previous pass used one
+  // rectangle inset by 8, which hides a strict subset of what the browser
+  // hides.
+  const inkSurfaces = [
     ...scene.nodes
-      .filter(n => n.kind !== "zone" || n.collapsed)
-      .map(n => ({ left: n.rect.x + 8, top: n.rect.y + 8, right: n.rect.x + n.rect.width - 8, bottom: n.rect.y + n.rect.height - 8 })),
-    ...scene.connectorCutouts.map(c => ({ left: c.x, top: c.y, right: c.x + c.width, bottom: c.y + c.height })),
+      .filter(n => n.kind === "card" || (n.kind === "zone" && n.collapsed === true))
+      .map(n => ({ rect: n.rect, radius: 0 })),
+    ...scene.badges.map(b => ({ rect: b.box, radius: Math.min(b.box.width, b.box.height) / 2 })),
+    ...(scene.linkLegend === undefined ? [] : [{ rect: scene.linkLegend.rect, radius: 8 }]),
   ];
+  const cutoutOccluders = scene.connectorCutouts.map(c => ({
+    left: c.x, top: c.y, right: c.x + c.width, bottom: c.y + c.height,
+  }));
+  const occluders = [
+    ...inkSurfaces.flatMap(s => surfaceOccluders(
+      { left: s.rect.x, top: s.rect.y, right: s.rect.x + s.rect.width, bottom: s.rect.y + s.rect.height },
+      s.radius)),
+    ...cutoutOccluders,
+  ];
+  /** The gate's membership rule: a straight exposed piece of the pill's own ink under its centre. */
+  const centredOnExposedStraight = (point: { x: number; y: number }, segments: readonly (readonly [{ x: number; y: number }, { x: number; y: number }])[]) =>
+    segments.some(([a, b]) => (a.x === b.x || a.y === b.y)
+      && segmentDistance({ left: point.x, right: point.x, top: point.y, bottom: point.y }, a, b) <= 1 / 64);
+  /**
+   * The gate only calls a label an on-route pill when it is not in portrait mode
+   * (`r7LinkLabel` in `browser.mjs`), and it stops doing so exactly when the
+   * mask cuts the pill boxes out of the connector layer: a masked pill hides its
+   * own ink under itself, so there is no painted run under its centre to ask
+   * about. Membership is therefore asserted only where the gate asserts it.
+   */
+  const maskedAt = (point: { x: number; y: number }) => cutoutOccluders.some(cutout =>
+    point.x >= cutout.left && point.x <= cutout.right && point.y >= cutout.top && point.y <= cutout.bottom);
   const paths = scene.edges.map(e => {
     const sw = scene.r7Connectors ? connectorStrokeWidth(e, metrics) : 1.5;
     return {
@@ -148,30 +224,34 @@ function checkFirstPaintCase(
   for (const lbl of scene.labels) {
     if (scene.r7Connectors && !lbl.erd) {
       expect(lbl.leader, `${lbl.occurrence} leader`).toBeUndefined();
-      const own = scene.edges.find(e => e.occurrence === lbl.occurrence)!;
-      const painted = parseConnectorPath(connectorPath(own.points, metrics.edgeCornerRadius, own.head?.pullbackWorld));
       const centre = { x: lbl.box.x + lbl.box.width / 2, y: lbl.box.y + lbl.box.height / 2 };
-      expect(distanceToPolyline(centre, painted), `${lbl.occurrence} on painted path`).toBeLessThan(0.5);
-    }
-    const ownVis = visiblePaths.find(p => p.id === String(lbl.occurrence));
-    const box = { left: lbl.box.x, top: lbl.box.y, right: lbl.box.x + lbl.box.width, bottom: lbl.box.y + lbl.box.height };
-    for (const p of visiblePaths) {
-      if (p === ownVis) continue;
-      const strokeShortfall = p.nonScaling ? p.stroke * (1 - strokeReserveScale) : 0;
-      const minGap = Math.max(0, metrics.labelMargin * scale - strokeShortfall);
-      for (const [a, b] of p.segments) {
-        const dist = (segmentDistance(box, a, b) - p.stroke) * scale;
-        if (dist + 1 / 64 < minGap) {
-          if (ownVis?.combCarrier !== undefined && ownVis.combCarrier === p.combCarrier) {
-            const reach = (minGap / scale) + p.stroke;
-            if (sharedTrackCovers({ left: box.left - reach, top: box.top - reach, right: box.right + reach, bottom: box.bottom + reach }, a, b, ownVis.segments, 1 / 64)) continue;
-          }
-          errors.push(`${lbl.occurrence} clearance ${dist.toFixed(3)} < ${minGap.toFixed(3)} at ${p.id}`);
-        }
+      // P1.2: the gate asks for a straight *exposed* piece of the pill's own ink
+      // under the centre, not merely a point near the unoccluded polyline.
+      const ownVisible = visiblePaths.find(p => p.id === String(lbl.occurrence))!.segments;
+      if (!maskedAt(centre)) {
+        expect(centredOnExposedStraight(centre, ownVisible), `${lbl.occurrence} on a straight exposed run`).toBe(true);
       }
     }
+    errors.push(...foreignInkOffenders(
+      { left: lbl.box.x, top: lbl.box.y, right: lbl.box.x + lbl.box.width, bottom: lbl.box.y + lbl.box.height },
+      String(lbl.occurrence), visiblePaths, metrics.labelMargin, scale, strokeReserveScale));
   }
   expect(errors, errors.join("\n")).toEqual([]);
+  /** The same predicate for one box, so a caller can test a seat the repair did or did not take. */
+  const offendersAt = (box: { x: number; y: number; width: number; height: number }, ownId: string): string[] =>
+    foreignInkOffenders({ left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height },
+      ownId, visiblePaths, metrics.labelMargin, scale, strokeReserveScale);
+  // The one ink footprint the seat search and the publication audit share
+  // (P1.3): the pill box, widened to the text it really paints at this zoom.
+  const measureEdgeLabel = scaleEdgeLabelMeasurer(measureLines, metrics.edgeLabelSize, DEFAULT_EDGE_LABEL_SIZE);
+  const labelScale = (scene.overviewEdgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE) / DEFAULT_EDGE_LABEL_SIZE;
+  const footprintOf = (box: { x: number; y: number; width: number; height: number }, lines: readonly string[]) =>
+    pillInkFootprint(box, pillLineWidth(lines, line => measureEdgeLabel({
+      text: line, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
+    }).width * labelScale));
+  const linesOf = (id: string): readonly string[] =>
+    scene.labels.find(label => String(label.occurrence) === id)?.lines ?? [];
+  return { scene, offendersAt, footprintOf, linesOf };
 }
 
 /**
@@ -188,6 +268,38 @@ const browserLineBoxMeasure: CardLineMeasure = (text, role, availableWidth) => (
   lineHeight: BROWSER_BODY_LINE_BOX,
 });
 const BROWSER_MEASURE_LINES = cardLineMeasurer(sceneCardMeasure(browserLineBoxMeasure));
+
+/** The gap of two boxes on their closest axis, negative when they overlap (the model's rule). */
+function boxGap(
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+): number {
+  return Math.max(b.x - (a.x + a.width), a.x - (b.x + b.width), b.y - (a.y + a.height), a.y - (b.y + b.height));
+}
+
+/** The cards a box paints over, by index. */
+function coveredCards(
+  box: { x: number; y: number; width: number; height: number },
+  cards: readonly { x: number; y: number; width: number; height: number }[],
+): number[] {
+  return cards.flatMap((card, index) => (boxGap(box, card) < -1e-6 ? [index] : []));
+}
+
+/** The model's Option A guard: a pill inside its zone, or centred on the axis it overflows. */
+function insideZone(
+  box: { x: number; y: number; width: number; height: number },
+  zone: { x: number; y: number; width: number; height: number },
+  margin: number,
+): boolean {
+  const centreX = box.x + box.width / 2, centreY = box.y + box.height / 2;
+  const insideX = box.width > zone.width
+    ? centreX >= zone.x && centreX <= zone.x + zone.width
+    : box.x >= zone.x - margin - 1e-6 && box.x + box.width <= zone.x + zone.width + margin + 1e-6;
+  const insideY = box.height > zone.height
+    ? centreY >= zone.y && centreY <= zone.y + zone.height
+    : box.y >= zone.y - margin - 1e-6 && box.y + box.height <= zone.y + zone.height + margin + 1e-6;
+  return insideX && insideY;
+}
 
 describe("diagram first-paint regressions", () => {
   it("keeps r7-connectors clear at 24px label size and on 390x844 phone", () => {
@@ -215,6 +327,81 @@ describe("diagram first-paint regressions", () => {
       checkFirstPaintCase("h2-aspect-16-9", 390, 844, [target]);
     }
   }, 30_000);
+
+  it("preserves an already-clear placement and re-seats only a real ink conflict", () => {
+    // RD-26 r8 (P1.3, end to end): at desktop width one pill of the h2 scene
+    // really sits on a neighbouring connector's painted ink and the repair
+    // re-seats it; the other twelve already clear the gate and must not move.
+    // `labelInkRepairs` is the observable: a pill that clears the gate has no
+    // entry, so a silent repaint of an already-clear placement cannot hide.
+    const checked = checkFirstPaintCase("h2-aspect-16-9", 1440, 900)!;
+    const { scene, offendersAt, footprintOf, linesOf } = checked;
+    const repairs = scene.labelInkRepairs ?? [];
+    expect(repairs.map(repair => String(repair.occurrence))).toEqual(["occurrence:rel-arch-15"]);
+    expect(scene.labelInkConflicts).toBeUndefined();
+    for (const repair of repairs) {
+      const id = String(repair.occurrence);
+      // The seat the repair took passes the gate's predicate ...
+      expect(offendersAt(repair.to, id), `${id} landed clear`).toEqual([]);
+      // ... and the seat it came from does not, once the pill is measured at
+      // the ink it really paints (P1.3): the repair and the audit share one
+      // footprint, so a move is never spurious.
+      expect(offendersAt(footprintOf(repair.from, linesOf(id)), id).length, `${id} came from a conflict`)
+        .toBeGreaterThan(0);
+      expect(repair.to).not.toEqual(repair.from);
+    }
+    const moved = new Set(repairs.map(repair => String(repair.occurrence)));
+    for (const label of scene.labels) {
+      if (label.leader !== undefined || moved.has(String(label.occurrence))) continue;
+      // Untouched: the box the layout produced is still the box that paints.
+      expect(offendersAt(label.box, String(label.occurrence)), `${label.occurrence} left alone`).toEqual([]);
+    }
+  });
+
+  it("seats every repaired pill inside its zone and on no new card", () => {
+    // RD-26 r8 (P2.3, P1.3): the repair may slide a pill along its own run, but
+    // it may not trade containment for clearance. The previous pass relaxed the
+    // zone guard whenever its truncated search found nothing and then produced
+    // seats outside the zone — even outside the world. Nor may a seat paint the
+    // pill over a card the measured seat left clear, and the card set it covers
+    // may not grow.
+    const cases: { name: string; width: number; height: number; collapsed: string[] }[] = [
+      { name: "h2-aspect-16-9", width: 1440, height: 900, collapsed: [] },
+      { name: "h2-aspect-16-9", width: 1440, height: 900, collapsed: ["occurrence:zone-graph-json"] },
+      { name: "h2-aspect-16-9", width: 390, height: 844, collapsed: [] },
+      ...foldTargets("h2-aspect-16-9").map(target => ({ name: "h2-aspect-16-9", width: 390, height: 844, collapsed: [target] })),
+      { name: "r7-nested-styles", width: 390, height: 844, collapsed: [] },
+    ];
+    let guarded = 0, repaired = 0;
+    for (const item of cases) {
+      const checked = checkFirstPaintCase(item.name, item.width, item.height, item.collapsed)!;
+      const { scene } = checked;
+      const cards = scene.nodes.filter(node => node.kind === "card").map(node => node.rect);
+      for (const repair of scene.labelInkRepairs ?? []) {
+        repaired += 1;
+        const id = String(repair.occurrence);
+        const where = `${item.name} ${item.width}x${item.height} ${item.collapsed.join("+")} ${id}`;
+        if (repair.zone !== undefined) {
+          guarded += 1;
+          expect(insideZone(repair.from, repair.zone, repair.margin ?? 0), `${where} came from inside the zone`).toBe(true);
+          expect(insideZone(repair.to, repair.zone, repair.margin ?? 0), `${where} stays in its zone`).toBe(true);
+        }
+        const before = coveredCards(repair.from, cards);
+        const after = coveredCards(repair.to, cards);
+        expect(after.filter(index => !before.includes(index)), `${where} covers no new card`).toEqual([]);
+      }
+      // A pill that keeps its measured seat always has a legal one, so the
+      // diagnostic list never coexists with a repair of the same pill.
+      for (const conflict of scene.labelInkConflicts ?? []) {
+        expect((scene.labelInkRepairs ?? []).map(repair => String(repair.occurrence)),
+          `${item.name} ${item.width}x${item.height} ${conflict.occurrence} kept its seat`).not.toContain(String(conflict.occurrence));
+      }
+    }
+    // Not a vacuous guard: on this gallery the ink repair runs and the seat it
+    // takes is bounded by the zone its measured box sits in.
+    expect(repaired).toBeGreaterThan(0);
+    expect(guarded).toBeGreaterThan(0);
+  }, 60_000);
 
   it("keeps the folded h2 zones clear with the browser 24.75 px line box", () => {
     // RD-26 r6: the pill refit trades card clearance for route clearance, so

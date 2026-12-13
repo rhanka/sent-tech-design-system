@@ -28,17 +28,24 @@ import {
 import type { FlowArrow, FlowBundle, FlowVisibleTarget } from "../layout/flows.js";
 import { rectContainsRect, rectFromPoints } from "../geometry.js";
 import {
-  centreOnPainted,
+  centreOnExposedStraight,
   compactPaintedPath,
   exposedInkSegments,
   inkSeatTier,
   inkSegmentDistance,
   inkTouchesBox,
   labelInkNeed,
+  pillInkFootprint,
+  pillLineWidth,
+  retainNearest,
+  roundedSurfaceOccluders,
   runSeatCentres,
   sharedTrackCovers,
   SEAT_CENTRES_PER_RUN,
+  SEAT_GENERATION_BUDGET,
+  type InkOccluder,
   type InkSegment,
+  type SeatSearchBudget,
 } from "./labelInk.js";
 import { computeProcessStepNumbers } from "../layout/process.js";
 import { DEFAULT_FLOW_STRINGS, type Visible } from "./flowModel.js";
@@ -679,6 +686,26 @@ export interface SceneLabelInkConflict {
   readonly against: readonly SceneOccurrenceRef[];
 }
 
+/**
+ * RD-26 r8: an on-route pill the clearance repair re-seated at this zoom, with
+ * the measured seat it came from and the seat it took. A pill that already
+ * cleared the gate's painted ink is absent from this list: the repair returns
+ * it untouched, so `from` and `to` only ever describe an ink conflict.
+ */
+export interface SceneLabelInkRepair {
+  readonly occurrence: SceneOccurrenceRef;
+  readonly from: Rect;
+  readonly to: Rect;
+  /**
+   * The zone the seat was kept inside (minus the label margin), when the
+   * measured seat itself sat inside one. Absent when no guard applied, which
+   * includes a pill the layout already paints outside its zone.
+   */
+  readonly zone?: Rect;
+  /** The label margin the zone guard allowed the seat to use. */
+  readonly margin?: number;
+}
+
 type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelModel>>;
 const labelPlacementByLayout = new WeakMap<SceneLaidOut, Map<string, SceneLabelPlacement>>();
 
@@ -701,6 +728,8 @@ export interface SceneModel {
   readonly labels: readonly SceneLabelModel[];
   /** RD-26 r6: on-route pills still touching another connector's painted ink at this zoom. */
   readonly labelInkConflicts?: readonly SceneLabelInkConflict[];
+  /** RD-26 r8: on-route pills the ink repair re-seated at this zoom. */
+  readonly labelInkRepairs?: readonly SceneLabelInkRepair[];
   /** True when the scene uses the r7 connector path (`REQ-R7-11..17`); false for existing v1, ERD, and flow scenes (`REQ-R7-28`). */
   readonly r7Connectors: boolean;
   /** True when the scene asked for the r7 label box contract (pill + floor);
@@ -908,13 +937,23 @@ interface ScenePaintedInk {
   readonly maxY: number;
 }
 
+/** One opaque surface the gate reads above the connector layer, with its corner radius. */
+interface SceneInkSurface {
+  readonly rect: Rect;
+  /** World-unit corner radius; the gate clamps it to half the shorter side. */
+  readonly radius: number;
+}
+
 /**
- * How much of a surface painted above the connector layer the gate assumes
- * opaque: the harness keeps the card box inset by 8 world units, away from the
- * rounded corners, so a stroke touching the box edge still counts as exposed.
- * Reading the ink the gate cannot see would move pills the gate accepts.
+ * Corner radii of the surfaces painted above the connector layer, in world
+ * units, as the shipped theme paints them: `diagramCard.radius` and
+ * `diagramZone.radius` are both `0` (square cards and zones), a flow badge is a
+ * `999px` pill and the link legend paints `--st-diagram-legend-radius` (`8px`).
+ * The gate reads them off the computed style, so the model reads the same
+ * tokens here instead of assuming a uniform inset.
  */
-const INK_OCCLUDER_INSET = 8;
+const INK_CARD_CORNER_RADIUS = 0;
+const INK_LEGEND_CORNER_RADIUS = 8;
 
 /** The gate's tolerance on a shared track, in world units. */
 const INK_TOLERANCE = 1 / 64;
@@ -935,43 +974,59 @@ function combTrackSkip(
 }
 
 /**
- * The surfaces the gate lets hide connector ink: cards, collapsed zones and
- * the mask cutouts, each read through `INK_OCCLUDER_INSET`.
+ * The surfaces the gate lets hide connector ink, in its own paint order: cards,
+ * collapsed zones (the zone frames paint under the connector layer and never
+ * hide a route), numbered flow badges and the link legend. A jump label that
+ * happens to be a scene node is not one of them: the gate reads surfaces by
+ * class, not by model kind.
  */
-function inkOccludersOf(nodes: readonly SceneNodeModel[], cutouts: readonly Rect[]): Rect[] {
+function inkSurfacesOf(
+  nodes: readonly SceneNodeModel[],
+  badges: readonly SceneBadgeModel[],
+  legend: Rect | undefined,
+): SceneInkSurface[] {
   return [
     ...nodes
       .filter((node) => node.kind === "card" || (node.kind === "zone" && node.collapsed))
-      .map((node) => ({
-        x: node.rect.x + INK_OCCLUDER_INSET,
-        y: node.rect.y + INK_OCCLUDER_INSET,
-        width: node.rect.width - 2 * INK_OCCLUDER_INSET,
-        height: node.rect.height - 2 * INK_OCCLUDER_INSET,
-      })),
+      .map((node) => ({ rect: node.rect, radius: INK_CARD_CORNER_RADIUS })),
+    ...badges.map((badge) => ({
+      rect: badge.box,
+      radius: Math.min(badge.box.width, badge.box.height) / 2,
+    })),
+    ...(legend === undefined ? [] : [{ rect: legend, radius: INK_LEGEND_CORNER_RADIUS }]),
+  ];
+}
+
+/**
+ * The occlusion shapes the gate builds: the painted surfaces, with their real
+ * corner radius, plus the connector mask cutouts that hide ink under zone
+ * footers. Matching that list exactly is the point: an occluder of our own would
+ * seat a pill where the gate reports a conflict, or report one it accepts.
+ */
+function inkOccludersOf(surfaces: readonly SceneInkSurface[], cutouts: readonly Rect[]): InkOccluder[] {
+  return [
+    ...surfaces.flatMap((surface) => roundedSurfaceOccluders(surface.rect, surface.radius)),
     ...cutouts,
   ];
 }
 
 /**
- * The ink of every edge as the clearance gate measures it, plus the painted
- * path each pill has to stay on. One builder feeds both the seat search and
- * `paintLabelAuditViolations`, so the repair and the audit cannot disagree
- * about what a violation is.
+ * The ink of every edge as the clearance gate measures it. One builder feeds
+ * both the seat search and `paintLabelAuditViolations`, so the repair and the
+ * audit cannot disagree about what a violation is.
  */
 function paintedInkOf(
   edges: readonly SceneEdgeModel[],
   cornerRadius: number,
   strokeMetrics: Parameters<typeof connectorStrokeWidth>[1],
   margin: number,
-  occluders: readonly Rect[],
-): { readonly ink: ScenePaintedInk[]; readonly paths: ReadonlyMap<SceneOccurrenceRef, readonly Vec2[]> } {
-  const paths = new Map<SceneOccurrenceRef, readonly Vec2[]>();
-  const ink = edges.map((edge) => {
+  occluders: readonly InkOccluder[],
+): ScenePaintedInk[] {
+  return edges.map((edge) => {
     const painted = compactPaintedPath(parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)));
     const strokeWidth = connectorStrokeWidth(edge, strokeMetrics);
     const segments = painted.slice(1).flatMap((point, index) =>
       exposedInkSegments(painted[index]!, point, occluders, strokeWidth / 2));
-    paths.set(edge.occurrence, painted);
     let minX = Number.POSITIVE_INFINITY, maxX = Number.NEGATIVE_INFINITY;
     let minY = Number.POSITIVE_INFINITY, maxY = Number.NEGATIVE_INFINITY;
     for (const [from, to] of segments) {
@@ -989,7 +1044,30 @@ function paintedInkOf(
       segments, minX, maxX, minY, maxY,
     };
   });
-  return { ink, paths };
+}
+
+/**
+ * The measurer behind a pill's text ink at this zoom, memoized per line. The
+ * seat search and the publication audit both widen a pill to the text it
+ * paints, and they must measure it the same way (`browser.mjs` measures every
+ * text range), so both build their footprint from this one function.
+ */
+function pillLineMeasurer(
+  measureLines: SceneResolveInput["measureLines"],
+  edgeLabelSize: number | undefined,
+  labelScale: number,
+): (line: string) => number {
+  const measure = scaleEdgeLabelMeasurer(measureLines, edgeLabelSize, DEFAULT_EDGE_LABEL_SIZE);
+  const cache = new Map<string, number>();
+  return (line) => {
+    const cached = cache.get(line);
+    if (cached !== undefined) return cached;
+    const width = measure({
+      text: line, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
+    }).width * labelScale;
+    cache.set(line, width);
+    return width;
+  };
 }
 
 /** Whether one connector's exposed ink comes closer than its own `need` to `box`. */
@@ -1067,107 +1145,101 @@ interface ForeignInkVariant {
 /**
  * RD-26 r6: the seat nearest the measured placement that keeps an on-route
  * pill off another connector's painted ink, searched along the straight runs
- * of the pill's own route (its centre stays on the route, both directions,
- * bounded per run). Ranked acceptance: ink with cards and zone, then ink with
- * cards, then ink with zone, then ink alone — and nothing when no seat clears
- * ink: the caller keeps its measured seat and reports the conflict. A seat
- * that paints the pill over a card is never accepted; the zone the measured
- * seat sits in is a floor of the graded pass, relaxed only when no in-zone
- * seat clears the gate, because the clearance contract outranks containment.
+ * of the pill's own route (its centre stays on the exposed paint, both
+ * directions, bounded per run and in total). Ranked acceptance: ink with cards
+ * and zone, then ink with the zone — and nothing when no seat clears ink: the
+ * caller keeps its measured seat and reports the conflict.
+ *
+ * Two invariants bound the search. A seat never paints the pill over a card,
+ * and a seat never leaves the zone the measured seat sits in: containment is
+ * the owner's guard, not a preference, so it is filtered while enumerating
+ * rather than relaxed when the search fails. A pill that truly has no legal
+ * seat keeps its measured seat and is reported.
  */
 function foreignInkSeat(input: {
   readonly own: ScenePaintedInk | undefined;
   readonly ink: readonly ScenePaintedInk[];
   readonly route: readonly Vec2[];
-  /** The painted path of the own route: the seat must keep its centre on it. */
-  readonly painted: readonly Vec2[];
+  /** The exposed ink of the pill's own connector: a seat centre stays on a straight piece of it. */
+  readonly exposed: readonly InkSegment[];
   readonly centre: Vec2;
   readonly cornerRadius: number;
   readonly cards: readonly Rect[];
   readonly cardNeed: number;
   readonly zone: Rect | undefined;
-  /** Whether the measured seat already sits inside the Option A zone guard. */
-  readonly guard: { readonly zone: boolean };
   readonly margin: number;
   readonly variants: readonly ForeignInkVariant[];
-  /** Caps both the seats one variant generates and the ones it evaluates. */
+  /** Caps the seats the search retains and evaluates. */
   readonly maxSeats: number;
 }): { readonly lines: readonly string[]; readonly box: Rect } | undefined {
   const { ink, own, zone, margin, variants } = input;
   const foreignInk = ink.filter((entry) => entry !== own);
-  type Seat = { readonly lines: readonly string[]; readonly box: Rect };
-  const search = (guard: { readonly zone: boolean }): Seat | undefined => {
-    let cardSeat: Seat | undefined;
-    let zoneSeat: Seat | undefined;
-    let inkSeat: Seat | undefined;
-    for (const variant of variants) {
-      const seats: { readonly box: Rect; readonly distance: number }[] = [];
-      for (let index = 1; index < input.route.length; index += 1) {
-        const a = input.route[index - 1]!;
-        const b = input.route[index]!;
-        const horizontal = a.y === b.y && a.x !== b.x;
-        const vertical = a.x === b.x && a.y !== b.y;
-        if (!horizontal && !vertical) continue;
-        // The painted path cuts the corner pockets and the arrowhead pullback
-        // cuts the arrival end, so every seat centre is measured against the
-        // painted path rather than assumed on it.
-        const centres = runSeatCentres({
-          run: [a, b],
-          centre: horizontal ? input.centre.x : input.centre.y,
-          cornerRadius: input.cornerRadius,
-          painted: input.painted,
-          along: horizontal ? variant.inkWidth : variant.height,
-          across: horizontal ? variant.height : variant.inkWidth,
-          cardNeed: input.cardNeed,
-          cards: input.cards,
-          ink: foreignInk,
-          limit: SEAT_CENTRES_PER_RUN,
-        });
-        for (const seatCentre of centres) {
-          const box: Rect = {
-            x: seatCentre.x - variant.width / 2, y: seatCentre.y - variant.height / 2,
-            width: variant.width, height: variant.height,
-          };
-          const distance = Math.hypot(seatCentre.x - input.centre.x, seatCentre.y - input.centre.y);
-          seats.push({ box, distance });
-        }
-      }
-      seats.sort((left, right) => left.distance - right.distance);
-      if (seats.length > input.maxSeats) seats.length = input.maxSeats;
-      const seenBoxes = new Set<string>();
-      let evaluated = 0;
-      for (const { box } of seats) {
-        if (evaluated >= input.maxSeats) break;
-        const key = `${Math.round(box.x * 2)},${Math.round(box.y * 2)},${Math.round(box.width * 2)},${Math.round(box.height * 2)}`;
-        if (seenBoxes.has(key)) continue;
-        seenBoxes.add(key);
-        evaluated += 1;
-        const inkBox: Rect = variant.inkWidth <= variant.width
-          ? box
-          : { x: box.x + (box.width - variant.inkWidth) / 2, y: box.y, width: variant.inkWidth, height: box.height };
-        if (touchesForeignInk(inkBox, own, ink)) continue;
-        // The graded pass never gives up the zone the measured seat sits in,
-        // and no pass ever paints the pill over a card. Ink outranks the
-        // 6 CSS px cushion where the measured seat broke it.
-        const tier = inkSeatTier({
-          cardsClear: input.cards.every((card) => rectAxisGap(box, card) >= input.cardNeed - 1e-6),
-          cardOverlap: input.cards.some((card) => rectAxisGap(box, card) < -1e-6),
-          zoneClear: boxInsideZone(box, zone, margin),
-          guard,
-        });
-        if (tier === undefined) continue;
-        if (tier === "clear") return { lines: variant.lines, box };
-        if (tier === "cards") cardSeat ??= { lines: variant.lines, box };
-        else if (tier === "zone") zoneSeat ??= { lines: variant.lines, box };
-        else inkSeat ??= { lines: variant.lines, box };
+  const budget: SeatSearchBudget = { remaining: SEAT_GENERATION_BUDGET };
+  type Seat = { readonly lines: readonly string[]; readonly box: Rect; readonly inkWidth: number };
+  let zoneSeat: Seat | undefined;
+  for (const variant of variants) {
+    // One bounded buffer per footprint: the nearest seats of *this* shape, so a
+    // candidate of the measured shape cannot crowd out every re-wrapped one.
+    const retained: { value: Seat; distance: number }[] = [];
+    const boxAt = (seatCentre: Vec2): Rect => ({
+      x: seatCentre.x - variant.width / 2, y: seatCentre.y - variant.height / 2,
+      width: variant.width, height: variant.height,
+    });
+    for (let index = 1; index < input.route.length; index += 1) {
+      const a = input.route[index - 1]!;
+      const b = input.route[index]!;
+      const horizontal = a.y === b.y && a.x !== b.x;
+      const vertical = a.x === b.x && a.y !== b.y;
+      if (!horizontal && !vertical) continue;
+      // The exposed pieces cut the corner pockets and the arrowhead pullback
+      // cuts the arrival end, so every seat centre is measured against the
+      // paint the gate sees rather than assumed on it.
+      const centres = runSeatCentres({
+        run: [a, b],
+        centre: horizontal ? input.centre.x : input.centre.y,
+        cornerRadius: input.cornerRadius,
+        exposed: input.exposed,
+        along: horizontal ? variant.inkWidth : variant.height,
+        across: horizontal ? variant.height : variant.inkWidth,
+        cardNeed: input.cardNeed,
+        cards: input.cards,
+        ink: foreignInk,
+        limit: SEAT_CENTRES_PER_RUN,
+        budget,
+        // A seat the guard or the card invariant rejects must not take one of
+        // the retained slots: the nearest legal seat has to survive the cap.
+        admissible: (seatCentre) => {
+          const box = boxAt(seatCentre);
+          if (input.cards.some((card) => rectAxisGap(box, card) < -1e-6)) return false;
+          return boxInsideZone(box, zone, margin);
+        },
+      });
+      for (const seatCentre of centres) {
+        const box = boxAt(seatCentre);
+        const distance = Math.hypot(seatCentre.x - input.centre.x, seatCentre.y - input.centre.y);
+        retainNearest(retained, { lines: variant.lines, box, inkWidth: variant.inkWidth }, distance, input.maxSeats);
       }
     }
-    return cardSeat ?? zoneSeat ?? inkSeat;
-  };
-  // The zone guard is a floor only while an in-zone seat can still clear the
-  // gate: the clearance contract outranks containment, so a pill leaves its
-  // zone rather than paint over a foreign connector.
-  return search(input.guard) ?? (input.guard.zone ? search({ zone: false }) : undefined);
+    const seenBoxes = new Set<string>();
+    for (const { value } of retained) {
+      const { box } = value;
+      const key = `${Math.round(box.x * 2)},${Math.round(box.y * 2)},${Math.round(box.width * 2)},${Math.round(box.height * 2)}`;
+      if (seenBoxes.has(key)) continue;
+      seenBoxes.add(key);
+      if (touchesForeignInk(pillInkFootprint(box, value.inkWidth), own, ink)) continue;
+      // Ink outranks the 6 CSS px cushion where the measured seat broke it; the
+      // zone and the card invariant were already enforced on the way in.
+      const tier = inkSeatTier({
+        cardsClear: input.cards.every((card) => rectAxisGap(box, card) >= input.cardNeed - 1e-6),
+        cardOverlap: input.cards.some((card) => rectAxisGap(box, card) < -1e-6),
+        zoneClear: boxInsideZone(box, zone, margin),
+      });
+      if (tier === undefined) continue;
+      if (tier === "clear") return { lines: value.lines, box };
+      zoneSeat ??= value;
+    }
+  }
+  return zoneSeat === undefined ? undefined : { lines: zoneSeat.lines, box: zoneSeat.box };
 }
 
 /**
@@ -2198,37 +2270,32 @@ export function resolveSceneAtZoom(
   // the 6 CSS px card gap is taken before a seat that clears cards on an
   // ink conflict, because only the former is gated.
   let labelInkConflicts: SceneLabelInkConflict[] | undefined;
+  let labelInkRepairs: SceneLabelInkRepair[] | undefined;
   const inkCandidate = placeLinkLabels
     && clearedLabels.some((label) => label.onRoute === true && label.bundle === undefined && label.erd !== true);
   if (inkCandidate) {
     // What the gate counts as painted: the centreline clipped out of every
-    // surface painted above the connector layer, not the whole path.
-    const { ink, paths: inkPaths } = paintedInkOf(
-      edges, cornerRadius, strokeMetrics, margin, inkOccludersOf(nodes, connectorCutouts));
+    // surface painted above the connector layer, with the gate's own rounded
+    // outline, not the whole path.
+    const ink = paintedInkOf(
+      edges, cornerRadius, strokeMetrics, margin,
+      inkOccludersOf(inkSurfacesOf(nodes, badges, result.linkLegend?.rect), connectorCutouts));
     const inkCardRects = nodes.filter((node) => node.kind === "card").map((node) => node.rect);
     const inkCardNeed = PILL_CARD_CLEARANCE_CSS_PX / Math.min(clearanceZoom, result.fit.zoom);
     const rectsByOccurrence = new Map<string, Rect>(nodes.map((node) => [node.occurrence, node.rect] as const));
     const routesByOccurrence = new Map(edges.map((edge) => [edge.occurrence, edge.points] as const));
     const inkByOccurrence = new Map(ink.map((entry) => [entry.occurrence, entry] as const));
     const conflicts: SceneLabelInkConflict[] = [];
+    const repairs: SceneLabelInkRepair[] = [];
+    // The one text measurer behind both this repair and the publication audit.
+    const measureLabelLine = pillLineMeasurer(input.measureLines, input.metrics?.edgeLabelSize, labelScale);
     clearedLabels = clearedLabels.map((label) => {
       if (label.onRoute !== true || label.bundle !== undefined || label.erd === true) return label;
       const text = label.lines.join(" ");
-      const measureCache = new Map<string, number>();
-      const measureWidthEff = (line: string): number => {
-        const cached = measureCache.get(line);
-        if (cached !== undefined) return cached;
-        const width = edgeLabelMeasure({
-          text: line, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
-        }).width * labelScale;
-        measureCache.set(line, width);
-        return width;
-      };
-      const lineWidth = Math.max(0, ...label.lines.map((line) => measureWidthEff(line)));
+      const measureWidthEff = measureLabelLine;
+      const lineWidth = pillLineWidth(label.lines, measureWidthEff);
       // A pill whose text spills past its sides paints ink wider than its box.
-      const inkBox: Rect = lineWidth <= label.box.width
-        ? label.box
-        : { x: label.box.x + (label.box.width - lineWidth) / 2, y: label.box.y, width: lineWidth, height: label.box.height };
+      const inkBox = pillInkFootprint(label.box, lineWidth);
       const ownInk = inkByOccurrence.get(label.occurrence);
       const offenders = foreignInkOffenders(inkBox, ownInk, ink);
       if (offenders.length === 0) return label;
@@ -2258,6 +2325,8 @@ export function resolveSceneAtZoom(
           wrapVariant(joinedWidth / 2, 3), wrapVariant(joinedWidth / 3, 3)]
         : [oneLine, wrapVariant(joinedWidth / 2, 3), wrapVariant(joinedWidth / 3, 3), spill];
       const zone = enclosingZone(label.occurrence, view, flowAncestors, rectsByOccurrence);
+      // The guard only holds a pill the layout already paints inside its zone.
+      const guardZone = zone !== undefined && boxInsideZone(label.box, zone, margin) ? zone : undefined;
       // Every seat stays on the route, so a connector whose ink cannot reach
       // the route swept by the largest footprint can never block one.
       const reachX = Math.max(...variants.map((variant) => variant.inkWidth)) / 2;
@@ -2280,18 +2349,18 @@ export function resolveSceneAtZoom(
         own: ownInk,
         ink: reachableInk,
         route,
-        painted: inkPaths.get(label.occurrence) ?? [],
+        // The gate's membership rule: a straight *exposed* piece of the pill's
+        // own ink under the centre, which a corner pocket or the arrowhead
+        // pullback can remove.
+        exposed: ownInk.segments,
         centre: { x: label.box.x + label.box.width / 2, y: label.box.y + label.box.height / 2 },
         cornerRadius,
         cards: inkCardRects,
         cardNeed: inkCardNeed,
-        // A pill already outside its zone is not zone-constrained (the guard
-        // could not contain it on its own segment either).
-        zone: zone !== undefined && boxInsideZone(label.box, zone, margin) ? zone : undefined,
-        // The zone the measured seat already sits in is a floor for the
-        // repair; the card cushion is only a ranking preference, but a card
-        // overlap never is.
-        guard: { zone: zone !== undefined && boxInsideZone(label.box, zone, margin) },
+        // The zone guard, restored: the repair keeps the pill inside the zone
+        // the measured seat sits in, and a pill already outside it is not
+        // zone-constrained (the guard could not contain it on its own segment).
+        zone: guardZone,
         margin,
         variants: variants.filter((variant) => {
           // Two variants with the same lines in the same box search the same seats.
@@ -2303,12 +2372,19 @@ export function resolveSceneAtZoom(
         maxSeats: 96,
       });
       if (seat === undefined) {
+        // No legal seat: keep the measured seat and report it, so the gate sees
+        // the conflict instead of a pill that silently left its zone.
         conflicts.push({ occurrence: label.occurrence, against: offenders });
         return label;
       }
+      repairs.push({
+        occurrence: label.occurrence, from: label.box, to: seat.box,
+        ...(guardZone === undefined ? {} : { zone: guardZone, margin }),
+      });
       return { ...label, lines: seat.lines, box: seat.box };
     });
     if (conflicts.length > 0) labelInkConflicts = conflicts;
+    if (repairs.length > 0) labelInkRepairs = repairs;
   }
   if (result.fit.narrowCards) {
     // On r7, opaque pills already paint above the SVG connector layer. Omit
@@ -2559,6 +2635,7 @@ export function resolveSceneAtZoom(
     r7LabelContract,
     labels: clearedLabels,
     ...(labelInkConflicts === undefined ? {} : { labelInkConflicts }),
+    ...(labelInkRepairs === undefined ? {} : { labelInkRepairs }),
     ...(overviewEdgeLabelSize === undefined ? {} : { overviewEdgeLabelSize }),
     r7Connectors,
     ...(isFlowDoc ? { processConnectors: true as const } : {}),
@@ -2654,25 +2731,35 @@ function paintLabelAuditViolations(scene: SceneModel, scale: number, input: Scen
   const metrics = input.metrics;
   const cornerRadius = metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS;
   const labelMargin = metrics?.labelMargin ?? DEFAULT_LAYOUT_METRICS.labelMargin;
-  // Same predicate as the seat search: what the gate counts as painted ink.
-  const { ink, paths } = paintedInkOf(
-    scene.edges, cornerRadius, metrics, labelMargin, inkOccludersOf(scene.nodes, scene.connectorCutouts));
+  // Same predicate and same occluders as the seat search: what the gate counts
+  // as painted ink, read off the same surfaces and the same rounded outline.
+  const ink = paintedInkOf(
+    scene.edges, cornerRadius, metrics, labelMargin,
+    inkOccludersOf(inkSurfacesOf(scene.nodes, scene.badges, scene.linkLegend?.rect), scene.connectorCutouts));
   const inkByOccurrence = new Map(ink.map((entry) => [entry.occurrence, entry] as const));
   let violations = 0;
   const baseLabelSize = metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
+  const labelScale = (scene.overviewEdgeLabelSize ?? baseLabelSize) / baseLabelSize;
+  const measureLabelLine = pillLineMeasurer(input.measureLines, metrics?.edgeLabelSize, labelScale);
   if ((scene.overviewEdgeLabelSize ?? baseLabelSize) * scale < MIN_EDGE_LABEL_CSS_PX - 1e-9) violations += 1;
   for (const label of scene.labels) {
     if (label.leader !== undefined || label.erd === true) continue;
     const own = inkByOccurrence.get(label.occurrence);
-    const ownPath = paths.get(label.occurrence);
-    if (own === undefined || ownPath === undefined) continue;
+    if (own === undefined) continue;
     const centre = { x: label.box.x + label.box.width / 2, y: label.box.y + label.box.height / 2 };
-    if (!centreOnPainted(centre, ownPath)) violations += 1;
+    // A pill the mask cuts out hides its own ink under itself, so the gate has
+    // no run to ask about; the audit keeps asking, because "the pill sits on its
+    // own connector" is the layout-quality signal that refuses a compact phone
+    // scene the browser would otherwise publish with a route under a pill.
+    if (!centreOnExposedStraight(centre, own.segments)) violations += 1;
+    // The same footprint the seat search measured: the box, widened to the
+    // text that spills past its sides.
+    const footprint = pillInkFootprint(label.box, pillLineWidth(label.lines, measureLabelLine));
     for (const other of ink) {
       if (other === own) continue;
-      if (other.maxX < label.box.x - other.need || other.minX > label.box.x + label.box.width + other.need
-        || other.maxY < label.box.y - other.need || other.minY > label.box.y + label.box.height + other.need) continue;
-      if (inkTouchesEntry(label.box, other, own)) violations += 1;
+      if (other.maxX < footprint.x - other.need || other.minX > footprint.x + footprint.width + other.need
+        || other.maxY < footprint.y - other.need || other.minY > footprint.y + footprint.height + other.need) continue;
+      if (inkTouchesEntry(footprint, other, own)) violations += 1;
     }
   }
   return violations;
