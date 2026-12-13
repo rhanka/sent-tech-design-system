@@ -97,11 +97,11 @@
     "@tiptap/pm": "^3.0.0"
   },
   "scripts": {
-    "build": "SENTROPIC_SVELTE_PACKAGE=1 svelte-package",
+    "build": "node scripts/package-dist.mjs",
     "check": "svelte-check --tsconfig tsconfig.json && svelte-check --tsconfig tsconfig.parity.json",
     "test": "vitest run src",
     "test:browser": "node tests/browser/frame-layer.browser.test.mjs",
-    "test:dist": "node --conditions=svelte --test tests/packaging/dist-consumable.test.mjs"
+    "test:dist": "node --conditions=svelte --test \"tests/packaging/*.test.mjs\""
   },
   "devDependencies": {
     "@sentropic/design-system-theme-dsfr": "0.2.2",

@@ -64,7 +64,7 @@ npm --workspace @sentropic/design-system-svelte run test
 npm --workspace @sentropic/design-system-svelte run test:dist   # needs a built dist/
 ```
 
-`build` runs `svelte-package` with `SENTROPIC_SVELTE_PACKAGE=1`, which is what the sources' TypeScript is stripped for the published files (see below). `test:dist` is the gate on its output: it resolves a component deep import through the `exports` map and compiles every `dist/*.svelte` with `svelte/compiler` and no preprocessing at all.
+`build` runs `scripts/package-dist.mjs` — `svelte-package` with `SENTROPIC_SVELTE_PACKAGE=1` in the child environment — which is what the sources' TypeScript is stripped for the published files (see below). `test:dist` is the gate on its output: it resolves a component deep import through the `exports` map and compiles every `dist/*.svelte` with `svelte/compiler` and no preprocessing at all.
 
 Publishing is handled by `.github/workflows/svelte-publish.yml` with a `svelte-v*` tag.
 
@@ -80,7 +80,7 @@ Consequences worth knowing:
 
 - A build that externalizes dependencies and never preprocesses them (vitest with jsdom, for instance) still compiles these files.
 - An esbuild-only consumer parses them; reaching a single component is `import Button from "@sentropic/design-system-svelte/Button.svelte"`.
-- Our own gate compiles every shipped file with `svelte/compiler` on each release (`packages/components-svelte/tests/dist`), so a file that a bundler cannot parse cannot ship. What it does *not* do is reproduce every consumer bundler configuration — if you find an arrangement where a correct tarball still fails to build, that is worth reporting, with the `sha256sum` of the file and the first line that fails.
+- Our own gate compiles every shipped file with `svelte/compiler` on each release, bundles the deep import with esbuild and type-checks a consumer against the declarations (`packages/components-svelte/tests/packaging`), so a file that a bundler cannot parse cannot ship. What it does *not* do is reproduce every consumer bundler configuration — if you find an arrangement where a correct tarball still fails to build, that is worth reporting, with the `sha256sum` of the file and the first line that fails.
 
 
 ## DiagramSceneFigure numbered flows
