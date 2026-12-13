@@ -134,11 +134,20 @@ test("non-registry dependency specs are rejected in every dependency field", () 
     "1.2.3+foo.tgz",
     "archive.tar",
     "Archive.TGZ",
+    // Review r6, P3: `npm-package-arg` 12 reads the hyphenated `tar-gz` as the
+    // same local tarball while 13 does not, so the guard refuses the suffix
+    // whatever parser consumes the manifest — `1.2.3+foo.tar-gz` included.
+    "archive.tar-gz",
+    "1.2.3+foo.tar-gz",
     // …and a separator makes the spec a directory, which is the other local
     // shape npm reads before any version parse.
     "dist/1.2.3",
     "1.2.3/dist",
     "vendor\\1.2.3",
+    // A colon is the third spelling the registry grammars cannot carry: a scheme
+    // for `file:` and friends, and the scp-like `git@host:path` when the path
+    // holds no separator at all.
+    "git@github.com:pkg.git",
   ]) {
     assert.match(
       violationsFor({ dependencies: { "lucide-preact": spec } }).join("\n"),
@@ -187,6 +196,9 @@ test("an npm: alias to a registry package is a registry spec, and only a registr
     // are refused there too.
     "npm:pkg@1.2.3.tgz",
     "npm:pkg@1.2.3/dist",
+    // Review r6, P3: the hyphenated archive suffix reaches the alias target the
+    // same way.
+    "npm:pkg@1.2.3.tar-gz",
   ]) {
     assert.match(
       violationsFor({ devDependencies: { typescript: spec } }).join("\n"),
