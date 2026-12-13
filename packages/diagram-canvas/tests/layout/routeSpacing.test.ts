@@ -356,6 +356,69 @@ describe("checkRouteSpacing built-in geometric check", () => {
   });
 });
 
+/**
+ * P2-2: an archimate fan paints ONE head, so its members may coincide on the trunk that really
+ * leaves that head and on that one dock — nowhere else. Both exemptions are read from the routes
+ * themselves (the longest common prefix/suffix, the dock at `fanHubEnd`), never from a fixed
+ * segment count or from the fan id alone.
+ */
+describe("archimate fan trunks and hub docks", () => {
+  const fan = (id: string, points: readonly { x: number; y: number }[], target = id, hubEnd: "source" | "target" | undefined = "source"): CheckedRoute => ({
+    id, source: "hub", target, points, arrowhead: "none",
+    ...(hubEnd === undefined ? {} : { fanGroupId: "fan:assignment|hub", fanHubEnd: hubEnd }),
+  });
+  const audit = (routes: readonly CheckedRoute[]) => checkRouteSpacing({ rects: new Map(), routes, routeSpacing: 24, borderClearance: 15 });
+  const overlaps = (report: ReturnType<typeof audit>) => report.conflicts.filter((c) => c.kind === "segment-overlap");
+  const ports = (report: ReturnType<typeof audit>) => report.conflicts.filter((c) => c.kind === "port-spacing");
+
+  it("exempts exactly the segments two members share before they diverge", () => {
+    // four shared points, then the members take their leave: the whole trunk (three segments) and
+    // the elbows on it are one run, nothing after it is
+    const deep = audit([
+      fan("left", [{ x: 0, y: 0 }, { x: 0, y: 20 }, { x: 40, y: 20 }, { x: 40, y: 60 }, { x: 120, y: 60 }], "a"),
+      fan("right", [{ x: 0, y: 0 }, { x: 0, y: 20 }, { x: 40, y: 20 }, { x: 40, y: 60 }, { x: 40, y: 90 }], "b"),
+    ]);
+    expect(deep.conflicts).toEqual([]);
+    // a fan that leaves its head together, splits at 10 and 20 px, and meets again 80 px further
+    // out: the shared stub is one run, the run they both use after their own detours is a conflict
+    const apart = audit([
+      fan("left", [{ x: 0, y: 0 }, { x: 0, y: 20 }, { x: 100, y: 20 }, { x: 100, y: 60 }, { x: 200, y: 60 }], "a"),
+      fan("right", [{ x: 0, y: 0 }, { x: 0, y: 10 }, { x: 60, y: 10 }, { x: 60, y: 60 }, { x: 200, y: 60 }], "b"),
+    ]);
+    expect(overlaps(apart)).toHaveLength(1);
+    expect(apart.conflicts).toEqual([expect.objectContaining({ kind: "segment-overlap", routes: ["left", "right"] })]);
+    // the whole route shared (same fan head to the same far dock face): nothing to report
+    const whole = audit([
+      fan("left", [{ x: 0, y: 0 }, { x: 0, y: 20 }, { x: 40, y: 20 }, { x: 40, y: 60 }], "a"),
+      fan("right", [{ x: 0, y: 0 }, { x: 0, y: 20 }, { x: 40, y: 20 }, { x: 40, y: 60 }], "b"),
+    ]);
+    expect(whole.conflicts).toEqual([]);
+  });
+
+  it("exempts the shared dock at the fan hub end, and only there", () => {
+    const coincident = [
+      fan("left", [{ x: 0, y: 0 }, { x: 100, y: 0 }], "b"),
+      fan("right", [{ x: 0, y: 0 }, { x: 100, y: 0 }], "b"),
+    ];
+    // hub at the source: the shared (0,0) dock is one head, the shared far dock on `b` is not
+    const sourceHub = audit(coincident);
+    expect(ports(sourceHub)).toEqual([expect.objectContaining({ kind: "port-spacing", entity: "b" })]);
+    expect(sourceHub.conflicts).toHaveLength(1);
+    // hub at the target: the same geometry, the other end exempt
+    const targetHub = audit([
+      { ...coincident[0]!, fanHubEnd: "target" },
+      { ...coincident[1]!, fanHubEnd: "target" },
+    ]);
+    expect(ports(targetHub)).toEqual([expect.objectContaining({ kind: "port-spacing", entity: "hub" })]);
+    // no hub end at all: neither shared dock is a shared head, both are audited
+    const noHub = audit([
+      { ...coincident[0]!, fanHubEnd: undefined },
+      { ...coincident[1]!, fanHubEnd: undefined },
+    ]);
+    expect(ports(noHub).map((c) => c.entity).sort()).toEqual(["b", "hub"]);
+  });
+});
+
 describe("measured layout route spacing enforcement and diagnostics", () => {
   function multiZoneDocument(): {
     document: SemanticDocument;

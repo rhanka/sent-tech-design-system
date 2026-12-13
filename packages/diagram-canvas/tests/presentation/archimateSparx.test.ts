@@ -197,6 +197,57 @@ describe("archimate@2 relations", () => {
     const shapes = headShapes(renderArchimateHeadLayer(members));
     return Math.max(0, ...[...shafts.entries()].map(([, svg]) => (svg === "" ? 0 : penetration(pathPoints(svg), shapes))));
   };
+  // The shaft is a `M`/`L` polyline whose elbows may be rounded with a `Q` arc. `pathPoints` pairs
+  // the numbers in the `d` blindly, which is enough to bound the STRAIGHT part of a shaft but not to
+  // say where a rounded elbow sweeps; these two helpers read the drawing commands and sample each
+  // arc at its exact quadratic Bezier, so a corner that enters a head is measured, not guessed.
+  interface Arc { readonly control: readonly [number, number]; readonly from: readonly [number, number]; readonly to: readonly [number, number] }
+  const pathOf = (svg: string): string | undefined => / d="([^"]+)"/.exec(svg)?.[1];
+  const arcsOf = (svg: string): Arc[] => {
+    const d = pathOf(svg);
+    if (d === undefined) return [];
+    const arcs: Arc[] = [];
+    let current: [number, number] = [0, 0];
+    for (const token of d.match(/[MLQ][^MLQ]*/g) ?? []) {
+      const nums = (token.slice(1).match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+      if (token[0] !== "Q") {
+        current = [nums[0]!, nums[1]!];
+        continue;
+      }
+      const control: [number, number] = [nums[0]!, nums[1]!];
+      const to: [number, number] = [nums[2]!, nums[3]!];
+      arcs.push({ control, from: current, to });
+      current = to;
+    }
+    return arcs;
+  };
+  /** The full painted outline of a shaft, every arc sampled along its quadratic Bezier. */
+  const pathOutline = (svg: string, steps = 8): [number, number][] => {
+    const d = pathOf(svg);
+    if (d === undefined) return [];
+    const outline: [number, number][] = [];
+    let current: [number, number] = [0, 0];
+    for (const token of d.match(/[MLQ][^MLQ]*/g) ?? []) {
+      const nums = (token.slice(1).match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+      if (token[0] !== "Q") {
+        current = [nums[0]!, nums[1]!];
+        outline.push(current);
+        continue;
+      }
+      const control: [number, number] = [nums[0]!, nums[1]!];
+      const end: [number, number] = [nums[2]!, nums[3]!];
+      const from = current;
+      for (let step = 1; step <= steps; step += 1) {
+        const t = step / steps, u = 1 - t;
+        outline.push([
+          u * u * from[0] + 2 * u * t * control[0] + t * t * end[0],
+          u * u * from[1] + 2 * u * t * control[1] + t * t * end[1],
+        ]);
+      }
+      current = end;
+    }
+    return outline;
+  };
 
   it.each([
     ["composition", {}, ["source:diamond-filled"], undefined],
@@ -759,6 +810,109 @@ describe("archimate@2 relations", () => {
         }
       }
     }
+  });
+
+  it("keeps a rounded corner out of the head it plugs into: (93,210)->(93,188)->(100,188)->(100,201)", () => {
+    const spec = archimateRelationOf(relation("realization"))!; // one target triangle, 13 long
+    // The counterexample: the elbow sits 13 px above the head's tip, so the triangle's base is ON
+    // the elbow's row. An unconstrained 9 px arc would sweep from (91,188) down to (100,197) —
+    // straight through the triangle, whose base runs (93,188)-(107,188).
+    const corner = { occurrence: "occurrence:r.corner", points: [{ x: 93, y: 210 }, { x: 93, y: 188 }, { x: 100, y: 188 }, { x: 100, y: 201 }], spec };
+    const svg = renderArchimateEdgeSvg(corner);
+    const shapes = headShapes(svg);
+    expect(shapes).toHaveLength(1);
+    const triangle = shapes[0]!;
+    expect(triangle.kind).toBe("poly");
+    // the canonical attachment is untouched: the head's tip is still the route's own last point,
+    // and its base is the row the shaft must stop on
+    expect(triangle.points[0]).toEqual([100, 201]);
+    const base = triangle.points.slice(1) as readonly (readonly [number, number])[];
+    expect(base.every((point) => point[1] === base[0]![1])).toBe(true);
+    expect(Math.min(...base.map((point) => point[0]))).toBeLessThanOrEqual(100);
+    expect(Math.max(...base.map((point) => point[0]))).toBeGreaterThanOrEqual(100);
+    // the radius at that elbow is clamped to nothing: no arc is painted into the head, and the
+    // shaft ends exactly on the head's own outline
+    const shaft = renderArchimateShaftSvg(corner);
+    expect(arcsOf(shaft)).toEqual([]);
+    const outline = pathOutline(shaft);
+    expect(outline.at(-1)).toEqual([100, 188]);
+    expect(penetration(outline, shapes)).toBe(0);
+    // …and the far end of the route is unchanged: trimming is never what saved the corner
+    expect(outline[0]).toEqual([93, 210]);
+    expect(pathOutline(renderArchimateShaftSvg({ ...corner, radius: 0 }))).toEqual(outline);
+    expect(archimateEdgeDiagnostics([corner])).toEqual([]);
+    // the elbow one long run away from the head keeps the full 9 px rounding, on both elbows
+    const far = { occurrence: "occurrence:r.far", points: [{ x: 93, y: 210 }, { x: 93, y: 100 }, { x: 120, y: 100 }, { x: 120, y: 260 }], spec };
+    const farArcs = arcsOf(renderArchimateShaftSvg(far));
+    expect(farArcs).toHaveLength(2);
+    for (const arc of farArcs) {
+      expect(dist(arc.control, arc.from)).toBeCloseTo(9, 1);
+      expect(dist(arc.control, arc.to)).toBeCloseTo(9, 1);
+    }
+    // the clamped corner is a property of the heads, not of one head kind: no shaft any relation
+    // type paints may enter the silhouette it plugs into, on this exact route
+    for (const type of Object.keys(ARCHIMATE_RELATION_STYLES)) {
+      const edge = { occurrence: `occurrence:r.${type}`, points: corner.points, spec: archimateRelationOf(relation(type))! };
+      const heads = headShapes(renderArchimateEdgeSvg(edge));
+      if (heads.length === 0) continue;
+      const painted = pathOutline(renderArchimateShaftSvg(edge));
+      expect(penetration(painted, heads), type).toBe(0);
+      // the shaft still leaves the start of the route (cut behind its own head, never displaced)
+      expect(painted[0]![0], type).toBeCloseTo(93, 6);
+      expect(painted[0]![1], type).toBeGreaterThanOrEqual(188);
+      expect(painted[0]![1], type).toBeLessThanOrEqual(210);
+    }
+  });
+
+  it("resolves a collision between TWO shared heads across both canonical groups, and diagnoses it", () => {
+    const spec = archimateRelationOf(relation("assignment"))!; // source dot, target arrow
+    // The counterexample P1-2 names: a fan of dots converges on (0,0) and a fan of arrows on
+    // (2,0.5), 2.06 px apart, joined by a relation whose two ends are BOTH a shared head — so
+    // `planEdge` may not shrink either (every member of a fan must agree). On its own, each fan's
+    // routes are 90 and 89.5 long and admit the full scale 1; only the other group's silhouette
+    // forces the pair below the recognisable minimum.
+    const edges = [
+      { occurrence: "occurrence:r.dot", points: [{ x: 0, y: 0 }, { x: 0, y: 90 }], spec },
+      { occurrence: "occurrence:r.arrow", points: [{ x: 2, y: 90 }, { x: 2, y: 0.5 }], spec },
+      { occurrence: "occurrence:r.bent", points: [{ x: 0, y: 0 }, { x: 0, y: 20 }, { x: 2, y: 20 }, { x: 2, y: 0.5 }], spec },
+    ];
+    const layer = renderArchimateHeadLayer(edges);
+    const shapes = headShapes(layer);
+    expect(shapes).toHaveLength(4); // one per canonical group: two shared, two single
+    const disc = shapes.find((shape) => shape.kind === "disc" && shape.centre[0] === 0)!;
+    const wedge = shapes.find((shape): shape is { readonly kind: "poly"; readonly points: readonly (readonly [number, number])[] } =>
+      shape.kind === "poly" && shape.points[0]![1] === 1)!;
+    expect(disc.kind).toBe("disc");
+    // one scale for the two groups: the dot's radius and the arrow's length agree on it
+    const dotRadius = disc.kind === "disc" ? disc.radius : 0;
+    const [tip, left, right] = wedge.points as readonly [readonly [number, number], readonly [number, number], readonly [number, number]];
+    const arrowLength = Math.hypot((left[0] + right[0]) / 2 - tip[0], (left[1] + right[1]) / 2 - tip[1]);
+    const scale = dotRadius / 4.5;
+    expect(scale).toBeCloseTo(arrowLength / 12, 1);
+    // bounded by the OTHER group's geometry, not by this fan's length: below the minimum, and
+    // far below what either member's own route admits
+    expect(scale).toBeLessThan(0.5);
+    expect(scale).toBeGreaterThan(0.2);
+    // the two silhouettes are apart: no vertex of the arrow lies inside the dot, and the dot's
+    // centre lies outside the arrow (touching is allowed, sharing an area is not)
+    for (const point of wedge.points) expect(depthIn(disc, point), JSON.stringify(point)).toBeLessThanOrEqual(1e-6);
+    expect(depthIn(wedge, disc.kind === "disc" ? disc.centre : [0, 0])).toBeLessThanOrEqual(1e-6);
+    // every relation reports the loss at the painted scale, with the geometric reason: the route
+    // is long enough, an elbow is what brought the silhouettes together
+    const diagnostics = archimateEdgeDiagnostics(edges);
+    expect(diagnostics.map((item) => item.occurrence)).toEqual(["occurrence:r.dot", "occurrence:r.arrow", "occurrence:r.bent"]);
+    for (const item of diagnostics) {
+      expect(item.reason).toBe("heads-collide-in-2d");
+      expect(item.scale).toBeCloseTo(scale, 1);
+      expect(item.allocatedPx).toBeGreaterThan(item.neededPx * 3); // long routes: not the length
+    }
+    // nothing about the answer depends on the order the relations arrive in
+    expect(renderArchimateHeadLayer([...edges].reverse())).toBe(layer);
+    const shafts = renderArchimateShaftsByOccurrence(edges);
+    const reversed = renderArchimateShaftsByOccurrence([...edges].reverse());
+    for (const edge of edges) expect(reversed.get(edge.occurrence)).toBe(shafts.get(edge.occurrence));
+    // and no shaft enters either shared head, the bent member included
+    expect(penetration(pathOutline(shafts.get("occurrence:r.bent")!), shapes)).toBe(0);
   });
 });
 

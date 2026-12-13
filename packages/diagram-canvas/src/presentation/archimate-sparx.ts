@@ -725,6 +725,37 @@ function clipShaft(path: readonly Pt[], shape: HeadShape | undefined, end: "star
 }
 
 /**
+ * The area a rounded elbow sweeps: the elbow and the two points where the arc joins its segments.
+ * A quadratic Bezier stays inside the triangle its three control points span, so this triangle
+ * contains every point of the corner.
+ */
+function cornerTriangle(elbow: Pt, a: Pt, b: Pt, r: number): readonly Pt[] {
+  const inA = unit(elbow, a), inB = unit(elbow, b);
+  return [elbow, [elbow[0] + inA[0] * r, elbow[1] + inA[1] * r], [elbow[0] + inB[0] * r, elbow[1] + inB[1] * r]];
+}
+
+/**
+ * Largest corner radius in `(0, hi]` whose rounded elbow stays clear of every head silhouette: an
+ * arc that stays on the outline grazes, it does not enter. A smaller radius is always safer (its
+ * triangle shrinks onto the elbow itself), so the answer is found by bisection.
+ */
+function clearCornerRadius(elbow: Pt, a: Pt, b: Pt, hi: number, heads: readonly HeadShape[]): number {
+  if (hi <= 0 || heads.length === 0) return hi;
+  const clear = (r: number): boolean => {
+    const corner: HeadShape = { kind: "poly", points: cornerTriangle(elbow, a, b, r) };
+    return heads.every((shape) => !shapesOverlap(corner, shape));
+  };
+  if (clear(hi)) return hi;
+  let fits = 0, fails = hi;
+  for (let step = 0; step < 20; step += 1) {
+    const middle = (fits + fails) / 2;
+    if (clear(middle)) fits = middle;
+    else fails = middle;
+  }
+  return fits;
+}
+
+/**
  * Largest `k` in `(0, hi]` whose head silhouettes stay apart, by bisection on the scale (a smaller
  * head always fits), verifying the answer: a scale of 0 when even an invisible pair overlaps.
  */
@@ -740,14 +771,20 @@ function largestApartScale(hi: number, apart: (k: number) => boolean): number {
   return fits;
 }
 
-/** Orthogonal polyline with rounded elbows. */
-export function archimatePolyPath(pts: readonly Pt[], radius = 9): string {
+/**
+ * Orthogonal polyline with rounded elbows. `heads` are the silhouettes the shaft plugs into: a
+ * corner whose arc would sweep into one of them keeps the largest radius that stays outside it
+ * (see `clearCornerRadius`), so rounding can never push a shaft into a head. The first and last
+ * points are never rounded, so the attachment — the canonical base of a shared fan included — is
+ * drawn at exactly the coordinates `planEdge` chose.
+ */
+export function archimatePolyPath(pts: readonly Pt[], radius = 9, heads: readonly HeadShape[] = []): string {
   const first = pts[0]!;
   let d = `M${r1(first[0])} ${r1(first[1])}`;
   for (let i = 1; i < pts.length - 1; i += 1) {
     const a = pts[i - 1]!, b = pts[i]!, c = pts[i + 1]!;
     const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
-    const r = Math.min(radius, l1 / 2, l2 / 2);
+    const r = clearCornerRadius(b, a, c, Math.min(radius, l1 / 2, l2 / 2), heads);
     if (r < 1) { d += `L${r1(b[0])} ${r1(b[1])}`; continue; }
     d += `L${r1(b[0] - ((b[0] - a[0]) / l1) * r)} ${r1(b[1] - ((b[1] - a[1]) / l1) * r)}Q${r1(b[0])} ${r1(b[1])} ${r1(b[0] + ((c[0] - b[0]) / l2) * r)} ${r1(b[1] + ((c[1] - b[1]) / l2) * r)}`;
   }
@@ -867,7 +904,31 @@ interface CanonicalHead {
   readonly dir: Pt;
   /** Relations sharing this head: more than one means its geometry is not this edge's to shrink. */
   readonly members: number;
+  /**
+   * True when a head this one collides with in two dimensions bound the scale, not this fan's own
+   * routes: the head is painted smaller than its length allows, and the diagnostic says why.
+   */
+  readonly collided: boolean;
 }
+
+/** One relation joining two shared heads, as the 2D resolution needs it: both painted silhouettes. */
+interface SharedPair {
+  readonly occurrence: string;
+  readonly sourceKey: string;
+  readonly targetKey: string;
+  readonly sourceKind: ArchimateHeadKind;
+  readonly sourceTip: Pt;
+  readonly sourceDir: Pt;
+  readonly targetKind: ArchimateHeadKind;
+  readonly targetTip: Pt;
+  readonly targetDir: Pt;
+}
+
+const apartAt = (pair: SharedPair, sourceScale: number, targetScale: number): boolean => {
+  const left = headShape(pair.sourceKind, pair.sourceTip, pair.sourceDir, sourceScale);
+  const right = headShape(pair.targetKind, pair.targetTip, pair.targetDir, targetScale);
+  return left === undefined || right === undefined || !shapesOverlap(left, right);
+};
 
 /**
  * ONE canonical head geometry per shared fan, computed from every member before any shaft is
@@ -879,9 +940,22 @@ interface CanonicalHead {
  * is short, the smallest scale among them (already subject to each terminal run) is used.
  * Every member then paints and trims against the same exact tip, direction and cut, whatever
  * the order of `edges` and whatever their occurrence ids are.
+ *
+ * A relation whose TWO ends are shared heads has no head of its own to shrink (`planEdge` must
+ * leave every fan's canonical geometry alone, or the members would disagree), so the two
+ * dimensions of that pair are resolved HERE, between the canonical groups, before anything is
+ * painted: both groups take the largest common factor that separates the silhouettes an elbow
+ * brought into the same corner. A smaller head is always safer, so the fixpoint only ever
+ * shrinks, and the pairs are walked in occurrence order: the result depends on nothing but the
+ * geometry, never on the order of `edges`. A group cut that way is flagged `collided`, and
+ * `archimateEdgeDiagnostics` reports the loss at the scale actually painted. A configuration no
+ * scale can separate does not exist (both silhouettes shrink onto their own tips), so every
+ * collision is resolved; what can be impossible is keeping the heads recognisable, which is
+ * exactly what the diagnostic names.
  */
 function canonicalHeadGeometry(edges: readonly ArchimateEdgePaint[]): ReadonlyMap<string, CanonicalHead> {
   const groups = new Map<string, { normal: number; any: number; tip: Pt; dir: Pt; members: number }>();
+  const pairs: SharedPair[] = [];
   for (const edge of edges) {
     const parsed = parseEdge(edge);
     if (parsed === undefined) continue;
@@ -890,17 +964,52 @@ function canonicalHeadGeometry(edges: readonly ArchimateEdgePaint[]): ReadonlyMa
     const heads: HeadPlan[] = [];
     if (style.source !== undefined) heads.push({ kind: style.source, end: "source", tip: parsed.raw[0]!, dir: [-parsed.d0[0], -parsed.d0[1]], scale: parsed.scale });
     if (style.target !== undefined) heads.push({ kind: style.target, end: "target", tip: parsed.raw[n - 1]!, dir: parsed.d1, scale: parsed.scale });
+    const keys: (string | undefined)[] = [];
     for (const item of heads) {
       const key = fanKey(edge.spec.type, item);
+      keys.push(key);
       const group = groups.get(key) ?? { normal: Infinity, any: Infinity, tip: canonicalTip(item.tip), dir: canonicalDir(item.dir), members: 0 };
       group.members += 1;
       group.any = Math.min(group.any, parsed.scale);
       if (!parsed.shortRoute) group.normal = Math.min(group.normal, parsed.scale);
       groups.set(key, group);
     }
+    const source = heads.find((item) => item.end === "source"), target = heads.find((item) => item.end === "target");
+    if (source !== undefined && target !== undefined && keys[0] !== keys[1]) {
+      const sourceGroup = groups.get(keys[0]!)!, targetGroup = groups.get(keys[1]!)!;
+      pairs.push({
+        occurrence: edge.occurrence, sourceKey: keys[0]!, targetKey: keys[1]!,
+        sourceKind: source.kind, sourceTip: sourceGroup.tip, sourceDir: sourceGroup.dir,
+        targetKind: target.kind, targetTip: targetGroup.tip, targetDir: targetGroup.dir,
+      });
+    }
+  }
+  const scales = new Map<string, number>();
+  for (const [key, group] of groups) scales.set(key, group.normal === Infinity ? group.any : group.normal);
+  const collided = new Set<string>();
+  const ordered = [...pairs].sort((left, right) => (left.occurrence < right.occurrence ? -1 : left.occurrence > right.occurrence ? 1 : 0));
+  for (let pass = 0; pass < 4; pass += 1) {
+    let changed = false;
+    for (const pair of ordered) {
+      const sourceScale = scales.get(pair.sourceKey), targetScale = scales.get(pair.targetKey);
+      if (sourceScale === undefined || targetScale === undefined) continue;
+      if (apartAt(pair, sourceScale, targetScale)) continue;
+      const same = largestApartScale(1, (k) => apartAt(pair, sourceScale * k, targetScale * k));
+      scales.set(pair.sourceKey, sourceScale * same);
+      scales.set(pair.targetKey, targetScale * same);
+      collided.add(pair.sourceKey);
+      collided.add(pair.targetKey);
+      changed = true;
+    }
+    if (!changed) break;
   }
   const canonical = new Map<string, CanonicalHead>();
-  for (const [key, group] of groups) canonical.set(key, { scale: group.normal === Infinity ? group.any : group.normal, tip: group.tip, dir: group.dir, members: group.members });
+  for (const [key, group] of groups) {
+    canonical.set(key, {
+      scale: scales.get(key) ?? 0, tip: group.tip, dir: group.dir, members: group.members,
+      collided: collided.has(key),
+    });
+  }
   return canonical;
 }
 
@@ -940,8 +1049,9 @@ function planEdge(edge: ArchimateEdgePaint, canonical?: ReadonlyMap<string, Cano
   // One canonical head (sized by the fan's ordinary members) plus this edge's own head at the
   // far end must still fit the route together: shrink only the own head — with `SHAFT_MIN`
   // between the bases when it fits, else with no reservation, never below zero — so the two
-  // painted heads never overlap. Both ends canonical keep the fan geometry untouched (the
-  // combined excess is reported by `archimateEdgeDiagnostics`).
+  // painted heads never overlap. Both ends canonical keep the fan geometry untouched here: that
+  // pair is resolved between the canonical groups, before any shaft is trimmed (see
+  // `canonicalHeadGeometry`), and `archimateEdgeDiagnostics` reports the painted scale.
   if (sourceItem !== undefined && targetItem !== undefined && sourceFixed !== targetFixed) {
     const fitOther = (canonLength: number, otherLength: number, otherScale: number): number => {
       const withShaft = (parsed.total - canonLength - SHAFT_MIN) / otherLength;
@@ -1021,22 +1131,29 @@ function planEdge(edge: ArchimateEdgePaint, canonical?: ReadonlyMap<string, Cano
 }
 
 /**
- * A relation whose two heads had to shrink below the recognisable minimum scale to fit their
- * route at all: the route is shorter than both minimum heads together, so no shaft reservation
- * remains. The heads are painted at the largest equal scale that fits (they meet, never
- * overlap); this diagnostic reports the loss instead of hiding it.
+ * A relation whose two heads had to shrink below the recognisable minimum scale: the route is
+ * shorter than both minimum heads together, or — `heads-collide-in-2d` — the geometry an elbow
+ * makes, where two heads would share a corner and no scale long enough to be recognisable keeps
+ * them apart. The heads are painted at the largest scale that fits (they meet, never overlap);
+ * this diagnostic reports the loss instead of hiding it.
  */
 export interface ArchimateEdgeDiagnostic {
   readonly code: "edge-heads-too-short";
   readonly occurrence: string;
   readonly relationType: string;
   readonly severity: "info";
-  readonly reason: "below-minimum-head-scale";
+  /**
+   * What forced the scale: the route's own length (`below-minimum-head-scale`, the two minimum
+   * heads do not fit the route), or a head this one collides with in two dimensions
+   * (`heads-collide-in-2d`, the route is long enough but an elbow brings the silhouettes into the
+   * same corner, so the scale is bounded by geometry, not by length).
+   */
+  readonly reason: "below-minimum-head-scale" | "heads-collide-in-2d";
   /** Length the two heads together need at the minimum recognisable scale. */
   readonly neededPx: number;
   /** Length of the route the heads had to fit. */
   readonly allocatedPx: number;
-  /** The equal head scale actually painted (below `HEAD_MIN_SCALE`). */
+  /** The smallest head scale actually painted (below `HEAD_MIN_SCALE`). */
   readonly scale: number;
 }
 
@@ -1058,12 +1175,14 @@ export function archimateEdgeDiagnostics(edges: readonly ArchimateEdgePaint[]): 
     const combined = plan.heads.reduce((sum, item) => sum + HEAD_LENGTH[item.kind] * item.scale, 0);
     const smallest = Math.min(...plan.heads.map((item) => item.scale));
     if (combined > parsed.total + 1e-9 || smallest < HEAD_MIN_SCALE - 1e-9) {
+      // A head shared with a group a collision cut is bounded by geometry, not by this route.
+      const collided = plan.heads.some((item) => canonical.get(fanKey(edge.spec.type, item))?.collided === true);
       diagnostics.push({
         code: "edge-heads-too-short",
         occurrence: edge.occurrence,
         relationType: edge.spec.type,
         severity: "info",
-        reason: "below-minimum-head-scale",
+        reason: collided ? "heads-collide-in-2d" : "below-minimum-head-scale",
         neededPx: HEAD_MIN_SCALE * parsed.need,
         allocatedPx: parsed.total,
         scale: smallest,
@@ -1082,7 +1201,13 @@ function shaftSvg(edge: ArchimateEdgePaint, plan: EdgePlan): string {
   const ink = edge.ink ?? INK_FALLBACK;
   const { line } = edge.spec.style;
   const dash = line === undefined ? "" : ` stroke-dasharray="${ARCHIMATE_LINE_PATTERNS[line]}"${DOTTED.has(edge.spec.type) || line === "dotted" ? ' stroke-linecap="round"' : ""}`;
-  return `<path data-scene-edge="${esc(edge.occurrence)}" data-connector-mode="r7" data-archimate-relation="${esc(edge.spec.type)}" d="${archimatePolyPath(plan.path, edge.radius ?? 9)}" fill="none" stroke="${ink}" stroke-width="2"${edge.worldStroke === false ? ' vector-effect="non-scaling-stroke"' : ""} stroke-linejoin="round"${dash}/>`;
+  // The silhouettes this shaft plugs into, at the scale actually painted: no rounded elbow may
+  // sweep into them (see `archimatePolyPath`).
+  const heads = plan.heads.flatMap((item) => {
+    const shape = headShape(item.kind, item.tip, item.dir, item.scale);
+    return shape === undefined ? [] : [shape];
+  });
+  return `<path data-scene-edge="${esc(edge.occurrence)}" data-connector-mode="r7" data-archimate-relation="${esc(edge.spec.type)}" d="${archimatePolyPath(plan.path, edge.radius ?? 9, heads)}" fill="none" stroke="${ink}" stroke-width="2"${edge.worldStroke === false ? ' vector-effect="non-scaling-stroke"' : ""} stroke-linejoin="round"${dash}/>`;
 }
 
 /**

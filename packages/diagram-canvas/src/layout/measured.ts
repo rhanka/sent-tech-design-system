@@ -3660,41 +3660,46 @@ function layoutMeasuredPass(
         });
       }
     }
-    // The stack envelope each relation is held in, read back for the corridor-escape diagnostic.
-    const stackEnvelopeOf = new Map<RelationRef, Rect>();
+    /**
+     * The route request of one relation, from the docks it must use. The corridor of its own
+     * sibling stack is derived from those same docks (`corridorOf`): redocking a relation
+     * re-derives its constraint instead of keeping the one an earlier dock implied, and a
+     * relation the layout had to release (`relaxedCorridors`) simply carries no envelope.
+     */
+    const requestOf = (edge: DrawnEdge, docksMap: ReadonlyMap<RelationRef, EdgeDocks>) => {
+      const occurrence = projected.relationOccurrences[edge.occurrence]!;
+      const sourceRole = occurrence.endpoints.find((endpoint) => endpoint.role === "source")!;
+      const targetRole = occurrence.endpoints.find((endpoint) => endpoint.role === "target")!;
+      const occurrenceId = edge.occurrence as unknown as RelationRef;
+      const pair = docksMap.get(occurrenceId)!;
+      const passable = new Set<EntityRef>([
+        ...projectedAncestorsOf(sourceRole.occurrence),
+        ...projectedAncestorsOf(targetRole.occurrence),
+      ]);
+      const within = withinOf.get(occurrenceId);
+      // P1-3: the corridor constraint is scoped to THIS relation — the smallest sibling stack it
+      // really belongs to (by frame ancestry) whose envelope holds both of its docks. A relation
+      // that belongs to no stack gets none and routes normally; one the layout had to release
+      // keeps its corridor on record but routes without it (see the `route-corridor-escape`
+      // diagnostic, derived from the final route).
+      const corridor = corridorOf(pair, edge.source.entity, edge.target.entity);
+      const envelope = relaxedCorridors.has(occurrenceId) ? undefined : corridor;
+      return {
+        ...(flowRunRanks.has(edge.occurrence) ? { flowRank: flowRunRanks.get(edge.occurrence)!, flowRun: [edge.source.entity, edge.target.entity].sort().join("|") + "|" + String(sideOverrides.get(occurrenceId)?.turn === true) } : {}),
+        id: occurrenceId,
+        pairKey: [edge.source.entity, edge.target.entity].sort().join("|"),
+        start: pair.source.point,
+        startExit: pair.source.exit,
+        end: pair.target.point,
+        endExit: pair.target.exit,
+        passable,
+        // BF-3: an edge whose two ends share an expanded container stays in its content box.
+        ...(within === undefined ? {} : { within }),
+        ...(envelope === undefined ? {} : { envelope }),
+      };
+    };
     const buildRequests = (docksMap: ReadonlyMap<RelationRef, EdgeDocks>) =>
-      plainEdges.map((edge) => {
-        const occurrence = projected.relationOccurrences[edge.occurrence]!;
-        const sourceRole = occurrence.endpoints.find((endpoint) => endpoint.role === "source")!;
-        const targetRole = occurrence.endpoints.find((endpoint) => endpoint.role === "target")!;
-        const occurrenceId = edge.occurrence as unknown as RelationRef;
-        const pair = docksMap.get(occurrenceId)!;
-        const passable = new Set<EntityRef>([
-          ...projectedAncestorsOf(sourceRole.occurrence),
-          ...projectedAncestorsOf(targetRole.occurrence),
-        ]);
-        const within = withinOf.get(occurrenceId);
-        // P1-3: the corridor constraint is scoped to THIS relation — the smallest sibling stack
-        // whose envelope holds both of its ends. A relation whose ends are not both inside a stack
-        // gets none and routes normally; the layout relaxes it further rather than draw an elbow
-        // (see the `route-corridor-escape` diagnostic).
-        const envelope = envelopeOf(pair.source.point, pair.target.point);
-        if (envelope !== undefined) stackEnvelopeOf.set(occurrenceId, envelope);
-        else stackEnvelopeOf.delete(occurrenceId);
-        return {
-          ...(flowRunRanks.has(edge.occurrence) ? { flowRank: flowRunRanks.get(edge.occurrence)!, flowRun: [edge.source.entity, edge.target.entity].sort().join("|") + "|" + String(sideOverrides.get(occurrenceId)?.turn === true) } : {}),
-          id: occurrenceId,
-          pairKey: [edge.source.entity, edge.target.entity].sort().join("|"),
-          start: pair.source.point,
-          startExit: pair.source.exit,
-          end: pair.target.point,
-          endExit: pair.target.exit,
-          passable,
-          // BF-3: an edge whose two ends share an expanded container stays in its content box.
-          ...(within === undefined ? {} : { within }),
-          ...(envelope === undefined ? {} : { envelope }),
-        };
-      });
+      plainEdges.map((edge) => requestOf(edge, docksMap));
     // archimate@2: a fan of one relation type around one hub draws ONE head.
     // The members keep their own far dock and share the hub end exactly, as they
     // already do whenever the layout happens to dock them all on the same side;
@@ -3757,18 +3762,20 @@ function layoutMeasuredPass(
     // archimate@2 layer bands: an inter-layer link belongs in the corridor
     // BETWEEN two sibling frames — never along or outside a frame edge, and
     // never through a frame's label tab (« Application »). The stack carries
-    // one envelope and one corridor set per sibling group, the label boxes
-    // (exact, never inflated) and the tracks the gaps between the frames offer.
-    const labelBoxOf = (id: EntityRef, rect: Rect): Rect => {
+    // one envelope and one corridor set per sibling group, the tab boxes the
+    // painter draws (its own sizes and padding, one or two lines) and the tracks
+    // the gaps between the frames offer.
+    const tabBoxOf = (id: EntityRef, rect: Rect): Rect => {
       const header = headers.get(id);
-      const title = header === undefined ? 0 : header.title.width;
-      const kicker = header?.kicker === undefined ? 0 : header.kicker.width;
-      const painted = (Math.max(title, kicker) * ARCHIMATE_ZONE_TAB.titleSize) / anatomyZoneGeometry(occurrenceAnatomy(representativeOf(id))).title.size;
+      const anatomy = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(id)));
+      const title = header === undefined ? 0 : (header.title.width * ARCHIMATE_ZONE_TAB.titleSize) / anatomy.title.size;
+      const kicker = header?.kicker === undefined ? 0 : (header.kicker.width * ARCHIMATE_ZONE_TAB.kickerSize) / anatomy.kicker.size;
+      const lines = header?.title.lines.length ?? 1;
       return {
         x: rect.x,
         y: rect.y,
-        width: Math.min(rect.width, Math.ceil(painted) + ARCHIMATE_ZONE_TAB.padding),
-        height: Math.min(rect.height, ARCHIMATE_ZONE_PADDING.top),
+        width: Math.min(rect.width, Math.ceil(Math.max(title, kicker)) + ARCHIMATE_ZONE_TAB.padding),
+        height: Math.min(rect.height, lines > 1 ? ARCHIMATE_ZONE_TAB.twoLines : ARCHIMATE_ZONE_TAB.tab),
       };
     };
     const corridorBetween = (a: Rect, b: Rect): LayerCorridor | undefined => {
@@ -3798,6 +3805,12 @@ function layoutMeasuredPass(
         tracks: subdivideChannelTracks(lo + borderClearance, hi - borderClearance, routeSpacing),
       };
     };
+    /**
+     * The parent each sibling group belongs to, in the same order as `layerStack.groups`: the
+     * corridor constraint a relation inherits is the one of a group whose parent is a REAL frame
+     * ancestor of both its ends (P2-1), so membership never comes from a bounding box.
+     */
+    const stackGroupParents: (EntityRef | undefined)[] = [];
     const layerStack: LayerStack | undefined = (() => {
       if (!isArchimateDocument(document)) return undefined;
       const siblings = new Map<EntityRef | undefined, { readonly id: EntityRef; readonly rect: Rect }[]>();
@@ -3814,7 +3827,7 @@ function layoutMeasuredPass(
       // when no third frame of the SAME group sits between them — the gap across a whole band is
       // not a corridor, it is that band.
       const groups: LayerStackGroup[] = [];
-      for (const [, members] of [...siblings.entries()].sort(([left], [right]) => byString(String(left), String(right)))) {
+      for (const [parent, members] of [...siblings.entries()].sort(([left], [right]) => byString(String(left), String(right)))) {
         if (members.length < 2) continue;
         members.sort((left, right) => byString(left.id, right.id));
         const corridors: LayerCorridor[] = [];
@@ -3840,6 +3853,7 @@ function layoutMeasuredPass(
           },
           corridors,
         });
+        stackGroupParents.push(parent);
       }
       if (groups.length === 0) return undefined;
       const frames = groups.flatMap((group) => group.frames);
@@ -3848,7 +3862,7 @@ function layoutMeasuredPass(
       return {
         frames,
         groups,
-        labels: frames.map((id) => labelBoxOf(id, rects.get(id)!)),
+        labels: frames.map((id) => tabBoxOf(id, rects.get(id)!)),
         envelope: {
           x: minX,
           y: minY,
@@ -3857,21 +3871,72 @@ function layoutMeasuredPass(
         },
       };
     })();
-    /** The smallest stack envelope holding both ends of a relation: its corridor constraint. */
+    /**
+     * The frames a card is really placed in, innermost first, ending with the level it sits at
+     * (`undefined`: the drawing's root level). The layout already knows this — it is the chain
+     * `placementParentOf` walks — so a sibling stack is joined by ancestry, never by a bounding
+     * box: a card of an unrelated nested stack that happens to lie inside another group's
+     * envelope is not a member of it (P2-1).
+     */
+    const frameAncestryOf = (id: EntityRef): ReadonlySet<EntityRef | undefined> => {
+      const chain = new Set<EntityRef | undefined>();
+      for (let parent = placementParentOf(id); parent !== undefined; parent = placementParentOf(parent)) chain.add(parent);
+      chain.add(undefined);
+      return chain;
+    };
+    /**
+     * The corridor constraint of one relation: the envelope of the SMALLEST sibling group whose
+     * parent is a frame ancestor of BOTH ends and whose envelope holds both docks. Two ends of
+     * unrelated stacks share no such parent, so they inherit no corridor and route normally; a
+     * dock outside an envelope could not be constrained by it either, so that group is not a
+     * candidate for the relation.
+     */
     const inStack = (point: Vec2, box: Rect): boolean =>
       point.x >= box.x - 1e-6 && point.x <= box.x + box.width + 1e-6
       && point.y >= box.y - 1e-6 && point.y <= box.y + box.height + 1e-6;
-    const envelopeOf = (start: Vec2, end: Vec2): Rect | undefined => {
+    const corridorOf = (docks: EdgeDocks, source: EntityRef, target: EntityRef): Rect | undefined => {
       if (layerStack === undefined) return undefined;
-      const holding = layerStack.groups
-        .map((group) => group.envelope)
-        .filter((box) => inStack(start, box) && inStack(end, box))
-        .sort((left, right) => left.width * left.height - right.width * right.height);
-      return holding[0];
+      const sourceChain = frameAncestryOf(source), targetChain = frameAncestryOf(target);
+      const holding: Rect[] = [];
+      for (let index = 0; index < layerStack.groups.length; index += 1) {
+        const parent = stackGroupParents[index];
+        if (!sourceChain.has(parent) || !targetChain.has(parent)) continue;
+        const box = layerStack.groups[index]!.envelope;
+        if (!inStack(docks.source.point, box) || !inStack(docks.target.point, box)) continue;
+        holding.push(box);
+      }
+      return holding.sort((left, right) => left.width * left.height - right.width * right.height)[0];
     };
+    // P1-3: the corridor a stack offers its inter-layer links is a PREFERENCE, so a relation may be
+    // routed without it — but the constraint itself is never lost: `corridorOf` derives it from
+    // whatever docks are committed, and `relaxedCorridors` only records which relations the layout
+    // had to release. The escape diagnostic is read back from the FINAL route geometry, so a route
+    // that ends outside its corridor is always reported, and a redock that brings it back inside
+    // never leaves an obsolete warning behind.
+    const relaxedCorridors = new Set<RelationRef>();
+    /** The corridor every relation's own stack offers it, derived from the docks committed now. */
+    const corridorsOf = (docksMap: ReadonlyMap<RelationRef, EdgeDocks>): Map<RelationRef, Rect> => {
+      const out = new Map<RelationRef, Rect>();
+      if (layerStack === undefined) return out;
+      for (const edge of plainEdges) {
+        const id = edge.occurrence as unknown as RelationRef;
+        const docks = docksMap.get(id);
+        if (docks === undefined) continue;
+        const corridor = corridorOf(docks, edge.source.entity, edge.target.entity);
+        if (corridor !== undefined) out.set(id, corridor);
+      }
+      return out;
+    };
+    /** True when `route` leaves `box`: an envelope is a corridor, so its own edges are on it. */
+    const leavesBox = (route: readonly Vec2[], box: Rect): boolean =>
+      route.some((point) => point.x < box.x - 1e-6 || point.x > box.x + box.width + 1e-6
+        || point.y < box.y - 1e-6 || point.y > box.y + box.height + 1e-6);
     // P1-4: ONE authoritative dock map. The fan hub docks are written back into `finalDocks`, so
     // every later phase — routing, the repair stages, the label detours, the audit — sees the
-    // shared head's dock, and none of them can route against a copy that disagrees.
+    // shared head's dock, and none of them can route against a copy that disagrees. A redock
+    // commits the four things a relation is drawn from TOGETHER — its docks, the requests built
+    // from them (start, end, exits, corridor), its route and its obstructed mark — so a later
+    // stage can never rebuild a route from the endpoints an earlier one replaced.
     const adoptDocks = (next: ReadonlyMap<RelationRef, EdgeDocks>): void => {
       finalDocks.clear();
       for (const [id, docks] of next) finalDocks.set(id, docks);
@@ -3946,16 +4011,21 @@ function layoutMeasuredPass(
     // the ones that may cross the container wall included: a route leaving a
     // zone goes round its title, never through it.
     const sortedBarrierEntries = [...titleBands].sort(([left], [right]) => byString(left, right));
-    // A layer band keeps its painted tab as obstacle (exact, `layerStack.labels`),
-    // not the full-width title reserve: that reserve walls the band off from the
-    // corridor and would force every inter-layer link round the frame edge.
+    // A layer band keeps its painted tab as obstacle (the painter's own geometry, `tabBoxOf`),
+    // not the full-width title reserve: that reserve walls the band off from the corridor and
+    // would force every inter-layer link round the frame edge. The AUDIT reads the very same
+    // boxes — a route the router was allowed to draw beside a tab is not a clearance conflict
+    // (P2-3), and a route the router had to keep off the tab is still checked against it.
     const layerFrames = layerStack === undefined ? undefined : new Set(layerStack.frames);
+    const layerTabs = layerStack?.frames.map((id) => tabBoxOf(id, rects.get(id)!)) ?? [];
     const sortedBarriers = [
       ...sortedBarrierEntries.filter(([entity]) => layerFrames?.has(entity) !== true).map(([, band]) => band),
+      ...layerTabs,
       ...(freeCellLegendRect === undefined ? [] : [freeCellLegendRect]),
     ];
     const auditBarriers: { readonly entity?: string; readonly rect: Rect }[] = [
-      ...sortedBarrierEntries.map(([entity, rect]) => ({ entity: String(entity), rect })),
+      ...sortedBarrierEntries.filter(([entity]) => layerFrames?.has(entity) !== true).map(([entity, rect]) => ({ entity: String(entity), rect })),
+      ...layerTabs.map((rect, index) => ({ entity: String(layerStack!.frames[index]!), rect })),
       ...(freeCellLegendRect === undefined ? [] : [{ rect: freeCellLegendRect }]),
     ];
     measure.checkpoint?.();
@@ -3979,22 +4049,27 @@ function layoutMeasuredPass(
     // never a licence to draw through the frames. A relation held in an envelope
     // that found no admissible route inside it is retried as an ordinary
     // obstacle-aware route BEFORE the obstructed elbow is accepted; the elbow is
-    // the last resort it has always been, not the price of the corridor.
-    const corridorEscapes = new Set<RelationRef>();
-    if (stackEnvelopeOf.size > 0) {
-      const held = [...stackEnvelopeOf.keys()].filter((id) => routed.obstructed.includes(id));
+    // the last resort it has always been, not the price of the corridor. The
+    // constraint it was released from stays on record (`relaxedCorridors` says
+    // only that it no longer binds), and the escape diagnostic reads the final
+    // route, so nothing is reported out of habit and nothing escapes silently.
+    const corridors = corridorsOf(finalDocks);
+    if (corridors.size > 0) {
+      const held = [...corridors.keys()].filter((id) => routed.obstructed.includes(id));
       if (held.length > 0) {
-        const relaxed = new Set(held);
+        for (const id of held) relaxedCorridors.add(id);
         const unheld = requests.map((request) => {
-          if (!relaxed.has(request.id)) return request;
+          if (!relaxedCorridors.has(request.id)) return request;
           const { envelope: _envelope, ...rest } = request;
           return rest;
         });
         const candidate = runRouter(unheld);
         if (candidate.obstructed.length < routed.obstructed.length) {
-          for (const id of relaxed) if (!candidate.obstructed.includes(id)) corridorEscapes.add(id);
           requests = unheld;
           routed = candidate;
+        } else {
+          // Nothing was gained: the relations stay held, and their envelopes with them.
+          for (const id of held) relaxedCorridors.delete(id);
         }
       }
     }
@@ -4249,6 +4324,22 @@ function layoutMeasuredPass(
       for (const [id, pts] of combPlan.memberRoutes) retryRoutes.set(id, pts);
     }
     const retryObstructed = new Set(routed.obstructed);
+    /**
+     * P1-4: commit a re-dock ATOMICALLY. The docks, the request rebuilt from them (start, end,
+     * exits, and the corridor those docks imply), the route and the obstructed mark all move
+     * together, so no later stage can rebuild a route from the endpoints this one replaced, and a
+     * constraint cannot be restored for a route that no longer honours it.
+     */
+    const commitRedock = (id: RelationRef, docks: EdgeDocks, route: readonly Vec2[]): void => {
+      finalDocks.set(id, docks);
+      const edge = plainEdges.find((candidate) => String(candidate.occurrence) === String(id));
+      if (edge !== undefined) {
+        const rebuilt = requestOf(edge, finalDocks);
+        requests = requests.map((request) => (request.id === id ? rebuilt : request));
+      }
+      retryRoutes.set(id, route);
+      retryObstructed.delete(id);
+    };
     const otherRoutesOf = (id: RelationRef): (readonly Vec2[])[] => [
       ...requests
         .filter((candidate) => candidate.id !== id && !retryObstructed.has(candidate.id))
@@ -4805,9 +4896,7 @@ function layoutMeasuredPass(
               }
             }
             if (acceptedRoute === undefined || acceptedPair === undefined) continue;
-            retryRoutes.set(entry.id, acceptedRoute);
-            retryObstructed.delete(entry.id);
-            finalDocks.set(entry.id, acceptedPair);
+            commitRedock(entry.id, acceptedPair, acceptedRoute);
             choice = placePackedLabel({ ...entry, route: acceptedRoute }, fixedShapes, taken, metrics.labelMargin);
             break;
           }
@@ -4893,10 +4982,14 @@ function layoutMeasuredPass(
     for (const id of [...retryObstructed].sort(byString)) {
       warnings.push({ code: "route-obstructed", refs: [id], message: `no orthogonal route around the obstacles was found for ${id}; an elbow is drawn instead` });
     }
-    // P1-3: the relations that only route outside the corridor their own sibling
-    // stack offers. Reported, never silent: the corridor is a preference, so the
-    // route stands, but the diagram no longer hides the compromise.
-    for (const id of [...corridorEscapes].sort(byString)) {
+    // P1-3: the relations whose FINAL route leaves the corridor of their own sibling stack.
+    // Read back from the geometry that is actually painted, against the constraint the committed
+    // docks imply — never from the flag of an earlier stage: a route a later repair brought back
+    // inside its envelope is not reported, and a route that leaves it cannot hide. The corridor is
+    // a preference, so the route stands; the diagram simply no longer hides the compromise.
+    for (const [id, corridor] of [...corridorsOf(finalDocks)].sort(([left], [right]) => byString(left, right))) {
+      const route = retryRoutes.get(id);
+      if (route === undefined || !leavesBox(route, corridor)) continue;
       warnings.push({ code: "route-corridor-escape", refs: [id], message: `${id} leaves the corridor of its layer stack: no route between the frames of its own stack was admissible` });
     }
 
