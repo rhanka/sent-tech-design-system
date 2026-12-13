@@ -207,14 +207,16 @@ export function renderDossier(options: RenderOptions): RenderedDocument {
   for (const instance of roots) islands.push(...collect(instance, used, islandUsed, false));
 
   const subtitle = options.subtitle ?? `${roots.length} sections composées`;
-  const metadata = `DS–Focus component contracts v1.0 · ${options.snapshot.id}@${options.snapshot.version} · ${options.snapshot.snapshotDigest}`;
+  // The snapshot line is provenance, not reading: it is the digest a reviewer
+  // checks, and in the header it competed with the title for no benefit. It
+  // sits in a collapsed `<details>` at the end, still machine-readable.
+  const provenance = `DS–Focus component contracts v1.0 · ${options.snapshot.id}@${options.snapshot.version} · ${options.snapshot.snapshotDigest}`;
 
   const body = h("div", { class: "focus-dossier" }, [
     h("header", { class: "focus-header", key: "header" }, [
       h("p", { class: "focus-header__eyebrow", key: "eyebrow" }, "Dossier de décision"),
       h("h1", { class: "focus-header__title", key: "title" }, options.title),
       subtitle === "" ? null : h("p", { class: "focus-header__subtitle", key: "subtitle" }, subtitle),
-      h("p", { class: "focus-header__meta", key: "meta" }, metadata),
     ]),
     h("main", { class: "focus-main", id: "focus-main", key: "main" }, [
       ...roots.map((instance) => rootVNode(instance, options.ds)),
@@ -226,6 +228,10 @@ export function renderDossier(options: RenderOptions): RenderedDocument {
       ),
     ]),
     commentsPanel(options.anchors),
+    h("details", { class: "focus-provenance", key: "provenance" }, [
+      h("summary", { class: "focus-provenance__summary" }, "Provenance"),
+      h("p", { class: "focus-provenance__line" }, provenance),
+    ]),
   ]);
 
   return {
