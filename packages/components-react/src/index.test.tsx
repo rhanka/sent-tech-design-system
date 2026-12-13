@@ -215,7 +215,14 @@ describe("React design system catalogue", () => {
 
     const wrapper = screen.getByRole("button", { name: "Inside" }).parentElement;
     expect(wrapper?.getAttribute("data-st-theme")).toBe(sentTechTheme.id);
-    const style = document.head.querySelector("style[data-st-theme-provider='sent-tech']");
+    // The sheet carries the theme id on the ownership attribute of the module
+    // that wrote it: the hand-written provider tags `data-st-theme-provider`,
+    // and the React build emitted from the Preact source — the module this
+    // barrel resolves to in the preact React leg — tags `data-st-theme-preact`.
+    // Both compile the same scope, which is what this case pins.
+    const style = document.head.querySelector(
+      "style[data-st-theme-provider='sent-tech'], style[data-st-theme-preact='sent-tech']",
+    );
     expect(style?.textContent).toContain('[data-st-theme="sent-tech"]');
     expect(style?.textContent).toContain("--st-semantic-text-primary");
   });

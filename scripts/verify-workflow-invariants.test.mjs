@@ -311,6 +311,15 @@ const DECLARED_TOKEN_BOOTSTRAPS = {
     // successful `npm publish`. Measured E404 (never published) on 2026-12-05.
     removeWhen: "@sentropic/design-system-citation-core has had a first successful npm publish",
   },
+  "preact-publish.yml": {
+    // Remove this entry — and the bootstrap step/secret it names in the
+    // workflow — the day @sentropic/design-system-preact has a first
+    // successful `npm publish`. The package was `private: true` until its
+    // first release lot (2026-12-12) and has never been published under this
+    // name: npm cannot hold a trusted publisher for a package that does not
+    // exist yet.
+    removeWhen: "@sentropic/design-system-preact has had a first successful npm publish",
+  },
 };
 
 const BOOTSTRAP_COMMENT_PATTERN = /bootstrap|amor[cç]age/i;
@@ -519,6 +528,7 @@ test("the AC-L7a tarball guard runs in a built CI job and pack-smoke shards cove
     "@sentropic/design-system-rich-text",
     "@sentropic/design-system-review-core",
     "@sentropic/design-system-citation-core",
+    "@sentropic/design-system-preact",
     "@sentropic/diagram-core",
     "@sentropic/diagram-canvas",
   ]) {
@@ -1004,4 +1014,75 @@ test("every workflow job running packages/elements/tests/browser/chromium-suite.
     }
   }
   assert.deepEqual(offenders, [], `chromium-suite.mjs Chrome setup gap(s):\n  ${offenders.join("\n  ")}`);
+});
+
+// --- 12. every job running the Preact browser checks sets up Chrome ----------
+// Measured 2026-12-12 (PR 447, review r2): the Preact visual-parity witness and
+// the Search accessible-name check were local `npm run` commands only. Neither
+// ran in preact-publish.yml, so a screen that shipped unstyled or a field whose
+// accessible name regressed could still be tagged. Wiring them needs the same
+// two conditions chromium-suite.mjs needs: a pinned
+// `browser-actions/setup-chrome` step earlier in the job (a runner has no
+// browser), and CHROME_BIN pointing at the path it installed.
+const PREACT_BROWSER_CHECK = /run test:browser(?::a11y)?\b/;
+
+function verifyPreactBrowserSetupErrors(strippedText) {
+  const errors = [];
+  for (const job of jobsWithScriptSteps(strippedText)) {
+    const body = job.lines.join("\n");
+    const checkAt = body.search(PREACT_BROWSER_CHECK);
+    if (checkAt < 0) continue;
+    const beforeCheck = body.slice(0, checkAt);
+    if (!/uses:\s*browser-actions\/setup-chrome@[0-9a-f]{40}\b/.test(beforeCheck)) {
+      errors.push(
+        `job ${job.name}: runs the Preact browser checks without a pinned browser-actions/setup-chrome step earlier in the job`,
+      );
+    }
+    if (!/CHROME_BIN:\s*\$\{\{\s*steps\.setup-chrome\.outputs\.chrome-path\s*\}\}/.test(beforeCheck)) {
+      errors.push(
+        `job ${job.name}: runs the Preact browser checks without CHROME_BIN pointing to steps.setup-chrome.outputs.chrome-path`,
+      );
+    }
+  }
+  return errors;
+}
+
+test("every workflow job running the Preact browser checks sets up Chrome and passes CHROME_BIN", () => {
+  const offenders = [];
+  for (const name of workflowFiles()) {
+    const { strippedText } = scanWorkflow(readWorkflow(name));
+    for (const error of verifyPreactBrowserSetupErrors(strippedText)) {
+      offenders.push(`${name}: ${error}`);
+    }
+  }
+  assert.deepEqual(offenders, [], `Preact browser checks Chrome setup gap(s):\n  ${offenders.join("\n  ")}`);
+});
+
+test("guard fixture (item 12): the Preact browser step without Chrome setup fails, the wired one passes", () => {
+  const bare = [
+    "jobs:",
+    "  verify:",
+    "    steps:",
+    "      - run: npm --workspace @sentropic/design-system-preact run test:browser",
+    "",
+  ].join("\n");
+  assert.equal(verifyPreactBrowserSetupErrors(scanWorkflow(bare).strippedText).length, 2);
+
+  const wired = [
+    "jobs:",
+    "  verify:",
+    "    steps:",
+    "      - id: setup-chrome",
+    "        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0",
+    "        with:",
+    "          chrome-version: stable",
+    "      - name: Preact browser checks",
+    "        env:",
+    "          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}",
+    "        run: |",
+    "          npm --workspace @sentropic/design-system-preact run test:browser",
+    "          npm --workspace @sentropic/design-system-preact run test:browser:a11y",
+    "",
+  ].join("\n");
+  assert.deepEqual(verifyPreactBrowserSetupErrors(scanWorkflow(wired).strippedText), []);
 });

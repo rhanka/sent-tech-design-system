@@ -119,12 +119,11 @@ describe("P2 form edges (signals at the edges, post-mount mutation)", () => {
           case "e-input":
           case "e-numberinput":
           case "e-passwordinput":
+          case "e-search":
           case "e-select":
           case "e-textarea":
           case "e-slider":
             return el.closest(".st-field")!;
-          case "e-search":
-            return el.closest(".st-search")!;
           case "e-rangeslider":
             return el.firstElementChild as HTMLElement;
           default:
