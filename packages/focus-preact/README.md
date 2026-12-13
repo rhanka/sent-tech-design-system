@@ -64,11 +64,23 @@ Rules the generator and `admitSnapshot` enforce:
 
 - `contracts` is sorted by `id`, ids are unique, and the table is non-empty
   (`SNAPSHOT_ARRAY_ORDER`, `SNAPSHOT_DUPLICATE`, `SNAPSHOT_FORMAT`).
-- Every `enum` is emitted in §2.4 order — ascending UTF-16 ordinal order of each
-  member's **JCS form**, not of the member — and admission refuses an unsorted
-  one (`CONTRACT_ORDER`). The generator sorts, so an author may write
-  `["neutral", …, "error"]`: what makes the rule hold is the sort on the way
-  out, not a hand-sorted source.
+- **Every** contractual set is emitted in §2.4 order — ascending UTF-16 ordinal
+  order of each member's **JCS form**, not of the member — and admission refuses
+  an unsorted one (`CONTRACT_ORDER`): `contracts`, `slots`, `slots[].children`,
+  `signals`, `events`, `events[].actions` (the permissions),
+  `propsSchema.required`, `propsSchema.oneOf`, `enum`, `checks`, `assetProps`
+  and `assetProps[].mediaTypes`. A duplicate in any of them is refused too
+  (`SNAPSHOT_DUPLICATE`, `SCHEMA_INVALID` for a repeated enum member, and a
+  repeated binding is refused separately). The generator sorts, so an author may
+  write `["neutral", …, "error"]`: what makes the rule hold is the sort on the
+  way out, not a hand-sorted source.
+- Every record is **closed**: an unknown field on the snapshot, a contract, a
+  slot, a signal, an event, a check, an asset declaration or a permission is a
+  refusal (`SNAPSHOT_UNKNOWN_FIELD`), and an optional declaration array that is
+  present must be an array of records (`SCHEMA_INVALID`). Permissions are a
+  closed grammar — `set`, `toggle`, `sort`, `filter`, `navigateAnchor`,
+  `exportComments` — each with its exact field list, and an export format is
+  `json` or `yaml`.
 - `propsSchema` and every `slots[].children` schema are **closed**
   (`additionalProperties: false` at every level, no `Record<string, …>`, no open
   object anywhere). The gate re-checks closure instead of trusting the file
@@ -80,6 +92,26 @@ Rules the generator and `admitSnapshot` enforce:
   by trusted DS code to a local signal, in the A2UI / MCP-UI `ui://` spirit.
 - Slots are bounded (`min`, `max`, a closed list of admissible children, and
   whether text is allowed).
+- A slot child is `SlotChild ::= Component | String` (spec §5): a **complete
+  component instance** — `kind`, `id`, `component`, the pinned
+  `contractDigest`, and its `props` envelope — or a bare JSON string for text.
+  There is no `{"kind":"text"}` node on the wire; generated slot schemas carry
+  one branch per declared child plus a `string` branch, and a child the contract
+  did not declare is refused structurally (`COMPONENT_SLOT_CHILD_UNKNOWN`).
+
+```json
+"slots": {
+  "body": [
+    "Adopter le kit Focus comme surface de lecture des dossiers.",
+    { "kind": "component", "id": "tag-risk", "component": "Tag",
+      "contractDigest": "sha256:…", "props": { "values": { "label": "Risque modéré" } } }
+  ]
+}
+```
+
+- `propsSchema` must accept object values only (spec §4): a union, an array or
+  an enum at that position is refused (`SCHEMA_INVALID`), so the props envelope
+  always has a closed object to walk.
 
 ### Canonicalisation and how a digest is recomputed offline
 
@@ -110,7 +142,7 @@ pin those numbers. The current values:
 
 | artefact | digest |
 | --- | --- |
-| snapshot `sentropic.focus.preact@1.0.0` | `sha256:85f6ddec31ad10c0f64ee80c9129697bc5ba2a57eb006a6a68b576f0217cc154` |
+| snapshot `sentropic.focus.preact@1.0.0` | `sha256:c7f049f9e4089ca19de9eb3b494f1d27edf8f9ede7e36bf81718c99ef19eb31f` |
 | `Card` | `sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e` |
 | `DataTable` | `sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69` |
 | `Tabs` | `sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1` |
@@ -147,7 +179,19 @@ resolution), `LIMIT_SECTION_DEPTH` and friends.
 Host bounds (F1 profile, `HOST_LIMITS` in `src/types.ts`) are stricter than the
 protocol maxima and are the ones a dossier is judged against: section depth 8,
 512 component instances, props depth 8, props volume 256 KiB, slot text 4,096
-characters, 64 children per slot, 1,000 items per data array. **There is no cap
+characters, 64 children per slot, 1,000 items per data array.
+`effectiveLimits()` clamps an embedder's table **down** to the protocol maxima,
+so a host cannot raise a budget by passing its own numbers.
+
+Admission is also bounded by the global budgets of spec §3, and the checks run
+iteratively and cumulatively *before* any recursive work: decoded input bytes
+(`LIMIT_INPUT_BYTES`), numeric token length (`LIMIT_NUMBER_TOKEN`), cumulative
+JSON nodes (`LIMIT_NODES`), Unicode scalars per string (`LIMIT_STRING`),
+properties per object (`LIMIT_PROPS_KEYS`), total `oneOf` branches across
+`propsSchema`, signals and events (`SCHEMA_LIMIT_EXCEEDED`), total declared
+checks, and instantiated checks over the whole render plan
+(`LIMIT_INSTANTIATED_CHECKS`). An over-budget input is refused before anything
+recursive runs on it. **There is no cap
 on the standalone HTML size** (owner decision): the builder reports bytes, it
 never refuses on size. `PROTOCOL_LIMITS.standaloneHtmlBytes` stays `null`.
 
@@ -157,6 +201,11 @@ never refuses on size. `PROTOCOL_LIMITS.standaloneHtmlBytes` stays `null`.
 node packages/focus-preact/scripts/build-standalone.mjs fixtures/dossier.demo.json -o out.html
 ```
 
+The manifest embedded in the artifact is verified record by record (closed
+fields, position, digest, order — a duplicate pair is refused, never collapsed
+into a map) and its size limit applies to the **actual serialised UTF-8 bytes**
+the exporter writes, not to the canonical form (`MANIFEST_SIZE_EXCEEDED`).
+
 One file, no network, no `@import`, no `fetch`: inline CSS with the CSP hashes
 computed over the exact inline bytes, `default-src 'none'`, `img-src data:`, no
 `frame-ancestors`. Only the components the dossier uses are bundled, and the
@@ -165,11 +214,11 @@ closure only) rather than the snapshot. The builder prints a size report split b
 SSR HTML, runtime JS and CSS, raw and gzip:
 
 ```
-artifact   85751 B (5 components, 2 island(s))
-  ssr-html        12638 B raw     2970 B gzip
-  runtime-js      53941 B raw    20214 B gzip
-  css             17368 B raw     3394 B gzip
-  total           85751 B raw    27119 B gzip
+artifact   86648 B (5 components, 3 island(s))
+  ssr-html        12643 B raw     2994 B gzip
+  runtime-js      54298 B raw    20361 B gzip
+  css             17903 B raw     3452 B gzip
+  total           86648 B raw    27341 B gzip
 ```
 
 Two builds of the same dossier are byte-identical. The server render is complete
@@ -200,10 +249,17 @@ Eligible for a Focus document: **114**. The four F1 contracts that were written
 by hand supersede their derived cells, which is why the derived-only counts are
 92 / 18 / 112.
 
+Each row also declares how much its verdict is worth, and the report counts the
+two apart (`counts.evidence`): **5 `verified`** rows carry an approved Focus
+contract admitted in the snapshot with a pinned `contractDigest`, and **217
+`estimated`** rows are derived from the `react` contract cell. An estimate is a
+migration item, never a claim that the component ships a declarative adapter
+today.
+
 ## Tests
 
 ```
-npm test            # vitest run --maxWorkers=2  (115 tests, 8 files)
+npm test            # vitest run --maxWorkers=2  (162 tests, 10 files)
 npm run check       # tsc --noEmit
 npm run test:browser  # Chromium already listening on CDP 9333
 ```
@@ -212,7 +268,10 @@ The unit suite covers canonicalisation against `node:crypto`, snapshot admission
 and digest pinning, the gate (acceptance and refusal, including the four negative
 fixtures), the anchor index, readiness, comment drafts, dispatch, and the
 artifact (byte-identical rebuild, no external URL, CSP hashes, selective
-bundling, sizes). The browser check opens the real `file://` output, sorts the
+bundling, sizes). `tests/conformance-r1.test.ts` holds one block per finding of
+the r1 conformance review — set ordering and duplicates, the slot wire grammar,
+closed records, manifest exactness, pointer proofs, fatal UTF-8, the admission
+budgets and the P3 vectors. The browser check opens the real `file://` output, sorts the
 table, switches tabs, exports both comment formats, asserts zero CSP violations
 and zero network requests, then re-opens with JavaScript disabled and asserts
 every row, panel and anchor is still visible, at 360, 412 and 1440 CSS pixels.

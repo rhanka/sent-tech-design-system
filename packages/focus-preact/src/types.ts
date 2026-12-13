@@ -24,9 +24,15 @@ export const NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,127}$/;
 export const DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/;
 /** `FamilyPart ::= [a-z] ([a-z] | Digit | "-"){0,62}` and dotted join. */
 export const SNAPSHOT_ID_PATTERN = /^[a-z][a-z0-9-]{0,62}(\.[a-z][a-z0-9-]{0,62})*$/;
-/** Exact SemVer 2.0.0, no ranges (spec §2.5). */
+/**
+ * Exact SemVer 2.0.0, no ranges (spec §1 `Version`, §2.5).
+ *
+ * Build metadata (`+build`) is part of the SemVer 2.0.0 grammar, so it is
+ * accepted here even though it is not part of precedence: §1 constrains the
+ * syntax of a version, not its ordering.
+ */
 export const SEMVER_PATTERN =
-  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?$/;
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
 
 // ---------------------------------------------------------------------------
 // Closed schema meta-schema (spec §4)
@@ -202,7 +208,12 @@ export interface Contract {
   adapterDigest: string;
   status: ContractStatus;
   reason: string;
-  propsSchema: ObjectSchema;
+  /**
+   * Spec §4: `propsSchema` MUST accept object values only. A discriminated
+   * union of object branches is admissible (`acceptsOnlyObjects`); the five F1
+   * contracts publish a closed object, which is the ordinary case.
+   */
+  propsSchema: Schema;
   slots?: SlotDeclaration[];
   signals?: SignalDeclaration[];
   events?: EventDeclaration[];
@@ -287,10 +298,11 @@ export interface ComponentProps {
   on?: { [key: string]: Action };
 }
 
-export interface TextSlotNode {
-  kind: "text";
-  text: string;
-}
+/**
+ * `SlotChild ::= Component | String` (spec §5). The string form IS the text
+ * child: `{kind:"text", …}` is not part of the wire grammar and is refused.
+ */
+export type SlotChild = ComponentSection | string;
 
 export interface ComponentSection {
   kind: typeof COMPONENT_KIND;
@@ -298,13 +310,11 @@ export interface ComponentSection {
   component: string;
   contractDigest: string;
   props: ComponentProps;
-  slots?: { [key: string]: SlotNode[] };
+  slots?: { [key: string]: SlotChild[] };
   caption?: string;
   alt?: string;
   accessibleName?: string;
 }
-
-export type SlotNode = TextSlotNode | ComponentSection;
 
 /** A section of the dossier. F1 validates `component` sections. */
 export interface DossierSection {
@@ -344,6 +354,7 @@ export const PROTOCOL_LIMITS = {
   totalOneOfBranches: 16_384,
   checksPerContract: 64,
   totalChecks: 8_192,
+  totalInstantiatedChecks: 65_536,
   childrenPerSlot: 64,
   itemsPerDataArray: 1_000,
   stringScalars: 16_384,

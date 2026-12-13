@@ -9,7 +9,7 @@
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { parseStrictJson } from "./canonical.js";
+import { DECODER_LIMITS, parseStrictJson } from "./canonical.js";
 import { findPackageRoot, resolvePaths } from "./root.js";
 import { buildStandalone, formatSizes } from "./artifact/standalone.js";
 import type { JsonValue } from "./types.js";
@@ -54,7 +54,9 @@ export async function main(options: CliOptions): Promise<number> {
 
   let dossier: JsonValue;
   try {
-    dossier = parseStrictJson(readFileSync(parsed.dossier, "utf8"));
+    // Raw bytes: a lossy `"utf8"` read would replace an invalid sequence with
+    // U+FFFD before the strict decoder could refuse it (spec §2.3).
+    dossier = parseStrictJson(readFileSync(parsed.dossier), { maxBytes: DECODER_LIMITS.dossierBytes });
   } catch (error) {
     process.stderr.write(`cannot read ${parsed.dossier}: ${String(error)}\n`);
     return 2;

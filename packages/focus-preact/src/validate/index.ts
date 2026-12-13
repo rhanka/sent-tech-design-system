@@ -18,10 +18,10 @@
  */
 
 import type { JsonValue } from "../canonical.js";
-import { canonicalize, countNodes, depthOf, escapePointer } from "../canonical.js";
+import { canonicalize, countNodes, depthOf, escapePointer, scalarsOf, utf8ByteLength } from "../canonical.js";
 import type { Refusal } from "../codes.js";
 import { compareRefusals } from "../codes.js";
-import { validateValue } from "../json-schema.js";
+import { isObjectSchema, validateValue } from "../json-schema.js";
 import type {
   Action,
   Check,
@@ -103,6 +103,18 @@ export interface ValidationResult {
 }
 
 const PROPS_ENVELOPE_KEYS = new Set(["values", "state", "on"]);
+/** Spec §5 `Component`, closed: an unspecified field is refused (§1). */
+const COMPONENT_SECTION_KEYS = new Set([
+  "kind",
+  "id",
+  "component",
+  "contractDigest",
+  "props",
+  "slots",
+  "caption",
+  "alt",
+  "accessibleName",
+]);
 const CODE_PROP_NAMES = new Set([
   "children",
   "dangerouslySetInnerHTML",
@@ -216,20 +228,23 @@ export function diffIdentities(previous: ContractDossier, next: ContractDossier)
 // Pointers and relational checks (spec §7)
 // ---------------------------------------------------------------------------
 
-/** RFC 6901 over document properties and arrays of the instance itself. */
+/**
+ * RFC 6901 over the own properties of the instance itself.
+ *
+ * WHAT IS NOT A LOOKUP
+ * Array indexing. Spec §7.2 admits no notation for it ("Array indexing,
+ * wildcard traversal, inherited properties and traversal into nested component
+ * instances MUST NOT be supported"), so a numeric token on an array is absent,
+ * not `array[n]`. Admission already refuses such a pointer; this keeps the
+ * runtime from disagreeing with the admission proof.
+ */
 export function resolvePointer(root: JsonValue, pointer: string): { found: boolean; value: JsonValue } {
   if (pointer === "") return { found: true, value: root };
   if (!pointer.startsWith("/")) return { found: false, value: null };
   let current: JsonValue = root;
   for (const raw of pointer.slice(1).split("/")) {
+    if (/~(?![01])/.test(raw)) return { found: false, value: null };
     const token = raw.replace(/~1/g, "/").replace(/~0/g, "~");
-    if (Array.isArray(current)) {
-      if (!/^\d+$/.test(token)) return { found: false, value: null };
-      const index = Number(token);
-      if (index >= current.length) return { found: false, value: null };
-      current = current[index] as JsonValue;
-      continue;
-    }
     if (!isRecord(current) || !Object.prototype.hasOwnProperty.call(current, token)) return { found: false, value: null };
     current = current[token] as JsonValue;
   }
@@ -480,9 +495,28 @@ function scanRemoteResources(value: JsonValue, path: string, declaredAssets: Set
 // The gate
 // ---------------------------------------------------------------------------
 
+/**
+ * A host profile MAY be stricter than spec §3 and never looser: every value is
+ * clamped down to the protocol maximum, so an embedder cannot raise a budget by
+ * passing its own table.
+ */
+export function effectiveLimits(host: Partial<HostLimits> = {}): HostLimits {
+  const merged = { ...HOST_LIMITS, ...host };
+  return {
+    componentDepth: Math.min(merged.componentDepth, PROTOCOL_LIMITS.componentDepth),
+    componentInstances: Math.min(merged.componentInstances, PROTOCOL_LIMITS.componentInstances),
+    propsDepth: Math.min(merged.propsDepth, PROTOCOL_LIMITS.dataDepth),
+    propsVolumeBytes: merged.propsVolumeBytes,
+    slotText: Math.min(merged.slotText, PROTOCOL_LIMITS.stringScalars),
+    slotChildren: Math.min(merged.slotChildren, PROTOCOL_LIMITS.childrenPerSlot),
+    dataItems: Math.min(merged.dataItems, PROTOCOL_LIMITS.itemsPerDataArray),
+    stringScalars: Math.min(merged.stringScalars, PROTOCOL_LIMITS.stringScalars),
+  };
+}
+
 export function validateDossier(input: unknown, options: ValidateOptions): ValidationResult {
   const refusals: Refusal[] = [];
-  const limits = options.limits ?? HOST_LIMITS;
+  const limits = effectiveLimits(options.limits);
   const snapshot = options.snapshot;
 
   if (!isRecord(input)) {
@@ -522,22 +556,18 @@ export function validateDossier(input: unknown, options: ValidateOptions): Valid
       refusals.push(refusal("SECTION_KIND_INVALID", path, "a slot child must be an object"));
       return null;
     }
-    if (node.kind === "text") {
-      if (typeof node.text !== "string") {
-        refusals.push(refusal("COMPONENT_SLOT_UNKNOWN", `${path}/text`, "a text node carries a text string"));
-        return null;
-      }
-      if (slotDeclaration !== null && !slotDeclaration.text) {
-        refusals.push(refusal("COMPONENT_SLOT_TEXT_FORBIDDEN", path, "this slot does not admit text"));
-      }
-      if ([...node.text].length > limits.slotText) {
-        refusals.push(refusal("LIMIT_SLOT_TEXT", path, `${[...node.text].length} scalars exceed ${limits.slotText}`));
-      }
+    if (typeof node === "string") {
+      refusals.push(refusal("SECTION_KIND_INVALID", path, "a slot child is a component or a string, not a bare string here"));
       return null;
     }
     if (node.kind !== "component") {
-      refusals.push(refusal("SECTION_KIND_INVALID", `${path}/kind`, "only component and text nodes are admissible here"));
+      refusals.push(refusal("SECTION_KIND_INVALID", `${path}/kind`, "only component instances and strings are admissible here"));
       return null;
+    }
+    for (const key of Object.keys(node)) {
+      if (!COMPONENT_SECTION_KEYS.has(key)) {
+        refusals.push(refusal("SECTION_UNKNOWN_FIELD", `${path}/${escapePointer(key)}`, `"${key}" is not a field of a component instance`));
+      }
     }
     if (depthValue > limits.componentDepth) {
       refusals.push(refusal("LIMIT_SECTION_DEPTH", path, `component nesting depth ${depthValue} exceeds ${limits.componentDepth}`));
@@ -612,7 +642,8 @@ export function validateDossier(input: unknown, options: ValidateOptions): Valid
           ),
         );
       }
-      if (!Object.prototype.hasOwnProperty.call(contract.propsSchema.properties, key)) {
+      const declared = isObjectSchema(contract.propsSchema) ? contract.propsSchema.properties : null;
+      if (declared !== null && !Object.prototype.hasOwnProperty.call(declared, key)) {
         refusals.push(refusal("COMPONENT_PROP_UNKNOWN", `${path}/props/values/${escapePointer(key)}`, `"${key}" is not declared by ${contract.id}`));
       }
     }
@@ -769,9 +800,22 @@ export function validateDossier(input: unknown, options: ValidateOptions): Valid
         }
         const rendered: SlotChildInstance[] = [];
         for (const [index, child] of list.entries()) {
-          const instance = walk(child, `${slotPath}/${index}`, depthValue + 1, contract, declaration);
+          const childPath = `${slotPath}/${index}`;
+          // `SlotChild ::= Component | String` (spec §5): the string form IS the
+          // text child. `{kind:"text", …}` is not part of the wire grammar.
+          if (typeof child === "string") {
+            if (!declaration.text) {
+              refusals.push(refusal("COMPONENT_SLOT_TEXT_FORBIDDEN", childPath, "this slot does not admit text"));
+            }
+            const scalars = scalarsOf(child);
+            if (scalars > limits.slotText) {
+              refusals.push(refusal("LIMIT_SLOT_TEXT", childPath, `${scalars} scalars exceed ${limits.slotText}`));
+            }
+            rendered.push({ kind: "text", text: child });
+            continue;
+          }
+          const instance = walk(child, childPath, depthValue + 1, contract, declaration);
           if (instance !== null) rendered.push(instance);
-          else if (isRecord(child) && child.kind === "text" && typeof child.text === "string") rendered.push({ kind: "text", text: child.text });
         }
         children.set(name, rendered);
       }
@@ -798,6 +842,11 @@ export function validateDossier(input: unknown, options: ValidateOptions): Valid
   }
 
   const plan = flatten(roots);
+  let instantiatedChecks = 0;
+  for (const instance of plan) instantiatedChecks += (instance.contract.checks ?? []).length;
+  if (instantiatedChecks > PROTOCOL_LIMITS.totalInstantiatedChecks) {
+    refusals.push(refusal("LIMIT_INSTANTIATED_CHECKS", "", `${instantiatedChecks} instantiated checks exceed ${PROTOCOL_LIMITS.totalInstantiatedChecks}`));
+  }
   const identity = options.previous === undefined ? null : diffIdentities(options.previous, dossier);
   for (const change of identity?.retyped ?? []) {
     refusals.push(refusal("ANCHOR_ID_MOVED_KIND", "", `anchor "${change.id}" moved from ${change.from} to ${change.to}`));
@@ -805,7 +854,7 @@ export function validateDossier(input: unknown, options: ValidateOptions): Valid
 
   const manifest = projectManifest(roots, snapshot, refusals);
   if (manifest !== null) {
-    const size = new TextEncoder().encode(canonicalize(manifest as unknown as JsonValue)).length;
+    const size = utf8ByteLength(serializeManifest(manifest));
     if (size > PROTOCOL_LIMITS.manifestBytes) {
       refusals.push(refusal("MANIFEST_SIZE_EXCEEDED", "", `${size} bytes exceed ${PROTOCOL_LIMITS.manifestBytes}`));
     }
@@ -893,23 +942,105 @@ function emptyResult(refusals: Refusal[], anchors: AnchorEntry[] = []): Validati
   };
 }
 
-/** Manifest verification against a supplied projection (spec §8). */
-export function verifyManifest(manifest: ComponentManifest, expected: ComponentManifest, refusals: Refusal[]): void {
-  if (!sameSchema(manifest.contractSnapshot as unknown as JsonValue, expected.contractSnapshot as unknown as JsonValue)) {
-    refusals.push(refusal("SNAPSHOT_REF_MISMATCH", "/manifest/contractSnapshot", "referenced snapshot differs"));
+/**
+ * The bytes the exporter writes for a record, and nothing else (spec §8).
+ *
+ * WHY PRETTY-PRINTED AND NOT CANONICAL
+ * The artifact embeds the manifest as pretty-printed JSON inside
+ * `<script type="application/json" id="focus-manifest">`. Measured on the
+ * canonical form, the 1,048,576-byte budget would describe a document nobody
+ * emits; the exporter and the gate now share this one serializer, so the limit
+ * applies to the bytes that actually ship.
+ */
+export function serializeManifest(manifest: ComponentManifest): string {
+  return JSON.stringify(manifest, null, 2);
+}
+
+const MANIFEST_RECORD_KEYS = ["components", "contractSnapshot"];
+const SNAPSHOT_REF_KEYS = ["digest", "id", "version"];
+const MANIFEST_COMPONENT_KEYS = ["contractDigest", "id"];
+
+function closedKeys(value: { [key: string]: JsonValue }, keys: readonly string[]): boolean {
+  const actual = Object.keys(value).sort();
+  return actual.length === keys.length && actual.every((key, index) => key === keys[index]);
+}
+
+/**
+ * Manifest verification against a supplied projection (spec §8).
+ *
+ * The window between the exporter and the gate is exactly where a duplicate or
+ * an extra field disappears: a `Map` keyed by id silently keeps the last one,
+ * so a manifest carrying two digests for one component would verify. Every
+ * record is compared closed and positionally, per the spec's "Any addition,
+ * omission, duplicate pair, incorrect digest, incorrect ordering or unknown
+ * field MUST cause refusal".
+ */
+export function verifyManifest(manifest: unknown, expected: ComponentManifest, refusals: Refusal[]): void {
+  if (!isRecord(manifest)) {
+    refusals.push(refusal("MANIFEST_RECORD_INVALID", "/manifest", "the manifest must be an object"));
+    return;
   }
-  const actual = new Map(manifest.components.map((entry) => [entry.id, entry.contractDigest]));
-  const wanted = new Map(expected.components.map((entry) => [entry.id, entry.contractDigest]));
-  for (const [id, digest] of wanted) {
-    const declared = actual.get(id);
-    if (declared === undefined) refusals.push(refusal("MANIFEST_COMPONENT_MISSING", `/manifest/components/${id}`, "recursively used contract is missing"));
-    else if (declared !== digest) refusals.push(refusal("MANIFEST_DIGEST_MISMATCH", `/manifest/components/${id}`, "digest differs"));
+  if (!closedKeys(manifest, MANIFEST_RECORD_KEYS)) {
+    refusals.push(refusal("MANIFEST_RECORD_INVALID", "/manifest", "the manifest carries unknown or missing fields"));
+    return;
   }
-  for (const id of actual.keys()) {
-    if (!wanted.has(id)) refusals.push(refusal("MANIFEST_COMPONENT_EXTRA", `/manifest/components/${id}`, "unused contract is declared"));
+  const ref = manifest.contractSnapshot;
+  if (!isRecord(ref) || !closedKeys(ref, SNAPSHOT_REF_KEYS)) {
+    refusals.push(refusal("MANIFEST_RECORD_INVALID", "/manifest/contractSnapshot", "the snapshot reference is not a closed {id, version, digest}"));
+  } else if (ref.id !== expected.contractSnapshot.id || ref.version !== expected.contractSnapshot.version) {
+    refusals.push(refusal("SNAPSHOT_UNKNOWN", "/manifest/contractSnapshot", "referenced snapshot triple differs"));
+  } else if (ref.digest !== expected.contractSnapshot.digest) {
+    refusals.push(refusal("SNAPSHOT_REF_MISMATCH", "/manifest/contractSnapshot", "referenced snapshot digest differs"));
   }
-  const order = manifest.components.map((entry) => entry.id);
+
+  const components = manifest.components;
+  if (!Array.isArray(components)) {
+    refusals.push(refusal("MANIFEST_RECORD_INVALID", "/manifest/components", "components must be an array"));
+    return;
+  }
+  const seen = new Set<string>();
+  const pairs: { id: string; contractDigest: string }[] = [];
+  for (const [index, entry] of components.entries()) {
+    const at = `/manifest/components/${index}`;
+    if (!isRecord(entry) || !closedKeys(entry, MANIFEST_COMPONENT_KEYS)) {
+      refusals.push(refusal("MANIFEST_RECORD_INVALID", at, "a component record is a closed {id, contractDigest}"));
+      continue;
+    }
+    const id = entry.id;
+    const contractDigest = entry.contractDigest;
+    if (typeof id !== "string" || !NAME_PATTERN.test(id)) {
+      refusals.push(refusal("MANIFEST_RECORD_INVALID", `${at}/id`, "invalid component id"));
+      continue;
+    }
+    if (typeof contractDigest !== "string" || !DIGEST_PATTERN.test(contractDigest)) {
+      refusals.push(refusal("MANIFEST_RECORD_INVALID", `${at}/contractDigest`, "invalid digest"));
+      continue;
+    }
+    if (seen.has(id)) {
+      refusals.push(refusal("MANIFEST_RECORD_INVALID", at, `duplicate pair for ${id}`));
+      continue;
+    }
+    seen.add(id);
+    pairs.push({ id, contractDigest });
+  }
+  const order = pairs.map((entry) => entry.id);
   if (order.join("\u0000") !== [...order].sort().join("\u0000")) {
     refusals.push(refusal("SNAPSHOT_ARRAY_ORDER", "/manifest/components", "manifest components must be sorted by id"));
+  }
+  const wanted = new Map(expected.components.map((entry) => [entry.id, entry.contractDigest]));
+  for (const pair of pairs) {
+    const digest = wanted.get(pair.id);
+    if (digest === undefined) {
+      refusals.push(refusal("MANIFEST_COMPONENT_EXTRA", `/manifest/components/${pair.id}`, "unused contract is declared"));
+    } else if (digest !== pair.contractDigest) {
+      refusals.push(refusal("MANIFEST_DIGEST_MISMATCH", `/manifest/components/${pair.id}`, "digest differs"));
+    }
+  }
+  for (const id of wanted.keys()) {
+    if (!seen.has(id)) refusals.push(refusal("MANIFEST_COMPONENT_MISSING", `/manifest/components/${id}`, "recursively used contract is missing"));
+  }
+  const size = utf8ByteLength(serializeManifest(manifest as unknown as ComponentManifest));
+  if (size > PROTOCOL_LIMITS.manifestBytes) {
+    refusals.push(refusal("MANIFEST_SIZE_EXCEEDED", "/manifest", `${size} bytes exceed ${PROTOCOL_LIMITS.manifestBytes}`));
   }
 }

@@ -12,7 +12,7 @@
  */
 
 import type { JsonValue } from "./canonical.js";
-import { canonicalize, escapePointer } from "./canonical.js";
+import { canonicalize, escapePointer, scalarsOf } from "./canonical.js";
 import type { Refusal } from "./codes.js";
 import type {
   Contract,
@@ -20,7 +20,9 @@ import type {
   ObjectSchema,
   Schema,
   Scalar,
+  SignalDeclaration,
   SlotDeclaration,
+  UnionSchema,
 } from "./types.js";
 import { PROTOCOL_LIMITS } from "./types.js";
 
@@ -75,6 +77,29 @@ export function compareEnumMembers(left: Scalar, right: Scalar): number {
 /** The emitted order of an enum. The generator uses it; admission enforces it. */
 export function sortEnumMembers(values: readonly Scalar[]): Scalar[] {
   return [...values].sort(compareEnumMembers);
+}
+
+/**
+ * §2.4 order for the sets whose key is the complete JCS representation:
+ * `checks`, `actions`, `enum`, `oneOf`. Sorting the *canonical* form is what
+ * makes the order reproducible by any implementation that can hash the record.
+ */
+export function compareJcs(left: JsonValue, right: JsonValue): number {
+  return compareOrdinal(canonicalize(left), canonicalize(right));
+}
+
+export function sortByJcs<T>(values: readonly T[]): T[] {
+  return [...values].sort((left, right) => compareJcs(left as unknown as JsonValue, right as unknown as JsonValue));
+}
+
+/** §2.4 order for the sets whose key is the string value itself. */
+export function sortedStrings(values: readonly string[]): string[] {
+  return [...values].sort(compareOrdinal);
+}
+
+/** Equality of two arrays under one key function, for the ordering checks. */
+export function sameOrder<T>(left: readonly T[], right: readonly T[], key: (value: T) => string): boolean {
+  return left.map(key).join("\u0000") === right.map(key).join("\u0000");
 }
 
 function typesOf(schema: NonUnionSchema): Set<string> {
@@ -135,8 +160,15 @@ export function admitSchema(schema: unknown, path = "", depth = 0): Refusal[] {
         for (const key of required) {
           if (!(key in schema.properties)) push("SCHEMA_INVALID", `${path}/required`, `required key "${key}" is not declared`);
         }
+        if (!sameOrder(required, sortedStrings(required), (key) => key)) {
+          push("CONTRACT_ORDER", `${path}/required`, "required must be sorted by string value");
+        }
       }
-      for (const key of Object.keys(schema.properties)) {
+      const propertyKeys = Object.keys(schema.properties);
+      if (propertyKeys.length > PROTOCOL_LIMITS.propertiesPerObject) {
+        push("SCHEMA_LIMIT_EXCEEDED", `${path}/properties`, `more than ${PROTOCOL_LIMITS.propertiesPerObject} properties`);
+      }
+      for (const key of propertyKeys) {
         refusals.push(...admitSchema(schema.properties[key], `${path}/properties/${escapePointer(key)}`, depth + 1));
       }
       break;
@@ -191,6 +223,9 @@ export function admitSchema(schema: unknown, path = "", depth = 0): Refusal[] {
           push("SCHEMA_INVALID", `${path}/enum/${index}`, "enum values must be scalars");
           continue;
         }
+        if (typeof item === "string" && scalarsOf(item) > PROTOCOL_LIMITS.stringScalars) {
+          push("SCHEMA_LIMIT_EXCEEDED", `${path}/enum/${index}`, `enum string exceeds ${PROTOCOL_LIMITS.stringScalars} scalars`);
+        }
         const key = scalarKey(item as Scalar);
         if (seen.has(key)) push("SCHEMA_INVALID", `${path}/enum/${index}`, "duplicate enum value");
         seen.add(key);
@@ -211,6 +246,11 @@ export function admitSchema(schema: unknown, path = "", depth = 0): Refusal[] {
       if (branches.length < 2) push("SCHEMA_INVALID", `${path}/oneOf`, "oneOf needs at least two branches");
       if (branches.length > PROTOCOL_LIMITS.oneOfBranches) {
         push("SCHEMA_LIMIT_EXCEEDED", `${path}/oneOf`, `oneOf branches exceed ${PROTOCOL_LIMITS.oneOfBranches}`);
+      }
+      const forms = branches.map((branch) => canonicalize(branch as JsonValue));
+      if (new Set(forms).size !== forms.length) push("SCHEMA_INVALID", `${path}/oneOf`, "duplicate union branch");
+      if (!sameOrder(forms, [...forms].sort(compareOrdinal), (form) => form)) {
+        push("CONTRACT_ORDER", `${path}/oneOf`, "oneOf branches must be sorted by their JCS form");
       }
       for (const [index, branch] of branches.entries()) {
         if (schemaKind(branch) === "oneOf") push("SCHEMA_INVALID", `${path}/oneOf/${index}`, "nested oneOf is not allowed");
@@ -380,68 +420,198 @@ export function validateValue(schema: Schema, value: JsonValue, path = ""): Valu
   }
 }
 
+// ---------------------------------------------------------------------------
+// Closed document branches (spec §5, §6)
+// ---------------------------------------------------------------------------
+
+/** The contract table a nested slot branch resolves against. */
+export interface ContractLookup {
+  get(id: string): Contract | undefined;
+}
+
+export function lookupOf(contracts: readonly Contract[]): ContractLookup {
+  const byId = new Map(contracts.map((contract) => [contract.id, contract]));
+  return { get: (id: string) => byId.get(id) };
+}
+
 /**
- * The closed `slots` schema of one contract: one property per declared slot,
- * `additionalProperties:false` at every level, cardinality carried by
- * minItems/maxItems.
+ * How many nested instance levels the PUBLISHED slot branches describe.
+ *
+ * WHY A BOUND AND NOT THE FULL RECURSION
+ * `SlotChild ::= Component | String` (spec §5) is recursive, and the closed
+ * subset of spec §4 has no `$ref`; spec §3 also forbids recursive expansion of
+ * the component-reference graph. A published schema is therefore a projection
+ * of that recursion, cut at a stated depth, and the gate — which walks the plan
+ * instance by instance — is the authority beyond it. Every branch that IS
+ * emitted is a complete instance, never an identity stub.
+ */
+export const SLOT_INSTANCE_DEPTH = 3;
+
+const MAX_TEXT_SCALARS = PROTOCOL_LIMITS.stringScalars;
+const MAX_NAME_SCALARS = 128;
+
+function closedObject(properties: { [key: string]: Schema }, required: string[]): ObjectSchema {
+  return { type: "object", additionalProperties: false, properties, required: sortedStrings(required) };
+}
+
+function stringSchema(maxLength: number, minLength = 0): Schema {
+  return minLength > 0 ? { type: "string", minLength, maxLength } : { type: "string", maxLength };
+}
+
+/** The closed literal value schema: a literal must fit the destination. */
+function valueSourceSchema(signal: SignalDeclaration): Schema {
+  const fromEvent: ObjectSchema = closedObject({ from: { const: "event" } }, ["from"]);
+  const fromEventField: ObjectSchema = closedObject(
+    { from: { const: "event" }, field: stringSchema(MAX_NAME_SCALARS, 1) },
+    ["from", "field"],
+  );
+  const fromState: ObjectSchema = closedObject({ from: { const: "state" }, name: stringSchema(MAX_NAME_SCALARS, 1) }, [
+    "from",
+    "name",
+  ]);
+  const fromLiteral: ObjectSchema = closedObject({ from: { const: "literal" }, value: signal.schema }, [
+    "from",
+    "value",
+  ]);
+  return { oneOf: sortByJcs<NonUnionSchema>([fromEvent, fromEventField, fromState, fromLiteral]) };
+}
+
+/**
+ * The action branches an event declaration permits, one closed object each.
+ * A branch exists only when the contract declares it: there is no generic
+ * "action" fallback, so an undeclared target is refused structurally.
+ */
+function actionBranches(contract: Contract, eventName: string): NonUnionSchema[] {
+  const event = (contract.events ?? []).find((candidate) => candidate.name === eventName);
+  const signals = new Map((contract.signals ?? []).map((signal) => [signal.name, signal]));
+  const branches: NonUnionSchema[] = [];
+  for (const permission of event?.actions ?? []) {
+    if (permission.action === "navigateAnchor") {
+      branches.push(closedObject({ action: { const: "navigateAnchor" }, anchor: stringSchema(MAX_NAME_SCALARS, 2) }, ["action", "anchor"]));
+      continue;
+    }
+    if (permission.action === "exportComments") {
+      branches.push(
+        closedObject({ action: { const: "exportComments" }, format: { enum: ["json", "yaml"] } }, ["action", "format"]),
+      );
+      continue;
+    }
+    const signal = signals.get(permission.state);
+    if (signal === undefined) continue;
+    if (permission.action === "toggle") {
+      branches.push(closedObject({ action: { const: "toggle" }, state: { const: signal.name } }, ["action", "state"]));
+      continue;
+    }
+    branches.push(
+      closedObject(
+        { action: { const: permission.action }, state: { const: signal.name }, value: valueSourceSchema(signal) },
+        ["action", "state", "value"],
+      ),
+    );
+  }
+  return branches;
+}
+
+/** The closed `props` schema of one component branch. */
+export function propsEnvelopeSchema(contract: Contract): ObjectSchema {
+  const properties: { [key: string]: Schema } = { values: contract.propsSchema };
+  const required: string[] = ["values"];
+  const signals = contract.signals ?? [];
+  if (signals.length > 0) {
+    const stateProperties: { [key: string]: Schema } = {};
+    for (const signal of [...signals].sort((left, right) => (left.name < right.name ? -1 : 1))) {
+      stateProperties[signal.name] = signal.schema;
+    }
+    properties.state = closedObject(stateProperties, Object.keys(stateProperties).sort());
+    required.push("state");
+  }
+  const events = contract.events ?? [];
+  if (events.length > 0) {
+    const onProperties: { [key: string]: Schema } = {};
+    for (const event of [...events].sort((left, right) => (left.name < right.name ? -1 : 1))) {
+      const branches = sortByJcs(actionBranches(contract, event.name));
+      if (branches.length === 1) onProperties[event.name] = branches[0] as Schema;
+      else if (branches.length > 1) onProperties[event.name] = { oneOf: branches };
+    }
+    properties.on = closedObject(onProperties, []);
+  }
+  return closedObject(properties, required);
+}
+
+/**
+ * One complete `Component` instance of `contract` (spec §5), closed at every
+ * level. `remaining` is the number of further nested instance levels the
+ * branch describes; at zero the `slots` member is not declared, which is the
+ * documented cut of `SLOT_INSTANCE_DEPTH` rather than an open fallback.
+ */
+export function componentInstanceSchema(contract: Contract, registry: ContractLookup, remaining: number): ObjectSchema {
+  const properties: { [key: string]: Schema } = {
+    kind: { const: "component" },
+    id: stringSchema(MAX_NAME_SCALARS, 1),
+    component: { const: contract.id },
+    contractDigest: { const: contract.contractDigest },
+    props: propsEnvelopeSchema(contract),
+  };
+  const required = ["kind", "id", "component", "contractDigest", "props"];
+  if ((contract.slots ?? []).length > 0 && remaining > 0) {
+    properties.slots = deriveSlotsSchema(contract, registry, remaining);
+    if ((contract.slots ?? []).some((slot) => slot.min > 0)) required.push("slots");
+  }
+  properties.caption = stringSchema(MAX_TEXT_SCALARS);
+  properties.alt = stringSchema(MAX_TEXT_SCALARS);
+  properties.accessibleName = stringSchema(MAX_TEXT_SCALARS);
+  return closedObject(properties, required);
+}
+
+/**
+ * The closed `slots` schema of one contract, one property per declared slot.
  *
  * WHAT THE ITEM UNION SAYS
- * A slot item is a component identity or a text node. Component identity is
- * closed by `const` discriminants, so the schema itself refuses a child the
- * contract did not declare. The nested section's OWN payload is validated by
- * the gate against that child's `(component, contractDigest)` branch (spec §5,
- * "Nested component"), which is what keeps the expansion finite: the closed
- * subset has no `$ref`, so a depth-8 document schema would otherwise duplicate
- * the whole catalogue once per path.
+ * `SlotChild ::= Component | String`: a declared child is a COMPLETE instance
+ * of that child's own branch (identity, pinned digest, its props envelope, its
+ * accessibility strings), and text is a plain JSON string — the normative wire
+ * form, not a `{kind:"text"}` node the spec never defines. The union is
+ * discriminated by `component` constants, so a child the contract did not
+ * declare is refused structurally, with no permissive fallback.
  */
-export function deriveSlotsSchema(contract: Contract): ObjectSchema {
+export function deriveSlotsSchema(
+  contract: Contract,
+  registry: ContractLookup = lookupOf([contract]),
+  remaining = SLOT_INSTANCE_DEPTH,
+): ObjectSchema {
   const properties: { [key: string]: Schema } = {};
   const required: string[] = [];
   for (const slot of contract.slots ?? []) {
-    properties[slot.name] = slotItemArray(slot);
+    properties[slot.name] = slotItemArray(slot, registry, remaining);
     if (slot.min > 0) required.push(slot.name);
   }
-  return {
-    type: "object",
-    additionalProperties: false,
-    properties,
-    required: required.sort(compareOrdinal),
-  };
+  return closedObject(properties, required);
 }
 
-function slotItemArray(slot: SlotDeclaration): Schema {
-  const identities = [...new Set(slot.children)].sort(compareOrdinal);
-  const componentBranch: ObjectSchema = {
-    type: "object",
-    additionalProperties: false,
-    properties: {
-      kind: { const: "component" },
-      component: { enum: identities },
-    },
-    required: ["kind", "component"],
-  };
-  const items: Schema = slot.text
-    ? {
-        oneOf: [
-          componentBranch,
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "text" },
-              text: { type: "string", minLength: 0, maxLength: PROTOCOL_LIMITS.stringScalars },
-            },
-            required: ["kind", "text"],
-          },
-        ],
-      }
-    : componentBranch;
+function slotItemArray(slot: SlotDeclaration, registry: ContractLookup, remaining: number): Schema {
+  const branches: NonUnionSchema[] = [];
+  for (const childId of sortedStrings([...new Set(slot.children)])) {
+    const child = registry.get(childId);
+    if (child === undefined) throw new Error(`slot ${slot.name} declares ${childId}, absent from the contract table`);
+    branches.push(componentInstanceSchema(child, registry, remaining - 1));
+  }
+  if (slot.text) branches.push(stringSchema(MAX_TEXT_SCALARS) as NonUnionSchema);
+  const items: Schema = branches.length === 1 ? (branches[0] as NonUnionSchema) : ({ oneOf: sortByJcs(branches) } as UnionSchema);
   return {
     type: "array",
     maxItems: slot.max,
     ...(slot.min > 0 ? { minItems: slot.min } : {}),
     items,
   };
+}
+
+/** The closed v2.1 `component` section schema of one contract branch. */
+export function sectionSchema(
+  contract: Contract,
+  registry: ContractLookup = lookupOf([contract]),
+  remaining = SLOT_INSTANCE_DEPTH,
+): ObjectSchema {
+  return componentInstanceSchema(contract, registry, remaining);
 }
 
 /** Ordinal (locale-free) comparison used for every canonical array order. */
@@ -451,4 +621,16 @@ export function compareOrdinal(left: string, right: string): number {
 
 export function isObjectSchema(schema: Schema): schema is ObjectSchema {
   return schemaKind(schema) === "object";
+}
+
+/**
+ * `propsSchema` MUST accept object values only (spec §4). A union is admitted
+ * when every branch does, so a discriminated object union is legal and a union
+ * with a string or array branch is not.
+ */
+export function acceptsOnlyObjects(schema: Schema): boolean {
+  const kind = schemaKind(schema);
+  if (kind === "object") return true;
+  if (kind === "oneOf") return (schema as UnionSchema).oneOf.every((branch) => acceptsOnlyObjects(branch));
+  return false;
 }

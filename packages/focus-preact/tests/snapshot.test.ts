@@ -11,9 +11,9 @@ import { admitSnapshot, contractDigestOf, snapshotDigestOf, snapshotWitness } fr
 import type { JsonValue } from "../src/canonical.js";
 import { canonicalize } from "../src/canonical.js";
 import { admitSchema, compareOrdinal } from "../src/json-schema.js";
-import { sortEnumsDeep } from "../src/generate/index.js";
+import { sortSchemaSets } from "../src/generate/index.js";
 import { CONTRACT_SNAPSHOT_FORMAT } from "../src/types.js";
-import type { ContractSnapshot } from "../src/types.js";
+import type { ContractSnapshot, Schema } from "../src/types.js";
 import { clone, contract, fixture, generated, snapshot } from "./helpers.js";
 
 const F1 = ["Card", "DataTable", "Tabs", "Tag", "Tile"] as const;
@@ -77,7 +77,7 @@ describe("digests are recomputable offline from the snapshot alone (P1-9)", () =
       Tag: "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00",
       Tile: "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5",
     });
-    expect(snapshot().value.snapshotDigest).toBe("sha256:85f6ddec31ad10c0f64ee80c9129697bc5ba2a57eb006a6a68b576f0217cc154");
+    expect(snapshot().value.snapshotDigest).toBe("sha256:c7f049f9e4089ca19de9eb3b494f1d27edf8f9ede7e36bf81718c99ef19eb31f");
   });
 
   it("is the digest the demo dossier pins", () => {
@@ -188,7 +188,11 @@ describe("enum order: every enum is §2.4 sorted, and admission enforces it", ()
   });
 
   it("sorts an enum the author wrote in another order, wherever it sits", () => {
-    const authored = {
+    const authored: {
+      propsSchema: Schema;
+      signals: { name: string; bind: string; schema: Schema }[];
+      events: { name: string; payloadSchema: Schema }[];
+    } = {
       propsSchema: {
         type: "object",
         additionalProperties: false,
@@ -208,13 +212,19 @@ describe("enum order: every enum is §2.4 sorted, and admission enforces it", ()
         },
       ],
       events: [{ name: "format", payloadSchema: { enum: ["yaml", "json"] } }],
-    } as const;
+    };
     expect(admitSchema(authored.propsSchema).map((item) => item.code)).toEqual(["CONTRACT_ORDER"]);
 
-    const emitted = sortEnumsDeep(authored);
-    expect(emitted.propsSchema.properties.tone.enum).toEqual(["error", "info", "neutral", "success", "warning"]);
-    expect(emitted.signals[0]!.schema.properties.direction.enum).toEqual(["asc", "desc"]);
-    expect(emitted.events[0]!.payloadSchema.enum).toEqual(["json", "yaml"]);
+    const emitted = {
+      propsSchema: sortSchemaSets(authored.propsSchema),
+      signals: authored.signals.map((signal) => ({ ...signal, schema: sortSchemaSets(signal.schema) })),
+      events: authored.events.map((event) => ({ ...event, payloadSchema: sortSchemaSets(event.payloadSchema) })),
+    };
+    const props = emitted.propsSchema as unknown as { properties: { tone: { enum: string[] } } };
+    const signal = emitted.signals[0]!.schema as unknown as { properties: { direction: { enum: string[] } } };
+    expect(props.properties.tone.enum).toEqual(["error", "info", "neutral", "success", "warning"]);
+    expect(signal.properties.direction.enum).toEqual(["asc", "desc"]);
+    expect((emitted.events[0]!.payloadSchema as unknown as { enum: string[] }).enum).toEqual(["json", "yaml"]);
     // What the generator emits is what the gate admits: the two halves agree.
     expect(admitSchema(emitted.propsSchema)).toEqual([]);
     expect(admitSchema(emitted.signals[0]!.schema)).toEqual([]);
@@ -223,7 +233,7 @@ describe("enum order: every enum is §2.4 sorted, and admission enforces it", ()
 });
 
 function enumOf(id: string, property: string): unknown {
-  const schema = contract(id).propsSchema.properties[property] as unknown as { enum?: unknown[] };
+  const schema = (contract(id).propsSchema as unknown as { properties: Record<string, unknown> }).properties[property] as { enum?: unknown[] };
   return schema.enum;
 }
 

@@ -69,18 +69,13 @@ describe("global anchor index", () => {
     expect(codes).toContain("COMPONENT_UNKNOWN");
   });
 
-  it("never treats an id inside props, or on a text node, as an anchor", () => {
+  it("never treats an id inside props as an anchor", () => {
     const dossier = clone(fixture("dossier.demo.json"));
-    const card = dossier.sections[0] as unknown as {
-      props: { values: Record<string, unknown> };
-      slots: { body: Record<string, unknown>[] };
-    };
+    const card = dossier.sections[0] as unknown as { props: { values: Record<string, unknown> } };
     card.props.values.rows = [{ id: "row-id", label: "not an anchor" }];
-    card.slots.body[0] = { kind: "text", text: "texte", id: "text-id" };
     const index = buildAnchorIndex(dossier);
     expect(index.anchors).toHaveLength(10);
     expect(index.anchors.map((anchor) => anchor.id)).not.toContain("row-id");
-    expect(index.anchors.map((anchor) => anchor.id)).not.toContain("text-id");
   });
 
   it("refuses an empty or malformed anchor id", () => {

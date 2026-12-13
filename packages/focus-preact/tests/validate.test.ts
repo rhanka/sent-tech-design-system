@@ -100,7 +100,7 @@ describe("negative fixtures: one mutation, one stable refusal", () => {
     for (let level = 1; level < 8; level += 1) {
       node = node.slots.body[0] as unknown as { slots: { body: { slots?: { body: unknown[] } }[] } };
     }
-    node.slots.body = [{ kind: "text", text: "Fin de chaîne." } as never];
+    node.slots.body = ["Fin de chaîne."] as unknown as { slots?: { body: unknown[] } }[];
     const result = gate(eight);
     expect(result.refusals).toEqual([]);
     expect(result.stats.depth).toBe(8);
@@ -203,7 +203,7 @@ describe("declarative props only (P1-6 / OD1)", () => {
 describe("bounds and volume (P1-8)", () => {
   it("refuses slot text over the host limit", () => {
     const dossier = clone(fixture("dossier.demo.json"));
-    (dossier.sections[0] as unknown as { slots: { body: { text: string }[] } }).slots.body[0]!.text = "a".repeat(HOST_LIMITS.slotText + 1);
+    (dossier.sections[0] as unknown as { slots: { body: string[] } }).slots.body[0] = "a".repeat(HOST_LIMITS.slotText + 1);
     expect(gate(dossier).refusals.map((refusal) => refusal.code)).toEqual(["LIMIT_SLOT_TEXT"]);
   });
 
@@ -225,7 +225,7 @@ describe("bounds and volume (P1-8)", () => {
   it("refuses more slot children than the host profile allows", () => {
     const dossier = clone(fixture("dossier.demo.json"));
     const card = dossier.sections[0] as unknown as { slots: { body: unknown[] } };
-    while (card.slots.body.length < HOST_LIMITS.slotChildren + 1) card.slots.body.push({ kind: "text", text: "x" } as never);
+    while (card.slots.body.length < HOST_LIMITS.slotChildren + 1) card.slots.body.push("x");
     const codes = gate(dossier).refusals.map((refusal) => refusal.code);
     expect(codes).toContain("LIMIT_CHILDREN_PER_SLOT");
   });
