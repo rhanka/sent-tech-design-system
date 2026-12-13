@@ -234,7 +234,16 @@ describe("archimate@2 layer bands route in the corridors between the frames", ()
         for (const dock of docks) expect(dock, `${fanKey} at ${width}`).toEqual(docks[0]);
       }
     }
-  });
+    // Four full draws of a dense scene, not an exhaustive sweep: measured 2.95, 2.96 and 2.99 s
+    // of test time locally at --maxWorkers=2. The cost is the draws, and inside each one the
+    // digest of the 1 MiB archimate@2 profile is derived five times — once by the scene read
+    // this test starts from, four more by the draw itself (the pass's document check,
+    // `readMeasuredGraph`, and both `synthesizeRetained` passes), each resolver keeping its own
+    // memo — and each derivation is a BigInt FNV-1a over all 1,048,009 characters (0.46-0.86 s
+    // per width). No r3 pass loops here: the same five derivations ran on the engine before
+    // commit 5416160bc. The 5 s default left no headroom for the shard's contention; 30 s is
+    // that measurement with room to be slow, not a blanket.
+  }, 30_000);
 
   it("lay out byte-identically when the scene is reordered and when it is drawn twice", () => {
     const { title, scene } = load("cross-layer-relationships");

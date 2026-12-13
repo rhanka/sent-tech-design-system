@@ -410,11 +410,14 @@ describe("archimate fan trunks and hub docks", () => {
       { ...coincident[1]!, fanHubEnd: "target" },
     ]);
     expect(ports(targetHub)).toEqual([expect.objectContaining({ kind: "port-spacing", entity: "hub" })]);
-    // no hub end at all: neither shared dock is a shared head, both are audited
-    const noHub = audit([
-      { ...coincident[0]!, fanHubEnd: undefined },
-      { ...coincident[1]!, fanHubEnd: undefined },
-    ]);
+    // no hub end at all: neither shared dock is a shared head, both are audited. The key is
+    // omitted, not set to `undefined`: `fan` defaults `hubEnd` to "source", and an explicit
+    // `undefined` argument would take that default and exempt the source dock.
+    const noHub = audit(coincident.map((route) => {
+      const withoutHubEnd = { ...route };
+      delete withoutHubEnd.fanHubEnd;
+      return withoutHubEnd;
+    }));
     expect(ports(noHub).map((c) => c.entity).sort()).toEqual(["b", "hub"]);
   });
 });
