@@ -65,6 +65,10 @@ body {
   font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
   line-height: 1.2;
   margin: 0 0 var(--st-spacing-2);
+  /* A long unbreakable token (a component name, an id) must wrap inside the
+     frame instead of widening the page. */
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .focus-header__subtitle {
@@ -73,11 +77,30 @@ body {
   margin: 0 0 var(--st-spacing-2);
 }
 
-.focus-header__meta {
+/*
+ * Provenance: the snapshot id and digest a reviewer checks, kept out of the
+ * reading path in a collapsed `<details>` at the end of the dossier. The line is
+ * monospace and wraps anywhere — a sha256 has no space to break at.
+ */
+.focus-provenance {
+  border-top: 1px solid var(--st-semantic-border-subtle);
   color: var(--st-semantic-text-muted);
+  font-size: 0.8125rem;
+  margin-top: var(--st-spacing-8);
+  padding-top: var(--st-spacing-3);
+}
+
+.focus-provenance__summary {
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.focus-provenance__line {
   font-family: var(--st-font-mono);
   font-size: 0.75rem;
-  margin: 0;
+  margin: var(--st-spacing-2) 0 0;
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
 
@@ -89,8 +112,16 @@ body {
   gap: var(--st-spacing-6);
 }
 
+/*
+ * A column flex item defaults to `min-width: auto`, i.e. its min-content width:
+ * one wide descendant (a table, an unbreakable token) would push the section —
+ * and the whole dossier — past the viewport, which is how a card loses its right
+ * border. `min-width: 0` keeps every section inside the frame and leaves the
+ * table's own scroller to absorb the width.
+ */
 .focus-section {
   margin: 0;
+  min-width: 0;
 }
 
 .focus-preserved {
@@ -126,6 +157,8 @@ body {
   border-radius: var(--st-component-card-radius);
   box-shadow: var(--st-component-card-shadow);
   display: block;
+  max-width: 100%;
+  min-width: 0;
   padding: var(--st-spacing-4) var(--st-spacing-4) var(--st-spacing-4);
 }
 
@@ -137,6 +170,7 @@ body {
   font-size: 1.125rem;
   line-height: 1.3;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .focus-card__subtitle {
@@ -153,8 +187,16 @@ body {
   margin-top: var(--st-spacing-2);
 }
 
-.focus-card__body .st-tag + .st-tag {
-  margin-left: var(--st-spacing-1);
+/*
+ * A tag is inline by default: a document that puts one after a paragraph glues
+ * it to the last word ("… de chaque variante.Risque modéré"). In a card body a
+ * tag therefore takes its own line, flush with the text block, and consecutive
+ * tags stack with the usual rhythm instead of running into the sentence.
+ */
+.focus-card__body > .st-tag {
+  display: flex;
+  margin-top: var(--st-spacing-2);
+  width: fit-content;
 }
 
 /* ---- Tag (DS baseline, see file header) -------------------------------- */
@@ -318,7 +360,10 @@ body {
  * axis at 360, 412 and 1440 CSS pixels.
  */
 .st-dataTable-wrap {
+  /* min-width: 0 so the scroller can shrink inside a flex or grid parent; the
+     table keeps its min-content width and scrolls here, never on the page. */
   max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   /*
@@ -342,6 +387,7 @@ body {
   flex-wrap: wrap;
   gap: var(--st-spacing-3);
   justify-content: space-between;
+  min-width: 0;
 }
 
 .focus-datatable__filter {
@@ -349,6 +395,7 @@ body {
   flex-direction: column;
   font-size: 0.8125rem;
   gap: var(--st-spacing-1);
+  min-width: 0;
 }
 
 .focus-datatable__filterLabel {

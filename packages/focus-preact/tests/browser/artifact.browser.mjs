@@ -12,13 +12,16 @@
  *  - comment drafts stay in memory and export as JSON and YAML;
  *  - with JavaScript disabled, every row, every panel and every section is
  *    still visible;
- *  - no horizontal overflow at 360, 412 and 1440 CSS pixels, and the computed
- *    presentation is real (fonts, tag colours, table borders);
+ *  - no element leaves the reader-visible viewport at 360, 412 and 1440 CSS
+ *    pixels, and the computed presentation is real (fonts, tag colours, table
+ *    borders);
+ *  - every screenshot covers its whole layout: a picture narrower than the page
+ *    it was taken from is a cropped picture, which reads as a clipped title;
  *  - screenshots land in `scratchpad/previews/focus-f1/`.
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import puppeteer from "puppeteer-core";
@@ -69,6 +72,87 @@ function isLocalOnly(url) {
   return url.startsWith("file://") || url.startsWith("data:") || url === "about:blank";
 }
 
+/**
+ * The overflow oracle is TypeScript in `src/render/overflow.ts`, so the same
+ * decision is unit-tested and flown here. esbuild turns it into one ES module
+ * imported through a data URL: no build artifact to keep in sync.
+ */
+async function loadOracle() {
+  const { build } = await import("esbuild");
+  const result = await build({
+    entryPoints: [resolve(packageRoot, "src", "render", "overflow.ts")],
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "neutral",
+    target: "es2022",
+    logLevel: "silent",
+  });
+  const code = result.outputFiles?.[0]?.text;
+  if (code === undefined) throw new Error("esbuild produced no overflow oracle");
+  return import(`data:text/javascript;base64,${Buffer.from(code, "utf8").toString("base64")}`);
+}
+
+/** Every element's box, plus whether an ancestor is allowed to contain it. */
+async function probeLayout(page) {
+  return page.evaluate(() => {
+    const label = (element) => {
+      const parts = [];
+      for (let node = element; node !== null && node.nodeType === 1 && parts.length < 4; node = node.parentElement) {
+        let part = node.tagName.toLowerCase();
+        if (node.id !== "") part += `#${node.id}`;
+        else if (typeof node.className === "string" && node.className.trim() !== "") part += `.${node.className.trim().split(/\s+/).join(".")}`;
+        parts.unshift(part);
+      }
+      return parts.join(" > ");
+    };
+    const probes = [];
+    for (const element of document.querySelectorAll("body *")) {
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      let contained = false;
+      for (let ancestor = element.parentElement; ancestor !== null && ancestor !== document.body; ancestor = ancestor.parentElement) {
+        if (getComputedStyle(ancestor).overflowX !== "visible") {
+          contained = true;
+          break;
+        }
+      }
+      probes.push({ path: label(element), left: rect.left, right: rect.right, contained });
+    }
+    return {
+      // The reader's usable width: the viewport minus a classic scrollbar.
+      viewport: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      probes,
+    };
+  });
+}
+
+/** CSS width of a PNG, read from its IHDR chunk. */
+function pngWidthCss(path, deviceScaleFactor) {
+  return readFileSync(path).readUInt32BE(16) / deviceScaleFactor;
+}
+
+function auditOverflow(oracle, layout, width, state) {
+  check(
+    layout.scrollWidth <= layout.viewport + 1,
+    `the page does not scroll sideways at ${width}px ${state}`,
+    `${layout.scrollWidth} > ${layout.viewport}`,
+  );
+  const report = oracle.overflowViolations(layout.probes, layout.viewport);
+  check(
+    report.violations.length === 0,
+    `no element leaves the ${layout.viewport}px viewport at ${width}px ${state}`,
+    report.violations.slice(0, 3).join(" | "),
+  );
+}
+
+function auditCapture(oracle, target, requested, deviceScaleFactor, layout) {
+  const picture = pngWidthCss(target, deviceScaleFactor);
+  const violations = oracle.captureViolations({ requested, layout, picture });
+  check(violations.length === 0, `the ${requested}px picture covers the layout it was taken from`, violations.join(" | "));
+}
+
 async function readState(page) {
   return page.evaluate(() => {
     const rows = [...document.querySelectorAll(".st-dataTable tbody tr")];
@@ -104,8 +188,6 @@ async function auditPresentation(page, width) {
     const title = style(".focus-header__title");
     const card = style(".st-card");
     return {
-      scrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
       titleSize: title === null ? 0 : Number.parseFloat(title.fontSize),
       titleFamily: title === null ? "" : title.fontFamily,
       tagBackground: tag === null ? "" : tag.backgroundColor,
@@ -130,10 +212,11 @@ async function auditPresentation(page, width) {
       tabCount: document.querySelectorAll('[role="tab"]').length,
       panelCount: document.querySelectorAll('[role="tabpanel"]').length,
       commentButtons: document.querySelectorAll("[data-focus-comment-add]").length,
-      bookmark: text(".focus-header__meta"),
+      provenance: text(".focus-provenance__line"),
+      provenanceOpen: document.querySelector(".focus-provenance")?.hasAttribute("open") ?? true,
+      headerText: text(".focus-header"),
     };
   });
-  check(audit.scrollWidth <= audit.innerWidth + 1, `no horizontal overflow at ${width}px`, `${audit.scrollWidth} > ${audit.innerWidth}`);
   check(audit.titleSize >= 20, `title is a real heading at ${width}px`, `${audit.titleSize}px`);
   check(audit.titleFamily !== "", "title inherits the theme font family", audit.titleFamily);
   check(audit.tagBackground !== "rgba(0, 0, 0, 0)", "tags have a painted background", audit.tagBackground);
@@ -146,7 +229,10 @@ async function auditPresentation(page, width) {
   check(audit.firstColumnAlign === "start", "the label column stays start-aligned", audit.firstColumnAlign);
   check(audit.tabCount === 2 && audit.panelCount === 2, "two tabs and two panels", `${audit.tabCount}/${audit.panelCount}`);
   check(audit.commentButtons === 1, "the comment panel is wired", String(audit.commentButtons));
-  check(audit.bookmark.includes("sentropic.focus.preact@1.0.0"), "the snapshot line is rendered", audit.bookmark.slice(0, 60));
+  check(audit.provenance.includes("sentropic.focus.preact@1.0.0"), "the provenance names the snapshot", audit.provenance.slice(0, 60));
+  check(audit.provenance.includes("sha256:"), "the provenance carries the snapshot digest", audit.provenance.slice(-24));
+  check(!audit.provenanceOpen, "provenance starts collapsed");
+  check(!audit.headerText.includes("sha256:"), "the header no longer carries the digest line", audit.headerText.slice(0, 60));
   return audit;
 }
 
@@ -156,6 +242,7 @@ async function main() {
   mkdirSync(previewDir, { recursive: true });
 
   const page = await browser.newPage();
+  const client = await page.createCDPSession();
   const { violations, requests } = await attach(page);
   await page.setViewport({ width: 1440, height: 1000, deviceScaleFactor: 1 });
   await page.goto(fileUrl, { waitUntil: "load" });
@@ -236,16 +323,35 @@ async function main() {
   check(stored === 0, "nothing was written to storage", String(stored));
 
   // Presentation audit at the three reference widths, with screenshots.
+  const oracle = await loadOracle();
+  const deviceScaleFactor = 2;
   for (const width of [360, 412, 1440]) {
     // Screenshots show the default state of the dossier: reload so an earlier
     // assertion cannot change what the owner is asked to look at.
-    await page.setViewport({ width, height: 900, deviceScaleFactor: 2 });
+    await page.setViewport({ width, height: 900, deviceScaleFactor });
     await page.goto(fileUrl, { waitUntil: "load" });
     await page.waitForFunction(() => document.documentElement.getAttribute("data-focus-islands-ready") === "true", { timeout: 10_000 });
     await new Promise((r) => setTimeout(r, 150));
     await auditPresentation(page, width);
+
+    // Ordinary reader: a classic scrollbar takes 15 CSS px off the viewport.
+    // This is the narrowest the layout ever gets, so it is audited first.
+    auditOverflow(oracle, await probeLayout(page), width, "behind a scrollbar");
+
+    // Capture state. A classic scrollbar disappears during a full-page capture,
+    // so the engine reflows the page to `width` and then crops the picture at
+    // `width - 15`: every full-width box loses its right edge. Hiding the bar
+    // makes layout width, viewport width and picture width the same number.
+    await client.send("Emulation.setScrollbarsHidden", { hidden: true });
+    await page.goto(fileUrl, { waitUntil: "load" });
+    await page.waitForFunction(() => document.documentElement.getAttribute("data-focus-islands-ready") === "true", { timeout: 10_000 });
+    await new Promise((r) => setTimeout(r, 150));
+    const captureLayout = await probeLayout(page);
+    auditOverflow(oracle, captureLayout, width, "at the capture width");
     const target = resolve(previewDir, `demo-${width}.png`);
     await page.screenshot({ path: target, fullPage: true });
+    auditCapture(oracle, target, width, deviceScaleFactor, captureLayout.viewport);
+    await client.send("Emulation.setScrollbarsHidden", { hidden: false });
     notes.push(`screenshot ${target}`);
   }
 
@@ -260,7 +366,8 @@ async function main() {
   const noJs = await browser.newPage();
   const noJsClient = await noJs.createCDPSession();
   await noJsClient.send("Emulation.setScriptExecutionDisabled", { value: true });
-  await noJs.setViewport({ width: 1440, height: 1000, deviceScaleFactor: 2 });
+  await noJsClient.send("Emulation.setScrollbarsHidden", { hidden: true });
+  await noJs.setViewport({ width: 1440, height: 1000, deviceScaleFactor: deviceScaleFactor });
   await noJs.goto(fileUrl, { waitUntil: "load" });
   const inert = await noJs.evaluate(() => ({
     rows: document.querySelectorAll(".st-dataTable tbody tr").length,
@@ -283,9 +390,13 @@ async function main() {
     check(inert.text.includes(needle), `the inert document shows "${needle}"`);
   }
   const noJsShot = resolve(previewDir, "demo-nojs-1440.png");
+  const inertLayout = await probeLayout(noJs);
+  auditOverflow(oracle, inertLayout, 1440, "with JavaScript disabled");
   await noJs.screenshot({ path: noJsShot, fullPage: true });
+  auditCapture(oracle, noJsShot, 1440, deviceScaleFactor, inertLayout.viewport);
   notes.push(`screenshot ${noJsShot}`);
   await noJsClient.send("Emulation.setScriptExecutionDisabled", { value: false });
+  await noJsClient.send("Emulation.setScrollbarsHidden", { hidden: false });
   await noJs.close();
 
   // Keep the size report next to the screenshots: the owner reads sizes, not gates.
