@@ -16,6 +16,8 @@
  * identity (verified closure, recipe, toolchain, Preact instance) avoids paying
  * the bundle twice in one process, and it re-hashes every recorded input before
  * it answers — a memo that cannot re-prove its inputs is a cache in disguise.
+ * Since r11 it also re-walks and re-approves the current SSR source closure
+ * before it answers, because a key is an identity, not an authorization.
  *
  * WHY THE VERIFIED BYTES ARE WHAT RUNS (review P1-F)
  * The bundle is imported by a `data:` URL built from its own bytes, so the
@@ -572,6 +574,20 @@ export async function loadDs(paths: FocusPaths, options: LoadDsOptions = {}): Pr
   // the snapshot never approved cannot reach the compiler at all.
   requireSnapshotApproved(preact.files, approved);
   const recipeDigest = dsRecipeDigest(recipe, entry, toolchain);
+
+  const sourceClosure = collectClosure(roots, ssrEntryPoints(recipe.entryModules), read, {
+    conditions: NODE_EXECUTION_CONDITIONS,
+  });
+
+  // Every module this build would compile is approved by the snapshot or it is
+  // not built: the node-conditioned walk may reach different FILES in
+  // node_modules, never bytes no approved set records (review P1-D r10). The walk
+  // runs BEFORE the memo is consulted (review P1 r11): a hit answers with the
+  // bundle of an earlier load, so it is only served once the CLOSURE OF THIS LOAD
+  // has been approved — a key that merely claims the same identity is not a
+  // revalidation, and the approval check used to sit after the return.
+  requireSnapshotApproved(sourceClosure.modules, approved);
+
   const key = digestOf({
     format: "focus-ssr-ds-key/v1",
     verified: options.verifiedDigest ?? null,
@@ -587,15 +603,6 @@ export async function loadDs(paths: FocusPaths, options: LoadDsOptions = {}): Pr
       return { ...remembered.result, built: false };
     }
   }
-
-  const sourceClosure = collectClosure(roots, ssrEntryPoints(recipe.entryModules), read, {
-    conditions: NODE_EXECUTION_CONDITIONS,
-  });
-
-  // Every module this build would compile is approved by the snapshot or it is
-  // not built: the node-conditioned walk may reach different FILES in
-  // node_modules, never bytes no approved set records (review P1-D r10).
-  requireSnapshotApproved(sourceClosure.modules, approved);
 
   const tracker = createConsumedBytesPlugin({ read });
   const { build } = await import("esbuild");

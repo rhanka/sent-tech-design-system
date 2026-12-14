@@ -106,6 +106,7 @@ export const BIND_NAMES = ["filter", "sort", "activeTab", "expanded", "selection
 const SNAPSHOT_KEYS = ["format", "id", "version", "snapshotDigest", "runtimeDigest", "ssrNodeEntries", "contracts"] as const;
 /** The snapshot's approved Node-conditioned SSR entries (review P1-D r10). */
 const SSR_NODE_ENTRY_KEYS = ["format", "files"] as const;
+const SSR_NODE_FILE_KEYS = ["digest", "path"] as const;
 const CONTRACT_KEYS = [
   "id",
   "contractDigest",
@@ -995,6 +996,10 @@ function admitSsrNodeEntries(raw: JsonValue | undefined, refusals: Refusal[]): v
       refusals.push(refusal("SCHEMA_INVALID", `/ssrNodeEntries/files/${index}`, "an entry must be an object"));
       continue;
     }
+    // Closed, like every other record of the snapshot (review P2 r11): the entry
+    // is exactly a `(path, digest)` pair. Without this, a key nobody defines rode
+    // along on a resealed snapshot and admission had no name for it to refuse.
+    closedRecord(file, SSR_NODE_FILE_KEYS, SSR_NODE_FILE_KEYS, `/ssrNodeEntries/files/${index}`, refusals);
     if (typeof file.path !== "string" || file.path === "") {
       refusals.push(refusal("SCHEMA_INVALID", `/ssrNodeEntries/files/${index}/path`, "path must be a non-empty string"));
     }
