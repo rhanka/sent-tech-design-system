@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:a504ec64f5f8fd0c48c80992ee2c78aa8c4f70c97d7e3e856b0be79d237464cf",
+      "digest": "sha256:44767ce008d4418b27db7ee48b87d3420fe2b51c19d8178980dd7fc0508b5d3d",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ArcDiagramChart.svelte",
@@ -40,7 +40,7 @@
     "en": "Arc diagram: nodes on an axis, weighted arcs coloured by source.",
     "fr": "Diagramme en arcs : nœuds alignés sur un axe, arcs pondérés colorés par source."
   },
-  "digest": "sha256:335ce7b9374acc144d6030a5fd9c00e665ec6a42e3ddc34d5f0c8366cbbcb2f4",
+  "digest": "sha256:8b6ad2ee6f5963e968668cc25d6832394561cf60af25712731d35dfd3fe764df",
   "displayName": "ArcDiagramChart",
   "format": "component-entry/v1",
   "frameworks": [

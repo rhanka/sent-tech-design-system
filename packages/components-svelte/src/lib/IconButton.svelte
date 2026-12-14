@@ -4,7 +4,8 @@
 
   /**
    * Icon-only button primitive with a mandatory `aria-label` and a >= 44 x 44 px
-   * hit area at every visual size (`sm`, `md`, `lg`). Keep at least a `0.75rem`
+   * hit area at every visual size (`sm`, `md`, `lg`, `touch`). Keep at least a
+   * `0.75rem`
    * (12 px) gap between adjacent `sm` buttons in compact groups so hit targets do
    * not overlap. For secondary and repeated UI actions (icon-first rule),
    * prefer {@link LabelledIconButton} so the tooltip and accessible name stay
@@ -12,7 +13,7 @@
    */
   type IconButtonProps = Omit<HTMLButtonAttributes, "class" | "type" | "aria-label"> & {
     "aria-label": string;
-    size?: "sm" | "md" | "lg";
+    size?: "sm" | "md" | "lg" | "touch";
     variant?: "ghost" | "secondary" | "danger";
     type?: "button" | "submit" | "reset";
     disabled?: boolean;
@@ -92,6 +93,13 @@
   .st-iconButton--lg {
     height: var(--st-component-iconButton-lgSize, 2.5rem);
     width: var(--st-component-iconButton-lgSize, 2.5rem);
+  }
+
+  /* H01: real 2.75rem (44 px) touch box for header controls; the `::before`
+     hit-area rule above stays the source of the >= 44 px guarantee. */
+  .st-iconButton--touch {
+    height: var(--st-component-iconButton-touchSize, 2.75rem);
+    width: var(--st-component-iconButton-touchSize, 2.75rem);
   }
 
   .st-iconButton--secondary {

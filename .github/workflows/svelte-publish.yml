@@ -49,6 +49,13 @@ jobs:
           npm --workspace @sentropic/design-system-svelte run build
           npm --workspace @sentropic/design-system-svelte run check
           npm --workspace @sentropic/design-system-svelte run test
+      # The two defects a consumer reported against 0.73.0 (TypeScript left in
+      # dist/*.svelte, and no exports entry for `…/Button.svelte`) were both
+      # invisible to build/check/test. This gate reads the built dist the way a
+      # consumer's bundler does: it resolves a component deep import through the
+      # exports map and compiles every shipped .svelte with no preprocessing.
+      - name: Verify the built dist is consumable
+        run: npm --workspace @sentropic/design-system-svelte run test:dist
       - name: Build workspace for package smoke
         run: npm run build
       - name: Smoke packed packages

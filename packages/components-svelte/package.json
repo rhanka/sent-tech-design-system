@@ -41,7 +41,12 @@
       "types": "./dist/rich-text-editor/index.d.ts",
       "import": "./dist/rich-text-editor/index.js"
     },
-    "./rich-text-editor.css": "./dist/rich-text-editor/rich-text-editor.css"
+    "./rich-text-editor.css": "./dist/rich-text-editor/rich-text-editor.css",
+    "./*.svelte": {
+      "types": "./dist/*.svelte.d.ts",
+      "svelte": "./dist/*.svelte",
+      "default": "./dist/*.svelte"
+    }
   },
   "files": [
     "dist",
@@ -62,11 +67,10 @@
     "!dist/flow-fixtures/**"
   ],
   "dependencies": {
-    "@lucide/svelte": "^0.562.0",
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-rich-text": "0.1.1",
-    "@sentropic/design-system-themes": "0.22.0",
-    "@sentropic/diagram-canvas": "0.31.0",
+    "@sentropic/design-system-themes": "0.23.0",
+    "@sentropic/diagram-canvas": "0.32.0",
     "@sentropic/graph": "0.3.1"
   },
   "peerDependencies": {
@@ -92,14 +96,18 @@
     "@tiptap/pm": "^3.0.0"
   },
   "scripts": {
-    "build": "svelte-package",
+    "build": "node scripts/package-dist.mjs",
     "check": "svelte-check --tsconfig tsconfig.json && svelte-check --tsconfig tsconfig.parity.json",
+    "icons:generate": "node scripts/generate-lucide-icons.mjs",
     "test": "vitest run src",
-    "test:browser": "node tests/browser/frame-layer.browser.test.mjs"
+    "test:browser": "node tests/browser/frame-layer.browser.test.mjs",
+    "test:dist": "node --conditions=svelte --test \"tests/packaging/*.test.mjs\"",
+    "test:dev-mount": "node tests/packaging/dev-mount.mjs"
   },
   "devDependencies": {
+    "@lucide/svelte": "^0.562.0",
     "@sentropic/design-system-theme-dsfr": "0.2.2",
-    "@sentropic/design-system-themes": "0.22.0",
+    "@sentropic/design-system-themes": "0.23.0",
     "@sveltejs/package": "^2.5.0",
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
     "@testing-library/svelte": "^5.2.8",

@@ -11,6 +11,7 @@ const smokePackWorkspaces = new Set([
   "@sentropic/design-system-themes",
   "@sentropic/design-system-svelte",
   "@sentropic/design-system-react",
+  "@sentropic/design-system-preact",
   "@sentropic/design-system-skills",
   "@sentropic/design-system-vue",
   "@sentropic/design-system-angular",

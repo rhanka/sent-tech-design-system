@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLButtonAttributes } from "svelte/elements";
-  import { ChevronDownCircle } from "@lucide/svelte";
+  import { ChevronDownCircle } from "./lucide/index.js";
   import IconButton from "./IconButton.svelte";
 
   type MenuTriggerButtonProps = Omit<

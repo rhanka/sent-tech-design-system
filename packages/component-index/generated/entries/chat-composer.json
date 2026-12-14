@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:95d0c7ccbed730c6faa7d1b901e7b9b872b156476c8e54638d5513485554bef2",
+      "digest": "sha256:7c8b9355ba63702d2b18e4c228caed0e45c7cfa920443e31b2134d0316c2b134",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ChatComposer.svelte",
@@ -40,7 +40,7 @@
     "en": "Composer with action slots and send/stop handling.",
     "fr": "Barre de rédaction avec slots d’actions et envoi/arrêt."
   },
-  "digest": "sha256:9468b0d187e13ac1003f74a8de09b62f7a5337cfc9eb91a260f2c53facc346c1",
+  "digest": "sha256:10af5fe09d8a60b7d10d89918c03f49a2ef2ab4f29c28ebfd428fb1b228b7523",
   "displayName": "ChatComposer",
   "format": "component-entry/v1",
   "frameworks": [

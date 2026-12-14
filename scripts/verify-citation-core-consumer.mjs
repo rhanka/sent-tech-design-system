@@ -17,7 +17,9 @@
 //     returned [0, length) or the normalized offsets instead would fail;
 //   - buildPageText's offsets land on the original accented characters;
 //   - renderSourceHtml marks the quote and escapes hostile source text;
-//   - the runtime surface is exactly the four pure functions of this lot.
+//   - the validator logic and the bundle host of lots 12 and 12b decide a
+//     verdict end to end, and the `./dom` subpath resolves;
+//   - every runtime function of REQUIRED_EXPORTS is called.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,16 +28,28 @@ import { fileURLToPath } from "node:url";
 
 export const PACKAGE_NAME = "@sentropic/design-system-citation-core";
 export const REQUIRED_EXPORTS = [
+  "buildIntent",
   "buildPageText",
   "citedSourceRefToResolvedCitation",
+  "countedFields",
+  "createBundleHost",
+  "entityProgress",
   "escapeHtml",
   "findCitationInPage",
+  "freezeDraft",
   "guardCitations",
   "guardSourcePayload",
   "guardSources",
   "guardValidatorEntity",
+  "intentTarget",
+  "judgedTarget",
+  "nextUnreviewedIndex",
   "normalizeForMatch",
+  "projectField",
+  "queueOf",
   "renderSourceHtml",
+  "serializeLedger",
+  "validateIntent",
 ];
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));

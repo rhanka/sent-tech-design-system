@@ -29,7 +29,7 @@
 </script>
 
 <script lang="ts">
-  import { Check } from "@lucide/svelte";
+  import { Check } from "./lucide/index.js";
 
   let {
     index,

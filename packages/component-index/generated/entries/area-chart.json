@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:cfd4fc6ab1c41fb765ada134683a16e446740f69d9bfa5e15f5b1e2390abd5bf",
+      "digest": "sha256:af0938735c49915b6fcad6bb7c9027c6cae2ef03d484e34745f5f415f12d7113",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/AreaChart.vue",
@@ -40,7 +40,7 @@
     "en": "Area chart to visualize temporal or numeric data.",
     "fr": "Graphique d’aire pour visualiser des données temporelles ou numériques."
   },
-  "digest": "sha256:4a7c5d8ddf570127f317c3bebb20dbbf3e52590a66908850a31926fcf484c826",
+  "digest": "sha256:87276f79fe991a957b2efbaade1fa2d8733f0389bedab6b02efaa5697e2e62ef",
   "displayName": "AreaChart",
   "format": "component-entry/v1",
   "frameworks": [
