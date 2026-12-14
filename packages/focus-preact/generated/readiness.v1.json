@@ -2,7 +2,7 @@
   "format": "focus-readiness/v1",
   "basis": {
     "index": "component-contract-index.json",
-    "revision": "sha256:22618d6bc86f6b1846528793f712fe30f9ba9434d31de873b1b18f12033f3cdf",
+    "revision": "sha256:3fe7aaa5839a25d4435928dc6208b03fd9bc1e09e87fa3d82b0f212b757a738b",
     "frameworkCell": "react",
     "evidence": "`verified` rows carry an approved Focus contract admitted in the snapshot, with a pinned contractDigest; `estimated` rows are derived from the react contract cell and claim no adapter availability. The two are counted apart so a migration estimate is never read as a shipped adapter.",
     "mapping": "@sentropic/design-system-react is emitted from the Preact source of truth (packages/components-preact), so the react contract cell is the Preact cell until the index gains a preact framework key. Slot declarations are absent from that cell, so every slot is bounded by the protocol limit (64 children per slot) until a Focus contract declares it."
@@ -1433,7 +1433,7 @@
     },
     {
       "componentId": "diagram-scene-figure",
-      "contractDigest": "sha256:572378d7756c65438a777aa8098ae7b097f48315d8fbf9ea43a8cf6209211112",
+      "contractDigest": "sha256:7f95c2e6e845887ed6c945a3e04f16d7573686f8abf82743c9e61529e04f21b5",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "no Preact contract: absent: \"DiagramSceneFigure\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
