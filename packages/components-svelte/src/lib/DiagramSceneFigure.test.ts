@@ -1131,9 +1131,12 @@ it("hf-narrow Fix-2 (P1-1): the composed website scene is readable and stacked a
   expect(24 * view.zoom()).toBeGreaterThanOrEqual(10);
   expect(view.readout()).not.toBe("14 %");
 
-  // Seven zones on four rows of two, in authored (band) order (design §5:
-  // « 7 zones, jusqu'à 4 rangées »). The root level pairs; the odd zone keeps
-  // the last row to itself.
+  // Seven zones on four rows of two (design §5: « 7 zones, jusqu'à 4 rangées »).
+  // The rows keep the authored band grouping; which of the two sits left is the
+  // L6c barycentre choice (PR #441 L6c, design §4): the pass swaps a pair only
+  // when that strictly lowers the corridor load, and on this scene it moves
+  // `coordination` left of `agents` and `design` left of `decision`. The odd
+  // zone keeps the last row to itself.
   const zoneOrder = ["agents", "coordination", "decision", "design", "memoire", "plateforme", "vitrine"];
   const zoneRows = new Map<number, Rect[]>();
   for (const zone of zoneOrder) {
@@ -1144,7 +1147,15 @@ it("hf-narrow Fix-2 (P1-1): the composed website scene is readable and stacked a
   const rows = [...zoneRows.entries()].sort(([a], [b]) => a - b);
   expect(rows.map(([, rects]) => rects.length)).toEqual([2, 2, 2, 1]);
   for (const [, rects] of rows) {
-    if (rects.length === 2) expect(rects[1]!.x).toBeGreaterThan(rects[0]!.x);
+    if (rects.length !== 2) continue;
+    const [left, right] = [...rects].sort((first, second) => first.x - second.x);
+    expect(right!.y).toBeCloseTo(left!.y, 5);
+    expect(right!.x).toBeGreaterThanOrEqual(left!.x + left.width - 0.5);
+  }
+  // And the side of each pair is pinned by name, so a future pass that moves a
+  // zone without lowering the corridor load fails here.
+  for (const [left, right] of [["coordination", "agents"], ["design", "decision"], ["memoire", "plateforme"]] as const) {
+    expect(view.rectOf(left).x, left).toBeLessThan(view.rectOf(right).x);
   }
 
   // No card overflows its zone.

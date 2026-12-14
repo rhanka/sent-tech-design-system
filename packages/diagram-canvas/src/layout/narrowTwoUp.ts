@@ -27,7 +27,7 @@ export const NARROW_CARD_BODY_PX = CARD_GEOMETRY.body.size;
  */
 export const NARROW_COMPACT_CARD_WIDTH = CARD_GEOMETRY_V2.width;
 /** Row-fill tolerance, world px (a pair exactly at the budget still fits). */
-const PAIR_TOLERANCE = 0.5;
+export const NARROW_PAIR_TOLERANCE = 0.5;
 /** Card gutter a pair reserves when the caller does not know the token gap. */
 export const NARROW_PAIR_GUTTER = 16;
 
@@ -91,7 +91,7 @@ export function narrowPairBudget(
 
 /** True when two boxes of `width` (plus one gutter) fit a pair budget. */
 export function narrowPairFits(width: number, budget: number, gap: number): boolean {
-  return 2 * width + gap <= budget + PAIR_TOLERANCE;
+  return 2 * width + gap <= budget + NARROW_PAIR_TOLERANCE;
 }
 
 /**
@@ -108,7 +108,7 @@ export function narrowPairRows(
   const rows: number[][] = [];
   for (let index = 0; index < widths.length; index += 1) {
     const next = widths[index + 1];
-    if (next !== undefined && widths[index]! + gapOf(index) + next <= budget + PAIR_TOLERANCE) {
+    if (next !== undefined && widths[index]! + gapOf(index) + next <= budget + NARROW_PAIR_TOLERANCE) {
       rows.push([index, index + 1]);
       index += 1;
     } else {
@@ -191,7 +191,7 @@ export function narrowPairEnabled(
   if (!(maxDisplayScale >= narrowReadableScale(bodyPx))) return false;
   const budget = Math.min(narrowPairBudget(targetWidth), narrowDesignColumn(targetWidth, maxDisplayScale));
   const rowWidth = 2 * cardWidth + gap + inset;
-  return rowWidth <= budget + PAIR_TOLERANCE;
+  return rowWidth <= budget + NARROW_PAIR_TOLERANCE;
 }
 
 /**
@@ -364,7 +364,7 @@ export function narrowPairPlan(input: NarrowPairPlanInput): NarrowPairPlan {
   const column = cardWidth + 2 * contentInset;
   const rowWidth = leftReserve + 2 * column + gutter + rightReserve;
   return {
-    accepted: cardWidth >= NARROW_PAIR_MIN_CARD_WIDTH && rowWidth <= budget + PAIR_TOLERANCE,
+    accepted: cardWidth >= NARROW_PAIR_MIN_CARD_WIDTH && rowWidth <= budget + NARROW_PAIR_TOLERANCE,
     scale,
     cardWidth,
     column,
@@ -374,5 +374,44 @@ export function narrowPairPlan(input: NarrowPairPlanInput): NarrowPairPlan {
     rowWidth,
     budget,
     tracks,
+  };
+}
+
+/**
+ * PR #441 L6c (design §2): the same pair, priced on fewer corridor lanes.
+ *
+ * A plan reserves `demand + spare` lanes, and the spare is the router's room for
+ * its own detours. On the narrow path the text comes first: a card that cannot
+ * hold its widest word is a card that breaks it, while a corridor one lane
+ * tighter than planned still carries exactly the links the demand counts. So the
+ * caller may hand one lane back and re-measure the card into what the row gains,
+ * — and only the caller decides whether that is enough, since it is the one that
+ * knows what its words need (`narrowTextPays`).
+ *
+ * The arithmetic is {@link narrowPairPlan}'s, unchanged: the card is the widest
+ * whole step the room affords, the column is the card plus its two insets, and
+ * the row is the two columns plus the corridor.
+ */
+export function narrowRepricePlan(
+  plan: NarrowPairPlan,
+  tracks: number,
+  options: { readonly contentInset?: number | undefined; readonly stepWidth?: number | undefined } = {},
+): NarrowPairPlan {
+  const lanes = Math.max(1, Math.round(tracks));
+  const contentInset = options.contentInset ?? NARROW_PAIR_GUTTER;
+  const step = options.stepWidth ?? 16;
+  const gutter = narrowLaneWidth(lanes);
+  const room = (plan.budget - gutter - plan.leftReserve - plan.rightReserve) / 2 - 2 * contentInset;
+  const cardWidth = Math.min(NARROW_COMPACT_CARD_WIDTH, Math.floor(room / step) * step);
+  const column = cardWidth + 2 * contentInset;
+  const rowWidth = plan.leftReserve + 2 * column + gutter + plan.rightReserve;
+  return {
+    ...plan,
+    accepted: cardWidth >= NARROW_PAIR_MIN_CARD_WIDTH && rowWidth <= plan.budget + NARROW_PAIR_TOLERANCE,
+    cardWidth,
+    column,
+    gutter,
+    rowWidth,
+    tracks: lanes,
   };
 }

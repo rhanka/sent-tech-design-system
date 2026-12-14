@@ -190,3 +190,19 @@ export function buildSafetyFloorScene(): Record<string, unknown> {
   if (site !== undefined) return site();
   return (SCENES[sceneName] ?? websiteProps)();
 }
+
+/**
+ * PR #441 L6c (design §2): the words each node must paint, as authored — the
+ * reference the witness compares every rendered line against. A card title or a
+ * zone header that breaks inside one of these words is a defect the 10 px floor
+ * cannot see; the witness needs the source to tell a whole word from a fragment.
+ */
+export function safetyFloorSourceTitles(scene: Record<string, unknown>): Record<string, string> {
+  const presentation = scene["presentation"] as { entities?: Record<string, { text?: { title?: string } }> } | undefined;
+  const titles: Record<string, string> = {};
+  for (const [occurrence, entry] of Object.entries(presentation?.entities ?? {})) {
+    const title = entry.text?.title;
+    if (typeof title === "string" && title.trim() !== "") titles[occurrence] = title;
+  }
+  return titles;
+}

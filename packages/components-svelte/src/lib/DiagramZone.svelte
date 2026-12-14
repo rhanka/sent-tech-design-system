@@ -55,6 +55,7 @@
     containerPadding,
     autoSize,
     completeText,
+    narrowMobile,
     kicker,
     kickerTitle,
     title,
@@ -88,6 +89,7 @@
   const zoneProps = $derived({
     entityId,
     ...(completeText ? { completeText: true } : {}),
+    ...(narrowMobile === true ? { narrowMobile: true } : {}),
     ...(containerPadding === undefined ? {} : { containerPadding }),
     ...(autoSize === undefined ? {} : { autoSize }),
     ...(kicker === undefined ? {} : { kicker }),

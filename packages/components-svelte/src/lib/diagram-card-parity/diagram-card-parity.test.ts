@@ -760,9 +760,18 @@ describe("zero-ellipsis and token discipline — shipped sources", () => {
     }
   });
 
-  it("the shared model imports only static spacing and glyph data", () => {
+  it("the shared model imports only static spacing, glyph data and the pure text wrap", () => {
     const model = readFileSync(resolve(HERE, "../../../../diagram-canvas/src/presentation/diagramCardModel.ts"), "utf8");
-    expect(model.match(/^import .*$/gm)).toEqual(["import { DIAGRAM_SCENE_SPACING as spacing } from '../layout/spacing.generated.js';", 'import { getDiagramGlyph } from "./registry.js";']);
+    expect(model.match(/^import .*$/gm)).toEqual([
+      "import { DIAGRAM_SCENE_SPACING as spacing } from '../layout/spacing.generated.js';",
+      'import { narrowMinWidthForLines, narrowWidestWord, narrowWrapWords, type NarrowWidthOf } from "./narrowText.js";',
+      'import { getDiagramGlyph } from "./registry.js";',
+    ]);
+    // PR #441 L6c: the third import is arithmetic on strings, not layout. It
+    // keeps the model dependency-free, so the guard still means "no engine
+    // loaded by the shared model" — and it stays that way by assertion.
+    const wrap = readFileSync(resolve(HERE, "../../../../diagram-canvas/src/presentation/narrowText.ts"), "utf8");
+    expect(wrap.match(/^import .*$/gm)).toBeNull();
   });
 });
 
