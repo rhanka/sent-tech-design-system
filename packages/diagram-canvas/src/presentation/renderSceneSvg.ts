@@ -170,7 +170,10 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     const hideLegendToggle=scene.r7Connectors&&node.presentation?.form==='legend';
     // hf-narrow r7 L2b (design §2): the phone card anatomy the level was measured with.
     const narrowMobile=result.fit.narrowCardAnatomy===true;
-    const projected=node.kind==='zone'?projectZoneProps(node.presentation,{...props,collapsed:node.collapsed,...(input.metrics?.containerPadding===undefined?{}:{containerPadding:input.metrics.containerPadding}),width:node.rect.width,height:node.rect.height,...(hideLegendToggle?{}:{toggleLabel:node.collapsed?'Expand':'Collapse'})}):projectCardProps(node.presentation,narrowMobile?{...props,narrowMobile}:props);
+    // hf-narrow L6d (design §1/§2): the phone narrow path retires the zone kicker
+    // line, exactly as the hosts and the measurer do.
+    const narrowZone=result.fit.narrowZoneAnatomy===true;
+    const projected=node.kind==='zone'?projectZoneProps(node.presentation,{...props,collapsed:node.collapsed,...(input.metrics?.containerPadding===undefined?{}:{containerPadding:input.metrics.containerPadding}),width:node.rect.width,height:node.rect.height,...(narrowZone?{narrowMobile:narrowZone}:{}),...(hideLegendToggle?{}:{toggleLabel:node.collapsed?'Expand':'Collapse'})}):projectCardProps(node.presentation,narrowMobile?{...props,narrowMobile}:props);
     if(projected.kind==='label'){
       if(node.kind==='legend-key'&&node.swatch!==undefined){
         const swY=(node.rect.height-16)/2;

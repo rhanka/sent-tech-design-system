@@ -299,6 +299,7 @@ onBeforeUnmount(() => { touches.clear(); ownedCache.dispose(); });
 
 const edgeCornerRadius = computed(() => effectiveMetrics.value.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
 const narrowMobile = computed(() => layout.value.status === "laid-out" && layout.value.fit.narrowCardAnatomy === true);
+const narrowZone = computed(() => layout.value.status === "laid-out" && layout.value.fit.narrowZoneAnatomy === true);
 const archimateNarrowEdges = computed(() => scene.value?.narrowTypography !== undefined && scene.value.edges.some((edge) => edge.archimate !== undefined));
 const archimateShafts = computed(() => !archimateNarrowEdges.value || scene.value === undefined
   ? new Map<string, string>()
@@ -383,7 +384,7 @@ const scenarioId = useId();
               </svg>
               <template v-else>
               <div v-for="node in layer.nodes" :key="node.occurrence" class="st-diagramSceneFigure-node" :data-scene-occurrence="node.occurrence" :data-scene-kind="node.kind" :data-authored-legend="scene.r7Connectors && node.presentation?.form === 'legend' ? '' : undefined" :data-flow-state="stateOf(node.occurrence)" :style="boxStyle(node.rect)">
-                <SceneNode :node="node" :document="props.document" :narrow-typography="scene.narrowTypography" :narrow-mobile="narrowMobile || undefined" :measure="measureForNode(node)" :complete-text="portrait || undefined" :container-padding="effectiveMetrics.containerPadding" :hide-toggle="scene.r7Connectors && node.presentation?.form === 'legend'" :link-widths="effectiveMetrics" :expand="strings.expand" :collapse="strings.collapse" :resolve-glyph="props.resolveGlyph ?? getDiagramGlyph" :select="() => selectNode(node)" :toggle="() => toggle(node)" />
+                <SceneNode :node="node" :document="props.document" :narrow-typography="scene.narrowTypography" :narrow-mobile="narrowMobile || undefined" :narrow-zone="narrowZone || undefined" :measure="measureForNode(node)" :complete-text="portrait || undefined" :container-padding="effectiveMetrics.containerPadding" :hide-toggle="scene.r7Connectors && node.presentation?.form === 'legend'" :link-widths="effectiveMetrics" :expand="strings.expand" :collapse="strings.collapse" :resolve-glyph="props.resolveGlyph ?? getDiagramGlyph" :select="() => selectNode(node)" :toggle="() => toggle(node)" />
               </div>
               </template>
               </template>

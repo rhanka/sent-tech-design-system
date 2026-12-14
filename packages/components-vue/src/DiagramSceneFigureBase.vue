@@ -303,9 +303,14 @@ function zonePropsOf(node: SceneNodeModel) {
     const title = node.presentation?.text.title ?? '';
     const rect = rectOf(node);
     const hideToggle = scene.value?.r7Connectors === true && node.presentation?.form === 'legend';
+    // hf-narrow L6d (design §1/§2): the phone narrow path retires the zone kicker
+    // line — it was the 22 px text that set the design scale — and keeps it on the
+    // frame as `kickerTitle`. The layout measured the same flag.
+    const narrowZone = layoutResult.value?.status === 'laid-out' && layoutResult.value.fit.narrowZoneAnatomy === true;
     const projected = projectZoneProps(node.presentation, {
       containerPadding: effectiveMetrics.value.containerPadding, entityId: node.entity, collapsed: node.collapsed,
         ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.value.expand(title) : strings.value.collapse(title) }),
+        ...(narrowZone ? { narrowMobile: narrowZone } : {}),
         width: rect.width,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
     return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value ? { completeText: true } : {}), height: rect.height } : undefined;

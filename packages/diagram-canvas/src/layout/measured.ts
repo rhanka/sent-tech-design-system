@@ -134,6 +134,7 @@ import {
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
 import { buildScene } from "../scene.js";
+import { resolveSceneAtPaintZoom } from "../presentation/diagramSceneModel.js";
 import { ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, isArchimateDocument } from "./archimateGeometry.js";
 
 /** Relation types of archimate@2 that share one head through a fan. */
@@ -192,7 +193,6 @@ import { rectsIntersect } from "../geometry.js";
 import type { Rect, Vec2 } from "../transform.js";
 import { evaluateVisibility } from "../visibility.js";
 import {
-  DEFAULT_LAYOUT_METRICS,
   MIN_ZOOM,
   PHONE_MAX_WIDTH,
   isNarrowLayoutWidth,
@@ -209,6 +209,10 @@ import {
   type LevelOrientation,
   type TextRole,
 } from "./types.js";
+// hf-narrow L6e: the metric defaults come from the leaf module, never through
+// `./types.js`, so this module cannot read them before they are initialised when
+// the `measured ↔ diagramSceneModel` cycle is entered from the painter's side.
+import { DEFAULT_LAYOUT_METRICS } from "./metrics.js";
 
 /** Classification of one occurrence (M3 §4.6.3 step 1). */
 type OccurrenceKind =
@@ -948,28 +952,39 @@ export function layoutMeasured(
   // column, so the floor, not a subtraction, bounds the retry to one pass.
   // The nominal plan is shared by both passes.
   if (settled.status !== "laid-out" || settledProbe.column === undefined || settledProbe.floor === undefined) return settled;
-  const drawn = drawnWidthOf(document, settled);
+  const drawn = drawnWidthOf(document, settled, options);
   if (drawn <= (settledProbe.column + NARROW_ROUTE_GUTTERS) * NARROW_GUTTER_RETRY_RATIO) return settled;
   if (settledProbe.floor >= settledProbe.column - 1) return settled;
   const retried = statePass({ floorColumn: true, allowPairs: false });
-  return retried.status === "laid-out" && drawnWidthOf(document, retried) < drawn ? retried : settled;
+  return retried.status === "laid-out" && drawnWidthOf(document, retried, options) < drawn ? retried : settled;
 }
 
 /**
- * hf-narrow r6/r7: does the phone frame paint this drawing's **smallest** card
- * text at or above the readability floor? Priced on the measured drawn width —
- * route lanes included — and the camera's width fit, so it is the scale the
- * reader sees and not the flat cap the host guessed before the layout existed.
- * r6 priced the body (24 px); the design (§2) prices every card text, so the
- * kicker (22 px) is the one that decides: a pair that keeps it at 10 CSS px
- * keeps the title, the body and the footer there too.
+ * hf-narrow r6/r7/L6d: does the phone frame paint this drawing's **smallest**
+ * visible text at or above the readability floor? Priced on the **painted** ink
+ * — the width the host's own scene model fits — and the camera's width fit, so
+ * it is the scale the reader sees.
+ *
+ * L6d closes the L6b disagreement: the L6a gate priced the layout's declared
+ * boxes (`buildScene().bounds ∪ labelBoxes ∪ badgeBoxes`, reference-sized
+ * labels) while the frame paints the scene the presentation resolves at the
+ * paint zoom — labels and flow badges repriced to the floor, the legend
+ * placed, r7 heads sized — and measured 21 % wider on `cluster-mesh` at 360.
+ * The gate believed 9.43 px and the reader saw 9.1. {@link drawnWidthOf} now
+ * reads the same scene model, with the caller's own `measureLines`, so the two
+ * cannot disagree.
+ *
+ * The smallest text is the 24 px body: the phone anatomy retires the card
+ * kicker (L2b) and the zone kicker (L6d), and the edge labels and flow badges
+ * are re-priced to the floor by the painter itself (`resolveSceneAtPaintZoom`),
+ * so they are never the binding role.
  */
 function narrowPairReadable(
   document: SemanticDocument,
   result: Extract<LayoutResult, { status: "laid-out" }>,
   options: LayoutOptions,
 ): boolean {
-  const drawn = drawnWidthOf(document, result);
+  const drawn = drawnWidthOf(document, result, options);
   if (!(drawn > 0)) return true;
   const usable = Math.max(0, options.targetWidth - 2 * FIT_PAINT_INSET);
   const cap = options.maxDisplayScale !== undefined && Number.isFinite(options.maxDisplayScale) && options.maxDisplayScale > 0
@@ -987,23 +1002,16 @@ function narrowPairReadable(
   if (result.narrowTypography !== undefined && isArchimateDocument(document)) {
     return NARROW_TEXT_FLOOR_CSS_PX / Math.max(zoom, Number.MIN_VALUE) <= NARROW_AUTHORED_ROLES.archimateTitle + 1e-6;
   }
-  // Card/zone scenes paint HTML cards at authored world font sizes (kicker 22,
-  // body 24). An expanded zone with a kicker still paints 22 even when leaf
-  // cards retire their kicker under `narrowCardAnatomy`.
-  const collapsedSet = new Set<string>(options.collapsed ?? []);
-  const hasVisibleZoneKicker = Object.keys(result.view.entityOccurrences).some((occ) => {
-    if (collapsedSet.has(occ)) return false;
-    const entry = options.presentation?.entities[occ];
-    return entry?.form === "container" && typeof entry.text?.kicker === "string" && entry.text.kicker.trim() !== "";
-  });
-  const smallest = result.fit.narrowCardAnatomy === true && !hasVisibleZoneKicker
+  // Card/zone scenes paint HTML cards at authored world font sizes (title 32,
+  // body 24). The two kickers (22) are retired on the phone path: the cards
+  // under `narrowCardAnatomy`, the zones under `narrowZoneAnatomy`.
+  const smallest = result.fit.narrowCardAnatomy === true || result.fit.narrowZoneAnatomy === true
     ? NARROW_MOBILE_SMALLEST_TEXT_PX
     : NARROW_SMALLEST_TEXT_PX;
-  // Non-composed flow/profile meshes expand ~10 % at paint time when r7 route
-  // labels and flow badges clear around the boxes (same NARROW_ROUTE_INK_GUARD
-  // design §3 applies to narrowTypography).
-  const effectiveZoom = options.hints?.composition === undefined ? zoom * NARROW_ROUTE_INK_GUARD : zoom;
-  return smallest * effectiveZoom >= NARROW_TEXT_FLOOR_CSS_PX;
+  // No route-ink guard here any more: `drawnWidthOf` already measures the ink
+  // the labels and badges add once they are repriced, so applying
+  // NARROW_ROUTE_INK_GUARD on top priced the same growth twice.
+  return smallest * zoom >= NARROW_TEXT_FLOOR_CSS_PX;
 }
 
 /**
@@ -1023,7 +1031,7 @@ function narrowedTypographyPriced(
   options: LayoutOptions,
 ): LayoutResult {
   if (result.status !== "laid-out" || result.narrowTypography === undefined) return result;
-  const drawn = drawnWidthOf(document, result);
+  const drawn = drawnWidthOf(document, result, options);
   if (!(drawn > 0)) return result;
   const cap = options.maxDisplayScale !== undefined && Number.isFinite(options.maxDisplayScale) && options.maxDisplayScale > 0
     ? options.maxDisplayScale
@@ -1049,10 +1057,77 @@ function narrowFloorPxOf(profile: NarrowProfile): number {
 }
 
 /**
- * hf-narrow Fix-3 / L6a: the drawn width of a laid-out view, world px — the
- * union of node boxes, edge routes, placed label boxes, flow badges and arrows.
+ * hf-narrow L6d: the painted ink width of one laid-out pass, memoised. A pass
+ * asks for it up to three times (the readability gate, the typography repricing
+ * and the gutter retry); resolving the scene model is the expensive half, so it
+ * runs once per result object and never across passes.
  */
-function drawnWidthOf(document: SemanticDocument, result: Extract<LayoutResult, { status: "laid-out" }>): number {
+const paintedInkWidthOf = new WeakMap<object, number>();
+
+/**
+ * hf-narrow Fix-3 / L6a / L6d: the width of a laid-out view **as the frame
+ * paints it**, world px.
+ *
+ * Fix-3 priced the boxes the layout declared — `buildScene` bounds ∪ the emitted
+ * label, badge and arrow boxes — which is the ink the measurer drew, not the ink
+ * the host paints. On the narrow path the presentation resolves the scene one
+ * more time at the paint zoom (`resolveSceneAtPaintZoom`): the edge labels and
+ * flow badges are repriced to the 10 CSS px floor, the link legend is placed,
+ * r7 heads are sized for that zoom. The frame fits *that* scene, and it was
+ * measured 21 % wider than the declared one on `cluster-mesh` at 360 (declared
+ * 688, painted 831) — which is exactly the disagreement L6b measured between
+ * the gate (9.43 px) and the paint (9.1 px).
+ *
+ * L6d asks the painter instead of re-deriving it: the same resolver, the
+ * caller's own `measureLines`, the caller's presentation and metrics, and a
+ * viewport built from `targetWidth`, so the gate and the frame fit the same
+ * number. The result is cached per laid-out result: one resolve per pass, not
+ * one per question.
+ */
+function drawnWidthOf(
+  document: SemanticDocument,
+  result: Extract<LayoutResult, { status: "laid-out" }>,
+  options: LayoutOptions,
+): number {
+  const cached = paintedInkWidthOf.get(result);
+  if (cached !== undefined) return cached;
+  const width = ((): number => {
+    if (options.presentation === undefined) return declaredDrawnWidthOf(document, result);
+    // `resolveSceneAtPaintZoom` runs the same bounded paint-zoom loop the hosts
+    // run, so the ink it reports is the ink they fit. `windowHeight: Infinity`
+    // keeps the fit a width fit: the gate asks about width, and the hosts clamp
+    // height themselves.
+    const scene = resolveSceneAtPaintZoom(
+      result,
+      {
+        document,
+        view: result.view,
+        presentation: options.presentation,
+        ...(options.measureLines === undefined ? {} : { measureLines: options.measureLines }),
+        ...(options.metrics === undefined ? {} : { metrics: options.metrics }),
+        ...(options.flows === undefined ? {} : { flows: options.flows }),
+        ...(options.legend === undefined ? {} : { legend: options.legend }),
+        ...(options.legendTitle === undefined ? {} : { legendTitle: options.legendTitle }),
+        ...(options.legendLabels === undefined ? {} : { legendLabels: options.legendLabels }),
+        ...(options.collapsed === undefined ? {} : { collapsed: options.collapsed }),
+      } as unknown as Parameters<typeof resolveSceneAtPaintZoom>[1],
+      {
+        viewWidth: options.targetWidth,
+        windowHeight: Number.POSITIVE_INFINITY,
+        portrait: true,
+        ...(options.maxDisplayScale === undefined ? {} : { maxDisplayScale: options.maxDisplayScale }),
+        ...(options.minReadableScale === undefined ? {} : { minReadableScale: options.minReadableScale }),
+      },
+      document.profileRefs.length === 1 && document.profileRefs[0] === "process@1",
+    );
+    return scene.bounds === undefined ? declaredDrawnWidthOf(document, result) : scene.bounds.width;
+  })();
+  paintedInkWidthOf.set(result, width);
+  return width;
+}
+
+/** The boxes the layout itself declared, world px: the pre-L6d measurement. */
+function declaredDrawnWidthOf(document: SemanticDocument, result: Extract<LayoutResult, { status: "laid-out" }>): number {
   const view = result.view;
   const base = buildScene({ document, views: { [view.viewId]: view } }, view.viewId).bounds;
   let minX = base?.x ?? 0;
@@ -1133,7 +1208,26 @@ function layoutMeasuredPass(
    * that ends up one card per row ("ne pas compacter les cartes sans
    * appariement effectif").
    */
-  const narrowMobileRequested = options.narrowTwoUp === true && narrowProbe?.allowPairs !== false;
+  const narrowMobileRequested = options.narrowTwoUp === true;
+  /**
+   * hf-narrow L6d (design §1 budget, §2 anatomy): the phone narrow path retires
+   * the zone header's kicker line.
+   *
+   * The L6b report measured what made two-up impossible: `narrowHasZoneKicker`
+   * was true for any container carrying a kicker, so the design scale was
+   * `10 / 22 ≈ 0.4545` and the whole drawing had to fit 787 world px at 360 —
+   * two cards, the gutter and the zone paddings never did. The design (§2) is
+   * kicker-free on the phone; it priced the cards (L2b) and left the container
+   * kicker as the one text nothing re-priced. Retiring it makes the 24 px body
+   * the smallest text, and §1's own budget applies: 859 world px at 360, two
+   * 352 px cards plus a 96 px gutter = 800.
+   *
+   * The flag is stamped on the fit (`narrowZoneAnatomy`) so the measurer, the
+   * static SVG target and both hosts retire the same line, and the kicker text
+   * travels as `kickerTitle` — zone tooltip and accessible name — instead of
+   * disappearing.
+   */
+  const narrowZoneKicker = options.narrowTwoUp === true && isNarrowLayoutWidth(options.targetWidth);
   /** Resolved once the plan exists (see `narrowPlan`); read by `sceneBoxAt`. */
   let narrowMobileCards = false;
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
@@ -1147,7 +1241,8 @@ function layoutMeasuredPass(
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
         id, width, collapsed, measure, metrics.containerPadding, narrowCards,
-        narrowMobileCards && entry?.form === "card" && !expanded);
+        narrowMobileCards && entry?.form === "card" && !expanded,
+        narrowZoneKicker && entry?.form !== "card" && !expanded);
       // archimate@2: every card is one 16:9 box and every expanded zone keeps exactly 72 above its first row (its tab is 54).
       const archimateEntity = document.entities[projected.entityOccurrences[id]?.entity!];
       if (archimateEntity?.profile === ARCHIMATE2_PROFILE_ID) {
@@ -1693,7 +1788,14 @@ function layoutMeasuredPass(
    */
   const narrowPair = ((): NarrowProfilePlan | undefined => {
     if (!narrowRestackActive || options.narrowTwoUp !== true) return undefined;
-    if (narrowProbe?.allowPairs === false) return undefined;
+    /*
+     * hf-narrow L6b/L6d: the refused pass keeps the plan's **numbers**. A root
+     * row the frame cannot pay for falls back to one entity per row
+     * (`allowPairs`), but the anatomy, the interior pairs and the zone columns
+     * it resolved stay — a refusal is an arrangement decision, never the end of
+     * the phone anatomy. `allowPairs` is read where it belongs, at the root row
+     * (see `narrowRootPairs`).
+     */
     /*
      * hf-narrow r7 L3 (design §3): ArchiMate pairs inside a layer, never at the
      * root. Its two layers each hold four elements on a fixed 16:9 card, so the
@@ -1817,7 +1919,6 @@ function layoutMeasuredPass(
    */
   const narrowPairComposed = ((): NarrowPairPlan | undefined => {
     if (!narrowRestackActive || options.narrowTwoUp !== true) return undefined;
-    if (narrowProbe?.allowPairs === false) return undefined;
     if (composition === undefined) return undefined;
     const order = narrowStackOrder();
     if (order.length < 3) return undefined;
@@ -1883,15 +1984,18 @@ function layoutMeasuredPass(
   const narrowDisplayScale = narrowRestackActive && options.maxDisplayScale !== undefined
     && Number.isFinite(options.maxDisplayScale) && options.maxDisplayScale > 0 && options.maxDisplayScale < 1
     ? options.maxDisplayScale : undefined;
-  /**
+  /*
    * hf-narrow r6/r7 (owner 12/12, 9:16): two entities per row on a phone.
    *
    * The host opts in; the engine decides ({@link narrowPair}). A level falls
    * back to one per row when the corridor plan does not clear the frame at a
    * scale that keeps its smallest painted text readable — a measured refusal,
-   * never a host-side guess.
+   * never a host-side guess. L6d: the refusal bounds the ROOT row only (see
+   * `narrowRootPairs`); a zone interior keeps the pairs its plan priced.
    */
-  const narrowTwoUp = narrowRestackActive && options.narrowTwoUp === true && narrowProbe?.allowPairs !== false;
+  const narrowTwoUp = narrowRestackActive && options.narrowTwoUp === true;
+  /** hf-narrow L6d: a refused root row, one entity per row, interiors unchanged. */
+  const narrowRootRowAllowed = narrowProbe?.allowPairs !== false;
   /**
    * hf-narrow r7 L3 (design §3, `flow scenes`, `badges`): the badge pocket is
    * measured with the size its glyph is painted at, never with the frozen 16 px
@@ -2109,12 +2213,16 @@ function layoutMeasuredPass(
     // composed scene pairs its zones (`narrowPairComposed`), a profile pairs at
     // the level its own plan chose — ArchiMate at the root, a deep mesh inside
     // its zones, where plain root pairs would halve a half.
-    const narrowRootPairs = narrowPair === undefined
+    //
+    // hf-narrow L6d: a refused root row (`allowPairs: false`) never pairs and
+    // never width-fits two entities either — it is the one-column fallback the
+    // L6a floor asked for. The interior grids above keep the plan's pairs.
+    const narrowRootPairs = narrowRootRowAllowed && (narrowPair === undefined
       ? narrowPairComposed !== undefined
-      : narrowPair.pairLevel === "root";
+      : narrowPair.pairLevel === "root");
     const rootRows = narrowRootPairs
       ? stackedOrder.flatMap((id, index) => (index % 2 === 0 ? [stackedOrder.slice(index, index + 2)] : []))
-      : narrowTwoUp ? rowsOf(stackedOrder) : undefined;
+      : narrowTwoUp && narrowRootRowAllowed ? rowsOf(stackedOrder) : undefined;
     composition = {
       ...composition!,
       grids: {
@@ -5975,6 +6083,7 @@ function layoutMeasuredPass(
         phone: options.targetWidth <= PHONE_MAX_WIDTH,
         ...(narrowCards ? { narrowCards: true as const } : {}),
         ...(narrowMobileCards ? { narrowCardAnatomy: true as const } : {}),
+        ...(narrowZoneKicker ? { narrowZoneAnatomy: true as const } : {}),
         ...(narrowCards && options.narrowTwoUp === true ? { narrowFloor: true as const } : {}),
       },
       warnings,

@@ -26,7 +26,12 @@ if (CDP.includes(":9222")) {
 }
 const outJson = process.argv[2];
 
-const SCENES = ["sentropic-tools", "archimate@2", "cluster-mesh", "process@1"];
+const SCENES = ["sentropic-tools", "archimate@2", "governance-flow", "process@1"];
+/**
+ * L6d: the website's own four scenes, assembled the way the site assembles them
+ * (see `narrow-safety-floor-scenes.ts`). Reported in their own table.
+ */
+const SITE_SCENES = ["site:cluster-mesh-federation", "site:ds-archimate", "site:h2a-workflow", "site:sentropic-tools"];
 const HOSTS = [
   { name: "svelte", page: "narrow-safety-floor.html" },
   { name: "vue", page: "narrow-safety-floor-vue.html" },
@@ -37,9 +42,16 @@ const DESKTOP = { width: 1440, height: 900 };
 const DESKTOP_EXPECTED_ZOOMS = {
   "sentropic-tools": { svelte: 0.397, vue: 0.397 },
   "archimate@2": { svelte: 0.8, vue: 0.62 },
-  "cluster-mesh": { svelte: 0.3, vue: 0.3 },
+  "governance-flow": { svelte: 0.3, vue: 0.3 },
   "process@1": { svelte: 1, vue: 1 },
+  // L6d: the website's four scenes, pinned on their first desktop run.
+  "site:cluster-mesh-federation": { svelte: 0.62, vue: 0.62 },
+  "site:ds-archimate": { svelte: 0.8, vue: 0.62 },
+  "site:h2a-workflow": { svelte: 1, vue: 1 },
+  "site:sentropic-tools": { svelte: 0.397, vue: 0.397 },
 };
+/** L6d: two phone screens a scene may paint (owner target, reported per row). */
+const HEIGHT_BUDGET = { "site:cluster-mesh-federation": 1280, "site:ds-archimate": 1280, "site:h2a-workflow": 1280, "site:sentropic-tools": 1280, "governance-flow": 3000 };
 
 const server = await createServer({
   configFile: false,
@@ -109,6 +121,8 @@ function readFigure() {
 
 const browser = await puppeteer.connect({ browserURL: CDP, defaultViewport: null });
 const records = [];
+/** L6d owner height targets, reported: they never mask an L6a hard failure. */
+const budgetsMissed = [];
 let failures = 0;
 const check = (ok, label, detail) => {
   if (!ok) failures += 1;
@@ -147,44 +161,57 @@ async function measure(host, scene, viewport) {
 }
 
 try {
-  for (const host of HOSTS) {
-    for (const scene of SCENES) {
-      for (const width of WIDTHS) {
-        const { painted, errors } = await measure(host, scene, { width, height: HEIGHT });
-        const record = { kind: "narrow", host: host.name, scene, width, height: HEIGHT, painted, errors };
-        records.push(record);
-        const label = `${host.name.padEnd(6)} ${scene.padEnd(15)} @${width}`;
-        if (painted === null) {
-          check(false, label, "no figure");
-          continue;
+  for (const [section, scenes] of [["ds", SCENES], ["site", SITE_SCENES]]) {
+    console.log(`\n== ${section} scenes (360 / 390, Svelte + Vue) ==`);
+    for (const host of HOSTS) {
+      for (const scene of scenes) {
+        for (const width of WIDTHS) {
+          const { painted, errors } = await measure(host, scene, { width, height: HEIGHT });
+          const record = { kind: "narrow", section, host: host.name, scene, width, height: HEIGHT, painted, errors };
+          records.push(record);
+          const label = `${host.name.padEnd(6)} ${scene.padEnd(26)} @${width}`;
+          if (painted === null) {
+            check(false, label, "no figure");
+            continue;
+          }
+          const budget = HEIGHT_BUDGET[scene];
+          console.log(
+            `${label} zoom=${painted.zoom} target=${painted.layoutTarget} `
+            + `painted=${painted.painted.width.toFixed(0)}x${painted.painted.height.toFixed(0)} H/W=${painted.painted.ratio.toFixed(2)} `
+            + `budget=${budget === undefined ? "n/a" : painted.painted.height <= budget ? "ok" : `MISS(${budget})`} `
+            + `text=${painted.textMin}/${painted.textMax} ink=${painted.ink.left.toFixed(1)}..${painted.ink.right.toFixed(1)} `
+            + `scroll=${painted.scrollWidth}/${painted.clientWidth} smallest=${painted.smallest.join(",")}`,
+          );
+          check(painted.layoutTarget === "narrow", `${label} narrow layout`, String(painted.layoutTarget));
+          check(painted.zoom > 0.30 + 1e-6, `${label} zoom above 0.30 floor`, String(painted.zoom));
+          check(painted.textMin !== null && painted.textMin >= 10 - 1e-6, `${label} text >= 10 CSS px`, String(painted.textMin));
+          check(painted.ink.left >= -0.5, `${label} ink left in frame`, painted.ink.left.toFixed(2));
+          check(painted.ink.right <= painted.frameWidth + 0.5, `${label} ink right in frame`, `${painted.ink.right.toFixed(2)} / ${painted.frameWidth}`);
+          check(painted.scrollWidth <= painted.clientWidth + 1, `${label} no horizontal overflow`, `${painted.scrollWidth}/${painted.clientWidth}`);
+          check(errors.length === 0, `${label} no page errors`, errors.slice(0, 2).join(" | "));
+          if (painted.painted.height > budget) {
+            console.log(`MISS ${label} painted height ${painted.painted.height.toFixed(0)} > owner target ${budget}`);
+            budgetsMissed.push(`${host.name}/${scene}@${width}=${painted.painted.height.toFixed(0)}/${budget}`);
+          }
         }
-        console.log(
-          `${label} zoom=${painted.zoom} target=${painted.layoutTarget} `
-          + `frame=${Math.round(painted.frameWidth)}x${Math.round(painted.frameHeight)} `
-          + `painted=${painted.painted.width.toFixed(0)}x${painted.painted.height.toFixed(0)} H/W=${painted.painted.ratio.toFixed(2)} `
-          + `text=${painted.textMin}/${painted.textMax} ink=${painted.ink.left.toFixed(1)}..${painted.ink.right.toFixed(1)} `
-          + `scroll=${painted.scrollWidth}/${painted.clientWidth} smallest=${painted.smallest.join(",")}`,
-        );
-        check(painted.layoutTarget === "narrow", `${label} narrow layout`, String(painted.layoutTarget));
-        check(painted.zoom > 0.30 + 1e-6, `${label} zoom above 0.30 floor`, String(painted.zoom));
-        check(painted.textMin !== null && painted.textMin >= 10 - 1e-6, `${label} text >= 10 CSS px`, String(painted.textMin));
-        check(painted.ink.left >= -0.5, `${label} ink left in frame`, painted.ink.left.toFixed(2));
-        check(painted.ink.right <= painted.frameWidth + 0.5, `${label} ink right in frame`, `${painted.ink.right.toFixed(2)} / ${painted.frameWidth}`);
-        check(painted.scrollWidth <= painted.clientWidth + 1, `${label} no horizontal overflow`, `${painted.scrollWidth}/${painted.clientWidth}`);
-        check(errors.length === 0, `${label} no page errors`, errors.slice(0, 2).join(" | "));
       }
     }
   }
 
-  for (const scene of SCENES) {
+  console.log("\n== desktop 1440 (byte-identical) ==");
+  for (const scene of [...SCENES, ...SITE_SCENES]) {
     for (const host of HOSTS) {
       const { painted, errors } = await measure(host, scene, DESKTOP);
       const record = { kind: "desktop", host: host.name, scene, width: DESKTOP.width, height: DESKTOP.height, painted, errors };
       records.push(record);
-      const label = `desktop ${host.name.padEnd(6)} ${scene.padEnd(15)} @1440`;
-      const expectedZoom = DESKTOP_EXPECTED_ZOOMS[scene][host.name];
+      const label = `desktop ${host.name.padEnd(6)} ${scene.padEnd(26)} @1440`;
+      const expectedZoom = DESKTOP_EXPECTED_ZOOMS[scene]?.[host.name];
       check(painted !== null && painted.layoutTarget === null, `${label} target is null`, String(painted?.layoutTarget));
-      check(painted !== null && Math.abs(painted.zoom - expectedZoom) < 1e-6, `${label} zoom unchanged`, `${painted?.zoom} (expected ${expectedZoom})`);
+      if (expectedZoom === undefined) {
+        console.log(`TODO ${label} zoom=${painted?.zoom} (pin DESKTOP_EXPECTED_ZOOMS for the site scenes)`);
+      } else {
+        check(painted !== null && Math.abs(painted.zoom - expectedZoom) < 1e-6, `${label} zoom unchanged`, `${painted?.zoom} (expected ${expectedZoom})`);
+      }
       check(errors.length === 0, `${label} no page errors`, errors.slice(0, 2).join(" | "));
     }
   }
@@ -198,4 +225,7 @@ if (outJson !== undefined) {
   writeFileSync(outJson, `${JSON.stringify(records, null, 2)}\n`);
 }
 console.log(`\n${records.length} records, ${failures} failures`);
+if (budgetsMissed.length > 0) {
+  console.log(`owner height targets missed (${budgetsMissed.length}): ${budgetsMissed.join(", ")}`);
+}
 process.exitCode = failures === 0 ? 0 : 1;

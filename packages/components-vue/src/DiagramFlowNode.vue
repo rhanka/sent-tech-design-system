@@ -8,7 +8,7 @@ import { archimateNodeFragment, archimateNodeTab, isArchimateNode, type NarrowTy
 import type { SemanticDocument } from '@sentropic/diagram-core';
 import { projectCardProps, projectZoneProps, type DiagramGlyphPaths, type CardLineMeasure } from '@sentropic/diagram-canvas/diagramCardModel';
 import { connectorDashPaint, linkLegendSwatchGeometry, type SceneNodeModel } from '@sentropic/diagram-canvas/diagramSceneModel';
-const props = defineProps<{ node: SceneNodeModel; document?: SemanticDocument; narrowTypography?: NarrowTypography; narrowMobile?: boolean; measure: CardLineMeasure; containerPadding?: number; completeText?: boolean; hideToggle?: boolean; linkWidths?: { linkStrokeWidth?: number; linkRelatedStrokeWidth?: number; linkEmphasisStrokeWidth?: number }; expand: (title: string) => string; collapse: (title: string) => string; resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined; select: () => void; toggle: () => void }>();
+const props = defineProps<{ node: SceneNodeModel; document?: SemanticDocument; narrowTypography?: NarrowTypography; narrowMobile?: boolean; narrowZone?: boolean; measure: CardLineMeasure; containerPadding?: number; completeText?: boolean; hideToggle?: boolean; linkWidths?: { linkStrokeWidth?: number; linkRelatedStrokeWidth?: number; linkEmphasisStrokeWidth?: number }; expand: (title: string) => string; collapse: (title: string) => string; resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined; select: () => void; toggle: () => void }>();
 const isNarrowArchimate = computed(() => props.narrowTypography !== undefined && props.document !== undefined && isArchimateNode(props.document, props.node));
 const archimateSvg = computed(() => !isNarrowArchimate.value || props.document === undefined
   ? ''
@@ -42,6 +42,7 @@ const zone = computed(() => {
   const title = node.presentation?.text.title ?? '';
   const projected = projectZoneProps(node.presentation, { ...context.value, containerPadding: props.containerPadding, collapsed: node.collapsed,
     ...(props.hideToggle ? {} : { toggleLabel: node.collapsed ? props.expand(title) : props.collapse(title) }),
+    ...(props.narrowZone === true ? { narrowMobile: true } : {}),
     width: node.rect.width, height: node.rect.height });
   return projected.kind === 'zone'
     ? { ...projected, props: { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }) } }

@@ -1,0 +1,387 @@
+{
+  "documentId": "document:ds-archimate",
+  "schemaVersion": {
+    "major": 1,
+    "minor": 1
+  },
+  "revision": 0,
+  "profileRefs": [
+    "archimate@2"
+  ],
+  "typeDefinitions": {},
+  "entities": {
+    "entity:archi-business": {
+      "id": "entity:archi-business",
+      "profile": "archimate@2",
+      "type": "grouping",
+      "attributes": {
+        "aspect": {
+          "kind": "enum",
+          "value": "composite"
+        }
+      }
+    },
+    "entity:archi-application": {
+      "id": "entity:archi-application",
+      "profile": "archimate@2",
+      "type": "grouping",
+      "attributes": {
+        "aspect": {
+          "kind": "enum",
+          "value": "composite"
+        }
+      }
+    },
+    "entity:archi-technology": {
+      "id": "entity:archi-technology",
+      "profile": "archimate@2",
+      "type": "grouping",
+      "attributes": {
+        "aspect": {
+          "kind": "enum",
+          "value": "composite"
+        }
+      }
+    },
+    "entity:archi-case": {
+      "id": "entity:archi-case",
+      "profile": "archimate@2",
+      "type": "business-process",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Instruction du dossier"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "business"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "behaviour"
+        }
+      }
+    },
+    "entity:archi-validation": {
+      "id": "entity:archi-validation",
+      "profile": "archimate@2",
+      "type": "business-service",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Validation"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "business"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "behaviour"
+        }
+      }
+    },
+    "entity:archi-portal": {
+      "id": "entity:archi-portal",
+      "profile": "archimate@2",
+      "type": "application-component",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Portail client"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "application"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "active"
+        }
+      }
+    },
+    "entity:archi-rules": {
+      "id": "entity:archi-rules",
+      "profile": "archimate@2",
+      "type": "application-function",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Moteur de règles"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "application"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "behaviour"
+        }
+      }
+    },
+    "entity:archi-masterdata": {
+      "id": "entity:archi-masterdata",
+      "profile": "archimate@2",
+      "type": "data-object",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Référentiel"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "application"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "passive"
+        }
+      }
+    },
+    "entity:archi-gateway": {
+      "id": "entity:archi-gateway",
+      "profile": "archimate@2",
+      "type": "technology-service",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Passerelle API"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "technology"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "behaviour"
+        }
+      }
+    },
+    "entity:archi-database": {
+      "id": "entity:archi-database",
+      "profile": "archimate@2",
+      "type": "system-software",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Base de données"
+        },
+        "layer": {
+          "kind": "enum",
+          "value": "technology"
+        },
+        "aspect": {
+          "kind": "enum",
+          "value": "active"
+        }
+      }
+    }
+  },
+  "relations": {
+    "relation:archi-realises-validation": {
+      "id": "relation:archi-realises-validation",
+      "profile": "archimate@2",
+      "type": "realization",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-case"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-validation"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-serves-case": {
+      "id": "relation:archi-serves-case",
+      "profile": "archimate@2",
+      "type": "serving",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-portal"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-case"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-reads-masterdata": {
+      "id": "relation:archi-reads-masterdata",
+      "profile": "archimate@2",
+      "type": "access",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-rules"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-masterdata"
+        }
+      ],
+      "attributes": {
+        "accessMode": {
+          "kind": "enum",
+          "value": "read"
+        }
+      }
+    },
+    "relation:archi-serves-gateway": {
+      "id": "relation:archi-serves-gateway",
+      "profile": "archimate@2",
+      "type": "serving",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:archi-database"
+        },
+        {
+          "role": "target",
+          "target": "entity:archi-gateway"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-holds-case": {
+      "id": "relation:archi-holds-case",
+      "profile": "archimate@2",
+      "type": "groupingContainment",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:archi-business"
+        },
+        {
+          "role": "child",
+          "target": "entity:archi-case"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-holds-validation": {
+      "id": "relation:archi-holds-validation",
+      "profile": "archimate@2",
+      "type": "groupingContainment",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:archi-business"
+        },
+        {
+          "role": "child",
+          "target": "entity:archi-validation"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-holds-portal": {
+      "id": "relation:archi-holds-portal",
+      "profile": "archimate@2",
+      "type": "groupingContainment",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:archi-application"
+        },
+        {
+          "role": "child",
+          "target": "entity:archi-portal"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-holds-rules": {
+      "id": "relation:archi-holds-rules",
+      "profile": "archimate@2",
+      "type": "groupingContainment",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:archi-application"
+        },
+        {
+          "role": "child",
+          "target": "entity:archi-rules"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-holds-masterdata": {
+      "id": "relation:archi-holds-masterdata",
+      "profile": "archimate@2",
+      "type": "groupingContainment",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:archi-application"
+        },
+        {
+          "role": "child",
+          "target": "entity:archi-masterdata"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-holds-gateway": {
+      "id": "relation:archi-holds-gateway",
+      "profile": "archimate@2",
+      "type": "groupingContainment",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:archi-technology"
+        },
+        {
+          "role": "child",
+          "target": "entity:archi-gateway"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:archi-holds-database": {
+      "id": "relation:archi-holds-database",
+      "profile": "archimate@2",
+      "type": "groupingContainment",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:archi-technology"
+        },
+        {
+          "role": "child",
+          "target": "entity:archi-database"
+        }
+      ],
+      "attributes": {}
+    }
+  },
+  "ports": {},
+  "resources": {},
+  "extensions": [
+    {
+      "namespace": "sentropic:diagram-presentation",
+      "schemaVersion": "2",
+      "scope": {
+        "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:9f8120ca43140b28",
+      "source": "{\"entities\":{\"entity:archi-business\":{\"form\":\"container\",\"text\":{\"title\":\"Métier\",\"subtitle\":\"Instruction et validation\"}},\"entity:archi-application\":{\"form\":\"container\",\"text\":{\"title\":\"Applicatif\",\"subtitle\":\"Portail, règles, données\"}},\"entity:archi-technology\":{\"form\":\"container\",\"text\":{\"title\":\"Technique\",\"subtitle\":\"Passerelle et base de données\"}},\"entity:archi-case\":{\"icon\":\"base\",\"text\":{\"kicker\":\"Métier\"}},\"entity:archi-validation\":{\"icon\":\"base\",\"text\":{\"kicker\":\"Métier\"}},\"entity:archi-portal\":{\"icon\":\"base\",\"text\":{\"kicker\":\"Applicatif\"}},\"entity:archi-rules\":{\"icon\":\"base\",\"text\":{\"kicker\":\"Applicatif\"}},\"entity:archi-masterdata\":{\"icon\":\"base\",\"text\":{\"kicker\":\"Applicatif\"}},\"entity:archi-gateway\":{\"icon\":\"base\",\"text\":{\"kicker\":\"Technique\"}},\"entity:archi-database\":{\"icon\":\"base\",\"text\":{\"kicker\":\"Technique\"}}}}"
+    },
+    {
+      "namespace": "sentropic:ds-layout-hints",
+      "schemaVersion": "2",
+      "scope": {
+        "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:b75eaf7e17e58bfb",
+      "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"stage-columns\",\"grids\":{\"root\":{\"stage_columns\":[\"pile\"],\"transverse_bands\":[{\"id\":\"metier\",\"items\":[\"entity:archi-business\"]},{\"id\":\"applicatif\",\"items\":[\"entity:archi-application\"]},{\"id\":\"technique\",\"items\":[\"entity:archi-technology\"]}],\"cells\":{\"entity:archi-business\":{\"column\":\"pile\"},\"entity:archi-application\":{\"column\":\"pile\"},\"entity:archi-technology\":{\"column\":\"pile\"}}}}}"
+    }
+  ]
+}

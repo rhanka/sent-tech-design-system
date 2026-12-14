@@ -56,6 +56,7 @@
     autoSize,
     completeText,
     kicker,
+    kickerTitle,
     title,
     subtitle,
     description,
@@ -90,6 +91,7 @@
     ...(containerPadding === undefined ? {} : { containerPadding }),
     ...(autoSize === undefined ? {} : { autoSize }),
     ...(kicker === undefined ? {} : { kicker }),
+    ...(kickerTitle === undefined ? {} : { kickerTitle }),
     title,
     ...(subtitle === undefined ? {} : { subtitle }),
     ...(description === undefined ? {} : { description }),
@@ -240,6 +242,8 @@
   data-collapsed={collapsed ? "true" : "false"}
   data-zone-overflow={overflowSlot}
   data-zone-icon-unknown={unknownIcon ? "" : undefined}
+  data-zone-kicker={kickerTitle}
+  title={zoneFullText(zoneProps)}
 >
   {#if collapsed}
     <DiagramCard
