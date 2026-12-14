@@ -34,7 +34,7 @@
  * `ng build`.
  */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
@@ -54,11 +54,41 @@ import {
   workspaceRequire
 } from "./harness.mjs";
 
-/** Every module specifier a shipped `.js` file names (static and dynamic). */
-function moduleSpecifiers(text) {
+/**
+ * Every module specifier a shipped `.js` file names: static imports, re-exports,
+ * dynamic `import()` and CommonJS `require()`.
+ *
+ * Parsed, not matched. The regex this replaced keyed on a line start and so
+ * missed the second static import of a line (`import "a"; import "b";`) plus
+ * every specifier whose statement did not begin at column 0 — exactly the
+ * positions minified dist output puts them in. TypeScript's AST is the parser
+ * this workspace already ships and declares (root devDependency, used by
+ * `scripts/vue-sfc-build.mjs`); `es-module-lexer`, which would do the same job,
+ * arrives only as a dev-only transitive of vitest, so a gate that depends on it
+ * depends on another package's devDependency list.
+ */
+function moduleSpecifiers(repoRoot, text) {
+  const ts = workspaceRequire(repoRoot)("typescript");
+  const source = ts.createSourceFile("module.js", text, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
   const found = [];
-  for (const match of text.matchAll(/(?:^|\n)\s*(?:export[^;]*?from|import[^;]*?from|import)\s*["']([^"']+)["']/g)) found.push(match[1]);
-  for (const match of text.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)) found.push(match[1]);
+  const add = (specifier) => {
+    if (typeof specifier === "string" && !found.includes(specifier)) found.push(specifier);
+  };
+  const visit = (node) => {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+      if (node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) add(node.moduleSpecifier.text);
+    } else if (ts.isCallExpression(node) && node.arguments.length === 1) {
+      const argument = node.arguments[0];
+      const dynamic = node.expression.kind === ts.SyntaxKind.ImportKeyword;
+      const required = ts.isIdentifier(node.expression) && node.expression.text === "require";
+      if ((dynamic || required) && ts.isStringLiteralLike(argument)) add(argument.text);
+    } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+      const reference = node.moduleReference.expression;
+      if (reference && ts.isStringLiteralLike(reference)) add(reference.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  ts.forEachChild(source, visit);
   return found;
 }
 
@@ -79,7 +109,7 @@ function externalSpecifiers(specifiers) {
  * removed since — and those are not runtime dependencies of anything; they are
  * reported, not failed on.
  */
-function reachableModules({ distDir, manifest }) {
+function reachableModules({ repoRoot, distDir, manifest }) {
   const entries = ["dist/index.js"];
   const visit = (value) => {
     if (typeof value === "string") {
@@ -98,7 +128,7 @@ function reachableModules({ distDir, manifest }) {
     const absolute = path.join(distDir, relative);
     if (!existsSync(absolute)) continue;
     seen.add(relative);
-    for (const specifier of moduleSpecifiers(readFileSync(absolute, "utf8"))) {
+    for (const specifier of moduleSpecifiers(repoRoot, readFileSync(absolute, "utf8"))) {
       if (!specifier.startsWith(".")) continue;
       queue.push(path.posix.normalize(path.posix.join(path.posix.dirname(relative), specifier)));
     }
@@ -139,6 +169,68 @@ export function distConsumableSuite({ framework, packageDir, repoRoot, iconDepen
     }
   });
 
+  test("the consumer is staged from the npm tarball, with only its declared dependencies", () => {
+    // Two false-green paths the staging used to have, closed here:
+    //
+    // 1. it copied `dist/`, so a package with a broken `files` list — or a file
+    //    npm filters out of the tarball — passed in the witness and broke on a
+    //    consumer's `npm i`. The seed is a file npm never publishes
+    //    (`.npmrc` is on npm's always-ignore list, measured); a directory copy
+    //    carries it, the tarball does not;
+    // 2. it linked the workspace's whole `node_modules`, so an import the
+    //    package never declared still resolved. Only its declared closure is
+    //    linked now, so a dev tool sitting in the workspace is not reachable
+    //    from the consumer app.
+    const work = temporaryWorkdir();
+    const packed = packTarball({ packageDir });
+    const seed = path.join(distDir, ".npmrc");
+    writeFileSync(seed, "// seeded by the consumer witness: npm never packs this file\n");
+    try {
+      const shipped = listFiles(packed.root);
+      const staged = stageConsumer({ repoRoot, packageDir, framework, workDir: work, packed });
+
+      assert.deepEqual(
+        listFiles(staged.installed),
+        shipped,
+        "the staged consumer is not what `npm pack` ships"
+      );
+      assert.equal(
+        existsSync(path.join(staged.installed, "dist", ".npmrc")),
+        false,
+        "the staged consumer carries a file the tarball does not — it was copied from dist/, not installed"
+      );
+
+      // The other half of the isolation: every workspace sibling OUTSIDE the
+      // declared closure must be absent, so a package that quietly imports one
+      // it never declared fails here. `staged.declared` is the closure the
+      // manifests describe; a sibling it does not name has no business being
+      // resolvable from the consumer app.
+      const declared = new Set(staged.declared ?? []);
+      const siblings = readdirSync(path.join(repoRoot, "node_modules", "@sentropic"));
+      const outside = siblings.filter((sibling) => !declared.has(`@sentropic/${sibling}`) && sibling !== name.split("/")[1]);
+      assert.ok(outside.length > 0, "the workspace has no sibling package outside this closure — is the isolation check still meaningful?");
+      for (const sibling of outside) {
+        assert.equal(
+          existsSync(path.join(staged.modules, "@sentropic", sibling)),
+          false,
+          `@sentropic/${sibling} is resolvable from the staged consumer although ${name} does not declare it`
+        );
+      }
+      assert.deepEqual(staged.missing, [], "a declared dependency does not resolve in this workspace");
+      for (const undeclared of ["typescript", "vitest", "esbuild"]) {
+        assert.equal(
+          existsSync(path.join(staged.modules, undeclared)),
+          false,
+          `${undeclared} is resolvable from the staged consumer although ${name} declares neither it nor a dependency that does`
+        );
+      }
+    } finally {
+      rmSync(seed, { force: true });
+      packed.cleanup();
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   test("Icon's token rules ship in a real stylesheet a dev server can read", () => {
     const cssPath = path.join(packageDir, "dist/styles.css");
     assert.ok(existsSync(cssPath), "dist/styles.css is missing — run `npm run build` first");
@@ -159,35 +251,45 @@ export function distConsumableSuite({ framework, packageDir, repoRoot, iconDepen
     );
   });
 
-  test("the runtime icon source is plain JavaScript a consumer can bundle", async (t) => {
+  test("the runtime icon source is plain JavaScript a consumer can bundle", async () => {
     // The `@lucide/svelte` 0.562.0 defect: 1667 `<script lang="ts">` files and
     // no JavaScript entry, so a consumer without `vitePreprocess()` met
     // TypeScript in the browser. Every icon source this package *reaches at
     // runtime* must answer with JavaScript.
-    const { reachable, entries } = reachableModules({ distDir, manifest });
+    const { reachable, entries } = reachableModules({ repoRoot, distDir, manifest });
     assert.ok(reachable.includes("index.js"), `the entry closure is empty: ${entries.join(", ")}`);
 
     const named = new Set();
     for (const file of reachable) {
-      for (const specifier of externalSpecifiers(moduleSpecifiers(readFileSync(path.join(distDir, file), "utf8")))) named.add(specifier);
+      for (const specifier of externalSpecifiers(moduleSpecifiers(repoRoot, readFileSync(path.join(distDir, file), "utf8")))) named.add(specifier);
     }
 
-    // Files no export reaches are not a runtime dependency, but they are how a
-    // cached `dist/` leaks a dependency the package no longer has (measured on
+    // Files no export reaches are not a runtime dependency — but a FORBIDDEN
+    // one there is still a real defect, not a curiosity to report: it is how a
+    // cached `dist/` ships a dependency the package no longer has (measured on
     // CI, where a restored `components-vue/dist` still named `lucide-vue-next`
-    // in files the rebuild no longer emits). Reported, so it stays visible.
+    // in files the rebuild no longer emits), and a consumer who deep-imports
+    // the subpath gets it. The ports clear those emits at build time
+    // (`scripts/vue-sfc-build.mjs` derives ownership from the compiler's
+    // outputs), so a survivor means either the cleanup or the rebuild is wrong.
     const reachableSet = new Set(reachable);
     const orphans = [];
     for (const file of listFiles(distDir).filter((candidate) => candidate.endsWith(".js"))) {
       const relative = file.replaceAll(path.sep, "/");
       if (reachableSet.has(relative)) continue;
-      for (const specifier of externalSpecifiers(moduleSpecifiers(readFileSync(path.join(distDir, file), "utf8")))) {
+      for (const specifier of externalSpecifiers(moduleSpecifiers(repoRoot, readFileSync(path.join(distDir, file), "utf8")))) {
         if (forbiddenIconDependencies.some((forbidden) => specifier === forbidden || specifier.startsWith(`${forbidden}/`))) {
           orphans.push(`${relative} -> ${specifier}`);
         }
       }
     }
-    if (orphans.length > 0) t.diagnostic(`unreachable dist files name a removed icon package (stale build artefact):\n  ${orphans.join("\n  ")}`);
+    assert.deepEqual(
+      orphans,
+      [],
+      "a dist file that no export reaches still names a removed icon package. It is a stale build " +
+        "artefact (rebuild from a clean dist/, and check that the SFC cleanup still owns it):\n  " +
+        orphans.join("\n  ")
+    );
 
     for (const forbidden of forbiddenIconDependencies) {
       assert.deepEqual(
