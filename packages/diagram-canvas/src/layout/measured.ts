@@ -1682,12 +1682,26 @@ function layoutMeasuredPass(
   // consumer passing 414) narrows exactly the compositions a forwarded frame
   // width would: a peripheral column or an unfoldable child grid keeps its
   // nominal layout at any narrow width.
+  // hf-narrow L6e: an authored *pile* — one stage column with two transverse
+  // bands or more — is already a vertical reading order on the wide frame
+  // (`cluster-mesh-federation` and `ds-archimate` of the website ship exactly
+  // that: `stage_columns: ["pile"]` and one band per zone/layer). The r3 gate
+  // asked for two stage columns, so those scenes kept their wide grid at 360 and
+  // painted their smallest text at 6.3–9.3 px. A pile has nothing to fold
+  // sideways: the phone column stacks its bands, which is what the authored grid
+  // already does, and the pair lives one level down, inside the zones.
+  const narrowPileRoot =
+    composition !== undefined &&
+    composition.grids.root !== undefined &&
+    Array.isArray(composition.grids.root.stage_columns) &&
+    composition.grids.root.stage_columns.length === 1 &&
+    (composition.grids.root.transverse_bands?.length ?? 0) >= 2;
   const narrowRestackComposed =
     composition !== undefined &&
     supportsNarrowRestack(composition) &&
     composition.grids.root !== undefined &&
     Array.isArray(composition.grids.root.stage_columns) &&
-    composition.grids.root.stage_columns.length > 1 &&
+    (composition.grids.root.stage_columns.length > 1 || narrowPileRoot) &&
     rootOrder.length > 2;
   /*
    * hf-narrow r7 L3 (design §3): the narrow plan is a layout contract, not a
@@ -1825,9 +1839,15 @@ function layoutMeasuredPass(
       return narrowMaxSimultaneous(spans);
     };
     if (narrowProfile === "archimate") {
+      /*
+       * hf-narrow L6e: an authored pile stacks its layers, so the pair it can
+       * pay for is inside a layer — two Sparx cards side by side, the shape the
+       * website's `ds-archimate` scene asks for. Without a composition the
+       * layers are the root units and the pair stays at the root.
+       */
       const plan = narrowProfilePlan({
         profile: "archimate",
-        pairLevel: "root",
+        pairLevel: narrowPileRoot ? "interior" : "root",
         targetWidth: options.targetWidth,
         cardWidth: ARCHIMATE_CARD.width,
         contentInset: ARCHIMATE_ZONE_PADDING.left,
@@ -1844,8 +1864,14 @@ function layoutMeasuredPass(
      * its pairing is the zone level, not a card interior. The profile plan is
      * for the scenes that never had a composition — which is exactly what design
      * §3 asks the engine to consume, "indépendamment de composition.grids.root".
+     *
+     * hf-narrow L6e: an authored pile is the exception. Its root sums to one
+     * column, so there is no zone pair to price at the root — the pair it can
+     * still afford is the one inside its zones (`interior`), and the L2
+     * optimiser would answer the wrong question (two zone columns where the
+     * author wrote a stack).
      */
-    if (composition !== undefined) return undefined;
+    if (composition !== undefined && !narrowPileRoot) return undefined;
     /**
      * Deepest zone nesting of the drawing: 1 when the root holds cards, 2 when
      * it holds zones full of cards. The pair level turns on it (design §3): a
@@ -1897,7 +1923,9 @@ function layoutMeasuredPass(
     }
     const plan = narrowProfilePlan({
       profile: narrowProfile,
-      pairLevel: narrowPairLevelOf(narrowProfile, zoneDepth),
+      // hf-narrow L6e: a pile keeps its authored stack — one band per row — so
+      // the pair it runs is the one inside a zone, whatever the nesting depth.
+      pairLevel: narrowPileRoot ? "interior" : narrowPairLevelOf(narrowProfile, zoneDepth),
       targetWidth: options.targetWidth,
       contentInset,
       centerDemand: narrowMaxSimultaneous(centerSpans),
@@ -2022,9 +2050,20 @@ function layoutMeasuredPass(
    */
   const narrowPairBudgetWorld = narrowPlan === undefined ? 0 : narrowPlan.rowWidth;
   const narrowPairGap = rowGaps.cardX;
+  /**
+   * hf-narrow L6e: the width a leaf card spends on a paired level. An ArchiMate
+   * element is painted as the fixed 260 px Sparx card whatever the phone card
+   * anatomy says, so a level that pairs its layers' cards is priced on the card
+   * it paints: the compact 352 px card never fits two to a zone, and that is
+   * what kept the website's `ds-archimate` pile at one card per row.
+   */
+  const narrowLeafWidth = (id: EntityRef): number =>
+    narrowPair?.profile === "archimate" && narrowPair.pairLevel === "interior"
+      ? ARCHIMATE_CARD.width
+      : cardWidthOf(representativeOf(id));
   /** Width one entity spends on its level: a card, or a zone around its own rows. */
   const narrowPlanWidth = (id: EntityRef, depth = 0): number => {
-    if (kinds.get(id) !== "container-expanded" || depth > 8) return cardWidthOf(representativeOf(id));
+    if (kinds.get(id) !== "container-expanded" || depth > 8) return narrowLeafWidth(id);
     const plan = narrowPlanOf(id, depth);
     return plan.width + 2 * contentInset;
   };
@@ -6099,7 +6138,13 @@ function layoutMeasuredPass(
           .map(([id, box]) => [id, { x: clean(box.x), y: clean(box.y), width: box.width, height: box.height }] as const),
       ),
       ...(Object.keys(edgeBundles).length === 0 ? {} : { edgeBundles }),
-      ...(narrowPair === undefined || composition !== undefined
+      // hf-narrow L6e: an authored pile is a composed scene, but its profile is
+      // the one that pairs (an ArchiMate layer stack, a mesh inside its zones),
+      // and `narrowTypography` is how an ArchiMate drawing reaches the floor —
+      // the Sparx card is a fixed 260 px, so the *label* is raised, not the card
+      // shrunk (design §3). Emitting it for a pile is what lets the site's
+      // `ds-archimate` paint its 12-unit type label at 10 CSS px.
+      ...(narrowPair === undefined || (composition !== undefined && !narrowPileRoot)
         ? {}
         : { narrowTypography: narrowTypography({ designScale: zoom, floorPx: narrowFloorPxOf(narrowProfile) }) }),
       ...(composition === undefined ? {} : {

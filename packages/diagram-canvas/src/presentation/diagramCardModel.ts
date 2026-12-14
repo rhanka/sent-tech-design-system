@@ -276,6 +276,14 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly height?: number;
   readonly entityId: string;
   readonly kicker?: string;
+  /**
+   * hf-narrow L6d/L6e: the zone kicker the phone narrow path retires from the
+   * header, arriving on the collapsed zone card. It is never painted as a line
+   * — the 22 px kicker was the smallest text of the drawing — but it stays the
+   * first line of the card's accessible name and tooltip (`cardFullText`), so
+   * retiring it visually never removes it from the scene.
+   */
+  readonly kickerTitle?: string;
   readonly title: string;
   /** Body lines in order; trailing `detailCount` lines render secondary. */
   readonly body: readonly string[];
@@ -1035,8 +1043,15 @@ function wrapCardFooter(text: string, width: number, measure: CardLineMeasure): 
 }
 
 /** Full, untruncated text for tooltips, assistive technology and fallbacks. */
-export function cardFullText(props: { entityId?: string; title: string; body: readonly string[]; kicker?: string | undefined; footer?: string | undefined }): string {
-  return [props.kicker, props.title, ...props.body, props.footer].filter(Boolean).join('\n');
+export function cardFullText(props: {
+  entityId?: string;
+  title: string;
+  body: readonly string[];
+  kicker?: string | undefined;
+  kickerTitle?: string | undefined;
+  footer?: string | undefined;
+}): string {
+  return [props.kicker ?? props.kickerTitle, props.title, ...props.body, props.footer].filter(Boolean).join('\n');
 }
 export function zoneFullText(props: { entityId?: string; title: string; collapsed?: boolean; subtitle?: string | undefined; description?: string | undefined; kicker?: string | undefined; kickerTitle?: string | undefined; footer?: string | undefined }): string {
   return [props.kicker ?? props.kickerTitle, props.title, props.subtitle, props.description, props.footer].filter(Boolean).join('\n');
@@ -1726,6 +1741,9 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
     ...(props.anatomy === undefined ? {} : { anatomy: props.anatomy }),
     entityId: props.entityId,
     ...(props.kicker === undefined ? {} : { kicker: props.kicker }),
+    // hf-narrow L6d/L6e: the retired kicker stays the first line of the folded
+    // card’s accessible name (see `cardFullText`), never a painted line.
+    ...(props.kickerTitle === undefined ? {} : { kickerTitle: props.kickerTitle }),
     title: props.title,
     body,
     ...(props.footer === undefined ? {} : { footer: props.footer }),

@@ -299,11 +299,22 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
           }
         }
         expect({ labelCardCollisions, labelLabelCollisions, textSpills }).toEqual({ labelCardCollisions: 0, labelLabelCollisions: 0, textSpills: 0 });
+        // hf-narrow L6d: the painter re-prices the edge labels to the 10 px floor
+        // before it fits the frame, so the frozen 24 px line is the authored one,
+        // not the one this scene paints. The frame publishes the resolved line
+        // height it laid the boxes out with; every box must hold all its lines at
+        // that height, and never below the authored 24.
+        const publishedStyle = view.element.querySelector<HTMLElement>('[style*="--st-diagram-label-line-height"]')!.getAttribute('style') ?? '';
+        const labelLineHeight = Number(
+          (/--st-diagram-overview-edge-label-line-height:\s*([\d.]+)px/.exec(publishedStyle)
+            ?? /--st-diagram-label-line-height:\s*([\d.]+)px/.exec(publishedStyle))?.[1],
+        );
+        expect(Number.isFinite(labelLineHeight) && labelLineHeight >= 24).toBe(true);
         for (const label of labels) {
           const groups = label.querySelectorAll('[data-bundle-relation]');
           const count = groups.length === 0 ? label.querySelectorAll(':scope > span').length
             : 1 + label.querySelectorAll('[data-bundle-relation] div > span').length;
-          expect(rect(label).height).toBe(count * 24 + (groups.length === 0 ? 0 : 8 * (groups.length + 1)));
+          expect(rect(label).height).toBe(count * labelLineHeight + (groups.length === 0 ? 0 : 8 * (groups.length + 1)));
         }
         const parent = (id: string) => input.view.groups[input.view.entityOccurrences[id]?.group ?? '']?.occurrence;
         let minGap = Infinity, minVerticalScreenGap = Infinity, minHorizontalScreenGap = Infinity;
