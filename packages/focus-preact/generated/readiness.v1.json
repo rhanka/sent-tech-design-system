@@ -2,7 +2,7 @@
   "format": "focus-readiness/v1",
   "basis": {
     "index": "component-contract-index.json",
-    "revision": "sha256:f5b99cf03019ff841242799186057524ff345e7665edc938d1ef7698007c435e",
+    "revision": "sha256:22618d6bc86f6b1846528793f712fe30f9ba9434d31de873b1b18f12033f3cdf",
     "frameworkCell": "react",
     "evidence": "`verified` rows carry an approved Focus contract admitted in the snapshot, with a pinned contractDigest; `estimated` rows are derived from the react contract cell and claim no adapter availability. The two are counted apart so a migration estimate is never read as a shipped adapter.",
     "mapping": "@sentropic/design-system-react is emitted from the Preact source of truth (packages/components-preact), so the react contract cell is the Preact cell until the index gains a preact framework key. Slot declarations are absent from that cell, so every slot is bounded by the protocol limit (64 children per slot) until a Focus contract declares it."
@@ -58,7 +58,7 @@
     },
     {
       "componentId": "DataTable",
-      "contractDigest": "sha256:c7babc0db1c746293cde86cd03b892b9c2ccda4abebcceae18ca5a5fde01442d",
+      "contractDigest": "sha256:a1a4e3d7424ac4c993c8ec05b02ecebf50dbeadb3907dc3139605f16969c9de7",
       "verdict": "admissible-with-actions",
       "evidence": "verified",
       "reason": "Sort and filter are declarative action descriptors over local signals",
@@ -116,7 +116,7 @@
     },
     {
       "componentId": "Tag",
-      "contractDigest": "sha256:9002a0b836b8b02aa01546f2623b632ed9a01f75876feda23ef74e5d13e81221",
+      "contractDigest": "sha256:b22fa5c09312eafe23a74740391dfb2560f48366989a8988f71d85b48bce0f2c",
       "verdict": "admissible",
       "evidence": "verified",
       "reason": "Declarative label, tone and size",
@@ -168,7 +168,7 @@
     },
     {
       "componentId": "accordion",
-      "contractDigest": "sha256:1a05496064653f5b6606631fa99649f1b77c13dc997a7977b1b7ec32c24b44db",
+      "contractDigest": "sha256:9edf6623035fb56083f7db4a82dc50f5bfabcb4ffae4ba2c59f720eca0ff4e04",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped AccordionItem.content, AccordionItem.title",
@@ -254,7 +254,7 @@
     },
     {
       "componentId": "app-chrome",
-      "contractDigest": "sha256:a3ac8603036602f922f48d24ba76fa4059e5d7c40eefae889c861beb88220021",
+      "contractDigest": "sha256:d794f089a67a997cf4873489c0ffb95f986ab4510e0d5e2c8645e6da378b003c",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped AppChromeNavItem.onClick, extraSelectors, identity",
@@ -280,7 +280,7 @@
     },
     {
       "componentId": "app-header",
-      "contractDigest": "sha256:2be4edb8cdbc68f04bcb731cf01049838a1fd47677ff31ec0a20bba44a2f91ed",
+      "contractDigest": "sha256:20c58e94d055f8975c26e67727828f22e30b86ab5d7f1a3fbf8d2a18a88316ad",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped actions, drawer, logo, nav",
@@ -303,7 +303,7 @@
     },
     {
       "componentId": "arc-diagram-chart",
-      "contractDigest": "sha256:21b39ac57b1c52d9e08126b43b62bc4530eebe60ced59b3d80d4ea5aabe09954",
+      "contractDigest": "sha256:05ca8692e566321c989a9bc63ff52e8c60820fd70c7182cfc8eabe8c985e4577",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: open map labels",
@@ -413,7 +413,7 @@
     },
     {
       "componentId": "autosave",
-      "contractDigest": "sha256:b395d3b364de54f49989c6bdbc7e19b57ee035b40e89ade68793da25c8b6eef6",
+      "contractDigest": "sha256:fbf43e41719ad6068a19e0ad85f42223622a65a812129dd0f6f3784716655c63",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: open map lastSaved",
@@ -482,7 +482,7 @@
     },
     {
       "componentId": "back-to-top",
-      "contractDigest": "sha256:c10f50358868b325928f693ee5c1d1ccaab39e5f3d05768bd91d828e53af3892",
+      "contractDigest": "sha256:6602240f42ea6f875028bbb7dce2ce52473bd083b8e9ff2449e13c9abddc826f",
       "verdict": "admissible",
       "evidence": "estimated",
       "reason": "declarative props only, closed and bounded",
@@ -671,7 +671,7 @@
     },
     {
       "componentId": "calendar",
-      "contractDigest": "sha256:d406e67a3fc8e7387d4ef8c3a9e762a5a8829f1798bdf3b7fabb37cc0891ed2f",
+      "contractDigest": "sha256:f549aa8d2c06a6509417a469ee9f1ee9d40a51f5a5d17282c40f6f3c6dcdc8e8",
       "verdict": "admissible-with-actions",
       "evidence": "estimated",
       "reason": "code props receive declarative descriptors: onChange, onMonthChange",
@@ -740,7 +740,7 @@
     },
     {
       "componentId": "chat-composer",
-      "contractDigest": "sha256:345328c8e3fa7db3d0e4f6b757b963992fcc1ab5aca6f132e52847d8f9ac5dfd",
+      "contractDigest": "sha256:2a6e059a654e4ef24db3219897307fe3bbfd5660caab61342ee21a950b7c19d9",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped submitLabel",
@@ -784,7 +784,7 @@
     },
     {
       "componentId": "chat-thread",
-      "contractDigest": "sha256:27cd2622162c8adfbe541b582bf60324e1763db17c45313f2010a99ab35ee13e",
+      "contractDigest": "sha256:14d392036215b22b4db3fdd77e3b468a2f25bf7e8d6475a2f38e98c36be651e8",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped emptyLabel, emptyState, messages[].content",
@@ -849,7 +849,7 @@
     },
     {
       "componentId": "chord-diagram",
-      "contractDigest": "sha256:60a329013bc31c24ca976041d08ca2105aaee030566b3a38ebecb5a4bd6621f8",
+      "contractDigest": "sha256:23be5fea29ab13059be960e5f42bbaf855db064a371ccd86dab72435dbe3e5cf",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: open map labels",
@@ -914,7 +914,7 @@
     },
     {
       "componentId": "collapsible",
-      "contractDigest": "sha256:173b6f9a8a10ad7a5729f1b0a7424b4d5392b70d0c7cb080dd32ff99fbd525f6",
+      "contractDigest": "sha256:a9adf3a072a80ee46f37d0e83a7d1c4697a3649b85c01227a7596637f9402944",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped trailing",
@@ -1046,7 +1046,7 @@
     },
     {
       "componentId": "combobox",
-      "contractDigest": "sha256:44ab3311435ed5997f21000467724b6027c0fc25a5072102257d3a66055b1438",
+      "contractDigest": "sha256:3cb87bee7454dca5e13c1f0a24cc5e2a0a689de666d3d9a7a163cd8d489767b0",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped ComboboxOption.label, errorText, helperText, label",
@@ -1182,7 +1182,7 @@
     },
     {
       "componentId": "copy-button",
-      "contractDigest": "sha256:59891a30649f64df5e6394bccee53504211f4d6ef3c047bbfb3ef92274c8cbb0",
+      "contractDigest": "sha256:dfd408c3a73a14c40d6e2dbf0994cd5a238b7f3fda7fe964c8ccf16ddaba8a6e",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped copiedLabel, label",
@@ -1389,7 +1389,7 @@
     },
     {
       "componentId": "dependency-wheel-chart",
-      "contractDigest": "sha256:a35aad66d1c21cce603ba3403afd3c55b0d12b5f69de8aca7b337564d76e02cd",
+      "contractDigest": "sha256:5643481512ae05a24913d3043dde3361712888c0b0b4faf69e46bfa55fa2f70c",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: open map labels",
@@ -1433,7 +1433,7 @@
     },
     {
       "componentId": "diagram-scene-figure",
-      "contractDigest": "sha256:5296c23ee2d6eb78069763d9bb1334caa0364268b87765b1cd369e9102140fe7",
+      "contractDigest": "sha256:572378d7756c65438a777aa8098ae7b097f48315d8fbf9ea43a8cf6209211112",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "no Preact contract: absent: \"DiagramSceneFigure\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
@@ -1586,7 +1586,7 @@
     },
     {
       "componentId": "dropdown",
-      "contractDigest": "sha256:1003e0fe3f0732eb3179a3982d2146fcc1774c39f0bc1d1d0b2692b6c4508d8e",
+      "contractDigest": "sha256:e63ae7cbe3c462dd52b8981acf12f23e2cb09a4ced0923cd954978f9842cfbc2",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped DropdownOption.label, label, onselect, placeholder",
@@ -1760,7 +1760,7 @@
     },
     {
       "componentId": "file-uploader",
-      "contractDigest": "sha256:708dde245999761eb45eb0c38f25eac578c21155210c012daa533713dae7ccf7",
+      "contractDigest": "sha256:9c12a610f5a7f0101830396b07f925304dd55e5bbf4d89a5ebe9328a1f4b53ac",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped FileUploadItem.error, dropzoneLabel, errorText, helperText",
@@ -1806,7 +1806,7 @@
     },
     {
       "componentId": "filter-pill",
-      "contractDigest": "sha256:9f7d52b5a20951acfa7bf92b03080b0f25588fdf146d0bd4e5c1ced552965f3e",
+      "contractDigest": "sha256:6310728faf6fe3b9f0cae7ce7f40ae748a89926ba49b4476f932a8dce1ee02e6",
       "verdict": "admissible-with-actions",
       "evidence": "estimated",
       "reason": "code props receive declarative descriptors: onClick, onRemove",
@@ -2259,7 +2259,7 @@
     },
     {
       "componentId": "icon",
-      "contractDigest": "sha256:fec8784c42d01c48ee4cd1fd04a7806206142186429b5dd9236481f09585f746",
+      "contractDigest": "sha256:b0db31e8e725f8277ef20f633df007a1d66572c153868eb8a1bff94ef3026703",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped props.children, props.onAbort, props.onAbortCapture, props.onAnimationEnd; unresolved dangerouslySetInnerHTML.__html, props.style",
@@ -2322,7 +2322,7 @@
     },
     {
       "componentId": "inline-loading",
-      "contractDigest": "sha256:4aa9b96c383339c3c6af315c2cc7887e9e93ddd8ffa6995be9c02d192a3c36ec",
+      "contractDigest": "sha256:38e58cd57020f8257ef0a29a58553337ddd19d7abdc573a48dbf3b1f52059995",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped label",
@@ -2450,7 +2450,7 @@
     },
     {
       "componentId": "language-toggle",
-      "contractDigest": "sha256:aa84bc6d5d65f6b3260881a995c242345355649a8c3e9a6bb44e7f5b94cb8ca0",
+      "contractDigest": "sha256:396d98d6e880dfac826a14e9aba659ec204f732d4116fa03377f56ec3f529954",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped accordionLabel, enLabel, frLabel",
@@ -2623,7 +2623,7 @@
     },
     {
       "componentId": "menu",
-      "contractDigest": "sha256:418b8bd10bfc4a270d7fc2a5640b907927742d4f5f0a441e8ad8e97a55e0b4ff",
+      "contractDigest": "sha256:df2c79a4151bcf4e86b841640dddb995c0afcaea2e03f0524bff92931e3d198c",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped MenuActionItem.icon, MenuActionItem.label, MenuActionItem.onClick, MenuGroupItem.label",
@@ -2672,7 +2672,7 @@
     },
     {
       "componentId": "menu-trigger-button",
-      "contractDigest": "sha256:109fbf35c0903f9f017898da500ef3e0b482dd80fa6519f92e7454b7950a5e74",
+      "contractDigest": "sha256:5eb51854b132368a460c0a5e57e1d07b176f305ffb9b6978ea95a180e055d377",
       "verdict": "admissible",
       "evidence": "estimated",
       "reason": "declarative props only, closed and bounded",
@@ -2737,7 +2737,7 @@
     },
     {
       "componentId": "modal",
-      "contractDigest": "sha256:5eeb1ee897a29e57d2855d413593c76de390f613c124d7a5815fb76d7a3c2d5a",
+      "contractDigest": "sha256:b683518c62be49f9304527ad30538fc87e6c96f8bd2a8613697e0ed19976c609",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped description, footer, title",
@@ -2760,7 +2760,7 @@
     },
     {
       "componentId": "multi-select",
-      "contractDigest": "sha256:b58d3c7fd723b38da72fd07f5cb80eda349a96d6424b830165cec66eb579fb40",
+      "contractDigest": "sha256:46b0c3bfc80f8c1700b21c6aa70a59ef76993682a5ed62f576d621344e41ae94",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped MultiSelectOption.label, errorText, helperText, label",
@@ -2958,7 +2958,7 @@
     },
     {
       "componentId": "overflow-menu",
-      "contractDigest": "sha256:e47bbb51d9da284f7154eff31ac499a309c68eff65f48d83e3fb4753f3024177",
+      "contractDigest": "sha256:3f5d662e907cf9f67dd6c673189c1933886c50930f7b0e0bd1e44576861f7c6e",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped MenuActionItem.icon, MenuActionItem.label, MenuActionItem.onClick, MenuGroupItem.label",
@@ -3047,7 +3047,7 @@
     },
     {
       "componentId": "pagination-nav",
-      "contractDigest": "sha256:54686513f6cea8d380d5c560835664ed3d231c8df14bb0d8910131d1bb9808da",
+      "contractDigest": "sha256:b686aabf2e7e64517d4b63b3b69c1a59de0bdad863f8e47e28d15f7a1315477d",
       "verdict": "admissible-with-actions",
       "evidence": "estimated",
       "reason": "code props receive declarative descriptors: onPageChange",
@@ -3070,7 +3070,7 @@
     },
     {
       "componentId": "panel-section",
-      "contractDigest": "sha256:31cd0c18c78bffcdb7abace8f3e06b67b1a46fd802ea8a6de3d094a289ffa120",
+      "contractDigest": "sha256:887b32e04ae7ed3637ac0aee335fe002729774b25d9d51dcd00aba7ca16adf69",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped actions",
@@ -3135,7 +3135,7 @@
     },
     {
       "componentId": "password-input",
-      "contractDigest": "sha256:3b9e0e7920be97029e7ba2e2fe9313c987005a5dc605a8836d6de0764e08d48f",
+      "contractDigest": "sha256:780737ef482b3faf8576b06c52f558d9bbee3e8171db6e9a0f2a3edf65411006",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped errorText, helperText, label",
@@ -3310,7 +3310,7 @@
     },
     {
       "componentId": "progress-indicator",
-      "contractDigest": "sha256:c9be75f139492f707d04176a13f41696316e244c36f37367db037926b2da8d3a",
+      "contractDigest": "sha256:32b61c272784c7ec44a20147165791be886fd6042bf4fe1d4236f4f54b1c3b23",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped ProgressIndicatorItem.description, ProgressIndicatorItem.label",
@@ -3440,7 +3440,7 @@
     },
     {
       "componentId": "rating",
-      "contractDigest": "sha256:34576126df7cc68bbf235e869b851bf653a8430e51f594d34a29441434341fc8",
+      "contractDigest": "sha256:0e5fb4d6bc9196da487d8ff91359e06e3f83ca18daf29f9298bbad255904423b",
       "verdict": "admissible-with-actions",
       "evidence": "estimated",
       "reason": "code props receive declarative descriptors: onChange",
@@ -3613,7 +3613,7 @@
     },
     {
       "componentId": "scope-panel",
-      "contractDigest": "sha256:1560d7016f12a7bb9da4fea561074bb0b3c61c5046026e32d8731937cee3b0a3",
+      "contractDigest": "sha256:0489fe2ea02a10ac891ef0a4a4ea1326f0a38d3f4a3edaf64fcb3bc6fd1834b7",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "no Preact contract: absent: \"ScopePanel\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
@@ -3655,7 +3655,7 @@
     },
     {
       "componentId": "search",
-      "contractDigest": "sha256:8abe398a9dbf0434d17df1eee52cc9282a4a3e5fe36452958b9eba20e1010086",
+      "contractDigest": "sha256:0479dc0476866d581109ffe726b42b943fda0550836a31fc182f03d825c3a9a7",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped label",
@@ -3766,7 +3766,7 @@
     },
     {
       "componentId": "selection-chip",
-      "contractDigest": "sha256:bf822d516321d7530589385d2f3aebb88a94ea33150db58e8afb5f0f6ffe9adb",
+      "contractDigest": "sha256:d9e044d6c6d260f5141de112e66015d4089fe356e30768735069e59579a319a5",
       "verdict": "admissible-with-actions",
       "evidence": "estimated",
       "reason": "code props receive declarative descriptors: onClear",
@@ -4091,7 +4091,7 @@
     },
     {
       "componentId": "stepper",
-      "contractDigest": "sha256:b9c27abf64ce96762099f4dcc93565fb384fae5e84575e12349eb59b0cf496b6",
+      "contractDigest": "sha256:cb2bfaa200c734e6e045fc23b195b9975570208406fa03a50fd8202e80bf4b2f",
       "verdict": "admissible-with-actions",
       "evidence": "estimated",
       "reason": "code props receive declarative descriptors: onStepClick",
@@ -4349,7 +4349,7 @@
     },
     {
       "componentId": "time-picker",
-      "contractDigest": "sha256:5c26f63446a5d0ebf4051b8d3e2911879d0b4c7290593df02940ebdc5fa6a956",
+      "contractDigest": "sha256:786f6588c9ea19c40dfc8f0389c2614b8e84d2dc738f6984c35063309fdc500b",
       "verdict": "admissible-with-actions",
       "evidence": "estimated",
       "reason": "code props receive declarative descriptors: onChange",
@@ -4372,7 +4372,7 @@
     },
     {
       "componentId": "time-range-picker",
-      "contractDigest": "sha256:6edc6eef1a2376c6f92d5a93b6364c07f049a179423dc9845b744bb49429a86d",
+      "contractDigest": "sha256:20be217a26f2f9d8776c3365225aa4503f4a36a14a0b738fa1e400b38254212d",
       "verdict": "needs-work",
       "evidence": "estimated",
       "reason": "contract incomplete for Preact: dropped customExtra, formatPresetLabel, formatRange",
