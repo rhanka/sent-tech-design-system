@@ -14,19 +14,30 @@
  * The difference between the two resolution walks of the SSR dependency closure:
  * the files a NODE resolution adds to the browser-conditioned closure the
  * snapshot already pins — `hooks.mjs` where the browser closure has
- * `hooks.module.js`, and the same for `@preact/signals`. The `runtimeDigest` and
- * every `adapterDigest` describe the browser walk, so without this record those
- * bytes reached the server bundle with a digest computed at load time and
- * compared with nothing.
+ * `hooks.module.js`, and the same for `@preact/signals`. The browser walk alone
+ * left those bytes reaching the server bundle with a digest computed at load time
+ * and compared with nothing. r13 closes that at the identity level: the sorted
+ * set is part of `runtimeDigest`'s preimage, so the snapshot itself commits to
+ * the SSR implementation and this file is the readable form of that commitment.
  *
  * THE TRUST ANCHOR, STATED
- * Two fields bind this file, and neither is a signature:
+ * Three bindings hold this file, and none is a signature:
  *  - `snapshotDigest` names the ONE snapshot the record belongs to. Admission
  *    (`admitSsrNodeEntriesFor`) refuses a record whose declared digest is not the
  *    digest of the snapshot in use, so a snapshot and a record are only usable as
- *    a PAIR. That closes the asymmetric substitution — the committed snapshot
- *    plus someone else's Node-entry set — which was the reachable bypass, not
- *    just a tidiness problem.
+ *    a PAIR.
+ *  - The snapshot's own `runtimeDigest` commits to the sorted `(path, digest)`
+ *    set of `files` (r13). `snapshotDigest` alone bound the pair in one
+ *    direction: any number of independently sealed records could declare the
+ *    same digest, and the committed snapshot plus a replacement record passed
+ *    every guard, so an approved snapshot identity committed to no SSR
+ *    implementation in particular. With the set inside the preimage of
+ *    `runtimeDigest`, the verification recomputes the digest over the entries it
+ *    was handed and only the canonical set reproduces the snapshot's value: a
+ *    replacement record is `IMPLEMENTATION_DIGEST_MISMATCH /runtimeDigest`, and
+ *    a caller who supplies no record commits to the empty set and is refused the
+ *    same way. The frozen six-key snapshot shape is untouched — the commitment
+ *    rides on a field v1 already has.
  *  - `recordDigest` is SHA-256 over RFC 8785 canonical UTF-8 JSON of the record
  *    minus itself, so an edited entry, an added file or an extra key is refused
  *    unless it is resealed.
@@ -34,11 +45,13 @@
  * of `generated/snapshot.v1.json` and no more: both are files in the repository,
  * both carry a self-declared digest anyone can recompute, and an actor able to
  * write `generated/` can author either. The record adds no authority — it moves
- * a set that used to have NO declared identity into a named, closed, digest-
- * sealed artifact, and it is admitted at the same place and by the same rules as
- * the snapshot. What a caller can substitute through `BuildOptions` is therefore
- * the snapshot, and — only together with it — this record: an alternate record
- * alone is refused, and a record that declares another snapshot is refused.
+ * a set that used to have NO declared identity into a named, closed,
+ * digest-sealed artifact admitted at the same place and by the same rules as the
+ * snapshot. What a caller can substitute through `BuildOptions` is therefore the
+ * snapshot, and — only together with it, and only in the one pairing the digests
+ * agree on — this record: an alternate record alone is refused, a record that
+ * declares another snapshot is refused, and a record that recomputes another
+ * `runtimeDigest` is refused.
  *
  * WHY ADMISSION NEVER TOUCHES THE FILESYSTEM
  * Whether the installed bytes still match `files[]` is the loader's question
@@ -160,10 +173,18 @@ export function admitSsrNodeEntries(value: JsonValue): SsrNodeEntriesAdmission {
  * admission, not a later convention.
  *
  * WHY THIS IS A REFUSAL AND NOT A WARNING
- * `snapshotDigest` is the only thing tying the record to a snapshot, and the
- * snapshot cannot name the record back (its key set is frozen). A record that
- * declares another digest therefore belongs to another approval, and using it
- * with this one would be exactly the substitution the pairing exists to close.
+ * A record that declares another `snapshotDigest` belongs to another approval,
+ * and using it with this one would be exactly the substitution this pairing
+ * exists to close.
+ *
+ * WHY THIS IS NOT THE WHOLE BINDING (r13)
+ * `snapshotDigest` names the snapshot a record *claims*; it cannot make the
+ * snapshot name the record back, because the v1 key set is frozen. The
+ * commitment in the other direction is `runtimeDigest`, which covers the sorted
+ * entry set: `verifyImplementationClosure` recomputes it over the `files` of the
+ * record it was handed and refuses a record that does not reproduce the
+ * snapshot's value. This function answers the first half of the pairing; that
+ * recomputation answers the half a self-declared field cannot.
  */
 export function admitSsrNodeEntriesFor(value: JsonValue, snapshotDigest: string): SsrNodeEntriesAdmission {
   const admission = admitSsrNodeEntries(value);

@@ -96,6 +96,31 @@ function approvalOf(value: SsrNodeEntries): { verifiedDigest: string; closures: 
   return { verifiedDigest: implementation.verifiedClosureDigest(verification), closures: verification.closures };
 }
 
+/**
+ * The substitution r13 refuses to PRODUCE, handed to the renderer directly.
+ *
+ * After r13 a record whose entries do not reproduce `runtimeDigest` cannot be
+ * verified at all, so `verifyImplementationClosure` never yields the substituted
+ * pair these scenarios need. The renderer's guard is still the last line — it
+ * compares the approval it is given with the closure of the load in front of it —
+ * and the only way to exercise it is to hand over what a caller could: the
+ * committed verification's identity, with the Node-entry closure replaced.
+ */
+function substitutedApproval(files: readonly { path: string; digest: string }[]): {
+  verifiedDigest: string;
+  closures: ReadonlyMap<string, Closure>;
+} {
+  const verification = verificationOf(nodeEntries());
+  expect(verification.ok).toBe(true);
+  const verifiedDigest = implementation.verifiedClosureDigest(verification);
+  const closures = new Map(verification.closures);
+  closures.set(implementation.SSR_NODE_CLOSURE_KEY, {
+    modules: [...files].sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0)),
+    packages: [],
+  });
+  return { verifiedDigest, closures };
+}
+
 /** The refusal a load answered with, or a failure when it was not refused. */
 async function refusalOf(run: Promise<unknown>): Promise<{ code?: string; path?: string; message: string }> {
   try {
@@ -106,37 +131,53 @@ async function refusalOf(run: Promise<unknown>): Promise<{ code?: string; path?:
   throw new Error("the SSR load was not refused");
 }
 
-describe("P1 — the SSR identity commits to the Node-entry record it authorizes from (r11)", () => {
-  it("hashes the record and its entries into the verified closure digest", () => {
+describe("P1 — the SSR identity commits to the Node-entry record it authorizes from (r11, r13)", () => {
+  it("recomputes runtimeDigest over the record supplied, so a replacement set is another identity", () => {
     const admitted = verificationOf(nodeEntries());
     const narrowed = verificationOf(withoutSignalsApproval());
 
-    // The precondition the bypass needed: the same browser-conditioned digests,
-    // and the same snapshot — only the Node-entry record differs.
-    expect(narrowed.runtimeDigest).toBe(admitted.runtimeDigest);
-    expect(narrowed.adapters).toEqual(admitted.adapters);
+    expect(admitted.ok).toBe(true);
+    expect(admitted.runtimeDigest).toBe(snapshot().value.runtimeDigest);
+    // The precondition the old bypass needed no longer holds: the same browser
+    // closures and the same `snapshotDigest` are not the same runtime identity.
+    expect(narrowed.runtimeDigest).not.toBe(admitted.runtimeDigest);
     expect(narrowed.nodeEntries?.snapshotDigest).toBe(admitted.nodeEntries?.snapshotDigest);
+    expect(narrowed.refusals.map((item) => `${item.code} ${item.path}`)).toEqual(["IMPLEMENTATION_DIGEST_MISMATCH /runtimeDigest"]);
     expect(narrowed.closures.get(implementation.SSR_NODE_CLOSURE_KEY)?.modules.map((module) => module.path)).not.toContain(
       SIGNALS,
     );
+  }, 120_000);
 
-    // …and yet a different verified build: the record's own digest and the set it
-    // approves are both part of what the memo key is computed from.
-    expect(implementation.verifiedClosureDigest(narrowed)).not.toBe(implementation.verifiedClosureDigest(admitted));
+  it("still hashes the record and its entries into the verified closure digest", () => {
+    // Defence in depth on the memo identity: `runtimeDigest` now covers the set,
+    // and the identity the exporter hands the renderer commits to the record's
+    // own digest and to its entries on top of that.
+    const admitted = verificationOf(nodeEntries());
+    const closures = new Map(admitted.closures);
+    closures.set(implementation.SSR_NODE_CLOSURE_KEY, {
+      modules: admitted.closures
+        .get(implementation.SSR_NODE_CLOSURE_KEY)!
+        .modules.filter((module) => module.path !== SIGNALS),
+      packages: [],
+    });
+    expect(implementation.verifiedClosureDigest({ ...admitted, closures })).not.toBe(
+      implementation.verifiedClosureDigest(admitted),
+    );
   }, 120_000);
 
   it("refuses a memo hit whose record no longer approves a module the SSR source closure executes", async () => {
     const admittedSnapshot = snapshot().value;
     const narrowedRecord = withoutSignalsApproval();
     // A record admission accepts: its own digest was recomputed, and it still
-    // belongs to the same snapshot.
+    // belongs to the same snapshot. r13 refuses it one step later, on the
+    // runtime digest it cannot reproduce.
     expect(admitSsrNodeEntriesFor(narrowedRecord as unknown as JsonValue, admittedSnapshot.snapshotDigest)).toMatchObject({
       ok: true,
       refusals: [],
     });
 
     const admitted = approvalOf(nodeEntries());
-    const narrowed = approvalOf(narrowedRecord);
+    const narrowed = substitutedApproval(narrowedRecord.files);
 
     // Warm the memo with record A, and prove it is warm: the second load of the
     // same identity is answered without running esbuild.
@@ -146,8 +187,9 @@ describe("P1 — the SSR identity commits to the Node-entry record it authorizes
     expect(reused.built).toBe(false);
     expect(reused.key).toBe(first.key);
 
-    // Record B reaches the same source bytes; the record simply no longer
-    // approves one of the files they execute.
+    // The substituted approval reaches the same source bytes; the record simply
+    // no longer approves one of the files they execute. The key is record A's,
+    // and the hit is refused because the closure is re-approved first.
     const refused = await refusalOf(dsApi.loadDs(paths(), narrowed));
     expect(refused.code).toBe("IMPLEMENTATION_CLOSURE_INCOMPLETE");
     expect(refused.path).toBe(`/${SIGNALS}`);
@@ -201,20 +243,25 @@ describe("P2 — the Node-entry record is a closed schema (r11/r12)", () => {
   });
 });
 
-describe("P3 — a tampered hooks.mjs is refused, whatever the record says (r11)", () => {
+describe("P3 — a tampered hooks.mjs is refused, whatever the record says (r11, r13)", () => {
   it("refuses a record whose approval no longer describes the installed bytes", async () => {
-    // The record approves different bytes for `hooks.mjs`: admission accepts it
-    // (it is a well-formed record of this snapshot), and the LOAD still refuses,
-    // because it compares the approval with the file it is about to execute.
+    // The record approves different bytes for `hooks.mjs`: r13 refuses the
+    // record as a record of this snapshot, because the set no longer reproduces
+    // `runtimeDigest`…
     const tampered = resealedRecord((draft) => {
       const files = draft.files as Mutable[];
       const index = files.findIndex((file) => file.path === HOOKS);
       files[index] = { ...files[index], digest: `sha256:${"b".repeat(64)}` };
     });
     const verification = verificationOf(tampered);
-    expect(verification.ok).toBe(true);
+    expect(verification.ok).toBe(false);
+    expect(verification.refusals.map((item) => `${item.code} ${item.path}`)).toEqual([
+      "IMPLEMENTATION_DIGEST_MISMATCH /runtimeDigest",
+    ]);
 
-    const refused = await refusalOf(dsApi.loadDs(paths(), approvalOf(tampered)));
+    // …and the LOAD still refuses on its own, comparing the approval it is given
+    // with the file it is about to execute.
+    const refused = await refusalOf(dsApi.loadDs(paths(), substitutedApproval(tampered.files)));
     expect(refused.code).toBe("IMPLEMENTATION_DIGEST_MISMATCH");
     expect(refused.path).toBe(`/${HOOKS}`);
   }, 180_000);
@@ -228,8 +275,14 @@ describe("P4 — the record is bound to one snapshot (r12)", () => {
 
     const verification = verificationOf(foreign);
     expect(verification.ok).toBe(false);
-    expect(verification.refusals.map((item) => item.code)).toEqual(["SNAPSHOT_REF_MISMATCH"]);
-    expect(verification.refusals.map((item) => item.path)).toEqual(["/snapshotDigest"]);
+    // The pair refusal, and the consequence r13 makes explicit: a record that is
+    // not this snapshot's record approves nothing, so the runtime the snapshot
+    // pins does not reproduce either.
+    expect(verification.refusals.map((item) => `${item.code} ${item.path}`)).toEqual([
+      "IMPLEMENTATION_DIGEST_MISMATCH /runtimeDigest",
+      "SNAPSHOT_REF_MISMATCH /snapshotDigest",
+    ]);
+    expect(verification.refusals.map((item) => item.path)).toContain("/snapshotDigest");
     // Nothing is approved through a pair admission refused.
     expect(verification.closures.get(implementation.SSR_NODE_CLOSURE_KEY)?.modules).toEqual([]);
   });

@@ -28,7 +28,7 @@ import { dispatchEvent, initialState } from "../src/runtime/dispatch.js";
 import type { RuntimeState } from "../src/runtime/dispatch.js";
 import { validateDossier } from "../src/validate/index.js";
 import type { ComponentSection, Contract, ContractDossier } from "../src/types.js";
-import { clone, contract, fixture, inventory, paths, snapshot } from "./helpers.js";
+import { clone, contract, fixture, inventory, nodeEntries, paths, snapshot } from "./helpers.js";
 
 const DIGEST = `sha256:${"a".repeat(64)}`;
 
@@ -48,7 +48,9 @@ function memory(initial: readonly { name: string; value: JsonValue }[]): Runtime
 describe("P1-2 — implementation digests cover the real closure (§2.2)", () => {
   it("recomputes runtimeDigest and every adapterDigest from the files", () => {
     const roots = { packageDir: paths().packageRoot, repoRoot: paths().repoRoot };
-    const verified = verifyImplementationClosure(snapshot().value, { ...roots, dsModule: dsModuleOf });
+    // r13: the runtime identity includes the Node-conditioned entries, so the
+    // recomputation is given the record the snapshot commits to.
+    const verified = verifyImplementationClosure(snapshot().value, { ...roots, dsModule: dsModuleOf, nodeEntries: nodeEntries() });
     expect(verified.refusals).toEqual([]);
     expect(verified.ok).toBe(true);
     expect(verified.runtimeDigest).toBe(snapshot().value.runtimeDigest);
@@ -82,6 +84,7 @@ describe("P1-2 — implementation digests cover the real closure (§2.2)", () =>
     const tampered = verifyImplementationClosure(snapshot().value, {
       ...roots,
       dsModule: dsModuleOf,
+      nodeEntries: nodeEntries(),
       read: (path: string) => {
         const bytes = readFileSync(path);
         if (!path.endsWith("src/runtime/islands.ts")) return bytes;

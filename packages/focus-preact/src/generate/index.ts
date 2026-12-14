@@ -14,7 +14,7 @@
 
 import { canonicalize, copyWithout, digestOfText } from "../canonical.js";
 import type { JsonValue } from "../canonical.js";
-import type { Contract, ContractSnapshot, ObjectSchema, Scalar, Schema, SsrNodeEntries } from "../types.js";
+import type { Contract, ContractSnapshot, ObjectSchema, Scalar, Schema, SsrNodeEntries, SsrNodeEntry } from "../types.js";
 import { CONTRACT_SNAPSHOT_FORMAT, SSR_NODE_ENTRIES_FORMAT } from "../types.js";
 import { documentSchema, sectionSchema } from "../document-schema.js";
 import { deriveSlotsSchema, lookupOf, sortByJcs, sortEnumMembers, sortedStrings } from "../json-schema.js";
@@ -70,13 +70,13 @@ function adapterDigestOf(context: GenerateContext, source: ContractSource): stri
   );
 }
 
-function runtimeDigestOf(context: GenerateContext): string {
-  return runtimeDigestOfClosure(runtimeClosure(closureRoots(context)));
+function runtimeDigestOf(context: GenerateContext, nodeEntries: readonly SsrNodeEntry[]): string {
+  return runtimeDigestOfClosure(runtimeClosure(closureRoots(context)), nodeEntries);
 }
 
 /**
- * The approved Node-conditioned SSR entries, as their own record (review P1-D r10,
- * r12).
+ * The files a Node resolution adds to the browser-conditioned SSR closure
+ * (review P1-D r10, r12) — the input of both the record and `runtimeDigest`.
  *
  * WHY THE BROWSER CLOSURE IS NOT ENOUGH
  * `runtimeDigest` and `adapterDigest` walk the browser conditions the client
@@ -88,21 +88,36 @@ function runtimeDigestOf(context: GenerateContext): string {
  * walks — every file a Node resolution adds, and nothing else — so the record
  * stays a statement about the build rather than a second copy of the source tree.
  *
- * WHY NOT IN THE SNAPSHOT (r12)
- * `ds-contract-snapshot/v1` is an interface with h2a, which reads exactly five
- * keys plus `snapshotDigest`. The set is therefore a separate artifact, bound to
- * the snapshot by `snapshotDigest` and sealed by its own `recordDigest`.
+ * WHY IT IS ONE FUNCTION AND NOT TWO WALKS (r13)
+ * The set is not a side record any more: it is part of the runtime the snapshot
+ * commits to through `runtimeDigest`. Both callers therefore read it from here,
+ * so the set the record seals and the set the digest covers cannot drift.
  */
-export function buildSsrNodeEntries(context: GenerateContext, snapshotDigest: string): SsrNodeEntries {
+export function ssrNodeEntryFiles(context: GenerateContext): SsrNodeEntry[] {
   const roots = closureRoots(context);
   const browser = ssrDependencyClosure(roots, BROWSER_RESOLVE_CONDITIONS);
   const covered = new Set(browser.modules.map((module) => module.path));
+  return ssrDependencyClosure(roots, NODE_EXECUTION_CONDITIONS)
+    .modules.filter((module) => !covered.has(module.path))
+    .map((module) => ({ path: module.path, digest: module.digest }));
+}
+
+/**
+ * The approved Node-conditioned SSR entries, as their own record (review P1-D r10,
+ * r12), with the digest that seals them.
+ *
+ * WHY NOT IN THE SNAPSHOT (r12)
+ * `ds-contract-snapshot/v1` is an interface with h2a, which reads exactly five
+ * keys plus `snapshotDigest`. The set is therefore a separate artifact, bound to
+ * the snapshot by two independent fields: the `snapshotDigest` it declares, and
+ * the snapshot's own `runtimeDigest`, which commits to these entries (r13). The
+ * key set of the snapshot is untouched by both.
+ */
+export function buildSsrNodeEntries(context: GenerateContext, snapshotDigest: string): SsrNodeEntries {
   const body = {
     format: SSR_NODE_ENTRIES_FORMAT,
     snapshotDigest,
-    files: ssrDependencyClosure(roots, NODE_EXECUTION_CONDITIONS)
-      .modules.filter((module) => !covered.has(module.path))
-      .map((module) => ({ path: module.path, digest: module.digest })),
+    files: ssrNodeEntryFiles(context),
   } as unknown as SsrNodeEntries;
   return { ...body, recordDigest: ssrNodeEntriesDigestOf(body) };
 }
@@ -173,7 +188,9 @@ export function canonicalContractBody(body: Contract): Contract {
 
 /** Build the snapshot value (digests included) without touching the disk. */
 export function buildSnapshot(context: GenerateContext): ContractSnapshot {
-  const runtimeDigest = runtimeDigestOf(context);
+  // r13: the Node-conditioned entries are part of the runtime the snapshot
+  // approves, so they are walked before the digest that commits to them.
+  const runtimeDigest = runtimeDigestOf(context, ssrNodeEntryFiles(context));
   const contracts = [...CONTRACT_SOURCES]
     .sort((left, right) => (left.id < right.id ? -1 : 1))
     .map((source) => {

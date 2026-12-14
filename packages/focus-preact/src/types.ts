@@ -235,6 +235,13 @@ export interface Contract {
  * editing one under the same package version still executed. Recording the
  * entries gives the renderer a second approved set to compare against — absence
  * from both is a refusal, never an assumption.
+ *
+ * WHY THE SET IS ALSO IN `runtimeDigest` (r13)
+ * A record bound to a snapshot by the declared `snapshotDigest` alone is one of
+ * as many records as an actor cares to seal for that digest: the snapshot never
+ * named back the set it was approved with. These entries are part of the runtime
+ * the snapshot describes, so `runtimeDigest` commits to the sorted set and only
+ * the canonical one reproduces it.
  */
 export interface SsrNodeEntry {
   /** Closure-style recorded path, e.g. `node_modules/preact/hooks/dist/hooks.mjs`. */
@@ -249,13 +256,16 @@ export interface SsrNodeEntry {
  * `ds-contract-snapshot/v1` is frozen exactly as h2a reads it: five keys plus
  * `snapshotDigest`. Recording these entries under the same format made every F1
  * snapshot `INVALID_SNAPSHOT` for h2a, so the set lives in its own record
- * (`generated/ssr-node-entries.v1.json`, `focus-ssr-node-entries/v1`).
+ * (`generated/ssr-node-entries.v1.json`, `focus-ssr-node-entries/v1`) — and,
+ * since r13, inside the `runtimeDigest` the frozen body already carries.
  */
 export interface SsrNodeEntries {
   readonly format: typeof SSR_NODE_ENTRIES_FORMAT;
   /**
    * The `snapshotDigest` of the ONE snapshot this record belongs to. The pair is
-   * the unit of approval: a record that declares another digest is refused.
+   * the unit of approval: a record that declares another digest is refused, and
+   * a record whose `files` do not reproduce that snapshot's `runtimeDigest` is
+   * refused too — one snapshot admits exactly one of these records.
    */
   readonly snapshotDigest: string;
   readonly files: SsrNodeEntry[];

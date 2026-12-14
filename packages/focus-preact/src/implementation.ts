@@ -59,7 +59,7 @@ import type { JsonValue } from "./canonical.js";
 import { compareRefusals } from "./codes.js";
 import type { Refusal } from "./codes.js";
 import { admitSsrNodeEntriesFor } from "./ssr-node-entries.js";
-import type { ContractSnapshot, SsrNodeEntries } from "./types.js";
+import type { ContractSnapshot, SsrNodeEntries, SsrNodeEntry } from "./types.js";
 
 export const IMPLEMENTATION_FORMAT = "focus-implementation-closure/v1";
 
@@ -552,14 +552,35 @@ export function declarationOf(component: string, dsModule: string): ClosureDecla
   return { adapter: (adapter as ClosureEntryPoint).path, implementation: (implementation as ClosureEntryPoint).path };
 }
 
-/** `runtimeDigest`: the trusted runtime bundle, as a closure. */
-export function runtimeDigestOf(closure: Closure): string {
+/**
+ * `runtimeDigest`: the trusted runtime bundle, as a closure, PLUS the
+ * Node-conditioned entries the SSR path executes (r13).
+ *
+ * WHY THE NODE ENTRIES ARE IN THIS PREIMAGE
+ * §2.2 defines the digest as the implementation import closure, and the runtime
+ * that executes is not the browser walk alone: under Node the SSR bundle loads
+ * `hooks.mjs` and `signals.mjs`, files the browser-conditioned closure never
+ * names. While those entries lived only in a separate record bound by
+ * `snapshotDigest`, an approved snapshot identity did not commit to them at all:
+ * two independently sealed records could be admitted under the same
+ * `snapshotDigest`, and the original snapshot plus a replacement record passed
+ * every guard. With the sorted `(path, digest)` set inside this preimage, the
+ * snapshot's `runtimeDigest` — the one field of the five-key v1 body the frozen
+ * schema does commit to — no longer reproduces under a replacement record.
+ *
+ * The key is written even for the empty set: the preimage shape must not depend
+ * on whether a set was supplied, or "no entries" and "another shape" would
+ * collide. Order is the record's own, which admission already requires to be
+ * ascending by path.
+ */
+export function runtimeDigestOf(closure: Closure, nodeEntries: readonly SsrNodeEntry[] = []): string {
   return digestOf({
     format: IMPLEMENTATION_FORMAT,
     kind: "runtime",
     declaration: { runtime: RUNTIME_ENTRY.path } as unknown as JsonValue,
     modules: closure.modules as unknown as JsonValue[],
     packages: closure.packages as unknown as JsonValue[],
+    nodeEntries: nodeEntries.map((file) => ({ path: file.path, digest: file.digest })) as unknown as JsonValue[],
   });
 }
 
@@ -630,6 +651,17 @@ export const SSR_NODE_CLOSURE_KEY = "\u0000ssr-node";
  * approvals that were never checked together. No record means no approved Node
  * entries: every module the SSR path executes from that set is then absent from
  * the map, which is a refusal downstream, not an assumption.
+ *
+ * WHY THE DIGEST IS RECOMPUTED OVER THE RECORD IN HAND (r13)
+ * `snapshotDigest` binds the record to a snapshot but the snapshot did not bind
+ * itself back: any two independently sealed records declared the same
+ * `snapshotDigest` and the pair guard admitted both, so an approved snapshot
+ * identity committed to no SSR implementation in particular. `runtimeDigest` now
+ * covers the sorted Node-entry set, and this function recomputes it from the
+ * entries the SUPPLIED record carries. A replacement record therefore has to
+ * reproduce the snapshot's `runtimeDigest` to be usable at all, which is exactly
+ * the equality only the canonical set satisfies — and a missing record commits
+ * to the empty set and is refused the same way.
  */
 export function verifyImplementationClosure(
   snapshot: ContractSnapshot,
@@ -664,7 +696,10 @@ export function verifyImplementationClosure(
       .sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0)),
     packages: [],
   });
-  const runtime = runtimeDigestOf(runtimeClosureOf);
+  // r13: over the entries the supplied record carries, so the snapshot's own
+  // `runtimeDigest` is what admits them. A record of another set recomputes a
+  // different digest and the pair is refused here, before the renderer sees it.
+  const runtime = runtimeDigestOf(runtimeClosureOf, approvedNodeEntries?.files ?? []);
   if (runtime !== snapshot.runtimeDigest) {
     refusals.push({
       code: "IMPLEMENTATION_DIGEST_MISMATCH",
