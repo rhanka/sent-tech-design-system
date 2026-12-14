@@ -259,8 +259,16 @@ const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(jo
 // over the 1,087-byte delta and is 56 bytes short on the 1,181-byte one, 384
 // KiB still leaves 968 there, so 385 KiB (394,240) keeps 1,992 bytes spare on
 // the worst CI reading.
-const rawBudget = 1437 * 1024;
-const gzipBudget = 385 * 1024;
+// PR #440 (RD-26 r9) merged with that ERD work: the painted-ink seat model, the
+// single-source label mask and the ERD pill styles land in the same renderer
+// bundle, so again neither branch's own figures add up. The merged build
+// measures 1,491,990 raw / 401,276 gzip locally. Each cap takes the smallest
+// whole-KiB step that leaves at least 1 KiB of headroom: 1,459 KiB raw
+// (1,495,016, 3,026 bytes spare; 1,458 KiB would leave 1,002, just under the
+// KiB). Gzip takes 395 KiB (404,480, 3,204 spare) so the 1,181-byte CI zlib
+// delta recorded above still leaves 1,024 bytes of headroom.
+const rawBudget = 1459 * 1024;
+const gzipBudget = 395 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }
