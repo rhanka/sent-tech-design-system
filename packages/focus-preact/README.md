@@ -17,13 +17,14 @@ and they are validated by this package only. The frozen reference is
 
 ```
 fixtures/       dossier.demo.json + four negative dossiers (prop, slot, digest, depth)
-generated/      snapshot.v1, closed-schemas.v1, component-section.v2.1, readiness.v1
+generated/      snapshot.v1, ssr-node-entries.v1, closed-schemas.v1, component-section.v2.1, readiness.v1
 scripts/        generate.mjs (artifacts), build-standalone.mjs (the builder)
 src/canonical   RFC 8785 canonicalisation + sha256
 src/snapshot    snapshot admission, contract and snapshot digests, witness
+src/ssr-node-entries  the Node-conditioned SSR record: admission, binding, digest
 src/validate    the gate: instance shape, props, slots, anchors, manifest
 src/document-schema, src/json-schema   the closed schema subset
-src/generate    contracts, readiness, and the four generated artifacts
+src/generate    contracts, readiness, and the five generated artifacts
 src/adapters    one adapter per F1 component (Card, DataTable, Tabs, Tag, Tile)
 src/render      DOM shim, VNode serialiser, SSR, CSS closure, focus.css
 src/runtime     dispatch (events → local signals) and the islands entry
@@ -52,8 +53,6 @@ manifest only *references* it by id and digest.
   "id": "sentropic.focus.preact",
   "version": "1.0.0",
   "runtimeDigest": "sha256:…",
-  "ssrNodeEntries": { "format": "focus-ssr-node-entries/v1",
-                      "files": [ { "path": "node_modules/preact/hooks/dist/hooks.mjs", "digest": "sha256:…" } ] },
   "contracts": [
     { "id": "Card", "adapterDigest": "sha256:…", "status": "admissible", "reason": "…",
       "propsSchema": { "type": "object", "additionalProperties": false, "…": "…" },
@@ -65,17 +64,18 @@ manifest only *references* it by id and digest.
 }
 ```
 
+The key set is **frozen**: `format`, `id`, `version`, `runtimeDigest`, `contracts`
+and `snapshotDigest`, and nothing else. h2a consumes the same format and its
+`verifyContractSnapshot` strips `snapshotDigest` and requires exactly these five
+keys, so an extra field here is not a local extension — it makes every snapshot
+`INVALID_SNAPSHOT` for the consumer. `tests/interface-h2a.test.ts` reproduces that
+rule and reads it from h2a's own source, and the local admission refuses a sixth
+key (`SNAPSHOT_UNKNOWN_FIELD`).
+
 Rules the generator and `admitSnapshot` enforce:
 
 - `contracts` is sorted by `id`, ids are unique, and the table is non-empty
   (`SNAPSHOT_ARRAY_ORDER`, `SNAPSHOT_DUPLICATE`, `SNAPSHOT_FORMAT`).
-- `ssrNodeEntries` records the **second approved set**: the files a Node
-  resolution adds to the SSR dependency closure that no browser-conditioned
-  closure in this snapshot names — `preact/hooks` is `hooks.mjs` on the server and
-  `hooks.module.js` in the browser, and `@preact/signals` behaves the same. The
-  generator emits the difference between the two walks with their digests, and
-  the SSR renderer executes nothing that is absent from both sets with an equal
-  digest (`IMPLEMENTATION_CLOSURE_INCOMPLETE`, `IMPLEMENTATION_DIGEST_MISMATCH`).
 - **Every** contractual set is emitted in §2.4 order — ascending UTF-16 ordinal
   order of each member's **JCS form**, not of the member — and admission refuses
   an unsorted one (`CONTRACT_ORDER`): `contracts`, `slots`, `slots[].children`,
@@ -125,6 +125,64 @@ Rules the generator and `admitSnapshot` enforce:
   an enum at that position is refused (`SCHEMA_INVALID`), so the props envelope
   always has a closed object to walk.
 
+### The Node-conditioned SSR record
+
+`runtimeDigest` and every `adapterDigest` cover the **browser-conditioned**
+closures. The server bundle runs under Node's conditions, where `preact/hooks` is
+`hooks.mjs` and `@preact/signals` is `signals.mjs` — files no digest of the
+snapshot describes. They are approved in a second artifact this package owns and
+generates, **not** in the snapshot:
+
+```json
+{
+  "format": "focus-ssr-node-entries/v1",
+  "snapshotDigest": "sha256:…",
+  "files": [ { "path": "node_modules/preact/hooks/dist/hooks.mjs", "digest": "sha256:…" } ],
+  "recordDigest": "sha256:…"
+}
+```
+
+`generated/ssr-node-entries.v1.json` holds the *difference* between the two
+resolution walks of the SSR dependency closure (`BROWSER_RESOLVE_CONDITIONS` vs
+`NODE_EXECUTION_CONDITIONS`), with the digests of the files a Node resolution
+adds. It is admitted by `admitSsrNodeEntries` / `admitSsrNodeEntriesFor`
+(`src/ssr-node-entries.ts`): the record and each entry are closed
+(`{format, snapshotDigest, files, recordDigest}`, `{path, digest}`), entries are
+sorted by path and unique, and `recordDigest` is JCS(record without
+`recordDigest`) — an edit that is not resealed is refused
+(`SNAPSHOT_DIGEST_MISMATCH`, `SNAPSHOT_UNKNOWN_FIELD`).
+
+**The trust anchor, stated.** Two fields bind the record, and neither is a
+signature:
+
+- `snapshotDigest` names the ONE snapshot the record belongs to. Admission refuses
+  a record whose declared digest is not the digest of the snapshot in use
+  (`SNAPSHOT_REF_MISMATCH`), so a snapshot and a record are only usable **as a
+  pair**. That closes the asymmetric substitution — the committed snapshot plus
+  somebody else's Node-entry set — which is a reachable bypass, not a tidiness
+  issue.
+- `recordDigest` seals its bytes: a changed digest, an added file or an extra key
+  is refused unless it is resealed.
+
+Neither field provides *provenance*. The record has exactly the trust level of
+`generated/snapshot.v1.json` and no more: both are files in this repository, both
+carry a self-declared digest anyone can recompute with the same JCS rule, and an
+actor able to write `generated/` can author either. The record adds no authority;
+it moves a set that used to have no declared identity at all into a named, closed,
+digest-sealed artifact, admitted at the same place and by the same rules as the
+snapshot.
+
+**What a caller can substitute.** `BuildOptions.snapshot` accepts an alternate
+snapshot (admitted again, §2.5), and `BuildOptions.nodeEntries` accepts an
+alternate record **only together with it**: a record handed over without a
+snapshot is refused by name, and a snapshot with a record that declares another
+`snapshotDigest` is refused by the closure verification. A caller may bring its
+own approval — never half of one. The renderer then executes nothing that is
+absent from both approved sets with an equal digest
+(`IMPLEMENTATION_CLOSURE_INCOMPLETE`, `IMPLEMENTATION_DIGEST_MISMATCH`), and the
+SSR memo identity commits to the record's `recordDigest` as well as to its
+entries, so a memo hit re-approves the current closure before it answers.
+
 ### Canonicalisation and how a digest is recomputed offline
 
 Every digest in the package is `sha256:` + lowercase hex of the **RFC 8785
@@ -133,6 +191,7 @@ field removed:
 
 - `contractDigest` = JCS(contract without `contractDigest`)
 - `snapshotDigest` = JCS(snapshot without `snapshotDigest`)
+- `recordDigest` = JCS(Node-entry record without `recordDigest`)
 
 JCS as implemented in `src/canonical.ts`: keys sorted by UTF-16 code unit,
 no insignificant whitespace, strings escaped per RFC 8785 (control characters,
@@ -154,12 +213,13 @@ pin those numbers. The current values:
 
 | artefact | digest |
 | --- | --- |
-| snapshot `sentropic.focus.preact@1.0.0` | `sha256:fc4336a245ca6225bad4d29f617c1bdfbaa21e103ab04d9365b20564edac0b42` |
-| `Card` | `sha256:db1cc6bc3c9902a3bff499417a296baed35a4808c69c305d9dfd81fbd21395fd` |
-| `DataTable` | `sha256:2f1f300df312c50ad87d1c83067e36593408a326ea2f98543c01845056c9e144` |
-| `Tabs` | `sha256:5c55d502895051908d043f55908a58b7d2a429037c0ddf4d6e8863a7ad47674b` |
-| `Tag` | `sha256:e345d6f48674441722d10a69b6b7903bbbb383a8d77923a9094bc0a735eda6e4` |
-| `Tile` | `sha256:fb84652ced0e7b7551583c515e86941cd4325fa4233f40fd8c52eaa98f220102` |
+| snapshot `sentropic.focus.preact@1.0.0` | `sha256:8df4f75ba10a1cd8da2a58c086040416aa155420128e57df34eb3bc59e249328` |
+| `Card` | `sha256:9e37b7d222eec732e7d009c75d4832b6ff9eb21d9f0c8e489d0d66088a8a62c7` |
+| `DataTable` | `sha256:a45c8354d51419ecc4129eaf134a442f607b378ee94e245fdde3a7a45b859797` |
+| `Tabs` | `sha256:b40e83fee54317af9de221b95c8a4b0bae71d67d3a7351922c3dd5ce36ca48dc` |
+| `Tag` | `sha256:1cb8d26f149d2ea26bad12160885e42f6d7d56e03ac9dd8a6d18c240ca52bd7f` |
+| `Tile` | `sha256:54ffa3453d6e1c5e009bf8132832e534df3fe497d0fbef72e9b6aa48f17bd39a` |
+| Node-entry record | `sha256:5f7391f65c055a9062bafd0727939b4c5cb8caa4a3de6bc3dd45e6434e10abbf` |
 
 `runtimeDigest` and `adapterDigest` are **import closures**, not bundle bytes
 (spec §2.2). `runtimeDigest` is the closure of `src/runtime/islands.ts`;

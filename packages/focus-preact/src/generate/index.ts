@@ -2,21 +2,24 @@
  * Deterministic generator of every committed artifact of the package:
  *
  *   generated/snapshot.v1.json            approved local contract snapshot
+ *   generated/ssr-node-entries.v1.json    its Node-conditioned SSR record (r12)
  *   generated/closed-schemas.v1.json      closed props + slots schema per pair
  *   generated/component-section.v2.1.json closed ComponentSection v2.1 schema
  *   generated/readiness.v1.json           readiness of all 222 DS contracts
  *
  * Same inputs, same bytes: no clock, no locale, no filesystem ordering. A test
- * recomputes all four in memory and fails when the tree drifts, which is the
+ * recomputes all five in memory and fails when the tree drifts, which is the
  * same guarantee `component-index` gives its own generated artifacts.
  */
 
 import { canonicalize, copyWithout, digestOfText } from "../canonical.js";
+import type { JsonValue } from "../canonical.js";
 import type { Contract, ContractSnapshot, ObjectSchema, Scalar, Schema, SsrNodeEntries } from "../types.js";
 import { CONTRACT_SNAPSHOT_FORMAT, SSR_NODE_ENTRIES_FORMAT } from "../types.js";
 import { documentSchema, sectionSchema } from "../document-schema.js";
 import { deriveSlotsSchema, lookupOf, sortByJcs, sortEnumMembers, sortedStrings } from "../json-schema.js";
 import { admitSnapshot, contractDigestOf, snapshotDigestOf } from "../snapshot.js";
+import { SSR_NODE_ENTRIES_FILE, admitSsrNodeEntriesFor, ssrNodeEntriesDigestOf } from "../ssr-node-entries.js";
 import {
   BROWSER_RESOLVE_CONDITIONS,
   NODE_EXECUTION_CONDITIONS,
@@ -72,28 +75,36 @@ function runtimeDigestOf(context: GenerateContext): string {
 }
 
 /**
- * The approved Node-conditioned SSR entries (review P1-D r10).
+ * The approved Node-conditioned SSR entries, as their own record (review P1-D r10,
+ * r12).
  *
  * WHY THE BROWSER CLOSURE IS NOT ENOUGH
  * `runtimeDigest` and `adapterDigest` walk the browser conditions the client
  * bundle uses, so `preact/hooks` is hashed as `hooks.module.js` and
  * `@preact/signals` as `signals.module.js`. The server bundle runs under Node's
- * conditions and loads `hooks.mjs` and `signals.mjs`: files no digest in this
- * snapshot described, whose digests the renderer computed at load time and
+ * conditions and loads `hooks.mjs` and `signals.mjs`: files no digest in the
+ * snapshot describes, whose digests the renderer computed at load time and
  * compared with nothing. What is recorded here is the DIFFERENCE between the two
- * walks — every file a Node resolution adds, and nothing else — so the snapshot
+ * walks — every file a Node resolution adds, and nothing else — so the record
  * stays a statement about the build rather than a second copy of the source tree.
+ *
+ * WHY NOT IN THE SNAPSHOT (r12)
+ * `ds-contract-snapshot/v1` is an interface with h2a, which reads exactly five
+ * keys plus `snapshotDigest`. The set is therefore a separate artifact, bound to
+ * the snapshot by `snapshotDigest` and sealed by its own `recordDigest`.
  */
-function ssrNodeEntriesOf(context: GenerateContext): SsrNodeEntries {
+export function buildSsrNodeEntries(context: GenerateContext, snapshotDigest: string): SsrNodeEntries {
   const roots = closureRoots(context);
   const browser = ssrDependencyClosure(roots, BROWSER_RESOLVE_CONDITIONS);
   const covered = new Set(browser.modules.map((module) => module.path));
-  return {
+  const body = {
     format: SSR_NODE_ENTRIES_FORMAT,
+    snapshotDigest,
     files: ssrDependencyClosure(roots, NODE_EXECUTION_CONDITIONS)
       .modules.filter((module) => !covered.has(module.path))
       .map((module) => ({ path: module.path, digest: module.digest })),
-  };
+  } as unknown as SsrNodeEntries;
+  return { ...body, recordDigest: ssrNodeEntriesDigestOf(body) };
 }
 
 /**
@@ -186,7 +197,6 @@ export function buildSnapshot(context: GenerateContext): ContractSnapshot {
     id: SNAPSHOT_ID,
     version: SNAPSHOT_VERSION,
     runtimeDigest,
-    ssrNodeEntries: ssrNodeEntriesOf(context),
     contracts,
   } as unknown as ContractSnapshot;
   return { ...snapshot, snapshotDigest: snapshotDigestOf(snapshot) } as ContractSnapshot;
@@ -210,6 +220,15 @@ export function computeGeneratedFiles(context: GenerateContext): GeneratedFiles 
   const admission = admitSnapshot(snapshot as unknown as never);
   if (!admission.ok) {
     throw new Error(`generated snapshot does not admit itself: ${admission.refusals.map((item) => `${item.code} ${item.path} ${item.detail}`).join("; ")}`);
+  }
+
+  // The second artifact: one record, bound to the digest just computed, sealed by
+  // its own. It is admitted and RE-BOUND here so a generator bug is a failure at
+  // generation time and not a refusal in every consumer.
+  const nodeEntries = buildSsrNodeEntries(context, snapshot.snapshotDigest);
+  const nodeAdmission = admitSsrNodeEntriesFor(nodeEntries as unknown as JsonValue, snapshot.snapshotDigest);
+  if (!nodeAdmission.ok) {
+    throw new Error(`generated Node-entry record does not admit itself: ${nodeAdmission.refusals.map((item) => `${item.code} ${item.path} ${item.detail}`).join("; ")}`);
   }
 
   const registry = lookupOf(snapshot.contracts);
@@ -244,6 +263,7 @@ export function computeGeneratedFiles(context: GenerateContext): GeneratedFiles 
 
   return {
     "generated/snapshot.v1.json": json(snapshot),
+    [`generated/${SSR_NODE_ENTRIES_FILE}`]: json(nodeEntries),
     "generated/closed-schemas.v1.json": json(closedSchemas),
     "generated/component-section.v2.1.json": json(documentSchemaArtifact),
     "generated/readiness.v1.json": json(readiness),

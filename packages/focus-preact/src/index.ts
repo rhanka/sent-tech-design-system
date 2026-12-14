@@ -45,6 +45,7 @@ export {
   PROTOCOL_LIMITS,
   RESOURCE_ID_PREFIX,
   SNAPSHOT_ID_PATTERN,
+  SSR_NODE_ENTRIES_FORMAT,
   componentIdOfRef,
   resourceIdOf,
 } from "./types.js";
@@ -64,6 +65,8 @@ export type {
   SlotDeclaration,
   SlotChild,
   SnapshotRef,
+  SsrNodeEntries,
+  SsrNodeEntry,
 } from "./types.js";
 
 export {
@@ -78,6 +81,15 @@ export {
   snapshotWitness,
 } from "./snapshot.js";
 export type { HandleAdmission, SchemaBudgetLimits, SchemaCounts, SnapshotAdmission, SnapshotHandle } from "./snapshot.js";
+
+export {
+  SSR_NODE_ENTRIES_FILE,
+  admitSsrNodeEntries,
+  admitSsrNodeEntriesFor,
+  readSsrNodeEntries,
+  ssrNodeEntriesDigestOf,
+} from "./ssr-node-entries.js";
+export type { SsrNodeEntriesAdmission } from "./ssr-node-entries.js";
 
 export { buildAnchorIndex, countPlannedInstances, diffIdentities, effectiveLimits, isTextInstance, resolvePointer, serializeManifest, validateDossier, verifyManifest } from "./validate/index.js";
 export type {
@@ -146,7 +158,16 @@ export type { ValueIssue } from "./json-schema.js";
 
 export { documentSchema, propsEnvelopeSchema, sectionSchema } from "./document-schema.js";
 
-export { SNAPSHOT_ID, SNAPSHOT_VERSION, buildSnapshot, canonicalContractBody, computeGeneratedFiles, generationSummary, sortSchemaSets } from "./generate/index.js";
+export {
+  SNAPSHOT_ID,
+  SNAPSHOT_VERSION,
+  buildSnapshot,
+  buildSsrNodeEntries,
+  canonicalContractBody,
+  computeGeneratedFiles,
+  generationSummary,
+  sortSchemaSets,
+} from "./generate/index.js";
 export type { GenerateContext, GeneratedFiles } from "./generate/index.js";
 export { READINESS_FORMAT, buildReadiness } from "./generate/readiness.js";
 export type { ReadinessReport, ReadinessRow, ReadinessVerdict } from "./generate/readiness.js";

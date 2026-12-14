@@ -28,13 +28,14 @@ import { createConsumedBytesPlugin, verifiedClosureDigest, verifyBundlerCoverage
 import type { ConsumedInput } from "../implementation.js";
 import { admitSnapshot, admitSnapshotHandle, createSnapshotHandle, isSnapshotHandle } from "../snapshot.js";
 import type { SnapshotHandle } from "../snapshot.js";
+import { readSsrNodeEntries } from "../ssr-node-entries.js";
 import { serializeManifest, validateDossier } from "../validate/index.js";
 import { renderDossier } from "../render/ssr.js";
 import { loadDs } from "../render/ds.js";
 import { buildStyles } from "../render/styles.js";
 import { escapeHtml } from "../render/serialize.js";
 import type { FocusPaths } from "../root.js";
-import type { ContractSnapshot, JsonValue } from "../types.js";
+import type { ContractSnapshot, JsonValue, SsrNodeEntries } from "../types.js";
 
 export interface BuildResult {
   readonly html: string;
@@ -216,6 +217,16 @@ export interface BuildOptions {
    * `createSnapshotHandle` produces one.
    */
   readonly snapshot?: ContractSnapshot | SnapshotHandle;
+  /**
+   * The Node-entry record of that snapshot (`focus-ssr-node-entries/v1`, r12).
+   *
+   * Accepted only TOGETHER with the snapshot it was generated for: a record
+   * declares the `snapshotDigest` it belongs to, and the pair is what gets
+   * verified. Supplying a record without a snapshot is refused here, and a record
+   * that declares another snapshot is refused by the closure verification — a
+   * caller may bring its own approval, never half of one.
+   */
+  readonly nodeEntries?: SsrNodeEntries;
   /** Trusted inventory: the exporter verifies its bytes and embeds them (§7.3). */
   readonly assets?: AssetInventory;
   /** `ds` module override, for tests that do not want to bundle the DS. */
@@ -275,6 +286,19 @@ export async function buildStandalone(dossier: JsonValue, options: BuildOptions)
   const handle = options.snapshot === undefined ? createSnapshotHandle(readSnapshot(paths)) : asHandle(options.snapshot);
   const snapshot = handle.snapshot;
 
+  // r12: the Node-entry record is a separate implementation artifact, bound to
+  // one snapshot. An alternate record is accepted only together with the
+  // snapshot it belongs to: the record alone would let a caller pair its own
+  // approvals with the committed snapshot, which is exactly the substitution the
+  // binding exists to close. The pair is verified below — the closure
+  // verification re-admits the record against `snapshot.snapshotDigest`.
+  if (options.nodeEntries !== undefined && options.snapshot === undefined) {
+    throw new Error(
+      "BuildOptions.nodeEntries is accepted only together with BuildOptions.snapshot: the record is bound to the snapshot it was generated for",
+    );
+  }
+  const nodeEntries = options.nodeEntries ?? readSsrNodeEntries(paths);
+
   // Spec §2.2: the exporter verifies the implementation closure BEFORE it
   // renders or embeds anything. A mismatch means the bytes about to ship are
   // not the bytes the snapshot describes, and there is no safe partial build.
@@ -282,6 +306,7 @@ export async function buildStandalone(dossier: JsonValue, options: BuildOptions)
     packageDir: paths.packageRoot,
     repoRoot: paths.repoRoot,
     dsModule: dsModuleOf,
+    nodeEntries,
   });
   if (!closure.ok) {
     throw new Error(

@@ -1,5 +1,5 @@
 /**
- * Readiness of all 222 DS contracts (P1-6 / OD1) and freshness of the four
+ * Readiness of all 222 DS contracts (P1-6 / OD1) and freshness of the five
  * committed artifacts (`generated/`).
  *
  * The readiness report replaces an exclusion list: every contract is either
@@ -101,10 +101,11 @@ describe("readiness of the whole DS (P1-6 / OD1)", () => {
 });
 
 describe("committed artifacts are fresh", () => {
-  it("recomputes the four generated files byte-for-byte", () => {
+  it("recomputes the five generated files byte-for-byte", () => {
     const files = computeGeneratedFiles(context());
     expect(Object.keys(files)).toEqual([
       "generated/snapshot.v1.json",
+      "generated/ssr-node-entries.v1.json",
       "generated/closed-schemas.v1.json",
       "generated/component-section.v2.1.json",
       "generated/readiness.v1.json",

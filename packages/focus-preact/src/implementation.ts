@@ -58,7 +58,8 @@ import { digestOf, digestOfBytes, utf8Encode } from "./canonical.js";
 import type { JsonValue } from "./canonical.js";
 import { compareRefusals } from "./codes.js";
 import type { Refusal } from "./codes.js";
-import type { ContractSnapshot } from "./types.js";
+import { admitSsrNodeEntriesFor } from "./ssr-node-entries.js";
+import type { ContractSnapshot, SsrNodeEntries } from "./types.js";
 
 export const IMPLEMENTATION_FORMAT = "focus-implementation-closure/v1";
 
@@ -592,18 +593,20 @@ export interface ClosureVerification {
   readonly closures: ReadonlyMap<string, Closure>;
   /** The declarations each adapter digest commits to. */
   readonly declarations: ReadonlyMap<string, ClosureDeclaration>;
+  /** The Node-entry record this verification approved from, when one was given. */
+  readonly nodeEntries?: SsrNodeEntries;
 }
 
 /** The key of the runtime closure in `ClosureVerification.closures`. */
 export const RUNTIME_CLOSURE_KEY = "\u0000runtime";
 
 /**
- * The key of the snapshot's Node-conditioned SSR entries in
- * `ClosureVerification.closures` (review P1-D r10).
+ * The key of the approved Node-conditioned SSR entries in
+ * `ClosureVerification.closures` (review P1-D r10, r12).
  *
  * WHY IT IS IN THE SAME MAP
  * The SSR renderer already receives the approved browser closure through
- * `closures`; the recorded Node entries are the second set it may execute from,
+ * `closures`; the Node-entry record holds the second set it may execute from,
  * and the two are only safe together — a module in neither is refused. Keeping
  * them in one map means a caller cannot hand the renderer one set without the
  * other, and the `\u0000` prefix keeps them apart from the contract ids, as the
@@ -619,10 +622,23 @@ export const SSR_NODE_CLOSURE_KEY = "\u0000ssr-node";
  * §2.2 makes the exporter the verifier of `runtimeDigest` and `adapterDigest`.
  * A build that renders first and compares later has already put unverified
  * bytes in the body: the ordering is the guarantee, not a detail.
+ *
+ * WHY THE NODE-ENTRY RECORD IS RE-ADMITTED HERE (r12)
+ * The record arrives as data — from `generated/`, from a caller or from a test —
+ * and nothing about its type says it was admitted. It is therefore admitted again
+ * against THIS snapshot's digest, so the pair cannot be assembled from two
+ * approvals that were never checked together. No record means no approved Node
+ * entries: every module the SSR path executes from that set is then absent from
+ * the map, which is a refusal downstream, not an assumption.
  */
 export function verifyImplementationClosure(
   snapshot: ContractSnapshot,
-  options: ClosureRoots & { readonly dsModule: DsModuleLookup; readonly read?: ReadBytes },
+  options: ClosureRoots & {
+    readonly dsModule: DsModuleLookup;
+    readonly read?: ReadBytes;
+    /** The record bound to this snapshot (`focus-ssr-node-entries/v1`). */
+    readonly nodeEntries?: SsrNodeEntries;
+  },
 ): ClosureVerification {
   const refusals: Refusal[] = [];
   const read = options.read ?? defaultRead;
@@ -633,11 +649,17 @@ export function verifyImplementationClosure(
   const runtimeClosureOf = runtimeClosure(roots, read);
   closures.set(RUNTIME_CLOSURE_KEY, runtimeClosureOf);
   // The second approved set (review P1-D r10): the Node-conditioned entries the
-  // snapshot records. It is not a walk of this build — it is the approval the
+  // record approves. It is not a walk of this build — it is the approval the
   // renderer compares its own walk against — so it carries no package records
   // and is keyed apart from the contracts.
+  const admission =
+    options.nodeEntries === undefined
+      ? null
+      : admitSsrNodeEntriesFor(options.nodeEntries as unknown as JsonValue, snapshot.snapshotDigest);
+  if (admission !== null && !admission.ok) refusals.push(...admission.refusals);
+  const approvedNodeEntries = admission?.record;
   closures.set(SSR_NODE_CLOSURE_KEY, {
-    modules: (snapshot.ssrNodeEntries?.files ?? [])
+    modules: (approvedNodeEntries?.files ?? [])
       .map((file) => ({ path: file.path, digest: file.digest }))
       .sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0)),
     packages: [],
@@ -675,6 +697,7 @@ export function verifyImplementationClosure(
     adapters,
     closures,
     declarations,
+    ...(approvedNodeEntries === undefined ? {} : { nodeEntries: approvedNodeEntries }),
   };
 }
 
@@ -987,16 +1010,17 @@ function realpathOf(path: string): string | null {
  * a hand-written list of filenames is a claim, not a proof: it can miss a module
  * the bundle really reads. This digest is computed from the verification result
  * itself — the runtime digest, every adapter digest and the Node-conditioned
- * entries the snapshot records — so the key says "this exact verified build" and
+ * entries the record approves — so the key says "this exact verified build" and
  * a change anywhere in the approved sets changes it.
  *
- * WHY THE NODE ENTRIES ARE PART OF IT (review P1 r11)
- * They are an approved set, not a detail: `loadDs` refuses a module they do not
- * cover. Hashed only over the runtime and adapter digests, this digest was blind
- * to them — two snapshots that agree on the browser closures and disagree on the
- * `signals.mjs` approval produced the same memo key, and the first one's bundle
- * answered for the second. The set the renderer authorizes from is the set the
- * identity must commit to.
+ * WHY THE NODE-ENTRY RECORD IS PART OF IT (review P1 r11, r12)
+ * The record is an approved set, not a detail: `loadDs` refuses a module it does
+ * not cover. Hashed only over the runtime and adapter digests, this digest was
+ * blind to it — two approvals that agreed on the browser closures and disagreed
+ * on the `signals.mjs` entry produced the same memo key, and the first one's
+ * bundle answered for the second. r12 hashes the record's OWN digest as well as
+ * its entries, so the identity commits to the artifact and not only to a list
+ * derived from it.
  */
 export function verifiedClosureDigest(verification: ClosureVerification): string {
   const nodeEntries = verification.closures.get(SSR_NODE_CLOSURE_KEY)?.modules ?? [];
@@ -1004,6 +1028,7 @@ export function verifiedClosureDigest(verification: ClosureVerification): string
     format: IMPLEMENTATION_FORMAT,
     runtime: verification.runtimeDigest,
     adapters: verification.adapters.map((adapter) => ({ id: adapter.id, digest: adapter.digest })) as unknown as JsonValue,
+    nodeRecord: verification.nodeEntries?.recordDigest ?? null,
     nodeEntries: nodeEntries.map((module) => ({ path: module.path, digest: module.digest })) as unknown as JsonValue,
   });
 }

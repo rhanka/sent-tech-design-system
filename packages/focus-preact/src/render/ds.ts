@@ -47,9 +47,9 @@
  * WHY NOTHING RUNS THAT THE SNAPSHOT DID NOT APPROVE (review P1-D r10)
  * A provenance record describes what executed; it does not authorize it. Every
  * module this path would execute — the ones the bundler compiles AND the files
- * it leaves external — is now compared against two approved sets the snapshot
- * carries: the verified closure behind `runtimeDigest`/`adapterDigest` (browser
- * conditions) and `ssrNodeEntries` (Node conditions, where `preact/hooks` is
+ * it leaves external — is now compared against two approved sets: the verified
+ * closure behind `runtimeDigest`/`adapterDigest` (browser conditions) and the
+ * Node-entry record (Node conditions, where `preact/hooks` is
  * `hooks.mjs` and `@preact/signals` is `signals.mjs`, not their `.module.js`
  * twins). A module in neither is refused before anything is compiled, and a
  * module with a different digest is refused too.
@@ -196,9 +196,10 @@ export interface DsLoadResult {
 export interface LoadDsOptions {
   readonly verifiedDigest?: string;
   /**
-   * The snapshot's approved module sets: the verified adapter/runtime closures
-   * plus the Node entries of `ssrNodeEntries` (review P1-D r10). Every module the
-   * load would execute must appear here with an equal digest, or nothing is built.
+   * The approved module sets: the verified adapter/runtime closures plus the
+   * entries of the Node-entry record (`focus-ssr-node-entries/v1`, review P1-D r10,
+   * r12). Every module the load would execute must appear here with an equal
+   * digest, or nothing is built.
    */
   readonly closures?: ReadonlyMap<string, Closure>;
   readonly recipe?: Partial<DsBuildRecipe>;
@@ -507,8 +508,9 @@ function verifyPreactBytes(preact: DsPreactInstance, roots: ClosureRoots, read: 
  *
  * The two approved sets and only them: the closures the snapshot-verified walk
  * produced (browser conditions, behind `runtimeDigest` / `adapterDigest`) and the
- * Node-conditioned entries the snapshot records (`ssrNodeEntries`). A caller that
- * supplies no closure approves nothing, which is what failing closed means.
+ * Node-conditioned entries the record approves (`focus-ssr-node-entries/v1`). A
+ * caller that supplies no closure approves nothing, which is what failing closed
+ * means.
  */
 function approvedModulesOf(closures: ReadonlyMap<string, Closure> | undefined): Map<string, ClosureModule> {
   const approved = new Map<string, ClosureModule>();
