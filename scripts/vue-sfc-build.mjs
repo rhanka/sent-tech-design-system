@@ -11,6 +11,37 @@ const compiler = require('@vue/compiler-sfc');
 const classic = stable ? require('vue-compiler-sfc-classic') : compiler;
 for (const item of [compiler, classic]) item.registerTS(() => ts);
 const out = stable ? 'dist/classic-3.5' : 'dist';
+
+// A `dist/` outlives the build that filled it. vue-tsc and this script emit one
+// file per file in `src/`, and neither deletes the emit of a file that has
+// since been removed or renamed: the pre-Vapor naming left `dist/Icon.js` next
+// to the current `dist/Icon.vue.js`, and a deleted SFC keeps its `.vue.js` for
+// good. Nothing reads them back, so they only accumulate — and a CI job that
+// restores a cached `dist/` publishes them. Clear them first: a file in `dist/`
+// that no `src/` file derives is not an output of this build, whoever wrote it.
+// `dist/vapor` and `dist/classic-3.5` are regenerated wholesale below.
+function clearStaleEmits() {
+  if (!existsSync('dist')) return [];
+  const cleared = [];
+  for (const file of files('dist')) {
+    if (file.startsWith('dist/vapor/') || file.startsWith('dist/classic-3.5/')) continue;
+    const relativePath = relative('dist', file);
+    const stem = relativePath.replace(/(?:\.d\.ts|\.js)(?:\.map)?$/, '');
+    if (stem === relativePath) continue;
+    const sources = stem.endsWith('.vue')
+      ? [join('src', stem)]
+      : [join('src', `${stem}.ts`), join('src', `${stem}.tsx`)];
+    if (sources.some(existsSync)) continue;
+    rmSync(file, { force: true });
+    cleared.push(relativePath);
+  }
+  return cleared;
+}
+
+const cleared = clearStaleEmits();
+if (cleared.length > 0) {
+  console.log(`${basename(resolve('.'))}: cleared ${cleared.length} stale emit(s) no src file derives: ${cleared.sort().join(', ')}`);
+}
 if (stable) {
   rmSync(out, { recursive: true, force: true });
   for (const file of files('dist').filter(file => !file.startsWith('dist/vapor/'))) {

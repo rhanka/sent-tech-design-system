@@ -19,8 +19,10 @@
  * one), and a `DataTable`, then drive headless Chromium over CDP — 9333 by
  * default, the owner's port — and assert the render *and* the computed styles:
  * `st-icon` class, default stroke 2.25, the explicit stroke surviving, the
- * themed override taking effect, and the `@layer st-icon` rule reaching the
- * document from `dist/styles.css`.
+ * themed override taking effect, the `@layer st-icon` rule reaching the
+ * document from `dist/styles.css`, and the Accordion chevron's path and stroke,
+ * which the four ports route through their icon component and must therefore
+ * share.
  *
  * Usage:
  *   node scripts/consumer-witness/dev-mount.mjs --framework react [--mode vite]
@@ -522,14 +524,18 @@ async function drive(url, page) {
   const pinned = { ...pins, themedStroke: themed };
 
   // The half jsdom cannot answer: that the shipped stylesheet's token rules
-  // actually reach the SVG in a browser and compute to the DS defaults. Kept
-  // out of the assertion set on purpose: the chevron's own stroke and path,
-  // which disagree in Angular for a pre-existing reason recorded in the
-  // packaging audit (it does not render through the Icon component there).
+  // actually reach the SVG in a browser and compute to the DS defaults. The
+  // chevron's own path and stroke are pinned here too: Accordion renders its
+  // glyph through the framework's icon component in all four ports, so these
+  // two numbers are the cross-port comparison — a port that hand-writes the
+  // `<svg>` (Angular did: `M6 9l6 6 6-6`, 1px, no `st-icon` class) fails here
+  // instead of passing unrecorded.
   const expected = {
     accordionTriggers: 3,
     chevronCount: 3,
     chevronBox: "18",
+    chevronPath: "m6 9 6 6 6-6",
+    chevronStroke: "2.25px",
     buttonCount: 1,
     buttonIcon: true,
     buttonText: "Settings",
