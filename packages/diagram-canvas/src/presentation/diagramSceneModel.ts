@@ -29,6 +29,8 @@ import {
 } from "@sentropic/diagram-core";
 import { FLOW_BADGE_FONT_SIZE, type FlowArrow, type FlowBundle, type FlowVisibleTarget } from "../layout/flows.js";
 import { NARROW_TEXT_FLOOR_CSS_PX } from "../layout/narrowTwoUp.js";
+import { narrowWrapWords } from "./narrowText.js";
+import { narrowTypographyAtZoom } from "../layout/narrowTypography.js";
 import { rectContainsRect, rectFromPoints } from "../geometry.js";
 import { computeProcessStepNumbers } from "../layout/process.js";
 import { DEFAULT_FLOW_STRINGS, type Visible } from "./flowModel.js";
@@ -268,6 +270,14 @@ export const DEFAULT_SCENE_TARGET_WIDTH = 1440;
  * with the same allocation or the replayed boxes drift from the engine's.
  */
 export const EDGE_LABEL_ALLOCATION = 400;
+/**
+ * PR #441 L6c (design §5): the phone narrow path gives a link label at most two
+ * lines of whole words, cut with `…` past that — the full text travels in the
+ * label's `title`.
+ */
+export const NARROW_EDGE_LABEL_MAX_LINES = 2;
+/** Wrapping width of a repriced phone link label, world px at the floor size. */
+export const NARROW_EDGE_LABEL_ALLOCATION = 220;
 /** Zoom ratio of one button or key step. */
 export const ZOOM_STEP_RATIO = 1.2;
 /** Zoom ratio per wheel delta unit (Ctrl + wheel, trackpad pinch). */
@@ -736,6 +746,32 @@ export interface SceneModel {
 
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
+/**
+ * PR #441 L6c (design §5): a link label is at most two lines of whole words.
+ *
+ * The repriced phone label used to be measured with the scene's word-breaking
+ * measurer, so a long word came out split (« composan | ts ») and four words
+ * could stack one per line in a box the label box never hugged. This measures
+ * the words once, wraps at spaces into at most
+ * {@link NARROW_EDGE_LABEL_MAX_LINES} lines, and cuts the tail with `…` — the
+ * box is the longest line by the number of lines, so it hugs the text. The
+ * caller keeps the full text for the label's `title`.
+ */
+function narrowEdgeLabelLayout(
+  text: string,
+  measure: LineMeasurer,
+): { readonly lines: readonly string[]; readonly width: number; readonly height: number; readonly truncated: boolean } {
+  const widthOf = (run: string): number => measure({
+    text: run, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
+  }).width;
+  const lineHeight = measure({
+    text: "Mg", role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
+  }).height;
+  const wrap = narrowWrapWords(text, NARROW_EDGE_LABEL_ALLOCATION, NARROW_EDGE_LABEL_MAX_LINES, widthOf);
+  const width = Math.max(0, ...wrap.lines.map(widthOf));
+  return { lines: wrap.lines, width, height: Math.max(1, wrap.lines.length) * lineHeight, truncated: wrap.truncated };
+}
+
 function edgeLabelOf(document: SceneDocument, relation: string): string | undefined {
   const attributes = document.relations[relation]?.attributes as
     | Readonly<Record<string, { readonly kind?: unknown; readonly value?: unknown }>>
@@ -801,6 +837,10 @@ export function resolveSceneAtZoom(
   const collapsed = new Set<string>(collapsedOccurrencesOf(view));
   const rawNodes = sceneNodes(frame);
   const erdDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
+  // PR #441 L6c (design §2): the narrow roles as this zoom paints them. A plan
+  // prices its text at its own design scale; a camera that lands below it would
+  // paint under the floor, so the roles follow the zoom the drawing lands at.
+  const paintedTypography = narrowTypographyAtZoom(result.narrowTypography, paintZoom);
   const r7Connectors = !erdDoc && (result.routeSpacing !== undefined || isR7ConnectorPresentation(input.presentation, input.view ?? view, input.document));
   const isProcessDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "process@1";
   const isDataflowDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "dataflow@1";
@@ -1089,6 +1129,8 @@ export function resolveSceneAtZoom(
   const entries: { id: string; route: readonly Vec2[]; size: { width: number; height: number } }[] = [];
   const labelLines = new Map<string, readonly string[]>();
   const narrowRewrappedSizes = new Map<string, { readonly width: number; readonly height: number }>();
+  /** PR #441 L6c: the untruncated text of every repriced phone label, for its tooltip. */
+  const narrowLabelTexts = new Map<string, string>();
   const combSuppressedArrowheads = new Set<string>();
   const combCarrierLabels = new Map<string, string>();
   const combCarriers = new Map<string, string>();
@@ -1156,13 +1198,7 @@ export function resolveSceneAtZoom(
     if (label === undefined) continue;
     const narrowRewrap = isNarrow && overviewEdgeLabelSize !== undefined && !erd && semantic?.profile !== STATE_PROFILE_ID && result.edgeBundles?.[id] === undefined;
     const layout = narrowRewrap
-      ? scaleEdgeLabelMeasurer(input.measureLines, overviewEdgeLabelSize, DEFAULT_EDGE_LABEL_SIZE)({
-          text: label,
-          role: "edge-label",
-          availableWidth: 220,
-          allocatedLines: 2,
-          folded: false,
-        })
+      ? narrowEdgeLabelLayout(label, scaleEdgeLabelMeasurer(input.measureLines, overviewEdgeLabelSize, DEFAULT_EDGE_LABEL_SIZE))
       : measuredLabels.get(id) ?? edgeLabelMeasure({
           text: label,
           role: "edge-label",
@@ -1173,6 +1209,9 @@ export function resolveSceneAtZoom(
     const lines = semantic?.profile === 'erd@1' ? wrapErdText(label, ERD_GEOMETRY.labelWidth, input.measureLines) : layout.lines;
     labelLines.set(id, lines);
     if (narrowRewrap) narrowRewrappedSizes.set(id, { width: layout.width, height: layout.height });
+    // PR #441 L6c (design §5): every phone label carries its full text as a
+    // tooltip — a repriced or cut label never hides a word the reader cannot reach.
+    if (isNarrow) narrowLabelTexts.set(id, label);
     entries.push({ id, route: points, size: semantic?.profile === 'erd@1' ? { width: ERD_GEOMETRY.labelWidth, height: lines.length * ERD_GEOMETRY.lineHeight } : { width: layout.width, height: layout.height } });
   }
   const labels: SceneLabelModel[] = [];
@@ -1224,8 +1263,11 @@ export function resolveSceneAtZoom(
     const bundle = result.edgeBundles?.[id];
     const chip = bundle?.relations === undefined ? undefined
       : bundle.chip ?? measureBundleLabel(bundle.relations, edgeLabelMeasure, input.metrics?.bundleLabelMaxWidth);
+    // PR #441 L6c (design §5): a repriced phone label carries its full text as
+    // a tooltip, so the `…` never hides a word the reader cannot reach.
+    const narrowTitle = narrowLabelTexts.get(id);
     labels.push({ occurrence: id as SceneOccurrenceRef, lines: labelLines.get(id) ?? [], box: scaledBox, ...(erd ? { erd: true } : {}), ...("leader" in placement ? { leader: placement.leader as readonly Vec2[] } : {}),
-      ...(result.edgeBundles?.[id] === undefined ? {} : { title: result.edgeBundles[id]!.title }),
+      ...(bundle === undefined ? (narrowTitle === undefined ? {} : { title: narrowTitle }) : { title: bundle.title }),
       ...(chip === undefined ? {} : { bundle: labelScale === 1 ? chip : {
         ...chip, groups: chip.groups.map(group => ({ ...group, top: group.top * labelScale, height: group.height * labelScale })),
       } }) });
@@ -1239,8 +1281,8 @@ export function resolveSceneAtZoom(
     if (box === undefined) continue;
     const bundle = result.flowBundles?.find((entry) => entry.id === (target.kind === "bundle" ? target.id : ""));
     const text = bundle === undefined ? step.badge : (input.flows?.countTemplate ?? "{n}").replaceAll("{n}",String(bundle.members.length));
-    const narrowBadgeFontSize = result.narrowTypography !== undefined
-      ? result.narrowTypography.roles.flowBadge
+    const narrowBadgeFontSize = paintedTypography !== undefined
+      ? paintedTypography.roles.flowBadge
       : isNarrow && paintZoom !== undefined && FLOW_BADGE_FONT_SIZE * paintZoom < NARROW_TEXT_FLOOR_CSS_PX
         ? Math.ceil(NARROW_TEXT_FLOOR_CSS_PX * edgeLabelFloorSlip / paintZoom * 64) / 64
         : undefined;
@@ -1677,7 +1719,7 @@ export function resolveSceneAtZoom(
     edges,
     labels: clearedLabels,
     ...(overviewEdgeLabelSize === undefined ? {} : { overviewEdgeLabelSize }),
-    ...(result.narrowTypography === undefined ? {} : { narrowTypography: result.narrowTypography }),
+    ...(paintedTypography === undefined ? {} : { narrowTypography: paintedTypography }),
     r7Connectors,
     ...(isFlowDoc ? { processConnectors: true as const } : {}),
     connectorCutouts,

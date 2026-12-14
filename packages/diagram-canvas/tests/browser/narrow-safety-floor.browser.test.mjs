@@ -103,6 +103,60 @@ function readFigure() {
   const bottom = Math.max(...painted.map((box) => box.bottom));
   texts.sort((a, b) => a.px - b.px);
   const extent = figure.querySelector(".st-diagramSceneFigure-extent");
+  // PR #441 L6c (design §2): text quality, not just text size.
+  //
+  // `sourceTitles` is what the presentation authored, exposed by the entry page;
+  // every rendered title/header line is compared against those words. A rendered
+  // token that is not a source word but *is* inside one is a word the painter
+  // split (« Composan | ts »): the floor said nothing about it, this does.
+  const sourceTitles = window.safetyFloorTitles ?? {};
+  const ownTitleLines = (root) => [...root.querySelectorAll(".st-diagramCard-title")]
+    .filter((node) => node.closest("[data-scene-occurrence]") === root)
+    .map((node) => (node.textContent ?? "").trim())
+    .filter((text) => text !== "");
+  const brokenWords = [];
+  const zoneEllipsis = [];
+  const zoneLinesOverBudget = [];
+  for (const holder of figure.querySelectorAll("[data-scene-occurrence]")) {
+    const lines = ownTitleLines(holder);
+    if (lines.length === 0) continue;
+    const id = holder.getAttribute("data-scene-occurrence");
+    const source = sourceTitles[id];
+    const isZone = holder.querySelector(".st-diagramZone-pos") !== null;
+    if (isZone) {
+      for (const line of lines) if (line.includes("…")) zoneEllipsis.push(`${id}: ${line}`);
+      if (lines.length > 2) zoneLinesOverBudget.push(`${id}: ${lines.length}`);
+    }
+    if (typeof source !== "string") continue;
+    // The design system breaks at spaces *and* at its separators (`·/_.-`,
+    // `HEADER_WORD_TOKENS`); a rendered token must be a whole run of those
+    // tokens — never a fragment of one.
+    const tokens = source.match(/[^\s·/_.-]+[·/_.-]?|[·/_.-]/gu) ?? [];
+    const words = new Set();
+    for (let start = 0; start < tokens.length; start += 1) {
+      let joined = "";
+      for (let end = start; end < tokens.length; end += 1) {
+        joined += tokens[end];
+        words.add(joined);
+      }
+    }
+    for (const line of lines) {
+      for (const token of line.split(/\s+/u).filter(Boolean)) {
+        const clean = token.replace(/…$/u, "");
+        if (clean === "" || words.has(clean)) continue;
+        if (source.includes(clean)) brokenWords.push(`${id}: "${clean}" of "${source}"`);
+      }
+    }
+  }
+  const labels = [...figure.querySelectorAll("[data-scene-label]")].map((node) => {
+    const spans = [...node.querySelectorAll("span")].map((span) => (span.textContent ?? "").trim()).filter(Boolean);
+    return {
+      id: node.getAttribute("data-scene-label"),
+      lines: spans.length,
+      text: (node.textContent ?? "").trim(),
+      title: node.getAttribute("title") ?? node.getAttribute("aria-label"),
+    };
+  });
   return {
     zoom,
     layoutTarget: figure.getAttribute("data-layout-target"),
@@ -116,6 +170,14 @@ function readFigure() {
     textMax: texts.length === 0 ? null : Math.round(texts[texts.length - 1].px * 100) / 100,
     smallest: texts.slice(0, 3).map((entry) => `${entry.cls}@${entry.px.toFixed(1)}`),
     world: extent === null ? null : { width: extent.style.width, height: extent.style.height },
+    textQuality: {
+      brokenWords,
+      zoneEllipsis,
+      zoneLinesOverBudget,
+      labelCount: labels.length,
+      labelsOverTwoLines: labels.filter((label) => label.lines > 2).map((label) => `${label.id}: ${label.lines}`),
+      labelsWithoutTooltip: labels.filter((label) => label.title === null).map((label) => label.id),
+    },
   };
 }
 
@@ -189,6 +251,13 @@ try {
           check(painted.ink.right <= painted.frameWidth + 0.5, `${label} ink right in frame`, `${painted.ink.right.toFixed(2)} / ${painted.frameWidth}`);
           check(painted.scrollWidth <= painted.clientWidth + 1, `${label} no horizontal overflow`, `${painted.scrollWidth}/${painted.clientWidth}`);
           check(errors.length === 0, `${label} no page errors`, errors.slice(0, 2).join(" | "));
+          // PR #441 L6c: the three text-quality rules, measured on the paint.
+          const quality = painted.textQuality;
+          check(quality.brokenWords.length === 0, `${label} no word broken across lines`, quality.brokenWords.slice(0, 3).join(" | "));
+          check(quality.zoneEllipsis.length === 0, `${label} no ellipsis in zone headers`, quality.zoneEllipsis.slice(0, 3).join(" | "));
+          check(quality.zoneLinesOverBudget.length === 0, `${label} zone headers on <= 2 lines`, quality.zoneLinesOverBudget.slice(0, 3).join(" | "));
+          check(quality.labelsOverTwoLines.length === 0, `${label} link labels on <= 2 lines`, quality.labelsOverTwoLines.slice(0, 3).join(" | "));
+          check(quality.labelsWithoutTooltip.length === 0, `${label} link labels carry their full text`, quality.labelsWithoutTooltip.slice(0, 3).join(" | "));
           if (painted.painted.height > budget) {
             console.log(`MISS ${label} painted height ${painted.painted.height.toFixed(0)} > owner target ${budget}`);
             budgetsMissed.push(`${host.name}/${scene}@${width}=${painted.painted.height.toFixed(0)}/${budget}`);

@@ -41,7 +41,7 @@ export interface DiagramZoneProps extends DiagramZoneData {
     /** One call per zone diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: ZoneDiagnostic) => void;
 }
-const { autoSize = true, completeText, entityId, containerPadding, kicker, kickerTitle, title, subtitle, description, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, foldedWidth, measure = defaultCardMeasure, } = defineProps<DiagramZoneProps>();
+const { autoSize = true, completeText, narrowMobile, entityId, containerPadding, kicker, kickerTitle, title, subtitle, description, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, foldedWidth, measure = defaultCardMeasure, } = defineProps<DiagramZoneProps>();
 const zoneGeometry = computed(() => anatomyZoneGeometry(anatomy));
 const effectiveAlign = computed(() => resolveDiagramAlign(anatomy, align));
 const resolvedTonePaint = computed(() => tonePaint ?? resolveDirectDiagramTone(tone));
@@ -74,6 +74,7 @@ const onDiagnostic = (event: ZoneDiagnostic) => emit('diagnostic', event);
 const zoneProps = computed(() => ({
     entityId,
     ...(completeText ? { completeText: true } : {}),
+    ...(narrowMobile === true ? { narrowMobile: true } : {}),
     containerPadding,
     ...(autoSize === undefined ? {} : { autoSize }),
     ...(kicker === undefined ? {} : { kicker }),

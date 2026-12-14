@@ -142,3 +142,42 @@ export function narrowSmallestPaintedText(typography: NarrowTypography): number 
   );
   return smallest * typography.scale;
 }
+
+/**
+ * PR #441 L6c (design §2): the typography as the drawing is actually painted.
+ *
+ * A narrow plan prices every role at **its own** design scale (`10 / scale`),
+ * and the camera then fits the drawing it produced. When the fit lands *below*
+ * that scale — a column the plan over-estimated, a capped display scale, a
+ * shorter drawing that the frame spends on width — every role paints under the
+ * floor the plan promised. The roles are re-priced on the zoom the drawing lands
+ * at, so the floor holds at the paint, not only in the plan. A fit at or above
+ * the plan scale changes nothing: the promise is already kept and exceeded.
+ */
+export function narrowTypographyAtZoom(
+  typography: NarrowTypography | undefined,
+  paintZoom: number | undefined,
+): NarrowTypography | undefined {
+  if (typography === undefined || paintZoom === undefined || !(paintZoom > 0) || !Number.isFinite(paintZoom)) {
+    return typography;
+  }
+  const factor = typography.scale / paintZoom;
+  if (!(factor > 1)) return typography;
+  const scaled = (px: number): number => Math.round(px * factor * 64) / 64;
+  return {
+    ...typography,
+    scale: paintZoom,
+    roles: {
+      cardKicker: scaled(typography.roles.cardKicker),
+      cardTitle: scaled(typography.roles.cardTitle),
+      cardBody: scaled(typography.roles.cardBody),
+      edgeLabel: scaled(typography.roles.edgeLabel),
+      flowBadge: scaled(typography.roles.flowBadge),
+      archimateKicker: scaled(typography.roles.archimateKicker),
+      archimateTitle: scaled(typography.roles.archimateTitle),
+      archimateBody: scaled(typography.roles.archimateBody),
+    },
+    cardScale: typography.cardScale * factor,
+    archimateScale: typography.archimateScale * factor,
+  };
+}
