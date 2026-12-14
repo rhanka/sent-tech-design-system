@@ -161,7 +161,18 @@ export function cameraFit(input: CameraFitInput): CameraFit {
   }
   const widthFit = Math.min(Math.max(0, box.width - 2 * FIT_PAINT_INSET) / bounds.width, maxZoom);
   const zoomFit = Math.min(widthFit, Math.max(0, box.height - 2 * FIT_PAINT_INSET) / bounds.height);
-  const fitScale = input.portrait && !input.unconstrained && !input.fitToWindow ? widthFit : zoomFit;
+  /*
+   * hf-narrow L6e: on a phone the column is the reader's frame, and the opt-in
+   * window fit (`fitToWindow`, DE-2 ask 9 — the website's own figure preset)
+   * must not turn that fit into a *height* fit. It used to: a 3 100-world-px
+   * portrait column was contained in `calc(100vh - 24px)`, which painted it at
+   * zoom 0.264 and dropped every string of the scene to 6.3 px, below both the
+   * 10 px floor and the 0.30 zoom floor the L6a gate forbids. A portrait frame
+   * fits the width and scrolls the height (design §4), whichever window-fit mode
+   * the host asked for; wide frames keep the contain behaviour unchanged.
+   */
+  const portraitColumn = input.portrait === true && input.unconstrained !== true;
+  const fitScale = portraitColumn ? widthFit : zoomFit;
   // The applied zoom is quantised here, once, and downward: every consumer
   // (transform, camera state, painted-bounds read) gets this single value,
   // and the fit height below is the one of the drawing at that same zoom.
@@ -170,7 +181,9 @@ export function cameraFit(input: CameraFitInput): CameraFit {
   // readability floor so the whole scene fits without scrolling; keep a
   // strictly positive scale even if an extreme scene lands below one quantum
   // step. Default framing keeps the readability floor and scrolls oversized scenes.
-  const zoom = input.unconstrained === true || input.fitToWindow === true
+  // A portrait column keeps the floor: it is the readers' frame, not a preview.
+  const containedFit = input.unconstrained === true || (input.fitToWindow === true && !portraitColumn);
+  const zoom = containedFit
     ? (applied > 0 ? applied : zoomFit > 0 ? zoomFit : readableFloor)
     : Math.max(readableFloor, applied);
   /*
@@ -179,11 +192,12 @@ export function cameraFit(input: CameraFitInput): CameraFit {
    * A drawing taller than it scrolls; a drawing shorter than it sits at the top
    * of the frame (`scenePlacement` anchors it there) and never shrinks the frame
    * to its own ink, which is what used to leave a short phone scene with a
-   * postage-stamp viewport. « Tout voir » and the window-fit mode keep their own
-   * distinct behaviour (design §4): they must contain the whole drawing, so their
-   * frame is the drawing's.
+   * postage-stamp viewport. « Tout voir » keeps its own distinct behaviour
+   * (design §4): it must contain the whole drawing, so its frame is the
+   * drawing's — and so does the window fit, on the wide frames it was written
+   * for.
    */
-  const readerFrame = input.portrait === true && input.unconstrained !== true && input.fitToWindow !== true;
+  const readerFrame = portraitColumn;
   const fitHeight = hasExplicitHeight || readerFrame
     ? box.height
     : Math.min(box.height, Math.ceil((bounds.height * zoom + 2 * FIT_PAINT_INSET) * 64) / 64);

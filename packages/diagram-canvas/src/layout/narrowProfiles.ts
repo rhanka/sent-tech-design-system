@@ -175,9 +175,18 @@ export function narrowProfilePlan(input: NarrowProfilePlanInput): NarrowProfileP
     const cardWidth = input.cardWidth ?? ARCHIMATE_CARD.width;
     const cardPairGap = Math.max(cardGap, centerGutter);
     const column = cardWidth + 2 * contentInset;
-    const rootRowWidth = pairLevel === "root" ? 2 * column + cardPairGap : column;
-    const interiorRowWidth = pairLevel === "root" ? column : 2 * cardWidth + cardPairGap;
-    const rowWidth = pairLevel === "root" ? rootRowWidth : interiorRowWidth + 2 * contentInset;
+    /*
+     * hf-narrow L6e: the zone a paired level needs. At the root a zone holds one
+     * card (`column`); an interior pair lives inside its zone, so the zone is the
+     * pair row plus the two paddings — 622 px for the 260 px Sparx card and its
+     * 54 px gap. Handing the pack a 308 px zone is what made the website's pile
+     * fall back to one card per row.
+     */
+    const pairRowWidth = 2 * cardWidth + cardPairGap;
+    const zoneColumn = pairLevel === "root" ? column : pairRowWidth + 2 * contentInset;
+    const rootRowWidth = pairLevel === "root" ? 2 * column + cardPairGap : zoneColumn;
+    const interiorRowWidth = pairLevel === "root" ? column : pairRowWidth;
+    const rowWidth = pairLevel === "root" ? rootRowWidth : zoneColumn;
     /*
      * The scale is the frame's, not the floor's: the card is fixed, so the phone
      * decides how small the drawing is painted and the *text* is what grows. At
@@ -199,7 +208,7 @@ export function narrowProfilePlan(input: NarrowProfilePlanInput): NarrowProfileP
         && NARROW_TEXT_FLOOR_CSS_PX / Math.max(scale, Number.MIN_VALUE) <= NARROW_AUTHORED_ROLES.archimateTitle,
       scale,
       cardWidth,
-      column,
+      column: zoneColumn,
       gutter: cardPairGap,
       leftReserve: 0,
       rightReserve: 0,

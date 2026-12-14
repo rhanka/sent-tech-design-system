@@ -50,6 +50,7 @@
     completeText,
     height,
     kicker,
+    kickerTitle,
     title,
     body,
     detailCount,
@@ -170,12 +171,12 @@
   data-card-overflow={overflowSlot}
   data-card-icon-unknown={unknownIcon ? "" : undefined}
   role="group"
-  title={cardFullText({ entityId, kicker, title, body, footer })}
-  aria-label={cardFullText({ entityId, kicker, title, body, footer })}
+  title={cardFullText({ entityId, kicker, kickerTitle, title, body, footer })}
+  aria-label={cardFullText({ entityId, kicker, kickerTitle, title, body, footer })}
   aria-describedby={descriptionId}
   onclick={() => onSelect?.({ entityId })}
 >
-  <span id={descriptionId} hidden>{cardFullText({ entityId, kicker, title, body, footer })}</span>
+  <span id={descriptionId} hidden>{cardFullText({ entityId, kicker, kickerTitle, title, body, footer })}</span>
   <DiagramCardHeader
     kicker={layout.kicker}
     title={layout.title}
