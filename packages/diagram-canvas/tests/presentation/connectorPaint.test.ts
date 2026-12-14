@@ -217,8 +217,11 @@ describe("connector attachment across profiles", () => {
     const { result, scene } = drawn({ document: source.document, view: source.view, presentation: source.presentation,
       registry: m3ProfileRegistry, bindings: shippedExecutorBindings, measureLines, collapsed: [] });
     expect(scene.nodes.every((node) => node.kind === "erd")).toBe(true);
-    // erd@1 has no zone: every node is an atomic box, above the connectors.
-    expect(sceneNodesOnPlane(scene.nodes, "frame")).toEqual([]);
+    // erd@1 has no zone, but a card is a frame, not an overlay: it paints under
+    // the connectors so the two cardinality markers of each relationship stay
+    // visible above it, and the routed connector never enters the card.
+    expect(sceneNodesOnPlane(scene.nodes, "frame")).toHaveLength(scene.nodes.length);
+    expect(sceneNodesOnPlane(scene.nodes, "box")).toEqual([]);
     expect(scene.edges).toHaveLength(2);
     expect(scene.edges.every((edge) => edge.markers !== undefined)).toBe(true);
     expectAttached(result, scene);
