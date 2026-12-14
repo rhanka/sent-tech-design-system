@@ -445,8 +445,19 @@ describe("P1-D — SSR provenance binds the consumed inputs, the recipe and the 
     // anywhere, and the tampered build is not memoised either.
     expect(readdirSync(cacheDir)).toEqual([]);
     const clean = await dsApi.loadDs(isolatedPaths, { verifiedDigest, closures: verification.closures });
-    expect(clean.built).toBe(true);
     expect(clean.bundleDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
+    // r11 walks and approves the source closure BEFORE the memo is consulted, so a
+    // refused load no longer evicts the entry an earlier clean load left behind:
+    // `built` stopped being the claim here. The claim is that nothing the tampered
+    // read produced can come back — every input of the served bundle is a digest
+    // the verified closure records.
+    const approved = new Map(
+      [...verification.closures.values()].flatMap((closure) =>
+        closure.modules.map((module) => [module.path, module.digest] as const),
+      ),
+    );
+    expect(clean.inputs.length).toBeGreaterThan(0);
+    for (const input of clean.inputs) expect(approved.get(input.path)).toBe(input.digest);
   }, 180_000);
 });
 

@@ -980,21 +980,31 @@ function realpathOf(path: string): string | null {
 }
 
 /**
- * One digest over the closures this build verified (review P1-D).
+ * One digest over the closures this build verified (review P1-D, r11).
  *
  * WHY THE CACHE NEEDS IT
  * The DS bundle cache is keyed on what the build depends on. A key computed from
  * a hand-written list of filenames is a claim, not a proof: it can miss a module
  * the bundle really reads. This digest is computed from the verification result
- * itself — the runtime digest plus every adapter digest, all derived from the
- * closure the exporter walked — so the key says "this exact verified build" and
- * a change anywhere in the closure changes it.
+ * itself — the runtime digest, every adapter digest and the Node-conditioned
+ * entries the snapshot records — so the key says "this exact verified build" and
+ * a change anywhere in the approved sets changes it.
+ *
+ * WHY THE NODE ENTRIES ARE PART OF IT (review P1 r11)
+ * They are an approved set, not a detail: `loadDs` refuses a module they do not
+ * cover. Hashed only over the runtime and adapter digests, this digest was blind
+ * to them — two snapshots that agree on the browser closures and disagree on the
+ * `signals.mjs` approval produced the same memo key, and the first one's bundle
+ * answered for the second. The set the renderer authorizes from is the set the
+ * identity must commit to.
  */
 export function verifiedClosureDigest(verification: ClosureVerification): string {
+  const nodeEntries = verification.closures.get(SSR_NODE_CLOSURE_KEY)?.modules ?? [];
   return digestOf({
     format: IMPLEMENTATION_FORMAT,
     runtime: verification.runtimeDigest,
     adapters: verification.adapters.map((adapter) => ({ id: adapter.id, digest: adapter.digest })) as unknown as JsonValue,
+    nodeEntries: nodeEntries.map((module) => ({ path: module.path, digest: module.digest })) as unknown as JsonValue,
   });
 }
 
