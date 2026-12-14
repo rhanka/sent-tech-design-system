@@ -101,6 +101,7 @@
     "icons:generate": "node scripts/generate-lucide-icons.mjs",
     "test": "vitest run src",
     "test:browser": "node tests/browser/frame-layer.browser.test.mjs",
+    "test:browser:erd-docs": "node tests/browser/erd-docs.browser.test.mjs",
     "test:dist": "node --conditions=svelte --test \"tests/packaging/*.test.mjs\"",
     "test:dev-mount": "node tests/packaging/dev-mount.mjs"
   },
