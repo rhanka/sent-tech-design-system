@@ -442,6 +442,20 @@
           : undefined
       : undefined,
   );
+  // §6.1/§9: a plan commits the scale it routed at (`fit.erdScale`). The camera
+  // starts there — the fit of a planned scene is its plan scale, not a rescale of
+  // the painted bounds — and the range is only ever widened, never narrowed: the
+  // committed scale is the default request, any later user zoom replaces it, a
+  // reset returns to it, and « Tout voir » / fullscreen keep their own fit.
+  const committedScale = $derived(!viewAll && !fullscreen && layoutResult.status === "laid-out"
+    ? layoutResult.fit.erdScale
+    : undefined);
+  // A committed scale above the display cap widens the cap instead of being
+  // clamped away: the camera paints the plan at the scale it routed.
+  const cameraMaxScale = $derived(committedScale !== undefined
+    && (effectiveMaxDisplayScale === undefined || effectiveMaxDisplayScale < committedScale)
+    ? committedScale
+    : effectiveMaxDisplayScale);
   const sceneFitInput = $derived({
     // Before the frame is measured (server render, hidden mount) the fit
     // box is the nominal 16:9 box of the layout target width.
@@ -450,7 +464,7 @@
     ...(portrait ? { portrait: true } : {}),
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
     ...(viewAll ? { unconstrained: true } : {}),
-    ...(effectiveMaxDisplayScale === undefined ? {} : { maxDisplayScale: effectiveMaxDisplayScale }),
+    ...(cameraMaxScale === undefined ? {} : { maxDisplayScale: cameraMaxScale }),
     ...(effectiveMinReadableScale === undefined ? {} : { minReadableScale: effectiveMinReadableScale }),
     ...(fitToWindow ? { fitToWindow: true } : {}),
   });
@@ -899,7 +913,7 @@
     ? sceneFit({ ...fitInput, viewWidth: viewWidth ?? fitInput.viewWidth, scrollbarHeight })
     : frameFit);
   const viewportHeight = $derived(fit.fitHeight + (frameFit.pans ? scrollbarHeight : 0));
-  const zoom = $derived(resolveZoom(requestedZoom, fit));
+  const zoom = $derived(resolveZoom(requestedZoom ?? committedScale, fit));
   const readout = $derived(zoomReadout(zoom, fit.maxZoom));
   const placement = $derived(scenePlacement(cameraBounds, zoom, zoom > fit.zoom
     ? { fitWidth: viewWidth ?? fit.fitWidth, fitHeight: Math.max(0, viewportHeight - scrollbarHeight) }
@@ -964,8 +978,12 @@
     readCameraTokens();
     const before = zoom;
     const target = clampZoom(next, fit);
+    // A request is recorded whatever its value, the fit zoom included: clearing
+    // it here would restore the committed ERD scale and silently ignore the
+    // reader. Only `resetToFit` (reset, fold, resize, new document) ends a
+    // request.
     if (target === before) {
-      if (target === fit.zoom) requestedZoom = undefined;
+      requestedZoom = target;
       return;
     }
     const element = viewportEl;
@@ -976,7 +994,7 @@
             x: (element.scrollLeft + element.clientWidth / 2 - placement.translateX) / before,
             y: (element.scrollTop + element.clientHeight / 2 - placement.translateY) / before,
           };
-    requestedZoom = target === fit.zoom ? undefined : target;
+    requestedZoom = target;
     if (element === undefined || centre === undefined) return;
     void tick().then(() => {
       element.scrollLeft = centre.x * zoom + placement.translateX - element.clientWidth / 2;
@@ -1522,7 +1540,7 @@
               >
                 {#if node.kind === "erd" && node.erd}
                   <button class="st-diagramErd-toggle" type="button" aria-label={node.collapsed ? strings.expand(node.erd.title) : strings.collapse(node.erd.title)} aria-expanded={!node.collapsed} style={`--st-erd-header-height: ${node.erd.headerHeight}px`} onclick={() => toggleFold(node)}>{node.erd.title}</button>
-                  <div class="st-diagramErd-svg">{@html renderErdCardSvg(node.erd)}</div>
+                  <div class="st-diagramErd-svg"><svg viewBox={`0 0 ${node.erd.width} ${node.erd.height}`} width="100%" height="100%" aria-hidden="true">{@html renderErdCardSvg(node.erd)}</svg></div>
                 {:else if node.kind === "process" && node.processBox}
                   <div class="st-diagramProcess-svg">{@html processBoxCardSvg(node.processBox)}</div>
                 {:else if node.kind === "state" && node.stateBox}
@@ -1684,8 +1702,9 @@
                 data-connector-mode={scene.r7Connectors && !edgeLabel.erd ? "r7" : undefined}
                 title={edgeLabel.title}
                 data-erd-label={edgeLabel.erd || undefined}
+                data-erd-pill={edgeLabel.erdPill ? "" : undefined}
                 data-process-pill={scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? "" : undefined}
-                style={`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? ";border-radius:999px" : ""}${animating ? `;opacity:${eased}` : ""}`}
+                style={`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? ";border-radius:999px" : ""}${edgeLabel.erdPill ? ";box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px;border-radius:999px" : ""}${animating ? `;opacity:${eased}` : ""}`}
               >
                 {#if edgeLabel.bundle !== undefined}
                   <strong class="st-diagramSceneFigure-bundleHeader">{edgeLabel.bundle.header}</strong>
@@ -1820,9 +1839,17 @@
   .st-diagramSceneFigure-flowBadge:focus-visible, .st-diagramSceneFigure-flowNode:focus-visible { opacity: var(--st-component-diagramScene-flowFullOpacity); outline: var(--st-component-diagramScene-flowOutlineWidth) solid var(--st-component-diagramScene-flowFocusOutline); }
   .st-diagramErd-toggle { position: absolute; inset: 0 0 auto; height: var(--st-erd-header-height); width: 100%; background: transparent; border: 0; color: transparent; cursor: pointer; }
   .st-diagramErd-svg { height: 100%; width: 100%; }
+  /* The card is an SVG fragment (`renderErdCardSvg`), so it is parsed inside an
+     `<svg>` whose viewBox is the plan box: injected into HTML the parser makes
+     an XHTML `G` and every self-closing `<rect/>`/`<path/>` swallows the text
+     that follows it. The stroke of the frame sits on the plan box edge, so the
+     viewport must not clip it. */
+  .st-diagramErd-svg svg { display: block; overflow: visible; }
 
   .st-diagramSceneFigure-edgeLabel[data-erd-label] { background: var(--st-semantic-surface-default); }
-  .st-diagramErd-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
+  /* The annex table stays in the document for assistive technology and is
+     clipped out of the picture, like the scene text rows above it. */
+  .st-diagramErd-fallback { position: absolute; width: var(--st-component-diagramCard-ruleHeight, 1px); height: var(--st-component-diagramCard-ruleHeight, 1px); padding: 0; margin: calc(-1 * var(--st-component-diagramCard-ruleHeight, 1px)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; color: var(--st-semantic-text-primary); }
   .st-diagramProcess-svg { height: 100%; width: 100%; }
   .st-diagramState-svg { height: 100%; width: 100%; }
   .st-diagramState-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
@@ -2046,6 +2073,20 @@
     line-height: var(--st-diagram-edge-label-line-height);
   }
   .st-diagramSceneFigure-edgeLabel > span { display: block; flex: none; height: var(--st-diagram-edge-label-line-height, var(--st-diagram-label-line-height, 22px)); }
+  /* DESIGN-r2 §8.1: an ERD pill is planned, not measured by the host. The host
+     applies the planned typography (12/16 text, 8×4 padding, half-height
+     radius) inside the planned box, so the painted pill equals the plan box:
+     the SVG path, the Svelte host and the Vue host paint the same pill. */
+  .st-diagramSceneFigure-edgeLabel[data-erd-pill] {
+    align-items: center;
+    border-radius: var(--st-diagram-erd-pill-radius, 999px);
+    box-sizing: border-box;
+    font-size: var(--st-diagram-erd-pill-font-size, 12px);
+    justify-content: center;
+    line-height: var(--st-diagram-erd-pill-line-height, 16px);
+    padding: var(--st-diagram-erd-pill-padding-y, 4px) var(--st-diagram-erd-pill-padding-x, 8px);
+  }
+  .st-diagramSceneFigure-edgeLabel[data-erd-pill] > span { height: var(--st-diagram-erd-pill-line-height, 16px); }
   .st-diagramSceneFigure-bundleHeader { display: block; padding: var(--st-component-diagramScene-labelPadding, 4px); font-weight: 400; }
   .st-diagramSceneFigure-bundleRelation { display: flex; align-self: stretch; gap: var(--st-component-diagramScene-bundleMarkerGap, 6px); padding: var(--st-component-diagramScene-labelPadding, 4px); box-shadow: inset 0 var(--st-component-diagramScene-labelBorderWidth, 1px) 0 var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle)); }
   .st-diagramSceneFigure-bundleRelation div { display: flex; flex-direction: column; }

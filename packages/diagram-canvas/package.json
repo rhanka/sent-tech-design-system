@@ -79,6 +79,7 @@
   "scripts": {
     "build": "node ../../scripts/sync-diagram-spacing.mjs && tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.check.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:erd-browser": "node tests/browser/erd-paint.browser.test.mjs"
   }
 }
