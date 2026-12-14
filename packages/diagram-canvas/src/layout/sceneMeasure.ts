@@ -20,6 +20,13 @@ export function measureSceneBox(
    * handed the same flag, so the box measured here is the box it draws.
    */
   narrowMobile = false,
+  /**
+   * hf-narrow L6d (design §1 budget, §2 anatomy): measure the zone with the
+   * phone anatomy — its header retires the kicker line and the box shrinks by
+   * it. The painter is handed the same flag (`projectZoneProps`), so the zone
+   * measured here is the zone it draws.
+   */
+  narrowZone = false,
 ) {
   const zone = presentation?.form === "container" || presentation?.form === "legend";
   const measured = new Map<string, LineLayout>();
@@ -44,7 +51,7 @@ export function measureSceneBox(
   // Reserving an icon even when a host cannot resolve it is conservative.
   const resolveGlyph = () => ({ face: "" });
   const projected = zone
-    ? projectZoneProps(presentation, { entityId: occurrence, collapsed, ...(width === undefined ? {} : { width }), ...(containerPadding === undefined ? {} : { containerPadding }), toggleLabel: "toggle", resolveGlyph })
+    ? projectZoneProps(presentation, { entityId: occurrence, collapsed, ...(width === undefined ? {} : { width }), ...(containerPadding === undefined ? {} : { containerPadding }), toggleLabel: "toggle", resolveGlyph, ...(narrowZone ? { narrowMobile: narrowZone } : {}) })
     : projectCardProps(presentation, { entityId: occurrence, resolveGlyph, narrowMobile });
   const props = projected.kind === "label" ? { entityId: occurrence, title: presentation?.text.title ?? "", body: [] } : projected.props;
   const layout = projected.kind === "zone"

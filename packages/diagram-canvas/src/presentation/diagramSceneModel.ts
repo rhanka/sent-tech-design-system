@@ -52,12 +52,13 @@ import type { EntityRef, ErdCardinality } from "@sentropic/diagram-core";
  */
 import {
   buildScene,
+  sceneNodes,
+  sceneEdges,
+} from "../scene.js";
+import {
   cameraFit,
   clampZoom,
-  CONTENT_INSET,
-  DEFAULT_ALLOCATED_LINES,
   DEFAULT_EDGE_LABEL_SIZE,
-  DEFAULT_LAYOUT_METRICS,
   DEFAULT_LINK_PRIMARY_STROKE_WIDTH,
   DEFAULT_LINK_RELATED_STROKE_WIDTH,
   DEFAULT_LINK_STROKE_WIDTH,
@@ -66,28 +67,33 @@ import {
   FIT_PAINT_INSET,
   MIN_EDGE_LABEL_CSS_PX,
   MIN_ERD_EDGE_LABEL_CSS_PX,
-  diagramAnatomyOf, isR7ConnectorPresentation,
-  layoutFolded,
-  layoutMeasured,
-  placeEdgeLabels,
-  rectUnion,
-  rectsIntersect,
-  relationRoute,
-  scaleEdgeLabelMeasurer,
-  sceneNodes,
-  sceneEdges,
   type CameraFit,
-  type LayoutCacheStats,
-  type LayoutHints,
+} from "../camera.js";
+import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
+import { rectUnion, rectsIntersect } from "../geometry.js";
+import type { Rect, Vec2 } from "../transform.js";
+import {
+  CONTENT_INSET,
+  DEFAULT_ALLOCATED_LINES,
+  scaleEdgeLabelMeasurer,
+  type LineMeasurer,
+} from "../layout/measure.js";
+import {
   type LayoutMetrics,
   type LayoutOptions,
   type LayoutResult,
   type LevelOrientation,
-  type LineMeasurer,
-  type Rect,
   type RowPackOptions,
-  type Vec2,
-} from "../index.js";
+} from "../layout/types.js";
+// hf-narrow L6e: the metric defaults are imported from the leaf module rather
+// than through `../layout/types.js`, because this module and `layout/measured.js`
+// import each other (L6d) and a default read through that cycle could be
+// `undefined` at module-eval time (L6d §6).
+import { DEFAULT_LAYOUT_METRICS } from "../layout/metrics.js";
+import type { LayoutHints } from "../layout/hints.js";
+import type { LayoutCacheStats } from "../layout/cache.js";
+import { layoutFolded, layoutMeasured } from "../layout/measured.js";
+import { placeEdgeLabels, relationRoute } from "../layout/labels.js";
 
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
 import { edgeLabelPlacement, LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";

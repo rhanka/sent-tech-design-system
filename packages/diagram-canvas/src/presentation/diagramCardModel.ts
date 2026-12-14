@@ -1038,8 +1038,8 @@ function wrapCardFooter(text: string, width: number, measure: CardLineMeasure): 
 export function cardFullText(props: { entityId?: string; title: string; body: readonly string[]; kicker?: string | undefined; footer?: string | undefined }): string {
   return [props.kicker, props.title, ...props.body, props.footer].filter(Boolean).join('\n');
 }
-export function zoneFullText(props: { entityId?: string; title: string; collapsed?: boolean; subtitle?: string | undefined; description?: string | undefined; kicker?: string | undefined; footer?: string | undefined }): string {
-  return [props.kicker, props.title, props.subtitle, props.description, props.footer].filter(Boolean).join('\n');
+export function zoneFullText(props: { entityId?: string; title: string; collapsed?: boolean; subtitle?: string | undefined; description?: string | undefined; kicker?: string | undefined; kickerTitle?: string | undefined; footer?: string | undefined }): string {
+  return [props.kicker ?? props.kickerTitle, props.title, props.subtitle, props.description, props.footer].filter(Boolean).join('\n');
 }
 
 /**
@@ -1644,6 +1644,16 @@ export interface DiagramZoneProps extends LegacyFooterCaption {
   readonly anatomy?: DiagramAnatomy;
   readonly entityId: string;
   readonly kicker?: string;
+  /**
+   * hf-narrow L6d (design §1 budget, §2 anatomy): the zone kicker the phone
+   * narrow path retires from the header. It is not painted as a line — the
+   * 22 px kicker was the smallest text of the drawing, so it set the design
+   * scale at `10 / 22` and no two-up row could clear it — but it stays
+   * readable in the frame's accessible name, its tooltip (`zoneFullText`) and
+   * the static SVG's `aria-description`. `projectZoneProps` fills it, and only
+   * on the phone path, so the kicker never disappears from the scene.
+   */
+  readonly kickerTitle?: string;
   readonly title: string;
   readonly subtitle?: string;
   /**
@@ -2228,6 +2238,13 @@ export interface ProjectZoneOptions {
   readonly width?: number;
   readonly height?: number;
   readonly resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined;
+  /**
+   * hf-narrow L6d (design §1 budget, §2 anatomy): paint the zone with the phone
+   * anatomy — the header drops its kicker line and the box shrinks by it — while
+   * the kicker text stays on the frame (`kickerTitle`). The layout measures the
+   * same flag (`measureSceneBox`), so the box measured is the box drawn.
+   */
+  readonly narrowMobile?: boolean;
 }
 
 /**
@@ -2249,14 +2266,31 @@ export function projectZoneProps(
   if (title === "") return { kind: "label" };
   const icon = presentation.icon ?? "cluster";
   const description = zoneDescriptionOf(presentation.text);
+  /**
+   * hf-narrow L6d (design §1, §2): the phone narrow path retires the zone
+   * kicker line. The 22 px kicker is the smallest text a container paints, so
+   * it alone decided the design scale (`10 / 22 ≈ 0.4545`, a 787 world px
+   * column at 360) and no two-up row could clear it; with the 24 px body as the
+   * smallest text the design's own §1 budget applies (`10 / 24 ≈ 0.4167`, 859
+   * world px). The text is not lost: it travels as `kickerTitle`, which the
+   * frame paints in its accessible name and tooltip.
+   */
+  const retiredKicker = opts.narrowMobile === true && presentation.text.kicker !== undefined
+    && presentation.text.kicker !== ""
+    ? presentation.text.kicker
+    : undefined;
+  const kickerSlot: { readonly kicker?: string; readonly kickerTitle?: string } =
+    presentation.text.kicker === undefined || presentation.text.kicker === ""
+      ? {}
+      : retiredKicker === undefined
+        ? { kicker: presentation.text.kicker }
+        : { kickerTitle: retiredKicker };
   return {
     kind: "zone",
     props: {
       entityId: opts.entityId,
       ...(opts.containerPadding === undefined ? {} : { containerPadding: opts.containerPadding }),
-      ...(presentation.text.kicker === undefined || presentation.text.kicker === ""
-        ? {}
-        : { kicker: presentation.text.kicker }),
+      ...kickerSlot,
       title,
       ...(presentation.text.subtitle === undefined || presentation.text.subtitle === ""
         ? {}

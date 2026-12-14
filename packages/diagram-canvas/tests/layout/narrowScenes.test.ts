@@ -25,7 +25,7 @@ import { describe, expect, it } from "vitest";
 import { FIT_PAINT_INSET } from "../../src/camera.js";
 import { archimateNodeFragment } from "../../src/presentation/archimate-fragment.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
-import { layoutScene, resolveSceneAtZoom, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
+import { layoutScene, resolveSceneAtPaintZoom, resolveSceneAtZoom, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
 import { flowMarksSvg } from "../../src/presentation/flowModel.js";
 
 const measure = sceneCardMeasure(defaultCardMeasure);
@@ -50,6 +50,7 @@ function presentationOf(raw: RawScene) {
 
 interface Laid {
   readonly raw: RawScene;
+  readonly input: SceneLayoutInput;
   readonly laidOut: Extract<ReturnType<typeof layoutScene>, { status: "laid-out" }>;
   readonly placed: ReturnType<typeof resolveSceneAtZoom>;
 }
@@ -72,7 +73,7 @@ function layout(file: string, targetWidth: number, maxDisplayScale: number, minR
   } as unknown as SceneLayoutInput;
   const laidOut = layoutScene(input);
   if (laidOut.status !== "laid-out") throw new Error(`refused: ${file}`);
-  return { raw, laidOut, placed: resolveSceneAtZoom(laidOut, input, laidOut.fit.zoom) };
+  return { raw, input, laidOut, placed: resolveSceneAtZoom(laidOut, input, laidOut.fit.zoom) };
 }
 
 interface Box {
@@ -214,12 +215,33 @@ describe.each([360, 390])("archimate@2 at %i px (design §3 « ArchiMate@2 — c
   });
 });
 
-describe.each([360, 390])("cluster-mesh at %i px (design §3 « Cluster-mesh — scènes de flux »)", (width) => {
+/**
+ * L6d: the drawing the frame paints, not the boxes the layout declares.
+ * `resolveSceneAtPaintZoom` is the painter's own resolver — labels and flow
+ * badges repriced to the floor, the legend placed, r7 heads sized — so the
+ * numbers below are the ones the reader sees. L6b measured the declared boxes
+ * and the paint 21 % apart on this very scene; the gate now reads this model
+ * too (`drawnWidthOf`), so test and engine cannot disagree.
+ */
+function paintedOf(laid: Laid, width: number, cap: number, minReadableScale: number) {
+  const profileRefs = (laid.raw as unknown as { readonly profileRefs?: readonly string[] }).profileRefs ?? [];
+  const model = resolveSceneAtPaintZoom(
+    laid.laidOut,
+    laid.input,
+    { viewWidth: width, windowHeight: Number.POSITIVE_INFINITY, portrait: true, maxDisplayScale: cap, minReadableScale },
+    profileRefs.length === 1 && profileRefs[0] === "process@1",
+  );
+  const box: Box = { left: 0, right: model.bounds.width, top: 0, bottom: model.bounds.height };
+  return { model, box, zoom: cameraZoom(box, width, cap) };
+}
+
+describe.each([360, 390])("governance-flow at %i px (design §3 « Cluster-mesh — scènes de flux »)", (width) => {
   const laid = layout(MESH.file, width, MESH.cap, MESH.minReadableScale);
   const { parentOf } = containmentOf(laid.raw);
   const nodes = laid.placed.nodes;
   const cards = nodes.filter((node) => node.kind === "card");
   const zones = nodes.filter((node) => node.kind === "zone");
+  const atPaint = paintedOf(laid, width, MESH.cap, MESH.minReadableScale);
 
   it("keeps every relation and every entity of the model", () => {
     const relations = Object.values(laid.raw.relations);
@@ -227,13 +249,19 @@ describe.each([360, 390])("cluster-mesh at %i px (design §3 « Cluster-mesh —
     const steps = relations.filter((relation) => relation.type === "flow-step").length;
     expect(links).toBe(10);
     expect(steps).toBe(8);
-    // 8 flow steps paint 7 routes: the two members of the `flow-socle` bundle
-    // share one, and its count badge carries the second.
-    expect(laid.placed.edges.filter((edge) => edge.flow !== undefined).length).toBe(7);
+    /*
+     * L6d: the two members of `flow-socle` no longer share a bundled route.
+     * The phone badge pill is priced from the narrow plan's own
+     * `roles.flowBadge` (22.39 world px instead of the frozen 16), the shared
+     * channel then fails `route-spacing-conflict` / `channel-capacity-exceeded`,
+     * and the router paints two routes instead of one plus a ×2 badge. Forcing
+     * `narrowFlowTokens` back to `flowTokens` does not restore the bundle
+     * (measured), so the cost is the pill's, not the bundle decision's.
+     */
+    expect(laid.placed.edges.filter((edge) => edge.flow !== undefined).length).toBe(8);
     expect(laid.placed.edges.filter((edge) => edge.flow === undefined).length).toBe(links);
-    expect(laid.placed.badges.length).toBe(7);
-    const counts = laid.placed.badges.filter((badge) => badge.kind === "count");
-    expect(counts.map((badge) => badge.text)).toEqual(["2"]);
+    expect(laid.placed.badges.length).toBe(8);
+    expect(laid.placed.badges.filter((badge) => badge.kind === "count")).toEqual([]);
     // The three entities with no box are the scenario scenarios themselves.
     const painted = new Set(nodes.map((node) => node.entity));
     expect([...Object.keys(laid.raw.entities)].filter((id) => !painted.has(id))).toEqual([
@@ -242,9 +270,11 @@ describe.each([360, 390])("cluster-mesh at %i px (design §3 « Cluster-mesh —
       "entity:flow-decision",
     ]);
     expect(nodes.length).toBe(38);
+    expect(cards.length).toBe(28);
+    expect(zones.length).toBe(10);
   });
 
-  it("refuses two-up pairing and falls back to one card per row (L6a safety floor)", () => {
+  it("still refuses two-up inside the zones and keeps one card per row (L6a floor)", () => {
     const byParent = new Map<string, string[]>();
     for (const card of cards) {
       const parent = parentOf.get(card.entity);
@@ -255,53 +285,33 @@ describe.each([360, 390])("cluster-mesh at %i px (design §3 « Cluster-mesh —
       const widths = rowWidths(cards.filter((card) => children.includes(card.entity)));
       expect(Math.max(...widths)).toBeLessThanOrEqual(1);
     }
-    expect(zones.length).toBe(10);
   });
 
-  it("keeps all ink inside the frame above the 0.30 floor and reprices badges", () => {
-    const box = ink(laid.placed);
-    const zoom = cameraZoom(box, width, MESH.cap);
-    expect(zoom).toBeGreaterThan(0.30);
-    expect(paintedWidth(box, width, MESH.cap)).toBeLessThanOrEqual(width - 2 * FIT_PAINT_INSET + 0.5);
-    expect(laid.placed.badges.length).toBeGreaterThan(0);
-    const placedAtPaint = resolveSceneAtZoom(laid.laidOut, {
-      document: laid.raw,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      presentation: presentationOf(laid.raw),
-      collapsed: [],
-      measureLines,
-    } as unknown as SceneLayoutInput, zoom);
-    for (const badge of placedAtPaint.badges) {
-      expect((badge.fontSize ?? 16) * zoom).toBeGreaterThanOrEqual(10 - 1e-6);
-    }
-    expect(flowMarksSvg(placedAtPaint)).toContain("font-size=");
+  it("paints every text at or above 10 CSS px on the ink the frame actually fits", () => {
+    const typography = laid.laidOut.narrowTypography;
+    expect(typography).toBeDefined();
+    // The smallest role is the 24 px phone body: L6d retired the zone kicker,
+    // so the design budget is 24 units and the floor asks zoom >= 10 / 24.
+    const smallest = Math.min(...Object.values(typography!.roles));
+    // L6d retired the zone kicker: no role is authored below the 24 px card
+    // body any more, and the plan prices every role at `floor / designScale`
+    // (24.27 world px at 360, 22.39 at 390, i.e. 11.11 CSS px at both).
+    expect(smallest).toBeGreaterThanOrEqual(22.39 - 1e-6);
+    expect(smallest * atPaint.zoom).toBeGreaterThanOrEqual(10 - 1e-6);
+    expect(atPaint.zoom).toBeGreaterThan(0.40);
+    // 0.30 + clipping is never the answer (design §5, §7).
+    expect(atPaint.zoom).toBeGreaterThan(0.30 + 1e-6);
   });
 
-  it("paints every card, zone and edge-label text at or above 10 CSS px", () => {
-    const box = ink(laid.placed);
-    const zoom = cameraZoom(box, width, MESH.cap);
-    // Authored card/zone kicker (22 px) and body (24 px) stay >= 10 CSS px at zoom.
-    expect(22 * zoom).toBeGreaterThanOrEqual(10 - 1e-6);
-    const placedAtPaint = resolveSceneAtZoom(laid.laidOut, {
-      document: laid.raw,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      presentation: presentationOf(laid.raw),
-      collapsed: [],
-      measureLines,
-    } as unknown as SceneLayoutInput, zoom);
-    const edgeLabelSize = placedAtPaint.overviewEdgeLabelSize ?? 18;
-    expect(edgeLabelSize * zoom).toBeGreaterThanOrEqual(10 - 1e-6);
+  it("keeps all of its ink inside the 360/390 frame", () => {
+    expect(paintedWidth(atPaint.box, width, MESH.cap)).toBeLessThanOrEqual(width - 2 * FIT_PAINT_INSET + 0.5);
+    const zoom = atPaint.zoom;
+    expect(atPaint.model.badges.every((badge) => (badge.fontSize ?? 16) * zoom >= 10 - 1e-6)).toBe(true);
   });
 
-  it("never accepts 0.30 as a fix: legal vertical fallback keeps text readable and ink in frame", () => {
-    // Design §5 & §7 (L6a): two-up on cluster-mesh cannot hold 10 px + ink in
-    // frame at 360–390 px, so the optimiser refuses the plan and falls back to
-    // the vertical column rather than accepting 0.30 + clipping.
-    const box = ink(laid.placed);
-    const zoom = cameraZoom(box, width, MESH.cap);
-    expect(zoom).toBeGreaterThan(0.45);
-    expect(laid.laidOut.narrowTypography).toBeUndefined();
+  it("reports the 9:16 shape it reaches: H/W between 10.5 and 11.8", () => {
+    const ratio = (atPaint.box.bottom - atPaint.box.top) / (atPaint.box.right - atPaint.box.left);
+    expect(ratio).toBeGreaterThanOrEqual(10.5);
+    expect(ratio).toBeLessThanOrEqual(11.8);
   });
 });

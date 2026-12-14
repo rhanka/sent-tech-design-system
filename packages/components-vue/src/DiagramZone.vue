@@ -41,7 +41,7 @@ export interface DiagramZoneProps extends DiagramZoneData {
     /** One call per zone diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: ZoneDiagnostic) => void;
 }
-const { autoSize = true, completeText, entityId, containerPadding, kicker, title, subtitle, description, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, foldedWidth, measure = defaultCardMeasure, } = defineProps<DiagramZoneProps>();
+const { autoSize = true, completeText, entityId, containerPadding, kicker, kickerTitle, title, subtitle, description, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, foldedWidth, measure = defaultCardMeasure, } = defineProps<DiagramZoneProps>();
 const zoneGeometry = computed(() => anatomyZoneGeometry(anatomy));
 const effectiveAlign = computed(() => resolveDiagramAlign(anatomy, align));
 const resolvedTonePaint = computed(() => tonePaint ?? resolveDirectDiagramTone(tone));
@@ -77,6 +77,7 @@ const zoneProps = computed(() => ({
     containerPadding,
     ...(autoSize === undefined ? {} : { autoSize }),
     ...(kicker === undefined ? {} : { kicker }),
+    ...(kickerTitle === undefined ? {} : { kickerTitle }),
     title,
     ...(subtitle === undefined ? {} : { subtitle }),
     ...(description === undefined ? {} : { description }),
@@ -170,7 +171,7 @@ defineSlots<{ "default"?: () => unknown }>();
 </script>
 
 <template>
-<div class="st-diagramZone-pos" :style="`left:${x}px;top:${y}px`" :data-entity="entityId" :data-collapsed="collapsed ? 'true' : 'false'" :data-zone-overflow="overflowSlot" :data-zone-icon-unknown="unknownIcon ? '' : undefined">
+<div class="st-diagramZone-pos" :style="`left:${x}px;top:${y}px`" :data-entity="entityId" :data-collapsed="collapsed ? 'true' : 'false'" :data-zone-overflow="overflowSlot" :data-zone-icon-unknown="unknownIcon ? '' : undefined" :data-zone-kicker="kickerTitle" :title="zoneFullText(zoneProps)">
   <template v-if="collapsed">
     <DiagramCard v-bind="cardProps" :measure="measure" @select="onSelect"></DiagramCard>
   </template><template v-else>

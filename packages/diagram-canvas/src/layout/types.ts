@@ -23,6 +23,7 @@ import type { AlignPinned, AnatomyPinned, DepthPinned, LegacyFooterCaption } fro
 
 import type { LayoutComposition, LayoutHints } from "./hints.js";
 import type { LineMeasurer } from "./measure.js";
+import type { LayoutMetrics } from "./metrics.js";
 
 /** L-R5: the only two flows the engine draws. */
 export type FlowDirection = "left-to-right" | "top-to-bottom";
@@ -63,64 +64,15 @@ export interface TextSize {
  */
 export type TextMeasurer = ((text: string, role: TextRole | LegacyTextRole) => TextSize) & { readonly version?: string };
 
-/** World units (CSS px at zoom 1). Every field has a default; see {@link DEFAULT_LAYOUT_METRICS}. */
-export interface LayoutMetrics {
-  /** Single fixed gutter token between sibling zones on both axes (DE-2 ask 3, default 96). */
-  readonly zoneGutter?: number;
-  /** Floor of `zoneGutter` (default 96). The archimate@2 notation lowers it to its 72 grid gap. */
-  readonly zoneGutterMin?: number;
-  readonly gapMin?: number;
-  readonly gapMinBlock?: number;
-  readonly gapBase?: number;
-  readonly gapBaseBlock?: number;
-  readonly trackSpacing?: number;
-  readonly trackSpacingBlock?: number;
-  readonly labelBand?: number;
-  readonly gapMax?: number;
-  readonly bundleLabelMaxWidth?: number;
-  /** Minimum spacing between parallel segments, neighbouring elbows, ports and arrowheads (DE-2, default 24). */
-  readonly routeSpacing?: number;
-  /** Minimum clearance from a routed link segment to non-endpoint borders (DE-2, default 15). */
-  readonly routeBorderClearance?: number;
-  /** World-unit corner radius for rounded-elbow connectors (DE-2, default 12). */
-  readonly edgeCornerRadius?: number;
-  /** Dedicated resting connector stroke width, CSS px (token `diagramScene.linkStrokeWidth`, DE-2 / DE3-L2a, default 3.5). */
-  readonly linkStrokeWidth?: number;
-  /** Stroke width for undirected related links on the r7 path (default 3.5). */
-  readonly linkRelatedStrokeWidth?: number;
-  /** Emphasized connector stroke width, CSS px (token `diagramScene.linkEmphasisStrokeWidth`, DE-2, default 3.5). */
-  readonly linkEmphasisStrokeWidth?: number;
-  /** Edge label font size, world px (token `diagramScene.edgeLabelSize`, DE-2, default 18). */
-  readonly edgeLabelSize?: number;
-  readonly nodePaddingX: number;
-  readonly nodePaddingY: number;
-  readonly nodeMinWidth: number;
-  readonly nodeMinHeight: number;
-  /** Space between a container's border and its content, on all four sides. */
-  readonly containerPadding: number;
-  /** Space above and below a container title, inside the title band. */
-  readonly titlePaddingY: number;
-  /** Base distance between two consecutive ranks, along the flow. L-R10 may lengthen one. */
-  readonly rankGap: number;
-  /** Distance between two neighbours of one rank, across the flow. */
-  readonly nodeGap: number;
-  /** Distance between two docking slots on one side (L-R2), when the side is long enough. */
-  readonly slotSpacing: number;
-  /** How far a route keeps from any shape it does not belong to. */
-  readonly clearance: number;
-  /** Free space kept around an edge label (L-R10). */
-  readonly labelMargin: number;
-  /**
-   * DC-2a row-pack base sibling gaps (tokens `diagramZone.childGapInline` /
-   * `childGapBlock`, root aliases `diagramCard.rootGapInline` / `rootGapBlock`)
-   * and their hard caps (`diagramZone.gapInlineMax` / `gapBlockMax`). Read by
-   * the row-pack path only; token values arrive here as numbers.
-   */
-  readonly rowGapInline?: number;
-  readonly rowGapBlock?: number;
-  readonly gapInlineMax?: number;
-  readonly gapBlockMax?: number;
-}
+/**
+ * World units (CSS px at zoom 1). Every field has a default; see
+ * {@link DEFAULT_LAYOUT_METRICS}.
+ *
+ * hf-narrow L6e: the interface and its default live in `./metrics.js`, a leaf
+ * module outside the `measured ↔ diagramSceneModel` cycle, and are re-exported
+ * here so `layout/types.js` keeps naming them.
+ */
+export { DEFAULT_LAYOUT_METRICS, type LayoutMetrics } from "./metrics.js";
 
 /**
  * DC-2a row-pack objective (SPEC_EVOL_DC2A §6.1). Every field is optional;
@@ -182,20 +134,6 @@ export function validateRowPack(resolved: ResolvedRowPack): LayoutRefusal[] {
   }
   return refusals;
 }
-
-export const DEFAULT_LAYOUT_METRICS: LayoutMetrics = {
-  nodePaddingX: 12,
-  nodePaddingY: 8,
-  nodeMinWidth: 64,
-  nodeMinHeight: 32,
-  containerPadding: spacing.containerPadding,
-  titlePaddingY: 6,
-  rankGap: 56,
-  nodeGap: 24,
-  slotSpacing: 12,
-  clearance: 8,
-  labelMargin: 4,
-};
 
 /** L-R7: the phone range, in CSS px. It no longer forces a direction — L-R5 chooses at every width — but `fit.phone` still reports it. */
 export const PHONE_MIN_WIDTH = 320;
@@ -401,6 +339,17 @@ export interface LayoutFit {
    * measured with is the box it draws.
    */
   readonly narrowCardAnatomy?: true;
+  /**
+   * hf-narrow L6d (design §1 budget, §2 anatomy): the phone narrow path retires
+   * the zone header's kicker line. The 22 px kicker was the smallest text the
+   * drawing painted, so it alone set the design scale at `10 / 22 ≈ 0.4545`
+   * (787 world px at 360) and no two-up row could clear it; with the 24 px body
+   * as the smallest text the design's own §1 budget applies (`10 / 24 ≈ 0.4167`,
+   * 859 world px). The text stays on the frame as `kickerTitle`. Painters project
+   * zones with `narrowMobile` on this flag, and the measurer prices its columns
+   * on the same rule, so the box measured is the box drawn.
+   */
+  readonly narrowZoneAnatomy?: true;
   /**
    * hf-narrow r7 L6a (design §2, §5): the phone 10 CSS px readability floor is
    * armed for link labels, badges and portrait legends (set on the narrow host

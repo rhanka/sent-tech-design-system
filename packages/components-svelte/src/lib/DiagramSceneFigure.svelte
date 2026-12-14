@@ -1384,6 +1384,10 @@
   const zonePropsOf = (node: SceneNodeModel, rect: Rect) => {
     const zoneTitle = node.presentation?.text.title ?? "";
     const hideToggle = scene?.r7Connectors === true && node.presentation?.form === "legend";
+    // hf-narrow L6d (design §1/§2): the phone narrow path retires the zone
+    // kicker line — it was the 22 px text that set the design scale — and keeps
+    // it on the frame as `kickerTitle`. The layout measured the same flag.
+    const narrowZone = layoutResult.status === "laid-out" && layoutResult.fit.narrowZoneAnatomy === true;
     const projected = projectZoneProps(node.presentation, {
       containerPadding: effectiveMetrics.containerPadding,
       entityId: node.entity,
@@ -1391,6 +1395,7 @@
       ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.expand(zoneTitle) : strings.collapse(zoneTitle) }),
       width: rect.width,
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
+      ...(narrowZone ? { narrowMobile: narrowZone } : {}),
     });
     return projected.kind === "zone"
       ? {
