@@ -422,8 +422,9 @@ describe("diagram first-paint regressions", () => {
     // point: seats are searched against the holes they will punch, and the list
     // the last pass measured is the list the scene publishes.
     //
-    // The narrow-card r7 scenes are the ones that punch pill holes at all
-    // (`fit.narrowCards`), so they are where the three readers can be compared.
+    // A pill paints an opaque background in every mode, so every scene that
+    // puts a pill on a stroke punches a hole there; these fixtures are the ones
+    // that exercise both readings on the same scene.
     const cases: readonly (readonly [string, number, number, readonly string[]])[] = [
       ["r7-nested-styles", 390, 844, []],
       ["r7-nested-styles", 390, 844, ["occurrence:e.zone-core"]],
@@ -447,14 +448,25 @@ describe("diagram first-paint regressions", () => {
       // 2. Browser. `measure()` reads these very rects back off the SVG mask.
       expect(sceneConnectorMask(scene)!.cutouts, `${label} audit = browser`).toBe(scene.connectorCutouts);
       // 3. No stale hole: a cutout is the published box of a pill that paints
-      //    without a leader, and a pill the repair re-seated is cut out where
-      //    it landed, never where it came from.
-      const painted = new Set(scene.labels.filter(candidate => candidate.leader === undefined).map(candidate => candidate.box));
-      for (const cutout of cutouts) expect(painted.has(cutout), `${label} cutout has a pill`).toBe(true);
+      //    without a leader, carried outward by the mask pad, and a pill the
+      //    repair re-seated is cut out where it landed, never where it came
+      //    from. The pad is part of the contract: a hole cut at the bare box
+      //    ends the stroke flush against the pill, which still fails the
+      //    clearance the same gate measures.
+      const pillKey = (box: { x: number; y: number; width: number; height: number }): string =>
+        [box.x, box.y, box.width, box.height].map(value => Math.round(value * 1e6)).join(",");
+      // A hole is the pill box carried outward by the pad, so the pill a hole
+      // belongs to is the hole brought back inward by the same pad.
+      const holeKey = (cutout: { x: number; y: number; width: number; height: number }): string => pillKey({
+        x: cutout.x + mask.pad, y: cutout.y + mask.pad,
+        width: cutout.width - 2 * mask.pad, height: cutout.height - 2 * mask.pad,
+      });
+      const painted = new Set(scene.labels.filter(candidate => candidate.leader === undefined).map(candidate => pillKey(candidate.box)));
+      for (const cutout of cutouts) expect(painted.has(holeKey(cutout)), `${label} cutout has a pill`).toBe(true);
       for (const repair of scene.labelInkRepairs ?? []) {
-        expect(cutouts.includes(repair.to), `${label} ${repair.occurrence} cut out where it landed`).toBe(true);
+        expect(cutouts.map(holeKey), `${label} ${repair.occurrence} cut out where it landed`).toContain(pillKey(repair.to));
         if (repair.from.x !== repair.to.x || repair.from.y !== repair.to.y) {
-          expect(cutouts.includes(repair.from), `${label} ${repair.occurrence} cut out where it came from`).toBe(false);
+          expect(cutouts.map(holeKey), `${label} ${repair.occurrence} cut out where it came from`).not.toContain(pillKey(repair.from));
         }
       }
       // 4. Bounded, not only convergent.
