@@ -472,6 +472,7 @@
           measureLines: lineMeasurer,
           flows: flowOptions,
           metrics: effectiveMetrics,
+          layoutInput,
         }, { ...sceneFitInput }, isFlowScene)
       : undefined,
   );

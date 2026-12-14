@@ -141,6 +141,7 @@ const scene = computed(() => layoutResult.value.status === 'laid-out'
         ...(props.palette === undefined ? {} : { palette: props.palette }),
         resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
         metrics: effectiveMetrics.value,
+        layoutInput: layoutInput.value,
     }, { ...sceneFitInput.value }, isProcessDocument.value) : undefined);
 const sceneRects = computed<ReadonlyMap<string, Rect>>(() => scene.value === undefined ? new Map() : rectsOf(scene.value));
 onMounted(() => {

@@ -265,6 +265,13 @@ export const SEAT_GENERATION_BUDGET = 4096;
 /** The generation budget one pill's seat search shares across its runs. */
 export interface SeatSearchBudget {
   remaining: number;
+  /**
+   * Blocker entries the enumeration scanned. One run iterates its cards and
+   * its ink pieces to seed escape seats; once `remaining` is spent those loops
+   * stop, so a dense scene pays for one partial sweep instead of one sweep per
+   * run and footprint. Callers that keep the counter can prove the bound.
+   */
+  visited?: number;
 }
 
 function samePoint(a: Vec2, b: Vec2): boolean {
@@ -440,17 +447,23 @@ export function runSeatCentres(request: RunSeatRequest): readonly Vec2[] {
   };
   const band = (extentLo: number, extentHi: number, need: number): boolean =>
     extentHi + need >= coord - request.across / 2 && extentLo - need <= coord + request.across / 2;
+  // Every enumeration below stops the moment the shared budget is spent: the
+  // offer guard alone would leave the loops walking a dense scene's whole
+  // blocker list (and every run and footprint after it) for nothing.
+  const spent = (): boolean => budget.remaining <= 0;
   offer(request.centre);
   offer(lo);
   offer(hi);
   offer((lo + hi) / 2);
-  for (let step = 0; step <= 16; step += 1) offer(lo + (hi - lo) * step / 16);
+  for (let step = 0; step <= 16 && !spent(); step += 1) offer(lo + (hi - lo) * step / 16);
   // Escape seats: just clear of each blocker the run can meet — a card edge
   // (with its clearance) or the end of a piece of painted ink within reach
   // across the run. A blocker that misses the run's cross band, or whose
   // escape lands outside the straight middle, leaves that seat clamped onto
   // `lo` or `hi`, which the ladder already holds.
   for (const card of request.cards) {
+    if (spent()) break;
+    budget.visited = (budget.visited ?? 0) + 1;
     const cardLo = horizontal ? card.x : card.y;
     const cardHi = cardLo + (horizontal ? card.width : card.height);
     const cardCrossLo = horizontal ? card.y : card.x;
@@ -461,6 +474,8 @@ export function runSeatCentres(request: RunSeatRequest): readonly Vec2[] {
     }
   }
   for (const entry of request.ink) {
+    if (spent()) break;
+    budget.visited = (budget.visited ?? 0) + 1;
     if (!band(horizontal ? entry.minY : entry.minX, horizontal ? entry.maxY : entry.maxX, entry.need)) continue;
     const entryLo = horizontal ? entry.minX : entry.minY;
     const entryHi = horizontal ? entry.maxX : entry.maxY;

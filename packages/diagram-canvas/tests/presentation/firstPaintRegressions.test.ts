@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { connectorPath } from "../../src/presentation/connectorPath.js";
 import { connectorStrokeWidth } from "../../src/presentation/connectorStyle.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure, type CardLineMeasure } from "../../src/presentation/diagramCardModel.js";
-import { layoutScene, resolveSceneAtPaintZoom, scaleEdgeLabelMeasurer, sceneFit, type SceneLaidOut } from "../../src/presentation/diagramSceneModel.js";
+import { layoutScene, resolveSceneAtPaintZoom, scaleEdgeLabelMeasurer, sceneConnectorMask, sceneFit, type SceneLaidOut } from "../../src/presentation/diagramSceneModel.js";
 import { pillInkFootprint, pillLineWidth } from "../../src/presentation/labelInk.js";
 import { DEFAULT_EDGE_LABEL_SIZE } from "../../src/camera.js";
 import { fixture } from "../../../../tools/diagram-first-paint/fixtures.js";
@@ -412,5 +412,56 @@ describe("diagram first-paint regressions", () => {
     for (const target of foldTargets("h2-aspect-16-9")) {
       checkFirstPaintCase("h2-aspect-16-9", 390, 844, [target], undefined, BROWSER_MEASURE_LINES);
     }
+  }, 60_000);
+
+  it("reads one occlusion set in repair, audit and browser mask on the r7 fixtures", () => {
+    // RD-26 r9 (P1): the repair built its painted ink before the pill cutouts
+    // were appended, while the audit and the browser measured the final mask.
+    // A seat was therefore judged against ink the gate hides, or against ink
+    // the gate shows and the repair never saw. The cutout list is now a fixed
+    // point: seats are searched against the holes they will punch, and the list
+    // the last pass measured is the list the scene publishes.
+    //
+    // The narrow-card r7 scenes are the ones that punch pill holes at all
+    // (`fit.narrowCards`), so they are where the three readers can be compared.
+    const cases: readonly (readonly [string, number, number, readonly string[]])[] = [
+      ["r7-nested-styles", 390, 844, []],
+      ["r7-nested-styles", 390, 844, ["occurrence:e.zone-core"]],
+      ["r7-authored-legend", 390, 844, []],
+      ["r7-connectors-folded", 390, 844, []],
+    ];
+    let masked = 0;
+    for (const [name, width, height, folded] of cases) {
+      const label = `${name} ${width}x${height} folded=${folded.join(",") || "none"}`;
+      const checked = checkFirstPaintCase(name, width, height, [...folded], undefined, BROWSER_MEASURE_LINES);
+      const { scene } = checked!;
+      const mask = scene.labelInkMask;
+      if (mask === undefined || mask.cutouts.length === 0) continue;
+      masked += 1;
+      const cutouts = mask.cutouts;
+      // 1. Repair and audit. The audit rebuilds its ink from `connectorCutouts`,
+      //    so the repair's list has to be the tail of the published one: the
+      //    layout's own footer cutouts, then the pills' holes.
+      expect(scene.connectorCutouts.slice(scene.connectorCutouts.length - cutouts.length), `${label} repair = audit`)
+        .toEqual(cutouts);
+      // 2. Browser. `measure()` reads these very rects back off the SVG mask.
+      expect(sceneConnectorMask(scene)!.cutouts, `${label} audit = browser`).toBe(scene.connectorCutouts);
+      // 3. No stale hole: a cutout is the published box of a pill that paints
+      //    without a leader, and a pill the repair re-seated is cut out where
+      //    it landed, never where it came from.
+      const painted = new Set(scene.labels.filter(candidate => candidate.leader === undefined).map(candidate => candidate.box));
+      for (const cutout of cutouts) expect(painted.has(cutout), `${label} cutout has a pill`).toBe(true);
+      for (const repair of scene.labelInkRepairs ?? []) {
+        expect(cutouts.includes(repair.to), `${label} ${repair.occurrence} cut out where it landed`).toBe(true);
+        if (repair.from.x !== repair.to.x || repair.from.y !== repair.to.y) {
+          expect(cutouts.includes(repair.from), `${label} ${repair.occurrence} cut out where it came from`).toBe(false);
+        }
+      }
+      // 4. Bounded, not only convergent.
+      expect(mask.passes).toBeGreaterThanOrEqual(1);
+      expect(mask.passes).toBeLessThanOrEqual(3);
+    }
+    // The parity above is only proved on a scene that punches pill holes.
+    expect(masked).toBeGreaterThan(0);
   }, 60_000);
 });
