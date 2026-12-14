@@ -21,6 +21,25 @@ function borderDistance(point: Vec2, rect: Rect): number {
   return Math.min(point.x - rect.x, rect.x + rect.width - point.x, point.y - rect.y, rect.y + rect.height - point.y);
 }
 
+const foldStates = [
+  { label: "unfolded", folded: false },
+  { label: "folded", folded: true },
+] as const;
+
+/** Builds the v1 architecture scene and its r7 twin for one fold state. */
+function hCondFoldState(folded: boolean) {
+  const v1Input = hCondInput("architecture", folded);
+  const r7Input = {
+    ...v1Input,
+    view: { ...v1Input.view, presentation: { ...v1Input.view.presentation, anatomy: "v2" as const } },
+    presentation: {
+      ...v1Input.presentation,
+      contractPin: { ...DIAGRAM_PRESENTATION_V2_CONTRACT_PIN },
+    },
+  };
+  return { v1Input, r7Input };
+}
+
 describe("connectorPath — DE-2 rounded elbows", () => {
   it("draws a straight two-point route from exact start dock to exact end dock", () => {
     expect(connectorPath([{ x: 10, y: 20 }, { x: 150, y: 20 }])).toBe("M10 20 L150 20");
@@ -86,22 +105,25 @@ describe("connectorPath — DE-2 rounded elbows", () => {
     expect(d).toBe("M0 0 L84 0 Q100 0 100 16 L100 60");
   });
 
-  it("renders rounded <path> connectors (never <polyline>) on r7 scenes in renderSceneSvg touching both docks across fold states while keeping <polyline> on v1 (REQ-R7-11 / REQ-R7-28)", () => {
-    for (const folded of [false, true]) {
-      const v1Input = hCondInput("architecture", folded);
-      const v1Rendered = renderSceneSvg(v1Input);
-      expect(v1Rendered.svg).toContain("<polyline data-scene-edge=");
-      expect(v1Rendered.svg).not.toContain('data-connector-mode="r7"');
+  it.each(foldStates)("keeps <polyline> connectors on the v1 architecture scene — $label (REQ-R7-28)", ({ folded }) => {
+    const { v1Input } = hCondFoldState(folded);
+    const v1Rendered = renderSceneSvg(v1Input);
+    expect(v1Rendered.svg).toContain("<polyline data-scene-edge=");
+    expect(v1Rendered.svg).not.toContain('data-connector-mode="r7"');
+  });
 
-      const input = {
-        ...v1Input,
-        view: { ...v1Input.view, presentation: { ...v1Input.view.presentation, anatomy: "v2" as const } },
-        presentation: {
-          ...v1Input.presentation,
-          contractPin: { ...DIAGRAM_PRESENTATION_V2_CONTRACT_PIN },
-        },
-      };
-      const { svg, scene, result } = renderSceneSvg(input);
+  // The unfolded architecture scene routes 16 edges across 23 nodes: its r7
+  // render alone measures 2.9 s on an idle machine (folded twin: 0.17 s). The
+  // former single sweep rendered all six scenes inside one test, measured
+  // 3.4-4.1 s locally and overran the 10 s default on loaded CI shards
+  // (PR #445 shard 5, PR #449 shard 7) with no related change. One scene per
+  // test plus this explicit budget keeps ~10x headroom over the measured worst
+  // case while still failing a real hang.
+  it.each(foldStates)(
+    "renders rounded <path> connectors (never <polyline>) touching both docks on r7 architecture scenes — $label (REQ-R7-11)",
+    ({ folded }) => {
+      const { r7Input } = hCondFoldState(folded);
+      const { svg, scene, result } = renderSceneSvg(r7Input);
       expect(svg).not.toContain("<polyline");
       const matches = [...svg.matchAll(/<path data-scene-edge="([^"]+)" data-connector-mode="r7" d="([^"]+)"/g)];
       expect(matches).toHaveLength(scene.edges.length);
@@ -127,9 +149,11 @@ describe("connectorPath — DE-2 rounded elbows", () => {
         expect(borderDistance(targetDock, rects.get(ends[ends.length - 1]!)!)).toBeLessThanOrEqual(0.01);
       }
       expect(bentCount).toBeGreaterThan(0);
-    }
+    },
+    30_000,
+  );
 
-    // Fold / unfold round-trip on r7 nested zones re-routes with rounded paths touching docks.
+  it("re-routes the r7 nested-zone connector with rounded paths touching both docks across a fold round-trip (REQ-R7-11 / REQ-R7-28)", () => {
     const fixture = nestedZoneFixture({ outside: true });
     const view = { ...fixture.view, presentation: { ...fixture.view.presentation, anatomy: "v2" as const } };
     const unfolded = renderSceneSvg({ ...fixture, view, measureLines, collapsed: [] });
