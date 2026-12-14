@@ -1,0 +1,120 @@
+{
+  "id": "anon:erd-core-4@1",
+  "container": "party",
+  "classes": [
+    {
+      "name": "Party",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "party name",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "Person",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "family name",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "Organization",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "legal name",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "Address",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "street line",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "name": "isPerson",
+      "roleLabel": "is a person",
+      "from": {
+        "class": "Party",
+        "cardinality": "0..1"
+      },
+      "to": {
+        "class": "Person",
+        "cardinality": "1"
+      }
+    },
+    {
+      "name": "isOrganization",
+      "roleLabel": "is an organization",
+      "from": {
+        "class": "Party",
+        "cardinality": "0..1"
+      },
+      "to": {
+        "class": "Organization",
+        "cardinality": "1"
+      }
+    },
+    {
+      "name": "hasAddress",
+      "roleLabel": "has address",
+      "from": {
+        "class": "Party",
+        "cardinality": "0..n"
+      },
+      "to": {
+        "class": "Address",
+        "cardinality": "0..1"
+      }
+    }
+  ]
+}

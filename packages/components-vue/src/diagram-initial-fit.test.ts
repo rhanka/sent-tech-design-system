@@ -5,6 +5,7 @@ import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { createLayoutCache } from '@sentropic/diagram-canvas';
 import { cardLineMeasurer, defaultCardMeasure, lineBoxHeight, CARD_GEOMETRY } from '@sentropic/diagram-canvas/diagramCardModel';
+import { ZOOM_STEP_RATIO } from '@sentropic/diagram-canvas/diagramSceneModel';
 import SvelteScene from '../../components-svelte/src/lib/DiagramSceneFigure.svelte';
 import VueScene from './DiagramSceneFigure.vue';
 import { erdFixture } from '../../diagram-canvas/tests/host-support/erdFixture.js';
@@ -53,8 +54,8 @@ const cases = [
   { name: 'ontology through the flow host', input: () => ({ ...hCondInput('ontology', false), measureLines: undefined, flows: {} }) },
 ];
 const cardlessCases = [
-  { name: 'ERD', input: erdFixture, selector: '[data-scene-kind="erd"]' },
-  { name: 'ERD with explicit flows', input: () => ({ ...erdFixture(), flows: {} }), selector: '[data-scene-kind="erd"]' },
+  { name: 'ERD', input: erdFixture, selector: '[data-scene-kind="erd"]', zoomIn: false },
+  { name: 'ERD with explicit flows', input: () => ({ ...erdFixture(), flows: {} }), selector: '[data-scene-kind="erd"]', zoomIn: false },
   { name: 'label-only numbered flow', input: () => {
     const input = cases.find(scene => scene.name === 'numbered flows')!.input();
     const entities = Object.fromEntries(Object.entries(input.presentation.entities).map(([id, entry]) =>
@@ -617,9 +618,9 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
     expect(cameras.at(-1)!.zoom).toBe(cameras.at(-1)!.fitZoom);
     view.dispose();
   });
-  for (const { name, input, selector } of cardlessCases) {
+  for (const { name, input, selector, zoomIn } of cardlessCases) {
     it(`should preserve manual zoom and pan on ${name} until a new font load`, async () => {
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(340);
       vi.stubGlobal('innerHeight', 900);
       const fonts = Object.assign(new EventTarget(), { ready: Promise.resolve() });
       Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
@@ -631,10 +632,14 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
         expect(view.element.querySelector('.st-diagramCard, .st-diagramZone--expanded')).toBeNull();
         const initial = geometry(view.element);
         const { viewport } = initial;
-        viewport.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true }));
+        // §6.1/§9: an ERD opens at the scale its plan routed at, which is also
+        // its camera ceiling at a phone width — the manual step it offers is a
+        // zoom out, exactly one ZOOM_STEP_RATIO below the committed scale.
+        viewport.dispatchEvent(new KeyboardEvent('keydown', { key: zoomIn === false ? '-' : '+', bubbles: true }));
         await view.flush();
         const manual = geometry(view.element).zoom;
-        expect(manual).toBeGreaterThan(initial.zoom);
+        if (zoomIn === false) expect(manual * ZOOM_STEP_RATIO).toBeCloseTo(initial.zoom, 10);
+        else expect(manual).toBeGreaterThan(initial.zoom);
         viewport.scrollLeft = 40;
         viewport.scrollTop = 20;
         const camera = () => [geometry(view.element).zoom, viewport.scrollLeft, viewport.scrollTop];

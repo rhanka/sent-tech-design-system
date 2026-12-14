@@ -1,0 +1,83 @@
+{
+  "note": "L0 red baseline: the defects the ERD audit measured on origin/main (61d24ae9e) before the L1 paint correction, on the two permanent fixtures at the 992 and 380 viewports. Frozen so a later lot cannot claim an improvement it did not make, and so the L1 exit gates have a recorded starting point.",
+  "measuredOn": "61d24ae9e",
+  "audit": "packages/diagram-canvas/test-support/erdAudit.ts",
+  "baseline": {
+    "erd-hub-12@992": {
+      "defects": {
+        "percentageSizedCards": 12,
+        "paintedOverlaps": 62,
+        "computedOverlaps": 0,
+        "cardsOutsideViewBox": 12,
+        "markersOutsideViewBox": 0,
+        "markersPaintedUnderCard": 28,
+        "midWordBreaks": 7,
+        "midWordBreakOffsets": 7,
+        "unresolvedTokens": 5,
+        "erdLabelsPaintedAsPills": 0,
+        "bodyCss": 6.03,
+        "titleCss": 8.04,
+        "labelCss": 6.03
+      },
+      "viewBox": { "x": 154, "y": 56.328125, "width": 2952, "height": 1601.671875 },
+      "displayScale": 0.335
+    },
+    "erd-hub-12@380": {
+      "defects": {
+        "percentageSizedCards": 12,
+        "paintedOverlaps": 61,
+        "computedOverlaps": 0,
+        "cardsOutsideViewBox": 12,
+        "markersOutsideViewBox": 0,
+        "markersPaintedUnderCard": 28,
+        "midWordBreaks": 7,
+        "midWordBreakOffsets": 7,
+        "unresolvedTokens": 5,
+        "erdLabelsPaintedAsPills": 0,
+        "bodyCss": 5.4,
+        "titleCss": 7.2,
+        "labelCss": 5.4
+      },
+      "viewBox": { "x": 154, "y": 90, "width": 2952, "height": 1568 },
+      "displayScale": 0.3
+    },
+    "erd-core-4@992": {
+      "defects": {
+        "percentageSizedCards": 4,
+        "paintedOverlaps": 6,
+        "computedOverlaps": 0,
+        "cardsOutsideViewBox": 4,
+        "markersOutsideViewBox": 0,
+        "markersPaintedUnderCard": 4,
+        "midWordBreaks": 0,
+        "midWordBreakOffsets": 0,
+        "unresolvedTokens": 5,
+        "erdLabelsPaintedAsPills": 0,
+        "bodyCss": 11.16,
+        "titleCss": 14.88,
+        "labelCss": 11.16
+      },
+      "viewBox": { "x": 154, "y": 76, "width": 1092, "height": 438 },
+      "displayScale": 0.62
+    },
+    "erd-core-4@380": {
+      "defects": {
+        "percentageSizedCards": 4,
+        "paintedOverlaps": 6,
+        "computedOverlaps": 0,
+        "cardsOutsideViewBox": 4,
+        "markersOutsideViewBox": 0,
+        "markersPaintedUnderCard": 6,
+        "midWordBreaks": 0,
+        "midWordBreakOffsets": 0,
+        "unresolvedTokens": 5,
+        "erdLabelsPaintedAsPills": 0,
+        "bodyCss": 6.246,
+        "titleCss": 8.328,
+        "labelCss": 6.246
+      },
+      "viewBox": { "x": 154, "y": 118, "width": 1092, "height": 396 },
+      "displayScale": 0.347
+    }
+  }
+}

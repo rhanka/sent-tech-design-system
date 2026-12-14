@@ -1,0 +1,910 @@
+{
+  "id": "anon:erd-hub-12@1",
+  "container": "record",
+  "classes": [
+    {
+      "name": "E01",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "alternate code",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "display name",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "description text",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "category code",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "status flag",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "start date",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "end date",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "effective month",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "amount value",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "currency code",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "reference number",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "source system",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "sequence number",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "record version",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "valid from",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "valid until",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "E02",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "display name",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "short label",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "region code",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "country code",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "status flag",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "created on",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "comment text",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": true
+        },
+        {
+          "name": "external reference",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "E03",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "display name",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "code value",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "description text",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "active flag",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "sort order",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "created on",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "updated on",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "E04",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "code value",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "label text",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "valid from",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "valid until",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "status flag",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "note text",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "E05",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "display name",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "category code",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "amount value",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "currency code",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "created on",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "updated on",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "E06",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "code value",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "label text",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "sort order",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "status flag",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "created on",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "E07",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "display name",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "description text",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "region code",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "active flag",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "updated on",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "E08",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "display name",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "reference number",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "amount value",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "currency code",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "created on",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "E09",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "code value",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "label text",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "status flag",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "created on",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "note text",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "E10",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "display name",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "category code",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "updated on",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "origin code",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "E11",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "code value",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "active flag",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "valid from",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "E12",
+      "fields": [
+        {
+          "name": "identifier",
+          "type": "unknown",
+          "pk": true,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "label text",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "sort order",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "parent identifier",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": false
+        },
+        {
+          "name": "comment text",
+          "type": "unknown",
+          "pk": false,
+          "fk": null,
+          "nullable": true
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "name": "relatesTo",
+      "roleLabel": "relates to",
+      "from": {
+        "class": "E01",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E02",
+        "cardinality": "0..n"
+      }
+    },
+    {
+      "name": "relatesTo",
+      "roleLabel": "relates to",
+      "from": {
+        "class": "E01",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E03",
+        "cardinality": "0..n"
+      }
+    },
+    {
+      "name": "relatesTo",
+      "roleLabel": "relates to",
+      "from": {
+        "class": "E01",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E04",
+        "cardinality": "0..1"
+      }
+    },
+    {
+      "name": "relatesTo",
+      "roleLabel": "relates to",
+      "from": {
+        "class": "E01",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E05",
+        "cardinality": "0..n"
+      }
+    },
+    {
+      "name": "relatesTo",
+      "roleLabel": "relates to",
+      "from": {
+        "class": "E01",
+        "cardinality": "0..1"
+      },
+      "to": {
+        "class": "E06",
+        "cardinality": "0..n"
+      }
+    },
+    {
+      "name": "relatesTo",
+      "roleLabel": "relates to",
+      "from": {
+        "class": "E01",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E07",
+        "cardinality": "0..n"
+      }
+    },
+    {
+      "name": "relatesTo",
+      "roleLabel": "relates to",
+      "from": {
+        "class": "E01",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E08",
+        "cardinality": "0..1"
+      }
+    },
+    {
+      "name": "relatesTo",
+      "roleLabel": "relates to",
+      "from": {
+        "class": "E01",
+        "cardinality": "0..1"
+      },
+      "to": {
+        "class": "E09",
+        "cardinality": "1..n"
+      }
+    },
+    {
+      "name": "relatesTo",
+      "roleLabel": "relates to",
+      "from": {
+        "class": "E01",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E10",
+        "cardinality": "0..n"
+      }
+    },
+    {
+      "name": "relatesTo",
+      "roleLabel": "relates to",
+      "from": {
+        "class": "E01",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E11",
+        "cardinality": "0..1"
+      }
+    },
+    {
+      "name": "relatesTo",
+      "roleLabel": "relates to",
+      "from": {
+        "class": "E01",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E12",
+        "cardinality": "0..n"
+      }
+    },
+    {
+      "name": "dependsOn",
+      "roleLabel": "depends on",
+      "from": {
+        "class": "E02",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E03",
+        "cardinality": "0..1"
+      }
+    },
+    {
+      "name": "groupedUnder",
+      "roleLabel": "grouped under",
+      "from": {
+        "class": "E02",
+        "cardinality": "0..n"
+      },
+      "to": {
+        "class": "E04",
+        "cardinality": "1"
+      }
+    },
+    {
+      "name": "covers",
+      "roleLabel": "covers",
+      "from": {
+        "class": "E03",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E05",
+        "cardinality": "0..n"
+      }
+    },
+    {
+      "name": "refersTo",
+      "roleLabel": "refers to",
+      "from": {
+        "class": "E04",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E06",
+        "cardinality": "0..1"
+      }
+    },
+    {
+      "name": "splitInto",
+      "roleLabel": "split into",
+      "from": {
+        "class": "E05",
+        "cardinality": "0..1"
+      },
+      "to": {
+        "class": "E07",
+        "cardinality": "1..n"
+      }
+    },
+    {
+      "name": "feeds",
+      "roleLabel": "feeds",
+      "from": {
+        "class": "E06",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E08",
+        "cardinality": "0..n"
+      }
+    },
+    {
+      "name": "reportsTo",
+      "roleLabel": "reports to",
+      "from": {
+        "class": "E07",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E09",
+        "cardinality": "0..1"
+      }
+    },
+    {
+      "name": "declares",
+      "roleLabel": "declares",
+      "from": {
+        "class": "E08",
+        "cardinality": "0..n"
+      },
+      "to": {
+        "class": "E10",
+        "cardinality": "0..1"
+      }
+    },
+    {
+      "name": "usedBy",
+      "roleLabel": "used by",
+      "from": {
+        "class": "E09",
+        "cardinality": "1"
+      },
+      "to": {
+        "class": "E10",
+        "cardinality": "0..n"
+      }
+    }
+  ]
+}

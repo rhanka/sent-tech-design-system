@@ -1765,11 +1765,18 @@ export function createComponent(semantic: SemanticInput, foundation: FoundationI
     // text (DC-D4 zero-ellipsis). Colours alias the semantic layer only;
     // per-tone accent/fill resolution arrives with the L-R17 tone tokens
     // (DC-2); `tone` is carried as a `data-tone` attribute until then.
+    // ERD entity card, DESIGN-r2 §4/§6.2. The card is a table, so the family
+    // is the sans stack (RC4: fixed-width monospace columns wrapped and
+    // densified the rows); the frame is a 16:9 rectangle at every detail level,
+    // which fixes the header band at 36 and the row pitch at 24 — the two
+    // numbers the detail-level capacity `floor((height − 36 − 4) / 24)` reads.
+    // `width` is the nominal frame of the measured-card API; the render plan
+    // picks its own frame from the 16:9 candidate widths of §4.1.
     diagramErd: {
-      fontFamily: "var(--st-font-mono)",
-      "width": "460px",
-      "headerHeight": "64px",
-      "rowHeight": "32px",
+      fontFamily: "var(--st-font-sans)",
+      "width": "448px",
+      "headerHeight": "36px",
+      "rowHeight": "24px",
       "lineHeight": "24px",
       "padding": "12px",
       "keyWidth": "56px",
@@ -1799,8 +1806,13 @@ export function createComponent(semantic: SemanticInput, foundation: FoundationI
       // Corner radius of the entity card: square tables (owner style rule of
       // 04/12), matching the r7 diagram card family (`diagramCard.radius`).
       "radius": "0px",
-      "gapInline": "160px",
-      "gapBlock": "120px",
+      // Interior routing channels of the layered grid, DESIGN-r2 §6.2: the
+      // inline channel between two cards of a band and the block channel
+      // between two bands. They are layout inputs of a complete pass, never
+      // paint-time measurements; the solver may enlarge one in 8-unit steps up
+      // to its 512-unit cap.
+      "gapInline": "64px",
+      "gapBlock": "64px",
       "labelWidth": "240px"
     },
     diagramCard: {

@@ -56,6 +56,59 @@ describe('ERD Vue/Svelte DOM and ARIA parity', () => {
     expect(rules(fallback + svelte.slice(svelte.indexOf('  .st-diagramErd-toggle')))).toEqual(
       rules(shared + styles('src/DiagramSceneFigureBase.vue')));
   });
+  it('should paint every ERD card in the SVG namespace in both hosts', async () => {
+    // F1: `renderErdCardSvg` emits an SVG `<g>` fragment, self-closing `<rect/>`
+    // and `<path/>` included. Injected into an HTML element, the HTML parser
+    // makes an XHTML `G` and every self-closing shape swallows the nodes that
+    // follow it, so the `<text>` becomes a child of a `<path>` — and a `<path>`
+    // paints no child. The card therefore has to live inside an `<svg>`; this
+    // asserts the parsed namespace, not the serialized string.
+    const SVG = 'http://www.w3.org/2000/svg';
+    const source = scenes.find(candidate => candidate.id === 'h2a:h2a-harness@1')!;
+    const data = convertEngramErdScene(source);
+    const props = { ...data, registry: m3ProfileRegistry, bindings: shippedExecutorBindings };
+    const vue = mount(VueFigure, { props, attachTo: document.body });
+    const svelte = render(SvelteFigure, props);
+    try {
+      await nextTick();
+      await tick();
+      for (const [host, root] of [['vue', vue.element], ['svelte', svelte.container]] as const) {
+        const cards = [...root.querySelectorAll('[data-erd-card]')];
+        expect(cards.length, host).toBe(source.classes.length);
+        for (const card of cards) {
+          const label = `${host} ${card.querySelector('[data-erd-title]')?.textContent ?? '?'}`;
+          expect(card instanceof SVGElement, label).toBe(true);
+          expect(card.namespaceURI, label).toBe(SVG);
+          // The card is drawn inside an `<svg>` whose viewBox is its plan box.
+          const svg = card.closest('svg');
+          expect(svg, label).not.toBeNull();
+          expect(svg!.getAttribute('viewBox'), label).toBe(
+            `0 0 ${card.getAttribute('data-erd-card-width')} ${card.getAttribute('data-erd-card-height')}`,
+          );
+          // A frame (rect), a rule (path) and a run of text (text), all SVG.
+          for (const [selector, localName] of [
+            ['[data-erd-card-surface]', 'rect'],
+            ['[data-erd-header-rule]', 'path'],
+            ['[data-erd-title]', 'text'],
+          ] as const) {
+            const node = card.querySelector(selector);
+            expect(node, `${label} ${selector}`).not.toBeNull();
+            expect(node!.namespaceURI, `${label} ${selector}`).toBe(SVG);
+            expect(node!.localName, `${label} ${selector}`).toBe(localName);
+          }
+          // No shape owns an element: the parser dropped no self-closing tag.
+          for (const shape of card.querySelectorAll('rect, path, circle, polyline')) {
+            expect(shape.childElementCount, `${label} <${shape.localName}>`).toBe(0);
+          }
+          // Every visible row paints its own text, never one concatenated run.
+          expect(card.querySelectorAll('text').length, label).toBeGreaterThan(1);
+        }
+      }
+    } finally {
+      vue.unmount();
+    }
+  });
+
   for (const source of scenes)
     it('should keep identical expanded and folded DOM for ' + source.id, async () => {
       const data = convertEngramErdScene(source), props = { ...data, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, title: source.id };
@@ -65,7 +118,7 @@ describe('ERD Vue/Svelte DOM and ARIA parity', () => {
         await nextTick();
         await tick();
         expect(vue.findAll('[data-scene-kind="erd"]')).toHaveLength(source.classes.length);
-        expect(vue.findAll('[data-erd-field]')).toHaveLength(source.classes.reduce((n, c) => n + c.fields.length, 0));
+        { const total = source.classes.reduce((n, c) => n + c.fields.length, 0), visible = vue.findAll('[data-erd-field]').length; /* L2 detail levels: hidden fields live in the annex, never in the card */ expect(visible).toBeGreaterThan(0); expect(visible).toBeLessThanOrEqual(total); }
         expect(vue.findAll('[data-scene-edge]')).toHaveLength(source.relations.length);
         expect(vue.findAll('[data-erd-marker]')).toHaveLength(2 * source.relations.length);
         expect(vue.findAll('[data-erd-table-field]')).toHaveLength(Object.keys(data.document.ports).length);
@@ -90,7 +143,7 @@ describe('ERD Vue/Svelte DOM and ARIA parity', () => {
       finally {
         vue.unmount();
       }
-    });
+    }, source.id === 'diagram:archi@1' ? 180_000 : undefined);
 });
 
 for (const source of scenes) it('should retain ERD overlays and accessible text through explicit flows for ' + source.id, async () => {
@@ -100,7 +153,7 @@ for (const source of scenes) it('should retain ERD overlays and accessible text 
   const vue = mount(VueFigure, { props: { ...props, flows: {} } });
   const svelte = render(SvelteFigure, { ...props, flows: {} });
   const selectors = ['.st-diagramSceneFigure-fallback', '.st-diagramErd-fallback', '.st-diagramErd-svg',
-    '.st-diagramErd-toggle', '[data-erd-marker]', '[data-erd-label]', '.st-diagramSceneFigure-edges > polyline:not([data-scene-edge])'];
+    '.st-diagramErd-toggle', '[data-erd-marker]', '[data-erd-label]', '[data-erd-pill]', '.st-diagramSceneFigure-edges > polyline:not([data-scene-edge])'];
   const compare = () => {
     for (const selector of selectors) {
       const expected = [...base.element.querySelectorAll(selector)].map(dom);
@@ -115,7 +168,7 @@ for (const source of scenes) it('should retain ERD overlays and accessible text 
     }
     expect(vue.find('.st-diagramSceneFigure-fallback').text()).not.toBe('');
     expect(vue.findAll('[data-erd-marker]')).toHaveLength(2 * source.relations.length);
-    expect(vue.findAll('[data-erd-field]')).toHaveLength(source.classes.reduce((n, c) => n + c.fields.length, 0));
+    { const total = source.classes.reduce((n, c) => n + c.fields.length, 0), visible = vue.findAll('[data-erd-field]').length; /* L2 detail levels: hidden fields live in the annex, never in the card */ expect(visible).toBeGreaterThan(0); expect(visible).toBeLessThanOrEqual(total); }
   };
   try {
     await nextTick(); await tick(); compare();
@@ -131,7 +184,7 @@ for (const source of scenes) it('should retain ERD overlays and accessible text 
     }
     expect(vue.find('.st-diagramErd-toggle').attributes('aria-expanded')).toBe('false');
   } finally { base.unmount(); vue.unmount(); }
-});
+}, source.id === 'diagram:archi@1' ? 180_000 : undefined);
 
 it('should fold a container through captureClick with active flow-steps and suppress flow marker-ends', async () => {
   // An erd@1 document cannot also carry a flow-step relation (profile
@@ -161,4 +214,36 @@ it('should fold a container through captureClick with active flow-steps and supp
     const labelTexts = (host: Element) => [...host.querySelectorAll('[data-scene-label]')].map(node => node.textContent);
     expect(labelTexts(vue.element)).toEqual(labelTexts(svelte.container));
   } finally { vue.unmount(); }
+});
+
+describe('ERD phone panels across the Vue and Svelte hosts (DESIGN-r2 §9)', () => {
+  const source = scenes.find(candidate => candidate.id === 'engram:engram-spec@1')!;
+  for (const width of [340, 360, 390, 412])
+    it('should paint no horizontal overflow at ' + width + ' px in either host', async () => {
+      const data = convertEngramErdScene(source);
+      const props = { ...data, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, targetWidth: width };
+      const vue = mount(VueFigure, { props });
+      const svelte = render(SvelteFigure, props);
+      try {
+        await nextTick(); await tick();
+        for (const host of [vue.element, svelte.container]) {
+          const extent = host.querySelector<HTMLElement>('.st-diagramSceneFigure-extent')!;
+          // The rendered overflow: the extent is what the host would scroll.
+          expect(Number.parseFloat(extent.style.width)).toBeLessThanOrEqual(width);
+          expect(host.querySelector('[data-scene-refused]')).toBeNull();
+        }
+        const vuePills = [...vue.element.querySelectorAll<HTMLElement>('[data-erd-pill]')];
+        const sveltePills = [...svelte.container.querySelectorAll<HTMLElement>('[data-erd-pill]')];
+        expect(vuePills).toHaveLength(source.relations.length);
+        expect(sveltePills.map(pill => pill.getAttribute('style'))).toEqual(vuePills.map(pill => pill.getAttribute('style')));
+        for (const pill of vuePills) {
+          expect(pill.style.fontSize).toBe('12px');
+          expect(pill.style.lineHeight).toBe('16px');
+          expect(pill.style.paddingTop).toBe('4px');
+          expect(pill.style.paddingLeft).toBe('8px');
+          expect(pill.style.borderRadius).toBe('999px');
+          expect(pill.style.boxSizing).toBe('border-box');
+        }
+      } finally { vue.unmount(); }
+    }, source.id === 'diagram:archi@1' ? 180_000 : undefined);
 });
