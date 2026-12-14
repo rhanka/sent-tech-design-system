@@ -113,6 +113,8 @@ export interface ErdCard {
   /** One line: a card title is ellipsized, never wrapped (§4.3). */
   readonly titleLines: readonly string[];
   readonly titleTruncated: boolean;
+  /** Title role actually painted: the title role, or the body role when the title shrank to fit. */
+  readonly titleFontSize: number;
   readonly width: number;
   readonly height: number;
   readonly headerHeight: number;
@@ -211,6 +213,31 @@ export function ellipsizeErdText(text: string, width: number, measure?: LineMeas
   const cutOnBoundary = prefix === text || /^[\s_|(),.;:]/u.test(text.slice(prefix.length));
   return { line: (whole !== "" ? whole : cutOnBoundary ? prefix : "") + "…", truncated: true };
 }
+export interface ErdTitleFit {
+  readonly line: string;
+  readonly truncated: boolean;
+  /** Painted title role: title role, or the body role after shrinking to fit. */
+  readonly fontSize: number;
+}
+/**
+ * Title-only fit: a title is never reduced to a bare ellipsis. The full title
+ * first uses the width up to the id badge at the title role, then shrinks to
+ * the body role — the smallest card text role. Only then is it cut: at a word
+ * boundary when one yields a prefix, otherwise by characters, keeping at
+ * least the first six code points plus the ellipsis. The whole name stays in
+ * the card `<title>`.
+ */
+export function fitErdTitle(text: string, width: number, measure?: LineMeasurer): ErdTitleFit {
+  for (const fontSize of [ERD_GEOMETRY.titleFontSize, ERD_GEOMETRY.fontSize] as const)
+    if (erdTextWidth(text, measure, fontSize) <= width) return { line: text, truncated: false, fontSize };
+  const fontSize = ERD_GEOMETRY.fontSize;
+  const cut = ellipsizeErdText(text, width, measure, fontSize);
+  if (cut.line.replace('…', '').trim() !== '') return { ...cut, fontSize };
+  const chars = Array.from(text);
+  let keep = Math.min(chars.length, 6);
+  while (keep < chars.length && erdTextWidth(chars.slice(0, keep + 1).join('') + '…', measure, fontSize) <= width) keep++;
+  return { line: chars.slice(0, keep).join('') + '…', truncated: true, fontSize };
+}
 /** Deterministic entity display identifiers `E1…En`, from the canonical ID order (§4.3). */
 export function erdEntityCodes(document: SemanticDocument): Map<EntityRef, string> {
   const codes = new Map<EntityRef, string>();
@@ -261,7 +288,7 @@ export function measureErdCard(document: SemanticDocument, entity: EntityRef, co
   const headerRight = foldWidth + t.badgeGap + headerIdentifierWidth + t.badgeGap;
   const titleBudget = Math.max(16, width - 2 * t.padding - headerRight);
   const headerIdentifierX = width - strokeInset - t.padding - foldWidth - t.badgeGap;
-  const titleText = ellipsizeErdText(title, titleBudget, measure, t.titleFontSize);
+  const titleText = fitErdTitle(title, titleBudget, measure);
   let y = headerHeight;
   const rows: ErdRow[] = ordered.map(field => {
     const keys = erdKeyBadges(field);
@@ -293,7 +320,7 @@ export function measureErdCard(document: SemanticDocument, entity: EntityRef, co
     y += frame.rowHeight;
   }
   return {
-    entity, identifier, detail, title, titleLines: [titleText.line], titleTruncated: titleText.truncated,
+    entity, identifier, detail, title, titleLines: [titleText.line], titleTruncated: titleText.truncated, titleFontSize: titleText.fontSize,
     width, height, headerHeight, rows, collapsed, keyWidth, radius: t.radius,
     fieldCount: fields.length, headerIdentifierX, hiddenFields, typeColumn
   };
@@ -342,9 +369,10 @@ export function renderErdCardSvg(card: ErdCard): string {
   const surface = '<rect data-erd-card-surface="" width="' + card.width + '" height="' + card.height + '" rx="' + card.radius + '" fill="' + paper + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
   const band = '<rect data-erd-header-band="" width="' + width + '" height="' + card.headerHeight + '" fill="' + subtle + '"/>';
   const headerRule = '<path data-erd-header-rule="" d="M0 ' + card.headerHeight + 'H' + width + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
-  const titleBaseline = Math.round(card.headerHeight / 2 + ERD_GEOMETRY.titleFontSize * 0.4);
+  const titleBaseline = Math.round(card.headerHeight / 2 + card.titleFontSize * 0.4);
+  const titleToken = card.titleFontSize >= ERD_GEOMETRY.titleFontSize ? tokenSize('titleFontSize') : tokenSize('fontSize');
   const head = headerRule
-    + text(card.titleLines[0] ?? '', t.padding, titleBaseline, 'titleFontSize', ' data-erd-title=""' + (card.titleTruncated ? ' data-erd-truncated="title"' : ''))
+    + '<text x="' + t.padding + '" y="' + titleBaseline + '" font-size="' + titleToken + '" data-erd-title=""' + (card.titleTruncated ? ' data-erd-truncated="title"' : '') + '>' + escapeErdXml(card.titleLines[0] ?? '') + '</text>'
     + text(card.identifier, card.headerIdentifierX, titleBaseline, 'fontSize', ' data-erd-identifier="" text-anchor="end"')
     + text(card.collapsed ? '+' : '−', card.width - strokeInset - t.padding, titleBaseline, 'titleFontSize', ' data-erd-fold-indicator="" text-anchor="end"');
   // Row lattice: one line per row, the baseline 17 units into the 24-unit row.

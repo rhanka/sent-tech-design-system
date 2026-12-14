@@ -260,6 +260,55 @@ describe('ERD measured ellipsis (L2)', () => {
   });
 });
 
+describe('ERD title fit (never a bare ellipsis)', () => {
+  it('should paint Organization whole at the body role instead of a bare ellipsis', () => {
+    const entity = entityNamed(core.document, 'Organization');
+    for (const width of [192, 224]) {
+      const card = measureErdCard(core.document, entity, false, measure, width);
+      expect(card.titleLines[0], `@${width}`).not.toBe('…');
+      expect(card.titleLines[0]!.replace('…', ''), `@${width}`).not.toBe('');
+    }
+    // At 224 the title role overflows the width up to the id badge, so the
+    // title shrinks to the smallest card text role and paints whole.
+    const shrunk = measureErdCard(core.document, entity, false, measure, 224);
+    expect(shrunk.titleLines[0]).toBe('Organization');
+    expect(shrunk.titleFontSize).toBe(ERD_GEOMETRY.fontSize);
+    expect(shrunk.titleTruncated).toBe(false);
+    const shrunkSvg = renderErdCardSvg(shrunk);
+    expect(shrunkSvg).toContain('font-size="var(--st-component-diagramErd-fontSize, 18px)"');
+    // At 256 the title role itself fits the badge budget.
+    const wide = measureErdCard(core.document, entity, false, measure, 256);
+    expect(wide.titleLines[0]).toBe('Organization');
+    expect(wide.titleFontSize).toBe(ERD_GEOMETRY.titleFontSize);
+    expect(renderErdCardSvg(wide)).toContain('font-size="var(--st-component-diagramErd-titleFontSize, 24px)"');
+    // At 192 even the body role cannot hold the whole word: the title is cut
+    // by characters (at least the first six), never to the bare ellipsis, and
+    // the full name stays in the card `<title>`.
+    const cut = measureErdCard(core.document, entity, false, measure, 192);
+    expect(cut.titleLines[0]).toBe('Organizat…');
+    expect(cut.titleTruncated).toBe(true);
+    expect(renderErdCardSvg(cut)).toContain('<title>Organization (E2)');
+  });
+
+  it('should keep a character prefix of every fixture title at every card width', () => {
+    for (const name of ERD_FIXTURE_NAMES) {
+      const data = name === 'erd-hub-12' ? hub : core;
+      for (const width of [...ERD_CARD_GEOMETRY.widths, ...ERD_CARD_GEOMETRY.phoneWidths])
+        for (const entity of Object.values(data.document.entities)) {
+          const card = measureErdCard(data.document, entity.id, false, measure, width);
+          const title = erdText(entity.attributes, 'name');
+          const line = card.titleLines[0] ?? '';
+          const kept = line.endsWith('…') ? line.slice(0, -1) : line;
+          expect(kept.trim(), `${name} "${title}" @${width}`).not.toBe('');
+          expect(title.startsWith(kept.trimEnd()), `${name} "${title}" @${width}`).toBe(true);
+          expect([ERD_GEOMETRY.titleFontSize, ERD_GEOMETRY.fontSize], `${name} "${title}" @${width}`).toContain(card.titleFontSize);
+          if (card.titleTruncated)
+            expect(renderErdCardSvg(card), `${name} "${title}" @${width}`).toContain('<title>' + title + ' (' + card.identifier + ')');
+        }
+    }
+  });
+});
+
 describe('ERD type and text floors (L2)', () => {
   it('should paint sans-serif type from the card token, in a card and in a standalone scene', () => {
     const entity = entityNamed(core.document, 'Party');
