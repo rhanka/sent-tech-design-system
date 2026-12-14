@@ -2990,8 +2990,16 @@ function resolveSceneAtPaintZoomInner(
   // content width (the measured engine then applies its stacked-zones
   // structural fallback when its compact pass is inadmissible) and adopt the
   // phone scene only when its audit is clean.
+  //
+  // The retry only makes sense when the layout we hold was itself laid out for
+  // a phone width. A host that pins a wider `targetWidth` asked for that
+  // composition: re-laying out at the frame width would publish a scene its own
+  // layout input does not describe, and pay a second layout on every narrow
+  // resize (`fit.phone` is exactly the "target width is at most
+  // PHONE_MAX_WIDTH" flag of the layout we are reading).
   if (
     allowPhoneRetry && scene.r7Connectors && !isProcess && viewport.viewWidth <= 600 && scene.bounds !== undefined
+    && result.fit.phone === true
   ) {
     const scale = sceneFit({ bounds: scene.bounds, ...resolvedViewport }).zoom;
     const mainViolations = paintLabelAuditViolations(scene, scale, input);
