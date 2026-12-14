@@ -45,7 +45,7 @@
 </script>
 
 <script lang="ts">
-  import { Ellipsis } from "@lucide/svelte";
+  import { Ellipsis } from "./lucide/index.js";
   import { setContext, tick } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import Menu from "./Menu.svelte";
@@ -86,6 +86,8 @@
     onselect,
     ...rest
   }: OverflowMenuProps = $props();
+
+  const menuItems = $derived(items as unknown as MenuItem[]);
 
   const rootMenuId = `st-overflowmenu-${++overflowMenuInstanceCounter}`;
 
@@ -360,7 +362,7 @@
   </button>
   {#if open}
     <Menu
-      items={items as unknown as MenuItem[]}
+      items={menuItems}
       label={label}
       submenuSide={submenuSide}
       dense={dense}

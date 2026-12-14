@@ -10,6 +10,7 @@ import type { SemanticDocument } from "@sentropic/diagram-core";
 import type { CardLineMeasure } from "./diagramCardModel.js";
 import type { SceneEdgeModel, SceneNodeModel } from "./diagramSceneModel.js";
 import {
+  archimateEdgeDiagnostics as sparxEdgeDiagnostics,
   archimateEntityOf,
   archimateTextOverflow,
   archimateZoneTab,
@@ -17,6 +18,7 @@ import {
   renderArchimateShaftSvg,
   renderArchimateShaftsByOccurrence,
   renderArchimateSparxCard,
+  type ArchimateEdgeDiagnostic,
   type ArchimateEdgePaint,
   type ArchimateSparxNodeInput,
   type ArchimateTextOverflow,
@@ -91,6 +93,16 @@ export function archimateEdgeFragments(edges: readonly SceneEdgeModel[], options
  */
 export function archimateHeadLayer(edges: readonly SceneEdgeModel[], options: ArchimateEdgeOptions): string {
   return renderArchimateHeadLayer(edges.flatMap((edge) => paintOf(edge, options) ?? []));
+}
+
+/**
+ * The archimate relations of the scene whose two heads had to shrink below the recognisable
+ * minimum scale to fit their route (they meet, never overlap), planned with each shared fan's
+ * canonical geometry — the same geometry `archimateEdgeFragments`/`archimateHeadLayer` paint.
+ */
+export function archimateEdgeDiagnostics(edges: readonly SceneEdgeModel[]): readonly ArchimateEdgeDiagnostic[] {
+  return sparxEdgeDiagnostics(edges.flatMap((edge): ArchimateEdgePaint[] =>
+    edge.archimate === undefined ? [] : [{ occurrence: edge.occurrence, points: edge.points, spec: edge.archimate }]));
 }
 
 /** The text slots a node's drawing cuts short (ellipsis), as overflow diagnostics. */

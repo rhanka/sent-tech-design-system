@@ -94,9 +94,21 @@ describe("IconButton — touch target & README parity", () => {
     expect(readme).not.toContain("@sentropic/design-system-svelte/styles.css");
     const imports = [...readme.matchAll(/import\s+(?:[^'"]*\s+from\s+)?["']@sentropic\/design-system-svelte(\/[^"']*)?["']/g)];
     expect(imports.length).toBeGreaterThan(0);
+    const isExported = (subpath: string) =>
+      Object.keys(pkg.exports).some((key) => {
+        const star = key.indexOf("*");
+        if (star === -1) return key === subpath;
+        const prefix = key.slice(0, star);
+        const suffix = key.slice(star + 1);
+        return (
+          subpath.length >= prefix.length + suffix.length &&
+          subpath.startsWith(prefix) &&
+          subpath.endsWith(suffix)
+        );
+      });
     for (const match of imports) {
       const subpath = match[1] ? `.${match[1]}` : ".";
-      expect(pkg.exports, `README references unexported subpath "${subpath}"`).toHaveProperty(subpath);
+      expect(isExported(subpath), `README references unexported subpath "${subpath}"`).toBe(true);
     }
   });
 });

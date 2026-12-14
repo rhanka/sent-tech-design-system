@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-  import { ChevronDown, X } from "@lucide/svelte";
+  import { ChevronDown, X } from "./lucide/index.js";
   import type { HTMLInputAttributes } from "svelte/elements";
 
   type ComboboxProps = Omit<

@@ -55,6 +55,18 @@ packages cannot drift class-by-class; `npm run check` runs
 `node scripts/build-styles.mjs --check` and fails on any stale byte.
 `npm run styles:write` regenerates it after a Svelte baseline change.
 
+One block of the file is **not** composed: the `port-only rules` at the end
+carry what a ported component needs and the Svelte baseline cannot express, each
+keyed on a DOM shape only the Preact render produces, so no Svelte render ever
+matches one. Today it holds `Search`: the clear button is a **sibling** of the
+`<label>` (a `<button>` nested in a `<label>` contributes its accessible name to
+the label's text alternative, which announced the input as
+`Search invoices Clear search`), and the port-only rules put it back over the
+field box — absolutely positioned at the box's right edge, vertically centred,
+with the input reserving its width. `tests/browser/search-a11y.browser.test.mjs`
+asserts the computed accessible name in Chromium before and after typing, with
+the nested-button markup as its negative control.
+
 Design tokens and theme variables are **not** in this file: they come from
 `@sentropic/design-system-themes` (the `sent-tech` theme, or another tenant
 theme through `ThemeProvider`). The stylesheet is declared in `sideEffects` so a
@@ -63,10 +75,36 @@ bundler keeps it even when no export of it is referenced.
 ## ThemeProvider timing
 
 `ThemeProvider` compiles the tenant theme and inserts its `<style>` into
-`document.head`, reference-counted: several providers of one theme share a
-single element, and it leaves the document when the last owner unmounts. A
-sheet already present at first mount (SSR markup, a hand-inserted copy) is
-adopted and never removed.
+`document.head`, reference-counted **per theme configuration** — theme id,
+namespace and the scope selector it compiles to. Several providers of one
+configuration share a single element, and it leaves the document when the last
+owner unmounts. The configuration is the identity on purpose: one tenant theme
+compiled with `namespace="st"` and with `namespace="acme"` is two different
+sheets, and keying them by id alone made the second provider overwrite the first
+one's CSS. The wrapper declares both halves — `data-st-theme="<id>"` (the
+attribute every port shares) and `data-st-theme-namespace="<namespace>"` — and
+the compiled variables hang on that compound selector, so two providers of one
+theme with different namespaces own two sheets that style two disjoint subtrees:
+unmounting either leaves the other exactly as it was. The sheet itself is tagged
+`data-st-theme-preact="<id>"` — this port's **ownership attribute**, shared with
+no other port — plus `data-st-theme-namespace="<namespace>"`. A sheet already
+present at first mount is adopted only when it carries both for this
+configuration. A sheet carrying `data-st-theme-provider="<id>"` is the one
+`-react`, `-vue` and `-angular` write *and adopt by*, so it belongs to that page,
+not to this provider: it is left byte-for-byte untouched — no rewrite, no
+attribute stamped on it, no removal — and the provider inserts a sheet of its
+own beside it, because rewriting it would repoint its selector at a
+`[data-st-theme-namespace]` wrapper the other ports never render and their
+existing pages would lose their theme the moment a Preact island mounts.
+The isolation is symmetric because the attribute is disjoint: no other port's
+selector matches this element, so a port mounting after a Preact island cannot
+adopt or overwrite its sheet, and unmounting this provider cannot remove a sheet
+another port is still relying on. `src/ThemeProvider.test.tsx` pins the foreign
+sheet with the computed style of a foreign wrapper before mounting, during
+coexistence and after unmounting, and runs the two ports against each other in
+both mounting and both unmounting orders; `react/cross-port-theme.react.test.tsx`
+does the same on the React leg, against the React build of this provider and the
+hand-written React provider of `components-react`.
 
 The sheet is inserted in an **insertion effect**, which Preact does not have:
 `./runtime.js` maps `useInsertionEffect` to `useLayoutEffect`, and Preact runs
@@ -82,8 +120,11 @@ behaviour on both sides.
 
 `npm run build` plus `npm pack` are the release artefacts; the tarball carries
 `dist`, `LICENSE` and `LICENSE.THIRD-PARTY.md` only, and `scripts/package-guard.mjs
---check` rejects a non-registry dependency spec, a non-semver version, an
-unexpected file or an extra export. `.github/workflows/preact-publish.yml`
+--check` rejects a non-registry dependency spec — including the local shapes npm
+classifies before it parses a version or a tag: an archive name
+(`archive.tgz`, `archive.tar.gz`, `archive.tar-gz`, `1.2.3+foo.tgz`) and anything
+carrying a path separator or a colon — a non-semver version, an unexpected file
+or an extra export. `.github/workflows/preact-publish.yml`
 publishes from a `preact-v<version>` tag with `--provenance` and
 `id-token: write`, so npm records a SLSA build attestation next to the tarball.
 To verify a published version:
@@ -126,8 +167,10 @@ scripts/port-metrics.mjs        port table, port rate, lines per W3 lot,
                                 projection and reach counts of the spike
 scripts/probe-preact-major.mjs  the same source on another Preact major, in
                                 an isolated project
-tests/browser/          Preact vs Svelte parity fixtures and the CDP check
-                        (`npm run test:browser`, needs a Chromium on :9333)
+tests/browser/          Preact vs Svelte parity fixtures, the Search
+                        accessible-name fixture and the shared CDP harness
+                        (`npm run test:browser` and `test:browser:a11y`,
+                        need a Chromium on :9333)
 measurements/           raw timing log (input) and raw outputs of the two
                         scripts above
 .react-emit/            generated React tree (git-ignored)
@@ -171,6 +214,7 @@ npm run measure:port:check  # fails when that committed output is stale (part of
 npm run probe:preact        # Preact 11.2.0 probe (network) -> measurements/preact-major-probe.txt
 npm run styles:write        # regenerate src/styles.css from the Svelte baselines
 npm run test:browser        # Preact vs Svelte screens at 1440 and 412 (Chromium :9333)
+npm run test:browser:a11y   # Search accessible name before and after typing (Chromium :9333)
 ```
 
 `sideEffects` names `dist/runtime.js`, `dist/signals.js` and `dist/styles.css`:

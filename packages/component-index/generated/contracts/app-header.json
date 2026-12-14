@@ -1,8 +1,8 @@
 {
   "componentId": "app-header",
   "contractSource": "derived",
-  "digest": "sha256:2be4edb8cdbc68f04bcb731cf01049838a1fd47677ff31ec0a20bba44a2f91ed",
-  "entryDigest": "sha256:c1738639e4c8175f516de1f3e53e216771b3d2fccf34747c3c91bf970abc10d5",
+  "digest": "sha256:20c58e94d055f8975c26e67727828f22e30b86ab5d7f1a3fbf8d2a18a88316ad",
+  "entryDigest": "sha256:9a0fe933760834a955492a080ce6e9cf910b01bb9793ac8be509da8b5360674a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

@@ -176,6 +176,8 @@
     return { baselineY, nodes, arcs, nodeX };
   });
 
+  const hoveredArc = $derived(layout.arcs.find((a) => a.index === hoveredLinkIndex));
+
   const legendEntries = $derived(
     layout.nodes.map((node) => ({
       label: displayLabel(node.id),
@@ -258,8 +260,8 @@
 
   <ChartDataList {label} items={dataValueItems} />
 
-  {#if hoveredLinkIndex !== null && layout.arcs.find((a) => a.index === hoveredLinkIndex)}
-    {@const arc = layout.arcs.find((a) => a.index === hoveredLinkIndex)!}
+  {#if hoveredArc}
+    {@const arc = hoveredArc}
     <div
       class="st-arcDiagramChart__tooltip"
       role="presentation"
