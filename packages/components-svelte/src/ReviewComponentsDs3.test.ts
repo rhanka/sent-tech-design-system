@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 import {
+  AnchorTooLongError,
   ReviewAdapterError,
   createFixtureCommentsAdapter,
   encodeAnchor,
@@ -16,12 +17,16 @@ import CommentPin from "./lib/CommentPin.svelte";
 import CommentComposer from "./lib/CommentComposer.svelte";
 import CommentThread from "./lib/CommentThread.svelte";
 import {
+  formatAnchorEncodeError,
   formatAnchorLabel,
+  formatPinAriaLabel,
+  formatReviewError,
   isResolutionReply,
   parseCommentBody,
   parseCommentRefs,
   sanitizeActorColor,
 } from "./lib/review-markdown.js";
+import { defaultReviewLabels, fillLabel, resolveReviewLabels } from "./lib/review-labels.js";
 
 const TENANT = "ws-review";
 const TARGET: CommentTarget = { kind: "artifact", id: "art-spec-1" };
@@ -102,21 +107,45 @@ describe("DS-3: review-markdown helpers (safe markdown-lite, Ref chips, resoluti
     expect(isResolutionReply("Still investigating this edge case.")).toBeNull();
   });
 
-  it("formats anchor labels clamped to <= 140 chars and sanitizes actor colors", () => {
+  it("formats anchor labels as a short quoted excerpt, never a selector/id, and sanitizes actor colors", () => {
     const longQuote = "a".repeat(200);
-    const label = formatAnchorLabel(
-      { t: "text", q: { exact: longQuote }, v: "1" },
-      140,
-    );
-    expect(label.length).toBeLessThanOrEqual(140);
-    expect(label.endsWith("…")).toBe(true);
-    expect(formatAnchorLabel({ t: "element", sel: "section > p:nth-of-type(2)", aid: "sec-intro", v: "1" })).toBe(
-      "#sec-intro",
-    );
-    expect(formatAnchorLabel(null)).toBe("Unattached");
+    const label = formatAnchorLabel({ t: "text", q: { exact: longQuote }, v: "1" });
+    expect(Array.from(label).length).toBeLessThanOrEqual(62);
+    expect(label.endsWith("…”")).toBe(true);
+    expect(
+      formatAnchorLabel({
+        t: "element",
+        sel: "section > p:nth-of-type(2)",
+        aid: "sec-intro",
+        v: "1",
+      }),
+    ).toBe("Document passage");
+    expect(formatAnchorLabel(null)).toBe("Document passage");
+    expect(
+      formatAnchorLabel({ t: "text", q: { exact: "Quarterly revenue target" }, v: "1" }),
+    ).toBe("“Quarterly revenue target”");
 
     expect(sanitizeActorColor("#7c3aed")).toBe("#7c3aed");
     expect(sanitizeActorColor("red; background-image: url(evil)")).toBe("#64748b");
+  });
+
+  it("never leaks a selector, an id or a path through the anchor label", () => {
+    const anchors = [
+      { t: "element", sel: "main > section:nth-of-type(3) p", aid: "sec-risks", v: "1" },
+      { t: "region", rect: { x: 0.25, y: 0.5, width: 0.25, height: 0.25 }, v: "1" },
+      null,
+    ] as const;
+    for (const anchor of anchors) {
+      const label = formatAnchorLabel(anchor);
+      expect(label).not.toMatch(/[#>[\]/\\]/);
+      expect(label).not.toContain("sec-risks");
+      expect(label).not.toContain("nth-of-type");
+    }
+    // An authored formatter replaces the default entirely.
+    expect(formatAnchorLabel(null, { formatAnchorLabel: () => "custom" })).toBe("custom");
+    expect(
+      formatAnchorLabel(null, { labels: { ...defaultReviewLabels, anchorElement: "Bloc" } }),
+    ).toBe("Bloc");
   });
 });
 
@@ -560,12 +589,29 @@ describe("DS-3: CommentThread integrated with port-shaped fixture adapter", () =
       expect(document.activeElement).toBe(remountedEditBtn);
     });
 
-    // Optimistic rollback with role=alert when adapter rejects resolve (caller lacks comment right)
+    // Optimistic rollback with role=alert when adapter rejects resolve (caller lacks comment right).
+    // With no localization override the adapter's historical message is preserved (P1-5);
+    // the pack copy appears only when its key is overridden (P2-4).
     fixture.setCaller({ userId: BOB.actorId, actorKind: "human", canComment: false });
     await fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/comment right/i));
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toBe(
+        "Caller 'user-bob' does not hold the comment right.",
+      ),
+    );
     // State rolled back to Open
     expect(container.querySelector(".st-review-thread__state")?.textContent?.trim()).toBe("Open");
+
+    // The same rejection surfaces the localized pack copy when labels are overridden.
+    await rerender({
+      thread: currentThread,
+      currentUser: ALICE,
+      labels: { adapterForbidden: "Permission refusée." },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain("Permission refusée."),
+    );
 
     // Slot override for commentBody
     const customBody = createRawSnippet((params: () => { comment: ReviewComment }) => ({
@@ -573,5 +619,470 @@ describe("DS-3: CommentThread integrated with port-shaped fixture adapter", () =
     }));
     await rerender({ thread: currentThread, commentBody: customBody });
     expect(container.querySelector('[data-testid="custom-body"]')?.textContent).toBe(root.id);
+  });
+});
+
+describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial override)", () => {
+  it("keeps every default label identical to the historical copy", () => {
+    expect(defaultReviewLabels).toEqual({
+      actionFailed: "Action failed. Please try again.",
+      adapterForbidden: "You do not have permission to do that.",
+      adapterInvalidAssignee: "The assignee is not a member of this workspace.",
+      adapterInvalidBody: "Comment body must not be empty.",
+      adapterInvalidState: "Invalid comment state.",
+      adapterInvalidTarget: "Invalid comment target.",
+      adapterNotFound: "Comment thread not found.",
+      adapterProvenanceRequired: "This action requires a tool-call id.",
+      addComment: "Add comment",
+      anchorElement: "Document passage",
+      anchorInvalid: "This selection cannot be used as a comment anchor.",
+      anchorTooLong: "Selection anchor exceeds the {limit}-character limit.",
+      assignedTo: "Assigned to {name}",
+      badgeAgent: "Agent",
+      badgeNhi: "NHI",
+      cancel: "Cancel",
+      captureCancel: "Cancel",
+      captureError: "This pick could not be attached. Choose another block.",
+      capturePrompt: "Choose a block in the document, or press Escape to cancel.",
+      clusterAnnouncement: "{details}, {on}",
+      clusterThreadsMany: "{count} threads clustered",
+      clusterThreadsOne: "{count} thread clustered",
+      clusterTitle: "Clustered comment threads",
+      commentBy: "Comment by {name}",
+      commentByKind: "Comment by {name}, {kind}",
+      commentByKindSponsor: "Comment by {name}, {kind}, on behalf of {sponsor}",
+      commentCountMany: "{count} comments",
+      commentCountOne: "{count} comment",
+      composerCancel: "Cancel",
+      composerEmptyBody: "Comment cannot be empty.",
+      composerHint: "Cmd/Ctrl+Enter to submit",
+      composerHintCancel: "Cmd/Ctrl+Enter to submit · Esc to cancel",
+      composerLabel: "Comment body",
+      composerPlaceholder: "Add a comment…",
+      composerSubmit: "Comment",
+      composerTitle: "Add comment",
+      deleteComment: "Delete comment",
+      discardConfirm: "Discard draft",
+      discardKeep: "Keep editing",
+      discardMessage: "You have an unsaved comment draft. Discard it and exit review mode?",
+      discardTitle: "Discard unsaved comment draft",
+      drawerClose: "Close",
+      editComment: "Edit comment",
+      edited: "edited",
+      editedTitle: "Edited {date}",
+      kindAgent: "agent",
+      kindHuman: "human",
+      kindNhi: "nhi",
+      onBehalfOf: "on behalf of {name}",
+      orphanAnchorRemoved: "Original location removed",
+      orphanAnnouncementMany: "{count} comment threads are now unattached (orphans).",
+      orphanAnnouncementOne: "1 comment thread is now unattached (orphan).",
+      orphansEmptyMessage: "All comment threads are currently anchored to the document.",
+      orphansEmptyTitle: "No unattached threads",
+      orphansHeading: "No longer attached",
+      orphansOpen: "Open ({count})",
+      orphansOpenThread: "Open thread {threadId}",
+      panelAllThreads: "All threads",
+      panelClose: "Close comments panel",
+      panelEmptyFilter: 'No threads match the "{filter}" filter.',
+      panelEmptyFilterMine: "mine",
+      panelEmptyFilterOpen: "open",
+      panelEmptyFilterResolved: "resolved",
+      panelEmptyHint: "Select text or click an element in Review mode to start a thread.",
+      panelEmptyTitle: "No matching threads",
+      panelFilterAll: "All",
+      panelFilterGroup: "Filter comment threads",
+      panelFilterMine: "Mine",
+      panelFilterOpen: "Open",
+      panelFilterResolved: "Resolved",
+      panelTitle: "Comments",
+      panelUnattachedCount: "{count} unattached",
+      panelUnreadCount: "{count} unread",
+      pinLabel: "Thread {index}, {count}",
+      pinOn: "on '{excerpt}'",
+      pinResolved: "resolved",
+      pinsLabel: "Comment pins",
+      reanchor: "Re-anchor",
+      reopen: "Reopen",
+      replyLabel: "Reply to thread",
+      replyPlaceholder: "Reply…",
+      replyPosted: "Reply posted.",
+      replySubmit: "Reply",
+      resolve: "Resolve",
+      resolvedIn: "Resolved in {version}",
+      resolvedNotice: "Comment resolved. Reopen to reply.",
+      reviewToggleOpenCount: "{count} open",
+      reviewToggleUnreadCount: "{count} unread",
+      runLink: "Run {runId}",
+      save: "Save",
+      stateOpen: "Open",
+      stateResolved: "Resolved",
+      threadCreated: "Comment thread created.",
+      threadReopened: "Thread reopened.",
+      threadResolved: "Thread resolved.",
+      threadSectionLabel: "Comment thread {threadId}",
+      unread: "Unread",
+    });
+    expect(resolveReviewLabels()).toBe(defaultReviewLabels);
+  });
+
+  it("merges a partial override over the defaults and fills placeholders", () => {
+    const copy = resolveReviewLabels({ panelTitle: "Remarques", unread: undefined });
+    expect(copy.panelTitle).toBe("Remarques");
+    expect(copy.unread).toBe("Unread");
+    expect(copy.resolve).toBe("Resolve");
+    expect(fillLabel(copy.commentCountMany, { count: 3 })).toBe("3 comments");
+    expect(fillLabel("{count} unread", { count: 2 })).toBe("2 unread");
+    expect(fillLabel("no slot here", {})).toBe("no slot here");
+  });
+
+  it("renders CommentThread with the default copy, then with a partial override", async () => {
+    const fixture = createReviewFixture();
+    const sectionKey = encodeAnchor({
+      t: "text",
+      q: { exact: "Quarterly revenue target" },
+      v: "v1",
+    });
+    await fixture.adapter.create({
+      tenant: TENANT,
+      target: { ...TARGET, sectionKey },
+      body: "Please verify the numbers.",
+    });
+    const comments = await fixture.adapter.list(TENANT, TARGET);
+    const [thread] = groupCommentsIntoThreads(comments);
+
+    const onResolve = vi.fn();
+    const { container, rerender } = render(CommentThread, {
+      props: { thread: thread!, currentUser: ALICE, onResolve },
+    });
+
+    expect(container.querySelector(".st-review-thread__anchor")?.textContent).toBe(
+      "“Quarterly revenue target”",
+    );
+    expect(screen.getByRole("button", { name: "Resolve" })).toBeTruthy();
+    expect(container.querySelector(".st-review-thread__state")?.textContent?.trim()).toBe("Open");
+
+    await rerender({
+      thread: thread!,
+      currentUser: ALICE,
+      onResolve,
+      labels: { resolve: "Résoudre", reopen: "Réouvrir", unread: "Non lu", stateOpen: "Ouvert" },
+    });
+    expect(screen.getByRole("button", { name: "Résoudre" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Resolve" })).toBeNull();
+    expect(container.querySelector(".st-review-thread__state")?.textContent?.trim()).toBe(
+      "Ouvert",
+    );
+    // Untouched keys keep their default.
+    expect(container.querySelector(".st-review-thread__anchor")?.textContent).toBe(
+      "“Quarterly revenue target”",
+    );
+  });
+
+  it("labels anchors without a text excerpt through `labels.anchorElement` and honours the formatter prop", () => {
+    const elementAnchor = {
+      t: "element",
+      sel: "section > p:nth-of-type(4)",
+      aid: "sec-9",
+      v: "v1",
+    } as const;
+    expect(formatAnchorLabel(elementAnchor)).toBe(defaultReviewLabels.anchorElement);
+    expect(
+      formatAnchorLabel(elementAnchor, {
+        labels: resolveReviewLabels({ anchorElement: "Passage du document" }),
+      }),
+    ).toBe("Passage du document");
+    expect(formatAnchorLabel(elementAnchor, { formatAnchorLabel: () => "Bloc" })).toBe("Bloc");
+  });
+
+  it("builds the historical pin accessible name, dropping absent segments", () => {
+    expect(
+      formatPinAriaLabel({
+        index: 2,
+        count: 3,
+        unreadCount: 1,
+        resolved: true,
+        excerpt: "Quarterly revenue target",
+      }),
+    ).toBe("Thread 2, 3 comments, 1 unread, resolved, on 'Quarterly revenue target'");
+    expect(formatPinAriaLabel({ index: 1, count: 1, excerpt: "Alpha" })).toBe(
+      "Thread 1, 1 comment, on 'Alpha'",
+    );
+  });
+
+  it("clamps the pin excerpt on a code-point boundary, never splitting a surrogate pair", () => {
+    const emojiPin = formatPinAriaLabel({ index: 1, count: 2, excerpt: "🙂".repeat(100) });
+    const excerpt = emojiPin.slice(emojiPin.indexOf("'") + 1, emojiPin.lastIndexOf("'"));
+    const cps = Array.from(excerpt);
+    expect(cps).toHaveLength(60);
+    expect(cps[58]).toBe("🙂");
+    expect(cps[59]).toBe("…");
+    expect(emojiPin).toBe(`Thread 1, 2 comments, on '${"🙂".repeat(59)}…'`);
+  });
+
+  it("keeps the historical maxLength signature of formatAnchorLabel additive", () => {
+    const longTextAnchor = { t: "text", q: { exact: "x".repeat(200) }, v: "v1" } as const;
+    expect(formatAnchorLabel(longTextAnchor)).toBe(`“${"x".repeat(59)}…”`);
+    expect(formatAnchorLabel(longTextAnchor, 140)).toBe(`“${"x".repeat(139)}…”`);
+  });
+
+  it("keeps the historical numeric overload as the type-level signature", () => {
+    // `Parameters<T>` resolves against the last declared overload, which must
+    // stay the historical numeric one (P2-5). If the overload order regresses,
+    // the tuple below stops type-checking in svelte-check.
+    type NumericParams = Parameters<typeof formatAnchorLabel>;
+    const params: NumericParams = [null, 140];
+    expect(formatAnchorLabel(...params)).toBe(defaultReviewLabels.anchorElement);
+  });
+
+  it("builds pin labels from segments without altering punctuation-bearing excerpts (P2-3)", () => {
+    // clampString keeps its historical whitespace collapse, but the excerpt's
+    // own commas survive: no post-interpolation separator split may reorder it.
+    expect(formatPinAriaLabel({ index: 1, count: 1, excerpt: "Hello,  spaced, world" })).toBe(
+      "Thread 1, 1 comment, on 'Hello, spaced, world'",
+    );
+    // An excerpt whose inner ", , " would yield an empty segment under the old
+    // join-then-split is preserved verbatim: the historical split would have
+    // silently dropped the middle segment ("Draft, final").
+    expect(formatPinAriaLabel({ index: 1, count: 1, excerpt: "Draft, , final" })).toBe(
+      "Thread 1, 1 comment, on 'Draft, , final'",
+    );
+  });
+
+  it("drops absent optional pin segments from a localized template without dangling separators (P2-3)", () => {
+    const labels = resolveReviewLabels({
+      pinLabel: "Fil {index} — {count}",
+      pinResolved: "résolu",
+      pinOn: "sur « {excerpt} »",
+      commentCountOne: "{count} commentaire",
+      commentCountMany: "{count} commentaires",
+      panelUnreadCount: "{count} non lu",
+    });
+    expect(formatPinAriaLabel({ index: 1, count: 1, labels })).toBe("Fil 1 — 1 commentaire");
+    expect(
+      formatPinAriaLabel({
+        index: 2,
+        count: 2,
+        unreadCount: 1,
+        resolved: true,
+        excerpt: "Extrait",
+        labels,
+      }),
+    ).toBe("Fil 2 — 2 commentaires, 1 non lu, résolu, sur « Extrait »");
+  });
+
+  it("maps package adapter error codes onto the pack and keeps host copy external (P2-4)", () => {
+    const fr = resolveReviewLabels({
+      anchorTooLong: "L'ancre dépasse la limite de {limit} caractères.",
+      adapterNotFound: "Fil introuvable.",
+      adapterForbidden: "Permission refusée.",
+      adapterInvalidBody: "Le commentaire ne peut pas être vide.",
+      actionFailed: "Échec de l'action.",
+    });
+    expect(
+      formatReviewError(
+        new ReviewAdapterError("NOT_FOUND", 404, "Thread 'x' was not found in tenant 'y'."),
+        fr,
+      ),
+    ).toBe("Fil introuvable.");
+    expect(
+      formatReviewError(
+        new ReviewAdapterError("SECTION_KEY_TOO_LONG", 400, "sectionKey exceeds 2048 characters."),
+        fr,
+      ),
+    ).toBe("L'ancre dépasse la limite de 2048 caractères.");
+    expect(
+      formatReviewError(
+        new ReviewAdapterError("INVALID_BODY", 400, "Comment body must not be empty."),
+        fr,
+      ),
+    ).toBe("Le commentaire ne peut pas être vide.");
+    // An adapter code outside the package contract keeps the host-authored message.
+    expect(
+      formatReviewError(new ReviewAdapterError("CUSTOM" as never, 400, "Host copy."), fr),
+    ).toBe("Host copy.");
+    // Package anchor errors map through their `code` property, not only their message.
+    expect(formatReviewError(new AnchorTooLongError(3000, 2048), fr)).toBe(
+      "L'ancre dépasse la limite de 2048 caractères.",
+    );
+    // Ordinary host-authored errors stay external; non-error rejections fall back to the pack.
+    expect(formatReviewError(new Error("Host boom."), fr)).toBe("Host boom.");
+    expect(formatReviewError("boom", fr)).toBe("Échec de l'action.");
+    // No override for a code's key: the historical adapter message is preserved
+    // byte-for-byte even when other keys are overridden (P1-5).
+    expect(
+      formatReviewError(
+        new ReviewAdapterError("FORBIDDEN", 403, "Caller 'user-bob' does not hold the comment right."),
+        resolveReviewLabels({ adapterNotFound: "Fil introuvable." }),
+      ),
+    ).toBe("Caller 'user-bob' does not hold the comment right.");
+    expect(
+      formatReviewError(
+        new ReviewAdapterError("NOT_FOUND", 404, "Thread 'x' was not found in tenant 'y'."),
+      ),
+    ).toBe("Thread 'x' was not found in tenant 'y'.");
+    // Anchor encode failures map through the pack only when overridden (P2-4).
+    expect(
+      formatAnchorEncodeError(
+        { code: "INVALID_ANCHOR", message: "bad anchor shape", maxLength: 2048 },
+        resolveReviewLabels({ anchorInvalid: "Ancre invalide." }),
+      ),
+    ).toBe("Ancre invalide.");
+    expect(
+      formatAnchorEncodeError({
+        code: "ANCHOR_TOO_LONG",
+        message: "Encoded anchor length (3000) exceeds the 2048-character cap.",
+        maxLength: 2048,
+      }),
+    ).toBe("Encoded anchor length (3000) exceeds the 2048-character cap.");
+  });
+
+  it("preserves the historical main Error.code matching without an override (P2-7)", () => {
+    const historical =
+      "Encoded anchor length (3000) exceeds the 2048-character sectionKey cap.";
+    const withCode = (code: unknown, message = "Host-authored copy.") =>
+      Object.assign(new Error(message), { code });
+    // No override: `main` only normalised an exact `section_key_too_long`
+    // code, or the historical message tokens — everything else is preserved.
+    expect(formatReviewError(new AnchorTooLongError(3000, 2048))).toBe(historical);
+    expect(formatReviewError(withCode("ANCHOR_TOO_LONG"))).toBe("Host-authored copy.");
+    expect(formatReviewError(withCode("Anchor_Too_Long"))).toBe("Host-authored copy.");
+    expect(formatReviewError(withCode("SECTION_KEY_TOO_LONG"))).toBe("Host-authored copy.");
+    expect(formatReviewError(withCode(["section_key_too_long"]))).toBe("Host-authored copy.");
+    expect(formatReviewError(withCode("section_key_too_long"))).toBe(
+      "Selection anchor exceeds the 2048-character limit.",
+    );
+    expect(formatReviewError(new Error("boom ANCHOR_TOO_LONG boom"))).toBe(
+      "Selection anchor exceeds the 2048-character limit.",
+    );
+    expect(formatReviewError(new Error("Host boom."))).toBe("Host boom.");
+    // With an `anchorTooLong` override, package anchor codes localise in any case.
+    const fr = resolveReviewLabels({
+      anchorTooLong: "L'ancre dépasse la limite de {limit} caractères.",
+    });
+    const frenchTooLong = "L'ancre dépasse la limite de 2048 caractères.";
+    expect(formatReviewError(new AnchorTooLongError(3000, 2048), fr)).toBe(frenchTooLong);
+    expect(formatReviewError(withCode("anchor_too_long"), fr)).toBe(frenchTooLong);
+    expect(formatReviewError(withCode("Section_Key_Too_Long"), fr)).toBe(frenchTooLong);
+    // An unrelated override does not widen the historical matching.
+    const unrelated = resolveReviewLabels({ adapterNotFound: "Fil introuvable." });
+    expect(formatReviewError(new AnchorTooLongError(3000, 2048), unrelated)).toBe(historical);
+    expect(formatReviewError(withCode("ANCHOR_TOO_LONG"), unrelated)).toBe(
+      "Host-authored copy.",
+    );
+  });
+
+  it("localises the edit composer through the labels pack (P1-1)", async () => {
+    const fixture = createReviewFixture();
+    const sectionKey = encodeAnchor({
+      t: "text",
+      q: { exact: "Quarterly revenue target" },
+      v: "v1",
+    });
+    await fixture.adapter.create({
+      tenant: TENANT,
+      target: { ...TARGET, sectionKey },
+      body: "Please verify the numbers.",
+    });
+    const comments = await fixture.adapter.list(TENANT, TARGET);
+    const [thread] = groupCommentsIntoThreads(comments);
+
+    const labels = {
+      editComment: "Modifier le commentaire",
+      save: "Enregistrer",
+      cancel: "Annuler",
+      composerPlaceholder: "Rédigez le commentaire…",
+      composerLabel: "Corps du commentaire",
+      composerHintCancel: "Cmd/Ctrl+Entrée pour publier · Échap pour annuler",
+      composerEmptyBody: "Le commentaire ne peut pas être vide.",
+      actionFailed: "Échec de l'action.",
+    };
+    const onEditComment = vi.fn(async () => {
+      throw "network";
+    });
+    const { container } = render(CommentThread, {
+      props: {
+        thread: thread!,
+        currentUser: ALICE,
+        onEditComment,
+        labels,
+      },
+    });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Modifier le commentaire" }));
+    const editForm = container.querySelector(".st-review-thread__edit-form")!;
+    expect(editForm.querySelector("textarea")?.getAttribute("placeholder")).toBe(
+      "Rédigez le commentaire…",
+    );
+    expect(editForm.querySelector("textarea")?.getAttribute("aria-label")).toBe(
+      "Modifier le commentaire",
+    );
+    expect(editForm.querySelector(".st-review-composer__hint")?.textContent).toBe(
+      "Cmd/Ctrl+Entrée pour publier · Échap pour annuler",
+    );
+    expect(screen.getByRole("button", { name: "Enregistrer" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Annuler" })).toBeTruthy();
+
+    // Empty edit submission is refused with the localized copy, not "Comment cannot be empty."
+    await fireEvent.input(editForm.querySelector("textarea")!, { target: { value: "" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() =>
+      expect(container.textContent).toContain("Le commentaire ne peut pas être vide."),
+    );
+    expect(onEditComment).not.toHaveBeenCalled();
+
+    // A failing edit surfaces the localized generic failure, not "Action failed. Please try again."
+    await fireEvent.input(editForm.querySelector("textarea")!, {
+      target: { value: "Corps modifié." },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(container.textContent).toContain("Échec de l'action."));
+    expect(onEditComment).toHaveBeenCalledWith(expect.any(String), "Corps modifié.");
+
+    // None of the four edit-composer English defaults remains visible (P1-1).
+    expect(container.textContent).not.toContain("Add a comment…");
+    expect(container.textContent).not.toContain("Cmd/Ctrl+Enter to submit · Esc to cancel");
+    expect(container.textContent).not.toContain("Comment cannot be empty.");
+    expect(container.textContent).not.toContain("Action failed. Please try again.");
+  });
+
+  it("restores edit focus through a structural attribute when the localized label breaks selectors (P2-2)", async () => {
+    const fixture = createReviewFixture();
+    const sectionKey = encodeAnchor({
+      t: "text",
+      q: { exact: "Quarterly revenue target" },
+      v: "v1",
+    });
+    await fixture.adapter.create({
+      tenant: TENANT,
+      target: { ...TARGET, sectionKey },
+      body: "Please verify the numbers.",
+    });
+    const comments = await fixture.adapter.list(TENANT, TARGET);
+    const [thread] = groupCommentsIntoThreads(comments);
+
+    // Quotes, a backslash and a newline: the historical aria-label selector
+    // interpolation produced an invalid CSS selector and lost focus.
+    const labels = { editComment: 'Modifier \\ "le" commentaire\nsur deux lignes' };
+    const { container } = render(CommentThread, {
+      props: {
+        thread: thread!,
+        currentUser: ALICE,
+        onEditComment: vi.fn(),
+        labels,
+      },
+    });
+
+    await fireEvent.click(screen.getByRole("button", { name: labels.editComment }));
+    const editTextarea = container.querySelector(
+      ".st-review-thread__edit-form textarea",
+    ) as HTMLTextAreaElement;
+    expect(editTextarea).toBeTruthy();
+
+    await fireEvent.keyDown(editTextarea, { key: "Escape" });
+    await waitFor(() => {
+      const remountedEditBtn = container.querySelector("button[data-comment-action='edit']");
+      expect(document.activeElement).toBe(remountedEditBtn);
+    });
   });
 });

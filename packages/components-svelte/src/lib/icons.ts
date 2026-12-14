@@ -9,7 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
   CircleDashed,
-} from "@lucide/svelte";
+} from "./lucide/index.js";
 // Site marketing set (additive block, alphabetical by DS name). Lucide sources:
 // canonical names only (TriangleAlert, CircleCheck, LockOpen) — the legacy
 // aliases AlertTriangle / CheckCircle2 / Unlock are deprecated upstream. Github
@@ -77,7 +77,7 @@ import {
   Workflow,
   Wrench,
   Zap,
-} from "@lucide/svelte";
+} from "./lucide/index.js";
 import {
   Copy,
   Ellipsis,
@@ -85,10 +85,11 @@ import {
   Link as LinkIcon,
   ListChecks,
   RotateCcw,
+  Share2,
   Trash,
   Upload,
   UserPlus,
-} from "@lucide/svelte";
+} from "./lucide/index.js";
 import type { Component } from "svelte";
 
 /** Props a canonical glyph accepts. Kept minimal so the dynamic component type
@@ -193,6 +194,7 @@ const GLYPHS = {
   upload: Upload,
   copy: Copy,
   link: LinkIcon,
+  share: Share2,
   trash: Trash,
   "more-horizontal": Ellipsis,
   history: History,

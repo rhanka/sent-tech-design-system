@@ -1,3 +1,5 @@
+import { withArchimateMetrics } from "../layout/archimateGeometry.js";
+import { archimateRelationOf, type ArchimateRelationSpec } from "./archimate-sparx.js";
 import {
   archimate2Profile,
   createProfileRegistry,
@@ -479,6 +481,9 @@ export interface SceneLayoutInput {
   readonly rowPack?: RowPackOptions;
   readonly targetWidth?: number;
   readonly minReadableScale?: number;
+  readonly phoneKeepsWideCards?: boolean;
+  /** Opt-in wrapped `process@1` layout (Focus dossier path); default off. */
+  readonly processRowWrap?: boolean;
   readonly previousOrientation?: SceneOrientations;
 }
 
@@ -496,6 +501,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     isR7ConnectorPresentation(resolved.presentation, input.view, input.document) &&
     Object.values(resolved.presentation.entities).some((entry) => entry.form === "legend");
   const forwardLegendMeta = input.hints?.composition !== undefined || hasAuthoredLegend;
+  const archimateLayoutMetrics = withArchimateMetrics(input.document, input.metrics);
   const options: LayoutOptions = {
     registry: input.registry,
     ...(input.flows === undefined ? {} : { flows: input.flows }),
@@ -515,10 +521,12 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     measureLines: input.measureLines,
     collapsed: input.collapsed,
     ...(input.hints === undefined ? {} : { hints: input.hints }),
-    ...(input.metrics === undefined ? {} : { metrics: input.metrics }),
+    ...(archimateLayoutMetrics === undefined ? {} : { metrics: archimateLayoutMetrics }),
     rowPack: input.rowPack ?? {},
     targetWidth: input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
+    ...(input.phoneKeepsWideCards === undefined ? {} : { phoneKeepsWideCards: input.phoneKeepsWideCards }),
+    ...(input.processRowWrap === undefined ? {} : { processRowWrap: input.processRowWrap }),
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
@@ -656,6 +664,8 @@ export interface SceneEdgeModel {
   readonly strokeStyle?: StrokeStyle;
   /** Closed arrowhead word from the view/presentation (`arrow | none`). */
   readonly arrowhead?: ArrowheadKind;
+  /** archimate@2 relation: its notation line style and heads, painted by the Sparx-faithful painter. */
+  readonly archimate?: ArchimateRelationSpec;
   /** Closed link-emphasis word from the view/presentation (`default | emphasis`). */
   readonly emphasis?: LinkEmphasis;
   /** Single-source trimmed arrowhead geometry computed at `clearanceZoom` (DE3-L2b). */
@@ -1349,9 +1359,11 @@ function foreignInkSeat(input: {
  */
 export function resolveSceneAtZoom(
   result: SceneLaidOut,
-  input: SceneResolveInput,
+  rawInput: SceneResolveInput,
   paintZoom?: number,
 ): SceneModel {
+  const archimateMetrics = withArchimateMetrics(rawInput.document, rawInput.metrics);
+  const input: SceneResolveInput = archimateMetrics === undefined ? rawInput : { ...rawInput, metrics: archimateMetrics };
   const view = result.view;
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, view, input.resolveGlyph,
     input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
@@ -1706,6 +1718,7 @@ export function resolveSceneAtZoom(
     const resolvedEmphasis = rawEmphasis === undefined ? undefined : resolveLinkEmphasis(rawEmphasis)?.emphasis;
     const isR7Edge = r7Connectors && markers === undefined && flow === undefined;
     const combCarrier = combCarriers.get(id);
+    const archimateSpec = archimateRelationOf(semantic);
     edges.push({
       ...(markers === undefined ? {} : { markers }),
       ...(isR7Edge ? { r7: true as const } : {}),
@@ -1717,7 +1730,7 @@ export function resolveSceneAtZoom(
       ...(flow === undefined ? {} : { flow }),
       ...(bundle === undefined ? {} : { bundle }),
       ...(isR7Edge && resolvedStrokeStyle !== undefined && resolvedStrokeStyle !== "solid" ? { strokeStyle: resolvedStrokeStyle } : {}),
-      ...(isR7Edge && effectiveArrowhead !== undefined && effectiveArrowhead !== "arrow" ? { arrowhead: effectiveArrowhead } : {}),
+      ...(archimateSpec !== undefined ? { archimate: archimateSpec, arrowhead: "none" as const } : isR7Edge && effectiveArrowhead !== undefined && effectiveArrowhead !== "arrow" ? { arrowhead: effectiveArrowhead } : {}),
       ...(isR7Edge && resolvedEmphasis === "emphasis" ? { emphasis: resolvedEmphasis } : {}),
     });
     if (result.labelBoxes !== undefined && result.labelBoxes[id] === undefined && !unplacedLabelIds.has(id)) continue;
@@ -2001,7 +2014,9 @@ export function resolveSceneAtZoom(
     ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * placementZoom)
     : 0;
   const allBlockers = [...labelBlockers, ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box])];
-  let clearedLabels = linkLabels?.labels ?? (result.fit.narrowCards
+  // A flow whose layout anchored its own pills (wrapped process) keeps them
+  // exactly on their edge: the paint-time clearing would push them aside.
+  let clearedLabels = linkLabels?.labels ?? (isProcessDoc && result.labelBoxes !== undefined ? labels : result.fit.narrowCards
     ? attachPortraitLabels(labels, edges.map(edge => ({
       occurrence: edge.occurrence,
       points: edge.points,

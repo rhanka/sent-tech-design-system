@@ -1,8 +1,8 @@
 {
   "componentId": "autosave",
   "contractSource": "derived",
-  "digest": "sha256:b395d3b364de54f49989c6bdbc7e19b57ee035b40e89ade68793da25c8b6eef6",
-  "entryDigest": "sha256:a4471b5c869ba4f8debf16b18274d8dffe053b785e932c8ff661633d83207d09",
+  "digest": "sha256:09a341f161e151e3f48d2de020283b9afe61dc793aab1ec18dae73368ee8d397",
+  "entryDigest": "sha256:5a35f67795f33b301cb3880a78f860b68b7c5be6407aee9c02a4b2d5fa5c4615",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -386,7 +386,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d5b10afe7bd53fee085ea4c41021bd344f4e7e0c3f7de5a673971a0b5c1972e9",
+        "declarationDigest": "sha256:21090f1c7620ed6a7b78b4c020ac4fd5a929b651b589a29240ebed60d4a0f032",
         "declarationPath": "packages/components-vue/dist/Autosave.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AutosaveProps",

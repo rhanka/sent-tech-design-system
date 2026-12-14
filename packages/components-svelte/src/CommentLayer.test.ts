@@ -632,7 +632,7 @@ describe("DS-4: CommentLayer", () => {
     const root = makeArtifactRoot(`
       <p data-anchor-id="sel-p">Select this important clause for review.</p>
     `);
-    render(CommentLayer, {
+    const { container } = render(CommentLayer, {
       props: {
         rootEl: root,
         mode: "review",
@@ -679,7 +679,7 @@ describe("DS-4: CommentLayer", () => {
 
     await fireEvent.click(addTrigger);
     expect(screen.getByRole("textbox")).toBeTruthy();
-    expect(screen.getByText("important clause")).toBeTruthy();
+    expect(container.querySelector(".st-review-composer__quote")?.textContent).toBe("“important clause”");
 
     // Cancel composer to test keyboard focus path
     await fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
@@ -695,7 +695,7 @@ describe("DS-4: CommentLayer", () => {
 
     await fireEvent.click(kbTrigger);
     expect(screen.getByRole("textbox")).toBeTruthy();
-    expect(screen.getByText("important clause")).toBeTruthy();
+    expect(container.querySelector(".st-review-composer__quote")?.textContent).toBe("“important clause”");
   });
 
   it("renders distinct region anchors as separate pins at their respective rects instead of clustering them onto root", async () => {

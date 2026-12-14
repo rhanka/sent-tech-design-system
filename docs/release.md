@@ -1,11 +1,12 @@
 # Release
 
-Sent Tech Design System publishes twenty-four public npm packages from this private workspace root:
+Sent Tech Design System publishes twenty-six public npm packages from this private workspace root:
 
 - `@sentropic/design-system-tokens`, `@sentropic/design-system-themes` (tag `core-v<version>`, published tokens first, then themes, via the `core-v` run of `npm-publish.yml`)
 - `@sentropic/design-system-svelte`
 - `@sentropic/design-system-skills`
 - `@sentropic/design-system-react`
+- `@sentropic/design-system-preact` (tag `preact-v<version>`, its own release line through `preact-publish.yml`; the JSX source of truth for the Preact and the emitted React builds, first published at `0.1.0`)
 - `@sentropic/design-system-vue`
 - `@sentropic/design-system-angular`
 - `@sentropic/design-system-theme-canada`
@@ -24,6 +25,22 @@ Sent Tech Design System publishes twenty-four public npm packages from this priv
 - `@sentropic/diagram-codecs` (tag `diagram-codecs-v<version>`, after `svelte`)
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
+
+### Svelte dist as JavaScript, with per-component deep imports
+
+Patch bump of `@sentropic/design-system-svelte` (`0.73.0` → the next patch, `0.73.2`, tag `svelte-v0.73.2`), fixing the two packaging defects a consumer (plume-sillage) reported against the published `0.73.0`: the `dist/*.svelte` files shipped `<script lang="ts">` with annotations (an esbuild-based build failed on the first one, `Expected ")" but found "?"` at `Accordion.svelte:44`), and the exports map refused per-component deep imports (`Missing "./dist/Button.svelte" specifier`). `0.73.1` is **not** this release: hotfix #441 owns that number, which is why this branch bumps no version and `packages/components-svelte/package.json` still reads `0.73.0` — the bump to `0.73.2` happens on the tag commit, after #441 has published. The fix itself is the package's `build` script (`scripts/package-dist.mjs`, which runs `svelte-package` with `SENTROPIC_SVELTE_PACKAGE=1` and strips the script TypeScript, its `lang="ts"` attribute and the typed snippet signatures while keeping the `.d.ts` emission), the `"./*.svelte"` exports entry, and the new `test:dist` gate. No other package is republished and no pin moves: `apps/docs`, `packages/artifact-shell` and `packages/elements` keep their exact `0.73.0` pins until their next bump, which picks `0.73.2` up by moving the pin — publishing `0.73.0` again would only answer `EPUBLISHCONFLICT`.
+
+Publish order after merge: `svelte-v0.73.2` (`svelte-publish.yml`, whose `verify` job now runs `test:dist` against the freshly built dist) — no other tag in this release.
+
+### Focus-bridge occurrenceRef re-export
+
+Minor bump of `@sentropic/diagram-canvas` (`0.31.0` → `0.32.0`, tag `diagram-canvas-v0.32.0`), the next minor above `0.31.0` (no version is reused), carrying `occurrenceRef` in the `./focus-bridge` re-exports from `@sentropic/diagram-core` so every symbol `@sentropic/design-system-svelte` re-exports from that subpath exists in the published tarball. The exact pins move with it in the workspace: `apps/docs`, `components-svelte`, `components-vue`, `diagram-codecs` and `elements` pin canvas `0.32.0`, and `package-lock.json` follows. This entry bumps no consumer version, and no already-published consumer tag is republished: Elements `0.22.0` is already on npm pinning canvas `0.31.0` (tag `elements-v0.22.0` exists), so the Elements `0.32.0` pin above ships only with the next Elements version bump, never at `0.22.0`. The same holds for every other pinning consumer: its `0.32.0` pin ships at its next unpublished version, not by re-pushing a current tag.
+
+Publish order after merge (each waiting for the previous `post-publish-check` to turn green; `scripts/verify-deps-published.mjs` fails closed on unpublished pins where the workflow carries it, so the order below is mandatory):
+
+1. `diagram-canvas-v0.32.0` (`diagram-canvas-publish.yml`; its `verify-deps-published` step requires `@sentropic/diagram-core@0.20.0`, already on npm)
+2. `@sentropic/design-system-svelte` at its next version bump and tag (the consumer whose entry re-exports `occurrenceRef`; `svelte-publish.yml` fails closed until canvas `0.32.0` is on npm)
+3. The remaining pinning consumers, each at its own next version bump and tag (`vue`, `diagram-codecs`); `elements` joins this step only when its version is bumped past `0.22.0` — `elements-publish.yml` has no `verify-deps-published` step, so nothing fails closed there, but publishing `0.22.0` again would only answer `EPUBLISHCONFLICT`
 
 ### Narrow two-up equal widths in canvas
 
@@ -256,8 +273,26 @@ Measured on 2026-09-25 against the registry (`npm view <name> version` for each 
 | `@sentropic/design-system-review-core` | 0.1.0 | E404 (measured 2026-11-20) | bootstrap in `review-core-publish.yml`, tag `review-core-v<version>` |
 | `@sentropic/diagram-codecs` | 0.1.0 | unverified (new package, lot E2; `npm view @sentropic/diagram-codecs version` returns E404 until the first tag) | bootstrap in `diagram-codecs-publish.yml`, tag `diagram-codecs-v<version>` |
 | `@sentropic/design-system-citation-core` | 0.2.0 | E404 (measured 2026-12-05) | bootstrap in `citation-core-publish.yml`, tag `citation-core-v<version>` |
+| `@sentropic/design-system-preact` | 0.1.0 | unverified (never published; `private: true` in this repository until its first release lot, 2026-12-12, so no workflow here ever published it — run `npm view @sentropic/design-system-preact version` before the first tag) | bootstrap in `preact-publish.yml`, tag `preact-v<version>` |
 
 For the packages in the table (`@sentropic/diagram-canvas` and `@sentropic/diagram-codecs` pending their registry measurement), follow the bootstrap checklist above. The seven names whose registry version is behind the repository (`design-system-angular`, `dataviz-core`, `dataviz-react`, `dataviz-svelte`, `dataviz-vue`, `graph`, `design-system-skills`) exist on npm and need nothing but their tag, with the trusted publisher declared.
+
+### The Preact publication gate
+
+`preact-publish.yml`'s `verify` job is a prerequisite of both `release-guard` and `publish`, and it now ends with the two browser checks, run against the built `dist` in a pinned Chrome for Testing (`browser-actions/setup-chrome`, `CHROME_BIN`): `npm --workspace @sentropic/design-system-preact run test:browser` renders the two screens from the package and from the Svelte baselines at 1440 and 412, compares the geometry and the computed styles (a stylesheet-less negative control must diverge), and writes the PNGs; `... run test:browser:a11y` reads the Search field's computed accessible name from Chromium before and after typing. Both are local `npm run` commands too, but the gate is the point: a screen that shipped unstyled, drifted, or a field whose accessible name absorbed the clear button can no longer reach a tag. `scripts/verify-workflow-invariants.test.mjs` fails if either step loses its pinned Chrome setup or its `CHROME_BIN`.
+
+### Verifying the Preact provenance attestation
+
+`preact-publish.yml` publishes with an explicit `--provenance`, because this first publication authenticates with the temporary granular token rather than Trusted Publishing — the only flow npm signs automatically; the `publish` job's `id-token: write` permission supplies the OIDC token npm uses to sign, and the job installs npm 11.6.2, which supports the flag. Right after pushing the `preact-v<version>` tag, the release gate is the registry side:
+
+```bash
+npm view @sentropic/design-system-preact@<version> dist.attestations
+```
+
+It must print an attestation `url` and `"predicateType": "https://slsa.dev/provenance/v1"` — proof that the registry holds a SLSA provenance attestation for that exact version. No output means the publication was not signed, so the release is not accepted. Two deeper checks, when needed:
+
+- `npm audit signatures`, run in a project that installed the package: verifies the registry signature and the provenance attestation of every installed package, binding the installed tarball bytes to the signed statement.
+- `gh attestation verify <tarball> --repo rhanka/sent-tech-design-system` (gh 2.6x): verifies a GitHub *artifact* attestation for a local file; it only applies once the packed tarball carries one (an `actions/attest-build-provenance` step), which the npm publication does not create. Until then the attestation lives on the registry, and the two `npm` commands are the ones that settle it.
 
 ### citation-core
 

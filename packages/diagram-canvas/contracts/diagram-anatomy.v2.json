@@ -602,7 +602,7 @@
     "packages/components-vue/src/DiagramZone.vue": "abedd7be2f9a1d84b5451119fb536dd88215eb5a7541346301a0a7b0d7aea08b",
     "packages/components-vue/src/DiagramCardHeader.vue": "6c78015c3d3f5dd458513ae0acff9cb8b079171f8e36ab32eacf4e9cf56ed9f4",
     "packages/components-vue/src/DiagramZoneHeader.vue": "38d57a7bdbca4c6cba5c4b76825fe9c25752325df4da5717f62cbf97d431a4dc",
-    "packages/components-svelte/src/lib/IconButton.svelte": "51ea5ad55943446365e4cc4118173edb6c1b1486fb31a165403b1756e5e5ae43"
+    "packages/components-svelte/src/lib/IconButton.svelte": "4b9d70e43fd118945a8b22d3a0af956b26edc38803f916dc01bccfb7ccb1bfea"
   },
   "colors": {
     "edge": "#64748b",

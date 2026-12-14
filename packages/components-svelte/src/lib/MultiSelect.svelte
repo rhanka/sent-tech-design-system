@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-  import { ChevronDown, X } from "@lucide/svelte";
+  import { ChevronDown, X } from "./lucide/index.js";
   import type { HTMLAttributes } from "svelte/elements";
 
   type MultiSelectProps = Omit<HTMLAttributes<HTMLDivElement>, "class" | "onchange"> & {

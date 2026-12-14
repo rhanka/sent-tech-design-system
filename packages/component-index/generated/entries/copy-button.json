@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:d7093c02ce827f1d7a2072b50645a7b5be502572654dd3334b8187f4a881935c",
+      "digest": "sha256:d0a2b5b81b72b0f229a4c2d2f88b12931f7a25ce6e912fc355d964704789111c",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/CopyButton.svelte",
@@ -40,7 +40,7 @@
     "en": "Button dedicated to copying a value to the clipboard.",
     "fr": "Bouton dédié à la copie d’une valeur dans le presse-papier."
   },
-  "digest": "sha256:3ec43c5aa6d69c9784c1b4e1a617cd0a9933cdff9f1013a9e4939696251e7f33",
+  "digest": "sha256:d32128112f344e00d245e2a3ee92d2169ce4850e31edad55816c0015ba44e043",
   "displayName": "CopyButton",
   "format": "component-entry/v1",
   "frameworks": [

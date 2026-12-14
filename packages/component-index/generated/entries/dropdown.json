@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:0ee2eb4c363af5bf8871f66d90dc2910a7fc5a6a54a3ffdcb69a95de5bf93b54",
+      "digest": "sha256:78b05863d57239561f57c61d42ce34818b7a7e36198382cec963ad4549680d92",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Dropdown.svelte",
@@ -40,7 +40,7 @@
     "en": "Selection dropdown (listbox).",
     "fr": "Liste déroulante de sélection (listbox)."
   },
-  "digest": "sha256:79042a4642722233ad9aa10352bece9409866bf0c36a1d2f72cf7a12c3922f70",
+  "digest": "sha256:d2ff04c52e1dff1770940c960853f17ddfe3f4888c81398438105bc719264df1",
   "displayName": "Dropdown",
   "format": "component-entry/v1",
   "frameworks": [

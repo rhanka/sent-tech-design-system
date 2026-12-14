@@ -60,11 +60,11 @@ test("collectSentropicDeps reads every exact @sentropic/* pin of the svelte mani
   // must stay an exact pin — a range would drop out of the gate in silence.
   assert.equal(byName.get("@sentropic/diagram-canvas"), canvasManifest.version);
   // Review kit: svelte pins review-core at its exact version so svelte-publish
-  // fails closed while review-core is not yet on npm. The defer-init patch
-  // bumps the workspace to 0.2.2; svelte keeps its exact pin on the published
-  // 0.2.1 and moves it in its own bump.
+  // fails closed while review-core is not yet on npm. The reader-document
+  // challenge release bumps the workspace to 0.3.0; svelte keeps its exact pin
+  // on the published 0.2.1 and moves it in its own bump.
   assert.equal(byName.get("@sentropic/design-system-review-core"), "0.2.1");
-  assert.equal(reviewCoreManifest.version, "0.2.2");
+  assert.equal(reviewCoreManifest.version, "0.3.0");
   // sorted, and ranges/tags are ignored (only exact versions are gated)
   const names = deps.map((d) => d.name);
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));

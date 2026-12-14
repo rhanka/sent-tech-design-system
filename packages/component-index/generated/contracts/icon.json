@@ -1,8 +1,8 @@
 {
   "componentId": "icon",
   "contractSource": "derived",
-  "digest": "sha256:14c4670b635edfb44e380e0ec5a9a7de8d82e3128493f8b6ce33b504f8c62d14",
-  "entryDigest": "sha256:c6082264afef6816503b58747a9fd6075403d018da9cc97326b6f5065717b1a4",
+  "digest": "sha256:b948475e87dc45e9352e41c096b54afb68c032fe707ccce54d8ec3b91ecca444",
+  "entryDigest": "sha256:eab5ecfcc23ab4620310821fb1aa2faf287cd45041f3caa2f0a9fee720c0c7e9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -4103,6 +4103,7 @@
               "upload",
               "copy",
               "link",
+              "share",
               "trash",
               "more-horizontal",
               "history",
@@ -4129,7 +4130,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7d232699c0dccfc2998203d6a879922a42fda52650f2c8442b3060413d0ee5af",
+        "declarationDigest": "sha256:335d7756f5810cd9d396fd75aaa822e9250251a22a9cd877bfeda34f3c7173af",
         "declarationPath": "packages/components-svelte/dist/Icon.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconProps",
@@ -4273,7 +4274,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:81fbc2b8522a78c9b652c82f8a8b676a975588df6776be08090f139a42518cef",
+        "declarationDigest": "sha256:42932cdd752b5b76138cca6dd7d47974e9acbfbf35ca1453354e2c1ae123e226",
         "declarationPath": "packages/components-vue/dist/Icon.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconProps",

@@ -218,6 +218,8 @@
     return { cx, cy, inner, outer, arcs, ribbons };
   });
 
+  const hoveredRibbon = $derived(layout.ribbons.find((r) => r.index === hoveredFlowIndex));
+
   const dataValueItems = $derived(
     data
       .filter((flow) => magnitude(flow.value) > 0)
@@ -290,8 +292,8 @@
 
   <ChartDataList {label} items={dataValueItems} />
 
-  {#if hoveredFlowIndex !== null && layout.ribbons.find((r) => r.index === hoveredFlowIndex)}
-    {@const ribbon = layout.ribbons.find((r) => r.index === hoveredFlowIndex)!}
+  {#if hoveredRibbon}
+    {@const ribbon = hoveredRibbon}
     <div
       class="st-chordDiagram__tooltip"
       role="presentation"

@@ -120,7 +120,7 @@
     Moon,
     Palette,
     Sun,
-  } from "@lucide/svelte";
+  } from "./lucide/index.js";
   import AppHeader from "./AppHeader.svelte";
 
   let {
@@ -164,6 +164,8 @@
   const showColorMode = $derived(colorMode !== undefined);
   const showLocaleSelector = $derived(locale !== undefined);
   const showGithub = $derived(Boolean(githubHref));
+  const localeChoices: AppChromeLocale[] = ["fr", "en"];
+  const colorModeChoices: AppChromeColorMode[] = ["light", "dark", "auto"];
 
   function pickTheme(id: string) {
     onThemeChange?.(id);
@@ -326,7 +328,7 @@
     </button>
     {#if isLocaleOpen}
       <div class="st-appChrome__menu" role="menu">
-        {#each (["fr", "en"] as AppChromeLocale[]) as value (value)}
+        {#each localeChoices as value (value)}
           <button
             type="button"
             class="st-appChrome__menuItem"
@@ -436,7 +438,7 @@
         <div class="st-appChrome__drawerSection">
           <span class="st-appChrome__drawerLabel">{colorModeLabels.light} / {colorModeLabels.dark}</span>
           <div class="st-appChrome__drawerSwitcher">
-            {#each (["light", "dark", "auto"] as AppChromeColorMode[]) as mode (mode)}
+            {#each colorModeChoices as mode (mode)}
               <button
                 type="button"
                 class="st-appChrome__drawerBtn"
@@ -454,7 +456,7 @@
         <div class="st-appChrome__drawerSection">
           <span class="st-appChrome__drawerLabel">{localeLabel}</span>
           <div class="st-appChrome__drawerSwitcher">
-            {#each (["fr", "en"] as AppChromeLocale[]) as value (value)}
+            {#each localeChoices as value (value)}
               <button
                 type="button"
                 class="st-appChrome__drawerBtn"

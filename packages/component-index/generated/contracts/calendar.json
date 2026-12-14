@@ -1,8 +1,8 @@
 {
   "componentId": "calendar",
   "contractSource": "derived",
-  "digest": "sha256:d406e67a3fc8e7387d4ef8c3a9e762a5a8829f1798bdf3b7fabb37cc0891ed2f",
-  "entryDigest": "sha256:23008e4ef91e1717fd6409b765eb5569c17699534b803adfe81460387a4bd1cc",
+  "digest": "sha256:64837224b6b4ba20fd47211b15f911caf8d61558881121430bea1d9fc5eb633d",
+  "entryDigest": "sha256:158cf635ff683fd9a61c98ea1da836eef5c255d7209cba26455f7de7dbf5210a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -641,7 +641,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ad78162e357245b7e9259dda1794bead0840dc78c05b31da7f91cee57fae5118",
+        "declarationDigest": "sha256:50f4f7f73b780fb62c7e2e5e11077cddc824a2b2acabb815aac662b46f5112cd",
         "declarationPath": "packages/components-vue/dist/Calendar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CalendarProps",

@@ -237,6 +237,30 @@ async function verifyReact() {
   assertModuleExports("@sentropic/design-system-react", mod, minExportCounts["@sentropic/design-system-react"] ?? 0);
 }
 
+// Preact: the packed tarball is imported for real beside its two peers, and
+// the two screens of the first public release are asserted by name - they are
+// the reason the package exists, and a tree that lost them would still match a
+// bare export count. The component stylesheet is part of the contract too
+// (every page would be unstyled without it), so the subpath export is resolved
+// and its content checked, not just listed in the tarball.
+async function verifyPreact() {
+  const mod = await import("@sentropic/design-system-preact");
+  assertModuleExports("@sentropic/design-system-preact", mod, minExportCounts["@sentropic/design-system-preact"] ?? 0);
+  for (const name of ["ListReportPage", "ObjectPage", "ThemeProvider", "SideNav", "Breadcrumb", "Button", "Badge", "Search", "DataTable"]) {
+    if (typeof mod[name] !== "function") {
+      fail("@sentropic/design-system-preact", "missing " + name + " export (or not a function)");
+    }
+  }
+  const cssPath = fileURLToPath(import.meta.resolve("@sentropic/design-system-preact/styles.css"));
+  const css = readFileSync(cssPath, "utf8");
+  for (const selector of [".st-lrp__body", ".st-op__kpi-row", ".st-sidenav", ".st-breadcrumb"]) {
+    if (!css.includes(selector)) {
+      fail("@sentropic/design-system-preact", "styles.css is missing " + selector);
+    }
+  }
+  console.log("OK @sentropic/design-system-preact: entry imported, screens exported, stylesheet subpath resolved");
+}
+
 async function verifyVue() {
   const mod = await import("@sentropic/design-system-vue");
   assertModuleExports("@sentropic/design-system-vue", mod, minExportCounts["@sentropic/design-system-vue"] ?? 0);
@@ -498,30 +522,48 @@ async function verifyReviewCore() {
 // alone into its own project) belongs to scripts/verify-citation-core-consumer.mjs
 // and is driven from smoke-pack.mjs — a multi-line fixture cannot live inside a
 // single SMOKE_ placeholder. Here: the installed entry imports, exposes exactly
-// the ten runtime exports of lots 01a and 03, and the seam types are type-only.
+// the 22 functions and 2 constants of lots 01a, 03, 12 and 12b, and the seam
+// types are type-only.
 async function verifyCitationCore() {
   const name = "@sentropic/design-system-citation-core";
   const mod = await import(name);
   for (const exportName of [
+    "buildIntent",
     "buildPageText",
     "citedSourceRefToResolvedCitation",
+    "countedFields",
+    "createBundleHost",
+    "entityProgress",
     "escapeHtml",
     "findCitationInPage",
+    "freezeDraft",
     "guardCitations",
     "guardSourcePayload",
     "guardSources",
     "guardValidatorEntity",
+    "intentTarget",
+    "judgedTarget",
+    "nextUnreviewedIndex",
     "normalizeForMatch",
+    "projectField",
+    "queueOf",
     "renderSourceHtml",
+    "serializeLedger",
+    "validateIntent",
   ]) {
     if (typeof mod[exportName] !== "function") {
       fail(name, "missing " + exportName + " export (or not a function)");
       return;
     }
   }
+  // The two constants of lot 12: the §2.6 action mapping and the closed intent keys.
+  if (mod.ONTOLOGY_ACTION_KIND?.ask !== "needs-elicitation" || !Array.isArray(mod.INTENT_KEYS)) {
+    fail(name, "missing the ONTOLOGY_ACTION_KIND or INTENT_KEYS constant");
+    return;
+  }
   const runtime = Object.keys(mod).sort();
-  if (runtime.length !== 10) {
-    fail(name, "the runtime surface is 10 pure functions, found " + runtime.join(", "));
+  if (runtime.length !== 24) {
+    fail(name, "the runtime surface is 22 pure functions and 2 constants, found " + runtime.join(", "));
     return;
   }
   // The upstream contract mirror is type-only: an emitted value here would mean
@@ -541,7 +583,7 @@ async function verifyCitationCore() {
     fail(name, "findCitationInPage returned " + JSON.stringify(found));
     return;
   }
-  console.log("OK " + name + ": 10 pure exports import verified (types stay type-only)");
+  console.log("OK " + name + ": 24 pure exports import verified (types stay type-only)");
 }
 
 // Actually `import()`s the installed @sentropic/design-system-elements
@@ -851,6 +893,7 @@ const verifiers = {
   "@sentropic/design-system-skills": verifySkills,
   "@sentropic/design-system-svelte": verifySvelte,
   "@sentropic/design-system-react": verifyReact,
+  "@sentropic/design-system-preact": verifyPreact,
   "@sentropic/design-system-vue": verifyVue,
   "@sentropic/design-system-angular": verifyAngular,
   "@sentropic/graph": verifyGraph,

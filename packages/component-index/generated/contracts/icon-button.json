@@ -1,8 +1,8 @@
 {
   "componentId": "icon-button",
   "contractSource": "derived",
-  "digest": "sha256:b28fb15fefea98296377dae6ac287240637d3a1a33676970cb9b701d3593753b",
-  "entryDigest": "sha256:70db390dae2b3af3d42648271b7c15342928f1e617386ca3cf489e85fd657963",
+  "digest": "sha256:5cf0b6a8cbd97927bac5cf6b7aa339836bf6777728510b897194ee155caa276c",
+  "entryDigest": "sha256:84a6d5edaa563adf0c8859acec429a824de92dff4adc7ccdc526863a8314432b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -140,7 +140,8 @@
             "enum": [
               "sm",
               "md",
-              "lg"
+              "lg",
+              "touch"
             ]
           },
           "type": {
@@ -171,7 +172,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:6f6973db2845eda9b858152f971299801f33415e030a634de26654b58d9f7098",
+        "declarationDigest": "sha256:b6c130ccddfa67aa314504d642ea42cdf03e5d9ba8f3b3cdf1b81bfae89cb6d9",
         "declarationPath": "packages/components-svelte/dist/IconButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconButtonProps",
@@ -228,7 +229,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:622fe92254d983b8c2d1303ca7b0a786864704dc8fb5112241ab1469aecec091",
+        "declarationDigest": "sha256:b5e818727f310a3520914b8481f7c3e6254d60409e0a1c5910d5a7f1156c507d",
         "declarationPath": "packages/components-vue/dist/IconButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconButtonProps",

@@ -1,6 +1,7 @@
 <script lang="ts" module>
   import type { HTMLAttributes } from "svelte/elements";
   import type { CollaborationActor } from "@sentropic/design-system-review-core";
+  import type { ReviewLabels } from "./review-labels.js";
 
   export type CommentComposerProps = Omit<HTMLAttributes<HTMLFormElement>, "class" | "onsubmit"> & {
     author: CollaborationActor;
@@ -22,6 +23,8 @@
     quotePreview?: string;
     /** Accessible name for the composer textarea. */
     label?: string;
+    /** Label pack used for the hint line, empty-body error and generic failure copy. */
+    labels?: Partial<ReviewLabels>;
     /** Clear the textarea after a successful submission (defaults to true when initialBody is empty). */
     clearOnSubmit?: boolean;
     class?: string;
@@ -36,13 +39,14 @@
   import Button from "./Button.svelte";
   import CommentAuthorship from "./CommentAuthorship.svelte";
   import { formatReviewError, handleFocusTrapKeydown } from "./review-markdown.js";
+  import { resolveReviewLabels } from "./review-labels.js";
 
   let {
     author,
     sponsor,
-    placeholder = "Add a comment…",
-    submitLabel = "Comment",
-    cancelLabel = "Cancel",
+    placeholder,
+    submitLabel,
+    cancelLabel,
     initialBody = "",
     autofocus = true,
     trapFocus = true,
@@ -51,7 +55,8 @@
     anchorError = null,
     error = null,
     quotePreview,
-    label = "Comment body",
+    label,
+    labels: labelsProp,
     clearOnSubmit,
     class: className,
     onSubmit,
@@ -59,6 +64,13 @@
     onDraftChange,
     ...rest
   }: CommentComposerProps = $props();
+
+  const copy = $derived(resolveReviewLabels(labelsProp));
+  // Explicit props win; otherwise the label pack owns the copy so hosts can localize it.
+  const placeholderText = $derived(placeholder ?? copy.composerPlaceholder);
+  const submitText = $derived(submitLabel ?? copy.composerSubmit);
+  const cancelText = $derived(cancelLabel ?? copy.composerCancel);
+  const labelText = $derived(label ?? copy.composerLabel);
 
   let formEl: HTMLFormElement | undefined = $state();
   let textareaEl: HTMLTextAreaElement | undefined = $state();
@@ -123,7 +135,7 @@
 
     const trimmed = body.trim();
     if (trimmed.length === 0) {
-      localError = "Comment cannot be empty.";
+      localError = copy.composerEmptyBody;
       textareaEl?.focus();
       return;
     }
@@ -143,7 +155,7 @@
       }
     } catch (err) {
       failed = true;
-      localError = formatReviewError(err);
+      localError = formatReviewError(err, copy);
     } finally {
       internalSubmitting = false;
     }
@@ -189,7 +201,7 @@
   onsubmit={handleFormSubmit}
 >
   <div class="st-review-composer__header">
-    <CommentAuthorship {author} {sponsor} size="sm" />
+    <CommentAuthorship {author} {sponsor} size="sm" labels={copy} />
   </div>
 
   {#if quotePreview}
@@ -201,10 +213,10 @@
       bind:this={textareaEl}
       class="st-review-composer__textarea"
       bind:value={body}
-      {placeholder}
+      placeholder={placeholderText}
       rows="3"
       disabled={disabled || isBusy}
-      aria-label={label}
+      aria-label={labelText}
       aria-invalid={displayedError ? "true" : undefined}
       aria-describedby={displayedError ? errorId : undefined}
       oninput={handleInput}
@@ -220,7 +232,7 @@
 
   <div class="st-review-composer__footer">
     <span class="st-review-composer__hint">
-      {onCancel ? "Cmd/Ctrl+Enter to submit · Esc to cancel" : "Cmd/Ctrl+Enter to submit"}
+      {onCancel ? copy.composerHintCancel : copy.composerHint}
     </span>
     <div class="st-review-composer__actions">
       {#if onCancel}
@@ -231,7 +243,7 @@
           disabled={isBusy}
           onclick={handleCancel}
         >
-          {cancelLabel}
+          {cancelText}
         </Button>
       {/if}
       <Button
@@ -240,7 +252,7 @@
         size="sm"
         disabled={disabled || isBusy}
       >
-        {submitLabel}
+        {submitText}
       </Button>
     </div>
   </div>

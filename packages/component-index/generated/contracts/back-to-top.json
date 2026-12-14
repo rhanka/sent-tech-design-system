@@ -1,8 +1,8 @@
 {
   "componentId": "back-to-top",
   "contractSource": "derived",
-  "digest": "sha256:c10f50358868b325928f693ee5c1d1ccaab39e5f3d05768bd91d828e53af3892",
-  "entryDigest": "sha256:cd7b43c91702b00b83a82f8c4f5e10eda2085ae15a1e11436b777010680d8abd",
+  "digest": "sha256:648280f549211b6048521c7b039142f60762874dba230cbb7fbd4554e48eed9c",
+  "entryDigest": "sha256:c9a0ff61eceb123fb1a3e2db15a861840f49bda523ce3f8bbce538b2e89b0857",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -196,7 +196,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:94b5f52cccfcc2137aca3ac8f02c3518bdf77cf1e1c44d98c21feb7532d41c77",
+        "declarationDigest": "sha256:e6504c2abe6d28ba734c54e382bd8c264a7ffa89869b689f890f2c10ae856a36",
         "declarationPath": "packages/components-vue/dist/BackToTop.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BackToTopProps",

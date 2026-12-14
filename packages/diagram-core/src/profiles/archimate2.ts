@@ -89,16 +89,30 @@ const pair = (id: string, entityTypes?: readonly string[], targets: readonly str
   roles: [role("source", targets, entityTypes), role("target", targets, entityTypes)],
 });
 
+/**
+ * ArchiMate types that may nest children by composition / aggregation (the
+ * reference draws them as frames around their parts): active structure,
+ * collaborations, composite and behaviour elements that decompose. Besides
+ * `grouping`, these are valid `parent` ends of `groupingContainment`.
+ */
+export const ARCHIMATE_NESTABLE_TYPES: readonly string[] = [
+  "grouping", "location", "plateau", "product",
+  "business-actor", "business-role", "business-collaboration", "business-function", "business-process", "business-interaction",
+  "application-component", "application-collaboration", "application-function", "application-process", "application-interaction",
+  "node", "device", "system-software", "technology-collaboration", "technology-function", "technology-process", "technology-interaction",
+  "capability", "value-stream", "resource", "work-package", "facility", "equipment",
+];
+
 const hierarchy = (
   id: string,
   hierarchyId: string,
-  parentType: string,
+  parentTypes: readonly string[],
   childTypes?: readonly string[],
 ): JsonRecord => ({
   id,
   label: id,
   direction: "directed",
-  roles: [role("parent", ["entity"], [parentType]), role("child", ["entity"], childTypes)],
+  roles: [role("parent", ["entity"], parentTypes), role("child", ["entity"], childTypes)],
   hierarchy: { id: hierarchyId, shape: "tree", parentRole: "parent", childRole: "child" },
 });
 
@@ -137,7 +151,7 @@ function buildDeclaration(): Record<string, unknown> {
               ? { attributes: [bool("directed")] }
               : {}),
       })),
-      hierarchy("groupingContainment", "archimate-grouping", "grouping", ["element"]),
+      hierarchy("groupingContainment", "archimate-grouping", ARCHIMATE_NESTABLE_TYPES, ["element"]),
     ],
     constraints: [
       { kind: "acyclic-hierarchy", hierarchyId: "archimate-grouping" },
