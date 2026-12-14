@@ -591,8 +591,10 @@ export interface SceneNodeModel {
  * hidden along its whole run inside the zone while its label, painted last,
  * stays visible. The frame also paints its own footer text where routes run:
  * the connector layer is masked over it (`sceneConnectorMask`), so a route
- * leaving a zone passes behind its footer text. A `box` is atomic (card, collapsed zone, ERD card, legend
- * key, label node): a route ends on its border and stays under it.
+ * leaving a zone passes behind its footer text. A `box` is atomic (card, collapsed zone, legend
+ * key, label node): a route ends on its border and stays under it. An ERD card paints on the
+ * `frame` plane: its notation ends every relationship with a cardinality marker and labels the
+ * connector, so the card must sit under both (DESIGN-r2 §10.2).
  *
  * The order matches the scene frame (`scene.ts`): a container sits on a
  * negative plane, a connector between two cards on plane 0, under the cards.
@@ -604,6 +606,12 @@ export function scenePaintPlane(
 ): ScenePaintPlane {
   if (node.kind === "process" && node.processBox?.kind === "lane") return "frame";
   if (node.kind === "state" && node.stateBox?.variant === "composite" && (node.z ?? 0) < 0) return "frame";
+  // RC2: an ERD paints cards, then connectors, then IE cardinality markers,
+  // then relationship pills (DESIGN-r2 §10.2). Painting a card as a `box` puts
+  // it above the connectors, so it hides the markers its own relationships end
+  // with. The plane is part of the shared scene model, so the static SVG and
+  // every framework host obey the same order from one rule.
+  if (node.kind === "erd") return "frame";
   return node.kind === "zone" && !node.collapsed ? "frame" : "box";
 }
 
@@ -680,6 +688,8 @@ export interface SceneLabelModel {
   readonly bundle?: { readonly header: string; readonly groups: readonly BundleLabelGroup[] };
   readonly leader?: readonly Vec2[];
   readonly erd?: boolean;
+  /** A pill sized and placed by the ERD plan: painted at 12 world units on its own box (§8). */
+  readonly erdPill?: true;
   readonly onRoute?: true;
   /** The pill drops its border: no room for the 6 CSS px card clearance (PR #440 r5, last resort). */
   readonly bare?: true;
@@ -1573,7 +1583,9 @@ export function resolveSceneAtZoom(
       entity: node.entity,
       kind,
       collapsed: (kind === "zone" || kind === "erd") && collapsed.has(node.occurrence),
-      ...(erd ? { erd: measureErdCard(input.document, node.entity as EntityRef, collapsed.has(node.occurrence), input.measureLines) } : {}),
+      // The card is measured on the frame the layout gave it: the plan owns the
+      // 16:9 width, the scene only paints inside it (DESIGN-r2 §4.1, §6.1).
+      ...(erd ? { erd: measureErdCard(input.document, node.entity as EntityRef, collapsed.has(node.occurrence), input.measureLines, node.rect.width) } : {}),
       ...(processBox === undefined ? {} : { processBox }),
       ...(stateBox === undefined ? {} : { stateBox }),
       rect: node.rect,
@@ -1613,10 +1625,13 @@ export function resolveSceneAtZoom(
   // is 18 world units at every display scale (lot R2, A-04) above a 7 px
   // floor (owner report of 09/12: between the old 8 px floor, too large,
   // and no floor, too small at phone fit). ERD role labels hold 12 px
-  // (owner report of 02/12).
+  // (owner report of 02/12). An ERD plan sizes its pills itself (12 world
+  // units, 8 CSS px floor at the plan scale).
   /** Minimum CSS px between a link pill outer edge and a card (PR #440 r5). */
   const PILL_CARD_CLEARANCE_CSS_PX = 6;
-  const labelFloor = r7Connectors ? (isFlowDoc ? MIN_EDGE_LABEL_CSS_PX : r7LabelContract ? MIN_R7_EDGE_LABEL_CSS_PX : undefined) : erd ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
+  const labelFloor = r7Connectors
+    ? (isFlowDoc ? MIN_EDGE_LABEL_CSS_PX : r7LabelContract ? MIN_R7_EDGE_LABEL_CSS_PX : undefined)
+    : erd && result.erdLabels === undefined ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
   const overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
     ? Math.ceil(labelFloor * edgeLabelFloorSlip / paintZoom * 64) / 64
     : undefined;
@@ -1781,7 +1796,8 @@ export function resolveSceneAtZoom(
       allocatedLines: DEFAULT_ALLOCATED_LINES["edge-label"],
       folded: false,
     });
-    let lines = semantic?.profile === 'erd@1' ? wrapErdText(label, ERD_GEOMETRY.labelWidth, input.measureLines) : layout.lines;
+    const planned = semantic?.profile === 'erd@1' ? result.erdLabels?.[id] : undefined;
+    let lines = planned ?? (semantic?.profile === 'erd@1' ? wrapErdText(label, ERD_GEOMETRY.labelWidth, input.measureLines) : layout.lines);
     let labelSize = semantic?.profile === 'erd@1' ? { width: ERD_GEOMETRY.labelWidth, height: lines.length * ERD_GEOMETRY.lineHeight } : { width: layout.width, height: layout.height };
     // Constrained multi-word label (owner report of 09/12): when the free
     // run of the route — its longest straight segment less the clearances
@@ -1827,7 +1843,7 @@ export function resolveSceneAtZoom(
   if (input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "sequence@1") {
     bounds = { x: 0, y: 0, width: result.fit.width, height: result.fit.height };
   }
-  let placements: ReadonlyMap<string, { readonly box: Rect } | undefined> = erd ? placeErdRoleLabels(entries, blockers, margin) : result.labelBoxes === undefined
+  let placements: ReadonlyMap<string, { readonly box: Rect } | undefined> = erd && result.labelBoxes === undefined ? placeErdRoleLabels(entries, blockers, margin) : result.labelBoxes === undefined
     ? placeEdgeLabels(entries, blockers, margin)
     : new Map(Object.entries(result.labelBoxes).map(([id, box]) => [id, { box }]));
   // A missed layout slot still needs a measured pill for paint-time placement.
@@ -1857,7 +1873,8 @@ export function resolveSceneAtZoom(
     const chip = bundle?.relations === undefined ? undefined
       : bundle.chip ?? measureBundleLabel(bundle.relations, edgeLabelMeasure, input.metrics?.bundleLabelMaxWidth);
     // A wrapped label keeps the placement centre (on the route) and takes
-    // the wrapped size, scaled like every other label box.
+    // the wrapped size, scaled like every other label box. An ERD planned pill
+    // keeps the box its plan routed at and paints as a pill.
     const wrappedSize = wrappedLabelSizes.get(id);
     const sizedBox = wrappedSize === undefined ? scaledBox : {
       x: scaledBox.x + (scaledBox.width - wrappedSize.width * labelScale) / 2,
@@ -1865,7 +1882,7 @@ export function resolveSceneAtZoom(
       width: wrappedSize.width * labelScale,
       height: wrappedSize.height * labelScale,
     };
-    labels.push({ occurrence: id as SceneOccurrenceRef, lines: labelLines.get(id) ?? [], box: sizedBox, ...(erd ? { erd: true } : {}), ...("leader" in placement ? { leader: placement.leader as readonly Vec2[] } : {}),
+    labels.push({ occurrence: id as SceneOccurrenceRef, lines: labelLines.get(id) ?? [], box: sizedBox, ...(erd ? { erd: true } : {}), ...(erd && result.erdLabels !== undefined ? { erdPill: true as const } : {}), ...("leader" in placement ? { leader: placement.leader as readonly Vec2[] } : {}),
       ...(result.edgeBundles?.[id] === undefined ? {} : { title: result.edgeBundles[id]!.title }),
       ...(chip === undefined ? {} : { bundle: labelScale === 1 ? chip : {
         ...chip, groups: chip.groups.map(group => ({ ...group, top: group.top * labelScale, height: group.height * labelScale })),
@@ -2048,9 +2065,15 @@ export function resolveSceneAtZoom(
     ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * placementZoom)
     : 0;
   const allBlockers = [...labelBlockers, ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box])];
-  // A flow whose layout anchored its own pills (wrapped process) keeps them
-  // exactly on their edge: the paint-time clearing would push them aside.
-  let clearedLabels = linkLabels?.labels ?? (isProcessDoc && result.labelBoxes !== undefined ? labels : result.fit.narrowCards
+  // A planned pill is final geometry: an ERD pill (DESIGN-r2 §6.1), and a flow
+  // whose layout anchored its own pills on their edge (wrapped process), both
+  // keep the layout's boxes, since the paint-time clearing would push them
+  // aside. The ERD plan wins over link placement; a process doc places none.
+  const keepsPlannedPills = erd && result.erdLabels !== undefined;
+  const keepsAnchoredPills = isProcessDoc && result.labelBoxes !== undefined;
+  let clearedLabels = keepsPlannedPills
+    ? labels
+    : linkLabels?.labels ?? (keepsAnchoredPills ? labels : result.fit.narrowCards
     ? attachPortraitLabels(labels, edges.map(edge => ({
       occurrence: edge.occurrence,
       points: edge.points,
