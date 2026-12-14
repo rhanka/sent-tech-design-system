@@ -34,6 +34,13 @@ let _accordionCounter = 0;
 // Vue and Preact ports render it through their icon component, so its path
 // (`m6 9 6 6 6-6`), its 18px box and its 2.25 stroke stay one fact across the
 // four packages — the consumer witness compares exactly those numbers.
+//
+// No `strokeWidth` input on purpose. Icon's default already writes
+// `stroke-width="2.25"`, which the `@layer st-icon` token rule
+// (`.st-icon[stroke-width="2.25"]:not([data-st-icon-stroke])`) rewrites to
+// `--st-component-icon-strokeWidth`; passing the prop marks the SVG
+// `data-st-icon-stroke="prop"` and opts the chevron out of theming. Vue passes
+// none, so neither does this port: the chevron follows the token.
 @Component({
   selector: "st-accordion",
   standalone: true,
@@ -54,13 +61,13 @@ let _accordionCounter = 0;
             >
               @if (resolvedAlign === 'start') {
                 <span class="st-accordion__icon" aria-hidden="true">
-                  <st-icon name="chevron-down" [size]="18" [strokeWidth]="2.25"></st-icon>
+                  <st-icon name="chevron-down" [size]="18"></st-icon>
                 </span>
               }
               <span class="st-accordion__title">{{ item.title }}</span>
               @if (resolvedAlign !== 'start') {
                 <span class="st-accordion__icon" aria-hidden="true">
-                  <st-icon name="chevron-down" [size]="18" [strokeWidth]="2.25"></st-icon>
+                  <st-icon name="chevron-down" [size]="18"></st-icon>
                 </span>
               }
             </button>

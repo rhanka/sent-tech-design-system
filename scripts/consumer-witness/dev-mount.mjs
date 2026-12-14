@@ -16,13 +16,16 @@
  * Both modes stage `dist/` as an installed directory, link every dependency
  * from this workspace (no install), mount `Accordion` (with its chevrons), a
  * `Button` carrying an `Icon`, bare `Icon`s (default stroke and an explicit
- * one), and a `DataTable`, then drive headless Chromium over CDP — 9333 by
- * default, the owner's port — and assert the render *and* the computed styles:
+ * one), and a `DataTable`, then drive headless Chromium — attached to
+ * `ST_CDP_ENDPOINT` (9333, the owner's port) when it names one, launched from
+ * `CHROME_BIN` otherwise, which is what CI has — and assert the render *and*
+ * the computed styles:
  * `st-icon` class, default stroke 2.25, the explicit stroke surviving, the
  * themed override taking effect, the `@layer st-icon` rule reaching the
- * document from `dist/styles.css`, and the Accordion chevron's path and stroke,
- * which the four ports route through their icon component and must therefore
- * share.
+ * document from `dist/styles.css`, and the Accordion chevron's box, path and
+ * stroke — compared against the same numbers in all five ports through
+ * `chevron-parity.mjs`, themed step included, so a port that pins the stroke on
+ * the SVG instead of letting the token drive it fails here.
  *
  * Usage:
  *   node scripts/consumer-witness/dev-mount.mjs --framework react [--mode vite]
@@ -38,6 +41,9 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { openBrowser } from "./browser.mjs";
+import { THEME_STROKE, chevronProblems, chevronRow } from "./chevron-parity.mjs";
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..", "..");
 const requireWorkspace = createRequire(path.join(REPO_ROOT, "package.json"));
@@ -51,7 +57,7 @@ if (!framework) throw new Error("--framework react|vue|angular|preact is require
 const mode = args.get("mode") ?? "vite";
 const shot = args.get("shot") ?? null;
 const jsonOut = args.get("json") ?? null;
-const cdp = process.env.ST_CDP_ENDPOINT ?? "http://127.0.0.1:9333";
+const cdp = process.env.ST_CDP_ENDPOINT ?? null;
 
 const PACKAGES = {
   react: { dir: "components-react", name: "@sentropic/design-system-react" },
@@ -470,6 +476,9 @@ const PINS = () => {
     chevronPath: chevrons[0]?.querySelector("path")?.getAttribute("d") ?? null,
     chevronBox: chevrons[0]?.getAttribute("width") ?? null,
     chevronStroke: chevrons[0] ? getComputedStyle(chevrons[0]).strokeWidth : null,
+    // The marker Icon writes when it was handed an explicit strokeWidth: the
+    // one attribute that takes the chevron out of the stroke token's reach.
+    chevronMarker: chevrons[0]?.getAttribute("data-st-icon-stroke") ?? null,
     buttonCount: document.querySelectorAll("#toolbar button").length,
     buttonText: text("#toolbar button"),
     buttonIcon: Boolean(buttonIcon),
@@ -514,14 +523,21 @@ async function drive(url, page) {
     process.stderr.write(`mount timeout; console so far:\n${problems.join("\n")}\n`);
   }
   const pins = await page.evaluate(PINS);
+  // The stroke token, applied to both the bare Icon and the Accordion's
+  // chevron in the same pass: the chevron is the half jsdom and a static CSS
+  // read cannot vouch for, and the half the five ports diverged on.
   const themed = await page.evaluate(() => {
     const icon = document.querySelector("#icon svg");
+    const chevron = document.querySelector(
+      "#accordion .st-accordion__icon svg, #accordion st-icon svg, #accordion .st-accordion__trigger svg"
+    );
     document.documentElement.style.setProperty("--st-component-icon-strokeWidth", "3px");
     const themedStroke = icon ? getComputedStyle(icon).strokeWidth : null;
+    const chevronTokenStroke = chevron ? getComputedStyle(chevron).strokeWidth : null;
     document.documentElement.style.removeProperty("--st-component-icon-strokeWidth");
-    return themedStroke;
+    return { themedStroke, chevronTokenStroke };
   });
-  const pinned = { ...pins, themedStroke: themed };
+  const pinned = { ...pins, ...themed };
 
   // The half jsdom cannot answer: that the shipped stylesheet's token rules
   // actually reach the SVG in a browser and compute to the DS defaults. The
@@ -533,9 +549,6 @@ async function drive(url, page) {
   const expected = {
     accordionTriggers: 3,
     chevronCount: 3,
-    chevronBox: "18",
-    chevronPath: "m6 9 6 6 6-6",
-    chevronStroke: "2.25px",
     buttonCount: 1,
     buttonIcon: true,
     buttonText: "Settings",
@@ -543,7 +556,7 @@ async function drive(url, page) {
     iconRole: "img",
     defaultStroke: "2.25px",
     explicitStroke: "1.5px",
-    themedStroke: "3px",
+    themedStroke: THEME_STROKE,
     tableRows: 2
   };
   for (const [name, value] of Object.entries(expected)) {
@@ -551,6 +564,18 @@ async function drive(url, page) {
       problems.push(`pin ${name}: expected ${JSON.stringify(value)}, got ${JSON.stringify(pinned[name])}`);
     }
   }
+  // The chevron is compared against the same numbers in all five ports
+  // (`chevron-parity.mjs`), not against a literal copied into this file.
+  problems.push(
+    ...chevronProblems(framework, {
+      box: pinned.chevronBox,
+      path: pinned.chevronPath,
+      stroke: pinned.chevronStroke,
+      tokenStroke: pinned.chevronTokenStroke,
+      class: pinned.chevronClass,
+      marker: pinned.chevronMarker
+    })
+  );
   if (!/st-icon/.test(pinned.iconClass ?? "")) problems.push(`pin iconClass: no st-icon class in ${JSON.stringify(pinned.iconClass)}`);
   if (!/plume/.test(pinned.tableText ?? "")) problems.push("pin tableText: the first row did not render");
   if ((pinned.iconRuleSheets ?? []).length === 0) problems.push("pin iconRuleSheets: no stylesheet carries --st-component-icon-strokeWidth");
@@ -567,6 +592,7 @@ async function main() {
   let server;
   let browser;
   const report = { framework, mode, cdp };
+  let opened;
   try {
     const { app } = stage(work);
     let url;
@@ -607,12 +633,24 @@ async function main() {
     }
     report.url = url;
 
-    browser = await puppeteer.connect({ browserURL: cdp });
+    // Attached when ST_CDP_ENDPOINT names a running Chromium, launched from
+    // CHROME_BIN otherwise: a CI runner has the binary, not a live endpoint.
+    opened = await openBrowser(puppeteer, { endpoint: process.env.ST_CDP_ENDPOINT });
+    browser = opened.browser;
+    report.browser = { attached: opened.attached, executablePath: opened.executablePath, version: opened.version };
     const page = await browser.newPage();
     await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
     const driven = await drive(url, page);
     report.pins = driven.pins;
     report.problems = driven.problems;
+    // The same row the summary prints, so `parity.mjs` can read the table
+    // out of the reports instead of scraping stdout.
+    report.chevron = chevronRow(framework, {
+      box: driven.pins.chevronBox,
+      path: driven.pins.chevronPath,
+      stroke: driven.pins.chevronStroke,
+      tokenStroke: driven.pins.chevronTokenStroke
+    });
     if (shot) {
       mkdirSync(path.dirname(shot), { recursive: true });
       await page.screenshot({ path: shot, fullPage: true });
@@ -620,7 +658,7 @@ async function main() {
     }
     await page.close();
   } finally {
-    if (browser) await browser.disconnect();
+    if (opened) await opened.close();
     if (server) await server.close();
     rmSync(work, { recursive: true, force: true });
   }
@@ -634,8 +672,12 @@ async function main() {
     mode,
     accordionTriggers: pins.accordionTriggers,
     chevronCount: pins.chevronCount,
-    chevronPath: pins.chevronPath,
-    chevronStroke: pins.chevronStroke,
+    chevron: chevronRow(framework, {
+      box: pins.chevronBox,
+      path: pins.chevronPath,
+      stroke: pins.chevronStroke,
+      tokenStroke: pins.chevronTokenStroke
+    }),
     buttonIcon: pins.buttonIcon,
     defaultStroke: pins.defaultStroke,
     explicitStroke: pins.explicitStroke,
