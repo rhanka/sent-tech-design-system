@@ -16,6 +16,11 @@
 // more of the port is a follow-up, not a promise this file makes: the package
 // README states exactly which components carry CSS.
 //
+// One block is NOT composed: `PORT_RULES` closes the file and carries the few
+// rules a ported component needs and the Svelte baseline cannot express, all of
+// them keyed on a structure only the port renders (so a Svelte render never
+// matches them). Each rule states its reason there.
+//
 // HOW THE SVELTE SOURCE IS READ
 // - every `<style>` block of the .svelte file, in source order;
 // - `:global(...)` wrappers are unwrapped: `:global(.x)` -> `.x`. Svelte only
@@ -67,6 +72,60 @@ const HEADER = [
   "",
 ].join("\n");
 
+// Rules the port needs and the Svelte baseline cannot carry, appended after the
+// composed blocks. Every selector is keyed on a DOM shape only the Preact render
+// produces, so a Svelte render never matches one of them and the baseline stays
+// the reference the parity check measures against.
+export const PORT_RULES = [
+  "/* --- port-only rules: shapes the Svelte baseline cannot express --- */",
+  "",
+  "/* Search: the clear button sits OUTSIDE the <label>.",
+  " *",
+  " * A <button> nested in a <label> contributes its accessible name to the",
+  " * label's text alternative, so the input was announced as",
+  " * \"Search invoices Clear search\" once the field carried text. The port",
+  " * renders the button as a sibling of the label (src/Search.tsx) and lays it",
+  " * over the field box here: out of the flex flow, at the box's right edge,",
+  " * vertically centred, with the input reserving its width. `.st-field >",
+  " * .st-search__clear` is the sibling relationship only the port has, so none",
+  " * of these rules can reach a Svelte render. */",
+  ".st-field:has(> .st-search__clear) {",
+  "  position: relative;",
+  "}",
+  "",
+  ".st-field > .st-search__clear {",
+  "  /* The box padding rides a margin, not a `calc()` sum: the sent-tech theme",
+  "     declares `--st-component-search-paddingRight: 0`, a unitless zero that",
+  "     `calc()` cannot add to a length (the whole declaration would be invalid",
+  "     at computed-value time and the button would fall back to its static",
+  "     position). A margin takes a unitless zero as well as a length. */",
+  "  inset-inline-end: 0.25rem;",
+  "  margin-inline-end: var(--st-component-search-paddingRight, var(--st-component-search-paddingInline, 0px));",
+  "  position: absolute;",
+  "}",
+  "",
+  "/* The input reserves the space the button took in the flow. The box padding",
+  "   cancels out - it moves the button and the input's right edge together - so",
+  "   this is the button (1.5rem), its 0.25rem offset and a 0.25rem gap. */",
+  ".st-field:has(> .st-search__clear) .st-search__control {",
+  "  padding-inline-end: 2rem;",
+  "}",
+  "",
+  "/* Centre the 1.5rem button in the box the size modifier gives it. */",
+  ".st-field:has(.st-search--sm) > .st-search__clear {",
+  "  inset-block-end: calc((var(--st-component-control-smHeight, 2rem) - 1.5rem) / 2);",
+  "}",
+  "",
+  ".st-field:has(.st-search--md) > .st-search__clear {",
+  "  inset-block-end: calc((var(--st-component-control-mdHeight, 2.5rem) - 1.5rem) / 2);",
+  "}",
+  "",
+  ".st-field:has(.st-search--lg) > .st-search__clear {",
+  "  inset-block-end: calc((var(--st-component-control-lgHeight, 3rem) - 1.5rem) / 2);",
+  "}",
+  "",
+].join("\n");
+
 // `:global(.st-icon)` -> `.st-icon`. Balanced-paren aware: Svelte also writes
 // `:global(:where(...))`, which a single-level regex silently leaves in place.
 // Comments are skipped so a doc comment that mentions the wrapper is left
@@ -112,21 +171,35 @@ function dedent(block) {
     .join("\n");
 }
 
-export function styleBlocks(source, file = "component.svelte") {
+// A baseline can carry its rules in a stylesheet beside the component instead
+// of a `<style>` block: `Icon`'s are all `:global(...)`, so nothing needs
+// Svelte's scoping and they live in `icon.css`, which the component imports.
+// A consumer's dev server then reads a real file rather than a virtual style
+// module. The baseline of such a component is that stylesheet.
+function importedStylesheets(source, dir) {
+  return [...source.matchAll(/import\s+"(\.\/[^"]+\.css)"/g)].map(([, imported]) =>
+    readFileSync(join(dir, imported), "utf8"),
+  );
+}
+
+export function styleBlocks(source, file = "component.svelte", dir) {
   const blocks = [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((match) => match[1]);
-  if (blocks.length === 0) {
+  if (blocks.length > 0) return blocks.map((block) => unwrapGlobal(dedent(block)));
+  const imported = dir === undefined ? [] : importedStylesheets(source, dir);
+  if (imported.length === 0) {
     throw new Error(`${file}: no <style> block to compose from the Svelte baseline`);
   }
-  return blocks.map((block) => unwrapGlobal(dedent(block)));
+  return imported.map((css) => unwrapGlobal(dedent(css)));
 }
 
 export function composeStyles(svelteLibDir = defaultSvelteLibDir, baseline = BASELINE) {
   const sections = baseline.map((name) => {
     const relative = `packages/components-svelte/src/lib/${name}.svelte`;
-    const css = styleBlocks(readFileSync(join(svelteLibDir, `${name}.svelte`), "utf8"), relative).join("\n\n");
+    const source = readFileSync(join(svelteLibDir, `${name}.svelte`), "utf8");
+    const css = styleBlocks(source, relative, svelteLibDir).join("\n\n");
     return `/* --- ${name}: ${relative} --- */\n${css}`;
   });
-  return `${HEADER}\n${sections.join("\n\n")}\n`;
+  return `${HEADER}\n${sections.join("\n\n")}\n\n${PORT_RULES}`;
 }
 
 export function checkStyles(dir = packageDir, svelteLibDir = defaultSvelteLibDir, baseline = BASELINE) {

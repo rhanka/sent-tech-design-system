@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { HTMLInputAttributes } from "svelte/elements";
-  import { Search as SearchIcon, X } from "@lucide/svelte";
+  import { Search as SearchIcon, X } from "./lucide/index.js";
 
   type SearchProps = Omit<HTMLInputAttributes, "class" | "size" | "type" | "value"> & {
     label?: string;

@@ -426,6 +426,8 @@
   let questionIndex = $state(0);
   let entryScope = $state<SurveyEntryScope | null>(null);
   let depthMode = $state<SurveyDepthMode | null>(null);
+  const asEntryScope = (value: string) => value as SurveyEntryScope;
+  const asDepthMode = (value: string) => value as SurveyDepthMode;
   let selectedThemes = $state<string[]>([]);
   let questionScopes = $state<Record<string, SurveyScope>>({});
   let entryError = $state("");
@@ -1585,7 +1587,7 @@
           description: o.description ? resolveLocalizedText(o.description, locale) : undefined,
           disabled: readOnly || o.disabled,
         }))}
-        value={Array.isArray(singleVal) ? (singleVal as string[]) : []}
+        value={Array.isArray(singleVal) ? singleVal : []}
         disabled={readOnly}
         onchange={(vals) => handleMultiChange(q, vals)}
       />
@@ -1905,7 +1907,7 @@
                 disabled={readOnly}
                 onchange={(val) => {
                   entryError = "";
-                  entryScope = val as SurveyEntryScope;
+                  entryScope = asEntryScope(val);
                 }}
               />
 
@@ -1954,7 +1956,7 @@
                 disabled={readOnly}
                 onchange={(val) => {
                   entryError = "";
-                  depthMode = val as SurveyDepthMode;
+                  depthMode = asDepthMode(val);
                 }}
               />
 

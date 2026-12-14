@@ -2,7 +2,7 @@
   import { createLiveFoldLayout } from "@sentropic/diagram-canvas/liveFoldLayout";
   import { getDiagramGlyph } from "./diagram-icons/registry.js";
   import { tick, untrack } from "svelte";
-  import { Maximize2, Minimize2, Minus, Plus, Scan } from "@lucide/svelte";
+  import { Maximize2, Minimize2, Minus, Plus, Scan } from "./lucide/index.js";
   import {
     renderDataFlowTable,
     renderErdCardSvg, renderErdTable,

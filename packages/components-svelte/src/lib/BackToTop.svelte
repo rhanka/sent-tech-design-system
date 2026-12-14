@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowUp } from "@lucide/svelte";
+  import { ArrowUp } from "./lucide/index.js";
   import type { HTMLAttributes } from "svelte/elements";
 
   type BackToTopProps = Omit<HTMLAttributes<HTMLButtonElement>, "class"> & {

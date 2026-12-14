@@ -20,7 +20,7 @@
 </script>
 
 <script lang="ts">
-  import { Bot, Cpu } from "@lucide/svelte";
+  import { Bot, Cpu } from "./lucide/index.js";
   import AvatarGroup from "./AvatarGroup.svelte";
   import Badge from "./Badge.svelte";
   import { deriveInitials } from "./Header.svelte";

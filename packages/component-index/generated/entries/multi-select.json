@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:68b8c3c9966cdb26d011ddcd79e989b95473de017418ecc9d451e907f1d01633",
+      "digest": "sha256:964c5ca31bd8ca8600231b813ba1b99b72f1583c03427672c25953ccae96d614",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/MultiSelect.svelte",
@@ -40,7 +40,7 @@
     "en": "Multi-select with filterable tags.",
     "fr": "Sélection multiple avec tags filtrables."
   },
-  "digest": "sha256:1e912841083f619a2848971d8f039a1d2bc19d60adfb3e1fbf06f52a634439a5",
+  "digest": "sha256:0d5f17e9b54aa56b273770ca8418a156348efd539471060d956a8bab05a2e236",
   "displayName": "MultiSelect",
   "format": "component-entry/v1",
   "frameworks": [

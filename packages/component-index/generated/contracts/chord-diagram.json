@@ -1,8 +1,8 @@
 {
   "componentId": "chord-diagram",
   "contractSource": "derived",
-  "digest": "sha256:60a329013bc31c24ca976041d08ca2105aaee030566b3a38ebecb5a4bd6621f8",
-  "entryDigest": "sha256:4c0f868f28168912271fa67d1702a84a3a3eb1cc6d91ecee7ec44f32cee0bbeb",
+  "digest": "sha256:23be5fea29ab13059be960e5f42bbaf855db064a371ccd86dab72435dbe3e5cf",
+  "entryDigest": "sha256:06780dae33fa7da53af1704f93cf7b6c9f823e8caf65c0f0522e454dfe88f9f4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
