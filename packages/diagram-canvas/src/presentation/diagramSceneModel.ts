@@ -726,6 +726,12 @@ export interface SceneLabelInkRepair {
 export interface SceneLabelInkMask {
   readonly cutouts: readonly Rect[];
   readonly passes: number;
+  /**
+   * How far each cutout reaches past the pill box it hides. A stroke cut flush
+   * with the pill's edge would still touch the label margin the gate measures,
+   * so the hole carries the pill's ink clearance outward.
+   */
+  readonly pad: number;
 }
 
 type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelModel>>;
@@ -1114,19 +1120,13 @@ function clippedLength(a: Vec2, b: Vec2, box: Rect): number {
 }
 
 /**
- * The cutouts the painted pills punch out of the connector layer. One rule
- * serves every caller: a pill that would leave too little of a stroke visible
- * keeps its stroke, every other pill hides the ink under it. The mask, the
- * seat search and the publication audit share this list, so a seat is never
- * judged against ink the gate cannot see (or the reverse).
+ * Whether hiding this pill would erase too much of a route to keep the
+ * connector readable. Measured on the pill's box, the surface that hides the
+ * stroke; the gate refuses a connector left less than half painted, so a pill
+ * that would take a third of one keeps its stroke instead.
  */
-function labelCutoutsOf(
-  labels: readonly SceneLabelModel[],
-  routes: readonly PaintedRoute[],
-  enabled: boolean,
-): Rect[] {
-  if (!enabled) return [];
-  const hidesTooMuch = (label: SceneLabelModel): boolean => {
+function hidesTooMuchOf(routes: readonly PaintedRoute[]): (label: SceneLabelModel) => boolean {
+  return (label: SceneLabelModel): boolean => {
     for (const { painted, total } of routes) {
       if (total <= 0) continue;
       let covered = 0;
@@ -1139,7 +1139,41 @@ function labelCutoutsOf(
     }
     return false;
   };
-  return labels.filter(label => label.leader === undefined && !hidesTooMuch(label)).map(label => label.box);
+}
+
+/**
+ * The hole one pill punches in the connector layer: its box carried outward by
+ * the clearance it asks of the ink it hides. A stroke cut flush with the pill's
+ * edge would still touch the label margin the same gate measures.
+ */
+function pillCutout(box: Rect, pad: number): Rect {
+  return { x: box.x - pad, y: box.y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad };
+}
+
+/**
+ * The cutouts the painted pills punch out of the connector layer. One rule
+ * serves every caller: a pill that would leave too little of a stroke visible
+ * keeps its stroke, every other pill hides the ink under it. The mask, the
+ * seat search and the publication audit share this list, so a seat is never
+ * judged against ink the gate cannot see (or the reverse).
+ *
+ * A pill is an opaque surface, so the hole it leaves in a stroke is painted
+ * fact, not a narrow-card concession. In a narrow-card scene every pill sits on
+ * its own route by design; in a wide scene a pill only hides ink it could not
+ * clear (see `foreignInkSeat`), so this list stays empty unless the mode asks
+ * for it.
+ */
+function labelCutoutsOf(
+  labels: readonly SceneLabelModel[],
+  routes: readonly PaintedRoute[],
+  pad: number,
+  enabled: boolean,
+): Rect[] {
+  if (!enabled) return [];
+  const hidesTooMuch = hidesTooMuchOf(routes);
+  return labels
+    .filter(label => label.leader === undefined && !hidesTooMuch(label))
+    .map(label => pillCutout(label.box, pad));
 }
 
 /** Whether two cutout lists punch the same holes, in the same order. */
@@ -2393,17 +2427,27 @@ export function resolveSceneAtZoom(
   // geometry like any card, so the seat search has to measure against the set
   // the gate will see. Seat against the strokes, take the boxes the seats land
   // on, seat again against those: the list published below is the one the last
-  // pass measured, so repair, audit and browser read one identical mask.
-  const paintedRoutes: PaintedRoute[] = result.fit.narrowCards
-    ? edges.map(edge => parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)))
-      .map(painted => ({
-        painted,
-        total: painted.slice(1).reduce((sum, point, index) =>
-          sum + Math.hypot(point.x - painted[index]!.x, point.y - painted[index]!.y), 0),
-      }))
-    : [];
+  // pass measured, so repair, audit and browser read one identical mask. The
+  // routes are read in every mode: a pill hides its stroke behind an opaque
+  // background whatever the card mode, so the "hides too much" rule has to
+  // measure the same routes in a wide scene as in a narrow one.
+  const paintedRoutes: PaintedRoute[] = edges
+    .map(edge => parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)))
+    .map(painted => ({
+      painted,
+      total: painted.slice(1).reduce((sum, point, index) =>
+        sum + Math.hypot(point.x - painted[index]!.x, point.y - painted[index]!.y), 0),
+    }));
+  // The pill's cutout clears every stroke it cuts by the widest clearance the
+  // gate asks for: the label margin plus half the heaviest painted stroke. A
+  // stroke that ends exactly on the pill's edge fails that clearance by the
+  // width of the pill it hides behind.
+  const labelCutoutPad = CONNECTOR_CUTOUT_SLACK + edges.reduce(
+    (widest, edge) => Math.max(widest, labelInkNeed(margin, connectorStrokeWidth(edge, strokeMetrics))),
+    labelInkNeed(margin, baseLinkStrokeWidth),
+  );
   if (!inkCandidate) {
-    connectorCutouts.push(...labelCutoutsOf(clearedLabels, paintedRoutes, result.fit.narrowCards === true));
+    connectorCutouts.push(...labelCutoutsOf(clearedLabels, paintedRoutes, labelCutoutPad, result.fit.narrowCards === true));
   } else {
     const inkCardRects = nodes.filter((node) => node.kind === "card").map((node) => node.rect);
     const inkCardNeed = PILL_CARD_CLEARANCE_CSS_PX / Math.min(clearanceZoom, result.fit.zoom);
@@ -2411,6 +2455,12 @@ export function resolveSceneAtZoom(
     const routesByOccurrence = new Map(edges.map((edge) => [edge.occurrence, edge.points] as const));
     // The one text measurer behind both this repair and the publication audit.
     const measureLabelLine = pillLineMeasurer(input.measureLines, input.metrics?.edgeLabelSize, labelScale);
+    // The pills that hide their stroke instead of moving: no in-zone seat clears
+    // them, so the pill stays where the layout put it and the connector layer is
+    // cut under it. Sticky across passes — a hole already punched is painted
+    // fact, and re-seating after it would ask a search that has nothing to find.
+    const hidingPills = new Set<string>();
+    const hidesTooMuch = hidesTooMuchOf(paintedRoutes);
     const repairLabels = (labels: readonly SceneLabelModel[], cutouts: readonly Rect[]) => {
       // What the gate counts as painted: the centreline clipped out of every
       // surface painted above the connector layer, with the gate's own rounded
@@ -2421,8 +2471,13 @@ export function resolveSceneAtZoom(
       const inkByOccurrence = new Map(ink.map((entry) => [entry.occurrence, entry] as const));
       const conflicts: SceneLabelInkConflict[] = [];
       const repairs: SceneLabelInkRepair[] = [];
+      const holes: Rect[] = [];
       const seated = labels.map((label) => {
         if (label.onRoute !== true || label.bundle !== undefined || label.erd === true) return label;
+        // A pill that already hides its stroke keeps its seat: its own hole
+        // cleared the ink that blocked every other seat, so re-seating would
+        // only trade a painted fact for a search that has nothing left to find.
+        if (hidingPills.has(label.occurrence)) holes.push(pillCutout(label.box, labelCutoutPad));
         const text = label.lines.join(" ");
         const measureWidthEff = measureLabelLine;
         const lineWidth = pillLineWidth(label.lines, measureWidthEff);
@@ -2504,8 +2559,18 @@ export function resolveSceneAtZoom(
           maxSeats: 96,
         });
         if (seat === undefined) {
-          // No legal seat: keep the measured seat and report it, so the gate sees
-          // the conflict instead of a pill that silently left its zone.
+          // No legal seat: a pill is an opaque surface, so the honest reading is
+          // that it hides the ink under it rather than that it collides with it.
+          // Cut its box out of the connector layer and keep the measured seat —
+          // unless the hole would erase a route, in which case the pill keeps
+          // its stroke and the gate sees the conflict.
+          if (!hidesTooMuch(label)) {
+            hidingPills.add(label.occurrence);
+            holes.push(pillCutout(label.box, labelCutoutPad));
+            return label;
+          }
+          // Keep the measured seat and report it, so the gate sees the conflict
+          // instead of a pill that silently left its zone.
           conflicts.push({ occurrence: label.occurrence, against: offenders });
           return label;
         }
@@ -2515,14 +2580,22 @@ export function resolveSceneAtZoom(
         });
         return { ...label, lines: seat.lines, box: seat.box };
       });
-      return { labels: seated, conflicts, repairs };
+      return { labels: seated, conflicts, repairs, holes };
     };
     const measured = clearedLabels;
-    let cutouts = labelCutoutsOf(measured, paintedRoutes, result.fit.narrowCards === true);
+    // A wide scene cuts only the pills the seat search had to hide; a narrow-card
+    // scene puts every pill on its own route by design, so every pill cuts. The
+    // holes ride with the punched boxes: both are cut out of the connector layer,
+    // so both have to reach the ink the next pass measures.
+    const cutoutsOf = (labels: readonly SceneLabelModel[], holes: readonly Rect[]): Rect[] => [
+      ...labelCutoutsOf(labels, paintedRoutes, labelCutoutPad, result.fit.narrowCards === true),
+      ...holes,
+    ];
+    let cutouts = cutoutsOf(measured, []);
     let outcome = repairLabels(measured, cutouts);
     let passes = 1;
     while (passes < LABEL_INK_MASK_PASSES) {
-      const next = labelCutoutsOf(outcome.labels, paintedRoutes, result.fit.narrowCards === true);
+      const next = cutoutsOf(outcome.labels, outcome.holes);
       if (sameCutouts(next, cutouts)) break;
       cutouts = next;
       outcome = repairLabels(measured, cutouts);
@@ -2531,7 +2604,7 @@ export function resolveSceneAtZoom(
     clearedLabels = outcome.labels;
     if (outcome.conflicts.length > 0) labelInkConflicts = outcome.conflicts;
     if (outcome.repairs.length > 0) labelInkRepairs = outcome.repairs;
-    labelInkMask = { cutouts, passes };
+    labelInkMask = { cutouts, passes, pad: labelCutoutPad };
     connectorCutouts.push(...cutouts);
   }
   const clearedLabelBoxes = clearedLabels.map(({ box }) => ({

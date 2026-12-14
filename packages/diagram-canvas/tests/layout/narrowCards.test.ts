@@ -89,7 +89,14 @@ describe("portrait card layout", () => {
       const name = label.lines.join(" ");
       if (label.leader === undefined) {
         expect(polylineIntersectsRect(edge.points, label.box), name).toBe(true);
-        expect(scene.connectorCutouts).toContainEqual(label.box);
+        // RD-26 r9: the hole is the pill box carried outward by the mask pad, so
+        // a stroke cut there keeps the label margin instead of ending flush
+        // against the pill that hides it.
+        const pad = scene.labelInkMask?.pad ?? 0;
+        expect(scene.connectorCutouts, name).toContainEqual({
+          x: label.box.x - pad, y: label.box.y - pad,
+          width: label.box.width + 2 * pad, height: label.box.height + 2 * pad,
+        });
       } else {
         expect(distanceToPolyline(label.leader[0]!, edge.points), name).toBeCloseTo(0);
         expect(polylineIntersectsRect(label.leader, label.box), name).toBe(true);
