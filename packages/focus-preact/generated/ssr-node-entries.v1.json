@@ -1,6 +1,6 @@
 {
   "format": "focus-ssr-node-entries/v1",
-  "snapshotDigest": "sha256:8df4f75ba10a1cd8da2a58c086040416aa155420128e57df34eb3bc59e249328",
+  "snapshotDigest": "sha256:3276c16602f52a491e597cdb757bff98c0a1ff0f60266855a94937582ee3c128",
   "files": [
     {
       "path": "node_modules/@preact/signals-core/dist/signals-core.mjs",
@@ -23,5 +23,5 @@
       "digest": "sha256:43af8eff4027c4d275700d867a65943353e8003dae2681c1632c4a12012db3f3"
     }
   ],
-  "recordDigest": "sha256:5f7391f65c055a9062bafd0727939b4c5cb8caa4a3de6bc3dd45e6434e10abbf"
+  "recordDigest": "sha256:890b1b72d421d5a6c70e461909474b30c1009c902d6ce322ad11f97c56e64dd0"
 }

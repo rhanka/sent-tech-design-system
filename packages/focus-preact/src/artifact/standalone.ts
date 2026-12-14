@@ -291,7 +291,10 @@ export async function buildStandalone(dossier: JsonValue, options: BuildOptions)
   // snapshot it belongs to: the record alone would let a caller pair its own
   // approvals with the committed snapshot, which is exactly the substitution the
   // binding exists to close. The pair is verified below — the closure
-  // verification re-admits the record against `snapshot.snapshotDigest`.
+  // verification re-admits the record against `snapshot.snapshotDigest` and, since
+  // r13, requires its entries to reproduce `snapshot.runtimeDigest`, so a
+  // replacement record that merely declares the same `snapshotDigest` is refused
+  // here and never reaches the renderer.
   if (options.nodeEntries !== undefined && options.snapshot === undefined) {
     throw new Error(
       "BuildOptions.nodeEntries is accepted only together with BuildOptions.snapshot: the record is bound to the snapshot it was generated for",

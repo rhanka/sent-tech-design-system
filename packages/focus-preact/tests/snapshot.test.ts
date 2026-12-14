@@ -80,13 +80,13 @@ describe("digests are recomputable offline from the snapshot alone (P1-9)", () =
     expect(witness.contracts.every((entry) => entry.digest === entry.declared && entry.canonicalBytes > 0)).toBe(true);
     const pinned = Object.fromEntries(contractsOf().map((entry) => [entry.component, entry.digest]));
     expect(pinned).toEqual({
-      Card: "sha256:9e37b7d222eec732e7d009c75d4832b6ff9eb21d9f0c8e489d0d66088a8a62c7",
-      DataTable: "sha256:a45c8354d51419ecc4129eaf134a442f607b378ee94e245fdde3a7a45b859797",
-      Tabs: "sha256:b40e83fee54317af9de221b95c8a4b0bae71d67d3a7351922c3dd5ce36ca48dc",
-      Tag: "sha256:1cb8d26f149d2ea26bad12160885e42f6d7d56e03ac9dd8a6d18c240ca52bd7f",
-      Tile: "sha256:54ffa3453d6e1c5e009bf8132832e534df3fe497d0fbef72e9b6aa48f17bd39a",
+      Card: "sha256:e2649c8ae9a685ba6a295388568005f41d4c2e7d34654ca07bc1f643652af93d",
+      DataTable: "sha256:b60f91c7f4b8a50957559e5c430dc05ea29a74e0fa6d7d7e954528517576bd9e",
+      Tabs: "sha256:33df2dd2e7087e4bf3898bd0e6395d0feef19fe65319eea639f170c43d89f57e",
+      Tag: "sha256:958e03bb0685bfca41161467375074bde771079d4f4873c810e52fe3489e98d0",
+      Tile: "sha256:524a7d46daf68336af47f03fb6173c1f2caac5a8e70c5458d5fea0aef6ff9108",
     });
-    expect(snapshot().value.snapshotDigest).toBe("sha256:8df4f75ba10a1cd8da2a58c086040416aa155420128e57df34eb3bc59e249328");
+    expect(snapshot().value.snapshotDigest).toBe("sha256:3276c16602f52a491e597cdb757bff98c0a1ff0f60266855a94937582ee3c128");
   });
 
   it("is the digest the demo dossier pins", () => {

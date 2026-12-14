@@ -152,33 +152,53 @@ sorted by path and unique, and `recordDigest` is JCS(record without
 `recordDigest`) — an edit that is not resealed is refused
 (`SNAPSHOT_DIGEST_MISMATCH`, `SNAPSHOT_UNKNOWN_FIELD`).
 
-**The trust anchor, stated.** Two fields bind the record, and neither is a
+**The canonical set is committed through `runtimeDigest`.** §2.2 defines
+`runtimeDigest` as the implementation import closure, and the runtime that
+executes is not the browser walk alone: on Node the SSR bundle loads `hooks.mjs`
+and `signals.mjs`. The sorted `(path, digest)` set of the record is therefore
+part of `runtimeDigest`'s preimage, so the five-key v1 body itself commits to the
+SSR implementation — no sixth key, nothing added to h2a's view of the format, and
+h2a's approved snapshot identity now reaches the Node entries transitively
+through the field it already pins. At admission
+(`verifyImplementationClosure`) the digest is recomputed **over the entries the
+supplied record carries**: a record of another set recomputes another
+`runtimeDigest` and is refused (`IMPLEMENTATION_DIGEST_MISMATCH
+/runtimeDigest`) before the renderer sees anything. A build that supplies no
+record commits to the empty set and is refused the same way.
+
+**The trust anchor, stated.** Three bindings hold the record, and none is a
 signature:
 
 - `snapshotDigest` names the ONE snapshot the record belongs to. Admission refuses
   a record whose declared digest is not the digest of the snapshot in use
   (`SNAPSHOT_REF_MISMATCH`), so a snapshot and a record are only usable **as a
-  pair**. That closes the asymmetric substitution — the committed snapshot plus
-  somebody else's Node-entry set — which is a reachable bypass, not a tidiness
-  issue.
+  pair**.
+- The snapshot's `runtimeDigest` covers the canonical set, so the pair is also the
+  only pair: two independently sealed records can declare the same
+  `snapshotDigest`, but only the one whose entries recompute the snapshot's
+  `runtimeDigest` verifies. That closes the substitution that `snapshotDigest`
+  alone could not — the committed snapshot plus a replacement record — which is
+  the reachable bypass, not a tidiness issue.
 - `recordDigest` seals its bytes: a changed digest, an added file or an extra key
   is refused unless it is resealed.
 
-Neither field provides *provenance*. The record has exactly the trust level of
+None of them provides *provenance*. The record has exactly the trust level of
 `generated/snapshot.v1.json` and no more: both are files in this repository, both
 carry a self-declared digest anyone can recompute with the same JCS rule, and an
-actor able to write `generated/` can author either. The record adds no authority;
-it moves a set that used to have no declared identity at all into a named, closed,
-digest-sealed artifact, admitted at the same place and by the same rules as the
-snapshot.
+actor able to write `generated/` can author either — including a consistent
+snapshot, a matching record and a re-pinned fixture. What the bindings do close is
+substitution *between* admissions: an approval that was signed off cannot be
+completed or replaced by another approval's half.
 
 **What a caller can substitute.** `BuildOptions.snapshot` accepts an alternate
 snapshot (admitted again, §2.5), and `BuildOptions.nodeEntries` accepts an
 alternate record **only together with it**: a record handed over without a
-snapshot is refused by name, and a snapshot with a record that declares another
-`snapshotDigest` is refused by the closure verification. A caller may bring its
-own approval — never half of one. The renderer then executes nothing that is
-absent from both approved sets with an equal digest
+snapshot is refused by name, a snapshot with a record that declares another
+`snapshotDigest` is refused by the closure verification, and a record whose
+entries do not reproduce the snapshot's `runtimeDigest` is refused there too. A
+caller may bring its own approval — never half of one, and never a different
+implementation under the same identity. The renderer then executes nothing that
+is absent from both approved sets with an equal digest
 (`IMPLEMENTATION_CLOSURE_INCOMPLETE`, `IMPLEMENTATION_DIGEST_MISMATCH`), and the
 SSR memo identity commits to the record's `recordDigest` as well as to its
 entries, so a memo hit re-approves the current closure before it answers.
@@ -213,23 +233,26 @@ pin those numbers. The current values:
 
 | artefact | digest |
 | --- | --- |
-| snapshot `sentropic.focus.preact@1.0.0` | `sha256:8df4f75ba10a1cd8da2a58c086040416aa155420128e57df34eb3bc59e249328` |
-| `Card` | `sha256:9e37b7d222eec732e7d009c75d4832b6ff9eb21d9f0c8e489d0d66088a8a62c7` |
-| `DataTable` | `sha256:a45c8354d51419ecc4129eaf134a442f607b378ee94e245fdde3a7a45b859797` |
-| `Tabs` | `sha256:b40e83fee54317af9de221b95c8a4b0bae71d67d3a7351922c3dd5ce36ca48dc` |
-| `Tag` | `sha256:1cb8d26f149d2ea26bad12160885e42f6d7d56e03ac9dd8a6d18c240ca52bd7f` |
-| `Tile` | `sha256:54ffa3453d6e1c5e009bf8132832e534df3fe497d0fbef72e9b6aa48f17bd39a` |
-| Node-entry record | `sha256:5f7391f65c055a9062bafd0727939b4c5cb8caa4a3de6bc3dd45e6434e10abbf` |
+| snapshot `sentropic.focus.preact@1.0.0` | `sha256:3276c16602f52a491e597cdb757bff98c0a1ff0f60266855a94937582ee3c128` |
+| `runtimeDigest` of that snapshot (closure + Node entries) | `sha256:c4bcaf4c6f265db1c7cd25ea145228fef993abc2ccae1f54862b2c8b5d9c017b` |
+| `Card` | `sha256:e2649c8ae9a685ba6a295388568005f41d4c2e7d34654ca07bc1f643652af93d` |
+| `DataTable` | `sha256:b60f91c7f4b8a50957559e5c430dc05ea29a74e0fa6d7d7e954528517576bd9e` |
+| `Tabs` | `sha256:33df2dd2e7087e4bf3898bd0e6395d0feef19fe65319eea639f170c43d89f57e` |
+| `Tag` | `sha256:958e03bb0685bfca41161467375074bde771079d4f4873c810e52fe3489e98d0` |
+| `Tile` | `sha256:524a7d46daf68336af47f03fb6173c1f2caac5a8e70c5458d5fea0aef6ff9108` |
+| Node-entry record `recordDigest` | `sha256:890b1b72d421d5a6c70e461909474b30c1009c902d6ce322ad11f97c56e64dd0` |
 
 `runtimeDigest` and `adapterDigest` are **import closures**, not bundle bytes
-(spec §2.2). `runtimeDigest` is the closure of `src/runtime/islands.ts`;
+(spec §2.2). `runtimeDigest` is the closure of `src/runtime/islands.ts` **plus
+the sorted `(path, digest)` set of the Node-conditioned SSR entries** (r13);
 a contract's `adapterDigest` is the closure of its adapter module plus its DS
 module. A closure records every reachable module by package-relative path and
 digest, and every bare package it reaches — `preact`, `preact/hooks`,
 `preact/jsx-runtime`, `@preact/signals`, `lucide-preact` — by name, version,
 specifier and entry digest. So a change to Preact, to Signals, to the DS
-component or to a shared module moves the digest, which is the point: the
-snapshot then describes bytes that are no longer the bytes on disk.
+component, to a shared module or to a Node-only entry moves the digest, which is
+the point: the snapshot then describes bytes that are no longer the bytes on
+disk.
 
 The exporter recomputes both before it renders or embeds anything
 (`verifyImplementationClosure`): a mismatch is `IMPLEMENTATION_DIGEST_MISMATCH`
