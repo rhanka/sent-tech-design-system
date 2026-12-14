@@ -13,11 +13,12 @@ import { parseStrictJson } from "../src/canonical.js";
 import type { JsonValue } from "../src/canonical.js";
 import { admitSnapshot, createSnapshotHandle } from "../src/snapshot.js";
 import type { SnapshotHandle } from "../src/snapshot.js";
+import { SSR_NODE_ENTRIES_FILE, admitSsrNodeEntriesFor } from "../src/ssr-node-entries.js";
 import { readAssetInventory } from "../src/assets.js";
 import type { AssetInventory } from "../src/assets.js";
 import { resolvePaths } from "../src/root.js";
 import type { FocusPaths } from "../src/root.js";
-import type { Contract, ContractDossier, ContractSnapshot } from "../src/types.js";
+import type { Contract, ContractDossier, ContractSnapshot, SsrNodeEntries } from "../src/types.js";
 
 export const PACKAGE_DIR = fileURLToPath(new URL("..", import.meta.url));
 
@@ -60,6 +61,29 @@ export function snapshot(): { value: ContractSnapshot; handle: SnapshotHandle } 
     cached = { value, handle: createSnapshotHandle(value) };
   }
   return cached;
+}
+
+let nodeEntriesCache: SsrNodeEntries | null = null;
+
+/**
+ * The committed Node-entry record, admitted as the record OF the committed
+ * snapshot (r12).
+ *
+ * The record is a separate artifact because `ds-contract-snapshot/v1` is frozen
+ * exactly as h2a reads it. It is not trusted on its own: `admitSsrNodeEntriesFor`
+ * refuses it unless it declares the `snapshotDigest` of the snapshot in use, so
+ * the rig that hands it to the renderer hands it over with that snapshot.
+ */
+export function nodeEntries(): SsrNodeEntries {
+  if (nodeEntriesCache === null) {
+    const value = generated(SSR_NODE_ENTRIES_FILE);
+    const admission = admitSsrNodeEntriesFor(value, snapshot().value.snapshotDigest);
+    if (!admission.ok || admission.record === undefined) {
+      throw new Error(`committed Node-entry record is not admissible: ${JSON.stringify(admission.refusals)}`);
+    }
+    nodeEntriesCache = admission.record;
+  }
+  return nodeEntriesCache;
 }
 
 export function contract(id: string): Contract {

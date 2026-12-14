@@ -28,7 +28,7 @@ import type { SnapshotHandle } from "../src/snapshot.js";
 import type { ContractDossier } from "../src/types.js";
 import { PROTOCOL_LIMITS } from "../src/types.js";
 import { countPlannedInstances } from "../src/validate/index.js";
-import { contract, paths, snapshot } from "./helpers.js";
+import { contract, nodeEntries, paths, snapshot } from "./helpers.js";
 
 // Narrow views of symbols introduced or extended in r8.
 interface ConsumedInput {
@@ -305,6 +305,7 @@ describe("P1-A — esbuild onLoad hashes consumed bytes once, closing TOCTOU (§
     const verification = implementation.verifyImplementationClosure(snapshot().value, {
       ...realRoots(),
       dsModule: dsModuleOf,
+      nodeEntries: nodeEntries(),
     });
     expect(verification.ok).toBe(true);
     const client = await standaloneApi.bundleClient(paths(), snapshot().handle, ["Card", "DataTable", "Tabs"]);
@@ -336,6 +337,7 @@ describe("P1-D — SSR provenance binds the consumed inputs, the recipe and the 
     const verification = implementation.verifyImplementationClosure(snapshot().value, {
       ...realRoots(),
       dsModule: dsModuleOf,
+      nodeEntries: nodeEntries(),
     });
     expect(verification.ok).toBe(true);
     const verifiedDigest = implementation.verifiedClosureDigest(verification);
@@ -389,6 +391,7 @@ describe("P1-D — SSR provenance binds the consumed inputs, the recipe and the 
     const verification = implementation.verifyImplementationClosure(snapshot().value, {
       ...realRoots(),
       dsModule: dsModuleOf,
+      nodeEntries: nodeEntries(),
     });
     const verifiedDigest = implementation.verifiedClosureDigest(verification);
 
@@ -416,6 +419,7 @@ describe("P1-D — SSR provenance binds the consumed inputs, the recipe and the 
     const verification = implementation.verifyImplementationClosure(snapshot().value, {
       ...realRoots(),
       dsModule: dsModuleOf,
+      nodeEntries: nodeEntries(),
     });
     const verifiedDigest = implementation.verifiedClosureDigest(verification);
     const cardPath = join(isolatedPaths.componentsPreactSrc, "Card.tsx");

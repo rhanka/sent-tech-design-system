@@ -1,0 +1,27 @@
+{
+  "format": "focus-ssr-node-entries/v1",
+  "snapshotDigest": "sha256:8df4f75ba10a1cd8da2a58c086040416aa155420128e57df34eb3bc59e249328",
+  "files": [
+    {
+      "path": "node_modules/@preact/signals-core/dist/signals-core.mjs",
+      "digest": "sha256:0c80bc127d72ecb1496ef116ffddae75079829a3af01e7f417c8e5a6474c68b6"
+    },
+    {
+      "path": "node_modules/@preact/signals/dist/signals.mjs",
+      "digest": "sha256:ba8177597f45acaca4d05dcf3966b527d0a8264cfa2b0a87ace92dff324217f8"
+    },
+    {
+      "path": "node_modules/preact/dist/preact.mjs",
+      "digest": "sha256:c30e721ebfdc6e2ad4c18c14d2dfb82667829c8aec27de1207774e3fc16858a8"
+    },
+    {
+      "path": "node_modules/preact/hooks/dist/hooks.mjs",
+      "digest": "sha256:a6ee626f2d01570592dd569a792e3f050154aa02890eead8c223fa3ed5aa3d5a"
+    },
+    {
+      "path": "node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs",
+      "digest": "sha256:43af8eff4027c4d275700d867a65943353e8003dae2681c1632c4a12012db3f3"
+    }
+  ],
+  "recordDigest": "sha256:5f7391f65c055a9062bafd0727939b4c5cb8caa4a3de6bc3dd45e6434e10abbf"
+}

@@ -35,7 +35,7 @@ import { PROTOCOL_LIMITS } from "../src/types.js";
 import * as gate from "../src/validate/index.js";
 import { validateDossier } from "../src/validate/index.js";
 import type { ValidationResult } from "../src/validate/index.js";
-import { clone, contract, fixture, inventory, paths, snapshot } from "./helpers.js";
+import { clone, contract, fixture, inventory, nodeEntries, paths, snapshot } from "./helpers.js";
 
 export interface BundlerInput {
   readonly input: string;
@@ -342,6 +342,7 @@ describe("P1-D — the SSR bundle is bound to the verified closure (§2.2, §10)
     const verification = implementation.verifyImplementationClosure(snapshot().value, {
       ...roots(),
       dsModule: dsModuleOf,
+      nodeEntries: nodeEntries(),
     });
     expect(verification.ok).toBe(true);
     const verified = coverage.verifiedClosureDigest(verification);
@@ -359,6 +360,7 @@ describe("P1-D — the SSR bundle is bound to the verified closure (§2.2, §10)
       const verification = implementation.verifyImplementationClosure(snapshot().value, {
         ...roots(),
         dsModule: dsModuleOf,
+        nodeEntries: nodeEntries(),
       });
       expect(verification.ok).toBe(true);
       const loaded = await (loadDs as unknown as LoadDsFn)(isolated, { closures: verification.closures });
@@ -382,6 +384,7 @@ describe("P1-D — the SSR bundle is bound to the verified closure (§2.2, §10)
     const verification = implementation.verifyImplementationClosure(snapshot().value, {
       ...roots(),
       dsModule: dsModuleOf,
+      nodeEntries: nodeEntries(),
     });
     const verified = coverage.verifiedClosureDigest(verification);
     const keyOf = dsBuildKey as unknown as BuildKeyFn;

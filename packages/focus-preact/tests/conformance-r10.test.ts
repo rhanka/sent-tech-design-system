@@ -38,7 +38,7 @@ import * as implementation from "../src/implementation.js";
 import type { Closure, ClosureRoots } from "../src/implementation.js";
 import * as dsApi from "../src/render/ds.js";
 import type { FocusPaths } from "../src/root.js";
-import { paths, snapshot } from "./helpers.js";
+import { nodeEntries, paths, snapshot } from "./helpers.js";
 
 const tempDirs: string[] = [];
 afterAll(() => {
@@ -55,9 +55,9 @@ function realRoots(): ClosureRoots {
   return { packageDir: paths().packageRoot, repoRoot: paths().repoRoot };
 }
 
-/** The snapshot's approved Node-conditioned entries, as the renderer compares them. */
+/** The approved Node-conditioned entries of the record, as the renderer compares them. */
 function approvedNodeEntries(): { path: string; digest: string }[] {
-  return (snapshot().value.ssrNodeEntries?.files ?? []).map((file) => ({ path: file.path, digest: file.digest }));
+  return nodeEntries().files.map((file) => ({ path: file.path, digest: file.digest }));
 }
 
 function byPath(left: { path: string }, right: { path: string }): number {
@@ -69,6 +69,7 @@ function approvedClosures(): { verifiedDigest: string; closures: ReadonlyMap<str
   const verification = implementation.verifyImplementationClosure(snapshot().value, {
     ...realRoots(),
     dsModule: dsModuleOf,
+    nodeEntries: nodeEntries(),
   });
   expect(verification.ok).toBe(true);
   return { verifiedDigest: implementation.verifiedClosureDigest(verification), closures: verification.closures };

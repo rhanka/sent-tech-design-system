@@ -30,7 +30,7 @@ import * as snapshotMod from "../src/snapshot.js";
 import type { ContractDossier } from "../src/types.js";
 import { PROTOCOL_LIMITS } from "../src/types.js";
 import { countPlannedInstances } from "../src/validate/index.js";
-import { contract, paths, snapshot } from "./helpers.js";
+import { contract, nodeEntries, paths, snapshot } from "./helpers.js";
 
 // ---------------------------------------------------------------------------
 // Narrow views of the r9 surface
@@ -150,6 +150,7 @@ function verifiedClosure(): { verifiedDigest: string; closures: ReadonlyMap<stri
   const verification = implementation.verifyImplementationClosure(snapshot().value, {
     ...realRoots(),
     dsModule: dsModuleOf,
+    nodeEntries: nodeEntries(),
   });
   expect(verification.ok).toBe(true);
   return { verifiedDigest: implementation.verifiedClosureDigest(verification), closures: verification.closures };
