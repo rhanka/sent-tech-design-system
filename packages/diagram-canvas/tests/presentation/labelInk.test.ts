@@ -490,10 +490,27 @@ describe("painted ink (RD-26 r8)", () => {
       const ink = Array.from({ length: 4000 }, (_, index) => ({
         need: 2, minX: 16 + index * 0.02, maxX: 16.1 + index * 0.02, minY: -6, maxY: 6,
       }));
-      const budget = { remaining: SEAT_GENERATION_BUDGET };
+      const budget = { remaining: SEAT_GENERATION_BUDGET, visited: 0 };
       const centres = runSeatCentres({ ...request, ink, limit: 96, budget });
       expect(budget.remaining).toBe(0);
       expect(centres.length).toBeLessThanOrEqual(96);
+      // P2.2: bounded output is not bounded traversal. The enumeration itself
+      // stops — the run never walks the whole blocker list, let alone it times
+      // every footprint and run of the pill.
+      expect(budget.visited).toBeGreaterThan(0);
+      expect(budget.visited).toBeLessThan(ink.length);
+    });
+
+    it("should stop scanning blockers once the budget is spent", () => {
+      // P2.2 negative control: offer() returned early, but the card and ink
+      // loops kept walking every blocker and building escape arrays.
+      const ink = Array.from({ length: 200 }, (_, index) => ({
+        need: 2, minX: 16 + index * 0.02, maxX: 16.1 + index * 0.02, minY: -6, maxY: 6,
+      }));
+      const budget = { remaining: 4, visited: 0 };
+      runSeatCentres({ ...request, ink, budget });
+      expect(budget.remaining).toBe(0);
+      expect(budget.visited).toBe(0);
     });
 
     it("should drop a candidate the caller calls inadmissible", () => {

@@ -706,6 +706,18 @@ export interface SceneLabelInkRepair {
   readonly margin?: number;
 }
 
+/**
+ * RD-26 r9: the mask cutouts a scene's pills punch out of the connector layer,
+ * and how many seat-search passes it took to settle them. The published
+ * `connectorCutouts` carry this same list, and the publication audit rebuilds
+ * its painted ink from those cutouts: the repair measured against the mask the
+ * gate sees, which is what the browser reads back from the SVG mask.
+ */
+export interface SceneLabelInkMask {
+  readonly cutouts: readonly Rect[];
+  readonly passes: number;
+}
+
 type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelModel>>;
 const labelPlacementByLayout = new WeakMap<SceneLaidOut, Map<string, SceneLabelPlacement>>();
 
@@ -730,6 +742,8 @@ export interface SceneModel {
   readonly labelInkConflicts?: readonly SceneLabelInkConflict[];
   /** RD-26 r8: on-route pills the ink repair re-seated at this zoom. */
   readonly labelInkRepairs?: readonly SceneLabelInkRepair[];
+  /** RD-26 r9: the mask cutouts the repair measured its seats against. */
+  readonly labelInkMask?: SceneLabelInkMask;
   /** True when the scene uses the r7 connector path (`REQ-R7-11..17`); false for existing v1, ERD, and flow scenes (`REQ-R7-28`). */
   readonly r7Connectors: boolean;
   /** True when the scene asked for the r7 label box contract (pill + floor);
@@ -780,7 +794,17 @@ function edgeLabelOf(document: SceneDocument, relation: string): string | undefi
     : undefined;
 }
 
-type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "legendLabels" | "palette" | "edgeLabelTreatment">;
+type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "legendLabels" | "palette" | "edgeLabelTreatment"> & {
+  /**
+   * The full layout input this scene was laid out with. The §11.2 phone retry
+   * re-lays out at the frame width, and that pass needs the layout-only fields
+   * the resolve view does not carry (`registry`, `collapsed`, `hints`,
+   * `bindings`); without them `layoutScene` refuses the document, so a host
+   * that hands over only the resolve view can never retry. Absent keeps the
+   * caller's own object as the retry input.
+   */
+  readonly layoutInput?: SceneLayoutInput;
+};
 
 /**
  * How a constrained multi-word r7 link label is treated (owner report of
@@ -1047,6 +1071,77 @@ function paintedInkOf(
 }
 
 /**
+ * How many times the seat search may be re-run before its cutout set is taken
+ * as final. One pass seats the pills against the stroke mask the layout
+ * publishes; each further pass replaces the label cutouts with the boxes the
+ * previous pass chose. Two passes settle every r7 fixture; the bound keeps a
+ * pathological scene from looping.
+ */
+const LABEL_INK_MASK_PASSES = 3;
+
+/** A connector polyline with its painted length, as the cutout rule weighed it. */
+interface PaintedRoute {
+  readonly painted: readonly Vec2[];
+  readonly total: number;
+}
+
+/** The part of `a`–`b` inside `box`, in the segment's own units. */
+function clippedLength(a: Vec2, b: Vec2, box: Rect): number {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  let t0 = 0, t1 = 1;
+  for (const [p, q] of [
+    [-dx, a.x - box.x], [dx, box.x + box.width - a.x],
+    [-dy, a.y - box.y], [dy, box.y + box.height - a.y],
+  ] as const) {
+    if (p === 0) { if (q < 0) return 0; }
+    else {
+      const r = q / p;
+      if (p < 0) { if (r > t1) return 0; if (r > t0) t0 = r; }
+      else { if (r < t0) return 0; if (r < t1) t1 = r; }
+    }
+  }
+  return t1 > t0 ? (t1 - t0) * Math.hypot(dx, dy) : 0;
+}
+
+/**
+ * The cutouts the painted pills punch out of the connector layer. One rule
+ * serves every caller: a pill that would leave too little of a stroke visible
+ * keeps its stroke, every other pill hides the ink under it. The mask, the
+ * seat search and the publication audit share this list, so a seat is never
+ * judged against ink the gate cannot see (or the reverse).
+ */
+function labelCutoutsOf(
+  labels: readonly SceneLabelModel[],
+  routes: readonly PaintedRoute[],
+  enabled: boolean,
+): Rect[] {
+  if (!enabled) return [];
+  const hidesTooMuch = (label: SceneLabelModel): boolean => {
+    for (const { painted, total } of routes) {
+      if (total <= 0) continue;
+      let covered = 0;
+      for (let i = 1; i < painted.length; i += 1) {
+        covered += clippedLength(painted[i - 1]!, painted[i]!, label.box);
+      }
+      if (covered > 0 && (covered >= total * 0.30 || total - covered < Math.min(22, total * 0.65))) {
+        return true;
+      }
+    }
+    return false;
+  };
+  return labels.filter(label => label.leader === undefined && !hidesTooMuch(label)).map(label => label.box);
+}
+
+/** Whether two cutout lists punch the same holes, in the same order. */
+function sameCutouts(left: readonly Rect[], right: readonly Rect[]): boolean {
+  if (left.length !== right.length) return false;
+  return left.every((box, index) => {
+    const other = right[index]!;
+    return box.x === other.x && box.y === other.y && box.width === other.width && box.height === other.height;
+  });
+}
+
+/**
  * The measurer behind a pill's text ink at this zoom, memoized per line. The
  * seat search and the publication audit both widen a pill to the text it
  * paints, and they must measure it the same way (`browser.mjs` measures every
@@ -1178,6 +1273,10 @@ function foreignInkSeat(input: {
   type Seat = { readonly lines: readonly string[]; readonly box: Rect; readonly inkWidth: number };
   let zoneSeat: Seat | undefined;
   for (const variant of variants) {
+    // The budget is one pill's, not one footprint's: a spent budget ends the
+    // footprint and run enumeration too, instead of walking every run of every
+    // shape to find nothing.
+    if (budget.remaining <= 0) break;
     // One bounded buffer per footprint: the nearest seats of *this* shape, so a
     // candidate of the measured shape cannot crowd out every re-wrapped one.
     const retained: { value: Seat; distance: number }[] = [];
@@ -1186,6 +1285,7 @@ function foreignInkSeat(input: {
       width: variant.width, height: variant.height,
     });
     for (let index = 1; index < input.route.length; index += 1) {
+      if (budget.remaining <= 0) break;
       const a = input.route[index - 1]!;
       const b = input.route[index]!;
       const horizontal = a.y === b.y && a.x !== b.x;
@@ -2271,164 +2371,153 @@ export function resolveSceneAtZoom(
   // ink conflict, because only the former is gated.
   let labelInkConflicts: SceneLabelInkConflict[] | undefined;
   let labelInkRepairs: SceneLabelInkRepair[] | undefined;
+  let labelInkMask: SceneLabelInkMask | undefined;
   const inkCandidate = placeLinkLabels
     && clearedLabels.some((label) => label.onRoute === true && label.bundle === undefined && label.erd !== true);
-  if (inkCandidate) {
-    // What the gate counts as painted: the centreline clipped out of every
-    // surface painted above the connector layer, with the gate's own rounded
-    // outline, not the whole path.
-    const ink = paintedInkOf(
-      edges, cornerRadius, strokeMetrics, margin,
-      inkOccludersOf(inkSurfacesOf(nodes, badges, result.linkLegend?.rect), connectorCutouts));
+  // The cutouts the pills punch out of the connector layer are occlusion
+  // geometry like any card, so the seat search has to measure against the set
+  // the gate will see. Seat against the strokes, take the boxes the seats land
+  // on, seat again against those: the list published below is the one the last
+  // pass measured, so repair, audit and browser read one identical mask.
+  const paintedRoutes: PaintedRoute[] = result.fit.narrowCards
+    ? edges.map(edge => parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)))
+      .map(painted => ({
+        painted,
+        total: painted.slice(1).reduce((sum, point, index) =>
+          sum + Math.hypot(point.x - painted[index]!.x, point.y - painted[index]!.y), 0),
+      }))
+    : [];
+  if (!inkCandidate) {
+    connectorCutouts.push(...labelCutoutsOf(clearedLabels, paintedRoutes, result.fit.narrowCards === true));
+  } else {
     const inkCardRects = nodes.filter((node) => node.kind === "card").map((node) => node.rect);
     const inkCardNeed = PILL_CARD_CLEARANCE_CSS_PX / Math.min(clearanceZoom, result.fit.zoom);
     const rectsByOccurrence = new Map<string, Rect>(nodes.map((node) => [node.occurrence, node.rect] as const));
     const routesByOccurrence = new Map(edges.map((edge) => [edge.occurrence, edge.points] as const));
-    const inkByOccurrence = new Map(ink.map((entry) => [entry.occurrence, entry] as const));
-    const conflicts: SceneLabelInkConflict[] = [];
-    const repairs: SceneLabelInkRepair[] = [];
     // The one text measurer behind both this repair and the publication audit.
     const measureLabelLine = pillLineMeasurer(input.measureLines, input.metrics?.edgeLabelSize, labelScale);
-    clearedLabels = clearedLabels.map((label) => {
-      if (label.onRoute !== true || label.bundle !== undefined || label.erd === true) return label;
-      const text = label.lines.join(" ");
-      const measureWidthEff = measureLabelLine;
-      const lineWidth = pillLineWidth(label.lines, measureWidthEff);
-      // A pill whose text spills past its sides paints ink wider than its box.
-      const inkBox = pillInkFootprint(label.box, lineWidth);
-      const ownInk = inkByOccurrence.get(label.occurrence);
-      const offenders = foreignInkOffenders(inkBox, ownInk, ink);
-      if (offenders.length === 0) return label;
-      const route = routesByOccurrence.get(label.occurrence);
-      if (route === undefined || ownInk === undefined) {
-        conflicts.push({ occurrence: label.occurrence, against: offenders });
-        return label;
-      }
-      const pad = pillPadding;
-      const lineHeight = label.box.height / Math.max(1, label.lines.length);
-      const joinedWidth = measureWidthEff(text);
-      const oneLineWidth = joinedWidth + 2 * pad;
-      const wrapVariant = (width: number, maxLines: number): ForeignInkVariant => {
-        const lines = wrapEdgeLabelWords(text, measureWidthEff, Math.max(1, width), maxLines);
-        const boxWidth = Math.max(...lines.map((line) => measureWidthEff(line))) + 2 * pad;
-        return { lines, width: boxWidth, height: lines.length * lineHeight, inkWidth: boxWidth };
-      };
-      const spill: ForeignInkVariant = {
-        lines: label.lines, width: label.box.width, height: label.box.height, inkWidth: Math.max(label.box.width, lineWidth),
-      };
-      const oneLine: ForeignInkVariant = { lines: [text], width: oneLineWidth, height: lineHeight, inkWidth: oneLineWidth };
-      // The pill must contain the ink it paints: start from a footprint that
-      // holds the text, and keep the spilling box only as a last resort.
-      const contained = lineWidth <= label.box.width + 1e-6;
-      const variants: readonly ForeignInkVariant[] = contained
-        ? [spill, ...(label.lines.length > 1 || oneLineWidth > label.box.width + 1e-6 ? [oneLine] : []),
-          wrapVariant(joinedWidth / 2, 3), wrapVariant(joinedWidth / 3, 3)]
-        : [oneLine, wrapVariant(joinedWidth / 2, 3), wrapVariant(joinedWidth / 3, 3), spill];
-      const zone = enclosingZone(label.occurrence, view, flowAncestors, rectsByOccurrence);
-      // The guard only holds a pill the layout already paints inside its zone.
-      const guardZone = zone !== undefined && boxInsideZone(label.box, zone, margin) ? zone : undefined;
-      // Every seat stays on the route, so a connector whose ink cannot reach
-      // the route swept by the largest footprint can never block one.
-      const reachX = Math.max(...variants.map((variant) => variant.inkWidth)) / 2;
-      const reachY = Math.max(...variants.map((variant) => variant.height)) / 2;
-      let routeMinX = Number.POSITIVE_INFINITY, routeMaxX = Number.NEGATIVE_INFINITY;
-      let routeMinY = Number.POSITIVE_INFINITY, routeMaxY = Number.NEGATIVE_INFINITY;
-      for (const point of route) {
-        if (point.x < routeMinX) routeMinX = point.x;
-        if (point.x > routeMaxX) routeMaxX = point.x;
-        if (point.y < routeMinY) routeMinY = point.y;
-        if (point.y > routeMaxY) routeMaxY = point.y;
-      }
-      const sweptLeft = routeMinX - reachX, sweptRight = routeMaxX + reachX;
-      const sweptTop = routeMinY - reachY, sweptBottom = routeMaxY + reachY;
-      const reachableInk = ink.filter((entry) => entry.occurrence === label.occurrence
-        || (entry.maxX >= sweptLeft - entry.need && entry.minX <= sweptRight + entry.need
-          && entry.maxY >= sweptTop - entry.need && entry.minY <= sweptBottom + entry.need));
-      const seenVariants = new Set<string>();
-      const seat = foreignInkSeat({
-        own: ownInk,
-        ink: reachableInk,
-        route,
-        // The gate's membership rule: a straight *exposed* piece of the pill's
-        // own ink under the centre, which a corner pocket or the arrowhead
-        // pullback can remove.
-        exposed: ownInk.segments,
-        centre: { x: label.box.x + label.box.width / 2, y: label.box.y + label.box.height / 2 },
-        cornerRadius,
-        cards: inkCardRects,
-        cardNeed: inkCardNeed,
-        // The zone guard, restored: the repair keeps the pill inside the zone
-        // the measured seat sits in, and a pill already outside it is not
-        // zone-constrained (the guard could not contain it on its own segment).
-        zone: guardZone,
-        margin,
-        variants: variants.filter((variant) => {
-          // Two variants with the same lines in the same box search the same seats.
-          const key = `${variant.lines.join("\\n")}|${variant.inkWidth}|${variant.height}`;
-          if (seenVariants.has(key)) return false;
-          seenVariants.add(key);
-          return true;
-        }),
-        maxSeats: 96,
+    const repairLabels = (labels: readonly SceneLabelModel[], cutouts: readonly Rect[]) => {
+      // What the gate counts as painted: the centreline clipped out of every
+      // surface painted above the connector layer, with the gate's own rounded
+      // outline, not the whole path — and the pills' own cutouts included.
+      const ink = paintedInkOf(
+        edges, cornerRadius, strokeMetrics, margin,
+        inkOccludersOf(inkSurfacesOf(nodes, badges, result.linkLegend?.rect), [...connectorCutouts, ...cutouts]));
+      const inkByOccurrence = new Map(ink.map((entry) => [entry.occurrence, entry] as const));
+      const conflicts: SceneLabelInkConflict[] = [];
+      const repairs: SceneLabelInkRepair[] = [];
+      const seated = labels.map((label) => {
+        if (label.onRoute !== true || label.bundle !== undefined || label.erd === true) return label;
+        const text = label.lines.join(" ");
+        const measureWidthEff = measureLabelLine;
+        const lineWidth = pillLineWidth(label.lines, measureWidthEff);
+        // A pill whose text spills past its sides paints ink wider than its box.
+        const inkBox = pillInkFootprint(label.box, lineWidth);
+        const ownInk = inkByOccurrence.get(label.occurrence);
+        const offenders = foreignInkOffenders(inkBox, ownInk, ink);
+        if (offenders.length === 0) return label;
+        const route = routesByOccurrence.get(label.occurrence);
+        if (route === undefined || ownInk === undefined) {
+          conflicts.push({ occurrence: label.occurrence, against: offenders });
+          return label;
+        }
+        const pad = pillPadding;
+        const lineHeight = label.box.height / Math.max(1, label.lines.length);
+        const joinedWidth = measureWidthEff(text);
+        const oneLineWidth = joinedWidth + 2 * pad;
+        const wrapVariant = (width: number, maxLines: number): ForeignInkVariant => {
+          const lines = wrapEdgeLabelWords(text, measureWidthEff, Math.max(1, width), maxLines);
+          const boxWidth = Math.max(...lines.map((line) => measureWidthEff(line))) + 2 * pad;
+          return { lines, width: boxWidth, height: lines.length * lineHeight, inkWidth: boxWidth };
+        };
+        const spill: ForeignInkVariant = {
+          lines: label.lines, width: label.box.width, height: label.box.height, inkWidth: Math.max(label.box.width, lineWidth),
+        };
+        const oneLine: ForeignInkVariant = { lines: [text], width: oneLineWidth, height: lineHeight, inkWidth: oneLineWidth };
+        // The pill must contain the ink it paints: start from a footprint that
+        // holds the text, and keep the spilling box only as a last resort.
+        const contained = lineWidth <= label.box.width + 1e-6;
+        const variants: readonly ForeignInkVariant[] = contained
+          ? [spill, ...(label.lines.length > 1 || oneLineWidth > label.box.width + 1e-6 ? [oneLine] : []),
+            wrapVariant(joinedWidth / 2, 3), wrapVariant(joinedWidth / 3, 3)]
+          : [oneLine, wrapVariant(joinedWidth / 2, 3), wrapVariant(joinedWidth / 3, 3), spill];
+        const zone = enclosingZone(label.occurrence, view, flowAncestors, rectsByOccurrence);
+        // The guard only holds a pill the layout already paints inside its zone.
+        const guardZone = zone !== undefined && boxInsideZone(label.box, zone, margin) ? zone : undefined;
+        // Every seat stays on the route, so a connector whose ink cannot reach
+        // the route swept by the largest footprint can never block one.
+        const reachX = Math.max(...variants.map((variant) => variant.inkWidth)) / 2;
+        const reachY = Math.max(...variants.map((variant) => variant.height)) / 2;
+        let routeMinX = Number.POSITIVE_INFINITY, routeMaxX = Number.NEGATIVE_INFINITY;
+        let routeMinY = Number.POSITIVE_INFINITY, routeMaxY = Number.NEGATIVE_INFINITY;
+        for (const point of route) {
+          if (point.x < routeMinX) routeMinX = point.x;
+          if (point.x > routeMaxX) routeMaxX = point.x;
+          if (point.y < routeMinY) routeMinY = point.y;
+          if (point.y > routeMaxY) routeMaxY = point.y;
+        }
+        const sweptLeft = routeMinX - reachX, sweptRight = routeMaxX + reachX;
+        const sweptTop = routeMinY - reachY, sweptBottom = routeMaxY + reachY;
+        const reachableInk = ink.filter((entry) => entry.occurrence === label.occurrence
+          || (entry.maxX >= sweptLeft - entry.need && entry.minX <= sweptRight + entry.need
+            && entry.maxY >= sweptTop - entry.need && entry.minY <= sweptBottom + entry.need));
+        const seenVariants = new Set<string>();
+        const seat = foreignInkSeat({
+          own: ownInk,
+          ink: reachableInk,
+          route,
+          // The gate's membership rule: a straight *exposed* piece of the pill's
+          // own ink under the centre, which a corner pocket or the arrowhead
+          // pullback can remove.
+          exposed: ownInk.segments,
+          centre: { x: label.box.x + label.box.width / 2, y: label.box.y + label.box.height / 2 },
+          cornerRadius,
+          cards: inkCardRects,
+          cardNeed: inkCardNeed,
+          // The zone guard, restored: the repair keeps the pill inside the zone
+          // the measured seat sits in, and a pill already outside it is not
+          // zone-constrained (the guard could not contain it on its own segment).
+          zone: guardZone,
+          margin,
+          variants: variants.filter((variant) => {
+            // Two variants with the same lines in the same box search the same seats.
+            const key = `${variant.lines.join("\\n")}|${variant.inkWidth}|${variant.height}`;
+            if (seenVariants.has(key)) return false;
+            seenVariants.add(key);
+            return true;
+          }),
+          maxSeats: 96,
+        });
+        if (seat === undefined) {
+          // No legal seat: keep the measured seat and report it, so the gate sees
+          // the conflict instead of a pill that silently left its zone.
+          conflicts.push({ occurrence: label.occurrence, against: offenders });
+          return label;
+        }
+        repairs.push({
+          occurrence: label.occurrence, from: label.box, to: seat.box,
+          ...(guardZone === undefined ? {} : { zone: guardZone, margin }),
+        });
+        return { ...label, lines: seat.lines, box: seat.box };
       });
-      if (seat === undefined) {
-        // No legal seat: keep the measured seat and report it, so the gate sees
-        // the conflict instead of a pill that silently left its zone.
-        conflicts.push({ occurrence: label.occurrence, against: offenders });
-        return label;
-      }
-      repairs.push({
-        occurrence: label.occurrence, from: label.box, to: seat.box,
-        ...(guardZone === undefined ? {} : { zone: guardZone, margin }),
-      });
-      return { ...label, lines: seat.lines, box: seat.box };
-    });
-    if (conflicts.length > 0) labelInkConflicts = conflicts;
-    if (repairs.length > 0) labelInkRepairs = repairs;
-  }
-  if (result.fit.narrowCards) {
-    // On r7, opaque pills already paint above the SVG connector layer. Omit
-    // the mask cutout when a zoomed pill covers enough of any painted edge
-    // that the remaining exposed stroke would drop near the visibility floor.
-    const clippedLength = (a: Vec2, b: Vec2, box: Rect): number => {
-      const dx = b.x - a.x, dy = b.y - a.y;
-      let t0 = 0, t1 = 1;
-      for (const [p, q] of [
-        [-dx, a.x - box.x], [dx, box.x + box.width - a.x],
-        [-dy, a.y - box.y], [dy, box.y + box.height - a.y],
-      ] as const) {
-        if (p === 0) { if (q < 0) return 0; }
-        else {
-          const r = q / p;
-          if (p < 0) { if (r > t1) return 0; if (r > t0) t0 = r; }
-          else { if (r < t0) return 0; if (r < t1) t1 = r; }
-        }
-      }
-      return t1 > t0 ? (t1 - t0) * Math.hypot(dx, dy) : 0;
+      return { labels: seated, conflicts, repairs };
     };
-    const paintedEdges = linkLabels === undefined ? [] : edges.map(edge => ({
-      painted: parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)),
-    })).map(({ painted }) => ({
-      painted,
-      total: painted.slice(1).reduce((sum, pt, idx) => sum + Math.hypot(pt.x - painted[idx]!.x, pt.y - painted[idx]!.y), 0),
-    }));
-    const hidesTooMuch = (label: SceneLabelModel): boolean => {
-      if (linkLabels === undefined) return false;
-      for (const { painted, total } of paintedEdges) {
-        if (total <= 0) continue;
-        let covered = 0;
-        for (let i = 1; i < painted.length; i += 1) {
-          covered += clippedLength(painted[i - 1]!, painted[i]!, label.box);
-        }
-        if (covered > 0 && (covered >= total * 0.30 || total - covered < Math.min(22, total * 0.65))) {
-          return true;
-        }
-      }
-      return false;
-    };
-    connectorCutouts.push(
-      ...clearedLabels.filter(label => label.leader === undefined && !hidesTooMuch(label)).map(label => label.box),
-    );
+    const measured = clearedLabels;
+    let cutouts = labelCutoutsOf(measured, paintedRoutes, result.fit.narrowCards === true);
+    let outcome = repairLabels(measured, cutouts);
+    let passes = 1;
+    while (passes < LABEL_INK_MASK_PASSES) {
+      const next = labelCutoutsOf(outcome.labels, paintedRoutes, result.fit.narrowCards === true);
+      if (sameCutouts(next, cutouts)) break;
+      cutouts = next;
+      outcome = repairLabels(measured, cutouts);
+      passes += 1;
+    }
+    clearedLabels = outcome.labels;
+    if (outcome.conflicts.length > 0) labelInkConflicts = outcome.conflicts;
+    if (outcome.repairs.length > 0) labelInkRepairs = outcome.repairs;
+    labelInkMask = { cutouts, passes };
+    connectorCutouts.push(...cutouts);
   }
   const clearedLabelBoxes = clearedLabels.map(({ box }) => ({
     x: box.x - margin,
@@ -2636,6 +2725,7 @@ export function resolveSceneAtZoom(
     labels: clearedLabels,
     ...(labelInkConflicts === undefined ? {} : { labelInkConflicts }),
     ...(labelInkRepairs === undefined ? {} : { labelInkRepairs }),
+    ...(labelInkMask === undefined ? {} : { labelInkMask }),
     ...(overviewEdgeLabelSize === undefined ? {} : { overviewEdgeLabelSize }),
     r7Connectors,
     ...(isFlowDoc ? { processConnectors: true as const } : {}),
@@ -2751,7 +2841,9 @@ function paintLabelAuditViolations(scene: SceneModel, scale: number, input: Scen
     // no run to ask about; the audit keeps asking, because "the pill sits on its
     // own connector" is the layout-quality signal that refuses a compact phone
     // scene the browser would otherwise publish with a route under a pill.
-    if (!centreOnExposedStraight(centre, own.segments)) violations += 1;
+    if (!centreOnExposedStraight(centre, own.segments)) {
+      violations += 1;
+    }
     // The same footprint the seat search measured: the box, widened to the
     // text that spills past its sides.
     const footprint = pillInkFootprint(label.box, pillLineWidth(label.lines, measureLabelLine));
@@ -2759,7 +2851,9 @@ function paintLabelAuditViolations(scene: SceneModel, scale: number, input: Scen
       if (other === own) continue;
       if (other.maxX < footprint.x - other.need || other.minX > footprint.x + footprint.width + other.need
         || other.maxY < footprint.y - other.need || other.minY > footprint.y + footprint.height + other.need) continue;
-      if (inkTouchesEntry(footprint, other, own)) violations += 1;
+      if (inkTouchesEntry(footprint, other, own)) {
+        violations += 1;
+      }
     }
   }
   return violations;
@@ -2812,9 +2906,15 @@ function resolveSceneAtPaintZoomInner(
     allowPhoneRetry && scene.r7Connectors && !isProcess && viewport.viewWidth <= 600 && scene.bounds !== undefined
   ) {
     const scale = sceneFit({ bounds: scene.bounds, ...resolvedViewport }).zoom;
-    if (paintLabelAuditViolations(scene, scale, input) > 0) {
-      // Callers pass the full layout input; SceneResolveInput is its Pick view.
-      const phoneLayoutInput = { ...(input as unknown as SceneLayoutInput), targetWidth: viewport.viewWidth };
+    const mainViolations = paintLabelAuditViolations(scene, scale, input);
+    if (mainViolations > 0) {
+      // The retry re-lays out, so it needs the whole layout input: a host that
+      // hands over only the resolve view would make `layoutScene` refuse the
+      // document, and the §11.2 phone fallback could never publish.
+      const phoneLayoutInput: SceneLayoutInput = {
+        ...(input.layoutInput ?? (input as unknown as SceneLayoutInput)),
+        targetWidth: viewport.viewWidth,
+      };
       const phoneLaid = layoutScene(phoneLayoutInput);
       if (phoneLaid.status === "laid-out") {
         const phoneScene = resolveSceneAtPaintZoomInner(phoneLaid, input, viewport, isProcess, false);
