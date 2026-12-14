@@ -7,9 +7,11 @@
  * module is the shared half of the same witness for React, Vue, Angular and
  * Preact, whose components ship as `.js` rather than `.svelte`:
  *
- * - `stageConsumer` copies `package.json` + `dist/` into a throwaway app as an
- *   installed directory and links every other runtime dependency from this
- *   workspace, so nothing is installed and nothing is simulated;
+ * - `stageConsumer` unpacks the `npm pack` tarball into a throwaway app as an
+ *   installed directory — what a consumer receives, not a copy of this
+ *   checkout's `dist/` — and links only the dependency closure the package
+ *   declares (plus the app's own framework runtimes), so nothing is installed
+ *   and nothing is simulated;
  * - `bundle` runs a real esbuild production bundle of an entry that mounts
  *   `Accordion` (with its icons), a `Button` carrying an `Icon` and a
  *   `DataTable` — the three components the consumer reports kept naming;
@@ -72,6 +74,18 @@ export const HTML = [
 export function workspaceRequire(repoRoot) {
   return createRequire(path.join(repoRoot, "package.json"));
 }
+
+/**
+ * What the WITNESS APP declares, as a consumer app does: the framework runtime
+ * it renders with. The package under test declares its peers, not the app's
+ * own entry points, so both sides are roots of the staged closure.
+ */
+export const APP_RUNTIMES = {
+  react: ["react", "react-dom"],
+  preact: ["preact"],
+  vue: ["vue"],
+  angular: ["@angular/compiler", "@angular/common", "@angular/core", "@angular/platform-browser", "rxjs", "tslib"]
+};
 
 /**
  * The witness application, as plain JavaScript: no JSX, no SFC, no decorator
@@ -179,31 +193,8 @@ bootstrapApplication(App, { providers: [provideZonelessChangeDetection()] });
 }
 
 function linkModule(modulesDir, name, fromDir) {
-  const requireFrom = createRequire(path.join(fromDir, "package.json"));
-  let manifest;
-  try {
-    manifest = requireFrom.resolve(`${name}/package.json`);
-  } catch {
-    // Not every package exports its `package.json`, and the entry file is not
-    // always at the package root (`@preact/signals` points into `dist/`), so
-    // walk up from the resolved entry to the nearest package.json instead of
-    // assuming the entry's directory is the package directory.
-    try {
-      let dir = path.dirname(requireFrom.resolve(name));
-      for (;;) {
-        if (existsSync(path.join(dir, "package.json"))) {
-          manifest = path.join(dir, "package.json");
-          break;
-        }
-        const parent = path.dirname(dir);
-        if (parent === dir) return false;
-        dir = parent;
-      }
-    } catch {
-      return false;
-    }
-  }
-  const resolved = path.dirname(manifest);
+  const resolved = packageDirOf(name, fromDir);
+  if (!resolved) return false;
   const linkPath = path.join(modulesDir, name);
   if (existsSync(linkPath)) return true;
   mkdirSync(path.dirname(linkPath), { recursive: true });
@@ -211,50 +202,126 @@ function linkModule(modulesDir, name, fromDir) {
   return true;
 }
 
+/** The directory a package name resolves to from `fromDir`, or null. */
+function packageDirOf(name, fromDir) {
+  const requireFrom = createRequire(path.join(fromDir, "package.json"));
+  try {
+    return path.dirname(requireFrom.resolve(`${name}/package.json`));
+  } catch {
+    // Not every package exports its `package.json`; walk up from the resolved
+    // entry to the nearest one instead of assuming the entry's directory is the
+    // package directory (`@preact/signals` points into `dist/`).
+    try {
+      let dir = path.dirname(requireFrom.resolve(name));
+      for (;;) {
+        if (existsSync(path.join(dir, "package.json"))) return dir;
+        const parent = path.dirname(dir);
+        if (parent === dir) break;
+        dir = parent;
+      }
+    } catch {
+      // A package that exports neither `./package.json` nor a `require`
+      // condition (`@sentropic/design-system-themes` exports only `import`) is
+      // invisible to `require.resolve`; the directory lookup below still finds
+      // it, exactly as the module loader would.
+    }
+  }
+  let current = path.resolve(fromDir);
+  for (;;) {
+    const candidate = path.join(current, "node_modules", name);
+    if (existsSync(path.join(candidate, "package.json"))) return candidate;
+    const parent = path.dirname(current);
+    if (parent === current) return null;
+    current = parent;
+  }
+}
+
 /**
- * The consumer's layout: the package as an installed directory under
- * `node_modules`, every other dependency linked from this workspace.
+ * Link the transitive closure of `roots` into `modules`, and nothing else.
+ * Dependencies, optional dependencies and peers are followed — npm installs a
+ * peer too — so the staged app resolves what an install would give it and
+ * *only* that. `missing` names the packages a manifest asked for and the
+ * workspace does not carry; the caller decides whether that matters (a peer
+ * nothing imports may legitimately be absent).
  */
-export function stageConsumer({ repoRoot, packageDir, framework, workDir }) {
+function linkClosure({ modules, repoRoot, roots, skip }) {
+  const linked = [];
+  const missing = [];
+  const seen = new Set();
+  const queue = [...roots];
+  while (queue.length > 0) {
+    const name = queue.shift();
+    if (seen.has(name)) continue;
+    seen.add(name);
+    if (name === skip) continue;
+    if (!linkModule(modules, name, repoRoot)) {
+      missing.push(name);
+      continue;
+    }
+    linked.push(name);
+    const dir = packageDirOf(name, repoRoot);
+    if (!dir) continue;
+    let manifest;
+    try {
+      manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
+    } catch {
+      continue;
+    }
+    for (const field of ["dependencies", "optionalDependencies"]) {
+      for (const dependency of Object.keys(manifest[field] ?? {})) queue.push(dependency);
+    }
+    // Peers are installed for a consumer too, except the ones their own
+    // manifest marks optional (preact's `preact-render-to-string`): those are
+    // absent unless the app asks for them, and nothing here imports them.
+    for (const dependency of Object.keys(manifest.peerDependencies ?? {})) {
+      if (manifest.peerDependenciesMeta?.[dependency]?.optional) continue;
+      queue.push(dependency);
+    }
+  }
+  return { linked: linked.sort(), missing: missing.sort(), declared: [...seen].sort() };
+}
+
+/**
+ * The consumer's layout: the package AS A CONSUMER RECEIVES IT — the files
+ * `npm pack` really ships, unpacked under `node_modules` — plus exactly the
+ * dependency closure that package declares.
+ *
+ * Two properties this staging exists to hold, both of them false when it copied
+ * `dist/` and linked the whole workspace `node_modules`:
+ *
+ * - a file in `dist/` that the tarball does not carry (npm filters `files`, and
+ *   always drops `.npmrc`-style entries) is not installed, so a broken `files`
+ *   list fails here rather than in a consumer's install;
+ * - an import the package forgot to declare has no file to resolve: only its
+ *   `dependencies`, `optionalDependencies`, `peerDependencies` and their own
+ *   transitive closure are linked — a dev tool that happens to sit in the
+ *   workspace (`typescript`, `vitest`) is simply not there.
+ */
+export function stageConsumer({ repoRoot, packageDir, framework, workDir, packed = null }) {
   const { name } = FRAMEWORKS[framework];
   const app = path.join(workDir, "app");
   const modules = path.join(workDir, "node_modules");
   mkdirSync(app, { recursive: true });
   mkdirSync(path.join(modules, "@sentropic"), { recursive: true });
 
-  // Every top-level entry of the workspace's node_modules, scope directories
-  // expanded: a bare `@preact` has no package.json to resolve, so the scoped
-  // names have to be linked one by one. The staging directory lives outside
-  // the repo, so nothing falls back to the workspace's own node_modules.
-  for (const entry of readdirSync(path.join(repoRoot, "node_modules"), { withFileTypes: true })) {
-    if (entry.name.startsWith(".") || entry.name === "@sentropic") continue;
-    if (entry.name.startsWith("@")) {
-      for (const scoped of readdirSync(path.join(repoRoot, "node_modules", entry.name))) {
-        linkModule(modules, `${entry.name}/${scoped}`, repoRoot);
-      }
-      continue;
-    }
-    linkModule(modules, entry.name, repoRoot);
-  }
-  for (const entry of readdirSync(path.join(repoRoot, "node_modules", "@sentropic"))) {
-    if (entry === name.split("/")[1]) continue;
-    const from = path.join(repoRoot, "node_modules", "@sentropic", entry);
-    if (!existsSync(path.join(modules, "@sentropic", entry))) symlinkSync(realpathSync(from), path.join(modules, "@sentropic", entry));
-  }
-
-  const manifest = JSON.parse(readFileSync(path.join(packageDir, "package.json"), "utf8"));
+  const tarball = packed ?? packTarball({ packageDir });
   const installed = path.join(modules, name);
   mkdirSync(installed, { recursive: true });
-  cpSync(path.join(packageDir, "package.json"), path.join(installed, "package.json"));
-  cpSync(path.join(packageDir, "dist"), path.join(installed, "dist"), { recursive: true });
-  for (const file of ["LICENSE", "LICENSE.THIRD-PARTY.md"]) {
-    if (existsSync(path.join(packageDir, file))) cpSync(path.join(packageDir, file), path.join(installed, file));
-  }
-  for (const dependency of Object.keys(manifest.dependencies ?? {})) linkModule(modules, dependency, packageDir);
+  cpSync(tarball.root, installed, { recursive: true });
+  const manifest = JSON.parse(readFileSync(path.join(installed, "package.json"), "utf8"));
+
+  const roots = new Set([
+    ...(APP_RUNTIMES[framework] ?? []),
+    ...Object.keys(manifest.dependencies ?? {}),
+    ...Object.keys(manifest.optionalDependencies ?? {}),
+    ...Object.keys(manifest.peerDependencies ?? {})
+  ]);
+  roots.delete(name);
+  const { linked, missing, declared } = linkClosure({ modules, repoRoot, roots, skip: name });
 
   writeFileSync(path.join(app, "index.html"), HTML);
   writeFileSync(path.join(app, "main.js"), appSource(framework));
-  return { app, modules, installed, manifest };
+  return { app, modules, installed, manifest, tarball, linked, missing, declared };
 }
 
 /** Babel plugin that runs the Angular linker, exactly as a consumer's build does. */

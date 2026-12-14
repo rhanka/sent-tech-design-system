@@ -1,0 +1,235 @@
+/**
+ * Component CSS coverage of `@sentropic/design-system-preact`, as a function
+ * over a `dist/` directory — so the package test and a seeded directory are
+ * checked by the same rule.
+ *
+ * WHY THIS EXISTS, IN ONE LINE OF HISTORY. The stylesheet is composed from the
+ * Svelte baselines (`scripts/build-styles.mjs`) and once covered only the
+ * components the two screens render: `Accordion` shipped with no rule at all
+ * and nothing noticed until a browser did. The gate that followed compared the
+ * BLOCK of each class (`st-accordion__trigger` -> `st-accordion`), which lets a
+ * component pass on a shared class of another one — `st-visually-hidden` alone
+ * satisfied `DataTable` — and it read `.st-…` anywhere in the file, comments
+ * included. Both holes are closed here:
+ *
+ * - selectors are parsed (comment stripping, then preludes of `{` blocks at any
+ *   depth, at-rule preludes excluded), never substrings of the raw text;
+ * - a component's OWN classes must be matched with their exact selector, and a
+ *   named set of structural selectors per component must exist at all;
+ * - a module `dist/index.js` exports but `dist/` does not contain is a finding,
+ *   not a `continue` — the gate cannot be satisfied by absence;
+ * - the four `NO_OWN_CSS` exceptions are each validated against what their
+ *   module really renders, and the exception table and the checks must name the
+ *   same components, so an exception cannot be added, dropped or silently
+ *   outlive its reason.
+ */
+
+import { readFileSync } from "node:fs";
+
+/** `st-<something>`, the prefix every component class of the DS carries. */
+const COMPONENT_CLASS = /^st-[A-Za-z0-9_-]+$/;
+
+/** The BEM block of a class or selector: `st-accordion__trigger` -> `st-accordion`. */
+export function block(value) {
+  return value.replace(/(__|--).*$/, "").replace(/[-_]+$/, "");
+}
+
+/**
+ * The class names a module renders. Quoted strings and the static head of a
+ * template literal both count, so `classNames("st-accordion", \\`st-accordion--${size}\\`)`
+ * yields `st-accordion` either way. The literal pattern is escape-aware: a
+ * `\\"` inside a string must not end it, or the pairing shifts for the rest of
+ * the file and a real class is read as prose (`MenuPopover` was missed that
+ * way).
+ */
+const STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
+
+export function classLiterals(text) {
+  const found = new Set();
+  for (const match of text.matchAll(STRING)) {
+    for (const token of match[0].slice(1, -1).split("${")[0].split(/\s+/)) {
+      if (COMPONENT_CLASS.test(token)) found.add(token);
+    }
+  }
+  return [...found];
+}
+
+/**
+ * The stylesheet, parsed: every selector prelude, and the `st-` classes those
+ * selectors name. Comments are removed first — a rule that only exists in prose
+ * styles nothing — and at-rule preludes (`@layer st-icon`, `@media …`) are kept
+ * out of the selector list while the rules INSIDE them are read normally.
+ */
+export function parseStylesheet(css) {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const selectors = [];
+  let buffer = "";
+  let depth = 0;
+  for (const character of text) {
+    if (character === "{") {
+      const prelude = buffer.trim();
+      if (prelude && !prelude.startsWith("@")) selectors.push(prelude.replace(/\s+/g, " "));
+      buffer = "";
+      depth += 1;
+    } else if (character === "}") {
+      buffer = "";
+      depth = Math.max(0, depth - 1);
+    } else if (character === ";" && depth === 0) {
+      buffer = "";
+    } else {
+      buffer += character;
+    }
+  }
+  const classes = new Set();
+  for (const selector of selectors) {
+    for (const match of selector.matchAll(/\.(st-[A-Za-z0-9_-]+)/g)) classes.add(match[1]);
+  }
+  return { selectors, classes, blocks: new Set([...classes].map(block)) };
+}
+
+/** `dist/index.js`: exported name -> the module it comes from. */
+export function exportedModules(entryText) {
+  const modules = new Map();
+  for (const match of entryText.matchAll(/export\s*\{([^}]*)\}\s*from\s*"([^"]+)"/g)) {
+    for (const part of match[1].split(",")) {
+      const item = part.trim();
+      if (item === "") continue;
+      const [local, alias] = item.split(/\s+as\s+/);
+      modules.set(alias ?? local, match[2]);
+    }
+  }
+  return modules;
+}
+
+/**
+ * The selectors each component must have rules for. Not the whole stylesheet:
+ * the structural selectors whose loss is invisible in a screenshot of the two
+ * screens (the #449 regression was `Accordion` losing `__trigger`, `__icon` and
+ * `__panel`), plus one block selector for every composed baseline.
+ */
+export const EXPECTED_SELECTORS = {
+  Accordion: [
+    "st-accordion",
+    "st-accordion__trigger",
+    "st-accordion__icon",
+    "st-accordion__panel",
+    "st-accordion__item--open"
+  ],
+  Badge: ["st-badge", "st-badge--success", "st-badge--warning", "st-badge--circle"],
+  Button: ["st-button", "st-button--primary", "st-button--secondary", "st-button--ghost", "st-button--lg"],
+  DataTable: [
+    "st-dataTable",
+    "st-dataTable__empty",
+    "st-dataTable__pager",
+    "st-dataTable__pagerBtn",
+    "st-dataTable__range",
+    "st-dataTable__row--clickable"
+  ],
+  Icon: ["st-icon"],
+  IconButton: ["st-iconButton", "st-iconButton--touch"],
+  Search: ["st-search", "st-search__control", "st-search__icon", "st-search__clear"]
+};
+
+/**
+ * What each `NO_OWN_CSS` entry claims, as a predicate over what its module
+ * really renders. The keys must equal the keys of `NO_OWN_CSS`: an exception
+ * with no check is an unverified claim, and a check with no exception is a
+ * stale one.
+ */
+export const EXCEPTION_CHECKS = {
+  Inline: {
+    claimed: "a Flex wrapper whose layout rides inline styles: its class is styled nowhere",
+    holds: (literals, classes) => literals.length > 0 && literals.every((literal) => !classes.has(literal))
+  },
+  Stack: {
+    claimed: "a Flex wrapper whose layout rides inline styles: its class is styled nowhere",
+    holds: (literals, classes) => literals.length > 0 && literals.every((literal) => !classes.has(literal))
+  },
+  MenuTriggerButton: {
+    claimed: "renders IconButton's markup, which the composed IconButton baseline styles",
+    holds: (literals, classes) =>
+      literals.length > 0 &&
+      literals.every((literal) => literal === "st-iconButton" || literal.startsWith("st-iconButton--")) &&
+      classes.has("st-iconButton")
+  },
+  NavDrawer: {
+    claimed: "renders no `st-` class of its own",
+    holds: (literals) => literals.length === 0
+  }
+};
+
+/**
+ * Everything the gate knows how to say about one `dist/`. The caller asserts
+ * each finding list is empty, so a failure names the component and the selector
+ * rather than "coverage is broken".
+ */
+export function coverageFindings({ distDir, entryText, stylesheet, noOwnCss, expectedSelectors = EXPECTED_SELECTORS, exceptionChecks = EXCEPTION_CHECKS }) {
+  const { classes, blocks } = parseStylesheet(stylesheet);
+  const modules = exportedModules(entryText);
+
+  const missingModules = [];
+  const ownClassGaps = [];
+  const rendered = new Map();
+  for (const [name, specifier] of [...modules].sort()) {
+    const file = `${distDir}/${specifier.replace(/^\.\//, "")}`;
+    const source = readFileIfPresent(file);
+    if (source === null) {
+      missingModules.push(`${name} -> ${specifier}`);
+      continue;
+    }
+    const literals = classLiterals(source);
+    rendered.set(name, literals);
+    if (name in noOwnCss) continue;
+    // A module that renders no `st-` class is a helper, a constant or a
+    // context — nothing for a stylesheet to cover.
+    if (literals.length === 0) continue;
+    // The block rule, on PARSED selectors: a rule that only exists in a comment
+    // styles nothing, and `styledBlocks` used to read exactly that.
+    if (literals.some((literal) => blocks.has(block(literal)))) continue;
+    ownClassGaps.push(`${name} (${literals.map(block).filter((value, index, all) => all.indexOf(value) === index).join(", ")})`);
+  }
+
+  const expectedGaps = [];
+  for (const [component, selectors] of Object.entries(expectedSelectors)) {
+    for (const selector of selectors) {
+      if (!classes.has(selector)) expectedGaps.push(`${component}: .${selector}`);
+    }
+  }
+
+  const exceptionFindings = [];
+  for (const name of Object.keys(noOwnCss)) {
+    const reason = noOwnCss[name];
+    const check = exceptionChecks[name];
+    if (typeof reason !== "string" || reason.trim() === "") exceptionFindings.push(`${name}: NO_OWN_CSS carries no reason`);
+    if (!check) {
+      exceptionFindings.push(`${name}: listed in NO_OWN_CSS with no check in EXCEPTION_CHECKS`);
+      continue;
+    }
+    if (!modules.has(name)) {
+      exceptionFindings.push(`${name}: listed in NO_OWN_CSS but dist/index.js does not export it`);
+      continue;
+    }
+    const literals = rendered.get(name);
+    if (literals === undefined) {
+      exceptionFindings.push(`${name}: its module is missing from dist/, so the exception cannot be checked`);
+      continue;
+    }
+    if (!check.holds(literals, classes)) {
+      exceptionFindings.push(`${name}: the exception no longer holds (${check.claimed}); it renders ${JSON.stringify(literals)}`);
+    }
+  }
+  for (const name of Object.keys(exceptionChecks)) {
+    if (!(name in noOwnCss)) exceptionFindings.push(`${name}: checked in EXCEPTION_CHECKS but absent from NO_OWN_CSS`);
+  }
+
+  return { modules: modules.size, classes: classes.size, missingModules, ownClassGaps, expectedGaps, exceptionFindings };
+}
+
+/** `readFileSync` that answers null instead of throwing, for the missing-module report. */
+function readFileIfPresent(file) {
+  try {
+    return readFileSync(file, "utf8");
+  } catch {
+    return null;
+  }
+}

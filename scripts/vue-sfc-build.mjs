@@ -4,6 +4,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } fr
 import { dirname, join, relative, resolve, basename } from 'node:path';
 import ts from 'typescript';
 import { files, renderCalls, excluded } from './vue-vapor-source.mjs';
+import { clearStaleOutputs } from './vue-sfc-emits.mjs';
 
 const require = createRequire(resolve('package.json'));
 const stable = process.argv.includes('--stable');
@@ -19,26 +20,12 @@ const out = stable ? 'dist/classic-3.5' : 'dist';
 // good. Nothing reads them back, so they only accumulate — and a CI job that
 // restores a cached `dist/` publishes them. Clear them first: a file in `dist/`
 // that no `src/` file derives is not an output of this build, whoever wrote it.
+// WHICH files is the compiler's answer (`vue-sfc-emits.mjs`): `outDir`,
+// `rootDir`, `sourceMap`, `declarationMap` and the extension mapping come from
+// `ts.getOutputFileNames`, and the `.vue` outputs carry the same suffixes, so a
+// live declaration, a nested module and a non-emitted asset all survive.
 // `dist/vapor` and `dist/classic-3.5` are regenerated wholesale below.
-function clearStaleEmits() {
-  if (!existsSync('dist')) return [];
-  const cleared = [];
-  for (const file of files('dist')) {
-    if (file.startsWith('dist/vapor/') || file.startsWith('dist/classic-3.5/')) continue;
-    const relativePath = relative('dist', file);
-    const stem = relativePath.replace(/(?:\.d\.ts|\.js)(?:\.map)?$/, '');
-    if (stem === relativePath) continue;
-    const sources = stem.endsWith('.vue')
-      ? [join('src', stem)]
-      : [join('src', `${stem}.ts`), join('src', `${stem}.tsx`)];
-    if (sources.some(existsSync)) continue;
-    rmSync(file, { force: true });
-    cleared.push(relativePath);
-  }
-  return cleared;
-}
-
-const cleared = clearStaleEmits();
+const cleared = clearStaleOutputs({ root: resolve(".") });
 if (cleared.length > 0) {
   console.log(`${basename(resolve('.'))}: cleared ${cleared.length} stale emit(s) no src file derives: ${cleared.sort().join(', ')}`);
 }

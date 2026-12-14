@@ -9,119 +9,133 @@
  * not — the file was composed from the eleven components the two screens
  * render, so `Accordion` came out unstyled and only a browser noticed.
  *
- * This gate reads the SHIPPED entry (`dist/index.js`), the class literals each
- * exported module renders, and the selectors of the shipped stylesheet, then
- * fails with the list of exports whose classes no rule matches.
+ * The rule lives in `scripts/styles-coverage.mjs` so a seeded directory can be
+ * checked by the same code this file runs over the real `dist/`:
+ *
+ * - every export that renders an `st-` class has a rule, matched on PARSED
+ *   selectors (a `.st-…` in a comment styles nothing, and used to count);
+ * - the structural selectors of the components the consumer witness mounts
+ *   (Accordion, Button, DataTable, Icon, IconButton, Badge, Search) exist by
+ *   name, so losing `st-accordion__trigger` fails even if `st-accordion` stays;
+ * - an export whose module is missing from `dist/` is a failure, not a skip;
+ * - the four `NO_OWN_CSS` exceptions are validated against what their module
+ *   really renders, and the exception table and the checks must name the same
+ *   components.
  *
  * Two ways out of a finding, both explicit:
  * - the component has a Svelte baseline, so it belongs in the composition
  *   (`scripts/build-styles.mjs`, then `npm run styles:write`);
  * - it carries no component CSS of its own, so it goes into `NO_OWN_CSS` there
  *   with the reason (currently four: two `Flex` wrappers whose layout rides
- *   inline styles, as in the Svelte baseline and in the other ports, a
- *   button that renders `IconButton`'s classes, and a drawer that renders no
- *   `st-` class at all).
+ *   inline styles, as in the Svelte baseline and in the other ports, a button
+ *   that renders `IconButton`'s classes, and a drawer that renders no `st-`
+ *   class at all), AND a check in `EXCEPTION_CHECKS`.
  *
  * Needs a built `dist/`; runs through the package script `test:dist`
  * (`node --test "tests/packaging/*.test.mjs"`).
  */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { NO_OWN_CSS } from "../../scripts/build-styles.mjs";
+import { coverageFindings, parseStylesheet } from "../../scripts/styles-coverage.mjs";
 
 const PACKAGE_DIR = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const DIST = join(PACKAGE_DIR, "dist");
+const stylesheet = () => readFileSync(join(DIST, "styles.css"), "utf8");
+const entry = () => readFileSync(join(DIST, "index.js"), "utf8");
 
-/** `st-<something>`, the prefix every component class of the DS carries. */
-const COMPONENT_CLASS = /^st-[A-Za-z0-9_-]+$/;
+test("the selectors are parsed, not read out of comments", () => {
+  const parsed = parseStylesheet(
+    [
+      "/* .st-ghost { color: red } — a component that shipped only in prose */",
+      "@layer st-icon {",
+      "  .st-real, .st-real:hover { stroke-width: 1; }",
+      "}",
+      "@media (min-width: 40rem) {",
+      "  .st-nested__part { display: block; }",
+      "}",
+      '@import url("data:text/css,.st-imported{}");'
+    ].join("\n")
+  );
 
-/** The BEM block of a class or selector: `st-accordion__trigger` -> `st-accordion`. */
-function block(value) {
-  return value.replace(/(__|--).*$/, "").replace(/[-_]+$/, "");
-}
-
-/**
- * The class names a module renders. Quoted strings and the static head of a
- * template literal both count, so `classNames("st-accordion", \`st-accordion--${size}\`)`
- * yields `st-accordion` either way. The literal pattern is escape-aware: a
- * `\"` inside a string must not end it, or the pairing shifts for the rest of
- * the file and a real class is read as prose (`MenuPopover` was missed that
- * way).
- */
-const STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
-
-function classLiterals(text) {
-  const found = new Set();
-  for (const match of text.matchAll(STRING)) {
-    for (const token of match[0].slice(1, -1).split("${")[0].split(/\s+/)) {
-      if (COMPONENT_CLASS.test(token)) found.add(token);
-    }
-  }
-  return [...found];
-}
-
-/** The blocks a stylesheet styles. */
-function styledBlocks(css) {
-  const found = new Set();
-  for (const match of css.matchAll(/\.st-[A-Za-z0-9_-]+/g)) found.add(block(match[0].slice(1)));
-  return found;
-}
-
-/** `dist/index.js`: exported name -> the module it comes from. */
-function exportedModules() {
-  const entry = join(DIST, "index.js");
-  assert.ok(existsSync(entry), "dist/index.js is missing — run `npm run build` first");
-  const modules = new Map();
-  for (const match of readFileSync(entry, "utf8").matchAll(/export\s*\{([^}]*)\}\s*from\s*"([^"]+)"/g)) {
-    for (const part of match[1].split(",")) {
-      const item = part.trim();
-      if (item === "") continue;
-      const [local, alias] = item.split(/\s+as\s+/);
-      modules.set(alias ?? local, match[2]);
-    }
-  }
-  return modules;
-}
+  assert.deepEqual([...parsed.classes].sort(), ["st-nested__part", "st-real"]);
+  assert.equal(parsed.selectors.includes(".st-ghost"), false, "a selector inside a comment must not count");
+  assert.deepEqual([...parsed.blocks].sort(), ["st-nested", "st-real"]);
+});
 
 test("every component the package exports has its classes in dist/styles.css", () => {
-  const stylesheet = join(DIST, "styles.css");
-  assert.ok(existsSync(stylesheet), "dist/styles.css is missing — run `npm run build` first");
-  const styled = styledBlocks(readFileSync(stylesheet, "utf8"));
+  assert.ok(existsSync(join(DIST, "styles.css")), "dist/styles.css is missing — run `npm run build` first");
+  const findings = coverageFindings({ distDir: DIST, entryText: entry(), stylesheet: stylesheet(), noOwnCss: NO_OWN_CSS });
 
-  const exports = exportedModules();
-  assert.ok(exports.size > 200, `only ${exports.size} exports read from dist/index.js — is this the real dist?`);
-
-  const gaps = [];
-  for (const [name, specifier] of [...exports].sort()) {
-    const file = join(DIST, specifier.replace(/^\.\//, ""));
-    if (!existsSync(file)) continue;
-    const literals = classLiterals(readFileSync(file, "utf8"));
-    // A module that renders no `st-` class is a helper, a constant or a
-    // context — nothing for a stylesheet to cover.
-    if (literals.length === 0 || name in NO_OWN_CSS) continue;
-    if (literals.some((literal) => styled.has(block(literal)))) continue;
-    gaps.push(`${name} (${literals.map(block).filter((value, index, all) => all.indexOf(value) === index).join(", ")})`);
-  }
-
+  assert.ok(findings.modules > 200, `only ${findings.modules} exports read from dist/index.js — is this the real dist?`);
+  assert.deepEqual(findings.missingModules, [], "dist/index.js exports a module dist/ does not contain");
   assert.deepEqual(
-    gaps,
+    findings.ownClassGaps,
     [],
-    `${gaps.length} exported component(s) render a class no rule of dist/styles.css matches. ` +
+    `${findings.ownClassGaps.length} exported component(s) render a class no rule of dist/styles.css matches. ` +
       "Compose their Svelte baseline in scripts/build-styles.mjs (npm run styles:write), " +
       "or list them in its NO_OWN_CSS with the reason:\n  " +
-      gaps.join("\n  "),
+      findings.ownClassGaps.join("\n  ")
   );
 });
 
-test("the stylesheet covers the components the two screens do not render", () => {
-  // The regression this file exists for: Accordion shipped with no rule at all
-  // while `styles.css` looked complete for ListReportPage and ObjectPage.
-  const css = readFileSync(join(DIST, "styles.css"), "utf8");
-  for (const selector of [".st-accordion__trigger", ".st-accordion__icon", ".st-accordion__panel"]) {
-    assert.ok(css.includes(selector), `dist/styles.css is missing ${selector}`);
+test("the structural selectors of the mounted components exist by name", () => {
+  const findings = coverageFindings({ distDir: DIST, entryText: entry(), stylesheet: stylesheet(), noOwnCss: NO_OWN_CSS });
+  assert.deepEqual(
+    findings.expectedGaps,
+    [],
+    "dist/styles.css is missing selectors these components are defined by (the #449 regression was " +
+      "Accordion losing its trigger, icon and panel):\n  " +
+      findings.expectedGaps.join("\n  ")
+  );
+});
+
+test("the four NO_OWN_CSS exceptions still hold", () => {
+  const findings = coverageFindings({ distDir: DIST, entryText: entry(), stylesheet: stylesheet(), noOwnCss: NO_OWN_CSS });
+  assert.deepEqual(Object.keys(NO_OWN_CSS).sort(), ["Inline", "MenuTriggerButton", "NavDrawer", "Stack"]);
+  assert.deepEqual(
+    findings.exceptionFindings,
+    [],
+    "a NO_OWN_CSS exception is stale or unverifiable:\n  " + findings.exceptionFindings.join("\n  ")
+  );
+});
+
+test("the gate fails a seeded dist that a shared class used to excuse", () => {
+  // The false green this gate exists for: `DataTable` renders classes, the
+  // stylesheet keeps only a shared utility (`st-visually-hidden`) and a comment
+  // that mentions the DataTable block. The block rule sees `st-dataTable` in
+  // the comment, and `st-visually-hidden` matches the block of nothing — both
+  // used to pass.
+  const work = mkdtempSync(join(tmpdir(), "st-preact-styles-"));
+  try {
+    const dist = join(work, "dist");
+    mkdirSync(dist, { recursive: true });
+    writeFileSync(
+      join(dist, "index.js"),
+      ['export { DataTable } from "./DataTable.js";', 'export { Gone } from "./Gone.js";'].join("\n")
+    );
+    writeFileSync(join(dist, "DataTable.js"), 'export const DataTable = () => h("td", { class: "st-dataTable__cell" });\n');
+    writeFileSync(
+      join(dist, "styles.css"),
+      [
+        "/* .st-dataTable__cell { padding: 0 } the rule this comment replaced */",
+        ".st-visually-hidden { position: absolute; }"
+      ].join("\n")
+    );
+
+    const findings = coverageFindings({ distDir: dist, entryText: readFileSync(join(dist, "index.js"), "utf8"), stylesheet: readFileSync(join(dist, "styles.css"), "utf8"), noOwnCss: {} });
+    assert.deepEqual(findings.missingModules, ["Gone -> ./Gone.js"], "a missing module must fail, not be skipped");
+    assert.deepEqual(findings.ownClassGaps, ["DataTable (st-dataTable)"], "the comment must not style the component");
+    assert.ok(
+      findings.expectedGaps.includes("DataTable: .st-dataTable__pager"),
+      "the per-component selectors must be required, not inferred"
+    );
+  } finally {
+    rmSync(work, { recursive: true, force: true });
   }
 });
