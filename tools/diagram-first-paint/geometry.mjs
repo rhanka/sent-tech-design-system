@@ -62,6 +62,72 @@ export function sharedTrackCovers(box, a, b, segments, tolerance) {
 
 
 /**
+ * L6f (owner decision on the phone first paint): at portrait the gate prices
+ * the card the host actually paints instead of the frozen 460 × 200 / 352 × 154
+ * anatomy. The measured phone card states its own width — the plan stamp in the
+ * card's inline style, else the anatomy token it resolves — so the rule reads
+ * three things from the DOM and keeps the same intent as the desktop one:
+ *
+ * 1. the painted card box equals the stamped authored width (`authoredWidth`
+ *    world px × `scale`, within `max(epsilon, 0.5)` CSS px, the tolerance the
+ *    compact rule already allows for a scaled box);
+ * 2. the body ink is centred in the card's own body slot on both axes
+ *    (within `inkTolerance` CSS px — the slot centres the line box, not the
+ *    glyphs, so a single line sits a fraction off the slot centre);
+ * 3. the body ink stays inside that slot horizontally and inside the card box
+ *    on both axes (within `epsilon`).
+ *
+ * Desktop keeps `centredBodyFindings`/`compactCardFindings` unchanged, so the
+ * 1440 px evidence of this gate does not move. Returns the defects, empty when
+ * the scene is sound.
+ */
+export function measuredCardFindings({ cardSlots, labels, bodyText = 'First paint', scale, epsilon = 1 / 64, inkTolerance = 2 }) {
+  const findings = [];
+  if (cardSlots.length === 0) return ['measured scene has no rendered cards'];
+  for (const slot of cardSlots) {
+    if (!Number.isFinite(slot.authoredWidth) || !(slot.authoredWidth > 0)) {
+      findings.push(`card ${slot.id} stamps no authored width`);
+    } else {
+      const want = slot.authoredWidth * scale;
+      if (Math.abs(slot.card.width - want) > Math.max(epsilon, 0.5)) {
+        findings.push(`card ${slot.id} painted width ${slot.card.width} != authored ${want}`);
+      }
+    }
+    if (!slot.bodyArea || slot.bodyLines.length === 0) {
+      findings.push(`card ${slot.id} missing measured body slot`);
+      continue;
+    }
+    const areaCx = (slot.bodyArea.left + slot.bodyArea.right) / 2;
+    const areaCy = (slot.bodyArea.top + slot.bodyArea.bottom) / 2;
+    const bodyInk = labels.filter(label => label.id === bodyText
+      && label.left >= slot.card.left - inkTolerance && label.right <= slot.card.right + inkTolerance
+      && label.top >= slot.card.top - inkTolerance && label.bottom <= slot.card.bottom + inkTolerance);
+    if (bodyInk.length === 0) {
+      findings.push(`card ${slot.id} has no "${bodyText}" body ink`);
+      continue;
+    }
+    for (const ink of bodyInk) {
+      const inkCx = (ink.left + ink.right) / 2;
+      const inkCy = (ink.top + ink.bottom) / 2;
+      if (Math.abs(inkCx - areaCx) > inkTolerance) {
+        findings.push(`card ${slot.id} body ink off-centre-x: ${inkCx} != ${areaCx}`);
+      }
+      if (Math.abs(inkCy - areaCy) > inkTolerance) {
+        findings.push(`card ${slot.id} body ink off-centre-y: ${inkCy} != ${areaCy}`);
+      }
+      if (ink.left < slot.bodyArea.left - epsilon || ink.right > slot.bodyArea.right + epsilon) {
+        findings.push(`card ${slot.id} body ink outside the body slot`);
+      }
+      if (ink.left < slot.card.left - epsilon || ink.right > slot.card.right + epsilon
+        || ink.top < slot.card.top - epsilon || ink.bottom > slot.card.bottom + epsilon) {
+        findings.push(`card ${slot.id} body ink outside the card box`);
+      }
+    }
+  }
+  return findings;
+}
+
+/**
  * Owner card-body-centring: every card centres its body ink horizontally in
  * the frozen body box and drops a short block by half the spare space. The
  * three-cards scene carries the same single-line `First paint` body on
