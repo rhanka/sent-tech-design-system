@@ -94,10 +94,20 @@ describe("routeArchimateSheet ports", () => {
       narrow.set(`t${String(index)}`, { x: index * 120, y: 300, width: 80, height: 60 });
       relations.push(rel(`r${String(index)}`, "hub", `t${String(index)}`));
     }
-    const { crowded } = routeArchimateSheet({ boxes: narrow, relations });
+    // Every end on the facing side (the L1 placement): eight ends on a side that holds two.
+    const facing = routeArchimateSheet({ boxes: narrow, relations, trays: false });
+    expect(facing.crowded).toHaveLength(1);
+    expect(facing.crowded[0]).toMatchObject({ card: "hub", side: "south", required: 8 });
+    expect(facing.crowded[0]!.fitted).toBeLessThan(8);
+    // With the trays, the side gives its outermost ends to the two neighbouring sides: what is
+    // left over capacity is still reported, never hidden.
+    const { crowded, routes } = routeArchimateSheet({ boxes: narrow, relations });
     expect(crowded).toHaveLength(1);
-    expect(crowded[0]).toMatchObject({ card: "hub", side: "south", required: 8 });
-    expect(crowded[0]!.fitted).toBeLessThan(8);
+    expect(crowded[0]).toMatchObject({ card: "hub", side: "south", required: 4, fitted: 2 });
+    const hub = narrow.get("hub")!;
+    const starts = relations.map((relation) => routes.get(relation.id)![0]!);
+    expect(starts.filter((point) => point.x === hub.x)).toHaveLength(2);
+    expect(starts.filter((point) => point.x === hub.x + hub.width)).toHaveLength(2);
   });
 });
 

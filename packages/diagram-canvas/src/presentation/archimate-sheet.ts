@@ -12,19 +12,20 @@
  *   up gap before it gives up scale: relation strokes and heads are world units too, and a sheet
  *   shown at 0.15 paints them a third of a CSS px wide;
  * - `routeArchimateSheet` docks and routes the relations of the placed cards with the layout
- *   engine's own stages (`dockEdges`, `routeEdges`): one port per relation end, spread along
- *   the card side in the order of the opposite ends, and routes that go round the cards on
- *   spaced tracks. It is an adapter, not a router: a host grid gets what an archimate@2 scene gets.
+ *   engine's own stages (`dockEdges`, `routeEdges`): one port per relation end — one per
+ *   semantic fan — spread along the card side in the order of the opposite ends, and routes that
+ *   go round the cards. It is an adapter, not a router: a host grid gets what an archimate@2
+ *   scene gets.
  */
 import type { EntityRef, PortSide, RelationRef } from "@sentropic/diagram-core";
 import { ARCHIMATE_CARD, ARCHIMATE_GAP } from "../layout/archimateGeometry.js";
-import { dockEdges, type Dock } from "../layout/dock.js";
+import { dockEdges, type Dock, type FanEnd } from "../layout/dock.js";
 import type { LayoutGraph, LayoutNode } from "../layout/graph.js";
-import { routeEdges, type RouteRequest } from "../layout/route.js";
+import { routeEdges, type NoTravelStrips, type RouteRequest } from "../layout/route.js";
 import { DEFAULT_ROUTE_BORDER_CLEARANCE, DEFAULT_ROUTE_SPACING } from "../layout/routeSpacing.js";
 import { DEFAULT_LAYOUT_METRICS } from "../layout/types.js";
 import type { Rect, Vec2 } from "../transform.js";
-import { ARCHIMATE_SPARX_GEOMETRY, archimateTextOverflow, type ArchimateSparxNodeInput, type ArchimateSparxType } from "./archimate-sparx.js";
+import { ARCHIMATE_SPARX_GEOMETRY, archimateRelationHeadHalfWidths, archimateTextOverflow, type ArchimateSparxNodeInput, type ArchimateSparxType } from "./archimate-sparx.js";
 
 /** The scale a sheet is designed at: the validated 20 unit name is then exactly 12 CSS px. */
 export const ARCHIMATE_SHEET_SCALE = 0.6;
@@ -150,6 +151,31 @@ export interface ArchimateSheetRelation {
   /** Ids of the two cards, as keyed in `boxes`. */
   readonly source: string;
   readonly target: string;
+  /**
+   * The archimate@2 relation type (`composition`, `serving`…). The composition relations of one
+   * source, its aggregation relations, and the specialization relations of one target are a
+   * semantic fan: they paint one head on their hub and share their trunk. Any other type, and a
+   * relation without a type, keeps a port and a track of its own.
+   */
+  readonly type?: string;
+  /**
+   * What the host paints differently for this relation beside its type (an ink, a status): two
+   * relations of one fan share a head and a trunk only when their `style` is the same.
+   */
+  readonly style?: string;
+}
+
+/** A frame the host paints round a group of cards (a grouping, a layer band). */
+export interface ArchimateSheetFrame {
+  readonly rect: Rect;
+  /** The painted title tab: no route crosses it. */
+  readonly title?: Rect;
+  /**
+   * Height of the complete title band, from the top of the frame and across its whole width (the
+   * height of `title` when absent). A route enters under the band where no tab is painted; it
+   * never runs inside the band.
+   */
+  readonly titleBand?: number;
 }
 
 export interface ArchimateSheetRouteInput {
@@ -160,6 +186,24 @@ export interface ArchimateSheetRouteInput {
   readonly barriers?: readonly Rect[];
   /** Smallest distance between two ports of one card side and between two parallel routes (24 when absent). */
   readonly spacing?: number;
+  /**
+   * The frames of the sheet. A route never runs along a frame wall or inside a title band, it
+   * crosses them; the tab of each frame is a barrier; two frames that overlap are reported.
+   */
+  readonly frames?: readonly ArchimateSheetFrame[];
+  /**
+   * The box every route stays in: the view box of the host, less what it paints in its margins.
+   * When absent, the box of the cards and the frames grown by the smallest gap between two columns
+   * (left and right) and between two rows (above and below): a sheet placed on a grid keeps that
+   * margin round it.
+   */
+  readonly bounds?: Rect;
+  /**
+   * False keeps the L1 behaviour: every relation end on the side that faces the other card. True
+   * or absent: sides chosen for the fewest turns, and a side over capacity gives its outermost
+   * ends to a free side. (Named for the cable trays the routes are laid in next.)
+   */
+  readonly trays?: boolean;
 }
 
 /** A card side with more relation ends than it holds `spacing` apart. */
@@ -171,26 +215,51 @@ export interface ArchimateSheetCrowdedSide {
   readonly fitted: number;
 }
 
+/** The relations of one semantic fan docked together: one head, one trunk. */
+export interface ArchimateSheetFan {
+  readonly hub: string;
+  readonly type: string;
+  readonly relations: readonly string[];
+}
+
 export interface ArchimateSheetRoutes {
   /** One orthogonal route per relation, from its source port to its target port. */
   readonly routes: ReadonlyMap<string, readonly Vec2[]>;
   /** Relations no admissible route was found for: they keep the router's elbow. */
   readonly obstructed: readonly string[];
   readonly crowded: readonly ArchimateSheetCrowdedSide[];
+  /** Relations whose route leaves the box of the cards and the frames (round the outside of the sheet). */
+  readonly escaped: readonly string[];
+  /** The semantic fans that share a head. */
+  readonly fans: readonly ArchimateSheetFan[];
+  /** Pairs of `frames` (by index) whose boxes overlap without one holding the other. */
+  readonly bandOverlaps: readonly (readonly [number, number])[];
 }
 
 /** Straight run kept at each end of a route: the longest relation head (18) and a visible shaft. */
 const SHEET_HEAD_RUN = 24;
+/** Distance a track keeps from a frame wall, a title band, a tab and the edge of the sheet: it crosses them, it never hugs them. */
+const SHEET_WALL_CLEARANCE = 8;
+/** The relation types whose members share one head, and the end that carries it. */
+const SHEET_FAN_END: Readonly<Record<string, "source" | "target">> = Object.freeze({ composition: "source", aggregation: "source", specialization: "target" });
+
+type Sides = { readonly source: PortSide; readonly target: PortSide; readonly turn?: boolean };
+
+const OPPOSITE: Readonly<Record<PortSide, PortSide>> = { north: "south", south: "north", east: "west", west: "east" };
 
 /**
  * Docks and routes the relations of a sheet whose cards are already placed.
  *
- * Ports: every relation end takes its own port on the card side that faces the other card. The
- * ports of a side are spread symmetrically about its centre, `spacing` apart, in the order of
- * the opposite ends along that side, so two relations of one side never cross on their way out
- * and never pile their heads on one point. Routes: orthogonal, round every card, on tracks
- * `spacing` apart in the gaps between the rows and the columns. Both are the stages the layout
- * engine runs for an archimate@2 scene (`dockEdges` in fixed-box mode, then `routeEdges`).
+ * Sides: an end takes the side that gives its relation the fewest turns — the facing sides for
+ * two neighbouring rows or columns, one same side for two cards of a row or a column with a card
+ * between them, a vertical side and a horizontal one for two cards far apart on both axes — and
+ * never a side that faces the outside of the sheet while another one is free.
+ * Ports: every relation end takes its own port, the members of a semantic fan one port together.
+ * The ports of a side are spread symmetrically about its centre, `spacing` apart, in the order
+ * of the opposite ends; a side with more ends than it holds gives the outermost to a free side.
+ * Routes: orthogonal, round every card, `spacing` apart, inside the sheet; a frame wall and a
+ * title band are crossed, never followed. These are the stages the layout engine runs for an
+ * archimate@2 scene (`dockEdges` in fixed-box mode, `routeEdges`).
  *
  * A frame tab can sit right over a card side (the tab of a frame over its first card): a port there
  * has no room for its head. An end whose straight run would enter a barrier moves to the side of
@@ -201,6 +270,8 @@ const SHEET_HEAD_RUN = 24;
  */
 export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateSheetRoutes {
   const spacing = input.spacing !== undefined && input.spacing > 0 ? input.spacing : DEFAULT_ROUTE_SPACING;
+  const clearance = DEFAULT_ROUTE_BORDER_CLEARANCE;
+  const tracked = input.trays !== false;
   const entity = (id: string) => id as unknown as EntityRef;
   const ids = [...input.boxes.keys()].sort();
   const rects = new Map<EntityRef, Rect>(ids.map((id) => [entity(id), input.boxes.get(id)!]));
@@ -217,16 +288,174 @@ export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateS
       target: { entity: entity(relation.target) },
     })),
   };
-  const dock = (sideOverrides?: ReadonlyMap<RelationRef, { readonly source: PortSide; readonly target: PortSide }>) => dockEdges({
+  const frames = input.frames ?? [];
+  const sameRect = (left: Rect, right: Rect): boolean => left.x === right.x && left.y === right.y && left.width === right.width && left.height === right.height;
+  const barriers: Rect[] = [...(input.barriers ?? [])];
+  for (const frame of frames) {
+    if (frame.title !== undefined && !barriers.some((barrier) => sameRect(barrier, frame.title!))) barriers.push(frame.title);
+  }
+  // A frame is crossed, never followed: its four walls and its complete title band are closed to travel.
+  const closed: NoTravelStrips = {
+    horizontal: frames.flatMap((frame) => [
+      { x: frame.rect.x, y: frame.rect.y, width: frame.rect.width, height: Math.max(0, frame.titleBand ?? frame.title?.height ?? 0) },
+      { x: frame.rect.x, y: frame.rect.y + frame.rect.height, width: frame.rect.width, height: 0 },
+    ]),
+    vertical: frames.flatMap((frame) => [
+      { x: frame.rect.x, y: frame.rect.y, width: 0, height: frame.rect.height },
+      { x: frame.rect.x + frame.rect.width, y: frame.rect.y, width: 0, height: frame.rect.height },
+    ]),
+  };
+  const bandOverlaps: (readonly [number, number])[] = [];
+  for (let first = 0; first < frames.length; first += 1) for (let second = first + 1; second < frames.length; second += 1) {
+    const a = frames[first]!.rect, b = frames[second]!.rect;
+    const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+    const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+    if (overlapX <= 1e-6 || overlapY <= 1e-6) continue;
+    const holds = (outer: Rect, inner: Rect): boolean =>
+      inner.x >= outer.x - 1e-6 && inner.y >= outer.y - 1e-6 && inner.x + inner.width <= outer.x + outer.width + 1e-6 && inner.y + inner.height <= outer.y + outer.height + 1e-6;
+    if (!holds(a, b) && !holds(b, a)) bandOverlaps.push([first, second]);
+  }
+  // The box of the sheet: what a route stays inside.
+  const all = [...rects.values(), ...frames.map((frame) => frame.rect)];
+  const envelope: Rect | undefined = input.bounds ?? (all.length === 0 ? undefined : (() => {
+    /** Smallest gap between two consecutive ranks of cards on one axis: the margin a grid keeps round itself. */
+    const smallestGap = (extents: [number, number][]): number => {
+      extents.sort((left, right) => left[0] - right[0] || left[1] - right[1]);
+      let reach = extents[0]![1];
+      let smallest = Number.POSITIVE_INFINITY;
+      for (const [lo, hi] of extents) {
+        if (lo > reach + 1e-6) smallest = Math.min(smallest, lo - reach);
+        reach = Math.max(reach, hi);
+      }
+      return Number.isFinite(smallest) ? smallest : clearance + spacing;
+    };
+    const marginX = rects.size === 0 ? 0 : smallestGap([...rects.values()].map((rect) => [rect.x, rect.x + rect.width]));
+    const marginY = rects.size === 0 ? 0 : smallestGap([...rects.values()].map((rect) => [rect.y, rect.y + rect.height]));
+    // The margin is kept round the cards; a frame that reaches further still lies inside.
+    const grown = [...[...rects.values()].map((rect) => ({ x: rect.x - marginX, y: rect.y - marginY, width: rect.width + 2 * marginX, height: rect.height + 2 * marginY })), ...frames.map((frame) => frame.rect)];
+    const x = Math.min(...grown.map((rect) => rect.x)), y = Math.min(...grown.map((rect) => rect.y));
+    return { x, y, width: Math.max(...grown.map((rect) => rect.x + rect.width)) - x, height: Math.max(...grown.map((rect) => rect.y + rect.height)) - y };
+  })());
+  /** True when the straight run out of `side` ends outside the sheet. */
+  const outward = (rect: Rect, side: PortSide): boolean => {
+    if (envelope === undefined) return false;
+    const reach = SHEET_HEAD_RUN + SHEET_WALL_CLEARANCE;
+    if (side === "north") return rect.y - reach < envelope.y - 1e-6;
+    if (side === "south") return rect.y + rect.height + reach > envelope.y + envelope.height + 1e-6;
+    if (side === "west") return rect.x - reach < envelope.x - 1e-6;
+    return rect.x + rect.width + reach > envelope.x + envelope.width + 1e-6;
+  };
+
+  // ---- semantic fans: formed before any port is allocated ----------------------------------
+  const pairCount = new Map<string, number>();
+  for (const relation of relations) {
+    const key = [relation.source, relation.target].sort().join("|");
+    pairCount.set(key, (pairCount.get(key) ?? 0) + 1);
+  }
+  const fanMembers = new Map<string, ArchimateSheetRelation[]>();
+  if (tracked) {
+    for (const relation of relations) {
+      const end = relation.type === undefined ? undefined : SHEET_FAN_END[relation.type];
+      if (end === undefined || relation.source === relation.target) continue;
+      if ((pairCount.get([relation.source, relation.target].sort().join("|")) ?? 0) > 1) continue;
+      const key = `${relation.type!}|${relation[end]}|${relation.style ?? ""}`;
+      (fanMembers.get(key) ?? fanMembers.set(key, []).get(key)!).push(relation);
+    }
+  }
+  const fanEnds = new Map<RelationRef, FanEnd>();
+  for (const [key, members] of fanMembers) {
+    if (members.length < 2) continue;
+    for (const member of members) fanEnds.set(member.id as unknown as RelationRef, { key, end: SHEET_FAN_END[member.type!]! });
+  }
+
+  // ---- sides: the fewest turns, on sides that still have room -------------------------------
+  const cards = [...rects.values()];
+  const sideCapacity = (rect: Rect, side: PortSide): number => {
+    const length = side === "east" || side === "west" ? rect.height : rect.width;
+    return Math.max(1, Math.floor(Math.max(0, length - 2 * Math.min(Math.ceil(spacing / Math.SQRT2), length / 2)) / spacing) + 1);
+  };
+  const chosen = new Map<RelationRef, Sides>();
+  if (tracked) {
+    const load = new Map<string, number>();
+    const loadOf = (id: EntityRef, side: PortSide): number => (load.get(`${id}|${side}`) ?? 0) / sideCapacity(rects.get(id)!, side);
+    const taken = new Set<string>();
+    const take = (id: EntityRef, side: PortSide, slot: string): void => {
+      if (taken.has(`${id}|${side}|${slot}`)) return;
+      taken.add(`${id}|${side}|${slot}`);
+      load.set(`${id}|${side}`, (load.get(`${id}|${side}`) ?? 0) + 1);
+    };
+    /** True when a card other than the two ends reaches into `region`. */
+    const occupied = (region: Rect, a: Rect, b: Rect): boolean => cards.some((card) => card !== a && card !== b
+      && Math.min(card.x + card.width, region.x + region.width) - Math.max(card.x, region.x) > 1e-6
+      && Math.min(card.y + card.height, region.y + region.height) - Math.max(card.y, region.y) > 1e-6);
+    for (const edge of graph.edges) {
+      const source = edge.source.entity, target = edge.target.entity;
+      if (source === target) continue;
+      const a = rects.get(source)!, b = rects.get(target)!;
+      const below = b.y >= a.y + a.height - 1e-6, above = a.y >= b.y + b.height - 1e-6;
+      const right = b.x >= a.x + a.width - 1e-6, left = a.x >= b.x + b.width - 1e-6;
+      const apartY = below || above, apartX = right || left;
+      const spanX = { x: Math.min(a.x, b.x), width: Math.max(a.x + a.width, b.x + b.width) - Math.min(a.x, b.x) };
+      const spanY = { y: Math.min(a.y, b.y), height: Math.max(a.y + a.height, b.y + b.height) - Math.min(a.y, b.y) };
+      const rowGap: Rect = below ? { ...spanX, y: a.y + a.height, height: b.y - a.y - a.height } : { ...spanX, y: b.y + b.height, height: a.y - b.y - b.height };
+      const columnGap: Rect = right ? { ...spanY, x: a.x + a.width, width: b.x - a.x - a.width } : { ...spanY, x: b.x + b.width, width: a.x - b.x - b.width };
+      const vertical: Sides = { source: below ? "south" : "north", target: below ? "north" : "south" };
+      const horizontal: Sides = { source: right ? "east" : "west", target: right ? "west" : "east" };
+      const fan = fanEnds.get(edge.id);
+      const cost = (sides: Sides): number => loadOf(source, sides.source) + loadOf(target, sides.target)
+        + (outward(a, sides.source) ? 1000 : 0) + (outward(b, sides.target) ? 1000 : 0);
+      const best = (options: readonly Sides[]): Sides => options.reduce((kept, option) => (cost(option) < cost(kept) - 1e-9 ? option : kept));
+      /** True when no card lies beyond `side` of both ends: a bracket there crosses nothing. */
+      const outermost = (side: PortSide): boolean => !cards.some((card) => card !== a && card !== b && (
+        side === "west" ? card.x + card.width <= Math.min(a.x, b.x) + 1e-6
+          : side === "east" ? card.x >= Math.max(a.x + a.width, b.x + b.width) - 1e-6
+            : side === "north" ? card.y + card.height <= Math.min(a.y, b.y) + 1e-6
+              : card.y >= Math.max(a.y + a.height, b.y + b.height) - 1e-6));
+      const bracket = (first: PortSide, second: PortSide): Sides => {
+        const options: Sides[] = [{ source: first, target: first, turn: true }, { source: second, target: second, turn: true }];
+        const free = options.filter((option) => outermost(option.source) && !outward(a, option.source) && !outward(b, option.target));
+        return best(free.length > 0 ? free : options);
+      };
+      let sides: Sides | undefined;
+      if (apartY && !occupied(rowGap, a, b)) sides = vertical;
+      else if (apartX && !occupied(columnGap, a, b)) sides = horizontal;
+      else if (apartY && !apartX) {
+        // One column, a card between them: both ends leave on one same side and the route turns back.
+        sides = bracket("east", "west");
+      } else if (apartX && !apartY) {
+        sides = bracket("south", "north");
+      } else if (apartX && apartY) {
+        // Far apart on both axes: a vertical side at one end and a horizontal one at the other save
+        // a turn and a whole tray. A fan keeps its hub on the vertical side, where its head is.
+        const hubFirst: Sides = { source: vertical.source, target: horizontal.target };
+        const hubLast: Sides = { source: horizontal.source, target: vertical.target };
+        sides = fan === undefined ? best([hubFirst, hubLast]) : fan.end === "source" ? hubFirst : hubLast;
+      }
+      if (sides === undefined) continue;
+      chosen.set(edge.id, sides);
+      take(source, sides.source, fan?.end === "source" ? `fan:${fan.key}` : String(edge.id));
+      take(target, sides.target, fan?.end === "target" ? `fan:${fan.key}` : String(edge.id));
+    }
+  }
+
+  const dock = (sideOverrides: ReadonlyMap<RelationRef, Sides>) => dockEdges({
     graph, rects, direction: "top-to-bottom",
     metrics: { ...DEFAULT_LAYOUT_METRICS, slotSpacing: spacing },
     labelSizes: new Map(), fixed: true, cornerInset: Math.ceil(spacing / Math.SQRT2),
-    ...(sideOverrides === undefined ? {} : { sideOverrides }),
+    ...(sideOverrides.size === 0 ? {} : { sideOverrides }),
+    ...(tracked ? {
+      fans: fanEnds,
+      spill: { avoid: (id: EntityRef, side: PortSide) => outward(rects.get(id)!, side) },
+      headHalfWidth: (id: RelationRef, role: "source" | "target") => headHalf.get(id)?.[role] ?? 0,
+    } : {}),
   });
-  let docked = dock();
-  const barriers = input.barriers ?? [];
+  const headHalf = new Map<RelationRef, { readonly source: number; readonly target: number }>();
+  for (const relation of relations) {
+    if (relation.type !== undefined) headHalf.set(relation.id as unknown as RelationRef, archimateRelationHeadHalfWidths(relation.type));
+  }
+  let docked = dock(chosen);
   if (barriers.length > 0) {
-    const pad = DEFAULT_ROUTE_BORDER_CLEARANCE;
+    const pad = clearance;
     /** True when the straight run a head needs out of `end` enters a barrier or its clearance. */
     const blocked = (end: Dock): boolean => {
       const tip = { x: end.point.x + end.exit.x * SHEET_HEAD_RUN, y: end.point.y + end.exit.y * SHEET_HEAD_RUN };
@@ -239,35 +468,210 @@ export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateS
       side === "north" || side === "south"
         ? (other.x + other.width / 2 >= self.x + self.width / 2 ? "east" : "west")
         : (other.y + other.height / 2 >= self.y + self.height / 2 ? "south" : "north");
-    const overrides = new Map<RelationRef, { readonly source: PortSide; readonly target: PortSide }>();
+    const overrides = new Map<RelationRef, Sides>(chosen);
+    let moved = false;
     for (const edge of graph.edges) {
       if (edge.source.entity === edge.target.entity) continue;
       const ends = docked.docks.get(edge.id)!;
       const sourceRect = rects.get(edge.source.entity)!, targetRect = rects.get(edge.target.entity)!;
-      const source = blocked(ends.source) ? across(ends.source.side, sourceRect, targetRect) : ends.source.side;
-      const target = blocked(ends.target) ? across(ends.target.side, targetRect, sourceRect) : ends.target.side;
-      if (source !== ends.source.side || target !== ends.target.side) overrides.set(edge.id, { source, target });
+      let source = blocked(ends.source) ? across(ends.source.side, sourceRect, targetRect) : ends.source.side;
+      let target = blocked(ends.target) ? across(ends.target.side, targetRect, sourceRect) : ends.target.side;
+      // Never trade a blocked side for one that faces the outside of the sheet.
+      if (tracked && source !== ends.source.side && outward(sourceRect, source)) source = OPPOSITE[source];
+      if (tracked && target !== ends.target.side && outward(targetRect, target)) target = OPPOSITE[target];
+      if (source !== ends.source.side || target !== ends.target.side) {
+        overrides.set(edge.id, { source, target });
+        moved = true;
+      }
     }
-    if (overrides.size > 0) docked = dock(overrides);
+    if (moved) docked = dock(overrides);
   }
-  const requests: RouteRequest[] = graph.edges.map((edge) => {
+  const requestOf = (edge: LayoutGraph["edges"][number], held: boolean): RouteRequest => {
     const docks = docked.docks.get(edge.id)!;
+    const fan = fanEnds.get(edge.id);
     return {
       id: edge.id,
       pairKey: [edge.source.entity, edge.target.entity].sort().join("|"),
       start: docks.source.point, startExit: docks.source.exit, startStubLength: SHEET_HEAD_RUN,
       end: docks.target.point, endExit: docks.target.exit, endStubLength: SHEET_HEAD_RUN,
       passable: new Set<EntityRef>(),
+      ...(fan === undefined ? {} : { fan: fan.key }),
+      ...(held && envelope !== undefined ? { envelope } : {}),
     };
-  });
-  const routed = routeEdges({
-    rects, requests, clearance: DEFAULT_ROUTE_BORDER_CLEARANCE, routeSpacing: spacing,
-    ...(barriers.length === 0 ? {} : { barriers }),
-    avoidFallbackInteriors: true,
-  });
-  return {
-    routes: new Map([...routed.routes].map(([id, points]) => [id as unknown as string, points])),
-    obstructed: routed.obstructed.map((id) => id as unknown as string),
-    crowded: docked.fixedOverflows.map((overflow) => ({ card: overflow.entity as unknown as string, side: overflow.side, required: overflow.required, fitted: overflow.fitted })),
   };
+  const crowded = docked.fixedOverflows.map((overflow) => ({ card: overflow.entity as unknown as string, side: overflow.side, required: overflow.required, fitted: overflow.fitted }));
+  const fans: ArchimateSheetFan[] = [...fanMembers.entries()]
+    .filter(([, members]) => members.length >= 2)
+    .map(([, members]) => ({ hub: members[0]![SHEET_FAN_END[members[0]!.type!]!], type: members[0]!.type!, relations: members.map((member) => member.id).sort() }))
+    .sort((left, right) => (left.relations[0]! < right.relations[0]! ? -1 : 1));
+  const asStrings = (list: readonly RelationRef[]): string[] => list.map((id) => id as unknown as string);
+
+  if (!tracked) {
+    const routed = routeEdges({
+      rects, requests: graph.edges.map((edge) => requestOf(edge, false)), clearance, routeSpacing: spacing,
+      ...(barriers.length === 0 ? {} : { barriers }),
+      avoidFallbackInteriors: true,
+    });
+    return {
+      routes: new Map([...routed.routes].map(([id, points]) => [id as unknown as string, points])),
+      obstructed: asStrings(routed.obstructed), crowded, escaped: [], fans, bandOverlaps,
+    };
+  }
+
+  const shared = {
+    rects, clearance, avoidFallbackInteriors: true,
+    ...(barriers.length === 0 ? {} : { barriers, barrierClearance: SHEET_WALL_CLEARANCE }),
+    ...(frames.length === 0 ? {} : { noTravel: closed, noTravelClearance: SHEET_WALL_CLEARANCE }),
+  };
+  /** One search: every relation held inside the sheet, but the `released` ones. */
+  const pass = (released: ReadonlySet<RelationRef>) => ({
+    routed: routeEdges({ ...shared, requests: graph.edges.map((edge) => requestOf(edge, !released.has(edge.id))), routeSpacing: spacing }),
+  });
+  let outcome = pass(new Set());
+  if (outcome.routed.obstructed.length > 0 && envelope !== undefined) {
+    // A relation with no route inside the sheet is tried once more round the outside, before the elbow is kept.
+    const retry = pass(new Set(outcome.routed.obstructed));
+    if (retry.routed.obstructed.length < outcome.routed.obstructed.length) outcome = retry;
+  }
+  const escaped: string[] = [];
+  if (envelope !== undefined) {
+    for (const [id, points] of outcome.routed.routes) {
+      if (points.some((point) => point.x < envelope.x - 1e-6 || point.x > envelope.x + envelope.width + 1e-6 || point.y < envelope.y - 1e-6 || point.y > envelope.y + envelope.height + 1e-6)) {
+        escaped.push(id as unknown as string);
+      }
+    }
+  }
+  return {
+    routes: new Map([...outcome.routed.routes].map(([id, points]) => [id as unknown as string, points])),
+    obstructed: asStrings(outcome.routed.obstructed), crowded, escaped: escaped.sort(), fans, bandOverlaps,
+  };
+}
+
+// ---- frames of a placed sheet -------------------------------------------------------------
+
+/** A group of cards the host frames: a grouping, a layer band. */
+export interface ArchimateSheetGroup {
+  readonly id: string;
+  /** Ids of its cards (keys of `boxes`) and of the groups nested in it. */
+  readonly members: readonly string[];
+  /** Size of the title tab the host paints at the top-left corner of the frame. */
+  readonly tab?: { readonly width: number; readonly height: number };
+}
+
+export interface ArchimateSheetFramesInput {
+  /** The boxes of the placed cards, by id, in world units. */
+  readonly boxes: ReadonlyMap<string, Rect>;
+  readonly groups: readonly ArchimateSheetGroup[];
+  /** Room between the cards and the side walls of their frame (14 when absent). */
+  readonly padding?: number;
+  /** Room between the lowest card and the bottom wall (`padding` when absent). */
+  readonly bottom?: number;
+  /** Room between the title band and the first card: the straight run of a relation head (24 when absent). */
+  readonly headRoom?: number;
+  /** Free room two frames side by side or one above the other keep between them: one track and its clearances (40 when absent). */
+  readonly corridor?: number;
+}
+
+export interface ArchimateSheetFrames {
+  /** One frame per group that holds a placed card, by group id: the `frames` of `routeArchimateSheet`. */
+  readonly frames: ReadonlyMap<string, ArchimateSheetFrame>;
+  /** Pairs of groups, neither inside the other, whose frames overlap or stand closer than `corridor`. */
+  readonly tight: readonly (readonly [string, string])[];
+  /** What the column gap and the row gap of the host grid lack for every such pair to stand `corridor` apart. */
+  readonly growth: { readonly columnGap: number; readonly rowGap: number };
+}
+
+/**
+ * Measures the frames of a placed sheet from the inside out: a frame is the box of its cards and
+ * of the frames nested in it, the padding round them, the room of a relation head over the first
+ * card, and the complete title band on top — never a size read off the grid, which is how the
+ * band of one layer came to overlap the next one. Two frames side by side or one above the other
+ * keep a corridor between them; where the placement leaves less, the pair is reported with what
+ * the gaps of the grid have to gain.
+ *
+ * The result does not depend on the order of `groups` or of their members.
+ */
+export function measureArchimateSheetFrames(input: ArchimateSheetFramesInput): ArchimateSheetFrames {
+  const padding = Math.max(0, input.padding ?? 14);
+  const bottom = Math.max(0, input.bottom ?? padding);
+  const headRoom = Math.max(0, input.headRoom ?? SHEET_HEAD_RUN);
+  const corridor = Math.max(0, input.corridor ?? 2 * SHEET_WALL_CLEARANCE + 24);
+  const groups = new Map<string, ArchimateSheetGroup>();
+  for (const group of [...input.groups].sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))) {
+    if (!groups.has(group.id)) groups.set(group.id, group);
+  }
+  const union = (rects: readonly Rect[]): Rect | undefined => {
+    if (rects.length === 0) return undefined;
+    const x = Math.min(...rects.map((rect) => rect.x)), y = Math.min(...rects.map((rect) => rect.y));
+    return { x, y, width: Math.max(...rects.map((rect) => rect.x + rect.width)) - x, height: Math.max(...rects.map((rect) => rect.y + rect.height)) - y };
+  };
+  // Bottom-up: a group is measured once its nested groups are. A group met again on its own
+  // path (a cycle in the host data) counts as absent there.
+  const measured = new Map<string, { readonly frame: ArchimateSheetFrame; readonly content: Rect; readonly inside: ReadonlySet<string> } | undefined>();
+  const open = new Set<string>();
+  const measure = (id: string): { readonly frame: ArchimateSheetFrame; readonly content: Rect; readonly inside: ReadonlySet<string> } | undefined => {
+    if (measured.has(id)) return measured.get(id);
+    if (open.has(id)) return undefined;
+    open.add(id);
+    const group = groups.get(id)!;
+    const parts: Rect[] = [];
+    const inside = new Set<string>();
+    for (const member of group.members) {
+      const nested = member !== id && groups.has(member) ? measure(member) : undefined;
+      if (nested !== undefined) {
+        parts.push(nested.frame.rect);
+        inside.add(member);
+        for (const deeper of nested.inside) inside.add(deeper);
+        continue;
+      }
+      const box = input.boxes.get(member);
+      if (box !== undefined) parts.push(box);
+    }
+    open.delete(id);
+    const content = union(parts);
+    const tabHeight = Math.max(0, group.tab?.height ?? 0);
+    const tabWidth = Math.max(0, group.tab?.width ?? 0);
+    const result = content === undefined ? undefined : (() => {
+      const rect: Rect = {
+        x: content.x - padding,
+        y: content.y - headRoom - tabHeight,
+        width: Math.max(content.width + 2 * padding, tabWidth),
+        height: content.height + headRoom + tabHeight + bottom,
+      };
+      const frame: ArchimateSheetFrame = tabHeight > 0 && tabWidth > 0
+        ? { rect, title: { x: rect.x, y: rect.y, width: Math.min(tabWidth, rect.width), height: tabHeight }, titleBand: tabHeight }
+        : { rect };
+      return { frame, content, inside };
+    })();
+    measured.set(id, result);
+    return result;
+  };
+  const frames = new Map<string, ArchimateSheetFrame>();
+  for (const id of groups.keys()) {
+    const result = measure(id);
+    if (result !== undefined) frames.set(id, result.frame);
+  }
+  const tight: (readonly [string, string])[] = [];
+  let columnGap = 0, rowGap = 0;
+  const ids = [...frames.keys()];
+  for (let first = 0; first < ids.length; first += 1) for (let second = first + 1; second < ids.length; second += 1) {
+    const a = measured.get(ids[first]!)!, b = measured.get(ids[second]!)!;
+    if (a.inside.has(ids[second]!) || b.inside.has(ids[first]!)) continue;
+    // Distance between the two frames along each axis (negative: they overlap there), and
+    // whether their cards are apart on that axis — the only axis a wider gap can open.
+    const apartX = Math.max(b.frame.rect.x - (a.frame.rect.x + a.frame.rect.width), a.frame.rect.x - (b.frame.rect.x + b.frame.rect.width));
+    const apartY = Math.max(b.frame.rect.y - (a.frame.rect.y + a.frame.rect.height), a.frame.rect.y - (b.frame.rect.y + b.frame.rect.height));
+    if (apartX >= corridor - 1e-6 || apartY >= corridor - 1e-6) continue;
+    tight.push([ids[first]!, ids[second]!]);
+    const cardsApartX = b.content.x >= a.content.x + a.content.width - 1e-6 || a.content.x >= b.content.x + b.content.width - 1e-6;
+    const cardsApartY = b.content.y >= a.content.y + a.content.height - 1e-6 || a.content.y >= b.content.y + b.content.height - 1e-6;
+    const lackX = corridor - apartX, lackY = corridor - apartY;
+    if (cardsApartX && cardsApartY) {
+      if (lackX <= lackY) columnGap = Math.max(columnGap, lackX);
+      else rowGap = Math.max(rowGap, lackY);
+    } else if (cardsApartY) rowGap = Math.max(rowGap, lackY);
+    else if (cardsApartX) columnGap = Math.max(columnGap, lackX);
+  }
+  const whole = (lack: number): number => (lack > 1e-6 ? Math.ceil(lack - 1e-6) : 0);
+  return { frames, tight, growth: { columnGap: whole(columnGap), rowGap: whole(rowGap) } };
 }

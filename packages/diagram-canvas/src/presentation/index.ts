@@ -177,6 +177,7 @@ export {
   ARCHIMATE_SPARX_GEOMETRY,
   archimateEntityOf,
   archimatePolyPath,
+  archimateRelationHeadHalfWidths,
   archimateRelationOf,
   archimateTextOverflow,
   archimateZoneTab,
@@ -187,12 +188,17 @@ export {
   renderArchimateShaftsByOccurrence,
   renderArchimateSparxCard,
 } from "./archimate-sparx.js";
-export { ARCHIMATE_LEGIBLE_PX, ARCHIMATE_SHEET_MIN_GAP, ARCHIMATE_SHEET_SCALE, archimateLegibleType, fitArchimateSheet, routeArchimateSheet } from "./archimate-sheet.js";
+export { ARCHIMATE_LEGIBLE_PX, ARCHIMATE_SHEET_MIN_GAP, ARCHIMATE_SHEET_SCALE, archimateLegibleType, fitArchimateSheet, measureArchimateSheetFrames, routeArchimateSheet } from "./archimate-sheet.js";
 export type {
   ArchimateSheetCard,
   ArchimateSheetCrowdedSide,
+  ArchimateSheetFan,
   ArchimateSheetFit,
   ArchimateSheetFitInput,
+  ArchimateSheetFrame,
+  ArchimateSheetFrames,
+  ArchimateSheetFramesInput,
+  ArchimateSheetGroup,
   ArchimateSheetRelation,
   ArchimateSheetRouteInput,
   ArchimateSheetRoutes,

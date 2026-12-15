@@ -4297,6 +4297,12 @@ function layoutMeasuredPass(
       ...layerTabs.map((entry) => entry.rect),
       ...(freeCellLegendRect === undefined ? [] : [freeCellLegendRect]),
     ];
+    // The COMPLETE title band of a layer frame stays out of bounds for travel: a link crosses it
+    // where no tab is painted (the band is no wall), it never runs inside it — the painted tab
+    // alone let a serving link ride the « Applicatif » heading from one side to the other.
+    const layerTitleStrips = sortedBarrierEntries
+      .filter(([entity]) => layerFrames?.has(entity) === true)
+      .map(([, band]) => band);
     const auditBarriers: { readonly entity?: string; readonly rect: Rect }[] = [
       ...sortedBarrierEntries.filter(([entity]) => layerFrames?.has(entity) !== true).map(([entity, rect]) => ({ entity: String(entity), rect })),
       ...layerTabs,
@@ -4314,6 +4320,7 @@ function layoutMeasuredPass(
         barriers: sortedBarriers,
         lanes: { xs: outerLanesX, ys: outerLanes },
         ...(layerStack === undefined ? {} : { layerStack }),
+        ...(layerTitleStrips.length === 0 ? {} : { noTravel: { horizontal: layerTitleStrips }, noTravelClearance: 0 }),
         ...(repairMemo === undefined ? {} : { repairMemo }),
         ...(priority === undefined ? {} : { priority }),
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),
