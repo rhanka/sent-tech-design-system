@@ -585,6 +585,20 @@ const HEAD_LENGTH: Readonly<Record<ArchimateHeadKind, number>> = {
 const HEAD_HALF_WIDTH: Readonly<Record<ArchimateHeadKind, number>> = {
   arrow: 5.5, triangle: 7, open: 6, "open-sm": 4.5, half: 6, dot: 4.5, "diamond-filled": 5.5, "diamond-hollow": 5.5,
 };
+/**
+ * Half width of the head an archimate@2 relation type paints at each end (0 where it paints none):
+ * what two neighbouring ports of one card side need between them so their heads do not touch.
+ * `access` counts its widest form (a head at both ends).
+ */
+export function archimateRelationHeadHalfWidths(type: string): { readonly source: number; readonly target: number } {
+  const style = ARCHIMATE_RELATION_STYLES[type];
+  if (style === undefined) return { source: 0, target: 0 };
+  const small = type === "access" ? HEAD_HALF_WIDTH["open-sm"] : 0;
+  return {
+    source: style.source === undefined ? small : HEAD_HALF_WIDTH[style.source],
+    target: style.target === undefined ? small : HEAD_HALF_WIDTH[style.target],
+  };
+}
 /** Heads that enclose an area (`open`, `open-sm` and `half` are polylines, with no interior). */
 const HEAD_CLOSED: ReadonlySet<ArchimateHeadKind> = new Set<ArchimateHeadKind>([
   "arrow", "triangle", "dot", "diamond-filled", "diamond-hollow",
