@@ -9,7 +9,7 @@ const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 const { buildHarness, root } = await import('./build.mjs');
 const { viewportCases, expectedLegendAnchor, expectedLegendStyles, expectedVisibleCounts, foldTargets } = await import('./scenes.js');
-const { segmentInterval, exposedSegments, sharedTrackCovers, categoryToneFindings, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, headOverlapFindings, roundedElbowFindings, linkStrokeWidthFindings, legendFindings, verticalEconomyFindings } = await import('./geometry.mjs');
+const { segmentInterval, exposedSegments, surfaceOccluders, sharedTrackCovers, categoryToneFindings, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, headOverlapFindings, roundedElbowFindings, linkStrokeWidthFindings, legendFindings, verticalEconomyFindings } = await import('./geometry.mjs');
 const { preview } = await import('vite');
 const { default: puppeteer } = await import('puppeteer-core');
 const assert = (await import('node:assert/strict')).default;
@@ -170,9 +170,9 @@ function measure() {
   // layer of the scene sets a z-index, so document order is paint order.
   // Cards, collapsed zones and numbered badges follow the layer; an expanded
   // zone frame precedes it. A frame that followed it would hide every route
-  // inside the zone, which the connector check below reports. Keep a
-  // conservative opaque interior (excluding rounded corners), so hidden route
-  // portions cannot cause a clearance failure against the text painted over them.
+  // inside the zone, which the connector check below reports. Each opaque
+  // surface is recorded with its painted corner radius; check() decomposes it
+  // into the exact shapes it hides ink with.
   // The connector layer is masked underneath zone footers and on-route labels.
   const group = layer?.querySelector('[data-scene-connectors]');
   const groupMatrix = group?.getScreenCTM();
@@ -184,22 +184,10 @@ function measure() {
   const surfaces = [...world.querySelectorAll('.st-diagramCard,.st-diagramZone,.st-diagramSceneFigure-flowBadge,.st-diagramSceneFigure-legend')].filter(above).flatMap(element => {
     const style = getComputedStyle(element);
     if (!/^rgb\([^/]+\)$/.test(style.backgroundColor) || style.opacity !== '1') return [];
-    const r = box(element);
     const inset = Math.max(...['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius']
       .map(key => parseFloat(style[key]) || 0)) * scale;
-    // Decompose every opaque rounded box into its exact union of two central
-    // rectangles and four corner disks so flat sides occlude terminal legs while
-    // curved corners remain unclipped.
-    const radius = Math.min(inset, r.width / 2, r.height / 2);
-    if (radius <= 0) return [r];
-    return [
-      { left: r.left + radius, top: r.top, right: r.right - radius, bottom: r.bottom },
-      { left: r.left, top: r.top + radius, right: r.right, bottom: r.bottom - radius },
-      ...[r.left + radius, r.right - radius].flatMap(x =>
-        [r.top + radius, r.bottom - radius].map(y => ({ x, y, radius }))),
-    ];
+    return [{ ...box(element), radius: inset }];
   });
-  const occluders = [...surfaces, ...cutouts];
   const frameBox = box(frame);
   const scrollbars = [frame.offsetWidth - frame.clientWidth, frame.offsetHeight - frame.clientHeight];
   return { camera: window.__camera, fitToWindow: figure.hasAttribute('data-fit-to-window'),
@@ -278,20 +266,26 @@ function measure() {
       }),
     },
     relations: window.__relations ?? null,
-    labels, paths, leaders, heads, occluders };
+    labels, paths, leaders, heads, surfaces, cutouts };
 }
+
+// First paint of the heavy fixtures needs over 2 s to reach three identical
+// frames with aria-busy cleared on a loaded two-core runner (measured 1.4 s to
+// 2.8 s on the h2 and ontology scenes), so the budget allows a slow machine
+// without ever fitting, resizing, or accepting unsettled geometry.
+const SETTLE_TIMEOUT_MS = 10_000;
 
 async function settle(page) {
   await page.waitForFunction(() => window.__mounted && window.__camera
-    && document.querySelector('[data-scene-occurrence]'), { timeout: 2000 });
+    && document.querySelector('[data-scene-occurrence]'), { timeout: SETTLE_TIMEOUT_MS });
   await page.evaluate(() => document.fonts.ready);
   // Observe stable painted geometry across frames, without ever fitting or
   // resizing the page. Do not wait for a passing assertion to hide bad state.
-  await page.evaluate(async measureSource => {
+  await page.evaluate(async (measureSource, timeout) => {
     const snapshot = (0, eval)(`(${measureSource})`);
     let previous;
     let stable = 0;
-    const deadline = performance.now() + 2000;
+    const deadline = performance.now() + timeout;
     while (performance.now() < deadline) {
       await new Promise(requestAnimationFrame);
       const state = JSON.stringify(snapshot());
@@ -300,7 +294,7 @@ async function settle(page) {
       if (stable >= 3 && !document.querySelector('[aria-busy="true"]')) return;
     }
     throw new Error('Diagram geometry did not settle');
-  }, measure.toString());
+  }, measure.toString(), SETTLE_TIMEOUT_MS);
 }
 
 const epsilon = 1 / 64; // CSS layout precision, not a visual clearance allowance.
@@ -407,15 +401,19 @@ function check(state, scene, viewportWidth) {
   }
   assert.equal(state.camera.pans, overflow.some(Boolean), 'camera panning must match overflowing axes');
   assert.deepEqual(state.scroll.slice(4), [0, 0], 'fit starts at the scroll origin');
+  // The shapes opaque surfaces hide connector ink with, built from the same
+  // decomposition the component model uses to seat on-route labels.
+  const occluders = [...state.surfaces.flatMap(surface => surfaceOccluders(surface, surface.radius)),
+    ...state.cutouts];
   const visiblePaths = state.paths.map(path => {
     assert.ok(path.points.length >= 2 && Number.isFinite(path.stroke), `measurable connector ${path.id}`);
     return { ...path, segments: path.points.slice(1).flatMap((point, i) =>
-      exposedSegments(path.points[i], point, state.occluders, path.stroke)) };
+      exposedSegments(path.points[i], point, occluders, path.stroke)) };
   });
   // Every visible relation has a painted connector touching both boxes it
   // joins: a label never floats between two cards without its line.
   assert.deepEqual(connectorFindings({ paths: state.paths, labels: state.connectorLabels, nodes: state.nodes,
-    occluders: state.occluders, relations: state.relations ?? undefined, tolerance: 1 }), [], 'connectors');
+    occluders, relations: state.relations ?? undefined, tolerance: 1 }), [], 'connectors');
   if (state.portrait) {
     for (const label of state.labels.filter(label => label.id === label.carrier)) {
       const route = state.paths.find(path => path.id === label.carrier)?.points ?? [];
@@ -511,6 +509,14 @@ function check(state, scene, viewportWidth) {
   const strokeReserveScale = Math.min(1, state.scale / 0.45);
   const pills = new Map(state.labels.filter(label => label.r7LinkLabel).map(label => [label.id, label]));
   const leaders = new Map(state.leaders.map(leader => [leader.id, leader]));
+  // A pill paints an opaque background, so the connector layer is masked under
+  // it: the mask hides the paint, it does not move the route. A pill whose own
+  // stroke is cut out therefore has no painted run under its centre to ask
+  // about, and the membership rule below is skipped for it — the same exemption
+  // the model's audit and the twin in `firstPaintRegressions` apply, so the
+  // three readers keep asking the same question.
+  const maskedAt = (x, y) => state.cutouts.some(cutout =>
+    x >= cutout.left && x <= cutout.right && y >= cutout.top && y <= cutout.bottom);
   const centres = new Map();
   for (const [id, pill] of pills) {
     const own = visiblePaths.find(path => path.id === id);
@@ -525,9 +531,11 @@ function check(state, scene, viewportWidth) {
       continue;
     }
     const x = (pill.left + pill.right) / 2, y = (pill.top + pill.bottom) / 2;
-    assert.ok(own.segments.some(([a, b]) => (a.x === b.x || a.y === b.y)
-      && segmentDistance({ left: x, right: x, top: y, bottom: y }, a, b) <= epsilon),
-    `label ${id} must be centred on a straight visible run of its connector`);
+    if (!maskedAt(x, y)) {
+      assert.ok(own.segments.some(([a, b]) => (a.x === b.x || a.y === b.y)
+        && segmentDistance({ left: x, right: x, top: y, bottom: y }, a, b) <= epsilon),
+      `label ${id} must be centred on a straight visible run of its connector`);
+    }
     centres.set(id, own);
   }
   for (const label of state.labels) {

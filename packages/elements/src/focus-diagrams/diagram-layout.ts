@@ -995,15 +995,27 @@ export function prepareDossierDiagram(
     ? { ...targetLayout, hints: narrowZoneStacks(scene, targetLayout, targetWidth) }
     : targetLayout;
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
+  // The r7 text contract belongs to the scenes that asked for r7 — compact
+  // anatomy or an authored link style — as before lot R2. A full-card scene
+  // takes the r7 route by default (RD-26) and keeps its own card texts.
+  const r7TextContract = expanded.scene.r7Connectors && (
+    Object.values(layout.presentation.entities).some((entity) => entity.anatomy === "v2")
+    || Object.keys(layout.presentation.relations ?? {}).length > 0
+  );
   if (expanded.scene.r7Connectors) {
+    // archimate@2 has no description slot (per element, so a mixed-profile
+    // document keeps its other slots): the type label (kicker) and the name
+    // (title) are the whole text of a card or a zone.
     const archimateOccurrences = new Set(Object.values(layout.document.entities)
       .filter((entity) => entity.profile === "archimate@2").map((entity) => occurrenceRef(`e.${localIdOf(entity.id)}`)));
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
       if (form !== "card" && form !== "container") continue;
-      // archimate@2 has no description slot (per element, so a mixed-profile document keeps its other slots): the type label (kicker) and the
-      // name (title) are the whole text of a card or a zone.
+      // The archimate@2 rule holds wherever r7 connectors paint; the rest of the
+      // r7 text contract belongs to the scenes that asked for it.
+      const archimate = archimateOccurrences.has(occurrence as SceneOccurrenceRef);
+      if (!archimate && !r7TextContract) continue;
       const description = form === "container" ? "subtitle" : "body";
-      const required = archimateOccurrences.has(occurrence as SceneOccurrenceRef) ? (["kicker", "title"] as const) : (["kicker", "title", description] as const);
+      const required = archimate ? (["kicker", "title"] as const) : (["kicker", "title", description] as const);
       const missing = required.filter((field) => !text[field]?.trim());
       if (missing.length > 0) {
         throw new DossierDiagramError(sectionId, "diagram-layout-refused",

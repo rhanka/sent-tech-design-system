@@ -363,7 +363,12 @@ function resolveBoundaryGap(
   maxCap: number,
   widen: ReadonlyMap<string, number> | undefined,
 ): { readonly gap: number; readonly base: number } {
-  if (hasZone) return { gap: zoneGutter, base: zoneGutter };
+  // RD-26 O-2 §4.2: a zone gutter stays at the fixed token unless a
+  // straight-label demand (the only writer of zone widen requests) asks more.
+  if (hasZone) {
+    const zoneRequested = widen?.get(boundaryId) ?? 0;
+    return { gap: Math.min(240, Math.max(zoneGutter, zoneRequested)), base: zoneGutter };
+  }
   const requested = widen?.get(boundaryId) ?? 0;
   return { gap: Math.min(maxCap, Math.max(cardGap, requested)), base: cardGap };
 }

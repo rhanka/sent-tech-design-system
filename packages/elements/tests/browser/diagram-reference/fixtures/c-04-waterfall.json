@@ -1,0 +1,64 @@
+{
+  "id": "c-04-waterfall",
+  "family": "C-04",
+  "target": null,
+  "refusalNote": "Chart form: the dossier has no `chart` section kind, so the refusal recorded here is the one of the treegraph scene the placeholder carries, not of the chart the plate shows.",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture c-04-waterfall",
+    "hash": "c-04-waterfall",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Tentative C-04",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:c-04-waterfall",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "treegraph@1"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [],
+          "entities": {
+            "entity:x": {
+              "id": "entity:x",
+              "profile": "treegraph@1",
+              "type": "task",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Unité neutre"
+                }
+              }
+            }
+          },
+          "relations": {}
+        }
+      }
+    ]
+  }
+}

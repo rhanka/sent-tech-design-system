@@ -522,7 +522,7 @@ function handleDatapointKeyDown(event: KeyboardEvent, index: number) {
               <circle class="st-lineChart__annotationPoint" :cx="a.x" :cy="a.y" r="4.5" />
               <text v-if="a.label" class="st-lineChart__annotationLabel" :x="a.x" :y="a.y - 8" text-anchor="middle">{{ a.label }}</text>
             </template>
-            <text v-else class="st-lineChart__annotationText" :x="a.x" :y="a.y" :text-anchor="(a as { anchor?: string }).anchor ?? (a as { anchor: string }).anchor">{{ a.text }}</text>
+            <text v-else class="st-lineChart__annotationText" :x="a.x" :y="a.y" :text-anchor="a.anchor">{{ a.text }}</text>
           </template>
         </g>
         <g v-if="geometry.dataLabelItems.length > 0" class="st-lineChart__dataLabels" aria-hidden="true">

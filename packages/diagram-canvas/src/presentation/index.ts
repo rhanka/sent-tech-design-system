@@ -1,4 +1,37 @@
-export { renderSceneSvg } from "./renderSceneSvg.js";
+export { renderSceneSvg, type RenderSceneSvgOptions } from "./renderSceneSvg.js";
+export {
+  combUniqueBranchPoints,
+  containsSvgAnchor,
+  defaultEdgeExternalMarkPlacementFromPoints,
+  defaultExternalMarkPlacement,
+  DIAGRAM_LINK_FOCUS_CSS,
+  diagramLinksEqual,
+  escapeLinkXml,
+  nextSvgInstanceIdPrefix,
+  renderExternalLinkMark,
+  renderLinkedArchimateSparxCard,
+  renderLinkedSceneSvg,
+  renderLinkedSequenceSvg,
+  resolveDiagramSceneLinks,
+  svgIdPrefixOf,
+  validateDiagramHref,
+  validateDiagramLink,
+  wrapSvgEdgeWithLink,
+  wrapSvgNodeWithLink,
+  type DiagramEntityLink,
+  type DiagramLinkMap,
+  type DiagramLinkPolicy,
+  type DiagramLinksInput,
+  type DiagramSceneLinks,
+  type EdgeExternalMarkOptions,
+  type ExternalMarkPlacement,
+  type LinkedArchimateSparxNodeInput,
+  type RenderLinkedSceneSvgOptions,
+  type RenderLinkedSequenceSvgOptions,
+  type ResolvedDiagramSceneLinks,
+  type WrapSvgEdgeOptions,
+  type WrapSvgNodeOptions,
+} from "./linkedSceneSvg.js";
 export {
   ARROW_DIRECTION_CONVENTION,
   DEFAULT_ZONE_TAG_ACRONYM_ALLOWLIST,
@@ -176,6 +209,7 @@ export {
   ARCHIMATE_RELATION_STYLES,
   ARCHIMATE_SPARX_GEOMETRY,
   archimateEntityOf,
+  archimateLinkDecoration,
   archimatePolyPath,
   archimateRelationOf,
   archimateTextOverflow,
@@ -187,14 +221,26 @@ export {
   renderArchimateShaftsByOccurrence,
   renderArchimateSparxCard,
 } from "./archimate-sparx.js";
+export { ARCHIMATE_LEGIBLE_PX, ARCHIMATE_SHEET_MIN_GAP, ARCHIMATE_SHEET_SCALE, archimateLegibleType, fitArchimateSheet, routeArchimateSheet } from "./archimate-sheet.js";
+export type {
+  ArchimateSheetCard,
+  ArchimateSheetCrowdedSide,
+  ArchimateSheetFit,
+  ArchimateSheetFitInput,
+  ArchimateSheetRelation,
+  ArchimateSheetRouteInput,
+  ArchimateSheetRoutes,
+} from "./archimate-sheet.js";
 export type {
   ArchimateEdgeDiagnostic,
   ArchimateEdgePaint,
   ArchimateHeadKind,
+  ArchimateLinkDecoration,
   ArchimateRelationSpec,
   ArchimateRelationStyle,
   ArchimateSparxNodeInput,
   ArchimateSparxText,
+  ArchimateSparxType,
   ArchimateTextOverflow,
   ArchimateTextSlot,
 } from "./archimate-sparx.js";
@@ -210,4 +256,4 @@ export {
   isArchimateDocument,
   withArchimateMetrics,
 } from "../layout/archimateGeometry.js";
-export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./archimate-fragment.js";
+export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeLinkDecoration, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./archimate-fragment.js";

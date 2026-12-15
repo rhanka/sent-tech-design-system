@@ -92,11 +92,11 @@ function headPath(x: number, y: number, direction: 1 | -1, kind: SequenceMessage
   const base = x - direction * T.markerLength;
   if (sequenceStroke(kind).open) {
     const chevron = `M${x} ${y}L${base} ${y - T.markerHalfWidth}M${x} ${y}L${base} ${y + T.markerHalfWidth}`;
-    return `<path d="${chevron}" fill="none" stroke="${INK}" stroke-width="${STROKE}" stroke-linecap="round"/>`;
+    return `<path data-connector-part="head" data-arrowhead-kind="open-arrow" d="${chevron}" fill="none" stroke="${INK}" stroke-width="${STROKE}" stroke-linecap="round"/>`;
   }
   // A filled head is one closed triangle: tip, upper base corner, lower base corner.
   const triangle = `M${x} ${y}L${base} ${y - T.markerHalfWidth}L${base} ${y + T.markerHalfWidth}Z`;
-  return `<path d="${triangle}" fill="${INK}"/>`;
+  return `<path data-connector-part="head" data-arrowhead-kind="filled-triangle" d="${triangle}" fill="${INK}"/>`;
 }
 
 /** Self-message loop, drawn to the east of its lifeline and back to its own row. */
@@ -105,22 +105,22 @@ function selfPath(row: SequenceMessageRow): string {
   return `M${row.fromX} ${row.y}h${reach}v${selfLoopDrop(row)}h${-reach}`;
 }
 
+function renderHeaderColumn(column: SequenceGeometry["columns"][number]): string {
+  const box = column.header;
+  const lines = column.lines;
+  // Baselines centred in the measured box: no line can leave the viewBox or
+  // spill onto the first message row, whatever the name length.
+  const first =
+    box.height / 2 - ((lines.length - 1) * LINE_HEIGHT) / 2 + SEQUENCE_TEXT.headerFontSize / 3;
+  const text = lines.map(
+    (line, index) =>
+      `<text data-sequence-participant-label="${escapeSequenceXml(column.entity)}" x="${box.width / 2}" y="${first + index * LINE_HEIGHT}" text-anchor="middle" font-size="${HEADER_FONT}" font-weight="600" fill="${INK}">${escapeSequenceXml(line)}</text>`,
+  );
+  return `<g transform="translate(${box.x} ${box.y})"><rect data-sequence-participant="${escapeSequenceXml(column.entity)}" data-sequence-header="${escapeSequenceXml(column.entity)}" width="${box.width}" height="${box.height}" rx="6" fill="${SUBTLE}" stroke="${BORDER}" stroke-width="${STROKE}"/>${text.join("")}</g>`;
+}
+
 function renderHeader(geometry: SequenceGeometry): string {
-  return geometry.columns
-    .map((column) => {
-      const box = column.header;
-      const lines = column.lines;
-      // Baselines centred in the measured box: no line can leave the viewBox or
-      // spill onto the first message row, whatever the name length.
-      const first =
-        box.height / 2 - ((lines.length - 1) * LINE_HEIGHT) / 2 + SEQUENCE_TEXT.headerFontSize / 3;
-      const text = lines.map(
-        (line, index) =>
-          `<text x="${box.width / 2}" y="${first + index * LINE_HEIGHT}" text-anchor="middle" font-size="${HEADER_FONT}" font-weight="600" fill="${INK}">${escapeSequenceXml(line)}</text>`,
-      );
-      return `<g transform="translate(${box.x} ${box.y})"><rect data-sequence-header="${escapeSequenceXml(column.entity)}" width="${box.width}" height="${box.height}" rx="6" fill="${SUBTLE}" stroke="${BORDER}" stroke-width="${STROKE}"/>${text.join("")}</g>`;
-    })
-    .join("");
+  return geometry.columns.map(renderHeaderColumn).join("");
 }
 
 function renderLifelines(geometry: SequenceGeometry): string {
@@ -144,10 +144,10 @@ function renderMessage(row: SequenceMessageRow): string {
   const text = row.lines
     .map(
       (entry, index) =>
-        `<text x="${anchorX}" y="${row.y - SEQUENCE_TEXT.labelGap - (row.lines.length - index - 1) * LINE_HEIGHT}" text-anchor="${anchor}" font-size="${LABEL_FONT}" fill="${INK}">${escapeSequenceXml(entry)}</text>`,
+        `<text data-sequence-label="${escapeSequenceXml(row.relation)}" x="${anchorX}" y="${row.y - SEQUENCE_TEXT.labelGap - (row.lines.length - index - 1) * LINE_HEIGHT}" text-anchor="${anchor}" font-size="${LABEL_FONT}" fill="${INK}">${escapeSequenceXml(entry)}</text>`,
     )
     .join("");
-  return `<g data-sequence-message="${escapeSequenceXml(row.relation)}" data-sequence-kind="${row.kind}"><path d="${line}" fill="none" stroke="${INK}" stroke-width="${STROKE}"${dashAttribute(row.kind)} stroke-linecap="round"/>${arrow}${text}</g>`;
+  return `<g data-sequence-message="${escapeSequenceXml(row.relation)}" data-sequence-kind="${row.kind}"><path data-connector-part="line" data-edge-tip="${row.self ? row.fromX : row.toX},${row.self ? row.y + selfLoopDrop(row) : row.y}" d="${line}" fill="none" stroke="${INK}" stroke-width="${STROKE}"${dashAttribute(row.kind)} stroke-linecap="round"/>${arrow}${text}</g>`;
 }
 
 /** Activation bars sit under the strokes, so an arrow head stays visible on its bar. */
@@ -184,10 +184,45 @@ function renderFrameTag(frame: SequenceFrame): string {
  * is absolutely positioned and auto-sized, so a percentage would resolve
  * against nothing.
  */
-export function renderSequenceSvg(document: SemanticDocument, geometry: SequenceGeometry): string {
+export function renderSequenceSvg(_document: SemanticDocument, geometry: SequenceGeometry): string {
   const width = Math.ceil(geometry.width);
   const height = Math.ceil(geometry.height);
   return `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramSequence" data-sequence-width="${geometry.width}" data-sequence-height="${geometry.height}" aria-hidden="true" width="${width}" height="${height}" viewBox="0 0 ${geometry.width} ${geometry.height}" style="font-family:var(--st-font-sans, sans-serif);color:${INK};fill:currentColor">${renderHeader(geometry)}${renderLifelines(geometry)}${geometry.frames.map(renderFrame).join("")}${geometry.rows.map(renderActivation).join("")}${geometry.rows.map(renderMessage).join("")}${geometry.frames.map(renderFrameTag).join("")}</svg>`;
+}
+
+/** @internal Hook contract used exclusively by `linkedSceneSvg.ts` so links stay tree-shaken out of Focus kit. */
+export interface SequenceSvgLinkHooks {
+  readonly focusCss: string;
+  readonly title?: string;
+  readonly wrapHeader: (column: SequenceGeometry["columns"][number], rawSvg: string) => string;
+  readonly wrapMessage: (row: SequenceMessageRow, rawSvg: string, hitPathD: string) => string;
+  readonly emittedCount: () => number;
+}
+
+/** @internal */
+export function renderSequenceSvgWithHooks(
+  document: SemanticDocument,
+  geometry: SequenceGeometry,
+  hooks: SequenceSvgLinkHooks,
+): string {
+  const width = Math.ceil(geometry.width);
+  const height = Math.ceil(geometry.height);
+  const headers = geometry.columns.map((column) => hooks.wrapHeader(column, renderHeaderColumn(column))).join("");
+  const lifelines = renderLifelines(geometry);
+  const frames = geometry.frames.map(renderFrame).join("");
+  const activations = geometry.rows.map(renderActivation).join("");
+  const messages = geometry.rows
+    .map((row) => {
+      const hitPathD = row.self ? selfPath(row) : `M${row.fromX} ${row.y}H${row.toX}`;
+      return hooks.wrapMessage(row, renderMessage(row), hitPathD);
+    })
+    .join("");
+  const frameTags = geometry.frames.map(renderFrameTag).join("");
+  if (hooks.emittedCount() === 0) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramSequence" data-sequence-width="${geometry.width}" data-sequence-height="${geometry.height}" aria-hidden="true" width="${width}" height="${height}" viewBox="0 0 ${geometry.width} ${geometry.height}" style="font-family:var(--st-font-sans, sans-serif);color:${INK};fill:currentColor">${headers}${lifelines}${frames}${activations}${messages}${frameTags}</svg>`;
+  }
+  const title = escapeSequenceXml(hooks.title ?? document.documentId);
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramSequence" data-sequence-width="${geometry.width}" data-sequence-height="${geometry.height}" role="group" aria-label="${title}" width="${width}" height="${height}" viewBox="0 0 ${geometry.width} ${geometry.height}" style="font-family:var(--st-font-sans, sans-serif);color:${INK};fill:currentColor"><title>${title}</title><style>${hooks.focusCss}</style>${headers}${lifelines}${frames}${activations}${messages}${frameTags}</svg>`;
 }
 
 /**

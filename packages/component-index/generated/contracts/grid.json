@@ -1,7 +1,7 @@
 {
   "componentId": "grid",
   "contractSource": "derived",
-  "digest": "sha256:a4ba14e8c1eb2cf7009387b7418d37ce10450a4d8b97099156f8f4763ea39287",
+  "digest": "sha256:67077e6af1e7dd9576e1ee7000326268ad51227c9c9ffa884124ed5041274295",
   "entryDigest": "sha256:39ac43a5e952661f350be87c89424b2baae168a54b23aaf364e4e829f05ab7ac",
   "format": "component-contract/v1",
   "frameworks": {
@@ -192,7 +192,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:f6b6995013a07c9666f4e76f35dfeb0f42f76ad4f0df3b46de6c3eff136cb8b0",
+        "declarationDigest": "sha256:25775891c125e1e844745c84b9d98241cafd23b59c11fd7d391f2a1f4a2635fe",
         "declarationPath": "packages/components-vue/dist/Grid.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "GridProps",

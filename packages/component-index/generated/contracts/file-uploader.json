@@ -1,7 +1,7 @@
 {
   "componentId": "file-uploader",
   "contractSource": "derived",
-  "digest": "sha256:9c12a610f5a7f0101830396b07f925304dd55e5bbf4d89a5ebe9328a1f4b53ac",
+  "digest": "sha256:6d2c39956dd5bf0b18582b1d15ae359f73262eb293a31db9f588f1c980744959",
   "entryDigest": "sha256:a3080f30a4e6df6e8fe2cc2bfed29e2984eb96688f730fd7dcaec92767f6bab5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -581,7 +581,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:884bf283936597589ecb76b0d7b48287d93b13b17e0adbc4e76c0c9cf00c8fd4",
+        "declarationDigest": "sha256:99645464f278d3b3c4ee48137f7043630dd140b4fa710b30483668ec11eb4c66",
         "declarationPath": "packages/components-vue/dist/FileUploader.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FileUploaderProps",
