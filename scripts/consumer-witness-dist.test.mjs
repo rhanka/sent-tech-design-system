@@ -100,6 +100,65 @@ test("auditIconImports catches dynamic import() with options in both reachable a
   }
 });
 
+test("moduleSpecifiers sees through parentheses around the specifier", () => {
+  // `import(("lucide-vue-next"), {})` parses as a ParenthesisedExpression around
+  // the string. The literal test did not unwrap, so the specifier was invisible
+  // to both the reachable and the orphan audit: one pair of parentheses was
+  // enough to ship a removed icon package past the whole gate.
+  const source = [
+    'const one = () => import(("lucide-vue-next"), {});',
+    'const two = () => import((( "lucide" )));',
+    "const three = () => import((`lucide-react`), { with: { type: \"json\" } });",
+    'const four = () => require(("lucide-svelte"));',
+    'const five = () => import("plain", {});'
+  ].join("\n");
+
+  assert.deepEqual(moduleSpecifiers(REPO_ROOT, source).sort(), [
+    "lucide",
+    "lucide-react",
+    "lucide-svelte",
+    "lucide-vue-next",
+    "plain"
+  ]);
+});
+
+test("auditIconImports catches parenthesised dynamic import() in both reachable and stale dist files", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "st-audit-icons-parens-"));
+  try {
+    const distDir = path.join(work, "dist");
+    mkdirSync(distDir, { recursive: true });
+    writeFileSync(path.join(distDir, "index.js"), 'export { Icon } from "./Icon.js";\n');
+    writeFileSync(
+      path.join(distDir, "Icon.js"),
+      'export const Icon = () => import(("lucide-vue-next"), {});\n'
+    );
+    writeFileSync(
+      path.join(distDir, "Stale.js"),
+      'export const stale = () => import((`lucide`), { with: { type: "json" } });\n'
+    );
+
+    const result = auditIconImports({
+      repoRoot: REPO_ROOT,
+      distDir,
+      manifest: { exports: { ".": "./dist/index.js" } },
+      forbiddenIconDependencies: ["lucide", "lucide-vue-next"]
+    });
+
+    assert.deepEqual(
+      result.forbiddenReachable["lucide-vue-next"],
+      ["lucide-vue-next"],
+      "a parenthesised dynamic import() must not escape the reachable audit"
+    );
+    assert.deepEqual(
+      result.orphans,
+      ["Stale.js -> lucide"],
+      "a parenthesised dynamic import() must not escape the orphan audit"
+    );
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
 test("stageConsumer releases internally packed tarballs and supports all five ports including svelte", () => {
   const work = mkdtempSync(path.join(tmpdir(), "st-harness-cleanup-"));
   try {

@@ -123,6 +123,49 @@ test("the four NO_OWN_CSS exceptions still hold", () => {
   );
 });
 
+test("selector extraction is CSS-escape aware: an escaped dot names no class", () => {
+  // `.foo\.st-fake` is ONE identifier (`foo.st-fake`) — the escaped dot is part
+  // of it, not a class separator. Read as a regex it registered `.st-fake`, a
+  // class the stylesheet never defines, which was enough to satisfy a coverage
+  // rule for a component that ships no CSS. `\2e` is the same dot in hex.
+  const parsed = parseStylesheet(
+    [
+      ".foo\\.st-escaped { color: red; }",
+      ".foo\\2e st-hex-escaped { color: red; }",
+      ".st-real\\.part { color: red; }",
+      ".st-real { color: red; }"
+    ].join("\n")
+  );
+
+  assert.deepEqual([...parsed.classes].sort(), ["st-real"]);
+  assert.deepEqual([...parsed.blocks].sort(), ["st-real"]);
+});
+
+test("an escaped-dot selector does not cover a component the stylesheet never styles", () => {
+  const work = mkdtempSync(join(tmpdir(), "st-preact-styles-escapes-"));
+  try {
+    const dist = join(work, "dist");
+    mkdirSync(dist, { recursive: true });
+    writeFileSync(join(dist, "index.js"), 'export { Card } from "./Card.js";\n');
+    writeFileSync(join(dist, "Card.js"), 'export const Card = () => h("div", { class: "st-card" });\n');
+    writeFileSync(join(dist, "styles.css"), ".wrapper\\.st-card { display: block; }\n");
+
+    const findings = coverageFindings({
+      distDir: dist,
+      entryText: readFileSync(join(dist, "index.js"), "utf8"),
+      stylesheet: readFileSync(join(dist, "styles.css"), "utf8"),
+      noOwnCss: {}
+    });
+    assert.deepEqual(
+      findings.ownClassGaps,
+      ["Card (st-card)"],
+      "a selector that only names `st-card` through an escaped dot must not cover the component"
+    );
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
 test("the gate fails a seeded dist that a shared class used to excuse", () => {
   // The false green this gate exists for: components render their own class
   // alongside a shared utility (`st-visually-hidden`), while the stylesheet
