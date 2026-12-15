@@ -23,7 +23,8 @@ import { dockEdges, type Dock, type FanEnd } from "../layout/dock.js";
 import type { LayoutGraph, LayoutNode } from "../layout/graph.js";
 import { routeEdges, type NoTravelStrips, type RouteGate, type RouteRequest } from "../layout/route.js";
 import { DEFAULT_ROUTE_BORDER_CLEARANCE, DEFAULT_ROUTE_SPACING } from "../layout/routeSpacing.js";
-import { allocateTrays, discoverTrays } from "../layout/trays.js";
+import { orderSheetCells, type SheetCell, type SheetOrder, type SheetOrderInput, type SheetSpan } from "../layout/sheetOrder.js";
+import { allocateTrays, discoverTrays, routeCrossings } from "../layout/trays.js";
 import { DEFAULT_LAYOUT_METRICS } from "../layout/types.js";
 import type { Rect, Vec2 } from "../transform.js";
 import { ARCHIMATE_SPARX_GEOMETRY, archimateRelationHeadHalfWidths, archimateTextOverflow, type ArchimateSparxNodeInput, type ArchimateSparxType } from "./archimate-sparx.js";
@@ -177,6 +178,11 @@ export interface ArchimateSheetFrame {
    * never runs inside the band.
    */
   readonly titleBand?: number;
+  /**
+   * True when the order of the cards in the frame says something (stages in time, a sequence): a
+   * sheet that orders its own grid (`arrange`) moves the frame, never a card inside it.
+   */
+  readonly ordered?: boolean;
 }
 
 export interface ArchimateSheetRouteInput {
@@ -206,6 +212,37 @@ export interface ArchimateSheetRouteInput {
    * a track of its own in the trays between the rows and the columns.
    */
   readonly trays?: boolean;
+  /**
+   * Lets the sheet order its own grid before it routes it, when every card has the same box and
+   * stands on a row and a column of a grid: the bands of frames one over the other, the frames of
+   * a band side by side, the cards inside their frame — or, on a sheet without frames, every card
+   * among the cells of the grid (`orderArchimateSheet`). A flag set to false keeps that order as
+   * the host gave it, and so does the `ordered` flag of a frame for its cards. The channel
+   * demand that orders the grid is what the relations ask of the gaps: the relations that pass a
+   * row need a track each in a gap beside it. The sheet routes the placement it was given and the
+   * one it ordered, and keeps the ordered one only when it has no more relations without a route
+   * and no more ends without a port, then fewer crossings, then less room missing in its gaps,
+   * then less length. `placed` says where every card, frame and tab stands in the result: the host
+   * paints them there.
+   * Absent or false, or with `trays` false: the cards stay where the host put them.
+   */
+  readonly arrange?: boolean | { readonly bands?: boolean; readonly groups?: boolean; readonly cards?: boolean };
+}
+
+/** Where a sheet that may order its own grid (`arrange`) put every card, frame and tab. */
+export interface ArchimateSheetPlacement {
+  /** False when everything stands where the host put it. */
+  readonly moved: boolean;
+  readonly boxes: ReadonlyMap<string, Rect>;
+  /** The frames and the barriers of the input, at the same index. */
+  readonly frames: readonly ArchimateSheetFrame[];
+  readonly barriers: readonly Rect[];
+  /**
+   * The cell of every card on the grid of the sheet, and the cells every frame spans (same index
+   * as `frames`): rows and columns counted from the top-left card. Empty when the sheet is no grid.
+   */
+  readonly cells: ReadonlyMap<string, SheetCell>;
+  readonly groups: readonly SheetSpan[];
 }
 
 /** A card side with more relation ends than it holds `spacing` apart. */
@@ -261,6 +298,8 @@ export interface ArchimateSheetRoutes {
    * cards again with these (capped as it sees fit) and routes once more closes the loop.
    */
   readonly growth: { readonly columnGap: number; readonly rowGap: number };
+  /** With `arrange`: the placement the routes were drawn on. */
+  readonly placed?: ArchimateSheetPlacement;
 }
 
 /** Straight run kept at each end of a route: the longest relation head (18) and a visible shaft. */
@@ -273,6 +312,8 @@ const SHEET_WALL_CLEARANCE = 8;
  * by a free gap. Measured on 113 client sheets: 25 gives the fewest crossings.
  */
 const SHEET_CROWDING_RUN = 25;
+/** Times the ends under a tab are moved and the ports spread again: a card has four sides. */
+const SHEET_BARRIER_ROUNDS = 4;
 
 /** The relation types whose members share one head, and the end that carries it. */
 const SHEET_FAN_END: Readonly<Record<string, "source" | "target">> = Object.freeze({ composition: "source", aggregation: "source", specialization: "target" });
@@ -303,8 +344,149 @@ const OPPOSITE: Readonly<Record<PortSide, PortSide>> = { north: "south", south: 
  *
  * A relation whose card is not in `boxes` is left out of the result. The result does not depend
  * on the order of `relations`.
+ *
+ * With `arrange`, the sheet first orders its own grid by the channel demand of its relations and
+ * routes both placements: see `ArchimateSheetRouteInput.arrange`.
  */
 export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateSheetRoutes {
+  const arrange = input.arrange;
+  if (arrange === undefined || arrange === false || input.trays === false) return routePlacedSheet(input);
+  const authored = routePlacedSheet(input);
+  const grid = sheetGrid(input);
+  const still: ArchimateSheetPlacement = {
+    moved: false, boxes: input.boxes, frames: input.frames ?? [], barriers: input.barriers ?? [],
+    cells: grid?.cells ?? new Map(), groups: grid?.groups ?? [],
+  };
+  if (grid === undefined) return { ...authored, placed: still };
+  const order = orderSheetCells({
+    cells: grid.cells, groups: grid.groups, relations: input.relations,
+    ...(arrange === true ? {} : { keep: { bands: arrange.bands === false, groups: arrange.groups === false, cards: arrange.cards === false } }),
+  });
+  if (!order.moved) return { ...authored, placed: still };
+  const placement = grid.place(order);
+  const ordered = routePlacedSheet({ ...input, boxes: placement.boxes, frames: placement.frames, barriers: placement.barriers });
+  return sheetScoreLess(sheetScore(ordered), sheetScore(authored)) ? { ...ordered, placed: placement } : { ...authored, placed: still };
+}
+
+/** Lowest first: relations without a route, ends without a port, crossings, room missing in the gaps, length. */
+function sheetScore(result: ArchimateSheetRoutes): readonly number[] {
+  const routes = [...result.routes.values()];
+  let crossed = 0;
+  for (let first = 0; first < routes.length; first += 1) for (let second = first + 1; second < routes.length; second += 1) crossed += routeCrossings(routes[first]!, routes[second]!);
+  let length = 0;
+  for (const points of routes) for (let k = 1; k < points.length; k += 1) length += Math.abs(points[k]!.x - points[k - 1]!.x) + Math.abs(points[k]!.y - points[k - 1]!.y);
+  return [
+    result.obstructed.length,
+    result.crowded.reduce((sum, side) => sum + Math.max(0, side.required - side.fitted), 0),
+    crossed,
+    result.demands.reduce((sum, demand) => sum + Math.max(0, demand.required - demand.gap), 0),
+    length,
+  ];
+}
+
+function sheetScoreLess(left: readonly number[], right: readonly number[]): boolean {
+  for (let k = 0; k < left.length; k += 1) {
+    if (left[k]! < right[k]! - 1e-6) return true;
+    if (left[k]! > right[k]! + 1e-6) return false;
+  }
+  return false;
+}
+
+/**
+ * The grid a placed sheet stands on, when it stands on one: every card the same box, on a column
+ * and a row no other column or row overlaps, every frame round at least one card and every
+ * barrier the tab of a frame. `place` gives the boxes, the frames and the tabs of another order of
+ * the same grid: a frame keeps its margins round its cards, a tab its place in its frame.
+ */
+function sheetGrid(input: ArchimateSheetRouteInput): {
+  readonly cells: ReadonlyMap<string, SheetCell>;
+  readonly groups: readonly SheetSpan[];
+  readonly place: (order: SheetOrder) => ArchimateSheetPlacement;
+} | undefined {
+  const EPS = 1e-6;
+  const ids = [...input.boxes.keys()].sort();
+  const first = ids.length === 0 ? undefined : input.boxes.get(ids[0]!);
+  if (first === undefined) return undefined;
+  const { width, height } = first;
+  const lines = (values: readonly number[], size: number): number[] | undefined => {
+    const sorted = [...values].sort((left, right) => left - right);
+    const unique: number[] = [];
+    for (const value of sorted) {
+      const last = unique[unique.length - 1];
+      if (last !== undefined && value - last <= EPS) continue;
+      if (last !== undefined && value < last + size - EPS) return undefined;
+      unique.push(value);
+    }
+    return unique;
+  };
+  for (const id of ids) {
+    const box = input.boxes.get(id)!;
+    if (Math.abs(box.width - width) > EPS || Math.abs(box.height - height) > EPS) return undefined;
+  }
+  const xs = lines(ids.map((id) => input.boxes.get(id)!.x), width);
+  const ys = lines(ids.map((id) => input.boxes.get(id)!.y), height);
+  if (xs === undefined || ys === undefined) return undefined;
+  const at = (list: readonly number[], value: number): number => list.findIndex((line) => Math.abs(line - value) <= EPS);
+  const cells = new Map<string, SheetCell>(ids.map((id) => [id, { col: at(xs, input.boxes.get(id)!.x), row: at(ys, input.boxes.get(id)!.y) }]));
+  const frames = input.frames ?? [];
+  const groups: SheetSpan[] = [];
+  for (const frame of frames) {
+    let left = Number.POSITIVE_INFINITY, right = -1, top = Number.POSITIVE_INFINITY, bottom = -1;
+    for (const id of ids) {
+      const box = input.boxes.get(id)!;
+      if (box.x < frame.rect.x - EPS || box.y < frame.rect.y - EPS || box.x + box.width > frame.rect.x + frame.rect.width + EPS || box.y + box.height > frame.rect.y + frame.rect.height + EPS) continue;
+      const cell = cells.get(id)!;
+      left = Math.min(left, cell.col);
+      right = Math.max(right, cell.col);
+      top = Math.min(top, cell.row);
+      bottom = Math.max(bottom, cell.row);
+    }
+    if (right < 0) return undefined;
+    groups.push({ col: left, row: top, cols: right - left + 1, rows: bottom - top + 1, ...(frame.ordered === true ? { fixed: true } : {}) });
+  }
+  // Two frames that share cells without one holding the other are no bands to order.
+  for (let a = 0; a < groups.length; a += 1) for (let b = a + 1; b < groups.length; b += 1) {
+    const g = groups[a]!, h = groups[b]!;
+    const shared = g.col < h.col + h.cols && h.col < g.col + g.cols && g.row < h.row + h.rows && h.row < g.row + g.rows;
+    const holds = (outer: SheetSpan, inner: SheetSpan): boolean =>
+      inner.col >= outer.col && inner.row >= outer.row && inner.col + inner.cols <= outer.col + outer.cols && inner.row + inner.rows <= outer.row + outer.rows;
+    if (shared && !holds(g, h) && !holds(h, g)) return undefined;
+  }
+  const sameRect = (left: Rect, right: Rect): boolean => Math.abs(left.x - right.x) <= EPS && Math.abs(left.y - right.y) <= EPS && Math.abs(left.width - right.width) <= EPS && Math.abs(left.height - right.height) <= EPS;
+  const barriers = input.barriers ?? [];
+  const tabOf = barriers.map((barrier) => frames.findIndex((frame) => frame.title !== undefined && sameRect(frame.title, barrier)));
+  if (tabOf.some((index) => index < 0)) return undefined;
+  const place = (order: SheetOrder): ArchimateSheetPlacement => {
+    const boxes = new Map<string, Rect>(ids.map((id) => {
+      const cell = order.cells.get(id)!;
+      return [id, { x: xs[cell.col]!, y: ys[cell.row]!, width, height }];
+    }));
+    const moved = frames.map((frame, index): ArchimateSheetFrame => {
+      const was = groups[index]!, now = order.groups[index]!;
+      const dx = xs[now.col]! - xs[was.col]!, dy = ys[now.row]! - ys[was.row]!;
+      // The far wall follows the last column and the last row the frame spans.
+      const grow = { x: xs[now.col + now.cols - 1]! - xs[was.col + was.cols - 1]! - dx, y: ys[now.row + now.rows - 1]! - ys[was.row + was.rows - 1]! - dy };
+      return {
+        ...frame,
+        rect: { x: frame.rect.x + dx, y: frame.rect.y + dy, width: frame.rect.width + grow.x, height: frame.rect.height + grow.y },
+        ...(frame.title === undefined ? {} : { title: { ...frame.title, x: frame.title.x + dx, y: frame.title.y + dy } }),
+      };
+    });
+    return { moved: true, boxes, frames: moved, barriers: barriers.map((_, index) => moved[tabOf[index]!]!.title!), cells: order.cells, groups: order.groups };
+  };
+  return { cells, groups, place };
+}
+
+/**
+ * The cells of a sheet ordered by the channel demand of its relations, for a host that places
+ * its cards by cell: see `orderSheetCells`. `routeArchimateSheet` does it on the boxes of a placed
+ * sheet with `arrange`, and checks the order against the routes it gives.
+ */
+export function orderArchimateSheet(input: SheetOrderInput): SheetOrder {
+  return orderSheetCells(input);
+}
+
+function routePlacedSheet(input: ArchimateSheetRouteInput): ArchimateSheetRoutes {
   const spacing = input.spacing !== undefined && input.spacing > 0 ? input.spacing : DEFAULT_ROUTE_SPACING;
   const clearance = DEFAULT_ROUTE_BORDER_CLEARANCE;
   const tracked = input.trays !== false;
@@ -505,22 +687,33 @@ export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateS
         ? (other.x + other.width / 2 >= self.x + self.width / 2 ? "east" : "west")
         : (other.y + other.height / 2 >= self.y + self.height / 2 ? "south" : "north");
     const overrides = new Map<RelationRef, Sides>(chosen);
-    let moved = false;
-    for (const edge of graph.edges) {
-      if (edge.source.entity === edge.target.entity) continue;
-      const ends = docked.docks.get(edge.id)!;
-      const sourceRect = rects.get(edge.source.entity)!, targetRect = rects.get(edge.target.entity)!;
-      let source = blocked(ends.source) ? across(ends.source.side, sourceRect, targetRect) : ends.source.side;
-      let target = blocked(ends.target) ? across(ends.target.side, targetRect, sourceRect) : ends.target.side;
-      // Never trade a blocked side for one that faces the outside of the sheet.
-      if (tracked && source !== ends.source.side && outward(sourceRect, source)) source = OPPOSITE[source];
-      if (tracked && target !== ends.target.side && outward(targetRect, target)) target = OPPOSITE[target];
-      if (source !== ends.source.side || target !== ends.target.side) {
-        overrides.set(edge.id, { source, target });
-        moved = true;
+    // The ends that leave a side give their ports back, and the ends that stay are spread again
+    // about its centre: one of them can land under the tab in its turn. Checked until none does;
+    // an end that left a side never goes back to it.
+    const abandoned = new Set<string>();
+    for (let round = 0; round < SHEET_BARRIER_ROUNDS; round += 1) {
+      let moved = false;
+      for (const edge of graph.edges) {
+        if (edge.source.entity === edge.target.entity) continue;
+        const ends = docked.docks.get(edge.id)!;
+        const sourceRect = rects.get(edge.source.entity)!, targetRect = rects.get(edge.target.entity)!;
+        let source = blocked(ends.source) ? across(ends.source.side, sourceRect, targetRect) : ends.source.side;
+        let target = blocked(ends.target) ? across(ends.target.side, targetRect, sourceRect) : ends.target.side;
+        // Never trade a blocked side for one that faces the outside of the sheet.
+        if (tracked && source !== ends.source.side && outward(sourceRect, source)) source = OPPOSITE[source];
+        if (tracked && target !== ends.target.side && outward(targetRect, target)) target = OPPOSITE[target];
+        if (abandoned.has(`${edge.id}|source|${source}`)) source = ends.source.side;
+        if (abandoned.has(`${edge.id}|target|${target}`)) target = ends.target.side;
+        if (source !== ends.source.side || target !== ends.target.side) {
+          if (source !== ends.source.side) abandoned.add(`${edge.id}|source|${ends.source.side}`);
+          if (target !== ends.target.side) abandoned.add(`${edge.id}|target|${ends.target.side}`);
+          overrides.set(edge.id, { source, target });
+          moved = true;
+        }
       }
+      if (!moved) break;
+      docked = dock(overrides);
     }
-    if (moved) docked = dock(overrides);
   }
   const requestOf = (edge: LayoutGraph["edges"][number], held: boolean): RouteRequest => {
     const docks = docked.docks.get(edge.id)!;

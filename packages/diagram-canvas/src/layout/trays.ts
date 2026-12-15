@@ -246,7 +246,7 @@ function polyline(start: Vec2, end: Vec2, runs: readonly Run[], lines: readonly 
 }
 
 /** Proper crossings of two orthogonal polylines: a horizontal and a vertical run meeting inside both. */
-function crossings(left: readonly Vec2[], right: readonly Vec2[]): number {
+export function routeCrossings(left: readonly Vec2[], right: readonly Vec2[]): number {
   let count = 0;
   for (let i = 1; i < left.length; i += 1) {
     const a = left[i - 1]!, b = left[i]!;
@@ -505,7 +505,7 @@ export function allocateTrays(input: {
     const key = first.index * planned.length + second.index;
     let found = sides.get(key);
     if (found === undefined) {
-      found = { plus: crossings(first.normal, offsetRoute(second.normal, 0.01)), minus: crossings(first.normal, offsetRoute(second.normal, -0.01)) };
+      found = { plus: routeCrossings(first.normal, offsetRoute(second.normal, 0.01)), minus: routeCrossings(first.normal, offsetRoute(second.normal, -0.01)) };
       sides.set(key, found);
     }
     return found;
