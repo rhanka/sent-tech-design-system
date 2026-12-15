@@ -154,6 +154,22 @@
   display: none;
 }
 
+.st-dossier__diagramError {
+  padding: var(--st-spacing-4, 1rem);
+  border: 1px solid var(--st-semantic-border-danger, #b91c1c);
+  border-radius: var(--st-radius-md, 0.375rem);
+  background: var(--st-semantic-surface-subtle, #fef2f2);
+}
+
+.st-dossier__diagramErrorTitle {
+  margin: 0 0 var(--st-spacing-1, 0.25rem);
+  font-weight: 600;
+}
+
+.st-dossier__diagramErrorMessage {
+  margin: 0;
+}
+
 .st-dossier__diagramNoScript img,
 .st-dossier__diagramFallback {
   max-width: 100%;

@@ -8,59 +8,126 @@ import {
 } from "@sentropic/diagram-canvas/profile-painters";
 import { collectDossierProfilePainters } from "../../focus-diagrams/profile-painters.js";
 
-type PainterFactory<K extends ProfilePainterKey> = (bridge: ProfilePainterBridge) => ProfilePainterMap[K];
+export type PainterFactory<K extends ProfilePainterKey> = (bridge: ProfilePainterBridge) => ProfilePainterMap[K];
 
-type PainterFactoryMap = {
+export type PainterFactoryMap = {
   [K in ProfilePainterKey]?: PainterFactory<K>;
 };
 
-const globalFactories = (): PainterFactoryMap | undefined =>
+export type PainterLoadMode = "offline" | "http";
+
+export interface PainterLoadResult {
+  readonly loaded: readonly ProfilePainterKey[];
+  readonly failed: ReadonlyMap<ProfilePainterKey, Error>;
+}
+
+export interface PainterLoaderHooks {
+  readonly hasPainter?: (key: ProfilePainterKey) => boolean;
+  readonly registerPainter?: <K extends ProfilePainterKey>(key: K, painter: ProfilePainterMap[K]) => void;
+  readonly getEmbeddedFactories?: () => PainterFactoryMap | undefined;
+  readonly importChunk?: (specifier: string) => Promise<unknown>;
+}
+
+const defaultFactories = (): PainterFactoryMap | undefined =>
   (globalThis as { __stFocusPainterFactories?: PainterFactoryMap }).__stFocusPainterFactories;
 
+const defaultImport = (specifier: string): Promise<unknown> => import(/* @vite-ignore */ specifier);
+
 let cachedBridge: ProfilePainterBridge | undefined;
-function getBridge(): ProfilePainterBridge {
-  cachedBridge ??= createProfilePainterBridge();
-  return cachedBridge;
-}
-
+const getBridge = (): ProfilePainterBridge => (cachedBridge ??= createProfilePainterBridge());
 const inflight = new Map<ProfilePainterKey, Promise<void>>();
+const toError = (reason: unknown): Error => (reason instanceof Error ? reason : new Error(String(reason)));
 
-/**
- * Load a single profile painter chunk.
- *
- * - Standalone offline HTML embeds the needed painter `<script type="module">`
- *   tags before the base bundle, registering factories on
- *   `globalThis.__stFocusPainterFactories` with zero network access.
- * - Served HTTP Focus kits fetch the relative `./painters/<key>.js` chunk on
- *   demand under `script-src 'self'`.
- */
-async function loadPainterChunk<K extends ProfilePainterKey>(key: K): Promise<void> {
-  if (hasProfilePainter(key)) return;
-  const embedded = globalFactories()?.[key];
-  if (embedded !== undefined) {
-    registerProfilePainter(key, embedded(getBridge()));
-    return;
-  }
-  const existing = inflight.get(key);
-  if (existing !== undefined) return existing;
-  const pending = (async () => {
-    const specifier = `./painters/${key}.js`;
-    const mod = (await import(/* @vite-ignore */ specifier)) as { default: PainterFactory<K> };
-    const factory = mod.default ?? globalFactories()?.[key];
-    if (typeof factory !== "function") {
-      throw new Error(`Focus kit painter chunk "${key}" did not export a factory`);
-    }
-    registerProfilePainter(key, factory(getBridge()));
-  })().finally(() => {
-    inflight.delete(key);
-  });
-  inflight.set(key, pending);
-  return pending;
+function registerFactory<K extends ProfilePainterKey>(
+  key: K,
+  factory: unknown,
+  register: <P extends ProfilePainterKey>(painterKey: P, painter: ProfilePainterMap[P]) => void,
+): void {
+  if (typeof factory !== "function") throw new Error(`Invalid painter factory "${key}"`);
+  const painter = (factory as PainterFactory<K>)(getBridge());
+  if (painter === null || typeof painter !== "object") throw new Error(`Empty painter "${key}"`);
+  register(key, painter);
 }
 
-/** Ensure every profile painter required by a dossier document and optional views is loaded before synchronous render. */
-export async function ensureDossierProfilePainters(document: unknown, views?: unknown): Promise<void> {
+/** Offline loader: reads embedded factories only; never triggers dynamic import. */
+export function ensureOfflineProfilePainters(
+  document: unknown,
+  views?: unknown,
+  hooks?: Omit<PainterLoaderHooks, "importChunk">,
+): PainterLoadResult {
   const keys = collectDossierProfilePainters(document, views);
-  if (keys.length === 0) return;
-  await Promise.all(keys.map((key) => loadPainterChunk(key)));
+  const loaded: ProfilePainterKey[] = [];
+  const failed = new Map<ProfilePainterKey, Error>();
+  const has = hooks?.hasPainter ?? hasProfilePainter;
+  const register = hooks?.registerPainter ?? registerProfilePainter;
+  const getFactories = hooks?.getEmbeddedFactories ?? defaultFactories;
+
+  for (const key of keys) {
+    if (has(key)) {
+      loaded.push(key);
+      continue;
+    }
+    try {
+      const embedded = getFactories()?.[key];
+      if (embedded === undefined) throw new Error(`Embedded painter "${key}" is missing`);
+      registerFactory(key, embedded, register);
+      loaded.push(key);
+    } catch (error) {
+      failed.set(key, toError(error));
+    }
+  }
+  return { loaded, failed };
+}
+
+/** HTTP loader: imports `./painters/<key>.js` in parallel and isolates per-chunk failures. */
+export async function ensureHttpProfilePainters(
+  document: unknown,
+  views?: unknown,
+  hooks?: PainterLoaderHooks,
+): Promise<PainterLoadResult> {
+  const keys = collectDossierProfilePainters(document, views);
+  const loaded: ProfilePainterKey[] = [];
+  const failed = new Map<ProfilePainterKey, Error>();
+  if (keys.length === 0) return { loaded, failed };
+
+  const has = hooks?.hasPainter ?? hasProfilePainter;
+  const register = hooks?.registerPainter ?? registerProfilePainter;
+  const getFactories = hooks?.getEmbeddedFactories ?? defaultFactories;
+  const importChunk = hooks?.importChunk ?? defaultImport;
+  const dedupe = hooks === undefined;
+
+  const outcomes = await Promise.allSettled(
+    keys.map((key) => {
+      if (has(key)) return Promise.resolve();
+      if (dedupe) {
+        const existing = inflight.get(key);
+        if (existing !== undefined) return existing;
+      }
+      const pending = (async () => {
+        const mod = (await importChunk(`./painters/${key}.js`)) as { readonly default?: unknown } | null | undefined;
+        registerFactory(key, mod?.default ?? getFactories()?.[key], register);
+      })().finally(() => {
+        if (dedupe && inflight.get(key) === pending) inflight.delete(key);
+      });
+      if (dedupe) inflight.set(key, pending);
+      return pending;
+    }),
+  );
+  outcomes.forEach((outcome, index) => {
+    const key = keys[index]!;
+    if (outcome.status === "fulfilled") loaded.push(key);
+    else failed.set(key, toError(outcome.reason));
+  });
+  return { loaded, failed };
+}
+
+/** Dispatch explicitly to the offline or HTTP profile painter loader. */
+export async function ensureDossierProfilePainters(
+  document: unknown,
+  views: unknown,
+  options: { readonly mode: PainterLoadMode } & PainterLoaderHooks,
+): Promise<PainterLoadResult> {
+  return options.mode === "offline"
+    ? ensureOfflineProfilePainters(document, views, options)
+    : ensureHttpProfilePainters(document, views, options);
 }
