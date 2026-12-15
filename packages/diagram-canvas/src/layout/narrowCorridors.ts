@@ -37,6 +37,15 @@ export const NARROW_CORRIDOR_CLEARANCE = spacing.routeBorderClearance;
 export const NARROW_CORRIDOR_PITCH = spacing.routeSpacing;
 /** A corridor always holds at least this many tracks (one lane per side). */
 export const NARROW_CORRIDOR_MIN_TRACKS = 1;
+/**
+ * Finest lane spacing any consumer of the plan can tell apart, world px: the
+ * plan groups rows and columns on a 0.5 px tolerance (`EPS`) and
+ * `narrowRoutesInside` allows it on every coordinate, so two lanes closer than
+ * this are one lane downstream.
+ */
+export const NARROW_LANE_MIN_PITCH = 0.5;
+/** Hard ceiling on one outward walk: 128 world px of envelope at the floor pitch. */
+const NARROW_LANE_RUN_LIMIT = 256;
 
 /** A placed box the corridors run beside. */
 export interface NarrowCorridorBox {
@@ -144,6 +153,47 @@ export function narrowCorridorTracks(
   const capacity = narrowTrackCapacity(width, clearance, pitch);
   const wanted = Math.max(0, Math.min(Math.floor(tracks), capacity));
   return Array.from({ length: wanted }, (_, index) => start + clearance + index * pitch);
+}
+
+/**
+ * Lane coordinates from `edge` outward, `pitch` apart, while they stay at or
+ * past `limit` — the extra outer tracks a phone envelope offers the router
+ * beside its columns, `planNarrowCorridors`' `laneXs` filled out to the edge
+ * of the bounds.
+ *
+ * r7 P1: `pitch > 0` does not terminate on its own. `Number.MIN_VALUE` is
+ * positive and `352 + Number.MIN_VALUE === 352`, so a walk that accumulates the
+ * pitch never advances; a merely small one (1e-8) would need 3·10¹⁰ steps. Three
+ * guards, each independent of the others:
+ *
+ * 1. a pitch finer than `NARROW_LANE_MIN_PITCH` is not a pitch: it is below what
+ *    any consumer of the plan can resolve, so it emits no lane at all rather
+ *    than converting broken metrics into thousands of cotangent tracks;
+ * 2. the walk is bounded by the span divided by that pitch, so its iteration
+ *    count is `O(span / 0.5)` however the envelope is sized;
+ * 3. a step that does not move `x` ends the walk — accumulation stalls at the
+ *    coordinate's own ulp long before a finite bound is reached.
+ */
+export function narrowLaneRun(edge: number, limit: number, pitch: number): number[] {
+  if (!Number.isFinite(edge) || !Number.isFinite(limit) || !(pitch >= NARROW_LANE_MIN_PITCH)) return [];
+  const outward = limit < edge ? -1 : 1;
+  const step = pitch * outward;
+  // `Math.abs(limit - edge)` overflows to Infinity for finite but opposite
+  // extremes; the ceiling keeps that case finite too.
+  const maxSteps = Math.min(
+    Math.ceil(Math.abs(limit - edge) / NARROW_LANE_MIN_PITCH) + 1,
+    NARROW_LANE_RUN_LIMIT,
+  );
+  const lanes: number[] = [];
+  let x = edge;
+  for (let count = 0; count < maxSteps; count += 1) {
+    if (outward < 0 ? x < limit : x > limit) break;
+    lanes.push(x);
+    const next = x + step;
+    if (next === x) break;
+    x = next;
+  }
+  return lanes;
 }
 
 /**

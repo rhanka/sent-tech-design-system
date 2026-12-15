@@ -16,8 +16,10 @@ import { describe, expect, it } from "vitest";
 import {
   NARROW_CORRIDOR_CLEARANCE,
   NARROW_CORRIDOR_PITCH,
+  NARROW_LANE_MIN_PITCH,
   narrowChannelCapacity,
   narrowCorridorTracks,
+  narrowLaneRun,
   narrowLaneWidth,
   narrowMaxSimultaneous,
   narrowRoutesInside,
@@ -326,4 +328,46 @@ describe("hf-narrow r7 L1: the router stays inside the envelope", () => {
 
 it("keeps occurrence ids of the plan test readable", () => {
   expect(String(occurrenceRef("e.a"))).toBe(String(occurrenceRef("e.a")));
+});
+
+describe("hf-narrow r7 P1: the outward lane walk always terminates", () => {
+  it("walks one pitch at a time out to the limit, inclusively", () => {
+    expect(narrowLaneRun(0, -100, 24)).toEqual([0, -24, -48, -72, -96]);
+    expect(narrowLaneRun(0, 100, 24)).toEqual([0, 24, 48, 72, 96]);
+    // The edge itself is only a lane when it is already past the limit.
+    expect(narrowLaneRun(0, -3, 24)).toEqual([0]);
+    expect(narrowLaneRun(0, 5, 24)).toEqual([0]);
+    const fine = narrowLaneRun(0, -100, NARROW_LANE_MIN_PITCH);
+    expect(fine).toHaveLength(201);
+    expect(fine[1]).toBe(-0.5);
+    expect(fine.at(-1)).toBe(-100);
+    // An infinite pitch cannot move twice: the edge lane stands alone.
+    expect(narrowLaneRun(0, 100, Number.POSITIVE_INFINITY)).toEqual([0]);
+  });
+
+  it("refuses a pitch no consumer can resolve instead of emitting cotangent lanes", () => {
+    // 252 world px of envelope at pitch 0.1 used to emit 2 521 lanes 0.1 px
+    // apart — tracks the corridor plan (0.5 px tolerance) cannot tell apart.
+    expect(narrowLaneRun(352, 100, 0.1)).toEqual([]);
+    expect(narrowLaneRun(352, 100, 0.499)).toEqual([]);
+    // The walk cannot act on these at all.
+    expect(narrowLaneRun(0, 100, 0)).toEqual([]);
+    expect(narrowLaneRun(0, 100, -24)).toEqual([]);
+    expect(narrowLaneRun(Number.NaN, 100, 24)).toEqual([]);
+  });
+
+  it("stops when a step no longer moves the coordinate", () => {
+    // `352 + Number.MIN_VALUE === 352`: the r7 report's unbounded loop.
+    expect(narrowLaneRun(352, -400, Number.MIN_VALUE)).toEqual([]);
+    // The same stall happens at an admissible pitch once the coordinate is
+    // large enough for its own ulp to swallow the step, and a span that
+    // overflows (MAX_VALUE … −MAX_VALUE) cannot buy billions of lanes.
+    expect(narrowLaneRun(Number.MAX_VALUE, -Number.MAX_VALUE, 24)).toEqual([Number.MAX_VALUE]);
+  });
+
+  it("never emits more lanes than the envelope is worth", () => {
+    // A wide span at the finest admissible pitch is still capped: the walk is
+    // a corridor filler, not a scan of the world.
+    expect(narrowLaneRun(1_000_000, 0, NARROW_LANE_MIN_PITCH).length).toBeLessThanOrEqual(256);
+  });
 });

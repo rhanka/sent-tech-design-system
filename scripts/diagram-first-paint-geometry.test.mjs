@@ -203,6 +203,63 @@ test('should price the portrait phone card on its stamped width and its own body
     ['measured scene has no rendered cards']);
 });
 
+test('should fail title ink that leaves the header vertically, measured against the header box', () => {
+  // r7 P2 reproduction: the header bottom is 98.91, the title ink runs 101–107,
+  // and the card bottom is 128.69. Checking the vertical bounds against the
+  // *card* (98.91 < 107 < 128.69) let that paint through.
+  const slot = {
+    id: 'occurrence:e.a',
+    authoredWidth: 352,
+    card: { left: 1, top: 67, right: 171.72, bottom: 128.69, width: 170.72, height: 61.69 },
+    headerText: { left: 45.62, top: 78.74, right: 166.87, bottom: 98.91, width: 121.25, height: 20.17 },
+    bodyArea: { left: 7.79, top: 108.71, right: 166.87, bottom: 123.84, width: 159.08, height: 15.13 },
+    titleLines: [{ left: 45.62, top: 78.25, right: 94.86, bottom: 99.11, width: 49.24, height: 20.86 }],
+    bodyLines: [{ left: 59.96, top: 108.23, right: 114.7, bottom: 124.23, width: 54.74, height: 16 }],
+  };
+  const body = { id: 'First paint', left: 59.96, top: 108.23, right: 114.7, bottom: 124.23, width: 54.74, height: 16 };
+  const spilling = { id: 'Card a', left: 45.62, top: 101, right: 94.86, bottom: 107, width: 49.24, height: 6 };
+  assert.deepEqual(measuredCardFindings({ cardSlots: [slot], labels: [spilling, body], scale: 0.485 }), [
+    'card occurrence:e.a title ink outside header slot',
+  ]);
+  // The real phone paint overhangs the header by one line box — 0.485 px above
+  // and 0.197 px below a 20.17 px header at 390 px — and must stay green.
+  const painted = { id: 'Card a', left: 45.62, top: 78.25, right: 94.86, bottom: 99.11, width: 49.24, height: 20.86 };
+  assert.deepEqual(measuredCardFindings({ cardSlots: [slot], labels: [painted, body], scale: 0.485 }), []);
+  // One line box of half-leading is the whole allowance: twice the measured
+  // overhang must fail on either edge.
+  const deep = { ...painted, top: 77.6, bottom: 99.8 };
+  assert.deepEqual(measuredCardFindings({ cardSlots: [slot], labels: [deep, body], scale: 0.485 }), [
+    'card occurrence:e.a title ink outside header slot',
+  ]);
+});
+
+test('should price the compact desktop card title against its own header too', () => {
+  // 460 × 200 card at 1440, scale 0.62: 285.2 × 124 painted, header 25 px tall.
+  // The measured title ink overhangs that header by 0.62 px above / 0.252 px
+  // below, one world px of line box, and must stay green.
+  const slot = {
+    id: 'occurrence:e.a',
+    authoredWidth: 460,
+    card: { left: 0, top: 0, right: 285.2, bottom: 124, width: 285.2, height: 124 },
+    headerText: { left: 30, top: 12, right: 280, bottom: 37, width: 250, height: 25 },
+    bodyArea: { left: 10, top: 45, right: 275, bottom: 114, width: 265, height: 69 },
+    titleLines: [{ left: 70, top: 11.38, right: 240, bottom: 37.25, width: 170, height: 25.87 }],
+    bodyLines: [{ left: 100, top: 71, right: 185, bottom: 88, width: 85, height: 17 }],
+  };
+  const body = { id: 'First paint', left: 100, top: 71, right: 185, bottom: 88, width: 85, height: 17 };
+  const painted = { id: 'Card a', left: 70, top: 11.38, right: 240, bottom: 37.25, width: 170, height: 25.87 };
+  assert.deepEqual(
+    compactCardFindings({ cardSlots: [slot], labels: [painted, body], expectedWidth: 460, expectedHeight: 200, scale: 0.62 }),
+    [],
+  );
+  // A title whose ink has slid past the header bottom is a defect here as well.
+  const slid = { ...painted, top: 45, bottom: 58 };
+  assert.ok(
+    compactCardFindings({ cardSlots: [slot], labels: [slid, body], expectedWidth: 460, expectedHeight: 200, scale: 0.62 })
+      .some((finding) => finding.includes('title ink outside header slot')),
+  );
+});
+
 test('should include 3 r7 reference scenes and 3 H2 composed scenes with expected legend styles and anchors', () => {
   assert.ok(cases.includes('r7-connectors'));
   assert.ok(cases.includes('r7-connectors-folded'));

@@ -12,6 +12,7 @@
  * Port 9222 is never used.
  */
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -206,6 +207,22 @@ function readFigure() {
         html: el.innerHTML,
       })),
     },
+    // r7 P3: `svg.leaders` reads the `data-scene-leader` attribute, which the
+    // Svelte/Vue renderers stamp on a classic leader *only in portrait*
+    // (`data-scene-leader={portrait ? … : undefined}`), so on its own it cannot
+    // tell "no leader at 1440" from "leaders without the attribute". Count the
+    // leader *shapes* too — the `-edge` lines of the connector layer that are
+    // neither a route nor a head — and require the attribute to cover them:
+    // measured 0/0 on all 16 desktop records (no label leaves its route at
+    // 1440) and 4/4, 1/1, 2/2 … in portrait, both hosts. A desktop leader that
+    // appears without the attribute fails the invariant instead of vanishing
+    // from the record; stamping it would change the serialized SVG and needs a
+    // baseline recapture with a fresh `provenance.capturedFrom`.
+    leaderShapeCount: [...figure.querySelectorAll(
+      "g[data-scene-connectors] path.st-diagramSceneFigure-edge, g[data-scene-connectors] polyline.st-diagramSceneFigure-edge",
+    )].filter((el) => el.getAttribute("data-scene-edge") === null
+      && el.getAttribute("data-connector-part") === null
+      && el.closest("[data-archimate-live-edge]") === null).length,
     textQuality: {
       brokenWords,
       zoneEllipsis,
@@ -298,6 +315,11 @@ try {
           check(quality.zoneLinesOverBudget.length === 0, `${label} zone headers on <= 2 lines`, quality.zoneLinesOverBudget.slice(0, 3).join(" | "));
           check(quality.labelsOverTwoLines.length === 0, `${label} link labels on <= 2 lines`, quality.labelsOverTwoLines.slice(0, 3).join(" | "));
           check(quality.labelsWithoutTooltip.length === 0, `${label} link labels carry their full text`, quality.labelsWithoutTooltip.slice(0, 3).join(" | "));
+          check(
+            painted.svg.leaders.length === painted.leaderShapeCount,
+            `${label} every leader shape is attributed`,
+            `${painted.svg.leaders.length}/${painted.leaderShapeCount}`,
+          );
           if (painted.painted.height > budget) {
             console.log(`MISS ${label} painted height ${painted.painted.height.toFixed(0)} > owner target ${budget}`);
             budgetsMissed.push(`${host.name}/${scene}@${width}=${painted.painted.height.toFixed(0)}/${budget}`);
@@ -310,6 +332,62 @@ try {
   console.log("\n== desktop 1440 (byte-identical) ==");
   const desktopBasePath = fileURLToPath(new URL("./narrow-safety-floor-desktop-base.json", import.meta.url));
   const desktopBase = JSON.parse(readFileSync(desktopBasePath, "utf8"));
+  // r7 P3: the baseline names the commit it was captured from, and both halves
+  // of that claim are checked here instead of trusted.
+  //
+  // 1. `payloadSha256` is the digest of everything in the file but the
+  //    provenance block, so the 16 frozen hashes cannot be edited under an
+  //    unchanged stamp.
+  // 2. The payload committed at `capturedFrom` is byte-identical to the payload
+  //    now, so the file is unchanged since that commit — the release of the
+  //    baseline is a recorded code state, not "whatever HEAD happened to
+  //    paint". A recapture must therefore bump `capturedFrom` in the diff.
+  //
+  // A depth-1 clone cannot see the commit; that is reported as unverifiable
+  // rather than passed.
+  const desktopBasePayload = Object.fromEntries(Object.entries(desktopBase).filter(([key]) => key !== "provenance"));
+  const desktopBaseSha = createHash("sha256").update(JSON.stringify(desktopBasePayload)).digest("hex");
+  const provenance = desktopBase.provenance;
+  const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).trim();
+  check(
+    typeof provenance?.capturedFrom === "string" && /^[0-9a-f]{40}$/.test(provenance.capturedFrom),
+    "baseline records the commit it was captured from",
+    String(provenance?.capturedFrom),
+  );
+  check(
+    provenance?.payloadSha256 === desktopBaseSha,
+    "baseline payload unchanged since it was stamped",
+    `${desktopBaseSha.slice(0, 12)} vs ${String(provenance?.payloadSha256).slice(0, 12)}`,
+  );
+  let capturedCommit = null;
+  try {
+    capturedCommit = git("rev-parse", "--verify", `${String(provenance?.capturedFrom)}^{commit}`);
+  } catch {
+    capturedCommit = null;
+  }
+  if (capturedCommit === null) {
+    check(
+      git("rev-parse", "--is-shallow-repository") === "true",
+      "baseline provenance needs the captured commit in history",
+      `missing ${String(provenance?.capturedFrom)} (fetch the history to verify it)`,
+    );
+  } else {
+    check(capturedCommit === provenance.capturedFrom, "baseline provenance commit resolves", capturedCommit);
+    let ancestor = true;
+    try {
+      git("merge-base", "--is-ancestor", capturedCommit, "HEAD");
+    } catch {
+      ancestor = false;
+    }
+    check(ancestor, "baseline provenance commit is in this history", provenance.capturedFrom);
+    const committed = JSON.parse(git("show", `${capturedCommit}:${path.relative(ROOT, desktopBasePath)}`));
+    const committedPayload = JSON.stringify(Object.fromEntries(Object.entries(committed).filter(([key]) => key !== "provenance")));
+    check(
+      committedPayload === JSON.stringify(desktopBasePayload),
+      "baseline file unchanged since the commit it was captured from",
+      provenance.capturedFrom,
+    );
+  }
   for (const scene of [...SCENES, ...SITE_SCENES]) {
     for (const host of HOSTS) {
       const { painted, errors } = await measure(host, scene, DESKTOP);
@@ -340,6 +418,17 @@ try {
         svgMatch ? actualSha.slice(0, 12) : `${actualSha.slice(0, 12)} != ${baseEntry?.sha256?.slice(0, 12) ?? "missing"}`,
       );
       check(errors.length === 0, `${label} no page errors`, errors.slice(0, 2).join(" | "));
+      // r7 P3: the 16 `leaders` arrays are empty because the 1440 paint has no
+      // leader geometry — every desktop label sits on its own route, and the
+      // descriptor selector finds the leaders wherever they exist (4/4, 1/1,
+      // 2/2 … in portrait, both hosts). The attribute-vs-shape invariant keeps
+      // that statement honest: a leader painted here without
+      // `data-scene-leader` fails instead of being recorded as nothing.
+      check(
+        painted !== null && painted.svg.leaders.length === painted.leaderShapeCount,
+        `${label} every leader shape is attributed`,
+        `${painted?.svg.leaders.length}/${painted?.leaderShapeCount}`,
+      );
     }
   }
 } finally {
