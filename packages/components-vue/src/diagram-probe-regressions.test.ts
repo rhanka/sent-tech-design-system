@@ -314,7 +314,7 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
           const groups = label.querySelectorAll('[data-bundle-relation]');
           const count = groups.length === 0 ? label.querySelectorAll(':scope > span').length
             : 1 + label.querySelectorAll('[data-bundle-relation] div > span').length;
-          expect(rect(label).height).toBe(count * labelLineHeight + (groups.length === 0 ? 0 : 8 * (groups.length + 1)));
+          expect(rect(label).height).toBeCloseTo(count * labelLineHeight + (groups.length === 0 ? 0 : 8 * (groups.length + 1)), 9);
         }
         const parent = (id: string) => input.view.groups[input.view.entityOccurrences[id]?.group ?? '']?.occurrence;
         let minGap = Infinity, minVerticalScreenGap = Infinity, minHorizontalScreenGap = Infinity;
