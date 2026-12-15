@@ -188,7 +188,7 @@ export {
   renderArchimateShaftsByOccurrence,
   renderArchimateSparxCard,
 } from "./archimate-sparx.js";
-export { ARCHIMATE_LEGIBLE_PX, ARCHIMATE_SHEET_MIN_GAP, ARCHIMATE_SHEET_SCALE, archimateLegibleType, fitArchimateSheet, measureArchimateSheetFrames, routeArchimateSheet } from "./archimate-sheet.js";
+export { ARCHIMATE_LEGIBLE_PX, ARCHIMATE_SHEET_MIN_GAP, ARCHIMATE_SHEET_SCALE, archimateLegibleType, fitArchimateSheet, measureArchimateSheetFrames, orderArchimateSheet, routeArchimateSheet } from "./archimate-sheet.js";
 export type {
   ArchimateSheetCard,
   ArchimateSheetCrowdedSide,
@@ -199,6 +199,7 @@ export type {
   ArchimateSheetFrames,
   ArchimateSheetFramesInput,
   ArchimateSheetGroup,
+  ArchimateSheetPlacement,
   ArchimateSheetRelation,
   ArchimateSheetRouteInput,
   ArchimateSheetRoutes,
