@@ -434,10 +434,14 @@ run tests/layout/cache-performance.test.ts tests/presentation/diagramSceneModel.
 A `process@1` step paints as a card, and that card has its own anatomy:
 
 - **16:9, always.** `PROCESS_CARD_BOUNDS` keeps the width on a multiple of 16
-  (`144 × 81` … `224 × 126`), so the height is the exact ratio on whole pixels,
+  (`144 × 81` … `160 × 90`), so the height is the exact ratio on whole pixels,
   and `measureProcessBox` rebuilds the height from the width whatever rect a
-  host hands in. The component card ratio (`460 × 200`) is never used here;
-  `dataflow@1` lineage nodes keep their shaped, text-driven box.
+  host hands in — a width outside the bounds is snapped into them first, so
+  `width: 180` measures `160 × 90` and never `180 × 101`. `measureProcessCardBox`
+  is that measurement on its own; `measureProcessStepBox(title, subtitle,
+  numbered, measureLines)` keeps the shaped box and its original signature. The
+  component card ratio (`460 × 200`) is never used here; `dataflow@1` lineage
+  nodes keep their shaped, text-driven box.
 - **Option B surface.** The card is tinted — `color-mix(in srgb, <role> 14 %,
   var(--st-semantic-surface-raised))` — only when the **view declares a palette**
   for the step's `category`: through the presentation `categoryTokens`, or
@@ -448,11 +452,22 @@ A `process@1` step paints as a card, and that card has its own anatomy:
   horizontally *and* vertically in the whole card; no component icon, no accent
   bar, no fold button.
 - **Optional corner number.** `stepNumber` (`1`, `2`… or an authored `A`, `B`…)
-  paints as a bare text run in the top-left corner, `data-process-step-badge=""`,
-  and never shifts the centred block; `createProcessFlowExtension({ numbered:
-  false })` removes it. Every card ships through `renderProcessCardSvg`, the one
-  painter the Svelte and Vue hosts share, so the anatomy cannot drift between
-  them.
+  paints as a bare 12 px text run in the top-left corner,
+  `data-process-step-badge=""`, and never shifts the centred block;
+  `createProcessFlowExtension({ numbered: false })` removes it, the authored
+  `stepNumber` values included. 12 px is the smallest size that still renders at
+  or above the 9 px readable floor once a phone column scales the drawing
+  (0.75 × 12 = 9). The inset is shape-aware: a square-cornered card keeps
+  `x = 8`, while a capsule (`start`/`end`), a `decision` chamfer, a `source`
+  slant and a `store` rim move the number right until its em box clears their
+  own outline, so no variant paints the number across its border. Every card
+  ships through `renderProcessCardSvg`, the one painter the Svelte and Vue hosts
+  share, so the anatomy cannot drift between them.
+- **One column on a phone.** A TB band is stacked into a single reading column
+  when its boxes leave less than `NARROW_LABEL_RESERVE` (48 px) to the column
+  edge: two 16:9 cards side by side in a 380 px column leave nowhere to route an
+  edge or paint its label, so the phone path stacks (and the Focus wrapped path
+  wraps) instead of sitting two-up.
 
 ## Numbered flows (DC-2c.1)
 

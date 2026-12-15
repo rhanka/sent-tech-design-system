@@ -47,6 +47,7 @@ export { computeNominalCompositionPlan, layoutFolded, layoutMeasured, type Layou
 export {
   computeProcessStepNumbers,
   layoutProcess,
+  measureProcessCardBox,
   measureProcessStepBox,
   processCardHeight,
   processCardWidth,

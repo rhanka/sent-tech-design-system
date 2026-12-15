@@ -37,6 +37,14 @@ export const PROCESS_LAYOUT_SPACING = {
 /** Narrowest target width at which an over-wide process flow wraps onto rows instead of switching to TB. */
 const PROCESS_WRAP_MIN_WIDTH = 900;
 
+/**
+ * Free width a phone column keeps beside the boxes for a route lane and its
+ * 12 px label. A TB band whose boxes leave less than this to the column edge has
+ * no room to route between them, so the flow stacks into one reading column
+ * (or wraps, when the host asked for it) instead of sitting two-up.
+ */
+const NARROW_LABEL_RESERVE = 48;
+
 export const PROCESS_BOX_BOUNDS = {
   minWidth: 140,
   maxWidth: 220,
@@ -57,13 +65,14 @@ export const PROCESS_BOX_BOUNDS = {
  * `process@1` step cards are 16:9, never the component card ratio (`460 × 200`,
  * the anatomy every component card keeps): a workflow step is its own anatomy.
  * Widths snap to a multiple of `widthStep` so the exact ratio stays on whole
- * pixels — `144 × 81`, `160 × 90`, `176 × 99`, `192 × 108`, `208 × 117`,
- * `224 × 126` — and the corner number and the centred block never need a
- * fractional viewBox.
+ * pixels — `144 × 81` or `160 × 90` — and the corner number and the centred
+ * block never need a fractional viewBox. The card stays close to a phone
+ * column: see `NARROW_LABEL_RESERVE` for why a phone stacks it instead of
+ * trusting two cards and their routes to fit side by side.
  */
 export const PROCESS_CARD_BOUNDS = {
   minWidth: 144,
-  maxWidth: 224,
+  maxWidth: 160,
   widthStep: 16,
   aspectWidth: 16,
   aspectHeight: 9,
@@ -165,37 +174,65 @@ function wrapLines(
   return lines.slice(0, maxLines);
 }
 
+function measureProcessTextLines(
+  title: string,
+  subtitle: string | undefined,
+  innerWidth: number,
+  measureLines?: LineMeasurer,
+): Pick<MeasuredProcessStepBox, "titleLines" | "subtitleLines"> {
+  const b = PROCESS_BOX_BOUNDS;
+  return {
+    titleLines: wrapLines(title, innerWidth, 2, b.titleSize, measureLines),
+    subtitleLines: subtitle ? wrapLines(subtitle, innerWidth, 1, b.subtitleSize, measureLines) : [],
+  };
+}
+
 /**
- * Measure a compact process-box footprint within `[140, 220] x [52, 84]` px, or
- * a `process@1` step card at the exact 16:9 card ratio when `card` is set.
+ * Measure a compact process-box footprint within `[140, 220] x [52, 84]` px.
  *
- * The corner number is painted in the card corner and never reserves title
- * width: the content block is centred in the whole card.
+ * `numbered` is accepted for source compatibility and no longer changes the
+ * box: the step number is painted in the box corner and never reserves title
+ * width, so the content block stays centred on the whole box. A `process@1`
+ * step card is measured by `measureProcessCardBox`.
  */
 export function measureProcessStepBox(
   title: string,
   subtitle: string | undefined,
+  _numbered: boolean,
   measureLines?: LineMeasurer,
-  card?: boolean,
 ): MeasuredProcessStepBox {
   const b = PROCESS_BOX_BOUNDS;
   const titleW = approxTextWidth(title, b.titleSize);
   const subW = subtitle ? approxTextWidth(subtitle, b.subtitleSize) : 0;
-  const idealWidth = Math.max(titleW, subW) + b.paddingX * 2;
-  const width = card === true
-    ? processCardWidth(idealWidth)
-    : Math.max(b.minWidth, Math.min(b.maxWidth, Math.ceil(idealWidth)));
+  const width = Math.max(b.minWidth, Math.min(b.maxWidth, Math.ceil(Math.max(titleW, subW) + b.paddingX * 2)));
   const innerWidth = Math.max(40, width - b.paddingX * 2);
-  const titleLines = wrapLines(title, innerWidth, 2, b.titleSize, measureLines);
-  const subtitleLines = subtitle ? wrapLines(subtitle, innerWidth, 1, b.subtitleSize, measureLines) : [];
+  const lines = measureProcessTextLines(title, subtitle, innerWidth, measureLines);
   const textHeight =
-    Math.max(1, titleLines.length) * b.titleLineHeight +
-    (subtitleLines.length > 0 ? 2 + subtitleLines.length * b.subtitleLineHeight : 0);
-  const height =
-    card === true
-      ? processCardHeight(width)
-      : Math.max(b.minHeight, Math.min(b.maxHeight, Math.ceil(textHeight + b.paddingY * 2)));
-  return { width, height, titleLines, subtitleLines };
+    Math.max(1, lines.titleLines.length) * b.titleLineHeight +
+    (lines.subtitleLines.length > 0 ? 2 + lines.subtitleLines.length * b.subtitleLineHeight : 0);
+  const height = Math.max(b.minHeight, Math.min(b.maxHeight, Math.ceil(textHeight + b.paddingY * 2)));
+  return { width, height, ...lines };
+}
+
+/**
+ * Measure a `process@1` step card: the width snaps to `PROCESS_CARD_BOUNDS` and
+ * the height is the exact 16:9 ratio, so a host rect can never stretch a step
+ * out of the ratio.
+ *
+ * The corner number is painted in the card corner and never reserves title
+ * width: the content block is centred in the whole card.
+ */
+export function measureProcessCardBox(
+  title: string,
+  subtitle: string | undefined,
+  measureLines?: LineMeasurer,
+): MeasuredProcessStepBox {
+  const b = PROCESS_BOX_BOUNDS;
+  const titleW = approxTextWidth(title, b.titleSize);
+  const subW = subtitle ? approxTextWidth(subtitle, b.subtitleSize) : 0;
+  const width = processCardWidth(Math.max(titleW, subW) + b.paddingX * 2);
+  const innerWidth = Math.max(40, width - b.paddingX * 2);
+  return { width, height: processCardHeight(width), ...measureProcessTextLines(title, subtitle, innerWidth, measureLines) };
 }
 
 interface ProcessEdge {
@@ -1566,7 +1603,7 @@ export function layoutProcess(
   for (const step of steps) {
     const title = attrText(step, "name") ?? step.id;
     const subtitle = attrText(step, "subtitle") ?? (isDataflow ? attrText(step, "format") : undefined);
-    boxes.set(step.id, measureProcessStepBox(title, subtitle, options.measureLines, !isDataflow));
+    boxes.set(step.id, isDataflow ? measureProcessStepBox(title, subtitle, false, options.measureLines) : measureProcessCardBox(title, subtitle, options.measureLines));
   }
 
   const cycleBroken = breakCyclesDfs(steps, edges, resolvedNotation.entities);
@@ -1640,7 +1677,12 @@ export function layoutProcess(
       flowExt?.direction === "TB" || narrowTarget
         ? buildGeometryForDirection("top-to-bottom", steps, lanes, laneOfStep, ranked, boxes, cycleBroken.forwardEdges, cycleBroken.backEdges, cycleBroken.selfLoops, options.measureLines)
         : undefined;
-    const keepTb = stackedTb !== undefined && (flowExt?.direction === "TB" ? !narrowTarget || stackedTb.width <= options.targetWidth : stackedTb.width <= options.targetWidth);
+    // A phone column must keep `NARROW_LABEL_RESERVE` free beside the boxes:
+    // a stacked TB band that only fits by eating that gutter has no room for the
+    // routes and labels between its boxes, so the flow wraps instead.
+    const fitsColumn = (geometry: PlacedGeometry): boolean =>
+      narrowTarget ? geometry.width + NARROW_LABEL_RESERVE <= options.targetWidth : geometry.width <= options.targetWidth;
+    const keepTb = stackedTb !== undefined && (flowExt?.direction === "TB" ? !narrowTarget || fitsColumn(stackedTb) : fitsColumn(stackedTb));
     if (flowExt?.direction === "TB" && !narrowTarget) {
       // authored TB at a wide target keeps the authored geometry
     } else if (keepTb) {
@@ -1667,8 +1709,14 @@ export function layoutProcess(
           options.measureLines,
         );
   // F2: a TB layout wider than the phone target stacks lanes/chains instead
-  // of reporting a ~990 px viewBox at 390 px. Wide keeps the authored TB.
-  if (chosenDirection === "top-to-bottom" && options.targetWidth <= 390 && placed.width > options.targetWidth) {
+  // of reporting a ~990 px viewBox at 390 px. Wide keeps the authored TB. A band
+  // that fits only by squeezing the route-and-label gutter counts as too wide:
+  // two 16:9 cards side by side in a phone column leave nowhere to draw the edges.
+  if (
+    chosenDirection === "top-to-bottom" &&
+    options.targetWidth <= 390 &&
+    placed.width + NARROW_LABEL_RESERVE > options.targetWidth
+  ) {
     const stacked = stackProcessNarrow(
       steps,
       lanes,
