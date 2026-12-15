@@ -27,7 +27,10 @@ import {
   type LinkEmphasis,
   type StrokeStyle,
 } from "@sentropic/diagram-core";
-import type { FlowArrow, FlowBundle, FlowVisibleTarget } from "../layout/flows.js";
+import { FLOW_BADGE_FONT_SIZE, type FlowArrow, type FlowBundle, type FlowVisibleTarget } from "../layout/flows.js";
+import { NARROW_TEXT_FLOOR_CSS_PX } from "../layout/narrowTwoUp.js";
+import { narrowWrapWords } from "./narrowText.js";
+import { narrowTypographyAtZoom } from "../layout/narrowTypography.js";
 import { rectContainsRect, rectFromPoints } from "../geometry.js";
 import { computeProcessStepNumbers } from "../layout/process.js";
 import { DEFAULT_FLOW_STRINGS, type Visible } from "./flowModel.js";
@@ -51,12 +54,13 @@ import type { EntityRef, ErdCardinality } from "@sentropic/diagram-core";
  */
 import {
   buildScene,
+  sceneNodes,
+  sceneEdges,
+} from "../scene.js";
+import {
   cameraFit,
   clampZoom,
-  CONTENT_INSET,
-  DEFAULT_ALLOCATED_LINES,
   DEFAULT_EDGE_LABEL_SIZE,
-  DEFAULT_LAYOUT_METRICS,
   DEFAULT_LINK_PRIMARY_STROKE_WIDTH,
   DEFAULT_LINK_RELATED_STROKE_WIDTH,
   DEFAULT_LINK_STROKE_WIDTH,
@@ -65,28 +69,34 @@ import {
   FIT_PAINT_INSET,
   MIN_EDGE_LABEL_CSS_PX,
   MIN_ERD_EDGE_LABEL_CSS_PX,
-  diagramAnatomyOf, isR7ConnectorPresentation,
-  layoutFolded,
-  layoutMeasured,
-  placeEdgeLabels,
-  rectUnion,
-  rectsIntersect,
-  relationRoute,
-  scaleEdgeLabelMeasurer,
-  sceneNodes,
-  sceneEdges,
+  PORTRAIT_LABEL_PAINT_SLACK_CSS_PX,
   type CameraFit,
-  type LayoutCacheStats,
-  type LayoutHints,
+} from "../camera.js";
+import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
+import { rectUnion, rectsIntersect } from "../geometry.js";
+import type { Rect, Vec2 } from "../transform.js";
+import {
+  CONTENT_INSET,
+  DEFAULT_ALLOCATED_LINES,
+  scaleEdgeLabelMeasurer,
+  type LineMeasurer,
+} from "../layout/measure.js";
+import {
   type LayoutMetrics,
   type LayoutOptions,
   type LayoutResult,
   type LevelOrientation,
-  type LineMeasurer,
-  type Rect,
   type RowPackOptions,
-  type Vec2,
-} from "../index.js";
+} from "../layout/types.js";
+// hf-narrow L6e: the metric defaults are imported from the leaf module rather
+// than through `../layout/types.js`, because this module and `layout/measured.js`
+// import each other (L6d) and a default read through that cycle could be
+// `undefined` at module-eval time (L6d §6).
+import { DEFAULT_LAYOUT_METRICS } from "../layout/metrics.js";
+import type { LayoutHints } from "../layout/hints.js";
+import type { LayoutCacheStats } from "../layout/cache.js";
+import { layoutFolded, layoutMeasured } from "../layout/measured.js";
+import { placeEdgeLabels, relationRoute } from "../layout/labels.js";
 
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
 import { edgeLabelPlacement, LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
@@ -111,7 +121,7 @@ import {
   type LinkLegendAnchor,
   type SceneLinkLegend,
 } from "./linkLegend.js";
-import { attachPortraitLabels, clearSceneLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
+import { attachPortraitLabels, clearSceneLabels, placeSceneLinkLabels, portraitLabelFindings } from "./sceneLabelClearance.js";
 import { assignProcessCategorySwatches, processCategorySlotSwatch, type ProcessCategorySwatch } from "./process.js";
 export interface ProcessRoleLegendEntry {
   readonly category: string;
@@ -124,7 +134,7 @@ export interface ProcessRoleLegendEntry {
 export interface ProcessRoleLegend {
   readonly title: string;
   readonly rect: Rect;
-  readonly anchor: "right";
+  readonly anchor: "right" | "bottom";
   readonly entries: readonly ProcessRoleLegendEntry[];
   readonly padding: number;
   readonly headerHeight: number;
@@ -261,6 +271,14 @@ export const DEFAULT_SCENE_TARGET_WIDTH = 1440;
  * with the same allocation or the replayed boxes drift from the engine's.
  */
 export const EDGE_LABEL_ALLOCATION = 400;
+/**
+ * PR #441 L6c (design §5): the phone narrow path gives a link label at most two
+ * lines of whole words, cut with `…` past that — the full text travels in the
+ * label's `title`.
+ */
+export const NARROW_EDGE_LABEL_MAX_LINES = 2;
+/** Wrapping width of a repriced phone link label, world px at the floor size. */
+export const NARROW_EDGE_LABEL_ALLOCATION = 220;
 /** Zoom ratio of one button or key step. */
 export const ZOOM_STEP_RATIO = 1.2;
 /** Zoom ratio per wheel delta unit (Ctrl + wheel, trackpad pinch). */
@@ -450,9 +468,13 @@ export interface SceneLayoutInput {
   readonly rowPack?: RowPackOptions;
   readonly targetWidth?: number;
   readonly minReadableScale?: number;
+  /** hf-narrow Fix-3: the host display scale that sizes the narrow phone column ({@link LayoutOptions.maxDisplayScale}). */
+  readonly maxDisplayScale?: number;
   readonly phoneKeepsWideCards?: boolean;
   /** Opt-in wrapped `process@1` layout (Focus dossier path); default off. */
   readonly processRowWrap?: boolean;
+  /** Opt-in phone two-up packing; the host enables it when the pair fits the design column (`narrowPairEnabled`). */
+  readonly narrowTwoUp?: boolean;
   readonly previousOrientation?: SceneOrientations;
 }
 
@@ -494,8 +516,10 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     rowPack: input.rowPack ?? {},
     targetWidth: input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
+    ...(input.maxDisplayScale === undefined ? {} : { maxDisplayScale: input.maxDisplayScale }),
     ...(input.phoneKeepsWideCards === undefined ? {} : { phoneKeepsWideCards: input.phoneKeepsWideCards }),
     ...(input.processRowWrap === undefined ? {} : { processRowWrap: input.processRowWrap }),
+    ...(input.narrowTwoUp === undefined ? {} : { narrowTwoUp: input.narrowTwoUp }),
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
@@ -664,10 +688,26 @@ export interface SceneLabelModel {
 type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelModel>>;
 const labelPlacementByLayout = new WeakMap<SceneLaidOut, Map<string, SceneLabelPlacement>>();
 
-export interface SceneBadgeModel { readonly id: string; readonly occurrence: SceneOccurrenceRef; readonly kind: "step" | "count"; readonly text: string; readonly box: Rect; readonly target: Visible }
+export interface SceneBadgeModel {
+  readonly id: string;
+  readonly occurrence: SceneOccurrenceRef;
+  readonly kind: "step" | "count";
+  readonly text: string;
+  readonly box: Rect;
+  readonly target: Visible;
+  /** Painted font size, world px: present only on a narrow drawing (design §6). */
+  readonly fontSize?: number;
+}
 export interface SceneModel {
   /** World font size for an edge label in a fitted overview, when enlarged for readability. */
   readonly overviewEdgeLabelSize?: number;
+  /**
+   * hf-narrow r7 L3 (design §2, §6): the phone typography the layout resolved —
+   * every visible role at `max(authored, floor / designScale)`. Absent on a
+   * desktop drawing, so every painter keeps its frozen sizes there and the wide
+   * output stays byte-identical.
+   */
+  readonly narrowTypography?: import("../layout/narrowTypography.js").NarrowTypography;
   readonly badges: readonly SceneBadgeModel[];
   readonly flows: FlowIndex;
   readonly flowTargets: Readonly<Record<string, FlowVisibleTarget>>;
@@ -716,6 +756,32 @@ export interface SceneModel {
 }
 
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
+
+/**
+ * PR #441 L6c (design §5): a link label is at most two lines of whole words.
+ *
+ * The repriced phone label used to be measured with the scene's word-breaking
+ * measurer, so a long word came out split (« composan | ts ») and four words
+ * could stack one per line in a box the label box never hugged. This measures
+ * the words once, wraps at spaces into at most
+ * {@link NARROW_EDGE_LABEL_MAX_LINES} lines, and cuts the tail with `…` — the
+ * box is the longest line by the number of lines, so it hugs the text. The
+ * caller keeps the full text for the label's `title`.
+ */
+function narrowEdgeLabelLayout(
+  text: string,
+  measure: LineMeasurer,
+): { readonly lines: readonly string[]; readonly width: number; readonly height: number; readonly truncated: boolean } {
+  const widthOf = (run: string): number => measure({
+    text: run, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
+  }).width;
+  const lineHeight = measure({
+    text: "Mg", role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
+  }).height;
+  const wrap = narrowWrapWords(text, NARROW_EDGE_LABEL_ALLOCATION, NARROW_EDGE_LABEL_MAX_LINES, widthOf);
+  const width = Math.max(0, ...wrap.lines.map(widthOf));
+  return { lines: wrap.lines, width, height: Math.max(1, wrap.lines.length) * lineHeight, truncated: wrap.truncated };
+}
 
 function edgeLabelOf(document: SceneDocument, relation: string): string | undefined {
   const attributes = document.relations[relation]?.attributes as
@@ -782,6 +848,10 @@ export function resolveSceneAtZoom(
   const collapsed = new Set<string>(collapsedOccurrencesOf(view));
   const rawNodes = sceneNodes(frame);
   const erdDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
+  // PR #441 L6c (design §2): the narrow roles as this zoom paints them. A plan
+  // prices its text at its own design scale; a camera that lands below it would
+  // paint under the floor, so the roles follow the zoom the drawing lands at.
+  const paintedTypography = narrowTypographyAtZoom(result.narrowTypography, paintZoom);
   const r7Connectors = !erdDoc && (result.routeSpacing !== undefined || isR7ConnectorPresentation(input.presentation, input.view ?? view, input.document));
   const isProcessDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "process@1";
   const isDataflowDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "dataflow@1";
@@ -984,8 +1054,15 @@ export function resolveSceneAtZoom(
   // Readability floor of the fitted overview: r7 keeps the DC-2a 8 px
   // reference; ERD role labels hold 12 px (owner report of 02/12).
   // An ERD plan sizes its pills itself (12 world units, 8 CSS px floor at the plan scale).
-  const labelFloor = r7Connectors ? MIN_EDGE_LABEL_CSS_PX : erd && result.erdLabels === undefined ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
-  const overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
+  // L6a (design §2, §5): on the phone narrow path (`fit.narrowFloor`), reprice
+  // the 18-unit edge-label role to the same 10 CSS px painted floor as card
+  // text. Desktop and pre-r7 static callers stay unchanged (r7 8 px, ERD 12 px).
+  const isNarrow = result.fit.narrowFloor === true;
+  const erdLabelFloor = erd && result.erdLabels === undefined ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
+  const labelFloor = isNarrow
+    ? Math.max(NARROW_TEXT_FLOOR_CSS_PX, erdLabelFloor ?? 0)
+    : r7Connectors ? MIN_EDGE_LABEL_CSS_PX : erdLabelFloor;
+  const overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < (isNarrow ? labelFloor : labelFloor * edgeLabelFloorSlip)
     ? Math.ceil(labelFloor * edgeLabelFloorSlip / paintZoom * 64) / 64
     : undefined;
   const labelScale = overviewEdgeLabelSize === undefined ? 1 : overviewEdgeLabelSize / baseLabelSize;
@@ -1000,7 +1077,13 @@ export function resolveSceneAtZoom(
   const baseLinkStrokeWidth = r7Connectors
     ? (input.metrics?.linkStrokeWidth ?? (isFlowDoc ? 2.5 : DEFAULT_LINK_STROKE_WIDTH))
     : 1.5;
-  const paintClearance = margin + baseLinkStrokeWidth / (2 * clearanceZoom);
+  // The first paint measures the host DOM plaque, whose box rounds a hair wider
+  // than the slot this model reserved, and the non-scaling stroke is painted at
+  // a width the projected reserve under-prices below the 0.45 reference scale.
+  // The phone holds a quarter CSS pixel of paint slack so a slot that fits
+  // exactly never paints as touching the connector beside it.
+  const paintClearance = margin + baseLinkStrokeWidth / (2 * clearanceZoom)
+    + (result.fit.narrowCards === true ? PORTRAIT_LABEL_PAINT_SLACK_CSS_PX / clearanceZoom : 0);
   const zoneInset = input.metrics?.containerPadding ?? ZONE_GEOMETRY.contentInsetInline;
   const pendingCutouts: { readonly node: SceneNodeModel; readonly inner: number; readonly lineHeight: number; readonly bottom: number }[] = [];
   for (const node of nodes) {
@@ -1068,6 +1151,9 @@ export function resolveSceneAtZoom(
   const edges: SceneEdgeModel[] = [];
   const entries: { id: string; route: readonly Vec2[]; size: { width: number; height: number } }[] = [];
   const labelLines = new Map<string, readonly string[]>();
+  const narrowRewrappedSizes = new Map<string, { readonly width: number; readonly height: number }>();
+  /** PR #441 L6c: the untruncated text of every repriced phone label, for its tooltip. */
+  const narrowLabelTexts = new Map<string, string>();
   const combSuppressedArrowheads = new Set<string>();
   const combCarrierLabels = new Map<string, string>();
   const combCarriers = new Map<string, string>();
@@ -1133,16 +1219,23 @@ export function resolveSceneAtZoom(
         ? stateTransitionLabel(semantic) ?? edgeLabelOf(input.document, occurrence.relation)
         : edgeLabelOf(input.document, occurrence.relation));
     if (label === undefined) continue;
-    const layout = measuredLabels.get(id) ?? edgeLabelMeasure({
-      text: label,
-      role: "edge-label",
-      availableWidth: EDGE_LABEL_ALLOCATION,
-      allocatedLines: DEFAULT_ALLOCATED_LINES["edge-label"],
-      folded: false,
-    });
+    const narrowRewrap = isNarrow && overviewEdgeLabelSize !== undefined && !erd && semantic?.profile !== STATE_PROFILE_ID && result.edgeBundles?.[id] === undefined;
+    const layout = narrowRewrap
+      ? narrowEdgeLabelLayout(label, scaleEdgeLabelMeasurer(input.measureLines, overviewEdgeLabelSize, DEFAULT_EDGE_LABEL_SIZE))
+      : measuredLabels.get(id) ?? edgeLabelMeasure({
+          text: label,
+          role: "edge-label",
+          availableWidth: EDGE_LABEL_ALLOCATION,
+          allocatedLines: DEFAULT_ALLOCATED_LINES["edge-label"],
+          folded: false,
+        });
     const planned = semantic?.profile === 'erd@1' ? result.erdLabels?.[id] : undefined;
     const lines = planned ?? (semantic?.profile === 'erd@1' ? wrapErdText(label, ERD_GEOMETRY.labelWidth, input.measureLines) : layout.lines);
     labelLines.set(id, lines);
+    if (narrowRewrap) narrowRewrappedSizes.set(id, { width: layout.width, height: layout.height });
+    // PR #441 L6c (design §5): every phone label carries its full text as a
+    // tooltip — a repriced or cut label never hides a word the reader cannot reach.
+    if (isNarrow) narrowLabelTexts.set(id, label);
     entries.push({ id, route: points, size: semantic?.profile === 'erd@1' ? { width: ERD_GEOMETRY.labelWidth, height: lines.length * ERD_GEOMETRY.lineHeight } : { width: layout.width, height: layout.height } });
   }
   const labels: SceneLabelModel[] = [];
@@ -1177,17 +1270,28 @@ export function resolveSceneAtZoom(
   for (const [id, placement] of placements) {
     if (placement === undefined || !labelled.has(id)) continue;
     const { box } = placement;
-    const scaledBox = labelScale === 1 ? box : {
-      x: box.x - box.width * (labelScale - 1) / 2,
-      y: box.y - box.height * (labelScale - 1) / 2,
-      width: box.width * labelScale,
-      height: box.height * labelScale,
-    };
+    const rewrapped = narrowRewrappedSizes.get(id);
+    const scaledBox = rewrapped !== undefined
+      ? {
+          x: box.x + (box.width - rewrapped.width) / 2,
+          y: box.y + (box.height - rewrapped.height) / 2,
+          width: rewrapped.width,
+          height: rewrapped.height,
+        }
+      : labelScale === 1 ? box : {
+          x: box.x - box.width * (labelScale - 1) / 2,
+          y: box.y - box.height * (labelScale - 1) / 2,
+          width: box.width * labelScale,
+          height: box.height * labelScale,
+        };
     const bundle = result.edgeBundles?.[id];
     const chip = bundle?.relations === undefined ? undefined
       : bundle.chip ?? measureBundleLabel(bundle.relations, edgeLabelMeasure, input.metrics?.bundleLabelMaxWidth);
+    // PR #441 L6c (design §5): a repriced phone label carries its full text as
+    // a tooltip, so the `…` never hides a word the reader cannot reach.
+    const narrowTitle = narrowLabelTexts.get(id);
     labels.push({ occurrence: id as SceneOccurrenceRef, lines: labelLines.get(id) ?? [], box: scaledBox, ...(erd ? { erd: true } : {}), ...(erd && result.erdLabels !== undefined ? { erdPill: true as const } : {}), ...("leader" in placement ? { leader: placement.leader as readonly Vec2[] } : {}),
-      ...(result.edgeBundles?.[id] === undefined ? {} : { title: result.edgeBundles[id]!.title }),
+      ...(bundle === undefined ? (narrowTitle === undefined ? {} : { title: narrowTitle }) : { title: bundle.title }),
       ...(chip === undefined ? {} : { bundle: labelScale === 1 ? chip : {
         ...chip, groups: chip.groups.map(group => ({ ...group, top: group.top * labelScale, height: group.height * labelScale })),
       } }) });
@@ -1201,7 +1305,12 @@ export function resolveSceneAtZoom(
     if (box === undefined) continue;
     const bundle = result.flowBundles?.find((entry) => entry.id === (target.kind === "bundle" ? target.id : ""));
     const text = bundle === undefined ? step.badge : (input.flows?.countTemplate ?? "{n}").replaceAll("{n}",String(bundle.members.length));
-    badges.push({ id: target.occurrence, occurrence: target.occurrence, kind: bundle === undefined ? "step" : "count", text, box, target: target.kind === "bundle" ? { kind: "bundle", id: target.id } : { kind: "edge", occurrence: target.occurrence } });
+    const narrowBadgeFontSize = paintedTypography !== undefined
+      ? paintedTypography.roles.flowBadge
+      : isNarrow && paintZoom !== undefined && FLOW_BADGE_FONT_SIZE * paintZoom < NARROW_TEXT_FLOOR_CSS_PX
+        ? Math.ceil(NARROW_TEXT_FLOOR_CSS_PX * edgeLabelFloorSlip / paintZoom * 64) / 64
+        : undefined;
+    badges.push({ id: target.occurrence, occurrence: target.occurrence, kind: bundle === undefined ? "step" : "count", text, box, target: target.kind === "bundle" ? { kind: "bundle", id: target.id } : { kind: "edge", occurrence: target.occurrence }, ...(narrowBadgeFontSize === undefined ? {} : { fontSize: narrowBadgeFontSize }) });
     bounds = bounds === undefined ? box : rectUnion(bounds,box);
   }
   for (const arrows of Object.values(result.arrowBoxes ?? {})) for (const arrow of arrows) bounds = bounds === undefined ? arrow.box : rectUnion(bounds,arrow.box);
@@ -1232,7 +1341,12 @@ export function resolveSceneAtZoom(
         ...(edge.strokeStyle === undefined ? {} : { strokeStyle: edge.strokeStyle }),
         strokeWidthCss: item.strokeWidthCss,
       });
-      const neighborSpacing = computeNeighborArrivalSpacing(item.arrival, arrivalList);
+      const neighborSpacing = computeNeighborArrivalSpacing(
+        item.arrival,
+        arrivalList,
+        undefined,
+        result.fit.narrowCards === true,
+      );
       const headInput = { cssSpec, cornerRadius, clearanceZoom, neighborSpacing };
       headInputs.set(edge.occurrence, headInput);
       const head = resolveConnectorHead({ ...headInput, points: edge.points });
@@ -1283,7 +1397,20 @@ export function resolveSceneAtZoom(
     });
   }
   const hasVisibleAuthoredLegend = nodes.some((node) => node.presentation?.form === "legend");
-  const effectiveLegendAnchor = input.legend ?? (isProcessDoc || isStateDoc ? "none" : r7Connectors ? "auto" : "right");
+  // Portrait scenes with an expanded functional zone anchor their automatic
+  // link legend on the right strip instead of tucking it into a side gap beside
+  // the expanded zone; fully folded flat card grids keep `"auto"` so they can
+  // take their empty 2+1 corner pocket. Desktop stays `"auto"`.
+  const hasExpandedFunctionalZone = nodes.some(
+    (node) => node.kind === "zone" && !node.collapsed && node.presentation?.form !== "legend",
+  );
+  const effectiveLegendAnchor = input.legend ?? (
+    isProcessDoc || isStateDoc
+      ? "none"
+      : r7Connectors
+        ? (result.fit.narrowCards && hasExpandedFunctionalZone ? "right" : "auto")
+        : "right"
+  );
   const interiorLegendRect =
     !hasVisibleAuthoredLegend &&
     result.legendResolved &&
@@ -1329,7 +1456,7 @@ export function resolveSceneAtZoom(
     const placementOptions = {
       ...(clearLimit === undefined ? {} : { limit: clearLimit }),
       ...(result.routeSpacing === undefined ? {} : { routeSpacing: result.routeSpacing.routeSpacing }),
-      ...(bounds === undefined || result.composition?.nominalAspect === undefined ? {} : { nominalFrame: bounds }),
+      ...(bounds === undefined || (result.composition?.nominalAspect === undefined && !isNarrow) ? {} : { nominalFrame: bounds }),
     };
     // A live fold revisit reuses the layout. Reuse its pill geometry when
     // the paint zoom and all placement inputs still match.
@@ -1359,6 +1486,16 @@ export function resolveSceneAtZoom(
   const routeExtraMargin = (edge: SceneEdgeModel) => edge.r7
     ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
     : 0;
+  // The portrait plaque rules read the connector as it is painted, so a label
+  // and the route it is measured against always come from the same pass.
+  const portraitRoutes = () => edges.map(edge => ({
+    occurrence: edge.occurrence,
+    points: edge.points,
+    paintPoints: edge.r7
+      ? parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld))
+      : edge.points,
+    extraMargin: routeExtraMargin(edge),
+  }));
   const allBlockers = [...labelBlockers, ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box])];
   // A planned pill is final geometry: an ERD pill (DESIGN-r2 §6.1), and a flow
   // whose layout anchored its own pills on their edge (wrapped process), both
@@ -1366,17 +1503,10 @@ export function resolveSceneAtZoom(
   // aside. The ERD plan wins over link placement; a process doc places none.
   const keepsPlannedPills = erd && result.erdLabels !== undefined;
   const keepsAnchoredPills = isProcessDoc && result.labelBoxes !== undefined;
-  const clearedLabels = keepsPlannedPills
+  let clearedLabels = keepsPlannedPills
     ? labels
     : linkLabels?.labels ?? (keepsAnchoredPills ? labels : result.fit.narrowCards
-    ? attachPortraitLabels(labels, edges.map(edge => ({
-      occurrence: edge.occurrence,
-      points: edge.points,
-      paintPoints: edge.r7
-        ? parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld))
-        : edge.points,
-      extraMargin: routeExtraMargin(edge),
-    })), allBlockers, paintClearance, cornerRadius, bounds)
+    ? attachPortraitLabels(labels, portraitRoutes(), allBlockers, paintClearance, cornerRadius, bounds)
     : r7Connectors
     ? clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
@@ -1389,6 +1519,41 @@ export function resolveSceneAtZoom(
       0,
       undefined,
       clearLimit));
+  // A phone plaque is an opaque cover: a connector the placement rerouted after
+  // the plaque was set can run under it, and the reader loses that stretch of
+  // line. Re-attach the crossed plaques beside their carrier with a leader, so
+  // the drawing keeps its label and the connector keeps its ink.
+  // Only a placement that rerouted a connector can have left a plaque behind:
+  // it clears each pill against the lanes its own pass could see, and moving a
+  // relation onto another lane afterwards invalidates that clearance. A channel
+  // placed without a reroute keeps every pill exactly where it was measured —
+  // the saturated phone fan then stays « toujours sur le tracé », no leaders.
+  const rerouted = linkLabels?.rerouted.size ?? 0;
+  // Nor is there a slot to chase where the engine itself reports it could not
+  // space the labels: there the plaque keeps its measured slot on its own path.
+  const engineReportedLimit = result.warnings.some(warning =>
+    warning.code === "label-unplaced" || warning.code === "label-budget-exhausted"
+    || warning.code === "route-obstructed" || warning.code === "route-spacing-conflict"
+    || warning.code === "channel-capacity-exceeded");
+  if (result.fit.narrowCards && !keepsPlannedPills && !keepsAnchoredPills && rerouted > 0 && !engineReportedLimit) {
+    const routes = portraitRoutes();
+    // Only a plaque that really crosses a foreign run is re-attached: a plaque
+    // that merely sits closer than the reserve keeps its place on its own path,
+    // which is the stronger portrait rule.
+    const crossed = new Set(portraitLabelFindings(clearedLabels, routes, 0, cornerRadius));
+    if (crossed.size > 0) {
+      const moving = clearedLabels.filter(label => crossed.has(label.occurrence));
+      const kept = clearedLabels.filter(label => !crossed.has(label.occurrence));
+      // The reservation is pinned to the label-clearance reference scale, not to
+      // the camera: a reserve read from the live paint zoom makes the new slot a
+      // step function of the fit, and the frame never settles on a stable one.
+      const reattached = attachPortraitLabels(moving, routes, [...allBlockers, ...kept.map(label => label.box)],
+        margin + baseLinkStrokeWidth / (2 * LABEL_CLEARANCE_REFERENCE_SCALE)
+        + PORTRAIT_LABEL_PAINT_SLACK_CSS_PX / LABEL_CLEARANCE_REFERENCE_SCALE, cornerRadius, bounds);
+      const byOccurrence = new Map(reattached.map(label => [label.occurrence, label]));
+      clearedLabels = clearedLabels.map(label => byOccurrence.get(label.occurrence) ?? label);
+    }
+  }
   if (result.fit.narrowCards) {
     // On r7, opaque pills already paint above the SVG connector layer. Omit
     // the mask cutout when a zoomed pill covers enough of any painted edge
@@ -1501,7 +1666,27 @@ export function resolveSceneAtZoom(
             memberKeys.length > 0
               ? Math.max(...memberKeys.map((keyNode) => keyNode.rect.y + keyNode.rect.height - node.rect.y))
               : headerBottom;
-          const topOffset = maxKeyRelBottom + authoredCombinedMeasure.headerGap + authoredCombinedMeasure.rowGap;
+          const minKeyRelLeft =
+            memberKeys.length > 0
+              ? Math.min(...memberKeys.map((keyNode) => keyNode.rect.x - node.rect.x))
+              : containerInset;
+          const minKeyRelTop =
+            memberKeys.length > 0
+              ? Math.min(...memberKeys.map((keyNode) => keyNode.rect.y - node.rect.y))
+              : headerBottom;
+          const maxKeyRelRight =
+            memberKeys.length > 0
+              ? Math.max(...memberKeys.map((keyNode) => keyNode.rect.x + keyNode.rect.width - node.rect.x))
+              : minKeyRelLeft;
+          const combinedInnerW = authoredCombinedMeasure.width - 2 * authoredCombinedMeasure.padding;
+          const sideBySide =
+            result.fit.narrowCards === true &&
+            memberKeys.length > 0 &&
+            node.rect.width - minKeyRelLeft - (maxKeyRelRight + minKeyRelLeft) >= combinedInnerW - 1;
+          const topOffset = sideBySide
+            ? minKeyRelTop
+            : maxKeyRelBottom + authoredCombinedMeasure.headerGap + authoredCombinedMeasure.rowGap;
+          const leftOffset = sideBySide ? maxKeyRelRight + minKeyRelLeft : undefined;
           const adjustRowY = (rowY: number): number =>
             rowY - authoredCombinedMeasure.padding - authoredCombinedMeasure.headerHeight - authoredCombinedMeasure.headerGap;
           return {
@@ -1519,7 +1704,8 @@ export function resolveSceneAtZoom(
                       rowY: adjustRowY(mark.rowY),
                     })),
                   }),
-              padding: containerInset,
+              padding: sideBySide ? minKeyRelLeft : containerInset,
+              ...(leftOffset === undefined ? {} : { leftOffset }),
               headerGap: authoredCombinedMeasure.headerGap,
               rowHeight: authoredCombinedMeasure.rowHeight,
               rowGap: authoredCombinedMeasure.rowGap,
@@ -1595,7 +1781,10 @@ export function resolveSceneAtZoom(
       const maxLabelWidth = Math.max(...labels.map(([, label]) => label.length * fontSize * 0.56));
       const width = Math.ceil(padding * 2 + swatchWidth + swatchGap + maxLabelWidth);
       const height = Math.ceil(padding * 2 + headerHeight + headerGap + labels.length * rowHeight + (labels.length - 1) * rowGap);
-      const rect = { x: bounds.x + bounds.width + 16, y: bounds.y, width, height };
+      const belowNarrow = isNarrow && result.fit.direction === "top-to-bottom";
+      const rect = belowNarrow
+        ? { x: bounds.x, y: bounds.y + bounds.height + 16, width, height }
+        : { x: bounds.x + bounds.width + 16, y: bounds.y, width, height };
       const entries = labels.map(([category, label], idx) => {
         const swatch = processCategorySwatches.get(category) ?? processCategorySlotSwatch(idx);
         return {
@@ -1610,7 +1799,7 @@ export function resolveSceneAtZoom(
       processLegend = {
         title: legendLocale === "fr" ? "Rôles" : "Roles",
         rect,
-        anchor: "right",
+        anchor: belowNarrow ? "bottom" : "right",
         entries,
         padding,
         headerHeight,
@@ -1637,6 +1826,7 @@ export function resolveSceneAtZoom(
     edges,
     labels: clearedLabels,
     ...(overviewEdgeLabelSize === undefined ? {} : { overviewEdgeLabelSize }),
+    ...(paintedTypography === undefined ? {} : { narrowTypography: paintedTypography }),
     r7Connectors,
     ...(isFlowDoc ? { processConnectors: true as const } : {}),
     connectorCutouts,
@@ -1727,11 +1917,70 @@ export function resolveSceneAtPaintZoom(
   isProcess: boolean,
 ): SceneModel {
   const resolvedViewport = isProcess ? { ...viewport, maxDisplayScale: 1 } : viewport;
+  const isNarrow = result.fit.narrowFloor === true;
+  if (isNarrow && !isProcess) {
+    // Seed narrow paint zoom from the placed nodes' own box (a guaranteed
+    // subset of `scene.bounds`, so its fit zoom is an upper bound on the final
+    // zoom). When that upper bound is already below the reference floor, skip
+    // the wasted reference-zoom pass — identical geometry, half the work.
+    const labelSize = input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
+    const floorPx = NARROW_TEXT_FLOOR_CSS_PX;
+    let paintZoom = Math.max(
+      LABEL_CLEARANCE_REFERENCE_SCALE,
+      floorPx / labelSize,
+      floorPx / FLOW_BADGE_FONT_SIZE,
+    );
+    let nodeBounds: Rect | undefined;
+    const collapsedGroups = new Set(
+      Object.values(result.view.groups ?? {})
+        .filter((group) => group.collapsed === true)
+        .map((group) => group.id),
+    );
+    for (const occ of Object.values(result.view.entityOccurrences)) {
+      const rect = occ.geometry;
+      if (rect === undefined) continue;
+      if (occ.group !== undefined && collapsedGroups.has(occ.group)) continue;
+      nodeBounds = nodeBounds === undefined ? rect : rectUnion(nodeBounds, rect);
+    }
+    const seedZoom = nodeBounds === undefined ? undefined : sceneFit({ bounds: nodeBounds, ...resolvedViewport }).zoom;
+    let scene: SceneModel;
+    if (seedZoom !== undefined && seedZoom > 0 && seedZoom < paintZoom) {
+      paintZoom = seedZoom;
+      scene = resolveSceneAtZoom(result, input, paintZoom);
+    } else {
+      scene = resolveScene(result, input, resolvedViewport);
+    }
+    for (let pass = 0; pass < 4 && scene.bounds !== undefined; pass += 1) {
+      const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
+      if (!(zoom > 0 && zoom < paintZoom)) break;
+      paintZoom = zoom;
+      scene = resolveSceneAtZoom(result, input, paintZoom);
+    }
+    if (scene.r7Connectors && scene.bounds !== undefined) {
+      const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
+      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9 && zoom >= paintZoom) {
+        const candidate = resolveSceneAtZoom(result, input, zoom);
+        // Only accept the zoom-up pass if it does not unwrap a narrow label and
+        // widen the bounds back below the zoom the labels were priced for.
+        if (
+          candidate.bounds !== undefined
+          && sceneFit({ bounds: candidate.bounds, ...resolvedViewport }).zoom >= zoom - 1e-9
+        ) {
+          scene = candidate;
+        }
+      }
+    }
+    return scene;
+  }
   let scene = resolveScene(result, input, resolvedViewport);
   // Bounded loop mirroring the fitToWindow pass in resolveScene.
   if (scene.r7Connectors && !isProcess) {
     const labelSize = input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
-    let paintZoom = Math.max(LABEL_CLEARANCE_REFERENCE_SCALE, MIN_EDGE_LABEL_CSS_PX / labelSize);
+    const floorPx = MIN_EDGE_LABEL_CSS_PX;
+    let paintZoom = Math.max(
+      LABEL_CLEARANCE_REFERENCE_SCALE,
+      floorPx / labelSize,
+    );
     for (let pass = 0; pass < 4 && scene.bounds !== undefined; pass += 1) {
       const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
       if (!(zoom > 0 && zoom < paintZoom)) break;
@@ -1743,9 +1992,11 @@ export function resolveSceneAtPaintZoom(
     // conservative reference oversize. Single pass: shrinking the world
     // clearances only ever shrinks the bounds, so the final fit stays within
     // a few percent of the zoom the heads were sized at.
-    if (scene.bounds !== undefined) {
+    if (scene.r7Connectors && scene.bounds !== undefined) {
       const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
-      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) scene = resolveSceneAtZoom(result, input, zoom);
+      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) {
+        scene = resolveSceneAtZoom(result, input, zoom);
+      }
     }
   }
   return scene;
@@ -1793,8 +2044,18 @@ export interface ScenePlacement {
  * Where the drawing sits in the fit box at a zoom: centred on every axis it
  * fits, flush with the start on an axis it overflows (the viewport scrolls
  * that axis). Transform only — geometry is never touched (Z-6).
+ *
+ * `anchorY: "start"` pins the vertical axis to the top even when the drawing
+ * fits: design §4 asks the portrait camera for `translateY = FIT_PAINT_INSET −
+ * ink.y · zoom` and `scrollTop = 0`, so a phone reader always starts at the
+ * beginning of the drawing instead of at the middle of an empty 9:16 frame.
  */
-export function scenePlacement(bounds: Rect | undefined, zoom: number, fit: Pick<CameraFit, "fitWidth" | "fitHeight">): ScenePlacement {
+export function scenePlacement(
+  bounds: Rect | undefined,
+  zoom: number,
+  fit: Pick<CameraFit, "fitWidth" | "fitHeight">,
+  options: { readonly anchorY?: "center" | "start" | undefined } = {},
+): ScenePlacement {
   if (bounds === undefined) {
     return { contentWidth: 0, contentHeight: 0, translateX: 0, translateY: 0, overflowX: false, overflowY: false };
   }
@@ -1804,7 +2065,7 @@ export function scenePlacement(bounds: Rect | undefined, zoom: number, fit: Pick
   const overflowX = contentWidth > fit.fitWidth + 0.5;
   const overflowY = contentHeight > fit.fitHeight + 0.5;
   const startX = overflowX ? FIT_PAINT_INSET : (fit.fitWidth - bounds.width * zoom) / 2;
-  const startY = overflowY ? FIT_PAINT_INSET : (fit.fitHeight - bounds.height * zoom) / 2;
+  const startY = overflowY || options.anchorY === "start" ? FIT_PAINT_INSET : (fit.fitHeight - bounds.height * zoom) / 2;
   return {
     contentWidth,
     contentHeight,

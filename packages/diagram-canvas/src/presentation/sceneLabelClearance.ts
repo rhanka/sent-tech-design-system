@@ -53,6 +53,12 @@ const SCENE_DETOUR_GRID_CELLS = 8_000_000;
 const LABEL_DETOUR_GRID_CELLS = 1_500_000;
 const MAX_SINGLE_DETOUR_CELLS = 350_000;
 const OUTER_FALLBACK_GRID_CELLS = 350_000;
+// Phone frames run inside live fold budgets where an unroutable pill must not
+// burn a full second across dozens of fallback slots (desktop keeps the wider
+// budgets above, byte-identical).
+const PHONE_SCENE_DETOUR_GRID_CELLS = 180_000;
+const PHONE_MAX_SINGLE_DETOUR_CELLS = 60_000;
+const PHONE_OUTER_FALLBACK_GRID_CELLS = 30_000;
 
 // Half a CSS px: zoom-scaled label boxes carry float noise of this order
 // against the route coordinates they were placed on (owner 03/12).
@@ -162,7 +168,8 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     const distance = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.y - b.y);
     return distance(points[0]!, points[1]!) < inset || distance(points.at(-2)!, points.at(-1)!) < inset;
   });
-  let sceneRemainingCells = SCENE_DETOUR_GRID_CELLS;
+  let sceneRemainingCells = limit !== undefined ? PHONE_SCENE_DETOUR_GRID_CELLS : SCENE_DETOUR_GRID_CELLS;
+  const maxSingleCells = limit !== undefined ? PHONE_MAX_SINGLE_DETOUR_CELLS : MAX_SINGLE_DETOUR_CELLS;
   for (const label of pending) {
     if (sceneRemainingCells <= 0) break;
     if (placed.has(label.occurrence)) continue;
@@ -174,7 +181,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     // Dense parallel channels multiply A* conflict checks across every leg.
     const workFactor = samePairCount <= 3 ? 1 : 2 * samePairCount;
     let labelRemaining = Math.min(
-      MAX_SINGLE_DETOUR_CELLS,
+      maxSingleCells,
       Math.floor(Math.min(sceneRemainingCells, LABEL_DETOUR_GRID_CELLS) / workFactor),
     );
     for (const reserveCorner of [!tightDocks, tightDocks]) {
@@ -506,6 +513,7 @@ function routeThroughPill(
           const outcome = routeEdges({
             rects, clearance, routeSpacing: Math.max(1, routeSpacing), reservedRoutes, reservedPairRoutes,
             requireComplete: true, trialBudget: budget,
+            ...(limit !== undefined && searchRoom !== undefined ? { routingBounds: searchRoom } : {}),
             requests: [
               { id: firstId, pairKey: "", start, startExit, startStubLength, end: dock(entry), endExit: entry, passable: new Set(), ...scope },
               { id: secondId, pairKey: "", start: dock(exit), startExit: exit, end, endExit, endStubLength, passable: new Set(), ...scope },
@@ -558,7 +566,10 @@ function routeThroughPill(
   for (const slot of [...rawOuter].sort((a, b) => Math.round(distance(a) / 32) - Math.round(distance(b) / 32))) {
     if (!outerSlots.some(kept => overlapsHalf(kept, slot))) outerSlots.push(slot);
   }
-  const outerCap = Math.min(trialBudget.remainingCells, OUTER_FALLBACK_GRID_CELLS);
+  const outerCap = Math.min(
+    trialBudget.remainingCells,
+    limit !== undefined ? PHONE_OUTER_FALLBACK_GRID_CELLS : OUTER_FALLBACK_GRID_CELLS,
+  );
   const outerBudget = { remainingCells: outerCap };
   const escapedResult = trySlots([...outerSlots, ...seeds], outer, outerBudget);
   trialBudget.remainingCells -= outerCap - outerBudget.remainingCells;
@@ -591,6 +602,26 @@ interface LabelRoute {
   readonly points: readonly Vec2[];
   readonly paintPoints: readonly Vec2[];
   readonly extraMargin: number;
+}
+
+/** Portrait plaques that still cross a foreign connector's painted run. A link
+ * pill is placed on the routes the placement could see; a relation the same
+ * layout then reroutes onto another lane can run under a plaque already set,
+ * and the phone paints every plaque as an opaque cover — so the crossing is
+ * invisible ink, not a crowded drawing. Named here, one rule for every host. */
+export function portraitLabelFindings(
+  labels: readonly (LabelBox & { readonly occurrence: string })[],
+  routes: readonly LabelRoute[], clearance: number, cornerRadius: number,
+): readonly string[] {
+  const bounds = routes.map(route => ({ occurrence: route.occurrence,
+    boxes: routeBounds(route.points, cornerRadius, route.extraMargin) }));
+  const findings: string[] = [];
+  for (const label of labels) {
+    const area = expandRect(normaliseRect(label.box), clearance);
+    if (bounds.some(route => route.occurrence !== label.occurrence
+      && route.boxes.some(box => rectsIntersect(box, area)))) findings.push(label.occurrence);
+  }
+  return findings;
 }
 
 /** Keep portrait labels on their carrier where there is room for both the

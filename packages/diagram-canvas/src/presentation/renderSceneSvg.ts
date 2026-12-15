@@ -171,11 +171,16 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     if(node.kind==='process'&&node.processBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderProcessBoxSvg(node.processBox)}</g>`;
     if(node.kind==='state'&&node.stateBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderStateBoxSvg(node.stateBox)}</g>`;
     if(isArchimateNode(input.document,node)){
-      return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${archimateNodeFragment(input.document,node,measure)}</g>`;
+      return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${archimateNodeFragment(input.document,node,measure,scene.narrowTypography === undefined ? undefined : { narrowTypography: scene.narrowTypography })}</g>`;
     }
     const props={entityId:node.entity,resolveGlyph:input.resolveGlyph??getDiagramGlyph};
     const hideLegendToggle=scene.r7Connectors&&node.presentation?.form==='legend';
-    const projected=node.kind==='zone'?projectZoneProps(node.presentation,{...props,collapsed:node.collapsed,...(input.metrics?.containerPadding===undefined?{}:{containerPadding:input.metrics.containerPadding}),width:node.rect.width,height:node.rect.height,...(hideLegendToggle?{}:{toggleLabel:node.collapsed?'Expand':'Collapse'})}):projectCardProps(node.presentation,props);
+    // hf-narrow r7 L2b (design §2): the phone card anatomy the level was measured with.
+    const narrowMobile=result.fit.narrowCardAnatomy===true;
+    // hf-narrow L6d (design §1/§2): the phone narrow path retires the zone kicker
+    // line, exactly as the hosts and the measurer do.
+    const narrowZone=result.fit.narrowZoneAnatomy===true;
+    const projected=node.kind==='zone'?projectZoneProps(node.presentation,{...props,collapsed:node.collapsed,...(input.metrics?.containerPadding===undefined?{}:{containerPadding:input.metrics.containerPadding}),width:node.rect.width,height:node.rect.height,...(narrowZone?{narrowMobile:narrowZone}:{}),...(hideLegendToggle?{}:{toggleLabel:node.collapsed?'Expand':'Collapse'})}):projectCardProps(node.presentation,narrowMobile?{...props,narrowMobile}:props);
     if(projected.kind==='label'){
       if(node.kind==='legend-key'&&node.swatch!==undefined){
         const swY=(node.rect.height-16)/2;
@@ -187,7 +192,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:true},{measure}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,height:node.rect.height},measure);
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
     const cl=node.combinedLegend;
-    const combinedSvg=cl===undefined?'':`<g transform="translate(0 ${cl.topOffset-cl.rowGap})"><path d="M${cl.padding} 0.5H${node.rect.width-cl.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/><g transform="translate(0 ${cl.rowGap})">${drawLegendRowsSvg(cl.entries,cl.entityMarks,{padding:cl.padding,swatchWidth:cl.swatchWidth,swatchHeight:cl.swatchHeight,swatchGap:cl.swatchGap,fontSize:cl.fontSize})}</g></g>`;
+    const combinedSvg=cl===undefined?'':cl.leftOffset!==undefined?`<g transform="translate(${cl.leftOffset-cl.padding} ${cl.topOffset})">${drawLegendRowsSvg(cl.entries,cl.entityMarks,{padding:cl.padding,swatchWidth:cl.swatchWidth,swatchHeight:cl.swatchHeight,swatchGap:cl.swatchGap,fontSize:cl.fontSize})}</g>`:`<g transform="translate(0 ${cl.topOffset-cl.rowGap})"><path d="M${cl.padding} 0.5H${node.rect.width-cl.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/><g transform="translate(0 ${cl.rowGap})">${drawLegendRowsSvg(cl.entries,cl.entityMarks,{padding:cl.padding,swatchWidth:cl.swatchWidth,swatchHeight:cl.swatchHeight,swatchGap:cl.swatchGap,fontSize:cl.fontSize})}</g></g>`;
     return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${rendered.svg}${combinedSvg}</g>`;
   };
   // Expanded zone surfaces are opaque: they paint under the connectors, the boxes above them.

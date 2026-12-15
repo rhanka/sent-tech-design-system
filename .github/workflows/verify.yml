@@ -61,6 +61,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
@@ -88,6 +90,50 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node packages/diagram-canvas/tests/browser/sequence-host.browser.test.mjs
+      # hf-narrow (PR #441): the phone figure's acceptance criteria — the
+      # stacked header below 600 px, whole-word zone titles, and every painted
+      # card inside the painted box of its semantic parent zone — are painted
+      # geometry, invisible to jsdom. The shard test tasks run vitest, which
+      # only includes tests/**/*.test.ts and so never reaches
+      # narrow-header.browser.test.mjs: without this step the hotfix could
+      # regress with every required check green.
+      - name: Narrow phone figure geometry (Svelte and Vue, 360 to 900 px)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: node packages/diagram-canvas/tests/browser/narrow-header.browser.test.mjs
+      # narrow-safety-floor-desktop-base.json (capturedFrom b9859a9ad) asserts
+      # byte-identical 1440 px SVG paths and zoom against Noto Sans (the
+      # sans-serif fallback on the workstation where it was captured). Pin a
+      # private fontconfig for this step so Ubuntu runner's DejaVu Sans default
+      # does not shift canvas text metrics.
+      - name: Prepare desktop baseline fonts (Noto Sans)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-core
+          test -f /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf
+          fonts_dir="${{ runner.temp }}/narrow-safety-floor-fonts"
+          mkdir -p "$fonts_dir/ttf" "$fonts_dir/cache"
+          ln -sf /usr/share/fonts/truetype/noto/NotoSans-*.ttf /usr/share/fonts/truetype/noto/NotoMono-Regular.ttf "$fonts_dir/ttf/"
+          cat > "$fonts_dir/fonts.conf" <<EOF
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+          <fontconfig>
+            <dir>$fonts_dir/ttf</dir>
+            <cachedir>$fonts_dir/cache</cachedir>
+            <alias><family>sans-serif</family><prefer><family>Noto Sans</family></prefer></alias>
+            <alias><family>monospace</family><prefer><family>Noto Mono</family></prefer></alias>
+            <match target="pattern">
+              <edit name="family" mode="append_last"><string>Noto Sans</string></edit>
+            </match>
+          </fontconfig>
+          EOF
+      - name: Narrow safety floor and desktop baseline (Svelte and Vue, 360/390/1440 px)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+          FONTCONFIG_FILE: ${{ runner.temp }}/narrow-safety-floor-fonts/fonts.conf
+        run: node packages/diagram-canvas/tests/browser/narrow-safety-floor.browser.test.mjs
       - name: Upload first paint failures
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

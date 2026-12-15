@@ -21,8 +21,9 @@ import {
 } from "@sentropic/diagram-core";
 import type { AlignPinned, AnatomyPinned, DepthPinned, LegacyFooterCaption } from "../presentation/diagramCardModel.js";
 
-import type { LayoutHints } from "./hints.js";
+import type { LayoutComposition, LayoutHints } from "./hints.js";
 import type { LineMeasurer } from "./measure.js";
+import type { LayoutMetrics } from "./metrics.js";
 
 /** L-R5: the only two flows the engine draws. */
 export type FlowDirection = "left-to-right" | "top-to-bottom";
@@ -63,64 +64,15 @@ export interface TextSize {
  */
 export type TextMeasurer = ((text: string, role: TextRole | LegacyTextRole) => TextSize) & { readonly version?: string };
 
-/** World units (CSS px at zoom 1). Every field has a default; see {@link DEFAULT_LAYOUT_METRICS}. */
-export interface LayoutMetrics {
-  /** Single fixed gutter token between sibling zones on both axes (DE-2 ask 3, default 96). */
-  readonly zoneGutter?: number;
-  /** Floor of `zoneGutter` (default 96). The archimate@2 notation lowers it to its 72 grid gap. */
-  readonly zoneGutterMin?: number;
-  readonly gapMin?: number;
-  readonly gapMinBlock?: number;
-  readonly gapBase?: number;
-  readonly gapBaseBlock?: number;
-  readonly trackSpacing?: number;
-  readonly trackSpacingBlock?: number;
-  readonly labelBand?: number;
-  readonly gapMax?: number;
-  readonly bundleLabelMaxWidth?: number;
-  /** Minimum spacing between parallel segments, neighbouring elbows, ports and arrowheads (DE-2, default 24). */
-  readonly routeSpacing?: number;
-  /** Minimum clearance from a routed link segment to non-endpoint borders (DE-2, default 15). */
-  readonly routeBorderClearance?: number;
-  /** World-unit corner radius for rounded-elbow connectors (DE-2, default 12). */
-  readonly edgeCornerRadius?: number;
-  /** Dedicated resting connector stroke width, CSS px (token `diagramScene.linkStrokeWidth`, DE-2 / DE3-L2a, default 3.5). */
-  readonly linkStrokeWidth?: number;
-  /** Stroke width for undirected related links on the r7 path (default 3.5). */
-  readonly linkRelatedStrokeWidth?: number;
-  /** Emphasized connector stroke width, CSS px (token `diagramScene.linkEmphasisStrokeWidth`, DE-2, default 3.5). */
-  readonly linkEmphasisStrokeWidth?: number;
-  /** Edge label font size, world px (token `diagramScene.edgeLabelSize`, DE-2, default 18). */
-  readonly edgeLabelSize?: number;
-  readonly nodePaddingX: number;
-  readonly nodePaddingY: number;
-  readonly nodeMinWidth: number;
-  readonly nodeMinHeight: number;
-  /** Space between a container's border and its content, on all four sides. */
-  readonly containerPadding: number;
-  /** Space above and below a container title, inside the title band. */
-  readonly titlePaddingY: number;
-  /** Base distance between two consecutive ranks, along the flow. L-R10 may lengthen one. */
-  readonly rankGap: number;
-  /** Distance between two neighbours of one rank, across the flow. */
-  readonly nodeGap: number;
-  /** Distance between two docking slots on one side (L-R2), when the side is long enough. */
-  readonly slotSpacing: number;
-  /** How far a route keeps from any shape it does not belong to. */
-  readonly clearance: number;
-  /** Free space kept around an edge label (L-R10). */
-  readonly labelMargin: number;
-  /**
-   * DC-2a row-pack base sibling gaps (tokens `diagramZone.childGapInline` /
-   * `childGapBlock`, root aliases `diagramCard.rootGapInline` / `rootGapBlock`)
-   * and their hard caps (`diagramZone.gapInlineMax` / `gapBlockMax`). Read by
-   * the row-pack path only; token values arrive here as numbers.
-   */
-  readonly rowGapInline?: number;
-  readonly rowGapBlock?: number;
-  readonly gapInlineMax?: number;
-  readonly gapBlockMax?: number;
-}
+/**
+ * World units (CSS px at zoom 1). Every field has a default; see
+ * {@link DEFAULT_LAYOUT_METRICS}.
+ *
+ * hf-narrow L6e: the interface and its default live in `./metrics.js`, a leaf
+ * module outside the `measured ↔ diagramSceneModel` cycle, and are re-exported
+ * here so `layout/types.js` keeps naming them.
+ */
+export { DEFAULT_LAYOUT_METRICS, type LayoutMetrics } from "./metrics.js";
 
 /**
  * DC-2a row-pack objective (SPEC_EVOL_DC2A §6.1). Every field is optional;
@@ -183,27 +135,74 @@ export function validateRowPack(resolved: ResolvedRowPack): LayoutRefusal[] {
   return refusals;
 }
 
-export const DEFAULT_LAYOUT_METRICS: LayoutMetrics = {
-  nodePaddingX: 12,
-  nodePaddingY: 8,
-  nodeMinWidth: 64,
-  nodeMinHeight: 32,
-  containerPadding: spacing.containerPadding,
-  titlePaddingY: 6,
-  rankGap: 56,
-  nodeGap: 24,
-  slotSpacing: 12,
-  clearance: 8,
-  labelMargin: 4,
-};
-
 /** L-R7: the phone range, in CSS px. It no longer forces a direction — L-R5 chooses at every width — but `fit.phone` still reports it. */
 export const PHONE_MIN_WIDTH = 320;
 export const PHONE_MAX_WIDTH = 390;
 
-/** Select the portrait layout from a positive figure width through 480 CSS px. */
+/**
+ * hf-narrow Fix-2 (P1-1): the single narrow-layout threshold, in CSS px.
+ * The hosts forward the frame width as `targetWidth` up to this width, the
+ * composed narrow restack applies up to this width, and the nominal-plan
+ * cache keys the width up to this width — one threshold in all three
+ * places, so a 414 px or 480 px phone restacks like a 390 px one instead
+ * of keeping the wide multi-column grid. This is distinct from
+ * {@link PHONE_MAX_WIDTH}, which only feeds the `fit.phone` report.
+ */
+export const NARROW_MAX_WIDTH = 480;
+
+/** Select the portrait layout from a positive figure width through {@link NARROW_MAX_WIDTH} CSS px. */
 export function isNarrowLayoutWidth(width: number): boolean {
-  return width > 0 && width <= 480;
+  return width > 0 && width <= NARROW_MAX_WIDTH;
+}
+
+/**
+ * hf-narrow Fix-3: below this figure width, in CSS px, the scene figure header
+ * stacks the title on its own full-width row above the camera controls. The
+ * hosts read it against the measured frame width (`data-header="stacked"`),
+ * not against the viewport, so a narrow figure in a wide page stacks too.
+ */
+export const NARROW_HEADER_MAX_WIDTH = 599;
+
+/** Whether a measured figure width stacks the header (see {@link NARROW_HEADER_MAX_WIDTH}). */
+export function isNarrowHeaderWidth(width: number): boolean {
+  return width > 0 && width <= NARROW_HEADER_MAX_WIDTH;
+}
+
+/**
+ * hf-narrow Fix-3 (P1-B), r3 (P1-3): whether the phone column can hold what
+ * this composition's author placed side by side. It is false when:
+ *
+ * - the root grid declares a peripheral column — the single-column restack
+ *   keeps it beside the stack with its `from_band` dropped, stretched over
+ *   the whole stack (empty bands), and the legend loses its free cell;
+ * - a child grid declares several stage columns, or a stack runs as a `row`
+ *   — the restack cannot fold them, so their cards would overflow the
+ *   column.
+ *
+ * One predicate for both readers: the hosts gate forwarding on it through
+ * {@link forwardsNarrowLayoutWidth}, and the engine gates its own restack on
+ * it (`layoutMeasured`), so an explicit `targetWidth` narrows exactly the
+ * compositions a forwarded frame width would.
+ */
+export function supportsNarrowRestack(composition: LayoutComposition): boolean {
+  if ((composition.grids.root.peripheral_columns?.length ?? 0) > 0) return false;
+  for (const [scope, grid] of Object.entries(composition.grids)) {
+    if (scope !== "root" && Array.isArray(grid?.stage_columns) && grid.stage_columns.length > 1) return false;
+  }
+  return !Object.values(composition.stacks).some((stack) => stack?.axis === "row");
+}
+
+/**
+ * hf-narrow Fix-3 (P1-B): whether a host forwards a narrow frame width to
+ * the engine for these hints. A scene without a composition always does
+ * (responsive card packing). A composed scene does only when the phone
+ * column can hold it — see {@link supportsNarrowRestack}. Other
+ * compositions keep their nominal layout and pan, exactly as before
+ * hf-narrow (the same conservative signals as the elements narrow gate).
+ */
+export function forwardsNarrowLayoutWidth(hints: LayoutHints | undefined): boolean {
+  const composition = hints?.composition;
+  return composition === undefined ? true : supportsNarrowRestack(composition);
 }
 /** L-R7: the drawing scales down to this at most, then pans inside the canvas. */
 export const MIN_ZOOM = 0.75;
@@ -257,8 +256,26 @@ export interface LayoutOptions {
    * reading column). Off, the historical process geometry is unchanged.
    */
   readonly processRowWrap?: boolean;
+  /**
+   * Opt-in (default off): the phone restack packs its entities two per row in
+   * reading order, row-major, at every level that fits two inside the column
+   * the rest of the layout is designed on. Hosts enable it only when
+   * `narrowPairEnabled` says the pair clears that column, so a host that
+   * cannot pair keeps its one-per-row layout byte-identical.
+   */
+  readonly narrowTwoUp?: boolean;
   /** Effective host readability floor for automatic portrait packing. */
   readonly minReadableScale?: number;
+  /**
+   * hf-narrow Fix-3 (P1-A): the display scale a host paints a narrow drawing
+   * at when it fits, in (0, 1) — the scene figure camera cap, token
+   * `diagramScene.maxDisplayScale` (0.62). The composed narrow restack then
+   * lays its phone column out in world px as `targetWidth / maxDisplayScale`,
+   * so the painted column fills the frame. Absent (static renders painted at
+   * 1:1), the column stays `targetWidth - 10` world px. Read only by the
+   * narrow restack.
+   */
+  readonly maxDisplayScale?: number;
   /** The view reference of the produced view. Defaults to `view:layout`. */
   readonly viewId?: ViewRef;
   readonly metrics?: Partial<LayoutMetrics>;
@@ -315,6 +332,30 @@ export interface LayoutFit {
   readonly phone: boolean;
   /** Portrait card layout uses fully wrapped, content-sized cards. */
   readonly narrowCards?: true;
+  /**
+   * hf-narrow r7 L2b (design §2): the cards of this drawing were measured with
+   * the phone anatomy — kicker retired, secondary line hidden, box sized to its
+   * own lines. Painters project them with `narrowMobile` so the box a level was
+   * measured with is the box it draws.
+   */
+  readonly narrowCardAnatomy?: true;
+  /**
+   * hf-narrow L6d (design §1 budget, §2 anatomy): the phone narrow path retires
+   * the zone header's kicker line. The 22 px kicker was the smallest text the
+   * drawing painted, so it alone set the design scale at `10 / 22 ≈ 0.4545`
+   * (787 world px at 360) and no two-up row could clear it; with the 24 px body
+   * as the smallest text the design's own §1 budget applies (`10 / 24 ≈ 0.4167`,
+   * 859 world px). The text stays on the frame as `kickerTitle`. Painters project
+   * zones with `narrowMobile` on this flag, and the measurer prices its columns
+   * on the same rule, so the box measured is the box drawn.
+   */
+  readonly narrowZoneAnatomy?: true;
+  /**
+   * hf-narrow r7 L6a (design §2, §5): the phone 10 CSS px readability floor is
+   * armed for link labels, badges and portrait legends (set on the narrow host
+   * path only; desktop and pre-r7 static callers stay byte-identical).
+   */
+  readonly narrowFloor?: true;
   /**
    * Scale the ERD grid plan committed (DESIGN-r2 §6.1). When present it is both
    * the display cap and the readable floor of the camera, so the applied zoom
@@ -430,6 +471,14 @@ export type LayoutResult =
       readonly composition?: import("./compose.js").LayoutCompositionReport;
       /** Formed fan-in and fan-out comb groups (H2.7). */
       readonly combGroups?: readonly import("./comb.js").LayoutCombGroup[];
+      /**
+       * hf-narrow r7 L3 (design §2, §3): the phone typography the drawing was
+       * measured at — its design scale and every visible role at
+       * `max(authored, 10 / scale)` world px. Present only on a narrow plan the
+       * host opted into (`narrowTwoUp`); a wide or one-column drawing carries
+       * none, so its painters keep the authored sizes byte for byte.
+       */
+      readonly narrowTypography?: import("./narrowTypography.js").NarrowTypography;
     }
   | {
       readonly status: "refused";

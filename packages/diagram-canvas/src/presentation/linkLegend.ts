@@ -127,6 +127,8 @@ export interface AuthoredCombinedLegend {
   readonly entries: readonly LinkLegendEntry[];
   readonly entityMarks?: readonly LegendEntityMark[];
   readonly padding: number;
+  /** Optional left offset when placed beside compact category keys in a spanning portrait legend. */
+  readonly leftOffset?: number;
   readonly headerGap: number;
   readonly rowHeight: number;
   readonly rowGap: number;

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:7f95c2e6e845887ed6c945a3e04f16d7573686f8abf82743c9e61529e04f21b5",
-  "entryDigest": "sha256:2a757269d501f38ed521f31a438040ecb6ead1201bd1f84ac2386b4bd74bddaf",
+  "digest": "sha256:7e564b646082577d651590aa11e874e4f62af8f43d338516e264647a301e466b",
+  "entryDigest": "sha256:84518d342a023238bb4e6e7db53213994674b5535dceb84a94a5390b341ba407",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -412,6 +412,10 @@
                   },
                   "measurements": {
                     "$ref": "#/$defs/LayoutMeasurements"
+                  },
+                  "narrowTypography": {
+                    "$ref": "#/$defs/NarrowTypography",
+                    "description": "hf-narrow r7 L3 (design §2, §3): the phone typography the drawing was\nmeasured at — its design scale and every visible role at\n`max(authored, 10 / scale)` world px. Present only on a narrow plan the\nhost opted into (`narrowTwoUp`); a wide or one-column drawing carries\nnone, so its painters keep the authored sizes byte for byte."
                   },
                   "orientations": {
                     "additionalProperties": {
@@ -1994,9 +1998,21 @@
               "height": {
                 "type": "number"
               },
+              "narrowCardAnatomy": {
+                "const": true,
+                "description": "hf-narrow r7 L2b (design §2): the cards of this drawing were measured with\nthe phone anatomy — kicker retired, secondary line hidden, box sized to its\nown lines. Painters project them with `narrowMobile` so the box a level was\nmeasured with is the box it draws."
+              },
               "narrowCards": {
                 "const": true,
                 "description": "Portrait card layout uses fully wrapped, content-sized cards."
+              },
+              "narrowFloor": {
+                "const": true,
+                "description": "hf-narrow r7 L6a (design §2, §5): the phone 10 CSS px readability floor is\narmed for link labels, badges and portrait legends (set on the narrow host\npath only; desktop and pre-r7 static callers stay byte-identical)."
+              },
+              "narrowZoneAnatomy": {
+                "const": true,
+                "description": "hf-narrow L6d (design §1 budget, §2 anatomy): the phone narrow path retires\nthe zone header's kicker line. The 22 px kicker was the smallest text the\ndrawing painted, so it alone set the design scale at `10 / 22 ≈ 0.4545`\n(787 world px at 360) and no two-up row could clear it; with the 24 px body\nas the smallest text the design's own §1 budget applies (`10 / 24 ≈ 0.4167`,\n859 world px). The text stays on the frame as `kickerTitle`. Painters project\nzones with `narrowMobile` on this flag, and the measurer prices its columns\non the same rule, so the box measured is the box drawn."
               },
               "pans": {
                 "description": "True when the drawing exceeds the target width at its readability floor.",
@@ -2479,6 +2495,79 @@
               "neededHeight",
               "occurrence",
               "slot"
+            ],
+            "type": "object"
+          },
+          "NarrowTextRoles": {
+            "additionalProperties": false,
+            "properties": {
+              "archimateBody": {
+                "type": "number"
+              },
+              "archimateKicker": {
+                "type": "number"
+              },
+              "archimateTitle": {
+                "type": "number"
+              },
+              "cardBody": {
+                "type": "number"
+              },
+              "cardKicker": {
+                "type": "number"
+              },
+              "cardTitle": {
+                "type": "number"
+              },
+              "edgeLabel": {
+                "type": "number"
+              },
+              "flowBadge": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "archimateBody",
+              "archimateKicker",
+              "archimateTitle",
+              "cardBody",
+              "cardKicker",
+              "cardTitle",
+              "edgeLabel",
+              "flowBadge"
+            ],
+            "type": "object"
+          },
+          "NarrowTypography": {
+            "additionalProperties": false,
+            "properties": {
+              "archimateScale": {
+                "description": "`roles.archimateKicker / authored kicker`: the ArchiMate card painter's factor.",
+                "type": "number"
+              },
+              "cardScale": {
+                "description": "`roles.cardKicker / authored kicker`: the factor the card painter applies.",
+                "type": "number"
+              },
+              "floorPx": {
+                "description": "Floor the roles were priced on, CSS px: 10, or less under the ink guard.",
+                "type": "number"
+              },
+              "roles": {
+                "$ref": "#/$defs/NarrowTextRoles",
+                "description": "Every visible role at the size the narrow painter uses, world px."
+              },
+              "scale": {
+                "description": "Design scale the drawing is measured at and painted at (world → CSS px).",
+                "type": "number"
+              }
+            },
+            "required": [
+              "archimateScale",
+              "cardScale",
+              "floorPx",
+              "roles",
+              "scale"
             ],
             "type": "object"
           },
@@ -6162,6 +6251,10 @@
                   "measurements": {
                     "$ref": "#/$defs/LayoutMeasurements"
                   },
+                  "narrowTypography": {
+                    "$ref": "#/$defs/NarrowTypography",
+                    "description": "hf-narrow r7 L3 (design §2, §3): the phone typography the drawing was\nmeasured at — its design scale and every visible role at\n`max(authored, 10 / scale)` world px. Present only on a narrow plan the\nhost opted into (`narrowTwoUp`); a wide or one-column drawing carries\nnone, so its painters keep the authored sizes byte for byte."
+                  },
                   "orientations": {
                     "additionalProperties": {
                       "enum": [
@@ -6510,6 +6603,10 @@
                   },
                   "measurements": {
                     "$ref": "#/$defs/LayoutMeasurements"
+                  },
+                  "narrowTypography": {
+                    "$ref": "#/$defs/NarrowTypography",
+                    "description": "hf-narrow r7 L3 (design §2, §3): the phone typography the drawing was\nmeasured at — its design scale and every visible role at\n`max(authored, 10 / scale)` world px. Present only on a narrow plan the\nhost opted into (`narrowTwoUp`); a wide or one-column drawing carries\nnone, so its painters keep the authored sizes byte for byte."
                   },
                   "orientations": {
                     "additionalProperties": {
@@ -8148,9 +8245,21 @@
               "height": {
                 "type": "number"
               },
+              "narrowCardAnatomy": {
+                "const": true,
+                "description": "hf-narrow r7 L2b (design §2): the cards of this drawing were measured with\nthe phone anatomy — kicker retired, secondary line hidden, box sized to its\nown lines. Painters project them with `narrowMobile` so the box a level was\nmeasured with is the box it draws."
+              },
               "narrowCards": {
                 "const": true,
                 "description": "Portrait card layout uses fully wrapped, content-sized cards."
+              },
+              "narrowFloor": {
+                "const": true,
+                "description": "hf-narrow r7 L6a (design §2, §5): the phone 10 CSS px readability floor is\narmed for link labels, badges and portrait legends (set on the narrow host\npath only; desktop and pre-r7 static callers stay byte-identical)."
+              },
+              "narrowZoneAnatomy": {
+                "const": true,
+                "description": "hf-narrow L6d (design §1 budget, §2 anatomy): the phone narrow path retires\nthe zone header's kicker line. The 22 px kicker was the smallest text the\ndrawing painted, so it alone set the design scale at `10 / 22 ≈ 0.4545`\n(787 world px at 360) and no two-up row could clear it; with the 24 px body\nas the smallest text the design's own §1 budget applies (`10 / 24 ≈ 0.4167`,\n859 world px). The text stays on the frame as `kickerTitle`. Painters project\nzones with `narrowMobile` on this flag, and the measurer prices its columns\non the same rule, so the box measured is the box drawn."
               },
               "pans": {
                 "description": "True when the drawing exceeds the target width at its readability floor.",
@@ -8633,6 +8742,79 @@
               "neededHeight",
               "occurrence",
               "slot"
+            ],
+            "type": "object"
+          },
+          "NarrowTextRoles": {
+            "additionalProperties": false,
+            "properties": {
+              "archimateBody": {
+                "type": "number"
+              },
+              "archimateKicker": {
+                "type": "number"
+              },
+              "archimateTitle": {
+                "type": "number"
+              },
+              "cardBody": {
+                "type": "number"
+              },
+              "cardKicker": {
+                "type": "number"
+              },
+              "cardTitle": {
+                "type": "number"
+              },
+              "edgeLabel": {
+                "type": "number"
+              },
+              "flowBadge": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "archimateBody",
+              "archimateKicker",
+              "archimateTitle",
+              "cardBody",
+              "cardKicker",
+              "cardTitle",
+              "edgeLabel",
+              "flowBadge"
+            ],
+            "type": "object"
+          },
+          "NarrowTypography": {
+            "additionalProperties": false,
+            "properties": {
+              "archimateScale": {
+                "description": "`roles.archimateKicker / authored kicker`: the ArchiMate card painter's factor.",
+                "type": "number"
+              },
+              "cardScale": {
+                "description": "`roles.cardKicker / authored kicker`: the factor the card painter applies.",
+                "type": "number"
+              },
+              "floorPx": {
+                "description": "Floor the roles were priced on, CSS px: 10, or less under the ink guard.",
+                "type": "number"
+              },
+              "roles": {
+                "$ref": "#/$defs/NarrowTextRoles",
+                "description": "Every visible role at the size the narrow painter uses, world px."
+              },
+              "scale": {
+                "description": "Design scale the drawing is measured at and painted at (world → CSS px).",
+                "type": "number"
+              }
+            },
+            "required": [
+              "archimateScale",
+              "cardScale",
+              "floorPx",
+              "roles",
+              "scale"
             ],
             "type": "object"
           },

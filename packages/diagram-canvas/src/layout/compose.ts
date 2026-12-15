@@ -19,7 +19,7 @@ import type { Rect } from "../transform.js";
 import type { ResolvedRowGaps } from "./hints.js";
 
 /**
- * Narrow restack for phone widths (F1): when `targetWidth <= PHONE_MAX_WIDTH`
+ * Narrow restack for phone widths (F1): when `targetWidth <= NARROW_MAX_WIDTH` (480)
  * and the root grid declares more than one stage column, re-solve the staged
  * grid single-column, stacking bands/cells vertically. Wide grids keep their
  * authored columns. The single column keeps the first declared stage id so
@@ -64,9 +64,22 @@ export function sortNarrowStackByAdjacency(
   return ordered;
 }
 
+/** Column ids the phone two-up restack derives (`c0` left, `c1` right). */
+export const NARROW_PAIR_COLUMNS = ["c0", "c1"] as const;
+
 export function narrowRestackGridForPhone(
   grid: LayoutGrid,
   visibleOrder: readonly EntityRef[],
+  /**
+   * hf-narrow r6 (owner 9:16): the rows the caller wants, as entity lists in
+   * reading order. A level whose rows hold two entities is restacked on the two
+   * derived stage columns (`c0`, `c1`), row-major; a level that only holds
+   * single rows keeps today's one-column restack. Absent keeps the historical
+   * one entity per band.
+   */
+  rows?: readonly (readonly EntityRef[])[],
+  /** Single-item rows in this set span both derived columns (`c0..c1`) on a paired phone grid. */
+  fullWidth?: ReadonlySet<EntityRef>,
 ): LayoutGrid {
   const stageCols: readonly string[] | undefined = Array.isArray(grid.stage_columns)
     ? (grid.stage_columns as readonly string[])
@@ -74,14 +87,22 @@ export function narrowRestackGridForPhone(
   if (stageCols === undefined || stageCols.length <= 1) return grid;
   if (visibleOrder.length === 0) return grid;
   const singleCol = stageCols[0]!;
-  const bands = visibleOrder.map((entity, index) => ({
+  const paired = rows !== undefined && rows.some((row) => row.length > 1);
+  const planned = paired ? rows! : visibleOrder.map((entity) => [entity] as const);
+  const bands = planned.map((row, index) => ({
     id: `n${index}`,
-    items: [entity],
+    items: [...row],
   }));
   const cells = {} as Record<EntityRef, LayoutCell>;
-  for (const entity of visibleOrder) {
-    cells[entity] = { column: singleCol };
-  }
+  planned.forEach((row) => {
+    row.forEach((entity, column) => {
+      if (paired && row.length === 1 && fullWidth?.has(entity) === true) {
+        cells[entity] = { column: NARROW_PAIR_COLUMNS[0], to_column: NARROW_PAIR_COLUMNS[1] };
+      } else {
+        cells[entity] = { column: paired ? NARROW_PAIR_COLUMNS[Math.min(column, NARROW_PAIR_COLUMNS.length - 1)]! : singleCol };
+      }
+    });
+  });
   // Peripheral columns keep their items but restart at the top: `from_band`
   // refers to authored band ids that no longer exist after the restack.
   const peripherals: readonly LayoutPeripheralColumn[] | undefined = grid.peripheral_columns?.map((col) => {
@@ -90,12 +111,29 @@ export function narrowRestackGridForPhone(
     return rest as LayoutPeripheralColumn;
   });
   const next: LayoutGrid = {
-    stage_columns: [singleCol],
+    stage_columns: paired ? [...NARROW_PAIR_COLUMNS] : [singleCol],
     transverse_bands: bands,
     ...(peripherals === undefined ? {} : { peripheral_columns: peripherals }),
     ...(grid.cells === undefined ? {} : { cells }),
   };
   return next;
+}
+
+/**
+ * hf-narrow r6 (owner 9:16): the derived grid of a zone whose own entities fit
+ * two per row. Rows become transverse bands, entities land on the two derived
+ * stage columns in reading order, row-major; a lone entity of a short row keeps
+ * the left column so the reading order survives the pack.
+ */
+export function narrowPairZoneGrid(rows: readonly (readonly EntityRef[])[]): LayoutGrid {
+  const bands = rows.map((row, index) => ({ id: `n${index}`, items: [...row] }));
+  const cells = {} as Record<EntityRef, LayoutCell>;
+  for (const row of rows) {
+    row.forEach((entity, column) => {
+      cells[entity] = { column: NARROW_PAIR_COLUMNS[Math.min(column, NARROW_PAIR_COLUMNS.length - 1)]! };
+    });
+  }
+  return { stage_columns: [...NARROW_PAIR_COLUMNS], transverse_bands: bands, cells };
 }
 
 export interface ComposedGutter {

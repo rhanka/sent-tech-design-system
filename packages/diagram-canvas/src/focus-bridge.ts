@@ -26,6 +26,10 @@ export { renderStateTable } from "./presentation/lifecycle.js";
 export type { LinkLegendAnchor } from "./presentation/linkLegend.js";
 
 export type { LayoutOptions, LayoutResult, LineMeasurer } from "./layout/index.js";
+// PR #441 r4 (P1): the composition eligibility predicate, exported so the Focus
+// dossier path reads the very same function the engine gates its own restack
+// on instead of recomputing the same signals (they had drifted).
+export { supportsNarrowRestack } from "./layout/types.js";
 export {
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   lowerLayoutHintsV2,

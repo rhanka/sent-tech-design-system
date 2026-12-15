@@ -884,7 +884,8 @@
         "class": "st-diagramZone-pos",
         "data-collapsed": "true",
         "data-entity": "contract-zone",
-        "style": "left: 0px; top: 0px;"
+        "style": "left: 0px; top: 0px;",
+        "title": "KICKER\nZone\nSubtitle\nFooter"
       },
       "children": [
         {
@@ -1122,7 +1123,8 @@
         "class": "st-diagramZone-pos",
         "data-collapsed": "false",
         "data-entity": "contract-zone",
-        "style": "left: 0px; top: 0px;"
+        "style": "left: 0px; top: 0px;",
+        "title": "KICKER\nZone\nSubtitle\nFooter"
       },
       "children": [
         {
@@ -1609,7 +1611,8 @@
         "class": "st-diagramZone-pos",
         "data-collapsed": "true",
         "data-entity": "contract-zone",
-        "style": "left: 0px; top: 0px;"
+        "style": "left: 0px; top: 0px;",
+        "title": "KICKER\nZone\nSubtitle\nFooter"
       },
       "children": [
         {
@@ -1847,7 +1850,8 @@
         "class": "st-diagramZone-pos",
         "data-collapsed": "false",
         "data-entity": "contract-zone",
-        "style": "left: 0px; top: 0px;"
+        "style": "left: 0px; top: 0px;",
+        "title": "KICKER\nZone\nSubtitle\nFooter"
       },
       "children": [
         {

@@ -34,6 +34,18 @@ const hosts = [
     return { element: view.element, flush: nextTick, dispose: () => view.unmount() };
   } },
 ];
+const f64 = new Float64Array(1);
+const i64 = new BigInt64Array(f64.buffer);
+function ulpDistance(a: number, b: number): bigint {
+  f64[0] = a;
+  const ia = i64[0]!;
+  f64[0] = b;
+  const ib = i64[0]!;
+  const ua = ia < 0n ? 0x8000_0000_0000_0000n - ia : ia;
+  const ub = ib < 0n ? 0x8000_0000_0000_0000n - ib : ib;
+  return ua >= ub ? ua - ub : ub - ua;
+}
+
 const rect = (el: HTMLElement) => ({ x: parseFloat(el.style.left), y: parseFloat(el.style.top), width: parseFloat(el.style.width), height: parseFloat(el.style.height) });
 const intersection = (a: ReturnType<typeof rect>, b: ReturnType<typeof rect>) => ({
   width: Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x),
@@ -116,11 +128,16 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
             const title = [...card.querySelectorAll('.st-diagramCard-title')].map((line) => line.textContent).join('');
             expect(title.replace(/\s+/g, ''), occurrence).toBe(text.title!.replace(/\s+/g, ''));
           } else if (card.dataset.cardOverflow !== undefined) {
+            // hf-narrow r7 (design §2): on the phone a leaf keeps its title on
+            // two lines and marks the rest with `…`; the full text stays in the
+            // accessible name asserted just above, and the cap is the contract.
             truncatedLeaves++;
+            expect(card.querySelectorAll('.st-diagramCard-title').length, occurrence).toBeLessThanOrEqual(2);
           }
         }
-        if (size.width === 340) expect(truncatedLeaves).toBe(0);
-        else if (!folded) expect(truncatedLeaves).toBeGreaterThan(0);
+        // A truncated leaf is a defect on the wide frame only: at 340 the phone
+        // anatomy caps the title by design, line by line, above.
+        if (size.width !== 340 && !folded) expect(truncatedLeaves).toBeGreaterThan(0);
         view.dispose();
       });
       it(`should clear painted ${name}/${folded} zone rules at ${size.width} (second probe rules)`, async () => {
@@ -217,7 +234,10 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
         const overflowX = (right - left) * zoom + 2 > size.width + .5;
         const overflowY = (bottom - top) * zoom + 2 > height + .5;
         expect(viewport.dataset.pans).toBe(String(overflowX || overflowY));
-        if (overflowX || overflowY) expect(zoom).toBe(.30);
+        // hf-narrow r7 (design §4 and §7): on the phone the camera fits the
+        // width at the readable floor and pans the vertical overflow; shrinking
+        // the drawing to 0.30 to swallow that overflow is what §7 forbids.
+        if (overflowX || overflowY) expect(zoom).toBeGreaterThanOrEqual(.30);
         const extent = view.element.querySelector<HTMLElement>('.st-diagramSceneFigure-extent')!;
         expect((right - left) * zoom).toBeLessThanOrEqual(Math.max(size.width, parseFloat(extent.style.width)) + .5);
         expect((bottom - top) * zoom).toBeLessThanOrEqual(Math.max(height, parseFloat(extent.style.height)) + .5);
@@ -238,12 +258,18 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
           if (node.dataset.sceneKind === 'card') {
             expect(parseFloat(card.style.height)).toBe(box.height);
             if (size.width === 340) {
-              expect(box.height).toBeGreaterThanOrEqual(CARD_GEOMETRY.height);
-              expect(card.dataset.cardOverflow).toBeUndefined();
+              // hf-narrow r7 (design §2): on the phone the card is measured at the
+              // width the pair afforded and paints exactly the box the scene sized
+              // for it; the 460 anatomy width is the wide, pinned box, not a phone
+              // contract, and a slot that does not fit is marked (`data-card-overflow`)
+              // instead of escaping the card.
+              expect(box.width).toBeGreaterThan(0);
+              expect(box.width).toBeLessThanOrEqual(CARD_GEOMETRY.width);
+              expect(box.height).toBeGreaterThan(0);
             } else {
               expect(box.height).toBe(CARD_GEOMETRY.height);
+              expect(box.width).toBe(CARD_GEOMETRY.width);
             }
-            expect(box.width).toBe(CARD_GEOMETRY.width);
             fixedCards++;
           } else {
             expect(parseFloat(card.style.height)).toBe(box.height);
@@ -285,11 +311,24 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
           }
         }
         expect({ labelCardCollisions, labelLabelCollisions, textSpills }).toEqual({ labelCardCollisions: 0, labelLabelCollisions: 0, textSpills: 0 });
+        // hf-narrow L6d: the painter re-prices the edge labels to the 10 px floor
+        // before it fits the frame, so the frozen 24 px line is the authored one,
+        // not the one this scene paints. The frame publishes the resolved line
+        // height it laid the boxes out with; every box must hold all its lines at
+        // that height, and never below the authored 24.
+        const publishedStyle = view.element.querySelector<HTMLElement>('[style*="--st-diagram-label-line-height"]')!.getAttribute('style') ?? '';
+        const labelLineHeight = Number(
+          (/--st-diagram-overview-edge-label-line-height:\s*([\d.]+)px/.exec(publishedStyle)
+            ?? /--st-diagram-label-line-height:\s*([\d.]+)px/.exec(publishedStyle))?.[1],
+        );
+        expect(Number.isFinite(labelLineHeight) && labelLineHeight >= 24).toBe(true);
         for (const label of labels) {
           const groups = label.querySelectorAll('[data-bundle-relation]');
           const count = groups.length === 0 ? label.querySelectorAll(':scope > span').length
             : 1 + label.querySelectorAll('[data-bundle-relation] div > span').length;
-          expect(rect(label).height).toBe(count * 24 + (groups.length === 0 ? 0 : 8 * (groups.length + 1)));
+          const actualHeight = rect(label).height;
+          const expectedHeight = count * labelLineHeight + (groups.length === 0 ? 0 : 8 * (groups.length + 1));
+          expect(Number.isFinite(actualHeight) && Number.isFinite(expectedHeight) && ulpDistance(actualHeight, expectedHeight) <= 1n).toBe(true);
         }
         const parent = (id: string) => input.view.groups[input.view.entityOccurrences[id]?.group ?? '']?.occurrence;
         let minGap = Infinity, minVerticalScreenGap = Infinity, minHorizontalScreenGap = Infinity;

@@ -29,7 +29,12 @@ export function isArchimateNode(document: SemanticDocument, node: SceneNodeModel
   return (node.kind === "card" || node.kind === "zone") && archimateEntityOf(document, node.entity) !== undefined;
 }
 
-function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): ArchimateSparxNodeInput {
+function nodeInput(
+  document: SemanticDocument,
+  node: SceneNodeModel,
+  measure: CardLineMeasure,
+  textScale?: number,
+): ArchimateSparxNodeInput {
   const text = node.presentation?.text;
   return {
     document,
@@ -45,12 +50,32 @@ function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: Ca
     zone: node.kind === "zone",
     collapsed: node.collapsed,
     measure,
+    ...(textScale === undefined || textScale === 1 ? {} : { textScale }),
   };
 }
 
+/**
+ * How much the painter raises this node's text on a phone drawing (hf-narrow r7
+ * L3, design §3): the layout's `narrowTypography.archimateScale`, which is 1 on
+ * every desktop view — so passing it never moves a wide byte.
+ */
+function textScaleOf(options: ArchimateFragmentOptions | undefined): number | undefined {
+  return options?.narrowTypography?.archimateScale;
+}
+
+/** The narrow typography of the scene that paints this node, when it has one. */
+export interface ArchimateFragmentOptions {
+  readonly narrowTypography?: import("../layout/narrowTypography.js").NarrowTypography | undefined;
+}
+
 /** The node's drawing in its own box coordinates (origin = top left of the node). */
-export function archimateNodeFragment(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): string {
-  return renderArchimateSparxCard(nodeInput(document, node, measure));
+export function archimateNodeFragment(
+  document: SemanticDocument,
+  node: SceneNodeModel,
+  measure: CardLineMeasure,
+  options?: ArchimateFragmentOptions,
+): string {
+  return renderArchimateSparxCard(nodeInput(document, node, measure, textScaleOf(options)));
 }
 
 export interface ArchimateEdgeOptions { readonly radius: number; readonly ink: string }
@@ -61,8 +86,13 @@ const paintOf = (edge: SceneEdgeModel, options: ArchimateEdgeOptions): Archimate
     : { occurrence: edge.occurrence, points: edge.points, spec: edge.archimate, radius: options.radius, ink: options.ink };
 
 /** The painted tab of an archimate@2 zone: exactly the box the live reader makes clickable to fold it. */
-export function archimateNodeTab(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): { readonly width: number; readonly height: number } | undefined {
-  return archimateZoneTab(nodeInput(document, node, measure));
+export function archimateNodeTab(
+  document: SemanticDocument,
+  node: SceneNodeModel,
+  measure: CardLineMeasure,
+  options?: ArchimateFragmentOptions,
+): { readonly width: number; readonly height: number } | undefined {
+  return archimateZoneTab(nodeInput(document, node, measure, textScaleOf(options)));
 }
 
 /**

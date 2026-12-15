@@ -259,8 +259,59 @@ const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(jo
 // over the 1,087-byte delta and is 56 bytes short on the 1,181-byte one, 384
 // KiB still leaves 968 there, so 385 KiB (394,240) keeps 1,992 bytes spare on
 // the worst CI reading.
-const rawBudget = 1437 * 1024;
-const gzipBudget = 385 * 1024;
+//
+// --- hf-narrow (PR #441) — the branch's own lot readings ---------------------
+// Recorded as measured on `fix/narrow-figure-hotfix`, on the main it was
+// branched from; the merge reading below supersedes them as the live budget.
+// PR #441 (phone DiagramSceneFigure) merged with #443: 1,376/364 KiB is the
+// base and the phone restack's own delta rides on the same renderer bundle, so
+// it is read off the merged build as well. That build measures 1,411,661 raw /
+// 371,724 gzip locally, +3,827 raw / +1,140 gzip over #443's reading, with the
+// review-core 0.2.1 that elements pins resolved from its nested install, as in
+// the lock. 1,380 KiB raw is the smallest whole-KiB step leaving at least 1 KiB
+// spare (1,459 bytes). Gzip takes 366 KiB rather than the 365 KiB its own 1 KiB
+// would allow (2,036 bytes spare), so that the documented CI zlib offset -
+// 1,907 bytes on the #441 reading - still leaves about 1 KiB spare.
+// PR #441 lots L3 and L4 merged: L3 prices the narrow profiles, typography and
+// flow badges on the same renderer bundle; L4 adds the `process@1` phone
+// serpent (`diagram-canvas/src/layout/processPhone.ts` plus the chain and
+// measure hooks in `layout/process.ts`). Each lot was measured on its own
+// branch (L3 1,426,665 raw / 376,552 gzip, L4 1,417,003 raw / 373,397 gzip);
+// the merged build is re-measured rather than added up, and it reads 1,430,357
+// raw / 377,651 gzip locally. Each cap keeps the larger of the two branch steps
+// - 1,395 KiB raw and 370 KiB gzip - as a base, then takes the smallest whole-
+// KiB step above the merged reading: 1,398 KiB raw (1,195 bytes spare) and
+// 372 KiB gzip (3,277 bytes spare), the latter two steps above its own 1 KiB so
+// that the documented CI zlib offset - ~1.9 KiB on the #441 reading - still
+// leaves about 1.3 KiB spare.
+// PR #441 lot L6a (safety floor — ArchiMate drawn width, plan refusal, narrow
+// 10 px edge-label/badge repricing and phone swimlane TB): measured locally at
+// 1,432,752 raw / 378,536 gzip (+2,395 raw / +885 gzip over L3+L4). Raw takes
+// the smallest whole-KiB step leaving at least 1 KiB spare: 1,401 KiB
+// (1,872 bytes spare). Gzip moves 372 -> 373 KiB (3,416 bytes spare locally) so
+// that the documented CI zlib offset (~1.9 KiB) still leaves ~1.5 KiB spare.
+// PR #441 lot L6c (text quality on the narrow path — whole-word wrapping in
+// diagram-canvas/src/presentation/narrowText.ts, the pair plan paying a text
+// deficit and giving up a gutter track): 1,440,153 raw / 380,926 gzip
+// (+7,401 raw / +2,390 gzip over L6a). Raw: 1,408 KiB (1,639 bytes spare).
+// Gzip: 375 KiB rather than 374 (1,026 bytes spare) so the documented CI zlib
+// offset still leaves about 1.1 KiB spare.
+//
+// --- merged: hf-narrow L1–L6 x main (#444/#445/#446 + archimate corridors) ----
+// The two lineages ship in the same kit, through the same DiagramSceneFigure,
+// so the merged build is re-measured rather than added up: it reads 1,495,213
+// raw / 401,548 gzip locally. Each cap takes the smallest whole-KiB step that
+// leaves at least 1 KiB of headroom: 1,462 KiB raw (1,497,088, 1,875 bytes
+// spare). Gzip takes 395 KiB (404,480) rather than the 394 KiB its own 1 KiB
+// would allow (1,908 bytes spare over local), because the documented CI zlib
+// offset - 1,907 bytes on the #441 reading - would leave 1 byte on 394 KiB;
+// 395 KiB leaves 1,025 bytes spare on that reading.
+// --- L6g: phone router gutters/cutouts + portrait legends + settling fix -----
+// Local measured 1,500,738 raw / 403,381 gzip (CI ~1,500,507 raw / ~404,715 gzip).
+// Raw: 1,467 KiB (1,502,208; 1,470 bytes spare). Gzip: 396 KiB (405,504;
+// ~789 bytes spare on the CI zlib reading, 2,123 bytes spare locally).
+const rawBudget = 1467 * 1024;
+const gzipBudget = 396 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }

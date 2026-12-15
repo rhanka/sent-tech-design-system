@@ -992,8 +992,21 @@ describe("H2.5 fold-aware nominal plan, plan cache, subtree memo (D-6), invarian
       expect(viaView, `stamped:${collapsed.join(",")}`).toBe(basePlanKey);
     }
 
-    // Unchanged by targetWidth and previousOrientation
-    expect(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 390 }, baseView)).toBe(basePlanKey);
+    // Unchanged by wide targetWidth and previousOrientation. hf-narrow
+    // Fix-1/2: at narrow widths (<= NARROW_MAX_WIDTH = 480) the nominal
+    // plan IS width-dependent (the restack re-solves the root grid), so
+    // the key includes the width there — a wide width and a phone width
+    // must never alias, and two phone widths must not alias either.
+    expect(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 1200 }, baseView)).toBe(basePlanKey);
+    expect(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 390 }, baseView)).not.toBe(basePlanKey);
+    expect(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 480 }, baseView)).not.toBe(basePlanKey);
+    expect(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 414 }, baseView))
+      .not.toBe(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 480 }, baseView));
+    // hf-narrow Fix-3: the host display scale sizes the narrow phone column,
+    // so it keys the narrow plan and leaves the wide key untouched.
+    expect(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 390, maxDisplayScale: 0.62 }, baseView))
+      .not.toBe(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 390 }, baseView));
+    expect(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 1200, maxDisplayScale: 0.62 }, baseView)).toBe(basePlanKey);
     expect(
       computeCompositionPlanKey(
         exA.document,

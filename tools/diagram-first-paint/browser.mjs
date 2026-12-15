@@ -9,7 +9,7 @@ const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 const { buildHarness, root } = await import('./build.mjs');
 const { viewportCases, expectedLegendAnchor, expectedLegendStyles, expectedVisibleCounts, foldTargets } = await import('./scenes.js');
-const { segmentInterval, exposedSegments, sharedTrackCovers, categoryToneFindings, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, headOverlapFindings, roundedElbowFindings, linkStrokeWidthFindings, legendFindings, verticalEconomyFindings } = await import('./geometry.mjs');
+const { segmentInterval, exposedSegments, sharedTrackCovers, categoryToneFindings, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, headOverlapFindings, measuredCardFindings, roundedElbowFindings, linkStrokeWidthFindings, legendFindings, verticalEconomyFindings } = await import('./geometry.mjs');
 const { preview } = await import('vite');
 const { default: puppeteer } = await import('puppeteer-core');
 const assert = (await import('node:assert/strict')).default;
@@ -225,9 +225,17 @@ function measure() {
       if (!card) return [];
       const headerText = card.querySelector('.st-diagramCardHeader-text');
       const bodyArea = card.querySelector('.st-diagramCard-body');
+      // L6f: the width the card stamps for itself, in world px — the plan's
+      // inline stamp on a measured phone card, else the anatomy token it
+      // resolves. The portrait rule prices the painted box on this value, so a
+      // narrowed card is judged against the width it declares, never against
+      // the frozen 460/352 anatomy.
+      const stamped = /(?:^|;)\s*width:\s*(-?[\d.]+)px/.exec(card.getAttribute('style') ?? '');
+      const resolved = /^(-?[\d.]+)px$/.exec(getComputedStyle(card).getPropertyValue('--st-component-diagramCard-width').trim());
       return [{
         id: element.dataset.sceneOccurrence,
         card: box(card),
+        authoredWidth: stamped !== null ? Number(stamped[1]) : resolved !== null ? Number(resolved[1]) : null,
         headerText: headerText ? box(headerText) : null,
         bodyArea: bodyArea ? box(bodyArea) : null,
         titleLines: [...card.querySelectorAll('.st-diagramCard-title')].map(box),
@@ -356,14 +364,23 @@ function check(state, scene, viewportWidth) {
   if (counts.expectEdges || counts.expectLabels) {
     if (counts.expectEdges) assert.ok(state.paths.length > 0, 'scene must have connectors');
     if (counts.expectLabels) assert.ok(state.labels.length > 0, 'scene must have labels');
+  } else if (state.portrait) {
+    // L6f (owner decision): the phone first paint prices the card the host
+    // paints. The rendered card box must equal the width that card stamps, and
+    // the body ink must be centred in the card's own body slot and inside the
+    // card box — the frozen 460 × 200 / 352 × 154 anatomy rules below stay the
+    // desktop contract only, so the 1440 px evidence does not move.
+    assert.deepEqual(measuredCardFindings({ cardSlots: state.cardSlots, labels: state.labels,
+      bodyText: 'First paint', scale: state.scale, epsilon, inkTolerance: 2,
+      centredTitle: scene === 'three-cards-compact' }), [], 'measured phone card anatomy');
   } else if (scene === 'three-cards-compact') {
     // DE-1 compact-face gate: 352 × 154 cards, centred body centre within
-    // 1/64 px of body-area centre, title and body inside slots at desktop
-    // and phone widths.
+    // 1/64 px of body-area centre, title and body inside slots — the desktop
+    // contract (portrait is priced by `measuredCardFindings` above).
     assert.deepEqual(compactCardFindings({ cardSlots: state.cardSlots, labels: state.labels,
       bodyText: 'First paint', expectedWidth: 352, expectedHeight: 154, scale: state.scale, epsilon, inkTolerance: 2 }), [], 'compact card anatomy');
   } else {
-    // Owner card-body-centring: every card centres its single-line
+    // Owner card-body-centring, desktop: every card centres its single-line
     // `First paint` body ink horizontally in the frozen body box
     // (centre-x 232 card px) and drops the block by half the spare space
     // (ink inside [104, 172] card px vertically — never top- or

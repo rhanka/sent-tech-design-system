@@ -62,6 +62,116 @@ export function sharedTrackCovers(box, a, b, segments, tolerance) {
 
 
 /**
+ * L6f (owner decision on the phone first paint): at portrait the gate prices
+ * the card the host actually paints instead of the frozen 460 × 200 / 352 × 154
+ * anatomy. The measured phone card states its own width — the plan stamp in the
+ * card's inline style, else the anatomy token it resolves — so the rule reads
+ * three things from the DOM and keeps the same intent as the desktop one:
+ *
+ * 1. the painted card box equals the stamped authored width (`authoredWidth`
+ *    world px × `scale`, within `max(epsilon, 0.5)` CSS px, the tolerance the
+ *    compact rule already allows for a scaled box);
+ * 2. the body ink is centred in the card's own body slot on both axes
+ *    (within `inkTolerance` CSS px — the slot centres the line box, not the
+ *    glyphs, so a single line sits a fraction off the slot centre), and stays
+ *    inside that slot horizontally and inside the card box on both axes;
+ * 3. the compact/measured title slot (`headerText` and `titleLines`) and title
+ *    ink exist, the title ink stays inside `headerText` on both axes — vertical
+ *    containment within `headerInkSlack`, because the ink rect is a *line box*,
+ *    not a border box (see below) — and when `centredTitle` is set (compact
+ *    portrait) the title ink is centred in `headerText`.
+ *
+ * `compactCardFindings` prices the same title slot the same way, so the 1440 px
+ * evidence of this gate keeps passing on the measured overhang rather than on a
+ * weaker rule (`narrow-safety-floor-desktop-base.json` still matches its 16
+ * serialized SVGs byte for byte). Returns the defects, empty when the scene is
+ * sound.
+ *
+ * `headerInkSlack` (CSS px) prices the one overhang a title legitimately paints:
+ * the text node's client rect is its line box, `line-height` tall, while
+ * `headerText` is the header's content box, so the ink overhangs by the
+ * half-leading the card leaves — 0.485 px above and 0.197 px below a 20.17 px
+ * header on the phone card at 390 px (0.69 px of line height, asymmetric
+ * because the two rects round independently). One CSS px is 2× that measured
+ * overhang and half the 2.09 px the r7 report slipped through (ink 101–107
+ * against a header bottom of 98.91), so a title that leaves its header is
+ * caught while a title that merely overhangs its line box is not.
+ */
+export function measuredCardFindings({ cardSlots, labels, bodyText = 'First paint', scale, epsilon = 1 / 64, inkTolerance = 2, headerInkSlack = 1, centredTitle = false }) {
+  const findings = [];
+  if (cardSlots.length === 0) return ['measured scene has no rendered cards'];
+  for (const slot of cardSlots) {
+    if (!Number.isFinite(slot.authoredWidth) || !(slot.authoredWidth > 0)) {
+      findings.push(`card ${slot.id} stamps no authored width`);
+    } else {
+      const want = slot.authoredWidth * scale;
+      if (Math.abs(slot.card.width - want) > Math.max(epsilon, 0.5)) {
+        findings.push(`card ${slot.id} painted width ${slot.card.width} != authored ${want}`);
+      }
+    }
+    if (!slot.bodyArea || slot.bodyLines.length === 0) {
+      findings.push(`card ${slot.id} missing measured body slot`);
+    } else {
+      const areaCx = (slot.bodyArea.left + slot.bodyArea.right) / 2;
+      const areaCy = (slot.bodyArea.top + slot.bodyArea.bottom) / 2;
+      const bodyInk = labels.filter(label => label.id === bodyText
+        && label.left >= slot.card.left - inkTolerance && label.right <= slot.card.right + inkTolerance
+        && label.top >= slot.card.top - inkTolerance && label.bottom <= slot.card.bottom + inkTolerance);
+      if (bodyInk.length === 0) {
+        findings.push(`card ${slot.id} has no "${bodyText}" body ink`);
+      } else {
+        for (const ink of bodyInk) {
+          const inkCx = (ink.left + ink.right) / 2;
+          const inkCy = (ink.top + ink.bottom) / 2;
+          if (Math.abs(inkCx - areaCx) > inkTolerance) {
+            findings.push(`card ${slot.id} body ink off-centre-x: ${inkCx} != ${areaCx}`);
+          }
+          if (Math.abs(inkCy - areaCy) > inkTolerance) {
+            findings.push(`card ${slot.id} body ink off-centre-y: ${inkCy} != ${areaCy}`);
+          }
+          if (ink.left < slot.bodyArea.left - epsilon || ink.right > slot.bodyArea.right + epsilon) {
+            findings.push(`card ${slot.id} body ink outside the body slot`);
+          }
+          if (ink.left < slot.card.left - epsilon || ink.right > slot.card.right + epsilon
+            || ink.top < slot.card.top - epsilon || ink.bottom > slot.card.bottom + epsilon) {
+            findings.push(`card ${slot.id} body ink outside the card box`);
+          }
+        }
+      }
+    }
+    if (!slot.headerText || slot.titleLines.length === 0) {
+      findings.push(`card ${slot.id} missing measured title slot`);
+    }
+    const titleInk = labels.filter(label => label.id !== bodyText
+      && label.left >= slot.card.left - inkTolerance && label.right <= slot.card.right + inkTolerance
+      && label.top >= slot.card.top - inkTolerance && label.bottom <= slot.card.bottom + inkTolerance);
+    if (titleInk.length === 0) {
+      findings.push(`card ${slot.id} has no title ink`);
+    } else if (slot.headerText) {
+      const headerCx = (slot.headerText.left + slot.headerText.right) / 2;
+      for (const ink of titleInk) {
+        // r7 P2: the vertical bounds are the *header's*, not the card's. A card
+        // is 61.69 tall on the phone while its header is 20.17, so pricing the
+        // title against the card let a title whose ink starts 2.09 px past the
+        // header bottom pass; the header box is what the title slot reserves.
+        if (ink.left < slot.headerText.left - epsilon || ink.right > slot.headerText.right + epsilon
+          || ink.top < slot.headerText.top - headerInkSlack || ink.bottom > slot.headerText.bottom + headerInkSlack
+          || ink.top < slot.card.top - epsilon || ink.bottom > slot.card.bottom + epsilon) {
+          findings.push(`card ${slot.id} title ink outside header slot`);
+        }
+        if (centredTitle) {
+          const inkCx = (ink.left + ink.right) / 2;
+          if (Math.abs(inkCx - headerCx) > inkTolerance) {
+            findings.push(`card ${slot.id} title ink off-centre: ${inkCx} != ${headerCx}`);
+          }
+        }
+      }
+    }
+  }
+  return findings;
+}
+
+/**
  * Owner card-body-centring: every card centres its body ink horizontally in
  * the frozen body box and drops a short block by half the spare space. The
  * three-cards scene carries the same single-line `First paint` body on
@@ -105,9 +215,11 @@ export function centredBodyFindings({ nodes, labels, text, bodyCx, minTop, maxBo
  * block within 1/64 px of body-area centre on both axes, and title/body text
  * ink strictly inside their slots and inside the card box (including at phone
  * width). `expectedWidth`/`expectedHeight` are card px scaled by `scale`;
- * `epsilon` is the CSS precision bound (default 1/64 px).
+ * `epsilon` is the CSS precision bound (default 1/64 px); `headerInkSlack` is
+ * the line-box overhang the title ink may paint past its header (see
+ * `measuredCardFindings`), 0.62 px measured on the compact desktop card at 1440.
  */
-export function compactCardFindings({ cardSlots, labels, bodyText = 'First paint', expectedWidth = 352, expectedHeight = 154, scale, epsilon = 1 / 64, inkTolerance = 2 }) {
+export function compactCardFindings({ cardSlots, labels, bodyText = 'First paint', expectedWidth = 352, expectedHeight = 154, scale, epsilon = 1 / 64, inkTolerance = 2, headerInkSlack = 1 }) {
   const findings = [];
   if (cardSlots.length === 0) return ['compact scene has no rendered cards'];
   for (const slot of cardSlots) {
@@ -165,7 +277,12 @@ export function compactCardFindings({ cardSlots, labels, bodyText = 'First paint
     } else if (slot.headerText) {
       const headerCx = (slot.headerText.left + slot.headerText.right) / 2;
       for (const ink of titleInk) {
+        // r7 P2 (same rule as `measuredCardFindings`): vertical containment is
+        // the header's, and the ink is a line box one half-leading taller than
+        // it — 0.62 px above / 0.252 px below a 25.79 px header at 1440, one
+        // world px at scale 0.62.
         if (ink.left < slot.headerText.left - epsilon || ink.right > slot.headerText.right + epsilon
+            || ink.top < slot.headerText.top - headerInkSlack || ink.bottom > slot.headerText.bottom + headerInkSlack
             || ink.top < slot.card.top - epsilon || ink.bottom > slot.card.bottom + epsilon) {
           findings.push(`card ${slot.id} title ink outside header slot`);
         }

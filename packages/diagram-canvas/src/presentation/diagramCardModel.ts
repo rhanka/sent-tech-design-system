@@ -1,4 +1,5 @@
 import { DIAGRAM_SCENE_SPACING as spacing } from '../layout/spacing.generated.js';
+import { narrowMinWidthForLines, narrowWidestWord, narrowWrapWords, type NarrowWidthOf } from "./narrowText.js";
 import { getDiagramGlyph } from "./registry.js";
 /**
  * DiagramCard shared model — geometry, projection and line layout (DC-1).
@@ -115,6 +116,14 @@ export const CARD_GEOMETRY_V2 = {
 export function anatomyCardGeometry(anatomy: DiagramAnatomy | undefined): typeof CARD_GEOMETRY | typeof CARD_GEOMETRY_V2 {
   return anatomy === "v2" ? CARD_GEOMETRY_V2 : CARD_GEOMETRY;
 }
+
+/**
+ * Title lines a phone card keeps (design §2, hf-narrow r7 L2b). The narrow card
+ * retires its kicker and measures its own height; the title is what carries the
+ * card's meaning, so it keeps two lines and the rest is shortened with `…`,
+ * never wrapped into a box the phone would have to scroll.
+ */
+export const NARROW_MOBILE_TITLE_LINES = 2;
 
 /**
  * Owner 02/12 — complete wrapper boxes. A folded container is a COMPLETE
@@ -268,6 +277,14 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly height?: number;
   readonly entityId: string;
   readonly kicker?: string;
+  /**
+   * hf-narrow L6d/L6e: the zone kicker the phone narrow path retires from the
+   * header, arriving on the collapsed zone card. It is never painted as a line
+   * — the 22 px kicker was the smallest text of the drawing — but it stays the
+   * first line of the card's accessible name and tooltip (`cardFullText`), so
+   * retiring it visually never removes it from the scene.
+   */
+  readonly kickerTitle?: string;
   readonly title: string;
   /** Body lines in order; trailing `detailCount` lines render secondary. */
   readonly body: readonly string[];
@@ -320,6 +337,26 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly complete?: "description" | "subtitle";
   /** Width already reserved by scene placement for a complete folded card. */
   readonly foldedWidth?: number;
+  /**
+   * Phone card anatomy (design §2, hf-narrow r7 L2b): the kicker line is folded
+   * away and the secondary line with it, so the smallest text the card paints is
+   * its **body**; the box is then the height those lines need instead of a
+   * pinned `154`/`200`, which is what lets seven zones fit a 9:16 frame.
+   *
+   * Only a paired phone drawing sets it (`NarrowProfilePlan` accepted and the
+   * host opted in), never a wide view (design §7: "ne pas compacter les cartes
+   * sans appariement effectif").
+   */
+  readonly narrowMobile?: boolean;
+  /**
+   * Width the scene measured for this card, when it is not the anatomy width
+   * (design §1/§2, hf-narrow r7 L5). A paired phone row lays its cards out at
+   * the width the corridor budget affords, so the card must wrap and measure its
+   * lines at that width instead of the pinned `460`/`352` and overflow the zone
+   * frame it sits in. The static painter has always passed it (`cardPropsAt`);
+   * the DOM hosts now do too, and only where the engine measured a phone card.
+   */
+  readonly width?: number;
 }
 
 export type CardResolveResult =
@@ -340,6 +377,14 @@ export interface ProjectCardOptions {
    * `"left"`; centred scenes pass `"center"`.
    */
   readonly align?: "left" | "center";
+  /**
+   * Phone card anatomy (design §2, hf-narrow r7 L2b): the projection drops the
+   * kicker line and the secondary (`detail`) line, so the card paints its title
+   * and its body only and the body becomes the smallest text of the drawing.
+   * The measurer and every painter pass the same flag, so the box a level was
+   * measured with is the box it paints in.
+   */
+  readonly narrowMobile?: boolean;
 }
 
 /**
@@ -357,6 +402,7 @@ export function projectCardProps(
   if (presentation === undefined || presentation.form !== "card") return { kind: "label" };
   const title = presentation.text.title ?? "";
   if (title === "") return { kind: "label" };
+  const mobile = opts.narrowMobile === true;
   const bodyLines: string[] = [];
   if (presentation.text.body !== undefined && presentation.text.body !== "") {
     bodyLines.push(presentation.text.body);
@@ -398,6 +444,7 @@ export function projectCardProps(
         const align = presentation.align ?? opts.align;
         return align === undefined ? {} : { align };
       })(),
+      ...(mobile ? { narrowMobile: true } : {}),
     },
   };
 }
@@ -997,11 +1044,18 @@ function wrapCardFooter(text: string, width: number, measure: CardLineMeasure): 
 }
 
 /** Full, untruncated text for tooltips, assistive technology and fallbacks. */
-export function cardFullText(props: { entityId?: string; title: string; body: readonly string[]; kicker?: string | undefined; footer?: string | undefined }): string {
-  return [props.kicker, props.title, ...props.body, props.footer].filter(Boolean).join('\n');
+export function cardFullText(props: {
+  entityId?: string;
+  title: string;
+  body: readonly string[];
+  kicker?: string | undefined;
+  kickerTitle?: string | undefined;
+  footer?: string | undefined;
+}): string {
+  return [props.kicker ?? props.kickerTitle, props.title, ...props.body, props.footer].filter(Boolean).join('\n');
 }
-export function zoneFullText(props: { entityId?: string; title: string; collapsed?: boolean; subtitle?: string | undefined; description?: string | undefined; kicker?: string | undefined; footer?: string | undefined }): string {
-  return [props.kicker, props.title, props.subtitle, props.description, props.footer].filter(Boolean).join('\n');
+export function zoneFullText(props: { entityId?: string; title: string; collapsed?: boolean; subtitle?: string | undefined; description?: string | undefined; kicker?: string | undefined; kickerTitle?: string | undefined; footer?: string | undefined }): string {
+  return [props.kicker ?? props.kickerTitle, props.title, props.subtitle, props.description, props.footer].filter(Boolean).join('\n');
 }
 
 /**
@@ -1061,6 +1115,155 @@ export const WRAP_TOLERANCE = 0.01;
 export function wrapSlot(text: string, role: "kicker" | "title" | "body" | "footer", width: number, measure: CardLineMeasure): string[] {
   if (text.trim() === "") return [];
   return [...measure(text, role, width + WRAP_TOLERANCE, Number.MAX_SAFE_INTEGER).lines];
+}
+
+/**
+ * hf-narrow Fix-3: wrap at word boundaries only (the measurer's break
+ * opportunities: spaces and the `·/_.-` separators), never inside a word.
+ * A word wider than `width` on its own is shortened with `…` — the last
+ * resort, never a mid-word break. Lines are identical to {@link wrapSlot}
+ * whenever every word fits. A measurer without per-line widths keeps
+ * {@link wrapSlot}.
+ */
+export function wrapAtWords(text: string, role: "kicker" | "title" | "body" | "footer", width: number, measure: CardLineMeasure): string[] {
+  if (text.trim() === "") return [];
+  const widthOf = (line: string): number | undefined => measure(line, role, Number.MAX_SAFE_INTEGER, 1).lineWidths?.[0];
+  if (widthOf(text) === undefined) return wrapSlot(text, role, width, measure);
+  const limit = width + WRAP_TOLERANCE;
+  const words = createCardMeasure((line) => widthOf(line) ?? 0, "word-wrap", false);
+  return words(text, role, limit, Number.MAX_SAFE_INTEGER).lines.map((line) => {
+    if ((widthOf(line) ?? 0) <= limit) return line;
+    const chars = [...line];
+    while (chars.length > 1 && (widthOf(chars.join("").trimEnd() + "…") ?? 0) > limit) chars.pop();
+    return chars.join("").trimEnd() + "…";
+  });
+}
+
+/**
+ * PR #441 L6c: the width of a run at a role, from a measurer that reports
+ * per-line widths. `undefined` when the measurer cannot (a caller that
+ * supplies only measured `LineMeasurer` output keeps the historical wrap).
+ */
+function narrowRoleWidthOf(
+  role: "kicker" | "title" | "body" | "footer",
+  measure: CardLineMeasure,
+): NarrowWidthOf | undefined {
+  const probe = measure("Mm", role, Number.MAX_SAFE_INTEGER, 1).lineWidths;
+  if (probe === undefined) return undefined;
+  return (line: string) => measure(line, role, Number.MAX_SAFE_INTEGER, 1).lineWidths?.[0] ?? 0;
+}
+
+/**
+ * PR #441 L6c (design §2): a fixed slot on the narrow path keeps whole words.
+ * `truncateSlot` measured with the scene's word-breaking measurer, so a card
+ * title too wide for its box came out as « Composan | ts »; this wraps at the
+ * painter’s break opportunities (spaces and the `·/_.-` separators), keeps at
+ * most `budget` lines, and cuts the tail with `…` — the same diagnostic
+ * `truncateSlot` reported. A measurer without per-line widths keeps
+ * {@link truncateSlot}.
+ */
+function narrowSlotLines(
+  text: string,
+  role: "kicker" | "title" | "body" | "footer",
+  width: number,
+  budget: number,
+  measure: CardLineMeasure,
+  report: (diagnostic: { neededPx: number; allocatedPx: number; text: string; severity: "info"; reason: "truncated"; hiddenLength: number }) => void,
+): string[] {
+  const widthOf = narrowRoleWidthOf(role, measure);
+  if (widthOf === undefined) return truncateSlot(text, role, width, budget, measure, report);
+  const wrap = narrowWrapWords(text, width + WRAP_TOLERANCE, budget, widthOf);
+  const lines = [...wrap.lines];
+  if (wrap.truncated || wrap.overflowing) {
+    report({
+      neededPx: lines.length * lineBoxHeight(CARD_GEOMETRY[role].size),
+      allocatedPx: budget * lineBoxHeight(CARD_GEOMETRY[role].size),
+      text,
+      severity: "info",
+      reason: "truncated",
+      hiddenLength: Math.max(1, text.length - lines.join(" ").replaceAll("…", "").length),
+    });
+  }
+  return lines;
+}
+
+/**
+ * PR #441 L6c (design §2): a zone header on the phone narrow path wraps at
+ * spaces, never ends in `…`, and the band grows under it (`headerSlotGeometry`
+ * counts the lines). A word wider than the band takes its line whole and the
+ * overflow is reported: the engine sizes the zone on
+ * {@link narrowHeaderWordPx} and refuses the pair it cannot pay.
+ */
+function narrowHeaderLines(
+  text: string,
+  role: "kicker" | "title",
+  width: number,
+  measure: CardLineMeasure,
+  report: (diagnostic: { neededPx: number; allocatedPx: number; text: string; severity: "info"; reason: "truncated"; hiddenLength: number }) => void,
+): readonly string[] {
+  const widthOf = narrowRoleWidthOf(role, measure);
+  if (widthOf === undefined) return wrapAtWords(text, role, width, measure);
+  const wrap = narrowWrapWords(text, width + WRAP_TOLERANCE, Number.MAX_SAFE_INTEGER, widthOf);
+  const need = Math.max(narrowWidestWord(text, widthOf), narrowMinWidthForLines(text, NARROW_MOBILE_TITLE_LINES, widthOf));
+  if (need > width + WRAP_TOLERANCE) {
+    report({
+      neededPx: need,
+      allocatedPx: width,
+      text,
+      severity: "info",
+      reason: "truncated",
+      hiddenLength: 0,
+    });
+  }
+  return wrap.lines;
+}
+
+/**
+ * PR #441 L6c (design §2): the width a title needs, against the band the phone
+ * anatomy gives it — the measurement the engine refuses a pair on.
+ *
+ * The painter never splits a word, so a title that needs more band than its box
+ * has is the box's problem: a zone header must fit its widest word *and* its
+ * whole text in two lines (it is never cut with `…`), a card title must fit its
+ * widest word (a third line is cut at a word boundary). `undefined` when the
+ * painted title needs nothing more.
+ */
+export function narrowTitleOverflow(
+  presentation: (CardPresentationInput & ZonePresentationInput & DepthPinned) | undefined,
+  opts: {
+    readonly entityId: string;
+    readonly collapsed: boolean;
+    readonly width: number | undefined;
+    readonly measure: CardLineMeasure;
+    readonly containerPadding?: number;
+  },
+): { readonly neededPx: number; readonly allocatedPx: number } | undefined {
+  if (presentation === undefined) return undefined;
+  const title = presentation.text.title ?? "";
+  if (title.trim() === "") return undefined;
+  const widthOf = narrowRoleWidthOf("title", opts.measure);
+  if (widthOf === undefined) return undefined;
+  const zone = presentation.form === "container" || presentation.form === "legend";
+  const resolvedGlyph = () => ({ face: "" });
+  const projected = zone
+    ? projectZoneProps(presentation, { entityId: opts.entityId, collapsed: opts.collapsed,
+        ...(opts.containerPadding === undefined ? {} : { containerPadding: opts.containerPadding }),
+        ...(opts.width === undefined ? {} : { width: opts.width }),
+        toggleLabel: "toggle", resolveGlyph: resolvedGlyph, narrowMobile: true })
+    : projectCardProps(presentation, { entityId: opts.entityId, resolveGlyph: resolvedGlyph, narrowMobile: true });
+  if (projected.kind === "label") return undefined;
+  let band = 0;
+  if (projected.kind === "zone") {
+    const zoneLayout = layoutZone({ ...projected.props, autoSize: true, completeText: true }, opts.measure);
+    band = zoneLayout.header?.headerTextWidth ?? zoneLayout.card?.headerTextWidth ?? 0;
+  } else {
+    const cardLayout = layoutCard({ ...projected.props, autoSize: true, completeText: true,
+      ...(opts.width === undefined ? {} : { width: opts.width }) }, opts.measure);
+    band = cardLayout.headerTextWidth;
+  }
+  const needed = Math.max(narrowWidestWord(title, widthOf),
+    zone ? narrowMinWidthForLines(title, NARROW_MOBILE_TITLE_LINES, widthOf) : 0);
+  return needed > band + WRAP_TOLERANCE ? { neededPx: needed, allocatedPx: band } : undefined;
 }
 
 /** Header text start and measure of a card box `width` wide (one derivation for every card). */
@@ -1172,7 +1375,16 @@ function layoutCardAt(
   // Owner 02/12 — a complete box (folded container) sizes itself to hold its
   // full text; every other card keeps the frozen anatomy box.
   const complete = props.complete !== undefined;
-  const g: CardGeometry = complete ? { ...base, ...completeCardBox(props, measure, anatomy, hasIcon, toggle, bodyMode) } : base;
+  // hf-narrow r7 L2b (design §2): the phone card is measured, not pinned. Its
+  // height floor drops to zero so `completeHeight` below is the box, and its
+  // kicker slot is retired — the body is then the smallest text it paints, which
+  // is the size the readability floor prices.
+  const mobile = props.narrowMobile === true && props.complete === undefined;
+  const pinned: CardGeometry = complete ? { ...base, ...completeCardBox(props, measure, anatomy, hasIcon, toggle, bodyMode) } : base;
+  // hf-narrow r7 L5 (design §1): a paired phone row measures its cards at the
+  // width the corridor budget affords, so the card must wrap its lines there.
+  const sized: CardGeometry = props.width === undefined ? pinned : { ...pinned, width: props.width };
+  const g: CardGeometry = mobile ? { ...sized, height: 0 } : sized;
   const contentTop = g.borderWidth + g.padding;
   const contentRight = g.width - g.borderWidth - g.padding;
   const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle, props.completeText);
@@ -1195,7 +1407,7 @@ function layoutCardAt(
     });
   }
 
-  const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
+  const kickerTexts = props.kicker === undefined || mobile ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
   const footerWidth = contentRight - g.headerInset;
   const footerTexts = props.footer === undefined ? []
     : props.legacyFooterCaption === true && !props.completeText
@@ -1210,7 +1422,10 @@ function layoutCardAt(
     : lineBoxHeight(g.footer.size) + g.ruleHeight + 2 * g.ruleMargin + g.borderWidth + g.footerBottomInset;
   const titleBudget = Math.max(1, Math.min(g.allocatedLines.title, Math.floor((g.height - contentTop - g.gap - footerReserve
     - (props.body.length > 0 ? lineBoxHeight(g.body.size) : 0) - kickerTexts.length * lineBoxHeight(g.kicker.size)) / lineBoxHeight(g.title.size))));
-  const titleTexts = fitSlot(props.title, "title", headerTextWidth, titleBudget);
+  const titleTexts = mobile
+    ? narrowSlotLines(props.title, "title", headerTextWidth, NARROW_MOBILE_TITLE_LINES, measure,
+      diagnostic => diagnostics.push({ ...diagnostic, code: "card-overflow", slot: "title", entityId: props.entityId }))
+    : fitSlot(props.title, "title", headerTextWidth, titleBudget);
   // Optional slots (review pass 2, item 10): one shared derivation — the
   // 70 px icon floor applies only when the icon is present, and the text
   // band is centred in the block exactly like the Svelte header row.
@@ -1246,21 +1461,38 @@ function layoutCardAt(
   // (owner card-body-centring): each line anchors middle at the box centre.
   const bodyAnchor: "start" | "middle" = "middle";
   const bodyLineX = bodyTextX + bodyWidth / 2;
+  /*
+   * hf-narrow r7 L2b (design §2): a phone card hides its secondary lines — the
+   * detail tail of the body — while the full text stays in the props, so the
+   * card keeps the accessible name it always had (cardFullText).
+   */
+  const bodyLinesForPaint = mobile && (props.detailCount ?? 0) > 0
+    ? props.body.slice(0, Math.max(0, props.body.length - (props.detailCount ?? 0)))
+    : props.body;
   const wrappedBody: string[] = [];
   let detailLines = 0;
-  for (const [bodyIndex, line] of props.body.entries()) {
+  for (const [bodyIndex, line] of bodyLinesForPaint.entries()) {
     const measured = measure(line, "body", bodyWidth, g.allocatedLines.body);
     wrappedBody.push(...measured.lines);
-    if (bodyIndex >= props.body.length - (props.detailCount ?? 0)) detailLines += measured.lines.length;
+    if (bodyIndex >= bodyLinesForPaint.length - (props.detailCount ?? 0)) detailLines += measured.lines.length;
   }
   const bodySlot = subtitleMode ? "collapsed-subtitle" : "body";
-  const bodySourceText = props.body.join("\n");
-  const completeBody = props.completeText ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
+  const bodySourceText = bodyLinesForPaint.join("\n");
+  const completeBody = props.completeText || mobile ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
   const completeHeight = bodyY + (completeBody?.length ?? 0) * bodyHeight
     + (props.footer === undefined
       ? g.borderWidth + g.padding
       : footerReserve + extraFooterLines * footerHeight);
-  const height = props.completeText ? Math.max(g.height, props.height ?? 0, completeHeight) : g.height + extraFooterLines * footerHeight;
+  /*
+   * A phone card is measured by the lines it paints (design §1/§2), and the
+   * painter then keeps the box the scene sized for it: `props.height` is that
+   * box, so the DOM card never grows past its node and never collapses it.
+   */
+  const height = mobile
+    ? Math.max(g.height, props.height ?? 0, completeHeight)
+    : props.completeText
+      ? Math.max(g.height, props.height ?? 0, completeHeight)
+      : g.height + extraFooterLines * footerHeight;
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin
@@ -1555,6 +1787,16 @@ export interface DiagramZoneProps extends LegacyFooterCaption {
   readonly anatomy?: DiagramAnatomy;
   readonly entityId: string;
   readonly kicker?: string;
+  /**
+   * hf-narrow L6d (design §1 budget, §2 anatomy): the zone kicker the phone
+   * narrow path retires from the header. It is not painted as a line — the
+   * 22 px kicker was the smallest text of the drawing, so it set the design
+   * scale at `10 / 22` and no two-up row could clear it — but it stays
+   * readable in the frame's accessible name, its tooltip (`zoneFullText`) and
+   * the static SVG's `aria-description`. `projectZoneProps` fills it, and only
+   * on the phone path, so the kicker never disappears from the scene.
+   */
+  readonly kickerTitle?: string;
   readonly title: string;
   readonly subtitle?: string;
   /**
@@ -1606,6 +1848,13 @@ export interface DiagramZoneProps extends LegacyFooterCaption {
   readonly width?: number;
   readonly height?: number;
   readonly foldedWidth?: number;
+  /**
+   * PR #441 L6c (design §2): paint this zone with the phone narrow anatomy —
+   * the header wraps at whole words and never ends in `…` (the band grows), and
+   * the frame is sized on its widest header word. `projectZoneProps` fills it
+   * from the same flag that retires the kicker, so measurement and paint agree.
+   */
+  readonly narrowMobile?: boolean;
 }
 
 /**
@@ -1627,6 +1876,9 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
     ...(props.anatomy === undefined ? {} : { anatomy: props.anatomy }),
     entityId: props.entityId,
     ...(props.kicker === undefined ? {} : { kicker: props.kicker }),
+    // hf-narrow L6d/L6e: the retired kicker stays the first line of the folded
+    // card’s accessible name (see `cardFullText`), never a painted line.
+    ...(props.kickerTitle === undefined ? {} : { kickerTitle: props.kickerTitle }),
     title: props.title,
     body,
     ...(props.footer === undefined ? {} : { footer: props.footer }),
@@ -1819,7 +2071,17 @@ export function layoutZone(
   // Expanded frame.
   const width = props.width ?? g.collapsedWidth;
   const contentRight = x + width - g.contentInsetInline;
-  const hasIcon = !suppressed && props.icon !== undefined && props.iconGlyph !== undefined;
+  // PR #441 L6c (design §2): on the phone the header title owns the whole band.
+  // The wide anatomy spends 178 of a zone on the row it does not read: the icon
+  // block (`headerInset + iconSize + iconTextGap` = 102) plus the frozen folded
+  // reserve (`headerTextInset − 102` = 76), 65 % of a 272 px phone column — which
+  // is what left « Coordination » (209 px at the phone title size) no band to
+  // sit in and made the painter cut it. L6d retired the kicker line for the same
+  // reason; the icon is retired from the phone header for the band. The zone
+  // keeps its name, its toggle keeps its 32 px box in the corner, and the wide
+  // anatomy is untouched.
+  const narrowHeaderBand = props.narrowMobile === true;
+  const hasIcon = !suppressed && props.icon !== undefined && props.iconGlyph !== undefined && !narrowHeaderBand;
   const headerTextX = hasIcon ? x + g.headerInset + g.iconSize + g.iconTextGap : x + g.headerInset;
   // Kit header rule: with the icon and the toggle room both present,
   // kicker/title wrap at `width − 178` (314 px at the PEOPLE width 492).
@@ -1827,9 +2089,11 @@ export function layoutZone(
   // toggle there is no inline-end reservation — the 178 applies only when
   // icon and toggle are both there.
   const rightHeaderReserve =
-    props.toggleLabel === undefined
-      ? g.headerInset
-      : g.headerTextInset - (g.headerInset + g.iconSize + g.iconTextGap);
+    narrowHeaderBand
+      ? props.toggleLabel === undefined ? g.headerInset : g.toggleBoxSize + 2 * g.toggleInset
+      : props.toggleLabel === undefined
+        ? g.headerInset
+        : g.headerTextInset - (g.headerInset + g.iconSize + g.iconTextGap);
   const headerTextWidth = Math.max(0, x + width - headerTextX - rightHeaderReserve);
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const headerAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
@@ -1844,8 +2108,25 @@ export function layoutZone(
   // Owner 02/12 — complete wrapper boxes: the kicker and the title of an
   // unfolded zone are never shortened with `…`; they wrap and the header
   // block (hence the frame) grows to hold every line.
-  const kickerTexts = props.kicker === undefined ? [] : wrapSlot(props.kicker, "kicker", headerTextWidth, measure);
-  const titleTexts = wrapSlot(props.title, "title", headerTextWidth, measure);
+  // hf-narrow Fix-3 (P1-A): a complete (narrow) zone header breaks at word
+  // boundaries only; the engine widens the phone column to its widest word,
+  // so a word wider than the header is ellipsized as a last resort, never
+  // broken mid-word. Wide headers keep the shared wrap.
+  //
+  // PR #441 L6c: on the phone narrow path (`narrowMobile`) the header never
+  // ellipsises at all — it wraps at spaces and the band grows under it, and a
+  // word wider than the band is reported (`zone-header-overflow`) for the
+  // engine to widen the zone or refuse the pair. A phone reader never meets
+  // « Coordina… » again.
+  const narrowZoneHeader = narrowHeaderBand;
+  const reportZoneHeader = (diagnostic: { neededPx: number; allocatedPx: number; text: string; severity: "info"; reason: "truncated"; hiddenLength: number }) =>
+    diagnostics.push({ ...diagnostic, code: "zone-overflow", slot: "title", entityId: props.entityId });
+  const headerWrap = (text: string, role: "kicker" | "title", width: number): readonly string[] =>
+    props.completeText
+      ? (narrowZoneHeader ? narrowHeaderLines(text, role, width, measure, reportZoneHeader) : wrapAtWords(text, role, width, measure))
+      : wrapSlot(text, role, width, measure);
+  const kickerTexts = props.kicker === undefined ? [] : headerWrap(props.kicker, "kicker", headerTextWidth);
+  const titleTexts = headerWrap(props.title, "title", headerTextWidth);
   // Optional slots (review pass 2, item 10): the same shared derivation as
   // the card — the 70 px icon floor applies only with the icon, and the
   // text band is centred in the block exactly like the Svelte header row
@@ -2134,6 +2415,13 @@ export interface ProjectZoneOptions {
   readonly width?: number;
   readonly height?: number;
   readonly resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined;
+  /**
+   * hf-narrow L6d (design §1 budget, §2 anatomy): paint the zone with the phone
+   * anatomy — the header drops its kicker line and the box shrinks by it — while
+   * the kicker text stays on the frame (`kickerTitle`). The layout measures the
+   * same flag (`measureSceneBox`), so the box measured is the box drawn.
+   */
+  readonly narrowMobile?: boolean;
 }
 
 /**
@@ -2155,14 +2443,31 @@ export function projectZoneProps(
   if (title === "") return { kind: "label" };
   const icon = presentation.icon ?? "cluster";
   const description = zoneDescriptionOf(presentation.text);
+  /**
+   * hf-narrow L6d (design §1, §2): the phone narrow path retires the zone
+   * kicker line. The 22 px kicker is the smallest text a container paints, so
+   * it alone decided the design scale (`10 / 22 ≈ 0.4545`, a 787 world px
+   * column at 360) and no two-up row could clear it; with the 24 px body as the
+   * smallest text the design's own §1 budget applies (`10 / 24 ≈ 0.4167`, 859
+   * world px). The text is not lost: it travels as `kickerTitle`, which the
+   * frame paints in its accessible name and tooltip.
+   */
+  const retiredKicker = opts.narrowMobile === true && presentation.text.kicker !== undefined
+    && presentation.text.kicker !== ""
+    ? presentation.text.kicker
+    : undefined;
+  const kickerSlot: { readonly kicker?: string; readonly kickerTitle?: string } =
+    presentation.text.kicker === undefined || presentation.text.kicker === ""
+      ? {}
+      : retiredKicker === undefined
+        ? { kicker: presentation.text.kicker }
+        : { kickerTitle: retiredKicker };
   return {
     kind: "zone",
     props: {
       entityId: opts.entityId,
       ...(opts.containerPadding === undefined ? {} : { containerPadding: opts.containerPadding }),
-      ...(presentation.text.kicker === undefined || presentation.text.kicker === ""
-        ? {}
-        : { kicker: presentation.text.kicker }),
+      ...kickerSlot,
       title,
       ...(presentation.text.subtitle === undefined || presentation.text.subtitle === ""
         ? {}
@@ -2202,6 +2507,7 @@ export function projectZoneProps(
       ...(opts.y === undefined ? {} : { y: opts.y }),
       ...(opts.width === undefined ? {} : opts.collapsed ? { foldedWidth: opts.width } : { width: opts.width }),
       ...(opts.height === undefined ? {} : { height: opts.height }),
+      ...(opts.narrowMobile === true ? { narrowMobile: true } : {}),
     },
   };
 }

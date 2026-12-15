@@ -702,11 +702,16 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
         const zoomInBtn = button('Zoom in');
         const zoomOutBtn = button('Zoom out');
 
-        // Default behaviour stays floored at 0.30 with scrolling (REQ-R7-28).
+        // hf-narrow r7 L5 (design §4): on the phone the default camera now fits
+        // the width at the readable floor and pans the vertical overflow; 0.30 is
+        // the floor it never drops below, not the scale it paints at (§7).
         const initial = geometry(view.element);
-        expect(initial.zoom).toBe(0.30);
+        expect(initial.zoom).toBeGreaterThanOrEqual(0.30);
         expect(initial.viewport.dataset.pans).toBe('true');
-        expect(initial.viewport.style.overflowX).toBe('auto');
+        // Design §4: the phone fits the width first, so the only axis that pans
+        // is the vertical one — from the top.
+        expect(initial.viewport.style.overflowX).toBe('hidden');
+        expect(initial.viewport.style.overflowY).toBe('auto');
         expect(viewAllBtn.getAttribute('aria-pressed')).toBe('false');
         expect(fullscreenBtn.getAttribute('aria-pressed')).toBe('false');
 
@@ -804,7 +809,8 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
         expect(restored.zoom).toBe(initial.zoom);
         expect(restored.height).toBe(initial.height);
         expect(restored.viewport.dataset.pans).toBe('true');
-        expect(restored.viewport.style.overflowX).toBe('auto');
+        expect(restored.viewport.style.overflowX).toBe('hidden');
+        expect(restored.viewport.style.overflowY).toBe('auto');
       } finally {
         delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
         delete (document as { fullscreenElement?: Element | null }).fullscreenElement;

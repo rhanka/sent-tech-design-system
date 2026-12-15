@@ -53,7 +53,7 @@ const ownedCache = createLayoutCache();
 // reads reactively, so the committed scale lands the moment the layout commits
 // — no re-evaluation gap between the layout pass and the camera.
 const committedScale = shallowRef<number>();
-const { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, portrait, portraitScale,
+const { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, portrait, portraitScale, narrowDisplayScale, headerStacked,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -77,6 +77,7 @@ const layoutKeys = computed(() => [
         JSON.stringify(props.rowPack ?? null),
         layoutWidth.value,
         portraitScale.value,
+        narrowDisplayScale.value,
         measureLines.value,
         measureLines.value.version,
         props.iconBindings,
@@ -110,6 +111,15 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
         ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
         ...(layoutWidth.value === undefined ? {} : { targetWidth: layoutWidth.value }),
         ...(portraitScale.value === undefined ? {} : { minReadableScale: portraitScale.value }),
+        ...(narrowDisplayScale.value === undefined ? {} : { maxDisplayScale: narrowDisplayScale.value }),
+        // hf-narrow r7 L5 (design §6 "L5 — Hôtes"): offer the phone two-up plan on
+        // the narrow path the host already forwards a width for; the engine
+        // decides and refuses it when the frame cannot pay for it.
+        ...(portraitScale.value === undefined ? {} : { narrowTwoUp: true }),
+        // hf-narrow r7 L5 (design §3 "Process@1 — serpent", §4): the phone serpent
+        // rides the same offer; `processRowWrap` also wraps a wide reading column,
+        // so the narrow path is the only one that forwards it.
+        ...(portraitScale.value === undefined ? {} : { processRowWrap: true }),
 }));
 
 // Returning to a fold restores its original orientation and camera fit.
@@ -288,17 +298,28 @@ function restoreToggleFocus() {
 }
 watch(layoutResult, () => { void nextTick(restoreToggleFocus); }, { flush: 'post' });
 function cardPropsOf(node: SceneNodeModel) {
+    // hf-narrow r7 L2b/L5 (design §2): a phone drawing whose plan accepted the pair
+    // paints its cards with the measured mobile anatomy the engine laid them out with.
+    const narrowMobile = layoutResult.value?.status === 'laid-out' && layoutResult.value.fit.narrowCardAnatomy === true;
     const projected = projectCardProps(node.presentation, { entityId: node.entity,
-        resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value ? { completeText: true } : {}), height: node.rect.height } : undefined;
+        resolveGlyph: props.resolveGlyph ?? getDiagramGlyph, ...(narrowMobile ? { narrowMobile } : {}) });
+    // The paired row measured the card narrower than its anatomy; paint it at that
+    // width so it wraps inside the zone frame it was measured in.
+    const width = narrowMobile ? node.rect.width : undefined;
+    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value && !narrowMobile ? { completeText: true } : {}), ...(width === undefined ? {} : { width }), height: node.rect.height } : undefined;
 }
 function zonePropsOf(node: SceneNodeModel) {
     const title = node.presentation?.text.title ?? '';
     const rect = rectOf(node);
     const hideToggle = scene.value?.r7Connectors === true && node.presentation?.form === 'legend';
+    // hf-narrow L6d (design §1/§2): the phone narrow path retires the zone kicker
+    // line — it was the 22 px text that set the design scale — and keeps it on the
+    // frame as `kickerTitle`. The layout measured the same flag.
+    const narrowZone = layoutResult.value?.status === 'laid-out' && layoutResult.value.fit.narrowZoneAnatomy === true;
     const projected = projectZoneProps(node.presentation, {
       containerPadding: effectiveMetrics.value.containerPadding, entityId: node.entity, collapsed: node.collapsed,
         ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.value.expand(title) : strings.value.collapse(title) }),
+        ...(narrowZone ? { narrowMobile: narrowZone } : {}),
         width: rect.width,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
     return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value ? { completeText: true } : {}), height: rect.height } : undefined;
@@ -332,6 +353,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
   <figure ref="figureEl" :class="['st-diagramSceneFigure', { 'st-diagramSceneFigure--compact': compact, 'st-diagramSceneFigure--fitToWindow': fitToWindow, 'st-diagramSceneFigure--fullscreen': fullscreen, 'st-diagramSceneFigure--fullscreenFallback': fallbackFullscreen }]"
     :aria-label="label ?? title" :data-zoom="zoom" :data-zoom-readout="readout"
     :data-layout-target="portrait ? 'narrow' : undefined"
+    :data-header="headerStacked ? 'stacked' : undefined"
     :data-fit-to-window="fitToWindow ? 'true' : undefined"
     :data-view-all="viewAll ? 'true' : undefined" :data-fullscreen="fullscreenMode"
     :data-scene-layout-pending="layoutPass.pending ? '' : undefined"
@@ -396,7 +418,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                   <div
                     v-if="node.combinedLegend !== undefined"
                     class="st-diagramSceneFigure-authoredCombined"
-                    :style="`top:${node.combinedLegend.topOffset - node.combinedLegend.rowGap}px;left:${node.combinedLegend.padding}px;right:${node.combinedLegend.padding}px;--st-diagram-legend-header-gap:${node.combinedLegend.headerGap}px;--st-diagram-legend-row-height:${node.combinedLegend.rowHeight}px;--st-diagram-legend-row-gap:${node.combinedLegend.rowGap}px;--st-diagram-legend-swatch-width:${node.combinedLegend.swatchWidth}px;--st-diagram-legend-swatch-height:${node.combinedLegend.swatchHeight}px;--st-diagram-legend-swatch-gap:${node.combinedLegend.swatchGap}px;--st-diagram-legend-font-size:${node.combinedLegend.fontSize}px`"
+                    :style="`${node.combinedLegend.leftOffset === undefined ? `top:${node.combinedLegend.topOffset - node.combinedLegend.rowGap}px;left:${node.combinedLegend.padding}px` : `top:${node.combinedLegend.topOffset}px;left:${node.combinedLegend.leftOffset}px;border-top:none;padding-top:0`};right:${node.combinedLegend.padding}px;--st-diagram-legend-header-gap:${node.combinedLegend.headerGap}px;--st-diagram-legend-row-height:${node.combinedLegend.rowHeight}px;--st-diagram-legend-row-gap:${node.combinedLegend.rowGap}px;--st-diagram-legend-swatch-width:${node.combinedLegend.swatchWidth}px;--st-diagram-legend-swatch-height:${node.combinedLegend.swatchHeight}px;--st-diagram-legend-swatch-gap:${node.combinedLegend.swatchGap}px;--st-diagram-legend-font-size:${node.combinedLegend.fontSize}px`"
                   >
                     <ul class="st-diagramSceneFigure-legendList">
                       <li
@@ -536,6 +558,23 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     gap: var(--st-spacing-1, 0.25rem);
     grid-column: 2;
     justify-content: flex-end;
+  }
+  /* hf-narrow Fix-3 (P1-C): below a 600 px figure width
+     (`isNarrowHeaderWidth` on the measured frame width) the header is two
+     rows, whether or not the narrow layout target is set: the title takes
+     its own full-width row above the controls. An attribute, not a raw-px
+     media query (token lint), and it follows the figure width rather than
+     the viewport. The attribute selectors outrank the base title and
+     controls rules whatever the source order. */
+  .st-diagramSceneFigure[data-header="stacked"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-header="stacked"] .st-diagramSceneFigure-title {
+    grid-column: 1 / -1;
+  }
+  .st-diagramSceneFigure[data-header="stacked"] .st-diagramSceneFigure-controls {
+    grid-column: 1;
+    justify-content: flex-start;
   }
   .st-diagramSceneFigure-controls .st-diagramSceneFigure-viewAll {
     gap: var(--st-component-diagramScene-controlGap, var(--st-spacing-1, 0.25rem));
@@ -690,9 +729,10 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     display: flex;
     flex-direction: column;
     font-family: var(--st-component-diagramCard-fontFamily, var(--st-font-sans, Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif));
-    font-size: var(--st-component-diagramScene-edgeLabelFontSize, 18px);
+    font-size: var(--st-diagram-overview-edge-label-size, var(--st-component-diagramScene-edgeLabelFontSize, 18px));
     justify-content: center;
-    line-height: var(--st-diagram-label-line-height, var(--st-component-diagramScene-edgeLabelLineHeight, 22px));
+    --st-diagram-edge-label-line-height: var(--st-diagram-overview-edge-label-line-height, var(--st-diagram-label-line-height, var(--st-component-diagramScene-edgeLabelLineHeight, 22px)));
+    line-height: var(--st-diagram-edge-label-line-height);
     pointer-events: none;
     position: absolute;
     white-space: nowrap;

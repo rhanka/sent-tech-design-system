@@ -13,6 +13,7 @@
     ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument,
     clampZoom,
     createLayoutCache,
+    DEFAULT_MAX_DISPLAY_SCALE,
     DEFAULT_MIN_READABLE_SCALE,
     FIT_ASPECT,
     NARROW_FIT_ASPECT,
@@ -36,6 +37,7 @@
   import IconButton from "./IconButton.svelte";
   import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from "./diagramRenderedBounds.js";
   import { measureRenderedSceneFont } from "./diagramFontMeasure.js";
+  import { forwardsNarrowLayoutWidth, isNarrowHeaderWidth } from "./diagramNarrowGate.js";
   import Select from "./Select.svelte";
   import { DEFAULT_FLOW_TOKENS, type FlowTokens } from "@sentropic/diagram-canvas";
   import { INITIAL_FLOW_STATE, visibleOf, effectiveTarget, highlightOf, flowStateOf, reduce, describeTarget, announce, flowHitSize, stepChange, stepsOf, type FlowState, type FlowAction, type Visible, type StepChange, type EffectiveTarget, type FlowStrings } from "@sentropic/diagram-canvas/flowModel";
@@ -309,9 +311,26 @@
   const maskId = "diagram-connector-mask-" + arrowInstance;
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
-  // Responsive card packing leaves authored compositions on their nominal layout.
-  const layoutWidth = $derived(targetWidth ?? (hints?.composition === undefined
-    && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth) ? frameWidth : undefined));
+  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
+  // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
+  // from the shared geometry so the live host and renderSceneSvg stay identical.
+  const isSequence = $derived(semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "sequence@1");
+  // Flow, lifecycle and sequence drawings are authored at their reading size:
+  // the camera never enlarges them, and the frame takes the drawing's height
+  // instead of the fixed card-scene aspect ratio.
+  const ownsFrameHeight = $derived(isFlowScene || isSequence);
+  // Responsive card packing also drives authored compositions at a narrow
+  // frame width: the engine restacks a composed root grid single-column
+  // below the phone width (hf-narrow), so withholding the width would leave
+  // the wide grid to be fitted at a few percent. Wide frames keep the
+  // authored composition on its nominal layout, and so does a composition
+  // with peripheral columns (hf-narrow Fix-3, `forwardsNarrowLayoutWidth`).
+  // hf-narrow r7 L5 (design §4): a flow/lifecycle/sequence drawing has no
+  // composed grid to withhold, and its phone serpent is priced on the frame
+  // width, so those scene kinds always forward it.
+  const narrowFrame = $derived(frameWidth !== undefined && isNarrowLayoutWidth(frameWidth)
+    && (forwardsNarrowLayoutWidth(hints) || ownsFrameHeight));
+  const layoutWidth = $derived(targetWidth ?? (narrowFrame ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
@@ -322,23 +341,22 @@
   const r7Mode = $derived(isR7ConnectorPresentation(presentation, view, semanticDocument));
   let maxDisplayScale = $state<number>();
   let minReadableScale = $state<number>();
-  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
-  // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
-  // from the shared geometry so the live host and renderSceneSvg stay identical.
-  const isSequence = $derived(semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "sequence@1");
-  // Flow, lifecycle and sequence drawings are authored at their reading size:
-  // the camera never enlarges them, and the frame takes the drawing's height
-  // instead of the fixed card-scene aspect ratio.
-  const ownsFrameHeight = $derived(isFlowScene || isSequence);
   // archimate@2 paints the Sparx notation at the static path's scale bounds.
+  // On a narrow phone drawing, `narrowTypography` already raises the 12 px
+  // ArchiMate type label to >= 10 CSS px, so keeping the desktop 2/3 floor
+  // would clip the paired drawing horizontally; narrow uses `minReadableScale`.
   const archimateScene = $derived(isArchimateDocument(semanticDocument));
-  const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : archimateScene ? ARCHIMATE_MAX_DISPLAY_SCALE : maxDisplayScale);
-  const effectiveMinReadableScale = $derived(archimateScene ? ARCHIMATE_MIN_READABLE_SCALE : minReadableScale);
-
   const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
-  const portraitScale = $derived(narrow && hints?.composition === undefined
+  const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : archimateScene ? ARCHIMATE_MAX_DISPLAY_SCALE : maxDisplayScale);
+  const effectiveMinReadableScale = $derived(archimateScene && !narrow ? ARCHIMATE_MIN_READABLE_SCALE : minReadableScale);
+  const portraitScale = $derived(narrow && (forwardsNarrowLayoutWidth(hints) || ownsFrameHeight)
     ? resolveMinReadableScale(effectiveMinReadableScale, effectiveMaxDisplayScale)
     : undefined);
+  // hf-narrow Fix-3 (P1-A): the narrow restack lays its phone column out in
+  // world px at the scale this camera paints a fitting drawing at.
+  const narrowDisplayScale = $derived(portraitScale === undefined
+    ? undefined
+    : effectiveMaxDisplayScale ?? DEFAULT_MAX_DISPLAY_SCALE);
 
   const layoutKeys = $derived([
     semanticDocument,
@@ -350,6 +368,7 @@
     JSON.stringify(rowPack ?? null),
     layoutWidth,
     portraitScale,
+    narrowDisplayScale,
     lineMeasurer,
     lineMeasurer.version,
     JSON.stringify(flowOptions),
@@ -390,6 +409,17 @@
     ...(rowPack === undefined ? {} : { rowPack }),
     ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
     ...(portraitScale === undefined ? {} : { minReadableScale: portraitScale }),
+    ...(narrowDisplayScale === undefined ? {} : { maxDisplayScale: narrowDisplayScale }),
+    // hf-narrow r7 L5 (design §6 "L5 — Hôtes"): activate the phone two-up plan
+    // for the scenes that qualify. The host only *offers* it on the narrow path
+    // it already forwards a width for; the engine decides, and refuses the plan
+    // (one card per row, authored cards) when the frame cannot pay for it, so
+    // desktop and the 380 px Focus dossier column keep their geometry.
+    ...(portraitScale === undefined ? {} : { narrowTwoUp: true }),
+    // hf-narrow r7 L5 (design §3 "Process@1 — serpent", §4): the phone serpent
+    // rides the same offer. `processRowWrap` also wraps a wide reading column, so
+    // it is forwarded only on the narrow path — desktop keeps its geometry.
+    ...(portraitScale === undefined ? {} : { processRowWrap: true }),
   });
 
   let layoutRevision = $state(0);
@@ -419,7 +449,11 @@
     if (!layoutPass.pending) liveLayout.prewarm(layoutInput, foldPresets, true);
   });
 
-  const portrait = $derived(layoutResult.status === "laid-out" && layoutResult.fit.narrowCards === true);
+  // hf-narrow r7 L5 (design §4): the portrait mode is a property of the frame,
+  // not of a composed grid — a phone-width frame is portrait even when the
+  // drawing (process@1, dataflow, sequence) carries no grid to restack.
+  const portrait = $derived(layoutResult.status === "laid-out"
+    && (layoutResult.fit.narrowCards === true || (narrow && ownsFrameHeight)));
 
   let viewWidth = $state<number>();
   let windowHeight = $state<number>();
@@ -917,7 +951,7 @@
   const readout = $derived(zoomReadout(zoom, fit.maxZoom));
   const placement = $derived(scenePlacement(cameraBounds, zoom, zoom > fit.zoom
     ? { fitWidth: viewWidth ?? fit.fitWidth, fitHeight: Math.max(0, viewportHeight - scrollbarHeight) }
-    : fit));
+    : fit, portrait && !viewAll ? { anchorY: "start" } : {}));
   const canZoomIn = $derived(zoom < fit.maxZoom);
   const canZoomOut = $derived(zoom > fit.minZoom);
 
@@ -1338,9 +1372,14 @@
   }
 
   const cardPropsOf = (node: SceneNodeModel) => {
+    // hf-narrow r7 L2b/L5 (design §2): a phone drawing whose plan accepted the
+    // pair paints its cards with the measured mobile anatomy the engine laid
+    // them out with — same flag on both sides, so the box never disagrees.
+    const narrowMobile = layoutResult.status === "laid-out" && layoutResult.fit.narrowCardAnatomy === true;
     const projected = projectCardProps(node.presentation, {
       entityId: node.entity,
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
+      ...(narrowMobile ? { narrowMobile } : {}),
     });
     return projected.kind === "card"
       ? {
@@ -1348,7 +1387,13 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
-          ...(portrait ? { completeText: true } : {}),
+          // Design §2: a paired phone card is measured, not completed — its title
+          // keeps two lines and its secondary line is hidden, so forcing the
+          // complete text here would undo the very anatomy the plan priced.
+          ...(portrait && !narrowMobile ? { completeText: true } : {}),
+          // The paired row measured the card narrower than its anatomy; paint it
+          // at that width so it wraps inside the zone frame it was measured in.
+          ...(narrowMobile ? { width: node.rect.width } : {}),
           height: node.rect.height,
         }
       : undefined;
@@ -1357,6 +1402,10 @@
   const zonePropsOf = (node: SceneNodeModel, rect: Rect) => {
     const zoneTitle = node.presentation?.text.title ?? "";
     const hideToggle = scene?.r7Connectors === true && node.presentation?.form === "legend";
+    // hf-narrow L6d (design §1/§2): the phone narrow path retires the zone
+    // kicker line — it was the 22 px text that set the design scale — and keeps
+    // it on the frame as `kickerTitle`. The layout measured the same flag.
+    const narrowZone = layoutResult.status === "laid-out" && layoutResult.fit.narrowZoneAnatomy === true;
     const projected = projectZoneProps(node.presentation, {
       containerPadding: effectiveMetrics.containerPadding,
       entityId: node.entity,
@@ -1364,6 +1413,7 @@
       ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.expand(zoneTitle) : strings.collapse(zoneTitle) }),
       width: rect.width,
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
+      ...(narrowZone ? { narrowMobile: narrowZone } : {}),
     });
     return projected.kind === "zone"
       ? {
@@ -1433,6 +1483,7 @@
   aria-label={label ?? title}
   data-zoom={zoom}
   data-layout-target={portrait ? "narrow" : undefined}
+  data-header={frameWidth !== undefined && isNarrowHeaderWidth(frameWidth) ? "stacked" : undefined}
   data-zoom-readout={readout}
   data-fit-to-window={fitToWindow ? "true" : undefined}
   data-view-all={viewAll ? "true" : undefined}
@@ -1548,10 +1599,10 @@
                 {:else if isArchimateNode(semanticDocument, node)}
                   <!-- archimate@2: the same fragment builder as renderSceneSvg (one painter). -->
                   <div class="st-diagramArchimate-svg" data-archimate-live="" role="presentation" onclick={() => selectNode(node, { entityId: node.entity })}>
-                    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${rect.width} ${rect.height}`}>{@html archimateNodeFragment(semanticDocument, node, measureForCard(node.collapsed))}</svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${rect.width} ${rect.height}`}>{@html archimateNodeFragment(semanticDocument, node, measureForCard(node.collapsed), scene?.narrowTypography === undefined ? undefined : { narrowTypography: scene.narrowTypography })}</svg>
                   </div>
                   {#if node.kind === "zone"}
-                    {@const tab = archimateNodeTab(semanticDocument, node, measureForCard(node.collapsed))}
+                    {@const tab = archimateNodeTab(semanticDocument, node, measureForCard(node.collapsed), scene?.narrowTypography === undefined ? undefined : { narrowTypography: scene.narrowTypography })}
                     <button class="st-diagramArchimate-toggle" type="button" style={tab === undefined ? undefined : `width:${tab.width}px;height:${tab.height}px`} aria-label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} aria-expanded={!node.collapsed} onclick={() => toggleFold(node)}></button>
                   {/if}
                 {:else if node.kind === "card"}
@@ -1568,7 +1619,7 @@
                     {@const cl = node.combinedLegend}
                     <div
                       class="st-diagramSceneFigure-authoredCombined"
-                      style={`top:${cl.topOffset - cl.rowGap}px;left:${cl.padding}px;right:${cl.padding}px;--st-diagram-legend-header-gap:${cl.headerGap}px;--st-diagram-legend-row-height:${cl.rowHeight}px;--st-diagram-legend-row-gap:${cl.rowGap}px;--st-diagram-legend-swatch-width:${cl.swatchWidth}px;--st-diagram-legend-swatch-height:${cl.swatchHeight}px;--st-diagram-legend-swatch-gap:${cl.swatchGap}px;--st-diagram-legend-font-size:${cl.fontSize}px`}
+                      style={`${cl.leftOffset === undefined ? `top:${cl.topOffset - cl.rowGap}px;left:${cl.padding}px` : `top:${cl.topOffset}px;left:${cl.leftOffset}px;border-top:none;padding-top:0`};right:${cl.padding}px;--st-diagram-legend-header-gap:${cl.headerGap}px;--st-diagram-legend-row-height:${cl.rowHeight}px;--st-diagram-legend-row-gap:${cl.rowGap}px;--st-diagram-legend-swatch-width:${cl.swatchWidth}px;--st-diagram-legend-swatch-height:${cl.swatchHeight}px;--st-diagram-legend-swatch-gap:${cl.swatchGap}px;--st-diagram-legend-font-size:${cl.fontSize}px`}
                     >
                       <ul class="st-diagramSceneFigure-legendList">
                         {#each cl.entries as entry (entry.key)}
@@ -1687,7 +1738,7 @@
             </svg>
             {#each sceneNodesOnPlane(scene.nodes, "box") as node (node.occurrence)}{@render sceneNode(node)}{/each}
             {#each scene.badges as badge (badge.id)}
-              <button type="button" class="st-diagramSceneFigure-flowBadge" data-flow-badge={badge.id} data-flow-state={stateOf(badge.occurrence)} aria-pressed={JSON.stringify(selectedVisible) === JSON.stringify(badge.target)} aria-describedby={descriptionId("badge", badge.id)} tabindex={badgeTab === badge.id ? 0 : -1} style={`left:${badge.box.x}px;top:${badge.box.y}px;width:${badge.box.width}px;height:${badge.box.height}px`}>{badge.text}</button>
+              <button type="button" class="st-diagramSceneFigure-flowBadge" data-flow-badge={badge.id} data-flow-state={stateOf(badge.occurrence)} aria-pressed={JSON.stringify(selectedVisible) === JSON.stringify(badge.target)} aria-describedby={descriptionId("badge", badge.id)} tabindex={badgeTab === badge.id ? 0 : -1} style={`left:${badge.box.x}px;top:${badge.box.y}px;width:${badge.box.width}px;height:${badge.box.height}px${badge.fontSize === undefined ? "" : `;font-size:${badge.fontSize}px`}`}>{badge.text}</button>
               <span class="st-diagramSceneFigure-flowDescription" id={descriptionId("badge", badge.id)}>{flowDescription(badge.target)}</span>
             {/each}
             {#each scene.nodeTargets as target (target.occurrence)}
@@ -1907,6 +1958,23 @@
     grid-column: 2;
     justify-content: flex-end;
   }
+  /* hf-narrow Fix-3 (P1-C): below a 600 px figure width
+     (`isNarrowHeaderWidth` on the measured frame width) the header is two
+     rows, whether or not the narrow layout target is set: the title takes
+     its own full-width row above the controls. An attribute, not a raw-px
+     media query (token lint), and it follows the figure width rather than
+     the viewport. The attribute selectors outrank the base title and
+     controls rules whatever the source order. */
+  .st-diagramSceneFigure[data-header="stacked"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-header="stacked"] .st-diagramSceneFigure-title {
+    grid-column: 1 / -1;
+  }
+  .st-diagramSceneFigure[data-header="stacked"] .st-diagramSceneFigure-controls {
+    grid-column: 1;
+    justify-content: flex-start;
+  }
   .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-viewAll) {
     gap: var(--st-component-diagramScene-controlGap, var(--st-spacing-1, 0.25rem));
   }
@@ -2058,9 +2126,10 @@
     display: flex;
     flex-direction: column;
     font-family: var(--st-component-diagramCard-fontFamily, var(--st-font-sans, Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif));
-    font-size: var(--st-component-diagramScene-edgeLabelFontSize, 18px);
+    font-size: var(--st-diagram-overview-edge-label-size, var(--st-component-diagramScene-edgeLabelFontSize, 18px));
     justify-content: center;
-    line-height: var(--st-diagram-label-line-height, var(--st-component-diagramScene-edgeLabelLineHeight, 22px));
+    --st-diagram-edge-label-line-height: var(--st-diagram-overview-edge-label-line-height, var(--st-diagram-label-line-height, var(--st-component-diagramScene-edgeLabelLineHeight, 22px)));
+    line-height: var(--st-diagram-edge-label-line-height);
     pointer-events: none;
     position: absolute;
     white-space: nowrap;

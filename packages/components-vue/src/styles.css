@@ -18706,9 +18706,14 @@
     display: flex;
     flex-direction: column;
     font-family: var(--st-component-diagramCard-fontFamily, inherit);
-    font-size: var(--st-component-diagramScene-edgeLabelFontSize, 18px);
+    /* Same anatomy as `.st-diagramSceneFigure-edgeLabel` in DiagramSceneFigureBase.vue:
+       this file is a global copy of the host rules, so it has to carry the phone
+       label floor too — otherwise the fitted-overview size never reaches a label
+       without `data-connector-mode`/`data-erd-label`. */
+    font-size: var(--st-diagram-overview-edge-label-size, var(--st-component-diagramScene-edgeLabelFontSize, 18px));
     justify-content: center;
-    line-height: var(--st-component-diagramScene-edgeLabelLineHeight, 22px);
+    --st-diagram-edge-label-line-height: var(--st-diagram-overview-edge-label-line-height, var(--st-diagram-label-line-height, var(--st-component-diagramScene-edgeLabelLineHeight, 22px)));
+    line-height: var(--st-diagram-edge-label-line-height);
     pointer-events: none;
     position: absolute;
     white-space: nowrap;

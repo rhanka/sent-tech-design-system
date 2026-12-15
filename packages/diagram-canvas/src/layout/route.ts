@@ -771,6 +771,17 @@ export function routeEdges(input: {
   /** Shared grid-cell budget for optional trials at paint time. */
   readonly trialBudget?: { remainingCells: number };
   readonly repairMemo?: ReturnType<typeof createRouteRepairMemo>;
+  /**
+   * hf-narrow r7 (design §1): the envelope every route of this call stays in.
+   *
+   * A phone level reserves its corridors (`narrowCorridors.ts`) and hands the
+   * envelope in; the grid is then built from the coordinates inside it only —
+   * no perimeter track outside the drawing, no dock stub past the border — so
+   * the ink of the call cannot leave the frame the level was designed on.
+   * Absent: the grid is unbounded and every lane the obstacles give is legal,
+   * which is the wide behaviour, byte-identical.
+   */
+  readonly routingBounds?: Rect;
 }): RouteOutcome {
   const { rects, requests, clearance } = input;
   const routeSpacing = input.routeSpacing !== undefined && input.routeSpacing > 0 ? input.routeSpacing : 0;
@@ -841,9 +852,20 @@ export function routeEdges(input: {
 
   const xValues = withChannels(grown.map((box) => [box.left, box.right] as const));
   const yValues = withChannels(grown.map((box) => [box.top, box.bottom] as const));
+  // hf-narrow r7: a bounded call keeps every grid coordinate inside its envelope.
+  // A dock stub that would poke past the border is pulled back onto it, so the
+  // join from the dock to the grid stays legal too.
+  const routingBounds = input.routingBounds;
+  const boundX = (value: number): number => (routingBounds === undefined
+    ? value
+    : Math.min(Math.max(value, routingBounds.x), routingBounds.x + routingBounds.width));
+  const boundY = (value: number): number => (routingBounds === undefined
+    ? value
+    : Math.min(Math.max(value, routingBounds.y), routingBounds.y + routingBounds.height));
   // When spacing is active, add outer perimeter tracks spaced by `routeSpacing`
   // around the drawing so routes overflowing an interior channel can detour cleanly,
-  // plus inner clearance lines for passable ancestor zones.
+  // plus inner clearance lines for passable ancestor zones. A bounded call has no
+  // perimeter: the corridors outside the drawing are the only lanes it may use.
   if (useSpacing && rects.size > 0) {
     const passableIds = new Set<EntityRef>();
     for (const req of requests) for (const id of req.passable) passableIds.add(id);
@@ -853,7 +875,7 @@ export function routeEdges(input: {
       if (r.width > 2 * clearance) xValues.push(r.x + clearance, r.x + r.width - clearance);
       if (r.height > 2 * clearance) yValues.push(r.y + clearance, r.y + r.height - clearance);
     }
-    if (requests.length > 1) {
+    if (requests.length > 1 && routingBounds === undefined) {
       const rawList = [...rects.values()];
       const minX = Math.min(...rawList.map((r) => r.x)) - clearance;
       const maxX = Math.max(...rawList.map((r) => r.x + r.width)) + clearance;
@@ -869,20 +891,25 @@ export function routeEdges(input: {
   for (const request of requests) {
     for (const point of [clearancePoint(request.start, request.startExit, Math.max(clearance, request.startStubLength ?? 0)),
       clearancePoint(request.end, request.endExit, Math.max(clearance, request.endStubLength ?? 0))]) {
-      xValues.push(point.x);
-      yValues.push(point.y);
+      xValues.push(boundX(point.x));
+      yValues.push(boundY(point.y));
     }
   }
-  for (const x of input.lanes?.xs ?? []) xValues.push(x);
-  for (const y of input.lanes?.ys ?? []) yValues.push(y);
+  for (const x of input.lanes?.xs ?? []) xValues.push(boundX(x));
+  for (const y of input.lanes?.ys ?? []) yValues.push(boundY(y));
   // One grid line per corridor track, so an inter-layer route has a line of its
   // own between two frames instead of the clearance line that hugs a frame edge.
+  // A bounded call keeps those lines inside its envelope too (`boundX`/`boundY`).
   for (const corridor of (input.layerStack?.groups ?? []).flatMap((group) => group.corridors)) {
-    if (corridor.horizontal) yValues.push(...corridor.tracks);
-    else xValues.push(...corridor.tracks);
+    if (corridor.horizontal) yValues.push(...corridor.tracks.map(boundY));
+    else xValues.push(...corridor.tracks.map(boundX));
   }
-  const xs = [...new Set(xValues)].sort((a, b) => a - b);
-  const ys = [...new Set(yValues)].sort((a, b) => a - b);
+  const xInBounds = (value: number): boolean => routingBounds === undefined
+    || (value >= routingBounds.x - SPACING_EPS && value <= routingBounds.x + routingBounds.width + SPACING_EPS);
+  const yInBounds = (value: number): boolean => routingBounds === undefined
+    || (value >= routingBounds.y - SPACING_EPS && value <= routingBounds.y + routingBounds.height + SPACING_EPS);
+  const xs = [...new Set(xValues)].filter(xInBounds).sort((a, b) => a - b);
+  const ys = [...new Set(yValues)].filter(yInBounds).sort((a, b) => a - b);
   const nx = xs.length;
   const ny = ys.length;
   const { trialBudget } = input;
@@ -909,17 +936,53 @@ export function routeEdges(input: {
   const searches = grid?.searches;
 
   // Coverage of every grid unit by obstacle interiors, by 2D difference arrays.
+  // When `routingBounds` clips the grid, a grown box or title barrier whose
+  // outer edge sits past the envelope still covers the grid lines inside it:
+  // map clipped edges to `-1` / `nx` (or `-1` / `ny`) rather than letting
+  // `xIndex.get(...)` return `undefined` and silently drop the obstacle.
+  const indexLo = (axis: readonly number[], index: ReadonlyMap<number, number>, value: number): number => {
+    const exact = index.get(value);
+    if (exact !== undefined) return exact;
+    if (axis.length === 0 || value < axis[0]!) return -1;
+    if (value >= axis[axis.length - 1]!) return axis.length;
+    let lo = 0;
+    let hi = axis.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (axis[mid]! <= value) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo - 1;
+  };
+  const indexHi = (axis: readonly number[], index: ReadonlyMap<number, number>, value: number): number => {
+    const exact = index.get(value);
+    if (exact !== undefined) return exact;
+    if (axis.length === 0 || value <= axis[0]!) return -1;
+    if (value > axis[axis.length - 1]!) return axis.length;
+    let lo = 0;
+    let hi = axis.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (axis[mid]! < value) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
   const obstacles: Obstacle[] = grown.map((box) => ({
     id: box.id,
-    iL: xIndex.get(box.left)!,
-    iR: xIndex.get(box.right)!,
-    jT: yIndex.get(box.top)!,
-    jB: yIndex.get(box.bottom)!,
+    iL: indexLo(xs, xIndex, box.left),
+    iR: indexHi(xs, xIndex, box.right),
+    jT: indexLo(ys, yIndex, box.top),
+    jB: indexHi(ys, yIndex, box.bottom),
   }));
   const stride = nx + 1;
   const diffH = new Int32Array((nx + 1) * (ny + 1));
   const diffV = new Int32Array((nx + 1) * (ny + 1));
-  const addRange = (diff: Int32Array, i0: number, i1: number, j0: number, j1: number) => {
+  const addRange = (diff: Int32Array, rawI0: number, rawI1: number, rawJ0: number, rawJ1: number) => {
+    const i0 = Math.max(0, rawI0);
+    const i1 = Math.min(nx - 1, rawI1);
+    const j0 = Math.max(0, rawJ0);
+    const j1 = Math.min(ny - 1, rawJ1);
     if (i0 > i1 || j0 > j1) return;
     diff[j0 * stride + i0]! += 1;
     diff[j0 * stride + i1 + 1]! -= 1;
@@ -1083,12 +1146,13 @@ export function routeEdges(input: {
       candidates.push([{ x: endPoint.x, y: startPoint.y }]);
       candidates.push([{ x: startPoint.x, y: endPoint.y }]);
     }
-    // Outer-perimeter 2-bend detours round the whole obstacle field.
+    // Outer-perimeter 2-bend detours round the whole obstacle field. A bounded
+    // call detours on its envelope border instead, so no fallback leaves it.
     if (rawRects.length > 0) {
-      const minX = Math.min(...rawRects.map((r) => r.x)) - clearance - 4;
-      const maxX = Math.max(...rawRects.map((r) => r.x + r.width)) + clearance + 4;
-      const minY = Math.min(...rawRects.map((r) => r.y)) - clearance - 4;
-      const maxY = Math.max(...rawRects.map((r) => r.y + r.height)) + clearance + 4;
+      const minX = Math.max(boundX(Math.min(...rawRects.map((r) => r.x)) - clearance - 4), routingBounds === undefined ? Number.NEGATIVE_INFINITY : routingBounds.x);
+      const maxX = Math.min(boundX(Math.max(...rawRects.map((r) => r.x + r.width)) + clearance + 4), routingBounds === undefined ? Number.POSITIVE_INFINITY : routingBounds.x + routingBounds.width);
+      const minY = Math.max(boundY(Math.min(...rawRects.map((r) => r.y)) - clearance - 4), routingBounds === undefined ? Number.NEGATIVE_INFINITY : routingBounds.y);
+      const maxY = Math.min(boundY(Math.max(...rawRects.map((r) => r.y + r.height)) + clearance + 4), routingBounds === undefined ? Number.POSITIVE_INFINITY : routingBounds.y + routingBounds.height);
       candidates.push([
         { x: startPoint.x, y: minY },
         { x: endPoint.x, y: minY },
