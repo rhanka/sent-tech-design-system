@@ -21,7 +21,7 @@ import { relationRoute } from "../../src/layout/labels.js";
 import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
 import type { LayoutOptions } from "../../src/layout/types.js";
 import type { Vec2 } from "../../src/transform.js";
-import { layoutProcess, PROCESS_LAYOUT_SPACING } from "../../src/layout/process.js";
+import { layoutProcess, measureProcessStepBox, PROCESS_BOX_BOUNDS, PROCESS_CARD_BOUNDS, PROCESS_LAYOUT_SPACING } from "../../src/layout/process.js";
 
 const baseOptions = (targetWidth = 640): LayoutOptions => ({
   registry: m3ProfileRegistry,
@@ -509,5 +509,121 @@ describe("layout/process.ts (L1b)", () => {
     const lrGap = lg2.x - (lg1.x + lg1.width);
     expect(Number.isInteger(lrGap)).toBe(true);
     expect(lrGap).toBeLessThanOrEqual(160);
+  });
+
+  it("keeps mixed-width sibling cards at their own 16:9 size in both directions", () => {
+    const base = createDocument({ documentId: documentRef("mixed-width"), profileRefs: [PROCESS_PROFILE_ID] });
+    const stepEntity = (id: string, name: string, kind: string): SemanticDocument["entities"][string] => ({
+      id: entityRef(id),
+      profile: PROCESS_PROFILE_ID,
+      type: "step",
+      attributes: { name: text(name), kind: enumeration(kind) },
+    });
+    const transition = (from: string, to: string): SemanticDocument["relations"][string] => ({
+      id: relationRef(`${from}.${to}`),
+      profile: PROCESS_PROFILE_ID,
+      type: "transition",
+      endpoints: [
+        { role: "source", target: entityRef(from) },
+        { role: "target", target: entityRef(to) },
+      ],
+      attributes: {},
+    });
+    const doc: SemanticDocument = {
+      ...base,
+      entities: {
+        "entity:start": stepEntity("start", "Départ", "start"),
+        "entity:short": stepEntity("short", "Court", "task"),
+        "entity:long": stepEntity("long", "Un intitulé bien plus long", "task"),
+        "entity:end": stepEntity("end", "Fin", "end"),
+      },
+      relations: {
+        "relation:start.short": transition("start", "short"),
+        "relation:start.long": transition("start", "long"),
+        "relation:short.end": transition("short", "end"),
+        "relation:long.end": transition("long", "end"),
+      },
+    };
+    // The two siblings of the middle rank measure 144 × 81 and 160 × 90.
+    for (const [direction, width] of [["LR", 1440], ["TB", 640]] as const) {
+      const result = layoutProcess({ ...doc, extensions: [createProcessFlowExtension({ direction })] }, baseOptions(width));
+      expect(result.status).toBe("laid-out");
+      if (result.status !== "laid-out") return;
+      const occurrence = (id: string) => result.view.entityOccurrences[`occurrence:e.${id}`]!.geometry;
+      // The wider sibling must not lend its rank maximum to one axis only: the
+      // short card stayed 160 × 81 before, at a 1.98 ratio instead of 16:9.
+      expect(occurrence("short")).toMatchObject({ width: 144, height: 81 });
+      expect(occurrence("long")).toMatchObject({ width: 160, height: 90 });
+      for (const id of ["start", "short", "long", "end"] as const) {
+        const rect = occurrence(id);
+        expect(rect.width * PROCESS_CARD_BOUNDS.aspectHeight).toBe(rect.height * PROCESS_CARD_BOUNDS.aspectWidth);
+      }
+    }
+  });
+
+  it("keeps every card at 16:9 when a phone-width flow wraps onto rows", () => {
+    const base = createDocument({ documentId: documentRef("wrapped-ratio"), profileRefs: [PROCESS_PROFILE_ID] });
+    const stepEntity = (id: string, name: string, kind: string): SemanticDocument["entities"][string] => ({
+      id: entityRef(id),
+      profile: PROCESS_PROFILE_ID,
+      type: "step",
+      attributes: { name: text(name), kind: enumeration(kind) },
+    });
+    const transition = (from: string, to: string): SemanticDocument["relations"][string] => ({
+      id: relationRef(`${from}.${to}`),
+      profile: PROCESS_PROFILE_ID,
+      type: "transition",
+      endpoints: [
+        { role: "source", target: entityRef(from) },
+        { role: "target", target: entityRef(to) },
+      ],
+      attributes: {},
+    });
+    // Three siblings make the stacked TB band 528 px wide, past the 390 px phone
+    // column and past its 48 px label gutter: this flow wraps.
+    const doc: SemanticDocument = {
+      ...base,
+      entities: {
+        "entity:start": stepEntity("start", "Départ", "start"),
+        "entity:a": stepEntity("a", "Court", "task"),
+        "entity:b": stepEntity("b", "Un intitulé bien plus long", "task"),
+        "entity:c": stepEntity("c", "Court aussi", "task"),
+        "entity:end": stepEntity("end", "Fin", "end"),
+      },
+      relations: {
+        "relation:start.a": transition("start", "a"),
+        "relation:start.b": transition("start", "b"),
+        "relation:start.c": transition("start", "c"),
+        "relation:a.end": transition("a", "end"),
+        "relation:b.end": transition("b", "end"),
+        "relation:c.end": transition("c", "end"),
+      },
+    };
+    const result = layoutProcess(doc, { ...baseOptions(390), processRowWrap: true });
+    expect(result.status).toBe("laid-out");
+    if (result.status !== "laid-out") return;
+    expect(result.fit.direction).toBe("top-to-bottom");
+    const rects = Object.values(result.view.entityOccurrences).map((occurrence) => occurrence.geometry);
+    expect(rects).toHaveLength(5);
+    // Rounded independently, the wrap turned 144 × 81 into 144 × 82 on every row.
+    for (const rect of rects) {
+      expect(rect.width).toBeLessThanOrEqual(390);
+      expect(rect.width * PROCESS_CARD_BOUNDS.aspectHeight).toBe(rect.height * PROCESS_CARD_BOUNDS.aspectWidth);
+    }
+    expect(new Set(rects.map((rect) => rect.width))).toEqual(new Set([144, 160]));
+  });
+
+  it("keeps the four-argument measureProcessStepBox call shape-measured, never card-ratio", () => {
+    const measurer = cardLineMeasurer();
+    const numbered = measureProcessStepBox("Court", "Sous-titre", true, measurer);
+    // The third argument is the retired numbering flag: a four-argument lineage
+    // caller keeps the shaped box it always measured, whatever it passes there.
+    expect(numbered).toEqual(measureProcessStepBox("Court", "Sous-titre", true));
+    expect(numbered).toEqual(measureProcessStepBox("Court", "Sous-titre", false, measurer));
+    expect(numbered.width * PROCESS_CARD_BOUNDS.aspectHeight).not.toBe(numbered.height * PROCESS_CARD_BOUNDS.aspectWidth);
+    expect(numbered.width).toBeGreaterThanOrEqual(PROCESS_BOX_BOUNDS.minWidth);
+    expect(numbered.width).toBeLessThanOrEqual(PROCESS_BOX_BOUNDS.maxWidth);
+    expect(numbered.height).toBeGreaterThanOrEqual(PROCESS_BOX_BOUNDS.minHeight);
+    expect(numbered.height).toBeLessThanOrEqual(PROCESS_BOX_BOUNDS.maxHeight);
   });
 });

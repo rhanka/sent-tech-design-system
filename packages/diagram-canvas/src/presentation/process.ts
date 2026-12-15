@@ -83,8 +83,17 @@ const CARD_SURFACE = "var(--st-semantic-surface-raised, #ffffff)";
 export interface ProcessCategorySwatch {
   readonly fill: string;
   readonly stroke: string;
-  readonly tint: string;
-  readonly declared: boolean;
+  /**
+   * Card background, built from the role colour. Optional: a host that only
+   * knows the frame (`{ fill, stroke }`) stays valid, and its card then keeps
+   * the neutral raised surface instead of a tint.
+   */
+  readonly tint?: string;
+  /**
+   * True when `tint` comes from a palette the view declared. Optional and
+   * false by default: an undeclared swatch never tints a card.
+   */
+  readonly declared?: boolean;
 }
 
 /** Card tint for a category accent: 14 % of the role colour over the card surface. */
@@ -271,7 +280,7 @@ export function measureProcessBox(
       : {
           categoryFill: swatch.fill,
           categoryStroke: swatch.stroke,
-          ...(swatch.declared ? { tintFill: swatch.tint } : {}),
+          ...(swatch.declared === true && swatch.tint !== undefined ? { tintFill: swatch.tint } : {}),
         }),
     width,
     height,

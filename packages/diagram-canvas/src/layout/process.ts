@@ -825,7 +825,14 @@ function buildGeometryForDirection(
   forwardEdges: readonly ProcessEdge[],
   backEdges: readonly ProcessEdge[],
   selfLoops: readonly ProcessEdge[],
-  measureLines?: LineMeasurer,
+  measureLines: LineMeasurer | undefined,
+  /**
+   * True for `process@1` step cards, whose measured box is exactly 16:9. A card
+   * is never stretched along the rank axis: inheriting the rank maximum on one
+   * axis alone turned `144 × 81` into `160 × 81` beside a wider sibling.
+   * `dataflow@1` lineage keeps the historical stretch on that axis.
+   */
+  cardRatio: boolean,
 ): PlacedGeometry {
   const s = PROCESS_LAYOUT_SPACING;
   const lr = direction === "left-to-right";
@@ -984,8 +991,10 @@ function buildGeometryForDirection(
         }
         const id = key as EntityRef;
         const box = boxes.get(id)!;
-        const stepWidth = lr ? rankAlongSize[r]! : box.width;
-        const stepHeight = lr ? box.height : rankAlongSize[r]!;
+        // A 16:9 card keeps its measured box on both axes; only a lineage box
+        // inherits the rank along size.
+        const stepWidth = lr && !cardRatio ? rankAlongSize[r]! : box.width;
+        const stepHeight = !lr && !cardRatio ? rankAlongSize[r]! : box.height;
         const x = lr ? rankAlongPos[r]! : cursor;
         const y = lr ? cursor : rankAlongPos[r]!;
         stepRects.set(id, { x, y, width: stepWidth, height: stepHeight });
@@ -1166,8 +1175,10 @@ function buildGeometryForDirection(
           }
           const id = key as EntityRef;
           const box = boxes.get(id)!;
-          const stepWidth = lr ? rankAlongSize[r]! : box.width;
-          const stepHeight = lr ? box.height : rankAlongSize[r]!;
+          // A 16:9 card keeps its measured box on both axes; only a lineage box
+          // inherits the rank along size.
+          const stepWidth = lr && !cardRatio ? rankAlongSize[r]! : box.width;
+          const stepHeight = !lr && !cardRatio ? rankAlongSize[r]! : box.height;
           const x = lr ? alongStart + rankAlongPos[r]! : cursor;
           const y = lr ? cursor : alongStart + rankAlongPos[r]!;
           stepRects.set(id, { x, y, width: stepWidth, height: stepHeight });
@@ -1645,6 +1656,7 @@ export function layoutProcess(
     cycleBroken.backEdges,
     cycleBroken.selfLoops,
     options.measureLines,
+    !isDataflow,
   );
   const chosenDirection: FlowDirection =
     flowExt?.direction === "LR"
@@ -1675,7 +1687,7 @@ export function layoutProcess(
     const narrowTarget = options.targetWidth <= 390;
     const stackedTb =
       flowExt?.direction === "TB" || narrowTarget
-        ? buildGeometryForDirection("top-to-bottom", steps, lanes, laneOfStep, ranked, boxes, cycleBroken.forwardEdges, cycleBroken.backEdges, cycleBroken.selfLoops, options.measureLines)
+        ? buildGeometryForDirection("top-to-bottom", steps, lanes, laneOfStep, ranked, boxes, cycleBroken.forwardEdges, cycleBroken.backEdges, cycleBroken.selfLoops, options.measureLines, !isDataflow)
         : undefined;
     // A phone column must keep `NARROW_LABEL_RESERVE` free beside the boxes:
     // a stacked TB band that only fits by eating that gutter has no room for the
@@ -1688,7 +1700,7 @@ export function layoutProcess(
     } else if (keepTb) {
       return finishProcessLayout(document, options, source, steps, lanes, edges, stackedTb!, "top-to-bottom", resolvedNotation, isDataflow);
     } else {
-      const wrapped = wrapProcessGeometry(steps, ranked, boxes, edges, cycleBroken, resolvedNotation.entities, options);
+      const wrapped = wrapProcessGeometry(steps, ranked, boxes, edges, cycleBroken, resolvedNotation.entities, options, !isDataflow);
       return finishProcessLayout(document, options, source, steps, lanes, edges, wrapped, wrapped.direction, resolvedNotation, isDataflow);
     }
   }
@@ -1707,15 +1719,19 @@ export function layoutProcess(
           cycleBroken.backEdges,
           cycleBroken.selfLoops,
           options.measureLines,
+          !isDataflow,
         );
   // F2: a TB layout wider than the phone target stacks lanes/chains instead
   // of reporting a ~990 px viewBox at 390 px. Wide keeps the authored TB. A band
   // that fits only by squeezing the route-and-label gutter counts as too wide:
   // two 16:9 cards side by side in a phone column leave nowhere to draw the edges.
+  // The gutter is a card rule: a `dataflow@1` lineage keeps its historical fit
+  // test, or a branch that fits today would restack for a label lane it never had.
+  const narrowReserve = isDataflow ? 0 : NARROW_LABEL_RESERVE;
   if (
     chosenDirection === "top-to-bottom" &&
     options.targetWidth <= 390 &&
-    placed.width + NARROW_LABEL_RESERVE > options.targetWidth
+    placed.width + narrowReserve > options.targetWidth
   ) {
     const stacked = stackProcessNarrow(
       steps,
@@ -1738,6 +1754,7 @@ function wrapProcessGeometry(
   cycleBroken: CycleBreakResult,
   resolvedEntities: Readonly<Record<string, ResolvedNotationEntity | undefined>>,
   options: LayoutOptions,
+  cardRatio: boolean,
 ): PlacedGeometry {
   const metrics = options.metrics?.labelMargin ?? 4;
   // Flow edge labels paint at 12 px against the 18 px measurement base.
@@ -1775,6 +1792,7 @@ function wrapProcessGeometry(
         width: box.width,
         height: box.height,
         centreSidesOnly: !(variant === undefined || variant === "task" || variant === "subprocess"),
+        cardRatio,
       };
     }),
     ranks: ranked.ranks.map((rank) => rank.filter((id) => !ranked.dummies.has(id))),

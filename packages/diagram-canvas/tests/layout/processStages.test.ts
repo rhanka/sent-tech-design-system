@@ -8,11 +8,7 @@ import {
 } from "@sentropic/diagram-core";
 import { layoutMeasured } from "../../src/layout/measured.js";
 import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
-import {
-  assignProcessCategorySwatches,
-  declaredProcessCategorySwatch,
-  processCardTint,
-} from "../../src/presentation/process.js";
+import { assignProcessCategorySwatches } from "../../src/presentation/process.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import { processStageFixture14, processStageFixture6 } from "../../test-support/processStageFixtures.js";
 
@@ -100,21 +96,9 @@ describe("process stage lanes (synthetic 6 and 14 steps, 5 stages)", () => {
     expect(assigned.get("read")).not.toEqual(assigned.get("collect"));
     expect(assigned.get("read")).not.toEqual(assigned.get("measure"));
     expect(assigned.get("collect")).not.toEqual(assigned.get("measure"));
-    // A fallback slot frames the card but never declares a palette: no tint.
-    expect(assigned.get("read")!.declared).toBe(false);
-    const configured = new Map([
-      [
-        "collect",
-        declaredProcessCategorySwatch({ swatchFill: "var(--st-semantic-data-category1, #4e79a7)", accent: "#4e79a7" }),
-      ],
-    ]);
+    const configured = new Map([["collect", { fill: "custom-fill", stroke: "custom-stroke" }]]);
     const withPalette = assignProcessCategorySwatches(["read", "collect"], configured);
-    expect(withPalette.get("collect")).toMatchObject({
-      fill: "var(--st-semantic-data-category1, #4e79a7)",
-      stroke: "#4e79a7",
-      declared: true,
-    });
-    expect(withPalette.get("collect")!.tint).toBe(processCardTint("var(--st-semantic-data-category1, #4e79a7)"));
+    expect(withPalette.get("collect")).toEqual({ fill: "custom-fill", stroke: "custom-stroke" });
     expect(withPalette.get("read")).toEqual(assigned.get("read"));
   });
 
