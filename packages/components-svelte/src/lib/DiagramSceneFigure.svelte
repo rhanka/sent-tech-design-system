@@ -6,7 +6,7 @@
   import {
     renderDataFlowTable,
     renderErdCardSvg, renderErdTable,
-    renderProcessBoxSvg, renderProcessTable,
+    renderProcessCardSvg, renderProcessTable,
     renderSequenceSvg, renderSequenceTable, sequenceGeometry, sequenceSceneStyle,
     renderStateBoxSvg, renderStateTable,
     archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeTab, isArchimateNode,
@@ -1390,8 +1390,7 @@
     sequenceGeometryFor === undefined ? "" : renderSequenceTable(semanticDocument, sequenceGeometryFor),
   );
   const stateTable = $derived(semanticDocument.profileRefs.includes("state@1") ? renderStateTable(semanticDocument) : "");
-  const processBoxCardSvg = (box: ProcessBoxModel): string =>
-    `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramProcessCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderProcessBoxSvg(box)}</svg>`;
+  const processBoxCardSvg = (box: ProcessBoxModel): string => renderProcessCardSvg(box);
   const stateBoxCardSvg = (box: StateBoxModel): string =>
     `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramStateCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderStateBoxSvg(box)}</svg>`;
 

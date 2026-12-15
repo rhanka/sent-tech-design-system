@@ -53,6 +53,34 @@ export const PROCESS_BOX_BOUNDS = {
   cornerRadius: 10,
 } as const;
 
+/**
+ * `process@1` step cards are 16:9, never the component card ratio (`460 × 200`,
+ * the anatomy every component card keeps): a workflow step is its own anatomy.
+ * Widths snap to a multiple of `widthStep` so the exact ratio stays on whole
+ * pixels — `144 × 81`, `160 × 90`, `176 × 99`, `192 × 108`, `208 × 117`,
+ * `224 × 126` — and the corner number and the centred block never need a
+ * fractional viewBox.
+ */
+export const PROCESS_CARD_BOUNDS = {
+  minWidth: 144,
+  maxWidth: 224,
+  widthStep: 16,
+  aspectWidth: 16,
+  aspectHeight: 9,
+} as const;
+
+/** Height of a 16:9 process card for a given width. */
+export function processCardHeight(width: number): number {
+  return Math.round((width * PROCESS_CARD_BOUNDS.aspectHeight) / PROCESS_CARD_BOUNDS.aspectWidth);
+}
+
+/** Nearest 16:9 process card width at or above `idealWidth`, inside the card bounds. */
+export function processCardWidth(idealWidth: number): number {
+  const b = PROCESS_CARD_BOUNDS;
+  const stepped = Math.ceil(idealWidth / b.widthStep) * b.widthStep;
+  return Math.max(b.minWidth, Math.min(b.maxWidth, stepped));
+}
+
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
 function attrText(entityOrRel: { readonly attributes: Entity["attributes"] }, key: string): string | undefined {
@@ -137,26 +165,36 @@ function wrapLines(
   return lines.slice(0, maxLines);
 }
 
-/** Measure a compact process-box footprint within `[140, 220] x [52, 84]` px. */
+/**
+ * Measure a compact process-box footprint within `[140, 220] x [52, 84]` px, or
+ * a `process@1` step card at the exact 16:9 card ratio when `card` is set.
+ *
+ * The corner number is painted in the card corner and never reserves title
+ * width: the content block is centred in the whole card.
+ */
 export function measureProcessStepBox(
   title: string,
   subtitle: string | undefined,
-  numbered: boolean,
   measureLines?: LineMeasurer,
+  card?: boolean,
 ): MeasuredProcessStepBox {
   const b = PROCESS_BOX_BOUNDS;
-  const badgeReserve = numbered ? b.badgeSize + b.badgeGap : 0;
   const titleW = approxTextWidth(title, b.titleSize);
   const subW = subtitle ? approxTextWidth(subtitle, b.subtitleSize) : 0;
-  const idealWidth = Math.max(titleW, subW) + b.paddingX * 2 + badgeReserve;
-  const width = Math.max(b.minWidth, Math.min(b.maxWidth, Math.ceil(idealWidth)));
-  const innerWidth = Math.max(40, width - b.paddingX * 2 - badgeReserve);
+  const idealWidth = Math.max(titleW, subW) + b.paddingX * 2;
+  const width = card === true
+    ? processCardWidth(idealWidth)
+    : Math.max(b.minWidth, Math.min(b.maxWidth, Math.ceil(idealWidth)));
+  const innerWidth = Math.max(40, width - b.paddingX * 2);
   const titleLines = wrapLines(title, innerWidth, 2, b.titleSize, measureLines);
   const subtitleLines = subtitle ? wrapLines(subtitle, innerWidth, 1, b.subtitleSize, measureLines) : [];
   const textHeight =
     Math.max(1, titleLines.length) * b.titleLineHeight +
     (subtitleLines.length > 0 ? 2 + subtitleLines.length * b.subtitleLineHeight : 0);
-  const height = Math.max(b.minHeight, Math.min(b.maxHeight, Math.ceil(textHeight + b.paddingY * 2)));
+  const height =
+    card === true
+      ? processCardHeight(width)
+      : Math.max(b.minHeight, Math.min(b.maxHeight, Math.ceil(textHeight + b.paddingY * 2)));
   return { width, height, titleLines, subtitleLines };
 }
 
@@ -1483,7 +1521,6 @@ export function layoutProcess(
 
   const resolvedNotation = resolveNotation(notationBlock, profile, document);
   const flowExt = parseProcessFlowExtension(document);
-  const numbered = flowExt?.numbered ?? !isDataflow;
 
   const entities = Object.values(document.entities).sort((a, b) => byCodeUnit(a.id, b.id));
   const steps: Entity[] = [];
@@ -1529,7 +1566,7 @@ export function layoutProcess(
   for (const step of steps) {
     const title = attrText(step, "name") ?? step.id;
     const subtitle = attrText(step, "subtitle") ?? (isDataflow ? attrText(step, "format") : undefined);
-    boxes.set(step.id, measureProcessStepBox(title, subtitle, numbered, options.measureLines));
+    boxes.set(step.id, measureProcessStepBox(title, subtitle, options.measureLines, !isDataflow));
   }
 
   const cycleBroken = breakCyclesDfs(steps, edges, resolvedNotation.entities);

@@ -48,7 +48,10 @@ export {
   computeProcessStepNumbers,
   layoutProcess,
   measureProcessStepBox,
+  processCardHeight,
+  processCardWidth,
   PROCESS_BOX_BOUNDS,
+  PROCESS_CARD_BOUNDS,
   PROCESS_LAYOUT_SPACING,
   type MeasuredProcessStepBox,
 } from "./process.js";

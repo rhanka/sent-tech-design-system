@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Archify process cards: 16:9, option-B tint, corner number (Diagram Canvas, next minor above `0.32.0`)
+
+- `@sentropic/diagram-canvas`, the `process@1` / flowchart workflow profile, carrying the owner's 10/12 Archify decisions into the renderer:
+  - **16:9 step cards.** `PROCESS_CARD_BOUNDS` snap the width to a multiple of 16 between `144` and `224` (`144 × 81` … `224 × 126`), and `measureProcessBox` derives the height from the width, so a step card is exactly 16:9 whatever rect a host hands in; the component card ratio (`460 × 200`) is never used for a workflow step. `dataflow@1` lineage nodes keep their shaped, text-driven box.
+  - **Option B surface.** A step card is tinted (`color-mix(in srgb, <role> 14 %, var(--st-semantic-surface-raised))`) only when the view declares a palette for its `category` — through the presentation `categoryTokens` or the figure `palette` prop, which wins. An engine-assigned fallback colour still frames the card but never tints it, so the profile stays neutral (option A) by default and reaches Archify's always-tinted look (option C) only when an author declares the palette. `ProcessCategorySwatch` gains `tint` and `declared`; `processCardTint`, `declaredProcessCategorySwatch` and `processCategorySlotSwatch` are exported, and the card carries `data-process-surface="tint" | "neutral"`.
+  - **Centred card, no icon, corner number.** The title block is centred horizontally and vertically in the whole card; the step number is a bare `11 px` text run in the top-left corner (`data-process-step-badge=""`) that never shifts or narrows the text, and an authored `stepNumber` may be a letter (`A`, `B`…). The old pill badge, the title-width reservation and the badge-clearing text offset are gone.
+  - **One painter for both hosts.** `renderProcessCardSvg` owns the `<svg>` card element; the Svelte `DiagramSceneFigure` and the Vue `DiagramProcessNode` both call it instead of duplicating the wrapper.
+  - Tests: `tests/presentation/processCards.test.ts` (8 cases including two card goldens: exact 16:9 on the laid-out rects of an LR and a laned flow at 1440 and 390, neutral surface without a palette, tint from `categoryTokens`, tint from the `palette` prop with the prop winning, centring and corner-number geometry, authored letters, dataflow left untouched) and the re-pinned `process@1` digests of `profileIsolation.test.ts` (the `generic@2` digests are byte-identical to `main`).
+
 ## Unreleased — Svelte dist ships JavaScript, and per-component deep imports (next patch above `0.73.1`)
 
 - `@sentropic/design-system-svelte`: patch entry, **version deliberately not bumped here** — hotfix #441 owns `0.73.0` → `0.73.1`, so this lands at the next patch above it (`0.73.2`, tag `svelte-v0.73.2`). Two packaging defects reported by a consumer (plume-sillage) against the published `0.73.0`:

@@ -11,13 +11,19 @@ import type { LineMeasurer } from "../layout/measure.js";
 import {
   computeProcessStepNumbers,
   measureProcessStepBox,
+  processCardHeight,
   PROCESS_BOX_BOUNDS,
+  PROCESS_CARD_BOUNDS,
   PROCESS_LAYOUT_SPACING,
 } from "../layout/process.js";
 
 export const PROCESS_BOX_GEOMETRY = {
   ...PROCESS_BOX_BOUNDS,
+  ...PROCESS_CARD_BOUNDS,
   laneHeaderSize: PROCESS_LAYOUT_SPACING.laneHeaderSize,
+  /** Corner number size and inset (a plain number in the card corner, never a pill). */
+  numberSize: 11,
+  numberInset: 8,
 } as const;
 
 export type ProcessBoxVariant =
@@ -44,6 +50,11 @@ export interface ProcessBoxModel {
   readonly category?: string;
   readonly categoryFill?: string;
   readonly categoryStroke?: string;
+  /**
+   * Card background, present only when the view declares the category palette
+   * (option B). Absent means the neutral raised surface.
+   */
+  readonly tintFill?: string;
   readonly width: number;
   readonly height: number;
   readonly direction: "left-to-right" | "top-to-bottom";
@@ -52,28 +63,59 @@ export interface ProcessBoxModel {
 
 const CATEGORY_FALLBACKS = ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#ff9da7"] as const;
 
-/** Fill & stroke swatch for one `process@1` step category. */
+/** Card surface every tint is mixed into; the same token the neutral card paints. */
+const CARD_SURFACE = "var(--st-semantic-surface-raised, #ffffff)";
+
+/**
+ * Fill & stroke swatch for one `process@1` step category.
+ *
+ * `tint` is the card background the profile paints **only** when the view
+ * declares a palette for the category (`categoryTokens`, or the figure
+ * `palette`) — option B of the owner's decision: a role colour the view asks
+ * for tints the step card, a colour the engine invents does not.
+ */
 export interface ProcessCategorySwatch {
   readonly fill: string;
   readonly stroke: string;
+  readonly tint: string;
+  readonly declared: boolean;
+}
+
+/** Card tint for a category accent: 14 % of the role colour over the card surface. */
+export function processCardTint(accent: string): string {
+  return `color-mix(in srgb, ${accent} 14%, ${CARD_SURFACE})`;
 }
 
 /**
  * Ordered fallback slot for one `process@1` category. Slots map 1:1 onto the
  * `st-semantic-data-category*` tokens while the palette lasts; beyond the
  * palette a deterministic golden-angle hue keeps every extra slot distinct.
+ * A fallback slot is never `declared`: it colours the frame, never the surface.
  */
 export function processCategorySlotSwatch(slot: number): ProcessCategorySwatch {
   const index = Number.isFinite(slot) ? Math.max(0, Math.floor(slot)) : 0;
   if (index < CATEGORY_FALLBACKS.length) {
     const fallback = CATEGORY_FALLBACKS[index]!;
     const stroke = `var(--st-semantic-data-category${index + 1}, ${fallback})`;
-    return { fill: stroke, stroke };
+    return { fill: stroke, stroke, tint: processCardTint(stroke), declared: false };
   }
   const hue = (index * 137.508) % 360;
   const fallback = `hsl(${hue.toFixed(1)} 55% 55%)`;
   const stroke = `var(--st-semantic-data-category${index + 1}, ${fallback})`;
-  return { fill: stroke, stroke };
+  return { fill: stroke, stroke, tint: processCardTint(stroke), declared: false };
+}
+
+/** Swatch of a category the view declares, through `categoryTokens` or `palette`. */
+export function declaredProcessCategorySwatch(paint: {
+  readonly swatchFill: string;
+  readonly accent: string;
+}): ProcessCategorySwatch {
+  return {
+    fill: paint.swatchFill,
+    stroke: paint.accent,
+    tint: processCardTint(paint.swatchFill),
+    declared: true,
+  };
 }
 
 /**
@@ -184,7 +226,13 @@ export function measureProcessBox(
   const category = entity ? textAttr(entity, "category") : undefined;
   const swatch =
     category === undefined ? undefined : (options.categorySwatches?.get(category) ?? processCategorySlotSwatch(0));
-  const measured = measureProcessStepBox(title, subtitle, stepNumber !== undefined, options.measureLines);
+  const card = entity?.profile !== DATAFLOW_PROFILE_ID;
+  const measured = measureProcessStepBox(title, subtitle, options.measureLines, card);
+  // A `process@1` step card is 16:9 whatever the caller hands in: the width
+  // decides, the height follows. `dataflow@1` lineage nodes keep their shaped
+  // text-driven box.
+  const width = options.width ?? measured.width;
+  const height = card ? processCardHeight(width) : (options.height ?? measured.height);
 
   return {
     kind: "flow-node",
@@ -195,9 +243,15 @@ export function measureProcessBox(
     subtitleLines: measured.subtitleLines,
     ...(stepNumber === undefined ? {} : { stepNumber }),
     ...(category === undefined ? {} : { category }),
-    ...(swatch === undefined ? {} : { categoryFill: swatch.fill, categoryStroke: swatch.stroke }),
-    width: options.width ?? measured.width,
-    height: options.height ?? measured.height,
+    ...(swatch === undefined
+      ? {}
+      : {
+          categoryFill: swatch.fill,
+          categoryStroke: swatch.stroke,
+          ...(swatch.declared ? { tintFill: swatch.tint } : {}),
+        }),
+    width,
+    height,
     direction,
   };
 }
@@ -230,14 +284,16 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
     return `<g class="st-diagramProcessLane" data-process-lane="${escapeProcessXml(box.title)}"><rect x="0.5" y="0.5" width="${Math.max(1, w - 1)}" height="${Math.max(1, h - 1)}" rx="6" fill="${surface}" stroke="${border}" stroke-width="1"/>${divider}${label}</g>`;
   }
 
-  const fill = "var(--st-semantic-surface-raised, #ffffff)";
+  const tinted = box.tintFill !== undefined;
+  const fill = box.tintFill ?? CARD_SURFACE;
   const stroke = box.categoryStroke ?? "var(--st-semantic-border-strong, #64748b)";
   const ink = "var(--st-semantic-text-primary, #172033)";
   const muted = "var(--st-semantic-text-secondary, #475569)";
-  const badgeFill = box.categoryFill ?? "var(--st-semantic-surface-subtle, #f1f5f9)";
-  const badgeStroke = box.categoryStroke ?? "var(--st-semantic-border-subtle, #cbd5e1)";
-  const badgeInk = box.category === undefined ? muted : "#ffffff";
+  // The corner number borrows the role colour when there is one, and never
+  // carries a pill: the card surface stays a single flat plane.
+  const numberInk = box.categoryStroke ?? muted;
   const categoryAttr = box.category === undefined ? "" : ` data-process-category="${escapeProcessXml(box.category)}"`;
+  const surfaceAttr = ` data-process-surface="${tinted ? "tint" : "neutral"}"`;
 
   let shapeSvg = "";
   if (box.variant === "start" || box.variant === "end") {
@@ -276,12 +332,10 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
     shapeSvg = `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${g.cornerRadius}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
   }
 
-  const badgeWidth = box.stepNumber !== undefined ? Math.max(g.badgeSize, Array.from(box.stepNumber).length * 7 + 10) : 0;
-  const badgeSvg =
+  const numberSvg =
     box.stepNumber === undefined
       ? ""
-      : `<rect x="8" y="6" width="${badgeWidth}" height="${g.badgeSize}" rx="${g.badgeSize / 2}" fill="${badgeFill}" stroke="${badgeStroke}" stroke-width="1"/>` +
-        `<text x="${8 + badgeWidth / 2}" y="${6 + g.badgeSize / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${badgeInk}" data-process-step-badge="">${escapeProcessXml(box.stepNumber)}</text>`;
+      : `<text x="${g.numberInset}" y="${g.numberInset + g.numberSize}" font-size="${g.numberSize}" font-weight="700" fill="${numberInk}" data-process-step-badge="">${escapeProcessXml(box.stepNumber)}</text>`;
 
   const titleLines = box.titleLines.length > 0 ? box.titleLines : [box.title];
   const subLines = box.subtitleLines;
@@ -289,11 +343,9 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
     titleLines.length * g.titleLineHeight + (subLines.length > 0 ? 2 + subLines.length * g.subtitleLineHeight : 0);
   const blockTop = (h - totalTextHeight) / 2;
 
-  // Keep text centred horizontally while staying clear of a top-left step badge on narrow boxes.
-  const maxTitleChars = Math.max(...titleLines.map((line) => Array.from(line).length), 0);
-  const approxHalfW = (maxTitleChars * g.titleSize * 0.56) / 2;
-  const badgeClearX = box.stepNumber !== undefined ? 8 + badgeWidth + 4 : 0;
-  const textX = badgeClearX > 0 && w / 2 - approxHalfW < badgeClearX ? Math.min(w - 12, (badgeClearX + w - 8) / 2) : w / 2;
+  // The block is centred in the whole card: the corner number sits in the
+  // corner band above it and never pushes the title sideways.
+  const textX = w / 2;
 
   let textSvg = "";
   titleLines.forEach((line, idx) => {
@@ -306,7 +358,19 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
     textSvg += `<text x="${textX}" y="${baseline}" text-anchor="middle" font-size="${g.subtitleSize}" font-weight="400" fill="${muted}">${escapeProcessXml(line)}</text>`;
   });
 
-  return `<g class="st-diagramProcessBox" data-process-variant="${escapeProcessXml(box.variant)}"${categoryAttr}><title>${escapeProcessXml(box.title)}</title>${shapeSvg}${badgeSvg}${textSvg}</g>`;
+  return `<g class="st-diagramProcessBox" data-process-variant="${escapeProcessXml(box.variant)}"${categoryAttr}${surfaceAttr}><title>${escapeProcessXml(box.title)}</title>${shapeSvg}${numberSvg}${textSvg}</g>`;
+}
+
+/**
+ * The whole card, SVG element included: one painter shared by the Svelte host,
+ * the Vue host and the static dossiers, so the 16:9 process card cannot drift
+ * between them.
+ */
+export function renderProcessCardSvg(box: ProcessBoxModel): string {
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramProcessCard" aria-hidden="true" width="100%" height="100%"` +
+    ` viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderProcessBoxSvg(box)}</svg>`
+  );
 }
 
 /** Accessible HTML step table fallback shared by static SVG dossiers and framework hosts. */
