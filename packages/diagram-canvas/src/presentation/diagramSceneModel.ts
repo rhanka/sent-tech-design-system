@@ -69,6 +69,7 @@ import {
   FIT_PAINT_INSET,
   MIN_EDGE_LABEL_CSS_PX,
   MIN_ERD_EDGE_LABEL_CSS_PX,
+  PORTRAIT_LABEL_PAINT_SLACK_CSS_PX,
   type CameraFit,
 } from "../camera.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
@@ -1076,7 +1077,13 @@ export function resolveSceneAtZoom(
   const baseLinkStrokeWidth = r7Connectors
     ? (input.metrics?.linkStrokeWidth ?? (isFlowDoc ? 2.5 : DEFAULT_LINK_STROKE_WIDTH))
     : 1.5;
-  const paintClearance = margin + baseLinkStrokeWidth / (2 * clearanceZoom);
+  // The first paint measures the host DOM plaque, whose box rounds a hair wider
+  // than the slot this model reserved, and the non-scaling stroke is painted at
+  // a width the projected reserve under-prices below the 0.45 reference scale.
+  // The phone holds a quarter CSS pixel of paint slack so a slot that fits
+  // exactly never paints as touching the connector beside it.
+  const paintClearance = margin + baseLinkStrokeWidth / (2 * clearanceZoom)
+    + (result.fit.narrowCards === true ? PORTRAIT_LABEL_PAINT_SLACK_CSS_PX / clearanceZoom : 0);
   const zoneInset = input.metrics?.containerPadding ?? ZONE_GEOMETRY.contentInsetInline;
   const pendingCutouts: { readonly node: SceneNodeModel; readonly inner: number; readonly lineHeight: number; readonly bottom: number }[] = [];
   for (const node of nodes) {

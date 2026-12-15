@@ -33,6 +33,13 @@ export const DEFAULT_LINK_EMPHASIS_STROKE_WIDTH = 5;
 /** Original DC-2a edge-label readability reference, CSS px. */
 export const MIN_EDGE_LABEL_CSS_PX = 8;
 /**
+ * Extra reserve a re-attached phone plaque keeps, CSS px (PR #441 L6f). The
+ * first paint measures the host DOM plaque, whose box rounds a hair wider than
+ * the slot the scene model reserved; a plaque slid off a rerouted connector
+ * would otherwise land within a hundredth of a pixel of the next run.
+ */
+export const PORTRAIT_LABEL_PAINT_SLACK_CSS_PX = 0.25;
+/**
  * ERD role-label readability floor, CSS px. Owner report of 02/12: role labels
  * of 9–12 units painted at 8.2–9.6 px once a 1200 px viewport fit the scene.
  */
