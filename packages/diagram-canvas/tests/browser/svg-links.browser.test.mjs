@@ -140,6 +140,31 @@ async function runHostChecks(mode, url) {
       const externalMarks = [...document.querySelectorAll("svg .diagram-external-mark")];
       const externalEdgeMarks = externalEdgeAnchors.filter((a) => a.querySelector(".diagram-external-mark") !== null);
 
+      // Verify in real DOM geometry that no external edge mark overlaps any label in its SVG.
+      const edgeMarkLabelOverlaps = [];
+      for (const svg of svgs) {
+        const edgeMarksInSvg = [...svg.querySelectorAll("a.diagram-edge-link .diagram-external-mark")];
+        const labelsInSvg = [
+          ...svg.querySelectorAll(
+            "[data-sequence-label], [data-sequence-participant-label], [data-sequence-fragment-tag], [data-scene-label]",
+          ),
+        ];
+        for (const mark of edgeMarksInSvg) {
+          const mr = mark.getBoundingClientRect();
+          for (const lbl of labelsInSvg) {
+            const lr = lbl.getBoundingClientRect();
+            const overlaps =
+              mr.left < lr.right && mr.right > lr.left && mr.top < lr.bottom && mr.bottom > lr.top;
+            if (overlaps) {
+              edgeMarkLabelOverlaps.push({
+                relation: mark.closest("a")?.getAttribute("data-link-relation") ?? "",
+                label: lbl.textContent?.trim() ?? "",
+              });
+            }
+          }
+        }
+      }
+
       const titles = allLinkedAnchors.map((a) => ({
         href: a.getAttribute("href"),
         ariaLabel: a.getAttribute("aria-label"),
@@ -171,6 +196,7 @@ async function runHostChecks(mode, url) {
         externalEdgeAnchorCount: externalEdgeAnchors.length,
         externalEdgeMarkCount: externalEdgeMarks.length,
         externalMarkCount: externalMarks.length,
+        edgeMarkLabelOverlaps,
         titles,
         portalHref: portalAnchor?.getAttribute("href"),
         externalEdgeHref: externalEdgeAnchor?.getAttribute("href"),
@@ -192,6 +218,7 @@ async function runHostChecks(mode, url) {
     assert.equal(audit.externalMarkCount, audit.externalAnchorCount, `${mode}: external arrow count === external linked group count (nodes + edges)`);
     assert.ok(audit.externalEdgeAnchorCount >= 2, `${mode}: expected external edge anchors`);
     assert.equal(audit.externalEdgeMarkCount, audit.externalEdgeAnchorCount, `${mode}: every external edge anchor carries an external-arrow mark`);
+    assert.deepEqual(audit.edgeMarkLabelOverlaps, [], `${mode}: external edge marks must not overlap any label`);
     assert.equal(audit.portalHref, EXTERNAL_TEST_URI, `${mode}: external ArchiMate URI survived XML escaping`);
     assert.equal(audit.externalEdgeHref, EXTERNAL_EDGE_URI, `${mode}: external edge URI survived XML escaping`);
     assert.equal(audit.sparxExternalHref, EXTERNAL_CARD_URI, `${mode}: external Sparx card URI survived XML escaping`);

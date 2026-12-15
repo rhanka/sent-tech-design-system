@@ -486,11 +486,76 @@ function parsePathPoints(d: string): Vec2[] {
   return points;
 }
 
-/** Place the decorative north-east external arrow beside the geometric midpoint of an edge polyline. */
+/** Optional placement preferences and obstacle avoidance for external edge marks. */
+export interface EdgeExternalMarkOptions {
+  /** Custom stroke colour for the decorative north-east arrow. */
+  readonly stroke?: string;
+  /**
+   * Preferred perpendicular side for horizontal or sloped shafts:
+   * - `"below"` (default): downward normal (`ny > 0`), keeping the mark clear
+   *   of labels painted above horizontal shafts (for example UML sequence messages).
+   * - `"above"`: upward normal (`ny < 0`).
+   * Vertical shafts always prefer the rightward normal (`nx > 0`).
+   */
+  readonly side?: "below" | "above";
+  /** Axis-aligned boxes (labels, nodes, headers) that the placed mark must clear. */
+  readonly obstacles?: readonly Rect[];
+  /** Extra clearance around each obstacle in world units (default `2`). */
+  readonly clearance?: number;
+}
+
+function rectOverlapArea(a: Rect, b: Rect, pad: number): number {
+  const w = Math.max(0, Math.min(a.x + a.width, b.x + b.width + pad) - Math.max(a.x, b.x - pad));
+  const h = Math.max(0, Math.min(a.y + a.height, b.y + b.height + pad) - Math.max(a.y, b.y - pad));
+  return w * h;
+}
+
+function totalObstacleOverlap(candidate: Rect, obstacles: readonly Rect[], pad: number): number {
+  let area = 0;
+  for (const box of obstacles) {
+    area += rectOverlapArea(candidate, box, pad);
+  }
+  return area;
+}
+
+function pointAndTangentAtFraction(
+  points: readonly Vec2[],
+  lengths: readonly number[],
+  total: number,
+  fraction: number,
+): { readonly mx: number; readonly my: number; readonly dx: number; readonly dy: number } {
+  const target = total * fraction;
+  let acc = 0;
+  let mx = points[0]!.x;
+  let my = points[0]!.y;
+  let dx = 1;
+  let dy = 0;
+  for (let i = 0; i < lengths.length; i += 1) {
+    const seg = lengths[i]!;
+    if (seg > 1e-6 && (acc + seg >= target || i === lengths.length - 1)) {
+      const t = Math.max(0, Math.min(1, (target - acc) / seg));
+      mx = points[i]!.x + (points[i + 1]!.x - points[i]!.x) * t;
+      my = points[i]!.y + (points[i + 1]!.y - points[i]!.y) * t;
+      dx = (points[i + 1]!.x - points[i]!.x) / seg;
+      dy = (points[i + 1]!.y - points[i]!.y) / seg;
+      break;
+    }
+    acc += seg;
+  }
+  return { mx, my, dx, dy };
+}
+
+/** Place the decorative north-east external arrow beside an edge polyline, clear of labels and obstacles. */
 export function defaultEdgeExternalMarkPlacementFromPoints(
   points: readonly Vec2[],
-  stroke?: string,
+  strokeOrOptions?: string | EdgeExternalMarkOptions,
 ): ExternalMarkPlacement {
+  const options: EdgeExternalMarkOptions =
+    typeof strokeOrOptions === "string" ? { stroke: strokeOrOptions } : (strokeOrOptions ?? {});
+  const stroke = options.stroke;
+  const side = options.side ?? "below";
+  const obstacles = options.obstacles;
+  const clearance = options.clearance ?? 2;
   const size = EDGE_EXTERNAL_MARK_SIZE;
   if (points.length === 0) {
     return stroke === undefined ? { x: 0, y: 0, size } : { x: 0, y: 0, size, stroke };
@@ -498,7 +563,7 @@ export function defaultEdgeExternalMarkPlacementFromPoints(
   if (points.length === 1) {
     const p = points[0]!;
     const x = r2(p.x + EDGE_EXTERNAL_MARK_OFFSET);
-    const y = r2(p.y - size - EDGE_EXTERNAL_MARK_OFFSET);
+    const y = r2(side === "above" ? p.y - size - EDGE_EXTERNAL_MARK_OFFSET : p.y + EDGE_EXTERNAL_MARK_OFFSET);
     return stroke === undefined ? { x, y, size } : { x, y, size, stroke };
   }
   let total = 0;
@@ -508,35 +573,71 @@ export function defaultEdgeExternalMarkPlacementFromPoints(
     lengths.push(seg);
     total += seg;
   }
-  const half = total / 2;
-  let acc = 0;
-  let mx = points[0]!.x;
-  let my = points[0]!.y;
-  let dx = 1;
-  let dy = 0;
-  for (let i = 0; i < lengths.length; i += 1) {
-    const seg = lengths[i]!;
-    if (seg > 1e-6 && (acc + seg >= half || i === lengths.length - 1)) {
-      const t = Math.max(0, Math.min(1, (half - acc) / seg));
-      mx = points[i]!.x + (points[i + 1]!.x - points[i]!.x) * t;
-      my = points[i]!.y + (points[i + 1]!.y - points[i]!.y) * t;
-      dx = (points[i + 1]!.x - points[i]!.x) / seg;
-      dy = (points[i + 1]!.y - points[i]!.y) / seg;
-      break;
+  const makeCandidate = (fraction: number, sign: 1 | -1, extraOffset = 0): { readonly x: number; readonly y: number } => {
+    const { mx, my, dx, dy } = pointAndTangentAtFraction(points, lengths, total, fraction);
+    // Pick the normal pointing downward (ny > 0) by default (or upward when side="above"),
+    // and rightward (nx > 0) for vertical shafts.
+    let nx = -dy;
+    let ny = dx;
+    if (Math.abs(ny) <= 1e-6) {
+      if (nx < 0) {
+        nx = -nx;
+        ny = -ny;
+      }
+    } else if (side === "above" ? ny > 1e-6 : ny < -1e-6) {
+      nx = -nx;
+      ny = -ny;
     }
-    acc += seg;
+    const offset = size / 2 + EDGE_EXTERNAL_MARK_OFFSET + extraOffset;
+    return {
+      x: r2(mx + sign * nx * offset - size / 2),
+      y: r2(my + sign * ny * offset - size / 2),
+    };
+  };
+
+  const primary = makeCandidate(0.5, 1);
+  if (obstacles === undefined || obstacles.length === 0) {
+    return stroke === undefined ? { x: primary.x, y: primary.y, size } : { x: primary.x, y: primary.y, size, stroke };
   }
-  // Pick the normal pointing upward (ny < 0), or rightward (nx > 0) for vertical shafts.
-  let nx = -dy;
-  let ny = dx;
-  if (ny > 1e-6 || (Math.abs(ny) <= 1e-6 && nx < 0)) {
-    nx = -nx;
-    ny = -ny;
+
+  const fractions = [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85] as const;
+  const signs: readonly (1 | -1)[] = [1, -1];
+  let best = primary;
+  let bestPadded = totalObstacleOverlap({ x: primary.x, y: primary.y, width: size, height: size }, obstacles, clearance);
+  let bestRaw = totalObstacleOverlap({ x: primary.x, y: primary.y, width: size, height: size }, obstacles, 0);
+  if (bestPadded === 0) {
+    return stroke === undefined ? { x: primary.x, y: primary.y, size } : { x: primary.x, y: primary.y, size, stroke };
   }
-  const offset = size / 2 + EDGE_EXTERNAL_MARK_OFFSET;
-  const x = r2(mx + nx * offset - size / 2);
-  const y = r2(my + ny * offset - size / 2);
-  return stroke === undefined ? { x, y, size } : { x, y, size, stroke };
+
+  const tryCandidate = (cand: { readonly x: number; readonly y: number }): boolean => {
+    const rect: Rect = { x: cand.x, y: cand.y, width: size, height: size };
+    const padded = totalObstacleOverlap(rect, obstacles, clearance);
+    if (padded === 0) {
+      best = cand;
+      bestPadded = 0;
+      bestRaw = 0;
+      return true;
+    }
+    const raw = totalObstacleOverlap(rect, obstacles, 0);
+    if (raw < bestRaw || (raw === bestRaw && padded < bestPadded)) {
+      best = cand;
+      bestRaw = raw;
+      bestPadded = padded;
+    }
+    return false;
+  };
+
+  for (const extraOffset of [0, 8, 16] as const) {
+    for (const fraction of fractions) {
+      for (const sign of signs) {
+        if (extraOffset === 0 && fraction === 0.5 && sign === 1) continue;
+        if (tryCandidate(makeCandidate(fraction, sign, extraOffset))) {
+          return stroke === undefined ? { x: best.x, y: best.y, size } : { x: best.x, y: best.y, size, stroke };
+        }
+      }
+    }
+  }
+  return stroke === undefined ? { x: best.x, y: best.y, size } : { x: best.x, y: best.y, size, stroke };
 }
 
 function defaultEdgeExternalMarkPlacement(

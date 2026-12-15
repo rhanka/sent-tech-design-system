@@ -249,6 +249,13 @@ export function buildStaticSvgLinksHtml(): string {
         endpoints: [{ role: "from", target: entityRef("client") }, { role: "to", target: entityRef("api") }],
         attributes: { label: text("Soumettre"), kind: enumeration("sync"), step: quantity(1, "index") },
       },
+      [relationRef("ret-1")]: {
+        id: relationRef("ret-1"),
+        profile: SEQUENCE_PROFILE_ID,
+        type: "message",
+        endpoints: [{ role: "from", target: entityRef("api") }, { role: "to", target: entityRef("client") }],
+        attributes: { label: text("Accusé"), kind: enumeration("return"), step: quantity(2, "index") },
+      },
     },
   };
   const seqLinked = renderLinkedSceneSvg(
@@ -270,6 +277,7 @@ export function buildStaticSvgLinksHtml(): string {
         },
         edges: {
           "relation:call-1": { href: "#target-seq-call", title: "Appel Soumettre", external: false },
+          "relation:ret-1": { href: "https://example.com/msg/accuse", title: "Retour Accusé (externe)", external: true },
         },
       },
     },

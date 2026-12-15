@@ -23,6 +23,7 @@ export {
   type DiagramLinkPolicy,
   type DiagramLinksInput,
   type DiagramSceneLinks,
+  type EdgeExternalMarkOptions,
   type ExternalMarkPlacement,
   type LinkedArchimateSparxNodeInput,
   type RenderLinkedSceneSvgOptions,

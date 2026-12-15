@@ -35,6 +35,7 @@ import {
   archimateLinkDecoration,
   combUniqueBranchPoints,
   containsSvgAnchor,
+  defaultEdgeExternalMarkPlacementFromPoints,
   renderLinkedArchimateSparxCard,
   renderLinkedSceneSvg,
   resolveDiagramSceneLinks,
@@ -86,6 +87,94 @@ function assertNoNestedAnchors(svg: string): void {
 /** Extract all `id="..."` attributes declared inside an SVG string. */
 function declaredSvgIds(svg: string): string[] {
   return [...svg.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]!);
+}
+
+interface Box2D {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+function boxesIntersect(a: Box2D, b: Box2D): boolean {
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+}
+
+/** Extract bounding boxes of every `.diagram-external-mark` inside edge anchors (or all anchors). */
+function extractExternalMarkBoxes(svg: string, edgeOnly = false): Box2D[] {
+  const scope = edgeOnly
+    ? [...svg.matchAll(/<a [^>]*class="[^"]*diagram-edge-link[^"]*"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => m[1]!).join("")
+    : svg;
+  const boxes: Box2D[] = [];
+  for (const match of scope.matchAll(
+    /<g class="diagram-external-mark"[^>]*transform="translate\((-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\)(?:\s+scale\((-?\d+(?:\.\d+)?)\))?"/g,
+  )) {
+    const x = Number(match[1]!);
+    const y = Number(match[2]!);
+    const scale = match[3] === undefined ? 1 : Number(match[3]);
+    const size = 12 * scale;
+    boxes.push({ x, y, width: size, height: size });
+  }
+  return boxes;
+}
+
+/** Extract conservative bounding boxes of every UML sequence message label, fragment tag, and participant header in an SVG string. */
+function extractSequenceLabelBoxes(svg: string): readonly { readonly text: string; readonly box: Box2D }[] {
+  const results: { readonly text: string; readonly box: Box2D }[] = [];
+  for (const match of svg.matchAll(
+    /<text\s+([^>]*data-sequence-(?:label|fragment-tag)="[^"]*"[^>]*)>([\s\S]*?)<\/text>/g,
+  )) {
+    const attrs = match[1]!;
+    const labelText = match[2]!;
+    const xMatch = /\bx="(-?\d+(?:\.\d+)?)"/.exec(attrs);
+    const yMatch = /\by="(-?\d+(?:\.\d+)?)"/.exec(attrs);
+    if (xMatch === null || yMatch === null) continue;
+    const x = Number(xMatch[1]!);
+    const baselineY = Number(yMatch[1]!);
+    const fontMatch = /\bfont-size="(-?\d+(?:\.\d+)?)/.exec(attrs);
+    const fontSize = fontMatch === null ? 12 : Number(fontMatch[1]!);
+    const anchorMatch = /\btext-anchor="([^"]+)"/.exec(attrs);
+    const anchor = anchorMatch?.[1] ?? "start";
+    const width = Math.max(fontSize, labelText.length * fontSize * 0.68);
+    const left = anchor === "middle" ? x - width / 2 : anchor === "end" ? x - width : x;
+    results.push({
+      text: labelText,
+      box: { x: left, y: baselineY - fontSize, width, height: fontSize + 3 },
+    });
+  }
+  for (const match of svg.matchAll(
+    /<g transform="translate\((-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\)"><rect data-sequence-participant="([^"]+)"[^>]*width="(-?\d+(?:\.\d+)?)" height="(-?\d+(?:\.\d+)?)"/g,
+  )) {
+    results.push({
+      text: `header:${match[3]!}`,
+      box: {
+        x: Number(match[1]!),
+        y: Number(match[2]!),
+        width: Number(match[4]!),
+        height: Number(match[5]!),
+      },
+    });
+  }
+  return results;
+}
+
+/** Extract exact bounding boxes of every `[data-scene-label]` pill/box in a scene SVG string. */
+function extractSceneLabelBoxes(svg: string): readonly { readonly occurrence: string; readonly box: Box2D }[] {
+  const results: { readonly occurrence: string; readonly box: Box2D }[] = [];
+  for (const match of svg.matchAll(
+    /<g data-scene-label="([^"]+)"[^>]*transform="translate\((-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\)"[^>]*><rect width="(-?\d+(?:\.\d+)?)" height="(-?\d+(?:\.\d+)?)"/g,
+  )) {
+    results.push({
+      occurrence: match[1]!,
+      box: {
+        x: Number(match[2]!),
+        y: Number(match[3]!),
+        width: Number(match[4]!),
+        height: Number(match[5]!),
+      },
+    });
+  }
+  return results;
 }
 
 /** Build a small archimate@2 document with a grouping frame, cards, a shared composition fan, and a serving link. */
@@ -865,6 +954,25 @@ describe("Anchor guards, external edge marks, and comb branch extraction", () =>
       hitPathD: "M0 0L120 0",
     });
     expect(internalEdge).not.toContain("diagram-external-mark");
+
+    // Horizontal shafts default to below-shaft placement so labels above the shaft stay clear,
+    // and obstacle avoidance moves the mark clear of an on-route label box covering the midpoint.
+    const belowDefault = defaultEdgeExternalMarkPlacementFromPoints([
+      { x: 0, y: 100 },
+      { x: 200, y: 100 },
+    ]);
+    expect(belowDefault.y).toBeGreaterThan(100);
+    const pillAtMidpoint: Box2D = { x: 70, y: 86, width: 60, height: 28 };
+    const avoided = defaultEdgeExternalMarkPlacementFromPoints(
+      [
+        { x: 0, y: 100 },
+        { x: 200, y: 100 },
+      ],
+      { side: "below", obstacles: [pillAtMidpoint] },
+    );
+    expect(
+      boxesIntersect({ x: avoided.x, y: avoided.y, width: avoided.size, height: avoided.size }, pillAtMidpoint),
+    ).toBe(false);
   });
 
   it("never nests anchors when wrapSvgNodeWithLink or wrapSvgEdgeWithLink receives already-linked markup", () => {
@@ -951,9 +1059,22 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
     expect(linked.svg).not.toContain("<button");
     expect(linked.svg).toContain('role="group"');
     expect(linked.svg.match(/<a /g)).toHaveLength(3);
-    // Both external node and external edge receive the external-arrow marker.
+    // Both external node and external edge receive the external-arrow marker,
+    // and the external edge mark does not intersect any rendered edge label pill.
     expect(linked.svg.match(/data-link-external="true"/g)).toHaveLength(2);
     expect(linked.svg.match(/class="diagram-external-mark"/g)).toHaveLength(2);
+    const genericEdgeMarks = extractExternalMarkBoxes(linked.svg, true);
+    const genericSceneLabels = extractSceneLabelBoxes(linked.svg);
+    expect(genericEdgeMarks).toHaveLength(1);
+    expect(genericSceneLabels.length).toBeGreaterThan(0);
+    for (const mark of genericEdgeMarks) {
+      for (const label of genericSceneLabels) {
+        expect(
+          boxesIntersect(mark, label.box),
+          `generic external edge mark (${mark.x},${mark.y}) overlaps label ${label.occurrence}`,
+        ).toBe(false);
+      }
+    }
     expect(linked.scene.bounds).toEqual(base.scene.bounds);
   });
 
@@ -982,14 +1103,92 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
         },
         edges: {
           "relation:call-1": { href: "https://example.com/msg/soumettre", title: "Message Soumettre (externe)", external: true },
+          "relation:ret-1": { href: "https://example.com/msg/accuse", title: "Message Accuse (externe)", external: true },
         },
       },
     });
     assertNoNestedAnchors(seqLinked.svg);
     expect(seqLinked.svg).toContain('role="group"');
-    expect(seqLinked.svg.match(/<a /g)).toHaveLength(3);
-    expect(seqLinked.svg.match(/data-link-external="true"/g)).toHaveLength(2);
-    expect(seqLinked.svg.match(/class="diagram-external-mark"/g)).toHaveLength(2);
+    expect(seqLinked.svg.match(/<a /g)).toHaveLength(4);
+    expect(seqLinked.svg.match(/data-link-external="true"/g)).toHaveLength(3);
+    expect(seqLinked.svg.match(/class="diagram-external-mark"/g)).toHaveLength(3);
+
+    // Geometric non-intersection: every external edge mark must sit clear of every UML message label
+    // (and below the horizontal shaft, never over the label painted above it).
+    const seqEdgeMarks = extractExternalMarkBoxes(seqLinked.svg, true);
+    const seqLabels = extractSequenceLabelBoxes(seqLinked.svg);
+    expect(seqEdgeMarks).toHaveLength(2);
+    expect(seqLabels).toHaveLength(4); // 2 message labels + 2 participant headers
+    for (const mark of seqEdgeMarks) {
+      for (const label of seqLabels) {
+        expect(
+          boxesIntersect(mark, label.box),
+          `sequence external mark (${mark.x},${mark.y},${mark.width}x${mark.height}) overlaps label "${label.text}" (${label.box.x},${label.box.y},${label.box.width}x${label.box.height})`,
+        ).toBe(false);
+      }
+    }
+    // Specifically verify "Soumettre" sits above the shaft (y=84) while its external mark sits below (y > 84).
+    const soumettreLabel = seqLabels.find((l) => l.text === "Soumettre")!;
+    expect(soumettreLabel).toBeDefined();
+    expect(soumettreLabel.box.y + soumettreLabel.box.height).toBeLessThan(84);
+    expect(seqEdgeMarks[0]!.y).toBeGreaterThan(84);
+
+    // Also test a self-message + multi-line label + alt frame with external links: zero overlap with any label or tag.
+    const richSeqDoc: SemanticDocument = {
+      ...sequenceDoc(),
+      entities: {
+        ...sequenceDoc().entities,
+        [entRef("entity:frag-1")]: {
+          id: entRef("entity:frag-1"),
+          profile: SEQUENCE_PROFILE_ID,
+          type: "fragment",
+          attributes: { kind: enumeration("alt"), label: text("Validation synchrone") },
+        },
+      },
+      relations: {
+        ...sequenceDoc().relations,
+        [relRef("relation:self-1")]: {
+          id: relRef("relation:self-1"),
+          profile: SEQUENCE_PROFILE_ID,
+          type: "message",
+          endpoints: [
+            { role: "from", target: entRef("entity:api") },
+            { role: "to", target: entRef("entity:api") },
+          ],
+          attributes: {
+            label: text("Verifier la signature cryptographique du dossier"),
+            kind: enumeration("self"),
+            step: quantity(3, "index"),
+            fragment: { kind: "reference", value: entRef("entity:frag-1") },
+          },
+        },
+      },
+    };
+    const richSeqLinked = renderLinkedSceneSvg(
+      { ...seqInput, document: richSeqDoc } as never,
+      {
+        title: "Sequence Rich",
+        links: {
+          edges: {
+            "relation:call-1": { href: "https://example.com/call-1", title: "Soumettre", external: true },
+            "relation:ret-1": { href: "https://example.com/ret-1", title: "Accuse", external: true },
+            "relation:self-1": { href: "https://example.com/self-1", title: "Auto-verification", external: true },
+          },
+        },
+      },
+    );
+    const richMarks = extractExternalMarkBoxes(richSeqLinked.svg, true);
+    const richLabels = extractSequenceLabelBoxes(richSeqLinked.svg);
+    expect(richMarks).toHaveLength(3);
+    expect(richLabels.length).toBeGreaterThanOrEqual(4);
+    for (const mark of richMarks) {
+      for (const label of richLabels) {
+        expect(
+          boxesIntersect(mark, label.box),
+          `rich sequence external mark (${mark.x},${mark.y}) overlaps label "${label.text}"`,
+        ).toBe(false);
+      }
+    }
 
     const stateInput = {
       document: stateMachineDoc(),
@@ -1009,13 +1208,25 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
           "entity:active": { href: "https://example.com/state/active", title: "Etat Actif", external: true },
         },
         edges: {
-          "relation:publish": { href: "#state-publish", title: "Transition Publier", external: false },
+          "relation:publish": { href: "https://example.com/state/publish", title: "Transition Publier (externe)", external: true },
         },
       },
     });
     assertNoNestedAnchors(stateLinked.svg);
     expect(stateLinked.svg.match(/<a /g)).toHaveLength(3);
-    expect(stateLinked.svg.match(/class="diagram-external-mark"/g)).toHaveLength(1);
+    expect(stateLinked.svg.match(/class="diagram-external-mark"/g)).toHaveLength(2);
+    const stateEdgeMarks = extractExternalMarkBoxes(stateLinked.svg, true);
+    const stateLabels = extractSceneLabelBoxes(stateLinked.svg);
+    expect(stateEdgeMarks).toHaveLength(1);
+    expect(stateLabels.length).toBeGreaterThan(0);
+    for (const mark of stateEdgeMarks) {
+      for (const label of stateLabels) {
+        expect(
+          boxesIntersect(mark, label.box),
+          `state external edge mark (${mark.x},${mark.y}) overlaps label ${label.occurrence}`,
+        ).toBe(false);
+      }
+    }
     expect(stateLinked.scene.bounds).toEqual(stateBase.scene.bounds);
   });
 
@@ -1069,13 +1280,24 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
           [erdEntityIds[1]!]: { href: "https://example.com/erd/e1", title: "Entite 2 externe", external: true },
         },
         edges: {
-          [erdRelationIds[0]!]: { href: "#erd-rel-0", title: "Relation 1", external: false },
+          [erdRelationIds[0]!]: { href: "https://example.com/erd/rel-0", title: "Relation 1 (externe)", external: true },
         },
       },
     });
     assertNoNestedAnchors(erdLinked.svg);
     expect(erdLinked.svg.match(/<a /g)).toHaveLength(3);
-    expect(erdLinked.svg.match(/class="diagram-external-mark"/g)).toHaveLength(1);
+    expect(erdLinked.svg.match(/class="diagram-external-mark"/g)).toHaveLength(2);
+    const erdEdgeMarks = extractExternalMarkBoxes(erdLinked.svg, true);
+    const erdLabels = extractSceneLabelBoxes(erdLinked.svg);
+    expect(erdEdgeMarks).toHaveLength(1);
+    for (const mark of erdEdgeMarks) {
+      for (const label of erdLabels) {
+        expect(
+          boxesIntersect(mark, label.box),
+          `ERD external edge mark (${mark.x},${mark.y}) overlaps label ${label.occurrence}`,
+        ).toBe(false);
+      }
+    }
     expect(erdLinked.scene.bounds).toEqual(erdBase.scene.bounds);
   });
 

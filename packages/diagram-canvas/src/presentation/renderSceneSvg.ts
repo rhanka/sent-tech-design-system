@@ -48,7 +48,11 @@ export interface RenderSceneSvgOptions {
 export interface SceneSvgLinkHooks {
   readonly focusCss: string;
   readonly renderSequence: (document: SceneLayoutInput['document'], geometry: ReturnType<typeof sequenceGeometry>, title?: string) => string;
-  readonly prepareScene: (edges: readonly ReturnType<typeof resolveSceneAtPaintZoom>['edges'][number][], archimateShafts: ReadonlyMap<string, string>) => void;
+  readonly prepareScene: (
+    result: Extract<ReturnType<typeof layoutScene>, { readonly status: 'laid-out' }>,
+    scene: ReturnType<typeof resolveSceneAtPaintZoom>,
+    archimateShafts: ReadonlyMap<string, string>,
+  ) => void;
   readonly wrapNode: (node: SceneNodeModel, measure: CardLineMeasure, rawSvg: string, document: SceneLayoutInput['document']) => string;
   readonly resolveIdPrefix: (documentId: string) => string;
   readonly wrapEdge: (edge: ReturnType<typeof resolveSceneAtPaintZoom>['edges'][number], rawEdgeSvg: string, hit: { readonly pathD?: string; readonly points?: string }, cornerRadius: number) => string;
@@ -113,7 +117,7 @@ export function renderSceneSvgCore(rawInput: SceneLayoutInput, options: RenderSc
   const restingInk=isProcess?'var(--st-component-diagramScene-edgeStroke, #64748b)':LINK_STROKE;
   const edgeLabelSize=scene.overviewEdgeLabelSize??(scene.r7Connectors ? input.metrics?.edgeLabelSize : undefined)??(isProcess ? 12 : DEFAULT_EDGE_LABEL_SIZE);
   const archimateShafts=archimateEdgeFragments(scene.edges,{radius:cornerRadius,ink:restingInk});
-  hooks?.prepareScene(scene.edges,archimateShafts);
+  hooks?.prepareScene(result,scene,archimateShafts);
   const drawLegendRowsSvg=(
     rows:readonly {key:string;strokeStyle:any;arrowhead:any;emphasis:any;label:string;rowY:number;rowHeight:number}[],
     marks:readonly {kind:'proposed'|'folded-zone';label:string;rowY:number;rowHeight:number}[]|undefined,
