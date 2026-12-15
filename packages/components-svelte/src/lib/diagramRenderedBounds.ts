@@ -207,8 +207,10 @@ export function measureRenderedBounds(
     return known;
   };
   // `visibility` is inherited and a descendant can restore it: only the
-  // computed value of the painting element itself counts.
-  const paints = (element: Element) => !element.closest('defs,[hidden],[data-flow-hit],[data-flow-node]')
+  // computed value of the painting element itself counts. A label leader joins
+  // two already-framed endpoints (its carrier route and its plaque), so its
+  // painted stroke must never feed the frame measurement loop.
+  const paints = (element: Element) => !element.closest('defs,[hidden],[data-flow-hit],[data-flow-node],[data-scene-leader]')
     && styleOf(element).visibility !== 'hidden' && styleOf(element).visibility !== 'collapse' && inPaintedSubtree(element);
   for (const element of world.querySelectorAll('[data-scene-occurrence],.st-diagramCard,.st-diagramZone,[data-scene-label],[data-scene-legend],[data-diagram-icon],.st-badge,[data-badge],.st-diagramCard-rule,.st-diagramZone-rule,.st-diagramZone-footerRule,button,svg polyline,svg path,svg line,svg rect,svg circle,svg text')) {
     if (!paints(element)) continue;
