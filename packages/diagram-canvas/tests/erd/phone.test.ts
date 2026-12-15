@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { convertEngramErdScene, m3ProfileRegistry, shippedExecutorBindings, validateView, type EngramErdScene, type SemanticDocument } from '@sentropic/diagram-core';
 import { ERD_PHONE_GEOMETRY, planErdGeometry, type ErdRenderPlan } from '../../src/layout/erdPlan.js';
@@ -5,6 +6,8 @@ import { layoutMeasured } from '../../src/layout/measured.js';
 import { portAnchorPoint } from '../../src/scene.js';
 import { cardLineMeasurer } from '../../src/presentation/index.js';
 import { erdText } from '../../src/presentation/erd.js';
+import { renderSceneSvg } from '../../src/presentation/renderSceneSvg.js';
+import { loadErdFixture } from '../../test-support/erdFixtures.js';
 
 /**
  * §9.4 phone strips keep the semantic endpoints of a relationship.
@@ -323,6 +326,40 @@ describe('ERD phone strips keep endpoint identity (§9.4)', () => {
       const gap = to.frame.y - (from.frame.y + from.frame.height);
       const pill = route.pill;
       expect(gap).toBeCloseTo(pill === undefined ? ERD_PHONE_GEOMETRY.plainGap : ERD_PHONE_GEOMETRY.labelledGap + pill.box.height, 6);
+    }
+  });
+
+  it('should lay out 360 and 390 in one column at >= 10 px with zero bare ellipses, keeping 1440 byte-identical', () => {
+    const ontologies = JSON.parse(readFileSync(new URL('../../../diagram-core/tests/fixtures/erd/ERD-SCENES.json', import.meta.url), 'utf8')).ontologies as EngramErdScene[];
+    const spec = ontologies.find(scene => scene.id === 'engram:engram-spec@1')!;
+    for (const width of [360, 390]) {
+      const data = convertEngramErdScene(spec);
+      const rendered = renderSceneSvg({ ...data, collapsed: [], registry: m3ProfileRegistry, bindings: shippedExecutorBindings, measureLines: measure, targetWidth: width });
+      expect(rendered.result.fit.phone).toBe(true);
+      expect(rendered.result.fit.erdPhone).toBe(true);
+      expect(rendered.result.fit.zoom).toBe(1);
+      expect(new Set(rendered.scene.nodes.map(node => node.rect.x)).size).toBe(1);
+      expect(rendered.scene.bounds!.width).toBeLessThanOrEqual(width);
+      expect(rendered.svg).not.toContain('>…<');
+      for (const node of rendered.scene.nodes) {
+        for (const row of node.erd?.rows ?? []) {
+          if (row.overflow) continue;
+          expect(row.truncated).not.toContain('name');
+          expect((row.nameFontSize ?? 18) * rendered.result.fit.zoom).toBeGreaterThanOrEqual(10);
+        }
+      }
+    }
+    // Permanent fixtures at 1440 keep grid mode, exact 16:9 card frames, and deterministic output.
+    for (const name of ['erd-core-4', 'erd-hub-12'] as const) {
+      const data = convertEngramErdScene(loadErdFixture(name));
+      const first = renderSceneSvg({ ...data, collapsed: [], registry: m3ProfileRegistry, bindings: shippedExecutorBindings, measureLines: measure, targetWidth: 1440 });
+      const second = renderSceneSvg({ ...data, collapsed: [], registry: m3ProfileRegistry, bindings: shippedExecutorBindings, measureLines: measure, targetWidth: 1440 });
+      expect(first.svg).toBe(second.svg);
+      expect(first.result.fit.phone).toBe(false);
+      expect(first.result.fit.erdPhone).toBeUndefined();
+      for (const node of first.scene.nodes) {
+        expect(node.erd?.height).toBeCloseTo(node.erd!.width * 9 / 16, 9);
+      }
     }
   });
 });

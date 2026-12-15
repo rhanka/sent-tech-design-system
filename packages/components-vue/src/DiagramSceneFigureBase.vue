@@ -53,7 +53,7 @@ const ownedCache = createLayoutCache();
 // reads reactively, so the committed scale lands the moment the layout commits
 // — no re-evaluation gap between the layout pass and the camera.
 const committedScale = shallowRef<number>();
-const { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, portrait, portraitScale,
+const { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, portrait, narrowLayout, portraitScale,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -62,7 +62,10 @@ const { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines,
         () => ownedCache.clear(), () => {
             const result = layoutResult.value;
             return result.status === "laid-out" && result.fit.narrowCards === true;
-        }, committedScale);
+        }, committedScale, () => {
+            const result = layoutResult.value;
+            return result.status === "laid-out" && result.fit.erdPhone === true && result.fit.phone === true;
+        });
 defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera });
 const folds = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));
 const collapsedNow = computed(() => props.collapsed ?? folds.value);
@@ -331,7 +334,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
 <template>
   <figure ref="figureEl" :class="['st-diagramSceneFigure', { 'st-diagramSceneFigure--compact': compact, 'st-diagramSceneFigure--fitToWindow': fitToWindow, 'st-diagramSceneFigure--fullscreen': fullscreen, 'st-diagramSceneFigure--fullscreenFallback': fallbackFullscreen }]"
     :aria-label="label ?? title" :data-zoom="zoom" :data-zoom-readout="readout"
-    :data-layout-target="portrait ? 'narrow' : undefined"
+    :data-layout-target="narrowLayout ? 'narrow' : undefined"
     :data-fit-to-window="fitToWindow ? 'true' : undefined"
     :data-view-all="viewAll ? 'true' : undefined" :data-fullscreen="fullscreenMode"
     :data-scene-layout-pending="layoutPass.pending ? '' : undefined"

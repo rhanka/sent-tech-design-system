@@ -757,7 +757,15 @@ function planErdPhone(
 ): { chosen: Candidate; solved: Solved } | { reject: string } {
   const P = ERD_PHONE_GEOMETRY;
   const cardWidth = Math.max(...FRAME.phoneWidths);
-  const cardHeight = erdCardHeight(cardWidth);
+  const measuredCards = new Map<EntityRef, ReturnType<typeof measureErdCard>>();
+  const measuredCard = (entity: EntityRef) => {
+    let card = measuredCards.get(entity);
+    if (card === undefined) {
+      card = measureErdCard(document, entity, false, measure, cardWidth, { grow: true });
+      measuredCards.set(entity, card);
+    }
+    return card;
+  };
   const width = P.inset + cardWidth + P.inset;
   const portStart = P.portStart, portEnd = cardWidth - P.portStart;
   const panels = erdPhonePanels(document, relationIds);
@@ -765,6 +773,7 @@ function planErdPhone(
   const classes: Record<ErdRouteClass, number> = { straight: 0, corridor: 0, detour: 0 };
   const pushCard = (entity: EntityRef, y: number, reference?: EntityRef): number => {
     const index = frames.length, rank = ranking.rankOf[entity] ?? 0;
+    const cardHeight = measuredCard(entity).height;
     bands.push({ rank, index, entities: [entity] });
     frames.push({ entity, rank, band: index, column: 0, x: P.inset, y, width: cardWidth, height: cardHeight, ...(reference === undefined ? {} : { reference }) });
     return index;
@@ -781,12 +790,12 @@ function planErdPhone(
     // carry the fold group and the row ports of its west and east sides.
     let focus = pushCard(panel.entity, cursor);
     const first = focus;
-    visibleFields += measureErdCard(document, panel.entity, false, measure, cardWidth).rows.filter(row => !row.overflow).length;
-    let y = cursor + cardHeight;
+    visibleFields += measuredCard(panel.entity).rows.filter(row => !row.overflow).length;
+    let y = cursor + frames[focus]!.height;
     for (const [index, id] of panel.relations.entries()) {
       if (index > 0) {
         focus = pushCard(panel.entity, y + P.panelInset, panel.entity);
-        y = frames[focus]!.y + cardHeight;
+        y = frames[focus]!.y + frames[focus]!.height;
       }
       const pill = pills.get(id);
       // Focus card bottom to the next card of the strip: an unlabelled strip
@@ -822,7 +831,7 @@ function planErdPhone(
         ...(pill === undefined ? {} : { pill: { x: (x0 + x1) / 2 - pill.width / 2, y: runY - pill.height / 2, width: pill.width, height: pill.height } })
       });
       classes.corridor += 1;
-      y = selfLoop ? y + gap : neighbourTop + cardHeight;
+      y = selfLoop ? y + gap : neighbourTop + frames[neighbour]!.height;
     }
     block[first] = y - cursor;
     while (block.length < frames.length) block.push(0);
@@ -1012,7 +1021,7 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
   const cardWidth = chosen.cardWidth;
   const grid = solved.grid;
   const cards: ErdCardFrame[] = grid.frames.map((frame, index) => {
-    const card = measureErdCard(document, frame.entity, false, options.measureLines, cardWidth);
+    const card = measureErdCard(document, frame.entity, false, options.measureLines, cardWidth, { grow: phone });
     return {
       card: index, entity: frame.entity, rank: frame.rank, band: frame.band, column: frame.column,
       ...(frame.reference === undefined ? {} : { reference: frame.reference }),
@@ -1045,9 +1054,10 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
   let aspectErrors = 0, rowsOutsideFrame = 0, keyless = 0;
   for (const card of cards) {
     detailLevels[card.detail] += 1;
-    if (Math.abs(card.frame.width * 9 / 16 - card.frame.height) > 1e-6) aspectErrors += 1;
-    const measured = measureErdCard(document, card.entity, false, options.measureLines, cardWidth);
-    if (measured.headerHeight + measured.rows.length * FRAME.rowHeight + FRAME.bottomInset > measured.height + 1e-6) rowsOutsideFrame += 1;
+    if (!phone && Math.abs(card.frame.width * 9 / 16 - card.frame.height) > 1e-6) aspectErrors += 1;
+    const measured = measureErdCard(document, card.entity, false, options.measureLines, cardWidth, { grow: phone });
+    const rowsHeight = measured.rows.reduce((sum, row) => sum + row.height, 0);
+    if (measured.headerHeight + rowsHeight + FRAME.bottomInset > measured.height + 1e-6) rowsOutsideFrame += 1;
     if (erdFields(document, card.entity).every(field => erdKeyBadges(field).length === 0)) keyless += 1;
   }
   const textWorld = { body: T.fontSize, title: T.titleFontSize, pill: ERD_PLAN_GEOMETRY.pill.fontSize };

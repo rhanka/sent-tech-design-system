@@ -946,7 +946,7 @@ export function resolveSceneAtZoom(
       collapsed: (kind === "zone" || kind === "erd") && collapsed.has(node.occurrence),
       // The card is measured on the frame the layout gave it: the plan owns the
       // 16:9 width, the scene only paints inside it (DESIGN-r2 §4.1, §6.1).
-      ...(erd ? { erd: measureErdCard(input.document, node.entity as EntityRef, collapsed.has(node.occurrence), input.measureLines, node.rect.width) } : {}),
+      ...(erd ? { erd: measureErdCard(input.document, node.entity as EntityRef, collapsed.has(node.occurrence), input.measureLines, node.rect.width, { grow: result.fit.erdPhone === true, frameHeight: node.rect.height }) } : {}),
       ...(processBox === undefined ? {} : { processBox }),
       ...(stateBox === undefined ? {} : { stateBox }),
       rect: node.rect,
@@ -1693,6 +1693,7 @@ export interface SceneCameraInput {
   readonly bounds?: Rect;
   readonly viewWidth: number;
   readonly portrait?: boolean;
+  readonly narrowFrame?: boolean;
   readonly windowHeight: number;
   readonly viewHeight?: number;
   readonly scrollbarHeight?: number;
@@ -1758,6 +1759,7 @@ export function sceneFit(input: SceneCameraInput): CameraFit {
     viewWidth: input.viewWidth,
     windowHeight: input.windowHeight,
     ...(input.portrait ? { portrait: true } : {}),
+    ...(input.narrowFrame ? { narrowFrame: true } : {}),
     ...(input.viewHeight === undefined ? {} : { viewHeight: input.viewHeight }),
     ...(input.scrollbarHeight === undefined ? {} : { scrollbarHeight: input.scrollbarHeight }),
     ...(input.maxDisplayScale === undefined ? {} : { maxDisplayScale: input.maxDisplayScale }),
