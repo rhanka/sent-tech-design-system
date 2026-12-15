@@ -114,6 +114,7 @@ export function computeNeighborArrivalSpacing(
   target: EdgeArrivalSegment,
   allArrivals: readonly EdgeArrivalSegment[],
   longitudinalWindowWorld = 100,
+  includeOpposing = false,
 ): number {
   let minPerp = Infinity;
   const nx = -target.uy;
@@ -121,11 +122,11 @@ export function computeNeighborArrivalSpacing(
   for (const other of allArrivals) {
     if (other.id === target.id) continue;
     // Same arrival direction (parallel tracks landing side by side on the same corridor/face),
-    // or opposing arrivals that share the same narrow gap (each tip sits behind the other's
-    // arrival vector within two head lengths, so their triangles can meet in the middle).
+    // or opposing arrivals (portrait only) that share the same narrow gap (each tip sits behind
+    // the other's arrival vector within two head lengths, so their triangles can meet in the middle).
     const alignDot = target.ux * other.ux + target.uy * other.uy;
     const sameDir = alignDot > 0.99;
-    const oppositeDir = alignDot < -0.99;
+    const oppositeDir = includeOpposing && alignDot < -0.99;
     if (!sameDir && !oppositeDir) continue;
     const dtx = other.tip.x - target.tip.x;
     const dty = other.tip.y - target.tip.y;

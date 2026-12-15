@@ -1341,7 +1341,12 @@ export function resolveSceneAtZoom(
         ...(edge.strokeStyle === undefined ? {} : { strokeStyle: edge.strokeStyle }),
         strokeWidthCss: item.strokeWidthCss,
       });
-      const neighborSpacing = computeNeighborArrivalSpacing(item.arrival, arrivalList);
+      const neighborSpacing = computeNeighborArrivalSpacing(
+        item.arrival,
+        arrivalList,
+        undefined,
+        result.fit.narrowCards === true,
+      );
       const headInput = { cssSpec, cornerRadius, clearanceZoom, neighborSpacing };
       headInputs.set(edge.occurrence, headInput);
       const head = resolveConnectorHead({ ...headInput, points: edge.points });

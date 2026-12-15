@@ -5270,8 +5270,10 @@ function layoutMeasuredPass(
         },
       });
       const extraXs: number[] = [];
-      for (let x = minX - clearance; x >= bounded.bounds.x - 0.5; x -= pitch) extraXs.push(x);
-      for (let x = maxX + clearance; x <= bounded.bounds.x + bounded.bounds.width + 0.5; x += pitch) extraXs.push(x);
+      if (Number.isFinite(pitch) && pitch > 0 && Number.isFinite(clearance)) {
+        for (let x = minX - clearance; x >= bounded.bounds.x - 0.5; x -= pitch) extraXs.push(x);
+        for (let x = maxX + clearance; x <= bounded.bounds.x + bounded.bounds.width + 0.5; x += pitch) extraXs.push(x);
+      }
       if (extraXs.length === 0) return bounded;
       return {
         ...bounded,

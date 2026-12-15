@@ -371,7 +371,8 @@ function check(state, scene, viewportWidth) {
     // card box — the frozen 460 × 200 / 352 × 154 anatomy rules below stay the
     // desktop contract only, so the 1440 px evidence does not move.
     assert.deepEqual(measuredCardFindings({ cardSlots: state.cardSlots, labels: state.labels,
-      bodyText: 'First paint', scale: state.scale, epsilon, inkTolerance: 2 }), [], 'measured phone card anatomy');
+      bodyText: 'First paint', scale: state.scale, epsilon, inkTolerance: 2,
+      centredTitle: scene === 'three-cards-compact' }), [], 'measured phone card anatomy');
   } else if (scene === 'three-cards-compact') {
     // DE-1 compact-face gate: 352 × 154 cards, centred body centre within
     // 1/64 px of body-area centre, title and body inside slots — the desktop

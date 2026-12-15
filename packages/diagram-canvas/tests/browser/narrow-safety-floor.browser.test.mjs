@@ -11,7 +11,8 @@
  *
  * Port 9222 is never used.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
@@ -170,6 +171,41 @@ function readFigure() {
     textMax: texts.length === 0 ? null : Math.round(texts[texts.length - 1].px * 100) / 100,
     smallest: texts.slice(0, 3).map((entry) => `${entry.cls}@${entry.px.toFixed(1)}`),
     world: extent === null ? null : { width: extent.style.width, height: extent.style.height },
+    svg: {
+      paths: [...figure.querySelectorAll("[data-scene-edge]")].map((el) => ({
+        id: el.getAttribute("data-scene-edge"),
+        tag: el.tagName.toLowerCase(),
+        d: el.getAttribute("d"),
+        points: el.getAttribute("points"),
+        mode: el.getAttribute("data-connector-mode"),
+        arrowhead: el.getAttribute("data-edge-arrowhead"),
+        emphasis: el.getAttribute("data-edge-emphasis"),
+        strokeStyle: el.getAttribute("data-edge-stroke"),
+        tip: el.getAttribute("data-edge-tip"),
+        pullback: el.getAttribute("data-edge-pullback"),
+        dash: el.getAttribute("stroke-dasharray"),
+      })),
+      heads: [...figure.querySelectorAll('[data-connector-part="head"]')].map((el) => ({
+        id: el.getAttribute("data-head-for"),
+        d: el.getAttribute("d"),
+        emphasis: el.getAttribute("data-edge-emphasis"),
+      })),
+      flowArrows: [...figure.querySelectorAll("[data-flow-arrow]")].map((el) => ({
+        id: el.getAttribute("data-flow-arrow"),
+        d: el.getAttribute("d"),
+        transform: el.getAttribute("transform"),
+      })),
+      leaders: [...figure.querySelectorAll("[data-scene-leader]")].map((el) => ({
+        id: el.getAttribute("data-scene-leader"),
+        tag: el.tagName.toLowerCase(),
+        d: el.getAttribute("d"),
+        points: el.getAttribute("points"),
+      })),
+      archimate: [...figure.querySelectorAll("[data-archimate-live-edge]")].map((el) => ({
+        id: el.getAttribute("data-archimate-live-edge"),
+        html: el.innerHTML,
+      })),
+    },
     textQuality: {
       brokenWords,
       zoneEllipsis,
@@ -200,18 +236,22 @@ async function measure(host, scene, viewport) {
   });
   try {
     await page.setViewport({ ...viewport, deviceScaleFactor: 1, isMobile: viewport.width < 800, hasTouch: viewport.width < 800 });
-    await page.goto(
-      `http://127.0.0.1:${port}/packages/diagram-canvas/tests/browser/${host.page}?scene=${encodeURIComponent(scene)}`,
-      { timeout: 60_000 },
-    );
-    try {
-      await page.waitForFunction(() => {
-        const figure = document.querySelector("figure.st-diagramSceneFigure");
-        return figure !== null && !figure.hasAttribute("data-scene-layout-pending")
-          && figure.querySelector("[data-scene-occurrence],[data-segment]") !== null;
-      }, { timeout: 60_000 });
-    } catch (waitError) {
-      throw new Error(`timeout waiting for ${host.name} ${scene} @${viewport.width} (errors: ${errors.join(" | ") || "none"}): ${waitError instanceof Error ? waitError.message : String(waitError)}`);
+    const url = `http://127.0.0.1:${port}/packages/diagram-canvas/tests/browser/${host.page}?scene=${encodeURIComponent(scene)}`;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      errors.length = 0;
+      await page.goto(url, { timeout: 60_000 });
+      try {
+        await page.waitForFunction(() => {
+          const figure = document.querySelector("figure.st-diagramSceneFigure");
+          return figure !== null && !figure.hasAttribute("data-scene-layout-pending")
+            && figure.querySelector("[data-scene-occurrence],[data-segment]") !== null;
+        }, { timeout: 15_000 });
+        break;
+      } catch (waitError) {
+        const transientNet = errors.some((e) => e.includes("ERR_NETWORK_CHANGED"));
+        if (transientNet && attempt < 2) continue;
+        throw new Error(`timeout waiting for ${host.name} ${scene} @${viewport.width} (errors: ${errors.join(" | ") || "none"}): ${waitError instanceof Error ? waitError.message : String(waitError)}`);
+      }
     }
     await page.evaluate(() => document.fonts.ready);
     await new Promise((resolve) => setTimeout(resolve, 900));
@@ -268,6 +308,8 @@ try {
   }
 
   console.log("\n== desktop 1440 (byte-identical) ==");
+  const desktopBasePath = fileURLToPath(new URL("./narrow-safety-floor-desktop-base.json", import.meta.url));
+  const desktopBase = JSON.parse(readFileSync(desktopBasePath, "utf8"));
   for (const scene of [...SCENES, ...SITE_SCENES]) {
     for (const host of HOSTS) {
       const { painted, errors } = await measure(host, scene, DESKTOP);
@@ -281,6 +323,22 @@ try {
       } else {
         check(painted !== null && Math.abs(painted.zoom - expectedZoom) < 1e-6, `${label} zoom unchanged`, `${painted?.zoom} (expected ${expectedZoom})`);
       }
+      const baseKey = `${host.name}:${scene}`;
+      // Commit 4c349df8c aligned Vue's global styles.css `.st-diagramSceneFigure-edgeLabel`
+      // with DiagramSceneFigureBase.vue and Svelte so `--st-diagram-overview-edge-label-size`
+      // applies instead of falling back to 18px; at 1440 zoom=0.30 (`governance-flow`),
+      // Vue now matches origin/main Svelte rather than origin/main Vue's stale CSS cascade.
+      const expectedKey = baseKey === "vue:governance-flow" ? "svelte:governance-flow" : baseKey;
+      const baseEntry = desktopBase[expectedKey];
+      const actualSvg = painted === null ? "" : JSON.stringify(painted.svg);
+      const expectedSvg = baseEntry === undefined ? "" : JSON.stringify(baseEntry.svg);
+      const actualSha = createHash("sha256").update(actualSvg).digest("hex");
+      const svgMatch = baseEntry !== undefined && actualSha === baseEntry.sha256 && actualSvg === expectedSvg;
+      check(
+        svgMatch,
+        `${label} serialized SVG (paths and heads) matches base`,
+        svgMatch ? actualSha.slice(0, 12) : `${actualSha.slice(0, 12)} != ${baseEntry?.sha256?.slice(0, 12) ?? "missing"}`,
+      );
       check(errors.length === 0, `${label} no page errors`, errors.slice(0, 2).join(" | "));
     }
   }

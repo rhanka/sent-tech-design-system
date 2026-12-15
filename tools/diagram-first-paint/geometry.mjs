@@ -73,15 +73,18 @@ export function sharedTrackCovers(box, a, b, segments, tolerance) {
  *    compact rule already allows for a scaled box);
  * 2. the body ink is centred in the card's own body slot on both axes
  *    (within `inkTolerance` CSS px — the slot centres the line box, not the
- *    glyphs, so a single line sits a fraction off the slot centre);
- * 3. the body ink stays inside that slot horizontally and inside the card box
- *    on both axes (within `epsilon`).
+ *    glyphs, so a single line sits a fraction off the slot centre), and stays
+ *    inside that slot horizontally and inside the card box on both axes;
+ * 3. the compact/measured title slot (`headerText` and `titleLines`) and title
+ *    ink exist, the title ink stays inside `headerText` horizontally and inside
+ *    the card box vertically, and when `centredTitle` is set (compact portrait)
+ *    the title ink is centred in `headerText`.
  *
  * Desktop keeps `centredBodyFindings`/`compactCardFindings` unchanged, so the
  * 1440 px evidence of this gate does not move. Returns the defects, empty when
  * the scene is sound.
  */
-export function measuredCardFindings({ cardSlots, labels, bodyText = 'First paint', scale, epsilon = 1 / 64, inkTolerance = 2 }) {
+export function measuredCardFindings({ cardSlots, labels, bodyText = 'First paint', scale, epsilon = 1 / 64, inkTolerance = 2, centredTitle = false }) {
   const findings = [];
   if (cardSlots.length === 0) return ['measured scene has no rendered cards'];
   for (const slot of cardSlots) {
@@ -95,32 +98,55 @@ export function measuredCardFindings({ cardSlots, labels, bodyText = 'First pain
     }
     if (!slot.bodyArea || slot.bodyLines.length === 0) {
       findings.push(`card ${slot.id} missing measured body slot`);
-      continue;
+    } else {
+      const areaCx = (slot.bodyArea.left + slot.bodyArea.right) / 2;
+      const areaCy = (slot.bodyArea.top + slot.bodyArea.bottom) / 2;
+      const bodyInk = labels.filter(label => label.id === bodyText
+        && label.left >= slot.card.left - inkTolerance && label.right <= slot.card.right + inkTolerance
+        && label.top >= slot.card.top - inkTolerance && label.bottom <= slot.card.bottom + inkTolerance);
+      if (bodyInk.length === 0) {
+        findings.push(`card ${slot.id} has no "${bodyText}" body ink`);
+      } else {
+        for (const ink of bodyInk) {
+          const inkCx = (ink.left + ink.right) / 2;
+          const inkCy = (ink.top + ink.bottom) / 2;
+          if (Math.abs(inkCx - areaCx) > inkTolerance) {
+            findings.push(`card ${slot.id} body ink off-centre-x: ${inkCx} != ${areaCx}`);
+          }
+          if (Math.abs(inkCy - areaCy) > inkTolerance) {
+            findings.push(`card ${slot.id} body ink off-centre-y: ${inkCy} != ${areaCy}`);
+          }
+          if (ink.left < slot.bodyArea.left - epsilon || ink.right > slot.bodyArea.right + epsilon) {
+            findings.push(`card ${slot.id} body ink outside the body slot`);
+          }
+          if (ink.left < slot.card.left - epsilon || ink.right > slot.card.right + epsilon
+            || ink.top < slot.card.top - epsilon || ink.bottom > slot.card.bottom + epsilon) {
+            findings.push(`card ${slot.id} body ink outside the card box`);
+          }
+        }
+      }
     }
-    const areaCx = (slot.bodyArea.left + slot.bodyArea.right) / 2;
-    const areaCy = (slot.bodyArea.top + slot.bodyArea.bottom) / 2;
-    const bodyInk = labels.filter(label => label.id === bodyText
+    if (!slot.headerText || slot.titleLines.length === 0) {
+      findings.push(`card ${slot.id} missing measured title slot`);
+    }
+    const titleInk = labels.filter(label => label.id !== bodyText
       && label.left >= slot.card.left - inkTolerance && label.right <= slot.card.right + inkTolerance
       && label.top >= slot.card.top - inkTolerance && label.bottom <= slot.card.bottom + inkTolerance);
-    if (bodyInk.length === 0) {
-      findings.push(`card ${slot.id} has no "${bodyText}" body ink`);
-      continue;
-    }
-    for (const ink of bodyInk) {
-      const inkCx = (ink.left + ink.right) / 2;
-      const inkCy = (ink.top + ink.bottom) / 2;
-      if (Math.abs(inkCx - areaCx) > inkTolerance) {
-        findings.push(`card ${slot.id} body ink off-centre-x: ${inkCx} != ${areaCx}`);
-      }
-      if (Math.abs(inkCy - areaCy) > inkTolerance) {
-        findings.push(`card ${slot.id} body ink off-centre-y: ${inkCy} != ${areaCy}`);
-      }
-      if (ink.left < slot.bodyArea.left - epsilon || ink.right > slot.bodyArea.right + epsilon) {
-        findings.push(`card ${slot.id} body ink outside the body slot`);
-      }
-      if (ink.left < slot.card.left - epsilon || ink.right > slot.card.right + epsilon
-        || ink.top < slot.card.top - epsilon || ink.bottom > slot.card.bottom + epsilon) {
-        findings.push(`card ${slot.id} body ink outside the card box`);
+    if (titleInk.length === 0) {
+      findings.push(`card ${slot.id} has no title ink`);
+    } else if (slot.headerText) {
+      const headerCx = (slot.headerText.left + slot.headerText.right) / 2;
+      for (const ink of titleInk) {
+        if (ink.left < slot.headerText.left - epsilon || ink.right > slot.headerText.right + epsilon
+          || ink.top < slot.card.top - epsilon || ink.bottom > slot.card.bottom + epsilon) {
+          findings.push(`card ${slot.id} title ink outside header slot`);
+        }
+        if (centredTitle) {
+          const inkCx = (ink.left + ink.right) / 2;
+          if (Math.abs(inkCx - headerCx) > inkTolerance) {
+            findings.push(`card ${slot.id} title ink off-centre: ${inkCx} != ${headerCx}`);
+          }
+        }
       }
     }
   }
