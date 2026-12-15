@@ -40,8 +40,10 @@ const PROCESS_WRAP_MIN_WIDTH = 900;
 /**
  * Free width a phone column keeps beside the boxes for a route lane and its
  * 12 px label. A TB band whose boxes leave less than this to the column edge has
- * no room to route between them, so the flow stacks into one reading column
- * (or wraps, when the host asked for it) instead of sitting two-up.
+ * no room to route between them, so a wrapping flow wraps instead of sitting
+ * two-up. It only decides the opt-in wrapped path: the generic narrow path
+ * keeps a band that fits its target, because one reading column merges the
+ * branches into a single chain.
  */
 const NARROW_LABEL_RESERVE = 48;
 
@@ -67,8 +69,9 @@ export const PROCESS_BOX_BOUNDS = {
  * Widths snap to a multiple of `widthStep` so the exact ratio stays on whole
  * pixels — `144 × 81` or `160 × 90` — and the corner number and the centred
  * block never need a fractional viewBox. The card stays close to a phone
- * column: see `NARROW_LABEL_RESERVE` for why a phone stacks it instead of
- * trusting two cards and their routes to fit side by side.
+ * column: two of them (344 px) fit a 390 px phone column beside their routes,
+ * so a narrow flow keeps its branches side by side; see `NARROW_LABEL_RESERVE`
+ * for the opt-in wrapped path that spends the gutter instead.
  */
 export const PROCESS_CARD_BOUNDS = {
   minWidth: 144,
@@ -146,6 +149,12 @@ function wrapLines(
     }
     return `${chars.join("").trimEnd()}…`;
   };
+  /**
+   * Every emitted line has to fit the text column, the first one included: a
+   * single word wider than the box (`CUSTOMER_MANAGEMENT` in a 160 px card) used
+   * to be pushed whole, painting 192 px inside a 128 px column.
+   */
+  const emitLine = (value: string): string => (measureWidth(value) > maxWidth ? ellipsizeToFit(value, true) : value);
   const words = textValue.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   const lines: string[] = [];
@@ -156,7 +165,7 @@ function wrapLines(
     const candidate = current === "" ? word : `${current} ${word}`;
     if (current !== "" && measureWidth(candidate) > maxWidth) {
       if (lines.length + 1 < maxLines) {
-        lines.push(current);
+        lines.push(emitLine(current));
         current = word;
       } else {
         lines.push(ellipsizeToFit(current, true));
@@ -169,7 +178,7 @@ function wrapLines(
     }
   }
   if (!truncated && current !== "") {
-    lines.push(measureWidth(current) > maxWidth ? ellipsizeToFit(current, true) : current);
+    lines.push(emitLine(current));
   }
   return lines.slice(0, maxLines);
 }
@@ -1721,18 +1730,15 @@ export function layoutProcess(
           options.measureLines,
           !isDataflow,
         );
+
   // F2: a TB layout wider than the phone target stacks lanes/chains instead
-  // of reporting a ~990 px viewBox at 390 px. Wide keeps the authored TB. A band
-  // that fits only by squeezing the route-and-label gutter counts as too wide:
-  // two 16:9 cards side by side in a phone column leave nowhere to draw the edges.
-  // The gutter is a card rule: a `dataflow@1` lineage keeps its historical fit
-  // test, or a branch that fits today would restack for a label lane it never had.
-  const narrowReserve = isDataflow ? 0 : NARROW_LABEL_RESERVE;
-  if (
-    chosenDirection === "top-to-bottom" &&
-    options.targetWidth <= 390 &&
-    placed.width + narrowReserve > options.targetWidth
-  ) {
+  // of reporting a ~990 px viewBox at 390 px. Wide keeps the authored TB.
+  // The route-and-label gutter (`NARROW_LABEL_RESERVE`) never decides this on
+  // its own: two 160 px cards fit a 390 px column (344 px) and keep their branch
+  // routing, while stacking them into one reading column merges the branches
+  // into a chain and drags every skip edge across the card in between. Only a
+  // band that does not fit its target stacks — that is what stacking is for.
+  if (chosenDirection === "top-to-bottom" && options.targetWidth <= 390 && placed.width > options.targetWidth) {
     const stacked = stackProcessNarrow(
       steps,
       lanes,
