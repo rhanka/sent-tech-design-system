@@ -1,7 +1,7 @@
 {
   "componentId": "radio",
   "contractSource": "derived",
-  "digest": "sha256:ef99903c59a17796844dae49226cf80da9f577bc114a0835b69839703520440b",
+  "digest": "sha256:4097add570c36298cbe064050788ed09976e502b5b00f231762367ec58dc202b",
   "entryDigest": "sha256:5a137a6d9caec52ce6420e0146adc6b8f74ec97dee5193008683479283f003e7",
   "format": "component-contract/v1",
   "frameworks": {
@@ -271,7 +271,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a99b2fb06d0bf90cbc1e967f84386301867e8ba59a47fa7cf6e2f4cd3bf407bb",
+        "declarationDigest": "sha256:0a50328d2c2ecce1b963dd342da002706c5d85b883c423df208f963ce0861cfa",
         "declarationPath": "packages/components-vue/dist/Radio.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RadioProps",

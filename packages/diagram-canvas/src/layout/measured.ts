@@ -5727,8 +5727,10 @@ function layoutMeasuredPass(
             const pocket = findLegendPocket(
               stateMeasuredLegend,
               contentBounds,
-              [...rects.values(), ...paddedBoxes.values()],
+              [...rects.values()],
               [...retryRoutes.values()],
+              undefined,
+              [...paddedBoxes.values()],
             );
             linkLegend =
               pocket !== undefined

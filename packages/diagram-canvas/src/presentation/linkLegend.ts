@@ -467,6 +467,15 @@ export function measureSceneLinkLegend(input: MeasureSceneLinkLegendInput): Meas
   };
 }
 
+function rectsOverlap(a: Rect, b: Rect): boolean {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  );
+}
+
 function rectsOverlapWithClearance(a: Rect, b: Rect, clearance: number): boolean {
   return (
     a.x < b.x + b.width + clearance - 0.5 &&
@@ -509,8 +518,11 @@ function segmentIntersectsRectWithClearance(a: Vec2, b: Vec2, rect: Rect, cleara
 }
 
 /**
- * Find the first empty corner pocket inside `contentBounds` clear of all nodes,
- * labels, and connector segments by `clearance` world units (`24` px default).
+ * Find the first empty corner pocket inside `contentBounds` clear of all nodes
+ * and connector segments by `clearance` world units (`24` px default), and
+ * disjoint from `labelBoxes` (already padded by `labelMargin` by callers, so a
+ * wider host font does not inflate a nearby label's horizontal exclusion into
+ * an otherwise clear corner pocket).
  */
 export function findLegendPocket(
   size: { readonly width: number; readonly height: number },
@@ -518,6 +530,7 @@ export function findLegendPocket(
   blockers: readonly Rect[],
   routes: readonly (readonly Vec2[])[],
   clearance = LINK_LEGEND_POCKET_CLEARANCE,
+  labelBoxes: readonly Rect[] = [],
 ): Rect | undefined {
   if (size.width > contentBounds.width || size.height > contentBounds.height) return undefined;
   const candidates: readonly Rect[] = [
@@ -543,6 +556,7 @@ export function findLegendPocket(
   ];
   for (const candidate of candidates) {
     if (blockers.some((blocker) => rectsOverlapWithClearance(candidate, blocker, clearance))) continue;
+    if (labelBoxes.some((labelBox) => rectsOverlap(candidate, labelBox))) continue;
     let hitsRoute = false;
     for (const points of routes) {
       for (let i = 1; i < points.length; i += 1) {
@@ -615,9 +629,10 @@ export function buildSceneLinkLegend(input: BuildSceneLinkLegendInput): SceneLin
     const pocket = findLegendPocket(
       measured,
       input.contentBounds,
-      [...(input.nodes ?? []), ...(input.labelBoxes ?? [])],
+      input.nodes ?? [],
       input.edges.map((edge) => edge.points ?? []).filter((pts) => pts.length >= 2),
       input.pocketClearance,
+      input.labelBoxes ?? [],
     );
     if (pocket !== undefined) {
       return placeSceneLinkLegend(measured, "pocket", input.contentBounds, pocket);

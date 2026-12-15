@@ -1,7 +1,7 @@
 {
   "componentId": "histogram-chart",
   "contractSource": "derived",
-  "digest": "sha256:49db8ea6fdcebbaf79b1e9da8f9e6fdac2443c14e94f86a6625828c74cd36f33",
+  "digest": "sha256:f0bab84763bcd0a3292b7af5da0fdec57369d15fb141c514f20d45aee1fa390b",
   "entryDigest": "sha256:492f1aef53101fca08adf64ef243b53cbac5d74e4dc8aa3ad2bd8d9eb38875c3",
   "format": "component-contract/v1",
   "frameworks": {
@@ -356,7 +356,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e9bbf64784d24900f912ddd618059c76ed5abe63c276d597ad0227d0f369d6ec",
+        "declarationDigest": "sha256:f914b681f9ca11fb7bc74c6230f8152bfd4d1f0bb447c9536698d66eeb0a8146",
         "declarationPath": "packages/components-vue/dist/HistogramChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HistogramChartProps",

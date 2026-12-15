@@ -476,4 +476,21 @@ describe("diagram first-paint regressions", () => {
     // The parity above is only proved on a scene that punches pill holes.
     expect(masked).toBeGreaterThan(0);
   }, 60_000);
+
+  it("keeps the r7-connectors-folded legend in its corner pocket regardless of host font width", () => {
+    for (const widthScale of [1, 1.15, 1.3]) {
+      const scaledMeasure: CardLineMeasure = (text, role, availableWidth) => {
+        const base = browserLineBoxMeasure(text, role, availableWidth);
+        return {
+          ...base,
+          lineWidths: base.lineWidths?.map(w => w * widthScale),
+        };
+      };
+      const measurer = cardLineMeasurer(sceneCardMeasure(scaledMeasure));
+      for (const [vw, vh] of [[1440, 900], [390, 844]] as const) {
+        const checked = checkFirstPaintCase("r7-connectors-folded", vw, vh, undefined, undefined, measurer);
+        expect(checked?.scene.linkLegend?.anchor, `width=${vw} scale=${widthScale}`).toBe("pocket");
+      }
+    }
+  });
 });

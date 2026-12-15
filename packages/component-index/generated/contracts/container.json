@@ -1,7 +1,7 @@
 {
   "componentId": "container",
   "contractSource": "derived",
-  "digest": "sha256:b6d1b4d6a1311093b7d0c73cecfe7e3d3d2b56bfe3ac1a3cf97f8e0e5a1a7c12",
+  "digest": "sha256:57713c20569aa0b84b173461f4a199c66fe98f97a0de4701c7e936cd88b205c5",
   "entryDigest": "sha256:580578e8fa7b8313be511629e499e20f27093bb2a54712f19dfc2458ff5fa9fb",
   "format": "component-contract/v1",
   "frameworks": {
@@ -198,7 +198,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:fbf7d1f339cf0f01b86451596f22b280f47aa25df663b008dcde3b092b29e8a7",
+        "declarationDigest": "sha256:773b0bd4e8353ee846e63cfae6702b2748ab803493b2a505e76eb45c12ebf646",
         "declarationPath": "packages/components-vue/dist/Container.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ContainerProps",

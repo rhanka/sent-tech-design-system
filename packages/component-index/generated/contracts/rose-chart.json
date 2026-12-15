@@ -1,7 +1,7 @@
 {
   "componentId": "rose-chart",
   "contractSource": "derived",
-  "digest": "sha256:cfc8e88ee7453ecac80c3825a8e55e7d4e327268f4cd7e9d28777a6f688f9f8a",
+  "digest": "sha256:dd4d733c16d726b6b2cf61c1d7844a5551f427d3a8c4a99ba334a54c496915e9",
   "entryDigest": "sha256:6262243d984c4f44cb9bed539eca92b5b92046023b6b97ab8abd5e7be740d3a2",
   "format": "component-contract/v1",
   "frameworks": {
@@ -310,7 +310,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:46b0299631659a17acd3fbb136d7904f3ef56e0057d16bf992cbc9efa5c46e87",
+        "declarationDigest": "sha256:1c61fb477ec5acd4eba5da691e0a134c3e0203034f1fd01de7fb069f09592ac2",
         "declarationPath": "packages/components-vue/dist/RoseChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RoseChartProps",
