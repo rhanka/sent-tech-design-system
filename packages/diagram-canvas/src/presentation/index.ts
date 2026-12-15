@@ -190,6 +190,7 @@ export {
 } from "./archimate-sparx.js";
 export { ARCHIMATE_LEGIBLE_PX, ARCHIMATE_SHEET_MIN_GAP, ARCHIMATE_SHEET_SCALE, archimateLegibleType, fitArchimateSheet, measureArchimateSheetFrames, orderArchimateSheet, routeArchimateSheet } from "./archimate-sheet.js";
 export type {
+  ArchimateSheetAuthored,
   ArchimateSheetCard,
   ArchimateSheetCrowdedSide,
   ArchimateSheetFan,
@@ -199,6 +200,7 @@ export type {
   ArchimateSheetFrames,
   ArchimateSheetFramesInput,
   ArchimateSheetGroup,
+  ArchimateSheetOverridden,
   ArchimateSheetPlacement,
   ArchimateSheetRelation,
   ArchimateSheetRouteInput,

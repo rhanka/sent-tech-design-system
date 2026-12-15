@@ -309,6 +309,245 @@ describe("routeArchimateSheet closes the rows up", () => {
   });
 });
 
+describe("routeArchimateSheet respects what the author wrote", () => {
+  // Fifteen cards filled in the order of the data: the cards of the first row talk to the last rows.
+  const ids = Array.from({ length: 15 }, (_, index) => `n${String(index).padStart(2, "0")}`);
+  const boxes = new Map<string, Box>(ids.map((id, index) => [id, cell(index % 3, Math.floor(index / 3))]));
+  const relations = [
+    rel("a", "n00", "n12"), rel("b", "n00", "n13"), rel("c", "n01", "n12"), rel("d", "n01", "n14"), rel("e", "n02", "n13"),
+    rel("f", "n02", "n09"), rel("g", "n03", "n10"), rel("h", "n04", "n11"), rel("i", "n05", "n14"), rel("j", "n06", "n00"),
+  ];
+  const cellsOf = (result: ArchimateSheetRoutes): string => [...result.placed!.cells].map(([id, at]) => `${id}:${String(at.col)},${String(at.row)}`).join(" ");
+  const movedIds = (result: ArchimateSheetRoutes, from: ReadonlyMap<string, Box>): string[] =>
+    [...from.keys()].filter((id) => rectKey(result.placed!.boxes.get(id)!) !== rectKey(from.get(id)!)).sort();
+  // The sheet as nobody wrote it: every card may move. These three do.
+  const free = routeArchimateSheet({ boxes, relations, arrange: { rows: false } });
+  const written = ["n00", "n13", "n14"];
+
+  it("keeps the cells the author wrote and orders the other cards, without any option", () => {
+    for (const id of written) expect(movedIds(free, boxes)).toContain(id);
+    for (const arrange of [true, { rows: false }] as const) {
+      const respected = routeArchimateSheet({ boxes, relations, authored: { cells: written }, arrange });
+      const placed = respected.placed!;
+      for (const id of written) {
+        expect(placed.cells.get(id)).toEqual({ col: ids.indexOf(id) % 3, row: Math.floor(ids.indexOf(id) / 3) });
+        expect(placed.boxes.get(id)!.x).toBe(boxes.get(id)!.x);
+      }
+      // The rest is ordered round them.
+      expect(placed.moved).toBe(true);
+      expect(placed.override).toBeUndefined();
+      expect(placed.overridden).toBeUndefined();
+      expectRoutesOnPlacement(respected, relations);
+      expect(respected.obstructed).toEqual([]);
+    }
+    const respected = routeArchimateSheet({ boxes, relations, authored: { cells: written }, arrange: { rows: false } });
+    expect(movedIds(respected, boxes).filter((id) => written.includes(id))).toEqual([]);
+    expect(movedIds(respected, boxes).length).toBeGreaterThan(0);
+    expect(length(respected.routes)).toBeLessThan(length(routeArchimateSheet({ boxes, relations }).routes));
+  });
+
+  it("moves no card of a sheet whose every cell is written", () => {
+    const respected = routeArchimateSheet({ boxes, relations, authored: { cells: true }, arrange: { rows: false } });
+    expect(respected.placed!.moved).toBe(false);
+    expect(respected.placed!.boxes).toBe(boxes);
+    // The rows may still close up: every card stays on its cell.
+    const closed = routeArchimateSheet({ boxes, relations, authored: { cells: true }, arrange: true });
+    expect(cellsOf(closed)).toBe(cellsOf(respected));
+    for (const [id, box] of closed.placed!.boxes) expect(box.x).toBe(boxes.get(id)!.x);
+    // An id that is no card of the sheet is no declaration.
+    expect(cellsOf(routeArchimateSheet({ boxes, relations, authored: { cells: ["zz"] }, arrange: { rows: false } }))).toBe(cellsOf(free));
+  });
+
+  it("reads a declaration generously: in doubt the cards stay", () => {
+    // A host in plain JavaScript that declares with another value than true still declares.
+    for (const cells of ["all", 1, {}] as const) {
+      const respected = routeArchimateSheet({ boxes, relations, authored: { cells: cells as unknown as boolean }, arrange: { rows: false } });
+      expect(respected.placed!.moved).toBe(false);
+    }
+    for (const cells of [false, undefined, null, 0, "", []] as const) {
+      expect(cellsOf(routeArchimateSheet({ boxes, relations, authored: { cells: cells as unknown as boolean }, arrange: { rows: false } }))).toBe(cellsOf(free));
+    }
+  });
+
+  it("reads what the author wrote with arrange only", () => {
+    const plain = routeArchimateSheet({ boxes, relations });
+    const declared = routeArchimateSheet({ boxes, relations, authored: { cells: written, grouping: true, captions: true } });
+    expect(declared.placed).toBeUndefined();
+    expect([...declared.routes]).toEqual([...plain.routes]);
+  });
+
+  describe("the override", () => {
+    it("is the requester's word: true, and nothing else", () => {
+      const respected = routeArchimateSheet({ boxes, relations, authored: { cells: written }, arrange: { rows: false } });
+      for (const override of [false, undefined, "true", 1, "override", {}] as const) {
+        const result = routeArchimateSheet({ boxes, relations, authored: { cells: written }, arrange: { rows: false, override: override as unknown as boolean } });
+        expect(cellsOf(result)).toBe(cellsOf(respected));
+        expect(result.placed!.override).toBeUndefined();
+        expect(result.placed!.overridden).toBeUndefined();
+      }
+      // Every other option of the sheet leaves the authored cells where they are.
+      for (const arrange of [true, { bands: true, groups: true, cards: true, rows: true }, { rows: false }] as const) {
+        const result = routeArchimateSheet({ boxes, relations, authored: { cells: written }, arrange });
+        for (const id of written) expect(result.placed!.cells.get(id)).toEqual(respected.placed!.cells.get(id));
+        expect(result.placed!.override).toBeUndefined();
+      }
+    });
+
+    it("orders the authored cells too, and lists every authored card it moved", () => {
+      const overridden = routeArchimateSheet({ boxes, relations, authored: { cells: written }, arrange: { rows: false, override: true } });
+      const placed = overridden.placed!;
+      // The same sheet as the one nobody wrote.
+      expect(cellsOf(overridden)).toBe(cellsOf(free));
+      expect([...overridden.routes]).toEqual([...free.routes]);
+      expect(placed.override).toBe(true);
+      expect(placed.overridden!.frames).toEqual([]);
+      expect(placed.overridden!.cards.map((card) => card.id)).toEqual(written);
+      for (const card of placed.overridden!.cards) {
+        expect(card.from).toEqual({ col: ids.indexOf(card.id) % 3, row: Math.floor(ids.indexOf(card.id) / 3) });
+        expect(card.to).toEqual(placed.cells.get(card.id));
+        expect(card.to).not.toEqual(card.from);
+        expect(placed.boxes.get(card.id)).toEqual(cell(card.to.col, card.to.row));
+      }
+      // A card nobody wrote the cell of is not in the list, wherever it went; an authored card that stayed is not either.
+      const all = routeArchimateSheet({ boxes, relations, authored: { cells: true }, arrange: { rows: false, override: true } });
+      expect(all.placed!.overridden!.cards.map((card) => card.id)).toEqual(movedIds(free, boxes));
+      expect(all.placed!.overridden!.cards.map((card) => card.id)).not.toContain("n01");
+    });
+
+    it("says it was used when it moved nothing the author wrote", () => {
+      const none = routeArchimateSheet({ boxes, relations, arrange: { rows: false, override: true } });
+      expect(none.placed!.override).toBe(true);
+      expect(none.placed!.overridden).toEqual({ cards: [], frames: [] });
+      expect(cellsOf(none)).toBe(cellsOf(free));
+      // A sheet on no grid moves nothing: the report is there, empty.
+      const uneven = new Map(boxes);
+      uneven.set("n04", { ...cell(1, 1), width: W + 40 });
+      const still = routeArchimateSheet({ boxes: uneven, relations, authored: { cells: true }, arrange: { override: true } });
+      expect(still.placed!.moved).toBe(false);
+      expect(still.placed!.override).toBe(true);
+      expect(still.placed!.overridden).toEqual({ cards: [], frames: [] });
+      // Without tracks there is no order to check, and no placement to report.
+      expect(routeArchimateSheet({ boxes, relations, trays: false, authored: { cells: true }, arrange: { override: true } }).placed).toBeUndefined();
+    });
+  });
+
+  describe("with frames", () => {
+    // Three bands of three cards, each in its frame: the top band talks to the bottom one.
+    const banded = new Map<string, Box>();
+    for (let row = 0; row < 3; row += 1) for (let col = 0; col < 3; col += 1) banded.set(`${"tmb"[row]!}${String(col)}`, cell(col, row));
+    const frames = [frame(0, 0, 3, 1), frame(0, 1, 3, 1), frame(0, 2, 3, 1)];
+    const barriers = frames.map((each) => each.title!);
+    const across = [rel("a", "t0", "b2"), rel("b", "t1", "b0"), rel("c", "t2", "b1"), rel("d", "t0", "b1"), rel("e", "m0", "m2")];
+    const sheet = { boxes: banded, relations: across, frames, barriers };
+    const unwritten = routeArchimateSheet({ ...sheet, arrange: { rows: false } });
+
+    it("keeps the bands and the frames of a grouping the author wrote, and orders the cards inside them", () => {
+      // Nobody wrote it: the middle band moves out of the way.
+      expect(unwritten.placed!.groups.map((span) => span.row)).not.toEqual([0, 1, 2]);
+      const respected = routeArchimateSheet({ ...sheet, authored: { grouping: true }, arrange: { rows: false } });
+      const placed = respected.placed!;
+      expect(placed.groups.map((span) => [span.col, span.row])).toEqual([[0, 0], [0, 1], [0, 2]]);
+      expect(placed.frames.map((each) => each.rect)).toEqual(frames.map((each) => each.rect));
+      expect(placed.barriers).toEqual(barriers);
+      // The same sheet as the flags that keep the bands and the groups.
+      expect(cellsOf(respected)).toBe(cellsOf(routeArchimateSheet({ ...sheet, arrange: { bands: false, groups: false, rows: false } })));
+      expect(placed.moved).toBe(true);
+      for (const [id, at] of placed.cells) expect(at.row).toBe("tmb".indexOf(id[0]!));
+      expect(placed.override).toBeUndefined();
+      // Declared with another value than true, the grouping is still declared.
+      expect(cellsOf(routeArchimateSheet({ ...sheet, authored: { grouping: "written" as unknown as boolean }, arrange: { rows: false } }))).toBe(cellsOf(respected));
+    });
+
+    it("moves an authored grouping with the override only, and lists the frames it moved", () => {
+      const overridden = routeArchimateSheet({ ...sheet, authored: { grouping: true }, arrange: { rows: false, override: true } });
+      const placed = overridden.placed!;
+      expect(cellsOf(overridden)).toBe(cellsOf(unwritten));
+      expect(placed.override).toBe(true);
+      expect(placed.overridden!.cards).toEqual([]);
+      const moved = placed.overridden!.frames;
+      expect(moved.length).toBeGreaterThan(0);
+      for (const entry of moved) {
+        expect(entry.from).toEqual({ col: 0, row: entry.index, cols: 3, rows: 1 });
+        expect(entry.to).toEqual({ col: placed.groups[entry.index]!.col, row: placed.groups[entry.index]!.row, cols: 3, rows: 1 });
+        expect(entry.to.row).not.toBe(entry.from.row);
+      }
+      // Every frame that stands on other cells is listed, and no other.
+      expect(moved.map((entry) => entry.index)).toEqual([0, 1, 2].filter((index) => placed.groups[index]!.row !== index));
+      // A grouping nobody wrote is no authored frame: the same move, nothing to list.
+      expect(routeArchimateSheet({ ...sheet, arrange: { rows: false, override: true } }).placed!.overridden).toEqual({ cards: [], frames: [] });
+    });
+
+    it("keeps the flags of the requester under the override", () => {
+      const overridden = routeArchimateSheet({ ...sheet, authored: { grouping: true }, arrange: { bands: false, rows: false, override: true } });
+      expect(overridden.placed!.groups.map((span) => span.row)).toEqual([0, 1, 2]);
+      expect(overridden.placed!.overridden!.frames).toEqual([]);
+    });
+
+    it("lists the cards of an ordered frame the override took out of their order", () => {
+      const staged = frames.map((each, index) => (index === 0 ? { ...each, ordered: true } : each));
+      const respected = routeArchimateSheet({ ...sheet, frames: staged, arrange: { rows: false } });
+      const top = respected.placed!.groups[0]!;
+      // The frame may move; its cards keep their place in it.
+      for (const id of ["t0", "t1", "t2"]) expect(respected.placed!.cells.get(id)).toEqual({ col: top.col + Number(id[1]), row: top.row });
+      expect(top.fixed).toBe(true);
+      const overridden = routeArchimateSheet({ ...sheet, frames: staged, arrange: { rows: false, override: true } });
+      const placed = overridden.placed!;
+      expect(cellsOf(overridden)).toBe(cellsOf(unwritten));
+      expect(placed.groups[0]!.fixed).toBe(true);
+      const out = ["t0", "t1", "t2"].filter((id) => placed.cells.get(id)!.col - placed.groups[0]!.col !== Number(id[1]));
+      expect(out.length).toBeGreaterThan(0);
+      expect(placed.overridden!.cards.map((card) => card.id)).toEqual(out);
+      for (const card of placed.overridden!.cards) expect(card.to).toEqual(placed.cells.get(card.id));
+    });
+
+    it("does not list the cards of an ordered frame that moved as a whole", () => {
+      // The middle band is the sequence: the override moves it out of the way, its cards in their order.
+      const staged = frames.map((each, index) => (index === 1 ? { ...each, ordered: true } : each));
+      const talk = across.filter((relation) => relation.id !== "e");
+      const overridden = routeArchimateSheet({ ...sheet, relations: talk, frames: staged, arrange: { cards: false, rows: false, override: true } });
+      const placed = overridden.placed!;
+      expect(placed.groups[1]!.row).not.toBe(1);
+      for (const id of ["m0", "m1", "m2"]) expect(placed.cells.get(id)).toEqual({ col: Number(id[1]), row: placed.groups[1]!.row });
+      expect(placed.overridden).toEqual({ cards: [], frames: [] });
+    });
+  });
+
+  describe("captions", () => {
+    const kept = { bands: false, groups: false, cards: false };
+    const boxes = gridOf(2, 5);
+    const relations = [rel("a", "c0r0", "c1r0"), rel("b", "c0r1", "c0r2"), rel("c", "c1r3", "c1r4")];
+
+    it("keeps the room of a caption under its card: the gap under its row does not close", () => {
+      expect(rowGaps(routeArchimateSheet({ boxes, relations, arrange: kept }).placed!.boxes)).toEqual([48, 48, 48, 48]);
+      expect(rowGaps(routeArchimateSheet({ boxes, relations, authored: { captions: ["c0r1"] }, arrange: kept }).placed!.boxes)).toEqual([48, GY, 48, 48]);
+      expect(rowGaps(routeArchimateSheet({ boxes, relations, authored: { captions: ["c1r0", "c0r3"] }, arrange: kept }).placed!.boxes)).toEqual([GY, 48, 48, GY]);
+      // A caption under every card: the rows stay where the host put them.
+      const every = routeArchimateSheet({ boxes, relations, authored: { captions: true }, arrange: kept });
+      expect(every.placed!.moved).toBe(false);
+      expect(rowGaps(every.placed!.boxes)).toEqual([GY, GY, GY, GY]);
+    });
+
+    it("keeps that room under the override too", () => {
+      const overridden = routeArchimateSheet({ boxes, relations, authored: { captions: ["c0r1"] }, arrange: { ...kept, override: true } });
+      expect(rowGaps(overridden.placed!.boxes)).toEqual([48, GY, 48, 48]);
+      expect(overridden.placed!.overridden).toEqual({ cards: [], frames: [] });
+    });
+
+    it("follows a captioned card to the row the order gives it", () => {
+      // The two ends of each relation stand far apart: the cards move, the caption goes with its card.
+      const far = [rel("a", "c0r0", "c0r4"), rel("b", "c1r0", "c1r3"), rel("c", "c0r1", "c1r4")];
+      const arranged = routeArchimateSheet({ boxes, relations: far, authored: { captions: ["c0r0"] }, arrange: true });
+      const placed = arranged.placed!;
+      const row = placed.cells.get("c0r0")!.row;
+      expect(row).not.toBe(0);
+      expect(row).toBeLessThan(4);
+      const gaps = rowGaps(placed.boxes);
+      expect(gaps[row]).toBe(GY);
+      expect(gaps.filter((gap) => gap < GY)).toHaveLength(3);
+    });
+  });
+});
+
 describe("routeArchimateSheet ends under a tab", () => {
   it("moves every end whose head would stand under the tab, the ones the spread brings there too", () => {
     // Three relations leave the first card of a frame by its top side, under the tab for two of them.
