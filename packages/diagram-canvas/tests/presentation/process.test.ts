@@ -165,8 +165,8 @@ describe("presentation/process.ts and renderSceneSvg dispatch (L1c)", () => {
     };
     const measurer = cardLineMeasurer();
     const box = measureProcessBox(doc, entityRef("long"), { stepNumber: "1", measureLines: measurer });
-    expect(box.width).toBe(224);
-    expect(box.height).toBe(126);
+    expect(box.width).toBe(160);
+    expect(box.height).toBe(90);
     expect(box.titleLines.length).toBeLessThanOrEqual(2);
     expect(box.subtitleLines.length).toBeLessThanOrEqual(1);
     expect(box.titleLines.join(" ")).toContain("…");

@@ -10,8 +10,10 @@ import {
 import type { LineMeasurer } from "../layout/measure.js";
 import {
   computeProcessStepNumbers,
+  measureProcessCardBox,
   measureProcessStepBox,
   processCardHeight,
+  processCardWidth,
   PROCESS_BOX_BOUNDS,
   PROCESS_CARD_BOUNDS,
   PROCESS_LAYOUT_SPACING,
@@ -21,8 +23,12 @@ export const PROCESS_BOX_GEOMETRY = {
   ...PROCESS_BOX_BOUNDS,
   ...PROCESS_CARD_BOUNDS,
   laneHeaderSize: PROCESS_LAYOUT_SPACING.laneHeaderSize,
-  /** Corner number size and inset (a plain number in the card corner, never a pill). */
-  numberSize: 11,
+  /**
+   * Corner number size and inset (a plain number in the card corner, never a
+   * pill). 12 px is the smallest size that still renders at or above the 9 px
+   * readable floor once a phone column scales the drawing (0.75 x 12 = 9).
+   */
+  numberSize: 12,
   numberInset: 8,
 } as const;
 
@@ -174,6 +180,12 @@ export function measureProcessBox(
     readonly width?: number;
     readonly height?: number;
     readonly stepNumber?: string;
+    /**
+     * When `false`, the box carries no step number at all: neither the one the
+     * caller passes nor the authored `stepNumber` attribute. Defaults to `true`,
+     * so a caller that never opts out keeps the corner number it asked for.
+     */
+    readonly numbered?: boolean;
     readonly direction?: "left-to-right" | "top-to-bottom";
     readonly bandIndex?: number;
     readonly measureLines?: LineMeasurer;
@@ -222,16 +234,27 @@ export function measureProcessBox(
           ? resolved.variant
           : "task";
 
-  const stepNumber = options.stepNumber ?? (entity ? textAttr(entity, "stepNumber") : undefined);
+  // `numbered: false` is the host saying no step number at all, so the authored
+  // `stepNumber` attribute is suppressed with it: a flow the author unnumbered
+  // must not resurrect the numbers the extension removed.
+  const stepNumber =
+    options.numbered === false
+      ? undefined
+      : (options.stepNumber ?? (entity ? textAttr(entity, "stepNumber") : undefined));
   const category = entity ? textAttr(entity, "category") : undefined;
   const swatch =
     category === undefined ? undefined : (options.categorySwatches?.get(category) ?? processCategorySlotSwatch(0));
   const card = entity?.profile !== DATAFLOW_PROFILE_ID;
-  const measured = measureProcessStepBox(title, subtitle, options.measureLines, card);
+  const measured = card
+    ? measureProcessCardBox(title, subtitle, options.measureLines)
+    : measureProcessStepBox(title, subtitle, false, options.measureLines);
   // A `process@1` step card is 16:9 whatever the caller hands in: the width
-  // decides, the height follows. `dataflow@1` lineage nodes keep their shaped
-  // text-driven box.
-  const width = options.width ?? measured.width;
+  // decides, the height follows, and a width outside `PROCESS_CARD_BOUNDS` snaps
+  // into it instead of leaving a fractional ratio. `dataflow@1` lineage nodes
+  // keep their shaped, text-driven box.
+  const width = card
+    ? processCardWidth(options.width ?? measured.width)
+    : (options.width ?? measured.width);
   const height = card ? processCardHeight(width) : (options.height ?? measured.height);
 
   return {
@@ -254,6 +277,72 @@ export function measureProcessBox(
     height,
     direction,
   };
+}
+
+/**
+ * Left edge of the painted step outline at a given height, in card coordinates.
+ *
+ * The corner number has to stay right of it or it crosses the outline: a
+ * capsule (`start`/`end`) has no corner at all, a `decision` chamfers its
+ * top-left away, a `source` slants its whole left side and a `store` rounds its
+ * rim. Every other variant keeps the square corner at `x = 1`.
+ */
+function processShapeLeftEdge(variant: ProcessBoxVariant, width: number, height: number, y: number): number {
+  switch (variant) {
+    case "start":
+    case "end": {
+      // Half-disc cap: the outline is `cy - sqrt(r² - dy²)` from the midline.
+      const radius = Math.max(10, (height - 2) / 2);
+      const dy = Math.min(Math.abs(y - height / 2), radius);
+      return height / 2 - Math.sqrt(Math.max(0, radius * radius - dy * dy));
+    }
+    case "decision": {
+      const chamfer = Math.min(18, Math.round(height * 0.3));
+      const apex = height / 2;
+      return y >= apex ? 1 : 1 + ((chamfer - 1) * (apex - y)) / (apex - 1);
+    }
+    case "source": {
+      const slant = Math.min(14, Math.round(width * 0.12));
+      return 1 + (slant * (height - 1 - y)) / (height - 2);
+    }
+    case "store": {
+      const rimRy = Math.min(7, Math.max(4, Math.round(height * 0.12)));
+      const rimCy = 1 + rimRy;
+      // Below the rim the body rectangle owns the left edge; only the band above
+      // it is bounded by the ellipse.
+      if (y >= rimCy) return 1;
+      const dy = Math.abs(y - rimCy);
+      return dy >= rimRy ? 1 : width / 2 - ((width - 2) / 2) * Math.sqrt(1 - (dy / rimRy) ** 2);
+    }
+    default:
+      return 1;
+  }
+}
+
+/**
+ * Top-left corner of the corner-number text box, per variant.
+ *
+ * A square-cornered outline gets the plain `numberInset`; a shaped one pushes
+ * the number right until the whole box clears its own edge, so the number can
+ * never paint across a capsule cap, a decision chamfer, a source slant or a
+ * store rim. The inset is measured at the top, bottom and middle of the em box,
+ * so the widest intrusion of the outline over the number wins.
+ */
+export function processNumberInset(
+  variant: ProcessBoxVariant,
+  width: number,
+  height: number,
+): { readonly x: number; readonly y: number } {
+  const g = PROCESS_BOX_GEOMETRY;
+  const emTop = g.numberInset;
+  const emBottom = g.numberInset + g.numberSize;
+  const leftEdge = Math.max(
+    processShapeLeftEdge(variant, width, height, emTop),
+    processShapeLeftEdge(variant, width, height, emBottom),
+    processShapeLeftEdge(variant, width, height, (emTop + emBottom) / 2),
+  );
+  // `numberInset - 1` keeps the clearance a square corner had (`x = 1 + 7 = 8`).
+  return { x: Math.ceil(leftEdge + g.numberInset - 1), y: emTop };
 }
 
 /**
@@ -332,10 +421,11 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
     shapeSvg = `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${g.cornerRadius}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
   }
 
+  const numberInset = processNumberInset(box.variant, w, h);
   const numberSvg =
     box.stepNumber === undefined
       ? ""
-      : `<text x="${g.numberInset}" y="${g.numberInset + g.numberSize}" font-size="${g.numberSize}" font-weight="700" fill="${numberInk}" data-process-step-badge="">${escapeProcessXml(box.stepNumber)}</text>`;
+      : `<text x="${numberInset.x}" y="${numberInset.y + g.numberSize}" font-size="${g.numberSize}" font-weight="700" fill="${numberInk}" data-process-step-badge="">${escapeProcessXml(box.stepNumber)}</text>`;
 
   const titleLines = box.titleLines.length > 0 ? box.titleLines : [box.title];
   const subLines = box.subtitleLines;

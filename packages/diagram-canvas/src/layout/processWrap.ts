@@ -321,12 +321,15 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
   const margin = input.labelMargin;
   const gutterX = narrow ? 96 : 48;
   const marginY = 40;
-  const rowGapY = 96;
   const siblingGap = 48;
   // Integer, even sizes: ports, grid lines and approach points are then exactly
   // the same numbers, whatever fractional size the measurer returned.
   const steps = input.steps.map((step) => ({ ...step, width: evenCeil(step.width), height: evenCeil(step.height) }));
   const stepById = new Map(steps.map((step) => [step.id, step] as const));
+  // The band between two rows carries the routing lanes and the edge labels, so
+  // it is measured from the step height: a taller step (the 16:9 process card)
+  // keeps the free band the shaped box used to leave, never squeezes it.
+  const rowGapY = Math.max(96, 96 + Math.max(0, Math.max(...steps.map((step) => step.height)) - 62));
 
   // ---- columns --------------------------------------------------------------
   const columns = input.ranks

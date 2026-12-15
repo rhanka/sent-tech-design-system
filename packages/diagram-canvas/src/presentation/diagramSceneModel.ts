@@ -906,6 +906,9 @@ export function resolveSceneAtZoom(
           height: node.rect.height,
           direction: processDirection,
           ...(stepNum === undefined ? {} : { stepNumber: stepNum }),
+          // `numbered: false` also suppresses an authored `stepNumber`, so the
+          // extension's opt-out is not undone by the entity attribute.
+          ...(isProcessDoc ? { numbered: processNumbered } : {}),
           ...(bandIdx === undefined ? {} : { bandIndex: bandIdx }),
           measureLines: input.measureLines,
           categorySwatches: processCategorySwatches,

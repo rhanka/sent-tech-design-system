@@ -66,13 +66,20 @@ function measureSvg(svg: string): Measured {
   const vb = root.match(/viewBox="([^"]+)"/)![1]!.split(" ").map(Number);
   const boxes = new Map<string, Rect>();
   const zones = new Map<string, Rect>();
-  for (const match of svg.matchAll(/<g data-scene-occurrence="(occurrence:e\.[^"]+)"[^>]* transform="translate\(([-\d.e]+) ([-\d.e]+)\)">([\s\S]{0,700})/g)) {
-    const [, id, x, y, rest] = match;
+  // Each occurrence paints its own group: the scan walks the groups themselves
+  // instead of a fixed-length window over the whole drawing, so a card whose
+  // markup grew (the 16:9 process card carries a corner number and its wrapped
+  // title lines) can no longer swallow the card painted right after it.
+  for (const chunk of svg.split(/<g data-scene-occurrence="/).slice(1)) {
+    const head = chunk.match(/^(occurrence:e\.[^"]+)"[^>]* transform="translate\(([-\d.e]+) ([-\d.e]+)\)">([\s\S]*)$/);
+    if (head === null) continue;
+    const [, id, x, y, rest] = head;
+
     let width: number;
     let height: number;
-    const isProcess = /class="st-diagramProcessBox"/.test(rest!);
-    const process = rest!.match(/class="st-diagramProcessBox"[\s\S]*?<rect x="1" y="1" width="([\d.]+)" height="([\d.]+)"/);
-    const outline = rest!.match(/class="st-diagramProcessBox"[\s\S]*?<(?:path|polygon)[^>]*? (?:d|points)="([^"]+)"/);
+    const isProcess = /class="st-diagramProcessBox"/.test(rest);
+    const process = rest.match(/class="st-diagramProcessBox"[\s\S]*?<rect x="1" y="1" width="([\d.]+)" height="([\d.]+)"/);
+    const outline = rest.match(/class="st-diagramProcessBox"[\s\S]*?<(?:path|polygon)[^>]*? (?:d|points)="([^"]+)"/);
     if (process !== null) {
       width = num(process[1]) + 2;
       height = num(process[2]) + 2;
@@ -82,12 +89,12 @@ function measureSvg(svg: string): Measured {
       width = Math.max(...numbers.map(([px]) => px));
       height = Math.max(...numbers.map(([, py]) => py));
     } else {
-      const nested = rest!.match(/<svg [^>]*? width="([\d.]+)" height="([\d.]+)"/);
+      const nested = rest.match(/<svg [^>]*? width="([\d.]+)" height="([\d.]+)"/);
       width = num(nested?.[1]);
       height = num(nested?.[2]);
     }
     const rect = { x: num(x), y: num(y), width, height };
-    (/st-diagramZone/.test(rest!.slice(0, 200)) ? zones : boxes).set(id!, rect);
+    (/st-diagramZone/.test(rest.slice(0, 200)) ? zones : boxes).set(id!, rect);
   }
   const edges = new Map<string, { start: { x: number; y: number }; tip: { x: number; y: number }; points: { x: number; y: number }[] }>();
   for (const match of svg.matchAll(/<(?:path|polyline) data-scene-edge="([^"]+)"[^>]*? (?:d|points)="([^"]+)"[^>]*>/g)) {

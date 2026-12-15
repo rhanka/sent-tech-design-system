@@ -17,12 +17,17 @@ import {
 import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import {
+  PROCESS_BOX_GEOMETRY,
   declaredProcessCategorySwatch,
   measureProcessBox,
   processCardTint,
+  processNumberInset,
+  renderProcessBoxSvg,
   renderProcessCardSvg,
+  type ProcessBoxModel,
+  type ProcessBoxVariant,
 } from "../../src/presentation/process.js";
-import { PROCESS_CARD_BOUNDS } from "../../src/layout/process.js";
+import { PROCESS_BOX_BOUNDS, PROCESS_CARD_BOUNDS } from "../../src/layout/process.js";
 
 /**
  * Archify process cards, the owner's 10/12 decision:
@@ -183,6 +188,170 @@ const render = (
 
 const tintOf = (svg: string): string | undefined => /\bfill="(color-mix\(in srgb, [^"]*\)")/.exec(svg)?.[1];
 
+/** A step card measured from scratch, no document plumbing: the painter's own input. */
+const cardModel = (
+  variant: ProcessBoxVariant,
+  options: {
+    readonly width?: number;
+    readonly height?: number;
+    readonly title?: string;
+    readonly titleLines?: readonly string[];
+    readonly subtitleLines?: readonly string[];
+    readonly stepNumber?: string;
+  } = {},
+): ProcessBoxModel => {
+  const title = options.title ?? "Qualification";
+  const width = options.width ?? PROCESS_CARD_BOUNDS.minWidth;
+  return {
+    kind: "flow-node",
+    variant,
+    title,
+    titleLines: options.titleLines ?? [title],
+    subtitleLines: options.subtitleLines ?? [],
+    width,
+    height: options.height ?? (width * PROCESS_CARD_BOUNDS.aspectHeight) / PROCESS_CARD_BOUNDS.aspectWidth,
+    direction: "left-to-right",
+    ...(options.stepNumber === undefined ? {} : { stepNumber: options.stepNumber }),
+  };
+};
+
+interface Pt {
+  readonly x: number;
+  readonly y: number;
+}
+
+interface RectBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The painted corner number as the box it occupies: `y` is the text baseline, so
+ * the em box opens one `font-size` above it, and a digit advances ~0.6 em.
+ */
+const numberBoxOf = (svg: string): RectBox | undefined => {
+  const match = /<text x="([\d.]+)" y="([\d.]+)" font-size="([\d.]+)"[^>]*data-process-step-badge=""/.exec(svg);
+  if (match === null) return undefined;
+  const size = Number(match[3]);
+  return { x: Number(match[1]), y: Number(match[2]) - size, width: size * 0.6, height: size };
+};
+
+const cornersOf = (box: RectBox): Pt[] => [
+  { x: box.x, y: box.y },
+  { x: box.x + box.width, y: box.y },
+  { x: box.x, y: box.y + box.height },
+  { x: box.x + box.width, y: box.y + box.height },
+];
+
+const insideRect = (point: Pt, box: RectBox): boolean =>
+  point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
+
+const insideRoundedRect = (point: Pt, box: RectBox, radius: number): boolean => {
+  if (!insideRect(point, box)) return false;
+  if (radius <= 0) return true;
+  const cx = Math.min(Math.max(point.x, box.x + radius), box.x + box.width - radius);
+  const cy = Math.min(Math.max(point.y, box.y + radius), box.y + box.height - radius);
+  return Math.hypot(point.x - cx, point.y - cy) <= radius + 1e-9;
+};
+
+const insideEllipse = (point: Pt, box: RectBox): boolean =>
+  ((point.x - (box.x + box.width / 2)) / (box.width / 2)) ** 2 +
+    ((point.y - (box.y + box.height / 2)) / (box.height / 2)) ** 2 <=
+  1 + 1e-9;
+
+const insidePolygon = (point: Pt, points: readonly Pt[]): boolean => {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) {
+    const a = points[i]!;
+    const b = points[j]!;
+    if ((a.y > point.y) !== (b.y > point.y) && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) {
+      inside = !inside;
+    }
+  }
+  return inside;
+};
+
+const parsePoints = (value: string): Pt[] =>
+  value
+    .trim()
+    .split(/\s+/)
+    .map((pair) => {
+      const [x, y] = pair.split(",").map(Number);
+      return { x: x!, y: y! };
+    });
+
+/** Rectilinear `d` (M/H/L/V/Z) as a polygon: the `document` fold is the only path here. */
+const parseRectilinear = (d: string): Pt[] => {
+  const points: Pt[] = [];
+  let cursor: Pt = { x: 0, y: 0 };
+  const tokens = d.match(/[MHVLZ]|-?[\d.]+/g) ?? [];
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i]!;
+    if (token === "M" || token === "L") {
+      cursor = { x: Number(tokens[i + 1]), y: Number(tokens[i + 2]) };
+      points.push(cursor);
+      i += 2;
+    } else if (token === "H") {
+      cursor = { x: Number(tokens[i + 1]), y: cursor.y };
+      points.push(cursor);
+      i += 1;
+    } else if (token === "V") {
+      cursor = { x: cursor.x, y: Number(tokens[i + 1]) };
+      points.push(cursor);
+      i += 1;
+    }
+  }
+  return points;
+};
+
+/**
+ * The outline the painter actually emitted, as a container test: a point is
+ * inside when it falls in ANY emitted shape, so a `store` is its body rect plus
+ * its rim ellipse, a `subprocess` its outer plus inner rect, and so on.
+ */
+const outlineOf = (svg: string): ((point: Pt) => boolean) => {
+  const tests: ((point: Pt) => boolean)[] = [];
+  for (const match of svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"(?: rx="([\d.]+)")?/g)) {
+    const box = { x: Number(match[1]), y: Number(match[2]), width: Number(match[3]), height: Number(match[4]) };
+    const radius = match[5] === undefined ? 0 : Number(match[5]);
+    tests.push((point) => insideRoundedRect(point, box, radius));
+  }
+  for (const match of svg.matchAll(/<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="([\d.]+)" ry="([\d.]+)"/g)) {
+    const box = {
+      x: Number(match[1]) - Number(match[3]),
+      y: Number(match[2]) - Number(match[4]),
+      width: Number(match[3]) * 2,
+      height: Number(match[4]) * 2,
+    };
+    tests.push((point) => insideEllipse(point, box));
+  }
+  for (const match of svg.matchAll(/<polygon points="([^"]+)"/g)) {
+    const points = parsePoints(match[1]!);
+    tests.push((point) => insidePolygon(point, points));
+  }
+  for (const match of svg.matchAll(/<path d="([^"]+)"/g)) {
+    const points = parseRectilinear(match[1]!);
+    if (points.length >= 3) tests.push((point) => insidePolygon(point, points));
+  }
+  return (point) => tests.some((test) => test(point));
+};
+
+/** Every variant a step card or a lineage node can paint as. */
+const VARIANTS: readonly ProcessBoxVariant[] = [
+  "task",
+  "start",
+  "end",
+  "decision",
+  "subprocess",
+  "source",
+  "transform",
+  "store",
+  "sink",
+  "document",
+];
+
 describe("process@1 step cards carry the Archify anatomy (owner 10/12)", () => {
   it("lays every step out at exactly 16:9, never the 460 × 200 component ratio", () => {
     for (const document of [workflow(), lanedWorkflow()]) {
@@ -209,6 +378,22 @@ describe("process@1 step cards carry the Archify anatomy (owner 10/12)", () => {
         }
       }
     }
+  });
+
+  it("snaps a host-supplied width into the ratio, so direct measurement is 16:9 too", () => {
+    const doc = workflow();
+    for (const width of [100, 150, 180, 200, 400]) {
+      const box = measureProcessBox(doc, entityRef("qualify"), { width, measureLines: cardLineMeasurer() });
+      expect(box.width % PROCESS_CARD_BOUNDS.widthStep).toBe(0);
+      expect(box.width).toBeGreaterThanOrEqual(PROCESS_CARD_BOUNDS.minWidth);
+      expect(box.width).toBeLessThanOrEqual(PROCESS_CARD_BOUNDS.maxWidth);
+      expect(box.height).toBe((box.width * PROCESS_CARD_BOUNDS.aspectHeight) / PROCESS_CARD_BOUNDS.aspectWidth);
+      expect(box.width / box.height).toBeCloseTo(16 / 9, 6);
+    }
+    // The 180 px rect from the review measures a 160 x 90 card, never 180 x 101.
+    const wide = measureProcessBox(doc, entityRef("qualify"), { width: 180 });
+    expect([wide.width, wide.height]).toEqual([PROCESS_CARD_BOUNDS.maxWidth, 90]);
+    expect(wide.height).not.toBe(Math.round((180 * 9) / 16));
   });
 
   it("paints a neutral surface when the view declares no palette", () => {
@@ -270,7 +455,10 @@ describe("process@1 step cards carry the Archify anatomy (owner 10/12)", () => {
     expect(card.match(/text-anchor="middle"/g)).toHaveLength(box.titleLines.length);
     // The number is a bare text run in the corner: no pill, no rounded badge.
     expect(card).toContain('data-process-step-badge=""');
-    expect(card).toContain('y="19"');
+    // A square-cornered card keeps the base inset; the baseline sits one number
+    // size below it, and the em box never crosses the outline.
+    expect(card).toContain(`x="8" y="${PROCESS_BOX_GEOMETRY.numberInset + PROCESS_BOX_GEOMETRY.numberSize}"`);
+    expect(card).toContain(`font-size="${PROCESS_BOX_GEOMETRY.numberSize}"`);
     expect(card).not.toMatch(/<rect x="8" y="6"/);
     expect(card).not.toContain("rx=\"10\" fill=\"var(--st-semantic-surface-subtle");
     // Centred vertically too: the block starts as far from the top as it ends from the bottom.
@@ -287,6 +475,88 @@ describe("process@1 step cards carry the Archify anatomy (owner 10/12)", () => {
       expect(rendered.svg).toContain(`data-process-step-badge="">${letter}</text>`);
     }
     expect(rendered.svg).not.toContain('data-process-step-badge="">1<');
+  });
+
+  it("suppresses the authored step numbers when the flow is unnumbered", () => {
+    const base = workflow();
+    const doc: SemanticDocument = {
+      ...base,
+      extensions: [createProcessFlowExtension({ direction: "LR", numbered: false })],
+    };
+    const rendered = render(doc);
+    expect(rendered.result.status).toBe("laid-out");
+    // Every step still carries an authored `stepNumber`: the paint drops them all.
+    expect(rendered.svg).not.toContain("data-process-step-badge");
+    // The measurement drops them too, so no host can read them back from the box.
+    const box = measureProcessBox(doc, entityRef("qualify"), { numbered: false });
+    expect(box.stepNumber).toBeUndefined();
+    expect(renderProcessCardSvg(box)).not.toContain("data-process-step-badge");
+    // Numbered is still the default: the same document keeps its numbers.
+    expect(render(base).svg).toContain('data-process-step-badge="">2<');
+  });
+
+  it("renders a dataflow@1 lineage scene as shaped, neutral nodes", () => {
+    const base = createDocument({ documentId: documentRef("dataflow-lineage"), profileRefs: ["dataflow@1"] });
+    const node = (id: string, name: string, kind: "source" | "transform" | "store" | "sink" | "document", format?: string) =>
+      ({
+        id: entityRef(id),
+        profile: "dataflow@1" as const,
+        type: "node" as const,
+        attributes: {
+          name: text(name),
+          kind: enumeration(kind),
+          ...(format === undefined ? {} : { format: text(format) }),
+        },
+      });
+    const flow = (from: string, to: string, label: string) => ({
+      id: relationRef(`${from}.${to}`),
+      profile: "dataflow@1" as const,
+      type: "flow" as const,
+      endpoints: [
+        { role: "source" as const, target: entityRef(from) },
+        { role: "target" as const, target: entityRef(to) },
+      ],
+      attributes: { label: text(label) },
+    });
+    const doc: SemanticDocument = {
+      ...base,
+      entities: {
+        "entity:collecte": node("collecte", "Collecte", "source"),
+        "entity:normalise": node("normalise", "Normalisation", "transform"),
+        "entity:entrepot": node("entrepot", "Entrepôt", "store", "parquet"),
+        "entity:export": node("export", "Export", "sink"),
+        "entity:contrat": node("contrat", "Contrat de données", "document"),
+      },
+      relations: {
+        "relation:collecte.normalise": flow("collecte", "normalise", "brut"),
+        "relation:normalise.entrepot": flow("normalise", "entrepot", "propre"),
+        "relation:entrepot.export": flow("entrepot", "export", "quotidien"),
+        "relation:contrat.collecte": flow("contrat", "collecte", "cadre"),
+      },
+    };
+    const rendered = render(doc);
+    expect(rendered.result.status).toBe("laid-out");
+    const nodes = rendered.scene.nodes
+      .map((sceneNode) => sceneNode.processBox)
+      .filter((box): box is NonNullable<typeof box> => box !== undefined && box.kind === "flow-node");
+    expect(nodes).toHaveLength(5);
+    // Lineage nodes keep their shaped, text-driven box: never the card ratio.
+    for (const box of nodes) {
+      expect(box.height).not.toBe((box.width * PROCESS_CARD_BOUNDS.aspectHeight) / PROCESS_CARD_BOUNDS.aspectWidth);
+      expect(box.width).toBeGreaterThanOrEqual(PROCESS_BOX_BOUNDS.minWidth);
+      expect(box.width).toBeLessThanOrEqual(PROCESS_BOX_BOUNDS.maxWidth);
+    }
+    // One painter, five shapes: each lineage kind paints its own outline.
+    expect([...new Set(nodes.map((box) => box.variant))].sort()).toEqual(["document", "sink", "source", "store", "transform"]);
+    expect(rendered.svg).toContain('<polygon points="15,1 ');
+    expect(rendered.svg).toContain('data-dataflow-fold=""');
+    expect(rendered.svg).toContain("<ellipse ");
+    // Neutral stays neutral: no palette is declared, so nothing tints a lineage node.
+    const surfaces = [...rendered.svg.matchAll(/data-process-surface="(\w+)"/g)].map((match) => match[1]!);
+    expect(surfaces).toHaveLength(5);
+    expect(new Set(surfaces)).toEqual(new Set(["neutral"]));
+    expect(rendered.svg).not.toContain("color-mix(");
+    expect(rendered.svg).toMatchSnapshot();
   });
 
   it("renders the three surfaces as portable golden SVG", () => {
@@ -336,5 +606,93 @@ describe("process@1 step cards carry the Archify anatomy (owner 10/12)", () => {
     expect(box.variant).toBe("store");
     expect(box.height).toBe(60);
     expect(box.width / box.height).not.toBeCloseTo(16 / 9, 3);
+  });
+
+  it("keeps one golden per card state the author can reach", () => {
+    const measurer = cardLineMeasurer();
+    const title = "Qualification des demandes entrantes";
+    const numbered = renderProcessCardSvg(
+      measureProcessBox(workflow(), entityRef("close"), { stepNumber: "4", measureLines: measurer }),
+    );
+    const unnumbered = renderProcessCardSvg(
+      measureProcessBox(workflow(), entityRef("close"), { numbered: false, measureLines: measurer }),
+    );
+    // Partial palette: one category declared, the other still engine-assigned.
+    const partial = render(workflow(), {
+      categoryTokens: [{ legendRef: entityRef("analyse"), category: "analyse", token: "category2" }],
+    });
+    // Multiline title plus a subtitle: the 16:9 card the text actually fills.
+    const multiline = renderProcessCardSvg(
+      cardModel("task", { width: PROCESS_CARD_BOUNDS.maxWidth, title, titleLines: ["Qualification des", "demandes entrantes"], subtitleLines: ["48 h"], stepNumber: "4" }),
+    );
+    const lettered = renderProcessCardSvg(
+      measureProcessBox(workflow("alpha"), entityRef("decide"), { stepNumber: "C", measureLines: measurer }),
+    );
+    expect(partial.result.status).toBe("laid-out");
+    const partialSurfaces = [...partial.svg.matchAll(/<g class="st-diagramProcessBox" data-process-variant="task"[^>]*data-process-category="([^"]+)"[^>]*data-process-surface="(\w+)"/g)].map(
+      (match) => [match[1]!, match[2]!] as const,
+    );
+    expect(partialSurfaces).toHaveLength(4);
+    // `analyse` is declared, `demande` is not: exactly the declared cards tint.
+    expect(partialSurfaces.filter(([category]) => category === "analyse").every(([, surface]) => surface === "tint")).toBe(true);
+    expect(partialSurfaces.filter(([category]) => category === "demande").every(([, surface]) => surface === "neutral")).toBe(true);
+    // Goldens: numbered, unnumbered, multiline + subtitle, lettered, partial palette.
+    expect(numbered).toMatchSnapshot();
+    expect(unnumbered).toMatchSnapshot();
+    expect(multiline).toMatchSnapshot();
+    expect(lettered).toMatchSnapshot();
+    expect(partial.svg).toMatchSnapshot();
+    // The opt-outs are visible in the goldens themselves, not only in an assertion.
+    expect(numbered).toContain('data-process-step-badge="">4<');
+    expect(unnumbered).not.toContain("data-process-step-badge");
+    expect(lettered).toContain('data-process-step-badge="">C<');
+    expect(multiline).toContain(">48 h<");
+  });
+});
+
+describe("corner numbers clear the outline of every variant", () => {
+  const cardSizes = [
+    { width: PROCESS_CARD_BOUNDS.minWidth, height: (PROCESS_CARD_BOUNDS.minWidth * PROCESS_CARD_BOUNDS.aspectHeight) / PROCESS_CARD_BOUNDS.aspectWidth },
+    { width: PROCESS_CARD_BOUNDS.maxWidth, height: (PROCESS_CARD_BOUNDS.maxWidth * PROCESS_CARD_BOUNDS.aspectHeight) / PROCESS_CARD_BOUNDS.aspectWidth },
+  ] as const;
+
+  for (const variant of VARIANTS) {
+    for (const { width, height } of cardSizes) {
+      it(`keeps the ${variant} number inside its outline at ${width} × ${height}`, () => {
+        const svg = renderProcessBoxSvg(cardModel(variant, { width, height, stepNumber: "7" }));
+        const number = numberBoxOf(svg);
+        expect(number).toBeDefined();
+        const inside = outlineOf(svg);
+        for (const corner of cornersOf(number!)) {
+          expect(inside(corner)).toBe(true);
+        }
+      });
+    }
+  }
+
+  it("only pushes the number right where the outline has no corner", () => {
+    const xOf = (variant: ProcessBoxVariant): number =>
+      processNumberInset(variant, PROCESS_CARD_BOUNDS.minWidth, (PROCESS_CARD_BOUNDS.minWidth * PROCESS_CARD_BOUNDS.aspectHeight) / PROCESS_CARD_BOUNDS.aspectWidth).x;
+    // A square corner keeps the base inset: same x the shaped box always had.
+    for (const variant of ["task", "transform", "subprocess", "store", "sink", "document"] as const) {
+      expect(xOf(variant)).toBe(PROCESS_BOX_GEOMETRY.numberInset);
+    }
+    // The capsule cap, the decision chamfer and the source slant each have no
+    // corner to sit in, so the number steps right by its own chord.
+    expect(xOf("start")).toBe(26);
+    expect(xOf("end")).toBe(26);
+    expect(xOf("decision")).toBe(22);
+    expect(xOf("source")).toBe(21);
+    for (const variant of ["start", "end", "decision", "source"] as const) {
+      expect(xOf(variant)).toBeGreaterThan(PROCESS_BOX_GEOMETRY.numberInset);
+    }
+  });
+
+  it("keeps the number legal when the card shrinks to its narrowest", () => {
+    // The 16:9 floor is the tightest capsule: the number still clears the cap.
+    const svg = renderProcessBoxSvg(cardModel("start", { width: PROCESS_CARD_BOUNDS.minWidth, stepNumber: "12" }));
+    const number = numberBoxOf(svg)!;
+    expect(number.x + number.width).toBeLessThan(PROCESS_CARD_BOUNDS.minWidth / 2);
+    expect(outlineOf(svg)(cornersOf(number)[0]!)).toBe(true);
   });
 });
