@@ -73,7 +73,10 @@ function measureSvg(svg: string): Measured {
   for (const chunk of svg.split(/<g data-scene-occurrence="/).slice(1)) {
     const head = chunk.match(/^(occurrence:e\.[^"]+)"[^>]* transform="translate\(([-\d.e]+) ([-\d.e]+)\)">([\s\S]*)$/);
     if (head === null) continue;
-    const [, id, x, y, rest] = head;
+    const id = head[1]!;
+    const x = head[2]!;
+    const y = head[3]!;
+    const rest = head[4]!;
 
     let width: number;
     let height: number;
