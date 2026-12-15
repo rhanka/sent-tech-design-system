@@ -120,7 +120,7 @@ import {
   type LinkLegendAnchor,
   type SceneLinkLegend,
 } from "./linkLegend.js";
-import { attachPortraitLabels, clearSceneLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
+import { attachPortraitLabels, clearSceneLabels, placeSceneLinkLabels, portraitLabelFindings } from "./sceneLabelClearance.js";
 import { assignProcessCategorySwatches, processCategorySlotSwatch, type ProcessCategorySwatch } from "./process.js";
 export interface ProcessRoleLegendEntry {
   readonly category: string;
@@ -1461,6 +1461,16 @@ export function resolveSceneAtZoom(
   const routeExtraMargin = (edge: SceneEdgeModel) => edge.r7
     ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
     : 0;
+  // The portrait plaque rules read the connector as it is painted, so a label
+  // and the route it is measured against always come from the same pass.
+  const portraitRoutes = () => edges.map(edge => ({
+    occurrence: edge.occurrence,
+    points: edge.points,
+    paintPoints: edge.r7
+      ? parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld))
+      : edge.points,
+    extraMargin: routeExtraMargin(edge),
+  }));
   const allBlockers = [...labelBlockers, ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box])];
   // A planned pill is final geometry: an ERD pill (DESIGN-r2 §6.1), and a flow
   // whose layout anchored its own pills on their edge (wrapped process), both
@@ -1468,17 +1478,10 @@ export function resolveSceneAtZoom(
   // aside. The ERD plan wins over link placement; a process doc places none.
   const keepsPlannedPills = erd && result.erdLabels !== undefined;
   const keepsAnchoredPills = isProcessDoc && result.labelBoxes !== undefined;
-  const clearedLabels = keepsPlannedPills
+  let clearedLabels = keepsPlannedPills
     ? labels
     : linkLabels?.labels ?? (keepsAnchoredPills ? labels : result.fit.narrowCards
-    ? attachPortraitLabels(labels, edges.map(edge => ({
-      occurrence: edge.occurrence,
-      points: edge.points,
-      paintPoints: edge.r7
-        ? parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld))
-        : edge.points,
-      extraMargin: routeExtraMargin(edge),
-    })), allBlockers, paintClearance, cornerRadius, bounds)
+    ? attachPortraitLabels(labels, portraitRoutes(), allBlockers, paintClearance, cornerRadius, bounds)
     : r7Connectors
     ? clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
@@ -1491,6 +1494,37 @@ export function resolveSceneAtZoom(
       0,
       undefined,
       clearLimit));
+  // A phone plaque is an opaque cover: a connector the placement rerouted after
+  // the plaque was set can run under it, and the reader loses that stretch of
+  // line. Re-attach the crossed plaques beside their carrier with a leader, so
+  // the drawing keeps its label and the connector keeps its ink.
+  // Only a placement that rerouted a connector can have left a plaque behind:
+  // it clears each pill against the lanes its own pass could see, and moving a
+  // relation onto another lane afterwards invalidates that clearance. A channel
+  // placed without a reroute keeps every pill exactly where it was measured —
+  // the saturated phone fan then stays « toujours sur le tracé », no leaders.
+  const rerouted = linkLabels?.rerouted.size ?? 0;
+  // Nor is there a slot to chase where the engine itself reports it could not
+  // space the labels: there the plaque keeps its measured slot on its own path.
+  const engineReportedLimit = result.warnings.some(warning =>
+    warning.code === "label-unplaced" || warning.code === "label-budget-exhausted"
+    || warning.code === "route-obstructed" || warning.code === "route-spacing-conflict"
+    || warning.code === "channel-capacity-exceeded");
+  if (result.fit.narrowCards && !keepsPlannedPills && !keepsAnchoredPills && rerouted > 0 && !engineReportedLimit) {
+    const routes = portraitRoutes();
+    // Only a plaque that really crosses a foreign run is re-attached: a plaque
+    // that merely sits closer than the reserve keeps its place on its own path,
+    // which is the stronger portrait rule.
+    const crossed = new Set(portraitLabelFindings(clearedLabels, routes, 0, cornerRadius));
+    if (crossed.size > 0) {
+      const moving = clearedLabels.filter(label => crossed.has(label.occurrence));
+      const kept = clearedLabels.filter(label => !crossed.has(label.occurrence));
+      const reattached = attachPortraitLabels(moving, routes, [...allBlockers, ...kept.map(label => label.box)],
+        paintClearance, cornerRadius, bounds);
+      const byOccurrence = new Map(reattached.map(label => [label.occurrence, label]));
+      clearedLabels = clearedLabels.map(label => byOccurrence.get(label.occurrence) ?? label);
+    }
+  }
   if (result.fit.narrowCards) {
     // On r7, opaque pills already paint above the SVG connector layer. Omit
     // the mask cutout when a zoomed pill covers enough of any painted edge

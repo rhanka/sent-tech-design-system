@@ -593,6 +593,26 @@ interface LabelRoute {
   readonly extraMargin: number;
 }
 
+/** Portrait plaques that still cross a foreign connector's painted run. A link
+ * pill is placed on the routes the placement could see; a relation the same
+ * layout then reroutes onto another lane can run under a plaque already set,
+ * and the phone paints every plaque as an opaque cover — so the crossing is
+ * invisible ink, not a crowded drawing. Named here, one rule for every host. */
+export function portraitLabelFindings(
+  labels: readonly (LabelBox & { readonly occurrence: string })[],
+  routes: readonly LabelRoute[], clearance: number, cornerRadius: number,
+): readonly string[] {
+  const bounds = routes.map(route => ({ occurrence: route.occurrence,
+    boxes: routeBounds(route.points, cornerRadius, route.extraMargin) }));
+  const findings: string[] = [];
+  for (const label of labels) {
+    const area = expandRect(normaliseRect(label.box), clearance);
+    if (bounds.some(route => route.occurrence !== label.occurrence
+      && route.boxes.some(box => rectsIntersect(box, area)))) findings.push(label.occurrence);
+  }
+  return findings;
+}
+
 /** Keep portrait labels on their carrier where there is room for both the
  * plaque and enough visible shaft. A short leader joins a nearby clear
  * plaque to the carrier in crowded channels. */
