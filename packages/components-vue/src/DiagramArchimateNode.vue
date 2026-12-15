@@ -41,5 +41,5 @@ const tab = computed(() => props.node.kind === 'zone' ? archimateNodeTab(props.d
   .st-diagramArchimate-svg { height: 100%; width: 100%; }
   .st-diagramArchimate-svg svg { display: block; overflow: visible; }
   .st-diagramArchimate-toggle { position: absolute; left: 0; top: 0; padding: 0; background: transparent; border: 0; cursor: pointer; }
-  .st-diagramArchimate-toggle:focus-visible { outline: 2px solid var(--st-semantic-border-interactive); outline-offset: -2px; }
+  .st-diagramArchimate-toggle:focus-visible { outline: var(--st-component-diagramCard-borderWidth, 2px) solid var(--st-semantic-border-interactive); outline-offset: calc(-1 * var(--st-component-diagramCard-borderWidth, 2px)); }
 </style>
