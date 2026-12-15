@@ -5,7 +5,13 @@ import {
   DEFAULT_EDGE_CORNER_RADIUS,
   parseConnectorPath,
 } from "../../src/presentation/connectorPath.js";
-import { resolveConnectorHead, resolveConnectorHeadCssSpec } from "../../src/layout/connectorHead.js";
+import {
+  computeNeighborArrivalSpacing,
+  extractEdgeArrivalSegment,
+  resolveConnectorHead,
+  resolveConnectorHeadCssSpec,
+} from "../../src/layout/connectorHead.js";
+import { layoutScene, resolveSceneAtZoom } from "../../src/presentation/diagramSceneModel.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import { nestedZoneFixture } from "../../test-support/nestedZoneFixture.js";
@@ -209,5 +215,77 @@ describe("connectorPath — DE-2 rounded elbows", () => {
     expect(clampedShort.pullbackWorld).toBeLessThanOrEqual(40 - 16 - 1 + 1e-6);
     const shortPath = connectorPath(shortElbow, 16, clampedShort.pullbackWorld);
     expect(shortPath).toContain("Q100 0 100 16");
+  });
+
+  it("keeps unconstrained head width on desktop when two opposing arrivals are 40 apart longitudinally and 8 apart perpendicularly", () => {
+    const defSpec = resolveConnectorHeadCssSpec({ emphasis: "default", strokeWidthCss: 3.5 });
+    const clearanceZoom = 0.45;
+    const edgeA = [{ x: 0, y: 0 }, { x: 100, y: 0 }];
+    const edgeB = [{ x: 160, y: 8 }, { x: 60, y: 8 }];
+    const arrivalA = extractEdgeArrivalSegment("a", edgeA, 16)!;
+    const arrivalB = extractEdgeArrivalSegment("b", edgeB, 16)!;
+
+    // Desktop default (includeOpposing = false): opposing arrivals never clamp head width.
+    const desktopSpacing = computeNeighborArrivalSpacing(arrivalA, [arrivalA, arrivalB]);
+    expect(desktopSpacing).toBe(Infinity);
+    const desktopHead = resolveConnectorHead({
+      points: edgeA,
+      cssSpec: defSpec,
+      cornerRadius: 16,
+      clearanceZoom,
+      neighborSpacing: desktopSpacing,
+    })!;
+    expect(desktopHead.widthWorld).toBeCloseTo(defSpec.widthCss / clearanceZoom, 3);
+
+    // Portrait (includeOpposing = true): opposing arrivals in the narrow gap clamp to 8 - 2 = 6.
+    const portraitSpacing = computeNeighborArrivalSpacing(arrivalA, [arrivalA, arrivalB], undefined, true);
+    expect(portraitSpacing).toBe(8);
+    const portraitHead = resolveConnectorHead({
+      points: edgeA,
+      cssSpec: defSpec,
+      cornerRadius: 16,
+      clearanceZoom,
+      neighborSpacing: portraitSpacing,
+    })!;
+    expect(portraitHead.widthWorld).toBe(6);
+
+    // End-to-end diagramSceneModel gate: opposing arrivals on desktop stay unconstrained
+    // while portrait (result.fit.narrowCards) clamps head width.
+    const { r7Input } = hCondFoldState(false);
+    const desktopLayout = layoutScene({ ...r7Input, targetWidth: 1440 });
+    expect(desktopLayout.status).toBe("laid-out");
+    if (desktopLayout.status === "laid-out") {
+      expect(desktopLayout.fit.narrowCards).toBeUndefined();
+      const occIds = Object.keys(desktopLayout.view.relationOccurrences).sort();
+      expect(occIds.length).toBeGreaterThanOrEqual(2);
+      const firstId = occIds[0]!;
+      const secondId = occIds[1]!;
+      const patchedView = {
+        ...desktopLayout.view,
+        relationOccurrences: {
+          ...desktopLayout.view.relationOccurrences,
+          [firstId]: { ...desktopLayout.view.relationOccurrences[firstId]!, waypoints: edgeA, arrowhead: "arrow" as const },
+          [secondId]: { ...desktopLayout.view.relationOccurrences[secondId]!, waypoints: edgeB, arrowhead: "arrow" as const },
+        },
+      };
+      const desktopScene = resolveSceneAtZoom(
+        { ...desktopLayout, view: patchedView },
+        r7Input,
+        desktopLayout.fit.zoom,
+      );
+      const desktopEdge = desktopScene.edges.find((e) => e.occurrence === firstId)!;
+      expect(desktopEdge.head?.widthWorld).toBeCloseTo(
+        defSpec.widthCss / desktopLayout.fit.zoom,
+        3,
+      );
+
+      const portraitScene = resolveSceneAtZoom(
+        { ...desktopLayout, fit: { ...desktopLayout.fit, narrowCards: true }, view: patchedView },
+        r7Input,
+        desktopLayout.fit.zoom,
+      );
+      const portraitEdge = portraitScene.edges.find((e) => e.occurrence === firstId)!;
+      expect(portraitEdge.head?.widthWorld).toBe(6);
+    }
   });
 });

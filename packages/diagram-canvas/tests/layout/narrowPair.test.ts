@@ -250,4 +250,22 @@ describe("the pair keeps the r6 drawing when the host does not opt in", () => {
     expect(inkOf(laid).height).toBeCloseTo(4203, 0);
     expect(new Set(laid.zones.map((zone) => Math.round(zone.rect.x))).size).toBe(1);
   });
+
+  it("terminates cleanly when routeSpacing, clearance, and routeBorderClearance are all zero", () => {
+    const laidOut = layoutScene({
+      document: raw as unknown as SceneLayoutInput["document"],
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      presentation,
+      hints: lowerLayoutHintsV2(hintsV2) as never,
+      collapsed: [],
+      targetWidth: 390,
+      minReadableScale: 0.3,
+      maxDisplayScale: 0.62,
+      narrowTwoUp: true,
+      metrics: { routeSpacing: 0, clearance: 0, routeBorderClearance: 0 },
+      measureLines: cardLineMeasurer(measure),
+    });
+    expect(laidOut.status).toBe("laid-out");
+  }, 5_000);
 });

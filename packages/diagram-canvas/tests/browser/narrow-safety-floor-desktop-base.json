@@ -1,0 +1,2234 @@
+{
+  "svelte:sentropic-tools": {
+    "zoom": 0.397,
+    "layoutTarget": null,
+    "sha256": "77ccd8912c5e8e12873ab83f90337f5f99360835f23fd69aeff6058f9c53dfc0",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.affiche",
+          "tag": "polyline",
+          "d": null,
+          "points": "3352,624 3376,624 3376,206 3352,206",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.assemble",
+          "tag": "polyline",
+          "d": null,
+          "points": "3122,524 3122,516 2312,516 2312,314 2573,314 2573,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.consigne",
+          "tag": "polyline",
+          "d": null,
+          "points": "834,306 834,314 1978,314 1978,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.construit",
+          "tag": "polyline",
+          "d": null,
+          "points": "848,306 848,322 1422,322 1422,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.dessine",
+          "tag": "polyline",
+          "d": null,
+          "points": "1652,206 1654,206 1654,322.375 2890,322.375 2890,206 2892,206",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.habille",
+          "tag": "polyline",
+          "d": null,
+          "points": "2566,524 2566,516 2272,516 2272,322 2559,322 2559,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.interroge",
+          "tag": "polyline",
+          "d": null,
+          "points": "820,306 820,516 246,516 246,524",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.lance",
+          "tag": "polyline",
+          "d": null,
+          "points": "604,206 602,206 602,322.375 478,322.375 478,206 476,206",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.modeles",
+          "tag": "polyline",
+          "d": null,
+          "points": "2566,724 2566,732 1978,732 1978,724",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        }
+      ],
+      "heads": [],
+      "flowArrows": [],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  },
+  "vue:sentropic-tools": {
+    "zoom": 0.397,
+    "layoutTarget": null,
+    "sha256": "77ccd8912c5e8e12873ab83f90337f5f99360835f23fd69aeff6058f9c53dfc0",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.affiche",
+          "tag": "polyline",
+          "d": null,
+          "points": "3352,624 3376,624 3376,206 3352,206",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.assemble",
+          "tag": "polyline",
+          "d": null,
+          "points": "3122,524 3122,516 2312,516 2312,314 2573,314 2573,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.consigne",
+          "tag": "polyline",
+          "d": null,
+          "points": "834,306 834,314 1978,314 1978,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.construit",
+          "tag": "polyline",
+          "d": null,
+          "points": "848,306 848,322 1422,322 1422,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.dessine",
+          "tag": "polyline",
+          "d": null,
+          "points": "1652,206 1654,206 1654,322.375 2890,322.375 2890,206 2892,206",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.habille",
+          "tag": "polyline",
+          "d": null,
+          "points": "2566,524 2566,516 2272,516 2272,322 2559,322 2559,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.interroge",
+          "tag": "polyline",
+          "d": null,
+          "points": "820,306 820,516 246,516 246,524",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.lance",
+          "tag": "polyline",
+          "d": null,
+          "points": "604,206 602,206 602,322.375 478,322.375 478,206 476,206",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.modeles",
+          "tag": "polyline",
+          "d": null,
+          "points": "2566,724 2566,732 1978,732 1978,724",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        }
+      ],
+      "heads": [],
+      "flowArrows": [],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  },
+  "svelte:archimate@2": {
+    "zoom": 0.8,
+    "layoutTarget": null,
+    "sha256": "18371fa4214190348e5af070051e86c420ee4026abbd6d65ac815e338bc68697",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.archi-assigns",
+          "tag": "path",
+          "d": "M835 308L835 242.3Q835 226.3 851 226.3L923 226.3L923 226",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-assigns-assessor",
+          "tag": "path",
+          "d": "M656 73L656 73.1L656 138.1L656 138L775.3 138",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-flows-queue",
+          "tag": "path",
+          "d": "M153 218.3L153 290.3Q153 306.3 169 306.3L482.4 306.3",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": "7 5"
+        },
+        {
+          "id": "occurrence:r.archi-realises",
+          "tag": "path",
+          "d": "M895 218.3L895 258.3Q895 274.3 879 274.3L284 274.3Q268 274.3 268 290.3L268 452.5Q268 468.5 252 468.5L153 468.5Q137 468.5 137 484.5L137 521",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": "0.1 5"
+        },
+        {
+          "id": "occurrence:r.archi-runs-on",
+          "tag": "path",
+          "d": "M139 218.3L139 222.3Q139 226.3 135 226.3L134.5 226.3Q130 226.3 130 230.8L130 314",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-serves-case",
+          "tag": "path",
+          "d": "M276 145.1L375.4 145.1Q380 145.1 380 149.7L380 149.7Q380 154.3 384.6 154.3L654.9 154.3Q656 154.3 656 153.2L656 152.1L656 152L786 152",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-serves-requester",
+          "tag": "path",
+          "d": "M109 533.5L109 513Q109 497 125 497L819 497Q835 497 835 481L835 461",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-step-1",
+          "tag": "polyline",
+          "d": null,
+          "points": "849,314.25 849,234.25 937,234.25 937,218.25",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-step-2",
+          "tag": "polyline",
+          "d": null,
+          "points": "909,218.25 909,306.25 624,306.25 624,525.5 151,525.5 151,533.5",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-step-3",
+          "tag": "polyline",
+          "d": null,
+          "points": "123,533.5 123,525.5 849,525.5 849,460.5",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-writes-store",
+          "tag": "path",
+          "d": "M486 460.5L486 534",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": "0.1 5"
+        }
+      ],
+      "heads": [],
+      "flowArrows": [
+        {
+          "id": "occurrence:r.archi-step-1",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(937 218.25) rotate(270) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.archi-step-2",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(151 533.5) rotate(90) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.archi-step-3",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(849 460.5) rotate(270) translate(-10 -5)"
+        }
+      ],
+      "leaders": [],
+      "archimate": [
+        {
+          "id": "occurrence:r.archi-assigns",
+          "html": "<path data-scene-edge=\"occurrence:r.archi-assigns\" data-connector-mode=\"r7\" data-archimate-relation=\"assignment\" d=\"M835 308L835 242.3Q835 226.3 851 226.3L923 226.3L923 226\" fill=\"none\" stroke=\"var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\" stroke-width=\"2\" stroke-linejoin=\"round\"></path>"
+        },
+        {
+          "id": "occurrence:r.archi-assigns-assessor",
+          "html": "<path data-scene-edge=\"occurrence:r.archi-assigns-assessor\" data-connector-mode=\"r7\" data-archimate-relation=\"assignment\" d=\"M656 73L656 73.1L656 138.1L656 138L775.3 138\" fill=\"none\" stroke=\"var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\" stroke-width=\"2\" stroke-linejoin=\"round\"></path>"
+        },
+        {
+          "id": "occurrence:r.archi-flows-queue",
+          "html": "<path data-scene-edge=\"occurrence:r.archi-flows-queue\" data-connector-mode=\"r7\" data-archimate-relation=\"flow\" d=\"M153 218.3L153 290.3Q153 306.3 169 306.3L482.4 306.3\" fill=\"none\" stroke=\"var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-dasharray=\"7 5\"></path>"
+        },
+        {
+          "id": "occurrence:r.archi-realises",
+          "html": "<path data-scene-edge=\"occurrence:r.archi-realises\" data-connector-mode=\"r7\" data-archimate-relation=\"realization\" d=\"M895 218.3L895 258.3Q895 274.3 879 274.3L284 274.3Q268 274.3 268 290.3L268 452.5Q268 468.5 252 468.5L153 468.5Q137 468.5 137 484.5L137 521\" fill=\"none\" stroke=\"var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-dasharray=\"0.1 5\" stroke-linecap=\"round\"></path>"
+        },
+        {
+          "id": "occurrence:r.archi-runs-on",
+          "html": "<path data-scene-edge=\"occurrence:r.archi-runs-on\" data-connector-mode=\"r7\" data-archimate-relation=\"serving\" d=\"M139 218.3L139 222.3Q139 226.3 135 226.3L134.5 226.3Q130 226.3 130 230.8L130 314\" fill=\"none\" stroke=\"var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\" stroke-width=\"2\" stroke-linejoin=\"round\"></path>"
+        },
+        {
+          "id": "occurrence:r.archi-serves-case",
+          "html": "<path data-scene-edge=\"occurrence:r.archi-serves-case\" data-connector-mode=\"r7\" data-archimate-relation=\"serving\" d=\"M276 145.1L375.4 145.1Q380 145.1 380 149.7L380 149.7Q380 154.3 384.6 154.3L654.9 154.3Q656 154.3 656 153.2L656 152.1L656 152L786 152\" fill=\"none\" stroke=\"var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\" stroke-width=\"2\" stroke-linejoin=\"round\"></path>"
+        },
+        {
+          "id": "occurrence:r.archi-serves-requester",
+          "html": "<path data-scene-edge=\"occurrence:r.archi-serves-requester\" data-connector-mode=\"r7\" data-archimate-relation=\"serving\" d=\"M109 533.5L109 513Q109 497 125 497L819 497Q835 497 835 481L835 461\" fill=\"none\" stroke=\"var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\" stroke-width=\"2\" stroke-linejoin=\"round\"></path>"
+        },
+        {
+          "id": "occurrence:r.archi-writes-store",
+          "html": "<path data-scene-edge=\"occurrence:r.archi-writes-store\" data-connector-mode=\"r7\" data-archimate-relation=\"access\" d=\"M486 460.5L486 534\" fill=\"none\" stroke=\"var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-dasharray=\"0.1 5\" stroke-linecap=\"round\"></path>"
+        }
+      ]
+    },
+    "errors": []
+  },
+  "vue:archimate@2": {
+    "zoom": 0.62,
+    "layoutTarget": null,
+    "sha256": "4b03283197c4d9e995e1f50087504dfcaeeb99f59d062c335f9ea741152de322",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.archi-assigns",
+          "tag": "polyline",
+          "d": null,
+          "points": "835,314.25 835,226.25 923,226.25 923,218.25",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-assigns-assessor",
+          "tag": "polyline",
+          "d": null,
+          "points": "648,73.125 656,73.125 656,138.125 786,138.125",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-flows-queue",
+          "tag": "polyline",
+          "d": null,
+          "points": "153,218.25 153,306.25 486,306.25 486,314.25",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-realises",
+          "tag": "polyline",
+          "d": null,
+          "points": "895,218.25 895,274.25 268,274.25 268,468.5 137,468.5 137,533.5",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-runs-on",
+          "tag": "polyline",
+          "d": null,
+          "points": "139,218.25 139,226.25 130,226.25 130,314.25",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-serves-case",
+          "tag": "polyline",
+          "d": null,
+          "points": "276,145.125 380,145.125 380,154.25 656,154.25 656,152.125 786,152.125",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-serves-requester",
+          "tag": "polyline",
+          "d": null,
+          "points": "109,533.5 109,497 835,497 835,460.5",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-step-1",
+          "tag": "polyline",
+          "d": null,
+          "points": "849,314.25 849,234.25 937,234.25 937,218.25",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-step-2",
+          "tag": "polyline",
+          "d": null,
+          "points": "909,218.25 909,306.25 624,306.25 624,525.5 151,525.5 151,533.5",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-step-3",
+          "tag": "polyline",
+          "d": null,
+          "points": "123,533.5 123,525.5 849,525.5 849,460.5",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-writes-store",
+          "tag": "polyline",
+          "d": null,
+          "points": "486,460.5 486,533.5",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        }
+      ],
+      "heads": [],
+      "flowArrows": [
+        {
+          "id": "occurrence:r.archi-step-1",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(937 218.25) rotate(270) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.archi-step-2",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(151 533.5) rotate(90) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.archi-step-3",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(849 460.5) rotate(270) translate(-10 -5)"
+        }
+      ],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  },
+  "svelte:governance-flow": {
+    "zoom": 0.3,
+    "layoutTarget": null,
+    "sha256": "889e18906d58571fd6f5a92a8eb7151c74b9c4ad10eec19e532d98e21605eb49",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.flow.flow-decision.1",
+          "tag": "polyline",
+          "d": null,
+          "points": "3698,443.5625 3698,370.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-decision.2",
+          "tag": "polyline",
+          "d": null,
+          "points": "3722,370.5625 3722,385.5625 4242,385.5625 4242,370.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-decision.3",
+          "tag": "polyline",
+          "d": null,
+          "points": "4290,370.5625 4290,418.5625 4266,418.5625 4266,443.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-decision.4",
+          "tag": "polyline",
+          "d": null,
+          "points": "4254,643.5625 4254,658.5625 3710,658.5625 3710,643.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-savoir.1",
+          "tag": "polyline",
+          "d": null,
+          "points": "5398,370.5625 5398,385.5625 4854,385.5625 4854,370.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-savoir.2",
+          "tag": "polyline",
+          "d": null,
+          "points": "5084,270.5625 5099,270.5625 5099,258.5625 5180,258.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-socle.1",
+          "tag": "polyline",
+          "d": null,
+          "points": "246,370.5625 246,427.5625 2223,427.5625 2223,1096.6875 2518,1096.6875 2518,1111.6875",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-socle.2",
+          "tag": "polyline",
+          "d": null,
+          "points": "2550,1111.6875 2550,1054.6875 2256,1054.6875 2256,385.5625 278,385.5625 278,370.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-a2a",
+          "tag": "path",
+          "d": "M2534 1311.6875 L2534 2811.8125 Q2534 2827.8125 2518 2827.8125 L573 2827.8125 Q557 2827.8125 557 2811.8125 L557 2452.8125 Q557 2436.8125 541 2436.8125 L520.333333333 2436.8125",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "476,2436.8125",
+          "pullback": "44.3333333333",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-canvas",
+          "tag": "path",
+          "d": "M4266 370.5625 L4266 382.5625 Q4266 394.5625 4278 394.5625 L4544 394.5625 Q4560 394.5625 4560 410.5625 L4560 1427.6875 Q4560 1443.6875 4544 1443.6875 L523 1443.6875 Q507 1443.6875 507 1427.6875 L507 1344.6875 Q507 1328.6875 491 1328.6875 L269.5 1328.6875 Q262 1328.6875 262 1336.1875 L262 1342.1875",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "262,1343.6875",
+          "pullback": "1.5",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-deploy",
+          "tag": "path",
+          "d": "M262 2026.25 L262 2123.25 Q262 2139.25 278 2139.25 L1047 2139.25 Q1063 2139.25 1063 2155.25 L1063 2680.8125 Q1063 2696.8125 1079 2696.8125 L1115.66666667 2696.8125",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "1160,2696.8125",
+          "pullback": "44.3333333333",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-diagrams",
+          "tag": "path",
+          "d": "M5422 370.5625 L5422 683.3125 Q5422 699.3125 5406 699.3125 L3971 699.3125 Q3955 699.3125 3955 683.3125 L3955 444.5625 Q3955 428.5625 3939 428.5625 L3729.5 428.5625 Q3722 428.5625 3722 436.0625 L3722 442.0625",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "3722,443.5625",
+          "pullback": "1.5",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-focus",
+          "tag": "path",
+          "d": "M1032 2424.8125 L1088 2424.8125 Q1104 2424.8125 1104 2408.8125 L1104 2089.25 Q1104 2073.25 1120 2073.25 L4262 2073.25 Q4278 2073.25 4278 2057.25 L4278 687.895833333",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "4278,643.5625",
+          "pullback": "44.3333333333",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-h2a-tools",
+          "tag": "path",
+          "d": "M476 2412.8125 L487.5 2412.8125 Q499 2412.8125 499 2424.3125 L499 2532.8125 Q499 2548.8125 483 2548.8125 L1 2548.8125 Q-15 2548.8125 -15 2532.8125 L-15 899.6875 Q-15 883.6875 1 883.6875 L559.666666667 883.6875",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "604,883.6875",
+          "pullback": "44.3333333333",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-harness",
+          "tag": "path",
+          "d": "M246 2524.8125 L246 2556.8125 Q246 2572.8125 262 2572.8125 L1930 2572.8125 Q1946 2572.8125 1946 2556.8125 L1946 2550.8125",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "1946,2524.8125",
+          "pullback": "26",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-logs",
+          "tag": "path",
+          "d": "M3336 441.125 L3433 441.125 Q3449 441.125 3449 457.125 L3449 724.0625 Q3449 740.0625 3465 740.0625 L5116 740.0625 Q5132 740.0625 5132 724.0625 L5132 298.5625 Q5132 282.5625 5148 282.5625 L5154 282.5625",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "5180,282.5625",
+          "pullback": "26",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-memory",
+          "tag": "path",
+          "d": "M4624 270.5625 L4543 270.5625 Q4527 270.5625 4527 286.5625 L4527 1310.6875 Q4527 1326.6875 4511 1326.6875 L1095 1326.6875 Q1079 1326.6875 1079 1310.6875 L1079 1056.6875 Q1079 1040.6875 1063 1040.6875 L841.5 1040.6875 Q834 1040.6875 834 1048.1875 L834 1054.1875",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "834,1055.6875",
+          "pullback": "1.5",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-sessions",
+          "tag": "path",
+          "d": "M1716 2424.8125 L1651 2424.8125 Q1635 2424.8125 1635 2440.8125 L1635 2835.8125 Q1635 2851.8125 1619 2851.8125 L-23 2851.8125 Q-39 2851.8125 -39 2835.8125 L-39 401.5625 Q-39 385.5625 -23 385.5625 L206.5 385.5625 Q214 385.5625 214 378.0625 L214 372.0625",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "214,370.5625",
+          "pullback": "1.5",
+          "dash": null
+        }
+      ],
+      "heads": [
+        {
+          "id": "occurrence:r.link-a2a",
+          "d": "M476 2436.8125 L525.333333333 2416.14583333 L525.333333333 2457.47916667 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-canvas",
+          "d": "M262 1343.6875 L259.277027027 1337.1875 L264.722972973 1337.1875 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-deploy",
+          "d": "M1160 2696.8125 L1110.66666667 2717.47916667 L1110.66666667 2676.14583333 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-diagrams",
+          "d": "M3722 443.5625 L3719.27702703 437.0625 L3724.72297297 437.0625 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-focus",
+          "d": "M4278 643.5625 L4298.66666667 692.895833333 L4257.33333333 692.895833333 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-h2a-tools",
+          "d": "M604 883.6875 L554.666666667 904.354166667 L554.666666667 863.020833333 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-harness",
+          "d": "M1946 2524.8125 L1958.98648649 2555.8125 L1933.01351351 2555.8125 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-logs",
+          "d": "M5180 282.5625 L5149 295.548986486 L5149 269.576013514 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-memory",
+          "d": "M834 1055.6875 L831.277027027 1049.1875 L836.722972973 1049.1875 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-sessions",
+          "d": "M214 370.5625 L216.722972973 377.0625 L211.277027027 377.0625 Z",
+          "emphasis": null
+        }
+      ],
+      "flowArrows": [
+        {
+          "id": "occurrence:r.flow.flow-decision.1",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(3698 370.5625) rotate(270) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-decision.2",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(4242 370.5625) rotate(270) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-decision.3",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(4266 443.5625) rotate(90) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-decision.4",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(3710 643.5625) rotate(270) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-savoir.1",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(4854 370.5625) rotate(270) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-savoir.2",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(5180 258.5625) rotate(0) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-socle.1",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(2518 1111.6875) rotate(90) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-socle.2",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(278 370.5625) rotate(270) translate(-10 -5)"
+        }
+      ],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  },
+  "vue:governance-flow": {
+    "zoom": 0.3,
+    "layoutTarget": null,
+    "sha256": "2d2e64946de8f679381d8ec474f8e4a9ebfd58d3544ddd2e4a994ea95bb7b8db",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.flow.flow-decision.1",
+          "tag": "polyline",
+          "d": null,
+          "points": "3698,443.5625 3698,370.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-decision.2",
+          "tag": "polyline",
+          "d": null,
+          "points": "3722,370.5625 3722,385.5625 4242,385.5625 4242,370.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-decision.3",
+          "tag": "polyline",
+          "d": null,
+          "points": "4290,370.5625 4290,418.5625 4266,418.5625 4266,443.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-decision.4",
+          "tag": "polyline",
+          "d": null,
+          "points": "4254,643.5625 4254,658.5625 3710,658.5625 3710,643.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-savoir.1",
+          "tag": "polyline",
+          "d": null,
+          "points": "5398,370.5625 5398,385.5625 4854,385.5625 4854,370.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-savoir.2",
+          "tag": "polyline",
+          "d": null,
+          "points": "5084,270.5625 5099,270.5625 5099,258.5625 5180,258.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-socle.1",
+          "tag": "polyline",
+          "d": null,
+          "points": "246,370.5625 246,427.5625 2223,427.5625 2223,1096.6875 2518,1096.6875 2518,1111.6875",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.flow.flow-socle.2",
+          "tag": "polyline",
+          "d": null,
+          "points": "2550,1111.6875 2550,1054.6875 2256,1054.6875 2256,385.5625 278,385.5625 278,370.5625",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-a2a",
+          "tag": "path",
+          "d": "M2534 1311.6875 L2534 2811.8125 Q2534 2827.8125 2518 2827.8125 L573 2827.8125 Q557 2827.8125 557 2811.8125 L557 2452.8125 Q557 2436.8125 541 2436.8125 L520.333333333 2436.8125",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "476,2436.8125",
+          "pullback": "44.3333333333",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-canvas",
+          "tag": "path",
+          "d": "M4266 370.5625 L4266 382.5625 Q4266 394.5625 4278 394.5625 L4544 394.5625 Q4560 394.5625 4560 410.5625 L4560 1427.6875 Q4560 1443.6875 4544 1443.6875 L523 1443.6875 Q507 1443.6875 507 1427.6875 L507 1344.6875 Q507 1328.6875 491 1328.6875 L269.5 1328.6875 Q262 1328.6875 262 1336.1875 L262 1342.1875",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "262,1343.6875",
+          "pullback": "1.5",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-deploy",
+          "tag": "path",
+          "d": "M262 2026.25 L262 2123.25 Q262 2139.25 278 2139.25 L1047 2139.25 Q1063 2139.25 1063 2155.25 L1063 2680.8125 Q1063 2696.8125 1079 2696.8125 L1115.66666667 2696.8125",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "1160,2696.8125",
+          "pullback": "44.3333333333",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-diagrams",
+          "tag": "path",
+          "d": "M5422 370.5625 L5422 680.5625 Q5422 696.5625 5406 696.5625 L3971 696.5625 Q3955 696.5625 3955 680.5625 L3955 444.5625 Q3955 428.5625 3939 428.5625 L3729.5 428.5625 Q3722 428.5625 3722 436.0625 L3722 442.0625",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "3722,443.5625",
+          "pullback": "1.5",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-focus",
+          "tag": "path",
+          "d": "M1032 2424.8125 L1088 2424.8125 Q1104 2424.8125 1104 2408.8125 L1104 2089.25 Q1104 2073.25 1120 2073.25 L4262 2073.25 Q4278 2073.25 4278 2057.25 L4278 687.895833333",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "4278,643.5625",
+          "pullback": "44.3333333333",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-h2a-tools",
+          "tag": "path",
+          "d": "M476 2412.8125 L487.5 2412.8125 Q499 2412.8125 499 2424.3125 L499 2532.8125 Q499 2548.8125 483 2548.8125 L1 2548.8125 Q-15 2548.8125 -15 2532.8125 L-15 899.6875 Q-15 883.6875 1 883.6875 L559.666666667 883.6875",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "604,883.6875",
+          "pullback": "44.3333333333",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-harness",
+          "tag": "path",
+          "d": "M246 2524.8125 L246 2556.8125 Q246 2572.8125 262 2572.8125 L1930 2572.8125 Q1946 2572.8125 1946 2556.8125 L1946 2550.8125",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "1946,2524.8125",
+          "pullback": "26",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-logs",
+          "tag": "path",
+          "d": "M3336 441.125 L3433 441.125 Q3449 441.125 3449 457.125 L3449 718.5625 Q3449 734.5625 3465 734.5625 L5116 734.5625 Q5132 734.5625 5132 718.5625 L5132 298.5625 Q5132 282.5625 5148 282.5625 L5154 282.5625",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "5180,282.5625",
+          "pullback": "26",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-memory",
+          "tag": "path",
+          "d": "M4624 270.5625 L4543 270.5625 Q4527 270.5625 4527 286.5625 L4527 1310.6875 Q4527 1326.6875 4511 1326.6875 L1095 1326.6875 Q1079 1326.6875 1079 1310.6875 L1079 1056.6875 Q1079 1040.6875 1063 1040.6875 L841.5 1040.6875 Q834 1040.6875 834 1048.1875 L834 1054.1875",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "834,1055.6875",
+          "pullback": "1.5",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.link-sessions",
+          "tag": "path",
+          "d": "M1716 2424.8125 L1651 2424.8125 Q1635 2424.8125 1635 2440.8125 L1635 2835.8125 Q1635 2851.8125 1619 2851.8125 L-23 2851.8125 Q-39 2851.8125 -39 2835.8125 L-39 401.5625 Q-39 385.5625 -23 385.5625 L206.5 385.5625 Q214 385.5625 214 378.0625 L214 372.0625",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "214,370.5625",
+          "pullback": "1.5",
+          "dash": null
+        }
+      ],
+      "heads": [
+        {
+          "id": "occurrence:r.link-a2a",
+          "d": "M476 2436.8125 L525.333333333 2416.14583333 L525.333333333 2457.47916667 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-canvas",
+          "d": "M262 1343.6875 L259.277027027 1337.1875 L264.722972973 1337.1875 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-deploy",
+          "d": "M1160 2696.8125 L1110.66666667 2717.47916667 L1110.66666667 2676.14583333 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-diagrams",
+          "d": "M3722 443.5625 L3719.27702703 437.0625 L3724.72297297 437.0625 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-focus",
+          "d": "M4278 643.5625 L4298.66666667 692.895833333 L4257.33333333 692.895833333 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-h2a-tools",
+          "d": "M604 883.6875 L554.666666667 904.354166667 L554.666666667 863.020833333 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-harness",
+          "d": "M1946 2524.8125 L1958.98648649 2555.8125 L1933.01351351 2555.8125 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-logs",
+          "d": "M5180 282.5625 L5149 295.548986486 L5149 269.576013514 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-memory",
+          "d": "M834 1055.6875 L831.277027027 1049.1875 L836.722972973 1049.1875 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.link-sessions",
+          "d": "M214 370.5625 L216.722972973 377.0625 L211.277027027 377.0625 Z",
+          "emphasis": null
+        }
+      ],
+      "flowArrows": [
+        {
+          "id": "occurrence:r.flow.flow-decision.1",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(3698 370.5625) rotate(270) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-decision.2",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(4242 370.5625) rotate(270) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-decision.3",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(4266 443.5625) rotate(90) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-decision.4",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(3710 643.5625) rotate(270) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-savoir.1",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(4854 370.5625) rotate(270) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-savoir.2",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(5180 258.5625) rotate(0) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-socle.1",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(2518 1111.6875) rotate(90) translate(-10 -5)"
+        },
+        {
+          "id": "occurrence:r.flow.flow-socle.2",
+          "d": "M0 0L10 5L0 10Z",
+          "transform": "translate(278 370.5625) rotate(270) translate(-10 -5)"
+        }
+      ],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  },
+  "svelte:process@1": {
+    "zoom": 1,
+    "layoutTarget": null,
+    "sha256": "cebb2dcb5a1bcceab967de0ade499f161f237a82492830e8584d6dfa6d9b726b",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.proc-assess-complete",
+          "tag": "path",
+          "d": "M193 159 L211.444444444 159",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "241,159",
+          "pullback": "29.5555555556",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-check-assess",
+          "tag": "path",
+          "d": "M413.5 81 L413.5 93.5 Q413.5 106 401 106 L135 106 Q122.5 106 122.5 118.5 L122.5 122.833333333",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "122.5,131",
+          "pullback": "8.16666666667",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-complete-assess",
+          "tag": "path",
+          "d": "M443 159 L81.5555555556 159",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": "dashed",
+          "tip": "52,159",
+          "pullback": "29.5555555556",
+          "dash": "8 6"
+        },
+        {
+          "id": "occurrence:r.proc-complete-decide",
+          "tag": "path",
+          "d": "M342 196 L342 204 Q342 212 334 212 L130 212 Q122 212 122 220 L122 224.333333333",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "122,228",
+          "pullback": "3.66666666667",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-decide-notify",
+          "tag": "path",
+          "d": "M192 256 L210.444444444 256",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "240,256",
+          "pullback": "29.5555555556",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-receive-check",
+          "tag": "path",
+          "d": "M261 53 L279.444444444 53",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "309,53",
+          "pullback": "29.5555555556",
+          "dash": null
+        }
+      ],
+      "heads": [
+        {
+          "id": "occurrence:r.proc-assess-complete",
+          "d": "M241 159 L208.111111111 172.777777778 L208.111111111 145.222222222 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-check-assess",
+          "d": "M122.5 131 L117.682432432 119.5 L127.317567568 119.5 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-complete-assess",
+          "d": "M52 159 L84.8888888889 145.222222222 L84.8888888889 172.777777778 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-complete-decide",
+          "d": "M122 228 L119.067567568 221 L124.932432432 221 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-decide-notify",
+          "d": "M240 256 L207.111111111 269.777777778 L207.111111111 242.222222222 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-receive-check",
+          "d": "M309 53 L276.111111111 66.7777777778 L276.111111111 39.2222222222 Z",
+          "emphasis": null
+        }
+      ],
+      "flowArrows": [],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  },
+  "vue:process@1": {
+    "zoom": 1,
+    "layoutTarget": null,
+    "sha256": "cebb2dcb5a1bcceab967de0ade499f161f237a82492830e8584d6dfa6d9b726b",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.proc-assess-complete",
+          "tag": "path",
+          "d": "M193 159 L211.444444444 159",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "241,159",
+          "pullback": "29.5555555556",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-check-assess",
+          "tag": "path",
+          "d": "M413.5 81 L413.5 93.5 Q413.5 106 401 106 L135 106 Q122.5 106 122.5 118.5 L122.5 122.833333333",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "122.5,131",
+          "pullback": "8.16666666667",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-complete-assess",
+          "tag": "path",
+          "d": "M443 159 L81.5555555556 159",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": "dashed",
+          "tip": "52,159",
+          "pullback": "29.5555555556",
+          "dash": "8 6"
+        },
+        {
+          "id": "occurrence:r.proc-complete-decide",
+          "tag": "path",
+          "d": "M342 196 L342 204 Q342 212 334 212 L130 212 Q122 212 122 220 L122 224.333333333",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "122,228",
+          "pullback": "3.66666666667",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-decide-notify",
+          "tag": "path",
+          "d": "M192 256 L210.444444444 256",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "240,256",
+          "pullback": "29.5555555556",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-receive-check",
+          "tag": "path",
+          "d": "M261 53 L279.444444444 53",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "309,53",
+          "pullback": "29.5555555556",
+          "dash": null
+        }
+      ],
+      "heads": [
+        {
+          "id": "occurrence:r.proc-assess-complete",
+          "d": "M241 159 L208.111111111 172.777777778 L208.111111111 145.222222222 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-check-assess",
+          "d": "M122.5 131 L117.682432432 119.5 L127.317567568 119.5 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-complete-assess",
+          "d": "M52 159 L84.8888888889 145.222222222 L84.8888888889 172.777777778 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-complete-decide",
+          "d": "M122 228 L119.067567568 221 L124.932432432 221 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-decide-notify",
+          "d": "M240 256 L207.111111111 269.777777778 L207.111111111 242.222222222 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-receive-check",
+          "d": "M309 53 L276.111111111 66.7777777778 L276.111111111 39.2222222222 Z",
+          "emphasis": null
+        }
+      ],
+      "flowArrows": [],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  },
+  "svelte:site:cluster-mesh-federation": {
+    "zoom": 0.62,
+    "layoutTarget": null,
+    "sha256": "74de84fd72ffcd509e68919b7108a7641a96ce99775e5b3c4441fc72a261f9bb",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.federation",
+          "tag": "polyline",
+          "d": null,
+          "points": "524,740 524,836",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.session",
+          "tag": "polyline",
+          "d": null,
+          "points": "524,322 524,418",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        }
+      ],
+      "heads": [],
+      "flowArrows": [],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  },
+  "vue:site:cluster-mesh-federation": {
+    "zoom": 0.62,
+    "layoutTarget": null,
+    "sha256": "74de84fd72ffcd509e68919b7108a7641a96ce99775e5b3c4441fc72a261f9bb",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.federation",
+          "tag": "polyline",
+          "d": null,
+          "points": "524,740 524,836",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.session",
+          "tag": "polyline",
+          "d": null,
+          "points": "524,322 524,418",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        }
+      ],
+      "heads": [],
+      "flowArrows": [],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  },
+  "svelte:site:ds-archimate": {
+    "zoom": 0.8,
+    "layoutTarget": null,
+    "sha256": "26fdfca48f569179b6d06d51cc5477b09094396225541f2f05ae119c94d1d776",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.archi-reads-masterdata",
+          "tag": "path",
+          "d": "M146 597L146 524.5",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": "0.1 5"
+        },
+        {
+          "id": "occurrence:r.archi-realises-validation",
+          "tag": "path",
+          "d": "M276 145.1L359 145",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": "0.1 5"
+        },
+        {
+          "id": "occurrence:r.archi-serves-case",
+          "tag": "path",
+          "d": "M502 378.3L502 242.3Q502 226.3 486 226.3L150.1 226.3Q146 226.3 146 222.1L146 218",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-serves-gateway",
+          "tag": "path",
+          "d": "M276 975.9L372 976",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        }
+      ],
+      "heads": [],
+      "flowArrows": [],
+      "leaders": [],
+      "archimate": [
+        {
+          "id": "occurrence:r.archi-reads-masterdata",
+          "html": "<path data-scene-edge=\"occurrence:r.archi-reads-masterdata\" data-connector-mode=\"r7\" data-archimate-relation=\"access\" d=\"M146 597L146 524.5\" fill=\"none\" stroke=\"var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-dasharray=\"0.1 5\" stroke-linecap=\"round\"></path>"
+        },
+        {
+          "id": "occurrence:r.archi-realises-validation",
+          "html": "<path data-scene-edge=\"occurrence:r.archi-realises-validation\" data-connector-mode=\"r7\" data-archimate-relation=\"realization\" d=\"M276 145.1L359 145\" fill=\"none\" stroke=\"var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-dasharray=\"0.1 5\" stroke-linecap=\"round\"></path>"
+        },
+        {
+          "id": "occurrence:r.archi-serves-case",
+          "html": "<path data-scene-edge=\"occurrence:r.archi-serves-case\" data-connector-mode=\"r7\" data-archimate-relation=\"serving\" d=\"M502 378.3L502 242.3Q502 226.3 486 226.3L150.1 226.3Q146 226.3 146 222.1L146 218\" fill=\"none\" stroke=\"var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\" stroke-width=\"2\" stroke-linejoin=\"round\"></path>"
+        },
+        {
+          "id": "occurrence:r.archi-serves-gateway",
+          "html": "<path data-scene-edge=\"occurrence:r.archi-serves-gateway\" data-connector-mode=\"r7\" data-archimate-relation=\"serving\" d=\"M276 975.9L372 976\" fill=\"none\" stroke=\"var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\" stroke-width=\"2\" stroke-linejoin=\"round\"></path>"
+        }
+      ]
+    },
+    "errors": []
+  },
+  "vue:site:ds-archimate": {
+    "zoom": 0.62,
+    "layoutTarget": null,
+    "sha256": "64eb309d391db8f53d060ac439d926dc8f156938360df8c5c1c20d5dd30c9b95",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.archi-reads-masterdata",
+          "tag": "polyline",
+          "d": null,
+          "points": "146,596.5 146,524.5",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-realises-validation",
+          "tag": "polyline",
+          "d": null,
+          "points": "276,145.125 372,145.125",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-serves-case",
+          "tag": "polyline",
+          "d": null,
+          "points": "502,378.25 502,226.25 146,226.25 146,218.25",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.archi-serves-gateway",
+          "tag": "polyline",
+          "d": null,
+          "points": "276,975.875 372,975.875",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        }
+      ],
+      "heads": [],
+      "flowArrows": [],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  },
+  "svelte:site:h2a-workflow": {
+    "zoom": 1,
+    "layoutTarget": null,
+    "sha256": "d82d55c4e93a90e727697d8193d4828de83a8292e85bdb3d228d2b014db7eee4",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.proc-dev-review",
+          "tag": "path",
+          "d": "M110 278 L110 296.444444444",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "110,326",
+          "pullback": "29.5555555556",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-frame-plan",
+          "tag": "path",
+          "d": "M110 74 L110 92.4444444444",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "110,122",
+          "pullback": "29.5555555556",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-plan-dev",
+          "tag": "path",
+          "d": "M110 174 L110 192.444444444",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "110,222",
+          "pullback": "29.5555555556",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-review-prod",
+          "tag": "path",
+          "d": "M110 382 L110 400.444444444",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "110,430",
+          "pullback": "29.5555555556",
+          "dash": null
+        }
+      ],
+      "heads": [
+        {
+          "id": "occurrence:r.proc-dev-review",
+          "d": "M110 326 L96.2222222222 293.111111111 L123.777777778 293.111111111 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-frame-plan",
+          "d": "M110 122 L96.2222222222 89.1111111111 L123.777777778 89.1111111111 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-plan-dev",
+          "d": "M110 222 L96.2222222222 189.111111111 L123.777777778 189.111111111 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-review-prod",
+          "d": "M110 430 L96.2222222222 397.111111111 L123.777777778 397.111111111 Z",
+          "emphasis": null
+        }
+      ],
+      "flowArrows": [],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  },
+  "vue:site:h2a-workflow": {
+    "zoom": 1,
+    "layoutTarget": null,
+    "sha256": "d82d55c4e93a90e727697d8193d4828de83a8292e85bdb3d228d2b014db7eee4",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.proc-dev-review",
+          "tag": "path",
+          "d": "M110 278 L110 296.444444444",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "110,326",
+          "pullback": "29.5555555556",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-frame-plan",
+          "tag": "path",
+          "d": "M110 74 L110 92.4444444444",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "110,122",
+          "pullback": "29.5555555556",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-plan-dev",
+          "tag": "path",
+          "d": "M110 174 L110 192.444444444",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "110,222",
+          "pullback": "29.5555555556",
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.proc-review-prod",
+          "tag": "path",
+          "d": "M110 382 L110 400.444444444",
+          "points": null,
+          "mode": "r7",
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": "110,430",
+          "pullback": "29.5555555556",
+          "dash": null
+        }
+      ],
+      "heads": [
+        {
+          "id": "occurrence:r.proc-dev-review",
+          "d": "M110 326 L96.2222222222 293.111111111 L123.777777778 293.111111111 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-frame-plan",
+          "d": "M110 122 L96.2222222222 89.1111111111 L123.777777778 89.1111111111 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-plan-dev",
+          "d": "M110 222 L96.2222222222 189.111111111 L123.777777778 189.111111111 Z",
+          "emphasis": null
+        },
+        {
+          "id": "occurrence:r.proc-review-prod",
+          "d": "M110 430 L96.2222222222 397.111111111 L123.777777778 397.111111111 Z",
+          "emphasis": null
+        }
+      ],
+      "flowArrows": [],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  },
+  "svelte:site:sentropic-tools": {
+    "zoom": 0.397,
+    "layoutTarget": null,
+    "sha256": "77ccd8912c5e8e12873ab83f90337f5f99360835f23fd69aeff6058f9c53dfc0",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.affiche",
+          "tag": "polyline",
+          "d": null,
+          "points": "3352,624 3376,624 3376,206 3352,206",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.assemble",
+          "tag": "polyline",
+          "d": null,
+          "points": "3122,524 3122,516 2312,516 2312,314 2573,314 2573,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.consigne",
+          "tag": "polyline",
+          "d": null,
+          "points": "834,306 834,314 1978,314 1978,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.construit",
+          "tag": "polyline",
+          "d": null,
+          "points": "848,306 848,322 1422,322 1422,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.dessine",
+          "tag": "polyline",
+          "d": null,
+          "points": "1652,206 1654,206 1654,322.375 2890,322.375 2890,206 2892,206",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.habille",
+          "tag": "polyline",
+          "d": null,
+          "points": "2566,524 2566,516 2272,516 2272,322 2559,322 2559,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.interroge",
+          "tag": "polyline",
+          "d": null,
+          "points": "820,306 820,516 246,516 246,524",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.lance",
+          "tag": "polyline",
+          "d": null,
+          "points": "604,206 602,206 602,322.375 478,322.375 478,206 476,206",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.modeles",
+          "tag": "polyline",
+          "d": null,
+          "points": "2566,724 2566,732 1978,732 1978,724",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        }
+      ],
+      "heads": [],
+      "flowArrows": [],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  },
+  "vue:site:sentropic-tools": {
+    "zoom": 0.397,
+    "layoutTarget": null,
+    "sha256": "77ccd8912c5e8e12873ab83f90337f5f99360835f23fd69aeff6058f9c53dfc0",
+    "svg": {
+      "paths": [
+        {
+          "id": "occurrence:r.affiche",
+          "tag": "polyline",
+          "d": null,
+          "points": "3352,624 3376,624 3376,206 3352,206",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.assemble",
+          "tag": "polyline",
+          "d": null,
+          "points": "3122,524 3122,516 2312,516 2312,314 2573,314 2573,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.consigne",
+          "tag": "polyline",
+          "d": null,
+          "points": "834,306 834,314 1978,314 1978,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.construit",
+          "tag": "polyline",
+          "d": null,
+          "points": "848,306 848,322 1422,322 1422,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.dessine",
+          "tag": "polyline",
+          "d": null,
+          "points": "1652,206 1654,206 1654,322.375 2890,322.375 2890,206 2892,206",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.habille",
+          "tag": "polyline",
+          "d": null,
+          "points": "2566,524 2566,516 2272,516 2272,322 2559,322 2559,306",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.interroge",
+          "tag": "polyline",
+          "d": null,
+          "points": "820,306 820,516 246,516 246,524",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.lance",
+          "tag": "polyline",
+          "d": null,
+          "points": "604,206 602,206 602,322.375 478,322.375 478,206 476,206",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        },
+        {
+          "id": "occurrence:r.modeles",
+          "tag": "polyline",
+          "d": null,
+          "points": "2566,724 2566,732 1978,732 1978,724",
+          "mode": null,
+          "arrowhead": null,
+          "emphasis": null,
+          "strokeStyle": null,
+          "tip": null,
+          "pullback": null,
+          "dash": null
+        }
+      ],
+      "heads": [],
+      "flowArrows": [],
+      "leaders": [],
+      "archimate": []
+    },
+    "errors": []
+  }
+}

@@ -167,16 +167,38 @@ test('should price the portrait phone card on its stamped width and its own body
   assert.deepEqual(measuredCardFindings({ cardSlots: [{ ...slot, authoredWidth: null }], labels, scale: 0.485 }),
     ['card occurrence:e.a stamps no authored width']);
   // Ink centred in the frozen 460 px card instead of in the card's own slot.
-  const legacyInk = [{ ...labels[1], left: 86.3, right: 141.04 }];
+  const legacyInk = [labels[0], { ...labels[1], left: 86.3, right: 141.04 }];
   assert.deepEqual(measuredCardFindings({ cardSlots: [slot], labels: legacyInk, scale: 0.485 }), [
     'card occurrence:e.a body ink off-centre-x: 113.66999999999999 != 87.33',
   ]);
   // Bottom-aligned ink leaves the centred band and the card box.
-  const lowInk = [{ ...labels[1], top: 118, bottom: 130.5 }];
+  const lowInk = [labels[0], { ...labels[1], top: 118, bottom: 130.5 }];
   assert.deepEqual(measuredCardFindings({ cardSlots: [slot], labels: lowInk, scale: 0.485 }), [
     'card occurrence:e.a body ink off-centre-y: 124.25 != 116.275',
     'card occurrence:e.a body ink outside the card box',
   ]);
+  // Red test: missing title slot (headerText: null, titleLines: []) with valid body ink must fail.
+  assert.deepEqual(
+    measuredCardFindings({
+      cardSlots: [{ ...slot, headerText: null, titleLines: [] }],
+      labels: [labels[1]],
+      scale: 0.485,
+    }),
+    [
+      'card occurrence:e.a missing measured title slot',
+      'card occurrence:e.a has no title ink',
+    ],
+  );
+  // Title ink outside header slot must fail even when body ink is valid.
+  const spillingTitle = [{ ...labels[0], right: 170 }, labels[1]];
+  assert.deepEqual(measuredCardFindings({ cardSlots: [slot], labels: spillingTitle, scale: 0.485 }), [
+    'card occurrence:e.a title ink outside header slot',
+  ]);
+  // Compact portrait cards must also centre the title inside headerText.
+  assert.deepEqual(
+    measuredCardFindings({ cardSlots: [slot], labels, scale: 0.485, centredTitle: true }),
+    ['card occurrence:e.a title ink off-centre: 70.24 != 106.245'],
+  );
   assert.deepEqual(measuredCardFindings({ cardSlots: [], labels, scale: 0.485 }),
     ['measured scene has no rendered cards']);
 });

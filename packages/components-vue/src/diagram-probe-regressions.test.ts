@@ -34,6 +34,18 @@ const hosts = [
     return { element: view.element, flush: nextTick, dispose: () => view.unmount() };
   } },
 ];
+const f64 = new Float64Array(1);
+const i64 = new BigInt64Array(f64.buffer);
+function ulpDistance(a: number, b: number): bigint {
+  f64[0] = a;
+  const ia = i64[0]!;
+  f64[0] = b;
+  const ib = i64[0]!;
+  const ua = ia < 0n ? 0x8000_0000_0000_0000n - ia : ia;
+  const ub = ib < 0n ? 0x8000_0000_0000_0000n - ib : ib;
+  return ua >= ub ? ua - ub : ub - ua;
+}
+
 const rect = (el: HTMLElement) => ({ x: parseFloat(el.style.left), y: parseFloat(el.style.top), width: parseFloat(el.style.width), height: parseFloat(el.style.height) });
 const intersection = (a: ReturnType<typeof rect>, b: ReturnType<typeof rect>) => ({
   width: Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x),
@@ -314,7 +326,9 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
           const groups = label.querySelectorAll('[data-bundle-relation]');
           const count = groups.length === 0 ? label.querySelectorAll(':scope > span').length
             : 1 + label.querySelectorAll('[data-bundle-relation] div > span').length;
-          expect(rect(label).height).toBeCloseTo(count * labelLineHeight + (groups.length === 0 ? 0 : 8 * (groups.length + 1)), 9);
+          const actualHeight = rect(label).height;
+          const expectedHeight = count * labelLineHeight + (groups.length === 0 ? 0 : 8 * (groups.length + 1));
+          expect(Number.isFinite(actualHeight) && Number.isFinite(expectedHeight) && ulpDistance(actualHeight, expectedHeight) <= 1n).toBe(true);
         }
         const parent = (id: string) => input.view.groups[input.view.entityOccurrences[id]?.group ?? '']?.occurrence;
         let minGap = Infinity, minVerticalScreenGap = Infinity, minHorizontalScreenGap = Infinity;
