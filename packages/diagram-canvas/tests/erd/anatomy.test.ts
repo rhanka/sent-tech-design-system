@@ -421,4 +421,77 @@ describe('ERD field-name typography (L6)', () => {
       expect(svg).toContain('<title>' + row.field.name + '</title>');
     }
   });
+
+  it('should reallocate column space before enforcing the 6-char prefix minimum on a 256 px PK/FK CHAR card with a long W identifier', () => {
+    const scene: EngramErdScene = {
+      id: 'pkfk-char-w',
+      container: 'schema',
+      classes: [{
+        name: 'Table',
+        fields: [
+          { name: 'WWWWWWWWWWWWWWWWWWWW', type: 'CHAR', pk: true, fk: { class: 'Table', field: 'WWWWWWWWWWWWWWWWWWWW' }, nullable: false },
+        ],
+      }],
+      relations: [],
+    };
+    const data = convertEngramErdScene(scene);
+    const entity = Object.values(data.document.entities)[0]!.id;
+    // Wide-W measurer: proportional metrics with 1 em `W` reproduces the ~9 px overlap before column reallocation.
+    const wideWMeasure: typeof measure = request => {
+      const base = measure(request);
+      if (!request.text.includes('W')) return base;
+      return { ...base, width: Array.from(request.text).reduce((sum, ch) => sum + (ch === 'W' ? ERD_GEOMETRY.fontSize : measure({ ...request, text: ch }).width), 0) };
+    };
+    for (const activeMeasure of [measure, wideWMeasure]) {
+      const card = measureErdCard(data.document, entity, false, activeMeasure, 256, { grow: true });
+      const row = card.rows[0]!;
+      expect(row.keys).toEqual(['PK', 'FK']);
+      expect(row.nameFontSize).toBe(10);
+      expect(row.name).toHaveLength(1);
+      const nameLine = row.name[0]!;
+      expect(nameLine.endsWith('…')).toBe(true);
+      expect(Array.from(nameLine.slice(0, -1)).length).toBeGreaterThanOrEqual(6);
+      const nameRight = row.nameX + erdTextWidth(nameLine, activeMeasure, row.nameFontSize!);
+      const typeLeft = row.typeX - erdTextWidth(row.type[0] ?? '', activeMeasure);
+      expect(nameRight).toBeLessThanOrEqual(typeLeft - ERD_GEOMETRY.badgeGap + 1e-6);
+    }
+    // Uniform 1 em measurer leaves only 62 px even after shrinking type to `…`: prefix clamps instead of overflowing.
+    const uniformWide: typeof measure = request => ({
+      lines: [request.text],
+      width: Array.from(request.text).length * ERD_GEOMETRY.fontSize,
+      height: ERD_GEOMETRY.lineHeight,
+      overflow: false,
+    });
+    const clampedCard = measureErdCard(data.document, entity, false, uniformWide, 256, { grow: true });
+    const clampedRow = clampedCard.rows[0]!;
+    expect(erdTextWidth(clampedRow.name[0]!, uniformWide, clampedRow.nameFontSize!)).toBeLessThanOrEqual(
+      clampedRow.typeX - erdTextWidth(clampedRow.type[0] ?? '', uniformWide) - ERD_GEOMETRY.badgeGap - clampedRow.nameX + 1e-6,
+    );
+    // Even when a caller forces a narrow width directly, the prefix minimum never exceeds the measured width.
+    const tight = fitErdFieldName('WWWWWWWWWWWWWWWWWWWW', 40, uniformWide, { grow: true });
+    expect(erdTextWidth(tight.lines[0]!, uniformWide, tight.fontSize)).toBeLessThanOrEqual(40 + 1e-6);
+  });
+
+  it('should preserve the original desktop truncation path on a 448 px card with a long single-word identifier', () => {
+    const scene: EngramErdScene = {
+      id: 'desktop-long-word',
+      container: 'schema',
+      classes: [{
+        name: 'Table',
+        fields: [
+          { name: 'averylongsinglewordidentifierwithoutboundaries', type: 'text', pk: true, fk: null, nullable: false },
+        ],
+      }],
+      relations: [],
+    };
+    const data = convertEngramErdScene(scene);
+    const entity = Object.values(data.document.entities)[0]!.id;
+    const card = measureErdCard(data.document, entity, false, measure, 448);
+    const row = card.rows[0]!;
+    expect(row.nameFontSize).toBe(ERD_GEOMETRY.fontSize);
+    expect(row.name).toEqual(['…']);
+    expect(row.truncated).toEqual(['name']);
+    const svg = renderErdCardSvg(card);
+    expect(svg).not.toContain('<title>' + row.field.name + '</title>');
+  });
 });

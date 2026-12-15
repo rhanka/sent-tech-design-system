@@ -99,6 +99,26 @@ function parseMarkers(svg: string): MarkerShape[] {
   });
 }
 
+/** Minimum world font size across painted `<text ... data-erd-name="">` runs in the serialized SVG. */
+function minFieldNameSize(svg: string): number {
+  let min: number = ERD_GEOMETRY.fontSize;
+  let found = false;
+  for (const match of svg.matchAll(/<text\b([^>]*)>/g)) {
+    const attrs = match[1] ?? '';
+    if (!/\bdata-erd-name=/.test(attrs)) continue;
+    const sizeAttr = /\bfont-size="([^"]+)"/.exec(attrs)?.[1];
+    if (sizeAttr === undefined) continue;
+    const direct = new RegExp(`^${NUMBER}px$`).exec(sizeAttr);
+    const fallback = new RegExp(`var\\([^,]+,\\s*${NUMBER}px\\)`).exec(sizeAttr);
+    const px = direct ? Number(direct[1]) : fallback ? Number(fallback[1]) : Number.NaN;
+    if (Number.isFinite(px)) {
+      min = found ? Math.min(min, px) : px;
+      found = true;
+    }
+  }
+  return min;
+}
+
 /** Tokens a standalone SVG cannot resolve: referenced without a fallback and absent from the style block. */
 export function unresolvedTokens(svg: string): string[] {
   const style = /<style>([\s\S]*?)<\/style>/.exec(svg)?.[1] ?? '';
@@ -146,9 +166,11 @@ export interface ErdAuditReport {
     readonly bodyWorld: number;
     readonly titleWorld: number;
     readonly labelWorld: number;
+    readonly minFieldNameWorld: number;
     readonly bodyCss: number;
     readonly titleCss: number;
     readonly labelCss: number;
+    readonly minFieldNameCss: number;
   };
   readonly midWordBreaks: { readonly owner: string; readonly lines: readonly string[]; readonly offsets: readonly number[] }[];
   readonly paintOrder: { readonly cardsBeforeConnectors: boolean };
@@ -246,6 +268,8 @@ export function auditErdScene(scene: EngramErdScene, viewportWidth: number): Erd
   const labelsPill = [...svg.matchAll(/<g data-scene-label="[^"]*"[^>]*>([\s\S]*?)<\/g>/g)]
     .filter(match => /<rect width="[^"]*" height="[^"]*" rx="[^"]*"/.test(match[1] ?? '')).length;
 
+  const minFieldNameWorld = minFieldNameSize(svg);
+
   return {
     fixture: String(scene.id),
     viewportWidth,
@@ -267,9 +291,11 @@ export function auditErdScene(scene: EngramErdScene, viewportWidth: number): Erd
       bodyWorld: ERD_GEOMETRY.fontSize,
       titleWorld: ERD_GEOMETRY.titleFontSize,
       labelWorld: DEFAULT_EDGE_LABEL_SIZE,
+      minFieldNameWorld,
       bodyCss: round(ERD_GEOMETRY.fontSize * displayScale),
       titleCss: round(ERD_GEOMETRY.titleFontSize * displayScale),
       labelCss: round(DEFAULT_EDGE_LABEL_SIZE * displayScale),
+      minFieldNameCss: round(minFieldNameWorld * displayScale),
     },
     midWordBreaks: midWord,
     paintOrder: { cardsBeforeConnectors },
@@ -304,5 +330,6 @@ export function defectCounts(report: ErdAuditReport) {
     bodyCss: report.text.bodyCss,
     titleCss: report.text.titleCss,
     labelCss: report.text.labelCss,
+    minFieldNameCss: report.text.minFieldNameCss,
   };
 }

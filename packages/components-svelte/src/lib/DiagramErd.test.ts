@@ -82,13 +82,15 @@ describe('ERD Svelte host, phone panels (DESIGN-r2 §9)', () => {
       expect(root.querySelectorAll('[data-scene-kind="erd"]')).toHaveLength(phoneCards(scene));
     });
 
-  for (const width of [360, 390])
-    it('should mark narrow phone target, restack in one column, and avoid bare ellipsis at ' + width + ' px (L6)', async () => {
+  for (const width of [360, 390, 412, 430])
+    it('should mark narrow phone target, keep portrait frame, restack in one column, and avoid bare ellipsis at ' + width + ' px (L6)', async () => {
       const data = convertEngramErdScene(scene);
       const mounted = render(DiagramSceneFigure, { ...data, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, targetWidth: width, title: scene.id });
       await tick();
       const figure = mounted.container.querySelector('figure.st-diagramSceneFigure')!;
       expect(figure.getAttribute('data-layout-target')).toBe('narrow');
+      const viewport = figure.querySelector<HTMLElement>('.st-diagramSceneFigure-viewport')!;
+      expect(Number.parseFloat(viewport.style.aspectRatio)).toBeCloseTo(9 / 16, 4);
       expect(Number(figure.getAttribute('data-zoom'))).toBe(1);
       const cards = [...figure.querySelectorAll<HTMLElement>('[data-scene-kind="erd"]')];
       expect(new Set(cards.map(card => card.style.left)).size).toBe(1);

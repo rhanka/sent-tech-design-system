@@ -568,8 +568,8 @@ export interface ErdPlanAudit {
   readonly rowsOutsideFrame: number;
   readonly detailLevels: Readonly<Record<ErdDetailLevel, number>>;
   readonly keylessCards: number;
-  readonly textWorld: { readonly body: number; readonly title: number; readonly pill: number };
-  readonly textCss: { readonly body: number; readonly title: number; readonly pill: number };
+  readonly textWorld: { readonly body: number; readonly title: number; readonly pill: number; readonly fieldName: number };
+  readonly textCss: { readonly body: number; readonly title: number; readonly pill: number; readonly fieldName: number };
   readonly floors: { readonly body: boolean; readonly title: boolean; readonly pill: boolean };
   readonly cssWidth: number;
   readonly cssHeight: number;
@@ -1052,16 +1052,19 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
   }));
   const detailLevels: Record<ErdDetailLevel, number> = { full: 0, keys: 0, header: 0 };
   let aspectErrors = 0, rowsOutsideFrame = 0, keyless = 0;
+  let minFieldName: number = T.fontSize;
   for (const card of cards) {
     detailLevels[card.detail] += 1;
     if (!phone && Math.abs(card.frame.width * 9 / 16 - card.frame.height) > 1e-6) aspectErrors += 1;
     const measured = measureErdCard(document, card.entity, false, options.measureLines, cardWidth, { grow: phone });
+    for (const row of measured.rows)
+      if (!row.overflow) minFieldName = Math.min(minFieldName, row.nameFontSize ?? T.fontSize);
     const rowsHeight = measured.rows.reduce((sum, row) => sum + row.height, 0);
     if (measured.headerHeight + rowsHeight + FRAME.bottomInset > measured.height + 1e-6) rowsOutsideFrame += 1;
     if (erdFields(document, card.entity).every(field => erdKeyBadges(field).length === 0)) keyless += 1;
   }
-  const textWorld = { body: T.fontSize, title: T.titleFontSize, pill: ERD_PLAN_GEOMETRY.pill.fontSize };
-  const textCss = { body: round(textWorld.body * scale), title: round(textWorld.title * scale), pill: round(textWorld.pill * scale) };
+  const textWorld = { body: T.fontSize, title: T.titleFontSize, pill: ERD_PLAN_GEOMETRY.pill.fontSize, fieldName: minFieldName };
+  const textCss = { body: round(textWorld.body * scale), title: round(textWorld.title * scale), pill: round(textWorld.pill * scale), fieldName: round(textWorld.fieldName * scale) };
   const classes = solved.solution.classes;
   const audit: ErdPlanAudit = {
     cards: cards.length,
