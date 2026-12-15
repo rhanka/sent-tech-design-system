@@ -1,0 +1,130 @@
+// Scaffold checks of the component stylesheet: it is composed from the Svelte
+// baselines, so a hand edit, a missing file or a baseline that gained a rule
+// fails here rather than in a consumer's browser.
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { BASELINE, checkStyles, composeStyles, styleBlocks } from "./build-styles.mjs";
+
+const packageDir = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
+
+test("the committed src/styles.css is the composition of the Svelte baselines", () => {
+  assert.deepEqual(checkStyles().violations, []);
+});
+
+test("every baseline component is a Svelte baseline with a style block or an imported stylesheet", () => {
+  for (const name of BASELINE) {
+    const source = readFileSync(
+      resolve(packageDir, "..", "components-svelte", "src", "lib", `${name}.svelte`),
+      "utf8",
+    );
+    // Real markup or a real import, never a mention in a comment: `Icon`'s
+    // prose explains why its rules moved out of a `<style>` block.
+    const hasBlock = /<style[^>]*>/.test(source);
+    const importsStylesheet = /import\s+"\.\/[^"]+\.css"/.test(source);
+    assert.ok(
+      hasBlock || importsStylesheet,
+      `${name}.svelte has neither a <style> block nor an imported stylesheet`,
+    );
+  }
+});
+
+test("a component that imports a stylesheet composes it as its baseline", () => {
+  const work = mkdtempSync(join(tmpdir(), "preact-styles-"));
+  try {
+    mkdirSync(join(work, "src"));
+    writeFileSync(
+      join(work, "Linked.svelte"),
+      "<script lang=\"ts\">\n  import \"./linked.css\";\n</script>\n<div class=\"st-linked\"></div>\n",
+    );
+    writeFileSync(
+      join(work, "linked.css"),
+      "/* the rules a dev server reads from disk */\n:where(.st-linked) {\n  color: red;\n}\n",
+    );
+    assert.deepEqual(styleBlocks(readFileSync(join(work, "Linked.svelte"), "utf8"), "Linked.svelte", work), [
+      "/* the rules a dev server reads from disk */\n:where(.st-linked) {\n  color: red;\n}",
+    ]);
+    assert.match(composeStyles(work, ["Linked"]), /where\(\.st-linked\) \{\n  color: red;/);
+    // A missing stylesheet still fails loudly rather than composing nothing.
+    rmSync(join(work, "linked.css"));
+    assert.throws(() => composeStyles(work, ["Linked"]), /ENOENT/);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("the two screens carry their own layout rules", () => {
+  const css = readFileSync(resolve(packageDir, "src", "styles.css"), "utf8");
+  for (const selector of [
+    ".st-lrp {",
+    ".st-lrp__body",
+    ".st-lrp__aside",
+    ".st-lrp__toolbar",
+    ".st-op {",
+    ".st-op__kpi-row",
+    ".st-op__dl",
+    ".st-sidenav ul",
+    ".st-breadcrumb__separator",
+  ]) {
+    assert.ok(css.includes(selector), `src/styles.css is missing ${selector}`);
+  }
+});
+
+test(":global() wrappers are unwrapped, comments are kept", () => {
+  assert.deepEqual(
+    styleBlocks(
+      [
+        "<style>",
+        "  /* .st-a > :global(.st-b) stays readable in a comment */",
+        "  .st-a > :global(.st-b) { color: red; }",
+        "</style>",
+      ].join("\n"),
+      "fixture.svelte",
+    ),
+    ["/* .st-a > :global(.st-b) stays readable in a comment */\n.st-a > .st-b { color: red; }"],
+  );
+  // The real Button baseline uses the wrapper for its glyph; the generated file
+  // must carry the plain selector. Comments keep their prose, so the wrapper
+  // they may quote is read away before the "no wrapper survives" check.
+  const css = readFileSync(resolve(packageDir, "src", "styles.css"), "utf8");
+  assert.ok(css.includes(".st-button > .st-icon"));
+  assert.ok(!css.replace(/\/\*[\s\S]*?\*\//g, "").includes(":global("));
+});
+
+test("a component with no style block is a composition error, not an empty section", () => {
+  const work = mkdtempSync(join(tmpdir(), "preact-styles-"));
+  try {
+    writeFileSync(join(work, "Empty.svelte"), "<script lang=\"ts\">let x = 1;</script>\n<div>{x}</div>\n");
+    assert.throws(() => composeStyles(work, ["Empty"]), /no <style> block/);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("a stale or missing stylesheet fails the check with the line that differs", () => {
+  const work = mkdtempSync(join(tmpdir(), "preact-styles-"));
+  try {
+    const lib = join(work, "svelte-lib");
+    mkdirSync(lib);
+    writeFileSync(join(lib, "Widget.svelte"), "<style>\n  .st-widget {\n    color: red;\n  }\n</style>\n");
+    mkdirSync(join(work, "src"));
+
+    assert.match(checkStyles(work, lib, ["Widget"]).violations[0], /styles\.css is missing/);
+
+    writeFileSync(join(work, "src", "styles.css"), composeStyles(lib, ["Widget"]));
+    assert.deepEqual(checkStyles(work, lib, ["Widget"]).violations, []);
+
+    // A hand edit: the header survives, one declaration diverges.
+    const handEdited = composeStyles(lib, ["Widget"]).replace("color: red;", "color: blue;");
+    writeFileSync(join(work, "src", "styles.css"), handEdited);
+    const [violation] = checkStyles(work, lib, ["Widget"]).violations;
+    assert.match(violation, /stale against the Svelte baselines/);
+    assert.match(violation, /color: blue/);
+    assert.match(violation, /color: red/);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});

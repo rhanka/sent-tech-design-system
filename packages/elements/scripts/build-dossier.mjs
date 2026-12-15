@@ -89,7 +89,15 @@ if (output.length !== 2 || entry?.fileName !== "renderer/dossier.js" || css === 
   throw new Error("The dossier kit must emit one self-contained module and one external stylesheet");
 }
 const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentComposer|CommentPin|Button|Badge|CommentAuthorship|CommentThread|OrphanList|Header|AvatarGroup|IconButton|Icon|Drawer|EmptyState)\.svelte$/;
-const inReviewClosure = (id) => reviewClosure.test(id) || id.includes("@lucide/svelte") || id.includes("dossier-review.svelte");
+// `ICONS` maps every DS name to a generated glyph component, so Button's `icon`
+// prop pulls Icon and, through the barrel, the whole DS glyph set. Those glyphs
+// used to be `@lucide/svelte` components (allowed here by package path) and are
+// our own `dist/lucide/*.svelte` files since the Svelte dist stopped shipping
+// foreign TypeScript sources. The set is exhaustive by construction, so it
+// cannot be narrowed to the glyphs a dossier happens to render.
+const glyphClosure = /[\\/]components-svelte[\\/]dist[\\/]lucide[\\/][^\\/]+\.svelte$/;
+const inReviewClosure = (id) =>
+  reviewClosure.test(id) || glyphClosure.test(id) || id.includes("dossier-review.svelte");
 const diagramClosure = /[\\/](?:DiagramSceneFigure|DiagramCard|DiagramCardHeader|DiagramZone|DiagramZoneHeader|Select)\.svelte$/;
 
 function verifyEmittedGraph(chunk, emittedPath, label) {
@@ -177,15 +185,6 @@ const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-// PR #441 lot L6c (text quality on the narrow path — whole-word wrapping lives
-// in diagram-canvas/src/presentation/narrowText.ts, the pair plan pays a text
-// deficit and may give up a gutter track): measured locally at 1,440,153 raw /
-// 380,926 gzip (+7,401 raw / +2,390 gzip over L6a). Raw takes the smallest
-// whole-KiB step leaving at least 1 KiB spare: 1,408 KiB (1,639 bytes spare).
-// Gzip goes 373 -> 375 KiB rather than the 374 KiB its own 1 KiB would allow
-// (1,026 bytes spare), so that the documented CI zlib offset (~1.9 KiB on the
-// #441 reading) still leaves about 1.1 KiB spare.
-const rawBudget = 1408 * 1024;
 // 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
 // 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
 // prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
@@ -208,6 +207,62 @@ const rawBudget = 1408 * 1024;
 // extra KiB because CI's zlib has measured ~1.1-1.2 KiB above local on the two
 // previous readings (364,730 against 363,643 for PR #444, 362,047 against
 // 360,866 for this branch), which still leaves ~1 KiB spare on the CI reading.
+// ERD L4/L5 deterministic routing (PR #445) brings its own painter into the
+// kit (erdPlan/erdRoute in diagram-canvas, pulled in through DiagramSceneFigure):
+// +36,878 raw / +12,374 gzip over the #444 base, i.e. main's 1,376/364 KiB
+// plus the ERD delta. The merged build (#443 + #444 + #445) measures
+// 1,445,785 raw / 383,399 gzip locally, and each cap takes the smallest
+// whole-KiB step that leaves at least 1 KiB of headroom: 1,413 KiB raw
+// (1,127 bytes spare) and 377 KiB gzip. Gzip keeps one KiB above its local
+// step (376 KiB, 1,625 bytes spare) because CI's zlib has measured 1,087 bytes
+// above local on the same build, and 376 KiB would leave only 538 bytes spare
+// there; 377 KiB leaves 1,562 on that CI reading.
+// PR #445 r4 (phone per-strip cards, slot-aware alternative states, manual
+// zoom): the phone stack now repeats the owner's card once per strip, so
+// erdPlan carries the strip comment and the panel loop, and erdRoute grows the
+// extracted bucket identity. The kit measures 1,453,076 raw / 385,769 gzip
+// locally, i.e. +7,291 raw / +2,370 gzip over the r3 reading of the same
+// merged build. Each cap takes the smallest whole-KiB step that leaves at least
+// 1 KiB of headroom: 1,421 KiB raw (2,028 bytes spare). Gzip keeps one KiB
+// above its local step (378 KiB, 1,303 bytes spare) because CI's zlib has
+// measured 1,087 bytes above local on this build, and 379 KiB leaves 1,240
+// bytes spare on that CI reading.
+// PR #446 (corridors and phone fan hub) merged with PR #443: on its own branch it
+// measured 1,393,120 raw / 365,313 gzip locally (CI 1,393,085 / 366,437), but the
+// two features share one renderer bundle, so its delta is read off the merged
+// build rather than added to its pre-merge steps. The merge measures 1,418,552 raw
+// / 373,953 gzip locally, and each cap takes the smallest whole-KiB step that
+// leaves at least 1 KiB of headroom on the larger reading: 1,387 KiB raw (1,736
+// bytes spare over local, the higher of the two) and 368 KiB gzip (1,698 bytes
+// spare over local + 1,181, the largest CI-above-local zlib delta recorded above).
+// PR #446 r3 (head clipping, shared-head groups, atomic redock): CI at 5416160bc
+// measured 1,421,708 raw / 376,292 gzip, locally 1,421,743 raw / 374,952 gzip,
+// both past the 1,387/368 KiB caps. Each cap takes the smallest whole-KiB step
+// that leaves at least 1 KiB of headroom on the larger of the two readings:
+// 1,390 KiB raw (1,617 bytes spare over local, 1,652 over CI) and 369 KiB gzip
+// (1,564 over CI, 2,904 over local).
+// PR #446 r4 (serialised head silhouettes, geometric fan trunks, member-frame
+// corridors, painter-owned tab geometry): locally 1,423,371 raw / 375,472 gzip,
+// i.e. 11 bytes past the raw cap and 2,384 bytes inside the gzip one. Only raw
+// moves, and one KiB is not enough: 1,391 KiB would leave 1,013 bytes, short of
+// the 1 KiB of headroom this file keeps, so raw takes 1,392 KiB (2,037 bytes
+// spare over local, the higher of the two readings last round), gzip stays 369.
+// PR #445 r4 (ERD) merged with main's #446 (corridors and phone fan hub): both
+// features ship in the same renderer bundle, through the same
+// DiagramSceneFigure, so neither branch's own figures add up. The merged build
+// (#443 + #444 + #445 + #446) measures 1,470,231 raw / 391,067 gzip locally
+// (326 rendered modules, 116 Svelte components). Each cap then takes the
+// smallest whole-KiB step that leaves at least 1 KiB of headroom:
+// 1,437 KiB raw (1,471,488, 1,257 bytes spare). Gzip takes two KiB above its
+// local step of 383 KiB (392,192, 1,125 spare) because CI's zlib has measured
+// up to 1,181 bytes above local on this bundle: 383 KiB leaves only 38 bytes
+// over the 1,087-byte delta and is 56 bytes short on the 1,181-byte one, 384
+// KiB still leaves 968 there, so 385 KiB (394,240) keeps 1,992 bytes spare on
+// the worst CI reading.
+//
+// --- hf-narrow (PR #441) — the branch's own lot readings ---------------------
+// Recorded as measured on `fix/narrow-figure-hotfix`, on the main it was
+// branched from; the merge reading below supersedes them as the live budget.
 // PR #441 (phone DiagramSceneFigure) merged with #443: 1,376/364 KiB is the
 // base and the phone restack's own delta rides on the same renderer bundle, so
 // it is read off the merged build as well. That build measures 1,411,661 raw /
@@ -235,7 +290,24 @@ const rawBudget = 1408 * 1024;
 // the smallest whole-KiB step leaving at least 1 KiB spare: 1,401 KiB
 // (1,872 bytes spare). Gzip moves 372 -> 373 KiB (3,416 bytes spare locally) so
 // that the documented CI zlib offset (~1.9 KiB) still leaves ~1.5 KiB spare.
-const gzipBudget = 375 * 1024;
+// PR #441 lot L6c (text quality on the narrow path — whole-word wrapping in
+// diagram-canvas/src/presentation/narrowText.ts, the pair plan paying a text
+// deficit and giving up a gutter track): 1,440,153 raw / 380,926 gzip
+// (+7,401 raw / +2,390 gzip over L6a). Raw: 1,408 KiB (1,639 bytes spare).
+// Gzip: 375 KiB rather than 374 (1,026 bytes spare) so the documented CI zlib
+// offset still leaves about 1.1 KiB spare.
+//
+// --- merged: hf-narrow L1–L6 x main (#444/#445/#446 + archimate corridors) ----
+// The two lineages ship in the same kit, through the same DiagramSceneFigure,
+// so the merged build is re-measured rather than added up: it reads 1,495,213
+// raw / 401,548 gzip locally. Each cap takes the smallest whole-KiB step that
+// leaves at least 1 KiB of headroom: 1,462 KiB raw (1,497,088, 1,875 bytes
+// spare). Gzip takes 395 KiB (404,480) rather than the 394 KiB its own 1 KiB
+// would allow (1,908 bytes spare over local), because the documented CI zlib
+// offset - 1,907 bytes on the #441 reading - would leave 1 byte on 394 KiB;
+// 395 KiB leaves 1,025 bytes spare on that reading.
+const rawBudget = 1462 * 1024;
+const gzipBudget = 395 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }

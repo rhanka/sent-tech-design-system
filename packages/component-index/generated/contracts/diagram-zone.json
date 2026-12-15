@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:2c7679d1e869e320ca08aa7436112756ab9f0ae277af4f4bcd11d406cbb5394d",
-  "entryDigest": "sha256:c3b460f555478944a10d79f3a8fc19412d87f5ce9962eae9c4be3134fca8953f",
+  "digest": "sha256:0d0b2dc752eda19bb9e8e3bfc4e0e33857323eaf743821cd5fabf36387ba9e2c",
+  "entryDigest": "sha256:0e2d9ac71cbb3082252ab6bdfa0b66ff2d10a556e8a0db8b6b8ff07ded955e78",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -284,8 +284,16 @@
           "kicker": {
             "type": "string"
           },
+          "kickerTitle": {
+            "description": "hf-narrow L6d (design §1 budget, §2 anatomy): the zone kicker the phone\nnarrow path retires from the header. It is not painted as a line — the\n22 px kicker was the smallest text of the drawing, so it set the design\nscale at `10 / 22` and no two-up row could clear it — but it stays\nreadable in the frame's accessible name, its tooltip (`zoneFullText`) and\nthe static SVG's `aria-description`. `projectZoneProps` fills it, and only\non the phone path, so the kicker never disappears from the scene.",
+            "type": "string"
+          },
           "legacyFooterCaption": {
             "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
+          },
+          "narrowMobile": {
+            "description": "PR #441 L6c (design §2): paint this zone with the phone narrow anatomy —\nthe header wraps at whole words and never ends in `…` (the band grows), and\nthe frame is sized on its widest header word. `projectZoneProps` fills it\nfrom the same flag that retires the kicker, so measurement and paint agree.",
             "type": "boolean"
           },
           "proposed": {
@@ -637,8 +645,16 @@
           "kicker": {
             "type": "string"
           },
+          "kickerTitle": {
+            "description": "hf-narrow L6d (design §1 budget, §2 anatomy): the zone kicker the phone\nnarrow path retires from the header. It is not painted as a line — the\n22 px kicker was the smallest text of the drawing, so it set the design\nscale at `10 / 22` and no two-up row could clear it — but it stays\nreadable in the frame's accessible name, its tooltip (`zoneFullText`) and\nthe static SVG's `aria-description`. `projectZoneProps` fills it, and only\non the phone path, so the kicker never disappears from the scene.",
+            "type": "string"
+          },
           "legacyFooterCaption": {
             "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
+          },
+          "narrowMobile": {
+            "description": "PR #441 L6c (design §2): paint this zone with the phone narrow anatomy —\nthe header wraps at whole words and never ends in `…` (the band grows), and\nthe frame is sized on its widest header word. `projectZoneProps` fills it\nfrom the same flag that retires the kicker, so measurement and paint agree.",
             "type": "boolean"
           },
           "proposed": {

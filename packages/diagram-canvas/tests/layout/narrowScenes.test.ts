@@ -231,7 +231,7 @@ function paintedOf(laid: Laid, width: number, cap: number, minReadableScale: num
     { viewWidth: width, windowHeight: Number.POSITIVE_INFINITY, portrait: true, maxDisplayScale: cap, minReadableScale },
     profileRefs.length === 1 && profileRefs[0] === "process@1",
   );
-  const box: Box = { left: 0, right: model.bounds.width, top: 0, bottom: model.bounds.height };
+  const box: Box = { left: 0, right: model.bounds!.width, top: 0, bottom: model.bounds!.height };
   return { model, box, zoom: cameraZoom(box, width, cap) };
 }
 

@@ -47,7 +47,7 @@
 </script>
 
 <script lang="ts">
-  import { AlertCircle } from "@lucide/svelte";
+  import { AlertCircle } from "./lucide/index.js";
   import Badge from "./Badge.svelte";
   import Card from "./Card.svelte";
   import Tag from "./Tag.svelte";

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:cfb0e63c667b13c845b999c23a1f0538d5623f7ee8b6d6bfe8adfcacbd3fea82",
-  "entryDigest": "sha256:7ed97ee8251819ad6e3d66140d51d22b278e183de8b2da1fac9bdc1c74d347fd",
+  "digest": "sha256:f7cb4b8ff4faddc3d1b3e8d058e481aef28a40839324138d57689d40050081a1",
+  "entryDigest": "sha256:95c176301e161d99e9e7b5c23ef87e1bb5977f75a4ba5f43971f6e0b9522b4bc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -280,6 +280,17 @@
                     "properties": {},
                     "type": "object"
                   },
+                  "erdLabels": {
+                    "additionalProperties": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "description": "ERD pill lines (primary text, then endpoint identifiers), keyed by relation occurrence id (DESIGN-r2 §8.1).",
+                    "properties": {},
+                    "type": "object"
+                  },
                   "fit": {
                     "$ref": "#/$defs/LayoutFit"
                   },
@@ -401,6 +412,10 @@
                   },
                   "measurements": {
                     "$ref": "#/$defs/LayoutMeasurements"
+                  },
+                  "narrowTypography": {
+                    "$ref": "#/$defs/NarrowTypography",
+                    "description": "hf-narrow r7 L3 (design §2, §3): the phone typography the drawing was\nmeasured at — its design scale and every visible role at\n`max(authored, 10 / scale)` world px. Present only on a narrow plan the\nhost opted into (`narrowTwoUp`); a wide or one-column drawing carries\nnone, so its painters keep the authored sizes byte for byte."
                   },
                   "orientations": {
                     "additionalProperties": {
@@ -778,6 +793,7 @@
                   "erd-missing-end",
                   "erd-duplicate-field",
                   "erd-invalid-fk-target",
+                  "erd-layout-infeasible",
                   "dangling-reference",
                   "reference-type-mismatch",
                   "hierarchy-cycle",
@@ -1975,12 +1991,28 @@
                   "top-to-bottom"
                 ]
               },
+              "erdScale": {
+                "description": "Scale the ERD grid plan committed (DESIGN-r2 §6.1). When present it is both\nthe display cap and the readable floor of the camera, so the applied zoom\nis exactly the planned one instead of a second, independent fit of the same\ndrawing.",
+                "type": "number"
+              },
               "height": {
                 "type": "number"
+              },
+              "narrowCardAnatomy": {
+                "const": true,
+                "description": "hf-narrow r7 L2b (design §2): the cards of this drawing were measured with\nthe phone anatomy — kicker retired, secondary line hidden, box sized to its\nown lines. Painters project them with `narrowMobile` so the box a level was\nmeasured with is the box it draws."
               },
               "narrowCards": {
                 "const": true,
                 "description": "Portrait card layout uses fully wrapped, content-sized cards."
+              },
+              "narrowFloor": {
+                "const": true,
+                "description": "hf-narrow r7 L6a (design §2, §5): the phone 10 CSS px readability floor is\narmed for link labels, badges and portrait legends (set on the narrow host\npath only; desktop and pre-r7 static callers stay byte-identical)."
+              },
+              "narrowZoneAnatomy": {
+                "const": true,
+                "description": "hf-narrow L6d (design §1 budget, §2 anatomy): the phone narrow path retires\nthe zone header's kicker line. The 22 px kicker was the smallest text the\ndrawing painted, so it alone set the design scale at `10 / 22 ≈ 0.4545`\n(787 world px at 360) and no two-up row could clear it; with the 24 px body\nas the smallest text the design's own §1 budget applies (`10 / 24 ≈ 0.4167`,\n859 world px). The text stays on the frame as `kickerTitle`. Painters project\nzones with `narrowMobile` on this flag, and the measurer prices its columns\non the same rule, so the box measured is the box drawn."
               },
               "pans": {
                 "description": "True when the drawing exceeds the target width at its readability floor.",
@@ -2191,6 +2223,7 @@
               "code": {
                 "enum": [
                   "route-obstructed",
+                  "erd-layout-infeasible",
                   "document-invalid",
                   "target-width-invalid",
                   "entity-profile-unsupported",
@@ -2238,6 +2271,7 @@
                   "label-unplaced",
                   "label-budget-exhausted",
                   "route-obstructed",
+                  "route-corridor-escape",
                   "route-spacing-conflict",
                   "row-fill-partial",
                   "zone-overflow",
@@ -2461,6 +2495,79 @@
               "neededHeight",
               "occurrence",
               "slot"
+            ],
+            "type": "object"
+          },
+          "NarrowTextRoles": {
+            "additionalProperties": false,
+            "properties": {
+              "archimateBody": {
+                "type": "number"
+              },
+              "archimateKicker": {
+                "type": "number"
+              },
+              "archimateTitle": {
+                "type": "number"
+              },
+              "cardBody": {
+                "type": "number"
+              },
+              "cardKicker": {
+                "type": "number"
+              },
+              "cardTitle": {
+                "type": "number"
+              },
+              "edgeLabel": {
+                "type": "number"
+              },
+              "flowBadge": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "archimateBody",
+              "archimateKicker",
+              "archimateTitle",
+              "cardBody",
+              "cardKicker",
+              "cardTitle",
+              "edgeLabel",
+              "flowBadge"
+            ],
+            "type": "object"
+          },
+          "NarrowTypography": {
+            "additionalProperties": false,
+            "properties": {
+              "archimateScale": {
+                "description": "`roles.archimateKicker / authored kicker`: the ArchiMate card painter's factor.",
+                "type": "number"
+              },
+              "cardScale": {
+                "description": "`roles.cardKicker / authored kicker`: the factor the card painter applies.",
+                "type": "number"
+              },
+              "floorPx": {
+                "description": "Floor the roles were priced on, CSS px: 10, or less under the ink guard.",
+                "type": "number"
+              },
+              "roles": {
+                "$ref": "#/$defs/NarrowTextRoles",
+                "description": "Every visible role at the size the narrow painter uses, world px."
+              },
+              "scale": {
+                "description": "Design scale the drawing is measured at and painted at (world → CSS px).",
+                "type": "number"
+              }
+            },
+            "required": [
+              "archimateScale",
+              "cardScale",
+              "floorPx",
+              "roles",
+              "scale"
             ],
             "type": "object"
           },
@@ -5526,6 +5633,12 @@
           "sourceType": "Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[] | undefined; chip?: { header: string; groups: BundleLabelGroup[]; layout: LineLayout; } | undefined; }>>"
         },
         {
+          "name": "result.erdLabels",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly string[]>>"
+        },
+        {
           "name": "result.flowTargets",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"badge\":{\"type\":\"boolean\"},\"kind\":{\"const\":\"edge\"},\"occurrence\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"badge\",\"kind\",\"occurrence\"]},{\"type\":\"object\",\"properties\":{\"badge\":{\"type\":\"boolean\"},\"id\":{\"type\":\"string\"},\"kind\":{\"const\":\"bundle\"},\"occurrence\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"badge\",\"id\",\"kind\",\"occurrence\"]},{\"type\":\"object\",\"properties\":{\"box\":{\"type\":\"string\"},\"kind\":{\"const\":\"internal\"}},\"additionalProperties\":false,\"required\":[\"box\",\"kind\"]}]}",
@@ -6005,6 +6118,17 @@
                     "properties": {},
                     "type": "object"
                   },
+                  "erdLabels": {
+                    "additionalProperties": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "description": "ERD pill lines (primary text, then endpoint identifiers), keyed by relation occurrence id (DESIGN-r2 §8.1).",
+                    "properties": {},
+                    "type": "object"
+                  },
                   "fit": {
                     "$ref": "#/$defs/LayoutFit"
                   },
@@ -6126,6 +6250,10 @@
                   },
                   "measurements": {
                     "$ref": "#/$defs/LayoutMeasurements"
+                  },
+                  "narrowTypography": {
+                    "$ref": "#/$defs/NarrowTypography",
+                    "description": "hf-narrow r7 L3 (design §2, §3): the phone typography the drawing was\nmeasured at — its design scale and every visible role at\n`max(authored, 10 / scale)` world px. Present only on a narrow plan the\nhost opted into (`narrowTwoUp`); a wide or one-column drawing carries\nnone, so its painters keep the authored sizes byte for byte."
                   },
                   "orientations": {
                     "additionalProperties": {
@@ -6343,6 +6471,17 @@
                     "properties": {},
                     "type": "object"
                   },
+                  "erdLabels": {
+                    "additionalProperties": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "description": "ERD pill lines (primary text, then endpoint identifiers), keyed by relation occurrence id (DESIGN-r2 §8.1).",
+                    "properties": {},
+                    "type": "object"
+                  },
                   "fit": {
                     "$ref": "#/$defs/LayoutFit"
                   },
@@ -6464,6 +6603,10 @@
                   },
                   "measurements": {
                     "$ref": "#/$defs/LayoutMeasurements"
+                  },
+                  "narrowTypography": {
+                    "$ref": "#/$defs/NarrowTypography",
+                    "description": "hf-narrow r7 L3 (design §2, §3): the phone typography the drawing was\nmeasured at — its design scale and every visible role at\n`max(authored, 10 / scale)` world px. Present only on a narrow plan the\nhost opted into (`narrowTwoUp`); a wide or one-column drawing carries\nnone, so its painters keep the authored sizes byte for byte."
                   },
                   "orientations": {
                     "additionalProperties": {
@@ -6897,6 +7040,7 @@
                   "erd-missing-end",
                   "erd-duplicate-field",
                   "erd-invalid-fk-target",
+                  "erd-layout-infeasible",
                   "dangling-reference",
                   "reference-type-mismatch",
                   "hierarchy-cycle",
@@ -8094,12 +8238,28 @@
                   "top-to-bottom"
                 ]
               },
+              "erdScale": {
+                "description": "Scale the ERD grid plan committed (DESIGN-r2 §6.1). When present it is both\nthe display cap and the readable floor of the camera, so the applied zoom\nis exactly the planned one instead of a second, independent fit of the same\ndrawing.",
+                "type": "number"
+              },
               "height": {
                 "type": "number"
+              },
+              "narrowCardAnatomy": {
+                "const": true,
+                "description": "hf-narrow r7 L2b (design §2): the cards of this drawing were measured with\nthe phone anatomy — kicker retired, secondary line hidden, box sized to its\nown lines. Painters project them with `narrowMobile` so the box a level was\nmeasured with is the box it draws."
               },
               "narrowCards": {
                 "const": true,
                 "description": "Portrait card layout uses fully wrapped, content-sized cards."
+              },
+              "narrowFloor": {
+                "const": true,
+                "description": "hf-narrow r7 L6a (design §2, §5): the phone 10 CSS px readability floor is\narmed for link labels, badges and portrait legends (set on the narrow host\npath only; desktop and pre-r7 static callers stay byte-identical)."
+              },
+              "narrowZoneAnatomy": {
+                "const": true,
+                "description": "hf-narrow L6d (design §1 budget, §2 anatomy): the phone narrow path retires\nthe zone header's kicker line. The 22 px kicker was the smallest text the\ndrawing painted, so it alone set the design scale at `10 / 22 ≈ 0.4545`\n(787 world px at 360) and no two-up row could clear it; with the 24 px body\nas the smallest text the design's own §1 budget applies (`10 / 24 ≈ 0.4167`,\n859 world px). The text stays on the frame as `kickerTitle`. Painters project\nzones with `narrowMobile` on this flag, and the measurer prices its columns\non the same rule, so the box measured is the box drawn."
               },
               "pans": {
                 "description": "True when the drawing exceeds the target width at its readability floor.",
@@ -8310,6 +8470,7 @@
               "code": {
                 "enum": [
                   "route-obstructed",
+                  "erd-layout-infeasible",
                   "document-invalid",
                   "target-width-invalid",
                   "entity-profile-unsupported",
@@ -8357,6 +8518,7 @@
                   "label-unplaced",
                   "label-budget-exhausted",
                   "route-obstructed",
+                  "route-corridor-escape",
                   "route-spacing-conflict",
                   "row-fill-partial",
                   "zone-overflow",
@@ -8580,6 +8742,79 @@
               "neededHeight",
               "occurrence",
               "slot"
+            ],
+            "type": "object"
+          },
+          "NarrowTextRoles": {
+            "additionalProperties": false,
+            "properties": {
+              "archimateBody": {
+                "type": "number"
+              },
+              "archimateKicker": {
+                "type": "number"
+              },
+              "archimateTitle": {
+                "type": "number"
+              },
+              "cardBody": {
+                "type": "number"
+              },
+              "cardKicker": {
+                "type": "number"
+              },
+              "cardTitle": {
+                "type": "number"
+              },
+              "edgeLabel": {
+                "type": "number"
+              },
+              "flowBadge": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "archimateBody",
+              "archimateKicker",
+              "archimateTitle",
+              "cardBody",
+              "cardKicker",
+              "cardTitle",
+              "edgeLabel",
+              "flowBadge"
+            ],
+            "type": "object"
+          },
+          "NarrowTypography": {
+            "additionalProperties": false,
+            "properties": {
+              "archimateScale": {
+                "description": "`roles.archimateKicker / authored kicker`: the ArchiMate card painter's factor.",
+                "type": "number"
+              },
+              "cardScale": {
+                "description": "`roles.cardKicker / authored kicker`: the factor the card painter applies.",
+                "type": "number"
+              },
+              "floorPx": {
+                "description": "Floor the roles were priced on, CSS px: 10, or less under the ink guard.",
+                "type": "number"
+              },
+              "roles": {
+                "$ref": "#/$defs/NarrowTextRoles",
+                "description": "Every visible role at the size the narrow painter uses, world px."
+              },
+              "scale": {
+                "description": "Design scale the drawing is measured at and painted at (world → CSS px).",
+                "type": "number"
+              }
+            },
+            "required": [
+              "archimateScale",
+              "cardScale",
+              "floorPx",
+              "roles",
+              "scale"
             ],
             "type": "object"
           },
@@ -11568,6 +11803,12 @@
           "sourceType": "Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[] | undefined; chip?: { header: string; groups: BundleLabelGroup[]; layout: LineLayout; } | undefined; }>>"
         },
         {
+          "name": "args.erdLabels",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly string[]>>"
+        },
+        {
           "name": "args.flowTargets",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"badge\":{\"type\":\"boolean\"},\"kind\":{\"const\":\"edge\"},\"occurrence\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"badge\",\"kind\",\"occurrence\"]},{\"type\":\"object\",\"properties\":{\"badge\":{\"type\":\"boolean\"},\"id\":{\"type\":\"string\"},\"kind\":{\"const\":\"bundle\"},\"occurrence\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"badge\",\"id\",\"kind\",\"occurrence\"]},{\"type\":\"object\",\"properties\":{\"box\":{\"type\":\"string\"},\"kind\":{\"const\":\"internal\"}},\"additionalProperties\":false,\"required\":[\"box\",\"kind\"]}]}",
@@ -11698,6 +11939,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"chip\":{\"type\":\"object\",\"properties\":{\"groups\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/BundleLabelGroup\"}},\"header\":{\"type\":\"string\"},\"layout\":{\"$ref\":\"#/$defs/LineLayout\"}},\"additionalProperties\":false,\"required\":[\"groups\",\"header\",\"layout\"]},\"label\":{\"type\":\"string\"},\"members\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"relations\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"title\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"label\",\"members\",\"title\"]}",
           "sourceType": "Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[] | undefined; chip?: { header: string; groups: BundleLabelGroup[]; layout: LineLayout; } | undefined; }>>"
+        },
+        {
+          "name": "result.erdLabels",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly string[]>>"
         },
         {
           "name": "result.flowTargets",

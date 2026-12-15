@@ -24,7 +24,7 @@
   import Button from "./Button.svelte";
   import MenuPopover from "./MenuPopover.svelte";
   import Menu from "./Menu.svelte";
-  import { User } from "@lucide/svelte";
+  import { User } from "./lucide/index.js";
 
   let {
     authState = "anonymous",

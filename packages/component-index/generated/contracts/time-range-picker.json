@@ -1,8 +1,8 @@
 {
   "componentId": "time-range-picker",
   "contractSource": "derived",
-  "digest": "sha256:6edc6eef1a2376c6f92d5a93b6364c07f049a179423dc9845b744bb49429a86d",
-  "entryDigest": "sha256:2ebefa40401d623fef9e633ef4835bdcd6330227e9a7858359327944df7c775a",
+  "digest": "sha256:20be217a26f2f9d8776c3365225aa4503f4a36a14a0b738fa1e400b38254212d",
+  "entryDigest": "sha256:00f635b0a04cf878540a1c03087238a48c80ed550dcbe78b56c9b9c65c0792b9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

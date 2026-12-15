@@ -35,6 +35,11 @@ const maskId = 'diagram-connector-mask-' + hostId;
 const strings = computed(() => ({ ...DEFAULT_LABELS, ...props.labels }));
 const flowOptions = computed(() => ({ ...props.flows, countTemplate: strings.value.count }));
 const tokens = shallowRef<FlowTokens>(DEFAULT_FLOW_TOKENS);
+// §6.1/§9: this host also serves documents that merely carry explicit flows —
+// an ERD fed `flows` renders here — so it applies the scale a plan routed at
+// (`fit.erdScale`) as the camera's default request and cap floor, like the base
+// host. The ref lands the value as soon as the layout commits.
+const committedScale = shallowRef<number>();
 const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measureForNode, measureLines, effectiveMetrics, r7Mode, layoutWidth, portrait, portraitScale, narrowDisplayScale, headerStacked,
   fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
   viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
@@ -43,7 +48,7 @@ const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measureForNo
     undefined, () => ownedCache.clear(), () => {
       const result = layout.value;
       return result.status === "laid-out" && result.fit.narrowCards === true;
-    });
+    }, committedScale);
 defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera });
 const foldState = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));
 const collapsedNow = computed(() => props.collapsed ?? foldState.value);
@@ -103,6 +108,10 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
 
 const layoutPass = useLiveDiagramLayout(layoutInput, layoutKeys, r7Mode, () => props.foldPresets ?? []);
 const layout = computed(() => layoutPass.value.result);
+// The committed scale follows every layout commit (and every refusal/fold).
+watch(layout, result => {
+  committedScale.value = result.status === "laid-out" ? result.fit.erdScale : undefined;
+}, { immediate: true });
 const isProcessDocument = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1'));
 const scene = computed<SceneModel | undefined>(() => layout.value.status !== "laid-out" ? undefined : resolveSceneAtPaintZoom(layout.value, { document: props.document, presentation: props.presentation, measureLines: measureLines.value, flows: flowOptions.value, metrics: effectiveMetrics.value,
   ...(props.view === undefined ? {} : { view: props.view }),
@@ -310,6 +319,9 @@ const archimateHeads = computed(() => !archimateNarrowEdges.value || scene.value
 const pathOf = (items: readonly { readonly x: number; readonly y: number }[], endTrim = 0) => connectorPath(items, edgeCornerRadius.value, endTrim);
 const pointsOf = (items: readonly { readonly x: number; readonly y: number }[]) => items.map((point) => `${point.x},${point.y}`).join(" ");
 const boxStyle = (rect: Rect) => `left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px`;
+// DESIGN-r2 §8.1: a planned pill paints the plan typography inside the plan box.
+const ERD_PILL_STYLE = 'box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px;border-radius:999px';
+const labelStyle = (label: { box: Rect; erdPill?: true }) => `${boxStyle(label.box)}${label.erdPill ? `;${ERD_PILL_STYLE}` : ''}`;
 
 function selectNode(node: SceneNodeModel): void {
   if (suppressClick) { suppressClick = false; return; }
@@ -396,7 +408,7 @@ const scenarioId = useId();
                 <button type="button" class="st-diagramSceneFigure-flowNode" :data-flow-node="target.occurrence" :data-flow-state="stateOf(target.occurrence)" :aria-label="description(boxTarget(target.occurrence))" :aria-pressed="selected?.kind === 'box' && selected.occurrence === target.occurrence" :aria-describedby="descriptionId('node', target.occurrence)" :tabindex="nodeTab === target.occurrence ? 0 : -1" :style="`left:${target.anchor.x}px;top:${target.anchor.y}px`">{{ strings.node }}</button>
                 <span class="st-diagramSceneFigure-flowDescription" :id="descriptionId('node', target.occurrence)">{{ description(boxTarget(target.occurrence)) }}</span>
               </template>
-              <div v-for="label in scene.labels" :key="label.occurrence" class="st-diagramSceneFigure-edgeLabel" :data-scene-label="label.occurrence" :data-connector-mode="scene.r7Connectors && !label.erd ? 'r7' : undefined" :title="label.title" :data-erd-label="label.erd || undefined" :style="boxStyle(label.box)">
+              <div v-for="label in scene.labels" :key="label.occurrence" class="st-diagramSceneFigure-edgeLabel" :data-scene-label="label.occurrence" :data-connector-mode="scene.r7Connectors && !label.erd ? 'r7' : undefined" :title="label.title" :data-erd-label="label.erd || undefined" :data-erd-pill="label.erdPill ? '' : undefined" :style="labelStyle(label)">
                 <template v-if="label.bundle !== undefined">
                   <strong class="st-diagramSceneFigure-bundleHeader">{{ label.bundle.header }}</strong>{{ ' ' }}<div v-for="(group, index) in label.bundle.groups" :key="index" class="st-diagramSceneFigure-bundleRelation" :data-bundle-relation="index">
                     <span aria-hidden="true">•</span><div><span v-for="(line, i) in group.lines" :key="i">{{ line }}</span></div>

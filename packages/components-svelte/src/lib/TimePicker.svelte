@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-  import { Clock } from "@lucide/svelte";
+  import { Clock } from "./lucide/index.js";
   import type { HTMLAttributes } from "svelte/elements";
 
   type TimePickerProps = Omit<HTMLAttributes<HTMLDivElement>, "class" | "onchange"> & {

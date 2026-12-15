@@ -97,6 +97,57 @@ export interface RouteRequest {
    * reported in `RouteOutcome.escaped`.
    */
   readonly within?: Rect;
+  /**
+   * The frame stack both ends belong to (an archimate@2 layer stack): its own
+   * envelope, never a sibling stack's. Scoped to this relation only — a relation
+   * whose ends are not both inside a stack has no envelope and routes normally.
+   * Unlike `within`, no search tier relaxes it here: a relation held in its
+   * envelope that finds nothing comes back `obstructed` with the elbow fallback,
+   * and the LAYOUT retries it once as an ordinary obstacle-aware route before
+   * keeping that elbow (see the `route-corridor-escape` diagnostic).
+   */
+  readonly envelope?: Rect;
+}
+
+/** A gap between two sibling layer zones, and the longitudinal tracks it offers. */
+export interface LayerCorridor {
+  /** True when the corridor runs left-right: the gap between vertically stacked zones. */
+  readonly horizontal: boolean;
+  readonly rect: Rect;
+  /** Coordinates inside the corridor on the axis it separates (`y` for a horizontal corridor). */
+  readonly tracks: readonly number[];
+}
+
+/**
+ * One sibling stack of a layered diagram: the frames that share a parent, the
+ * envelope they span and the corridors their gaps offer. Corridors are computed
+ * inside ONE sibling group — an ancestor frame can never invalidate the
+ * corridor a nested group legitimately offers.
+ */
+export interface LayerStackGroup {
+  readonly frames: readonly EntityRef[];
+  readonly envelope: Rect;
+  readonly corridors: readonly LayerCorridor[];
+}
+
+/**
+ * The frame stacks of a layered diagram (the archimate@2 layer bands).
+ *
+ * Inter-layer links belong in the corridors BETWEEN the frames of their own
+ * stack: they never travel along or outside a frame edge. `labels` are the
+ * painted frame tabs (exact, never inflated, so a route goes round its title
+ * instead of through it) and each group carries the envelope its frames span
+ * and the tracks its gaps offer; `frames` and `envelope` are the union of the
+ * groups, used for the tab reserve and the label limit.
+ */
+export interface LayerStack {
+  /** Every frame of every group: the union, in deterministic order. */
+  readonly frames: readonly EntityRef[];
+  /** One envelope per sibling group: a relation uses the smallest one holding both its ends. */
+  readonly groups: readonly LayerStackGroup[];
+  readonly labels: readonly Rect[];
+  /** The union of the group envelopes. */
+  readonly envelope: Rect;
 }
 
 export interface RouteOutcome {
@@ -218,8 +269,15 @@ export function labelDetour(input: {
   const endH = request.endExit.y === 0;
   const endpointsApart = prunable && start.x !== t.x && start.x !== end.x && s.x !== t.x && s.x !== end.x;
   const within = request.within;
-  const inside = (p: Vec2): boolean => within === undefined
-    || !(p.x < within.x || p.x > within.x + within.width || p.y < within.y || p.y > within.y + within.height);
+  const envelope = request.envelope;
+  const inside = (p: Vec2): boolean =>
+    (within === undefined
+      || !(p.x < within.x || p.x > within.x + within.width || p.y < within.y || p.y > within.y + within.height))
+    // A label detour moves a route the router already placed: it may never take that route out of
+    // the frame stack the router kept it in.
+    && (envelope === undefined
+      || !(p.x < envelope.x - SPACING_EPS || p.x > envelope.x + envelope.width + SPACING_EPS
+        || p.y < envelope.y - SPACING_EPS || p.y > envelope.y + envelope.height + SPACING_EPS));
   /** Per-segment conjuncts of `clear()`, in its order. */
   const segOK = (a: Vec2, b: Vec2, isFirst: boolean, isLast: boolean): boolean => {
     if (shapes.some((r) => a.y === b.y
@@ -692,6 +750,14 @@ export function routeEdges(input: {
    * drawing each take their own lane — and each lane holds its own label.
    */
   readonly lanes?: { readonly xs: readonly number[]; readonly ys: readonly number[] };
+  /**
+   * Sibling layer frames (archimate@2 layer bands) and the corridors between
+   * them. Given a stack, the search adds one grid line per corridor track,
+   * treats each frame label as an exact obstacle, and refuses any unit that
+   * runs outside the frames envelope — so an inter-layer link goes through a
+   * corridor instead of hugging or leaving a frame edge.
+   */
+  readonly layerStack?: LayerStack;
   /** Measured layouts avoid raw interiors even when routing is obstructed. */
   readonly avoidFallbackInteriors?: boolean;
   /** Optional priority subset routed before other requests (deterministic conflict repair). */
@@ -734,7 +800,17 @@ export function routeEdges(input: {
     ...entities.map((id) => grow(id, rects.get(id)!, clearance)),
     // Synthetic ids: never an entity reference, hence never in `passable`.
     ...(input.barriers ?? []).map((rect, index) => grow(`barrier:${String(index)}` as EntityRef, rect, barrierPad)),
+    // A frame label is exact: inflating it by the border clearance would swallow
+    // the corridor track that runs alongside the frame.
+    ...(input.layerStack?.labels ?? []).map((rect, index) => grow(`layer-label:${String(index)}` as EntityRef, rect, 0)),
   ];
+  // A layered diagram keeps a link inside the frame stack its two ends belong to: travel along a
+  // row or a column outside that envelope is what hugs or leaves a frame edge. The constraint is
+  // per request (see `RouteRequest.envelope`): a relation outside every stack keeps none.
+  const outsideColumn = (x: number, envelope: Rect | undefined): boolean =>
+    envelope !== undefined && (x < envelope.x - SPACING_EPS || x > envelope.x + envelope.width + SPACING_EPS);
+  const outsideRow = (y: number, envelope: Rect | undefined): boolean =>
+    envelope !== undefined && (y < envelope.y - SPACING_EPS || y > envelope.y + envelope.height + SPACING_EPS);
 
   const withChannels = (pairs: readonly (readonly [number, number])[]): number[] => {
     const starts = new Set<number>();
@@ -821,6 +897,13 @@ export function routeEdges(input: {
   }
   for (const x of input.lanes?.xs ?? []) xValues.push(boundX(x));
   for (const y of input.lanes?.ys ?? []) yValues.push(boundY(y));
+  // One grid line per corridor track, so an inter-layer route has a line of its
+  // own between two frames instead of the clearance line that hugs a frame edge.
+  // A bounded call keeps those lines inside its envelope too (`boundX`/`boundY`).
+  for (const corridor of (input.layerStack?.groups ?? []).flatMap((group) => group.corridors)) {
+    if (corridor.horizontal) yValues.push(...corridor.tracks.map(boundY));
+    else xValues.push(...corridor.tracks.map(boundX));
+  }
   const xInBounds = (value: number): boolean => routingBounds === undefined
     || (value >= routingBounds.x - SPACING_EPS && value <= routingBounds.x + routingBounds.width + SPACING_EPS);
   const yInBounds = (value: number): boolean => routingBounds === undefined
@@ -1000,7 +1083,7 @@ export function routeEdges(input: {
   // MAJ-2: blind single-elbow fallback sliced through cards. Test both elbow
   // orientations and outer-perimeter 2-bend detours against the raw
   // (uninflated) obstacle rectangles before falling back.
-  const rawRects: Rect[] = [...rects.values(), ...(input.barriers ?? [])];
+  const rawRects: Rect[] = [...rects.values(), ...(input.barriers ?? []), ...(input.layerStack?.labels ?? [])];
   const throughRaw = (a: Vec2, b: Vec2): number => {
     let hits = 0;
     for (const rect of rawRects) {
@@ -1124,7 +1207,7 @@ export function routeEdges(input: {
     const hasSamePair = earlier.length > 0;
     const startPoint = dockStubs[reqIndex]!.startPoint;
     const endPoint = dockStubs[reqIndex]!.endPoint;
-    const passableKey = JSON.stringify([...request.passable].sort());
+    const passableKey = JSON.stringify([[...request.passable].sort(), request.envelope ?? null]);
     // The ordered prefix determines the occupied units, pair routes and fixed
     // bends. Remaining stubs only mark coverage, so their order is immaterial.
     const searchKey = searches === undefined ? undefined : JSON.stringify([
@@ -1373,6 +1456,7 @@ export function routeEdges(input: {
     }
     let terminalObstructed = false;
     let winningClamp: Rect | undefined = request.within;
+    const envelope = request.envelope;
     const excluded = obstacles.filter((o) => request.passable.has(o.id));
     const excludedEmpty = excluded.length === 0;
     const passableRects: Rect[] = useSpacing
@@ -1448,7 +1532,7 @@ export function routeEdges(input: {
       if (known === 1 || known === 2) return known === 2;
       let count = coverH[unit]!;
       for (const o of excluded) if (coversH(o, i, j)) count -= 1;
-      const blocked = count > 0 || (passableRects.length > 0 && passableWallBlockedH(i, j));
+      const blocked = count > 0 || outsideRow(ys[j]!, envelope) || (passableRects.length > 0 && passableWallBlockedH(i, j));
       if (mask !== undefined) mask.horizontal[unit] = blocked ? 2 : 1;
       return blocked;
     };
@@ -1458,12 +1542,12 @@ export function routeEdges(input: {
       if (known === 1 || known === 2) return known === 2;
       let count = coverV[unit]!;
       for (const o of excluded) if (coversV(o, i, j)) count -= 1;
-      const blocked = count > 0 || (passableRects.length > 0 && passableWallBlockedV(i, j));
+      const blocked = count > 0 || outsideColumn(xs[i]!, envelope) || (passableRects.length > 0 && passableWallBlockedV(i, j));
       if (mask !== undefined) mask.vertical[unit] = blocked ? 2 : 1;
       return blocked;
     };
-    const blockedHFast = (i: number, j: number) => coverH[j * nx + i]! > 0;
-    const blockedVFast = (i: number, j: number) => coverV[j * nx + i]! > 0;
+    const blockedHFast = (i: number, j: number) => coverH[j * nx + i]! > 0 || outsideRow(ys[j]!, envelope);
+    const blockedVFast = (i: number, j: number) => coverV[j * nx + i]! > 0 || outsideColumn(xs[i]!, envelope);
     const isBlockedH = excludedEmpty ? blockedHFast : blockedH;
     const isBlockedV = excludedEmpty ? blockedVFast : blockedV;
 

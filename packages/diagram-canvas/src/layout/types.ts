@@ -356,6 +356,13 @@ export interface LayoutFit {
    * path only; desktop and pre-r7 static callers stay byte-identical).
    */
   readonly narrowFloor?: true;
+  /**
+   * Scale the ERD grid plan committed (DESIGN-r2 §6.1). When present it is both
+   * the display cap and the readable floor of the camera, so the applied zoom
+   * is exactly the planned one instead of a second, independent fit of the same
+   * drawing.
+   */
+  readonly erdScale?: number;
 }
 
 /** A rule the engine could not fully satisfy on this input, reported instead of dropped. */
@@ -368,6 +375,7 @@ export type LayoutWarningCode =
   | "label-unplaced"
   | "label-budget-exhausted"
   | "route-obstructed"
+  | "route-corridor-escape"
   | "route-spacing-conflict"
   | "channel-capacity-exceeded"
   | "row-fill-partial"
@@ -402,6 +410,13 @@ export type LayoutRefusalCode =
   | "measure-lines-missing"
   | "stretch-unstable"
   | "row-pack-invalid"
+  /**
+   * No ERD grid skeleton could be committed (DESIGN-r2 §6.7): exhausted
+   * channel, slot, width, height or scale capacity, or an exhausted search
+   * budget. The plan refuses rather than publishing partial geometry, and the
+   * relational annex still lists every entity and relationship.
+   */
+  | "erd-layout-infeasible"
   /** A relation found no valid route (ports, obstacles or routing budget) and carries no waypoints. */
   | "route-obstructed";
 
@@ -444,6 +459,8 @@ export type LayoutResult =
       /** Built-in geometric route-spacing audit report (DE-2 ask 2). */
       readonly routeSpacing?: import("./routeSpacing.js").RouteSpacingReport;
       readonly labelBoxes?: Readonly<Record<string, { readonly x: number; readonly y: number; readonly width: number; readonly height: number }>>;
+      /** ERD pill lines (primary text, then endpoint identifiers), keyed by relation occurrence id (DESIGN-r2 §8.1). */
+      readonly erdLabels?: Readonly<Record<string, readonly string[]>>;
       /** Lifted parallel relations share a route; semantic occurrences remain intact. */
       readonly edgeBundles?: Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[]; chip?: ReturnType<typeof import("./bundleLabel.js").measureBundleLabel> }>>;
       /** Link-style legend measured in layout for composed scenes (H2.2/H2.8). */

@@ -2,7 +2,7 @@
   import { lineBoxHeight } from "./diagramCardModel.js";
   import { getDiagramGlyph } from "./diagram-icons/registry.js";
   import IconButton from "./IconButton.svelte";
-  import { Minus, Plus } from "@lucide/svelte";
+  import { Minus, Plus } from "./lucide/index.js";
   import type { DiagramGlyphPaths, LaidOutLine } from "./diagramCardModel.js";
 
   /**
