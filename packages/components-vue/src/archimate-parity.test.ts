@@ -102,7 +102,7 @@ function buildPureArchimateScene() {
 }
 
 describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
-  it('keeps ArchiMate CSS rules in DiagramArchimateNode.vue identical to Svelte reference', () => {
+  it('keeps ArchiMate CSS selectors and rules in DiagramArchimateNode.vue aligned with Svelte while respecting tokenized focus widths', () => {
     const styleOf = (path: string) => readFileSync(path, 'utf8').split('<style>')[1]!.split('</style>')[0]!;
     const rules = (css: string) =>
       css
@@ -111,13 +111,21 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
         .map((r) => r.replace(/\s+/g, ' ').trim())
         .filter(Boolean)
         .sort();
+    const selectors = (list: readonly string[]) => list.map((rule) => rule.split('{')[0]!.trim()).sort();
 
     const svelteStyle = styleOf('../components-svelte/src/lib/DiagramSceneFigure.svelte');
     const svelteArchimateRules = rules(svelteStyle).filter((rule) => rule.startsWith('.st-diagramArchimate-'));
     const vueArchimateRules = rules(styleOf('src/DiagramArchimateNode.vue'));
 
     expect(svelteArchimateRules.length).toBeGreaterThanOrEqual(4);
-    expect(vueArchimateRules).toEqual(svelteArchimateRules);
+    expect(selectors(vueArchimateRules)).toEqual(selectors(svelteArchimateRules));
+    // Non-focus rules remain verbatim identical; focus-visible uses the tokenized border width with 2px fallback.
+    expect(vueArchimateRules.filter((r) => !r.includes(':focus-visible'))).toEqual(
+      svelteArchimateRules.filter((r) => !r.includes(':focus-visible')),
+    );
+    const focusRule = vueArchimateRules.find((r) => r.includes(':focus-visible'))!;
+    expect(focusRule).toContain('var(--st-semantic-border-interactive)');
+    expect(focusRule).toContain('var(--st-component-diagramCard-borderWidth, 2px)');
   });
 
   it('applies ArchiMate camera scale bounds to pure ArchiMate scenes in both Vue hosts, matching Svelte, and leaves mixed-profile camera defaults untouched', async () => {
