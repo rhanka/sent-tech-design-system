@@ -22,23 +22,43 @@ import {
   type SemanticDocument,
   type ViewDocument,
 } from "@sentropic/diagram-core";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import { layoutScene, shippedSceneBindings, shippedSceneRegistry } from "../../src/presentation/diagramSceneModel.js";
-import { renderArchimateSparxCard, archimateLinkDecoration, archimateZoneTab } from "../../src/presentation/archimate-sparx.js";
+import { renderArchimateSparxCard, archimateZoneTab } from "../../src/presentation/archimate-sparx.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import {
   DIAGRAM_LINK_FOCUS_CSS,
+  archimateLinkDecoration,
   combUniqueBranchPoints,
   containsSvgAnchor,
+  renderLinkedArchimateSparxCard,
+  renderLinkedSceneSvg,
+  resolveDiagramSceneLinks,
   validateDiagramHref,
   wrapSvgEdgeWithLink,
   wrapSvgNodeWithLink,
   type DiagramEntityLink,
   type DiagramSceneLinks,
-} from "../../src/presentation/svgLinks.js";
+} from "../../src/presentation/linkedSceneSvg.js";
 import { ANON_ERD_SCENE } from "../../test-support/anonErdFixture.js";
 import { processStageFixture6 } from "../../test-support/processStageFixtures.js";
+
+const preChangeGolden = JSON.parse(
+  readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), "__fixtures__", "svg-links-pre-change-golden.json"),
+    "utf8",
+  ),
+) as {
+  readonly capturedFromCommit: string;
+  readonly archimateScene: string;
+  readonly genericScene: string;
+  readonly sequenceScene: string;
+  readonly sparxCard: string;
+};
 
 const cardMeasure = sceneCardMeasure(defaultCardMeasure);
 const lineMeasurer = cardLineMeasurer();
@@ -408,15 +428,47 @@ describe("URL validation and XML escaping (Lot 5)", () => {
   it("refuses unsafe URLs and blank titles before serialization even for unmatched entity IDs", () => {
     const input = archimateSceneInput();
     expect(() =>
-      renderSceneSvg(input as never, {
+      renderLinkedSceneSvg(input as never, {
         links: { "entity:unmatched": { href: "javascript:alert(1)", title: "Bad" } },
       }),
     ).toThrow(/Unsupported diagram link URL scheme/);
     expect(() =>
-      renderSceneSvg(input as never, {
+      renderLinkedSceneSvg(input as never, {
         links: { "entity:crm": { href: "#crm", title: "   " } },
       }),
     ).toThrow(/title must be a non-blank string/);
+  });
+
+  it("classifies flat maps containing entities named openExternalInNewTab, nodes, or edges without dropping them", () => {
+    const onlyOpenFlagKey = resolveDiagramSceneLinks({
+      openExternalInNewTab: { href: "#entity-flag", title: "Entity named openExternalInNewTab" },
+    } as never);
+    expect(onlyOpenFlagKey).toBeDefined();
+    expect(onlyOpenFlagKey!.nodes.get("openExternalInNewTab")).toEqual({
+      href: "#entity-flag",
+      title: "Entity named openExternalInNewTab",
+    });
+    expect(onlyOpenFlagKey!.policy).toEqual({});
+
+    const nodesKey = resolveDiagramSceneLinks({
+      nodes: { href: "#entity-nodes", title: "Entity named nodes" },
+    } as never);
+    expect(nodesKey?.nodes.get("nodes")).toEqual({ href: "#entity-nodes", title: "Entity named nodes" });
+
+    const edgesKey = resolveDiagramSceneLinks({
+      edges: { href: "#entity-edges", title: "Entity named edges" },
+    } as never);
+    expect(edgesKey?.nodes.get("edges")).toEqual({ href: "#entity-edges", title: "Entity named edges" });
+
+    const emptyStructuredWithPolicy = resolveDiagramSceneLinks({ openExternalInNewTab: true });
+    expect(emptyStructuredWithPolicy).toBeUndefined();
+
+    const structuredWithPolicy = resolveDiagramSceneLinks({
+      openExternalInNewTab: true,
+      nodes: { "entity:crm": { href: "https://example.com/crm", title: "CRM", external: true } },
+    });
+    expect(structuredWithPolicy?.policy).toEqual({ openExternalInNewTab: true });
+    expect(structuredWithPolicy?.nodes.size).toBe(1);
   });
 
   it("escapes XML special characters and preserves UTF-8 accents in href, aria-label and <title>", () => {
@@ -426,7 +478,7 @@ describe("URL validation and XML escaping (Lot 5)", () => {
       title: `Ouvrir « CRM & Facturation » <v2> "d'équipe"`,
       external: true,
     };
-    const svg = renderArchimateSparxCard({
+    const svg = renderLinkedArchimateSparxCard({
       document: doc,
       entity: "entity:crm",
       text: { title: "CRM Client" },
@@ -443,10 +495,10 @@ describe("URL validation and XML escaping (Lot 5)", () => {
   });
 });
 
-describe("renderArchimateSparxCard native SVG links", () => {
+describe("renderLinkedArchimateSparxCard native SVG links", () => {
   const doc = archimateSceneDoc();
 
-  it("keeps unlinked output byte-identical", () => {
+  it("keeps unlinked output byte-identical to pre-change golden (e6682af2a)", () => {
     const base = renderArchimateSparxCard({
       document: doc,
       entity: "entity:crm",
@@ -455,22 +507,23 @@ describe("renderArchimateSparxCard native SVG links", () => {
       height: 146.25,
       measure: cardMeasure,
     });
-    const explicitUndefined = renderArchimateSparxCard({
+    const linkedWithoutLink = renderLinkedArchimateSparxCard({
       document: doc,
       entity: "entity:crm",
       text: { title: "CRM Client" },
       width: 260,
       height: 146.25,
       measure: cardMeasure,
-      link: undefined as unknown as DiagramEntityLink,
     });
-    expect(base).toBe(explicitUndefined);
+    expect(base).toBe(preChangeGolden.sparxCard);
+    expect(linkedWithoutLink).toBe(preChangeGolden.sparxCard);
     expect(base).not.toContain("<a ");
+    expect(base).not.toContain("<style>");
     expect(base).not.toContain("diagram-focus-ring");
     expect(base).not.toContain("diagram-external-mark");
   });
 
-  it("wraps card in one native <a> with <title>, aria-label, tabindex=0, inset focus ring, and external mark only when external", () => {
+  it("wraps standalone card in one native <a> with its own focus CSS, <title>, aria-label, tabindex=0, and external mark only when external", () => {
     const base = renderArchimateSparxCard({
       document: doc,
       entity: "entity:crm",
@@ -479,7 +532,7 @@ describe("renderArchimateSparxCard native SVG links", () => {
       height: 146.25,
       measure: cardMeasure,
     });
-    const internal = renderArchimateSparxCard({
+    const internal = renderLinkedArchimateSparxCard({
       document: doc,
       entity: "entity:crm",
       text: { title: "CRM Client" },
@@ -488,7 +541,7 @@ describe("renderArchimateSparxCard native SVG links", () => {
       measure: cardMeasure,
       link: { href: "#crm-client", title: "Aller à CRM Client", external: false },
     });
-    const external = renderArchimateSparxCard({
+    const external = renderLinkedArchimateSparxCard({
       document: doc,
       entity: "entity:crm",
       text: { title: "CRM Client" },
@@ -503,6 +556,10 @@ describe("renderArchimateSparxCard native SVG links", () => {
     assertNoNestedAnchors(external);
     expect(internal).not.toContain("<button");
     expect(external).not.toContain("<button");
+
+    // Standalone linked cards carry their own focus CSS without host injection.
+    expect(internal).toContain(`<style>${DIAGRAM_LINK_FOCUS_CSS}</style>`);
+    expect(external).toContain(`<style>${DIAGRAM_LINK_FOCUS_CSS}</style>`);
 
     // Card inner SVG is preserved byte-for-byte inside the anchor.
     expect(internal).toContain(base);
@@ -522,7 +579,7 @@ describe("renderArchimateSparxCard native SVG links", () => {
     expect(external).toContain('pointer-events="none" aria-hidden="true"');
 
     // Idempotent repeated render.
-    const externalAgain = renderArchimateSparxCard({
+    const externalAgain = renderLinkedArchimateSparxCard({
       document: doc,
       entity: "entity:crm",
       text: { title: "CRM Client" },
@@ -597,9 +654,10 @@ describe("renderArchimateSparxCard native SVG links", () => {
       expect(mark.x + mark.size, `${item.type} right <= width`).toBeLessThanOrEqual(width + 0.01);
       expect(mark.y + mark.size, `${item.type} bottom <= height`).toBeLessThanOrEqual(height + 0.01);
 
-      const svg = renderArchimateSparxCard(input);
+      const svg = renderLinkedArchimateSparxCard(input);
       assertNoNestedAnchors(svg);
       expect(svg.match(/class="diagram-external-mark"/g)).toHaveLength(1);
+      expect(svg).toContain(`<style>${DIAGRAM_LINK_FOCUS_CSS}</style>`);
 
       const iconX = /data-archimate-icon-x="([\d.]+)"/.exec(svg);
       const iconY = /data-archimate-icon-y="([\d.]+)"/.exec(svg);
@@ -620,28 +678,31 @@ describe("renderArchimateSparxCard native SVG links", () => {
   });
 });
 
-describe("renderSceneSvg archimate@2 native SVG links (Lot 5 acceptance)", () => {
-  it("keeps unlinked output byte-identical when links are omitted, empty, or match no element", () => {
+describe("renderLinkedSceneSvg archimate@2 native SVG links (Lot 5 acceptance)", () => {
+  it("keeps unlinked output byte-identical to pre-change golden (e6682af2a) when links are omitted, empty, or match no element", () => {
     const input = archimateSceneInput();
     const base = renderSceneSvg(input as never, { title: "Architecture" });
-    const emptyRecord = renderSceneSvg(input as never, { title: "Architecture", links: {} });
-    const emptyStructured = renderSceneSvg(input as never, {
+    const linkedNoLinks = renderLinkedSceneSvg(input as never, { title: "Architecture" });
+    const emptyRecord = renderLinkedSceneSvg(input as never, { title: "Architecture", links: {} });
+    const emptyStructured = renderLinkedSceneSvg(input as never, {
       title: "Architecture",
       links: { nodes: {}, edges: {} },
     });
-    const unmatched = renderSceneSvg(input as never, {
+    const unmatched = renderLinkedSceneSvg(input as never, {
       title: "Architecture",
       links: { "entity:unknown": { href: "#unknown", title: "Inconnu" } },
     });
 
-    expect(emptyRecord.svg).toBe(base.svg);
-    expect(emptyStructured.svg).toBe(base.svg);
-    expect(unmatched.svg).toBe(base.svg);
+    expect(base.svg).toBe(preChangeGolden.archimateScene);
+    expect(linkedNoLinks.svg).toBe(preChangeGolden.archimateScene);
+    expect(emptyRecord.svg).toBe(preChangeGolden.archimateScene);
+    expect(emptyStructured.svg).toBe(preChangeGolden.archimateScene);
+    expect(unmatched.svg).toBe(preChangeGolden.archimateScene);
     expect(base.svg).toContain('role="img"');
     expect(base.svg).not.toContain("<a ");
   });
 
-  it("wraps linked entities & independent edges, keeps shared heads decorative, preserves geometry, and is idempotent", () => {
+  it("wraps linked entities & independent edges (including external edge markers), keeps shared heads decorative, preserves geometry, and is idempotent with explicit idPrefix", () => {
     const input = archimateSceneInput();
     const unlinked = renderSceneSvg(input as never, { title: "Architecture" });
     const links: DiagramSceneLinks = {
@@ -655,16 +716,16 @@ describe("renderSceneSvg archimate@2 native SVG links (Lot 5 acceptance)", () =>
         },
       },
       edges: {
-        "relation:serve-1": { href: "#rel-serve-1", title: "Relation Expose", external: false },
+        "relation:serve-1": { href: "https://example.com/rel/serve-1", title: "Relation Expose (externe)", external: true },
         "relation:comp-1": { href: "#rel-comp-1", title: "Composition Portail", external: false },
         "relation:comp-2": { href: "#rel-comp-2", title: "Composition Facturation", external: false },
       },
     };
 
-    const linked = renderSceneSvg(input as never, { title: "Architecture", links });
-    const linkedAgain = renderSceneSvg(input as never, { title: "Architecture", links });
+    const linked = renderLinkedSceneSvg(input as never, { title: "Architecture", links, idPrefix: "arch-stable" });
+    const linkedAgain = renderLinkedSceneSvg(input as never, { title: "Architecture", links, idPrefix: "arch-stable" });
 
-    // Idempotence.
+    // Deterministic idempotence when given an explicit idPrefix.
     expect(linkedAgain.svg).toBe(linked.svg);
 
     // No nested anchors (even though both grouping `entity:domain` and child `entity:crm` are linked!) and no buttons.
@@ -685,8 +746,13 @@ describe("renderSceneSvg archimate@2 native SVG links (Lot 5 acceptance)", () =>
     expect(linked.svg.match(/data-link-entity="/g)).toHaveLength(3);
     expect(linked.svg.match(/data-link-relation="/g)).toHaveLength(3);
 
-    // External arrow count === external entity count (only `entity:portal` is external).
-    expect(linked.svg.match(/class="diagram-external-mark"/g)).toHaveLength(1);
+    // External arrow count === external linked groups across BOTH nodes AND edges (`entity:portal` + `relation:serve-1`).
+    expect(linked.svg.match(/data-link-external="true"/g)).toHaveLength(2);
+    expect(linked.svg.match(/class="diagram-external-mark"/g)).toHaveLength(2);
+    const serveEdgeAnchor = /<a [^>]*data-link-relation="relation:serve-1"[^>]*>([\s\S]*?)<\/a>/.exec(linked.svg);
+    expect(serveEdgeAnchor?.[1]).toContain('class="diagram-external-mark"');
+    const compEdgeAnchor = /<a [^>]*data-link-relation="relation:comp-1"[^>]*>([\s\S]*?)<\/a>/.exec(linked.svg);
+    expect(compEdgeAnchor?.[1]).not.toContain('class="diagram-external-mark"');
 
     // Unlinked entities remain untouched without anchors.
     expect(linked.svg).not.toContain('data-link-entity="entity:billing"');
@@ -755,7 +821,7 @@ describe("renderSceneSvg archimate@2 native SVG links (Lot 5 acceptance)", () =>
       summaryLabels: {},
     } as unknown as ViewDocument;
 
-    const { svg } = renderSceneSvg(
+    const { svg } = renderLinkedSceneSvg(
       { ...archimateSceneInput(doc), view } as never,
       {
         links: new Map([
@@ -771,7 +837,36 @@ describe("renderSceneSvg archimate@2 native SVG links (Lot 5 acceptance)", () =>
   });
 });
 
-describe("Anchor guards and comb branch extraction", () => {
+describe("Anchor guards, external edge marks, and comb branch extraction", () => {
+  it("emits the decorative external arrow on external edge links (path, polyline, and branch-only) and omits it for internal edges", () => {
+    const externalPath = wrapSvgEdgeWithLink('<path d="M0 0L120 0"/>', {
+      link: { href: "https://example.com/rel", title: "External edge", external: true },
+      hitPathD: "M0 0L120 0",
+      relationId: "relation:ext-1",
+    });
+    expect(externalPath).toContain('data-link-external="true"');
+    expect(externalPath.match(/class="diagram-external-mark"/g)).toHaveLength(1);
+    expect(externalPath).toContain('pointer-events="none" aria-hidden="true"');
+
+    const externalPolyline = wrapSvgEdgeWithLink('<polyline points="10,20 110,20"/>', {
+      link: { href: "https://example.com/rel2", title: "External polyline", external: true },
+      hitPoints: "10,20 110,20",
+    });
+    expect(externalPolyline.match(/class="diagram-external-mark"/g)).toHaveLength(1);
+
+    const externalBranchOnly = wrapSvgEdgeWithLink("", {
+      link: { href: "https://example.com/branch", title: "External comb branch", external: true },
+      hitPathD: "M0 50L100 50L100 100",
+    });
+    expect(externalBranchOnly.match(/class="diagram-external-mark"/g)).toHaveLength(1);
+
+    const internalEdge = wrapSvgEdgeWithLink('<path d="M0 0L120 0"/>', {
+      link: { href: "#local-rel", title: "Internal edge", external: false },
+      hitPathD: "M0 0L120 0",
+    });
+    expect(internalEdge).not.toContain("diagram-external-mark");
+  });
+
   it("never nests anchors when wrapSvgNodeWithLink or wrapSvgEdgeWithLink receives already-linked markup", () => {
     const first = wrapSvgNodeWithLink('<g data-scene-occurrence="o1"><rect width="100" height="60"/></g>', {
       link: { href: "#first", title: "First" },
@@ -824,7 +919,7 @@ describe("Anchor guards and comb branch extraction", () => {
 });
 
 describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG ID isolation", () => {
-  it("supports native SVG links on generic@2 scenes with byte-identical unlinked output", () => {
+  it("supports native SVG links on generic@2 scenes with byte-identical unlinked output against pre-change golden", () => {
     const input = {
       document: genericSceneDoc(),
       registry: m3ProfileRegistry,
@@ -835,10 +930,11 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
       targetWidth: 1280,
     };
     const base = renderSceneSvg(input as never, { title: "Generic" });
-    const empty = renderSceneSvg(input as never, { title: "Generic", links: {} });
-    expect(empty.svg).toBe(base.svg);
+    const empty = renderLinkedSceneSvg(input as never, { title: "Generic", links: {} });
+    expect(base.svg).toBe(preChangeGolden.genericScene);
+    expect(empty.svg).toBe(preChangeGolden.genericScene);
 
-    const linked = renderSceneSvg(input as never, {
+    const linked = renderLinkedSceneSvg(input as never, {
       title: "Generic",
       links: {
         nodes: {
@@ -846,7 +942,7 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
           "entity:claim": { href: "https://example.com/claim", title: "Sinistre", external: true },
         },
         edges: {
-          "relation:has-claim": { href: "#gen-rel-couvre", title: "Relation couvre", external: false },
+          "relation:has-claim": { href: "https://example.com/rel/couvre", title: "Relation couvre (externe)", external: true },
         },
       },
     });
@@ -855,11 +951,13 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
     expect(linked.svg).not.toContain("<button");
     expect(linked.svg).toContain('role="group"');
     expect(linked.svg.match(/<a /g)).toHaveLength(3);
-    expect(linked.svg.match(/class="diagram-external-mark"/g)).toHaveLength(1);
+    // Both external node and external edge receive the external-arrow marker.
+    expect(linked.svg.match(/data-link-external="true"/g)).toHaveLength(2);
+    expect(linked.svg.match(/class="diagram-external-mark"/g)).toHaveLength(2);
     expect(linked.scene.bounds).toEqual(base.scene.bounds);
   });
 
-  it("supports native SVG links on UML sequence@1 and state@1 diagrams with byte-identical unlinked output", () => {
+  it("supports native SVG links on UML sequence@1 and state@1 diagrams with byte-identical unlinked output against pre-change golden", () => {
     const seqInput = {
       document: sequenceDoc(),
       registry: m3ProfileRegistry,
@@ -870,11 +968,12 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
       targetWidth: 1280,
     };
     const seqBase = renderSceneSvg(seqInput as never, { title: "Sequence" });
-    const seqEmpty = renderSceneSvg(seqInput as never, { title: "Sequence", links: {} });
-    expect(seqEmpty.svg).toBe(seqBase.svg);
+    const seqEmpty = renderLinkedSceneSvg(seqInput as never, { title: "Sequence", links: {} });
+    expect(seqBase.svg).toBe(preChangeGolden.sequenceScene);
+    expect(seqEmpty.svg).toBe(preChangeGolden.sequenceScene);
     expect(seqBase.svg).not.toContain("<a ");
 
-    const seqLinked = renderSceneSvg(seqInput as never, {
+    const seqLinked = renderLinkedSceneSvg(seqInput as never, {
       title: "Sequence",
       links: {
         nodes: {
@@ -882,14 +981,15 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
           "entity:api": { href: "https://example.com/api", title: "Passerelle API", external: true },
         },
         edges: {
-          "relation:call-1": { href: "#seq-call-1", title: "Message Soumettre", external: false },
+          "relation:call-1": { href: "https://example.com/msg/soumettre", title: "Message Soumettre (externe)", external: true },
         },
       },
     });
     assertNoNestedAnchors(seqLinked.svg);
     expect(seqLinked.svg).toContain('role="group"');
     expect(seqLinked.svg.match(/<a /g)).toHaveLength(3);
-    expect(seqLinked.svg.match(/class="diagram-external-mark"/g)).toHaveLength(1);
+    expect(seqLinked.svg.match(/data-link-external="true"/g)).toHaveLength(2);
+    expect(seqLinked.svg.match(/class="diagram-external-mark"/g)).toHaveLength(2);
 
     const stateInput = {
       document: stateMachineDoc(),
@@ -901,7 +1001,7 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
       targetWidth: 1280,
     };
     const stateBase = renderSceneSvg(stateInput as never, { title: "State" });
-    const stateLinked = renderSceneSvg(stateInput as never, {
+    const stateLinked = renderLinkedSceneSvg(stateInput as never, {
       title: "State",
       links: {
         nodes: {
@@ -919,7 +1019,7 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
     expect(stateLinked.scene.bounds).toEqual(stateBase.scene.bounds);
   });
 
-  it("supports native SVG links on process@1 and erd@1 scenes served by renderSceneSvg", () => {
+  it("supports native SVG links on process@1 and erd@1 scenes served by renderLinkedSceneSvg", () => {
     const processDoc = processStageFixture6();
     const stepIds = Object.keys(processDoc.entities).filter((id) => processDoc.entities[id as EntityRef]?.type === "step");
     expect(stepIds.length).toBeGreaterThanOrEqual(2);
@@ -933,7 +1033,7 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
       targetWidth: 1280,
     };
     const processBase = renderSceneSvg(processInput as never, { title: "Process" });
-    const processLinked = renderSceneSvg(processInput as never, {
+    const processLinked = renderLinkedSceneSvg(processInput as never, {
       title: "Process",
       links: {
         [stepIds[0]!]: { href: "#step-1", title: "Etape 1", external: false },
@@ -961,7 +1061,7 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
       targetWidth: 1280,
     };
     const erdBase = renderSceneSvg(erdInput as never, { title: "ERD" });
-    const erdLinked = renderSceneSvg(erdInput as never, {
+    const erdLinked = renderLinkedSceneSvg(erdInput as never, {
       title: "ERD",
       links: {
         nodes: {
@@ -979,36 +1079,34 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
     expect(erdLinked.scene.bounds).toEqual(erdBase.scene.bounds);
   });
 
-  it("avoids globally colliding SVG <defs> IDs across multiple linked diagrams in one HTML document", () => {
-    const arch = renderSceneSvg(archimateSceneInput() as never, {
-      title: "Arch",
-      links: { "entity:crm": { href: "#crm", title: "CRM" } },
-    });
-    const generic = renderSceneSvg(
-      {
-        document: genericSceneDoc(),
-        registry: m3ProfileRegistry,
-        bindings: shippedExecutorBindings,
-        presentation: { contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, entities: {}, legends: {}, categoryTokens: [] },
-        measureLines: lineMeasurer,
-        collapsed: [] as OccurrenceRef[],
-        targetWidth: 1280,
-      } as never,
-      {
-        title: "Generic",
-        links: { "entity:policy": { href: "#policy", title: "Police" } },
-      },
-    );
+  it("avoids globally colliding SVG <defs> IDs when the exact same linked document is rendered twice inline", () => {
+    const input = archimateSceneInput();
+    const links = { "entity:crm": { href: "#crm", title: "CRM" } };
+    const first = renderLinkedSceneSvg(input as never, { title: "Arch", links });
+    const second = renderLinkedSceneSvg(input as never, { title: "Arch", links });
 
-    const archIds = new Set(declaredSvgIds(arch.svg));
-    const genericIds = declaredSvgIds(generic.svg);
-    expect(archIds.size).toBeGreaterThan(0);
-    expect(genericIds.length).toBeGreaterThan(0);
-    const collisions = genericIds.filter((id) => archIds.has(id));
+    const firstIds = declaredSvgIds(first.svg);
+    const secondIds = declaredSvgIds(second.svg);
+    expect(firstIds.length).toBeGreaterThan(0);
+    expect(secondIds.length).toBeGreaterThan(0);
+    expect(new Set(firstIds).size).toBe(firstIds.length);
+    expect(new Set(secondIds).size).toBe(secondIds.length);
+    const firstSet = new Set(firstIds);
+    const collisions = secondIds.filter((id) => firstSet.has(id));
     expect(collisions).toEqual([]);
+
+    // Every internal url(#...) reference resolves to an ID declared within its own SVG instance.
+    for (const [label, svg, ids] of [
+      ["first", first.svg, firstSet],
+      ["second", second.svg, new Set(secondIds)],
+    ] as const) {
+      for (const match of svg.matchAll(/url\(#([^)]+)\)/g)) {
+        expect(ids.has(match[1]!), `${label} references undeclared #${match[1]}`).toBe(true);
+      }
+    }
   });
 
-  it("links only independently selectable branches on a multi-destination comb, never assigning one URL to the shared trunk", () => {
+  it("links only independently selectable branches on a multi-destination comb (with external arrow on external branch), never assigning one URL to the shared trunk", () => {
     const doc: SemanticDocument = {
       ...createDocument({ documentId: documentRef("comb-links-sample"), profileRefs: [GENERIC2_PROFILE_ID] }),
       entities: {
@@ -1081,12 +1179,12 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
       collapsed: [] as OccurrenceRef[],
       targetWidth: 1280,
     };
-    const { svg, scene } = renderSceneSvg(input as never, {
+    const { svg, scene } = renderLinkedSceneSvg(input as never, {
       title: "Comb",
       links: {
         edges: {
           "relation:r1": { href: "#rel-1", title: "Vers A", external: false },
-          "relation:r2": { href: "#rel-2", title: "Vers B", external: false },
+          "relation:r2": { href: "https://example.com/rel-2", title: "Vers B (externe)", external: true },
           "relation:r3": { href: "#rel-3", title: "Vers C", external: false },
         },
       },
@@ -1096,12 +1194,15 @@ describe("Generic, UML (sequence & state), ERD, Process coverage and multi-SVG I
     expect(combEdges.length).toBe(3);
     // All 3 independent branches get their own anchor, while the shared visual trunk stays outside any anchor.
     expect(svg.match(/data-link-relation="/g)).toHaveLength(3);
+    expect(svg.match(/class="diagram-external-mark"/g)).toHaveLength(1);
     const anchors = [...svg.matchAll(/<a [^>]*data-link-relation="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
     expect(anchors).toHaveLength(3);
-    for (const [, , body] of anchors) {
+    for (const [, relId, body] of anchors) {
       // Branch-only hit anchors do not wrap the full shared-trunk <path data-scene-edge=...>.
       expect(body).toContain('class="diagram-edge-hit"');
       expect(body).not.toContain("data-scene-edge=");
+      if (relId === "relation:r2") expect(body).toContain('class="diagram-external-mark"');
+      else expect(body).not.toContain('class="diagram-external-mark"');
     }
   });
 

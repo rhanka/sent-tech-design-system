@@ -2,11 +2,16 @@ export { renderSceneSvg, type RenderSceneSvgOptions } from "./renderSceneSvg.js"
 export {
   combUniqueBranchPoints,
   containsSvgAnchor,
+  defaultEdgeExternalMarkPlacementFromPoints,
   defaultExternalMarkPlacement,
   DIAGRAM_LINK_FOCUS_CSS,
   diagramLinksEqual,
   escapeLinkXml,
+  nextSvgInstanceIdPrefix,
   renderExternalLinkMark,
+  renderLinkedArchimateSparxCard,
+  renderLinkedSceneSvg,
+  renderLinkedSequenceSvg,
   resolveDiagramSceneLinks,
   svgIdPrefixOf,
   validateDiagramHref,
@@ -19,10 +24,13 @@ export {
   type DiagramLinksInput,
   type DiagramSceneLinks,
   type ExternalMarkPlacement,
+  type LinkedArchimateSparxNodeInput,
+  type RenderLinkedSceneSvgOptions,
+  type RenderLinkedSequenceSvgOptions,
   type ResolvedDiagramSceneLinks,
   type WrapSvgEdgeOptions,
   type WrapSvgNodeOptions,
-} from "./svgLinks.js";
+} from "./linkedSceneSvg.js";
 export {
   ARROW_DIRECTION_CONVENTION,
   DEFAULT_ZONE_TAG_ACRONYM_ALLOWLIST,

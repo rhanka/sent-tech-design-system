@@ -33,11 +33,16 @@ export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments
 export {
   combUniqueBranchPoints,
   containsSvgAnchor,
+  defaultEdgeExternalMarkPlacementFromPoints,
   defaultExternalMarkPlacement,
   DIAGRAM_LINK_FOCUS_CSS,
   diagramLinksEqual,
   escapeLinkXml,
+  nextSvgInstanceIdPrefix,
   renderExternalLinkMark,
+  renderLinkedArchimateSparxCard,
+  renderLinkedSceneSvg,
+  renderLinkedSequenceSvg,
   resolveDiagramSceneLinks,
   svgIdPrefixOf,
   validateDiagramHref,
@@ -50,10 +55,13 @@ export {
   type DiagramLinksInput,
   type DiagramSceneLinks,
   type ExternalMarkPlacement,
+  type LinkedArchimateSparxNodeInput,
+  type RenderLinkedSceneSvgOptions,
+  type RenderLinkedSequenceSvgOptions,
   type ResolvedDiagramSceneLinks,
   type WrapSvgEdgeOptions,
   type WrapSvgNodeOptions,
-} from "./presentation/svgLinks.js";
+} from "./presentation/linkedSceneSvg.js";
 export { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, ARCHIMATE_SCENE_METRICS, isArchimateDocument } from "./layout/archimateGeometry.js";
 export { connectorPath, parseConnectorPath, simplifyElbowPoints, DEFAULT_EDGE_CORNER_RADIUS } from "./presentation/connectorPath.js";
 export {

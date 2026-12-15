@@ -23,11 +23,13 @@ import {
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import { renderArchimateSparxCard } from "../../src/presentation/archimate-sparx.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
-import { DIAGRAM_LINK_FOCUS_CSS } from "../../src/presentation/svgLinks.js";
+import { renderLinkedArchimateSparxCard, renderLinkedSceneSvg } from "../../src/presentation/linkedSceneSvg.js";
 import { processStageFixture6 } from "../../test-support/processStageFixtures.js";
 
 export const EXTERNAL_TEST_URI =
   "https://example.com/docs/portail?ent=CRM&vue=d%C3%A9tail&lang=fr#spec";
+export const EXTERNAL_EDGE_URI =
+  "https://example.com/relations/realisation?src=CRM&dst=Portail";
 export const EXTERNAL_CARD_URI =
   "https://example.com/catalogue/facturation?mode=read&ref=A-1";
 
@@ -157,28 +159,37 @@ export function buildStaticSvgLinksHtml(): string {
     targetWidth: 1120,
   };
 
-  const archLinked = renderSceneSvg(archBaseInput as never, {
-    title: "Architecture Applicative (liens natifs SVG)",
-    links: {
-      nodes: {
-        "entity:domain": { href: "#target-domain", title: "Aller au Domaine Applicatif", external: false },
-        "entity:crm": { href: "#target-crm", title: "Ouvrir la fiche « CRM & Client »", external: false },
-        "entity:portal": { href: EXTERNAL_TEST_URI, title: "Spécification externe du Portail Web", external: true },
-      },
-      edges: {
-        "relation:serve-1": { href: "#target-serve-1", title: "Relation de service Portail vers Souscription", external: false },
-      },
-      openExternalInNewTab: true,
+  const archLinks = {
+    nodes: {
+      "entity:domain": { href: "#target-domain", title: "Aller au Domaine Applicatif", external: false },
+      "entity:crm": { href: "#target-crm", title: "Ouvrir la fiche « CRM & Client »", external: false },
+      "entity:portal": { href: EXTERNAL_TEST_URI, title: "Spécification externe du Portail Web", external: true },
     },
+    edges: {
+      "relation:serve-1": { href: "#target-serve-1", title: "Relation de service Portail vers Souscription", external: false },
+      "relation:real-1": { href: EXTERNAL_EDGE_URI, title: "Spécification externe Réalisation CRM vers Portail", external: true },
+    },
+    openExternalInNewTab: true,
+  };
+
+  const archLinked = renderLinkedSceneSvg(archBaseInput as never, {
+    title: "Architecture Applicative (liens natifs SVG)",
+    links: archLinks,
+  });
+
+  // Render the exact same linked document a second time inline without idPrefix
+  // to verify per-instance SVG <defs> ID isolation in the DOM.
+  const archLinkedRepeat = renderLinkedSceneSvg(archBaseInput as never, {
+    title: "Architecture Applicative (instance répétée)",
+    links: archLinks,
   });
 
   const archUnlinked = renderSceneSvg(archBaseInput as never, {
     title: "Architecture Applicative (sans liens)",
-    idPrefix: "arch-unlinked",
   });
 
-  // 2. Standalone Sparx cards (renderArchimateSparxCard directly, as placed-sheet hosts use it).
-  const sparxInternal = renderArchimateSparxCard({
+  // 2. Standalone Sparx cards (renderLinkedArchimateSparxCard directly — no host-injected focus CSS).
+  const sparxInternal = renderLinkedArchimateSparxCard({
     document: archDoc,
     entity: "entity:crm",
     text: { title: "CRM Client" },
@@ -187,7 +198,7 @@ export function buildStaticSvgLinksHtml(): string {
     measure: cardMeasure,
     link: { href: "#target-sparx-crm", title: "Fiche locale CRM (carte Sparx)", external: false },
   });
-  const sparxExternal = renderArchimateSparxCard({
+  const sparxExternal = renderLinkedArchimateSparxCard({
     document: archDoc,
     entity: "entity:billing",
     text: { title: "Facturation" },
@@ -208,7 +219,6 @@ export function buildStaticSvgLinksHtml(): string {
   const sparxSheetSvg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 170" width="860" height="170" role="group" aria-label="Cartes Sparx autonomes">` +
     `<title>Cartes Sparx autonomes</title>` +
-    `<style>${DIAGRAM_LINK_FOCUS_CSS}</style>` +
     `<g transform="translate(12 12)">${sparxInternal}</g>` +
     `<g transform="translate(300 12)">${sparxExternal}</g>` +
     `<g transform="translate(588 12)">${sparxUnlinked}</g>` +
@@ -241,7 +251,7 @@ export function buildStaticSvgLinksHtml(): string {
       },
     },
   };
-  const seqLinked = renderSceneSvg(
+  const seqLinked = renderLinkedSceneSvg(
     {
       document: seqDoc,
       registry: m3ProfileRegistry,
@@ -268,7 +278,7 @@ export function buildStaticSvgLinksHtml(): string {
   // 4. Process@1 flow diagram in the same single-file HTML document.
   const processDoc = processStageFixture6();
   const processSteps = Object.keys(processDoc.entities).filter((id) => processDoc.entities[id as EntityRef]?.type === "step");
-  const processLinked = renderSceneSvg(
+  const processLinked = renderLinkedSceneSvg(
     {
       document: processDoc,
       registry: m3ProfileRegistry,
@@ -308,8 +318,11 @@ export function buildStaticSvgLinksHtml(): string {
   <main>
     <h1>Navigation SVG native — Fichier statique autonome (OneDrive / Pages)</h1>
 
-    <h2>1. Scène ArchiMate@2 avec liens (entités et relation)</h2>
+    <h2>1. Scène ArchiMate@2 avec liens (entités et relations)</h2>
     <figure id="fig-archimate-linked">${archLinked.svg}</figure>
+
+    <h2>1b. Même document ArchiMate@2 répété en ligne (préfixes d'ID par instance)</h2>
+    <figure id="fig-archimate-linked-repeat">${archLinkedRepeat.svg}</figure>
 
     <h2>2. Scène ArchiMate@2 sans liens (témoin de géométrie)</h2>
     <figure id="fig-archimate-unlinked">${archUnlinked.svg}</figure>

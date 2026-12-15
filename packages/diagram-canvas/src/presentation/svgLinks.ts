@@ -214,14 +214,21 @@ function isStructuredSceneLinks(input: DiagramLinksInput): input is DiagramScene
   const keys = Object.keys(input);
   if (keys.length === 0) return true;
   if (!keys.every((key) => SCENE_LINKS_KEYS.has(key))) return false;
-  const candidate = input as DiagramSceneLinks;
-  // Distinguish `{ nodes: { href: ... } }` (an entity literally named "nodes") from `{ nodes: { ... } }`.
-  if (candidate.nodes !== undefined && isLinkObject(candidate.nodes)) return false;
-  if (candidate.edges !== undefined && isLinkObject(candidate.edges)) return false;
+  const candidate = input as Readonly<Record<string, unknown>>;
+  // Distinguish flat entity maps with literal keys named "nodes", "edges", or
+  // "openExternalInNewTab" from structured `{ nodes?, edges?, openExternalInNewTab? }`.
+  if (candidate["nodes"] !== undefined && isLinkObject(candidate["nodes"])) return false;
+  if (candidate["edges"] !== undefined && isLinkObject(candidate["edges"])) return false;
+  if (
+    candidate["openExternalInNewTab"] !== undefined &&
+    typeof candidate["openExternalInNewTab"] !== "boolean"
+  ) {
+    return false;
+  }
   return (
-    candidate.nodes !== undefined ||
-    candidate.edges !== undefined ||
-    candidate.openExternalInNewTab !== undefined
+    candidate["nodes"] !== undefined ||
+    candidate["edges"] !== undefined ||
+    candidate["openExternalInNewTab"] !== undefined
   );
 }
 
@@ -281,6 +288,19 @@ export function svgIdPrefixOf(raw: string): string {
   return /^[a-zA-Z_]/.test(slug) ? slug : `d-${slug}`;
 }
 
+let svgInstanceCounter = 0;
+
+/**
+ * Fresh per-instance SVG `<defs>` ID prefix derived from a document ID.
+ *
+ * Guarantees that rendering the exact same document twice inline in one HTML
+ * page never produces colliding `<marker>` or `<mask>` IDs.
+ */
+export function nextSvgInstanceIdPrefix(raw: string): string {
+  svgInstanceCounter += 1;
+  return `${svgIdPrefixOf(raw)}-i${svgInstanceCounter}`;
+}
+
 /** Opening `<a ...><title>...</title>` markup for a validated link. */
 function openAnchor(
   link: DiagramEntityLink,
@@ -323,6 +343,228 @@ export function defaultExternalMarkPlacement(
   return stroke === undefined ? { x, y, size } : { x, y, size, stroke };
 }
 
+const EDGE_EXTERNAL_MARK_SIZE = 10;
+const EDGE_EXTERNAL_MARK_OFFSET = 4;
+
+/** Parse `"x1,y1 x2,y2 ..."` polyline points into vertices. */
+function parsePolylinePoints(raw: string): Vec2[] {
+  const nums = raw.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi);
+  if (nums === null || nums.length < 2) return [];
+  const points: Vec2[] = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) {
+    points.push({ x: Number(nums[i]!), y: Number(nums[i + 1]!) });
+  }
+  return points;
+}
+
+/** Extract polyline vertices from an SVG path `d` string (`M/m/L/l/H/h/V/v/Q/q/C/c/S/s/T/t/A/a`). */
+function parsePathPoints(d: string): Vec2[] {
+  const tokens = d.match(/[a-zA-Z]|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/g);
+  if (tokens === null) return [];
+  const points: Vec2[] = [];
+  let cmd = "";
+  let cx = 0;
+  let cy = 0;
+  let sx = 0;
+  let sy = 0;
+  let i = 0;
+  const nextNum = (): number => Number(tokens[i++] ?? 0);
+  const isNum = (tok: string | undefined): boolean => tok !== undefined && !/^[a-zA-Z]$/.test(tok);
+  while (i < tokens.length) {
+    const tok = tokens[i]!;
+    if (/^[a-zA-Z]$/.test(tok)) {
+      cmd = tok;
+      i += 1;
+      if (cmd === "Z" || cmd === "z") {
+        cx = sx;
+        cy = sy;
+        points.push({ x: cx, y: cy });
+        continue;
+      }
+    }
+    if (!isNum(tokens[i])) break;
+    switch (cmd) {
+      case "M":
+      case "L":
+      case "T":
+        cx = nextNum();
+        cy = nextNum();
+        if (cmd === "M") {
+          sx = cx;
+          sy = cy;
+          cmd = "L";
+        }
+        points.push({ x: cx, y: cy });
+        break;
+      case "m":
+      case "l":
+      case "t":
+        cx += nextNum();
+        cy += nextNum();
+        if (cmd === "m") {
+          sx = cx;
+          sy = cy;
+          cmd = "l";
+        }
+        points.push({ x: cx, y: cy });
+        break;
+      case "H":
+        cx = nextNum();
+        points.push({ x: cx, y: cy });
+        break;
+      case "h":
+        cx += nextNum();
+        points.push({ x: cx, y: cy });
+        break;
+      case "V":
+        cy = nextNum();
+        points.push({ x: cx, y: cy });
+        break;
+      case "v":
+        cy += nextNum();
+        points.push({ x: cx, y: cy });
+        break;
+      case "Q":
+      case "S":
+        nextNum();
+        nextNum();
+        cx = nextNum();
+        cy = nextNum();
+        points.push({ x: cx, y: cy });
+        break;
+      case "q":
+      case "s":
+        nextNum();
+        nextNum();
+        cx += nextNum();
+        cy += nextNum();
+        points.push({ x: cx, y: cy });
+        break;
+      case "C":
+        nextNum();
+        nextNum();
+        nextNum();
+        nextNum();
+        cx = nextNum();
+        cy = nextNum();
+        points.push({ x: cx, y: cy });
+        break;
+      case "c":
+        nextNum();
+        nextNum();
+        nextNum();
+        nextNum();
+        cx += nextNum();
+        cy += nextNum();
+        points.push({ x: cx, y: cy });
+        break;
+      case "A":
+        nextNum();
+        nextNum();
+        nextNum();
+        nextNum();
+        nextNum();
+        cx = nextNum();
+        cy = nextNum();
+        points.push({ x: cx, y: cy });
+        break;
+      case "a":
+        nextNum();
+        nextNum();
+        nextNum();
+        nextNum();
+        nextNum();
+        cx += nextNum();
+        cy += nextNum();
+        points.push({ x: cx, y: cy });
+        break;
+      default:
+        i += 1;
+        break;
+    }
+  }
+  return points;
+}
+
+/** Place the decorative north-east external arrow beside the geometric midpoint of an edge polyline. */
+export function defaultEdgeExternalMarkPlacementFromPoints(
+  points: readonly Vec2[],
+  stroke?: string,
+): ExternalMarkPlacement {
+  const size = EDGE_EXTERNAL_MARK_SIZE;
+  if (points.length === 0) {
+    return stroke === undefined ? { x: 0, y: 0, size } : { x: 0, y: 0, size, stroke };
+  }
+  if (points.length === 1) {
+    const p = points[0]!;
+    const x = r2(p.x + EDGE_EXTERNAL_MARK_OFFSET);
+    const y = r2(p.y - size - EDGE_EXTERNAL_MARK_OFFSET);
+    return stroke === undefined ? { x, y, size } : { x, y, size, stroke };
+  }
+  let total = 0;
+  const lengths: number[] = [];
+  for (let i = 0; i + 1 < points.length; i += 1) {
+    const seg = Math.hypot(points[i + 1]!.x - points[i]!.x, points[i + 1]!.y - points[i]!.y);
+    lengths.push(seg);
+    total += seg;
+  }
+  const half = total / 2;
+  let acc = 0;
+  let mx = points[0]!.x;
+  let my = points[0]!.y;
+  let dx = 1;
+  let dy = 0;
+  for (let i = 0; i < lengths.length; i += 1) {
+    const seg = lengths[i]!;
+    if (seg > 1e-6 && (acc + seg >= half || i === lengths.length - 1)) {
+      const t = Math.max(0, Math.min(1, (half - acc) / seg));
+      mx = points[i]!.x + (points[i + 1]!.x - points[i]!.x) * t;
+      my = points[i]!.y + (points[i + 1]!.y - points[i]!.y) * t;
+      dx = (points[i + 1]!.x - points[i]!.x) / seg;
+      dy = (points[i + 1]!.y - points[i]!.y) / seg;
+      break;
+    }
+    acc += seg;
+  }
+  // Pick the normal pointing upward (ny < 0), or rightward (nx > 0) for vertical shafts.
+  let nx = -dy;
+  let ny = dx;
+  if (ny > 1e-6 || (Math.abs(ny) <= 1e-6 && nx < 0)) {
+    nx = -nx;
+    ny = -ny;
+  }
+  const offset = size / 2 + EDGE_EXTERNAL_MARK_OFFSET;
+  const x = r2(mx + nx * offset - size / 2);
+  const y = r2(my + ny * offset - size / 2);
+  return stroke === undefined ? { x, y, size } : { x, y, size, stroke };
+}
+
+function defaultEdgeExternalMarkPlacement(
+  hitPoints: string | undefined,
+  hitPathD: string | undefined,
+  innerSvg: string,
+): ExternalMarkPlacement {
+  if (hitPoints !== undefined && hitPoints.length > 0) {
+    const pts = parsePolylinePoints(hitPoints);
+    if (pts.length > 0) return defaultEdgeExternalMarkPlacementFromPoints(pts);
+  }
+  if (hitPathD !== undefined && hitPathD.length > 0) {
+    const pts = parsePathPoints(hitPathD);
+    if (pts.length > 0) return defaultEdgeExternalMarkPlacementFromPoints(pts);
+  }
+  const dMatch = /\bd="([^"]+)"/.exec(innerSvg);
+  if (dMatch?.[1] !== undefined) {
+    const pts = parsePathPoints(dMatch[1]);
+    if (pts.length > 0) return defaultEdgeExternalMarkPlacementFromPoints(pts);
+  }
+  const ptsMatch = /\bpoints="([^"]+)"/.exec(innerSvg);
+  if (ptsMatch?.[1] !== undefined) {
+    const pts = parsePolylinePoints(ptsMatch[1]);
+    if (pts.length > 0) return defaultEdgeExternalMarkPlacementFromPoints(pts);
+  }
+  return { x: 0, y: 0, size: EDGE_EXTERNAL_MARK_SIZE };
+}
+
 export interface WrapSvgNodeOptions {
   /** Validated link target. */
   readonly link: DiagramEntityLink;
@@ -338,6 +580,12 @@ export interface WrapSvgNodeOptions {
   readonly policy?: DiagramLinkPolicy;
   /** Optional semantic entity ID attribute for tracing (`data-link-entity`). */
   readonly entityId?: string;
+  /**
+   * When true, embeds `<style>${DIAGRAM_LINK_FOCUS_CSS}</style>` inside the
+   * linked fragment so standalone cards carry their own visible focus styling
+   * without requiring host-injected CSS.
+   */
+  readonly includeFocusStyle?: boolean;
 }
 
 /**
@@ -351,6 +599,7 @@ export function wrapSvgNodeWithLink(innerSvg: string, options: WrapSvgNodeOption
   const link = validateDiagramLink(options.link, options.entityId);
   if (containsSvgAnchor(innerSvg)) return innerSvg;
   const extra = options.entityId === undefined ? "" : ` data-link-entity="${escapeLinkXml(options.entityId)}"`;
+  const style = options.includeFocusStyle === true ? `<style>${DIAGRAM_LINK_FOCUS_CSS}</style>` : "";
   const mark =
     link.external === true
       ? renderExternalLinkMark(options.externalMark ?? defaultExternalMarkPlacement(options.rect))
@@ -367,7 +616,7 @@ export function wrapSvgNodeWithLink(innerSvg: string, options: WrapSvgNodeOption
           const rx = r2(options.focusRx ?? 5);
           return `<rect class="diagram-focus-ring" x="${x}" y="${y}" width="${width}" height="${height}" rx="${rx}" fill="none" pointer-events="none" aria-hidden="true"/>`;
         })();
-  return `${openAnchor(link, "diagram-entity-link", options.policy, extra)}${innerSvg}${mark}${focus}</a>`;
+  return `${openAnchor(link, "diagram-entity-link", options.policy, extra)}${style}${innerSvg}${mark}${focus}</a>`;
 }
 
 export interface WrapSvgEdgeOptions {
@@ -376,6 +625,8 @@ export interface WrapSvgEdgeOptions {
   /** Hit geometry as an SVG path `d` string, or a polyline `points` string. */
   readonly hitPathD?: string;
   readonly hitPoints?: string;
+  /** Placement of the decorative external arrow when `link.external === true`. */
+  readonly externalMark?: ExternalMarkPlacement;
   /** Optional link policy (`openExternalInNewTab`). */
   readonly policy?: DiagramLinkPolicy;
   /** Optional semantic relation ID attribute (`data-link-relation`). */
@@ -387,8 +638,8 @@ export interface WrapSvgEdgeOptions {
  * in one native SVG `<a href="…">`.
  *
  * When `innerSvg` is empty (branch-only hit overlay for a comb member whose
- * full shaft stays painted outside), emits only the branch hit stroke and focus
- * halo inside the anchor. Refuses nested anchors.
+ * full shaft stays painted outside), emits only the branch hit stroke, focus
+ * halo, and optional external-link arrow inside the anchor. Refuses nested anchors.
  */
 export function wrapSvgEdgeWithLink(innerSvg: string, options: WrapSvgEdgeOptions): string {
   const link = validateDiagramLink(options.link, options.relationId);
@@ -406,7 +657,13 @@ export function wrapSvgEdgeWithLink(innerSvg: string, options: WrapSvgEdgeOption
     focus = `<polyline class="diagram-edge-focus" points="${safePts}" fill="none" stroke="none" pointer-events="none" aria-hidden="true"/>`;
   }
   if (innerSvg.length === 0 && hit.length === 0) return "";
-  return `${openAnchor(link, "diagram-entity-link diagram-edge-link", options.policy, extra)}${hit}${focus}${innerSvg}</a>`;
+  const mark =
+    link.external === true
+      ? renderExternalLinkMark(
+          options.externalMark ?? defaultEdgeExternalMarkPlacement(options.hitPoints, options.hitPathD, innerSvg),
+        )
+      : "";
+  return `${openAnchor(link, "diagram-entity-link diagram-edge-link", options.policy, extra)}${hit}${focus}${innerSvg}${mark}</a>`;
 }
 
 /** True when two links describe the exact same destination, label and external flag. */
