@@ -12,17 +12,18 @@
  *   up gap before it gives up scale: relation strokes and heads are world units too, and a sheet
  *   shown at 0.15 paints them a third of a CSS px wide;
  * - `routeArchimateSheet` docks and routes the relations of the placed cards with the layout
- *   engine's own stages (`dockEdges`, `routeEdges`): one port per relation end — one per
- *   semantic fan — spread along the card side in the order of the opposite ends, and routes that
- *   go round the cards. It is an adapter, not a router: a host grid gets what an archimate@2
- *   scene gets.
+ *   engine's own stages (`dockEdges`, `allocateTrays`, `routeEdges`): one port per relation
+ *   end — one per semantic fan — spread along the card side in the order of the opposite ends, and
+ *   routes that go round the cards on tracks of their own in the gaps between the rows and the
+ *   columns. It is an adapter, not a router: a host grid gets what an archimate@2 scene gets.
  */
 import type { EntityRef, PortSide, RelationRef } from "@sentropic/diagram-core";
 import { ARCHIMATE_CARD, ARCHIMATE_GAP } from "../layout/archimateGeometry.js";
 import { dockEdges, type Dock, type FanEnd } from "../layout/dock.js";
 import type { LayoutGraph, LayoutNode } from "../layout/graph.js";
-import { routeEdges, type NoTravelStrips, type RouteRequest } from "../layout/route.js";
+import { routeEdges, type NoTravelStrips, type RouteGate, type RouteRequest } from "../layout/route.js";
 import { DEFAULT_ROUTE_BORDER_CLEARANCE, DEFAULT_ROUTE_SPACING } from "../layout/routeSpacing.js";
+import { allocateTrays, discoverTrays } from "../layout/trays.js";
 import { DEFAULT_LAYOUT_METRICS } from "../layout/types.js";
 import type { Rect, Vec2 } from "../transform.js";
 import { ARCHIMATE_SPARX_GEOMETRY, archimateRelationHeadHalfWidths, archimateTextOverflow, type ArchimateSparxNodeInput, type ArchimateSparxType } from "./archimate-sparx.js";
@@ -199,9 +200,10 @@ export interface ArchimateSheetRouteInput {
    */
   readonly bounds?: Rect;
   /**
-   * False keeps the L1 behaviour: every relation end on the side that faces the other card. True
-   * or absent: sides chosen for the fewest turns, and a side over capacity gives its outermost
-   * ends to a free side. (Named for the cable trays the routes are laid in next.)
+   * False keeps the L1 behaviour: every relation end on the side that faces the other card, and
+   * every route searched one relation at a time. True or absent: sides chosen for the fewest
+   * turns, a side over capacity gives its outermost ends to a free side, and every relation gets
+   * a track of its own in the trays between the rows and the columns.
    */
   readonly trays?: boolean;
 }
@@ -222,6 +224,19 @@ export interface ArchimateSheetFan {
   readonly relations: readonly string[];
 }
 
+/** A gap between two rows or two columns that carries more routes than it holds `spacing` apart. */
+export interface ArchimateSheetTrayDemand {
+  /** `root:h<row>` (the gap under that row of cards) or `root:v<column>` (the gap right of that column). */
+  readonly tray: string;
+  readonly horizontal: boolean;
+  /** The gap as placed, the routes it carries side by side, and the pitch they were tightened to. */
+  readonly gap: number;
+  readonly tracks: number;
+  readonly pitch: number;
+  /** The gap that would carry them `spacing` apart: what the host can give the row or the column. */
+  readonly required: number;
+}
+
 export interface ArchimateSheetRoutes {
   /** One orthogonal route per relation, from its source port to its target port. */
   readonly routes: ReadonlyMap<string, readonly Vec2[]>;
@@ -234,12 +249,31 @@ export interface ArchimateSheetRoutes {
   readonly fans: readonly ArchimateSheetFan[];
   /** Pairs of `frames` (by index) whose boxes overlap without one holding the other. */
   readonly bandOverlaps: readonly (readonly [number, number])[];
+  /**
+   * The gaps that are too narrow for the relations that naturally run in them — each on its
+   * shortest route with the fewest turns — widest shortfall first. Empty when every relation
+   * travels `spacing` away from its neighbours.
+   */
+  readonly demands: readonly ArchimateSheetTrayDemand[];
+  /**
+   * What `demands` asks of a uniform grid: the room to add to every gap between two columns, and to
+   * every gap between two rows, for the sheet to route with no demand left. A host that places its
+   * cards again with these (capped as it sees fit) and routes once more closes the loop.
+   */
+  readonly growth: { readonly columnGap: number; readonly rowGap: number };
 }
 
 /** Straight run kept at each end of a route: the longest relation head (18) and a visible shaft. */
 const SHEET_HEAD_RUN = 24;
 /** Distance a track keeps from a frame wall, a title band, a tab and the edge of the sheet: it crosses them, it never hugs them. */
 const SHEET_WALL_CLEARANCE = 8;
+/**
+ * Travel beside another relation, closer than `spacing`, that is worth one more turn — in
+ * spacings. Under it a relation stays in the gap its shortest route takes; over it, it goes round
+ * by a free gap. Measured on 113 client sheets: 25 gives the fewest crossings.
+ */
+const SHEET_CROWDING_RUN = 25;
+
 /** The relation types whose members share one head, and the end that carries it. */
 const SHEET_FAN_END: Readonly<Record<string, "source" | "target">> = Object.freeze({ composition: "source", aggregation: "source", specialization: "target" });
 
@@ -257,9 +291,11 @@ const OPPOSITE: Readonly<Record<PortSide, PortSide>> = { north: "south", south: 
  * Ports: every relation end takes its own port, the members of a semantic fan one port together.
  * The ports of a side are spread symmetrically about its centre, `spacing` apart, in the order
  * of the opposite ends; a side with more ends than it holds gives the outermost to a free side.
- * Routes: orthogonal, round every card, `spacing` apart, inside the sheet; a frame wall and a
- * title band are crossed, never followed. These are the stages the layout engine runs for an
- * archimate@2 scene (`dockEdges` in fixed-box mode, `routeEdges`).
+ * Routes: orthogonal, round every card. Every run between two turns owns a track in the tray it
+ * lies in — the gap between two rows or two columns — ordered so that two relations cross only
+ * when their ends force them to, and `spacing` apart while the tray has the room. These are the
+ * stages the layout engine runs for an archimate@2 scene (`dockEdges` in fixed-box mode,
+ * `allocateTrays`, `routeEdges`).
  *
  * A frame tab can sit right over a card side (the tab of a frame over its first card): a port there
  * has no room for its head. An end whose straight run would enter a barrier moves to the side of
@@ -514,7 +550,7 @@ export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateS
     });
     return {
       routes: new Map([...routed.routes].map(([id, points]) => [id as unknown as string, points])),
-      obstructed: asStrings(routed.obstructed), crowded, escaped: [], fans, bandOverlaps,
+      obstructed: asStrings(routed.obstructed), crowded, escaped: [], fans, bandOverlaps, demands: [], growth: { columnGap: 0, rowGap: 0 },
     };
   }
 
@@ -523,16 +559,45 @@ export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateS
     ...(barriers.length === 0 ? {} : { barriers, barrierClearance: SHEET_WALL_CLEARANCE }),
     ...(frames.length === 0 ? {} : { noTravel: closed, noTravelClearance: SHEET_WALL_CLEARANCE }),
   };
-  /** One search: every relation held inside the sheet, but the `released` ones. */
-  const pass = (released: ReadonlySet<RelationRef>) => ({
-    routed: routeEdges({ ...shared, requests: graph.edges.map((edge) => requestOf(edge, !released.has(edge.id))), routeSpacing: spacing }),
+  const trays = discoverTrays({
+    obstacles: cards, clearance, closed, closedClearance: SHEET_WALL_CLEARANCE, solid: barriers, solidClearance: SHEET_WALL_CLEARANCE,
+    ...(envelope === undefined ? {} : { bounds: envelope }),
   });
+  /**
+   * One pass: the turns of every relation, the tracks the trays give them, then the routes on
+   * those tracks. The turns come from a first search that owns no track yet: the fewest turns,
+   * a relation leaving a full gap for a free one when the way round is worth it
+   * (`SHEET_CROWDING_RUN`), never refused a gap for want of room — the trays say what room is
+   * missing. `released` relations may leave the sheet.
+   */
+  const pass = (released: ReadonlySet<RelationRef>) => {
+    const requests = graph.edges.map((edge) => requestOf(edge, !released.has(edge.id)));
+    const coarse = routeEdges({ ...shared, requests, routeSpacing: spacing, crowding: SHEET_CROWDING_RUN * spacing });
+    const blockedCoarse = new Set(coarse.obstructed);
+    const allocation = allocateTrays({
+      trays, spacing,
+      routes: requests.filter((request) => !blockedCoarse.has(request.id)).map((request) => {
+        const fan = fanEnds.get(request.id);
+        return {
+          id: request.id, points: coarse.routes.get(request.id)!, startStub: SHEET_HEAD_RUN, endStub: SHEET_HEAD_RUN,
+          ...(fan === undefined ? {} : { fan: { key: fan.key, end: fan.end } }),
+        };
+      }),
+    });
+    const gated = requests.map((request): RouteRequest => {
+      const gates: readonly RouteGate[] | undefined = allocation.gates.get(request.id);
+      return gates === undefined ? request : { ...request, gates };
+    });
+    const routed = routeEdges({ ...shared, requests: gated, routeSpacing: spacing });
+    return { allocation, routed };
+  };
   let outcome = pass(new Set());
   if (outcome.routed.obstructed.length > 0 && envelope !== undefined) {
     // A relation with no route inside the sheet is tried once more round the outside, before the elbow is kept.
     const retry = pass(new Set(outcome.routed.obstructed));
     if (retry.routed.obstructed.length < outcome.routed.obstructed.length) outcome = retry;
   }
+  const demands = outcome.allocation.demands;
   const escaped: string[] = [];
   if (envelope !== undefined) {
     for (const [id, points] of outcome.routed.routes) {
@@ -544,6 +609,11 @@ export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateS
   return {
     routes: new Map([...outcome.routed.routes].map(([id, points]) => [id as unknown as string, points])),
     obstructed: asStrings(outcome.routed.obstructed), crowded, escaped: escaped.sort(), fans, bandOverlaps,
+    demands: [...demands].sort((left, right) => (right.required - right.gap) - (left.required - left.gap) || (left.tray < right.tray ? -1 : 1)),
+    growth: {
+      columnGap: Math.max(0, ...demands.filter((demand) => !demand.horizontal).map((demand) => demand.required - demand.gap)),
+      rowGap: Math.max(0, ...demands.filter((demand) => demand.horizontal).map((demand) => demand.required - demand.gap)),
+    },
   };
 }
 
