@@ -8,6 +8,7 @@ import {
   type SemanticDocument,
 } from "@sentropic/diagram-core";
 import type { LineMeasurer } from "../layout/measure.js";
+import { normaliseLegendLocale } from "./linkLegend.js";
 import {
   computeProcessStepNumbers,
   measureProcessStepBox,
@@ -309,9 +310,28 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
   return `<g class="st-diagramProcessBox" data-process-variant="${escapeProcessXml(box.variant)}"${categoryAttr}><title>${escapeProcessXml(box.title)}</title>${shapeSvg}${badgeSvg}${textSvg}</g>`;
 }
 
-/** Accessible HTML step table fallback shared by static SVG dossiers and framework hosts. */
-export function renderProcessTable(document: SemanticDocument): string {
+/** Chrome of the accessible step table, per supported page locale. */
+const PROCESS_TABLE_STRINGS = {
+  en: {
+    summary: "Process steps and transitions",
+    caption: "Process flow",
+    columns: ["Step", "Lane", "Action", "Next / Condition"],
+  },
+  fr: {
+    summary: "Étapes et transitions",
+    caption: "Flux du processus",
+    columns: ["Étape", "Couloir", "Action", "Suivant / Condition"],
+  },
+} as const;
+
+/**
+ * Accessible HTML step table fallback shared by static SVG dossiers and framework hosts.
+ * `locale` is the page or host language tag: when it names a supported locale it
+ * wins, and the table chrome is written in that locale instead of English.
+ */
+export function renderProcessTable(document: SemanticDocument, locale?: string): string {
   const e = escapeProcessXml;
+  const strings = PROCESS_TABLE_STRINGS[normaliseLegendLocale(locale) ?? "en"];
   const entities = Object.values(document.entities).sort((a, b) => byCodeUnit(a.id, b.id));
   const steps = entities.filter((entity) => entity.type === "step");
   const stepNumbers = computeProcessStepNumbers(document, steps);
@@ -375,8 +395,8 @@ export function renderProcessTable(document: SemanticDocument): string {
   }
 
   return (
-    `<details class="st-diagramProcessTable"><summary>Process steps and transitions</summary>` +
-    `<table><caption>Process flow</caption><thead><tr><th scope="col">Step</th><th scope="col">Lane</th><th scope="col">Action</th><th scope="col">Next / Condition</th></tr></thead><tbody>${rows}</tbody></table>` +
+    `<details class="st-diagramProcessTable"><summary>${e(strings.summary)}</summary>` +
+    `<table><caption>${e(strings.caption)}</caption><thead><tr><th scope="col">${e(strings.columns[0])}</th><th scope="col">${e(strings.columns[1])}</th><th scope="col">${e(strings.columns[2])}</th><th scope="col">${e(strings.columns[3])}</th></tr></thead><tbody>${rows}</tbody></table>` +
     `</details>`
   );
 }

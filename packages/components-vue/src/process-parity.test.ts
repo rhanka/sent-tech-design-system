@@ -80,6 +80,35 @@ function processFixture(): SemanticDocument {
 }
 
 describe("process@1 Svelte / Vue / static SVG parity (L1e)", () => {
+  it("writes the step table in the host locale, in both framework hosts", async () => {
+    const doc = processFixture();
+    const presentation = {
+      contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+      entities: {},
+      legends: {},
+      categoryTokens: [],
+    };
+    const props = {
+      document: doc,
+      presentation,
+      registry: m3ProfileRegistry as DiagramSceneFigureProps["registry"],
+      bindings: shippedExecutorBindings as DiagramSceneFigureProps["bindings"],
+      measureLines: cardLineMeasurer(),
+      title: "Parity process",
+      locale: "fr-FR",
+    };
+    const vue = mount(VueFigure, { props, attachTo: document.body });
+    try {
+      await nextTick();
+      const vueTable = vue.find(".st-diagramProcess-fallback");
+      expect(vueTable.html()).toContain("Étapes et transitions");
+      expect(vueTable.html()).toContain("Suivant / Condition");
+      expect(vueTable.html()).not.toContain("Process steps and transitions");
+    } finally {
+      vue.unmount();
+    }
+  });
+
   it("renders identical DOM, geometry, and step table across Svelte, Vue, and renderSceneSvg", async () => {
     const doc = processFixture();
     const presentation = {

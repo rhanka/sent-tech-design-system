@@ -71,4 +71,21 @@ describe("process@1 Svelte host", () => {
     expect(root.querySelector("[data-toggle]")).toBeNull();
     expect(root.querySelectorAll(".st-diagramProcess-fallback details.st-diagramProcessTable tbody tr")).toHaveLength(4);
   });
+
+  it("writes the step table in the page locale, not in the inferred one", async () => {
+    const mounted = render(DiagramSceneFigure, {
+      document: processBranchingWithLanes(),
+      presentation: { contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, entities: {}, legends: {}, categoryTokens: [] },
+      registry: m3ProfileRegistry as DiagramSceneFigureProps["registry"],
+      bindings: shippedExecutorBindings as DiagramSceneFigureProps["bindings"],
+      title: "Branching process",
+      locale: "fr-FR",
+    });
+    await tick();
+    const table = mounted.container.querySelector(".st-diagramProcess-fallback details.st-diagramProcessTable");
+    expect(table?.querySelector("summary")?.textContent).toBe("Étapes et transitions");
+    expect([...table!.querySelectorAll("thead th")].map((cell) => cell.textContent))
+      .toEqual(["Étape", "Couloir", "Action", "Suivant / Condition"]);
+    expect(mounted.container.textContent).not.toContain("Process steps and transitions");
+  });
 });

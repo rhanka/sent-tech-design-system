@@ -2,9 +2,9 @@
 import { computed } from 'vue';
 import { renderDataFlowTable, renderErdTable, renderProcessTable, renderStateTable } from '@sentropic/diagram-canvas';
 import { sceneTextRows, type SceneModel, type DiagramSceneFigureProps } from '@sentropic/diagram-canvas/diagramSceneModel';
-const props = defineProps<{ scene: SceneModel | undefined; document: DiagramSceneFigureProps['document']; containsLabel?: string }>();
+const props = defineProps<{ scene: SceneModel | undefined; document: DiagramSceneFigureProps['document']; containsLabel?: string; locale?: string }>();
 const erdTable = computed(() => props.document.profileRefs.includes('erd@1') ? renderErdTable(props.document) : '');
-const processTable = computed(() => props.document.profileRefs.includes('process@1') ? renderProcessTable(props.document) : '');
+const processTable = computed(() => props.document.profileRefs.includes('process@1') ? renderProcessTable(props.document, props.locale) : '');
 const dataFlowTable = computed(() => props.document.profileRefs.includes('dataflow@1') ? renderDataFlowTable(props.document) : '');
 const stateTable = computed(() => props.document.profileRefs.includes('state@1') ? renderStateTable(props.document) : '');
 const rows = computed(() => props.scene === undefined ? [] : sceneTextRows(props.scene, props.document, props.containsLabel === undefined ? undefined : { contains: props.containsLabel }));

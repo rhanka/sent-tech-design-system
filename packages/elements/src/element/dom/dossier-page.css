@@ -34,6 +34,9 @@
   width: auto;
   max-width: 100%;
   height: auto;
+  /* A wide drawing is narrower than a 1440 px reading page: centre it instead
+     of pinning it to the left edge with a ~470 px gutter on the right. */
+  margin-inline: auto;
 }
 
 /* Dense expanded scenes keep their native (floor-scale) width and scroll
@@ -158,6 +161,8 @@
 .st-dossier__diagramFallback {
   max-width: 100%;
   height: auto;
+  /* The noscript and print drawing is narrower than the page it sits in. */
+  margin-inline: auto;
 }
 
 .st-dossier__diagramLive :is(.st-diagramProcessTable, .st-diagramDataFlowTable, .st-diagramErdTable) {

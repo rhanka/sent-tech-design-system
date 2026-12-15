@@ -299,6 +299,12 @@ export interface LayoutOptions {
   readonly legend?: import("../presentation/linkLegend.js").LinkLegendAnchor;
   readonly legendTitle?: string;
   readonly legendLabels?: Readonly<Record<string, string>>;
+  /**
+   * Page or host language tag (`fr`, `fr-FR`, `en`). A supported locale wins
+   * over the legend locale inferred from the authored titles, so a French page
+   * never measures English legend labels it will not paint.
+   */
+  readonly locale?: string;
 }
 
 /** The outcome of the L-R5 / L-R7 decision for one call. Derived, never persisted. */

@@ -23,14 +23,14 @@ export interface DiagramCompanion {
   readonly views: Record<string, unknown>;
 }
 
-export function prepareDossierDiagramFromViews(section: DiagramNode, derived?: DiagramCompanion) {
+export function prepareDossierDiagramFromViews(section: DiagramNode, derived?: DiagramCompanion, locale?: string) {
   const sceneInput = section.scene ?? derived?.scene;
   if (sceneInput === undefined) {
     throw new DossierDiagramError(section.id, "diagram-views-invalid", "A scene or a views companion is required");
   }
   const scene = readDossierScene(section.id, sceneInput);
   const title = diagramTitle(section);
-  const diagram = prepareDossierDiagram(section.id, title, scene);
+  const diagram = prepareDossierDiagram(section.id, title, scene, locale === undefined ? {} : { locale });
   const { expanded, folded } = diagram;
   if (derived !== undefined &&
       (canonicalJson(derived.scene) !== canonicalJson(scene) ||

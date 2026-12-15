@@ -67,6 +67,12 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     rowPack?: RowPackOptions;
     /** L-R7 report width. The measured path never re-packs on it (D-3). */
     targetWidth?: number;
+    /**
+     * Page or host language tag (`fr`, `fr-FR`, `en`). A supported locale wins
+     * over the inferred one: legend, role legend and the accessible step table
+     * are written in it.
+     */
+    locale?: string;
     /** Card text measurer, shared by the cards, the zones and the layout. */
     measure?: CardLineMeasure;
     iconBindings?: import("./diagramSceneModel.js").SceneIconBindings;
