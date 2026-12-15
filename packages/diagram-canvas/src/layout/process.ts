@@ -487,15 +487,24 @@ interface PlacedGeometry {
   readonly unroutedEdges?: readonly string[];
   /** Relation ids whose label stayed unplaced because the label budget ran out (wrapped layout only). */
   readonly labelBudgetExceededLabels?: readonly string[];
+  /**
+   * Widest rank band along the cross axis, before the route corridors widen the
+   * frame: the room a rank's siblings need side by side. This — not `width` — is
+   * what decides restacking, because a corridor or a back-edge lane never means
+   * the siblings no longer fit their band.
+   */
+  readonly bandWidth?: number;
   /** True when the mandatory routing grid alone exceeded the hard node cap (wrapped layout only). */
   readonly gridBudgetExceeded?: boolean;
 }
 
 /**
- * F2 narrow stacking: when a TB layout is wider than the phone `targetWidth`,
+ * F2 narrow stacking: when a rank band does not fit the phone `targetWidth`,
  * stack lanes/chains vertically in a single column so the narrow viewBox fits
  * ~430 px with `xmin >= -2`. Steps are ordered by weakly connected chain
- * (then rank), centred on the widest box; edges get a short orthogonal jog.
+ * (then rank), centred on the widest box; an edge whose endpoints are adjacent
+ * gets a short orthogonal jog, and a skip edge leaves the column through a
+ * lateral lane rather than through the cards in between.
  */
 function stackProcessNarrow(
   steps: readonly Entity[],
@@ -577,25 +586,89 @@ function stackProcessNarrow(
     }
   }
   const waypointsByRelation = new Map<string, readonly Vec2[]>();
+  const s = PROCESS_LAYOUT_SPACING;
+  /**
+   * A stacked column puts every step on one axis, so a skip edge has no free
+   * vertical channel between its endpoints: docking both centres and jogging at
+   * the midpoint runs straight through every card in between — the 320 px
+   * diamond's `start -> B` crossed `A`. Such an edge leaves the column instead,
+   * dropping into the free band under its source, running down a lateral lane
+   * right of every card, and re-entering through the free band above its target.
+   * Every segment then lies in a band no card occupies.
+   */
+  const crossesCard = (from: Vec2, to: Vec2, own: ReadonlySet<EntityRef>): boolean => {
+    const left = Math.min(from.x, to.x);
+    const right = Math.max(from.x, to.x);
+    const top = Math.min(from.y, to.y);
+    const bottom = Math.max(from.y, to.y);
+    for (const [id, rect] of stepRects) {
+      if (own.has(id)) continue;
+      if (
+        left < rect.x + rect.width - 0.5 &&
+        right > rect.x + 0.5 &&
+        top < rect.y + rect.height - 0.5 &&
+        bottom > rect.y + 0.5
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+  const clears = (route: readonly Vec2[], own: ReadonlySet<EntityRef>): boolean => {
+    for (let index = 1; index < route.length; index += 1) {
+      if (crossesCard(route[index - 1]!, route[index]!, own)) return false;
+    }
+    return true;
+  };
+  const cardRight = [...stepRects.values()].reduce((right, rect) => Math.max(right, rect.x + rect.width), 1);
+  const blocked: { readonly edge: { readonly id: string; readonly from: EntityRef; readonly to: EntityRef }; readonly own: ReadonlySet<EntityRef>; readonly start: Vec2; readonly end: Vec2; readonly span: number }[] = [];
   for (const edge of edges) {
     const r1 = stepRects.get(edge.from);
     const r2 = stepRects.get(edge.to);
     if (r1 === undefined || r2 === undefined) continue;
     const start: Vec2 = { x: r1.x + r1.width / 2, y: r1.y + r1.height };
     const end: Vec2 = { x: r2.x + r2.width / 2, y: r2.y };
-    if (Math.abs(start.x - end.x) <= 1e-6) {
-      waypointsByRelation.set(edge.id, [start, end]);
-    } else {
-      const midY = (start.y + end.y) / 2;
-      waypointsByRelation.set(edge.id, [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end]);
+    const own = new Set<EntityRef>([edge.from, edge.to]);
+    const midY = (start.y + end.y) / 2;
+    const route: Vec2[] =
+      Math.abs(start.x - end.x) <= 1e-6 && clears([start, end], own)
+        ? [start, end]
+        : [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end];
+    if (clears(route, own)) {
+      waypointsByRelation.set(edge.id, route);
+      continue;
     }
+    if (end.y - start.y <= s.rankGap) {
+      // No free band below the source to escape through (self-loop): keep the
+      // jog and let the pair stay as it was.
+      waypointsByRelation.set(edge.id, route);
+      continue;
+    }
+    blocked.push({ edge, own, start, end, span: end.y - start.y });
   }
+  // Shortest jump innermost: a lane only has to clear the cards it passes.
+  blocked.sort((left, right) => left.span - right.span || byCodeUnit(left.edge.id, right.edge.id));
+  let frameWidth = maxWidth;
+  blocked.forEach((item, track) => {
+    const laneX = cardRight + s.corridorGap * (track + 1);
+    const outY = item.start.y + s.rankGap / 2;
+    const inY = item.end.y - s.rankGap / 2;
+    waypointsByRelation.set(item.edge.id, [
+      item.start,
+      { x: item.start.x, y: outY },
+      { x: laneX, y: outY },
+      { x: laneX, y: inY },
+      { x: item.end.x, y: inY },
+      item.end,
+    ]);
+    frameWidth = Math.max(frameWidth, laneX + s.corridorGap);
+  });
   return {
     direction: "top-to-bottom",
     stepRects,
     laneRects,
     waypointsByRelation,
-    width: Math.max(1, maxWidth),
+    width: Math.max(1, frameWidth),
     height: Math.max(1, height),
   };
 }
@@ -1532,6 +1605,7 @@ function buildGeometryForDirection(
     waypointsByRelation,
     width: lr ? alongExtent : crossExtent,
     height: lr ? crossExtent : alongExtent,
+    bandWidth: mainCrossExtent,
   };
 }
 
@@ -1738,7 +1812,14 @@ export function layoutProcess(
   // routing, while stacking them into one reading column merges the branches
   // into a chain and drags every skip edge across the card in between. Only a
   // band that does not fit its target stacks — that is what stacking is for.
-  if (chosenDirection === "top-to-bottom" && options.targetWidth <= 390 && placed.width > options.targetWidth) {
+  // The test is the band (`bandWidth`), never the frame: a back-edge corridor
+  // or a lateral lane widens the frame past the target while the siblings still
+  // fit their band, and restacking them then merges the branches for free.
+  if (
+    chosenDirection === "top-to-bottom" &&
+    options.targetWidth <= 390 &&
+    (placed.bandWidth ?? placed.width) > options.targetWidth
+  ) {
     const stacked = stackProcessNarrow(
       steps,
       lanes,

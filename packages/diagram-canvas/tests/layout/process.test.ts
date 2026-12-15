@@ -631,6 +631,143 @@ describe("layout/process.ts (L1b)", () => {
     }
   });
 
+  it("routes the start -> B edge around A when the 320 px band cannot hold both siblings", () => {
+    const base = createDocument({ documentId: documentRef("phone-branch-320"), profileRefs: [PROCESS_PROFILE_ID] });
+    const stepEntity = (id: string, name: string, kind: string): SemanticDocument["entities"][string] => ({
+      id: entityRef(id),
+      profile: PROCESS_PROFILE_ID,
+      type: "step",
+      attributes: { name: text(name), kind: enumeration(kind) },
+    });
+    const transition = (from: string, to: string): SemanticDocument["relations"][string] => ({
+      id: relationRef(`${from}.${to}`),
+      profile: PROCESS_PROFILE_ID,
+      type: "transition",
+      endpoints: [
+        { role: "source", target: entityRef(from) },
+        { role: "target", target: entityRef(to) },
+      ],
+      attributes: {},
+    });
+    // r4 review P1. The siblings measure 160 px (`ABCDEFGHIJKLMNO`) and 144 px
+    // (`B`), so their band is 160 + 24 + 144 = 328 px: 8 px past the 320 px
+    // target (the shaped boxes this flow used before the 16:9 card took 314 px
+    // and stayed two-up). Restacking is the right answer for a band that does
+    // not fit, but the skip edge used to dock both centres and jog at its own
+    // midpoint, which runs straight through A.
+    const doc: SemanticDocument = {
+      ...base,
+      entities: {
+        "entity:start": stepEntity("start", "Départ", "start"),
+        "entity:a": stepEntity("a", "ABCDEFGHIJKLMNO", "task"),
+        "entity:b": stepEntity("b", "B", "task"),
+        "entity:end": stepEntity("end", "Fin", "end"),
+      },
+      relations: {
+        "relation:start.a": transition("start", "a"),
+        "relation:start.b": transition("start", "b"),
+        "relation:a.end": transition("a", "end"),
+        "relation:b.end": transition("b", "end"),
+      },
+      extensions: [createProcessFlowExtension({ numbered: false })],
+    };
+    const result = layoutProcess(doc, baseOptions(320));
+    expect(result.status).toBe("laid-out");
+    if (result.status !== "laid-out") return;
+    const occurrence = (id: string) => result.view.entityOccurrences[`occurrence:e.${id}`]!.geometry;
+    expect(occurrence("a")).toMatchObject({ width: 160, height: 90 });
+    expect(occurrence("b")).toMatchObject({ width: 144, height: 81 });
+    // Evidence for the stacked column: the 328 px band overflows the target, so
+    // the siblings really do leave one band (this is not a routing-only fix).
+    const band = occurrence("a").width + PROCESS_LAYOUT_SPACING.siblingGap + occurrence("b").width;
+    expect(band).toBe(328);
+    expect(band).toBeGreaterThan(320);
+    expect(occurrence("a").y).not.toBe(occurrence("b").y);
+    const cards = ["start", "a", "b", "end"].map((id) => occurrence(id));
+    for (const [relationId, relation] of Object.entries(result.view.relationOccurrences)) {
+      const route = relationRoute(result.view, relation.id) ?? [];
+      expect(route.length, relationId).toBeGreaterThan(1);
+      for (const card of cards) {
+        for (let index = 1; index < route.length; index += 1) {
+          expect(segmentCrossesRectInterior(route[index - 1]!, route[index]!, card), `${relationId} crosses a card`).toBe(false);
+        }
+      }
+    }
+    // ... and it bypasses A outside the card column instead of squeezing past
+    // its edge: the column is 160 px wide, the start -> b lane runs right of it.
+    const columnRight = Math.max(...cards.map((card) => card.x + card.width));
+    const startToB = relationRoute(result.view, result.view.relationOccurrences["occurrence:r.start.b"]!.id) ?? [];
+    expect(Math.max(...startToB.map((point) => point.x))).toBeGreaterThan(columnRight);
+    expect(result.fit.width).toBeGreaterThanOrEqual(Math.max(...startToB.map((point) => point.x)));
+    expect(result.fit.width).toBeLessThanOrEqual(320);
+  });
+
+  it("keeps a two-up band when only a back-edge corridor overflows the target", () => {
+    const base = createDocument({ documentId: documentRef("phone-band-corridor"), profileRefs: [PROCESS_PROFILE_ID] });
+    const stepEntity = (id: string, name: string, kind: string): SemanticDocument["entities"][string] => ({
+      id: entityRef(id),
+      profile: PROCESS_PROFILE_ID,
+      type: "step",
+      attributes: { name: text(name), kind: enumeration(kind) },
+    });
+    const transition = (from: string, to: string, kind?: string): SemanticDocument["relations"][string] => ({
+      id: relationRef(`${from}.${to}`),
+      profile: PROCESS_PROFILE_ID,
+      type: "transition",
+      endpoints: [
+        { role: "source", target: entityRef(from) },
+        { role: "target", target: entityRef(to) },
+      ],
+      attributes: kind === undefined ? {} : { kind: enumeration(kind) },
+    });
+    // Two 160 px siblings: a 344 px band that fits 360 px. The retry corridor
+    // end -> start runs outside the band and widens the frame to 368 px, and
+    // the frame — not the band — used to decide the restack: at 360 px this
+    // flow collapsed into one column although its band fitted, which is the
+    // branch merge the 390 px test above pins for its own width.
+    const doc: SemanticDocument = {
+      ...base,
+      entities: {
+        "entity:start": stepEntity("start", "Départ", "start"),
+        "entity:a": stepEntity("a", "Vérifier le dossier", "task"),
+        "entity:b": stepEntity("b", "Compléter la pièce", "task"),
+        "entity:end": stepEntity("end", "Fin", "end"),
+      },
+      relations: {
+        "relation:start.a": transition("start", "a"),
+        "relation:start.b": transition("start", "b"),
+        "relation:a.end": transition("a", "end"),
+        "relation:b.end": transition("b", "end"),
+        "relation:end.start": transition("end", "start", "retry"),
+      },
+      extensions: [createProcessFlowExtension({ numbered: false })],
+    };
+    const result = layoutProcess(doc, baseOptions(360));
+    expect(result.status).toBe("laid-out");
+    if (result.status !== "laid-out") return;
+    const occurrence = (id: string) => result.view.entityOccurrences[`occurrence:e.${id}`]!.geometry;
+    const band = occurrence("a").width + PROCESS_LAYOUT_SPACING.siblingGap + occurrence("b").width;
+    expect(band).toBe(344);
+    expect(band).toBeLessThanOrEqual(360);
+    // One band, two columns: the siblings keep their row.
+    expect(occurrence("a").y).toBe(occurrence("b").y);
+    expect(occurrence("b").x - (occurrence("a").x + occurrence("a").width)).toBe(PROCESS_LAYOUT_SPACING.siblingGap);
+    // The corridor still widens the frame past the target, so the layout scales
+    // down instead of restacking the branches into a chain.
+    expect(result.fit.width).toBeGreaterThan(360);
+    expect(result.fit.zoom).toBeLessThan(1);
+    const cards = ["start", "a", "b", "end"].map((id) => occurrence(id));
+    for (const [relationId, relation] of Object.entries(result.view.relationOccurrences)) {
+      const route = relationRoute(result.view, relation.id) ?? [];
+      expect(route.length, relationId).toBeGreaterThan(1);
+      for (const card of cards) {
+        for (let index = 1; index < route.length; index += 1) {
+          expect(segmentCrossesRectInterior(route[index - 1]!, route[index]!, card), `${relationId} crosses a card`).toBe(false);
+        }
+      }
+    }
+  });
+
   it("ellipsizes a first word wider than the card instead of painting it past the text column", () => {
     const measurer = cardLineMeasurer();
     // 19 characters of title at 14 px overflow the 128 px text column of a
