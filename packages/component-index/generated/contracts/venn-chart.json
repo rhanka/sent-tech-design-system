@@ -1,7 +1,7 @@
 {
   "componentId": "venn-chart",
   "contractSource": "derived",
-  "digest": "sha256:dae2cf3fb807bbaf01aaf9ef38be4c7f27b24b3bd0888557002e0e126ae79ac4",
+  "digest": "sha256:7c2a85c71a9fe0fba4496d0e60c689c1b8552641749b0e46cf7783083bd07991",
   "entryDigest": "sha256:5d5f1a74870770bbf6dca9e04d69fe9ca44042868d2bf0bb7778b37b2d3e1aad",
   "format": "component-contract/v1",
   "frameworks": {
@@ -274,7 +274,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:b88291cc0ff49becfd15ce1658964b4d1d9f7f27afae6a73d32e92852b17cf21",
+        "declarationDigest": "sha256:dd93c2ebebd8d3179b4733bdf1ea31fe820cb427579bca08b45e6ff12a77134f",
         "declarationPath": "packages/components-vue/dist/VennChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "VennChartProps",

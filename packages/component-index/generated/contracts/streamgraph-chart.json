@@ -1,7 +1,7 @@
 {
   "componentId": "streamgraph-chart",
   "contractSource": "derived",
-  "digest": "sha256:04922eebb0e42c97b04fcddf9534943ae14e028b3158bfb6e2b49dbc8a05f794",
+  "digest": "sha256:f5a644b80ceda3ab9462d8e27d0018a8007d22047e7231c3bd739abc17fafe92",
   "entryDigest": "sha256:eecd024dd6308c7eced28c21885a3d8667d8088fc5729ed68802776739acdf8d",
   "format": "component-contract/v1",
   "frameworks": {
@@ -410,7 +410,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:bd80233733429daca24ce13559e3ed1f7d48f5c5cd899cc17dcbce95a56539cc",
+        "declarationDigest": "sha256:38bb7859874fdf022fe2033d6ccdffd2e91cadf6aaaed6a9bf1d1b2413cb6c54",
         "declarationPath": "packages/components-vue/dist/StreamgraphChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StreamgraphChartProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "app-header",
   "contractSource": "derived",
-  "digest": "sha256:7c1b9a1ac4b6ef8d84adcfdb101dcc40cf54b789e862ada8568bcfd5ac5db9e8",
+  "digest": "sha256:20c58e94d055f8975c26e67727828f22e30b86ab5d7f1a3fbf8d2a18a88316ad",
   "entryDigest": "sha256:9a0fe933760834a955492a080ce6e9cf910b01bb9793ac8be509da8b5360674a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -378,7 +378,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:d2c4adc508d65294d0ffbd9de5415b8e5b682bb5a396a59910461d30cf78f3c4",
+        "declarationDigest": "sha256:324f74398b60ab2a4304cbd5d0e4b85c1b7dc60e58748d9828717849cca93e1b",
         "declarationPath": "packages/components-vue/dist/AppHeader.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AppHeaderProps",

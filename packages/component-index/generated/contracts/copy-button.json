@@ -1,7 +1,7 @@
 {
   "componentId": "copy-button",
   "contractSource": "derived",
-  "digest": "sha256:72efa1fc592b2667e0dce816b03e3ededd99a387a144568c9a4f0bf98e8a97fe",
+  "digest": "sha256:dfd408c3a73a14c40d6e2dbf0994cd5a238b7f3fda7fe964c8ccf16ddaba8a6e",
   "entryDigest": "sha256:d32128112f344e00d245e2a3ee92d2169ce4850e31edad55816c0015ba44e043",
   "format": "component-contract/v1",
   "frameworks": {
@@ -244,7 +244,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:23f88065f532b28e785ac271b6548e0e2d9cfca80e7a163c16258be9c4e6e917",
+        "declarationDigest": "sha256:d3d3fccde329380caa58774f6e3ec722b2e0750d04ba3c34f5eec994d7974da7",
         "declarationPath": "packages/components-vue/dist/CopyButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CopyButtonProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "priority-matrix",
   "contractSource": "derived",
-  "digest": "sha256:95fcd05516387c166eb928b5075e46173b9d33047afa2392d4e2781261d53c4d",
+  "digest": "sha256:31b0b2a29b6371117c16b4897771f45cff96fe6719e4be938c8e4ecd88903cf9",
   "entryDigest": "sha256:27cdf82560a8ed0a6f63ec4bf4ed49e9e293a2669d8435b7ec5f1c060915a002",
   "format": "component-contract/v1",
   "frameworks": {
@@ -416,7 +416,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:bf00f01362b6073f577cd685fd7ed8dd5431b02cca5917022f5ecf5fa44cc210",
+        "declarationDigest": "sha256:6685be3d73782dfe756d99ca90ecfe7a593c6c76518582803f7de69a053b3274",
         "declarationPath": "packages/components-vue/dist/PriorityMatrix.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PriorityMatrixProps",

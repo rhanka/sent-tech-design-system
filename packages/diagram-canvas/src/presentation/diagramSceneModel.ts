@@ -2742,8 +2742,10 @@ export function resolveSceneAtZoom(
                 const pocket = findLegendPocket(
                   measuredLegend,
                   bounds!,
-                  [...nodes.map((n) => n.rect), ...clearedLabelBoxes],
+                  nodes.map((n) => n.rect),
                   edges.map((e) => e.points),
+                  undefined,
+                  clearedLabelBoxes,
                 );
                 return pocket !== undefined
                   ? placeSceneLinkLegend(measuredLegend, "pocket", bounds!, pocket)

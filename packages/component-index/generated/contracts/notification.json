@@ -1,7 +1,7 @@
 {
   "componentId": "notification",
   "contractSource": "derived",
-  "digest": "sha256:5f1af73ba9e814e4d955e63441bbdbb00620d2e2642c87c4725bb29465d2646d",
+  "digest": "sha256:ded6962afe55f3071063ed962c2d31c73dca8e81ae4acc79cac86f07f3e3f234",
   "entryDigest": "sha256:9dc15bcb2ea2234c9a167f11ce5a2f75cb74bf4215733dc1b02adb9e55794474",
   "format": "component-contract/v1",
   "frameworks": {
@@ -276,7 +276,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:85102814e161829663a3cee556ade47aa69b9a34c2df02d5a292e67ed7dbda7e",
+        "declarationDigest": "sha256:7af4a15c03d321858f748f87e2b5a97f1b84fd5ac2cea2b0b98774af0129a2e6",
         "declarationPath": "packages/components-vue/dist/Notification.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "NotificationProps",

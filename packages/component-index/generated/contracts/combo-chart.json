@@ -1,7 +1,7 @@
 {
   "componentId": "combo-chart",
   "contractSource": "derived",
-  "digest": "sha256:72deb768cc7405e428e6913420eba860314fec162ff4f09f540caa781f3e8039",
+  "digest": "sha256:f7632c6233ffa124aebf4f036df867ce5d9383275fd144d57524e0acce2629b5",
   "entryDigest": "sha256:05320a05803f347d1b921dbb82288655280d7f21838988ff494cad61637671c6",
   "format": "component-contract/v1",
   "frameworks": {
@@ -1580,7 +1580,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7e4a7c8186262b6e67060a7ee1d3ab25799c546252d06a479f06ab1aa57d13b0",
+        "declarationDigest": "sha256:50de7d68c1991f18d48bf26cf747ca57e68d1b31369a27318214b19f42b527b0",
         "declarationPath": "packages/components-vue/dist/ComboChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ComboChartProps",
