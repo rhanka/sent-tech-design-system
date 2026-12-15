@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { assertFocusDocument } from "@sentropic/focus/validate";
 import { diagramFallbackUrl } from "./focus-diagrams/diagram-svg.js";
 import { prepareDossierDiagramFromViews, validateDossierViews } from "./focus-diagrams/dossier-views.js";
+import { collectDossierProfilePainters } from "./focus-diagrams/profile-painters.js";
 
 export interface StandaloneDossier {
   /** Canonical UTF-8 JSON as supplied by the publisher. */
@@ -38,14 +39,28 @@ function noscriptDiagrams({ document, manifest, views }: StandaloneDossier): str
   }
 }
 
+function standalonePainters({ document, views }: StandaloneDossier): readonly string[] {
+  try {
+    const parsedDoc: unknown = JSON.parse(document);
+    const parsedViews: unknown = views === undefined ? undefined : JSON.parse(views);
+    return collectDossierProfilePainters(parsedDoc, parsedViews).map((key) =>
+      readKit(`renderer/painters/${key}.js`).replace(/<\/script/gi, "<\\/script"),
+    );
+  } catch {
+    return [];
+  }
+}
+
 /** Inline the packaged renderer and canonical input bytes for a file:// reader. */
 export function assembleStandaloneDossier(input: StandaloneDossier): string {
   const { document, manifest, views } = input;
   const module = readKit("renderer/dossier.js").replace(/<\/script/gi, "<\\/script");
+  const painters = standalonePainters(input);
   const css = readKit("renderer/dossier.css");
+  const scriptHashes = [...painters, module].map(cspHash).join(" ");
   const csp = [
     "default-src 'none'",
-    `script-src ${cspHash(module)}`,
+    `script-src ${scriptHashes}`,
     `style-src ${cspHash(css)}`,
     // The published figure embeds one constant style attribute, on the process
     // card SVG. Keep that value compatible with strict CSP: ERD entity cards
@@ -60,11 +75,12 @@ export function assembleStandaloneDossier(input: StandaloneDossier): string {
     .flatMap(([name, value]) => value === undefined ? [] : [
       `<script type="application/octet-stream" data-st-dossier-${name}>${Buffer.from(value).toString("base64")}</script>`,
     ]);
+  const scripts = [...painters, module].map((code) => `<script type="module">${code}</script>`);
 
   return readKit("index.html")
     .replace("</main>", () => `</main>${noscriptDiagrams(input)}`)
     .replace('<link rel="stylesheet" href="./renderer/dossier.css">', () =>
       `<meta http-equiv="Content-Security-Policy" content="${csp}">\n    <style>${css}</style>`)
     .replace('<script type="module" src="./renderer/dossier.js"></script>', () =>
-      [...islands, `<script type="module">${module}</script>`].join("\n    "));
+      [...islands, ...scripts].join("\n    "));
 }

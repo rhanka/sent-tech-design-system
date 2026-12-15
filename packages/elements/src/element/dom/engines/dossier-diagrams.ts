@@ -2,7 +2,7 @@ import { mount, unmount } from "svelte";
 import { DEFAULT_SCENE_TARGET_WIDTH } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { DiagramSceneFigure } from "@sentropic/design-system-svelte";
 import { canonicalJson } from "@sentropic/focus/editing";
-import { renderDataFlowTable } from "@sentropic/diagram-canvas/focus-bridge";
+import { getProfilePainter } from "@sentropic/diagram-canvas/profile-painters";
 import type { DiagramNode } from "@sentropic/focus";
 import { diagramFallbackUrl } from "../../../focus-diagrams/diagram-svg.js";
 import { prepareDossierDiagramFromViews, type DiagramCompanion } from "../../../focus-diagrams/dossier-views.js";
@@ -253,7 +253,7 @@ function createLineageDiagram(
   attachViewAll(owner, drawing, viewport, controls, viewport.id);
   attachLineageNavigation(drawing, viewport, expanded.result.view, lineage, language);
   const tableTemplate = owner.createElement("template");
-  tableTemplate.innerHTML = renderDataFlowTable(scene);
+  tableTemplate.innerHTML = getProfilePainter("process").renderDataFlowTable(scene);
   const table = tableTemplate.content.firstElementChild;
   if (table !== null) {
     if (lineage.edgeRows.some(({ documentation }) => documentation)) table.setAttribute("open", "");

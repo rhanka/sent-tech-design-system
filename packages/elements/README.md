@@ -64,10 +64,13 @@ directive automatically.
 style-src-attr 'unsafe-hashes' 'sha256-wXq2cG6OxHVpXnhG+zCYsNqgC7yckFuExFIqRbuuMLI='
 ```
 
-The build caps the three Focus kit files (HTML shell, JS and CSS) at
-1,437 KiB raw and 385 KiB gzip combined. It measures each file at gzip level 9.
-Dossier JSON, optional companions and their per-dossier fallback images add
-to the assembled file size.
+The build caps the three base Focus kit files (HTML shell, base JS and CSS) at
+1,268 KiB raw and 331 KiB gzip combined, measured at gzip level 9. Profile
+painters (`archimate@2`, `erd@1`, `process@1`/`dataflow@1`, `sequence@1`,
+`state@1`) split into on-demand chunks under `./focus-kit/renderer/painters/`
+with per-profile budgets; standalone offline dossiers embed only the profile
+chunks required by their diagrams. Dossier JSON, optional companions and their
+per-dossier fallback images add to the assembled file size.
 
 ### SVG export
 
