@@ -7,8 +7,8 @@
  * completely free of link serialization code.
  */
 import type { SemanticDocument } from "@sentropic/diagram-core";
-import { selfLoopDrop, SEQUENCE_GEOMETRY } from "../layout/sequence.js";
-import type { Vec2 } from "../transform.js";
+import { selfLoopDrop, SEQUENCE_GEOMETRY, SEQUENCE_TEXT, sequenceTextWidth } from "../layout/sequence.js";
+import type { Rect, Vec2 } from "../transform.js";
 import { archimateNodeLinkDecoration, isArchimateNode } from "./archimate-fragment.js";
 import {
   archimateEntityOf,
@@ -114,6 +114,47 @@ function sequenceRowPoints(row: SequenceMessageRow): readonly Vec2[] {
   ];
 }
 
+function sequenceObstacleRects(geometry: SequenceGeometry): readonly Rect[] {
+  const obstacles: Rect[] = [];
+  for (const column of geometry.columns) {
+    obstacles.push(column.header);
+  }
+  for (const frame of geometry.frames) {
+    obstacles.push({
+      x: frame.rect.x,
+      y: frame.rect.y,
+      width: frame.rect.width,
+      height: frame.headerHeight,
+    });
+  }
+  const fontSize = SEQUENCE_TEXT.labelFontSize;
+  const lineHeight = SEQUENCE_TEXT.lineHeight;
+  const labelGap = SEQUENCE_TEXT.labelGap;
+  for (const row of geometry.rows) {
+    if (row.activation !== undefined) {
+      obstacles.push({
+        x: row.activation.x,
+        y: row.activation.y,
+        width: SEQUENCE_GEOMETRY.activationWidth,
+        height: row.activation.height,
+      });
+    }
+    const anchorX = row.self ? row.fromX + SEQUENCE_GEOMETRY.columnGap / 2 : (row.fromX + row.toX) / 2;
+    for (let index = 0; index < row.lines.length; index += 1) {
+      const line = row.lines[index]!;
+      const width = Math.max(fontSize, sequenceTextWidth(line, fontSize) * 1.15 + 4);
+      const baselineY = row.y - labelGap - (row.lines.length - index - 1) * lineHeight;
+      obstacles.push({
+        x: row.self ? anchorX : anchorX - width / 2,
+        y: baselineY - fontSize,
+        width,
+        height: fontSize + 4,
+      });
+    }
+  }
+  return obstacles;
+}
+
 /** Render a `sequence@1` diagram with optional native SVG navigation links. */
 export function renderLinkedSequenceSvg(
   document: SemanticDocument,
@@ -122,6 +163,7 @@ export function renderLinkedSequenceSvg(
 ): string {
   const resolvedLinks = resolveDiagramSceneLinks(options?.links);
   if (resolvedLinks === undefined) return renderSequenceSvg(document, geometry);
+  const edgeObstacles = resolvedLinks.edges.size > 0 ? sequenceObstacleRects(geometry) : undefined;
   let emittedLinks = 0;
   return renderSequenceSvgWithHooks(document, geometry, {
     focusCss: DIAGRAM_LINK_FOCUS_CSS,
@@ -144,7 +186,12 @@ export function renderLinkedSequenceSvg(
       const link = resolvedLinks.edges.get(row.relation);
       if (link === undefined) return rawSvg;
       const externalMark =
-        link.external === true ? defaultEdgeExternalMarkPlacementFromPoints(sequenceRowPoints(row)) : undefined;
+        link.external === true
+          ? defaultEdgeExternalMarkPlacementFromPoints(sequenceRowPoints(row), {
+              side: "below",
+              ...(edgeObstacles === undefined ? {} : { obstacles: edgeObstacles }),
+            })
+          : undefined;
       const wrapped = wrapSvgEdgeWithLink(rawSvg, {
         link,
         hitPathD,
@@ -185,26 +232,31 @@ export function renderLinkedSceneSvg(rawInput: SceneLayoutInput, options: Render
   if (resolvedLinks === undefined && options.idPrefix === undefined) {
     return renderSceneSvg(rawInput, options);
   }
+  let relationByOccurrence = new Map<string, string>();
+  let bundledRelationsByOccurrence = new Map<string, readonly string[]>();
+  let edgeMarkObstacles: readonly Rect[] = [];
+  let combGroups = new Map<string, SceneEdgeModel[]>();
+  let combHeterogeneous = new Set<string>();
+  let willEmitEdgeLink = false;
+  let emittedLinkCount = 0;
+
   const edgeLinkOf = (edge: SceneEdgeModel): DiagramEntityLink | undefined => {
     if (resolvedLinks === undefined || resolvedLinks.edges.size === 0) return undefined;
+    const bundledRelations = bundledRelationsByOccurrence.get(edge.occurrence);
     const bundleIds =
       edge.bundle !== undefined && edge.bundle.members.length > 1
         ? edge.bundle.members.map((member) => member.relation)
-        : edge.bundledRelations !== undefined && edge.bundledRelations.length > 1
-          ? edge.bundledRelations
+        : bundledRelations !== undefined && bundledRelations.length > 1
+          ? bundledRelations
           : undefined;
     if (bundleIds !== undefined) {
       const first = resolvedLinks.edges.get(bundleIds[0]!);
       if (first === undefined) return undefined;
       return bundleIds.every((relId) => diagramLinksEqual(resolvedLinks.edges.get(relId), first)) ? first : undefined;
     }
-    return edge.relation === undefined ? undefined : resolvedLinks.edges.get(edge.relation);
+    const relationId = relationByOccurrence.get(edge.occurrence);
+    return relationId === undefined ? undefined : resolvedLinks.edges.get(relationId);
   };
-
-  let combGroups = new Map<string, SceneEdgeModel[]>();
-  let combHeterogeneous = new Set<string>();
-  let willEmitEdgeLink = false;
-  let emittedLinkCount = 0;
 
   const hooks: SceneSvgLinkHooks = {
     focusCss: DIAGRAM_LINK_FOCUS_CSS,
@@ -214,16 +266,34 @@ export function renderLinkedSceneSvg(rawInput: SceneLayoutInput, options: Render
         ...(title === undefined ? {} : { title }),
       });
     },
-    prepareScene(edges, archimateShafts) {
+    prepareScene(result, scene, archimateShafts) {
+      relationByOccurrence = new Map<string, string>();
+      bundledRelationsByOccurrence = new Map<string, readonly string[]>();
+      edgeMarkObstacles = [];
       combGroups = new Map<string, SceneEdgeModel[]>();
       combHeterogeneous = new Set<string>();
+      const edges = scene.edges;
       if (resolvedLinks !== undefined && resolvedLinks.edges.size > 0) {
+        const relOccs = result.view.relationOccurrences;
         for (const edge of edges) {
+          const occ = relOccs[edge.occurrence];
+          if (occ !== undefined) relationByOccurrence.set(edge.occurrence, occ.relation);
+          const edgeBundle = result.edgeBundles?.[edge.occurrence];
+          if (edgeBundle !== undefined && edgeBundle.members.length > 1) {
+            bundledRelationsByOccurrence.set(
+              edge.occurrence,
+              edgeBundle.members.map((memberId) => relOccs[memberId]?.relation ?? memberId),
+            );
+          }
           if (edge.combCarrier === undefined) continue;
           const list = combGroups.get(edge.combCarrier);
           if (list === undefined) combGroups.set(edge.combCarrier, [edge]);
           else list.push(edge);
         }
+        edgeMarkObstacles = [
+          ...scene.labels.map((label) => label.box),
+          ...scene.nodes.map((node) => node.rect),
+        ];
         for (const [carrier, members] of combGroups) {
           if (members.length <= 1) continue;
           const first = edgeLinkOf(members[0]!);
@@ -279,6 +349,7 @@ export function renderLinkedSceneSvg(rawInput: SceneLayoutInput, options: Render
     wrapEdge(edge, rawEdgeSvg, hit, cornerRadius) {
       const edgeLink = edgeLinkOf(edge);
       if (edgeLink === undefined || rawEdgeSvg.length === 0) return rawEdgeSvg;
+      const relationId = relationByOccurrence.get(edge.occurrence);
       if (edge.combCarrier !== undefined && combHeterogeneous.has(edge.combCarrier)) {
         const siblings = (combGroups.get(edge.combCarrier) ?? [])
           .filter((m) => m.occurrence !== edge.occurrence)
@@ -287,26 +358,36 @@ export function renderLinkedSceneSvg(rawInput: SceneLayoutInput, options: Render
         if (branch === undefined) return rawEdgeSvg;
         const branchHitD = connectorPath(branch, cornerRadius, 0);
         const externalMark =
-          edgeLink.external === true ? defaultEdgeExternalMarkPlacementFromPoints(branch) : undefined;
+          edgeLink.external === true
+            ? defaultEdgeExternalMarkPlacementFromPoints(branch, {
+                side: "below",
+                obstacles: edgeMarkObstacles,
+              })
+            : undefined;
         const branchAnchor = wrapSvgEdgeWithLink("", {
           link: edgeLink,
           hitPathD: branchHitD,
           ...(externalMark === undefined ? {} : { externalMark }),
           policy: resolvedLinks!.policy,
-          ...(edge.relation === undefined ? {} : { relationId: edge.relation }),
+          ...(relationId === undefined ? {} : { relationId }),
         });
         if (branchAnchor.length > 0) emittedLinkCount += 1;
         return rawEdgeSvg + branchAnchor;
       }
       const externalMark =
-        edgeLink.external === true ? defaultEdgeExternalMarkPlacementFromPoints(edge.points) : undefined;
+        edgeLink.external === true
+          ? defaultEdgeExternalMarkPlacementFromPoints(edge.points, {
+              side: "below",
+              obstacles: edgeMarkObstacles,
+            })
+          : undefined;
       const wrapped = wrapSvgEdgeWithLink(rawEdgeSvg, {
         link: edgeLink,
         ...(hit.pathD === undefined ? {} : { hitPathD: hit.pathD }),
         ...(hit.points === undefined ? {} : { hitPoints: hit.points }),
         ...(externalMark === undefined ? {} : { externalMark }),
         policy: resolvedLinks!.policy,
-        ...(edge.relation === undefined ? {} : { relationId: edge.relation }),
+        ...(relationId === undefined ? {} : { relationId }),
       });
       if (wrapped !== rawEdgeSvg) emittedLinkCount += 1;
       return wrapped;

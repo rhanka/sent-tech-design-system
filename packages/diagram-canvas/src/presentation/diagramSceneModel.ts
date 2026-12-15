@@ -663,10 +663,6 @@ export interface SceneEdgeModel {
   readonly flow?: FlowStep;
   readonly bundle?: FlowBundle;
   readonly occurrence: SceneOccurrenceRef;
-  /** Semantic relation identifier this edge represents (used for relation-level navigation links). */
-  readonly relation?: string;
-  /** Semantic relation identifiers collapsed into this aggregate carrier edge when bundled (> 1 member). */
-  readonly bundledRelations?: readonly string[];
   readonly combCarrier?: string;
   readonly points: readonly Vec2[];
   readonly markers?: string;
@@ -1771,17 +1767,11 @@ export function resolveSceneAtZoom(
     const resolvedEmphasis = rawEmphasis === undefined ? undefined : resolveLinkEmphasis(rawEmphasis)?.emphasis;
     const isR7Edge = r7Connectors && markers === undefined && flow === undefined;
     const combCarrier = combCarriers.get(id);
-    const edgeBundle = result.edgeBundles?.[id];
-    const bundledRelations = edgeBundle !== undefined && edgeBundle.members.length > 1
-      ? edgeBundle.members.map((memberId) => view.relationOccurrences[memberId]?.relation ?? memberId)
-      : undefined;
     const archimateSpec = archimateRelationOf(semantic);
     edges.push({
       ...(markers === undefined ? {} : { markers }),
       ...(isR7Edge ? { r7: true as const } : {}),
       occurrence: occurrence.id,
-      relation: occurrence.relation,
-      ...(bundledRelations === undefined ? {} : { bundledRelations }),
       ...(combCarrier === undefined ? {} : { combCarrier }),
       points,
       directed: flow !== undefined,
