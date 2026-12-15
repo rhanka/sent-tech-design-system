@@ -39,10 +39,16 @@ Every visible relation must have a rendered connector that touches both boxes
 it joins and is painted for at least half its length: opaque surfaces count as
 hiding it only when they follow the connector layer in document order, so a
 zone frame painted over its own relations fails the gate, as does a label
-without a connector. On three-cards, every card must centre its single-line
-`First paint` body ink horizontally in the frozen body box (centre-x 232 card
-px) and drop the block by half the spare space (ink top at or below 104 card
-px — never top-aligned). Labels must clear every painted connector segment; portions hidden behind
+without a connector. On three-cards at desktop, every card must centre its
+single-line `First paint` body ink horizontally in the frozen body box
+(centre-x 232 card px) and drop the block by half the spare space (ink top at or
+below 104 card px — never top-aligned). At portrait the gate prices the card the
+hosts actually paint instead of that frozen anatomy: the rendered card box must
+equal the width the card stamps for itself (the plan's inline width, else its
+anatomy token), and the `First paint` ink must be centred in the card's own body
+slot on both axes and stay inside that slot's width and inside the card box. The
+frozen `460×200` / `352×154` rules therefore stay the desktop contract, and the
+1440 px evidence of this gate does not move. Labels must clear every painted connector segment; portions hidden behind
 opaque card and zone surfaces are excluded. Initial camera and scroll
 state must equal those after Ajuster exactly; transform components may
 differ by at most 1e-3 and other numeric geometry by at most 1/64 CSS px. No case skips or falls back to a

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { borderDistance, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, exposedSegments, headOverlapFindings, legendFindings, linkStrokeWidthFindings, roundedElbowFindings, segmentInterval, verticalEconomyFindings } from '../tools/diagram-first-paint/geometry.mjs';
+import { borderDistance, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, exposedSegments, headOverlapFindings, legendFindings, linkStrokeWidthFindings, measuredCardFindings, roundedElbowFindings, segmentInterval, verticalEconomyFindings } from '../tools/diagram-first-paint/geometry.mjs';
 import { cases, expectedLegendAnchor, expectedLegendStyles, expectedVisibleCounts, foldTargets } from '../tools/diagram-first-paint/scenes.js';
 
 test('should clip a crossing connector against the stroke-inset badge disk', () => {
@@ -140,6 +140,45 @@ test('should verify compact 352x154 card centering within 1/64 px and slot conta
     labels[1],
   ];
   assert.ok(compactCardFindings({ cardSlots: [slot], labels: leftTitle, scale: 1 }).some(f => f.includes('title ink off-centre')));
+});
+
+test('should price the portrait phone card on its stamped width and its own body slot', () => {
+  // Measured phone card at 390 px: 352 world px authored, stamp 352, scale 0.485.
+  const slot = {
+    id: 'occurrence:e.a',
+    authoredWidth: 352,
+    card: { left: 1, top: 67, right: 171.72, bottom: 128.69, width: 170.72, height: 61.69 },
+    headerText: { left: 45.62, top: 78.74, right: 166.87, bottom: 98.91, width: 121.25, height: 20.17 },
+    bodyArea: { left: 7.79, top: 108.71, right: 166.87, bottom: 123.84, width: 159.08, height: 15.13 },
+    titleLines: [{ left: 45.62, top: 78.25, right: 94.86, bottom: 99.11, width: 49.24, height: 20.86 }],
+    bodyLines: [{ left: 59.96, top: 108.23, right: 114.7, bottom: 124.23, width: 54.74, height: 16 }],
+  };
+  const labels = [
+    { id: 'Card a', left: 45.62, top: 78.25, right: 94.86, bottom: 99.11, width: 49.24, height: 20.86 },
+    { id: 'First paint', left: 59.96, top: 108.23, right: 114.7, bottom: 124.23, width: 54.74, height: 16 },
+  ];
+  assert.deepEqual(measuredCardFindings({ cardSlots: [slot], labels, scale: 0.485 }), []);
+  // A card that paints past the width it stamps must fail.
+  const wide = { ...slot, card: { ...slot.card, right: 213.44, width: 212.44 } };
+  assert.deepEqual(measuredCardFindings({ cardSlots: [wide], labels, scale: 0.485 }), [
+    'card occurrence:e.a painted width 212.44 != authored 170.72',
+  ]);
+  // A card with no stamped width cannot be priced.
+  assert.deepEqual(measuredCardFindings({ cardSlots: [{ ...slot, authoredWidth: null }], labels, scale: 0.485 }),
+    ['card occurrence:e.a stamps no authored width']);
+  // Ink centred in the frozen 460 px card instead of in the card's own slot.
+  const legacyInk = [{ ...labels[1], left: 86.3, right: 141.04 }];
+  assert.deepEqual(measuredCardFindings({ cardSlots: [slot], labels: legacyInk, scale: 0.485 }), [
+    'card occurrence:e.a body ink off-centre-x: 113.66999999999999 != 87.33',
+  ]);
+  // Bottom-aligned ink leaves the centred band and the card box.
+  const lowInk = [{ ...labels[1], top: 118, bottom: 130.5 }];
+  assert.deepEqual(measuredCardFindings({ cardSlots: [slot], labels: lowInk, scale: 0.485 }), [
+    'card occurrence:e.a body ink off-centre-y: 124.25 != 116.275',
+    'card occurrence:e.a body ink outside the card box',
+  ]);
+  assert.deepEqual(measuredCardFindings({ cardSlots: [], labels, scale: 0.485 }),
+    ['measured scene has no rendered cards']);
 });
 
 test('should include 3 r7 reference scenes and 3 H2 composed scenes with expected legend styles and anchors', () => {
