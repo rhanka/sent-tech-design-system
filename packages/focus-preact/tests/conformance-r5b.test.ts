@@ -36,6 +36,20 @@ function demoSection(index: number): ComponentSection {
   return fixture("dossier.demo.json").sections[index] as unknown as ComponentSection;
 }
 
+/**
+ * The same section WITH the illustration the demo no longer declares.
+ *
+ * r15: the demo shipped `summary-image`, a 96 × 60 placeholder gradient painted
+ * full width above a Tile under a decorative `alt=""` — an unlabelled block. The
+ * media capability is still covered here, on a section that declares it on
+ * purpose, instead of on the demo everyone reads.
+ */
+function illustratedSection(index: number): ComponentSection {
+  const section = clone(demoSection(index)) as unknown as { props: { values: { image: JsonValue } } };
+  section.props.values.image = { assetId: "summary-image" };
+  return section as unknown as ComponentSection;
+}
+
 function memory(initial: readonly { name: string; value: JsonValue }[]): RuntimeState {
   const map = new Map<string, JsonValue>(initial.map((entry) => [entry.name, entry.value]));
   return {
@@ -191,25 +205,25 @@ describe("P1-7 — value sources are a closed set of alternatives (§6.3)", () =
 describe("P1-8 — assets are resolved, typed, digested and embedded offline (§7.3)", () => {
   it("permits an absent optional asset and resolves a present one", () => {
     const inventoryValue = inventory();
-    const withImage = resolveAssets(contract("Tile"), demoSection(1), inventoryValue, "/sections/1", []);
+    const withImage = resolveAssets(contract("Tile"), illustratedSection(1), inventoryValue, "/sections/1", []);
     expect(withImage).toEqual([{ path: "/sections/1/props/values/image", assetId: "summary-image", mediaType: "image/png" }]);
-    const withoutImage = resolveAssets(contract("Tile"), demoSection(2), inventoryValue, "/sections/2", []);
+    const withoutImage = resolveAssets(contract("Tile"), demoSection(1), inventoryValue, "/sections/1", []);
     expect(withoutImage).toEqual([]);
   });
 
   it("refuses an undeclared id, a media type the contract does not declare, and a non-closed reference", () => {
     const refusals: { code: string }[] = [];
-    resolveAssets(contract("Tile"), demoSection(1), createInventory([]), "/sections/1", refusals as never);
+    resolveAssets(contract("Tile"), illustratedSection(1), createInventory([]), "/sections/1", refusals as never);
     expect(refusals.map((item) => item.code)).toEqual(["COMPONENT_ASSET_INVALID"]);
 
     const bytes = new Uint8Array([1, 2, 3]);
     const gif: AssetInventory = createInventory([{ id: "summary-image", mediaType: "image/gif", digest: assetDigestOf(bytes), bytes }]);
     const typed: { code: string; detail: string }[] = [];
-    resolveAssets(contract("Tile"), demoSection(1), gif, "/sections/1", typed as never);
+    resolveAssets(contract("Tile"), illustratedSection(1), gif, "/sections/1", typed as never);
     expect(typed[0]?.code).toBe("COMPONENT_ASSET_INVALID");
     expect(typed[0]?.detail).toContain("image/gif");
 
-    const open = clone(demoSection(1)) as unknown as { props: { values: { image: JsonValue } } };
+    const open = clone(illustratedSection(1)) as unknown as { props: { values: { image: JsonValue } } };
     open.props.values.image = { assetId: "summary-image", src: "https://example.test/x.png" };
     const extra: { code: string }[] = [];
     resolveAssets(contract("Tile"), open as unknown as ComponentSection, inventory(), "/sections/1", extra as never);
@@ -230,9 +244,11 @@ describe("P1-8 — assets are resolved, typed, digested and embedded offline (§
   });
 
   it("embeds a real picture as a data: URL, with no network reference", async () => {
-    const built = await buildStandalone(fixture("dossier.demo.json") as unknown as JsonValue, { paths: paths(), assets: inventory() });
+    const illustrated = clone(fixture("dossier.demo.json")) as unknown as { sections: { props: { values: { image: JsonValue } } }[] };
+    illustrated.sections[1]!.props.values.image = { assetId: "summary-image" };
+    const built = await buildStandalone(illustrated as unknown as JsonValue, { paths: paths(), assets: inventory() });
     expect(built.assets).toEqual(["summary-image"]);
-    expect(built.html).toContain(`src="${assetDataUrl(inventory().get("summary-image") as never)}"`);
+    expect(built.html).toContain(`<img class="focus-tile__image" src="${assetDataUrl(inventory().get("summary-image") as never)}"`);
     expect(built.html).toContain("img-src data:");
     expect(built.html).not.toMatch(/src="(?:https?:)?\/\//);
   });

@@ -291,9 +291,11 @@ describe("the stylesheet is the closure of the components in use", () => {
     expect(demo.html).toMatch(/<section [^>]*class="[^"]*\bfocus-card\b[^"]*"/);
     expect(demo.html).toMatch(/<span [^>]*class="[^"]*\bfocus-tag\b[^"]*"/);
     // Tile is the exception: its anchor target and optional picture need a host
-    // element of their own, so the adapter wraps the DS tile and the Focus class
-    // sits on that wrapper (`focus-tile__image` is the embedded picture).
-    expect(demo.html).toMatch(/<div class="focus-tile"[^>]*><img class="focus-tile__image" src="data:image\/png;base64,/);
+    // element of their own, so the adapter wraps the DS tile. The demo declares
+    // no illustration, so no media is painted at all: r15 removed a placeholder
+    // gradient that filled the width above the tiles — an unlabelled block.
+    expect(demo.html).toMatch(/<div class="focus-tile"[^>]*><div class="st-tile/);
+    expect(demo.html).not.toMatch(/<img class="focus-tile__image"/);
     expect(demo.html).not.toContain("focus-datatable__table");
   });
 
@@ -307,6 +309,26 @@ describe("the stylesheet is the closure of the components in use", () => {
     expect(focus).toBeLessThan(ds);
     expect(text).not.toContain("@import");
     expect(text).not.toMatch(/url\((?!#)/);
+  });
+
+  it("carries both colour schemes as DS tokens, never as literal colours (r15)", () => {
+    const text = css();
+    // The light block, the automatic dark one (the reader's OS, overridable)
+    // and the explicit one. r14 shipped the light block alone, so a dark
+    // reader got a light page and the two screenshots were identical.
+    expect(text).toContain('@media (prefers-color-scheme: dark) {\n[data-st-theme="sent-tech"]:not([data-theme="light"]) {');
+    expect(text).toContain('[data-st-theme="sent-tech"][data-theme="dark"] {');
+    const declaration = (selector: string, token: string): string | undefined => {
+      const start = text.indexOf(`${selector} {`);
+      if (start < 0) return undefined;
+      const body = text.slice(start, text.indexOf("\n}", start));
+      return new RegExp(`${token}: ([^;\\n]+)`).exec(body)?.[1];
+    };
+    const light = declaration('[data-st-theme="sent-tech"]', "--st-semantic-surface-subtle");
+    const dark = declaration('[data-st-theme="sent-tech"][data-theme="dark"]', "--st-semantic-surface-subtle");
+    expect(light).toBeDefined();
+    expect(dark).toBeDefined();
+    expect(dark).not.toBe(light);
   });
 });
 

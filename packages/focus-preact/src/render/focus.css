@@ -189,14 +189,15 @@ body {
 
 /*
  * A tag is inline by default: a document that puts one after a paragraph glues
- * it to the last word ("… de chaque variante.Risque modéré"). In a card body a
- * tag therefore takes its own line, flush with the text block, and consecutive
- * tags stack with the usual rhythm instead of running into the sentence.
+ * it to the last word ("… de chaque variante.Risque modéré"). The inline-start
+ * margin is what keeps it readable, and keeping the tag inline is what makes a
+ * group of them sit on one row and wrap onto the next line when the card is
+ * narrow. A block-level tag (the previous treatment) stacked them one per line,
+ * which reads as a list of one-word rows.
  */
 .focus-card__body > .st-tag {
-  display: flex;
-  margin-top: var(--st-spacing-2);
-  width: fit-content;
+  display: inline-flex;
+  margin-inline-start: var(--st-spacing-2);
 }
 
 /* ---- Tag (DS baseline, see file header) -------------------------------- */
@@ -302,9 +303,9 @@ body {
 }
 
 /*
- * A declaration picture, not a hero: it keeps its aspect ratio, never exceeds
- * the tile width, and is capped in height so a wide section cannot stretch a
- * small source into a band.
+ * A declaration picture, not a hero: it keeps its source size, never exceeds
+ * the tile width, and is capped in height. Stretching a small source to the
+ * container width is what turns a 96 × 60 illustration into a full-width band.
  */
 .focus-tile__image {
   border-radius: var(--st-radius-md);
@@ -313,9 +314,8 @@ body {
   max-height: 8rem;
   max-width: 100%;
   object-fit: cover;
-  width: 100%;
 }
-`
+
 /* ---- Tabs (adapter reproduces the DS DOM contract) --------------------- */
 
 .st-tabs {
