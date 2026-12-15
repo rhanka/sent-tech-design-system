@@ -12,6 +12,7 @@ import type { SceneEdgeModel, SceneNodeModel } from "./diagramSceneModel.js";
 import {
   archimateEdgeDiagnostics as sparxEdgeDiagnostics,
   archimateEntityOf,
+  archimateLinkDecoration,
   archimateTextOverflow,
   archimateZoneTab,
   renderArchimateHeadLayer,
@@ -20,6 +21,7 @@ import {
   renderArchimateSparxCard,
   type ArchimateEdgeDiagnostic,
   type ArchimateEdgePaint,
+  type ArchimateLinkDecoration,
   type ArchimateSparxNodeInput,
   type ArchimateTextOverflow,
 } from "./archimate-sparx.js";
@@ -51,6 +53,33 @@ function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: Ca
 /** The node's drawing in its own box coordinates (origin = top left of the node). */
 export function archimateNodeFragment(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): string {
   return renderArchimateSparxCard(nodeInput(document, node, measure));
+}
+
+/** Measured free-corner external mark and focus-ring geometry in scene coordinates for one archimate@2 node. */
+export function archimateNodeLinkDecoration(
+  document: SemanticDocument,
+  node: SceneNodeModel,
+  measure: CardLineMeasure,
+): ArchimateLinkDecoration | undefined {
+  const local = archimateLinkDecoration(nodeInput(document, node, measure));
+  if (local === undefined) return undefined;
+  return {
+    externalMark: {
+      ...local.externalMark,
+      x: node.rect.x + local.externalMark.x,
+      y: node.rect.y + local.externalMark.y,
+    },
+    ...(local.focusRx === undefined ? {} : { focusRx: local.focusRx }),
+    ...(local.focusCircle === undefined
+      ? {}
+      : {
+          focusCircle: {
+            cx: node.rect.x + local.focusCircle.cx,
+            cy: node.rect.y + local.focusCircle.cy,
+            r: local.focusCircle.r,
+          },
+        }),
+  };
 }
 
 export interface ArchimateEdgeOptions { readonly radius: number; readonly ink: string }

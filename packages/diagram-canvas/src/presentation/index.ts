@@ -1,4 +1,28 @@
-export { renderSceneSvg } from "./renderSceneSvg.js";
+export { renderSceneSvg, type RenderSceneSvgOptions } from "./renderSceneSvg.js";
+export {
+  combUniqueBranchPoints,
+  containsSvgAnchor,
+  defaultExternalMarkPlacement,
+  DIAGRAM_LINK_FOCUS_CSS,
+  diagramLinksEqual,
+  escapeLinkXml,
+  renderExternalLinkMark,
+  resolveDiagramSceneLinks,
+  svgIdPrefixOf,
+  validateDiagramHref,
+  validateDiagramLink,
+  wrapSvgEdgeWithLink,
+  wrapSvgNodeWithLink,
+  type DiagramEntityLink,
+  type DiagramLinkMap,
+  type DiagramLinkPolicy,
+  type DiagramLinksInput,
+  type DiagramSceneLinks,
+  type ExternalMarkPlacement,
+  type ResolvedDiagramSceneLinks,
+  type WrapSvgEdgeOptions,
+  type WrapSvgNodeOptions,
+} from "./svgLinks.js";
 export {
   ARROW_DIRECTION_CONVENTION,
   DEFAULT_ZONE_TAG_ACRONYM_ALLOWLIST,
@@ -176,6 +200,7 @@ export {
   ARCHIMATE_RELATION_STYLES,
   ARCHIMATE_SPARX_GEOMETRY,
   archimateEntityOf,
+  archimateLinkDecoration,
   archimatePolyPath,
   archimateRelationOf,
   archimateTextOverflow,
@@ -201,6 +226,7 @@ export type {
   ArchimateEdgeDiagnostic,
   ArchimateEdgePaint,
   ArchimateHeadKind,
+  ArchimateLinkDecoration,
   ArchimateRelationSpec,
   ArchimateRelationStyle,
   ArchimateSparxNodeInput,
@@ -221,4 +247,4 @@ export {
   isArchimateDocument,
   withArchimateMetrics,
 } from "../layout/archimateGeometry.js";
-export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./archimate-fragment.js";
+export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeLinkDecoration, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./archimate-fragment.js";

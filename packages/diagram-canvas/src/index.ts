@@ -29,7 +29,31 @@ export * from "./presentation/erd.js";
 export * from "./presentation/process.js";
 export * from "./presentation/sequence.js";
 export * from "./presentation/lifecycle.js";
-export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./presentation/archimate-fragment.js";
+export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeLinkDecoration, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./presentation/archimate-fragment.js";
+export {
+  combUniqueBranchPoints,
+  containsSvgAnchor,
+  defaultExternalMarkPlacement,
+  DIAGRAM_LINK_FOCUS_CSS,
+  diagramLinksEqual,
+  escapeLinkXml,
+  renderExternalLinkMark,
+  resolveDiagramSceneLinks,
+  svgIdPrefixOf,
+  validateDiagramHref,
+  validateDiagramLink,
+  wrapSvgEdgeWithLink,
+  wrapSvgNodeWithLink,
+  type DiagramEntityLink,
+  type DiagramLinkMap,
+  type DiagramLinkPolicy,
+  type DiagramLinksInput,
+  type DiagramSceneLinks,
+  type ExternalMarkPlacement,
+  type ResolvedDiagramSceneLinks,
+  type WrapSvgEdgeOptions,
+  type WrapSvgNodeOptions,
+} from "./presentation/svgLinks.js";
 export { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, ARCHIMATE_SCENE_METRICS, isArchimateDocument } from "./layout/archimateGeometry.js";
 export { connectorPath, parseConnectorPath, simplifyElbowPoints, DEFAULT_EDGE_CORNER_RADIUS } from "./presentation/connectorPath.js";
 export {
