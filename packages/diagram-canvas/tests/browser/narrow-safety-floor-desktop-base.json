@@ -1,4 +1,11 @@
 {
+  "provenance": {
+    "role": "desktop 1440 byte-identity baseline for narrow-safety-floor.browser.test.mjs",
+    "capturedFrom": "b9859a9ad863e31b70bc47b8ddd801e70731e05c",
+    "capturedAt": "2026-12-15T07:42:49Z",
+    "payloadSha256": "6f3ac145a1a96d1f8b8a4569d7c30f2eaf43cb5651046c9da28f6fcab98d05f3",
+    "check": "provenance.payloadSha256 must equal the sha256 of this file without its provenance key, and the payload committed at provenance.capturedFrom must be byte-identical to the payload here: the 16 serialized SVGs have not moved since that commit, so no recapture has silently re-pinned the desktop contract. capturedAt is that commit committer date; a recapture must bump capturedFrom and payloadSha256 in the same diff."
+  },
   "svelte:sentropic-tools": {
     "zoom": 0.397,
     "layoutTarget": null,

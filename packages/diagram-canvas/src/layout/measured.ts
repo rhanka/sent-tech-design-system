@@ -105,7 +105,7 @@ import {
 } from "./narrowTwoUp.js";
 import { narrowPairLevelOf, narrowProfileOf, narrowProfilePlan, type NarrowProfile, type NarrowProfilePlan } from "./narrowProfiles.js";
 import { NARROW_AUTHORED_ROLES, NARROW_MOBILE_TEXT_FLOOR_CSS_PX, NARROW_ROUTE_INK_GUARD, mobileFontSize, narrowTypography } from "./narrowTypography.js";
-import { narrowMaxSimultaneous, planNarrowCorridors, type NarrowCorridorPlan } from "./narrowCorridors.js";
+import { narrowLaneRun, narrowMaxSimultaneous, planNarrowCorridors, type NarrowCorridorPlan } from "./narrowCorridors.js";
 import {
   ASPECT_16_9_TARGET,
   ASPECT_16_9_TOLERANCE,
@@ -5271,8 +5271,11 @@ function layoutMeasuredPass(
       });
       const extraXs: number[] = [];
       if (Number.isFinite(pitch) && pitch > 0 && Number.isFinite(clearance)) {
-        for (let x = minX - clearance; x >= bounded.bounds.x - 0.5; x -= pitch) extraXs.push(x);
-        for (let x = maxX + clearance; x <= bounded.bounds.x + bounded.bounds.width + 0.5; x += pitch) extraXs.push(x);
+        const rightEdge = bounded.bounds.x + bounded.bounds.width;
+        extraXs.push(
+          ...narrowLaneRun(minX - clearance, bounded.bounds.x - 0.5, pitch),
+          ...narrowLaneRun(maxX + clearance, rightEdge + 0.5, pitch),
+        );
       }
       if (extraXs.length === 0) return bounded;
       return {
