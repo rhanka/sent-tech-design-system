@@ -59,8 +59,7 @@
         "values": {
           "title": "Couverture des contrats",
           "description": "222 contrats DS évalués, 5 retenus pour F1",
-          "variant": "static",
-          "image": { "assetId": "summary-image" }
+          "variant": "static"
         }
       }
     },

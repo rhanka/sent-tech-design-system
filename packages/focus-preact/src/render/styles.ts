@@ -3,8 +3,9 @@
  *
  * Three layers, in this order, each one filtered:
  *
- *  1. the Sent Tech theme block, cut down to the custom properties the other
- *     two layers actually read (transitively, through token aliases);
+ *  1. the Sent Tech theme blocks (light, automatic dark, explicit dark), cut
+ *     down to the custom properties the other two layers actually read
+ *     (transitively, through token aliases);
  *  2. the Focus layer (`src/render/focus.css`), filtered the same way: it is
  *     page frame plus the documented baseline of the four DS components that
  *     ship no CSS; the frame rules always stay;
@@ -72,6 +73,25 @@ function filterFocusRules(rules: readonly CssRule[], kept: readonly string[]): C
 
 const THEME_SELECTOR = '[data-st-theme="sent-tech"]';
 
+/**
+ * The dark token block of the theme stylesheet.
+ *
+ * `packages/themes` emits three blocks when a theme has `tokensDark`: the light
+ * one on the theme selector, an automatic one under
+ * `@media (prefers-color-scheme: dark)` and this explicit one on `:root`. The
+ * explicit block is the flat, readable source of the dark VALUES, which is why
+ * the export reads it rather than the cascade-dependent media body.
+ */
+const DARK_THEME_SELECTOR = ':root[data-color-mode="dark"]';
+
+/**
+ * `data-theme` override of the exported document: `light` keeps the light
+ * tokens under a dark OS, `dark` asks for the dark ones under a light OS. Any
+ * other value is ignored, so the reader's preference still decides.
+ */
+const DARK_OVERRIDE = '[data-theme="dark"]';
+const LIGHT_OVERRIDE = ':not([data-theme="light"])';
+
 export interface StyleInputs {
   readonly dsStylesheet: string;
   readonly themeStylesheet: string;
@@ -111,18 +131,33 @@ export function buildStylesFromInputs(components: readonly string[], inputs: Sty
   const focusRules = filterFocusRules(parseStylesheet(inputs.focusStylesheet), classes);
   const focusText = serializeStylesheet(focusRules);
 
-  // The theme block is the light one: the export pins `data-st-theme` and does
-  // not carry the automatic dark variant, so a printed or shared file looks the
-  // same everywhere (owner OD2: report, never adapt to the host).
+  // Three theme blocks, all filtered down to the same token set: the light one
+  // on the theme attribute, the automatic dark one (the reader's OS, still
+  // overridable by `data-theme="light"`) and the explicit `data-theme="dark"`
+  // one. Every colour is a DS token, so the two schemes differ only by VALUES.
   const themeRules = parseStylesheet(inputs.themeStylesheet);
   const themeRule = findRule(themeRules, THEME_SELECTOR);
   if (themeRule === undefined) throw new Error(`theme stylesheet has no ${THEME_SELECTOR} block`);
+  const darkRule = findRule(themeRules, DARK_THEME_SELECTOR);
+  if (darkRule === undefined) throw new Error(`theme stylesheet has no ${DARK_THEME_SELECTOR} block`);
 
   const referenced = collectVariableReferences(`${focusText}\n${dsText}`);
   const filtered = filterTokenDeclarations(themeRule.body, referenced);
   if (filtered.names.length === 0) throw new Error("the theme block contributed no custom property");
+  // The dark block overrides the same properties the light one declares; a
+  // token a theme only defines for light keeps its light value in the cascade.
+  const dark = filterTokenDeclarations(darkRule.body, new Set(filtered.names));
 
-  const themeText = `${THEME_SELECTOR} {\n  color-scheme: light;\n${filtered.text}\n}`;
+  const lightBlock = `${THEME_SELECTOR} {\n  color-scheme: light;\n${filtered.text}\n}`;
+  const automaticDarkBlock = [
+    "@media (prefers-color-scheme: dark) {",
+    `${THEME_SELECTOR}${LIGHT_OVERRIDE} {`,
+    `  color-scheme: dark;\n${dark.text}`,
+    "}",
+    "}",
+  ].join("\n");
+  const explicitDarkBlock = `${THEME_SELECTOR}${DARK_OVERRIDE} {\n  color-scheme: dark;\n${dark.text}\n}`;
+  const themeText = [lightBlock, automaticDarkBlock, explicitDarkBlock].join("\n\n");
 
   const css = [
     "/* DS–Focus component contracts v1.0 — bundled stylesheet (generated, do not edit). */",
@@ -138,7 +173,7 @@ export function buildStylesFromInputs(components: readonly string[], inputs: Sty
     bytes: Buffer.byteLength(css, "utf8") + 1,
     classes,
     tokens: [...filtered.names].sort(),
-    rules: { theme: 1, focus: focusRules.length, ds: dsRules.length },
+    rules: { theme: 3, focus: focusRules.length, ds: dsRules.length },
   };
 }
 

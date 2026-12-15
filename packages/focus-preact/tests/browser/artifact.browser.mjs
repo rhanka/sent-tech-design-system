@@ -14,12 +14,19 @@
  *  - comment drafts stay in memory and export as JSON and YAML;
  *  - with JavaScript disabled, every row, every panel and every section is
  *    still visible;
- *  - no element leaves the reader-visible viewport at 360, 412 and 1440 CSS
- *    pixels, and the computed presentation is real (fonts, tag colours, table
- *    borders);
+ *  - no element leaves the reader-visible viewport at 360, 390, 412 and 1440
+ *    CSS pixels, and the computed presentation is real (fonts, tag colours,
+ *    table borders);
+ *  - the two status tags share one wrapping row instead of stacking;
+ *  - the COMPUTED background and text colours follow `prefers-color-scheme`,
+ *    and an explicit `data-theme` flips them the other way (r15: the export
+ *    shipped the light block only, so both schemes rendered identical);
  *  - every screenshot covers its whole layout: a picture narrower than the page
  *    it was taken from is a cropped picture, which reads as a clipped title;
- *  - screenshots land in `scratchpad/previews/focus-f1/`.
+ *  - the artifact is re-rendered next to the pictures as `demo.html`, so the
+ *    owner reviews the file that was actually measured;
+ *  - screenshots land in `scratchpad/previews/focus-f1/`, or in
+ *    `FOCUS_PREVIEW_DIR` when the lane runs from a worktree.
  */
 
 import { execFileSync } from "node:child_process";
@@ -31,7 +38,7 @@ import puppeteer from "puppeteer-core";
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(here, "..", "..");
 const repoRoot = resolve(packageRoot, "..", "..");
-const previewDir = resolve(repoRoot, "scratchpad", "previews", "focus-f1");
+const previewDir = process.env.FOCUS_PREVIEW_DIR ?? resolve(repoRoot, "scratchpad", "previews", "focus-f1");
 const artifactPath = resolve(packageRoot, ".focus-cache", "browser-check.html");
 const CDP = process.env.FOCUS_CDP ?? "http://127.0.0.1:9333";
 
@@ -153,6 +160,163 @@ function auditCapture(oracle, target, requested, deviceScaleFactor, layout) {
   const picture = pngWidthCss(target, deviceScaleFactor);
   const violations = oracle.captureViolations({ requested, layout, picture });
   check(violations.length === 0, `the ${requested}px picture covers the layout it was taken from`, violations.join(" | "));
+}
+
+/** The two status tags: their boxes, their display, and how far they overlap. */
+async function probeTags(page) {
+  return page.evaluate(() => {
+    const boxes = [...document.querySelectorAll(".focus-card__body > .st-tag")].map((tag) => {
+      const rect = tag.getBoundingClientRect();
+      return {
+        text: (tag.textContent ?? "").trim(),
+        top: rect.top,
+        bottom: rect.bottom,
+        left: rect.left,
+        right: rect.right,
+        display: getComputedStyle(tag).display,
+      };
+    });
+    const [first, second] = boxes;
+    return {
+      count: boxes.length,
+      boxes,
+      overlap: first === undefined || second === undefined ? null : Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top),
+    };
+  });
+}
+
+function auditTagRow(tags, width) {
+  check(tags.count === 2, `both status tags are rendered at ${width}px`, String(tags.count));
+  check(
+    tags.boxes.every((box) => box.display === "inline-flex"),
+    `the status tags stay inline at ${width}px`,
+    tags.boxes.map((box) => box.display).join(","),
+  );
+  check(
+    tags.overlap !== null && tags.overlap > 0,
+    `the two status tags share one row at ${width}px`,
+    tags.boxes.map((box) => `${Math.round(box.top)}→${Math.round(box.bottom)}`).join(" / "),
+  );
+  check(
+    tags.boxes.length === 2 && tags.boxes[1].left >= tags.boxes[0].right,
+    `the second tag follows the first instead of stacking, at ${width}px`,
+    tags.boxes.map((box) => `${Math.round(box.left)}→${Math.round(box.right)}`).join(" / "),
+  );
+}
+
+/**
+ * The COMPUTED colours of the frame, plus their relative luminance.
+ *
+ * The stylesheet can carry a dark block and still lose the cascade, which is
+ * exactly how the export shipped light-only: the assertion has to read what the
+ * engine resolved, not what the CSS says. `oklch()` is what the Sent Tech dark
+ * tokens resolve to, so the luminance is measured by painting one pixel and
+ * reading it back instead of parsing a colour syntax.
+ */
+async function probeColours(page) {
+  return page.evaluate(() => {
+    const luminance = (colour) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#000000";
+      context.fillStyle = colour;
+      context.fillRect(0, 0, 1, 1);
+      const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+      const channel = (value) => {
+        const scaled = value / 255;
+        return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue);
+    };
+    const html = getComputedStyle(document.documentElement);
+    const body = getComputedStyle(document.body);
+    const card = document.querySelector(".st-card");
+    return {
+      scheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+      background: html.backgroundColor,
+      text: body.color,
+      cardBackground: card === null ? null : getComputedStyle(card).backgroundColor,
+      backgroundLuminance: luminance(html.backgroundColor),
+      textLuminance: luminance(body.color),
+      colorScheme: html.colorScheme,
+      override: document.documentElement.getAttribute("data-theme"),
+    };
+  });
+}
+
+/**
+ * Colour schemes, and the explicit `data-theme` override.
+ *
+ * Runs on the CDP browser the rest of this file already uses: the media feature
+ * is emulated through the same connection, never by launching a second
+ * browser. Each pass reloads the artifact so the pictures show the default
+ * state of the dossier and nothing an earlier assertion changed.
+ */
+async function auditColourSchemes(page, client, oracle, fileUrl) {
+  const deviceScaleFactor = 2;
+  const measured = {};
+  for (const scheme of ["light", "dark"]) {
+    await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
+    for (const width of [1440, 390]) {
+      await page.setViewport({ width, height: 900, deviceScaleFactor });
+      await client.send("Emulation.setScrollbarsHidden", { hidden: true });
+      await page.goto(fileUrl, { waitUntil: "load" });
+      await page.waitForFunction(() => document.documentElement.getAttribute("data-focus-islands-ready") === "true", { timeout: 10_000 });
+      await new Promise((r) => setTimeout(r, 150));
+
+      const colours = await probeColours(page);
+      check(colours.scheme === scheme, `the ${scheme} pass really renders in ${scheme} mode at ${width}px`, colours.scheme);
+      check(colours.colorScheme === scheme, `color-scheme is ${scheme} at ${width}px`, colours.colorScheme);
+      if (measured[scheme] === undefined) measured[scheme] = colours;
+
+      auditTagRow(await probeTags(page), width);
+      const layout = await probeLayout(page);
+      auditOverflow(oracle, layout, width, `in ${scheme} mode`);
+
+      const target = resolve(previewDir, `demo-${width}-${scheme}.png`);
+      await page.screenshot({ path: target, fullPage: true });
+      auditCapture(oracle, target, width, deviceScaleFactor, layout.viewport);
+      await client.send("Emulation.setScrollbarsHidden", { hidden: false });
+      notes.push(`screenshot ${target}`);
+    }
+  }
+
+  const { light, dark } = measured;
+  check(light.background !== dark.background, "the computed background follows prefers-color-scheme", `${light.background} vs ${dark.background}`);
+  check(light.text !== dark.text, "the computed text colour follows prefers-color-scheme", `${light.text} vs ${dark.text}`);
+  check(
+    dark.backgroundLuminance < light.backgroundLuminance,
+    "the dark scheme paints a darker background",
+    `${dark.backgroundLuminance.toFixed(3)} < ${light.backgroundLuminance.toFixed(3)}`,
+  );
+  check(
+    dark.textLuminance > dark.backgroundLuminance && light.textLuminance < light.backgroundLuminance,
+    "each scheme keeps the text on the other side of its background",
+    `light ${light.textLuminance.toFixed(3)} text / ${light.backgroundLuminance.toFixed(3)} background, dark ${dark.textLuminance.toFixed(3)} text / ${dark.backgroundLuminance.toFixed(3)} background`,
+  );
+  check(light.cardBackground !== dark.cardBackground, "the cards are rethemed in both schemes", `${light.cardBackground} vs ${dark.cardBackground}`);
+
+  // The explicit override wins against the opposite OS preference, both ways.
+  await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+  const forcedLight = await probeColours(page);
+  check(
+    forcedLight.background === light.background && forcedLight.text === light.text,
+    "data-theme=light wins over a dark OS",
+    `${forcedLight.background} / ${forcedLight.text}`,
+  );
+  await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  const forcedDark = await probeColours(page);
+  check(
+    forcedDark.background === dark.background && forcedDark.text === dark.text,
+    "data-theme=dark wins over a light OS",
+    `${forcedDark.background} / ${forcedDark.text}`,
+  );
+  await page.evaluate(() => document.documentElement.removeAttribute("data-theme"));
+  await page.emulateMediaFeatures([]);
 }
 
 async function readState(page) {
@@ -280,6 +444,10 @@ async function main() {
   const fileUrl = build();
   const browser = await puppeteer.connect({ browserURL: CDP });
   mkdirSync(previewDir, { recursive: true });
+  // The file the pictures were taken from, next to the pictures: the owner
+  // reviews the artifact that was measured, not a rebuild of it.
+  writeFileSync(resolve(previewDir, "demo.html"), readFileSync(artifactPath, "utf8"), "utf8");
+  notes.push(`artifact ${resolve(previewDir, "demo.html")}`);
 
   const page = await browser.newPage();
   const client = await page.createCDPSession();
@@ -398,6 +566,10 @@ async function main() {
     await client.send("Emulation.setScrollbarsHidden", { hidden: false });
     notes.push(`screenshot ${target}`);
   }
+
+  // Colour schemes: the two reference widths, light and dark, with the four
+  // pictures the owner reviews. Runs on the same CDP browser.
+  await auditColourSchemes(page, client, oracle, fileUrl);
 
   // Network and CSP: everything above ran against the file, nothing was fetched.
   const external = requests.filter((url) => !isLocalOnly(url));
