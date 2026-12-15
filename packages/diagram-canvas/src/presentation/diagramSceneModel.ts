@@ -112,7 +112,12 @@ import {
   type SceneLinkLegend,
 } from "./linkLegend.js";
 import { attachPortraitLabels, clearSceneLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
-import { assignProcessCategorySwatches, processCategorySlotSwatch, type ProcessCategorySwatch } from "./process.js";
+import {
+  assignProcessCategorySwatches,
+  declaredProcessCategorySwatch,
+  processCategorySlotSwatch,
+  type ProcessCategorySwatch,
+} from "./process.js";
 export interface ProcessRoleLegendEntry {
   readonly category: string;
   readonly label: string;
@@ -824,7 +829,15 @@ export function resolveSceneAtZoom(
     const configured = new Map<string, ProcessCategorySwatch>();
     for (const binding of resolved.presentation.categoryTokens) {
       if (!seenCategories.has(binding.category) || configured.has(binding.category)) continue;
-      configured.set(binding.category, resolveLegendKeySwatch(binding.token, binding.category));
+      configured.set(binding.category, declaredProcessCategorySwatch(resolveCategoryTokenToPaint(binding.token, binding.category)));
+    }
+    // Option B: a view that declares a palette — `categoryTokens` on the
+    // presentation, or the `palette` prop — tints its step cards. The prop wins
+    // over the presentation entry, as it does everywhere else in the scene.
+    for (const category of seenCategories) {
+      const override = input.palette?.[category];
+      if (override === undefined) continue;
+      configured.set(category, declaredProcessCategorySwatch(resolveCategoryTokenToPaint(override, category)));
     }
     return assignProcessCategorySwatches(order, configured);
   })();

@@ -429,6 +429,31 @@ For printed measurements, use `rtk proxy node ../../node_modules/vitest/vitest.m
 run tests/layout/cache-performance.test.ts tests/presentation/diagramSceneModel.test.ts
 --disableConsoleIntercept --reporter=verbose --maxWorkers=1` (one shell command).
 
+## Process cards (Archify anatomy, owner 10/12)
+
+A `process@1` step paints as a card, and that card has its own anatomy:
+
+- **16:9, always.** `PROCESS_CARD_BOUNDS` keeps the width on a multiple of 16
+  (`144 × 81` … `224 × 126`), so the height is the exact ratio on whole pixels,
+  and `measureProcessBox` rebuilds the height from the width whatever rect a
+  host hands in. The component card ratio (`460 × 200`) is never used here;
+  `dataflow@1` lineage nodes keep their shaped, text-driven box.
+- **Option B surface.** The card is tinted — `color-mix(in srgb, <role> 14 %,
+  var(--st-semantic-surface-raised))` — only when the **view declares a palette**
+  for the step's `category`: through the presentation `categoryTokens`, or
+  through the figure `palette` prop (which wins). A category the engine invents
+  for an undeclared palette still frames the card, but never tints it. The paint
+  is exposed as `data-process-surface="tint" | "neutral"`.
+- **Centred content, no icon.** The title and subtitle block is centred
+  horizontally *and* vertically in the whole card; no component icon, no accent
+  bar, no fold button.
+- **Optional corner number.** `stepNumber` (`1`, `2`… or an authored `A`, `B`…)
+  paints as a bare text run in the top-left corner, `data-process-step-badge=""`,
+  and never shifts the centred block; `createProcessFlowExtension({ numbered:
+  false })` removes it. Every card ships through `renderProcessCardSvg`, the one
+  painter the Svelte and Vue hosts share, so the anatomy cannot drift between
+  them.
+
 ## Numbered flows (DC-2c.1)
 
 Measured layouts support `flows.fanOutMax` (default 4), `countTemplate`, engine

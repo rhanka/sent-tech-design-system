@@ -235,4 +235,75 @@ describe("process@1 Svelte / Vue / static SVG parity (L1e)", () => {
       vue.unmount();
     }
   });
+
+  it("paints the same 16:9 tinted process cards, corner numbers included, in Svelte and Vue", async () => {
+    const base = createDocument({ documentId: documentRef("process-tinted-parity"), profileRefs: [PROCESS_PROFILE_ID] });
+    const step = (id: string, name: string, category: string) => ({
+      id: entityRef(id),
+      profile: PROCESS_PROFILE_ID,
+      type: "step" as const,
+      attributes: { name: text(name), category: text(category) },
+    });
+    const doc: SemanticDocument = {
+      ...base,
+      entities: {
+        "entity:s1": step("s1", "Règles figées", "cadrage"),
+        "entity:s2": step("s2", "Relecture aveugle", "revue"),
+        "entity:s3": step("s3", "Arbitrage", "revue"),
+      },
+      relations: {
+        "relation:s1.s2": { id: relationRef("s1.s2"), profile: PROCESS_PROFILE_ID, type: "transition", endpoints: [{ role: "source", target: entityRef("s1") }, { role: "target", target: entityRef("s2") }], attributes: { label: text("consignes") } },
+        "relation:s2.s3": { id: relationRef("s2.s3"), profile: PROCESS_PROFILE_ID, type: "transition", endpoints: [{ role: "source", target: entityRef("s2") }, { role: "target", target: entityRef("s3") }], attributes: { label: text("à trancher") } },
+      },
+    };
+    const props = {
+      document: doc,
+      presentation: {
+        contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+        entities: {},
+        legends: {},
+        categoryTokens: [
+          { legendRef: entityRef("cadrage"), category: "cadrage", token: "category1" },
+          { legendRef: entityRef("revue"), category: "revue", token: "category2" },
+        ],
+      },
+      registry: m3ProfileRegistry as DiagramSceneFigureProps["registry"],
+      bindings: shippedExecutorBindings as DiagramSceneFigureProps["bindings"],
+      measureLines: cardLineMeasurer(),
+      targetWidth: 1280,
+      title: "Archify process cards",
+    };
+    const vue = mount(VueFigure, { props, attachTo: document.body });
+    const svelte = render(SvelteFigure, props);
+    try {
+      await nextTick();
+      await tick();
+      const vueCards = [...vue.element.querySelectorAll(".st-diagramProcessBox")];
+      const svelteCards = [...svelte.container.querySelectorAll(".st-diagramProcessBox")];
+      expect(vueCards).toHaveLength(3);
+      expect(svelteCards).toHaveLength(3);
+      for (const cards of [vueCards, svelteCards]) {
+        // Option B: the declared palette tints every card of the view.
+        expect(cards.filter((card) => card.getAttribute("data-process-surface") === "tint")).toHaveLength(3);
+        for (const card of cards) {
+          const svg = card.closest("svg")!;
+          const [width, height] = svg
+            .getAttribute("viewBox")!
+            .split(/\s+/)
+            .slice(2)
+            .map(Number) as [number, number];
+          expect(width).toBeGreaterThanOrEqual(144);
+          expect(width).toBeLessThanOrEqual(224);
+          expect(height).toBe((width * 9) / 16);
+          // The corner number is a bare text run, never a pill rect.
+          expect(card.querySelectorAll('[data-process-step-badge=""]')).toHaveLength(1);
+          expect(card.querySelector("rect[data-process-step-badge]")).toBeNull();
+        }
+      }
+      // Same DOM on both hosts, corner numbers and tints included.
+      expect(dom(vue.element)).toEqual(dom(withControlIconTokens(svelte.container.querySelector("figure")!)));
+    } finally {
+      vue.unmount();
+    }
+  });
 });
