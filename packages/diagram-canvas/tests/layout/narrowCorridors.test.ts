@@ -249,6 +249,79 @@ describe("hf-narrow r7 L1: the router stays inside the envelope", () => {
     const outcome = routeEdges({ rects, requests: [edge], clearance: 15, routeSpacing: 24, routingBounds: { x: 100, y: 20, width: 96, height: 20 } });
     expect(narrowRoutesInside(outcome.routes, { x: 100, y: 20, width: 96, height: 20 })).toBe(true);
   });
+
+  it("enforces obstacles and title barriers whose grown edges extend past routingBounds", () => {
+    // Three single-column stacked boxes: middle box `mid` touches the left/right
+    // edges of the column (`x = 0..100`) so its grown box (`-15..115`) clips the
+    // left/right envelope when only one lateral lane (`-15..115`) is reserved.
+    const stacked = new Map([
+      [entityRef("top"), { x: 0, y: 0, width: 100, height: 60 }],
+      [entityRef("mid"), { x: 0, y: 120, width: 100, height: 60 }],
+      [entityRef("bot"), { x: 0, y: 240, width: 100, height: 60 }],
+    ]);
+    const tightBounds: Rect = { x: -15, y: -15, width: 130, height: 330 };
+    const skip = request("top-bot", "top", "bot", { x: 50, y: 60 }, { x: 0, y: 1 }, { x: 50, y: 240 }, { x: 0, y: -1 });
+    const outcome = routeEdges({
+      rects: stacked,
+      requests: [skip],
+      clearance: 15,
+      routeSpacing: 24,
+      routingBounds: tightBounds,
+      lanes: { xs: [-15, 115], ys: [90, 210] },
+    });
+    const pts = outcome.routes.get(relationRef("top-bot"))!;
+    expect(pts).toBeDefined();
+    expect(narrowRoutesInside(outcome.routes, tightBounds)).toBe(true);
+    // Every vertical segment spanning `mid` (`y = 120..180`) must bypass outside `0..100`.
+    for (let i = 1; i < pts.length; i += 1) {
+      const a = pts[i - 1]!;
+      const b = pts[i]!;
+      if (Math.abs(a.x - b.x) < 1e-6 && Math.max(a.y, b.y) > 120 && Math.min(a.y, b.y) < 180) {
+        expect(a.x <= 0 || a.x >= 100).toBe(true);
+      }
+    }
+  });
+
+  it("reserves lateral bypass lanes for single-column skip-row and title-band links without widening 2-column grids", () => {
+    const oneColBoxes: NarrowCorridorBox[] = [
+      box("a", { x: 0, y: 0, width: 200, height: 60 }),
+      box("b", { x: 0, y: 120, width: 200, height: 60 }),
+      box("c", { x: 0, y: 240, width: 200, height: 60 }),
+    ];
+    const skipPlan = planNarrowCorridors({
+      boxes: oneColBoxes,
+      links: [link("a-c", "a", "c")],
+      columnGutter: 96,
+      rowGutter: 60,
+    });
+    expect(skipPlan.leftBypassReserve).toBe(NARROW_CORRIDOR_CLEARANCE);
+    expect(skipPlan.rightBypassReserve).toBe(NARROW_CORRIDOR_CLEARANCE);
+
+    const titlePlan = planNarrowCorridors({
+      boxes: oneColBoxes.slice(0, 2),
+      links: [{ ...link("a-b", "a", "b"), crossesTitleBand: true }],
+      columnGutter: 96,
+      rowGutter: 60,
+    });
+    expect(titlePlan.leftBypassReserve).toBe(NARROW_CORRIDOR_CLEARANCE);
+    expect(titlePlan.rightBypassReserve).toBe(NARROW_CORRIDOR_CLEARANCE);
+
+    const twoColBoxes: NarrowCorridorBox[] = [
+      box("a", { x: 0, y: 0, width: 200, height: 60 }),
+      box("b", { x: 296, y: 0, width: 200, height: 60 }),
+      box("c", { x: 0, y: 120, width: 200, height: 60 }),
+      box("d", { x: 296, y: 120, width: 200, height: 60 }),
+      box("e", { x: 0, y: 240, width: 200, height: 60 }),
+    ];
+    const twoColPlan = planNarrowCorridors({
+      boxes: twoColBoxes,
+      links: [link("a-e", "a", "e")],
+      columnGutter: 96,
+      rowGutter: 60,
+    });
+    expect(twoColPlan.leftBypassReserve).toBe(0);
+    expect(twoColPlan.rightBypassReserve).toBe(0);
+  });
 });
 
 it("keeps occurrence ids of the plan test readable", () => {

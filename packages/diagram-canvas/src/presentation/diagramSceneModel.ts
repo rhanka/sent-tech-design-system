@@ -1392,7 +1392,20 @@ export function resolveSceneAtZoom(
     });
   }
   const hasVisibleAuthoredLegend = nodes.some((node) => node.presentation?.form === "legend");
-  const effectiveLegendAnchor = input.legend ?? (isProcessDoc || isStateDoc ? "none" : r7Connectors ? "auto" : "right");
+  // Portrait scenes with an expanded functional zone anchor their automatic
+  // link legend on the right strip instead of tucking it into a side gap beside
+  // the expanded zone; fully folded flat card grids keep `"auto"` so they can
+  // take their empty 2+1 corner pocket. Desktop stays `"auto"`.
+  const hasExpandedFunctionalZone = nodes.some(
+    (node) => node.kind === "zone" && !node.collapsed && node.presentation?.form !== "legend",
+  );
+  const effectiveLegendAnchor = input.legend ?? (
+    isProcessDoc || isStateDoc
+      ? "none"
+      : r7Connectors
+        ? (result.fit.narrowCards && hasExpandedFunctionalZone ? "right" : "auto")
+        : "right"
+  );
   const interiorLegendRect =
     !hasVisibleAuthoredLegend &&
     result.legendResolved &&
@@ -1648,7 +1661,27 @@ export function resolveSceneAtZoom(
             memberKeys.length > 0
               ? Math.max(...memberKeys.map((keyNode) => keyNode.rect.y + keyNode.rect.height - node.rect.y))
               : headerBottom;
-          const topOffset = maxKeyRelBottom + authoredCombinedMeasure.headerGap + authoredCombinedMeasure.rowGap;
+          const minKeyRelLeft =
+            memberKeys.length > 0
+              ? Math.min(...memberKeys.map((keyNode) => keyNode.rect.x - node.rect.x))
+              : containerInset;
+          const minKeyRelTop =
+            memberKeys.length > 0
+              ? Math.min(...memberKeys.map((keyNode) => keyNode.rect.y - node.rect.y))
+              : headerBottom;
+          const maxKeyRelRight =
+            memberKeys.length > 0
+              ? Math.max(...memberKeys.map((keyNode) => keyNode.rect.x + keyNode.rect.width - node.rect.x))
+              : minKeyRelLeft;
+          const combinedInnerW = authoredCombinedMeasure.width - 2 * authoredCombinedMeasure.padding;
+          const sideBySide =
+            result.fit.narrowCards === true &&
+            memberKeys.length > 0 &&
+            node.rect.width - minKeyRelLeft - (maxKeyRelRight + minKeyRelLeft) >= combinedInnerW - 1;
+          const topOffset = sideBySide
+            ? minKeyRelTop
+            : maxKeyRelBottom + authoredCombinedMeasure.headerGap + authoredCombinedMeasure.rowGap;
+          const leftOffset = sideBySide ? maxKeyRelRight + minKeyRelLeft : undefined;
           const adjustRowY = (rowY: number): number =>
             rowY - authoredCombinedMeasure.padding - authoredCombinedMeasure.headerHeight - authoredCombinedMeasure.headerGap;
           return {
@@ -1666,7 +1699,8 @@ export function resolveSceneAtZoom(
                       rowY: adjustRowY(mark.rowY),
                     })),
                   }),
-              padding: containerInset,
+              padding: sideBySide ? minKeyRelLeft : containerInset,
+              ...(leftOffset === undefined ? {} : { leftOffset }),
               headerGap: authoredCombinedMeasure.headerGap,
               rowHeight: authoredCombinedMeasure.rowHeight,
               rowGap: authoredCombinedMeasure.rowGap,
@@ -1878,16 +1912,62 @@ export function resolveSceneAtPaintZoom(
   isProcess: boolean,
 ): SceneModel {
   const resolvedViewport = isProcess ? { ...viewport, maxDisplayScale: 1 } : viewport;
-  let scene = resolveScene(result, input, resolvedViewport);
-  // Bounded loop mirroring the fitToWindow pass in resolveScene.
   const isNarrow = result.fit.narrowFloor === true;
-  if ((scene.r7Connectors || isNarrow) && !isProcess) {
+  if (isNarrow && !isProcess) {
+    // Seed narrow paint zoom from the placed nodes' own box (a guaranteed
+    // subset of `scene.bounds`, so its fit zoom is an upper bound on the final
+    // zoom). When that upper bound is already below the reference floor, skip
+    // the wasted reference-zoom pass — identical geometry, half the work.
     const labelSize = input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
-    const floorPx = isNarrow ? NARROW_TEXT_FLOOR_CSS_PX : MIN_EDGE_LABEL_CSS_PX;
+    const floorPx = NARROW_TEXT_FLOOR_CSS_PX;
     let paintZoom = Math.max(
       LABEL_CLEARANCE_REFERENCE_SCALE,
       floorPx / labelSize,
-      isNarrow ? floorPx / FLOW_BADGE_FONT_SIZE : 0,
+      floorPx / FLOW_BADGE_FONT_SIZE,
+    );
+    const frame = buildScene({ document: input.document, views: { [result.view.viewId]: result.view } }, result.view.viewId);
+    let nodeBounds: Rect | undefined;
+    for (const node of sceneNodes(frame)) {
+      nodeBounds = nodeBounds === undefined ? node.rect : rectUnion(nodeBounds, node.rect);
+    }
+    const seedZoom = nodeBounds === undefined ? undefined : sceneFit({ bounds: nodeBounds, ...resolvedViewport }).zoom;
+    let scene: SceneModel;
+    if (seedZoom !== undefined && seedZoom > 0 && seedZoom < paintZoom) {
+      paintZoom = seedZoom;
+      scene = resolveSceneAtZoom(result, input, paintZoom);
+    } else {
+      scene = resolveScene(result, input, resolvedViewport);
+    }
+    for (let pass = 0; pass < 4 && scene.bounds !== undefined; pass += 1) {
+      const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
+      if (!(zoom > 0 && zoom < paintZoom)) break;
+      paintZoom = zoom;
+      scene = resolveSceneAtZoom(result, input, paintZoom);
+    }
+    if (scene.r7Connectors && scene.bounds !== undefined) {
+      const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
+      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9 && zoom >= paintZoom) {
+        const candidate = resolveSceneAtZoom(result, input, zoom);
+        // Only accept the zoom-up pass if it does not unwrap a narrow label and
+        // widen the bounds back below the zoom the labels were priced for.
+        if (
+          candidate.bounds !== undefined
+          && sceneFit({ bounds: candidate.bounds, ...resolvedViewport }).zoom >= zoom - 1e-9
+        ) {
+          scene = candidate;
+        }
+      }
+    }
+    return scene;
+  }
+  let scene = resolveScene(result, input, resolvedViewport);
+  // Bounded loop mirroring the fitToWindow pass in resolveScene.
+  if (scene.r7Connectors && !isProcess) {
+    const labelSize = input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
+    const floorPx = MIN_EDGE_LABEL_CSS_PX;
+    let paintZoom = Math.max(
+      LABEL_CLEARANCE_REFERENCE_SCALE,
+      floorPx / labelSize,
     );
     for (let pass = 0; pass < 4 && scene.bounds !== undefined; pass += 1) {
       const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
@@ -1902,7 +1982,7 @@ export function resolveSceneAtPaintZoom(
     // a few percent of the zoom the heads were sized at.
     if (scene.r7Connectors && scene.bounds !== undefined) {
       const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
-      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9 && (!isNarrow || zoom >= paintZoom)) {
+      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) {
         scene = resolveSceneAtZoom(result, input, zoom);
       }
     }

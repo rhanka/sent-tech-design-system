@@ -120,13 +120,22 @@ export function computeNeighborArrivalSpacing(
   const ny = target.ux;
   for (const other of allArrivals) {
     if (other.id === target.id) continue;
-    // Same arrival direction (parallel tracks landing side by side on the same corridor/face).
+    // Same arrival direction (parallel tracks landing side by side on the same corridor/face),
+    // or opposing arrivals that share the same narrow gap (each tip sits behind the other's
+    // arrival vector within two head lengths, so their triangles can meet in the middle).
     const alignDot = target.ux * other.ux + target.uy * other.uy;
-    if (alignDot <= 0.99) continue;
+    const sameDir = alignDot > 0.99;
+    const oppositeDir = alignDot < -0.99;
+    if (!sameDir && !oppositeDir) continue;
     const dtx = other.tip.x - target.tip.x;
     const dty = other.tip.y - target.tip.y;
-    const alongDist = Math.abs(dtx * target.ux + dty * target.uy);
-    if (alongDist > longitudinalWindowWorld) continue;
+    const alongSigned = dtx * target.ux + dty * target.uy;
+    const alongDist = Math.abs(alongSigned);
+    if (sameDir) {
+      if (alongDist > longitudinalWindowWorld) continue;
+    } else if (alongSigned >= 0 || alongDist > Math.min(longitudinalWindowWorld, 80)) {
+      continue;
+    }
     const perpDist = Math.abs(dtx * nx + dty * ny);
     // Ignore coincident merged comb trunks (`perpDist <= 0.5`).
     if (perpDist > 0.5 && perpDist < minPerp) {
