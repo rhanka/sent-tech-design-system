@@ -7,13 +7,15 @@
  * stays byte-identical (target = null and zooms unchanged).
  *
  * Usage:
+ *   CHROME_BIN=/path/to/chromium node packages/diagram-canvas/tests/browser/narrow-safety-floor.browser.test.mjs [outJson]
  *   CDP=http://127.0.0.1:9333 node packages/diagram-canvas/tests/browser/narrow-safety-floor.browser.test.mjs [outJson]
  *
  * Port 9222 is never used.
  */
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
@@ -22,8 +24,8 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import vue from "@vitejs/plugin-vue";
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
-const CDP = process.env.CDP ?? "http://127.0.0.1:9333";
-if (CDP.includes(":9222")) {
+const CDP = process.env.CDP ?? (process.env.CHROME_BIN ? undefined : "http://127.0.0.1:9333");
+if (CDP !== undefined && CDP.includes(":9222")) {
   throw new Error("port 9222 is forbidden; use CDP 9333 only");
 }
 const outJson = process.argv[2];
@@ -234,14 +236,18 @@ function readFigure() {
   };
 }
 
-const browser = await puppeteer.connect({ browserURL: CDP, defaultViewport: null });
 const records = [];
 /** L6d owner height targets, reported: they never mask an L6a hard failure. */
 const budgetsMissed = [];
 let failures = 0;
+let skips = 0;
 const check = (ok, label, detail) => {
   if (!ok) failures += 1;
   console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail === undefined ? "" : ` — ${detail}`}`);
+};
+const skip = (label, reason) => {
+  skips += 1;
+  console.log(`SKIP ${label} — ${reason}`);
 };
 
 async function measure(host, scene, viewport) {
@@ -272,6 +278,11 @@ async function measure(host, scene, viewport) {
     }
     await page.evaluate(() => document.fonts.ready);
     await new Promise((resolve) => setTimeout(resolve, 900));
+    await page.waitForFunction(() => {
+      const figure = document.querySelector("figure.st-diagramSceneFigure");
+      return figure !== null && !figure.hasAttribute("data-scene-layout-pending")
+        && figure.querySelector('[aria-busy="true"]') === null;
+    }, { timeout: 15_000 });
     const painted = await page.evaluate(readFigure);
     return { painted, errors };
   } finally {
@@ -279,7 +290,19 @@ async function measure(host, scene, viewport) {
   }
 }
 
+let browser;
+let profile;
 try {
+  if (CDP === undefined) {
+    profile = mkdtempSync(path.join(tmpdir(), "narrow-safety-floor-chrome-profile-"));
+    browser = await puppeteer.launch({
+      executablePath: process.env.CHROME_BIN,
+      userDataDir: profile,
+      args: ["--no-sandbox", "--disable-dev-shm-usage"],
+    });
+  } else {
+    browser = await puppeteer.connect({ browserURL: CDP, defaultViewport: null });
+  }
   for (const [section, scenes] of [["ds", SCENES], ["site", SITE_SCENES]]) {
     console.log(`\n== ${section} scenes (360 / 390, Svelte + Vue) ==`);
     for (const host of HOSTS) {
@@ -343,8 +366,8 @@ try {
   //    baseline is a recorded code state, not "whatever HEAD happened to
   //    paint". A recapture must therefore bump `capturedFrom` in the diff.
   //
-  // A depth-1 clone cannot see the commit; that is reported as unverifiable
-  // rather than passed.
+  // A depth-1 clone cannot see the commit; that is reported as an explicit
+  // SKIP with a reason rather than passed.
   const desktopBasePayload = Object.fromEntries(Object.entries(desktopBase).filter(([key]) => key !== "provenance"));
   const desktopBaseSha = createHash("sha256").update(JSON.stringify(desktopBasePayload)).digest("hex");
   const provenance = desktopBase.provenance;
@@ -366,11 +389,19 @@ try {
     capturedCommit = null;
   }
   if (capturedCommit === null) {
-    check(
-      git("rev-parse", "--is-shallow-repository") === "true",
-      "baseline provenance needs the captured commit in history",
-      `missing ${String(provenance?.capturedFrom)} (fetch the history to verify it)`,
-    );
+    const isShallow = git("rev-parse", "--is-shallow-repository") === "true";
+    if (isShallow) {
+      skip(
+        "baseline provenance history check",
+        `shallow clone missing ${String(provenance?.capturedFrom)} (fetch full history to verify it)`,
+      );
+    } else {
+      check(
+        false,
+        "baseline provenance needs the captured commit in history",
+        `missing ${String(provenance?.capturedFrom)}`,
+      );
+    }
   } else {
     check(capturedCommit === provenance.capturedFrom, "baseline provenance commit resolves", capturedCommit);
     let ancestor = true;
@@ -432,7 +463,11 @@ try {
     }
   }
 } finally {
-  await browser.disconnect();
+  if (browser !== undefined) {
+    if (CDP === undefined) await browser.close();
+    else await browser.disconnect();
+  }
+  if (profile !== undefined) rmSync(profile, { recursive: true, force: true });
   await server.close();
 }
 
@@ -440,7 +475,7 @@ if (outJson !== undefined) {
   mkdirSync(path.dirname(outJson), { recursive: true });
   writeFileSync(outJson, `${JSON.stringify(records, null, 2)}\n`);
 }
-console.log(`\n${records.length} records, ${failures} failures`);
+console.log(`\n${records.length} records, ${failures} failures${skips > 0 ? `, ${skips} skipped` : ""}`);
 if (budgetsMissed.length > 0) {
   console.log(`owner height targets missed (${budgetsMissed.length}): ${budgetsMissed.join(", ")}`);
 }
