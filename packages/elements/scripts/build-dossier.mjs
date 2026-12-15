@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
-import { copyFileSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { build, normalizePath } from "vite";
+import { createProfilePainterBridge } from "@sentropic/diagram-canvas/profile-painters";
 
 const packageDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const kitDir = join(packageDir, "dist", "focus-kit");
@@ -19,6 +20,10 @@ const installedReviewCore = JSON.parse(readFileSync(new URL("../package.json", r
 if (installedReviewCore.version !== packageManifest.dependencies[reviewCore]) {
   throw new Error(`Focus kit resolved ${reviewCore}@${installedReviewCore.version}`);
 }
+
+const diagramCanvasEntry = realpathSync(fileURLToPath(import.meta.resolve("@sentropic/diagram-canvas")));
+const diagramCanvasDistDir = normalizePath(dirname(diagramCanvasEntry));
+const defaultProfilePaintersFile = normalizePath(join(diagramCanvasDistDir, "presentation", "defaultProfilePainters.js"));
 
 const dossierConfig = {
   configFile: false,
@@ -35,10 +40,23 @@ const dossierConfig = {
   ssr: { noExternal: [reviewCore] },
 };
 
-function buildDossier(input, outDir, entryFileNames) {
+function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = {}) {
   return build({
     ...dossierConfig,
     plugins: [
+      ...(lazyPainters
+        ? [
+            {
+              name: "focus-kit-lazy-painters",
+              enforce: "pre",
+              load(id) {
+                if (normalizePath(id) === defaultProfilePaintersFile) {
+                  return "export function getDefaultProfilePainter() { return undefined; }\n";
+                }
+              },
+            },
+          ]
+        : []),
       {
         name: "focus-kit-layout",
         enforce: "pre",
@@ -81,13 +99,14 @@ function buildDossier(input, outDir, entryFileNames) {
   });
 }
 
-const { output } = await buildDossier("dossier-entry.ts", kitDir, "renderer/dossier.js");
+const { output } = await buildDossier("dossier-entry.ts", kitDir, "renderer/dossier.js", { lazyPainters: true });
 const entry = output.find((file) => file.type === "chunk" && file.isEntry);
 const css = output.find((file) => file.type === "asset" && file.fileName === "renderer/dossier.css");
 if (output.length !== 2 || entry?.fileName !== "renderer/dossier.js" || css === undefined ||
     entry.imports.length > 0 || entry.dynamicImports.length > 0) {
-  throw new Error("The dossier kit must emit one self-contained module and one external stylesheet");
+  throw new Error("The dossier kit must emit one self-contained base module and one external stylesheet");
 }
+
 const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentComposer|CommentPin|Button|Badge|CommentAuthorship|CommentThread|OrphanList|Header|AvatarGroup|IconButton|Icon|Drawer|EmptyState)\.svelte$/;
 // `ICONS` maps every DS name to a generated glyph component, so Button's `icon`
 // prop pulls Icon and, through the barrel, the whole DS glyph set. Those glyphs
@@ -100,7 +119,10 @@ const inReviewClosure = (id) =>
   reviewClosure.test(id) || glyphClosure.test(id) || id.includes("dossier-review.svelte");
 const diagramClosure = /[\\/](?:DiagramSceneFigure|DiagramCard|DiagramCardHeader|DiagramZone|DiagramZoneHeader|Select)\.svelte$/;
 
-function verifyEmittedGraph(chunk, emittedPath, label) {
+const lazyPainterModulePattern =
+  /[\\/]diagram-canvas[\\/]dist[\\/](?:(?:presentation[\\/](?:archimate-sparx|archimate-symbols|archimate-fragment|archimate|erd|process|sequence|lifecycle))|(?:layout[\\/](?:erd|erdPlan|erdRoute|process|processWrap|sequence|lifecycle)))\.js$/;
+
+function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = false } = {}) {
   const renderedModules = Object.entries(chunk.modules).filter(([, module]) => module.renderedLength > 0);
   if (renderedModules.some(([id]) => /[\\/]dom[\\/]browser-entry\.ts$|[\\/]dom[\\/].+-element\.svelte$/.test(id))) {
     throw new Error(`${label} includes a Shadow DOM element`);
@@ -115,6 +137,14 @@ function verifyEmittedGraph(chunk, emittedPath, label) {
   const outsideDossier = svelteComponents.filter(([id]) => !inReviewClosure(id) && !diagramClosure.test(id));
   if (outsideDossier.length > 0) {
     throw new Error(`${label} includes unrelated Svelte components: ${outsideDossier.map(([id]) => id).join(", ")}`);
+  }
+  if (forbidLazyPainters) {
+    const leakedPainters = renderedModules.filter(([id]) => lazyPainterModulePattern.test(id));
+    if (leakedPainters.length > 0) {
+      throw new Error(
+        `${label} must not statically bundle lazy profile painters: ${leakedPainters.map(([id]) => id).join(", ")}`,
+      );
+    }
   }
   // Every rendered review-core module must come from the pinned entry directory.
   const normalizedIds = renderedModules.map(([id]) => normalizePath(id));
@@ -141,7 +171,154 @@ const { renderedModules, svelteComponents } = verifyEmittedGraph(
   entry,
   join(kitDir, "renderer", "dossier.js"),
   "The dossier kit",
+  { forbidLazyPainters: true },
 );
+
+// Build the 5 zero-static-import profile painter chunks. Each chunk receives
+// shared base-chunk primitives through the bridge parameter `__b` so the exact
+// same file works both over HTTP (`import("./painters/<key>.js")`) and embedded
+// offline as an inline `<script type="module">` in `assembleStandaloneDossier`.
+const bridgeSchema = createProfilePainterBridge();
+const bridgeModules = new Map([
+  ["@sentropic/diagram-core", "core"],
+  [normalizePath(join(diagramCanvasDistDir, "layout", "archimateGeometry.js")), "archimateGeometry"],
+  [normalizePath(join(diagramCanvasDistDir, "presentation", "diagramCardModel.js")), "diagramCardModel"],
+  [normalizePath(join(diagramCanvasDistDir, "geometry.js")), "geometry"],
+  [normalizePath(join(diagramCanvasDistDir, "layout", "labels.js")), "labels"],
+  [normalizePath(join(diagramCanvasDistDir, "layout", "measure.js")), "measure"],
+  [normalizePath(join(diagramCanvasDistDir, "layout", "types.js")), "types"],
+  [normalizePath(join(diagramCanvasDistDir, "scene.js")), "scene"],
+  [normalizePath(join(diagramCanvasDistDir, "presentation", "xmlEscape.js")), "xmlEscape"],
+]);
+
+const painterSpecs = [
+  {
+    key: "archimate",
+    entryCode: `
+      import { archimateRelationOf, archimateZoneTab } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "archimate-sparx.js"))};
+      import { archimateEdgeDiagnostics, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "archimate-fragment.js"))};
+      import { getArchimateGlyph, isArchimateGlyphName } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "archimate-symbols.js"))};
+      export { archimateZoneTab, archimateRelationOf, archimateNodeFragment, archimateNodeTab, archimateEdgeFragments, archimateHeadLayer, archimateEdgeDiagnostics, archimateNodeOverflow, getArchimateGlyph, isArchimateGlyphName };
+    `,
+  },
+  {
+    key: "erd",
+    entryCode: `
+      import { layoutErd } from ${JSON.stringify(join(diagramCanvasDistDir, "layout", "erd.js"))};
+      import { ERD_GEOMETRY, erdText, measureErdCard, placeErdRoleLabels, renderErdCardSvg, renderErdMarkerSvg, renderErdTable, wrapErdText } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "erd.js"))};
+      export { layoutErd, ERD_GEOMETRY, erdText, measureErdCard, placeErdRoleLabels, renderErdCardSvg, renderErdMarkerSvg, renderErdTable, wrapErdText };
+    `,
+  },
+  {
+    key: "process",
+    entryCode: `
+      import { computeProcessStepNumbers, layoutProcess } from ${JSON.stringify(join(diagramCanvasDistDir, "layout", "process.js"))};
+      import { assignProcessCategorySwatches, measureProcessBox, PROCESS_BOX_GEOMETRY, processCategorySlotSwatch, renderDataFlowTable, renderProcessBoxSvg, renderProcessTable } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "process.js"))};
+      export { layoutProcess, computeProcessStepNumbers, PROCESS_BOX_GEOMETRY, measureProcessBox, renderProcessBoxSvg, renderProcessTable, renderDataFlowTable, assignProcessCategorySwatches, processCategorySlotSwatch };
+    `,
+  },
+  {
+    key: "sequence",
+    entryCode: `
+      import { layoutSequence, sequenceGeometry } from ${JSON.stringify(join(diagramCanvasDistDir, "layout", "sequence.js"))};
+      import { renderSequenceSvg, renderSequenceTable, sequenceSceneStyle } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "sequence.js"))};
+      export { layoutSequence, sequenceGeometry, renderSequenceSvg, renderSequenceTable, sequenceSceneStyle };
+    `,
+  },
+  {
+    key: "state",
+    entryCode: `
+      import { layoutLifecycle } from ${JSON.stringify(join(diagramCanvasDistDir, "layout", "lifecycle.js"))};
+      import { measureState, renderStateBoxSvg, renderStateTable, stateTransitionLabel } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "lifecycle.js"))};
+      export { layoutLifecycle, measureState, renderStateBoxSvg, renderStateTable, stateTransitionLabel };
+    `,
+  },
+];
+
+const paintersDir = join(kitDir, "renderer", "painters");
+mkdirSync(paintersDir, { recursive: true });
+const painterResults = [];
+
+for (const { key, entryCode } of painterSpecs) {
+  const virtualEntryId = `\0focus-painter-entry:${key}`;
+  const { output: painterOutput } = await build({
+    configFile: false,
+    envDir: false,
+    root: packageDir,
+    publicDir: false,
+    logLevel: "warn",
+    plugins: [
+      {
+        name: `focus-painter-bridge-${key}`,
+        enforce: "pre",
+        async resolveId(source, importer) {
+          if (source === virtualEntryId) return virtualEntryId;
+          if (bridgeModules.has(source)) return `\0focus-bridge:${bridgeModules.get(source)}`;
+          if (importer && source.startsWith(".")) {
+            const resolved = await this.resolve(source, importer, { skipSelf: true });
+            if (resolved && !resolved.external) {
+              const normalized = normalizePath(realpathSync(resolved.id));
+              if (bridgeModules.has(normalized)) {
+                return `\0focus-bridge:${bridgeModules.get(normalized)}`;
+              }
+            }
+          }
+        },
+        load(id) {
+          if (id === virtualEntryId) return entryCode;
+          if (id.startsWith("\0focus-bridge:")) {
+            const group = id.slice("\0focus-bridge:".length);
+            const names = Object.keys(bridgeSchema[group]);
+            return names.map((name) => `export const ${name} = __b.${group}.${name};`).join("\n") + "\n";
+          }
+        },
+      },
+    ],
+    build: {
+      write: false,
+      target: "es2022",
+      modulePreload: false,
+      rollupOptions: {
+        input: virtualEntryId,
+        preserveEntrySignatures: "strict",
+        treeshake: true,
+        output: {
+          format: "iife",
+          name: "__p",
+          codeSplitting: false,
+          entryFileNames: `${key}.js`,
+        },
+      },
+    },
+  });
+
+  const painterChunk = painterOutput.find((file) => file.type === "chunk" && file.isEntry);
+  if (painterOutput.length !== 1 || painterChunk === undefined ||
+      painterChunk.imports.length > 0 || painterChunk.dynamicImports.length > 0) {
+    throw new Error(`Focus kit painter "${key}" must emit one zero-import module`);
+  }
+  const bridgedCoreLeaks = Object.entries(painterChunk.modules)
+    .filter(([id, m]) => m.renderedLength > 0 && normalizePath(id).includes("/diagram-core/"));
+  if (bridgedCoreLeaks.length > 0) {
+    throw new Error(`Focus kit painter "${key}" bundled diagram-core instead of using the bridge: ${bridgedCoreLeaks.map(([id]) => id).join(", ")}`);
+  }
+
+  const wrapped = `const __f=(__b)=>{${painterChunk.code.trim()};return __p;};(globalThis.__stFocusPainterFactories??=Object.create(null))[${JSON.stringify(key)}]=__f;export default __f;\n`;
+  if (/\beval\s*\(|\bnew\s+Function\b/.test(wrapped)) {
+    throw new Error(`Focus kit painter "${key}" must be eval-free`);
+  }
+  const relPath = `renderer/painters/${key}.js`;
+  const absPath = join(kitDir, relPath);
+  writeFileSync(absPath, wrapped, "utf8");
+  const loadedMod = await import(`${new URL(`file://${absPath}`).href}?v=${Date.now()}`);
+  const instantiated = loadedMod.default(bridgeSchema);
+  if (instantiated === null || typeof instantiated !== "object" || Object.keys(instantiated).length === 0) {
+    throw new Error(`Focus kit painter "${key}" factory returned empty exports`);
+  }
+  const raw = Buffer.byteLength(wrapped, "utf8");
+  const gzip = gzipSync(Buffer.from(wrapped, "utf8"), { level: 9 }).length;
+  painterResults.push({ key, path: relPath, raw, gzip, exportCount: Object.keys(instantiated).length });
+}
 
 // The package import exposes mounting without running the static page bootstrap.
 const { output: mountOutput } = await buildDossier("dossier-mount.ts", join(packageDir, "dist", "dossier"), "dossier-mount.js");
@@ -157,10 +334,12 @@ verifyEmittedGraph(
 
 const entrypoint = "index.html";
 copyFileSync(join(domDir, "dossier-shell.html"), join(kitDir, entrypoint));
+const basePaths = [entrypoint, css.fileName, entry.fileName];
 const mimeTypes = {
   [entrypoint]: "text/html",
   [css.fileName]: "text/css",
   [entry.fileName]: "text/javascript",
+  ...Object.fromEntries(painterResults.map(({ path }) => [path, "text/javascript"])),
 };
 const files = Object.keys(mimeTypes).sort().map((path) => {
   const bytes = readFileSync(join(kitDir, path));
@@ -183,87 +362,53 @@ const manifest = {
 };
 const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
-const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
-const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-// 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
-// 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
-// prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
-// ~7 KiB gzip, measured 1,336,105 raw and 347,032 gzip).
-// ArchiMate 3.2 notation painter (PR #444): gzip budget 352 -> 353 KiB (measured 360,977 gzip, raw 1,375,325 unchanged under budget).
-// PR #444 r5: budgets 1,344/353 -> 1,346/354 KiB after trimming the painter first
-// (shared measurer/reporter helpers; measured 1,378,096 -> 1,377,734 raw locally).
-// CI at 2957fb40d measured 1,376,743 raw / 361,516 gzip before the r5 head/text fixes.
-// PR #444 after merging main: budgets 1,346/354 -> 1,357/358 KiB. CI measured
-// 1,387,783 raw / 364,730 gzip, locally 1,387,818 raw / 363,643 gzip; these are
-// the smallest whole-KiB steps leaving at least 1 KiB of headroom on the larger
-// reading (1,750 and 1,862 bytes spare).
-// PR #443 (Focus interim readable diagrams) merged with PR #444: main's
-// 1,357/358 KiB is the base and this branch adds its own delta on top of it.
-// The two features share one renderer bundle, so the delta is read off the
-// merged build rather than added from the branch's pre-#444 steps: the merge
-// measures 1,407,834 raw / 370,584 gzip locally, and each cap takes the
-// smallest whole-KiB step that leaves at least 1 KiB of headroom, 1,376 KiB
-// raw (1,190 bytes spare) and 364 KiB gzip (2,152 bytes spare). Gzip takes one
-// extra KiB because CI's zlib has measured ~1.1-1.2 KiB above local on the two
-// previous readings (364,730 against 363,643 for PR #444, 362,047 against
-// 360,866 for this branch), which still leaves ~1 KiB spare on the CI reading.
-// ERD L4/L5 deterministic routing (PR #445) brings its own painter into the
-// kit (erdPlan/erdRoute in diagram-canvas, pulled in through DiagramSceneFigure):
-// +36,878 raw / +12,374 gzip over the #444 base, i.e. main's 1,376/364 KiB
-// plus the ERD delta. The merged build (#443 + #444 + #445) measures
-// 1,445,785 raw / 383,399 gzip locally, and each cap takes the smallest
-// whole-KiB step that leaves at least 1 KiB of headroom: 1,413 KiB raw
-// (1,127 bytes spare) and 377 KiB gzip. Gzip keeps one KiB above its local
-// step (376 KiB, 1,625 bytes spare) because CI's zlib has measured 1,087 bytes
-// above local on the same build, and 376 KiB would leave only 538 bytes spare
-// there; 377 KiB leaves 1,562 on that CI reading.
-// PR #445 r4 (phone per-strip cards, slot-aware alternative states, manual
-// zoom): the phone stack now repeats the owner's card once per strip, so
-// erdPlan carries the strip comment and the panel loop, and erdRoute grows the
-// extracted bucket identity. The kit measures 1,453,076 raw / 385,769 gzip
-// locally, i.e. +7,291 raw / +2,370 gzip over the r3 reading of the same
-// merged build. Each cap takes the smallest whole-KiB step that leaves at least
-// 1 KiB of headroom: 1,421 KiB raw (2,028 bytes spare). Gzip keeps one KiB
-// above its local step (378 KiB, 1,303 bytes spare) because CI's zlib has
-// measured 1,087 bytes above local on this build, and 379 KiB leaves 1,240
-// bytes spare on that CI reading.
-// PR #446 (corridors and phone fan hub) merged with PR #443: on its own branch it
-// measured 1,393,120 raw / 365,313 gzip locally (CI 1,393,085 / 366,437), but the
-// two features share one renderer bundle, so its delta is read off the merged
-// build rather than added to its pre-merge steps. The merge measures 1,418,552 raw
-// / 373,953 gzip locally, and each cap takes the smallest whole-KiB step that
-// leaves at least 1 KiB of headroom on the larger reading: 1,387 KiB raw (1,736
-// bytes spare over local, the higher of the two) and 368 KiB gzip (1,698 bytes
-// spare over local + 1,181, the largest CI-above-local zlib delta recorded above).
-// PR #446 r3 (head clipping, shared-head groups, atomic redock): CI at 5416160bc
-// measured 1,421,708 raw / 376,292 gzip, locally 1,421,743 raw / 374,952 gzip,
-// both past the 1,387/368 KiB caps. Each cap takes the smallest whole-KiB step
-// that leaves at least 1 KiB of headroom on the larger of the two readings:
-// 1,390 KiB raw (1,617 bytes spare over local, 1,652 over CI) and 369 KiB gzip
-// (1,564 over CI, 2,904 over local).
-// PR #446 r4 (serialised head silhouettes, geometric fan trunks, member-frame
-// corridors, painter-owned tab geometry): locally 1,423,371 raw / 375,472 gzip,
-// i.e. 11 bytes past the raw cap and 2,384 bytes inside the gzip one. Only raw
-// moves, and one KiB is not enough: 1,391 KiB would leave 1,013 bytes, short of
-// the 1 KiB of headroom this file keeps, so raw takes 1,392 KiB (2,037 bytes
-// spare over local, the higher of the two readings last round), gzip stays 369.
-// PR #445 r4 (ERD) merged with main's #446 (corridors and phone fan hub): both
-// features ship in the same renderer bundle, through the same
-// DiagramSceneFigure, so neither branch's own figures add up. The merged build
-// (#443 + #444 + #445 + #446) measures 1,470,231 raw / 391,067 gzip locally
-// (326 rendered modules, 116 Svelte components). Each cap then takes the
-// smallest whole-KiB step that leaves at least 1 KiB of headroom:
-// 1,437 KiB raw (1,471,488, 1,257 bytes spare). Gzip takes two KiB above its
-// local step of 383 KiB (392,192, 1,125 spare) because CI's zlib has measured
-// up to 1,181 bytes above local on this bundle: 383 KiB leaves only 38 bytes
-// over the 1,087-byte delta and is 56 bytes short on the 1,181-byte one, 384
-// KiB still leaves 968 there, so 385 KiB (394,240) keeps 1,992 bytes spare on
-// the worst CI reading.
-const rawBudget = 1437 * 1024;
-const gzipBudget = 385 * 1024;
-if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
-  throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
+
+const baseSet = new Set(basePaths);
+const baseRawBytes = files.filter((f) => baseSet.has(f.path)).reduce((sum, file) => sum + file.size, 0);
+const baseGzipBytes = basePaths.reduce((sum, path) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
+const totalRawBytes = files.reduce((sum, file) => sum + file.size, 0);
+const totalGzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
+
+// Base kit budget (index.html + renderer/dossier.css + renderer/dossier.js):
+// Measured after splitting the 5 profile painters out of the base chunk:
+// 1,296,154 raw / 336,376 gzip locally (down from 1,461,236 raw / 391,032 gzip).
+// Each cap is ceil(measured / 1024) + 2 KiB, giving a 2.2 KiB margin on raw
+// (2,278 bytes spare) and 2.5 KiB locally on gzip (1,387 bytes spare even
+// against the +1,181-byte CI zlib delta recorded on earlier readings).
+const baseRawBudget = 1268 * 1024;
+const baseGzipBudget = 331 * 1024;
+if (baseRawBytes > baseRawBudget || baseGzipBytes > baseGzipBudget) {
+  throw new Error(
+    `Focus kit base exceeds its budget: ${baseRawBytes}/${baseRawBudget} raw and ${baseGzipBytes}/${baseGzipBudget} gzip bytes`,
+  );
 }
-console.log(`Focus kit K: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
+
+// Per-profile painter chunk budgets (measured + 2 KiB margin each).
+// Profile features grow only their own chunk and never the shared base kit.
+const painterBudgets = {
+  archimate: { raw: 32 * 1024, gzip: 14 * 1024 },
+  erd: { raw: 58 * 1024, gzip: 22 * 1024 },
+  process: { raw: 56 * 1024, gzip: 20 * 1024 },
+  sequence: { raw: 14 * 1024, gzip: 7 * 1024 },
+  state: { raw: 23 * 1024, gzip: 10 * 1024 },
+};
+for (const p of painterResults) {
+  const budget = painterBudgets[p.key];
+  if (budget === undefined) {
+    throw new Error(`Missing budget entry for Focus kit painter "${p.key}"`);
+  }
+  if (p.raw > budget.raw || p.gzip > budget.gzip) {
+    throw new Error(
+      `Focus kit painter "${p.key}" exceeds its budget: ${p.raw}/${budget.raw} raw and ${p.gzip}/${budget.gzip} gzip bytes`,
+    );
+  }
+}
+
+console.log(`Focus kit base: ${baseRawBytes}/${baseRawBudget} raw and ${baseGzipBytes}/${baseGzipBudget} gzip bytes`);
+for (const p of painterResults) {
+  const budget = painterBudgets[p.key];
+  console.log(`Focus kit painter [${p.key}]: ${p.raw}/${budget.raw} raw and ${p.gzip}/${budget.gzip} gzip bytes (${p.path})`);
+}
+console.log(`Focus kit total (${files.length} files): ${totalRawBytes} raw and ${totalGzipBytes} gzip bytes`);
 console.log(`Focus kit digest: sha256:${createHash("sha256").update(manifestBytes).digest("hex")}`);
 console.log(`Focus kit graph: ${renderedModules.length} rendered modules, ${svelteComponents.length} Svelte components`);

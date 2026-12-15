@@ -68,6 +68,10 @@
     "./sceneLayoutWorker": {
       "types": "./dist/presentation/sceneLayoutWorker.d.ts",
       "import": "./dist/presentation/sceneLayoutWorker.js"
+    },
+    "./profile-painters": {
+      "types": "./dist/presentation/profilePainters.d.ts",
+      "import": "./dist/presentation/profilePainters.js"
     }
   },
   "types": "./dist/index.d.ts",
