@@ -238,7 +238,7 @@ export {
   type LabelPlacement,
   type PackedLabelEntry,
 } from "./labels.js";
-export { bendCount, routeEdges, simplifyRoute, subdivideChannelTracks, type RouteOutcome, type RouteRequest } from "./route.js";
+export { bendCount, routeEdges, simplifyRoute, subdivideChannelTracks, type LayerCorridor, type LayerStack, type LayerStackGroup, type RouteOutcome, type RouteRequest } from "./route.js";
 export {
   NARROW_CORRIDOR_CLEARANCE,
   NARROW_CORRIDOR_MIN_TRACKS,

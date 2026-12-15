@@ -1,5 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
+import { describe, expect, it, vi } from "vitest";
+import LabelledIconButton from "./LabelledIconButton.svelte";
+import { ICONS, ICON_NAMES, type IconName } from "./icons.js";
+// The catalogue maps to the package's own glyph components, so the identity
+// witnesses below compare against that same barrel.
 import {
   ChevronDown,
   ChevronRight,
@@ -12,10 +17,7 @@ import {
   Share2,
   Target,
   X
-} from "@lucide/svelte";
-import { describe, expect, it, vi } from "vitest";
-import LabelledIconButton from "./LabelledIconButton.svelte";
-import { ICONS, ICON_NAMES, type IconName } from "./icons.js";
+} from "./lucide/index.js";
 
 // W-1.0 — CA-L1 fold-in witnesses (AS-1 performs the fold-in: the eight
 // pre-existing icon mappings are unchanged and `comment` is added, plus

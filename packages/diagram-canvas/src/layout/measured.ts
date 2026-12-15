@@ -142,7 +142,8 @@ import { ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, isArch
 /** Relation types of archimate@2 that share one head through a fan. */
 const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggregation", "specialization"]);
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
-import { anatomyCardGeometry, anatomyZoneGeometry, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, narrowTitleOverflow, type CardLineMeasure, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
+import { anatomyCardGeometry, anatomyZoneGeometry, cardMeasureFromLines, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, narrowTitleOverflow, type CardLineMeasure, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
+import { archimateZoneTab } from "../presentation/archimate-sparx.js";
 import {
   collectLegendEntityMarks,
   findLegendPocket,
@@ -181,7 +182,7 @@ import {
 import { measureBundleLabel } from "./bundleLabel.js";
 import { channelCapacity, channelGap, channelMetrics, type LayoutChannel } from "./channels.js";
 import { chooseOrientation, narrowCardRows, packColumns, packRows, seatShelves, type PackBox } from "./pack.js";
-import { createRouteRepairMemo, labelDetour, routeEdges, routesConflict } from "./route.js";
+import { createRouteRepairMemo, labelDetour, routeEdges, routesConflict, subdivideChannelTracks, type LayerCorridor, type LayerStack, type LayerStackGroup } from "./route.js";
 import {
   checkRouteSpacing,
   DEFAULT_ROUTE_BORDER_CLEARANCE,
@@ -1724,9 +1725,30 @@ function layoutMeasuredPass(
     flow: Object.values(document.relations).some((relation) => relation.type === "flow-step"),
   });
   const narrowRestackProfile = options.narrowTwoUp === true && rootOrder.length > 2;
+  // archimate@2 on a phone: a layered notation reads down the page. Every
+  // authored staged grid — the root AND each nested container — is re-solved
+  // single-column (organization's actors hold four stage columns inside), so
+  // the drawing fits the phone width instead of overflowing it sideways.
+  const archimatePhone =
+    isArchimateDocument(document) &&
+    options.targetWidth > 0 &&
+    options.targetWidth <= PHONE_MAX_WIDTH;
+  // Both phone gates are live: the hf-narrow one above (narrow width plus
+  // composition eligibility, or the profile opt-in) and main's archimate@2
+  // phone reading, which arms the same column budget on an authored archimate
+  // grid even when the eligibility above declines it.
   const narrowRestackActive =
     isNarrowLayoutWidth(options.targetWidth) &&
-    (narrowRestackComposed || (composition === undefined && narrowRestackProfile));
+    (narrowRestackComposed ||
+      (composition === undefined && narrowRestackProfile) ||
+      (archimatePhone && composition?.grids !== undefined && rootOrder.length > 0));
+  /**
+   * The grid scopes the hf-narrow restack solves itself (the root and the
+   * interior grids it derives). The archimate@2 phone pass below leaves them
+   * alone: re-solving them would undo the pair rows and the authored order this
+   * drawing was restacked into.
+   */
+  const narrowSolvedGridScopes = new Set<string>();
   const topRootOf = (id: EntityRef): EntityRef => {
     let current = id;
     let parent = placementParentOf(current);
@@ -2447,6 +2469,8 @@ function layoutMeasuredPass(
       },
       stacks: { ...composition!.stacks, ...derivedStacks },
     };
+    narrowSolvedGridScopes.add("root");
+    for (const scope of Object.keys(derivedGrids)) narrowSolvedGridScopes.add(scope);
     // hf-narrow r6: a paired drawing still answers to the Fix-3 width retry
     // below. A pair paints wider than the one-column budget by its gutter and
     // its zone paddings, and when the routed gutters then push the ink past the
@@ -2454,6 +2478,50 @@ function layoutMeasuredPass(
     // readability floor; the retry sends that drawing back to one column, which
     // is why no shipped host opts in yet (measured on this branch: ink at world
     // x -155 and 1295 against an 800 px column).
+  }
+  // archimate@2 phone: the nested staged grids are re-solved single-column too,
+  // each scope ordered by its own relation adjacency (a link between two
+  // children keeps them neighbours), so no card row overflows the column.
+  if (archimatePhone && composition?.grids !== undefined) {
+    const grids = composition.grids;
+    const restacked: Record<string, LayoutGrid> = {};
+    const childScopeOf = (id: EntityRef, members: ReadonlySet<EntityRef>): EntityRef | undefined => {
+      let current: EntityRef | undefined = id;
+      while (current !== undefined) {
+        if (members.has(current)) return current;
+        current = placementParentOf(current);
+      }
+      return undefined;
+    };
+    const adjacencyOrder = (children: readonly EntityRef[]): EntityRef[] => {
+      if (children.length <= 2) return [...children];
+      const members = new Set(children);
+      const weight = new Map<string, number>();
+      const keyOf = (left: EntityRef, right: EntityRef): string =>
+        left < right ? `${left}|${right}` : `${right}|${left}`;
+      for (const edge of graph.edges) {
+        const left = childScopeOf(edge.source.entity, members);
+        const right = childScopeOf(edge.target.entity, members);
+        if (left === undefined || right === undefined || left === right) continue;
+        const key = keyOf(left, right);
+        weight.set(key, (weight.get(key) ?? 0) + 1);
+      }
+      return sortNarrowStackByAdjacency(children, (left, right) => weight.get(keyOf(left, right)) ?? 0);
+    };
+    for (const scopeKey of Object.keys(grids).sort(byString)) {
+      const grid = (grids as Readonly<Record<string, LayoutGrid | undefined>>)[scopeKey];
+      if (grid === undefined) continue;
+      // A scope the hf-narrow restack above already solved keeps its rows and
+      // its authored order; this pass only re-solves the authored grids it left
+      // alone (the nested containers of the layer stack).
+      if (narrowSolvedGridScopes.has(scopeKey)) {
+        restacked[scopeKey] = grid;
+        continue;
+      }
+      const children = scopeKey === "root" ? rootOrder : placedChildrenOf(scopeKey as EntityRef);
+      restacked[scopeKey] = narrowRestackGridForPhone(grid, adjacencyOrder(children));
+    }
+    composition = { ...composition, grids: restacked as typeof composition.grids };
   }
   const orderedChildren = new Map<EntityRef, EntityRef[]>();
   const orderedChildrenOf = (id: EntityRef): EntityRef[] => {
@@ -4738,32 +4806,297 @@ function layoutMeasuredPass(
         });
       }
     }
+    /**
+     * The route request of one relation, from the docks it must use. The corridor of its own
+     * sibling stack is derived from those same docks (`corridorOf`): redocking a relation
+     * re-derives its constraint instead of keeping the one an earlier dock implied, and a
+     * relation the layout had to release (`relaxedCorridors`) simply carries no envelope.
+     */
+    const requestOf = (edge: DrawnEdge, docksMap: ReadonlyMap<RelationRef, EdgeDocks>) => {
+      const occurrence = projected.relationOccurrences[edge.occurrence]!;
+      const sourceRole = occurrence.endpoints.find((endpoint) => endpoint.role === "source")!;
+      const targetRole = occurrence.endpoints.find((endpoint) => endpoint.role === "target")!;
+      const occurrenceId = edge.occurrence as unknown as RelationRef;
+      const pair = docksMap.get(occurrenceId)!;
+      const passable = new Set<EntityRef>([
+        ...projectedAncestorsOf(sourceRole.occurrence),
+        ...projectedAncestorsOf(targetRole.occurrence),
+      ]);
+      const within = withinOf.get(occurrenceId);
+      // P1-3: the corridor constraint is scoped to THIS relation — the smallest sibling stack it
+      // really belongs to (by frame ancestry) whose envelope holds both of its docks. A relation
+      // that belongs to no stack gets none and routes normally; one the layout had to release
+      // keeps its corridor on record but routes without it (see the `route-corridor-escape`
+      // diagnostic, derived from the final route).
+      const corridor = corridorOf(pair, edge.source.entity, edge.target.entity);
+      const envelope = relaxedCorridors.has(occurrenceId) ? undefined : corridor;
+      return {
+        ...(flowRunRanks.has(edge.occurrence) ? { flowRank: flowRunRanks.get(edge.occurrence)!, flowRun: [edge.source.entity, edge.target.entity].sort().join("|") + "|" + String(sideOverrides.get(occurrenceId)?.turn === true) } : {}),
+        id: occurrenceId,
+        pairKey: [edge.source.entity, edge.target.entity].sort().join("|"),
+        start: pair.source.point,
+        startExit: pair.source.exit,
+        end: pair.target.point,
+        endExit: pair.target.exit,
+        passable,
+        // BF-3: an edge whose two ends share an expanded container stays in its content box.
+        ...(within === undefined ? {} : { within }),
+        ...(envelope === undefined ? {} : { envelope }),
+      };
+    };
     const buildRequests = (docksMap: ReadonlyMap<RelationRef, EdgeDocks>) =>
-      plainEdges.map((edge) => {
-        const occurrence = projected.relationOccurrences[edge.occurrence]!;
-        const sourceRole = occurrence.endpoints.find((endpoint) => endpoint.role === "source")!;
-        const targetRole = occurrence.endpoints.find((endpoint) => endpoint.role === "target")!;
-        const occurrenceId = edge.occurrence as unknown as RelationRef;
-        const pair = docksMap.get(occurrenceId)!;
-        const passable = new Set<EntityRef>([
-          ...projectedAncestorsOf(sourceRole.occurrence),
-          ...projectedAncestorsOf(targetRole.occurrence),
-        ]);
-        const within = withinOf.get(occurrenceId);
-        return {
-          ...(flowRunRanks.has(edge.occurrence) ? { flowRank: flowRunRanks.get(edge.occurrence)!, flowRun: [edge.source.entity, edge.target.entity].sort().join("|") + "|" + String(sideOverrides.get(occurrenceId)?.turn === true) } : {}),
-          id: occurrenceId,
-          pairKey: [edge.source.entity, edge.target.entity].sort().join("|"),
-          start: pair.source.point,
-          startExit: pair.source.exit,
-          end: pair.target.point,
-          endExit: pair.target.exit,
-          passable,
-          // BF-3: an edge whose two ends share an expanded container stays in its content box.
-          ...(within === undefined ? {} : { within }),
-        };
+      plainEdges.map((edge) => requestOf(edge, docksMap));
+    // archimate@2: a fan of one relation type around one hub draws ONE head.
+    // The members keep their own far dock and share the hub end exactly, as they
+    // already do whenever the layout happens to dock them all on the same side;
+    // the painter then groups them into one canonical head instead of one per
+    // member (one composition diamond, not three).
+    const fanHubEndOf = (type: string): "source" | "target" | undefined =>
+      type === "composition" || type === "aggregation" ? "source" : type === "specialization" ? "target" : undefined;
+    // Every relation of a shared archimate fan: the members paint ONE head, so
+    // their shared dock point and shared trunk are exempt from the spacing audit
+    // among themselves, exactly like the members of one comb (§4.6 step 7).
+    // `fanGroupOf` names the fan, `fanHubEndOfRelation` the end that carries the
+    // head — the audit exempts that trunk and nothing else (P2-2).
+    const fanGroupOf = new Map<string, string>();
+    const fanHubEndOfRelation = new Map<string, "source" | "target">();
+    const withFanHubDocks = (source: ReadonlyMap<RelationRef, EdgeDocks>): Map<RelationRef, EdgeDocks> => {
+      const docksOf = new Map<RelationRef, EdgeDocks>(source);
+      fanGroupOf.clear();
+      fanHubEndOfRelation.clear();
+      if (!isArchimateDocument(document)) return docksOf;
+      const fans = new Map<string, { readonly end: "source" | "target"; readonly members: { readonly id: RelationRef; readonly docks: EdgeDocks }[] }>();
+      for (const edge of drawnEdges) {
+        const type = document.relations[edge.relation]?.type;
+        const end = type === undefined ? undefined : fanHubEndOf(type);
+        if (type === undefined || end === undefined) continue;
+        const id = edge.occurrence as unknown as RelationRef;
+        const docks = docksOf.get(id);
+        if (docks === undefined) continue;
+        // An authored port owns its dock: never pull it onto a shared head.
+        if (docks[end].port !== undefined) continue;
+        const key = `${type}|${String(docks[end].entity)}`;
+        const fan = fans.get(key) ?? { end, members: [] };
+        fan.members.push({ id, docks });
+        fans.set(key, fan);
+      }
+      for (const fan of [...fans.values()].sort((left, right) => byString(left.members[0]!.id, right.members[0]!.id))) {
+        if (fan.members.length < 2) continue;
+        // The side the members already agree on (the most of them), then the
+        // slot of the smallest relation id on it: the same deterministic order
+        // the layout uses, and the same dock they share at a wide width.
+        const sideVotes = new Map<PortSide, number>();
+        for (const member of fan.members) {
+          const side = member.docks[fan.end].side;
+          sideVotes.set(side, (sideVotes.get(side) ?? 0) + 1);
+        }
+        const side = [...sideVotes.entries()].sort((left, right) => right[1] - left[1] || byString(left[0], right[0]))[0]![0];
+        const canonical = [...fan.members]
+          .sort((left, right) => byString(left.id, right.id))
+          .find((member) => member.docks[fan.end].side === side)!.docks[fan.end];
+        for (const member of fan.members) fanGroupOf.set(String(member.id), String(fan.members[0]!.id));
+        for (const member of fan.members) fanHubEndOfRelation.set(String(member.id), fan.end);
+        for (const member of fan.members) {
+          if (member.docks[fan.end] === canonical) continue;
+          docksOf.set(member.id, fan.end === "source"
+            ? { source: canonical, target: member.docks.target }
+            : { source: member.docks.source, target: canonical });
+        }
+      }
+      return docksOf;
+    };
+    // archimate@2 layer bands: an inter-layer link belongs in the corridor
+    // BETWEEN two sibling frames — never along or outside a frame edge, and
+    // never through a frame's label tab (« Application »). The stack carries
+    // one envelope and one corridor set per sibling group, the tab boxes the
+    // painter draws and the tracks the gaps between the frames offer.
+    //
+    // The tab box is not re-derived here: `archimateZoneTab` is the painter's own geometry — its
+    // uppercase kicker, its 0.5 px letter spacing, its 1.07 bold correction and its two-line wrap —
+    // so the box a link is routed round and the box the audit checks against are the box the
+    // drawing really paints (P2-4). The frame's own box still caps it: a tab is never larger than
+    // the frame it folds.
+    const tabMeasure = cardMeasureFromLines(measure, false);
+    const tabBoxOf = (id: EntityRef, rect: Rect): Rect | undefined => {
+      const slots = slotTexts(document, presentation, representativeOf(id), id);
+      const tab = archimateZoneTab({
+        document,
+        entity: id,
+        text: {
+          title: slots.title ?? "",
+          ...(slots.kicker === undefined ? {} : { kicker: slots.kicker }),
+          ...(slots.subtitle === undefined ? {} : { subtitle: slots.subtitle }),
+          ...(slots.body === undefined ? {} : { body: slots.body }),
+        },
+        width: rect.width,
+        height: rect.height,
+        zone: true,
+        measure: tabMeasure,
       });
+      if (tab === undefined) return undefined;
+      return { x: rect.x, y: rect.y, width: Math.min(rect.width, tab.width), height: Math.min(rect.height, tab.height) };
+    };
+    const corridorBetween = (a: Rect, b: Rect): LayerCorridor | undefined => {
+      const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+      const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+      const above = a.y + a.height <= b.y + 1e-6;
+      const below = b.y + b.height <= a.y + 1e-6;
+      if (above || below) {
+        const lo = above ? a.y + a.height : b.y + b.height;
+        const hi = above ? b.y : a.y;
+        if (!(hi > lo) || overlapX <= 0) return undefined;
+        return {
+          horizontal: true,
+          rect: { x: Math.max(a.x, b.x), y: lo, width: overlapX, height: hi - lo },
+          tracks: subdivideChannelTracks(lo + borderClearance, hi - borderClearance, routeSpacing),
+        };
+      }
+      const leftOf = a.x + a.width <= b.x + 1e-6;
+      const rightOf = b.x + b.width <= a.x + 1e-6;
+      if (!leftOf && !rightOf) return undefined;
+      const lo = leftOf ? a.x + a.width : b.x + b.width;
+      const hi = leftOf ? b.x : a.x;
+      if (!(hi > lo) || overlapY <= 0) return undefined;
+      return {
+        horizontal: false,
+        rect: { x: lo, y: Math.max(a.y, b.y), width: hi - lo, height: overlapY },
+        tracks: subdivideChannelTracks(lo + borderClearance, hi - borderClearance, routeSpacing),
+      };
+    };
+    const layerStack: LayerStack | undefined = (() => {
+      if (!isArchimateDocument(document)) return undefined;
+      const siblings = new Map<EntityRef | undefined, { readonly id: EntityRef; readonly rect: Rect }[]>();
+      for (const id of [...rects.keys()].sort(byString)) {
+        if (!isStretchedBox(id)) continue;
+        const parent = placementParentOf(id);
+        const group = siblings.get(parent);
+        if (group === undefined) siblings.set(parent, [{ id, rect: rects.get(id)! }]);
+        else group.push({ id, rect: rects.get(id)! });
+      }
+      // ONE group per set of sibling frames, and its corridors detected inside that group only: an
+      // ancestor frame (or a frame of an unrelated stack) can never invalidate the corridor a
+      // nested sibling group legitimately offers. Within a group, two frames share a corridor only
+      // when no third frame of the SAME group sits between them — the gap across a whole band is
+      // not a corridor, it is that band.
+      const groups: LayerStackGroup[] = [];
+      for (const [parent, members] of [...siblings.entries()].sort(([left], [right]) => byString(String(left), String(right)))) {
+        if (members.length < 2) continue;
+        members.sort((left, right) => byString(left.id, right.id));
+        const corridors: LayerCorridor[] = [];
+        for (let first = 0; first < members.length; first += 1) {
+          for (let second = first + 1; second < members.length; second += 1) {
+            const a = members[first]!, b = members[second]!;
+            const corridor = corridorBetween(a.rect, b.rect);
+            if (corridor === undefined || corridor.tracks.length === 0) continue;
+            if (members.some((frame) => frame.id !== a.id && frame.id !== b.id && rectsIntersect(frame.rect, corridor.rect))) continue;
+            corridors.push(corridor);
+          }
+        }
+        if (corridors.length === 0) continue;
+        const minX = Math.min(...members.map((frame) => frame.rect.x));
+        const minY = Math.min(...members.map((frame) => frame.rect.y));
+        groups.push({
+          frames: members.map((frame) => frame.id),
+          envelope: {
+            x: minX,
+            y: minY,
+            width: Math.max(...members.map((frame) => frame.rect.x + frame.rect.width)) - minX,
+            height: Math.max(...members.map((frame) => frame.rect.y + frame.rect.height)) - minY,
+          },
+          corridors,
+        });
+      }
+      if (groups.length === 0) return undefined;
+      const frames = groups.flatMap((group) => group.frames);
+      const minX = Math.min(...groups.map((group) => group.envelope.x));
+      const minY = Math.min(...groups.map((group) => group.envelope.y));
+      return {
+        frames,
+        groups,
+        labels: frames.flatMap((id) => {
+          const tab = tabBoxOf(id, rects.get(id)!);
+          return tab === undefined ? [] : [tab];
+        }),
+        envelope: {
+          x: minX,
+          y: minY,
+          width: Math.max(...groups.map((group) => group.envelope.x + group.envelope.width)) - minX,
+          height: Math.max(...groups.map((group) => group.envelope.y + group.envelope.height)) - minY,
+        },
+      };
+    })();
+    /**
+     * The member frame of a sibling group an end really sits in, if any: the innermost frame of that
+     * group on the end's placement chain (a frame counts as its own member). A card placed directly
+     * at the group's level is in no member frame, and two cards of one frame are in the same one —
+     * neither has an inter-frame corridor to travel, whatever their parent has in common (P2-2).
+     */
+    const memberFrameOf = (id: EntityRef, frames: readonly EntityRef[]): EntityRef | undefined => {
+      if (frames.includes(id)) return id;
+      for (let parent = placementParentOf(id); parent !== undefined; parent = placementParentOf(parent)) {
+        if (frames.includes(parent)) return parent;
+      }
+      return undefined;
+    };
+    /**
+     * The corridor constraint of one relation: the envelope of the SMALLEST sibling group that has
+     * one of its member frames around EACH end and whose envelope holds both docks — a link between
+     * two frames of one band, never a link inside a single frame and never one between two cards
+     * that merely share an ancestor. A dock outside an envelope could not be constrained by it
+     * either, so that group is not a candidate for the relation.
+     */
+    const inStack = (point: Vec2, box: Rect): boolean =>
+      point.x >= box.x - 1e-6 && point.x <= box.x + box.width + 1e-6
+      && point.y >= box.y - 1e-6 && point.y <= box.y + box.height + 1e-6;
+    const corridorOf = (docks: EdgeDocks, source: EntityRef, target: EntityRef): Rect | undefined => {
+      if (layerStack === undefined) return undefined;
+      const holding: Rect[] = [];
+      for (const group of layerStack.groups) {
+        const sourceMember = memberFrameOf(source, group.frames), targetMember = memberFrameOf(target, group.frames);
+        if (sourceMember === undefined || targetMember === undefined || sourceMember === targetMember) continue;
+        const box = group.envelope;
+        if (!inStack(docks.source.point, box) || !inStack(docks.target.point, box)) continue;
+        holding.push(box);
+      }
+      return holding.sort((left, right) => left.width * left.height - right.width * right.height)[0];
+    };
+    // P1-3: the corridor a stack offers its inter-layer links is a PREFERENCE, so a relation may be
+    // routed without it — but the constraint itself is never lost: `corridorOf` derives it from
+    // whatever docks are committed, and `relaxedCorridors` only records which relations the layout
+    // had to release. The escape diagnostic is read back from the FINAL route geometry, so a route
+    // that ends outside its corridor is always reported, and a redock that brings it back inside
+    // never leaves an obsolete warning behind.
+    const relaxedCorridors = new Set<RelationRef>();
+    /** The corridor every relation's own stack offers it, derived from the docks committed now. */
+    const corridorsOf = (docksMap: ReadonlyMap<RelationRef, EdgeDocks>): Map<RelationRef, Rect> => {
+      const out = new Map<RelationRef, Rect>();
+      if (layerStack === undefined) return out;
+      for (const edge of plainEdges) {
+        const id = edge.occurrence as unknown as RelationRef;
+        const docks = docksMap.get(id);
+        if (docks === undefined) continue;
+        const corridor = corridorOf(docks, edge.source.entity, edge.target.entity);
+        if (corridor !== undefined) out.set(id, corridor);
+      }
+      return out;
+    };
+    /** True when `route` leaves `box`: an envelope is a corridor, so its own edges are on it. */
+    const leavesBox = (route: readonly Vec2[], box: Rect): boolean =>
+      route.some((point) => point.x < box.x - 1e-6 || point.x > box.x + box.width + 1e-6
+        || point.y < box.y - 1e-6 || point.y > box.y + box.height + 1e-6);
+    // P1-4: ONE authoritative dock map. The fan hub docks are written back into `finalDocks`, so
+    // every later phase — routing, the repair stages, the label detours, the audit — sees the
+    // shared head's dock, and none of them can route against a copy that disagrees. A redock
+    // commits the four things a relation is drawn from TOGETHER — its docks, the requests built
+    // from them (start, end, exits, corridor), its route and its obstructed mark — so a later
+    // stage can never rebuild a route from the endpoints an earlier one replaced.
+    const adoptDocks = (next: ReadonlyMap<RelationRef, EdgeDocks>): void => {
+      finalDocks.clear();
+      for (const [id, docks] of next) finalDocks.set(id, docks);
+    };
+    adoptDocks(withFanHubDocks(finalDocks));
     let requests = buildRequests(finalDocks);
+
     // Lanes outside the drawing, over and under it, one label pitch apart:
     // labelled routes going round the drawing spread over them instead of
     // sharing the one clearance line, so each keeps room for its label.
@@ -4845,7 +5178,9 @@ function layoutMeasuredPass(
           height: height + 2 * (spareY + allowance),
         };
       }
-      const lanes = narrowRestackActive
+      // A layered archimate drawing offers its corridors, never a lane outside
+      // the frames: a side lane IS the frame-edge hug the layer stack forbids.
+      const lanes = narrowRestackActive || layerStack !== undefined
         ? 0
         : Math.min(markSizes.length, OUTER_LANES, 1 + Math.floor(spareY / pitch));
       for (let lane = 1; lane <= lanes; lane += 1) {
@@ -4856,7 +5191,7 @@ function layoutMeasuredPass(
       // round via the side fell back to an obstructed elbow. One X lane per
       // side mirrors the Y lanes above. Narrow restack disables them: side
       // detours are exactly what widens the phone viewBox.
-      const lanesX = narrowRestackActive
+      const lanesX = narrowRestackActive || layerStack !== undefined
         ? 0
         : Math.min(markSizes.length, OUTER_LANES, 1 + Math.floor(spareX / pitchX));
       for (let lane = 1; lane <= lanesX; lane += 1) {
@@ -4867,12 +5202,24 @@ function layoutMeasuredPass(
     // the ones that may cross the container wall included: a route leaving a
     // zone goes round its title, never through it.
     const sortedBarrierEntries = [...titleBands].sort(([left], [right]) => byString(left, right));
+    // A layer band keeps its painted tab as obstacle (the painter's own geometry, `tabBoxOf`),
+    // not the full-width title reserve: that reserve walls the band off from the corridor and
+    // would force every inter-layer link round the frame edge. The AUDIT reads the very same
+    // boxes — a route the router was allowed to draw beside a tab is not a clearance conflict
+    // (P2-3), and a route the router had to keep off the tab is still checked against it.
+    const layerFrames = layerStack === undefined ? undefined : new Set(layerStack.frames);
+    const layerTabs = layerStack?.frames.flatMap((id) => {
+      const tab = tabBoxOf(id, rects.get(id)!);
+      return tab === undefined ? [] : [{ entity: String(id), rect: tab }];
+    }) ?? [];
     const sortedBarriers = [
-      ...sortedBarrierEntries.map(([, band]) => band),
+      ...sortedBarrierEntries.filter(([entity]) => layerFrames?.has(entity) !== true).map(([, band]) => band),
+      ...layerTabs.map((entry) => entry.rect),
       ...(freeCellLegendRect === undefined ? [] : [freeCellLegendRect]),
     ];
     const auditBarriers: { readonly entity?: string; readonly rect: Rect }[] = [
-      ...sortedBarrierEntries.map(([entity, rect]) => ({ entity: String(entity), rect })),
+      ...sortedBarrierEntries.filter(([entity]) => layerFrames?.has(entity) !== true).map(([entity, rect]) => ({ entity: String(entity), rect })),
+      ...layerTabs,
       ...(freeCellLegendRect === undefined ? [] : [{ rect: freeCellLegendRect }]),
     ];
     measure.checkpoint?.();
@@ -4891,11 +5238,40 @@ function layoutMeasuredPass(
             lanes: { xs: narrowCorridorPlan.laneXs, ys: narrowCorridorPlan.laneYs },
             routingBounds: narrowCorridorPlan.bounds,
           }),
+        ...(layerStack === undefined ? {} : { layerStack }),
         ...(repairMemo === undefined ? {} : { repairMemo }),
         ...(priority === undefined ? {} : { priority }),
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),
       });
     let routed = runRouter(requests);
+    // P1-3: the corridor a stack offers its inter-layer links is a preference,
+    // never a licence to draw through the frames. A relation held in an envelope
+    // that found no admissible route inside it is retried as an ordinary
+    // obstacle-aware route BEFORE the obstructed elbow is accepted; the elbow is
+    // the last resort it has always been, not the price of the corridor. The
+    // constraint it was released from stays on record (`relaxedCorridors` says
+    // only that it no longer binds), and the escape diagnostic reads the final
+    // route, so nothing is reported out of habit and nothing escapes silently.
+    const corridors = corridorsOf(finalDocks);
+    if (corridors.size > 0) {
+      const held = [...corridors.keys()].filter((id) => routed.obstructed.includes(id));
+      if (held.length > 0) {
+        for (const id of held) relaxedCorridors.add(id);
+        const unheld = requests.map((request) => {
+          if (!relaxedCorridors.has(request.id)) return request;
+          const { envelope: _envelope, ...rest } = request;
+          return rest;
+        });
+        const candidate = runRouter(unheld);
+        if (candidate.obstructed.length < routed.obstructed.length) {
+          requests = unheld;
+          routed = candidate;
+        } else {
+          // Nothing was gained: the relations stay held, and their envelopes with them.
+          for (const id of held) relaxedCorridors.delete(id);
+        }
+      }
+    }
 
     // Deterministic conflict repair (DE-2 ask 2): when strict route spacing has
     // conflicts (e.g. a fixed 96 px gutter saturated on one face or an earlier
@@ -4931,6 +5307,8 @@ function layoutMeasuredPass(
             arrowhead,
             passable,
             ...(combGroupId === undefined ? {} : { combGroupId }),
+            ...(fanGroupOf.has(String(edge.occurrence)) ? { fanGroupId: fanGroupOf.get(String(edge.occurrence))! } : {}),
+            ...(fanHubEndOfRelation.has(String(edge.occurrence)) ? { fanHubEnd: fanHubEndOfRelation.get(String(edge.occurrence))! } : {}),
           });
         }
         return checkRouteSpacing({
@@ -5061,14 +5439,18 @@ function layoutMeasuredPass(
                 ...(combPlan !== undefined && combPlan.reservedSlots.size > 0 ? { reservedSlots: combPlan.reservedSlots } : {}),
               });
               if (candDocked.fixedOverflows.length > docked.fixedOverflows.length) continue;
-              const candRequests = buildRequests(candDocked.docks);
+              // P1-4: the docks stored for the candidate are the FANNED ones — the
+              // same map `buildRequests` reads and the painter docks against — so a
+              // kept candidate can never route against a copy that disagrees.
+              const candDocks = withFanHubDocks(candDocked.docks);
+              const candRequests = buildRequests(candDocks);
               const candOutcome = runRouter(candRequests, bestPriority);
               const candReport = quickAudit(candOutcome);
               const candScore = scoreOf(candOutcome, candReport);
               if (candScore < bestCandScore) {
                 bestCandScore = candScore;
                 bestCandOverrides = candOverrides;
-                bestCandDocks = candDocked.docks;
+                bestCandDocks = candDocks;
                 bestCandRequests = candRequests;
                 bestCandOutcome = candOutcome;
                 bestCandReport = candReport;
@@ -5141,6 +5523,22 @@ function layoutMeasuredPass(
       for (const [id, pts] of combPlan.memberRoutes) retryRoutes.set(id, pts);
     }
     const retryObstructed = new Set(routed.obstructed);
+    /**
+     * P1-4: commit a re-dock ATOMICALLY. The docks, the request rebuilt from them (start, end,
+     * exits, and the corridor those docks imply), the route and the obstructed mark all move
+     * together, so no later stage can rebuild a route from the endpoints this one replaced, and a
+     * constraint cannot be restored for a route that no longer honours it.
+     */
+    const commitRedock = (id: RelationRef, docks: EdgeDocks, route: readonly Vec2[]): void => {
+      finalDocks.set(id, docks);
+      const edge = plainEdges.find((candidate) => String(candidate.occurrence) === String(id));
+      if (edge !== undefined) {
+        const rebuilt = requestOf(edge, finalDocks);
+        requests = requests.map((request) => (request.id === id ? rebuilt : request));
+      }
+      retryRoutes.set(id, route);
+      retryObstructed.delete(id);
+    };
     const otherRoutesOf = (id: RelationRef): (readonly Vec2[])[] => [
       ...requests
         .filter((candidate) => candidate.id !== id && !retryObstructed.has(candidate.id))
@@ -5585,9 +5983,13 @@ function layoutMeasuredPass(
         // A saturated dock exit cannot be repaired by moving the remote
         // segment. Try an ordinary pair's other faces, keeping every other
         // edge's docks and route fixed. The full-route checks still bind.
+        // P1-4: never for a member of a shared archimate fan — its hub dock is
+        // the head every member draws against, and moving it here would leave
+        // `finalDocks` holding two different docks for one shared head.
         const sharesPort = drawnEdges.some((other) => other !== edge && [other.source.port, other.target.port]
           .some((port) => port !== undefined && (port === edge.source.port || port === edge.target.port)));
         if (choice === undefined && edge.source.entity !== edge.target.entity && !sharesPort
+          && !fanGroupOf.has(String(edge.occurrence))
           && !isAncestor(filteredGraph, edge.source.entity, edge.target.entity)
           && !isAncestor(filteredGraph, edge.target.entity, edge.source.entity)) {
           const sides = ["north", "south", "east", "west"] as const;
@@ -5693,9 +6095,7 @@ function layoutMeasuredPass(
               }
             }
             if (acceptedRoute === undefined || acceptedPair === undefined) continue;
-            retryRoutes.set(entry.id, acceptedRoute);
-            retryObstructed.delete(entry.id);
-            finalDocks.set(entry.id, acceptedPair);
+            commitRedock(entry.id, acceptedPair, acceptedRoute);
             choice = placePackedLabel({ ...entry, route: acceptedRoute }, fixedShapes, taken, metrics.labelMargin);
             break;
           }
@@ -5780,6 +6180,16 @@ function layoutMeasuredPass(
     }
     for (const id of [...retryObstructed].sort(byString)) {
       warnings.push({ code: "route-obstructed", refs: [id], message: `no orthogonal route around the obstacles was found for ${id}; an elbow is drawn instead` });
+    }
+    // P1-3: the relations whose FINAL route leaves the corridor of their own sibling stack.
+    // Read back from the geometry that is actually painted, against the constraint the committed
+    // docks imply — never from the flag of an earlier stage: a route a later repair brought back
+    // inside its envelope is not reported, and a route that leaves it cannot hide. The corridor is
+    // a preference, so the route stands; the diagram simply no longer hides the compromise.
+    for (const [id, corridor] of [...corridorsOf(finalDocks)].sort(([left], [right]) => byString(left, right))) {
+      const route = retryRoutes.get(id);
+      if (route === undefined || !leavesBox(route, corridor)) continue;
+      warnings.push({ code: "route-corridor-escape", refs: [id], message: `${id} leaves the corridor of its layer stack: no route between the frames of its own stack was admissible` });
     }
 
     // §3.5 edge-aware gaps (BF-6). Every gutter of every run, read back from
@@ -6043,6 +6453,8 @@ function layoutMeasuredPass(
         ...(startArrowhead ? { startArrowhead: true } : {}),
         passable,
         ...(combGroupId === undefined ? {} : { combGroupId }),
+        ...(fanGroupOf.has(String(edge.occurrence)) ? { fanGroupId: fanGroupOf.get(String(edge.occurrence))! } : {}),
+        ...(fanHubEndOfRelation.has(String(edge.occurrence)) ? { fanHubEnd: fanHubEndOfRelation.get(String(edge.occurrence))! } : {}),
       });
       if (options.conventions?.arrowDirection === true) {
         const semanticRelation = document.relations[occurrence.relation];

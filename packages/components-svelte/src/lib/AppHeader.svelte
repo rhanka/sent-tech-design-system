@@ -82,7 +82,7 @@
 
 <script lang="ts">
   import { untrack } from "svelte";
-  import { Menu, X } from "@lucide/svelte";
+  import { Menu, X } from "./lucide/index.js";
 
   let {
     compact = false,

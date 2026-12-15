@@ -1,8 +1,8 @@
 {
   "componentId": "data-table",
   "contractSource": "derived",
-  "digest": "sha256:c7babc0db1c746293cde86cd03b892b9c2ccda4abebcceae18ca5a5fde01442d",
-  "entryDigest": "sha256:ae2768a5c98fe0ef5216c103cb3698e1930f941a09ac381e21326041b637e38b",
+  "digest": "sha256:a1a4e3d7424ac4c993c8ec05b02ecebf50dbeadb3907dc3139605f16969c9de7",
+  "entryDigest": "sha256:27bd583b1aea371a948772d720659a365fda9899c3a275f8669e33983665bf5e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

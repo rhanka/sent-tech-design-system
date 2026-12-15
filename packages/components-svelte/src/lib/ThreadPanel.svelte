@@ -52,7 +52,7 @@
 
 <script lang="ts">
   import { tick, untrack } from "svelte";
-  import { ArrowLeft, X } from "@lucide/svelte";
+  import { ArrowLeft, X } from "./lucide/index.js";
   import {
     countThreadsByFilter,
     countUnreadThreads,

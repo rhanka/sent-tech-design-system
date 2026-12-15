@@ -1,8 +1,8 @@
 {
   "componentId": "dependency-wheel-chart",
   "contractSource": "derived",
-  "digest": "sha256:a35aad66d1c21cce603ba3403afd3c55b0d12b5f69de8aca7b337564d76e02cd",
-  "entryDigest": "sha256:b211c6498cf5b35d1b7140ceb5d0466dde5bbf220eb26e954fe0bc9b02462184",
+  "digest": "sha256:5643481512ae05a24913d3043dde3361712888c0b0b4faf69e46bfa55fa2f70c",
+  "entryDigest": "sha256:11b4a48f5010234a713e3c1ac5a9eb105c28939fa63071c9076e124d43b54ae9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

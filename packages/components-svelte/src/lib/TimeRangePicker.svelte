@@ -24,7 +24,7 @@
   // both are added here (mirrors Modal.svelte's trapFocus pattern).
   import { tick, untrack } from "svelte";
   import type { Snippet } from "svelte";
-  import { Clock, ChevronDown } from "@lucide/svelte";
+  import { Clock, ChevronDown } from "./lucide/index.js";
   import MenuPopover from "./MenuPopover.svelte";
   import ContentSwitcher from "./ContentSwitcher.svelte";
   import SelectableList from "./SelectableList.svelte";

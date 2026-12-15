@@ -1,8 +1,8 @@
 {
   "componentId": "arc-diagram-chart",
   "contractSource": "derived",
-  "digest": "sha256:21b39ac57b1c52d9e08126b43b62bc4530eebe60ced59b3d80d4ea5aabe09954",
-  "entryDigest": "sha256:335ce7b9374acc144d6030a5fd9c00e665ec6a42e3ddc34d5f0c8366cbbcb2f4",
+  "digest": "sha256:05ca8692e566321c989a9bc63ff52e8c60820fd70c7182cfc8eabe8c985e4577",
+  "entryDigest": "sha256:8b6ad2ee6f5963e968668cc25d6832394561cf60af25712731d35dfd3fe764df",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

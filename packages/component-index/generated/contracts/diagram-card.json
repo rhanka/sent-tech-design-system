@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:f6d69ee7a6df9044d27c3ece3ec8b6939ef89462aa43ed63c9fbef65c35ecaa2",
-  "entryDigest": "sha256:a567c8508a9dac78b3c6b587730eb8df3d6e193d2b57344316850866856a5647",
+  "digest": "sha256:1bacde5ba3ea2daad9c1c5d4a9a143ff0fb6d1f7a5b0c0b9f12e3fb3bba0b23a",
+  "entryDigest": "sha256:363d4684cd4f2688bb912bde9ce4a507029bfa96d27730ce55af80020b7ae6e6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -286,8 +286,16 @@
           "kicker": {
             "type": "string"
           },
+          "kickerTitle": {
+            "description": "hf-narrow L6d/L6e: the zone kicker the phone narrow path retires from the\nheader, arriving on the collapsed zone card. It is never painted as a line\n— the 22 px kicker was the smallest text of the drawing — but it stays the\nfirst line of the card's accessible name and tooltip (`cardFullText`), so\nretiring it visually never removes it from the scene.",
+            "type": "string"
+          },
           "legacyFooterCaption": {
             "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
+          },
+          "narrowMobile": {
+            "description": "Phone card anatomy (design §2, hf-narrow r7 L2b): the kicker line is folded\naway and the secondary line with it, so the smallest text the card paints is\nits **body**; the box is then the height those lines need instead of a\npinned `154`/`200`, which is what lets seven zones fit a 9:16 frame.\n\nOnly a paired phone drawing sets it (`NarrowProfilePlan` accepted and the\nhost opted in), never a wide view (design §7: \"ne pas compacter les cartes\nsans appariement effectif\").",
             "type": "boolean"
           },
           "proposed": {
@@ -312,6 +320,10 @@
           },
           "tonePaint": {
             "$ref": "#/$defs/DiagramCardTonePaint"
+          },
+          "width": {
+            "description": "Width the scene measured for this card, when it is not the anatomy width\n(design §1/§2, hf-narrow r7 L5). A paired phone row lays its cards out at\nthe width the corridor budget affords, so the card must wrap and measure its\nlines at that width instead of the pinned `460`/`352` and overflow the zone\nframe it sits in. The static painter has always passed it (`cardPropsAt`);\nthe DOM hosts now do too, and only where the engine measured a phone card.",
+            "type": "number"
           }
         },
         "required": [
@@ -603,8 +615,16 @@
           "kicker": {
             "type": "string"
           },
+          "kickerTitle": {
+            "description": "hf-narrow L6d/L6e: the zone kicker the phone narrow path retires from the\nheader, arriving on the collapsed zone card. It is never painted as a line\n— the 22 px kicker was the smallest text of the drawing — but it stays the\nfirst line of the card's accessible name and tooltip (`cardFullText`), so\nretiring it visually never removes it from the scene.",
+            "type": "string"
+          },
           "legacyFooterCaption": {
             "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
+          },
+          "narrowMobile": {
+            "description": "Phone card anatomy (design §2, hf-narrow r7 L2b): the kicker line is folded\naway and the secondary line with it, so the smallest text the card paints is\nits **body**; the box is then the height those lines need instead of a\npinned `154`/`200`, which is what lets seven zones fit a 9:16 frame.\n\nOnly a paired phone drawing sets it (`NarrowProfilePlan` accepted and the\nhost opted in), never a wide view (design §7: \"ne pas compacter les cartes\nsans appariement effectif\").",
             "type": "boolean"
           },
           "proposed": {
@@ -629,6 +649,10 @@
           },
           "tonePaint": {
             "$ref": "#/$defs/DiagramCardTonePaint"
+          },
+          "width": {
+            "description": "Width the scene measured for this card, when it is not the anatomy width\n(design §1/§2, hf-narrow r7 L5). A paired phone row lays its cards out at\nthe width the corridor budget affords, so the card must wrap and measure its\nlines at that width instead of the pinned `460`/`352` and overflow the zone\nframe it sits in. The static painter has always passed it (`cardPropsAt`);\nthe DOM hosts now do too, and only where the engine measured a phone card.",
+            "type": "number"
           }
         },
         "required": [
