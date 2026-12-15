@@ -53,6 +53,11 @@ export interface SheetOrderInput {
    * side by side, the cards inside their group.
    */
   readonly keep?: { readonly bands?: boolean; readonly groups?: boolean; readonly cards?: boolean };
+  /**
+   * Weight of one crossing between two relations drawn straight from card to card, in the unit of
+   * the demand (0 when absent: the demand alone orders the sheet).
+   */
+  readonly crossings?: number;
 }
 
 export interface SheetOrder {
@@ -62,7 +67,7 @@ export interface SheetOrder {
   readonly groups: readonly SheetSpan[];
   /** False when the placement is returned as it was given. */
   readonly moved: boolean;
-  /** The channel demand of the placement as given and as returned. */
+  /** The channel demand of the placement as given and as returned, with the crossings `crossings` weighs. */
   readonly demand: { readonly before: number; readonly after: number };
 }
 
@@ -201,6 +206,8 @@ export function orderSheetCells(input: SheetOrderInput): SheetOrder {
   };
   const levels = bottom - top + 2;
   const passing = new Int32Array(levels + 1);
+  const weight = Math.max(0, input.crossings ?? 0);
+  const side = (a: number, b: number, c: number): number => Math.sign((col[b]! - col[a]!) * (row[c]! - row[a]!) - (row[b]! - row[a]!) * (col[c]! - col[a]!));
   let spent = 0;
   const demand = (state: State): number => {
     spent += 1;
@@ -220,6 +227,15 @@ export function orderSheetCells(input: SheetOrderInput): SheetOrder {
     for (let level = 0, running = 0; level < levels; level += 1) {
       running += passing[level]!;
       total += running * running;
+    }
+    if (weight > 0) {
+      let crossed = 0;
+      for (let first = 0; first < ends.length; first += 1) for (let second = first + 1; second < ends.length; second += 1) {
+        const [a, b] = ends[first]!, [c, d] = ends[second]!;
+        if (a === c || a === d || b === c || b === d) continue;
+        if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) crossed += 1;
+      }
+      total += weight * crossed;
     }
     return total;
   };
