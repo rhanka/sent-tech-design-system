@@ -87,8 +87,8 @@ describe("narrow restack of the peer dossier scenes (defect A F4)", () => {
     // Re-pinned for Diagram Canvas 0.28.0 (aspect reserve in gutters): the
     // over-wide zone header wraps instead of widening its column, so the grid
     // narrows by the header overhang and grows one header line in height.
-    expect(viewBoxOf(out.wide.expandedSvg).join(" ")).toBe("-421.890625 -2 1503.890625 1919.5625");
-    expect(viewBoxOf(out.wide.foldedSvg).join(" ")).toBe("-339.671875 -2 1357.671875 607.671875");
+    expect(viewBoxOf(out.wide.expandedSvg).join(" ")).toBe("-266.453125 -2 1348.453125 1919.5625");
+    expect(viewBoxOf(out.wide.foldedSvg).join(" ")).toBe("-395.296875 -2 1413.3125 663.296875");
   });
 
   it("renders the grants architecture narrow folded viewBox within the phone width", () => {

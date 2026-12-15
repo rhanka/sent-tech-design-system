@@ -479,11 +479,11 @@ describe("diagram first-paint regressions", () => {
 
   it("keeps the r7-connectors-folded legend in its corner pocket regardless of host font width", () => {
     for (const widthScale of [1, 1.15, 1.3]) {
-      const scaledMeasure: CardLineMeasure = (text, role, availableWidth) => {
-        const base = browserLineBoxMeasure(text, role, availableWidth);
+      const scaledMeasure: CardLineMeasure = (text, role, availableWidth, folded) => {
+        const base = browserLineBoxMeasure(text, role, availableWidth, folded);
         return {
           ...base,
-          lineWidths: base.lineWidths?.map(w => w * widthScale),
+          lineWidths: (base.lineWidths ?? []).map(w => w * widthScale),
         };
       };
       const measurer = cardLineMeasurer(sceneCardMeasure(scaledMeasure));

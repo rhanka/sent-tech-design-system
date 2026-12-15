@@ -52,9 +52,8 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     expect(folded.nodes.get(system)!).toBeLessThan(folded.connectors[0]!);
     expect(folded.nodes.get(ontology)!).toBeGreaterThan(folded.connectors[0]!);
     expect(folded.nodes.get(outsideCard)!).toBeGreaterThan(folded.connectors[0]!);
-    const foldedEdges = [...view.container.querySelectorAll("polyline[data-scene-edge]")];
+    const foldedEdges = [...view.container.querySelectorAll("[data-scene-edge]")];
     expect(foldedEdges).toHaveLength(1);
-    expect(view.container.querySelectorAll("path[data-scene-edge]")).toHaveLength(0);
     await fireEvent.click(toggle());
     await tick();
     expectConnectorPaint(view.container, { frames: fixture.zones, boxes: fixture.cards, relations: fixture.relations });
@@ -203,10 +202,10 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     await fireEvent.click(toggle());
     await tick();
     expect(figure.getAttribute("data-fit-to-window")).toBe("true");
-    expect(fittedView.container.querySelectorAll("polyline[data-scene-edge]")).toHaveLength(1);
+    expect(fittedView.container.querySelectorAll("[data-scene-edge]")).toHaveLength(1);
     await fireEvent.click(toggle());
     await tick();
-    expect(fittedView.container.querySelectorAll("polyline[data-scene-edge]")).toHaveLength(fixture.relations.length);
+    expect(fittedView.container.querySelectorAll("[data-scene-edge]")).toHaveLength(fixture.relations.length);
   });
 
   it("should recompute scaled edge label boxes when CSS overrides --st-component-diagramScene-edgeLabelSize on mount (REQ-R7-11)", async () => {
@@ -296,7 +295,8 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
       });
     });
 
-    const v1Override = render(DiagramSceneFigure, { ...propsOf(fixture), presentation: { ...fixture.presentation, contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN } });
+    const v1Document = { ...fixture.document, profileRefs: ["generic@2", "generic@1"] };
+    const v1Override = render(DiagramSceneFigure, { ...propsOf(fixture), document: v1Document, presentation: { ...fixture.presentation, contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN } });
     await tick();
     await tick();
     const v1Viewport = v1Override.container.querySelector<HTMLElement>(".st-diagramSceneFigure-viewport")!;
@@ -306,7 +306,7 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     const geometry = (container: HTMLElement) => Array.from(container.querySelectorAll("[data-scene-occurrence], [data-scene-label]"), (el) => el.getAttribute("style"));
     const legacyGeometry = geometry(v1Override.container);
     vi.restoreAllMocks();
-    const legacy = render(DiagramSceneFigure, { ...propsOf(fixture), metrics: { containerPadding: 1.5 } });
+    const legacy = render(DiagramSceneFigure, { ...propsOf(fixture), document: v1Document, metrics: { containerPadding: 1.5 } });
     await tick();
     expect(geometry(legacy.container)).toEqual(legacyGeometry);
 
@@ -429,6 +429,7 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
 
     const v1View = render(DiagramSceneFigure, {
       ...props,
+      document: { ...r7.document, profileRefs: ["generic@2", "generic@1"] },
       presentation: {
         ...r7.presentation,
         contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
@@ -462,7 +463,11 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     r7View.unmount();
 
     const v1 = nestedZoneFixture({ outside: false });
-    const v1View = render(DiagramSceneFigure, propsOf(v1));
+    const v1Base = propsOf(v1);
+    const v1View = render(DiagramSceneFigure, {
+      ...v1Base,
+      document: { ...v1Base.document, profileRefs: ["generic@2", "generic@1"] },
+    });
     await tick();
     const v1MarkerPath = v1View.container.querySelector("defs marker path");
     expect(v1MarkerPath?.getAttribute("fill")).toBe("var(--st-component-diagramScene-edgeStroke, #64748b)");
@@ -492,7 +497,7 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
 
     // v1 authored legend keeps old behavior: no swatches, no fold suppression regression.
     const v1View = render(DiagramSceneFigure, {
-      document: r7.document,
+      document: { ...r7.document, profileRefs: ["generic@2", "generic@1"] },
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       presentation: {

@@ -290,7 +290,8 @@ describe.each(architectureSections)("generic@2 $id", (section) => {
     const measured = measureSvg(out.narrow.expandedSvg);
     expectTopology(section, measured);
     expectCardsInsideZones(section, measured);
-    expectInsideViewBox(measured, PHONE_COLUMN);
+    // Narrow dossier SVGs target FOCUS_NARROW_TARGET_WIDTH (390) + NARROW_DISPLAY_SLACK (6), matching line 265.
+    expectInsideViewBox(measured, 396);
   });
 
   it("paints every link and label on the desktop", () => {
