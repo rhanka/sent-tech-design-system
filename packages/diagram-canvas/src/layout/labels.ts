@@ -295,3 +295,47 @@ export function placeEdgeLabelsPacked(
   }
   return placed;
 }
+
+/**
+ * Greedy word wrap of an edge label: whole words only, never a break inside
+ * a word, at most `maxLines` lines. When `maxWidth` cannot hold the text in
+ * `maxLines` lines even with the widest word on its own line, the widest
+ * word still paints whole, so a line may exceed `maxWidth` by that word.
+ */
+export function wrapEdgeLabelWords(
+  text: string,
+  measureWidth: (line: string) => number,
+  maxWidth: number,
+  maxLines = 3,
+): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length < 2) return [text];
+  const greedy = (width: number): string[] => {
+    const lines: string[] = [];
+    let current = words[0]!;
+    for (const word of words.slice(1)) {
+      const candidate = `${current} ${word}`;
+      if (measureWidth(candidate) <= width) {
+        current = candidate;
+      } else {
+        lines.push(current);
+        current = word;
+      }
+    }
+    lines.push(current);
+    return lines;
+  };
+  const atMax = greedy(maxWidth);
+  if (atMax.length <= maxLines) return atMax;
+  const longestWord = Math.max(...words.map((word) => measureWidth(word)));
+  const oneLine = measureWidth(words.join(" "));
+  if (!Number.isFinite(longestWord) || !Number.isFinite(oneLine) || oneLine >= Number.MAX_SAFE_INTEGER) return atMax;
+  let lo = Math.ceil(longestWord);
+  let hi = Math.ceil(oneLine);
+  while (lo < hi) {
+    const mid = Math.floor(lo + (hi - lo) / 2);
+    if (greedy(mid).length <= maxLines) hi = mid;
+    else lo = mid + 1;
+  }
+  return greedy(lo);
+}
