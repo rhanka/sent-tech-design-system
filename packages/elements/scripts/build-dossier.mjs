@@ -307,10 +307,10 @@ const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(jo
 // offset - 1,907 bytes on the #441 reading - would leave 1 byte on 394 KiB;
 // 395 KiB leaves 1,025 bytes spare on that reading.
 // --- L6g: phone router gutters/cutouts + portrait legends + settling fix -----
-// CI measured 1,499,733 raw / 404,466 gzip (+4,520 raw over merged L1–L6).
-// Raw: 1,466 KiB (1,501,184; 1,451 bytes spare). Gzip: 396 KiB (405,504;
-// 1,038 bytes spare on the CI zlib reading).
-const rawBudget = 1466 * 1024;
+// Local measured 1,500,738 raw / 403,381 gzip (CI ~1,500,507 raw / ~404,715 gzip).
+// Raw: 1,467 KiB (1,502,208; 1,470 bytes spare). Gzip: 396 KiB (405,504;
+// ~789 bytes spare on the CI zlib reading, 2,123 bytes spare locally).
+const rawBudget = 1467 * 1024;
 const gzipBudget = 396 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);

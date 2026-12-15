@@ -1925,10 +1925,17 @@ export function resolveSceneAtPaintZoom(
       floorPx / labelSize,
       floorPx / FLOW_BADGE_FONT_SIZE,
     );
-    const frame = buildScene({ document: input.document, views: { [result.view.viewId]: result.view } }, result.view.viewId);
     let nodeBounds: Rect | undefined;
-    for (const node of sceneNodes(frame)) {
-      nodeBounds = nodeBounds === undefined ? node.rect : rectUnion(nodeBounds, node.rect);
+    const collapsedGroups = new Set(
+      Object.values(result.view.groups ?? {})
+        .filter((group) => group.collapsed === true)
+        .map((group) => group.id),
+    );
+    for (const occ of Object.values(result.view.entityOccurrences)) {
+      const rect = occ.geometry;
+      if (rect === undefined) continue;
+      if (occ.group !== undefined && collapsedGroups.has(occ.group)) continue;
+      nodeBounds = nodeBounds === undefined ? rect : rectUnion(nodeBounds, rect);
     }
     const seedZoom = nodeBounds === undefined ? undefined : sceneFit({ bounds: nodeBounds, ...resolvedViewport }).zoom;
     let scene: SceneModel;
