@@ -109,6 +109,7 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
         metrics: effectiveMetrics.value,
         ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
         ...(layoutWidth.value === undefined ? {} : { targetWidth: layoutWidth.value }),
+        ...(props.locale === undefined ? {} : { locale: props.locale }),
         ...(portraitScale.value === undefined ? {} : { minReadableScale: portraitScale.value }),
 }));
 
@@ -484,7 +485,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
         </div>
       </div>
     </div>
-  <DiagramSceneFallback :scene="scene" :document="props.document" :contains-label="strings.contains" />
+  <DiagramSceneFallback :scene="scene" :document="props.document" :contains-label="strings.contains" :locale="props.locale" />
   <div v-if="sequenceTable !== ''" class="st-diagramSequence-fallback" v-html="sequenceTable" />
   </figure>
 </template>

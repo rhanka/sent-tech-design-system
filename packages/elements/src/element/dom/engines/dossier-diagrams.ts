@@ -38,7 +38,7 @@ export function createDossierDiagram(
   owner: Document, section: DiagramNode, derived?: DiagramCompanion,
   lineage?: EvalLineageProjection, language = owner.documentElement.lang,
 ): DossierDiagramLive {
-  const diagram = prepareDossierDiagramFromViews(section, derived);
+  const diagram = prepareDossierDiagramFromViews(section, derived, language);
   // Provenance navigation uses the occurrence IDs in the exported SVG.
   if (lineage !== undefined) {
     if (canonicalJson(diagram.layout.document) !== canonicalJson(lineage.scene)) {
@@ -79,6 +79,8 @@ export function createDossierDiagram(
         props: {
           // Keep the live layout at the same nominal width as the SVG fallback.
           targetWidth: DEFAULT_SCENE_TARGET_WIDTH,
+          // The page language wins over inference for the legend and the step table.
+          ...(language.trim() === "" ? {} : { locale: language }),
           ...props,
           ...(flows === undefined ? {} : { flows }),
           label: title,

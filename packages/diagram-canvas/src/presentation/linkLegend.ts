@@ -26,6 +26,17 @@ import { cardLineMeasurer } from "./diagramCardModel.js";
 /** Supported locale codes for default legend labels. */
 export type LegendLocale = "en" | "fr";
 
+/**
+ * Normalise a page or host language tag (`document.documentElement.lang`,
+ * `navigator.language`, a framework `locale` prop) to a supported locale.
+ * Absent, empty or unsupported tags return `undefined` so the caller keeps its
+ * inference: an explicit page locale always wins over the inferred one.
+ */
+export function normaliseLegendLocale(tag: string | undefined): LegendLocale | undefined {
+  const base = tag?.trim().toLowerCase().split(/[-_]/)[0];
+  return base === "fr" || base === "en" ? base : undefined;
+}
+
 /** Entity mark kinds rendered inside the legend only when >= 2 link styles exist (DE3-L1b). */
 export type LegendEntityMarkKind = "proposed" | "folded-zone";
 

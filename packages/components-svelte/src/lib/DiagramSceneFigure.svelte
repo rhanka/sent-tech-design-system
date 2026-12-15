@@ -194,6 +194,12 @@
     rowPack?: RowPackOptions;
     /** L-R7 report width. The measured path never re-packs on it (D-3). */
     targetWidth?: number;
+    /**
+     * Page or host language tag (`fr`, `fr-FR`, `en`). A supported locale wins
+     * over the one inferred from the authored titles: legend, role legend and
+     * the accessible step table are written in it.
+     */
+    locale?: string;
     /** Card text measurer, shared by the cards, the zones and the layout. */
     measure?: CardLineMeasure;
     /** Layout line measurer. Defaults to the bridge over `measure`. */
@@ -255,6 +261,7 @@
     metrics,
     rowPack,
     targetWidth,
+    locale,
     measure = defaultCardMeasure,
     measureLines,
     collapsed,
@@ -389,6 +396,7 @@
     metrics: effectiveMetrics,
     ...(rowPack === undefined ? {} : { rowPack }),
     ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
+    ...(locale === undefined ? {} : { locale }),
     ...(portraitScale === undefined ? {} : { minReadableScale: portraitScale }),
   });
 
@@ -1378,7 +1386,7 @@
   };
 
   const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? renderErdTable(semanticDocument) : "");
-  const processTable = $derived(semanticDocument.profileRefs.includes("process@1") ? renderProcessTable(semanticDocument) : "");
+  const processTable = $derived(semanticDocument.profileRefs.includes("process@1") ? renderProcessTable(semanticDocument, locale) : "");
   const dataFlowTable = $derived(semanticDocument.profileRefs.includes("dataflow@1") ? renderDataFlowTable(semanticDocument) : "");
   const sequenceGeometryFor = $derived(isSequence ? sequenceGeometry(semanticDocument, (request) => ({ width: lineMeasurer(request).width })) : undefined);
   const sequenceSvg = $derived(

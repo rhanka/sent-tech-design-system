@@ -133,6 +133,7 @@ import {
   LINK_LEGEND_GAP,
   linkStyleKey,
   measureSceneLinkLegend,
+  normaliseLegendLocale,
   placeSceneLinkLegend,
   type LinkLegendEdgeInput,
   type SceneLinkLegend,
@@ -1727,6 +1728,7 @@ function layoutMeasuredPass(
         }
         return undefined;
       })(),
+    normaliseLegendLocale(options.locale),
   );
   const visibleEntityMarks = r7Routing
     ? collectLegendEntityMarks(
