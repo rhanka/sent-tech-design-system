@@ -4,10 +4,12 @@
  *
  *  - P1-1 (PARTIAL in r4): Focus exclusivity of the `processRowWrap`
  *    opt-in, now proven by a static scan of EVERY non-test source file
- *    under the src directory of every package: the only production caller enabling the
- *    option is `packages/elements/src/focus-diagrams/diagram-layout.ts`,
- *    and the only files mentioning the option at all are the option's
- *    declaration, gate and forwarding in diagram-canvas plus that caller.
+ *    under the src directory of every package: the only production callers enabling the
+ *    option are `packages/elements/src/focus-diagrams/diagram-layout.ts`
+ *    and, since PR #441 (hf-narrow, design §3/§4), the three host call sites
+ *    that offer it on the phone path only, and the only files mentioning the
+ *    option at all are the option's declaration, gate and forwarding in
+ *    diagram-canvas plus those callers.
  *
  * (The §3 P2 routing/label/diagnostic fixes are evidenced in
  * diagram-canvas `processWrap-r5-evidence.test.ts`; the strengthened
@@ -61,13 +63,25 @@ describe("r5 P1-1: processRowWrap activation is Focus-only across every packages
       if (/processRowWrap\s*:\s*true\b/.test(text)) activations.push(rel(file));
     }
 
-    // Enabling the option: exactly one production caller, the Focus path.
-    expect(activations).toEqual(["packages/elements/src/focus-diagrams/diagram-layout.ts"]);
+    // Enabling the option: the Focus caller, plus the three host call sites
+    // PR #441 (hf-narrow) adds. Each host spreads `{ processRowWrap: true }`
+    // only when it already forwards a portrait scale, and the engine keeps the
+    // wide wrap and the phone serpent behind its own `targetWidth` gates, so
+    // desktop and the 380 px Focus dossier column keep their geometry.
+    expect([...activations].sort()).toEqual([
+      "packages/components-svelte/src/lib/DiagramSceneFigure.svelte",
+      "packages/components-vue/src/DiagramNumberedScene.vue",
+      "packages/components-vue/src/DiagramSceneFigureBase.vue",
+      "packages/elements/src/focus-diagrams/diagram-layout.ts",
+    ]);
     // Mentioning the option at all: only its declaration (`types.ts`),
     // its gate (`process.ts`), its scene-model forwarding
-    // (`diagramSceneModel.ts`) and the Focus caller may name it. Any new
-    // consumer must update this list deliberately.
+    // (`diagramSceneModel.ts`), the Focus caller and those three hosts may name
+    // it. Any new consumer must update this list deliberately.
     expect([...mentions].sort()).toEqual([
+      "packages/components-svelte/src/lib/DiagramSceneFigure.svelte",
+      "packages/components-vue/src/DiagramNumberedScene.vue",
+      "packages/components-vue/src/DiagramSceneFigureBase.vue",
       "packages/diagram-canvas/src/layout/process.ts",
       "packages/diagram-canvas/src/layout/types.ts",
       "packages/diagram-canvas/src/presentation/diagramSceneModel.ts",
