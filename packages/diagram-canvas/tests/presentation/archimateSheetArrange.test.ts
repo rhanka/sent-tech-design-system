@@ -45,6 +45,22 @@ const onBorder = (point: Point, box: Box): boolean =>
 const within = (inner: Box, outer: Box): boolean =>
   inner.x >= outer.x - 1e-6 && inner.y >= outer.y - 1e-6 && inner.x + inner.width <= outer.x + outer.width + 1e-6 && inner.y + inner.height <= outer.y + outer.height + 1e-6;
 const rectKey = (box: Box): string => `${String(box.x)},${String(box.y)},${String(box.width)},${String(box.height)}`;
+const paintedBox = (placed: { readonly boxes: ReadonlyMap<string, Box>; readonly frames: readonly ArchimateSheetFrame[] }): { readonly width: number; readonly height: number; readonly aspect: number; readonly blank: number } => {
+  const rects = [...placed.boxes.values(), ...placed.frames.map((each) => each.rect)];
+  const width = Math.max(...rects.map((rect) => rect.x + rect.width)) - Math.min(...rects.map((rect) => rect.x));
+  const height = Math.max(...rects.map((rect) => rect.y + rect.height)) - Math.min(...rects.map((rect) => rect.y));
+  return { width, height, aspect: width / height, blank: width * height - [...placed.boxes.values()].reduce((sum, box) => sum + box.width * box.height, 0) };
+};
+/** The gaps between the rows of cards, top to bottom. */
+const rowGaps = (boxes: ReadonlyMap<string, Box>): number[] => {
+  const lines = [...new Set([...boxes.values()].map((box) => box.y))].sort((left, right) => left - right);
+  return lines.slice(1).map((line, index) => line - lines[index]! - H);
+};
+const gridOf = (cols: number, rows: number): Map<string, Box> => {
+  const boxes = new Map<string, Box>();
+  for (let row = 0; row < rows; row += 1) for (let col = 0; col < cols; col += 1) boxes.set(`c${String(col)}r${String(row)}`, cell(col, row));
+  return boxes;
+};
 /** Every route of a result joins the boxes the result says its cards stand on. */
 const expectRoutesOnPlacement = (result: ArchimateSheetRoutes, relations: readonly ArchimateSheetRelation[]): void => {
   for (const relation of relations) {
@@ -75,7 +91,7 @@ describe("routeArchimateSheet arrange", () => {
 
   it("orders the grid by what its relations ask of the gaps, and routes the order it kept", () => {
     const authored = routeArchimateSheet({ boxes, relations });
-    const arranged = routeArchimateSheet({ boxes, relations, arrange: true });
+    const arranged = routeArchimateSheet({ boxes, relations, arrange: { rows: false } });
     const placed = arranged.placed!;
     expect(placed.moved).toBe(true);
     // The same cells, every card on one of them.
@@ -91,7 +107,7 @@ describe("routeArchimateSheet arrange", () => {
   it("says so when the order of the host is kept", () => {
     const chain = [rel("a", "n00", "n01"), rel("b", "n01", "n02"), rel("c", "n00", "n03"), rel("d", "n03", "n06")];
     const plain = routeArchimateSheet({ boxes, relations: chain });
-    const arranged = routeArchimateSheet({ boxes, relations: chain, arrange: true });
+    const arranged = routeArchimateSheet({ boxes, relations: chain, arrange: { rows: false } });
     expect(arranged.placed!.moved).toBe(false);
     expect(arranged.placed!.boxes).toBe(boxes);
     expect(arranged.placed!.cells.get("n07")).toEqual({ col: 1, row: 2 });
@@ -125,7 +141,7 @@ describe("routeArchimateSheet arrange", () => {
 
     it("moves a frame with its cards and its tab, and never a card out of its frame", () => {
       const authored = routeArchimateSheet({ boxes: banded, relations: across, frames, barriers });
-      const arranged = routeArchimateSheet({ boxes: banded, relations: across, frames, barriers, arrange: true });
+      const arranged = routeArchimateSheet({ boxes: banded, relations: across, frames, barriers, arrange: { rows: false } });
       const placed = arranged.placed!;
       expect(placed.moved).toBe(true);
       expect(placed.frames).toHaveLength(frames.length);
@@ -148,9 +164,9 @@ describe("routeArchimateSheet arrange", () => {
     });
 
     it("keeps the bands, the frames of a band or the cards the host says keep their order", () => {
-      const bandsKept = routeArchimateSheet({ boxes: banded, relations: across, frames, barriers, arrange: { bands: false } });
+      const bandsKept = routeArchimateSheet({ boxes: banded, relations: across, frames, barriers, arrange: { bands: false, rows: false } });
       expect(bandsKept.placed!.frames.map((each) => each.rect.y)).toEqual(frames.map((each) => each.rect.y));
-      const allKept = routeArchimateSheet({ boxes: banded, relations: across, frames, barriers, arrange: { bands: false, groups: false, cards: false } });
+      const allKept = routeArchimateSheet({ boxes: banded, relations: across, frames, barriers, arrange: { bands: false, groups: false, cards: false, rows: false } });
       expect(allKept.placed!.moved).toBe(false);
       // The cards of an `ordered` frame keep their cells in it, wherever the frame goes.
       const staged = frames.map((each, index) => (index === 0 ? { ...each, ordered: true } : each));
@@ -171,7 +187,125 @@ describe("routeArchimateSheet arrange", () => {
     const order = orderArchimateSheet({ cells, relations });
     const arranged = routeArchimateSheet({ boxes, relations, arrange: true });
     expect(order.moved).toBe(true);
-    expect([...order.cells]).toEqual([...arranged.placed!.cells]);
+    expect([...arranged.placed!.cells.keys()]).toEqual([...order.cells.keys()]);
+    // The sheet keeps the order whose routes are the best: this one, or the one that weighs crossings.
+    const weighed = orderArchimateSheet({ cells, relations, crossings: 4 });
+    const same = (left: ReadonlyMap<string, unknown>, right: ReadonlyMap<string, unknown>): boolean => JSON.stringify([...left]) === JSON.stringify([...right]);
+    expect(same(arranged.placed!.cells, order.cells) || same(arranged.placed!.cells, weighed.cells)).toBe(true);
+  });
+
+  it("tries a second order that weighs the crossings, and keeps the one that crosses less once routed", () => {
+    // Three framed bands whose order stays. The demand alone leaves two relations crossed.
+    const banded = new Map<string, Box>();
+    for (let row = 0; row < 3; row += 1) for (let col = 0; col < 3; col += 1) banded.set(`${"tmb"[row]!}${String(col)}`, cell(col, row));
+    const frames = [frame(0, 0, 3, 1), frame(0, 1, 3, 1), frame(0, 2, 3, 1)];
+    const barriers = frames.map((each) => each.title!);
+    const relations = [rel("a", "m0", "t1"), rel("b", "t2", "m0"), rel("c", "t0", "b1")];
+    const cells = new Map([...banded.keys()].map((id) => [id, { col: Number(id[1]), row: "tmb".indexOf(id[0]!) }]));
+    const spans = [0, 1, 2].map((row) => ({ col: 0, row, cols: 3, rows: 1 }));
+    const byDemand = orderArchimateSheet({ cells, groups: spans, relations, keep: { bands: true } });
+    const demandBoxes = new Map([...byDemand.cells].map(([id, at]) => [id, cell(at.col, at.row)]));
+    const demandFrames = { boxes: demandBoxes, relations, frames, barriers };
+    const arranged = routeArchimateSheet({ boxes: banded, relations, frames, barriers, arrange: { bands: false, rows: false } });
+    expect(arranged.placed!.moved).toBe(true);
+    expect(crossings(arranged.routes)).toBeLessThan(crossings(routeArchimateSheet(demandFrames).routes));
+    expect(crossings(arranged.routes)).toBeLessThan(crossings(routeArchimateSheet({ boxes: banded, relations, frames, barriers }).routes));
+    expect(arranged.obstructed).toEqual([]);
+  });
+});
+
+describe("routeArchimateSheet closes the rows up", () => {
+  const kept = { bands: false, groups: false, cards: false };
+
+  it("gives back the room no relation holds, on a sheet taller than 16:9", () => {
+    const boxes = gridOf(2, 5);
+    const relations = [rel("a", "c0r0", "c1r0"), rel("b", "c0r1", "c0r2"), rel("c", "c1r3", "c1r4")];
+    const open = routeArchimateSheet({ boxes, relations, arrange: { ...kept, rows: false } });
+    const closed = routeArchimateSheet({ boxes, relations, arrange: kept });
+    expect(open.placed!.moved).toBe(false);
+    expect(rowGaps(open.placed!.boxes)).toEqual([GY, GY, GY, GY]);
+    expect(closed.placed!.moved).toBe(true);
+    // Two spacings between two rows of cards: a head run on each side.
+    expect(rowGaps(closed.placed!.boxes)).toEqual([48, 48, 48, 48]);
+    for (const [id, box] of closed.placed!.boxes) expect([box.x, box.width, box.height]).toEqual([boxes.get(id)!.x, W, H]);
+    expect([...closed.placed!.cells]).toEqual([...open.placed!.cells]);
+    expectRoutesOnPlacement(closed, relations);
+    expect(closed.obstructed).toEqual([]);
+    expect(closed.demands).toEqual([]);
+    // A sparse sheet: far more than 15 % of its blank area goes.
+    expect(paintedBox(closed.placed!).blank).toBeLessThan(0.85 * paintedBox(open.placed!).blank);
+    expect(paintedBox(closed.placed!).aspect).toBeGreaterThan(paintedBox(open.placed!).aspect);
+  });
+
+  it("stops at 16:9 on a sheet that reaches it, and leaves a sheet already as wide alone", () => {
+    const reaches = routeArchimateSheet({ boxes: gridOf(4, 3), relations: [rel("a", "c0r0", "c0r1"), rel("b", "c1r1", "c1r2")], arrange: kept });
+    const aspect = paintedBox(reaches.placed!).aspect;
+    expect(Math.abs(aspect / (16 / 9) - 1)).toBeLessThanOrEqual(0.02);
+    const gaps = rowGaps(reaches.placed!.boxes);
+    expect(gaps[0]).toBe(gaps[1]);
+    expect(gaps[0]!).toBeGreaterThan(48);
+    expect(gaps[0]!).toBeLessThan(GY);
+    // A sheet without relations closes up too.
+    expect(rowGaps(routeArchimateSheet({ boxes: gridOf(4, 3), relations: [], arrange: kept }).placed!.boxes)).toEqual(gaps);
+    const wide = routeArchimateSheet({ boxes: gridOf(5, 2), relations: [rel("a", "c0r0", "c0r1")], arrange: kept });
+    expect(wide.placed!.moved).toBe(false);
+    expect(rowGaps(wide.placed!.boxes)).toEqual([GY]);
+  });
+
+  it("keeps in a gap the room its routes hold", () => {
+    // Four relations cross over in the first gap, each on a level of its own.
+    const boxes = gridOf(4, 4);
+    const relations = [rel("a", "c0r0", "c3r1"), rel("b", "c1r0", "c2r1"), rel("c", "c2r0", "c0r1"), rel("d", "c3r0", "c1r1"), rel("e", "c0r2", "c0r3")];
+    const open = routeArchimateSheet({ boxes, relations });
+    const levels = new Set<number>();
+    for (const route of open.routes.values()) for (const run of runs(route)) if (run.horizontal && run.hi - run.lo > 1e-6 && run.at > GY + H && run.at < 2 * GY + H) levels.add(run.at);
+    expect(levels.size).toBeGreaterThan(1);
+    const closed = routeArchimateSheet({ boxes, relations, arrange: kept });
+    const gaps = rowGaps(closed.placed!.boxes);
+    expect(gaps[0]).toBe(48 + (levels.size - 1) * 24);
+    expect(gaps.slice(1)).toEqual([48, 48]);
+    expect(closed.obstructed).toEqual([]);
+    expect(closed.demands).toEqual([]);
+    expect(crossings(closed.routes)).toBeLessThanOrEqual(crossings(open.routes));
+  });
+
+  it("keeps the margins of every frame round its cards, and a spacing between two frames", () => {
+    const boxes = gridOf(2, 4);
+    const frames = [frame(0, 0, 2, 1), frame(0, 1, 2, 2), frame(0, 3, 2, 1)];
+    const barriers = frames.map((each) => each.title!);
+    const relations = [rel("a", "c0r0", "c0r1"), rel("b", "c1r2", "c1r3"), rel("c", "c0r1", "c1r2")];
+    const closed = routeArchimateSheet({ boxes, relations, frames, barriers, arrange: kept });
+    const placed = closed.placed!;
+    expect(placed.moved).toBe(true);
+    // 44 under the last row of a frame, a spacing between two walls, 58 over the first row of the next: 126.
+    expect(rowGaps(placed.boxes)).toEqual([126, 48, 126]);
+    const rowsOfFrame = [[0, 0], [1, 2], [3, 3]];
+    placed.frames.forEach((each, index) => {
+      const first = placed.boxes.get(`c0r${String(rowsOfFrame[index]![0])}`)!, last = placed.boxes.get(`c1r${String(rowsOfFrame[index]![1])}`)!;
+      expect(first.y - each.rect.y).toBe(58);
+      expect(each.rect.y + each.rect.height - last.y - H).toBe(44);
+      expect([each.rect.x, each.rect.width]).toEqual([frames[index]!.rect.x, frames[index]!.rect.width]);
+      expect(placed.barriers[index]).toEqual({ ...frames[index]!.title!, y: each.rect.y });
+    });
+    expect(placed.frames[1]!.rect.y - placed.frames[0]!.rect.y - placed.frames[0]!.rect.height).toBe(24);
+    expect(closed.bandOverlaps).toEqual([]);
+    expect(closed.obstructed).toEqual([]);
+    expectRoutesOnPlacement(closed, relations);
+  });
+
+  it("takes what it removed off the bounds the host gave", () => {
+    const boxes = gridOf(2, 5);
+    const bounds = { x: 0, y: 0, width: 2 * (W + GX) + GX, height: 5 * (H + GY) + GY };
+    // The two ends of each relation stand far apart and keep their cells: the routes travel the rows.
+    const relations = [rel("a", "c0r0", "c0r4"), rel("b", "c1r0", "c1r3"), rel("c", "c0r1", "c1r4")];
+    const closed = routeArchimateSheet({ boxes, relations, bounds, arrange: kept });
+    const removed = 4 * GY - rowGaps(closed.placed!.boxes).reduce((sum, gap) => sum + gap, 0);
+    expect(removed).toBeGreaterThan(0);
+    for (const route of closed.routes.values()) for (const point of route) {
+      expect(point.y).toBeLessThanOrEqual(bounds.height - removed + 1e-6);
+      expect(point.x).toBeLessThanOrEqual(bounds.width + 1e-6);
+    }
+    expect(closed.obstructed).toEqual([]);
   });
 });
 

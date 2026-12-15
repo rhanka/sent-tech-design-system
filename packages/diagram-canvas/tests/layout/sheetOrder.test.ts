@@ -115,4 +115,31 @@ describe("orderSheetCells", () => {
     expect(second.groups).toEqual(first.groups);
     expect(second.demand).toEqual(first.demand);
   });
+
+  it("counts the crossings of the straight lines when the host weighs them", () => {
+    // Three bands of three cards. The demand alone leaves two relations crossed: uncrossing them costs
+    // as much travel as it saves.
+    const cells = cellsOf([["a", 0, 0], ["b", 1, 0], ["c", 2, 0], ["d", 0, 1], ["e", 1, 1], ["f", 2, 1], ["g", 0, 2], ["h", 1, 2], ["i", 2, 2]]);
+    const spans: SheetSpan[] = [0, 1, 2].map((row) => ({ col: 0, row, cols: 3, rows: 1 }));
+    const relations: Relation[] = [{ source: "d", target: "b" }, { source: "c", target: "d" }, { source: "a", target: "h" }];
+    const turn = (order: ReadonlyMap<string, SheetCell>, a: string, b: string, p: string): number => {
+      const from = order.get(a)!, to = order.get(b)!, at = order.get(p)!;
+      return Math.sign((to.col - from.col) * (at.row - from.row) - (to.row - from.row) * (at.col - from.col));
+    };
+    const straight = (order: ReadonlyMap<string, SheetCell>): number => {
+      let count = 0;
+      for (let i = 0; i < relations.length; i += 1) for (let j = i + 1; j < relations.length; j += 1) {
+        const first = relations[i]!, second = relations[j]!;
+        if (new Set([first.source, first.target, second.source, second.target]).size < 4) continue;
+        if (turn(order, first.source, first.target, second.source) * turn(order, first.source, first.target, second.target) < 0
+          && turn(order, second.source, second.target, first.source) * turn(order, second.source, second.target, first.target) < 0) count += 1;
+      }
+      return count;
+    };
+    const plain = orderSheetCells({ cells, groups: spans, relations, keep: { bands: true } });
+    const weighed = orderSheetCells({ cells, groups: spans, relations, keep: { bands: true }, crossings: 4 });
+    expect(straight(plain.cells)).toBe(1);
+    expect(straight(weighed.cells)).toBe(0);
+    expect(weighed.groups.map((span) => span.row)).toEqual([0, 1, 2]);
+  });
 });

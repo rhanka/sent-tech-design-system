@@ -22,6 +22,7 @@ import { ARCHIMATE_CARD, ARCHIMATE_GAP } from "../layout/archimateGeometry.js";
 import { dockEdges, type Dock, type FanEnd } from "../layout/dock.js";
 import type { LayoutGraph, LayoutNode } from "../layout/graph.js";
 import { routeEdges, type NoTravelStrips, type RouteGate, type RouteRequest } from "../layout/route.js";
+import { ASPECT_16_9_TARGET, ASPECT_16_9_TOLERANCE } from "../layout/plan.js";
 import { DEFAULT_ROUTE_BORDER_CLEARANCE, DEFAULT_ROUTE_SPACING } from "../layout/routeSpacing.js";
 import { orderSheetCells, type SheetCell, type SheetOrder, type SheetOrderInput, type SheetSpan } from "../layout/sheetOrder.js";
 import { allocateTrays, discoverTrays, routeCrossings } from "../layout/trays.js";
@@ -222,11 +223,19 @@ export interface ArchimateSheetRouteInput {
    * row need a track each in a gap beside it. The sheet routes the placement it was given and the
    * one it ordered, and keeps the ordered one only when it has no more relations without a route
    * and no more ends without a port, then fewer crossings, then less room missing in its gaps,
-   * then less length. `placed` says where every card, frame and tab stands in the result: the host
-   * paints them there.
+   * then less length. It tries two orders: by the demand alone, and with the crossings of the
+   * relations drawn straight weighed in.
+   * Then the rows close up (`rows` false keeps them where the host put them): a gap between two
+   * rows keeps the margins of the frames that end or start in it and the room the routes of the
+   * kept order hold there — two spacings at least between two rows of cards, one between two
+   * frames — and gives the rest back: all of it on a sheet taller than 16:9, only down to 16:9 on
+   * one that reaches it, none on a sheet already as wide. The closed-up sheet is routed again and
+   * kept when its routes are no worse; if they are, it is tried with one spacing more in every gap.
+   * A host that paints something of its own in a row gap (a caption under a card) keeps its rows.
+   * `placed` says where every card, frame and tab stands in the result: the host paints them there.
    * Absent or false, or with `trays` false: the cards stay where the host put them.
    */
-  readonly arrange?: boolean | { readonly bands?: boolean; readonly groups?: boolean; readonly cards?: boolean };
+  readonly arrange?: boolean | { readonly bands?: boolean; readonly groups?: boolean; readonly cards?: boolean; readonly rows?: boolean };
 }
 
 /** Where a sheet that may order its own grid (`arrange`) put every card, frame and tab. */
@@ -314,6 +323,20 @@ const SHEET_WALL_CLEARANCE = 8;
 const SHEET_CROWDING_RUN = 25;
 /** Times the ends under a tab are moved and the ports spread again: a card has four sides. */
 const SHEET_BARRIER_ROUNDS = 4;
+/**
+ * Weight of one crossing between two relations drawn straight from card to card, against the
+ * channel demand, in the second order a sheet tries. Measured on 113 client sheets, of 1, 4, 16
+ * and 64: 4 gives the fewest crossings once routed.
+ */
+const SHEET_ORDER_CROSSING_WEIGHT = 4;
+/**
+ * The room a closed-up sheet keeps where no relation needs more, in spacings: between two rows of
+ * cards (a head run on each side), and between the walls of two frames one over the other.
+ */
+const SHEET_ROW_GAP_FLOOR = 2;
+const SHEET_FRAME_GAP_FLOOR = 1;
+/** Times a sheet is closed up and routed: each try leaves one spacing more in every gap. */
+const SHEET_COMPACT_TRIES = 4;
 
 /** The relation types whose members share one head, and the end that carries it. */
 const SHEET_FAN_END: Readonly<Record<string, "source" | "target">> = Object.freeze({ composition: "source", aggregation: "source", specialization: "target" });
@@ -358,14 +381,43 @@ export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateS
     cells: grid?.cells ?? new Map(), groups: grid?.groups ?? [],
   };
   if (grid === undefined) return { ...authored, placed: still };
-  const order = orderSheetCells({
-    cells: grid.cells, groups: grid.groups, relations: input.relations,
-    ...(arrange === true ? {} : { keep: { bands: arrange.bands === false, groups: arrange.groups === false, cards: arrange.cards === false } }),
-  });
-  if (!order.moved) return { ...authored, placed: still };
-  const placement = grid.place(order);
-  const ordered = routePlacedSheet({ ...input, boxes: placement.boxes, frames: placement.frames, barriers: placement.barriers });
-  return sheetScoreLess(sheetScore(ordered), sheetScore(authored)) ? { ...ordered, placed: placement } : { ...authored, placed: still };
+  const flags = arrange === true ? {} : arrange;
+  const keep = { bands: flags.bands === false, groups: flags.groups === false, cards: flags.cards === false };
+  const route = (placement: ArchimateSheetPlacement, bounds: Rect | undefined): ArchimateSheetRoutes =>
+    routePlacedSheet({ ...input, boxes: placement.boxes, frames: placement.frames, barriers: placement.barriers, ...(bounds === undefined ? {} : { bounds }) });
+  let best = { result: authored, placed: still, score: sheetScore(authored) };
+  // Two orders: by the channel demand alone, then with the crossings of the straight lines weighed in.
+  const tried = new Set<string>();
+  for (const crossings of [0, SHEET_ORDER_CROSSING_WEIGHT]) {
+    const order = orderSheetCells({ cells: grid.cells, groups: grid.groups, relations: input.relations, keep, ...(crossings > 0 ? { crossings } : {}) });
+    if (!order.moved) continue;
+    const signature = [...order.cells].map(([id, cell]) => `${id}:${String(cell.col)},${String(cell.row)}`).join("|");
+    if (tried.has(signature)) continue;
+    tried.add(signature);
+    const placement = grid.place(order);
+    const routed = route(placement, input.bounds);
+    const score = sheetScore(routed);
+    if (sheetScoreLess(score, best.score)) best = { result: routed, placed: placement, score };
+  }
+  if (flags.rows !== false) {
+    // Then the rows close up on what the routes of the kept order hold, no further than 16:9. A
+    // closed-up sheet whose routes are worse is tried again with one spacing more in every gap.
+    const spacing = input.spacing !== undefined && input.spacing > 0 ? input.spacing : DEFAULT_ROUTE_SPACING;
+    const open = best;
+    for (let slack = 0; slack < SHEET_COMPACT_TRIES; slack += 1) {
+      const rows = grid.compact(open.placed, open.result.routes, spacing, slack * spacing);
+      if (rows === undefined) break;
+      const placement = grid.place(open.placed, rows.lines);
+      const routed = route(placement, input.bounds === undefined ? undefined : { ...input.bounds, height: input.bounds.height - rows.removed });
+      const score = sheetScore(routed);
+      // Kept when its routes are no worse: a sheet without relations closes up too.
+      if (!sheetScoreLess(open.score, score)) {
+        best = { result: routed, placed: placement, score };
+        break;
+      }
+    }
+  }
+  return { ...best.result, placed: best.placed };
 }
 
 /** Lowest first: relations without a route, ends without a port, crossings, room missing in the gaps, length. */
@@ -401,7 +453,8 @@ function sheetScoreLess(left: readonly number[], right: readonly number[]): bool
 function sheetGrid(input: ArchimateSheetRouteInput): {
   readonly cells: ReadonlyMap<string, SheetCell>;
   readonly groups: readonly SheetSpan[];
-  readonly place: (order: SheetOrder) => ArchimateSheetPlacement;
+  readonly place: (order: Pick<SheetOrder, "cells" | "groups">, rows?: readonly number[]) => ArchimateSheetPlacement;
+  readonly compact: (placement: ArchimateSheetPlacement, routes: ReadonlyMap<string, readonly Vec2[]>, spacing: number, slack: number) => { readonly lines: readonly number[]; readonly removed: number } | undefined;
 } | undefined {
   const EPS = 1e-6;
   const ids = [...input.boxes.keys()].sort();
@@ -456,16 +509,16 @@ function sheetGrid(input: ArchimateSheetRouteInput): {
   const barriers = input.barriers ?? [];
   const tabOf = barriers.map((barrier) => frames.findIndex((frame) => frame.title !== undefined && sameRect(frame.title, barrier)));
   if (tabOf.some((index) => index < 0)) return undefined;
-  const place = (order: SheetOrder): ArchimateSheetPlacement => {
+  const place = (order: Pick<SheetOrder, "cells" | "groups">, rows: readonly number[] = ys): ArchimateSheetPlacement => {
     const boxes = new Map<string, Rect>(ids.map((id) => {
       const cell = order.cells.get(id)!;
-      return [id, { x: xs[cell.col]!, y: ys[cell.row]!, width, height }];
+      return [id, { x: xs[cell.col]!, y: rows[cell.row]!, width, height }];
     }));
     const moved = frames.map((frame, index): ArchimateSheetFrame => {
       const was = groups[index]!, now = order.groups[index]!;
-      const dx = xs[now.col]! - xs[was.col]!, dy = ys[now.row]! - ys[was.row]!;
+      const dx = xs[now.col]! - xs[was.col]!, dy = rows[now.row]! - ys[was.row]!;
       // The far wall follows the last column and the last row the frame spans.
-      const grow = { x: xs[now.col + now.cols - 1]! - xs[was.col + was.cols - 1]! - dx, y: ys[now.row + now.rows - 1]! - ys[was.row + was.rows - 1]! - dy };
+      const grow = { x: xs[now.col + now.cols - 1]! - xs[was.col + was.cols - 1]! - dx, y: rows[now.row + now.rows - 1]! - ys[was.row + was.rows - 1]! - dy };
       return {
         ...frame,
         rect: { x: frame.rect.x + dx, y: frame.rect.y + dy, width: frame.rect.width + grow.x, height: frame.rect.height + grow.y },
@@ -474,7 +527,56 @@ function sheetGrid(input: ArchimateSheetRouteInput): {
     });
     return { moved: true, boxes, frames: moved, barriers: barriers.map((_, index) => moved[tabOf[index]!]!.title!), cells: order.cells, groups: order.groups };
   };
-  return { cells, groups, place };
+  /**
+   * The row lines of `placement` (on the lines of the grid) closed up: every gap keeps the
+   * margins of the frames that end or start in it, a head run on each side and a spacing between
+   * the levels the routes hold in it. What is left over is given back in equal shares, down to
+   * the height that makes the painted sheet 16:9.
+   */
+  const compact = (placement: ArchimateSheetPlacement, routes: ReadonlyMap<string, readonly Vec2[]>, spacing: number, slack: number): { readonly lines: readonly number[]; readonly removed: number } | undefined => {
+    if (ys.length < 2) return undefined;
+    const painted = [...placement.boxes.values(), ...placement.frames.map((frame) => frame.rect)];
+    const paintedWidth = Math.max(...painted.map((rect) => rect.x + rect.width)) - Math.min(...painted.map((rect) => rect.x));
+    const paintedHeight = Math.max(...painted.map((rect) => rect.y + rect.height)) - Math.min(...painted.map((rect) => rect.y));
+    const target = paintedWidth / ASPECT_16_9_TARGET;
+    if (paintedHeight <= target * (1 + ASPECT_16_9_TOLERANCE)) return undefined;
+    const spare: number[] = [];
+    for (let row = 0; row + 1 < ys.length; row += 1) {
+      const above = ys[row]! + height, below = ys[row + 1]!;
+      let under = 0, over = 0;
+      for (const frame of placement.frames) {
+        const top = frame.rect.y, bottom = frame.rect.y + frame.rect.height;
+        if (bottom > above - EPS && bottom < below + EPS) under = Math.max(under, bottom - above);
+        if (top > above - EPS && top < below + EPS) over = Math.max(over, below - top);
+      }
+      // The corridor: between the walls when frames end and start in the gap, between the cards otherwise.
+      const lo = above + under, hi = below - over;
+      const levels = new Set<number>();
+      for (const points of routes.values()) for (let k = 1; k < points.length; k += 1) {
+        const a = points[k - 1]!, b = points[k]!;
+        if (Math.abs(a.y - b.y) <= EPS && Math.abs(a.x - b.x) > EPS && a.y > lo + EPS && a.y < hi - EPS) levels.add(Math.round(a.y * 100));
+      }
+      // A level keeps a head run from a card, the wall clearance from a frame, a spacing from the next level.
+      const edge = (wall: number): number => (wall > 0 ? SHEET_WALL_CLEARANCE : SHEET_HEAD_RUN);
+      const corridor = Math.max(
+        (under > 0 || over > 0 ? SHEET_FRAME_GAP_FLOOR : SHEET_ROW_GAP_FLOOR) * spacing,
+        edge(under) + edge(over) + Math.max(0, levels.size - 1) * spacing,
+      );
+      const held = under + over + corridor + slack;
+      spare.push(Math.max(0, below - above - held));
+    }
+    const total = spare.reduce((sum, value) => sum + value, 0);
+    if (total < 1) return undefined;
+    const share = Math.min(1, (paintedHeight - target) / total);
+    const lines = [ys[0]!];
+    let removed = 0;
+    for (let row = 0; row + 1 < ys.length; row += 1) {
+      removed += Math.floor(share * spare[row]!);
+      lines.push(ys[row + 1]! - removed);
+    }
+    return removed < 1 ? undefined : { lines, removed };
+  };
+  return { cells, groups, place, compact };
 }
 
 /**
