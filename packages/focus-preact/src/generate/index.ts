@@ -88,10 +88,13 @@ function runtimeDigestOf(context: GenerateContext, nodeEntries: readonly SsrNode
  * walks — every file a Node resolution adds, and nothing else — so the record
  * stays a statement about the build rather than a second copy of the source tree.
  *
- * WHY IT IS ONE FUNCTION AND NOT TWO WALKS (r13)
+ * WHY IT IS ONE FUNCTION AND NOT TWO WALKS (r13, r14)
  * The set is not a side record any more: it is part of the runtime the snapshot
  * commits to through `runtimeDigest`. Both callers therefore read it from here,
- * so the set the record seals and the set the digest covers cannot drift.
+ * and `computeGeneratedFiles` calls this function ONCE and passes the result to
+ * both artifacts (`buildSnapshot`, `buildSsrNodeEntries`), so the set the record
+ * seals and the set the digest covers cannot drift — the second walk r13 still
+ * performed is gone.
  */
 export function ssrNodeEntryFiles(context: GenerateContext): SsrNodeEntry[] {
   const roots = closureRoots(context);
@@ -113,11 +116,15 @@ export function ssrNodeEntryFiles(context: GenerateContext): SsrNodeEntry[] {
  * the snapshot's own `runtimeDigest`, which commits to these entries (r13). The
  * key set of the snapshot is untouched by both.
  */
-export function buildSsrNodeEntries(context: GenerateContext, snapshotDigest: string): SsrNodeEntries {
+export function buildSsrNodeEntries(
+  context: GenerateContext,
+  snapshotDigest: string,
+  nodeEntries: readonly SsrNodeEntry[] = ssrNodeEntryFiles(context),
+): SsrNodeEntries {
   const body = {
     format: SSR_NODE_ENTRIES_FORMAT,
     snapshotDigest,
-    files: ssrNodeEntryFiles(context),
+    files: nodeEntries,
   } as unknown as SsrNodeEntries;
   return { ...body, recordDigest: ssrNodeEntriesDigestOf(body) };
 }
@@ -187,10 +194,15 @@ export function canonicalContractBody(body: Contract): Contract {
 }
 
 /** Build the snapshot value (digests included) without touching the disk. */
-export function buildSnapshot(context: GenerateContext): ContractSnapshot {
+export function buildSnapshot(
+  context: GenerateContext,
+  nodeEntries: readonly SsrNodeEntry[] = ssrNodeEntryFiles(context),
+): ContractSnapshot {
   // r13: the Node-conditioned entries are part of the runtime the snapshot
-  // approves, so they are walked before the digest that commits to them.
-  const runtimeDigest = runtimeDigestOf(context, ssrNodeEntryFiles(context));
+  // approves, so they are walked before the digest that commits to them. r14:
+  // the walk is the caller's when it has one, so a generation walks the set once
+  // and both artifacts read the same bytes.
+  const runtimeDigest = runtimeDigestOf(context, nodeEntries);
   const contracts = [...CONTRACT_SOURCES]
     .sort((left, right) => (left.id < right.id ? -1 : 1))
     .map((source) => {
@@ -233,7 +245,11 @@ function json(value: unknown): string {
 
 /** The four committed artifacts, as text, keyed by package-relative path. */
 export function computeGeneratedFiles(context: GenerateContext): GeneratedFiles {
-  const snapshot = buildSnapshot(context);
+  // r14: ONE walk of the Node-entry set, shared by the two artifacts that depend
+  // on it — the record and the `runtimeDigest` that commits to it. A second walk
+  // could only ever differ from the first by disagreeing with it.
+  const nodeEntries = ssrNodeEntryFiles(context);
+  const snapshot = buildSnapshot(context, nodeEntries);
   const admission = admitSnapshot(snapshot as unknown as never);
   if (!admission.ok) {
     throw new Error(`generated snapshot does not admit itself: ${admission.refusals.map((item) => `${item.code} ${item.path} ${item.detail}`).join("; ")}`);
@@ -242,8 +258,8 @@ export function computeGeneratedFiles(context: GenerateContext): GeneratedFiles 
   // The second artifact: one record, bound to the digest just computed, sealed by
   // its own. It is admitted and RE-BOUND here so a generator bug is a failure at
   // generation time and not a refusal in every consumer.
-  const nodeEntries = buildSsrNodeEntries(context, snapshot.snapshotDigest);
-  const nodeAdmission = admitSsrNodeEntriesFor(nodeEntries as unknown as JsonValue, snapshot.snapshotDigest);
+  const nodeRecord = buildSsrNodeEntries(context, snapshot.snapshotDigest, nodeEntries);
+  const nodeAdmission = admitSsrNodeEntriesFor(nodeRecord as unknown as JsonValue, snapshot.snapshotDigest);
   if (!nodeAdmission.ok) {
     throw new Error(`generated Node-entry record does not admit itself: ${nodeAdmission.refusals.map((item) => `${item.code} ${item.path} ${item.detail}`).join("; ")}`);
   }
@@ -280,7 +296,7 @@ export function computeGeneratedFiles(context: GenerateContext): GeneratedFiles 
 
   return {
     "generated/snapshot.v1.json": json(snapshot),
-    [`generated/${SSR_NODE_ENTRIES_FILE}`]: json(nodeEntries),
+    [`generated/${SSR_NODE_ENTRIES_FILE}`]: json(nodeRecord),
     "generated/closed-schemas.v1.json": json(closedSchemas),
     "generated/component-section.v2.1.json": json(documentSchemaArtifact),
     "generated/readiness.v1.json": json(readiness),

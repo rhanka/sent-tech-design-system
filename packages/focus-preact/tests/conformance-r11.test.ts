@@ -141,6 +141,12 @@ describe("P1 — the SSR identity commits to the Node-entry record it authorizes
     // The precondition the old bypass needed no longer holds: the same browser
     // closures and the same `snapshotDigest` are not the same runtime identity.
     expect(narrowed.runtimeDigest).not.toBe(admitted.runtimeDigest);
+    // The adapter digests are NOT part of what moved: the entry set never enters
+    // their preimage, so the browser-conditioned statements this snapshot makes
+    // about each component survive a narrowed record untouched. The length guard
+    // keeps the equality from passing on two empty lists.
+    expect(admitted.adapters).toHaveLength(snapshot().value.contracts.length);
+    expect(narrowed.adapters).toEqual(admitted.adapters);
     expect(narrowed.nodeEntries?.snapshotDigest).toBe(admitted.nodeEntries?.snapshotDigest);
     expect(narrowed.refusals.map((item) => `${item.code} ${item.path}`)).toEqual(["IMPLEMENTATION_DIGEST_MISMATCH /runtimeDigest"]);
     expect(narrowed.closures.get(implementation.SSR_NODE_CLOSURE_KEY)?.modules.map((module) => module.path)).not.toContain(
@@ -151,8 +157,13 @@ describe("P1 — the SSR identity commits to the Node-entry record it authorizes
   it("still hashes the record and its entries into the verified closure digest", () => {
     // Defence in depth on the memo identity: `runtimeDigest` now covers the set,
     // and the identity the exporter hands the renderer commits to the record's
-    // own digest and to its entries on top of that.
+    // own digest and to its entries on top of that. The two terms are proved
+    // APART — one moves while the other is held byte-identical — so neither can
+    // be mistaken for a second spelling of the other.
     const admitted = verificationOf(nodeEntries());
+    const admittedDigest = implementation.verifiedClosureDigest(admitted);
+
+    // (a) The entries move, the record digest does not.
     const closures = new Map(admitted.closures);
     closures.set(implementation.SSR_NODE_CLOSURE_KEY, {
       modules: admitted.closures
@@ -160,9 +171,18 @@ describe("P1 — the SSR identity commits to the Node-entry record it authorizes
         .modules.filter((module) => module.path !== SIGNALS),
       packages: [],
     });
-    expect(implementation.verifiedClosureDigest({ ...admitted, closures })).not.toBe(
-      implementation.verifiedClosureDigest(admitted),
-    );
+    const narrowedEntries = { ...admitted, closures };
+    expect(implementation.verifiedClosureDigest(narrowedEntries)).not.toBe(admittedDigest);
+
+    // (b) The record digest moves, the entries do not. It is the only term that
+    // commits to the `snapshotDigest` the record declares, so an identity built
+    // without it would be one build under any snapshot.
+    const otherRecord = { ...admitted, nodeEntries: { ...nodeEntries(), recordDigest: `sha256:${"c".repeat(64)}` } };
+    expect(implementation.verifiedClosureDigest(otherRecord)).not.toBe(admittedDigest);
+
+    // …and the two are distinct from each other: the record digest is not
+    // redundant once the entries are in the preimage.
+    expect(implementation.verifiedClosureDigest(otherRecord)).not.toBe(implementation.verifiedClosureDigest(narrowedEntries));
   }, 120_000);
 
   it("refuses a memo hit whose record no longer approves a module the SSR source closure executes", async () => {
