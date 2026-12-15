@@ -187,6 +187,8 @@ export {
   renderArchimateShaftsByOccurrence,
   renderArchimateSparxCard,
 } from "./archimate-sparx.js";
+export { ARCHIMATE_LEGIBLE_PX, archimateLegibleType, fitArchimateSheet } from "./archimate-sheet.js";
+export type { ArchimateSheetCard, ArchimateSheetFit, ArchimateSheetFitInput } from "./archimate-sheet.js";
 export type {
   ArchimateEdgeDiagnostic,
   ArchimateEdgePaint,
@@ -195,6 +197,7 @@ export type {
   ArchimateRelationStyle,
   ArchimateSparxNodeInput,
   ArchimateSparxText,
+  ArchimateSparxType,
   ArchimateTextOverflow,
   ArchimateTextSlot,
 } from "./archimate-sparx.js";

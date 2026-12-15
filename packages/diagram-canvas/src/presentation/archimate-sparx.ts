@@ -32,6 +32,40 @@ export const ARCHIMATE_SPARX_GEOMETRY = Object.freeze({
   tabTitleLineHeight: 19, tabPadding: ARCHIMATE_ZONE_TAB.padding, tabMaxTitleLines: 2, noteLineHeight: 19,
 });
 const g = ARCHIMATE_SPARX_GEOMETRY;
+/** The anatomy with its sizes as plain numbers: raised type roles scale some of them. */
+type Sizes<T> = { readonly [K in keyof T]: T[K] extends number ? number : Sizes<T[K]> };
+type Geometry = Sizes<typeof g>;
+
+/**
+ * Type roles of a card, in world units. The validated card paints the type label at 12 and the name
+ * at 20; a view fitted to a page at a small scale raises them (see `archimateLegibleType`) so both
+ * stay readable on screen. The header row, the icon and the line heights follow the roles.
+ */
+export interface ArchimateSparxType {
+  /** Font size of the element name. */
+  readonly title: number;
+  /** Font size of the type label. */
+  readonly kicker: number;
+  /** Lines the type label may take beside the icon: 1 when absent, 2 lets a long label wrap instead of widening every card. */
+  readonly kickerLines?: 1 | 2;
+}
+
+/**
+ * The card anatomy at the given type roles, for a type label of `lines` lines: the validated
+ * anatomy itself when no roles are given. The header row holds the icon or the label, whichever
+ * is taller, between two insets.
+ */
+function geometryOf(type: ArchimateSparxType | undefined, lines = 1): Geometry {
+  if (type === undefined) return g;
+  const k = type.kicker / g.kicker.size, t = type.title / g.title.size;
+  const icon = r1(g.icon * k), lineHeight = r1(g.kicker.lineHeight * k);
+  return {
+    ...g, icon, band: r1(Math.max(icon, lines * lineHeight) + 2 * g.inset),
+    kicker: { size: type.kicker, lineHeight },
+    title: { size: type.title, lineHeight: r1(g.title.lineHeight * t) },
+    desc: { size: r1(g.desc.size * t), lineHeight: r1(g.desc.lineHeight * t) },
+  };
+}
 const BASE_SIZE = { kicker: 22, title: 32, body: 24 } as const; // units of the shared line measurer
 const WHOLE = Number.MAX_SAFE_INTEGER;
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -53,6 +87,8 @@ export interface ArchimateSparxNodeInput {
   readonly zone?: boolean;
   readonly collapsed?: boolean;
   readonly measure: CardLineMeasure;
+  /** Type roles of a card; the validated 12 / 20 when absent. A frame keeps its own tab sizes. */
+  readonly type?: ArchimateSparxType;
 }
 
 /** The archimate@2 entity a scene node draws, or undefined for any other profile. */
@@ -64,41 +100,41 @@ export function archimateEntityOf(document: SemanticDocument, id: string): Entit
 type Face = readonly [number, number, number, number];
 interface Silhouette { readonly d: string; readonly face: Face; readonly ir: number }
 
-function silhouette(visual: ArchimateVisual, type: string, w: number, h: number, fill: string, border: string): Silhouette {
-  const st = `fill="${fill}" stroke="${border}" stroke-width="${g.stroke}" stroke-linejoin="round"`;
-  const ln = `fill="none" stroke="${border}" stroke-width="${g.stroke}" stroke-linejoin="round"`;
+function silhouette(geo: Geometry, visual: ArchimateVisual, type: string, w: number, h: number, fill: string, border: string): Silhouette {
+  const st = `fill="${fill}" stroke="${border}" stroke-width="${geo.stroke}" stroke-linejoin="round"`;
+  const ln = `fill="none" stroke="${border}" stroke-width="${geo.stroke}" stroke-linejoin="round"`;
   const rect = (extra = "") => `<rect width="${w}" height="${h}"${extra} ${st}/>`;
   const full: Face = [0, 0, w, h];
   const icon = visual.icon;
   switch (visual.shape) {
     case "rect-rounded": {
-      const r = Math.min(icon === "service" || icon === "event" ? g.pill : g.round, h / 2);
+      const r = Math.min(icon === "service" || icon === "event" ? geo.pill : geo.round, h / 2);
       return { d: rect(` rx="${r}"`), face: full, ir: r > 24 ? 4 : 0 };
     }
     case "rect-chamfered": {
-      const c = g.chamfer;
+      const c = geo.chamfer;
       return { d: `<path d="M${c} 0H${w - c}L${w} ${c}V${h - c}L${w - c} ${h}H${c}L0 ${h - c}V${c}Z" ${st}/>`, face: full, ir: 0 };
     }
     case "rect-top-band":
-      return { d: rect() + `<path d="M0 ${g.band}H${w}" ${ln}/>`, face: [0, g.band, w, h], ir: 0 };
+      return { d: rect() + `<path d="M0 ${geo.band}H${w}" ${ln}/>`, face: [0, geo.band, w, h], ir: 0 };
     case "rect-double-band":
-      return { d: rect() + `<path d="M0 ${g.band}H${w}M0 ${h - 24}H${w}" ${ln}/>`, face: [0, g.band, w, h - 24], ir: 0 };
+      return { d: rect() + `<path d="M0 ${geo.band}H${w}M0 ${h - 24}H${w}" ${ln}/>`, face: [0, geo.band, w, h - 24], ir: 0 };
     case "rect-split-band":
-      return { d: rect() + `<path d="M0 ${g.band}H${w / 2}V0" ${ln}/>`, face: [0, g.band, w, h], ir: 0 };
+      return { d: rect() + `<path d="M0 ${geo.band}H${w / 2}V0" ${ln}/>`, face: [0, geo.band, w, h], ir: 0 };
     case "rect-wave": {
-      const a = g.wave, k = g.waveK;
-      const band = type === "representation" ? g.band : 0;
+      const a = geo.wave, k = geo.waveK;
+      const band = type === "representation" ? geo.band : 0;
       return {
         d: `<path d="M0 0H${w}V${h - a}C${w * 0.75} ${h - a + k} ${w * 0.25} ${h - a - k} 0 ${h - a}Z" ${st}/>` + (band ? `<path d="M0 ${band}H${w}" ${ln}/>` : ""),
         face: [0, band, w, h - 2 * a], ir: 0,
       };
     }
     case "rect-dogear": {
-      const d = g.dogear;
+      const d = geo.dogear;
       return { d: `<path d="M0 0H${w - d}L${w} ${d}V${h}H0Z" ${st}/><path d="M${w - d} 0V${d}H${w}" ${ln}/>`, face: full, ir: d };
     }
     case "box-3d": {
-      const b = g.bevel;
+      const b = geo.bevel;
       return {
         d: `<path d="M0 ${b}L${b} 0H${w}V${h - b}L${w - b} ${h}H0Z" ${st}/><path d="M0 ${b}H${w - b}L${w} 0M${w - b} ${b}V${h}" ${ln}/>`,
         face: [0, b, w - b, h], ir: 0,
@@ -288,7 +324,9 @@ const withLetterSpacing = (widthOf: (text: string) => number, spacing = 0.5) =>
   (text: string): number => widthOf(text) + spacing * [...text].length;
 
 interface CardTextLayout {
-  readonly kicker: string;
+  readonly geo: Geometry;
+  readonly box: CardBox;
+  readonly kicker: readonly string[];
   readonly title: readonly string[];
   readonly desc: readonly string[];
   readonly top: number;
@@ -307,42 +345,57 @@ function overflowReporter(code: ArchimateTextOverflow["code"], entityId: string)
   return { overflow, report };
 }
 
-interface CardBox { readonly sil: Silhouette; readonly hdr: boolean; readonly kickBottom: number; readonly iy: number }
+interface CardBox { readonly sil: Silhouette; readonly hdr: boolean; readonly kickY: number; readonly kickBottom: number; readonly iy: number }
 
-function cardBox(visual: ArchimateVisual, type: string, w: number, h: number): CardBox {
-  const sil = silhouette(visual, type, w, h, "", "");
+/** The header row of a card: the icon and the `lines` lines of the type label, both centred in it. */
+function cardBox(geo: Geometry, visual: ArchimateVisual, type: string, w: number, h: number, lines = 1): CardBox {
+  const sil = silhouette(geo, visual, type, w, h, "", "");
   const hdr = hasHeaderBand(visual, type);
-  const iy = hdr ? g.inset : sil.face[1] + g.inset;
-  const kickY = iy + (g.icon - g.kicker.lineHeight) / 2;
-  return { sil, hdr, kickBottom: kickY + g.kicker.lineHeight + 3, iy };
+  const top = hdr ? geo.inset : sil.face[1] + geo.inset;
+  const content = geo.band - 2 * geo.inset, label = lines * geo.kicker.lineHeight;
+  const kickY = top + (content - label) / 2;
+  return { sil, hdr, kickY, kickBottom: kickY + label + 3, iy: top + (content - geo.icon) / 2 };
+}
+
+/**
+ * The type label of a card wrapped beside its icon, and the anatomy its line count implies: one
+ * line on the validated card, up to `type.kickerLines` when the roles allow it.
+ */
+function cardHeader(input: ArchimateSparxNodeInput, entity: Entity, visual: ArchimateVisual) {
+  const one = geometryOf(input.type);
+  const [x0, , x1] = silhouette(one, visual, entity.type, input.width, input.height, "", "").face;
+  const kicker = kickerOf(entity, input.text).toUpperCase();
+  const widthOf = withLetterSpacing(pxOf(input.measure)("kicker", one.kicker.size, false));
+  const fit = fitText(widthOf, kicker, x1 - x0 - 3 * one.inset - one.icon, input.type?.kickerLines ?? 1);
+  const lines = Math.max(1, fit.lines.length);
+  return { geo: lines > 1 ? geometryOf(input.type, lines) : one, kicker, fit, lines };
 }
 
 /** Lay out the text of a card inside its face: width and height are both bounds, never an estimate. */
 function layoutCardText(input: ArchimateSparxNodeInput, entity: Entity, visual: ArchimateVisual): CardTextLayout {
   const { width: w, height: h, text, measure } = input;
-  const { sil, hdr, kickBottom } = cardBox(visual, entity.type, w, h);
+  const { geo, kicker, fit: kickerFit, lines } = cardHeader(input, entity, visual);
+  const box = cardBox(geo, visual, entity.type, w, h, lines);
+  const { sil, hdr, kickBottom } = box;
   const [x0, y0, x1, y1] = sil.face;
-  const width = x1 - x0 - 2 * g.inset;
-  const kicker = kickerOf(entity, text).toUpperCase();
+  const width = x1 - x0 - 2 * geo.inset;
   const px = pxOf(measure);
-  const kickerWidthOf = withLetterSpacing(px("kicker", g.kicker.size, false));
-  const kickerFit = fitText(kickerWidthOf, kicker, width - g.icon - g.inset, 1);
   const hasBody = text.body !== undefined && text.body.trim() !== "";
   const heightOf = hdr ? y1 - y0 - 8 : y1 - 4 - kickBottom;
-  const reserve = hasBody ? 4 + g.desc.lineHeight : 0;
-  const titleCap = Math.max(0, Math.floor((heightOf - reserve) / g.title.lineHeight));
-  const titleFit = fitText(px("title", g.title.size, true), text.title, width, titleCap);
-  const bodyCap = hasBody ? Math.max(0, Math.floor((heightOf - titleFit.lines.length * g.title.lineHeight - 4) / g.desc.lineHeight)) : 0;
-  const bodyFit = hasBody ? fitText(px("body", g.desc.size, false), text.body!, width, bodyCap) : { lines: [], wanted: 0, truncated: false, hiddenLength: 0 };
-  const total = titleFit.lines.length * g.title.lineHeight + (bodyFit.lines.length > 0 ? 4 + bodyFit.lines.length * g.desc.lineHeight : 0);
+  const reserve = hasBody ? 4 + geo.desc.lineHeight : 0;
+  const titleCap = Math.max(0, Math.floor((heightOf - reserve) / geo.title.lineHeight));
+  const titleFit = fitText(px("title", geo.title.size, true), text.title, width, titleCap);
+  const bodyCap = hasBody ? Math.max(0, Math.floor((heightOf - titleFit.lines.length * geo.title.lineHeight - 4) / geo.desc.lineHeight)) : 0;
+  const bodyFit = hasBody ? fitText(px("body", geo.desc.size, false), text.body!, width, bodyCap) : { lines: [], wanted: 0, truncated: false, hiddenLength: 0 };
+  const total = titleFit.lines.length * geo.title.lineHeight + (bodyFit.lines.length > 0 ? 4 + bodyFit.lines.length * geo.desc.lineHeight : 0);
   const availB = y1 - 4;
   const below = (kickBottom + availB) / 2 - total / 2;
   const top = hdr ? (y0 + y1) / 2 - total / 2 : below >= kickBottom ? below : availB - total;
   const { overflow, report } = overflowReporter("card-overflow", input.entity);
-  report("kicker", kicker, kickerFit, g.kicker.lineHeight, g.kicker.lineHeight);
-  report("title", text.title, titleFit, g.title.lineHeight, titleFit.lines.length * g.title.lineHeight);
-  if (hasBody) report("body", text.body!, bodyFit, g.desc.lineHeight, bodyFit.lines.length * g.desc.lineHeight);
-  return { kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, desc: bodyFit.lines, top, overflow };
+  report("kicker", kicker, kickerFit, geo.kicker.lineHeight, lines * geo.kicker.lineHeight);
+  report("title", text.title, titleFit, geo.title.lineHeight, titleFit.lines.length * geo.title.lineHeight);
+  if (hasBody) report("body", text.body!, bodyFit, geo.desc.lineHeight, bodyFit.lines.length * geo.desc.lineHeight);
+  return { geo, box, kicker: kickerFit.lines.length === 0 ? [""] : kickerFit.lines, title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, desc: bodyFit.lines, top, overflow };
 }
 
 /** One archimate@2 element, translate-ready: silhouette, icon, type label, name and optional description. */
@@ -360,33 +413,32 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
   }
   const { width: w, height: h } = input;
   const paint = archimateLayerPaint(visual.layer);
-  const sil = silhouette(visual, entity.type, w, h, paint.fill, paint.border);
-  const [x0, , x1] = sil.face;
-  const { iy } = cardBox(visual, entity.type, w, h);
-  const ix = x1 - g.inset - g.icon - sil.ir;
-  const cx = (x0 + x1) / 2;
   const laid = layoutCardText(input, entity, visual);
-  const { kicker, title, desc } = laid;
-  const kickY = iy + (g.icon - g.kicker.lineHeight) / 2;
+  const { geo, kicker, title, desc } = laid;
+  const { iy, kickY } = laid.box;
+  const sil = silhouette(geo, visual, entity.type, w, h, paint.fill, paint.border);
+  const [x0, , x1] = sil.face;
+  const ix = x1 - geo.inset - geo.icon - sil.ir;
+  const cx = (x0 + x1) / 2;
   let y = laid.top;
   const base = (top: number, lh: number, size: number) => r1(top + lh / 2 + size * 0.35);
   let svg = sil.d;
   const glyph = archimateSparxIconPath(visual.icon ?? "");
   const iconPath = glyph === undefined ? undefined : entity.type === "representation" ? glyph + "M1.5 5.5h13" : glyph;
   if (iconPath !== undefined) {
-    svg += `<g class="st-diagramArchimate-icon" data-archimate-icon="${esc(visual.icon ?? "")}" data-archimate-icon-x="${r1(ix)}" data-archimate-icon-y="${r1(iy)}" transform="translate(${r1(ix)} ${r1(iy)}) scale(${g.icon / 16})" aria-hidden="true"><path d="${iconPath}" fill="none" stroke="${paint.icon}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    svg += `<g class="st-diagramArchimate-icon" data-archimate-icon="${esc(visual.icon ?? "")}" data-archimate-icon-x="${r1(ix)}" data-archimate-icon-y="${r1(iy)}" transform="translate(${r1(ix)} ${r1(iy)}) scale(${geo.icon / 16})" aria-hidden="true"><path d="${iconPath}" fill="none" stroke="${paint.icon}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></g>`;
   }
-  let body = `<text data-archimate-role="kicker" x="${r1(cx)}" y="${base(kickY, g.kicker.lineHeight, g.kicker.size)}" font-size="${g.kicker.size}" letter-spacing="0.5" fill="${paint.icon}">${esc(kicker)}</text>`;
+  let body = kicker.map((line, index) => `<text data-archimate-role="kicker" x="${r1(cx)}" y="${base(kickY + index * geo.kicker.lineHeight, geo.kicker.lineHeight, geo.kicker.size)}" font-size="${geo.kicker.size}" letter-spacing="0.5" fill="${paint.icon}">${esc(line)}</text>`).join("");
   for (const line of title) {
-    body += `<text data-archimate-role="title" x="${r1(cx)}" y="${base(y, g.title.lineHeight, g.title.size)}" font-size="${g.title.size}" font-weight="650" fill="${paint.ink}">${esc(line)}</text>`;
-    y += g.title.lineHeight;
+    body += `<text data-archimate-role="title" x="${r1(cx)}" y="${base(y, geo.title.lineHeight, geo.title.size)}" font-size="${geo.title.size}" font-weight="650" fill="${paint.ink}">${esc(line)}</text>`;
+    y += geo.title.lineHeight;
   }
   if (desc.length > 0) y += 4;
   for (const line of desc) {
-    body += `<text data-archimate-role="body" x="${r1(cx)}" y="${base(y, g.desc.lineHeight, g.desc.size)}" font-size="${g.desc.size}" fill="${paint.ink}" fill-opacity="0.85">${esc(line)}</text>`;
-    y += g.desc.lineHeight;
+    body += `<text data-archimate-role="body" x="${r1(cx)}" y="${base(y, geo.desc.lineHeight, geo.desc.size)}" font-size="${geo.desc.size}" fill="${paint.ink}" fill-opacity="0.85">${esc(line)}</text>`;
+    y += geo.desc.lineHeight;
   }
-  return `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-card="${w}x${h}" data-archimate-header="${g.band}"${truncationAttr(laid.overflow)}>${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g></g>`;
+  return `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-card="${w}x${h}" data-archimate-header="${geo.band}"${truncationAttr(laid.overflow)}>${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g></g>`;
 }
 
 const truncationAttr = (overflow: readonly ArchimateTextOverflow[]) =>
