@@ -567,6 +567,10 @@ interface NarrowColumnProbe {
   column?: number;
   /** Content-floor column width of the same pass. */
   floor?: number;
+  /** `true` when `allowPairs !== false` actually placed a multi-item row/shelf. */
+  usedPairs?: boolean;
+  /** Tight horizontal span of placed node boxes (`rects`), a lower bound on painted ink width. */
+  nodeWidth?: number;
 }
 /** hf-narrow Fix-3: the break opportunities of the card measurer — a word, its trailing separator included. */
 const HEADER_WORD_TOKENS = /[^\s·/_.-]+[·/_.-]?|[·/_.-]/gu;
@@ -906,21 +910,28 @@ export function layoutMeasured(
   if (document.profileRefs.length === 1 && document.profileRefs[0] === "state@1") {
     return layoutLifecycle(document, options, sourceView);
   }
-  let stateCtx: PlanExecutionContext | undefined;
+  const shared: PlanExecutionShared = {
+    sceneBoxCache: new Map(),
+    ...(execution?.graph === undefined ? {} : { graph: execution.graph }),
+  };
+  let stateCtx: PlanExecutionContext = {
+    mode: "state",
+    ...(execution?.memo === undefined ? {} : { memo: execution.memo }),
+    shared,
+  };
   if (options.hints?.composition !== undefined) {
     let nominalPlan = execution?.plan;
-    let prevalidatedGraph = execution?.graph;
     if (nominalPlan === undefined) {
       const built = computeNominalCompositionPlan(document, options, sourceView);
       if (built.status === "refused") return built.result;
       nominalPlan = built.plan;
-      prevalidatedGraph = built.graph;
+      if (built.graph !== undefined) shared.graph = built.graph;
     }
     stateCtx = {
       mode: "state",
       plan: nominalPlan,
       ...(execution?.memo === undefined ? {} : { memo: execution.memo }),
-      ...(prevalidatedGraph === undefined ? {} : { shared: { graph: prevalidatedGraph } }),
+      shared,
     };
   }
   const statePass = (probe: NarrowColumnProbe): LayoutResult => {
@@ -947,11 +958,12 @@ export function layoutMeasured(
   // level falls back to one card per row — the fallback the owner allows,
   // decided by the measurer on the painted result, never by a guessed constant.
   const paired = result.status === "laid-out" && options.narrowTwoUp === true;
-  const settledProbe: NarrowColumnProbe = paired && !narrowPairReadable(document, result, options)
+  const readable = !paired || narrowPairReadable(document, result, options, probe.nodeWidth);
+  const settledProbe: NarrowColumnProbe = paired && !readable && probe.usedPairs === true
     ? { allowPairs: false }
     : probe;
   const settled = settledProbe === probe
-    ? narrowedTypographyPriced(document, result, options)
+    ? (readable ? narrowedTypographyPriced(document, result, options) : result)
     : statePass(settledProbe);
   // hf-narrow Fix-3 (P2-A): the display-scaled column reserves
   // NARROW_ROUTE_GUTTERS for the routes beside it. When the routed gutters
@@ -962,17 +974,18 @@ export function layoutMeasured(
   // column, so the floor, not a subtraction, bounds the retry to one pass.
   // The nominal plan is shared by both passes.
   if (settled.status !== "laid-out" || settledProbe.column === undefined || settledProbe.floor === undefined) return settled;
+  if (settledProbe.floor >= settledProbe.column - 1) return settled;
   const drawn = drawnWidthOf(document, settled, options);
   // A two-up paired layout already passed `narrowPairReadable`; compare its
   // painted width against its two-column row width, never one column, so
   // Fix-3's single-column gutter retry cannot demote an accepted 2-up plan.
   const retryReference = settledProbe.pair?.accepted === true
+    && readable
     && settledProbe.allowPairs !== false
     && settledProbe.textRefused !== true
     ? settledProbe.pair.rowWidth
     : settledProbe.column;
   if (drawn <= (retryReference + NARROW_ROUTE_GUTTERS) * NARROW_GUTTER_RETRY_RATIO) return settled;
-  if (settledProbe.floor >= settledProbe.column - 1) return settled;
   const retried = statePass({ floorColumn: true, allowPairs: false });
   return retried.status === "laid-out" && drawnWidthOf(document, retried, options) < drawn ? retried : settled;
 }
@@ -1001,31 +1014,44 @@ function narrowPairReadable(
   document: SemanticDocument,
   result: Extract<LayoutResult, { status: "laid-out" }>,
   options: LayoutOptions,
+  nodeWidth?: number,
 ): boolean {
-  const drawn = drawnWidthOf(document, result, options);
-  if (!(drawn > 0)) return true;
   const usable = Math.max(0, options.targetWidth - 2 * FIT_PAINT_INSET);
   const cap = options.maxDisplayScale !== undefined && Number.isFinite(options.maxDisplayScale) && options.maxDisplayScale > 0
     ? options.maxDisplayScale
     : 1;
-  const zoom = Math.min(usable / drawn, cap);
   const minFloor = isArchimateDocument(document)
     ? resolveMinReadableScale(undefined, options.maxDisplayScale)
     : resolveMinReadableScale(options.minReadableScale, options.maxDisplayScale);
+  const isArchimate = isArchimateDocument(document);
+  const smallest = result.fit.narrowCardAnatomy === true || result.fit.narrowZoneAnatomy === true
+    ? NARROW_MOBILE_SMALLEST_TEXT_PX
+    : NARROW_SMALLEST_TEXT_PX;
+  // Fast lower-bound check: painted ink is always at least as wide as the
+  // placed nodes (`nodeWidth`), so if the nodes alone fail the readability
+  // floor we can reject immediately without resolving the full scene model.
+  if (nodeWidth !== undefined && nodeWidth > 0) {
+    const upperZoom = Math.min(usable / nodeWidth, cap);
+    if (upperZoom < minFloor - 1e-6) return false;
+    if (result.narrowTypography !== undefined && isArchimate) {
+      if (NARROW_TEXT_FLOOR_CSS_PX / Math.max(upperZoom, Number.MIN_VALUE) > NARROW_AUTHORED_ROLES.archimateTitle + 1e-6) {
+        return false;
+      }
+    } else if (smallest * upperZoom < NARROW_TEXT_FLOOR_CSS_PX) {
+      return false;
+    }
+  }
+  const drawn = drawnWidthOf(document, result, options);
+  if (!(drawn > 0)) return true;
+  const zoom = Math.min(usable / drawn, cap);
   // L6a (design §5, §7): refuse any plan whose ink would overflow the frame or
   // rely on the 0.30 readability floor — never accept 0.30 + clipping.
   if (zoom < minFloor - 1e-6) return false;
   // ArchiMate SVG fragments actually scale every glyph by `archimateScale`;
   // accept while the raised label stays within the authored title ceiling.
-  if (result.narrowTypography !== undefined && isArchimateDocument(document)) {
+  if (result.narrowTypography !== undefined && isArchimate) {
     return NARROW_TEXT_FLOOR_CSS_PX / Math.max(zoom, Number.MIN_VALUE) <= NARROW_AUTHORED_ROLES.archimateTitle + 1e-6;
   }
-  // Card/zone scenes paint HTML cards at authored world font sizes (title 32,
-  // body 24). The two kickers (22) are retired on the phone path: the cards
-  // under `narrowCardAnatomy`, the zones under `narrowZoneAnatomy`.
-  const smallest = result.fit.narrowCardAnatomy === true || result.fit.narrowZoneAnatomy === true
-    ? NARROW_MOBILE_SMALLEST_TEXT_PX
-    : NARROW_SMALLEST_TEXT_PX;
   // No route-ink guard here any more: `drawnWidthOf` already measures the ink
   // the labels and badges add once they are repriced, so applying
   // NARROW_ROUTE_INK_GUARD on top priced the same growth twice.
@@ -1057,7 +1083,9 @@ function narrowedTypographyPriced(
   const usable = Math.max(0, options.targetWidth - 2 * FIT_PAINT_INSET);
   const zoom = Math.min(cap, usable / drawn);
   if (!(zoom > 0) || zoom >= result.narrowTypography.scale) return result;
-  return { ...result, narrowTypography: narrowTypography({ designScale: zoom, floorPx: result.narrowTypography.floorPx }) };
+  const updated = { ...result, narrowTypography: narrowTypography({ designScale: zoom, floorPx: result.narrowTypography.floorPx }) };
+  if (!isArchimateDocument(document)) paintedInkWidthOf.set(updated, drawn);
+  return updated;
 }
 
 /**
@@ -2472,6 +2500,7 @@ function layoutMeasuredPass(
       ? stackedOrder.flatMap((id, index) => (index % 2 === 0 ? [stackedOrder.slice(index, index + 2)] : []))
       : narrowTwoUp && narrowRootRowAllowed ? rowsOf(stackedOrder) : undefined;
     if (narrowCards && rootRows !== undefined && rootRows.some((row) => row.length > 1)) {
+      if (narrowProbe !== undefined) narrowProbe.usedPairs = true;
       for (const row of rootRows) {
         if (row.length === 1 && kinds.get(row[0]!) === "legend-expanded" && childOrder(row[0]!, placedChildrenOf(row[0]!)).length >= 3) {
           spanningLegends.add(row[0]!);
@@ -3223,6 +3252,9 @@ function layoutMeasuredPass(
           return ("run" in item ? item.gapAfter : undefined)
             ?? (zoneRule ? (leftZone || rightZone ? rowGaps.zoneX : rowGaps.cardX) : baseX);
           });
+          if (narrowProbe !== undefined && containerEntities.size > 0 && shelves.some((shelf) => shelf.length > 1)) {
+            narrowProbe.usedPairs = true;
+          }
         }
       } else if (plannedLevel !== undefined) {
         // H2 F-1 / F-2: seat visible children on the nominal plan's frozen shelves
@@ -6799,6 +6831,17 @@ function layoutMeasuredPass(
         ...(rootReserve > 0 ? { aspectReserveMargin: rootReserve } : {}),
         ...(combPlan !== undefined && combPlan.fallbacks.length > 0 ? { combFallbacks: combPlan.fallbacks } : {}),
       };
+    }
+    if (narrowProbe !== undefined && rects.size > 0) {
+      let minNodeX = Number.POSITIVE_INFINITY;
+      let maxNodeX = Number.NEGATIVE_INFINITY;
+      for (const rect of rects.values()) {
+        if (rect.x < minNodeX) minNodeX = rect.x;
+        if (rect.x + rect.width > maxNodeX) maxNodeX = rect.x + rect.width;
+      }
+      if (Number.isFinite(minNodeX) && Number.isFinite(maxNodeX)) {
+        narrowProbe.nodeWidth = maxNodeX - minNodeX;
+      }
     }
     const result: LayoutResult = {
       status: "laid-out",
