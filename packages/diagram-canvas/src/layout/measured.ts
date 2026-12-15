@@ -149,6 +149,7 @@ import {
   findLegendPocket,
   inferLegendLocale,
   LINK_LEGEND_GAP,
+  LINK_LEGEND_ROW_GAP,
   linkStyleKey,
   measureSceneLinkLegend,
   placeSceneLinkLegend,
@@ -962,7 +963,15 @@ export function layoutMeasured(
   // The nominal plan is shared by both passes.
   if (settled.status !== "laid-out" || settledProbe.column === undefined || settledProbe.floor === undefined) return settled;
   const drawn = drawnWidthOf(document, settled, options);
-  if (drawn <= (settledProbe.column + NARROW_ROUTE_GUTTERS) * NARROW_GUTTER_RETRY_RATIO) return settled;
+  // A two-up paired layout already passed `narrowPairReadable`; compare its
+  // painted width against its two-column row width, never one column, so
+  // Fix-3's single-column gutter retry cannot demote an accepted 2-up plan.
+  const retryReference = settledProbe.pair?.accepted === true
+    && settledProbe.allowPairs !== false
+    && settledProbe.textRefused !== true
+    ? settledProbe.pair.rowWidth
+    : settledProbe.column;
+  if (drawn <= (retryReference + NARROW_ROUTE_GUTTERS) * NARROW_GUTTER_RETRY_RATIO) return settled;
   if (settledProbe.floor >= settledProbe.column - 1) return settled;
   const retried = statePass({ floorColumn: true, allowPairs: false });
   return retried.status === "laid-out" && drawnWidthOf(document, retried, options) < drawn ? retried : settled;
@@ -1749,6 +1758,8 @@ function layoutMeasuredPass(
    * drawing was restacked into.
    */
   const narrowSolvedGridScopes = new Set<string>();
+  /** Trailing portrait authored legends spanning both paired columns (compact 2-col keys + side-by-side styles). */
+  const spanningLegends = new Set<EntityRef>();
   const topRootOf = (id: EntityRef): EntityRef => {
     let current = id;
     let parent = placementParentOf(current);
@@ -2460,12 +2471,19 @@ function layoutMeasuredPass(
     const rootRows = narrowRootPairs
       ? stackedOrder.flatMap((id, index) => (index % 2 === 0 ? [stackedOrder.slice(index, index + 2)] : []))
       : narrowTwoUp && narrowRootRowAllowed ? rowsOf(stackedOrder) : undefined;
+    if (narrowCards && rootRows !== undefined && rootRows.some((row) => row.length > 1)) {
+      for (const row of rootRows) {
+        if (row.length === 1 && kinds.get(row[0]!) === "legend-expanded" && childOrder(row[0]!, placedChildrenOf(row[0]!)).length >= 3) {
+          spanningLegends.add(row[0]!);
+        }
+      }
+    }
     composition = {
       ...composition!,
       grids: {
         ...composition!.grids,
         ...derivedGrids,
-        root: narrowRestackGridForPhone(composition!.grids.root!, stackedOrder, rootRows),
+        root: narrowRestackGridForPhone(composition!.grids.root!, stackedOrder, rootRows, spanningLegends.size > 0 ? spanningLegends : undefined),
       },
       stacks: { ...composition!.stacks, ...derivedStacks },
     };
@@ -3598,6 +3616,33 @@ function layoutMeasuredPass(
       const ordered = orderedChildrenOf(id);
       const headerHeight = headerHeightOf(id, floor);
       if (kind === "legend-expanded") {
+        // Portrait trailing legend spanning both paired columns: lay its keys
+        // in compact rows beside the combined link-style entries so the legend
+        // stays inside the portrait frame without forcing vertical scroll.
+        if (narrowCards && spanningLegends.has(id)) {
+          const keyHeight = 28;
+          const keyGap = LINK_LEGEND_ROW_GAP;
+          const keyCols = ordered.length >= 4 ? 2 : 1;
+          const keyRows = Math.ceil(ordered.length / keyCols);
+          const keysH = keyRows * keyHeight + Math.max(0, keyRows - 1) * keyGap;
+          let combinedH = 0;
+          let combinedInnerW = 0;
+          if (r7Routing && authoredCombinedLegendMeasure !== undefined) {
+            const markCount = authoredCombinedLegendMeasure.entityMarks?.length ?? 0;
+            const rowCount = authoredCombinedLegendMeasure.entries.length + markCount;
+            combinedInnerW = authoredCombinedLegendMeasure.width - 2 * authoredCombinedLegendMeasure.padding;
+            combinedH =
+              rowCount * authoredCombinedLegendMeasure.rowHeight +
+              Math.max(0, rowCount - 1) * authoredCombinedLegendMeasure.rowGap;
+          }
+          const minSpanW = Math.max(floor, combinedInnerW + 2 * contentInset + (combinedInnerW > 0 ? 280 + contentInset : 0));
+          const width = Math.max(minSpanW, narrowPlan?.rowWidth ?? minSpanW);
+          outerWidths.set(id, width);
+          const bodyH = Math.max(keysH, combinedH);
+          const size = { width, height: zoneGeo.headerInset + headerHeight + contentInset + bodyH + contentInset };
+          packedSizes.set(id, size);
+          return size;
+        }
         // A legend stays a single-column list of keys (DLR-341): exempt from packing.
         let width = floor;
         let extraH = 0;
@@ -4033,7 +4078,29 @@ function layoutMeasuredPass(
       const contentY = y + zoneGeo.headerInset + header.height + contentInset;
       if (kind === "legend-expanded") {
         legendInner.set(id, inner);
-        orderedChildrenOf(id).forEach((key, index) => {
+        const children = orderedChildrenOf(id);
+        if (narrowCards && spanningLegends.has(id)) {
+          const keyHeight = 28;
+          const keyGap = LINK_LEGEND_ROW_GAP;
+          const keyCols = children.length >= 4 ? 2 : 1;
+          const combinedInnerW = r7Routing && authoredCombinedLegendMeasure !== undefined
+            ? authoredCombinedLegendMeasure.width - 2 * authoredCombinedLegendMeasure.padding
+            : 0;
+          const keysAreaW = combinedInnerW > 0 ? Math.max(120, inner - combinedInnerW - contentInset) : inner;
+          const keyColW = (keysAreaW - (keyCols - 1) * keyGap) / keyCols;
+          children.forEach((key, index) => {
+            const col = index % keyCols;
+            const row = Math.floor(index / keyCols);
+            rects.set(key, {
+              x: baseContentX + col * (keyColW + keyGap),
+              y: contentY + row * (keyHeight + keyGap),
+              width: keyColW,
+              height: keyHeight,
+            });
+          });
+          return;
+        }
+        children.forEach((key, index) => {
           rects.set(key, {
             x: baseContentX,
             y: contentY + index * (LEGEND_KEY_HEIGHT + gaps.cardGapY),
@@ -5117,31 +5184,67 @@ function layoutMeasuredPass(
      */
     const narrowCorridorPlan = ((): NarrowCorridorPlan | undefined => {
       if (narrowPlan === undefined) return undefined;
+      // Exclude spanning trailing legends from corridor column detection: a
+      // full-width legend at the bottom has no links and must not merge the two
+      // functional columns into one.
       const boxes = [...rects.entries()]
-        .filter(([id]) => placementParentOf(id) === undefined)
+        .filter(([id]) => placementParentOf(id) === undefined && !spanningLegends.has(id))
         .map(([entity, rect]) => ({ entity, rect }));
       if (boxes.length === 0) return undefined;
-      const minX = Math.min(...boxes.map((box) => box.rect.x));
-      const maxX = Math.max(...boxes.map((box) => box.rect.x + box.rect.width));
-      const minY = Math.min(...boxes.map((box) => box.rect.y));
-      const maxY = Math.max(...boxes.map((box) => box.rect.y + box.rect.height));
+      const allRects = [...rects.values()];
+      const minX = Math.min(...allRects.map((rect) => rect.x));
+      const maxX = Math.max(...allRects.map((rect) => rect.x + rect.width));
+      const minY = Math.min(...allRects.map((rect) => rect.y));
+      const maxY = Math.max(...allRects.map((rect) => rect.y + rect.height));
       const clearance = Math.max(metrics.clearance, borderClearance);
-      return planNarrowCorridors({
-        boxes,
-        links: plainEdges.map((edge) => ({
+      const pitch = routeSpacing > 0 ? routeSpacing : clearance;
+      const corridorLinks = plainEdges.map((edge) => {
+        const source = topRootOf(edge.source.entity);
+        const target = topRootOf(edge.target.entity);
+        const crossesTitleBand =
+          source !== target && (
+            (edge.source.entity !== source && titleBands.has(source))
+            || (edge.target.entity !== target && titleBands.has(target))
+          );
+        return {
           relation: edge.relation,
-          source: topRootOf(edge.source.entity),
-          target: topRootOf(edge.target.entity),
-        })),
+          source,
+          target,
+          ...(crossesTitleBand ? { crossesTitleBand: true } : {}),
+        };
+      });
+      const probe = planNarrowCorridors({
+        boxes,
+        links: corridorLinks,
         columnGutter: narrowPlan.gutter,
         rowGutter: zoneGutter,
+        clearance,
+        pitch,
+      });
+      const leftGutter = Math.max(narrowPlan.leftReserve, probe.leftBypassReserve);
+      const rightGutter = Math.max(narrowPlan.rightReserve, probe.rightBypassReserve);
+      const bounded = planNarrowCorridors({
+        boxes,
+        links: corridorLinks,
+        columnGutter: narrowPlan.gutter,
+        rowGutter: zoneGutter,
+        clearance,
+        pitch,
         bounds: {
-          x: minX - narrowPlan.leftReserve,
+          x: minX - leftGutter,
           y: minY - clearance,
-          width: maxX - minX + narrowPlan.leftReserve + narrowPlan.rightReserve,
+          width: maxX - minX + leftGutter + rightGutter,
           height: maxY - minY + 2 * clearance,
         },
       });
+      const extraXs: number[] = [];
+      for (let x = minX - clearance; x >= bounded.bounds.x - 0.5; x -= pitch) extraXs.push(x);
+      for (let x = maxX + clearance; x <= bounded.bounds.x + bounded.bounds.width + 0.5; x += pitch) extraXs.push(x);
+      if (extraXs.length === 0) return bounded;
+      return {
+        ...bounded,
+        laneXs: [...new Set([...bounded.laneXs, ...extraXs])].sort((a, b) => a - b),
+      };
     })();
     const outerLanes: number[] = [];
     const outerLanesX: number[] = [];

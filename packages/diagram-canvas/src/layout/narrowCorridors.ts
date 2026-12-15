@@ -49,6 +49,8 @@ export interface NarrowCorridorLink {
   readonly relation: RelationRef;
   readonly source: EntityRef;
   readonly target: EntityRef;
+  /** True when the link enters an expanded top-level container across its title band. */
+  readonly crossesTitleBand?: boolean;
 }
 
 /**
@@ -78,6 +80,9 @@ export interface NarrowCorridorPlan {
   /** Width the envelope spends left / right of the boxes for vertical lanes. */
   readonly leftReserve: number;
   readonly rightReserve: number;
+  /** Lateral gutter width needed on each side to bypass skipped rows or zone titles. */
+  readonly leftBypassReserve: number;
+  readonly rightBypassReserve: number;
   /** Width the two-column gutter must give the router between two columns. */
   readonly centerReserve: number;
   /** Vertical corridor track x values, for the router's `lanes.xs`. */
@@ -236,7 +241,7 @@ export function planNarrowCorridors(input: NarrowCorridorInput): NarrowCorridorP
   if (boxes.length === 0) {
     return {
       bounds: input.bounds ?? { x: 0, y: 0, width: 0, height: 0 },
-      corridors: [], linkPaths: new Map(), leftReserve: 0, rightReserve: 0, centerReserve: 0,
+      corridors: [], linkPaths: new Map(), leftReserve: 0, rightReserve: 0, leftBypassReserve: 0, rightBypassReserve: 0, centerReserve: 0,
       laneXs: [], laneYs: [], saturated: [],
     };
   }
@@ -278,12 +283,35 @@ export function planNarrowCorridors(input: NarrowCorridorInput): NarrowCorridorP
   }
 
   // ---- side corridors: the load the interior gutters cannot take spills out --
+  // On a single-column stack (no interior centre gutter), links that skip an
+  // intervening row or enter an expanded container across its full-width title
+  // band need a lateral bypass lane outside the box edge so they never cut
+  // through a folded box or a zone title. On multi-column grids every column
+  // already borders an interior gutter, so skip-row and title-band routes use
+  // that interior gutter unless it saturates (`spill > 0`).
+  const singleColumnSpans: (readonly [number, number])[] = [];
+  if (columns.length === 1) {
+    for (const link of links) {
+      const sourceRow = rowOf.get(link.source)!;
+      const targetRow = rowOf.get(link.target)!;
+      const skipsRow = Math.abs(sourceRow - targetRow) >= 2;
+      if (!skipsRow && link.crossesTitleBand !== true) continue;
+      singleColumnSpans.push(verticalSpan(rects.get(link.source)!, rects.get(link.target)!));
+    }
+  }
+  const singleColumnDemand = narrowMaxSimultaneous(singleColumnSpans);
+  const leftBypassDemand = Math.ceil(singleColumnDemand / 2);
+  const rightBypassDemand = singleColumnDemand > 0 ? Math.max(1, Math.floor(singleColumnDemand / 2)) : 0;
+
   const columnLoad = Math.max(0, ...interiorColumns.map((corridor) => corridor.demand));
   const columnCapacity = interiorColumns.length === 0 ? 0 : Math.min(...interiorColumns.map((corridor) => corridor.capacity));
   const spill = Math.max(0, columnLoad - columnCapacity);
-  const sideTracks = Math.max(NARROW_CORRIDOR_MIN_TRACKS, Math.ceil(spill / 2));
-  const leftReserve = narrowLaneWidth(sideTracks, clearance, pitch);
-  const rightReserve = leftReserve;
+  const leftSideTracks = Math.max(NARROW_CORRIDOR_MIN_TRACKS, Math.ceil(spill / 2), leftBypassDemand);
+  const rightSideTracks = Math.max(NARROW_CORRIDOR_MIN_TRACKS, Math.ceil(spill / 2), rightBypassDemand);
+  const leftReserve = narrowLaneWidth(leftSideTracks, clearance, pitch);
+  const rightReserve = narrowLaneWidth(rightSideTracks, clearance, pitch);
+  const leftBypassReserve = leftBypassDemand > 0 ? clearance + (leftBypassDemand - 1) * pitch : 0;
+  const rightBypassReserve = rightBypassDemand > 0 ? clearance + (rightBypassDemand - 1) * pitch : 0;
 
   // ---- horizontal corridors between two rows (the gutter the grid leaves) ----
   const interiorRows: NarrowCorridor[] = [];
@@ -313,18 +341,18 @@ export function planNarrowCorridors(input: NarrowCorridorInput): NarrowCorridorP
     id: "corridor|y|left",
     axis: "y",
     rect: { x: left - leftReserve, y: top, width: leftReserve, height: bottom - top },
-    tracks: narrowCorridorTracks(left - leftReserve, leftReserve, sideTracks, clearance, pitch),
-    demand: spill,
-    capacity: sideTracks,
+    tracks: narrowCorridorTracks(left - leftReserve, leftReserve, leftSideTracks, clearance, pitch),
+    demand: Math.max(spill, leftBypassDemand),
+    capacity: leftSideTracks,
     links: [],
   };
   const rightCorridor: NarrowCorridor = {
     id: "corridor|y|right",
     axis: "y",
     rect: { x: right, y: top, width: rightReserve, height: bottom - top },
-    tracks: narrowCorridorTracks(right, rightReserve, sideTracks, clearance, pitch),
-    demand: spill,
-    capacity: sideTracks,
+    tracks: narrowCorridorTracks(right, rightReserve, rightSideTracks, clearance, pitch),
+    demand: Math.max(spill, rightBypassDemand),
+    capacity: rightSideTracks,
     links: [],
   };
 
@@ -362,6 +390,8 @@ export function planNarrowCorridors(input: NarrowCorridorInput): NarrowCorridorP
     linkPaths,
     leftReserve,
     rightReserve,
+    leftBypassReserve,
+    rightBypassReserve,
     centerReserve,
     laneXs: [...new Set([...interiorColumns, leftCorridor, rightCorridor].flatMap((corridor) => corridor.tracks))].sort((a, b) => a - b),
     laneYs: [...new Set(interiorRows.flatMap((corridor) => corridor.tracks))].sort((a, b) => a - b),

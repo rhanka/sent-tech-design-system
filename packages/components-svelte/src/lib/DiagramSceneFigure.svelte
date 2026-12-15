@@ -1619,7 +1619,7 @@
                     {@const cl = node.combinedLegend}
                     <div
                       class="st-diagramSceneFigure-authoredCombined"
-                      style={`top:${cl.topOffset - cl.rowGap}px;left:${cl.padding}px;right:${cl.padding}px;--st-diagram-legend-header-gap:${cl.headerGap}px;--st-diagram-legend-row-height:${cl.rowHeight}px;--st-diagram-legend-row-gap:${cl.rowGap}px;--st-diagram-legend-swatch-width:${cl.swatchWidth}px;--st-diagram-legend-swatch-height:${cl.swatchHeight}px;--st-diagram-legend-swatch-gap:${cl.swatchGap}px;--st-diagram-legend-font-size:${cl.fontSize}px`}
+                      style={`${cl.leftOffset === undefined ? `top:${cl.topOffset - cl.rowGap}px;left:${cl.padding}px` : `top:${cl.topOffset}px;left:${cl.leftOffset}px;border-top:none;padding-top:0`};right:${cl.padding}px;--st-diagram-legend-header-gap:${cl.headerGap}px;--st-diagram-legend-row-height:${cl.rowHeight}px;--st-diagram-legend-row-gap:${cl.rowGap}px;--st-diagram-legend-swatch-width:${cl.swatchWidth}px;--st-diagram-legend-swatch-height:${cl.swatchHeight}px;--st-diagram-legend-swatch-gap:${cl.swatchGap}px;--st-diagram-legend-font-size:${cl.fontSize}px`}
                     >
                       <ul class="st-diagramSceneFigure-legendList">
                         {#each cl.entries as entry (entry.key)}

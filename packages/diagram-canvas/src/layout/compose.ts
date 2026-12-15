@@ -78,6 +78,8 @@ export function narrowRestackGridForPhone(
    * one entity per band.
    */
   rows?: readonly (readonly EntityRef[])[],
+  /** Single-item rows in this set span both derived columns (`c0..c1`) on a paired phone grid. */
+  fullWidth?: ReadonlySet<EntityRef>,
 ): LayoutGrid {
   const stageCols: readonly string[] | undefined = Array.isArray(grid.stage_columns)
     ? (grid.stage_columns as readonly string[])
@@ -94,7 +96,11 @@ export function narrowRestackGridForPhone(
   const cells = {} as Record<EntityRef, LayoutCell>;
   planned.forEach((row) => {
     row.forEach((entity, column) => {
-      cells[entity] = { column: paired ? NARROW_PAIR_COLUMNS[Math.min(column, NARROW_PAIR_COLUMNS.length - 1)]! : singleCol };
+      if (paired && row.length === 1 && fullWidth?.has(entity) === true) {
+        cells[entity] = { column: NARROW_PAIR_COLUMNS[0], to_column: NARROW_PAIR_COLUMNS[1] };
+      } else {
+        cells[entity] = { column: paired ? NARROW_PAIR_COLUMNS[Math.min(column, NARROW_PAIR_COLUMNS.length - 1)]! : singleCol };
+      }
     });
   });
   // Peripheral columns keep their items but restart at the top: `from_band`

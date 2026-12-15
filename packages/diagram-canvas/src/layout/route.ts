@@ -936,17 +936,53 @@ export function routeEdges(input: {
   const searches = grid?.searches;
 
   // Coverage of every grid unit by obstacle interiors, by 2D difference arrays.
+  // When `routingBounds` clips the grid, a grown box or title barrier whose
+  // outer edge sits past the envelope still covers the grid lines inside it:
+  // map clipped edges to `-1` / `nx` (or `-1` / `ny`) rather than letting
+  // `xIndex.get(...)` return `undefined` and silently drop the obstacle.
+  const indexLo = (axis: readonly number[], index: ReadonlyMap<number, number>, value: number): number => {
+    const exact = index.get(value);
+    if (exact !== undefined) return exact;
+    if (axis.length === 0 || value < axis[0]!) return -1;
+    if (value >= axis[axis.length - 1]!) return axis.length;
+    let lo = 0;
+    let hi = axis.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (axis[mid]! <= value) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo - 1;
+  };
+  const indexHi = (axis: readonly number[], index: ReadonlyMap<number, number>, value: number): number => {
+    const exact = index.get(value);
+    if (exact !== undefined) return exact;
+    if (axis.length === 0 || value <= axis[0]!) return -1;
+    if (value > axis[axis.length - 1]!) return axis.length;
+    let lo = 0;
+    let hi = axis.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (axis[mid]! < value) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
   const obstacles: Obstacle[] = grown.map((box) => ({
     id: box.id,
-    iL: xIndex.get(box.left)!,
-    iR: xIndex.get(box.right)!,
-    jT: yIndex.get(box.top)!,
-    jB: yIndex.get(box.bottom)!,
+    iL: indexLo(xs, xIndex, box.left),
+    iR: indexHi(xs, xIndex, box.right),
+    jT: indexLo(ys, yIndex, box.top),
+    jB: indexHi(ys, yIndex, box.bottom),
   }));
   const stride = nx + 1;
   const diffH = new Int32Array((nx + 1) * (ny + 1));
   const diffV = new Int32Array((nx + 1) * (ny + 1));
-  const addRange = (diff: Int32Array, i0: number, i1: number, j0: number, j1: number) => {
+  const addRange = (diff: Int32Array, rawI0: number, rawI1: number, rawJ0: number, rawJ1: number) => {
+    const i0 = Math.max(0, rawI0);
+    const i1 = Math.min(nx - 1, rawI1);
+    const j0 = Math.max(0, rawJ0);
+    const j1 = Math.min(ny - 1, rawJ1);
     if (i0 > i1 || j0 > j1) return;
     diff[j0 * stride + i0]! += 1;
     diff[j0 * stride + i1 + 1]! -= 1;
