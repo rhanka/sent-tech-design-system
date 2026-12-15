@@ -121,6 +121,8 @@ export interface SceneFrame {
 export interface BuildSceneOptions {
   /** Side of a port's square hit region, in world units. */
   readonly portSize?: number;
+  /** Skip canonicalisation + hashing when callers discard `sceneRevision`. */
+  readonly includeRevision?: boolean;
 }
 
 export const DEFAULT_PORT_SIZE = 8;
@@ -332,7 +334,10 @@ export function buildScene(state: DiagramState, viewRef: ViewRef, options: Build
     exclusions,
     diagnostics,
   };
-  return { sceneRevision: hashContent(canonicalise(payload, "scene")), ...payload };
+  return {
+    sceneRevision: options.includeRevision === false ? "" : hashContent(canonicalise(payload, "scene")),
+    ...payload,
+  };
 }
 
 /** The total paint order: plane, then kind, then occurrence reference. No ties remain. */

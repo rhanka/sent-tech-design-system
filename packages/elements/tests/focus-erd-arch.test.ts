@@ -531,7 +531,8 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     const ecosystem = resolveDossierScene(makeDiagramSection("eco", "ecosystem:overview") as never) as unknown as SceneDocument;
     expect(ecosystem.profileRefs).toEqual(["generic@1"]);
     const ecoPrep = prepareDossierDiagram("eco", "Ecosystem", ecosystem);
-    expect(ecoPrep.expanded.scene.r7Connectors).toBe(false);
+    expect(ecoPrep.expanded.scene.r7Connectors).toBe(true);
+    expect(ecoPrep.expanded.scene.r7LabelContract).toBe(false);
     expect(ecoPrep.expanded.result.view.presentation.diagram?.contractPin.version).toBe("1");
 
     const generic1WithExt = {

@@ -156,7 +156,7 @@ export interface ProcessRoleLegend {
   readonly swatchGap: number;
   readonly fontSize: number;
 }
-import type { DiagramAnatomy } from "./diagramCardModel.js";
+import { cardLineMeasurer, defaultCardMeasure, type DiagramAnatomy } from "./diagramCardModel.js";
 
 import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, parseConnectorPath } from "./connectorPath.js";
 import { connectorStrokeWidth } from "./connectorStyle.js";
@@ -877,10 +877,13 @@ export function wrapEdgeLabelWords(
   if (atMax.length <= maxLines) return atMax;
   const longestWord = Math.max(...words.map((word) => measureWidth(word)));
   const oneLine = measureWidth(words.join(" "));
+  if (!Number.isFinite(longestWord) || !Number.isFinite(oneLine) || oneLine >= Number.MAX_SAFE_INTEGER) {
+    return atMax;
+  }
   let lo = Math.ceil(longestWord);
   let hi = Math.ceil(oneLine);
   while (lo < hi) {
-    const mid = Math.floor((lo + hi) / 2);
+    const mid = Math.floor(lo + (hi - lo) / 2);
     if (greedy(mid).length <= maxLines) hi = mid;
     else lo = mid + 1;
   }
@@ -912,8 +915,18 @@ export function resolveScene(
   input: SceneResolveInput,
   viewport?: Omit<SceneCameraInput, "bounds">,
 ): SceneModel {
-  let scene = resolveSceneAtZoom(result, input);
-  const erdOverview = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
+  const base = prepareZoomBase(result, input);
+  return resolveSceneWithBase(base, result, viewport);
+}
+
+function resolveSceneWithBase(
+  base: PreparedZoomBase,
+  result: SceneLaidOut,
+  viewport?: Omit<SceneCameraInput, "bounds">,
+): SceneModel {
+  let scene = resolveSceneAtZoomWithBase(base, result);
+  const input = base.input;
+  const erdOverview = base.erdDoc;
   if (!viewport?.fitToWindow || (!scene.r7Connectors && !erdOverview)) return scene;
 
   const labelSize = input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
@@ -925,7 +938,7 @@ export function resolveScene(
     const { zoom } = sceneFit({ ...viewport, bounds: scene.bounds });
     if (!(zoom > 0 && zoom < paintZoom)) break;
     paintZoom = zoom;
-    scene = resolveSceneAtZoom(result, input, paintZoom);
+    scene = resolveSceneAtZoomWithBase(base, result, paintZoom);
   }
   return scene;
 }
@@ -1071,20 +1084,52 @@ function paintedInkOf(
   strokeMetrics: Parameters<typeof connectorStrokeWidth>[1],
   margin: number,
   occluders: readonly InkOccluder[],
+  precomputedCompacted?: readonly (readonly Vec2[])[],
 ): ScenePaintedInk[] {
-  return edges.map((edge) => {
-    const painted = compactPaintedPath(parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)));
+  return edges.map((edge, edgeIndex) => {
+    const painted = precomputedCompacted?.[edgeIndex]
+      ?? compactPaintedPath(parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)));
     const strokeWidth = connectorStrokeWidth(edge, strokeMetrics);
-    const segments = painted.slice(1).flatMap((point, index) =>
-      exposedInkSegments(painted[index]!, point, occluders, strokeWidth / 2));
+    const halfStroke = strokeWidth / 2;
+    let edgeMinX = Number.POSITIVE_INFINITY, edgeMaxX = Number.NEGATIVE_INFINITY;
+    let edgeMinY = Number.POSITIVE_INFINITY, edgeMaxY = Number.NEGATIVE_INFINITY;
+    for (let i = 0; i < painted.length; i += 1) {
+      const pt = painted[i]!;
+      if (pt.x < edgeMinX) edgeMinX = pt.x;
+      if (pt.x > edgeMaxX) edgeMaxX = pt.x;
+      if (pt.y < edgeMinY) edgeMinY = pt.y;
+      if (pt.y > edgeMaxY) edgeMaxY = pt.y;
+    }
+    const edgeOccluders: InkOccluder[] = [];
+    for (let i = 0; i < occluders.length; i += 1) {
+      const occ = occluders[i]!;
+      if ("radius" in occ) {
+        if (occ.x + occ.radius >= edgeMinX && occ.x - occ.radius <= edgeMaxX
+          && occ.y + occ.radius >= edgeMinY && occ.y - occ.radius <= edgeMaxY) {
+          edgeOccluders.push(occ);
+        }
+      } else if (occ.x + occ.width >= edgeMinX && occ.x <= edgeMaxX
+        && occ.y + occ.height >= edgeMinY && occ.y <= edgeMaxY) {
+        edgeOccluders.push(occ);
+      }
+    }
+    const segments: InkSegment[] = [];
     let minX = Number.POSITIVE_INFINITY, maxX = Number.NEGATIVE_INFINITY;
     let minY = Number.POSITIVE_INFINITY, maxY = Number.NEGATIVE_INFINITY;
-    for (const [from, to] of segments) {
-      for (const point of [from, to]) {
-        if (point.x < minX) minX = point.x;
-        if (point.x > maxX) maxX = point.x;
-        if (point.y < minY) minY = point.y;
-        if (point.y > maxY) maxY = point.y;
+    for (let index = 1; index < painted.length; index += 1) {
+      const exposed = exposedInkSegments(painted[index - 1]!, painted[index]!, edgeOccluders, halfStroke);
+      for (let k = 0; k < exposed.length; k += 1) {
+        const seg = exposed[k]!;
+        segments.push(seg);
+        const a = seg[0], b = seg[1];
+        if (a.x < minX) minX = a.x;
+        if (a.x > maxX) maxX = a.x;
+        if (a.y < minY) minY = a.y;
+        if (a.y > maxY) maxY = a.y;
+        if (b.x < minX) minX = b.x;
+        if (b.x > maxX) maxX = b.x;
+        if (b.y < minY) minY = b.y;
+        if (b.y > maxY) maxY = b.y;
       }
     }
     return {
@@ -1201,6 +1246,26 @@ function sameCutouts(left: readonly Rect[], right: readonly Rect[]): boolean {
  * paints, and they must measure it the same way (`browser.mjs` measures every
  * text range), so both build their footprint from this one function.
  */
+const fallbackEdgeLineMeasure = cardLineMeasurer(defaultCardMeasure);
+
+function measureUnwrappedEdgeLineWidth(
+  measure: SceneResolveInput["measureLines"],
+  line: string,
+): number {
+  const request = {
+    text: line,
+    role: "edge-label" as const,
+    availableWidth: Number.MAX_SAFE_INTEGER,
+    allocatedLines: 1,
+    folded: false,
+  };
+  const width = measure(request).width;
+  // CardLineMeasure without lineWidths reports the allocation as its width.
+  return width >= request.availableWidth || !Number.isFinite(width)
+    ? fallbackEdgeLineMeasure(request).width
+    : width;
+}
+
 function pillLineMeasurer(
   measureLines: SceneResolveInput["measureLines"],
   edgeLabelSize: number | undefined,
@@ -1211,9 +1276,7 @@ function pillLineMeasurer(
   return (line) => {
     const cached = cache.get(line);
     if (cached !== undefined) return cached;
-    const width = measure({
-      text: line, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
-    }).width * labelScale;
+    const width = measureUnwrappedEdgeLineWidth(measure, line) * labelScale;
     cache.set(line, width);
     return width;
   };
@@ -1401,17 +1464,16 @@ function foreignInkSeat(input: {
  * label clearances and cutouts are world-sized for the zoom they are painted
  * at (not the 0.45 reference). Used by the static target's paint-zoom pass.
  */
-export function resolveSceneAtZoom(
+function prepareZoomBase(
   result: SceneLaidOut,
   rawInput: SceneResolveInput,
-  paintZoom?: number,
-): SceneModel {
+) {
   const archimateMetrics = withArchimateMetrics(rawInput.document, rawInput.metrics);
   const input: SceneResolveInput = archimateMetrics === undefined ? rawInput : { ...rawInput, metrics: archimateMetrics };
   const view = result.view;
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, view, input.resolveGlyph,
     input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
-  const frame = buildScene({ document: input.document, views: { [view.viewId]: view } }, view.viewId);
+  const frame = buildScene({ document: input.document, views: { [view.viewId]: view } }, view.viewId, { includeRevision: false });
   const bundledMembers = new Set(Object.values(result.edgeBundles ?? {}).flatMap(bundle => bundle.members.slice(1)));
   const items = frame.items.filter(item => item.kind !== "edge" || !bundledMembers.has(item.occurrence));
   const visibleEdges = new Set(items.filter(item => item.kind === "edge").map(item => item.occurrence as string));
@@ -1604,11 +1666,99 @@ export function resolveSceneAtZoom(
   const headerHeights = new Map<string, number>(
     (result.measurements?.headers ?? []).map((header) => [header.occurrence as string, header.height] as const),
   );
-  const blockers: Rect[] = [];
-  const connectorCutouts: Rect[] = [];
   const footerWidths = new Map<string, number>(
     (result.measurements?.slots ?? []).filter((slot) => slot.role === "footer").map((slot) => [slot.occurrence as string, slot.layout.width] as const),
   );
+  const allFlows = flowIndex(input.document);
+  const flowTargets = result.flowTargets ?? {};
+  const flows: FlowIndex = {
+    scenarios: allFlows.scenarios.map((scenario) => ({ ...scenario, steps: scenario.steps.filter((step) => flowTargets[step.relation] !== undefined) })),
+    byRelation: Object.fromEntries(Object.entries(allFlows.byRelation).filter(([id]) => flowTargets[id] !== undefined)),
+    byEntity: Object.fromEntries(Object.entries(allFlows.byEntity).map(([id,steps]) => [id,steps.filter((step) => flowTargets[step] !== undefined)])),
+  };
+  const flowAncestors: Record<string,string[]> = {};
+  for (const node of nodes) {
+    const parents: string[] = [];
+    for (let parent = parentOccurrenceOf(view,node.occurrence); parent !== undefined; parent = parentOccurrenceOf(view,parent)) parents.push(parent);
+    flowAncestors[node.occurrence] = parents;
+  }
+  const flowRepresentatives: Record<string,string> = Object.fromEntries(nodes.map((node) => [node.entity,node.occurrence]));
+  for (const occurrence of Object.values(view.entityOccurrences).sort((a,b) => byCodeUnit(a.id,b.id))) {
+    const box = representativeOf(view,collapsed,occurrence.id);
+    if (flowRepresentatives[occurrence.entity] === undefined && nodes.some((node) => node.occurrence === box)) flowRepresentatives[occurrence.entity] = box;
+  }
+  const flowEnds: Record<string,string[]> = {};
+  for (const [id,target] of Object.entries(flowTargets)) {
+    if (target.kind === "internal") { flowEnds[id] = [target.box]; continue; }
+    const occurrence = view.relationOccurrences[target.occurrence];
+    flowEnds[id] = occurrence?.endpoints.map((end) => view.portOccurrences[end.occurrence]?.ownerOccurrence ?? end.occurrence) ?? [];
+  }
+  const combSuppressedArrowheads = new Set<string>();
+  const combCarrierLabels = new Map<string, string>();
+  const combCarriers = new Map<string, string>();
+  for (const comb of result.combGroups ?? []) {
+    for (const member of comb.members) combCarriers.set(member, comb.carrier);
+    if (comb.label !== undefined) combCarrierLabels.set(String(comb.carrier), comb.label);
+    if (comb.kind === "fan-in") {
+      for (const member of comb.members) {
+        if (member !== comb.carrier) combSuppressedArrowheads.add(String(member));
+      }
+    }
+  }
+  return {
+    input,
+    view,
+    resolved,
+    frame,
+    items,
+    visibleEdges,
+    erdDoc,
+    r7Connectors,
+    r7LabelContract,
+    isProcessDoc,
+    isStateDoc,
+    isFlowDoc,
+    nodes,
+    measuredLabels,
+    headerHeights,
+    footerWidths,
+    legendParentByKeyEntity,
+    processCategorySwatches,
+    flows,
+    flowTargets,
+    flowAncestors,
+    flowRepresentatives,
+    flowEnds,
+    combSuppressedArrowheads,
+    combCarrierLabels,
+    combCarriers,
+  };
+}
+
+type PreparedZoomBase = ReturnType<typeof prepareZoomBase>;
+
+export function resolveSceneAtZoom(
+  result: SceneLaidOut,
+  rawInput: SceneResolveInput,
+  paintZoom?: number,
+): SceneModel {
+  return resolveSceneAtZoomWithBase(prepareZoomBase(result, rawInput), result, paintZoom);
+}
+
+function resolveSceneAtZoomWithBase(
+  base: PreparedZoomBase,
+  result: SceneLaidOut,
+  paintZoom?: number,
+): SceneModel {
+  const {
+    input, view, resolved, frame, items, visibleEdges, erdDoc, r7Connectors, r7LabelContract,
+    isProcessDoc, isStateDoc, isFlowDoc, nodes, measuredLabels, headerHeights, footerWidths,
+    legendParentByKeyEntity, processCategorySwatches,
+    flows, flowTargets, flowAncestors, flowRepresentatives, flowEnds,
+    combSuppressedArrowheads, combCarrierLabels, combCarriers,
+  } = base;
+  const blockers: Rect[] = [];
+  const connectorCutouts: Rect[] = [];
   const margin = input.metrics?.labelMargin ?? DEFAULT_LAYOUT_METRICS.labelMargin;
   const erd = erdDoc;
   const processDefaultLabelSize = isFlowDoc ? 12 : undefined;
@@ -1694,45 +1844,9 @@ export function resolveSceneAtZoom(
     }
   }
 
-  const allFlows = flowIndex(input.document);
-  const flowTargets = result.flowTargets ?? {};
-  const flows: FlowIndex = {
-    scenarios: allFlows.scenarios.map((scenario) => ({ ...scenario, steps: scenario.steps.filter((step) => flowTargets[step.relation] !== undefined) })),
-    byRelation: Object.fromEntries(Object.entries(allFlows.byRelation).filter(([id]) => flowTargets[id] !== undefined)),
-    byEntity: Object.fromEntries(Object.entries(allFlows.byEntity).map(([id,steps]) => [id,steps.filter((step) => flowTargets[step] !== undefined)])),
-  };
-  const flowAncestors: Record<string,string[]> = {};
-  for (const node of nodes) {
-    const parents: string[] = [];
-    for (let parent = parentOccurrenceOf(view,node.occurrence); parent !== undefined; parent = parentOccurrenceOf(view,parent)) parents.push(parent);
-    flowAncestors[node.occurrence] = parents;
-  }
-  const flowRepresentatives: Record<string,string> = Object.fromEntries(nodes.map((node) => [node.entity,node.occurrence]));
-  for (const occurrence of Object.values(view.entityOccurrences).sort((a,b) => byCodeUnit(a.id,b.id))) {
-    const box = representativeOf(view,collapsed,occurrence.id);
-    if (flowRepresentatives[occurrence.entity] === undefined && nodes.some((node) => node.occurrence === box)) flowRepresentatives[occurrence.entity] = box;
-  }
-  const flowEnds: Record<string,string[]> = {};
-  for (const [id,target] of Object.entries(flowTargets)) {
-    if (target.kind === "internal") { flowEnds[id] = [target.box]; continue; }
-    const occurrence = view.relationOccurrences[target.occurrence];
-    flowEnds[id] = occurrence?.endpoints.map((end) => view.portOccurrences[end.occurrence]?.ownerOccurrence ?? end.occurrence) ?? [];
-  }
   const edges: SceneEdgeModel[] = [];
   const entries: { id: string; route: readonly Vec2[]; size: { width: number; height: number } }[] = [];
   const labelLines = new Map<string, readonly string[]>();
-  const combSuppressedArrowheads = new Set<string>();
-  const combCarrierLabels = new Map<string, string>();
-  const combCarriers = new Map<string, string>();
-  for (const comb of result.combGroups ?? []) {
-    for (const member of comb.members) combCarriers.set(member, comb.carrier);
-    if (comb.label !== undefined) combCarrierLabels.set(String(comb.carrier), comb.label);
-    if (comb.kind === "fan-in") {
-      for (const member of comb.members) {
-        if (member !== comb.carrier) combSuppressedArrowheads.add(String(member));
-      }
-    }
-  }
   const placeLinkLabels = r7LabelContract && !isFlowDoc;
   const edgeLabelTreatment = input.edgeLabelTreatment ?? DEFAULT_EDGE_LABEL_TREATMENT;
   const wrappedLabelSizes = new Map<string, { readonly width: number; readonly height: number }>();
@@ -1813,9 +1927,8 @@ export function resolveSceneAtZoom(
       const constrained = freeWidth > 0 && layout.width * labelScale > freeWidth;
       if (constrained) constrainedLabelIds.add(id);
       if (constrained && edgeLabelTreatment === "wrapped") {
-        const measureWidthEff = (line: string): number => edgeLabelMeasure({
-          text: line, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
-        }).width * labelScale;
+        const measureWidthEff = (line: string): number =>
+          measureUnwrappedEdgeLineWidth(edgeLabelMeasure, line) * labelScale;
         const wrapped = wrapEdgeLabelWords(label, measureWidthEff, freeWidth, 3);
         if (wrapped.length > 1) {
           lines = wrapped;
@@ -2196,6 +2309,8 @@ export function resolveSceneAtZoom(
     const segGrid = new Map<number, number[]>();
     const segKey = (cx: number, cy: number): number => (cx + 20000) * 40001 + (cy + 20000);
     const flatSegments: { readonly route: number; readonly seg: (typeof routeSegments)[number]["segments"][number] }[] = [];
+    let gridMinX = Number.POSITIVE_INFINITY, gridMaxX = Number.NEGATIVE_INFINITY;
+    let gridMinY = Number.POSITIVE_INFINITY, gridMaxY = Number.NEGATIVE_INFINITY;
     routeSegments.forEach((route, routeIndex) => {
       for (const seg of route.segments) {
         const flatIndex = flatSegments.length;
@@ -2204,6 +2319,10 @@ export function resolveSceneAtZoom(
         const x1 = Math.floor((seg.maxx + maxRouteNeed) / SEG_CELL);
         const y0 = Math.floor((seg.miny - maxRouteNeed) / SEG_CELL);
         const y1 = Math.floor((seg.maxy + maxRouteNeed) / SEG_CELL);
+        if (x0 < gridMinX) gridMinX = x0;
+        if (x1 > gridMaxX) gridMaxX = x1;
+        if (y0 < gridMinY) gridMinY = y0;
+        if (y1 > gridMaxY) gridMaxY = y1;
         for (let cx = x0; cx <= x1; cx += 1) {
           for (let cy = y0; cy <= y1; cy += 1) {
             const key = segKey(cx, cy);
@@ -2217,13 +2336,15 @@ export function resolveSceneAtZoom(
     const segSeen = new Int32Array(flatSegments.length);
     let segQueryId = 0;
     const nearbySegments = (box: Rect, needRoute: number): readonly number[] => {
+      if (flatSegments.length === 0) return [];
+      const x0 = Math.max(gridMinX, Math.floor((box.x - needRoute) / SEG_CELL));
+      const x1 = Math.min(gridMaxX, Math.floor((box.x + box.width + needRoute) / SEG_CELL));
+      const y0 = Math.max(gridMinY, Math.floor((box.y - needRoute) / SEG_CELL));
+      const y1 = Math.min(gridMaxY, Math.floor((box.y + box.height + needRoute) / SEG_CELL));
+      if (x0 > x1 || y0 > y1) return [];
       segQueryId += 1;
       if (segQueryId === 2_147_483_000) { segSeen.fill(0); segQueryId = 1; }
       const found: number[] = [];
-      const x0 = Math.floor((box.x - needRoute) / SEG_CELL);
-      const x1 = Math.floor((box.x + box.width + needRoute) / SEG_CELL);
-      const y0 = Math.floor((box.y - needRoute) / SEG_CELL);
-      const y1 = Math.floor((box.y + box.height + needRoute) / SEG_CELL);
       for (let cx = x0; cx <= x1; cx += 1) {
         for (let cy = y0; cy <= y1; cy += 1) {
           for (const idx of segGrid.get(segKey(cx, cy)) ?? []) {
@@ -2244,52 +2365,22 @@ export function resolveSceneAtZoom(
       for (const rect of cardRects) { if (rectAxisGap(box, rect) < threshold) return false; }
       return true;
     };
+    const measureCache = new Map<string, number>();
+    const measureWidthEff = (line: string): number => {
+      const cached = measureCache.get(line);
+      if (cached !== undefined) return cached;
+      const width = measureUnwrappedEdgeLineWidth(edgeLabelMeasure, line) * labelScale;
+      measureCache.set(line, width);
+      return width;
+    };
     clearedLabels = clearedLabels.map((label) => {
       if (label.onRoute !== true || label.bundle !== undefined || label.erd === true) return label;
       const nearest = minAxisGap(label.box);
       const cardTrigger = nearest < need;
-      const deficit = Math.max(0, need - nearest);
-      const text = label.lines.join(" ");
-      const pad = pillPadding;
-      const measureCache = new Map<string, number>();
-      const measureWidthEff = (line: string): number => {
-        const cached = measureCache.get(line);
-        if (cached !== undefined) return cached;
-        const width = edgeLabelMeasure({
-          text: line, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
-        }).width * labelScale;
-        measureCache.set(line, width);
-        return width;
-      };
-      const textWidth = Math.max(...label.lines.map((line) => measureWidthEff(line)));
-      const lineHeight = label.box.height / Math.max(1, label.lines.length);
-      const centreX = label.box.x + label.box.width / 2;
-      const centreY = label.box.y + label.box.height / 2;
-      const rebuilt = (lines: readonly string[], width: number): SceneLabelModel => {
-        const height = lines.length * lineHeight;
-        return { ...label, lines, box: { x: centreX - width / 2, y: centreY - height / 2, width, height } };
-      };
-      const clears = (candidate: SceneLabelModel): boolean => clearsCards(candidate.box, need - 1e-6);
-      // RD-26 O-2 §10.2: wrapping grows the box perpendicular to the route;
-      // a candidate must also keep clearance from unrelated routes, or the
-      // card fix trades one violation for another. These runs are orthogonal,
-      // so the shared exact predicate agrees with a bounding-box test.
-      const segRectDist = inkSegmentDistance;
       // Route clearance is measured against the sharp route segments (the
       // painted corner arcs cut the corner pockets short and would
       // overstate clearance near bends).
-      const clearsRoutes = (candidate: SceneLabelModel): boolean => {
-        for (const idx of nearbySegments(candidate.box, maxRouteNeed)) {
-          const { route: routeIndex, seg } = flatSegments[idx]!;
-          const route = routeSegments[routeIndex]!;
-          if (route.occurrence === label.occurrence) continue;
-          if (seg.maxx < candidate.box.x - route.needRoute || seg.minx > candidate.box.x + candidate.box.width + route.needRoute
-            || seg.maxy < candidate.box.y - route.needRoute || seg.miny > candidate.box.y + candidate.box.height + route.needRoute) continue;
-          if (segRectDist(candidate.box, seg.a, seg.b) < route.needRoute) return false;
-        }
-        return true;
-      };
-      const clearsBoth = (candidate: SceneLabelModel): boolean => clears(candidate) && clearsRoutes(candidate);
+      const segRectDist = inkSegmentDistance;
       const clearsRoutesBuffered = (candidate: SceneLabelModel): boolean => {
         for (const idx of nearbySegments(candidate.box, maxRouteNeed)) {
           const { route: routeIndex, seg } = flatSegments[idx]!;
@@ -2306,6 +2397,34 @@ export function resolveSceneAtZoom(
       // clearance (within 1 world unit of the strict need), not only card
       // clearance. A label already clear of both keeps its placement.
       if (!cardTrigger && clearsRoutesBuffered(label)) return label;
+      const deficit = Math.max(0, need - nearest);
+      const text = label.lines.join(" ");
+      const pad = pillPadding;
+      const textWidth = Math.max(...label.lines.map((line) => measureWidthEff(line)));
+      const lineHeight = label.box.height / Math.max(1, label.lines.length);
+      const centreX = label.box.x + label.box.width / 2;
+      const centreY = label.box.y + label.box.height / 2;
+      const rebuilt = (lines: readonly string[], width: number): SceneLabelModel => {
+        const height = lines.length * lineHeight;
+        return { ...label, lines, box: { x: centreX - width / 2, y: centreY - height / 2, width, height } };
+      };
+      const clears = (candidate: SceneLabelModel): boolean => clearsCards(candidate.box, need - 1e-6);
+      // RD-26 O-2 §10.2: wrapping grows the box perpendicular to the route;
+      // a candidate must also keep clearance from unrelated routes, or the
+      // card fix trades one violation for another. These runs are orthogonal,
+      // so the shared exact predicate agrees with a bounding-box test.
+      const clearsRoutes = (candidate: SceneLabelModel): boolean => {
+        for (const idx of nearbySegments(candidate.box, maxRouteNeed)) {
+          const { route: routeIndex, seg } = flatSegments[idx]!;
+          const route = routeSegments[routeIndex]!;
+          if (route.occurrence === label.occurrence) continue;
+          if (seg.maxx < candidate.box.x - route.needRoute || seg.minx > candidate.box.x + candidate.box.width + route.needRoute
+            || seg.maxy < candidate.box.y - route.needRoute || seg.miny > candidate.box.y + candidate.box.height + route.needRoute) continue;
+          if (segRectDist(candidate.box, seg.a, seg.b) < route.needRoute) return false;
+        }
+        return true;
+      };
+      const clearsBoth = (candidate: SceneLabelModel): boolean => clears(candidate) && clearsRoutes(candidate);
       // 1. Wrap: a narrower measure, at most three lines then two; then
       // 2. reduce the horizontal padding down to the text.
       const wrapped = wrapEdgeLabelWords(text, measureWidthEff, Math.max(0, textWidth - 2 * deficit), 3);
@@ -2454,13 +2573,12 @@ export function resolveSceneAtZoom(
   // routes are read in every mode: a pill hides its stroke behind an opaque
   // background whatever the card mode, so the "hides too much" rule has to
   // measure the same routes in a wide scene as in a narrow one.
-  const paintedRoutes: PaintedRoute[] = edges
-    .map(edge => parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)))
-    .map(painted => ({
-      painted,
-      total: painted.slice(1).reduce((sum, point, index) =>
-        sum + Math.hypot(point.x - painted[index]!.x, point.y - painted[index]!.y), 0),
-    }));
+  const sampledRoutes = edges.map(edge => parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)));
+  const paintedRoutes: PaintedRoute[] = sampledRoutes.map(painted => ({
+    painted,
+    total: painted.slice(1).reduce((sum, point, index) =>
+      sum + Math.hypot(point.x - painted[index]!.x, point.y - painted[index]!.y), 0),
+  }));
   // The pill's cutout clears every stroke it cuts by the widest clearance the
   // gate asks for: the label margin plus half the heaviest painted stroke. A
   // stroke that ends exactly on the pill's edge fails that clearance by the
@@ -2476,6 +2594,8 @@ export function resolveSceneAtZoom(
     const inkCardNeed = PILL_CARD_CLEARANCE_CSS_PX / Math.min(clearanceZoom, result.fit.zoom);
     const rectsByOccurrence = new Map<string, Rect>(nodes.map((node) => [node.occurrence, node.rect] as const));
     const routesByOccurrence = new Map(edges.map((edge) => [edge.occurrence, edge.points] as const));
+    const compactedRoutes = sampledRoutes.map(compactPaintedPath);
+    const baseInkSurfaces = inkSurfacesOf(nodes, badges, result.linkLegend?.rect);
     // The one text measurer behind both this repair and the publication audit.
     const measureLabelLine = pillLineMeasurer(input.measureLines, input.metrics?.edgeLabelSize, labelScale);
     // The pills that hide their stroke instead of moving: no in-zone seat clears
@@ -2490,7 +2610,8 @@ export function resolveSceneAtZoom(
       // outline, not the whole path — and the pills' own cutouts included.
       const ink = paintedInkOf(
         edges, cornerRadius, strokeMetrics, margin,
-        inkOccludersOf(inkSurfacesOf(nodes, badges, result.linkLegend?.rect), [...connectorCutouts, ...cutouts]));
+        inkOccludersOf(baseInkSurfaces, [...connectorCutouts, ...cutouts]),
+        compactedRoutes);
       const inkByOccurrence = new Map(ink.map((entry) => [entry.occurrence, entry] as const));
       const conflicts: SceneLabelInkConflict[] = [];
       const repairs: SceneLabelInkRepair[] = [];
@@ -2675,7 +2796,7 @@ export function resolveSceneAtZoom(
           locale: legendLocale,
         })
       : undefined;
-  const finalNodes: SceneNodeModel[] =
+  const finalNodes: readonly SceneNodeModel[] =
     authoredCombinedMeasure === undefined
       ? nodes
       : nodes.map((node) => {
@@ -2972,13 +3093,87 @@ function paintLabelAuditViolations(scene: SceneModel, scale: number, input: Scen
   return violations;
 }
 
+interface PaintZoomMemoEntry {
+  readonly input: SceneResolveInput;
+  readonly viewport: Omit<SceneCameraInput, "bounds">;
+  readonly isProcess: boolean;
+  readonly scene: SceneModel;
+}
+
+const PAINT_ZOOM_MEMO_LIMIT = 4;
+const paintZoomMemo = new WeakMap<SceneLaidOut, PaintZoomMemoEntry[]>();
+
+function shallowEqualPlain(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+  const recA = a as Record<string, unknown>;
+  const recB = b as Record<string, unknown>;
+  const keysA = Object.keys(recA);
+  const keysB = Object.keys(recB);
+  if (keysA.length !== keysB.length) return false;
+  for (let i = 0; i < keysA.length; i += 1) {
+    const key = keysA[i]!;
+    if (!Object.prototype.hasOwnProperty.call(recB, key) || !Object.is(recA[key], recB[key])) return false;
+  }
+  return true;
+}
+
+function sameResolveInput(a: SceneResolveInput, b: SceneResolveInput): boolean {
+  return Object.is(a.document, b.document)
+    && Object.is(a.presentation, b.presentation)
+    && Object.is(a.view, b.view)
+    && Object.is(a.measureLines, b.measureLines)
+    && Object.is(a.resolveGlyph, b.resolveGlyph)
+    && a.strictIcons === b.strictIcons
+    && a.depthParityStart === b.depthParityStart
+    && a.legend === b.legend
+    && a.legendTitle === b.legendTitle
+    && a.edgeLabelTreatment === b.edgeLabelTreatment
+    && shallowEqualPlain(a.metrics, b.metrics)
+    && shallowEqualPlain(a.flows, b.flows)
+    && shallowEqualPlain(a.iconBindings, b.iconBindings)
+    && shallowEqualPlain(a.legendLabels, b.legendLabels)
+    && shallowEqualPlain(a.palette, b.palette);
+}
+
 export function resolveSceneAtPaintZoom(
   result: SceneLaidOut,
   input: SceneResolveInput,
   viewport: Omit<SceneCameraInput, "bounds">,
   isProcess: boolean,
 ): SceneModel {
-  return resolveSceneAtPaintZoomInner(result, input, viewport, isProcess, true);
+  // Memoise per laid-out result (WeakMap frees automatically when the fold
+  // layout memo drops a state) so revisiting a memoised fold state at the same
+  // viewport does not re-run paint-zoom label clearance and pill routing.
+  const canMemo = !(viewport.viewWidth <= 600 && result.fit.phone === true);
+  if (canMemo) {
+    const entries = paintZoomMemo.get(result);
+    if (entries !== undefined) {
+      for (let i = entries.length - 1; i >= 0; i -= 1) {
+        const entry = entries[i]!;
+        if (entry.isProcess === isProcess && shallowEqualPlain(entry.viewport, viewport) && sameResolveInput(entry.input, input)) {
+          return entry.scene;
+        }
+      }
+    }
+  }
+  const scene = resolveSceneAtPaintZoomInner(result, input, viewport, isProcess, true);
+  if (canMemo) {
+    const entries = paintZoomMemo.get(result) ?? [];
+    entries.push({
+      input: {
+        ...input,
+        ...(input.metrics === undefined ? {} : { metrics: { ...input.metrics } }),
+        ...(input.flows === undefined ? {} : { flows: { ...input.flows } }),
+      },
+      viewport: { ...viewport },
+      isProcess,
+      scene,
+    });
+    if (entries.length > PAINT_ZOOM_MEMO_LIMIT) entries.shift();
+    paintZoomMemo.set(result, entries);
+  }
+  return scene;
 }
 
 function resolveSceneAtPaintZoomInner(
@@ -2989,7 +3184,8 @@ function resolveSceneAtPaintZoomInner(
   allowPhoneRetry: boolean,
 ): SceneModel {
   const resolvedViewport = isProcess ? { ...viewport, maxDisplayScale: 1 } : viewport;
-  let scene = resolveScene(result, input, resolvedViewport);
+  const base = prepareZoomBase(result, input);
+  let scene = resolveSceneWithBase(base, result, resolvedViewport);
   // Bounded loop mirroring the fitToWindow pass in resolveScene.
   if (scene.r7Connectors && !isProcess) {
     const labelSize = input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
@@ -2998,7 +3194,7 @@ function resolveSceneAtPaintZoomInner(
       const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
       if (!(zoom > 0 && zoom < paintZoom)) break;
       paintZoom = zoom;
-      scene = resolveSceneAtZoom(result, input, paintZoom);
+      scene = resolveSceneAtZoomWithBase(base, result, paintZoom);
     }
     // Above the reference, one paint-zoom pass re-sizes the world clearances to
     // the final fit; the head spec of a non-flow r7 scene is in world units and
@@ -3007,7 +3203,7 @@ function resolveSceneAtPaintZoomInner(
     // a few percent of the zoom the clearances were sized at.
     if (scene.bounds !== undefined) {
       const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
-      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) scene = resolveSceneAtZoom(result, input, zoom);
+      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) scene = resolveSceneAtZoomWithBase(base, result, zoom);
     }
   }
   // RD-26 O-2 §11.2: at phone widths the compact scene must pass the label

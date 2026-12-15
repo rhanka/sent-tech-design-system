@@ -531,7 +531,7 @@ describe("DiagramSceneFigure camera", () => {
     expect(drawnLabel.textContent?.trim()).toBe("ok");
     expect(parseFloat(drawnLabel.style.left)).toBe(model.labels[0]!.box.x);
     expect(parseFloat(drawnLabel.style.top)).toBe(model.labels[0]!.box.y);
-    expect(view.root.querySelectorAll("polyline[data-scene-edge]").length).toBe(1);
+    expect(view.root.querySelectorAll("[data-scene-edge]").length).toBe(1);
     expect(view.zoom()).toBe(sceneFit({ bounds, viewWidth: 1280, windowHeight: 720 }).zoom);
   });
 

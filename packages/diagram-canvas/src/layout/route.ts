@@ -1435,7 +1435,17 @@ export function routeEdges(input: {
     const excluded = obstacles.filter((o) => request.passable.has(o.id));
     const excludedEmpty = excluded.length === 0;
     const passableRects: Rect[] = useSpacing
-      ? excluded.map((o) => rects.get(o.id)).filter((r): r is Rect => r !== undefined)
+      ? excluded
+          .map((o) => rects.get(o.id))
+          .filter((r): r is Rect =>
+            r !== undefined
+            && !(request.within !== undefined
+              && r.x < request.within.x
+              && r.x + r.width > request.within.x + request.within.width
+              && r.y < request.within.y
+              && r.y + r.height > request.within.y + request.within.height
+              && (request.within.x - r.x < clearance - SPACING_EPS
+                || (r.x + r.width) - (request.within.x + request.within.width) < clearance - SPACING_EPS)))
       : [];
     const passWallRow = passableRects.length > 0 ? new Uint8Array(ny) : undefined;
     const passWallCol = passableRects.length > 0 ? new Uint8Array(nx) : undefined;
@@ -1708,11 +1718,39 @@ export function routeEdges(input: {
             if (i === si && j === sj && violatesFixedSegment(request.start, startPoint)) continue;
           }
           if (nh % 2 === 0) {
-            if (strictUnitH !== undefined && strictUnitH[j * nx + Math.min(i, ni)] === 1) continue;
+            const ui = Math.min(i, ni);
+            if (strictUnitH !== undefined && strictUnitH[j * nx + ui] === 1) continue;
             if (i === si && j === sj && nh === startHeading && violatesFixedH(j, request.start.x, startPoint.x)) continue;
+            const y = ys[j]!, xLo = xs[ui]!, xHi = xs[ui + 1]!;
+            let selfHConflict = false;
+            for (const [a, b] of [[request.start, startPoint], [endPoint, request.end]] as const) {
+              if (Math.abs(a.y - b.y) <= SPACING_EPS && Math.abs(a.x - b.x) > SPACING_EPS) {
+                const gap = Math.abs(y - a.y);
+                if (gap > SPACING_EPS && gap < routeSpacing - SPACING_EPS
+                  && Math.min(xHi, Math.max(a.x, b.x)) - Math.max(xLo, Math.min(a.x, b.x)) > SPACING_EPS) {
+                  selfHConflict = true;
+                  break;
+                }
+              }
+            }
+            if (selfHConflict) continue;
           } else {
-            if (strictUnitV !== undefined && strictUnitV[Math.min(j, nj) * nx + i] === 1) continue;
+            const uj = Math.min(j, nj);
+            if (strictUnitV !== undefined && strictUnitV[uj * nx + i] === 1) continue;
             if (i === si && j === sj && nh === startHeading && violatesFixedV(i, request.start.y, startPoint.y)) continue;
+            const x = xs[i]!, yLo = ys[uj]!, yHi = ys[uj + 1]!;
+            let selfVConflict = false;
+            for (const [a, b] of [[request.start, startPoint], [endPoint, request.end]] as const) {
+              if (Math.abs(a.x - b.x) <= SPACING_EPS && Math.abs(a.y - b.y) > SPACING_EPS) {
+                const gap = Math.abs(x - a.x);
+                if (gap > SPACING_EPS && gap < routeSpacing - SPACING_EPS
+                  && Math.min(yHi, Math.max(a.y, b.y)) - Math.max(yLo, Math.min(a.y, b.y)) > SPACING_EPS) {
+                  selfVConflict = true;
+                  break;
+                }
+              }
+            }
+            if (selfVConflict) continue;
           }
         } else if (!allowCrossPairOverlap) {
           if (i === si && j === sj && nh === startHeading && overlapsAnyFixedSegment(request.start, startPoint)) continue;

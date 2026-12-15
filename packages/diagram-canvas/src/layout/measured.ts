@@ -1033,7 +1033,7 @@ function layoutMeasuredPass(
   // kept before the target border is a fixed world length. Flow documents keep
   // the CSS-px head of their own path and are left untouched.
   const flowProfile = document.profileRefs.length === 1 && (document.profileRefs[0] === "process@1" || document.profileRefs[0] === "dataflow@1" || document.profileRefs[0] === "state@1");
-  const worldHeads = r7Routing && routeSpacing > 0 && !flowProfile;
+  const worldHeads = r7Routing && routeSpacing > 0 && !flowProfile && !isArchimateDocument(document);
   const zoneRule = r7Routing || composition !== undefined;
   const gaps = resolveGaps(options.hints, metrics);
   const globalStretch = hints.stretch ?? false;
@@ -3133,20 +3133,38 @@ function layoutMeasuredPass(
       x: band.x, y: band.y + band.height, width: band.width,
       height: ZONE_GEOMETRY.ruleHeight / 2 + ruleClearance,
     })), ...footerBands.values()];
+    const baseInset = routeSpacing > 0 ? Math.max(4, borderClearance) : 4;
+    const tightContainerPadding = routeSpacing > 0 && contentInset < borderClearance + 4;
     const zoneShapes = [...rects].filter(([id]) => isStretchedBox(id));
     const shapesByEdge = new Map<RelationRef, Rect[]>();
     const passableZonesByEdge = new Map<RelationRef, Rect[]>();
+    const enclosingByEdge = new Map<RelationRef, ReadonlySet<string>>();
     for (const edge of drawnEdges) {
       const own = new Set<EntityRef>();
-      for (const end of [edge.source.entity, edge.target.entity]) {
-        for (let current = placementParentOf(end); current !== undefined; current = placementParentOf(current)) own.add(current);
+      const sourceAncestors = new Set<EntityRef>();
+      for (let current = placementParentOf(edge.source.entity); current !== undefined; current = placementParentOf(current)) {
+        own.add(current);
+        sourceAncestors.add(current);
+      }
+      const enclosing = new Set<EntityRef>();
+      for (let current = placementParentOf(edge.target.entity); current !== undefined; current = placementParentOf(current)) {
+        own.add(current);
+        if (sourceAncestors.has(current)) enclosing.add(current);
       }
       const edgeId = edge.occurrence as unknown as RelationRef;
+      if (tightContainerPadding && enclosing.size > 0) {
+        enclosingByEdge.set(edgeId, new Set([...enclosing].map((id) => String(id))));
+      }
       shapesByEdge.set(edgeId, [
         ...routeShapes,
         ...zoneShapes.filter(([id]) => !own.has(id)).map(([, rect]) => rect),
       ]);
-      passableZonesByEdge.set(edgeId, zoneShapes.filter(([id]) => own.has(id)).map(([, rect]) => rect));
+      passableZonesByEdge.set(
+        edgeId,
+        zoneShapes
+          .filter(([id]) => own.has(id) && !(tightContainerPadding && enclosing.has(id)))
+          .map(([, rect]) => rect),
+      );
     }
     const shapesOf = (id: RelationRef): readonly Rect[] => shapesByEdge.get(id) ?? routeShapes;
     const passableZonesOf = (id: RelationRef): readonly Rect[] => passableZonesByEdge.get(id) ?? [];
@@ -3155,13 +3173,18 @@ function layoutMeasuredPass(
       const rect = rects.get(container);
       const band = titleBands.get(container);
       if (rect === undefined || band === undefined) return undefined;
-      const inset = routeSpacing > 0 ? Math.max(4, borderClearance) : 4;
-      const top = band.y + band.height + inset;
+      // When containerPadding < baseInset + borderClearance (e.g. 16 px padding
+      // under 15 px route clearance), a card-clearance bypass around a full-width
+      // child sits at contentInset - borderClearance inside the zone frame.
+      const inlineInset = tightContainerPadding
+        ? Math.max(1, contentInset - borderClearance)
+        : baseInset;
+      const top = band.y + band.height + baseInset;
       return {
-        x: rect.x + inset,
+        x: rect.x + inlineInset,
         y: top,
-        width: Math.max(0, rect.width - 2 * inset),
-        height: Math.max(0, rect.y + rect.height - top - inset),
+        width: Math.max(0, rect.width - 2 * inlineInset),
+        height: Math.max(0, rect.y + rect.height - top - baseInset),
       };
     };
     const withinOf = new Map<RelationRef, Rect>();
@@ -3210,7 +3233,7 @@ function layoutMeasuredPass(
       const occurrence = projected.relationOccurrences[edge.occurrence];
       if (occurrence === undefined) return 0;
       const semantic = document.relations[occurrence.relation];
-      if (semantic?.profile === "erd@1" || semantic?.type === "flow-step") return 0;
+      if (semantic?.profile === "erd@1" || semantic?.profile === "archimate@2" || semantic?.type === "flow-step") return 0;
       const relStyle = relationPresentationFor(presentation.relations, occurrence.id, occurrence.relation);
       if ((resolveArrowhead(occurrence.arrowhead ?? relStyle?.arrowhead)?.canonicalKind ?? "arrow") === "none") return 0;
       const emphasis = resolveLinkEmphasis(occurrence.emphasis ?? relStyle?.emphasis)?.emphasis ?? "default";
@@ -3291,10 +3314,15 @@ function layoutMeasuredPass(
       };
       const atMax = greedy(maxWidth);
       if (atMax.length <= 3) return atMax;
-      let lo = Math.ceil(Math.max(...words.map((word) => measureWidth(word))));
-      let hi = Math.ceil(measureWidth(words.join(" ")));
+      const longestWord = Math.max(...words.map((word) => measureWidth(word)));
+      const oneLine = measureWidth(words.join(" "));
+      if (!Number.isFinite(longestWord) || !Number.isFinite(oneLine) || oneLine >= Number.MAX_SAFE_INTEGER) {
+        return atMax;
+      }
+      let lo = Math.ceil(longestWord);
+      let hi = Math.ceil(oneLine);
       while (lo < hi) {
-        const mid = Math.floor((lo + hi) / 2);
+        const mid = Math.floor(lo + (hi - lo) / 2);
         if (greedy(mid).length <= 3) hi = mid; else lo = mid + 1;
       }
       return greedy(lo);
@@ -3683,8 +3711,12 @@ function layoutMeasuredPass(
         if (sRect === undefined || tRect === undefined) continue;
         const sCenterY = sRect.y + sRect.height / 2;
         const tCenterY = tRect.y + tRect.height / 2;
-        const sSide: PortSide = sCenterY <= tCenterY ? "south" : "north";
-        const tSide: PortSide = sSide === "south" ? "north" : "south";
+        let sSide: PortSide = sCenterY <= tCenterY ? "south" : "north";
+        let tSide: PortSide = sSide === "south" ? "north" : "south";
+        if (routeSpacing > 0) {
+          if (sSide === "north" && isNorthBlockedByTitle(source)) sSide = "west";
+          if (tSide === "north" && isNorthBlockedByTitle(target)) tSide = "west";
+        }
         sideOverrides.set(edge.occurrence as unknown as RelationRef, { source: sSide, target: tSide, turn: false });
       }
     }
@@ -4373,6 +4405,7 @@ function layoutMeasuredPass(
             ...projectedAncestorsOf(sRole.occurrence),
             ...projectedAncestorsOf(tRole.occurrence),
           ]);
+          const enclosedIn = enclosingByEdge.get(edge.occurrence as unknown as RelationRef);
           checked.push({
             id: String(edge.occurrence),
             source: String(edge.source.entity),
@@ -4382,6 +4415,7 @@ function layoutMeasuredPass(
             ...(edge.target.port === undefined ? {} : { targetPort: String(edge.target.port) }),
             arrowhead,
             passable,
+            ...(enclosedIn === undefined ? {} : { enclosedIn }),
             ...(combGroupId === undefined ? {} : { combGroupId }),
             ...(fanGroupOf.has(String(edge.occurrence)) ? { fanGroupId: fanGroupOf.get(String(edge.occurrence))! } : {}),
             ...(fanHubEndOfRelation.has(String(edge.occurrence)) ? { fanHubEnd: fanHubEndOfRelation.get(String(edge.occurrence))! } : {}),
@@ -5597,6 +5631,7 @@ function layoutMeasuredPass(
         flowArrows.some((a) => Math.hypot(a.tip.x - startPt.x, a.tip.y - startPt.y) <= 1e-4);
       const combGroupId = combPlan?.memberCombId.get(String(edge.occurrence));
       const effectiveAuditArrow = combPlan?.suppressedArrowheads.has(String(edge.occurrence)) ? "none" : arrowhead;
+      const enclosedIn = enclosingByEdge.get(id);
       checkedRoutes.push({
         id: String(edge.occurrence),
         source: String(edge.source.entity),
@@ -5607,6 +5642,7 @@ function layoutMeasuredPass(
         arrowhead: effectiveAuditArrow,
         ...(startArrowhead ? { startArrowhead: true } : {}),
         passable,
+        ...(enclosedIn === undefined ? {} : { enclosedIn }),
         ...(combGroupId === undefined ? {} : { combGroupId }),
         ...(fanGroupOf.has(String(edge.occurrence)) ? { fanGroupId: fanGroupOf.get(String(edge.occurrence))! } : {}),
         ...(fanHubEndOfRelation.has(String(edge.occurrence)) ? { fanHubEnd: fanHubEndOfRelation.get(String(edge.occurrence))! } : {}),
