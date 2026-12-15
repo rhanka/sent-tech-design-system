@@ -46,11 +46,13 @@ const vite = await createViteServer({
 
 let html;
 let EXTERNAL_TEST_URI;
+let EXTERNAL_EDGE_URI;
 let EXTERNAL_CARD_URI;
 try {
   const mod = await vite.ssrLoadModule(join(here, "svg-links-fixture.ts"));
   html = mod.buildStaticSvgLinksHtml();
   EXTERNAL_TEST_URI = mod.EXTERNAL_TEST_URI;
+  EXTERNAL_EDGE_URI = mod.EXTERNAL_EDGE_URI;
   EXTERNAL_CARD_URI = mod.EXTERNAL_CARD_URI;
 } finally {
   await vite.close();
@@ -131,51 +133,70 @@ async function runHostChecks(mode, url) {
           };
         });
 
-      const allEntityAnchors = [...document.querySelectorAll("svg a.diagram-entity-link:not(.diagram-edge-link)")];
-      const externalEntityAnchors = allEntityAnchors.filter((a) => a.getAttribute("data-link-external") === "true");
+      // External arrow contract applies to EVERY linked group (nodes AND edges).
+      const allLinkedAnchors = [...document.querySelectorAll("svg a.diagram-entity-link")];
+      const externalAnchors = allLinkedAnchors.filter((a) => a.getAttribute("data-link-external") === "true");
+      const externalEdgeAnchors = externalAnchors.filter((a) => a.classList.contains("diagram-edge-link"));
       const externalMarks = [...document.querySelectorAll("svg .diagram-external-mark")];
+      const externalEdgeMarks = externalEdgeAnchors.filter((a) => a.querySelector(".diagram-external-mark") !== null);
 
-      const titles = [...document.querySelectorAll("svg a.diagram-entity-link")].map((a) => ({
+      const titles = allLinkedAnchors.map((a) => ({
         href: a.getAttribute("href"),
         ariaLabel: a.getAttribute("aria-label"),
         titleText: a.querySelector("title")?.textContent ?? "",
       }));
 
       const portalAnchor = linkedSvg?.querySelector('a[data-link-entity="entity:portal"]');
+      const externalEdgeAnchor = linkedSvg?.querySelector('a[data-link-relation="relation:real-1"]');
       const sparxExternalAnchor = document.querySelector('#fig-sparx-cards a[data-link-entity="entity:billing"]');
+      const sparxHostStyleCount = document.querySelectorAll("#fig-sparx-cards svg > style").length;
+      const repeatSvg = document.querySelector("#fig-archimate-linked-repeat svg");
+      const linkedSvgIds = [...(linkedSvg?.querySelectorAll("[id]") ?? [])].map((el) => el.getAttribute("id"));
+      const repeatSvgIds = [...(repeatSvg?.querySelectorAll("[id]") ?? [])].map((el) => el.getAttribute("id"));
 
       return {
         svgCount: svgs.length,
         buttons,
         nestedAnchors,
         duplicateIds,
+        linkedSvgIdCount: linkedSvgIds.length,
+        repeatSvgIdCount: repeatSvgIds.length,
         linkedRole,
         unlinkedRole,
         linkedViewBox,
         unlinkedViewBox,
         linkedOccs: occRects(linkedSvg),
         unlinkedOccs: occRects(unlinkedSvg),
-        externalEntityCount: externalEntityAnchors.length,
+        externalAnchorCount: externalAnchors.length,
+        externalEdgeAnchorCount: externalEdgeAnchors.length,
+        externalEdgeMarkCount: externalEdgeMarks.length,
         externalMarkCount: externalMarks.length,
         titles,
         portalHref: portalAnchor?.getAttribute("href"),
+        externalEdgeHref: externalEdgeAnchor?.getAttribute("href"),
         sparxExternalHref: sparxExternalAnchor?.getAttribute("href"),
+        sparxHostStyleCount,
         expectedExternalUris,
       };
-    }, [EXTERNAL_TEST_URI, EXTERNAL_CARD_URI]);
+    }, [EXTERNAL_TEST_URI, EXTERNAL_EDGE_URI, EXTERNAL_CARD_URI]);
 
-    assert.equal(audit.svgCount, 5, `${mode}: expected 5 inline SVGs`);
+    assert.equal(audit.svgCount, 6, `${mode}: expected 6 inline SVGs (including repeated linked document)`);
     assert.equal(audit.buttons, 0, `${mode}: zero <button> inside SVGs`);
     assert.equal(audit.nestedAnchors, 0, `${mode}: zero nested <a> inside SVGs`);
-    assert.deepEqual(audit.duplicateIds, [], `${mode}: zero duplicate SVG IDs across inline SVGs`);
+    assert.ok(audit.linkedSvgIdCount > 0 && audit.repeatSvgIdCount > 0, `${mode}: both repeated ArchiMate SVGs declare IDs`);
+    assert.deepEqual(audit.duplicateIds, [], `${mode}: zero duplicate SVG IDs across inline SVGs (including repeated document)`);
     assert.equal(audit.linkedRole, "group", `${mode}: linked SVG uses role=group`);
     assert.equal(audit.unlinkedRole, "img", `${mode}: unlinked SVG keeps role=img`);
     assert.equal(audit.linkedViewBox, audit.unlinkedViewBox, `${mode}: viewBox identical with/without links`);
     assert.deepEqual(audit.linkedOccs, audit.unlinkedOccs, `${mode}: painted occurrence geometry identical with/without links`);
-    assert.equal(audit.externalMarkCount, audit.externalEntityCount, `${mode}: external arrow count === external entity count`);
+    assert.equal(audit.externalMarkCount, audit.externalAnchorCount, `${mode}: external arrow count === external linked group count (nodes + edges)`);
+    assert.ok(audit.externalEdgeAnchorCount >= 2, `${mode}: expected external edge anchors`);
+    assert.equal(audit.externalEdgeMarkCount, audit.externalEdgeAnchorCount, `${mode}: every external edge anchor carries an external-arrow mark`);
     assert.equal(audit.portalHref, EXTERNAL_TEST_URI, `${mode}: external ArchiMate URI survived XML escaping`);
+    assert.equal(audit.externalEdgeHref, EXTERNAL_EDGE_URI, `${mode}: external edge URI survived XML escaping`);
     assert.equal(audit.sparxExternalHref, EXTERNAL_CARD_URI, `${mode}: external Sparx card URI survived XML escaping`);
-    assert.ok(audit.titles.length >= 10, `${mode}: expected >= 10 linked items`);
+    assert.equal(audit.sparxHostStyleCount, 0, `${mode}: standalone Sparx fixture must not inject host <style>`);
+    assert.ok(audit.titles.length >= 15, `${mode}: expected >= 15 linked items`);
     for (const item of audit.titles) {
       assert.ok(item.titleText.length > 0, `${mode}: <title> tooltip text non-empty for ${item.href}`);
       assert.equal(item.ariaLabel, item.titleText, `${mode}: aria-label matches <title>`);
@@ -229,7 +250,40 @@ async function runHostChecks(mode, url) {
     assert.equal(targetAfterEnter.hash, "#target-crm", `${mode}: Enter followed local #fragment`);
     assert.equal(targetAfterEnter.targetExists, true, `${mode}: local #target-crm exists`);
 
-    // C. Pointer click on a linked standalone Sparx card follows #target-sparx-crm.
+    // C. Standalone linked Sparx card carries its own focus CSS (no host <style>): Tab illuminates its focus ring, click follows #target-sparx-crm.
+    const sparxRestStroke = await page.evaluate(() => {
+      const ring = document.querySelector('#fig-sparx-cards a[data-link-entity="entity:crm"] .diagram-focus-ring');
+      return ring ? getComputedStyle(ring).stroke : null;
+    });
+    assert.equal(sparxRestStroke, "none", `${mode}: standalone Sparx focus ring hidden at rest`);
+
+    let reachedSparx = false;
+    let sparxFocusVisible = null;
+    for (let step = 0; step < 30; step += 1) {
+      await page.keyboard.press("Tab");
+      const active = await page.evaluate(() => {
+        const el = document.activeElement;
+        if (!el || el.tagName.toLowerCase() !== "a") return null;
+        const inSparx = el.closest("#fig-sparx-cards") !== null;
+        const ring = el.querySelector(".diagram-focus-ring");
+        const ringStyle = ring ? getComputedStyle(ring) : null;
+        return {
+          inSparx,
+          entity: el.getAttribute("data-link-entity"),
+          matchesFocusVisible: el.matches(":focus-visible"),
+          ringStroke: ringStyle?.stroke ?? null,
+        };
+      });
+      if (active?.inSparx && active?.entity === "entity:crm") {
+        reachedSparx = true;
+        sparxFocusVisible = active;
+        break;
+      }
+    }
+    assert.equal(reachedSparx, true, `${mode}: Tab must reach standalone linked Sparx card`);
+    assert.equal(sparxFocusVisible.matchesFocusVisible, true, `${mode}: standalone Sparx card matches :focus-visible`);
+    assert.notEqual(sparxFocusVisible.ringStroke, "none", `${mode}: standalone Sparx card focus ring must be visible without host CSS`);
+
     const sparxClickPt = await page.evaluate(() => {
       const el = document.querySelector('#fig-sparx-cards a[data-link-entity="entity:crm"]');
       el.scrollIntoView({ block: "center" });
@@ -270,8 +324,10 @@ async function runHostChecks(mode, url) {
       mode,
       svgCount: audit.svgCount,
       focusStroke: crmFocusVisible.ringStroke,
+      sparxFocusStroke: sparxFocusVisible.ringStroke,
       focusBox: `${Math.round(crmFocusVisible.ringWidth)}x${Math.round(crmFocusVisible.ringHeight)}`,
-      externalEntities: audit.externalEntityCount,
+      externalAnchors: audit.externalAnchorCount,
+      externalEdges: audit.externalEdgeAnchorCount,
       externalMarks: audit.externalMarkCount,
       externalRequests: externalRequests.length,
     };

@@ -51,6 +51,10 @@
       "types": "./dist/presentation/index.d.ts",
       "import": "./dist/presentation/index.js"
     },
+    "./svg-links": {
+      "types": "./dist/presentation/linkedSceneSvg.d.ts",
+      "import": "./dist/presentation/linkedSceneSvg.js"
+    },
     "./diagram-anatomy": "./contracts/diagram-anatomy.v1.json",
     "./diagram-anatomy-v2": "./contracts/diagram-anatomy.v2.json",
     "./flowModel": {

@@ -34,35 +34,32 @@ import {
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
 import { renderCardSvg } from './renderCardSvg.js';
-import { archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeLinkDecoration, isArchimateNode } from './archimate-fragment.js';
+import { archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, isArchimateNode } from './archimate-fragment.js';
 import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument, withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
-import {
-  combUniqueBranchPoints,
-  defaultExternalMarkPlacement,
-  DIAGRAM_LINK_FOCUS_CSS,
-  diagramLinksEqual,
-  resolveDiagramSceneLinks,
-  svgIdPrefixOf,
-  wrapSvgEdgeWithLink,
-  wrapSvgNodeWithLink,
-  type DiagramEntityLink,
-  type DiagramLinksInput,
-} from './svgLinks.js';
 export interface RenderSceneSvgOptions {
   readonly measure?: CardLineMeasure;
   readonly title?: string;
   readonly fitToWindow?: boolean;
   readonly windowHeight?: number;
-  /** Optional navigation links for entities (and optionally relations). */
-  readonly links?: DiagramLinksInput;
-  /** Optional deterministic prefix for SVG `<defs>` IDs (avoids collisions across multiple inline SVGs). */
-  readonly idPrefix?: string;
+}
+/** @internal Hook contract used exclusively by `linkedSceneSvg.ts` so links stay tree-shaken out of Focus kit. */
+export interface SceneSvgLinkHooks {
+  readonly focusCss: string;
+  readonly renderSequence: (document: SceneLayoutInput['document'], geometry: ReturnType<typeof sequenceGeometry>, title?: string) => string;
+  readonly prepareScene: (edges: readonly ReturnType<typeof resolveSceneAtPaintZoom>['edges'][number][], archimateShafts: ReadonlyMap<string, string>) => void;
+  readonly wrapNode: (node: SceneNodeModel, measure: CardLineMeasure, rawSvg: string, document: SceneLayoutInput['document']) => string;
+  readonly resolveIdPrefix: (documentId: string) => string;
+  readonly wrapEdge: (edge: ReturnType<typeof resolveSceneAtPaintZoom>['edges'][number], rawEdgeSvg: string, hit: { readonly pathD?: string; readonly points?: string }, cornerRadius: number) => string;
+  readonly hasEmittedLinks: () => boolean;
 }
 const escape = (text:string) => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 export function renderSceneSvg(rawInput: SceneLayoutInput, options: RenderSceneSvgOptions = {}) {
-  const resolvedLinks=resolveDiagramSceneLinks(options.links);
+  return renderSceneSvgCore(rawInput, options);
+}
+/** @internal */
+export function renderSceneSvgCore(rawInput: SceneLayoutInput, options: RenderSceneSvgOptions = {}, hooks?: SceneSvgLinkHooks) {
   const archimateMetrics=withArchimateMetrics(rawInput.document,rawInput.metrics);
   const input:SceneLayoutInput=archimateMetrics===undefined?rawInput:{...rawInput,metrics:archimateMetrics};
   const fallback=sceneCardMeasure(defaultCardMeasure);
@@ -80,7 +77,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: RenderSceneS
     // never disagrees with the box the layout sized from it.
     const lines=measuredInput.measureLines;
     const geometry=sequenceGeometry(input.document,lines===undefined?undefined:(request)=>({width:lines(request).width}));
-    const svg=renderSequenceSvg(input.document,geometry,options.links===undefined?undefined:{links:options.links,...(options.title===undefined?{}:{title:options.title})});
+    const svg=hooks===undefined?renderSequenceSvg(input.document,geometry):hooks.renderSequence(input.document,geometry,options.title);
     // The scene model stays part of the result for every profile: its bounds
     // are the drawing, which is what a host camera frames.
     const scene=resolveSceneAtPaintZoom(result,measuredInput,{...viewport,maxDisplayScale:1},true);
@@ -116,36 +113,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: RenderSceneS
   const restingInk=isProcess?'var(--st-component-diagramScene-edgeStroke, #64748b)':LINK_STROKE;
   const edgeLabelSize=scene.overviewEdgeLabelSize??(scene.r7Connectors ? input.metrics?.edgeLabelSize : undefined)??(isProcess ? 12 : DEFAULT_EDGE_LABEL_SIZE);
   const archimateShafts=archimateEdgeFragments(scene.edges,{radius:cornerRadius,ink:restingInk});
-  const edgeLinkOf=(edge:typeof scene.edges[number]):DiagramEntityLink|undefined=>{
-    if(resolvedLinks===undefined||resolvedLinks.edges.size===0)return undefined;
-    const bundleIds=edge.bundle!==undefined&&edge.bundle.members.length>1
-      ?edge.bundle.members.map(member=>member.relation)
-      :edge.bundledRelations!==undefined&&edge.bundledRelations.length>1
-        ?edge.bundledRelations
-        :undefined;
-    if(bundleIds!==undefined){
-      const first=resolvedLinks.edges.get(bundleIds[0]!);
-      if(first===undefined)return undefined;
-      return bundleIds.every(relId=>diagramLinksEqual(resolvedLinks.edges.get(relId),first))?first:undefined;
-    }
-    return edge.relation===undefined?undefined:resolvedLinks.edges.get(edge.relation);
-  };
-  const combGroups=new Map<string,(typeof scene.edges[number])[]>();
-  if(resolvedLinks!==undefined&&resolvedLinks.edges.size>0){
-    for(const edge of scene.edges){
-      if(edge.combCarrier===undefined)continue;
-      const list=combGroups.get(edge.combCarrier);
-      if(list===undefined)combGroups.set(edge.combCarrier,[edge]);
-      else list.push(edge);
-    }
-  }
-  const combHeterogeneous=new Set<string>();
-  for(const [carrier,members] of combGroups){
-    if(members.length<=1)continue;
-    const first=edgeLinkOf(members[0]!);
-    if(!members.every(member=>diagramLinksEqual(edgeLinkOf(member),first)))combHeterogeneous.add(carrier);
-  }
-  let emittedLinkCount=0;
+  hooks?.prepareScene(scene.edges,archimateShafts);
   const drawLegendRowsSvg=(
     rows:readonly {key:string;strokeStyle:any;arrowhead:any;emphasis:any;label:string;rowY:number;rowHeight:number}[],
     marks:readonly {kind:'proposed'|'folded-zone';label:string;rowY:number;rowHeight:number}[]|undefined,
@@ -179,25 +147,6 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: RenderSceneS
     }).join('');
     return styleRows+markRows;
   };
-  const wrapLinkedNode=(node:SceneNodeModel,measure:CardLineMeasure,rawSvg:string):string=>{
-    const nodeLink=resolvedLinks?.nodes.get(node.entity);
-    if(nodeLink===undefined||rawSvg.length===0)return rawSvg;
-    const archimateDec=isArchimateNode(input.document,node)?archimateNodeLinkDecoration(input.document,node,measure):undefined;
-    const externalMark=nodeLink.external===true
-      ?archimateDec?.externalMark??defaultExternalMarkPlacement(node.rect,node.kind==='zone'?'bottom-right':'top-right')
-      :undefined;
-    const wrapped=wrapSvgNodeWithLink(rawSvg,{
-      link:nodeLink,
-      rect:node.rect,
-      ...(archimateDec?.focusRx===undefined?{}:{focusRx:archimateDec.focusRx}),
-      ...(archimateDec?.focusCircle===undefined?{}:{focusCircle:archimateDec.focusCircle}),
-      ...(externalMark===undefined?{}:{externalMark}),
-      policy:resolvedLinks!.policy,
-      entityId:node.entity,
-    });
-    if(wrapped!==rawSvg)emittedLinkCount+=1;
-    return wrapped;
-  };
   const drawNode=(node:SceneNodeModel)=>{
     const authoredLegendAttr=scene.r7Connectors&&node.presentation?.form==='legend'?' data-authored-legend=""':'';
     const measure=measureFor(node.collapsed);
@@ -227,21 +176,11 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: RenderSceneS
         rawSvg=`<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${rendered.svg}${combinedSvg}</g>`;
       }
     }
-    return wrapLinkedNode(node,measure,rawSvg);
+    return hooks===undefined?rawSvg:hooks.wrapNode(node,measure,rawSvg,input.document);
   };
   const frames=sceneNodesOnPlane(scene.nodes,'frame').map(drawNode).join('');
   const boxes=sceneNodesOnPlane(scene.nodes,'box').map(drawNode).join('');
-  const willEmitEdgeLink=resolvedLinks!==undefined&&resolvedLinks.edges.size>0&&scene.edges.some(edge=>{
-    if(edgeLinkOf(edge)===undefined)return false;
-    const archimateEdge=archimateShafts.get(edge.occurrence);
-    if(archimateEdge!==undefined&&archimateEdge.length===0)return false;
-    if(edge.combCarrier!==undefined&&combHeterogeneous.has(edge.combCarrier)){
-      const siblings=(combGroups.get(edge.combCarrier)??[]).filter(m=>m.occurrence!==edge.occurrence).map(m=>m.points);
-      return combUniqueBranchPoints(edge.points,siblings)!==undefined;
-    }
-    return true;
-  });
-  const idPrefix=options.idPrefix!==undefined?svgIdPrefixOf(options.idPrefix):(emittedLinkCount>0||willEmitEdgeLink)?svgIdPrefixOf(input.document.documentId):'';
+  const idPrefix=hooks===undefined?'':hooks.resolveIdPrefix(input.document.documentId);
   const defaultMarkerId=idPrefix===''?'scene-arrow':`${idPrefix}-scene-arrow`;
   const connectorMaskId=idPrefix===''?'scene-connector-mask':`${idPrefix}-scene-connector-mask`;
   const markerIds=connectorMarkerIds(defaultMarkerId);
@@ -250,39 +189,18 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: RenderSceneS
     const strokeAttrs=marker.stroke===undefined?'':` stroke="${escape(marker.stroke)}" stroke-width="${marker.strokeWidth??1.5}"`;
     return `<marker id="${escape(marker.id)}" data-arrowhead-kind="${escape(marker.kind)}" data-arrowhead-emphasis="${escape(marker.emphasis)}" viewBox="${marker.viewBox}" refX="${marker.refX}" refY="${marker.refY}" markerUnits="${marker.markerUnits}" markerWidth="${marker.markerWidth}" markerHeight="${marker.markerHeight}" orient="${marker.orient}"><path d="${marker.path}" fill="${escape(marker.fill)}"${strokeAttrs}/></marker>`;
   }).join('');
-  const wrapLinkedEdge=(edge:typeof scene.edges[number],rawEdgeSvg:string,hit:{readonly pathD?:string;readonly points?:string}):string=>{
-    const edgeLink=edgeLinkOf(edge);
-    if(edgeLink===undefined||rawEdgeSvg.length===0)return rawEdgeSvg;
-    if(edge.combCarrier!==undefined&&combHeterogeneous.has(edge.combCarrier)){
-      const siblings=(combGroups.get(edge.combCarrier)??[]).filter(m=>m.occurrence!==edge.occurrence).map(m=>m.points);
-      const branch=combUniqueBranchPoints(edge.points,siblings);
-      if(branch===undefined)return rawEdgeSvg;
-      const branchHitD=connectorPath(branch,cornerRadius,0);
-      const branchAnchor=wrapSvgEdgeWithLink('',{link:edgeLink,hitPathD:branchHitD,policy:resolvedLinks!.policy,...(edge.relation===undefined?{}:{relationId:edge.relation})});
-      if(branchAnchor.length>0)emittedLinkCount+=1;
-      return rawEdgeSvg+branchAnchor;
-    }
-    const wrapped=wrapSvgEdgeWithLink(rawEdgeSvg,{
-      link:edgeLink,
-      ...(hit.pathD===undefined?{}:{hitPathD:hit.pathD}),
-      ...(hit.points===undefined?{}:{hitPoints:hit.points}),
-      policy:resolvedLinks!.policy,
-      ...(edge.relation===undefined?{}:{relationId:edge.relation}),
-    });
-    if(wrapped!==rawEdgeSvg)emittedLinkCount+=1;
-    return wrapped;
-  };
   const edges=scene.edges.map(edge=>{
     const archimateEdge=archimateShafts.get(edge.occurrence);
     if(archimateEdge!==undefined){
+      if(hooks===undefined)return archimateEdge;
       const dMatch=/\bd="([^"]+)"/.exec(archimateEdge);
-      return wrapLinkedEdge(edge,archimateEdge,dMatch?.[1]===undefined?{}:{pathD:dMatch[1]});
+      return hooks.wrapEdge(edge,archimateEdge,dMatch?.[1]===undefined?{}:{pathD:dMatch[1]},cornerRadius);
     }
     if(!edge.r7){
       const markerAttr=edge.markers===undefined?` marker-end="url(#${defaultMarkerId})"`:'';
       const pts=edge.points.map(p=>p.x+','+p.y).join(' ');
       const raw=`<polyline data-scene-edge="${escape(edge.occurrence)}" points="${pts}" fill="none" stroke="var(--st-component-diagramScene-edgeStroke, #64748b)" stroke-width="1.5" stroke-linejoin="round"${markerAttr}/>${edge.markers??''}`;
-      return wrapLinkedEdge(edge,raw,{points:pts});
+      return hooks===undefined?raw:hooks.wrapEdge(edge,raw,{points:pts},cornerRadius);
     }
     const emphasized=edge.emphasis==='emphasis';
     const stroke=emphasized?LINK_EMPHASIS_STROKE:restingInk;
@@ -309,7 +227,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: RenderSceneS
     ].join(' ');
     const headSvg=edge.head===undefined?'':`<path data-connector-part="head" data-head-for="${escape(edge.occurrence)}"${edge.emphasis===undefined?'':` data-edge-emphasis="${escape(edge.emphasis)}"`} d="${edge.head.path}" fill="${stroke}"/>`;
     const raw=`<path ${attrs}/>${headSvg}${edge.markers??''}`;
-    return wrapLinkedEdge(edge,raw,{pathD});
+    return hooks===undefined?raw:hooks.wrapEdge(edge,raw,{pathD},cornerRadius);
   }).join('');
   // Expanded zone surfaces are opaque: they paint under the connectors, the boxes above them.
   // archimate@2 heads are one layer above every shaft: a shared fan paints its head once, over all its members.
@@ -400,9 +318,9 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: RenderSceneS
   // references in tests/layout/__references__ prove it.
   const erdPaint=scene.nodes.some(node=>node.kind==="erd");
   const erdStyleTokens="--st-semantic-surface-default:#ffffff;--st-component-diagramErd-fontFamily:var(--st-font-sans,Inter,system-ui,sans-serif);--st-component-diagramErd-fontSize:18px;--st-component-diagramErd-titleFontSize:24px;--st-component-diagramErd-lineHeight:24px;--st-component-diagramErd-strokeWidth:1.5px";
-  const hasLinks=emittedLinkCount>0;
+  const hasLinks=hooks!==undefined&&hooks.hasEmittedLinks();
   const rootRole=hasLinks?'group':'img';
-  const linkFocusStyle=hasLinks?DIAGRAM_LINK_FOCUS_CSS:'';
+  const linkFocusStyle=hasLinks?hooks.focusCss:'';
   const paint=westShift>0?`<g transform="translate(${westShift} 0)">${paintInner}</g>`:paintInner;
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${box.y-2} ${box.width+4} ${box.height+4}" width="${(box.width+4)*fit.zoom}" height="${(box.height+4)*fit.zoom}" data-viewport-width="${viewportWidth}" data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="${rootRole}" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>${scene.r7Connectors ? `@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}${linkFocusStyle}</style><defs>${defaultMarker}${extraMarkerDefs}${maskDef}</defs>${paint}</svg>`;
   return {svg,result,scene};
