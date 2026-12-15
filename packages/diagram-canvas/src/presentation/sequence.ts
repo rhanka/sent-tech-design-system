@@ -10,6 +10,15 @@ import {
   type SequenceMessageRow,
 } from "../layout/sequence.js";
 import type { Rect } from "../transform.js";
+import {
+  DIAGRAM_LINK_FOCUS_CSS,
+  defaultExternalMarkPlacement,
+  resolveDiagramSceneLinks,
+  wrapSvgEdgeWithLink,
+  wrapSvgNodeWithLink,
+  type DiagramLinksInput,
+  type ResolvedDiagramSceneLinks,
+} from "./svgLinks.js";
 
 export type { SequenceGeometry, SequenceFrame, SequenceMessageRow };
 export { sequenceGeometry, sequenceMessagePoints } from "../layout/sequence.js";
@@ -105,7 +114,11 @@ function selfPath(row: SequenceMessageRow): string {
   return `M${row.fromX} ${row.y}h${reach}v${selfLoopDrop(row)}h${-reach}`;
 }
 
-function renderHeader(geometry: SequenceGeometry): string {
+function renderHeader(
+  geometry: SequenceGeometry,
+  links: ResolvedDiagramSceneLinks | undefined,
+  onEmittedLink: () => void,
+): string {
   return geometry.columns
     .map((column) => {
       const box = column.header;
@@ -118,7 +131,19 @@ function renderHeader(geometry: SequenceGeometry): string {
         (line, index) =>
           `<text data-sequence-participant-label="${escapeSequenceXml(column.entity)}" x="${box.width / 2}" y="${first + index * LINE_HEIGHT}" text-anchor="middle" font-size="${HEADER_FONT}" font-weight="600" fill="${INK}">${escapeSequenceXml(line)}</text>`,
       );
-      return `<g transform="translate(${box.x} ${box.y})"><rect data-sequence-participant="${escapeSequenceXml(column.entity)}" data-sequence-header="${escapeSequenceXml(column.entity)}" width="${box.width}" height="${box.height}" rx="6" fill="${SUBTLE}" stroke="${BORDER}" stroke-width="${STROKE}"/>${text.join("")}</g>`;
+      const group = `<g transform="translate(${box.x} ${box.y})"><rect data-sequence-participant="${escapeSequenceXml(column.entity)}" data-sequence-header="${escapeSequenceXml(column.entity)}" width="${box.width}" height="${box.height}" rx="6" fill="${SUBTLE}" stroke="${BORDER}" stroke-width="${STROKE}"/>${text.join("")}</g>`;
+      const link = links?.nodes.get(column.entity);
+      if (link === undefined) return group;
+      const wrapped = wrapSvgNodeWithLink(group, {
+        link,
+        rect: box,
+        focusRx: 4,
+        externalMark: defaultExternalMarkPlacement(box, "top-right"),
+        policy: links!.policy,
+        entityId: column.entity,
+      });
+      if (wrapped !== group) onEmittedLink();
+      return wrapped;
     })
     .join("");
 }
@@ -132,7 +157,11 @@ function renderLifelines(geometry: SequenceGeometry): string {
     .join("");
 }
 
-function renderMessage(row: SequenceMessageRow): string {
+function renderMessage(
+  row: SequenceMessageRow,
+  links: ResolvedDiagramSceneLinks | undefined,
+  onEmittedLink: () => void,
+): string {
   const line = row.self ? selfPath(row) : `M${row.fromX} ${row.y}H${row.toX}`;
   // A self call comes back to its own lifeline: the head points west.
   const arrow = row.self
@@ -147,7 +176,17 @@ function renderMessage(row: SequenceMessageRow): string {
         `<text data-sequence-label="${escapeSequenceXml(row.relation)}" x="${anchorX}" y="${row.y - SEQUENCE_TEXT.labelGap - (row.lines.length - index - 1) * LINE_HEIGHT}" text-anchor="${anchor}" font-size="${LABEL_FONT}" fill="${INK}">${escapeSequenceXml(entry)}</text>`,
     )
     .join("");
-  return `<g data-sequence-message="${escapeSequenceXml(row.relation)}" data-sequence-kind="${row.kind}"><path data-connector-part="line" data-edge-tip="${row.self ? row.fromX : row.toX},${row.self ? row.y + selfLoopDrop(row) : row.y}" d="${line}" fill="none" stroke="${INK}" stroke-width="${STROKE}"${dashAttribute(row.kind)} stroke-linecap="round"/>${arrow}${text}</g>`;
+  const group = `<g data-sequence-message="${escapeSequenceXml(row.relation)}" data-sequence-kind="${row.kind}"><path data-connector-part="line" data-edge-tip="${row.self ? row.fromX : row.toX},${row.self ? row.y + selfLoopDrop(row) : row.y}" d="${line}" fill="none" stroke="${INK}" stroke-width="${STROKE}"${dashAttribute(row.kind)} stroke-linecap="round"/>${arrow}${text}</g>`;
+  const link = links?.edges.get(row.relation);
+  if (link === undefined) return group;
+  const wrapped = wrapSvgEdgeWithLink(group, {
+    link,
+    hitPathD: line,
+    policy: links!.policy,
+    relationId: row.relation,
+  });
+  if (wrapped !== group) onEmittedLink();
+  return wrapped;
 }
 
 /** Activation bars sit under the strokes, so an arrow head stays visible on its bar. */
@@ -184,10 +223,29 @@ function renderFrameTag(frame: SequenceFrame): string {
  * is absolutely positioned and auto-sized, so a percentage would resolve
  * against nothing.
  */
-export function renderSequenceSvg(document: SemanticDocument, geometry: SequenceGeometry): string {
+export function renderSequenceSvg(
+  document: SemanticDocument,
+  geometry: SequenceGeometry,
+  options?: { readonly links?: DiagramLinksInput; readonly title?: string },
+): string {
+  const resolvedLinks = resolveDiagramSceneLinks(options?.links);
+  let emittedLinks = 0;
+  const onEmittedLink = () => {
+    emittedLinks += 1;
+  };
   const width = Math.ceil(geometry.width);
   const height = Math.ceil(geometry.height);
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramSequence" data-sequence-width="${geometry.width}" data-sequence-height="${geometry.height}" aria-hidden="true" width="${width}" height="${height}" viewBox="0 0 ${geometry.width} ${geometry.height}" style="font-family:var(--st-font-sans, sans-serif);color:${INK};fill:currentColor">${renderHeader(geometry)}${renderLifelines(geometry)}${geometry.frames.map(renderFrame).join("")}${geometry.rows.map(renderActivation).join("")}${geometry.rows.map(renderMessage).join("")}${geometry.frames.map(renderFrameTag).join("")}</svg>`;
+  const headers = renderHeader(geometry, resolvedLinks, onEmittedLink);
+  const lifelines = renderLifelines(geometry);
+  const frames = geometry.frames.map(renderFrame).join("");
+  const activations = geometry.rows.map(renderActivation).join("");
+  const messages = geometry.rows.map((row) => renderMessage(row, resolvedLinks, onEmittedLink)).join("");
+  const frameTags = geometry.frames.map(renderFrameTag).join("");
+  if (emittedLinks === 0) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramSequence" data-sequence-width="${geometry.width}" data-sequence-height="${geometry.height}" aria-hidden="true" width="${width}" height="${height}" viewBox="0 0 ${geometry.width} ${geometry.height}" style="font-family:var(--st-font-sans, sans-serif);color:${INK};fill:currentColor">${headers}${lifelines}${frames}${activations}${messages}${frameTags}</svg>`;
+  }
+  const title = escapeSequenceXml(options?.title ?? document.documentId);
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramSequence" data-sequence-width="${geometry.width}" data-sequence-height="${geometry.height}" role="group" aria-label="${title}" width="${width}" height="${height}" viewBox="0 0 ${geometry.width} ${geometry.height}" style="font-family:var(--st-font-sans, sans-serif);color:${INK};fill:currentColor"><title>${title}</title><style>${DIAGRAM_LINK_FOCUS_CSS}</style>${headers}${lifelines}${frames}${activations}${messages}${frameTags}</svg>`;
 }
 
 /**

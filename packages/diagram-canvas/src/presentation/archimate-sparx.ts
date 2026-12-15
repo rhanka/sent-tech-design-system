@@ -17,6 +17,12 @@ import { ARCHIMATE_MARK_VIEWBOX, archimateSparxIconPath } from "./archimate-symb
 import { archimateLayerPaint, archimateToken, archimateVisualOf, type ArchimateVisual } from "./archimate.js";
 import type { CardLineMeasure } from "./diagramCardModel.js";
 import { escapeErdXml as esc } from "./erd.js";
+import {
+  wrapSvgNodeWithLink,
+  type DiagramEntityLink,
+  type DiagramLinkPolicy,
+  type ExternalMarkPlacement,
+} from "./svgLinks.js";
 
 /**
  * World-unit anatomy of one card. The label tab reads its sizes and its padding from
@@ -89,6 +95,10 @@ export interface ArchimateSparxNodeInput {
   readonly measure: CardLineMeasure;
   /** Type roles of a card; the validated 12 / 20 when absent. A frame keeps its own tab sizes. */
   readonly type?: ArchimateSparxType;
+  /** Optional navigation link: wraps the painted card, zone or junction in one native SVG `<a href>`. */
+  readonly link?: DiagramEntityLink;
+  /** Optional policy for external link attributes (for example `openExternalInNewTab`). */
+  readonly linkPolicy?: DiagramLinkPolicy;
 }
 
 /** The archimate@2 entity a scene node draws, or undefined for any other profile. */
@@ -398,47 +408,179 @@ function layoutCardText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
   return { geo, box, kicker: kickerFit.lines.length === 0 ? [""] : kickerFit.lines, title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, desc: bodyFit.lines, top, overflow };
 }
 
+/** Measured free corner and focus-ring geometry for one archimate@2 card, zone or junction. */
+export interface ArchimateLinkDecoration {
+  readonly externalMark: ExternalMarkPlacement;
+  readonly focusRx?: number;
+  readonly focusCircle?: { readonly cx: number; readonly cy: number; readonly r: number };
+}
+
+type Box4 = readonly [number, number, number, number];
+
+function overlapArea(a: Box4, b: Box4): number {
+  const w = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]));
+  const h = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  return w * h;
+}
+
+/**
+ * Choose a measured free corner inside an archimate@2 silhouette for the decorative
+ * external-link arrow so it never overlaps the ArchiMate corner icon, zone tab or text.
+ */
+export function archimateLinkDecoration(input: ArchimateSparxNodeInput): ArchimateLinkDecoration | undefined {
+  const entity = archimateEntityOf(input.document, input.entity);
+  const visual = entity === undefined ? undefined : archimateVisualOf(input.document, entity);
+  if (entity === undefined || visual === undefined) return undefined;
+  if (visual.operator !== undefined) {
+    return {
+      externalMark: { x: 13.5, y: 0.5, size: 6, stroke: archimateToken("junctionBorder", "#0f172a") },
+      focusCircle: { cx: 10, cy: 10, r: 9 },
+    };
+  }
+  const { width: w, height: h } = input;
+  const paint = archimateLayerPaint(visual.layer);
+  if (visual.grouping || input.zone === true) {
+    const laid = layoutZoneText(input, entity);
+    const size = Math.max(8, Math.min(12, Math.min(w, h) - 8));
+    const inset = Math.min(g.inset, Math.max(2, Math.floor((Math.min(w, h) - size) / 2)));
+    const topRightX = w - inset - size;
+    const fitsBesideTab = laid.tabWidth + 6 <= topRightX;
+    return {
+      externalMark: {
+        x: r1(topRightX),
+        y: r1(fitsBesideTab ? inset : h - inset - size),
+        size: r1(size),
+        stroke: paint.icon,
+      },
+      focusRx: 2,
+    };
+  }
+  const laid = layoutCardText(input, entity, visual);
+  const { geo, kicker, title, desc } = laid;
+  const { sil, hdr, kickY, iy } = laid.box;
+  const [x0, y0, x1, y1] = sil.face;
+  const size = Math.max(8, Math.min(12, Math.min(x1 - x0, y1 - y0) - 8));
+  const inset = Math.min(geo.inset, Math.max(2, Math.floor((Math.min(x1 - x0, y1 - y0) - size) / 2)));
+  const ix = x1 - geo.inset - geo.icon - sil.ir;
+  const cx = (x0 + x1) / 2;
+  const px = pxOf(input.measure);
+  const obstacles: Box4[] = [
+    [ix - 2, iy - 2, ix + geo.icon + 2, iy + geo.icon + 2],
+  ];
+  const kickerWidthOf = withLetterSpacing(px("kicker", geo.kicker.size, false));
+  kicker.forEach((line, index) => {
+    if (line === "") return;
+    const lw = kickerWidthOf(line);
+    const top = kickY + index * geo.kicker.lineHeight;
+    obstacles.push([cx - lw / 2 - 2, top, cx + lw / 2 + 2, top + geo.kicker.lineHeight]);
+  });
+  let y = laid.top;
+  const titleWidthOf = px("title", geo.title.size, true);
+  for (const line of title) {
+    if (line !== "") {
+      const lw = titleWidthOf(line);
+      obstacles.push([cx - lw / 2 - 2, y, cx + lw / 2 + 2, y + geo.title.lineHeight]);
+    }
+    y += geo.title.lineHeight;
+  }
+  if (desc.length > 0) y += 4;
+  const descWidthOf = px("body", geo.desc.size, false);
+  for (const line of desc) {
+    if (line !== "") {
+      const lw = descWidthOf(line);
+      obstacles.push([cx - lw / 2 - 2, y, cx + lw / 2 + 2, y + geo.desc.lineHeight]);
+    }
+    y += geo.desc.lineHeight;
+  }
+  const bottomY = visual.shape === "rect-double-band" ? h - 12 - size / 2 : y1 - inset - size;
+  const topY = hdr ? Math.max(2, (geo.band - size) / 2) : y0 + inset;
+  const candidates: readonly { readonly x: number; readonly y: number }[] = [
+    { x: visual.shape === "rect-double-band" ? w - inset - size : x1 - inset - size, y: bottomY },
+    { x: x0 + inset, y: topY },
+    { x: x0 + inset, y: bottomY },
+  ];
+  let best = candidates[0]!;
+  let bestOverlap = Number.POSITIVE_INFINITY;
+  for (const candidate of candidates) {
+    const box: Box4 = [candidate.x, candidate.y, candidate.x + size, candidate.y + size];
+    const total = obstacles.reduce((sum, obstacle) => sum + overlapArea(box, obstacle), 0);
+    if (total === 0) {
+      best = candidate;
+      bestOverlap = 0;
+      break;
+    }
+    if (total < bestOverlap) {
+      best = candidate;
+      bestOverlap = total;
+    }
+  }
+  const focusRx =
+    visual.shape === "rect-rounded"
+      ? Math.max(2, Math.min(visual.icon === "service" || visual.icon === "event" ? geo.pill : geo.round, h / 2) - 2)
+      : 3;
+  return {
+    externalMark: { x: r1(best.x), y: r1(best.y), size: r1(size), stroke: paint.icon },
+    focusRx,
+  };
+}
+
 /** One archimate@2 element, translate-ready: silhouette, icon, type label, name and optional description. */
 export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string {
   const entity = archimateEntityOf(input.document, input.entity);
   const visual = entity === undefined ? undefined : archimateVisualOf(input.document, entity);
   if (entity === undefined || visual === undefined) return "";
-  if (visual.grouping || input.zone === true) return renderGroupingZone(input, entity, visual);
-  if (visual.operator !== undefined) {
+  let cardSvg: string;
+  if (visual.grouping || input.zone === true) {
+    cardSvg = renderGroupingZone(input, entity, visual);
+  } else if (visual.operator !== undefined) {
     const ink = archimateToken("junctionBorder", "#0f172a");
     const circle = visual.operator === "or"
       ? `<circle cx="10" cy="10" r="9" fill="${archimateToken("junctionFill", "#ffffff")}" stroke="${ink}" stroke-width="2.5"/>`
       : `<circle cx="10" cy="10" r="10" fill="${ink}"/>`;
-    return `<g class="st-diagramArchimateCard" data-archimate-type="junction" data-archimate-shape="circle-junction" data-archimate-operator="${visual.operator}">${circle}</g>`;
+    cardSvg = `<g class="st-diagramArchimateCard" data-archimate-type="junction" data-archimate-shape="circle-junction" data-archimate-operator="${visual.operator}">${circle}</g>`;
+  } else {
+    const { width: w, height: h } = input;
+    const paint = archimateLayerPaint(visual.layer);
+    const laid = layoutCardText(input, entity, visual);
+    const { geo, kicker, title, desc } = laid;
+    const { iy, kickY } = laid.box;
+    const sil = silhouette(geo, visual, entity.type, w, h, paint.fill, paint.border);
+    const [x0, , x1] = sil.face;
+    const ix = x1 - geo.inset - geo.icon - sil.ir;
+    const cx = (x0 + x1) / 2;
+    let y = laid.top;
+    const base = (top: number, lh: number, size: number) => r1(top + lh / 2 + size * 0.35);
+    let svg = sil.d;
+    const glyph = archimateSparxIconPath(visual.icon ?? "");
+    const iconPath = glyph === undefined ? undefined : entity.type === "representation" ? glyph + "M1.5 5.5h13" : glyph;
+    if (iconPath !== undefined) {
+      svg += `<g class="st-diagramArchimate-icon" data-archimate-icon="${esc(visual.icon ?? "")}" data-archimate-icon-x="${r1(ix)}" data-archimate-icon-y="${r1(iy)}" transform="translate(${r1(ix)} ${r1(iy)}) scale(${geo.icon / 16})" aria-hidden="true"><path d="${iconPath}" fill="none" stroke="${paint.icon}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    }
+    let body = kicker.map((line, index) => `<text data-archimate-role="kicker" x="${r1(cx)}" y="${base(kickY + index * geo.kicker.lineHeight, geo.kicker.lineHeight, geo.kicker.size)}" font-size="${geo.kicker.size}" letter-spacing="0.5" fill="${paint.icon}">${esc(line)}</text>`).join("");
+    for (const line of title) {
+      body += `<text data-archimate-role="title" x="${r1(cx)}" y="${base(y, geo.title.lineHeight, geo.title.size)}" font-size="${geo.title.size}" font-weight="650" fill="${paint.ink}">${esc(line)}</text>`;
+      y += geo.title.lineHeight;
+    }
+    if (desc.length > 0) y += 4;
+    for (const line of desc) {
+      body += `<text data-archimate-role="body" x="${r1(cx)}" y="${base(y, geo.desc.lineHeight, geo.desc.size)}" font-size="${geo.desc.size}" fill="${paint.ink}" fill-opacity="0.85">${esc(line)}</text>`;
+      y += geo.desc.lineHeight;
+    }
+    cardSvg = `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-card="${w}x${h}" data-archimate-header="${geo.band}"${truncationAttr(laid.overflow)}>${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g></g>`;
   }
-  const { width: w, height: h } = input;
-  const paint = archimateLayerPaint(visual.layer);
-  const laid = layoutCardText(input, entity, visual);
-  const { geo, kicker, title, desc } = laid;
-  const { iy, kickY } = laid.box;
-  const sil = silhouette(geo, visual, entity.type, w, h, paint.fill, paint.border);
-  const [x0, , x1] = sil.face;
-  const ix = x1 - geo.inset - geo.icon - sil.ir;
-  const cx = (x0 + x1) / 2;
-  let y = laid.top;
-  const base = (top: number, lh: number, size: number) => r1(top + lh / 2 + size * 0.35);
-  let svg = sil.d;
-  const glyph = archimateSparxIconPath(visual.icon ?? "");
-  const iconPath = glyph === undefined ? undefined : entity.type === "representation" ? glyph + "M1.5 5.5h13" : glyph;
-  if (iconPath !== undefined) {
-    svg += `<g class="st-diagramArchimate-icon" data-archimate-icon="${esc(visual.icon ?? "")}" data-archimate-icon-x="${r1(ix)}" data-archimate-icon-y="${r1(iy)}" transform="translate(${r1(ix)} ${r1(iy)}) scale(${geo.icon / 16})" aria-hidden="true"><path d="${iconPath}" fill="none" stroke="${paint.icon}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-  }
-  let body = kicker.map((line, index) => `<text data-archimate-role="kicker" x="${r1(cx)}" y="${base(kickY + index * geo.kicker.lineHeight, geo.kicker.lineHeight, geo.kicker.size)}" font-size="${geo.kicker.size}" letter-spacing="0.5" fill="${paint.icon}">${esc(line)}</text>`).join("");
-  for (const line of title) {
-    body += `<text data-archimate-role="title" x="${r1(cx)}" y="${base(y, geo.title.lineHeight, geo.title.size)}" font-size="${geo.title.size}" font-weight="650" fill="${paint.ink}">${esc(line)}</text>`;
-    y += geo.title.lineHeight;
-  }
-  if (desc.length > 0) y += 4;
-  for (const line of desc) {
-    body += `<text data-archimate-role="body" x="${r1(cx)}" y="${base(y, geo.desc.lineHeight, geo.desc.size)}" font-size="${geo.desc.size}" fill="${paint.ink}" fill-opacity="0.85">${esc(line)}</text>`;
-    y += geo.desc.lineHeight;
-  }
-  return `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-card="${w}x${h}" data-archimate-header="${geo.band}"${truncationAttr(laid.overflow)}>${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g></g>`;
+  if (input.link === undefined) return cardSvg;
+  const decoration = archimateLinkDecoration(input);
+  const width = visual.operator !== undefined ? 20 : input.width;
+  const height = visual.operator !== undefined ? 20 : input.height;
+  return wrapSvgNodeWithLink(cardSvg, {
+    link: input.link,
+    rect: { x: 0, y: 0, width, height },
+    ...(decoration?.focusRx === undefined ? {} : { focusRx: decoration.focusRx }),
+    ...(decoration?.focusCircle === undefined ? {} : { focusCircle: decoration.focusCircle }),
+    ...(decoration?.externalMark === undefined ? {} : { externalMark: decoration.externalMark }),
+    ...(input.linkPolicy === undefined ? {} : { policy: input.linkPolicy }),
+    entityId: input.entity,
+  });
 }
 
 const truncationAttr = (overflow: readonly ArchimateTextOverflow[]) =>
