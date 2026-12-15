@@ -139,7 +139,7 @@ import {
   type LinkLegendEdgeInput,
   type SceneLinkLegend,
 } from "../presentation/linkLegend.js";
-import { LABEL_CLEARANCE_REFERENCE_SCALE, pad, placePackedLabel } from "./labels.js";
+import { LABEL_CLEARANCE_REFERENCE_SCALE, pad, placePackedLabel, wrapEdgeLabelWords } from "./labels.js";
 import {
   CONTENT_INSET,
   DEFAULT_ALLOCATED_LINES,
@@ -3298,35 +3298,8 @@ function layoutMeasuredPass(
     const overviewLabelSizeAt = (zoom: number): number => straightBaseLabelSize * zoom < MIN_R7_EDGE_LABEL_CSS_PX * 1.02
       ? Math.ceil(MIN_R7_EDGE_LABEL_CSS_PX * 1.02 / zoom * 64) / 64
       : straightBaseLabelSize;
-    const wrapStraightLabel = (text: string, measureWidth: (line: string) => number, maxWidth: number): string[] => {
-      const words = text.split(/\s+/).filter(Boolean);
-      if (words.length < 2) return [text];
-      const greedy = (width: number): string[] => {
-        const lines: string[] = [];
-        let current = words[0]!;
-        for (const word of words.slice(1)) {
-          const candidate = `${current} ${word}`;
-          if (measureWidth(candidate) <= width) current = candidate;
-          else { lines.push(current); current = word; }
-        }
-        lines.push(current);
-        return lines;
-      };
-      const atMax = greedy(maxWidth);
-      if (atMax.length <= 3) return atMax;
-      const longestWord = Math.max(...words.map((word) => measureWidth(word)));
-      const oneLine = measureWidth(words.join(" "));
-      if (!Number.isFinite(longestWord) || !Number.isFinite(oneLine) || oneLine >= Number.MAX_SAFE_INTEGER) {
-        return atMax;
-      }
-      let lo = Math.ceil(longestWord);
-      let hi = Math.ceil(oneLine);
-      while (lo < hi) {
-        const mid = Math.floor(lo + (hi - lo) / 2);
-        if (greedy(mid).length <= 3) hi = mid; else lo = mid + 1;
-      }
-      return greedy(lo);
-    };
+    const wrapStraightLabel = (text: string, measureWidth: (line: string) => number, maxWidth: number): string[] =>
+      wrapEdgeLabelWords(text, measureWidth, maxWidth, 3);
     const hasAuthoredGapHint = (horizontal: boolean): boolean => {
       if ((horizontal ? hints.cardGapX : hints.cardGapY) !== undefined) return true;
       const visit = (group: LayoutGroup): boolean => group.gapAfter !== undefined || group.items.some((item) => isLayoutGroup(item) && visit(item));

@@ -1717,40 +1717,28 @@ export function routeEdges(input: {
             if (blockedElbow !== undefined && blockedElbow[j * nx + i] === 1) continue;
             if (i === si && j === sj && violatesFixedSegment(request.start, startPoint)) continue;
           }
+          const selfParallel = (horiz: boolean, coord: number, lo: number, hi: number): boolean => {
+            for (const [a, b] of [[request.start, startPoint], [endPoint, request.end]] as const) {
+              const ac = horiz ? a.y : a.x, bc = horiz ? b.y : b.x;
+              const a0 = horiz ? a.x : a.y, b0 = horiz ? b.x : b.y;
+              if (Math.abs(ac - bc) <= SPACING_EPS && Math.abs(a0 - b0) > SPACING_EPS) {
+                const gap = Math.abs(coord - ac);
+                if (gap > SPACING_EPS && gap < routeSpacing - SPACING_EPS
+                  && Math.min(hi, Math.max(a0, b0)) - Math.max(lo, Math.min(a0, b0)) > SPACING_EPS) return true;
+              }
+            }
+            return false;
+          };
           if (nh % 2 === 0) {
             const ui = Math.min(i, ni);
             if (strictUnitH !== undefined && strictUnitH[j * nx + ui] === 1) continue;
             if (i === si && j === sj && nh === startHeading && violatesFixedH(j, request.start.x, startPoint.x)) continue;
-            const y = ys[j]!, xLo = xs[ui]!, xHi = xs[ui + 1]!;
-            let selfHConflict = false;
-            for (const [a, b] of [[request.start, startPoint], [endPoint, request.end]] as const) {
-              if (Math.abs(a.y - b.y) <= SPACING_EPS && Math.abs(a.x - b.x) > SPACING_EPS) {
-                const gap = Math.abs(y - a.y);
-                if (gap > SPACING_EPS && gap < routeSpacing - SPACING_EPS
-                  && Math.min(xHi, Math.max(a.x, b.x)) - Math.max(xLo, Math.min(a.x, b.x)) > SPACING_EPS) {
-                  selfHConflict = true;
-                  break;
-                }
-              }
-            }
-            if (selfHConflict) continue;
+            if (selfParallel(true, ys[j]!, xs[ui]!, xs[ui + 1]!)) continue;
           } else {
             const uj = Math.min(j, nj);
             if (strictUnitV !== undefined && strictUnitV[uj * nx + i] === 1) continue;
             if (i === si && j === sj && nh === startHeading && violatesFixedV(i, request.start.y, startPoint.y)) continue;
-            const x = xs[i]!, yLo = ys[uj]!, yHi = ys[uj + 1]!;
-            let selfVConflict = false;
-            for (const [a, b] of [[request.start, startPoint], [endPoint, request.end]] as const) {
-              if (Math.abs(a.x - b.x) <= SPACING_EPS && Math.abs(a.y - b.y) > SPACING_EPS) {
-                const gap = Math.abs(x - a.x);
-                if (gap > SPACING_EPS && gap < routeSpacing - SPACING_EPS
-                  && Math.min(yHi, Math.max(a.y, b.y)) - Math.max(yLo, Math.min(a.y, b.y)) > SPACING_EPS) {
-                  selfVConflict = true;
-                  break;
-                }
-              }
-            }
-            if (selfVConflict) continue;
+            if (selfParallel(false, xs[i]!, ys[uj]!, ys[uj + 1]!)) continue;
           }
         } else if (!allowCrossPairOverlap) {
           if (i === si && j === sj && nh === startHeading && overlapsAnyFixedSegment(request.start, startPoint)) continue;

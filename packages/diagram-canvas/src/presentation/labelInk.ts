@@ -123,56 +123,30 @@ export function exposedInkSegments(
   occluders: readonly InkOccluder[],
   halfStroke: number,
 ): readonly InkSegment[] {
-  if (occluders.length === 0) return [[a, b]];
-  const segMinX = a.x < b.x ? a.x : b.x;
-  const segMaxX = a.x > b.x ? a.x : b.x;
-  const segMinY = a.y < b.y ? a.y : b.y;
-  const segMaxY = a.y > b.y ? a.y : b.y;
   let pieces: InkSegment[] = [[a, b]];
-  for (let i = 0; i < occluders.length; i++) {
-    const occluder = occluders[i]!;
+  for (const occluder of occluders) {
     // The stroke disappears where its centreline is deeper than half a stroke
     // under the surface, so the interior shrinks by `halfStroke` — inward from
     // every side of a rectangle, and inward from a corner disk's rim.
-    let interior: InkOccluder;
-    if ("radius" in occluder) {
-      const r = occluder.radius - halfStroke;
-      if (!(r > 0)) continue;
-      if (segMaxX < occluder.x - r || segMinX > occluder.x + r || segMaxY < occluder.y - r || segMinY > occluder.y + r) {
-        continue;
-      }
-      interior = { x: occluder.x, y: occluder.y, radius: r };
-    } else {
-      const ix = occluder.x + halfStroke;
-      const iy = occluder.y + halfStroke;
-      const iw = occluder.width - 2 * halfStroke;
-      const ih = occluder.height - 2 * halfStroke;
-      if (!(iw > 0 && ih > 0)) continue;
-      if (segMaxX < ix || segMinX > ix + iw || segMaxY < iy || segMinY > iy + ih) {
-        continue;
-      }
-      interior = { x: ix, y: iy, width: iw, height: ih };
-    }
-    let next: InkSegment[] | undefined;
-    for (let j = 0; j < pieces.length; j++) {
-      const piece = pieces[j]!;
-      const [from, to] = piece;
+    const interior: InkOccluder = "radius" in occluder
+      ? { x: occluder.x, y: occluder.y, radius: occluder.radius - halfStroke }
+      : {
+          x: occluder.x + halfStroke,
+          y: occluder.y + halfStroke,
+          width: occluder.width - 2 * halfStroke,
+          height: occluder.height - 2 * halfStroke,
+        };
+    if ("radius" in interior ? !(interior.radius > 0) : !(interior.width > 0 && interior.height > 0)) continue;
+    pieces = pieces.flatMap(([from, to]) => {
       const interval = clipToOccluder(interior, from, to);
-      if (interval === undefined) {
-        if (next) next.push(piece);
-        continue;
-      }
-      if (!next) next = pieces.slice(0, j);
+      if (interval === undefined) return [[from, to] as InkSegment];
       const [enter, leave] = interval;
-      const dx = to.x - from.x;
-      const dy = to.y - from.y;
-      if (enter > 0) next.push([from, { x: from.x + enter * dx, y: from.y + enter * dy }]);
-      if (leave < 1) next.push([{ x: from.x + leave * dx, y: from.y + leave * dy }, to]);
-    }
-    if (next) {
-      if (next.length === 0) return [];
-      pieces = next;
-    }
+      const at = (t: number): Vec2 => ({ x: from.x + t * (to.x - from.x), y: from.y + t * (to.y - from.y) });
+      return [
+        ...(enter > 0 ? [[from, at(enter)] as InkSegment] : []),
+        ...(leave < 1 ? [[at(leave), to] as InkSegment] : []),
+      ];
+    });
   }
   return pieces;
 }
