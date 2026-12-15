@@ -51,6 +51,14 @@ function collectFromScene(scene: unknown, found: Set<ProfilePainterKey>): void {
   }
 }
 
+/** Collect lazy painter chunk keys required by a single diagram section and its optional companion scene. */
+export function collectSectionProfilePainters(section: unknown, companion?: unknown): readonly ProfilePainterKey[] {
+  const found = new Set<ProfilePainterKey>();
+  if (isRecord(section) && section.scene !== undefined) collectFromScene(section.scene, found);
+  if (isRecord(companion) && companion.scene !== undefined) collectFromScene(companion.scene, found);
+  return PROFILE_PAINTER_KEYS.filter((key) => found.has(key));
+}
+
 /** Collect every lazy painter chunk key required by a Focus dossier document and its optional views companion. */
 export function collectDossierProfilePainters(document: unknown, views?: unknown): readonly ProfilePainterKey[] {
   const found = new Set<ProfilePainterKey>();

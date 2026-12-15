@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { copyFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { build, normalizePath } from "vite";
 import { createProfilePainterBridge } from "@sentropic/diagram-canvas/profile-painters";
@@ -310,7 +310,7 @@ for (const { key, entryCode } of painterSpecs) {
   const relPath = `renderer/painters/${key}.js`;
   const absPath = join(kitDir, relPath);
   writeFileSync(absPath, wrapped, "utf8");
-  const loadedMod = await import(`${new URL(`file://${absPath}`).href}?v=${Date.now()}`);
+  const loadedMod = await import(`${pathToFileURL(absPath).href}?v=${Date.now()}`);
   const instantiated = loadedMod.default(bridgeSchema);
   if (instantiated === null || typeof instantiated !== "object" || Object.keys(instantiated).length === 0) {
     throw new Error(`Focus kit painter "${key}" factory returned empty exports`);
@@ -370,12 +370,12 @@ const totalRawBytes = files.reduce((sum, file) => sum + file.size, 0);
 const totalGzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
 
 // Base kit budget (index.html + renderer/dossier.css + renderer/dossier.js):
-// Measured after splitting the 5 profile painters out of the base chunk:
-// 1,296,154 raw / 336,376 gzip locally (down from 1,461,236 raw / 391,032 gzip).
-// Each cap is ceil(measured / 1024) + 2 KiB, giving a 2.2 KiB margin on raw
-// (2,278 bytes spare) and 2.5 KiB locally on gzip (1,387 bytes spare even
-// against the +1,181-byte CI zlib delta recorded on earlier readings).
-const baseRawBudget = 1268 * 1024;
+// Measured after splitting the 5 profile painters out of the base chunk and
+// isolating offline/HTTP painter failures per diagram:
+// ~1,298 KiB raw / ~337 KiB gzip locally (down from 1,461,236 raw / 391,032 gzip).
+// Each cap is ceil(measured / 1024) + 2 KiB, giving a ~2 KiB margin on raw
+// and ~1.9 KiB locally on gzip (above the +1,181-byte CI zlib delta).
+const baseRawBudget = 1270 * 1024;
 const baseGzipBudget = 331 * 1024;
 if (baseRawBytes > baseRawBudget || baseGzipBytes > baseGzipBudget) {
   throw new Error(

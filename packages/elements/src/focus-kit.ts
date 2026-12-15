@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { ProfilePainterKey } from "@sentropic/diagram-canvas/profile-painters";
 import { assertFocusDocument } from "@sentropic/focus/validate";
 import { diagramFallbackUrl } from "./focus-diagrams/diagram-svg.js";
 import { prepareDossierDiagramFromViews, validateDossierViews } from "./focus-diagrams/dossier-views.js";
@@ -12,8 +15,14 @@ export interface StandaloneDossier {
   readonly views?: string;
 }
 
+const KIT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "focus-kit");
+
 function readKit(path: string): string {
-  return readFileSync(new URL(`./focus-kit/${path}`, import.meta.url), "utf8").replace(/\r\n?/g, "\n");
+  try {
+    return readFileSync(join(KIT_ROOT, path), "utf8").replace(/\r\n?/g, "\n");
+  } catch (error) {
+    throw new Error(`Focus kit standalone assembly is missing required asset "${path}"`, { cause: error });
+  }
 }
 
 function cspHash(text: string): string {
@@ -39,16 +48,21 @@ function noscriptDiagrams({ document, manifest, views }: StandaloneDossier): str
   }
 }
 
-function standalonePainters({ document, views }: StandaloneDossier): readonly string[] {
+function collectStandalonePainterKeys({ document, views }: StandaloneDossier): readonly ProfilePainterKey[] {
   try {
     const parsedDoc: unknown = JSON.parse(document);
     const parsedViews: unknown = views === undefined ? undefined : JSON.parse(views);
-    return collectDossierProfilePainters(parsedDoc, parsedViews).map((key) =>
-      readKit(`renderer/painters/${key}.js`).replace(/<\/script/gi, "<\\/script"),
-    );
+    return collectDossierProfilePainters(parsedDoc, parsedViews);
   } catch {
+    // Keep assembling invalid JSON documents so the browser can report its usual error.
     return [];
   }
+}
+
+function standalonePainters(input: StandaloneDossier): readonly string[] {
+  return collectStandalonePainterKeys(input).map((key) =>
+    readKit(`renderer/painters/${key}.js`).replace(/<\/script/gi, "<\\/script"),
+  );
 }
 
 /** Inline the packaged renderer and canonical input bytes for a file:// reader. */
