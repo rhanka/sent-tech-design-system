@@ -187,8 +187,16 @@ export {
   renderArchimateShaftsByOccurrence,
   renderArchimateSparxCard,
 } from "./archimate-sparx.js";
-export { ARCHIMATE_LEGIBLE_PX, archimateLegibleType, fitArchimateSheet } from "./archimate-sheet.js";
-export type { ArchimateSheetCard, ArchimateSheetFit, ArchimateSheetFitInput } from "./archimate-sheet.js";
+export { ARCHIMATE_LEGIBLE_PX, ARCHIMATE_SHEET_MIN_GAP, ARCHIMATE_SHEET_SCALE, archimateLegibleType, fitArchimateSheet, routeArchimateSheet } from "./archimate-sheet.js";
+export type {
+  ArchimateSheetCard,
+  ArchimateSheetCrowdedSide,
+  ArchimateSheetFit,
+  ArchimateSheetFitInput,
+  ArchimateSheetRelation,
+  ArchimateSheetRouteInput,
+  ArchimateSheetRoutes,
+} from "./archimate-sheet.js";
 export type {
   ArchimateEdgeDiagnostic,
   ArchimateEdgePaint,
