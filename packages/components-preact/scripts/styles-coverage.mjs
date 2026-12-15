@@ -99,12 +99,76 @@ function stripAttributeSelectors(selector) {
 }
 
 /**
+ * One CSS escape at `text[start]` (a `\`): either `\` + one character, or `\` +
+ * one to six hex digits, optionally followed by the whitespace that ends them.
+ * Returns the character it stands for and the index just past it, so a tokenizer
+ * reads `.foo\\.st-fake` and `.foo\\2e st-fake` as the single identifier
+ * `foo.st-fake` — which names no component class — instead of as a class
+ * boundary followed by a `st-fake` that no rule of the stylesheet ever defines.
+ */
+function readCssEscape(text, start) {
+  let index = start + 1;
+  if (!/[0-9a-fA-F]/.test(text[index] ?? "")) {
+    return { value: text[index] ?? "", end: index + 1 };
+  }
+  let hex = "";
+  while (hex.length < 6 && /[0-9a-fA-F]/.test(text[index] ?? "")) {
+    hex += text[index];
+    index += 1;
+  }
+  if (/\\s/.test(text[index] ?? "")) index += 1;
+  const code = Number.parseInt(hex, 16);
+  return { value: code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "\\uFFFD", end: index };
+}
+
+/**
+ * The class names a selector really names, CSS-escape aware. A backslash escapes
+ * what follows it, so the escaped dot of `.foo\\.st-fake` belongs to the
+ * identifier `foo.st-fake` and starts no selector; the regex this replaced read
+ * it as a class separator and registered a `st-fake` class the stylesheet never
+ * defines, which is enough to make the coverage gate pass over a component that
+ * has no rule.
+ */
+function selectorClasses(selector) {
+  const names = [];
+  let index = 0;
+  while (index < selector.length) {
+    if (selector[index] === "\\") {
+      index = readCssEscape(selector, index).end;
+      continue;
+    }
+    if (selector[index] !== ".") {
+      index += 1;
+      continue;
+    }
+    index += 1;
+    let name = "";
+    while (index < selector.length) {
+      if (selector[index] === "\\") {
+        const escape = readCssEscape(selector, index);
+        name += escape.value;
+        index = escape.end;
+        continue;
+      }
+      // An unescaped `.`, `[`, `:`, `>`… ends the identifier. Everything else,
+      // non-ASCII included, belongs to it.
+      if (!/[A-Za-z0-9_-]/.test(selector[index]) && selector.charCodeAt(index) < 0x80) break;
+      name += selector[index];
+      index += 1;
+    }
+    if (name !== "") names.push(name);
+  }
+  return names;
+}
+
+/**
  * The stylesheet, parsed: every selector prelude, and the `st-` classes those
  * selectors name. Comments are removed first — a rule that only exists in prose
  * styles nothing — at-rule preludes (`@layer st-icon`, `@media …`) are kept out
- * of the selector list while the rules INSIDE them are read normally, and
- * attribute selectors (`[attr=".st-…"]`) are stripped so class-shaped strings
- * inside them never count as class selectors.
+ * of the selector list while the rules INSIDE them are read normally, attribute
+ * selectors (`[attr=".st-…"]`) are stripped so class-shaped strings inside them
+ * never count as class selectors, and class names are tokenized with CSS escape
+ * rules so an escaped dot never splits an identifier into a class of its own.
  */
 export function parseStylesheet(css) {
   const selectors = [];
@@ -150,8 +214,9 @@ export function parseStylesheet(css) {
   }
   const classes = new Set();
   for (const selector of selectors) {
-    const bare = stripAttributeSelectors(selector);
-    for (const match of bare.matchAll(/\.(st-[A-Za-z0-9_-]+)/g)) classes.add(match[1]);
+    for (const name of selectorClasses(stripAttributeSelectors(selector))) {
+      if (COMPONENT_CLASS.test(name)) classes.add(name);
+    }
   }
   return { selectors, classes, blocks: new Set([...classes].map(block)) };
 }

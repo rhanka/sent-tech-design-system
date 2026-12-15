@@ -74,11 +74,22 @@ export function moduleSpecifiers(repoRoot, text) {
   const add = (specifier) => {
     if (typeof specifier === "string" && !found.includes(specifier)) found.push(specifier);
   };
+  /**
+   * The literal behind any number of parentheses. `import(("lucide-vue-next"),
+   * {})` parses as a ParenthesisedExpression around the string, not as a string,
+   * so a literal test that does not unwrap first reads no specifier at all — and
+   * that is how one dependency escaped both the reachable and the orphan audit.
+   */
+  const unwrap = (expression) => {
+    let current = expression;
+    while (current && ts.isParenthesizedExpression(current)) current = current.expression;
+    return current;
+  };
   const visit = (node) => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       if (node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) add(node.moduleSpecifier.text);
     } else if (ts.isCallExpression(node) && node.arguments.length >= 1) {
-      const argument = node.arguments[0];
+      const argument = unwrap(node.arguments[0]);
       const dynamic = node.expression.kind === ts.SyntaxKind.ImportKeyword;
       const required = ts.isIdentifier(node.expression) && node.expression.text === "require" && node.arguments.length === 1;
       if ((dynamic || required) && ts.isStringLiteralLike(argument)) add(argument.text);

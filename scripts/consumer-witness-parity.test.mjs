@@ -20,7 +20,8 @@
  * needs no browser: it checks the comparison, and CI runs the witnesses.
  */
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
@@ -34,7 +35,8 @@ import {
   plan,
   portsOfWorkspaces,
   validateReportIdentity,
-  witnessFor
+  witnessFor,
+  witnessRun
 } from "./consumer-witness/parity.mjs";
 
 /**
@@ -189,6 +191,30 @@ test("the runner resolves a witness per port, svelte from its own package", () =
     ]);
   }
   assert.equal(path.isAbsolute(witnessFor("react").script), true);
+});
+
+test("a stale report under a reused --out is not read as this run's measurement", async () => {
+  // The reproduction: a `--out` directory a previous run filled, a witness that
+  // writes nothing at all, and the old JSON whose identity matches the run. The
+  // table used to score that as a green row off a report the run never produced.
+  const work = mkdtempSync(path.join(tmpdir(), "st-parity-stale-"));
+  try {
+    const [run] = plan({ ports: ["react"], modes: ["vite"], outDir: work });
+    writeFileSync(run.json, JSON.stringify({ mode: "vite", chevron: row("react", false, "2.25px") }));
+    assert.equal(existsSync(run.json), true);
+
+    const { report, identityProblems, failed } = await witnessRun(run, {
+      // A no-op witness: exits 0, writes no report.
+      spawnWitness: async () => ({ code: 0, signal: null, stdout: "", stderr: "", ms: 1 })
+    });
+
+    assert.equal(existsSync(run.json), false, "the previous run's report must be removed before the witness spawns");
+    assert.equal(report, null, "a witness that wrote no report has no measurement");
+    assert.deepEqual(identityProblems, []);
+    assert.equal(failed, true, "no report is a failed run, not a row the comparison can read");
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 });
 
 test("a report whose mode or chevron.port disagrees with the requested run fails", () => {

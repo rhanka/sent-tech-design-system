@@ -291,6 +291,28 @@ function readReport(file) {
   }
 }
 
+/**
+ * Run one witness and read the report it wrote.
+ *
+ * The report file is removed BEFORE the spawn. `--out` can name a directory a
+ * previous run already filled (a local re-run, a retried job), and a stale JSON
+ * whose identity happens to match this `(port, mode)` would otherwise be read as
+ * this run's measurement: a witness that wrote nothing at all would score green
+ * on a report it did not produce. Removing it first makes "the witness wrote no
+ * report" a failure again, whatever `--out` held.
+ */
+export async function witnessRun(run, { spawnWitness = runWitness } = {}) {
+  rmSync(run.json, { force: true });
+  const result = await spawnWitness(run);
+  const report = readReport(run.json);
+  return {
+    result,
+    report,
+    identityProblems: report ? validateReportIdentity(run, report) : [],
+    failed: result.code !== 0 || !report
+  };
+}
+
 async function main() {
   const args = parseArgs(process.argv);
 
@@ -320,14 +342,11 @@ async function main() {
   const startedAt = Date.now();
   for (const run of runs) {
     const label = `${run.port}/${run.mode}`;
-    const result = await runWitness(run);
-    const report = readReport(run.json);
-    const identityProblems = report ? validateReportIdentity(run, report) : [];
+    const { result, report, identityProblems, failed } = await witnessRun(run);
     for (const problem of identityProblems) problems.push(problem);
     if (report && identityProblems.length === 0) {
       rows.push({ port: run.port, mode: run.mode, chevron: report.chevron ?? null, report });
     }
-    const failed = result.code !== 0 || !report;
     if (failed) {
       problems.push(`${label}: witness ${result.signal ? `killed by ${result.signal}` : `exited ${result.code}`} after ${result.ms} ms`);
       const tail = `${result.stdout}\n${result.stderr}`.trim().split("\n").slice(-40).join("\n");
