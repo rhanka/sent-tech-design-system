@@ -18,6 +18,9 @@
  * Cards never leave their group, groups never leave their band, the cells of a group stay the
  * cells of that group: the sheet keeps its shape, its columns and its frames.
  *
+ * A card the host pins (`pinned`) keeps its cell whatever moves round it: a band, a group or a
+ * trade that would take it off that cell is not made, and the other cards are ordered round it.
+ *
  * The search is a bounded descent: each move is kept only when it lowers the demand, so the
  * result is never worse than the placement it was given by this measure, and the same input gives
  * the same output whatever the order of its records. It orders, it does not route: the routes of
@@ -53,6 +56,12 @@ export interface SheetOrderInput {
    * side by side, the cards inside their group.
    */
   readonly keep?: { readonly bands?: boolean; readonly groups?: boolean; readonly cards?: boolean };
+  /**
+   * The cards that keep the cell they were given (a cell somebody wrote): no move takes one off
+   * it — not a trade with another card, not a move of its group or of its band. An id that is not
+   * in `cells` is ignored.
+   */
+  readonly pinned?: Iterable<string>;
   /**
    * Weight of one crossing between two relations drawn straight from card to card, in the unit of
    * the demand (0 when absent: the demand alone orders the sheet).
@@ -111,6 +120,9 @@ export function orderSheetCells(input: SheetOrderInput): SheetOrder {
   const indexOf = new Map(ids.map((id, index) => [id, index]));
   const col0 = ids.map((id) => input.cells.get(id)!.col);
   const row0 = ids.map((id) => input.cells.get(id)!.row);
+  const pinnedIds = new Set(input.pinned ?? []);
+  const pinned = ids.map((id) => pinnedIds.has(id));
+  const held = ids.map((_, card) => card).filter((card) => pinned[card] === true);
 
   // ---- groups: the outer ones hold the cards, the nested ones ride with them ---------------
   const holds = (outer: SheetSpan, inner: SheetSpan): boolean =>
@@ -129,7 +141,9 @@ export function orderSheetCells(input: SheetOrderInput): SheetOrder {
   const model: ModelGroup[] = [];
   const build = (source: number, span: SheetSpan, cards: number[], free: boolean): void => {
     cards.sort(reading);
-    model.push({ source, col: span.col, row: span.row, cols: span.cols, rows: span.rows, cards, slots: cards.map((card) => [col0[card]! - span.col, row0[card]! - span.row] as const), free });
+    // Two cards at least must be free to trade their cells.
+    const tradable = cards.filter((card) => pinned[card] !== true).length > 1;
+    model.push({ source, col: span.col, row: span.row, cols: span.cols, rows: span.rows, cards, slots: cards.map((card) => [col0[card]! - span.col, row0[card]! - span.row] as const), free: free && tradable });
   };
   if (spans.length === 0) {
     const left = Math.min(...col0), top = Math.min(...row0);
@@ -212,6 +226,8 @@ export function orderSheetCells(input: SheetOrderInput): SheetOrder {
   const demand = (state: State): number => {
     spent += 1;
     realize(state);
+    // A placement that takes a pinned card off its cell is no placement of this sheet.
+    for (const card of held) if (col[card] !== col0[card] || row[card] !== row0[card]) return Number.POSITIVE_INFINITY;
     passing.fill(0);
     let length = 0;
     for (const [source, target] of ends) {
@@ -288,6 +304,7 @@ export function orderSheetCells(input: SheetOrderInput): SheetOrder {
       for (let again = true; again && spent < ORDER_BUDGET;) {
         again = false;
         for (let first = 0; first < group.cards.length; first += 1) for (let second = first + 1; second < group.cards.length; second += 1) {
+          if (pinned[state.cards[member]![first]!] === true || pinned[state.cards[member]![second]!] === true) continue;
           const list = [...state.cards[member]!];
           [list[first], list[second]] = [list[second]!, list[first]!];
           if (attempt({ ...state, cards: state.cards.map((kept, at) => (at === member ? list : kept)) })) again = improved = true;

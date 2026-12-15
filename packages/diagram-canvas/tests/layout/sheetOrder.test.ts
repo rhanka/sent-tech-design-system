@@ -142,4 +142,42 @@ describe("orderSheetCells", () => {
     expect(straight(weighed.cells)).toBe(0);
     expect(weighed.groups.map((span) => span.row)).toEqual([0, 1, 2]);
   });
+
+  it("keeps a pinned card on its cell and orders the others round it", () => {
+    const free = orderSheetCells({ cells: column, relations: far });
+    // Without a pin both ends of the long relations move.
+    expect(key(free.cells.get("a")!)).not.toBe(key(column.get("a")!));
+    const order = orderSheetCells({ cells: column, relations: far, pinned: ["a", "f"] });
+    expect(order.moved).toBe(true);
+    expect(order.cells.get("a")).toEqual(column.get("a"));
+    expect(order.cells.get("f")).toEqual(column.get("f"));
+    expect(occupied(order.cells)).toEqual(occupied(column));
+    expect(order.demand.after).toBe(demand(order.cells, far));
+    expect(order.demand.after).toBeLessThan(order.demand.before);
+    // The pins cost something: the free order is at least as low.
+    expect(free.demand.after).toBeLessThanOrEqual(order.demand.after);
+    // An id that is no card of the sheet pins nothing.
+    expect([...orderSheetCells({ cells: column, relations: far, pinned: ["zz"] }).cells]).toEqual([...free.cells]);
+  });
+
+  it("returns the placement it was given when every card is pinned", () => {
+    const order = orderSheetCells({ cells: column, relations: far, pinned: column.keys() });
+    expect(order.moved).toBe(false);
+    expect([...order.cells]).toEqual([...column].sort(([left], [right]) => (left < right ? -1 : 1)));
+  });
+
+  it("does not move a band or a group that holds a pinned card", () => {
+    const across: Relation[] = [{ source: "t1", target: "b1" }, { source: "t2", target: "b2" }, { source: "t1", target: "b2" }];
+    const free = orderSheetCells({ cells: banded, groups, relations: across });
+    // The top band and the bottom one come together: one of them moves.
+    expect(free.groups.map((span) => span.row)).not.toEqual(groups.map((span) => span.row));
+    for (const pin of ["t1", "m2", "b2"]) {
+      const order = orderSheetCells({ cells: banded, groups, relations: across, pinned: [pin] });
+      expect(order.cells.get(pin)).toEqual(banded.get(pin));
+      for (const [id, cell] of order.cells) expect(inside(cell, order.groups[id.startsWith("t") ? 0 : id.startsWith("m") ? 1 : 2]!)).toBe(true);
+    }
+    // A pin in the middle band holds the three bands: moving any of them would shift it.
+    const held = orderSheetCells({ cells: banded, groups, relations: across, pinned: ["m2"] });
+    expect(held.groups.map((span) => span.row)).toEqual(groups.map((span) => span.row));
+  });
 });

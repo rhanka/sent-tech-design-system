@@ -181,9 +181,37 @@ export interface ArchimateSheetFrame {
   readonly titleBand?: number;
   /**
    * True when the order of the cards in the frame says something (stages in time, a sequence): a
-   * sheet that orders its own grid (`arrange`) moves the frame, never a card inside it.
+   * sheet that orders its own grid (`arrange`) moves the frame, never a card inside it. It is one
+   * of the things an author wrote (`ArchimateSheetAuthored`): only the override moves these cards.
    */
   readonly ordered?: boolean;
+}
+
+/**
+ * What the author of a sheet wrote by hand, as opposed to what the host derived from its data. A
+ * sheet that orders its own grid (`arrange`) respects all of it: it orders the rest. Only the
+ * override the requester asks for (`arrange.override`) moves an authored placement, and says so.
+ * The order of the cards of one frame is declared on the frame (`ArchimateSheetFrame.ordered`).
+ * A declaration is read generously and the override strictly: in doubt the sheet respects.
+ */
+export interface ArchimateSheetAuthored {
+  /**
+   * The cards whose cell the author wrote, by id — true for every card of the sheet. Each keeps
+   * its cell: no trade, no move of its frame or of its band takes it off it.
+   */
+  readonly cells?: boolean | readonly string[];
+  /**
+   * True when the author wrote the grouping: which frames, in which band, in which order. The
+   * bands keep their order and the frames of a band theirs; the cards still trade cells inside
+   * their frame, unless `cells` or the `ordered` flag of the frame holds them.
+   */
+  readonly grouping?: boolean;
+  /**
+   * The cards the host paints a caption under, by id — true for every card. The caption keeps
+   * its card and its room: the gap under a row that holds one of these cards is never closed.
+   * The override keeps that room too: closing it would paint over the caption, not reorder it.
+   */
+  readonly captions?: boolean | readonly string[];
 }
 
 export interface ArchimateSheetRouteInput {
@@ -231,11 +259,42 @@ export interface ArchimateSheetRouteInput {
    * frames — and gives the rest back: all of it on a sheet taller than 16:9, only down to 16:9 on
    * one that reaches it, none on a sheet already as wide. The closed-up sheet is routed again and
    * kept when its routes are no worse; if they are, it is tried with one spacing more in every gap.
-   * A host that paints something of its own in a row gap (a caption under a card) keeps its rows.
+   * A host that paints a caption under a card declares it (`authored.captions`): the gap under its
+   * row keeps its room. A host that paints something else in its row gaps keeps its rows (`rows`).
    * `placed` says where every card, frame and tab stands in the result: the host paints them there.
    * Absent or false, or with `trays` false: the cards stay where the host put them.
+   *
+   * What the author wrote is respected (`authored`, and `ordered` on a frame): it never moves,
+   * the sheet orders the rest. `override: true` is the one way to have the authored cells, the
+   * authored grouping and the `ordered` frames reordered too. It is the requester's decision: it
+   * is never on by default, no other value than `true` turns it on, and nothing in the sheet
+   * implies it. `placed.override` then says it was used and `placed.overridden` what moved.
    */
-  readonly arrange?: boolean | { readonly bands?: boolean; readonly groups?: boolean; readonly cards?: boolean; readonly rows?: boolean };
+  readonly arrange?: boolean | {
+    readonly bands?: boolean;
+    readonly groups?: boolean;
+    readonly cards?: boolean;
+    readonly rows?: boolean;
+    readonly override?: boolean;
+  };
+  /**
+   * What the author of the sheet wrote by hand: the cells, the grouping, the captions. Read with
+   * `arrange` only. A host that declares nothing says that nothing on its sheet was written by
+   * hand: every card may then move.
+   */
+  readonly authored?: ArchimateSheetAuthored;
+}
+
+/** What the override moved of what the author wrote (`arrange.override`). */
+export interface ArchimateSheetOverridden {
+  /**
+   * The cards that left the place the author gave them, in the order of their ids: a card of
+   * `authored.cells` on another cell, a card of an `ordered` frame on another cell of its frame.
+   * `from` is the cell the author wrote, `to` the cell the card stands on.
+   */
+  readonly cards: readonly { readonly id: string; readonly from: SheetCell; readonly to: SheetCell }[];
+  /** The frames of an authored grouping (`authored.grouping`) that stand on other cells, by index in `frames`. */
+  readonly frames: readonly { readonly index: number; readonly from: SheetSpan; readonly to: SheetSpan }[];
 }
 
 /** Where a sheet that may order its own grid (`arrange`) put every card, frame and tab. */
@@ -252,6 +311,13 @@ export interface ArchimateSheetPlacement {
    */
   readonly cells: ReadonlyMap<string, SheetCell>;
   readonly groups: readonly SheetSpan[];
+  /**
+   * True when the requester asked for the override (`arrange.override`): the sheet was allowed to
+   * move what the author wrote. Absent otherwise: everything authored stands where it was written.
+   */
+  readonly override?: true;
+  /** With the override: the authored cards and frames it moved. Both lists empty when it moved none. */
+  readonly overridden?: ArchimateSheetOverridden;
 }
 
 /** A card side with more relation ends than it holds `spacing` apart. */
@@ -369,27 +435,46 @@ const OPPOSITE: Readonly<Record<PortSide, PortSide>> = { north: "south", south: 
  * on the order of `relations`.
  *
  * With `arrange`, the sheet first orders its own grid by the channel demand of its relations and
- * routes both placements: see `ArchimateSheetRouteInput.arrange`.
+ * routes both placements: see `ArchimateSheetRouteInput.arrange`. What the host declares as
+ * written by the author (`authored`, `ordered` frames) is respected; the override that moves it
+ * too is asked for by the requester, and reported in `placed`.
  */
 export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateSheetRoutes {
   const arrange = input.arrange;
   if (arrange === undefined || arrange === false || input.trays === false) return routePlacedSheet(input);
-  const authored = routePlacedSheet(input);
+  const given = routePlacedSheet(input);
   const grid = sheetGrid(input);
+  const flags = arrange === true ? {} : arrange;
+  // The override is the requester's word, and that word only.
+  const override = flags.override === true;
   const still: ArchimateSheetPlacement = {
     moved: false, boxes: input.boxes, frames: input.frames ?? [], barriers: input.barriers ?? [],
     cells: grid?.cells ?? new Map(), groups: grid?.groups ?? [],
+    ...(override ? { override: true as const, overridden: { cards: [], frames: [] } } : {}),
   };
-  if (grid === undefined) return { ...authored, placed: still };
-  const flags = arrange === true ? {} : arrange;
-  const keep = { bands: flags.bands === false, groups: flags.groups === false, cards: flags.cards === false };
+  if (grid === undefined) return { ...given, placed: still };
+  const authored = input.authored ?? {};
+  // In doubt the sheet respects: a list names its cards, any other declaration that is not false covers every card.
+  const listed = (declared: unknown): ReadonlySet<string> =>
+    new Set(Array.isArray(declared) ? declared.filter((id): id is string => typeof id === "string" && grid.cells.has(id)) : Boolean(declared) ? grid.cells.keys() : []);
+  const authoredCells = listed(authored.cells);
+  const captioned = listed(authored.captions);
+  const grouped = Boolean(authored.grouping);
+  const keep = {
+    bands: flags.bands === false || (grouped && !override),
+    groups: flags.groups === false || (grouped && !override),
+    cards: flags.cards === false,
+  };
+  // What the author wrote keeps its place; the override frees the cells and the order of a frame.
+  const spans = override ? grid.groups.map((span): SheetSpan => ({ col: span.col, row: span.row, cols: span.cols, rows: span.rows })) : grid.groups;
+  const pinned = override ? [] : [...authoredCells];
   const route = (placement: ArchimateSheetPlacement, bounds: Rect | undefined): ArchimateSheetRoutes =>
     routePlacedSheet({ ...input, boxes: placement.boxes, frames: placement.frames, barriers: placement.barriers, ...(bounds === undefined ? {} : { bounds }) });
-  let best = { result: authored, placed: still, score: sheetScore(authored) };
+  let best = { result: given, placed: still, score: sheetScore(given) };
   // Two orders: by the channel demand alone, then with the crossings of the straight lines weighed in.
   const tried = new Set<string>();
   for (const crossings of [0, SHEET_ORDER_CROSSING_WEIGHT]) {
-    const order = orderSheetCells({ cells: grid.cells, groups: grid.groups, relations: input.relations, keep, ...(crossings > 0 ? { crossings } : {}) });
+    const order = orderSheetCells({ cells: grid.cells, groups: spans, relations: input.relations, keep, pinned, ...(crossings > 0 ? { crossings } : {}) });
     if (!order.moved) continue;
     const signature = [...order.cells].map(([id, cell]) => `${id}:${String(cell.col)},${String(cell.row)}`).join("|");
     if (tried.has(signature)) continue;
@@ -405,7 +490,7 @@ export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateS
     const spacing = input.spacing !== undefined && input.spacing > 0 ? input.spacing : DEFAULT_ROUTE_SPACING;
     const open = best;
     for (let slack = 0; slack < SHEET_COMPACT_TRIES; slack += 1) {
-      const rows = grid.compact(open.placed, open.result.routes, spacing, slack * spacing);
+      const rows = grid.compact(open.placed, open.result.routes, spacing, slack * spacing, captioned);
       if (rows === undefined) break;
       const placement = grid.place(open.placed, rows.lines);
       const routed = route(placement, input.bounds === undefined ? undefined : { ...input.bounds, height: input.bounds.height - rows.removed });
@@ -417,7 +502,32 @@ export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateS
       }
     }
   }
-  return { ...best.result, placed: best.placed };
+  if (!override) return { ...best.result, placed: best.placed };
+  // What the override moved of what the author wrote: the requester reads it there.
+  const kept = best.placed;
+  const frameOf = (id: string): number => {
+    const cell = grid.cells.get(id)!;
+    return grid.groups.findIndex((span) => span.fixed === true && cell.col >= span.col && cell.col < span.col + span.cols && cell.row >= span.row && cell.row < span.row + span.rows);
+  };
+  const cards: { id: string; from: SheetCell; to: SheetCell }[] = [];
+  for (const id of [...grid.cells.keys()].sort()) {
+    const from = grid.cells.get(id)!, to = kept.cells.get(id)!;
+    const frame = frameOf(id);
+    const off = authoredCells.has(id) && (from.col !== to.col || from.row !== to.row);
+    // In an `ordered` frame the place of a card is its place in the frame, wherever the frame went.
+    const out = frame >= 0 && (from.col - grid.groups[frame]!.col !== to.col - kept.groups[frame]!.col || from.row - grid.groups[frame]!.row !== to.row - kept.groups[frame]!.row);
+    if (off || out) cards.push({ id, from, to });
+  }
+  const plain = (span: SheetSpan): SheetSpan => ({ col: span.col, row: span.row, cols: span.cols, rows: span.rows });
+  const frames = grouped
+    ? grid.groups.flatMap((from, index) => {
+        const to = kept.groups[index]!;
+        return from.col === to.col && from.row === to.row ? [] : [{ index, from: plain(from), to: plain(to) }];
+      })
+    : [];
+  // The spans say which frames are `ordered`, as they do without the override.
+  const groups = kept.groups.map((span, index): SheetSpan => (grid.groups[index]!.fixed === true ? { ...plain(span), fixed: true } : span));
+  return { ...best.result, placed: { ...kept, groups, override: true, overridden: { cards, frames } } };
 }
 
 /** Lowest first: relations without a route, ends without a port, crossings, room missing in the gaps, length. */
@@ -454,7 +564,7 @@ function sheetGrid(input: ArchimateSheetRouteInput): {
   readonly cells: ReadonlyMap<string, SheetCell>;
   readonly groups: readonly SheetSpan[];
   readonly place: (order: Pick<SheetOrder, "cells" | "groups">, rows?: readonly number[]) => ArchimateSheetPlacement;
-  readonly compact: (placement: ArchimateSheetPlacement, routes: ReadonlyMap<string, readonly Vec2[]>, spacing: number, slack: number) => { readonly lines: readonly number[]; readonly removed: number } | undefined;
+  readonly compact: (placement: ArchimateSheetPlacement, routes: ReadonlyMap<string, readonly Vec2[]>, spacing: number, slack: number, captioned: ReadonlySet<string>) => { readonly lines: readonly number[]; readonly removed: number } | undefined;
 } | undefined {
   const EPS = 1e-6;
   const ids = [...input.boxes.keys()].sort();
@@ -531,10 +641,13 @@ function sheetGrid(input: ArchimateSheetRouteInput): {
    * The row lines of `placement` (on the lines of the grid) closed up: every gap keeps the
    * margins of the frames that end or start in it, a head run on each side and a spacing between
    * the levels the routes hold in it. What is left over is given back in equal shares, down to
-   * the height that makes the painted sheet 16:9.
+   * the height that makes the painted sheet 16:9. The gap under a row that holds a `captioned`
+   * card gives nothing back: the host paints the caption there.
    */
-  const compact = (placement: ArchimateSheetPlacement, routes: ReadonlyMap<string, readonly Vec2[]>, spacing: number, slack: number): { readonly lines: readonly number[]; readonly removed: number } | undefined => {
+  const compact = (placement: ArchimateSheetPlacement, routes: ReadonlyMap<string, readonly Vec2[]>, spacing: number, slack: number, captioned: ReadonlySet<string>): { readonly lines: readonly number[]; readonly removed: number } | undefined => {
     if (ys.length < 2) return undefined;
+    const captionRows = new Set<number>();
+    for (const id of captioned) captionRows.add(placement.cells.get(id)!.row);
     const painted = [...placement.boxes.values(), ...placement.frames.map((frame) => frame.rect)];
     const paintedWidth = Math.max(...painted.map((rect) => rect.x + rect.width)) - Math.min(...painted.map((rect) => rect.x));
     const paintedHeight = Math.max(...painted.map((rect) => rect.y + rect.height)) - Math.min(...painted.map((rect) => rect.y));
@@ -542,6 +655,10 @@ function sheetGrid(input: ArchimateSheetRouteInput): {
     if (paintedHeight <= target * (1 + ASPECT_16_9_TOLERANCE)) return undefined;
     const spare: number[] = [];
     for (let row = 0; row + 1 < ys.length; row += 1) {
+      if (captionRows.has(row)) {
+        spare.push(0);
+        continue;
+      }
       const above = ys[row]! + height, below = ys[row + 1]!;
       let under = 0, over = 0;
       for (const frame of placement.frames) {
