@@ -420,7 +420,7 @@
   });
 
   const portrait = $derived(layoutResult.status === "laid-out" && layoutResult.fit.narrowCards === true);
-  const narrowLayout = $derived(portrait || (layoutResult.status === "laid-out" && layoutResult.fit.erdPhone === true && layoutResult.fit.phone === true));
+  const narrowLayout = $derived(portrait || (layoutResult.status === "laid-out" && layoutResult.fit.erdPhone === true));
 
   let viewWidth = $state<number>();
   let windowHeight = $state<number>();

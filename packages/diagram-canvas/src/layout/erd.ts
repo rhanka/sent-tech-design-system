@@ -138,5 +138,5 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   // plan at that same pinned scale, so it neither scrolls sideways nor unzooms
   // its text under the 8 px pill floor; `grid-relaxed` is a grid the plan itself
   // reports as below that floor, never a plain one.
-  return { status: 'laid-out', view, fit: { direction: 'top-to-bottom', width: plan.world.width, height: plan.world.height, zoom: plan.scale, pans: plan.world.width * plan.scale > options.targetWidth + 1e-6, phone: options.targetWidth <= 390, erdScale: plan.scale, ...(isPhone ? { erdPhone: true as const } : {}) }, warnings, orientations: { root: 'rows' }, labelBoxes, erdLabels };
+  return { status: 'laid-out', view, fit: { direction: 'top-to-bottom', width: plan.world.width, height: plan.world.height, zoom: plan.scale, pans: plan.world.width * plan.scale > options.targetWidth + 1e-6, phone: isPhone, erdScale: plan.scale, ...(isPhone ? { erdPhone: true as const } : {}) }, warnings, orientations: { root: 'rows' }, labelBoxes, erdLabels };
 }

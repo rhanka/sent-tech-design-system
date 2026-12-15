@@ -64,7 +64,7 @@ const { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines,
             return result.status === "laid-out" && result.fit.narrowCards === true;
         }, committedScale, () => {
             const result = layoutResult.value;
-            return result.status === "laid-out" && result.fit.erdPhone === true && result.fit.phone === true;
+            return result.status === "laid-out" && result.fit.erdPhone === true;
         });
 defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera });
 const folds = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));

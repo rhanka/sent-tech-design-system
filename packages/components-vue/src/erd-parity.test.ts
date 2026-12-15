@@ -218,7 +218,7 @@ it('should fold a container through captureClick with active flow-steps and supp
 
 describe('ERD phone panels across the Vue and Svelte hosts (DESIGN-r2 §9)', () => {
   const source = scenes.find(candidate => candidate.id === 'engram:engram-spec@1')!;
-  for (const width of [340, 360, 390, 412])
+  for (const width of [340, 360, 390, 412, 430])
     it('should paint no horizontal overflow at ' + width + ' px in either host', async () => {
       const data = convertEngramErdScene(source);
       const props = { ...data, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, targetWidth: width };
@@ -247,8 +247,8 @@ describe('ERD phone panels across the Vue and Svelte hosts (DESIGN-r2 §9)', () 
       } finally { vue.unmount(); }
     }, source.id === 'diagram:archi@1' ? 180_000 : undefined);
 
-  for (const width of [360, 390])
-    it('should keep Vue and Svelte phone DOM, one-column layout, and wrapped field-name parity at ' + width + ' px (L6)', async () => {
+  for (const width of [360, 390, 412, 430])
+    it('should keep Vue and Svelte phone DOM, portrait frame, one-column layout, and wrapped field-name parity at ' + width + ' px (L6)', async () => {
       const data = convertEngramErdScene(source);
       const props = { ...data, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, targetWidth: width, title: source.id };
       const vue = mount(VueFigure, { props });
@@ -258,6 +258,8 @@ describe('ERD phone panels across the Vue and Svelte hosts (DESIGN-r2 §9)', () 
         await nextTick(); await tick();
         for (const host of [vue.element, vueFlow.element, svelte.container.querySelector('figure')!]) {
           expect(host.getAttribute('data-layout-target')).toBe('narrow');
+          const viewport = host.querySelector<HTMLElement>('.st-diagramSceneFigure-viewport')!;
+          expect(Number.parseFloat(viewport.style.aspectRatio)).toBeCloseTo(9 / 16, 4);
           expect(Number(host.getAttribute('data-zoom'))).toBe(1);
           const cards = [...host.querySelectorAll<HTMLElement>('[data-scene-kind="erd"]')];
           expect(new Set(cards.map(card => card.style.left)).size).toBe(1);

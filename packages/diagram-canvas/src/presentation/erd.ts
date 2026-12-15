@@ -138,6 +138,8 @@ export interface ErdCard {
   readonly hiddenFields: number;
   /** True when the frame owns a type column (§4.3 collapses it, never hides it silently). */
   readonly typeColumn: boolean;
+  /** True when row names may shrink/wrap and grow the card vertically (phone L6). */
+  readonly grow?: boolean;
 }
 /** Key badges of one field, in the order the notation reads them. */
 export function erdKeyBadges(field: SemanticPort): ("PK" | "FK" | "UK")[] {
@@ -264,9 +266,10 @@ function cutErdWithMinPrefix(text: string, width: number, measure: LineMeasurer 
   const kept = Array.from(cut.line.replace('…', '').trim());
   if (kept.length >= minChars) return cut.line;
   const chars = Array.from(text);
-  let keep = Math.min(chars.length, minChars);
+  let keep = 0;
   while (keep < chars.length && erdTextWidth(chars.slice(0, keep + 1).join('') + '…', measure, fontSize) <= width) keep += 1;
-  return chars.slice(0, keep).join('') + '…';
+  if (keep > 0) return chars.slice(0, keep).join('') + '…';
+  return cut.line;
 }
 /**
  * Field-name fit: shrink first (down to `minFontSize`, at least 10 px), then
@@ -283,6 +286,10 @@ export function fitErdFieldName(
   const maxLines = grow ? Math.max(1, options?.maxLines ?? 3) : 1;
   for (let fontSize = defaultSize; fontSize >= minFontSize; fontSize -= 1) {
     if (erdTextWidth(text, measure, fontSize) <= width) return { lines: [text], truncated: false, fontSize };
+  }
+  if (!grow) {
+    const cut = ellipsizeErdText(text, width, measure, minFontSize);
+    return { lines: [cut.line], truncated: cut.truncated, fontSize: minFontSize };
   }
   if (maxLines > 1) {
     for (let targetLines = 2; targetLines <= maxLines; targetLines += 1) {
@@ -365,6 +372,21 @@ export function measureErdCard(
   let typeWidth = typeColumn ? Math.min(t.typeWidth, erdTextWidth(widestType, measure), Math.round(inner * 0.38)) : 0;
   const nameColumn = (): number => inner - keyWidth - identifierWidth - (typeColumn ? typeWidth + t.badgeGap : 0) - chipWidth - t.badgeGap;
   if (nameColumn() < 48) typeWidth = Math.max(0, typeWidth - (48 - nameColumn()));
+  if (grow && typeColumn) {
+    const minTypeWidth = Math.min(typeWidth, erdTextWidth('…', measure));
+    const minFontSize = Math.max(10, Math.min(t.fontSize, options?.minFontSize ?? 10));
+    let requiredNameWidth = nameColumn();
+    for (const field of ordered) {
+      const fit = fitErdFieldName(field.name, requiredNameWidth, measure, { grow, ...(options?.minFontSize === undefined ? {} : { minFontSize: options.minFontSize }) });
+      if (!fit.truncated) continue;
+      const consumed = fit.lines.slice(0, -1).reduce((sum, line) => sum + line.length, 0);
+      const rest = Array.from(field.name.slice(consumed));
+      const prefix = rest.slice(0, 6).join('') + (rest.length > 6 ? '…' : '');
+      requiredNameWidth = Math.max(requiredNameWidth, erdTextWidth(prefix, measure, minFontSize));
+    }
+    if (requiredNameWidth > nameColumn())
+      typeWidth = Math.max(minTypeWidth, typeWidth - (requiredNameWidth - nameColumn()));
+  }
   const nameWidth = Math.max(16, nameColumn());
   const foldWidth = erdTextWidth(collapsed ? '+' : '−', measure, t.titleFontSize);
   const headerIdentifierWidth = erdTextWidth(identifier, measure);
@@ -408,7 +430,7 @@ export function measureErdCard(
   return {
     entity, identifier, detail, title, titleLines: [titleText.line], titleTruncated: titleText.truncated, titleFontSize: titleText.fontSize,
     width, height, headerHeight, rows, collapsed, keyWidth, radius: t.radius,
-    fieldCount: fields.length, headerIdentifierX, hiddenFields, typeColumn
+    fieldCount: fields.length, headerIdentifierX, hiddenFields, typeColumn, ...(grow ? { grow: true } : {})
   };
 }
 const ink = 'var(--st-semantic-text-primary, #172033)';
@@ -472,7 +494,7 @@ export function renderErdCardSvg(card: ErdCard): string {
     rows += row.overflow
       ? '<g data-erd-overflow="' + card.hiddenFields + '">'
       : '<g data-erd-field="' + escapeErdXml(row.field.id) + '"' + (row.identifier === '' ? '' : ' data-erd-identifier="' + row.identifier + '"') + truncated + '>';
-    if (!row.overflow && row.truncated.includes('name'))
+    if (card.grow && !row.overflow && row.truncated.includes('name'))
       rows += '<title>' + escapeErdXml(row.field.name) + '</title>';
     // Zebra stripes on odd rows; the header rule already separates row zero.
     if (index % 2 === 1)

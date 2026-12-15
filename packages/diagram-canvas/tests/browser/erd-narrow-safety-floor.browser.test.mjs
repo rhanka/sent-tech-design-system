@@ -33,7 +33,7 @@ const HOSTS = [
   { name: "svelte", page: "erd-narrow-safety-floor.html" },
   { name: "vue", page: "erd-narrow-safety-floor-vue.html" },
 ];
-const WIDTHS = [360, 390];
+const WIDTHS = [360, 390, 412, 430];
 const HEIGHT = 844;
 const DESKTOP = { width: 1440, height: 900 };
 const DESKTOP_EXPECTED_ZOOMS = {
@@ -159,6 +159,7 @@ try {
           + `scroll=${painted.scrollWidth}/${painted.clientWidth} bare=${painted.bareEllipses} multi=${painted.multiLineFields}`,
         );
         check(painted.layoutTarget === "narrow", `${label} narrow layout`, String(painted.layoutTarget));
+        check(painted.frameHeight > painted.frameWidth, `${label} portrait frame`, `${painted.frameWidth}x${painted.frameHeight}`);
         check(painted.cols === 1, `${label} one column`, String(painted.cols));
         check(Math.abs(painted.zoom - 1) < 1e-6, `${label} zoom fits on width at 1`, String(painted.zoom));
         check(painted.textMin !== null && painted.textMin >= 10 - 1e-6, `${label} text >= 10 CSS px`, String(painted.textMin));
