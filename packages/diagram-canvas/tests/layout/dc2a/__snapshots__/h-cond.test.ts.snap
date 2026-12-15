@@ -3,10 +3,10 @@
 exports[`h-cond golden scenes > should keep architecture/folded/390 complete and separated 1`] = `
 {
   "bounds": {
-    "height": 908.125,
+    "height": 909.25,
     "width": 1076,
     "x": 0,
-    "y": -39.671875,
+    "y": -40.234375,
   },
   "edges": [
     {
@@ -85,7 +85,7 @@ exports[`h-cond golden scenes > should keep architecture/folded/390 complete and
         "height": 238,
         "width": 320,
         "x": 393,
-        "y": 626.4479167666666,
+        "y": 627.0034723222221,
       },
       "bundle": {
         "groups": [
@@ -147,7 +147,7 @@ exports[`h-cond golden scenes > should keep architecture/folded/390 complete and
         },
         {
           "x": 553,
-          "y": 626.4479167666666,
+          "y": 627.0034723222221,
         },
       ],
       "lines": [
@@ -172,7 +172,7 @@ analysé en AST · Svelte & HTTP statique",
         "height": 90,
         "width": 320,
         "x": 20,
-        "y": 275.1145833333333,
+        "y": 237.40972222222223,
       },
       "bundle": {
         "groups": [
@@ -217,7 +217,7 @@ route la récupération paginée",
         "height": 22,
         "width": 248.2823904,
         "x": 383.85880480000003,
-        "y": -35.666666766666665,
+        "y": -36.22222232222222,
       },
       "leader": [
         {
@@ -226,7 +226,7 @@ route la récupération paginée",
         },
         {
           "x": 508,
-          "y": -13.666666766666665,
+          "y": -14.222222322222223,
         },
       ],
       "lines": [
@@ -979,8 +979,8 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
       "box": {
         "height": 22,
         "width": 302.6589504,
-        "x": 862.6119829333334,
-        "y": 3333.2291666666665,
+        "x": 824.2222222222222,
+        "y": 3371.340277777778,
       },
       "lines": [
         "chargé par · 3 formes déclaratives",
@@ -992,7 +992,7 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
         "height": 22,
         "width": 315.96757439999993,
         "x": -165.98378719999997,
-        "y": 4014.6354166666665,
+        "y": 4015.190972222222,
       },
       "lines": [
         "lu via CLI · track query & decision ls",
@@ -1003,7 +1003,7 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
       "box": {
         "height": 22,
         "width": 325.24016639999996,
-        "x": -338.90683306666665,
+        "x": -339.4623886222222,
         "y": 2717.984375,
       },
       "lines": [
@@ -1016,7 +1016,7 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
         "height": 22,
         "width": 355.854336,
         "x": 946.0208640000001,
-        "y": 4565.166666666667,
+        "y": 4565.722222222223,
       },
       "lines": [
         "analysé en AST · Svelte & HTTP statique",
@@ -1027,8 +1027,8 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
       "box": {
         "height": 22,
         "width": 77.57255039999998,
-        "x": 2.3333333333333357,
-        "y": 2320.5104166666665,
+        "x": -1.7777777777777786,
+        "y": 2232.3506944444443,
       },
       "lines": [
         "alimente",
@@ -1039,7 +1039,7 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
       "box": {
         "height": 22,
         "width": 77.57255039999998,
-        "x": 164.76078293333336,
+        "x": 164.20522737777782,
         "y": 2183.125,
       },
       "lines": [
@@ -1051,8 +1051,8 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
       "box": {
         "height": 22,
         "width": 77.57255039999998,
-        "x": 239.66666666666669,
-        "y": 2320.5104166666665,
+        "x": 240.22222222222223,
+        "y": 2321.065972222222,
       },
       "lines": [
         "alimente",
@@ -1075,8 +1075,8 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
       "box": {
         "height": 22,
         "width": 367.0961568,
-        "x": 239.66666676666665,
-        "y": 2356.5104167666664,
+        "x": 240.22222232222222,
+        "y": 2357.065972322222,
       },
       "leader": [
         {
@@ -1085,7 +1085,7 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
         },
         {
           "x": 290,
-          "y": 2356.5104167666664,
+          "y": 2357.065972322222,
         },
       ],
       "lines": [
@@ -1097,8 +1097,8 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
       "box": {
         "height": 22,
         "width": 203.57234880000007,
-        "x": 1092.6361845333333,
-        "y": 1999.890625,
+        "x": 1078.2222222222222,
+        "y": 2166.9131944444443,
       },
       "lines": [
         "parcourt les multi-liens",
@@ -1109,7 +1109,7 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
       "box": {
         "height": 22,
         "width": 313.90077120000007,
-        "x": 498.4325620333333,
+        "x": 497.87700647777774,
         "y": 2917.125,
       },
       "leader": [
@@ -1118,7 +1118,7 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
           "y": 2928.125,
         },
         {
-          "x": 812.3333332333334,
+          "x": 811.7777776777777,
           "y": 2928.125,
         },
       ],
@@ -1143,7 +1143,7 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
       "box": {
         "height": 22,
         "width": 259.9175328,
-        "x": -257.5841994666667,
+        "x": -258.13975502222223,
         "y": 2430.625,
       },
       "lines": [
@@ -1156,7 +1156,7 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
         "height": 22,
         "width": 251.49145920000004,
         "x": 391.2542704,
-        "y": 823.3854167666666,
+        "y": 823.9409723222221,
       },
       "leader": [
         {
@@ -1165,7 +1165,7 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
         },
         {
           "x": 517,
-          "y": 823.3854167666666,
+          "y": 823.9409723222221,
         },
       ],
       "lines": [
@@ -1177,7 +1177,7 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/390 complete a
       "box": {
         "height": 22,
         "width": 213.6126336000001,
-        "x": 171.97497013333322,
+        "x": 171.41941457777767,
         "y": 806.71875,
       },
       "lines": [
@@ -2253,10 +2253,10 @@ exports[`h-cond golden scenes > should keep architecture/unfolded/1440 complete 
 exports[`h-cond golden scenes > should keep ontology/folded/390 complete and separated 1`] = `
 {
   "bounds": {
-    "height": 1055.671875,
+    "height": 1056.234375,
     "width": 1140,
     "x": -12,
-    "y": -129.671875,
+    "y": -130.234375,
   },
   "edges": [
     {
@@ -2403,8 +2403,8 @@ exports[`h-cond golden scenes > should keep ontology/folded/390 complete and sep
       "box": {
         "height": 120,
         "width": 320,
-        "x": 525.6666667666666,
-        "y": 569.6666667666666,
+        "x": 526.2222223222221,
+        "y": 570.2222223222221,
       },
       "bundle": {
         "groups": [
@@ -2445,12 +2445,12 @@ exports[`h-cond golden scenes > should keep ontology/folded/390 complete and sep
       },
       "leader": [
         {
-          "x": 685.6666667666666,
+          "x": 846,
           "y": 564,
         },
         {
-          "x": 685.6666667666666,
-          "y": 569.6666667666666,
+          "x": 846,
+          "y": 570.2222223222221,
         },
       ],
       "lines": [
@@ -2468,7 +2468,7 @@ governs",
       "box": {
         "height": 22,
         "width": 69.95328,
-        "x": 565.6666666666666,
+        "x": 566.2222222222222,
         "y": 239,
       },
       "lines": [
@@ -2481,7 +2481,7 @@ governs",
         "height": 120,
         "width": 320,
         "x": 804,
-        "y": -125.66666676666667,
+        "y": -126.22222232222222,
       },
       "bundle": {
         "groups": [
@@ -2527,7 +2527,7 @@ governs",
         },
         {
           "x": 1124,
-          "y": -5.6666667666666655,
+          "y": -6.222222322222223,
         },
       ],
       "lines": [
@@ -2558,7 +2558,7 @@ decides",
         "height": 90,
         "width": 320,
         "x": -8,
-        "y": -95.66666676666667,
+        "y": -96.22222232222222,
       },
       "bundle": {
         "groups": [
@@ -2596,7 +2596,7 @@ decides",
         },
         {
           "x": -8,
-          "y": -5.6666667666666655,
+          "y": -6.222222322222223,
         },
       ],
       "lines": [
@@ -2612,17 +2612,17 @@ writes",
       "box": {
         "height": 22,
         "width": 120.25489919999998,
-        "x": -2.333333233333334,
-        "y": 561.6666667666666,
+        "x": -1.7777776777777785,
+        "y": 562.2222223222221,
       },
       "leader": [
         {
           "x": -8,
-          "y": 572.6666667666666,
+          "y": 573.2222223222221,
         },
         {
-          "x": -2.333333233333334,
-          "y": 572.6666667666666,
+          "x": -1.7777776777777785,
+          "y": 573.2222223222221,
         },
       ],
       "lines": [
@@ -3656,7 +3656,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
       "box": {
         "height": 22,
         "width": 80.40724800000001,
-        "x": 159.92608533333333,
+        "x": 159.3705297777778,
         "y": 2917.8125,
       },
       "lines": [
@@ -3669,7 +3669,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
         "height": 22,
         "width": 80.40724800000001,
         "x": 489.796376,
-        "y": 2729.9583332333336,
+        "y": 2729.402777677778,
       },
       "leader": [
         {
@@ -3678,7 +3678,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
         },
         {
           "x": 530,
-          "y": 2751.9583332333336,
+          "y": 2751.402777677778,
         },
       ],
       "lines": [
@@ -3690,7 +3690,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
       "box": {
         "height": 22,
         "width": 69.95328,
-        "x": -83.61994676666667,
+        "x": -84.17550232222223,
         "y": 2425.875,
       },
       "leader": [
@@ -3699,7 +3699,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
           "y": 2436.875,
         },
         {
-          "x": -13.666666766666665,
+          "x": -14.222222322222223,
           "y": 2436.875,
         },
       ],
@@ -3713,7 +3713,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
         "height": 22,
         "width": 69.95328,
         "x": 1033.02336,
-        "y": 2385.5416666666665,
+        "y": 2423.652777777778,
       },
       "lines": [
         "governs",
@@ -3737,7 +3737,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
         "height": 22,
         "width": 69.95328,
         "x": -42.97664,
-        "y": 1485.4583333333333,
+        "y": 1484.9027777777778,
       },
       "lines": [
         "governs",
@@ -3748,17 +3748,17 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
       "box": {
         "height": 22,
         "width": 141.24166080000003,
-        "x": 481.6666667666667,
-        "y": 1110.9791667666668,
+        "x": 482.22222232222225,
+        "y": 1111.5347223222223,
       },
       "leader": [
         {
-          "x": 552.2874971666668,
+          "x": 552.8430527222223,
           "y": 1049.3125,
         },
         {
-          "x": 552.2874971666668,
-          "y": 1110.9791667666668,
+          "x": 552.8430527222223,
+          "y": 1111.5347223222223,
         },
       ],
       "lines": [
@@ -3806,8 +3806,8 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
       "box": {
         "height": 22,
         "width": 69.93352320000001,
-        "x": 177.39981013333332,
-        "y": 1049.6458333333333,
+        "x": 176.84425457777775,
+        "y": 1049.0902777777778,
       },
       "lines": [
         "decides",
@@ -3831,7 +3831,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
         "height": 22,
         "width": 44.18234880000001,
         "x": 671.4088256,
-        "y": 2019.7291667666668,
+        "y": 2020.2847223222223,
       },
       "leader": [
         {
@@ -3840,7 +3840,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
         },
         {
           "x": 693.5,
-          "y": 2019.7291667666668,
+          "y": 2020.2847223222223,
         },
       ],
       "lines": [
@@ -3852,8 +3852,8 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
       "box": {
         "height": 22,
         "width": 165.35906880000007,
-        "x": 481.6666666666667,
-        "y": 2003.0625,
+        "x": 482.22222222222223,
+        "y": 2003.2847222222222,
       },
       "lines": [
         "calls · HTTP littéral",
@@ -3877,7 +3877,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
         "height": 22,
         "width": 51.013968000000006,
         "x": -206.8660528000001,
-        "y": 1049.6458333333333,
+        "y": 1049.0902777777778,
       },
       "lines": [
         "reads",
@@ -3901,7 +3901,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
         "height": 22,
         "width": 120.25489919999998,
         "x": -402.8455872000001,
-        "y": 3665.0416666666665,
+        "y": 3665.597222222222,
       },
       "lines": [
         "reads · writes",
@@ -3913,7 +3913,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
         "height": 22,
         "width": 81.2144544,
         "x": 489.3927728,
-        "y": 278.0833332333333,
+        "y": 277.52777767777775,
       },
       "leader": [
         {
@@ -3922,7 +3922,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
         },
         {
           "x": 530,
-          "y": 300.0833332333333,
+          "y": 299.52777767777775,
         },
       ],
       "lines": [
@@ -3935,7 +3935,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
         "height": 22,
         "width": 133.95704640000002,
         "x": 463.02147679999996,
-        "y": 538.0416667666666,
+        "y": 538.5972223222221,
       },
       "leader": [
         {
@@ -3944,7 +3944,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
         },
         {
           "x": 530,
-          "y": 538.0416667666666,
+          "y": 538.5972223222221,
         },
       ],
       "lines": [
@@ -3956,7 +3956,7 @@ exports[`h-cond golden scenes > should keep ontology/unfolded/390 complete and s
       "box": {
         "height": 22,
         "width": 92.4756288,
-        "x": 152.19103786666668,
+        "x": 154.3021489777778,
         "y": 3826.5625,
       },
       "lines": [
