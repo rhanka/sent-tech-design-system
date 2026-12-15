@@ -140,4 +140,34 @@ describe("the H-5 arrival run in the router (R26-07 to R26-10)", () => {
     });
     expect(onRun).toBe(true);
   });
+
+  it("reserves south U-lane headroom in a composed zone when a fallback lane would clamp the head", () => {
+    const base = arrivalScene("side-by-side").input;
+    // Composed stage-columns grid disables straight-gap widening, forcing the
+    // labelled side-by-side link onto a south U-lane inside its zone.
+    const composed = {
+      ...base,
+      hints: {
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        grids: {
+          root: {
+            stage_columns: ["c0"],
+            transverse_bands: [{ id: "b0", items: ["entity:zone-work"] }],
+            cells: { "entity:zone-work": { column: "c0" } },
+          },
+        },
+        legend: "none",
+      } as never,
+    };
+    const result = layoutScene(composed);
+    expect(result.status).toBe("laid-out");
+    if (result.status !== "laid-out") return;
+    const points = result.view.relationOccurrences["occurrence:r.lnk-01" as never]?.waypoints as readonly Vec2[] | undefined;
+    expect(points).toBeDefined();
+    expect(arrivalRunOf(points!)).toBeGreaterThanOrEqual(3 * 14.8 - 1e-6);
+    const scene = resolveScene(result, composed);
+    const edge = scene.edges.find((candidate) => candidate.occurrence === "occurrence:r.lnk-01");
+    expect(edge?.head?.lengthWorld).toBeCloseTo(14.8, 3);
+  });
 });

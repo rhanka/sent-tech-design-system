@@ -5,7 +5,8 @@ import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { layoutErd } from "./erd.js";
 import { layoutSequence } from "./sequence.js";
 import { layoutProcess } from "./process.js";
-import { r7ArrivalRun, resolveConnectorHeadCssSpec } from "./connectorHead.js";
+import { extractEdgeArrivalSegment, r7ArrivalRun, resolveConnectorHeadCssSpec } from "./connectorHead.js";
+import { DEFAULT_EDGE_CORNER_RADIUS } from "../presentation/connectorPath.js";
 import { layoutLifecycle } from "./lifecycle.js";
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, MIN_R7_EDGE_LABEL_CSS_PX, resolveMinReadableScale } from "../camera.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
@@ -5524,6 +5525,27 @@ function layoutMeasuredPass(
         if (needed > effectiveMax || needed <= gutter.gap) continue;
         requested.set(gutter.id, Math.max(requested.get(gutter.id) ?? 0, needed));
       }
+    }
+    // H-5: a headed r7 U-link inside a zone whose label still fit on the
+    // fallback border-clearance lane never enters `unplaced`, yet its 15 u leg
+    // clamps its arrowhead short of `3 * headLength`. Reserve the south U-lane
+    // headroom when the corridor outside `within` is free and the routed
+    // arrival run fell short of the head requirement.
+    const cornerRadius = metrics.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS;
+    for (const [edgeId, southNeeded] of potentialSouthUDemand) {
+      const edge = drawnEdges.find((candidate) => String(candidate.occurrence) === edgeId);
+      if (edge === undefined) continue;
+      const neededRun = arrivalRunOf(edge);
+      if (neededRun <= 0) continue;
+      const pts = retryRoutes.get(edgeId as unknown as RelationRef);
+      const arrival = pts === undefined ? undefined : extractEdgeArrivalSegment(edgeId, pts, cornerRadius);
+      if (arrival !== undefined && arrival.lastRunLen - arrival.rEnd >= neededRun - cornerRadius - 1 - 1e-4) {
+        continue;
+      }
+      southUDemand.set(
+        southNeeded.containerId,
+        Math.max(southUDemand.get(southNeeded.containerId) ?? 0, southNeeded.needed),
+      );
     }
 
     // Straight-label demands onto their gutters (pre-mapped above): the
