@@ -152,6 +152,10 @@ it('should clear the emits no src file derives before emitting, and keep the liv
   try {
     symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'dir');
     writeFileSync(join(root, 'package.json'), '{"type":"module"}');
+    writeFileSync(join(root, 'tsconfig.json'), JSON.stringify({ compilerOptions: {
+      target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', strict: true,
+      declaration: true, declarationMap: true, sourceMap: true, outDir: 'dist', rootDir: 'src', skipLibCheck: true,
+    }, include: ['src'] }));
     mkdirSync(join(root, 'src'), { recursive: true });
     mkdirSync(join(root, 'dist'), { recursive: true });
     writeFileSync(join(root, 'src/Widget.vue'), '<script setup lang="ts">defineProps<{label?:string}>();</script><template><div>{{label}}</div></template>');

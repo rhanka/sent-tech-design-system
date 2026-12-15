@@ -55,16 +55,17 @@
  * launches headless Chromium from `CHROME_BIN` otherwise — which is what CI has.
  * Exit 0 on pass, 1 on any failure.
  */
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer as createNetServer } from "node:net";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { openBrowser } from "../../../../scripts/consumer-witness/browser.mjs";
 import { THEME_STROKE, chevronProblems, chevronRow } from "../../../../scripts/consumer-witness/chevron-parity.mjs";
+import { stageConsumer } from "../../../../scripts/consumer-witness/harness.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PACKAGE_DIR = path.resolve(HERE, "..", "..");
@@ -75,14 +76,17 @@ const PACKAGE_NAME = "@sentropic/design-system-svelte";
 const CONTEXT = "svelte";
 const requireWorkspace = createRequire(path.join(REPO_ROOT, "package.json"));
 
-const args = new Map();
-for (let index = 2; index < process.argv.length; index += 2) {
-  args.set(process.argv[index].replace(/^--/, ""), process.argv[index + 1]);
-}
 const MODES = ["vite", "esbuild"];
-const mode = args.get("mode") ?? "vite";
-if (!MODES.includes(mode)) throw new Error(`--mode must be one of ${MODES.join(", ")} (got ${mode})`);
-const jsonOut = args.get("json") ?? null;
+
+function parseCliArgs(argv) {
+  const parsed = new Map();
+  for (let index = 2; index < argv.length; index += 2) {
+    parsed.set(argv[index].replace(/^--/, ""), argv[index + 1]);
+  }
+  const mode = parsed.get("mode") ?? "vite";
+  if (!MODES.includes(mode)) throw new Error(`--mode must be one of ${MODES.join(", ")} (got ${mode})`);
+  return { mode, jsonOut: parsed.get("json") ?? null };
+}
 
 const failures = [];
 function fail(label, detail = "") {
@@ -124,29 +128,24 @@ function freePort() {
 }
 
 /**
- * The consumer's layout: the package as a real directory under `node_modules`,
- * everything else linked from this workspace (no install, no network).
+ * The consumer's layout: unpack the `npm pack` tarball through the shared
+ * five-port harness (`stageConsumer`), linking only the declared dependency
+ * closure plus the app's own `svelte` runtime. `@sveltejs/vite-plugin-svelte`
+ * is a build plugin of Vite's config, so it is resolved from the package's dev
+ * toolchain rather than exposed inside the consumer's `node_modules`.
  */
-function stageConsumer(work) {
-  const modules = path.join(work, "node_modules");
-  mkdirSync(path.join(modules, "@sentropic"), { recursive: true });
-  for (const entry of readdirSync(path.join(REPO_ROOT, "node_modules"), { withFileTypes: true })) {
-    if (entry.name.startsWith(".") || entry.name === "@sentropic") continue;
-    symlinkSync(realpathSync(path.join(REPO_ROOT, "node_modules", entry.name)), path.join(modules, entry.name));
-  }
-  const scoped = path.join(REPO_ROOT, "node_modules", "@sentropic");
-  for (const entry of readdirSync(scoped, { withFileTypes: true })) {
-    if (entry.name === "design-system-svelte") continue;
-    symlinkSync(realpathSync(path.join(scoped, entry.name)), path.join(modules, "@sentropic", entry.name));
-  }
+export function stageBrowserApp(work, { packageDir = PACKAGE_DIR } = {}) {
+  const staged = stageConsumer({
+    repoRoot: REPO_ROOT,
+    packageDir,
+    framework: "svelte",
+    workDir: work,
+    writeApp: false
+  });
+  const { app, modules, installed } = staged;
+  const requirePackage = createRequire(path.join(PACKAGE_DIR, "package.json"));
+  const sveltePluginUrl = pathToFileURL(requirePackage.resolve("@sveltejs/vite-plugin-svelte")).href;
 
-  const installed = path.join(modules, "@sentropic", "design-system-svelte");
-  mkdirSync(installed, { recursive: true });
-  cpSync(path.join(PACKAGE_DIR, "package.json"), path.join(installed, "package.json"));
-  cpSync(DIST_DIR, path.join(installed, "dist"), { recursive: true });
-
-  const app = path.join(work, "app");
-  mkdirSync(app, { recursive: true });
   writeFileSync(
     path.join(app, "index.html"),
     [
@@ -227,7 +226,7 @@ function stageConsumer(work) {
   writeFileSync(
     path.join(app, "vite.config.mjs"),
     [
-      'import { svelte } from "@sveltejs/vite-plugin-svelte";',
+      `import { svelte } from ${JSON.stringify(sveltePluginUrl)};`,
       "",
       "export default {",
       "  plugins: [svelte()],",
@@ -241,7 +240,7 @@ function stageConsumer(work) {
       ""
     ].join("\n")
   );
-  return app;
+  return { ...staged, app, modules, installed };
 }
 
 /** Vite logger that records what the dev server complains about. */
@@ -376,13 +375,14 @@ function staticServer(root, entry) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function main() {
+  const { mode, jsonOut } = parseCliArgs(process.argv);
   needDist();
   const work = mkdtempSync(path.join(tmpdir(), `st-svelte-mount-${mode}-`));
   let server;
   let opened;
   const report = { context: CONTEXT, mode, viteVersion: null, bundle: null, browser: null, pins: null, problems: [] };
   try {
-    const app = stageConsumer(work);
+    const { app } = stageBrowserApp(work);
     let url;
     if (mode === "esbuild") {
       report.bundle = await buildWithEsbuild(app);
@@ -653,16 +653,18 @@ async function main() {
   );
 }
 
-process.exitCode = 1;
-try {
-  await main();
-  if (failures.length === 0) {
-    console.log("\ndev mount witness passed");
-    process.exitCode = 0;
-  } else {
-    console.error(`\ndev mount witness failed (${failures.length})`);
-  }
-} catch (error) {
-  console.error(`FAIL dev-mount — ${error.stack ?? error.message}`);
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
   process.exitCode = 1;
+  try {
+    await main();
+    if (failures.length === 0) {
+      console.log("\ndev mount witness passed");
+      process.exitCode = 0;
+    } else {
+      console.error(`\ndev mount witness failed (${failures.length})`);
+    }
+  } catch (error) {
+    console.error(`FAIL dev-mount — ${error.stack ?? error.message}`);
+    process.exitCode = 1;
+  }
 }

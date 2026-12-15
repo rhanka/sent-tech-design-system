@@ -68,6 +68,24 @@ test("the selectors are parsed, not read out of comments", () => {
   assert.deepEqual([...parsed.blocks].sort(), ["st-nested", "st-real"]);
 });
 
+test("selector extraction ignores class-shaped strings inside attribute selectors", () => {
+  const parsed = parseStylesheet(
+    [
+      '[data-foo=".st-attr-dq"] { color: red; }',
+      "[data-foo='.st-attr-sq'] { color: red; }",
+      "[data-foo=.st-attr-bare] { color: red; }",
+      '[data-foo="a] .st-attr-bracket"] { color: red; }',
+      '[data-foo="a\\"].st-attr-escaped"] { color: red; }',
+      '.st-real[data-foo=".st-attr-sibling"] { display: block; }',
+      '[data-state="open"].st-after-attr { display: flex; }',
+      ':is(.st-inside-is, [data-x=".st-attr-is"]) { margin: 0; }'
+    ].join("\n")
+  );
+
+  assert.deepEqual([...parsed.classes].sort(), ["st-after-attr", "st-inside-is", "st-real"]);
+  assert.deepEqual([...parsed.blocks].sort(), ["st-after-attr", "st-inside-is", "st-real"]);
+});
+
 test("every component the package exports has its classes in dist/styles.css", () => {
   assert.ok(existsSync(join(DIST, "styles.css")), "dist/styles.css is missing — run `npm run build` first");
   const findings = coverageFindings({ distDir: DIST, entryText: entry(), stylesheet: stylesheet(), noOwnCss: NO_OWN_CSS });
@@ -106,31 +124,55 @@ test("the four NO_OWN_CSS exceptions still hold", () => {
 });
 
 test("the gate fails a seeded dist that a shared class used to excuse", () => {
-  // The false green this gate exists for: `DataTable` renders classes, the
-  // stylesheet keeps only a shared utility (`st-visually-hidden`) and a comment
-  // that mentions the DataTable block. The block rule sees `st-dataTable` in
-  // the comment, and `st-visually-hidden` matches the block of nothing — both
-  // used to pass.
+  // The false green this gate exists for: components render their own class
+  // alongside a shared utility (`st-visually-hidden`), while the stylesheet
+  // keeps only `.st-visually-hidden` and comments. Both an expected-selector
+  // component (`DataTable`) and a component outside `EXPECTED_SELECTORS`
+  // (`Card`, plus an abbreviated-block component `CustomPanel`) must fail in
+  // `ownClassGaps`.
   const work = mkdtempSync(join(tmpdir(), "st-preact-styles-"));
   try {
     const dist = join(work, "dist");
     mkdirSync(dist, { recursive: true });
     writeFileSync(
       join(dist, "index.js"),
-      ['export { DataTable } from "./DataTable.js";', 'export { Gone } from "./Gone.js";'].join("\n")
+      [
+        'export { Card } from "./Card.js";',
+        'export { CustomPanel } from "./CustomPanel.js";',
+        'export { DataTable } from "./DataTable.js";',
+        'export { Gone } from "./Gone.js";'
+      ].join("\n")
     );
-    writeFileSync(join(dist, "DataTable.js"), 'export const DataTable = () => h("td", { class: "st-dataTable__cell" });\n');
+    writeFileSync(join(dist, "Card.js"), 'export const Card = () => h("div", { class: "st-card st-visually-hidden" });\n');
+    writeFileSync(
+      join(dist, "CustomPanel.js"),
+      'export const CustomPanel = () => h("section", { class: "st-panel st-visually-hidden" });\n'
+    );
+    writeFileSync(
+      join(dist, "DataTable.js"),
+      'export const DataTable = () => h("td", { class: "st-dataTable__cell st-visually-hidden" });\n'
+    );
     writeFileSync(
       join(dist, "styles.css"),
       [
-        "/* .st-dataTable__cell { padding: 0 } the rule this comment replaced */",
+        "/* .st-dataTable__cell { padding: 0 } .st-card { padding: 0 } */",
+        '[data-hint=".st-card"] { display: block; }',
         ".st-visually-hidden { position: absolute; }"
       ].join("\n")
     );
 
-    const findings = coverageFindings({ distDir: dist, entryText: readFileSync(join(dist, "index.js"), "utf8"), stylesheet: readFileSync(join(dist, "styles.css"), "utf8"), noOwnCss: {} });
+    const findings = coverageFindings({
+      distDir: dist,
+      entryText: readFileSync(join(dist, "index.js"), "utf8"),
+      stylesheet: readFileSync(join(dist, "styles.css"), "utf8"),
+      noOwnCss: {}
+    });
     assert.deepEqual(findings.missingModules, ["Gone -> ./Gone.js"], "a missing module must fail, not be skipped");
-    assert.deepEqual(findings.ownClassGaps, ["DataTable (st-dataTable)"], "the comment must not style the component");
+    assert.deepEqual(
+      findings.ownClassGaps,
+      ["Card (st-card)", "CustomPanel (st-panel)", "DataTable (st-dataTable)"],
+      "a shared utility class, comment, or attribute selector must not excuse unstyled component blocks"
+    );
     assert.ok(
       findings.expectedGaps.includes("DataTable: .st-dataTable__pager"),
       "the per-component selectors must be required, not inferred"

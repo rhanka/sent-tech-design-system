@@ -96,6 +96,32 @@ export function plan({ ports = PORTS, modes = MODES, repoRoot = REPO_ROOT, outDi
 }
 
 /**
+ * Verify that a witness JSON report actually speaks for the `(port, mode)` this
+ * run requested: a driver accidentally running Vite twice (or swapping two
+ * ports' reports) must fail here instead of inheriting `run.port` / `run.mode`.
+ */
+export function validateReportIdentity(run, report) {
+  const problems = [];
+  const label = `${run.port}/${run.mode}`;
+  if (!report || typeof report !== "object") {
+    problems.push(`${label}: missing or unreadable report`);
+    return problems;
+  }
+  if (report.mode !== run.mode) {
+    problems.push(
+      `${label}: report identity mismatch — expected mode ${JSON.stringify(run.mode)}, got ${JSON.stringify(report.mode ?? null)}`
+    );
+  }
+  const reportedPort = report.chevron?.port ?? null;
+  if (reportedPort !== run.port) {
+    problems.push(
+      `${label}: report identity mismatch — expected chevron.port ${JSON.stringify(run.port)}, got ${JSON.stringify(reportedPort)}`
+    );
+  }
+  return problems;
+}
+
+/**
  * The comparison. `rows` are `{ port, mode, chevron }`, where `chevron` is the
  * `chevronRow()` the witness measured — or the raw pins, which are read here.
  */
@@ -103,7 +129,7 @@ export function compareChevronTable(rows, { ports = null, modes = null } = {}) {
   const problems = [];
   const expectedPorts = ports ?? [...new Set(rows.map((row) => row.port))];
   const expectedModes = modes ?? MODES;
-  const normalised = rows.map((row) => ({ port: row.port, mode: row.mode, chevron: chevronOf(row) }));
+  const normalised = rows.map((row) => ({ port: row.port, mode: row.mode, chevron: chevronOf(row), report: row.report ?? null }));
 
   // 1. every (port, mode) ran exactly once: a missing run is not a pass.
   for (const port of expectedPorts) {
@@ -116,6 +142,13 @@ export function compareChevronTable(rows, { ports = null, modes = null } = {}) {
   for (const row of normalised) {
     if (!PORTS.includes(row.port)) problems.push(`unknown port in the table: ${row.port}`);
     if (!CHEVRON_PORTS[row.port]) problems.push(`no chevron expectation declared for ${row.port}`);
+    if (row.report) {
+      problems.push(...validateReportIdentity(row, row.report));
+    } else if (row.chevron?.port !== undefined && row.chevron.port !== row.port) {
+      problems.push(
+        `${row.port}/${row.mode}: report identity mismatch — expected chevron.port ${JSON.stringify(row.port)}, got ${JSON.stringify(row.chevron.port)}`
+      );
+    }
   }
 
   // 2. the render is one fact: identical box, path and stroke in every port and
@@ -289,15 +322,19 @@ async function main() {
     const label = `${run.port}/${run.mode}`;
     const result = await runWitness(run);
     const report = readReport(run.json);
-    if (report) rows.push({ port: run.port, mode: run.mode, chevron: report.chevron ?? null, report });
+    const identityProblems = report ? validateReportIdentity(run, report) : [];
+    for (const problem of identityProblems) problems.push(problem);
+    if (report && identityProblems.length === 0) {
+      rows.push({ port: run.port, mode: run.mode, chevron: report.chevron ?? null, report });
+    }
     const failed = result.code !== 0 || !report;
     if (failed) {
       problems.push(`${label}: witness ${result.signal ? `killed by ${result.signal}` : `exited ${result.code}`} after ${result.ms} ms`);
       const tail = `${result.stdout}\n${result.stderr}`.trim().split("\n").slice(-40).join("\n");
       console.error(`FAIL ${label} (${result.ms} ms)\n${tail}\n`);
     } else {
-      const findings = report.problems ?? [];
-      for (const finding of findings) problems.push(`${label}: ${finding}`);
+      const findings = [...identityProblems, ...(report.problems ?? [])];
+      for (const finding of report.problems ?? []) problems.push(`${label}: ${finding}`);
       console.log(`${findings.length === 0 ? "ok  " : "FAIL"} ${label.padEnd(16)} ${String(result.ms).padStart(6)} ms`);
       for (const finding of findings) console.error(`     ${finding}`);
     }

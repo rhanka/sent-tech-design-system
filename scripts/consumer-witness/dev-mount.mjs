@@ -33,7 +33,7 @@
  *
  * Exit 0 on pass, 1 on any failed pin, Vite error or console error.
  */
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync, cpSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { createServer as createNetServer } from "node:net";
@@ -43,151 +43,32 @@ import { fileURLToPath } from "node:url";
 
 import { openBrowser } from "./browser.mjs";
 import { THEME_STROKE, chevronProblems, chevronRow } from "./chevron-parity.mjs";
+import { FRAMEWORKS, appSource, stageConsumer } from "./harness.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..", "..");
 const requireWorkspace = createRequire(path.join(REPO_ROOT, "package.json"));
 
-const args = new Map();
-for (let index = 2; index < process.argv.length; index += 2) {
-  args.set(process.argv[index].replace(/^--/, ""), process.argv[index + 1]);
-}
-const framework = args.get("framework");
-if (!framework) throw new Error("--framework react|vue|angular|preact is required");
-const mode = args.get("mode") ?? "vite";
-const shot = args.get("shot") ?? null;
-const jsonOut = args.get("json") ?? null;
-const cdp = process.env.ST_CDP_ENDPOINT ?? null;
+const COMPILED_FRAMEWORKS = ["react", "vue", "angular", "preact"];
 
-const PACKAGES = {
-  react: { dir: "components-react", name: "@sentropic/design-system-react" },
-  vue: { dir: "components-vue", name: "@sentropic/design-system-vue" },
-  angular: { dir: "components-angular", name: "@sentropic/design-system-angular" },
-  preact: { dir: "components-preact", name: "@sentropic/design-system-preact" }
-};
-const target = PACKAGES[framework];
-if (!target) throw new Error(`unknown framework ${framework}`);
-const PACKAGE_DIR = path.join(REPO_ROOT, "packages", target.dir);
-const DIST_DIR = path.join(PACKAGE_DIR, "dist");
-
-/* ------------------------------------------------------------------ fixtures */
-
-const ITEMS = [
-  { id: "one", title: "First", content: "First panel body." },
-  { id: "two", title: "Second", content: "Second panel body." },
-  { id: "three", title: "Third", content: "Third panel body." }
-];
-const COLUMNS = [
-  { key: "name", label: "Name" },
-  { key: "state", label: "State" }
-];
-const ROWS = [
-  { id: "r1", name: "plume", state: "open" },
-  { id: "r2", name: "sillage", state: "closed" }
-];
-
-function mainJs() {
-  if (framework === "react") {
-    return `import React, { createElement as h } from "react";
-import { createRoot } from "react-dom/client";
-import { Accordion, Button, DataTable, Icon } from "${target.name}";
-import "${target.name}/styles.css";
-
-const items = ${JSON.stringify(ITEMS)};
-const columns = ${JSON.stringify(COLUMNS)};
-const rows = ${JSON.stringify(ROWS)};
-
-function App() {
-  return h(React.Fragment, null,
-    h("div", { id: "toolbar" }, h(Button, { variant: "secondary", icon: "settings" }, "Settings")),
-    h("div", { id: "icon" }, h(Icon, { name: "settings", title: "Settings icon" })),
-    h("div", { id: "icon-explicit" }, h(Icon, { name: "target", strokeWidth: 1.5 })),
-    h("div", { id: "accordion" }, h(Accordion, { items, open: ["one"] })),
-    h("div", { id: "table" }, h(DataTable, { columns, rows }))
-  );
-}
-
-createRoot(document.getElementById("page")).render(h(App));
-`;
+function parseCliArgs(argv) {
+  const parsed = new Map();
+  for (let index = 2; index < argv.length; index += 2) {
+    parsed.set(argv[index].replace(/^--/, ""), argv[index + 1]);
   }
-  if (framework === "preact") {
-    return `import { h, Fragment, render } from "preact";
-import { Accordion, Button, DataTable, Icon } from "${target.name}";
-import "${target.name}/styles.css";
-
-const items = ${JSON.stringify(ITEMS)};
-const columns = ${JSON.stringify(COLUMNS)};
-const rows = ${JSON.stringify(ROWS)};
-
-function App() {
-  return h(Fragment, null,
-    h("div", { id: "toolbar" }, h(Button, { variant: "secondary", icon: "settings" }, "Settings")),
-    h("div", { id: "icon" }, h(Icon, { name: "settings", title: "Settings icon" })),
-    h("div", { id: "icon-explicit" }, h(Icon, { name: "target", strokeWidth: 1.5 })),
-    h("div", { id: "accordion" }, h(Accordion, { items, open: ["one"] })),
-    h("div", { id: "table" }, h(DataTable, { columns, rows }))
-  );
-}
-
-render(h(App), document.getElementById("page"));
-`;
-  }
-  if (framework === "vue") {
-    return `import { createApp, h } from "vue";
-import { Accordion, Button, DataTable, Icon } from "${target.name}";
-import "${target.name}/styles.css";
-
-const items = ${JSON.stringify(ITEMS)};
-const columns = ${JSON.stringify(COLUMNS)};
-const rows = ${JSON.stringify(ROWS)};
-
-const App = {
-  name: "WitnessApp",
-  render() {
-    return h("div", null, [
-      h("div", { id: "toolbar" }, [h(Button, { variant: "secondary", icon: "settings" }, () => "Settings")]),
-      h("div", { id: "icon" }, [h(Icon, { name: "settings", title: "Settings icon" })]),
-      h("div", { id: "icon-explicit" }, [h(Icon, { name: "target", strokeWidth: 1.5 })]),
-      h("div", { id: "accordion" }, [h(Accordion, { items, open: ["one"] })]),
-      h("div", { id: "table" }, [h(DataTable, { columns, rows })])
-    ]);
-  }
-};
-
-createApp(App).mount("#page");
-`;
-  }
-  return `import "@angular/compiler";
-import { Component, provideZonelessChangeDetection } from "@angular/core";
-import { bootstrapApplication } from "@angular/platform-browser";
-import { Accordion, Button, DataTable, Icon } from "${target.name}";
-import "${target.name}/styles.css";
-
-const items = ${JSON.stringify(ITEMS)};
-const columns = ${JSON.stringify(COLUMNS)};
-const rows = ${JSON.stringify(ROWS)};
-
-let App = class WitnessApp {
-  items = items;
-  columns = columns;
-  rows = rows;
-};
-
-App = Component({
-  selector: "app-root",
-  standalone: true,
-  imports: [Accordion, Button, DataTable, Icon],
-  template: \`
-    <div id="toolbar"><st-button variant="secondary" icon="settings">Settings</st-button></div>
-    <div id="icon"><st-icon name="settings" title="Settings icon"></st-icon></div>
-    <div id="icon-explicit"><st-icon name="target" [strokeWidth]="1.5"></st-icon></div>
-    <div id="accordion"><st-accordion [items]="items" [open]="['one']"></st-accordion></div>
-    <div id="table"><st-data-table [columns]="columns" [rows]="rows"></st-data-table></div>
-  \`
-})(App);
-
-bootstrapApplication(App, { providers: [provideZonelessChangeDetection()] });
-`;
+  const framework = parsed.get("framework");
+  if (!framework) throw new Error("--framework react|vue|angular|preact is required");
+  if (!COMPILED_FRAMEWORKS.includes(framework)) throw new Error(`unknown framework ${framework}`);
+  const target = FRAMEWORKS[framework];
+  return {
+    framework,
+    target,
+    mode: parsed.get("mode") ?? "vite",
+    shot: parsed.get("shot") ?? null,
+    jsonOut: parsed.get("json") ?? null,
+    cdp: process.env.ST_CDP_ENDPOINT ?? null,
+    packageDir: path.join(REPO_ROOT, "packages", target.dir)
+  };
 }
 
 const HTML = [
@@ -208,85 +89,29 @@ const HTML = [
 
 /* ---------------------------------------------------------------- staging */
 
-function linkInto(modulesDir, name, fromDir) {
-  const requireFrom = createRequire(path.join(fromDir, "package.json"));
-  let manifest;
-  try {
-    manifest = requireFrom.resolve(`${name}/package.json`);
-  } catch {
-    // Not every package exports its `package.json`, and the entry file is not
-    // always at the package root (`@preact/signals` points into `dist/`), so
-    // walk up from the resolved entry to the nearest package.json instead of
-    // assuming the entry's directory is the package directory.
-    try {
-      let dir = path.dirname(requireFrom.resolve(name));
-      for (;;) {
-        if (existsSync(path.join(dir, "package.json"))) {
-          manifest = path.join(dir, "package.json");
-          break;
-        }
-        const parent = path.dirname(dir);
-        if (parent === dir) return false;
-        dir = parent;
-      }
-    } catch {
-      return false;
-    }
-  }
-  const resolved = path.dirname(manifest);
-  const linkPath = path.join(modulesDir, name);
-  if (existsSync(linkPath)) return true;
-  mkdirSync(path.dirname(linkPath), { recursive: true });
-  symlinkSync(realpathSync(resolved), linkPath);
-  return true;
-}
-
-function stage(work) {
-  const app = path.join(work, "app");
-  const modules = path.join(work, "node_modules");
-  mkdirSync(app, { recursive: true });
-  mkdirSync(path.join(modules, "@sentropic"), { recursive: true });
-
-  // Peer/framework runtimes and tools, always from this workspace: no install.
-  // Scope directories are expanded by name: `@preact` has no package.json of
-  // its own, and the staging directory is outside the repo now, so a missed
-  // link cannot fall back to the workspace's node_modules.
-  for (const entry of readdirSync(path.join(REPO_ROOT, "node_modules"), { withFileTypes: true })) {
-    if (entry.name.startsWith(".") || entry.name === "@sentropic") continue;
-    if (entry.name.startsWith("@")) {
-      for (const scoped of readdirSync(path.join(REPO_ROOT, "node_modules", entry.name))) {
-        linkInto(modules, `${entry.name}/${scoped}`, REPO_ROOT);
-      }
-      continue;
-    }
-    linkInto(modules, entry.name, REPO_ROOT);
-  }
-  for (const name of readdirSync(path.join(REPO_ROOT, "node_modules", "@sentropic"))) {
-    if (name === target.name.split("/")[1]) continue;
-    const from = path.join(REPO_ROOT, "node_modules", "@sentropic", name);
-    if (!existsSync(path.join(modules, "@sentropic", name))) {
-      symlinkSync(realpathSync(from), path.join(modules, "@sentropic", name));
-    }
-  }
-
-  // The package under test, as an installed directory: package.json + dist.
-  const manifest = JSON.parse(readFileSync(path.join(PACKAGE_DIR, "package.json"), "utf8"));
-  const installed = path.join(modules, target.name);
-  mkdirSync(installed, { recursive: true });
-  cpSync(path.join(PACKAGE_DIR, "package.json"), path.join(installed, "package.json"));
-  cpSync(DIST_DIR, path.join(installed, "dist"), { recursive: true });
-  for (const file of ["README.md", "LICENSE", "LICENSE.THIRD-PARTY.md"]) {
-    if (existsSync(path.join(PACKAGE_DIR, file))) cpSync(path.join(PACKAGE_DIR, file), path.join(installed, file));
-  }
-
-  // Its declared runtime closure, resolved exactly where its own install put it.
-  for (const name of Object.keys(manifest.dependencies ?? {})) linkInto(modules, name, PACKAGE_DIR);
+/**
+ * Stage the package under test from its `npm pack` tarball using the shared
+ * five-port harness (`stageConsumer`), keeping `work/node_modules` strictly
+ * limited to the package's declared closure plus the app's framework runtimes.
+ * Build-tool plugins (`angular-linker.mjs`) resolve Babel/linker from the
+ * workspace root so consumer isolation is never polluted with dev tools.
+ */
+export function stageBrowserApp({ work, framework, packageDir = path.join(REPO_ROOT, "packages", FRAMEWORKS[framework].dir) }) {
+  if (!COMPILED_FRAMEWORKS.includes(framework)) throw new Error(`unknown framework ${framework}`);
+  const staged = stageConsumer({
+    repoRoot: REPO_ROOT,
+    packageDir,
+    framework,
+    workDir: work,
+    writeApp: false
+  });
+  const { app, modules, installed } = staged;
 
   writeFileSync(
     path.join(app, "index.html"),
-    framework === "angular" ? HTML.replace("<main id=\"page\"", "<app-root></app-root>\\n    <main id=\"page\"") : HTML
+    framework === "angular" ? HTML.replace('<main id="page"', '<app-root></app-root>\n    <main id="page"') : HTML
   );
-  writeFileSync(path.join(app, "main.js"), mainJs());
+  writeFileSync(path.join(app, "main.js"), appSource(framework));
 
   writeFileSync(
     path.join(app, "vite.config.mjs"),
@@ -299,7 +124,7 @@ function stage(work) {
       "",
       "export default {",
       "  define,",
-      "  plugins: [process.env.ST_ANGULAR_LINKER ? (await import(\"./angular-linker.mjs\")).angularLinker() : null].filter(Boolean),",
+      '  plugins: [process.env.ST_ANGULAR_LINKER ? (await import("./angular-linker.mjs")).angularLinker() : null].filter(Boolean),',
       '  server: { fs: { strict: false }, watch: { usePolling: true } }',
       "};",
       ""
@@ -309,7 +134,7 @@ function stage(work) {
     path.join(app, "angular-linker.mjs"),
     [
       'import { createRequire } from "node:module";',
-      "const require = createRequire(import.meta.url);",
+      `const require = createRequire(${JSON.stringify(path.join(REPO_ROOT, "package.json"))});`,
       'const babel = require("@babel/core");',
       'const { createEs2015LinkerPlugin } = require("@angular/compiler-cli/linker/babel");',
       "",
@@ -319,11 +144,11 @@ function stage(work) {
       "export function angularLinker() {",
       "  return {",
       '    name: "angular-linker",',
-      "    enforce: \"pre\",",
+      '    enforce: "pre",',
       "    transform(code, id) {",
       '      if (!/design-system-angular[\\\\/].*\\.js(\\?|$)/.test(id)) return null;',
       '      if (id.includes("type=style")) return null;',
-      "      const plugin = createEs2015LinkerPlugin({ fileSystem, logger, sourceMapping: false, unknownDeclarationVersionHandling: \"error\" });",
+      '      const plugin = createEs2015LinkerPlugin({ fileSystem, logger, sourceMapping: false, unknownDeclarationVersionHandling: "error" });',
       "      const out = babel.transformSync(code, { filename: id, babelrc: false, configFile: false, sourceMaps: false, plugins: [plugin] });",
       "      return out ? { code: out.code, map: null } : null;",
       "    }",
@@ -332,7 +157,7 @@ function stage(work) {
       ""
     ].join("\n")
   );
-  return { app, modules };
+  return { ...staged, app, modules, installed };
 }
 
 /* ------------------------------------------------------------- servers */
@@ -371,7 +196,7 @@ function staticServer(root) {
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port })));
 }
 
-async function buildWithEsbuild(app) {
+async function buildWithEsbuild(app, framework) {
   const esbuild = requireWorkspace("esbuild");
   const plugins = [];
   if (framework === "angular") {
@@ -498,7 +323,7 @@ const PINS = () => {
   };
 };
 
-async function drive(url, page) {
+async function drive(url, page, framework) {
   const problems = [];
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(`console: ${message.text()}`);
@@ -585,6 +410,7 @@ async function drive(url, page) {
 /* ---------------------------------------------------------------- main */
 
 async function main() {
+  const { framework, mode, shot, jsonOut, cdp, packageDir } = parseCliArgs(process.argv);
   // OS temp dir: a fresh CI checkout has no `tmp/`, and this witness has to
   // run there too.
   const work = mkdtempSync(path.join(tmpdir(), "st-consumer-witness-dev-"));
@@ -594,10 +420,10 @@ async function main() {
   const report = { framework, mode, cdp };
   let opened;
   try {
-    const { app } = stage(work);
+    const { app } = stageBrowserApp({ work, framework, packageDir });
     let url;
     if (mode === "esbuild") {
-      report.bundle = await buildWithEsbuild(app);
+      report.bundle = await buildWithEsbuild(app, framework);
       const started = await staticServer(app);
       server = started.server;
       url = `http://127.0.0.1:${started.port}/`;
@@ -640,7 +466,7 @@ async function main() {
     report.browser = { attached: opened.attached, executablePath: opened.executablePath, version: opened.version };
     const page = await browser.newPage();
     await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-    const driven = await drive(url, page);
+    const driven = await drive(url, page, framework);
     report.pins = driven.pins;
     report.problems = driven.problems;
     // The same row the summary prints, so `parity.mjs` can read the table
@@ -693,4 +519,6 @@ async function main() {
   process.exitCode = failed ? 1 : 0;
 }
 
-await main();
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+  await main();
+}

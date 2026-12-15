@@ -54,18 +54,86 @@ export function classLiterals(text) {
   return [...found];
 }
 
+/** Shared utility classes that must never excuse a component's own unstyled block. */
+const SHARED_UTILITY_BLOCKS = new Set(["st-visually-hidden"]);
+
+/** Normalize a block or export name for own-block matching (`st-empty-state` === `st-EmptyState`). */
+function canonicalBlock(value) {
+  return value.toLowerCase().replace(/-/g, "");
+}
+
+/**
+ * Strip CSS attribute selectors (`[...]`) and quoted strings from a selector
+ * prelude before extracting class selectors, so `[data-x=".st-fake"]` or
+ * `[data-x="].st-fake"]` never registers `.st-fake` as a class selector.
+ */
+function stripAttributeSelectors(selector) {
+  let out = "";
+  let bracketDepth = 0;
+  let quote = null;
+  for (let index = 0; index < selector.length; index += 1) {
+    const character = selector[index];
+    if (quote) {
+      if (character === "\\" && index + 1 < selector.length) {
+        index += 1;
+      } else if (character === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+      continue;
+    }
+    if (character === "[") {
+      bracketDepth += 1;
+      continue;
+    }
+    if (character === "]" && bracketDepth > 0) {
+      bracketDepth -= 1;
+      continue;
+    }
+    if (bracketDepth === 0) out += character;
+  }
+  return out;
+}
+
 /**
  * The stylesheet, parsed: every selector prelude, and the `st-` classes those
  * selectors name. Comments are removed first — a rule that only exists in prose
- * styles nothing — and at-rule preludes (`@layer st-icon`, `@media …`) are kept
- * out of the selector list while the rules INSIDE them are read normally.
+ * styles nothing — at-rule preludes (`@layer st-icon`, `@media …`) are kept out
+ * of the selector list while the rules INSIDE them are read normally, and
+ * attribute selectors (`[attr=".st-…"]`) are stripped so class-shaped strings
+ * inside them never count as class selectors.
  */
 export function parseStylesheet(css) {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const selectors = [];
   let buffer = "";
   let depth = 0;
-  for (const character of text) {
+  let quote = null;
+  for (let index = 0; index < css.length; index += 1) {
+    const character = css[index];
+    if (quote) {
+      buffer += character;
+      if (character === "\\" && index + 1 < css.length) {
+        index += 1;
+        buffer += css[index];
+      } else if (character === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (character === "/" && css[index + 1] === "*") {
+      const end = css.indexOf("*/", index + 2);
+      if (end === -1) break;
+      index = end + 1;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+      buffer += character;
+      continue;
+    }
     if (character === "{") {
       const prelude = buffer.trim();
       if (prelude && !prelude.startsWith("@")) selectors.push(prelude.replace(/\s+/g, " "));
@@ -82,7 +150,8 @@ export function parseStylesheet(css) {
   }
   const classes = new Set();
   for (const selector of selectors) {
-    for (const match of selector.matchAll(/\.(st-[A-Za-z0-9_-]+)/g)) classes.add(match[1]);
+    const bare = stripAttributeSelectors(selector);
+    for (const match of bare.matchAll(/\.(st-[A-Za-z0-9_-]+)/g)) classes.add(match[1]);
   }
   return { selectors, classes, blocks: new Set([...classes].map(block)) };
 }
@@ -183,10 +252,32 @@ export function coverageFindings({ distDir, entryText, stylesheet, noOwnCss, exp
     // A module that renders no `st-` class is a helper, a constant or a
     // context — nothing for a stylesheet to cover.
     if (literals.length === 0) continue;
-    // The block rule, on PARSED selectors: a rule that only exists in a comment
-    // styles nothing, and `styledBlocks` used to read exactly that.
-    if (literals.some((literal) => blocks.has(block(literal)))) continue;
-    ownClassGaps.push(`${name} (${literals.map(block).filter((value, index, all) => all.indexOf(value) === index).join(", ")})`);
+    // Ignore DOM-id prefixes (`st-accordion-trigger-${id}` -> `st-accordion-trigger-`)
+    // that have no BEM separator (`__` / `--`), while keeping BEM modifier prefixes
+    // (`st-accordion--`) and concrete classes.
+    const classCandidates = literals.filter((literal) => !(literal.endsWith("-") && !literal.includes("__") && !literal.includes("--")));
+    const renderedBlocks = [...new Set((classCandidates.length > 0 ? classCandidates : literals).map(block))];
+    // Own-block rule: when a component renders a block matching its own export
+    // name (`Card` -> `st-card`, `EmptyState` -> `st-empty-state`), THAT block
+    // must be styled — a shared utility (`st-visually-hidden`) or another
+    // component's class (`st-button`) cannot excuse it. For components whose
+    // block is abbreviated (`ListReportPage` -> `st-lrp`, `Checkbox` ->
+    // `st-choice`), every non-utility block they render must be styled.
+    const expectedOwn = canonicalBlock(`st-${name}`);
+    const ownBlocks = renderedBlocks.filter((candidate) => canonicalBlock(candidate) === expectedOwn);
+    if (ownBlocks.length > 0) {
+      if (ownBlocks.some((candidate) => blocks.has(candidate))) continue;
+      ownClassGaps.push(`${name} (${ownBlocks.join(", ")})`);
+      continue;
+    }
+    const specificBlocks = renderedBlocks.filter((candidate) => !SHARED_UTILITY_BLOCKS.has(candidate));
+    if (specificBlocks.length === 0) {
+      ownClassGaps.push(`${name} (${renderedBlocks.join(", ")})`);
+      continue;
+    }
+    const missingBlocks = specificBlocks.filter((candidate) => !blocks.has(candidate));
+    if (missingBlocks.length === 0) continue;
+    ownClassGaps.push(`${name} (${missingBlocks.join(", ")})`);
   }
 
   const expectedGaps = [];
