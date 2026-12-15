@@ -1526,8 +1526,12 @@ export function resolveSceneAtZoom(
     if (crossed.size > 0) {
       const moving = clearedLabels.filter(label => crossed.has(label.occurrence));
       const kept = clearedLabels.filter(label => !crossed.has(label.occurrence));
+      // The reservation is pinned to the label-clearance reference scale, not to
+      // the camera: a reserve read from the live paint zoom makes the new slot a
+      // step function of the fit, and the frame never settles on a stable one.
       const reattached = attachPortraitLabels(moving, routes, [...allBlockers, ...kept.map(label => label.box)],
-        paintClearance, cornerRadius, bounds);
+        margin + baseLinkStrokeWidth / (2 * LABEL_CLEARANCE_REFERENCE_SCALE)
+        + PORTRAIT_LABEL_PAINT_SLACK_CSS_PX / LABEL_CLEARANCE_REFERENCE_SCALE, cornerRadius, bounds);
       const byOccurrence = new Map(reattached.map(label => [label.occurrence, label]));
       clearedLabels = clearedLabels.map(label => byOccurrence.get(label.occurrence) ?? label);
     }
