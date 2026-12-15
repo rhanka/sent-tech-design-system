@@ -126,7 +126,7 @@ describe("measured frames and the routes of the sheet: the serving link out of Â
     expect(after.bandOverlaps).toEqual([[0, 1]]);
   });
 
-  it("leaves the lower layer across its title band, beside the tab", () => {
+  it("leaves the lower layer across its title band, beside the tab, and travels in the corridor between the bands", () => {
     const host = { groups: GROUPS, padding: 14, bottom: 44, headRoom: 14 } as const;
     const gy = 96 + measureArchimateSheetFrames({ boxes: layers(96), ...host }).growth.rowGap + 2 * SPACING;
     const boxes = layers(gy);
@@ -158,6 +158,13 @@ describe("measured frames and the routes of the sheet: the serving link out of Â
           expect(crossesTab, `vertical run at x=${String(run.at)} across the tab`).toBe(false);
         }
       }
+    }
+    // The travel between the two layers lies in the corridor between their bands.
+    const between = (y: number) => y > bottomOf(upper.rect) && y < lower.rect.y;
+    for (const id of ["serves", "uses"]) {
+      const travel = runsOf(sheet.routes.get(id)!).filter((run) => run.horizontal && run.hi - run.lo > W);
+      expect(travel.length).toBeGreaterThan(0);
+      for (const run of travel) expect(between(run.at), `${id} travels at y=${String(run.at)}`).toBe(true);
     }
   });
 });

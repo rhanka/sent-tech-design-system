@@ -3,7 +3,6 @@ import { routeArchimateSheet, type ArchimateSheetFrame, type ArchimateSheetRelat
 
 interface Box { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
 type Point = { readonly x: number; readonly y: number };
-type Routes = ReadonlyMap<string, readonly Point[]>;
 
 const W = 260, H = 146.25, GX = 72, GY = 168;
 /** The grid of a host: a gap of margin all round, like the gap between two cards. */
@@ -30,18 +29,6 @@ const shared = (left: readonly Point[], right: readonly Point[]): number => {
     if (a.horizontal === b.horizontal && Math.abs(a.at - b.at) < 0.5) total += Math.max(0, Math.min(a.hi, b.hi) - Math.max(a.lo, b.lo));
   }
   return total;
-};
-const crossings = (routes: Routes): number => {
-  const all = [...routes.values()].map(runs);
-  let count = 0;
-  for (let i = 0; i < all.length; i += 1) for (let j = i + 1; j < all.length; j += 1) {
-    for (const a of all[i]!) for (const b of all[j]!) {
-      if (a.horizontal === b.horizontal) continue;
-      const [h, v] = a.horizontal ? [a, b] : [b, a];
-      if (v.at > h.lo + 0.5 && v.at < h.hi - 0.5 && h.at > v.lo + 0.5 && h.at < v.hi - 0.5) count += 1;
-    }
-  }
-  return count;
 };
 const through = (route: readonly Point[], box: Box): boolean => runs(route).some((run) => (run.horizontal
   ? run.at > box.y + 0.5 && run.at < box.y + box.height - 0.5 && run.lo < box.x + box.width - 0.5 && run.hi > box.x + 0.5

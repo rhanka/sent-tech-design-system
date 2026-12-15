@@ -202,6 +202,7 @@ export type {
   ArchimateSheetRelation,
   ArchimateSheetRouteInput,
   ArchimateSheetRoutes,
+  ArchimateSheetTrayDemand,
 } from "./archimate-sheet.js";
 export type {
   ArchimateEdgeDiagnostic,
