@@ -60,7 +60,7 @@ export function midWordBreaks(lines: readonly string[], text: string): number[] 
     const left = text[offset - 1] ?? '';
     const right = text[offset] ?? '';
     if (left === '' || right === '') continue;
-    if (!/[A-Za-z0-9_]/.test(left) || !/[A-Za-z0-9_]/.test(right)) continue;
+    if (!/[A-Za-z0-9]/.test(left) || !/[A-Za-z0-9]/.test(right)) continue;
     if (/[a-z0-9]/.test(left) && /[A-Z]/.test(right)) continue;
     breaks.push(offset);
   }

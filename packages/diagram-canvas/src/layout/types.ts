@@ -322,6 +322,8 @@ export interface LayoutFit {
    * drawing.
    */
   readonly erdScale?: number;
+  /** True when the ERD render plan chose the §9 one-column phone panel stack. */
+  readonly erdPhone?: true;
 }
 
 /** A rule the engine could not fully satisfy on this input, reported instead of dropped. */

@@ -9,6 +9,7 @@ import {
   erdRowCapacity,
   erdText,
   erdTextWidth,
+  fitErdFieldName,
   measureErdCard,
   renderErdCardSvg,
 } from '../../src/presentation/erd.js';
@@ -334,6 +335,90 @@ describe('ERD type and text floors (L2)', () => {
       expect(textCss.body, name).toBeGreaterThanOrEqual(11);
       expect(textCss.title, name).toBeGreaterThanOrEqual(12);
       expect(floors.body && floors.title && floors.pill, name).toBe(true);
+    }
+  });
+});
+
+describe('ERD field-name typography (L6)', () => {
+  it('should shrink first (>= 10 px), then wrap on word/underscore/camelCase boundaries without ellipsis when the card can grow', () => {
+    // 1. Fits on 1 line after shrinking (>= 10 px): no wrap, no card growth, no ellipsis.
+    const shrinkFit = fitErdFieldName('projectId', 65, measure, { grow: true });
+    expect(shrinkFit.truncated).toBe(false);
+    expect(shrinkFit.lines).toEqual(['projectId']);
+    expect(shrinkFit.fontSize).toBeGreaterThanOrEqual(10);
+    expect(shrinkFit.fontSize).toBeLessThan(ERD_GEOMETRY.fontSize);
+
+    // 2. Does not fit on 1 line at 10 px: wraps on camelCase / underscore / word boundaries.
+    const camelWrap = fitErdFieldName('supersedesFactId', 65, measure, { grow: true });
+    expect(camelWrap.truncated).toBe(false);
+    expect(camelWrap.lines).toEqual(['supersedes', 'FactId']);
+    expect(camelWrap.fontSize).toBeGreaterThanOrEqual(10);
+
+    const snakeWrap = fitErdFieldName('user_account_id', 65, measure, { grow: true });
+    expect(snakeWrap.truncated).toBe(false);
+    expect(snakeWrap.lines).toEqual(['user_', 'account_id']);
+    expect(snakeWrap.fontSize).toBeGreaterThanOrEqual(10);
+
+    const wordWrap = fitErdFieldName('external ref id', 65, measure, { grow: true });
+    expect(wordWrap.truncated).toBe(false);
+    expect(wordWrap.lines.length).toBeGreaterThan(1);
+    expect(wordWrap.lines.join('')).toBe('external ref id');
+  });
+
+  it('should grow the card vertically and advance the PK rule instead of truncating wrappable fields', () => {
+    const scene: EngramErdScene = {
+      id: 'grow-pk',
+      container: 'schema',
+      classes: [{
+        name: 'Entity',
+        fields: [
+          { name: 'user_account_id', type: 'text', pk: true, fk: null, nullable: false },
+          { name: 'milestoneId', type: 'text', pk: false, fk: null, nullable: false },
+          { name: 'note', type: 'text', pk: false, fk: null, nullable: true },
+          { name: 'status', type: 'text', pk: false, fk: null, nullable: false },
+        ],
+      }],
+      relations: [],
+    };
+    const data = convertEngramErdScene(scene);
+    const entity = Object.values(data.document.entities)[0]!.id;
+    const card = measureErdCard(data.document, entity, false, measure, 256, { grow: true });
+    expect(card.height).toBeGreaterThan(erdCardHeight(256));
+    const pkRow = card.rows[0]!;
+    expect(pkRow.truncated).toEqual([]);
+    expect(pkRow.name).toEqual(['user_', 'account_id']);
+    expect(pkRow.height).toBeGreaterThan(ERD_GEOMETRY.rowHeight);
+    expect(card.rows[1]!.y).toBe(pkRow.y + pkRow.height);
+    const svg = renderErdCardSvg(card);
+    // The PK rule sits at the bottom of the grown PK row, never through its wrapped lines.
+    expect(svg).toContain('data-erd-pk-rule="" d="M0 ' + (pkRow.y + pkRow.height) + 'H');
+    expect(svg).not.toContain('>…<');
+  });
+
+  it('should cut with an ellipsis only as last resort, keeping >= 6 characters and a full-name tooltip', () => {
+    const scene: EngramErdScene = {
+      id: 'last-resort',
+      container: 'schema',
+      classes: [{
+        name: 'Table',
+        fields: [
+          { name: 'internationalization_reference_identifier', type: 'text', pk: true, fk: null, nullable: false },
+          { name: 'averylongsinglewordidentifierwithoutboundaries', type: 'text', pk: false, fk: null, nullable: false },
+        ],
+      }],
+      relations: [],
+    };
+    const data = convertEngramErdScene(scene);
+    const entity = Object.values(data.document.entities)[0]!.id;
+    const card = measureErdCard(data.document, entity, false, measure, 256, { grow: true });
+    const svg = renderErdCardSvg(card);
+    for (const row of card.rows) {
+      expect(row.truncated).toContain('name');
+      expect(row.nameFontSize).toBeGreaterThanOrEqual(10);
+      const line = row.name.at(-1)!;
+      expect(line.endsWith('…')).toBe(true);
+      expect(Array.from(line.slice(0, -1)).length).toBeGreaterThanOrEqual(6);
+      expect(svg).toContain('<title>' + row.field.name + '</title>');
     }
   });
 });
