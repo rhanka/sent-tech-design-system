@@ -45,6 +45,7 @@ export {
 } from "./layout/connectorHead.js";
 export {
   ARROWHEAD_MARKER_GEOMETRY,
+  LINK_STROKE,
   connectorDashArray,
   connectorMarkerIds,
   connectorMarkerKind,
