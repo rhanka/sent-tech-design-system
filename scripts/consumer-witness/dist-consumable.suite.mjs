@@ -54,9 +54,11 @@ import {
   workspaceRequire
 } from "./harness.mjs";
 
+const JS_FILE_RE = /\.(?:js|mjs|cjs)$/;
+
 /**
- * Every module specifier a shipped `.js` file names: static imports, re-exports,
- * dynamic `import()` and CommonJS `require()`.
+ * Every module specifier a shipped `.js`, `.mjs`, or `.cjs` file names: static
+ * imports, re-exports, dynamic `import()` and CommonJS `require()`.
  *
  * Parsed, not matched. The regex this replaced keyed on a line start and so
  * missed the second static import of a line (`import "a"; import "b";`) plus
@@ -75,26 +77,38 @@ export function moduleSpecifiers(repoRoot, text) {
     if (typeof specifier === "string" && !found.includes(specifier)) found.push(specifier);
   };
   /**
-   * The literal behind any number of parentheses. `import(("lucide-vue-next"),
-   * {})` parses as a ParenthesisedExpression around the string, not as a string,
-   * so a literal test that does not unwrap first reads no specifier at all — and
-   * that is how one dependency escaped both the reachable and the orphan audit.
+   * Unwrap transparent expression wrappers on both callee and argument:
+   * parentheses (`(require)("pkg")`, `import(("pkg"))`), comma/sequence
+   * expressions (`(0, require)("pkg")`, `import((0, "pkg"))`), and TS/JSDoc
+   * outer expression wrappers (`ts.isOuterExpression`).
    */
   const unwrap = (expression) => {
     let current = expression;
-    while (current && ts.isParenthesizedExpression(current)) current = current.expression;
+    while (current) {
+      if (ts.isOuterExpression(current)) {
+        current = current.expression;
+      } else if (ts.isCommaExpression(current)) {
+        current = current.right;
+      } else if (ts.isCommaListExpression(current) && current.elements.length > 0) {
+        current = current.elements[current.elements.length - 1];
+      } else {
+        break;
+      }
+    }
     return current;
   };
   const visit = (node) => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
-      if (node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) add(node.moduleSpecifier.text);
+      const specifier = node.moduleSpecifier ? unwrap(node.moduleSpecifier) : null;
+      if (specifier && ts.isStringLiteralLike(specifier)) add(specifier.text);
     } else if (ts.isCallExpression(node) && node.arguments.length >= 1) {
+      const callee = unwrap(node.expression);
       const argument = unwrap(node.arguments[0]);
-      const dynamic = node.expression.kind === ts.SyntaxKind.ImportKeyword;
-      const required = ts.isIdentifier(node.expression) && node.expression.text === "require" && node.arguments.length === 1;
+      const dynamic = callee.kind === ts.SyntaxKind.ImportKeyword;
+      const required = ts.isIdentifier(callee) && callee.text === "require";
       if ((dynamic || required) && ts.isStringLiteralLike(argument)) add(argument.text);
     } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
-      const reference = node.moduleReference.expression;
+      const reference = unwrap(node.moduleReference.expression);
       if (reference && ts.isStringLiteralLike(reference)) add(reference.text);
     }
     ts.forEachChild(node, visit);
@@ -124,12 +138,12 @@ function reachableModules({ repoRoot, distDir, manifest }) {
   const entries = ["dist/index.js"];
   const visit = (value) => {
     if (typeof value === "string") {
-      if (value.endsWith(".js")) entries.push(value.replace(/^\.\//, ""));
+      if (JS_FILE_RE.test(value)) entries.push(value.replace(/^\.\//, ""));
       return;
     }
     if (value && typeof value === "object") Object.values(value).forEach(visit);
   };
-  visit(manifest.exports ?? {});
+  visit(manifest.exports ?? [manifest.main, manifest.module]);
 
   const seen = new Set();
   const queue = entries.map((entry) => entry.replace(/^dist\//, ""));
@@ -161,7 +175,7 @@ export function auditIconImports({ repoRoot, distDir, manifest, forbiddenIconDep
   }
   const reachableSet = new Set(reachable);
   const orphans = [];
-  for (const file of listFiles(distDir).filter((candidate) => candidate.endsWith(".js"))) {
+  for (const file of listFiles(distDir).filter((candidate) => JS_FILE_RE.test(candidate))) {
     const relative = file.replaceAll(path.sep, "/");
     if (reachableSet.has(relative)) continue;
     for (const specifier of externalSpecifiers(moduleSpecifiers(repoRoot, readFileSync(path.join(distDir, file), "utf8")))) {
@@ -197,9 +211,9 @@ export function distConsumableSuite({ framework, packageDir, repoRoot, iconDepen
         "the tarball ships TypeScript or SFC sources a consumer bundler cannot read"
       );
 
-      // 2. every .js accepted by a plain JavaScript parser.
-      const javascript = files.filter((file) => file.endsWith(".js"));
-      assert.ok(javascript.length > 50, `only ${javascript.length} .js files shipped — is this the real dist?`);
+      // 2. every .js/.mjs/.cjs accepted by a plain JavaScript parser.
+      const javascript = files.filter((file) => JS_FILE_RE.test(file));
+      assert.ok(javascript.length > 50, `only ${javascript.length} .js/.mjs/.cjs files shipped — is this the real dist?`);
       assert.deepEqual(await javascriptParseOffenders({ repoRoot, root: packed.root, files: javascript }), []);
 
       // 3. the declarations travel with the code, which is what a consumer's
@@ -258,6 +272,11 @@ export function distConsumableSuite({ framework, packageDir, repoRoot, iconDepen
         );
       }
       assert.deepEqual(staged.missing, [], "a declared dependency does not resolve in this workspace");
+      assert.deepEqual(
+        staged.mismatched,
+        [],
+        "a declared dependency resolves to a workspace version outside its declared range"
+      );
       for (const undeclared of ["typescript", "vitest", "esbuild"]) {
         assert.equal(
           existsSync(path.join(staged.modules, undeclared)),

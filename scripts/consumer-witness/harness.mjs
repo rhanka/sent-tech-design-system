@@ -194,19 +194,19 @@ bootstrapApplication(App, { providers: [provideZonelessChangeDetection()] });
 `;
 }
 
-function linkModule(modulesDir, name, fromDirs) {
-  const dirs = Array.isArray(fromDirs) ? fromDirs : [fromDirs];
-  let resolved = null;
-  for (const fromDir of dirs) {
-    resolved = packageDirOf(name, fromDir);
-    if (resolved) break;
-  }
-  if (!resolved) return false;
+function linkModuleDir(modulesDir, name, resolvedDir) {
   const linkPath = path.join(modulesDir, name);
-  if (existsSync(linkPath)) return true;
+  if (existsSync(linkPath)) return;
   mkdirSync(path.dirname(linkPath), { recursive: true });
-  symlinkSync(realpathSync(resolved), linkPath);
-  return true;
+  symlinkSync(realpathSync(resolvedDir), linkPath);
+}
+
+function resolvePackageDir(name, fromDirs) {
+  for (const fromDir of fromDirs) {
+    const resolved = packageDirOf(name, fromDir);
+    if (resolved) return resolved;
+  }
+  return null;
 }
 
 /** The directory a package name resolves to from `fromDir`, or null. */
@@ -216,12 +216,17 @@ function packageDirOf(name, fromDir) {
     return path.dirname(requireFrom.resolve(`${name}/package.json`));
   } catch {
     // Not every package exports its `package.json`; walk up from the resolved
-    // entry to the nearest one instead of assuming the entry's directory is the
-    // package directory (`@preact/signals` points into `dist/`).
+    // entry to the nearest one whose `name` matches instead of stopping at an
+    // ESM/CJS stub (`{"type":"commonjs"}`) inside a `dist/` subdirectory.
     try {
       let dir = path.dirname(requireFrom.resolve(name));
       for (;;) {
-        if (existsSync(path.join(dir, "package.json"))) return dir;
+        const candidate = path.join(dir, "package.json");
+        if (existsSync(candidate)) {
+          try {
+            if (JSON.parse(readFileSync(candidate, "utf8")).name === name) return dir;
+          } catch {}
+        }
         const parent = path.dirname(dir);
         if (parent === dir) break;
         dir = parent;
@@ -243,54 +248,313 @@ function packageDirOf(name, fromDir) {
   }
 }
 
+const SEMVER_VERSION_RE =
+  /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+const SEMVER_PARTIAL_RE =
+  /^(?:v|=)?(0|[1-9]\d*|[xX*])(?:\.(0|[1-9]\d*|[xX*])(?:\.(0|[1-9]\d*|[xX*])(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)?)?$/;
+
+function parseSemverPre(raw) {
+  if (!raw) return [];
+  const parts = raw.split(".");
+  for (const part of parts) {
+    if (/^\d+$/.test(part) && part.length > 1 && part[0] === "0") return null;
+  }
+  return parts.map((part) => (/^\d+$/.test(part) ? Number(part) : part));
+}
+
+function parseSemverVersion(raw) {
+  if (typeof raw !== "string") return null;
+  const match = SEMVER_VERSION_RE.exec(raw.trim());
+  if (!match) return null;
+  const pre = parseSemverPre(match[4]);
+  if (pre === null) return null;
+  return { major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3]), pre };
+}
+
+function compareSemver(a, b) {
+  if (a.major !== b.major) return a.major - b.major;
+  if (a.minor !== b.minor) return a.minor - b.minor;
+  if (a.patch !== b.patch) return a.patch - b.patch;
+  if (a.pre.length === 0 && b.pre.length === 0) return 0;
+  if (a.pre.length === 0) return 1;
+  if (b.pre.length === 0) return -1;
+  const length = Math.max(a.pre.length, b.pre.length);
+  for (let index = 0; index < length; index++) {
+    if (index >= a.pre.length) return -1;
+    if (index >= b.pre.length) return 1;
+    const left = a.pre[index];
+    const right = b.pre[index];
+    if (left === right) continue;
+    if (typeof left === "number" && typeof right === "number") return left - right;
+    if (typeof left === "number") return -1;
+    if (typeof right === "number") return 1;
+    return left < right ? -1 : 1;
+  }
+  return 0;
+}
+
+function parseSemverPartial(raw) {
+  const match = SEMVER_PARTIAL_RE.exec(raw.trim());
+  if (!match) return null;
+  const toNum = (value) => (value === undefined || value === "x" || value === "X" || value === "*" ? null : Number(value));
+  const major = toNum(match[1]);
+  const minor = toNum(match[2]);
+  const patch = toNum(match[3]);
+  if (major === null && (minor !== null || patch !== null)) return null;
+  if (minor === null && patch !== null) return null;
+  const pre = parseSemverPre(match[4]);
+  if (pre === null) return null;
+  return { major, minor, patch, pre };
+}
+
+function semverTuple(major, minor, patch, pre = []) {
+  return { major, minor, patch, pre };
+}
+
+function expandSemverComparator(token) {
+  const match = /^(<=|>=|<|>|=|\^|~>|~)?(.+)$/.exec(token.trim());
+  if (!match) return null;
+  const op = match[1] === "~>" ? "~" : (match[1] ?? "");
+  const partial = parseSemverPartial(match[2]);
+  if (!partial) return null;
+  const { major, minor, patch, pre } = partial;
+  if (op === "^") {
+    if (major === null) return [{ op: ">=", ver: semverTuple(0, 0, 0), hasPre: false }];
+    if (minor === null) {
+      return [
+        { op: ">=", ver: semverTuple(major, 0, 0), hasPre: false },
+        { op: "<", ver: semverTuple(major + 1, 0, 0, [0]), hasPre: false }
+      ];
+    }
+    if (patch === null) {
+      const upper = major > 0 ? semverTuple(major + 1, 0, 0, [0]) : semverTuple(0, minor + 1, 0, [0]);
+      return [{ op: ">=", ver: semverTuple(major, minor, 0), hasPre: false }, { op: "<", ver: upper, hasPre: false }];
+    }
+    const upper =
+      major > 0
+        ? semverTuple(major + 1, 0, 0, [0])
+        : minor > 0
+          ? semverTuple(0, minor + 1, 0, [0])
+          : semverTuple(0, 0, patch + 1, [0]);
+    return [
+      { op: ">=", ver: semverTuple(major, minor, patch, pre), hasPre: pre.length > 0 },
+      { op: "<", ver: upper, hasPre: false }
+    ];
+  }
+  if (op === "~") {
+    if (major === null) return [{ op: ">=", ver: semverTuple(0, 0, 0), hasPre: false }];
+    if (minor === null) {
+      return [
+        { op: ">=", ver: semverTuple(major, 0, 0), hasPre: false },
+        { op: "<", ver: semverTuple(major + 1, 0, 0, [0]), hasPre: false }
+      ];
+    }
+    if (patch === null) {
+      return [
+        { op: ">=", ver: semverTuple(major, minor, 0), hasPre: false },
+        { op: "<", ver: semverTuple(major, minor + 1, 0, [0]), hasPre: false }
+      ];
+    }
+    return [
+      { op: ">=", ver: semverTuple(major, minor, patch, pre), hasPre: pre.length > 0 },
+      { op: "<", ver: semverTuple(major, minor + 1, 0, [0]), hasPre: false }
+    ];
+  }
+  if (op === "" || op === "=") {
+    if (major === null) return [{ op: ">=", ver: semverTuple(0, 0, 0), hasPre: false }];
+    if (minor === null) {
+      return [
+        { op: ">=", ver: semverTuple(major, 0, 0), hasPre: false },
+        { op: "<", ver: semverTuple(major + 1, 0, 0, [0]), hasPre: false }
+      ];
+    }
+    if (patch === null) {
+      return [
+        { op: ">=", ver: semverTuple(major, minor, 0), hasPre: false },
+        { op: "<", ver: semverTuple(major, minor + 1, 0, [0]), hasPre: false }
+      ];
+    }
+    return [{ op: "=", ver: semverTuple(major, minor, patch, pre), hasPre: pre.length > 0 }];
+  }
+  if (major === null) {
+    return op === ">" || op === "<"
+      ? [{ op: "<", ver: semverTuple(0, 0, 0, [0]), hasPre: false }]
+      : [{ op: ">=", ver: semverTuple(0, 0, 0), hasPre: false }];
+  }
+  if (minor === null) {
+    if (op === ">=") return [{ op: ">=", ver: semverTuple(major, 0, 0), hasPre: false }];
+    if (op === ">") return [{ op: ">=", ver: semverTuple(major + 1, 0, 0), hasPre: false }];
+    if (op === "<") return [{ op: "<", ver: semverTuple(major, 0, 0, [0]), hasPre: false }];
+    if (op === "<=") return [{ op: "<", ver: semverTuple(major + 1, 0, 0, [0]), hasPre: false }];
+  }
+  if (patch === null) {
+    if (op === ">=") return [{ op: ">=", ver: semverTuple(major, minor, 0), hasPre: false }];
+    if (op === ">") return [{ op: ">=", ver: semverTuple(major, minor + 1, 0), hasPre: false }];
+    if (op === "<") return [{ op: "<", ver: semverTuple(major, minor, 0, [0]), hasPre: false }];
+    if (op === "<=") return [{ op: "<", ver: semverTuple(major, minor + 1, 0, [0]), hasPre: false }];
+  }
+  return [{ op, ver: semverTuple(major, minor, patch, pre), hasPre: pre.length > 0 }];
+}
+
+function parseSemverComparatorSet(raw) {
+  const trimmed = raw.trim();
+  if (trimmed === "") return [{ op: ">=", ver: semverTuple(0, 0, 0), hasPre: false }];
+  const hyphen = /^(\S+)\s+-\s+(\S+)$/.exec(trimmed);
+  if (hyphen) {
+    const left = parseSemverPartial(hyphen[1]);
+    const right = parseSemverPartial(hyphen[2]);
+    if (!left || !right) return null;
+    const lower =
+      left.major === null
+        ? semverTuple(0, 0, 0)
+        : left.minor === null
+          ? semverTuple(left.major, 0, 0)
+          : left.patch === null
+            ? semverTuple(left.major, left.minor, 0)
+            : semverTuple(left.major, left.minor, left.patch, left.pre);
+    const out = [{ op: ">=", ver: lower, hasPre: left.pre.length > 0 }];
+    if (right.major === null) return out;
+    if (right.minor === null) out.push({ op: "<", ver: semverTuple(right.major + 1, 0, 0, [0]), hasPre: false });
+    else if (right.patch === null) out.push({ op: "<", ver: semverTuple(right.major, right.minor + 1, 0, [0]), hasPre: false });
+    else out.push({ op: "<=", ver: semverTuple(right.major, right.minor, right.patch, right.pre), hasPre: right.pre.length > 0 });
+    return out;
+  }
+  const normalized = trimmed.replace(/(<=|>=|<|>|=|\^|~>|~)\s+/g, "$1");
+  const out = [];
+  for (const token of normalized.split(/\s+/)) {
+    const expanded = expandSemverComparator(token);
+    if (!expanded) return null;
+    out.push(...expanded);
+  }
+  return out;
+}
+
+function satisfiesSemverSet(version, comparators) {
+  for (const comparator of comparators) {
+    const cmp = compareSemver(version, comparator.ver);
+    if (comparator.op === "=" && cmp !== 0) return false;
+    if (comparator.op === ">=" && cmp < 0) return false;
+    if (comparator.op === ">" && cmp <= 0) return false;
+    if (comparator.op === "<=" && cmp > 0) return false;
+    if (comparator.op === "<" && cmp >= 0) return false;
+  }
+  if (version.pre.length > 0) {
+    const allowed = comparators.some(
+      (comparator) =>
+        comparator.hasPre &&
+        comparator.ver.major === version.major &&
+        comparator.ver.minor === version.minor &&
+        comparator.ver.patch === version.patch
+    );
+    if (!allowed) return false;
+  }
+  return true;
+}
+
+export function satisfiesVersionRange(versionStr, rangeStr) {
+  const version = parseSemverVersion(versionStr);
+  if (!version || typeof rangeStr !== "string") return false;
+  const sets = [];
+  for (const part of rangeStr.split("||")) {
+    const set = parseSemverComparatorSet(part);
+    if (!set) return false;
+    sets.push(set);
+  }
+  return sets.some((set) => satisfiesSemverSet(version, set));
+}
+
+function satisfiesDeclaredSpec(manifest, spec) {
+  if (spec === null || spec === undefined) return true;
+  if (typeof spec !== "string") return false;
+  if (spec.startsWith("npm:")) {
+    const target = spec.slice(4);
+    const at = target.lastIndexOf("@");
+    if (at <= 0 || at === target.length - 1) return false;
+    return manifest.name === target.slice(0, at) && satisfiesVersionRange(manifest.version, target.slice(at + 1));
+  }
+  return satisfiesVersionRange(manifest.version, spec);
+}
+
 /**
  * Link the transitive closure of `roots` into `modules`, and nothing else.
  * Dependencies, optional dependencies and peers are followed — npm installs a
  * peer too — so the staged app resolves what an install would give it and
- * *only* that. `missing` names the packages a manifest asked for and the
- * workspace does not carry; the caller decides whether that matters (a peer
- * nothing imports may legitimately be absent).
+ * *only* that. Every resolved workspace package is validated against its
+ * declared semver range before linking: `missing` names absent packages, and
+ * `mismatched` names packages whose workspace version does not satisfy the
+ * declared range (and leaves them unlinked).
  */
 function linkClosure({ modules, repoRoot, packageDir = null, roots, skip }) {
-  const fromDirs = packageDir ? [packageDir, repoRoot] : [repoRoot];
-  const linked = [];
-  const missing = [];
-  const seen = new Set();
+  const baseFromDirs = packageDir ? [packageDir, repoRoot] : [repoRoot];
+  const linked = new Set();
+  const missing = new Set();
+  const mismatched = new Set();
+  const mismatchedNames = new Set();
+  const declared = new Set();
+  const seenDirs = new Set();
   const queue = [...roots];
   while (queue.length > 0) {
-    const name = queue.shift();
-    if (seen.has(name)) continue;
-    seen.add(name);
+    const entry = queue.shift();
+    const name = typeof entry === "string" ? entry : entry.name;
+    const range = typeof entry === "string" ? null : (entry.range ?? null);
+    const from = typeof entry === "string" ? "root" : (entry.from ?? "root");
+    const fromDir = typeof entry === "string" ? null : (entry.fromDir ?? null);
     if (name === skip) continue;
-    if (!linkModule(modules, name, fromDirs)) {
-      missing.push(name);
+    declared.add(name);
+
+    const searchDirs = fromDir && !baseFromDirs.includes(fromDir) ? [fromDir, ...baseFromDirs] : baseFromDirs;
+    const dir = resolvePackageDir(name, searchDirs);
+    if (!dir) {
+      missing.add(name);
       continue;
     }
-    linked.push(name);
-    let dir = null;
-    for (const fromDir of fromDirs) {
-      dir = packageDirOf(name, fromDir);
-      if (dir) break;
-    }
-    if (!dir) continue;
+
     let manifest;
     try {
       manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
     } catch {
+      missing.add(name);
       continue;
     }
+
+    if (!satisfiesDeclaredSpec(manifest, range)) {
+      mismatched.add(`${from} -> ${name}@${manifest.version ?? "unknown"} (declared ${range})`);
+      mismatchedNames.add(name);
+      linked.delete(name);
+      const linkPath = path.join(modules, name);
+      if (existsSync(linkPath)) rmSync(linkPath, { recursive: true, force: true });
+      continue;
+    }
+
+    if (mismatchedNames.has(name)) continue;
+
+    linkModuleDir(modules, name, dir);
+    linked.add(name);
+
+    const visitKey = `${name}\0${dir}`;
+    if (seenDirs.has(visitKey)) continue;
+    seenDirs.add(visitKey);
+
+    const parentLabel = `${name}@${manifest.version ?? "unknown"}`;
     for (const field of ["dependencies", "optionalDependencies"]) {
-      for (const dependency of Object.keys(manifest[field] ?? {})) queue.push(dependency);
+      for (const [dependency, depRange] of Object.entries(manifest[field] ?? {})) {
+        queue.push({ name: dependency, range: depRange, from: parentLabel, fromDir: dir });
+      }
     }
     // Peers are installed for a consumer too, except the ones their own
     // manifest marks optional (preact's `preact-render-to-string`): those are
     // absent unless the app asks for them, and nothing here imports them.
-    for (const dependency of Object.keys(manifest.peerDependencies ?? {})) {
+    for (const [dependency, depRange] of Object.entries(manifest.peerDependencies ?? {})) {
       if (manifest.peerDependenciesMeta?.[dependency]?.optional) continue;
-      queue.push(dependency);
+      queue.push({ name: dependency, range: depRange, from: parentLabel, fromDir: dir });
     }
   }
-  return { linked: linked.sort(), missing: missing.sort(), declared: [...seen].sort() };
+  return {
+    linked: [...linked].sort(),
+    missing: [...missing].sort(),
+    mismatched: [...mismatched].sort(),
+    declared: [...declared].sort()
+  };
 }
 
 /**
@@ -335,23 +599,30 @@ export function stageConsumer({ repoRoot, packageDir, framework, workDir, packed
   }
   const manifest = JSON.parse(readFileSync(path.join(installed, "package.json"), "utf8"));
 
-  const roots = new Set([
-    ...(APP_RUNTIMES[framework] ?? []),
-    ...Object.keys(manifest.dependencies ?? {}),
-    ...Object.keys(manifest.optionalDependencies ?? {})
-  ]);
-  for (const dependency of Object.keys(manifest.peerDependencies ?? {})) {
-    if (manifest.peerDependenciesMeta?.[dependency]?.optional) continue;
-    roots.add(dependency);
+  const roots = [];
+  const packageLabel = `${manifest.name ?? name}@${manifest.version ?? "unknown"}`;
+  for (const field of ["dependencies", "optionalDependencies"]) {
+    for (const [dependency, range] of Object.entries(manifest[field] ?? {})) {
+      if (dependency === name) continue;
+      roots.push({ name: dependency, range, from: packageLabel, fromDir: packageDir });
+    }
   }
-  roots.delete(name);
-  const { linked, missing, declared } = linkClosure({ modules, repoRoot, packageDir, roots, skip: name });
+  for (const [dependency, range] of Object.entries(manifest.peerDependencies ?? {})) {
+    if (dependency === name) continue;
+    if (manifest.peerDependenciesMeta?.[dependency]?.optional) continue;
+    roots.push({ name: dependency, range, from: packageLabel, fromDir: packageDir });
+  }
+  for (const runtime of APP_RUNTIMES[framework] ?? []) {
+    if (runtime === name) continue;
+    roots.push({ name: runtime, range: null, from: `witness(${framework})`, fromDir: repoRoot });
+  }
+  const { linked, missing, mismatched, declared } = linkClosure({ modules, repoRoot, packageDir, roots, skip: name });
 
   if (writeApp) {
     writeFileSync(path.join(app, "index.html"), HTML);
     writeFileSync(path.join(app, "main.js"), appSource(framework));
   }
-  return { app, modules, installed, manifest, tarball, linked, missing, declared };
+  return { app, modules, installed, manifest, tarball, linked, missing, mismatched, declared };
 }
 
 /** Babel plugin that runs the Angular linker, exactly as a consumer's build does. */
@@ -480,8 +751,9 @@ export function typescriptSourceOffenders(files) {
 }
 
 /**
- * Parse every shipped `.js` the way a bundler does: esbuild's `js` loader
- * rejects TypeScript syntax, which is exactly what a consumer's build meets.
+ * Parse every shipped `.js`, `.mjs`, or `.cjs` file the way a bundler does:
+ * esbuild's `js` loader rejects TypeScript syntax, which is exactly what a
+ * consumer's build meets.
  */
 export async function javascriptParseOffenders({ repoRoot, root, files }) {
   const esbuild = workspaceRequire(repoRoot)("esbuild");
@@ -489,7 +761,10 @@ export async function javascriptParseOffenders({ repoRoot, root, files }) {
   for (const file of files) {
     const absolute = path.join(root, file);
     try {
-      await esbuild.transform(readFileSync(absolute, "utf8"), { loader: "js", format: "esm" });
+      await esbuild.transform(readFileSync(absolute, "utf8"), {
+        loader: "js",
+        format: file.endsWith(".cjs") ? "cjs" : "esm"
+      });
     } catch (error) {
       offenders.push(`${file}: ${String(error.message).split("\n")[0]}`);
     }
@@ -522,10 +797,13 @@ export async function iconDependencyShape({ repoRoot, name }) {
   const files = listFiles(dir);
   const entry = manifest.module ?? manifest.main ?? null;
   let entryParses = null;
-  if (entry && existsSync(path.join(dir, entry)) && entry.endsWith(".js")) {
+  if (entry && existsSync(path.join(dir, entry)) && /\.(?:js|mjs|cjs)$/.test(entry)) {
     const esbuild = workspaceRequire(repoRoot)("esbuild");
     try {
-      await esbuild.transform(readFileSync(path.join(dir, entry), "utf8"), { loader: "js", format: "esm" });
+      await esbuild.transform(readFileSync(path.join(dir, entry), "utf8"), {
+        loader: "js",
+        format: entry.endsWith(".cjs") ? "cjs" : "esm"
+      });
       entryParses = true;
     } catch {
       entryParses = false;
