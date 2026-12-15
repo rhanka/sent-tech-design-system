@@ -67,7 +67,7 @@ import {
  * arrives only as a dev-only transitive of vitest, so a gate that depends on it
  * depends on another package's devDependency list.
  */
-function moduleSpecifiers(repoRoot, text) {
+export function moduleSpecifiers(repoRoot, text) {
   const ts = workspaceRequire(repoRoot)("typescript");
   const source = ts.createSourceFile("module.js", text, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
   const found = [];
@@ -77,10 +77,10 @@ function moduleSpecifiers(repoRoot, text) {
   const visit = (node) => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       if (node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) add(node.moduleSpecifier.text);
-    } else if (ts.isCallExpression(node) && node.arguments.length === 1) {
+    } else if (ts.isCallExpression(node) && node.arguments.length >= 1) {
       const argument = node.arguments[0];
       const dynamic = node.expression.kind === ts.SyntaxKind.ImportKeyword;
-      const required = ts.isIdentifier(node.expression) && node.expression.text === "require";
+      const required = ts.isIdentifier(node.expression) && node.expression.text === "require" && node.arguments.length === 1;
       if ((dynamic || required) && ts.isStringLiteralLike(argument)) add(argument.text);
     } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
       const reference = node.moduleReference.expression;
@@ -134,6 +134,36 @@ function reachableModules({ repoRoot, distDir, manifest }) {
     }
   }
   return { reachable: [...seen].sort(), entries };
+}
+
+/**
+ * Audit a built `dist/` for external icon specifiers across both the reachable
+ * export closure and any stale/orphan `.js` files left behind on disk.
+ */
+export function auditIconImports({ repoRoot, distDir, manifest, forbiddenIconDependencies = [] }) {
+  const { reachable, entries } = reachableModules({ repoRoot, distDir, manifest });
+  const named = new Set();
+  for (const file of reachable) {
+    for (const specifier of externalSpecifiers(moduleSpecifiers(repoRoot, readFileSync(path.join(distDir, file), "utf8")))) {
+      named.add(specifier);
+    }
+  }
+  const reachableSet = new Set(reachable);
+  const orphans = [];
+  for (const file of listFiles(distDir).filter((candidate) => candidate.endsWith(".js"))) {
+    const relative = file.replaceAll(path.sep, "/");
+    if (reachableSet.has(relative)) continue;
+    for (const specifier of externalSpecifiers(moduleSpecifiers(repoRoot, readFileSync(path.join(distDir, file), "utf8")))) {
+      if (forbiddenIconDependencies.some((forbidden) => specifier === forbidden || specifier.startsWith(`${forbidden}/`))) {
+        orphans.push(`${relative} -> ${specifier}`);
+      }
+    }
+  }
+  const forbiddenReachable = {};
+  for (const forbidden of forbiddenIconDependencies) {
+    forbiddenReachable[forbidden] = [...named].filter((specifier) => specifier === forbidden || specifier.startsWith(`${forbidden}/`));
+  }
+  return { reachable, entries, named, orphans, forbiddenReachable };
 }
 
 export function distConsumableSuite({ framework, packageDir, repoRoot, iconDependencies = [], forbiddenIconDependencies = [] }) {
@@ -256,13 +286,13 @@ export function distConsumableSuite({ framework, packageDir, repoRoot, iconDepen
     // no JavaScript entry, so a consumer without `vitePreprocess()` met
     // TypeScript in the browser. Every icon source this package *reaches at
     // runtime* must answer with JavaScript.
-    const { reachable, entries } = reachableModules({ repoRoot, distDir, manifest });
+    const { reachable, entries, named, orphans, forbiddenReachable } = auditIconImports({
+      repoRoot,
+      distDir,
+      manifest,
+      forbiddenIconDependencies
+    });
     assert.ok(reachable.includes("index.js"), `the entry closure is empty: ${entries.join(", ")}`);
-
-    const named = new Set();
-    for (const file of reachable) {
-      for (const specifier of externalSpecifiers(moduleSpecifiers(repoRoot, readFileSync(path.join(distDir, file), "utf8")))) named.add(specifier);
-    }
 
     // Files no export reaches are not a runtime dependency — but a FORBIDDEN
     // one there is still a real defect, not a curiosity to report: it is how a
@@ -272,17 +302,6 @@ export function distConsumableSuite({ framework, packageDir, repoRoot, iconDepen
     // the subpath gets it. The ports clear those emits at build time
     // (`scripts/vue-sfc-build.mjs` derives ownership from the compiler's
     // outputs), so a survivor means either the cleanup or the rebuild is wrong.
-    const reachableSet = new Set(reachable);
-    const orphans = [];
-    for (const file of listFiles(distDir).filter((candidate) => candidate.endsWith(".js"))) {
-      const relative = file.replaceAll(path.sep, "/");
-      if (reachableSet.has(relative)) continue;
-      for (const specifier of externalSpecifiers(moduleSpecifiers(repoRoot, readFileSync(path.join(distDir, file), "utf8")))) {
-        if (forbiddenIconDependencies.some((forbidden) => specifier === forbidden || specifier.startsWith(`${forbidden}/`))) {
-          orphans.push(`${relative} -> ${specifier}`);
-        }
-      }
-    }
     assert.deepEqual(
       orphans,
       [],
@@ -293,7 +312,7 @@ export function distConsumableSuite({ framework, packageDir, repoRoot, iconDepen
 
     for (const forbidden of forbiddenIconDependencies) {
       assert.deepEqual(
-        [...named].filter((specifier) => specifier === forbidden || specifier.startsWith(`${forbidden}/`)),
+        forbiddenReachable[forbidden],
         [],
         `the exported entry graph still names ${forbidden} at runtime`
       );

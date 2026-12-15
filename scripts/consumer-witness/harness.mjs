@@ -32,12 +32,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-/** The four dists this harness serves, keyed by framework. */
+/** The five framework dists this harness serves, keyed by framework. */
 export const FRAMEWORKS = {
   react: { dir: "components-react", name: "@sentropic/design-system-react" },
   vue: { dir: "components-vue", name: "@sentropic/design-system-vue" },
   angular: { dir: "components-angular", name: "@sentropic/design-system-angular" },
-  preact: { dir: "components-preact", name: "@sentropic/design-system-preact" }
+  preact: { dir: "components-preact", name: "@sentropic/design-system-preact" },
+  svelte: { dir: "components-svelte", name: "@sentropic/design-system-svelte" }
 };
 
 /** The witness content: one item open, two rows, one action with an icon. */
@@ -84,7 +85,8 @@ export const APP_RUNTIMES = {
   react: ["react", "react-dom"],
   preact: ["preact"],
   vue: ["vue"],
-  angular: ["@angular/compiler", "@angular/common", "@angular/core", "@angular/platform-browser", "rxjs", "tslib"]
+  angular: ["@angular/compiler", "@angular/common", "@angular/core", "@angular/platform-browser", "rxjs", "tslib"],
+  svelte: ["svelte"]
 };
 
 /**
@@ -192,8 +194,13 @@ bootstrapApplication(App, { providers: [provideZonelessChangeDetection()] });
 `;
 }
 
-function linkModule(modulesDir, name, fromDir) {
-  const resolved = packageDirOf(name, fromDir);
+function linkModule(modulesDir, name, fromDirs) {
+  const dirs = Array.isArray(fromDirs) ? fromDirs : [fromDirs];
+  let resolved = null;
+  for (const fromDir of dirs) {
+    resolved = packageDirOf(name, fromDir);
+    if (resolved) break;
+  }
   if (!resolved) return false;
   const linkPath = path.join(modulesDir, name);
   if (existsSync(linkPath)) return true;
@@ -244,7 +251,8 @@ function packageDirOf(name, fromDir) {
  * workspace does not carry; the caller decides whether that matters (a peer
  * nothing imports may legitimately be absent).
  */
-function linkClosure({ modules, repoRoot, roots, skip }) {
+function linkClosure({ modules, repoRoot, packageDir = null, roots, skip }) {
+  const fromDirs = packageDir ? [packageDir, repoRoot] : [repoRoot];
   const linked = [];
   const missing = [];
   const seen = new Set();
@@ -254,12 +262,16 @@ function linkClosure({ modules, repoRoot, roots, skip }) {
     if (seen.has(name)) continue;
     seen.add(name);
     if (name === skip) continue;
-    if (!linkModule(modules, name, repoRoot)) {
+    if (!linkModule(modules, name, fromDirs)) {
       missing.push(name);
       continue;
     }
     linked.push(name);
-    const dir = packageDirOf(name, repoRoot);
+    let dir = null;
+    for (const fromDir of fromDirs) {
+      dir = packageDirOf(name, fromDir);
+      if (dir) break;
+    }
     if (!dir) continue;
     let manifest;
     try {
@@ -284,7 +296,9 @@ function linkClosure({ modules, repoRoot, roots, skip }) {
 /**
  * The consumer's layout: the package AS A CONSUMER RECEIVES IT — the files
  * `npm pack` really ships, unpacked under `node_modules` — plus exactly the
- * dependency closure that package declares.
+ * dependency closure that package declares. Shared across all five ports
+ * (React, Vue, Angular, Preact and Svelte) and both the jsdom and browser
+ * witnesses.
  *
  * Two properties this staging exists to hold, both of them false when it copied
  * `dist/` and linked the whole workspace `node_modules`:
@@ -296,31 +310,47 @@ function linkClosure({ modules, repoRoot, roots, skip }) {
  *   `dependencies`, `optionalDependencies`, `peerDependencies` and their own
  *   transitive closure are linked — a dev tool that happens to sit in the
  *   workspace (`typescript`, `vitest`) is simply not there.
+ *
+ * Internally packed tarballs and extraction directories are cleaned up as soon
+ * as the consumer tree has its copy; a caller-provided `packed` stays owned by
+ * the caller.
  */
-export function stageConsumer({ repoRoot, packageDir, framework, workDir, packed = null }) {
-  const { name } = FRAMEWORKS[framework];
+export function stageConsumer({ repoRoot, packageDir, framework, workDir, packed = null, writeApp = true }) {
+  const target = FRAMEWORKS[framework];
+  if (!target) throw new Error(`unknown framework ${framework}`);
+  const { name } = target;
   const app = path.join(workDir, "app");
   const modules = path.join(workDir, "node_modules");
   mkdirSync(app, { recursive: true });
   mkdirSync(path.join(modules, "@sentropic"), { recursive: true });
 
+  const ownsTarball = packed === null;
   const tarball = packed ?? packTarball({ packageDir });
   const installed = path.join(modules, name);
-  mkdirSync(installed, { recursive: true });
-  cpSync(tarball.root, installed, { recursive: true });
+  try {
+    mkdirSync(installed, { recursive: true });
+    cpSync(tarball.root, installed, { recursive: true });
+  } finally {
+    if (ownsTarball) tarball.cleanup();
+  }
   const manifest = JSON.parse(readFileSync(path.join(installed, "package.json"), "utf8"));
 
   const roots = new Set([
     ...(APP_RUNTIMES[framework] ?? []),
     ...Object.keys(manifest.dependencies ?? {}),
-    ...Object.keys(manifest.optionalDependencies ?? {}),
-    ...Object.keys(manifest.peerDependencies ?? {})
+    ...Object.keys(manifest.optionalDependencies ?? {})
   ]);
+  for (const dependency of Object.keys(manifest.peerDependencies ?? {})) {
+    if (manifest.peerDependenciesMeta?.[dependency]?.optional) continue;
+    roots.add(dependency);
+  }
   roots.delete(name);
-  const { linked, missing, declared } = linkClosure({ modules, repoRoot, roots, skip: name });
+  const { linked, missing, declared } = linkClosure({ modules, repoRoot, packageDir, roots, skip: name });
 
-  writeFileSync(path.join(app, "index.html"), HTML);
-  writeFileSync(path.join(app, "main.js"), appSource(framework));
+  if (writeApp) {
+    writeFileSync(path.join(app, "index.html"), HTML);
+    writeFileSync(path.join(app, "main.js"), appSource(framework));
+  }
   return { app, modules, installed, manifest, tarball, linked, missing, declared };
 }
 

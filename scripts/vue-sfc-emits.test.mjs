@@ -184,3 +184,11 @@ test("a seeded dist keeps what the build emits and clears only the leftovers", (
   // compiler says it emits, read back from the configuration.
   assert.match(readFileSync(path.join(root, "dist/Panel.vue.js"), "utf8"), /seeded|export/);
 });
+
+test("ownership resolution fails strictly when tsconfig.json is missing", () => {
+  const root = fixture("missing-tsconfig");
+  write(root, "dist/Stale.js");
+  assert.throws(() => ownedOutputs({ root }), /tsconfig\.json is missing/);
+  assert.throws(() => staleOutputs({ root }), /tsconfig\.json is missing/);
+  assert.throws(() => clearStaleOutputs({ root }), /tsconfig\.json is missing/);
+});

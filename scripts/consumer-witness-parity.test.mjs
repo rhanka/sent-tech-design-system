@@ -33,6 +33,7 @@ import {
   formatTable,
   plan,
   portsOfWorkspaces,
+  validateReportIdentity,
   witnessFor
 } from "./consumer-witness/parity.mjs";
 
@@ -188,4 +189,35 @@ test("the runner resolves a witness per port, svelte from its own package", () =
     ]);
   }
   assert.equal(path.isAbsolute(witnessFor("react").script), true);
+});
+
+test("a report whose mode or chevron.port disagrees with the requested run fails", () => {
+  // Driver accidentally executed Vite twice: the esbuild slot holds a vite report.
+  const duplicateVite = [
+    { port: "react", mode: "vite", chevron: row("react", false, "2.25px"), report: { mode: "vite", chevron: row("react", false, "2.25px") } },
+    { port: "react", mode: "esbuild", chevron: row("react", false, "2.25px"), report: { mode: "vite", chevron: row("react", false, "2.25px") } }
+  ];
+  const modeProblems = compareChevronTable(duplicateVite, { ports: ["react"], modes: ["vite", "esbuild"] });
+  assert.ok(
+    modeProblems.some((problem) => /expected mode "esbuild", got "vite"/.test(problem)),
+    `expected report.mode mismatch, got: ${JSON.stringify(modeProblems, null, 2)}`
+  );
+
+  // Report came from a different port than requested.
+  const wrongPort = [
+    { port: "vue", mode: "vite", chevron: row("angular", true, "3px"), report: { mode: "vite", chevron: row("angular", true, "3px") } }
+  ];
+  const portProblems = compareChevronTable(wrongPort, { ports: ["vue"], modes: ["vite"] });
+  assert.ok(
+    portProblems.some((problem) => /expected chevron\.port "vue", got "angular"/.test(problem)),
+    `expected report.chevron.port mismatch, got: ${JSON.stringify(portProblems, null, 2)}`
+  );
+
+  // Direct validateReportIdentity checks: valid passes, missing fields fail.
+  assert.deepEqual(
+    validateReportIdentity({ port: "svelte", mode: "esbuild" }, { mode: "esbuild", chevron: row("svelte", false, "2.25px") }),
+    []
+  );
+  const missingFields = validateReportIdentity({ port: "svelte", mode: "esbuild" }, { chevron: {} });
+  assert.equal(missingFields.length, 2, `expected both mode and chevron.port failures, got: ${JSON.stringify(missingFields)}`);
 });
