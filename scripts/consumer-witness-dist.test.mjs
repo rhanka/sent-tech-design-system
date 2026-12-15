@@ -10,11 +10,12 @@
  * Runs under `node --test scripts/*.test.mjs`, the repository guard step.
  */
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { stageBrowserApp as stageCompiledBrowserApp } from "./consumer-witness/dev-mount.mjs";
 import { auditIconImports, moduleSpecifiers } from "./consumer-witness/dist-consumable.suite.mjs";
@@ -287,6 +288,303 @@ test("svelte browser witness stages from the npm tarball with isolated dependenc
       false,
       "svelte browser witness leaked undeclared workspace sibling `@sentropic/design-system-react`"
     );
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("moduleSpecifiers unwraps parentheses, sequence expressions and outer wrappers on both callee and argument", () => {
+  const source = [
+    'const pCallee = () => (require)("lucide-vue-next");',
+    'const pBoth = () => ((require))((("lucide-react")));',
+    'const seqCallee = () => (0, require)("lucide-svelte");',
+    'const seqBoth = () => (1, 2, require)((0, "lucide"));',
+    'const seqNested = () => (0, (1, require))((0, ("lucide-icons")));',
+    'const seqImport = () => import((0, "plain-esm"), { with: { type: "json" } });',
+    'const jsdoc = () => /** @type {any} */ (require)(/** @type {any} */ ("jsdoc-pkg"));',
+    'const tpl = () => (0, require)((0, `template-pkg`));',
+    'const tsAs = () => (require as any)("ts-as-pkg" as const);',
+    'const tsBang = () => (require!)("ts-bang-pkg"!);',
+    'const tsSat = () => (require satisfies unknown)("ts-satisfies-pkg" satisfies string);'
+  ].join("\n");
+
+  assert.deepEqual(moduleSpecifiers(REPO_ROOT, source).sort(), [
+    "jsdoc-pkg",
+    "lucide",
+    "lucide-icons",
+    "lucide-react",
+    "lucide-svelte",
+    "lucide-vue-next",
+    "plain-esm",
+    "template-pkg",
+    "ts-as-pkg",
+    "ts-bang-pkg",
+    "ts-satisfies-pkg"
+  ]);
+});
+
+test("auditIconImports catches wrapped require() callees and arguments in both reachable and stale dist files", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "st-audit-icons-callee-"));
+  try {
+    const distDir = path.join(work, "dist");
+    mkdirSync(distDir, { recursive: true });
+    writeFileSync(path.join(distDir, "index.js"), 'export { Icon } from "./Icon.js";\n');
+    writeFileSync(
+      path.join(distDir, "Icon.js"),
+      [
+        'export const Icon = () => (require)("lucide-vue-next");',
+        'export const Indirect = () => (0, require)((0, "lucide-react"));'
+      ].join("\n")
+    );
+    writeFileSync(
+      path.join(distDir, "Stale.js"),
+      'export const stale = () => (0, require)("lucide");\n'
+    );
+
+    const result = auditIconImports({
+      repoRoot: REPO_ROOT,
+      distDir,
+      manifest: { exports: { ".": "./dist/index.js" } },
+      forbiddenIconDependencies: ["lucide", "lucide-react", "lucide-vue-next"]
+    });
+
+    assert.deepEqual(result.forbiddenReachable["lucide-vue-next"], ["lucide-vue-next"]);
+    assert.deepEqual(result.forbiddenReachable["lucide-react"], ["lucide-react"]);
+    assert.deepEqual(result.orphans, ["Stale.js -> lucide"]);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("stageConsumer validates resolved dependency versions against declared ranges", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "st-harness-semver-"));
+  try {
+    // 1. Direct dependency outside declared range must NOT stage the workspace version.
+    const badDirectPkg = makeFixturePackage(path.join(work, "bad-direct"), {
+      name: "@sentropic/design-system-react",
+      dependencies: { "lucide-react": "999.0.0" }
+    });
+    const badDirect = stageConsumer({
+      repoRoot: REPO_ROOT,
+      packageDir: badDirectPkg,
+      framework: "react",
+      workDir: path.join(work, "run-bad-direct")
+    });
+    assert.equal(
+      existsSync(path.join(badDirect.modules, "lucide-react")),
+      false,
+      "an incompatible workspace dependency must not be staged when declared range is 999.0.0"
+    );
+    assert.ok(
+      Array.isArray(badDirect.mismatched) && badDirect.mismatched.some((entry) => entry.includes("lucide-react")),
+      `expected mismatched to report lucide-react, got ${JSON.stringify(badDirect.mismatched)}`
+    );
+
+    // 2. Peer dependency outside declared range must NOT stay staged even when named in APP_RUNTIMES.
+    const badPeerRoot = path.join(work, "bad-peer");
+    const badPeerPkg = path.join(badPeerRoot, "pkg");
+    mkdirSync(path.join(badPeerPkg, "dist"), { recursive: true });
+    writeFileSync(
+      path.join(badPeerPkg, "package.json"),
+      JSON.stringify({
+        name: "@sentropic/design-system-react",
+        version: "0.0.0-test",
+        type: "module",
+        files: ["dist"],
+        exports: { ".": "./dist/index.js" },
+        peerDependencies: { react: "999.0.0" }
+      })
+    );
+    writeFileSync(path.join(badPeerPkg, "dist", "index.js"), "export const ok = true;\n");
+    const badPeer = stageConsumer({
+      repoRoot: REPO_ROOT,
+      packageDir: badPeerPkg,
+      framework: "react",
+      workDir: path.join(work, "run-bad-peer")
+    });
+    assert.equal(
+      existsSync(path.join(badPeer.modules, "react")),
+      false,
+      "a peer dependency outside declared range must not remain staged via APP_RUNTIMES"
+    );
+    assert.ok(
+      Array.isArray(badPeer.mismatched) && badPeer.mismatched.some((entry) => entry.includes("react")),
+      `expected mismatched to report react, got ${JSON.stringify(badPeer.mismatched)}`
+    );
+
+    // 3. Transitive dependency outside declared range must NOT be staged.
+    const badTransitivePkg = makeFixturePackage(path.join(work, "bad-transitive"), {
+      name: "@sentropic/design-system-react",
+      dependencies: { "fake-helper": "^1.0.0" }
+    });
+    const fakeHelperDir = path.join(work, "bad-transitive", "node_modules", "fake-helper");
+    mkdirSync(fakeHelperDir, { recursive: true });
+    writeFileSync(
+      path.join(fakeHelperDir, "package.json"),
+      JSON.stringify({
+        name: "fake-helper",
+        version: "1.2.0",
+        dependencies: { "lucide-react": "999.0.0" }
+      })
+    );
+    const badTransitive = stageConsumer({
+      repoRoot: REPO_ROOT,
+      packageDir: badTransitivePkg,
+      framework: "react",
+      workDir: path.join(work, "run-bad-transitive")
+    });
+    assert.equal(
+      existsSync(path.join(badTransitive.modules, "fake-helper")),
+      true,
+      "compatible direct dependency fake-helper@^1.0.0 must be staged"
+    );
+    assert.equal(
+      existsSync(path.join(badTransitive.modules, "lucide-react")),
+      false,
+      "incompatible transitive dependency lucide-react@999.0.0 must not be staged"
+    );
+    assert.ok(
+      Array.isArray(badTransitive.mismatched) && badTransitive.mismatched.some((entry) => entry.includes("lucide-react")),
+      `expected mismatched to report transitive lucide-react, got ${JSON.stringify(badTransitive.mismatched)}`
+    );
+
+    // 4. Compatible range (including caret, or-set and prerelease) stages cleanly with zero mismatches.
+    const goodPkg = makeFixturePackage(path.join(work, "good"), {
+      name: "@sentropic/design-system-vue",
+      dependencies: { "lucide-react": "^0.562.0" }
+    });
+    const good = stageConsumer({
+      repoRoot: REPO_ROOT,
+      packageDir: goodPkg,
+      framework: "vue",
+      workDir: path.join(work, "run-good")
+    });
+    assert.deepEqual(good.mismatched, []);
+    assert.equal(existsSync(path.join(good.modules, "lucide-react")), true);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("auditIconImports discovers .mjs and .cjs export targets and scans .mjs and .cjs orphans", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "st-audit-mjs-cjs-"));
+  try {
+    const distDir = path.join(work, "dist");
+    mkdirSync(distDir, { recursive: true });
+    writeFileSync(path.join(distDir, "index.js"), "export const ok = true;\n");
+    writeFileSync(path.join(distDir, "entry.mjs"), 'import "./sub.cjs";\nexport const m = 1;\n');
+    writeFileSync(path.join(distDir, "sub.cjs"), 'module.exports = require("lucide-vue-next");\n');
+    writeFileSync(path.join(distDir, "cjs-entry.cjs"), 'module.exports = require("lucide-react");\n');
+    writeFileSync(path.join(distDir, "stale.mjs"), 'import "lucide";\n');
+    writeFileSync(path.join(distDir, "stale.cjs"), 'module.exports = (0, require)("lucide-svelte");\n');
+
+    const result = auditIconImports({
+      repoRoot: REPO_ROOT,
+      distDir,
+      manifest: {
+        exports: {
+          ".": "./dist/index.js",
+          "./esm": "./dist/entry.mjs",
+          "./cjs": { require: "./dist/cjs-entry.cjs" }
+        }
+      },
+      forbiddenIconDependencies: ["lucide", "lucide-react", "lucide-svelte", "lucide-vue-next"]
+    });
+
+    assert.ok(result.reachable.includes("entry.mjs"), "entry.mjs export target must be reachable");
+    assert.ok(result.reachable.includes("sub.cjs"), "relative .cjs import from .mjs export must be reachable");
+    assert.ok(result.reachable.includes("cjs-entry.cjs"), "cjs-entry.cjs export target must be reachable");
+    assert.deepEqual(result.forbiddenReachable["lucide-vue-next"], ["lucide-vue-next"]);
+    assert.deepEqual(result.forbiddenReachable["lucide-react"], ["lucide-react"]);
+    assert.deepEqual(result.orphans.sort(), ["stale.cjs -> lucide-svelte", "stale.mjs -> lucide"]);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("distConsumableSuite parse check rejects TypeScript syntax inside shipped .mjs and .cjs files", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "st-tarball-mjs-cjs-"));
+  try {
+    for (const badFile of ["bad.mjs", "bad.cjs"]) {
+      const pkgDir = path.join(work, `pkg-${badFile}`);
+      mkdirSync(path.join(pkgDir, "dist"), { recursive: true });
+      writeFileSync(
+        path.join(pkgDir, "package.json"),
+        JSON.stringify({
+          name: "@sentropic/design-system-preact",
+          version: "0.0.0-test",
+          type: "module",
+          files: ["dist"],
+          exports: { ".": "./dist/index.js" }
+        })
+      );
+      writeFileSync(path.join(pkgDir, "dist", "index.js"), "export const ok = true;\n");
+      writeFileSync(path.join(pkgDir, "dist", "index.d.ts"), "export declare const ok: boolean;\n");
+      for (let i = 0; i < 55; i++) {
+        writeFileSync(path.join(pkgDir, "dist", `chunk-${i}.js`), `export const c${i} = ${i};\n`);
+      }
+      writeFileSync(
+        path.join(pkgDir, "dist", badFile),
+        badFile.endsWith(".mjs")
+          ? "export const broken: number = 1;\n"
+          : "const broken: number = 1; module.exports = broken;\n"
+      );
+
+      const suiteUrl = pathToFileURL(path.join(HERE, "consumer-witness", "dist-consumable.suite.mjs")).href;
+      const runner = path.join(work, `run-${badFile}.test.mjs`);
+      writeFileSync(
+        runner,
+        `import { distConsumableSuite } from ${JSON.stringify(suiteUrl)};\n` +
+          `distConsumableSuite({ framework: "preact", packageDir: ${JSON.stringify(pkgDir)}, repoRoot: ${JSON.stringify(REPO_ROOT)} });\n`
+      );
+      const env = { ...process.env };
+      delete env.NODE_TEST_CONTEXT;
+      const run = spawnSync(process.execPath, ["--test", "--test-name-pattern=the published tarball", runner], {
+        encoding: "utf8",
+        env
+      });
+      assert.notEqual(
+        run.status,
+        0,
+        `distConsumableSuite tarball parse check must fail when dist/${badFile} contains TypeScript syntax\nstdout:\n${run.stdout}\nstderr:\n${run.stderr}`
+      );
+      assert.match(
+        run.stdout + run.stderr,
+        new RegExp(`dist/${badFile.replace(".", "\\.")}`),
+        `expected failure output to name dist/${badFile}`
+      );
+    }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("distConsumableSuite staging check rejects a declared dependency whose workspace version is out of range", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "st-suite-semver-"));
+  try {
+    const pkgDir = makeFixturePackage(path.join(work, "pkg"), {
+      name: "@sentropic/design-system-react",
+      dependencies: { "lucide-react": "999.0.0" }
+    });
+    const suiteUrl = pathToFileURL(path.join(HERE, "consumer-witness", "dist-consumable.suite.mjs")).href;
+    const runner = path.join(work, "run-semver.test.mjs");
+    writeFileSync(
+      runner,
+      `import { distConsumableSuite } from ${JSON.stringify(suiteUrl)};\n` +
+        `distConsumableSuite({ framework: "react", packageDir: ${JSON.stringify(pkgDir)}, repoRoot: ${JSON.stringify(REPO_ROOT)} });\n`
+    );
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const run = spawnSync(process.execPath, ["--test", "--test-name-pattern=the consumer is staged", runner], {
+      encoding: "utf8",
+      env
+    });
+    assert.notEqual(
+      run.status,
+      0,
+      `distConsumableSuite staging check must fail when lucide-react@999.0.0 does not match workspace\nstdout:\n${run.stdout}\nstderr:\n${run.stderr}`
+    );
+    assert.match(run.stdout + run.stderr, /lucide-react/, "expected failure output to name lucide-react");
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
