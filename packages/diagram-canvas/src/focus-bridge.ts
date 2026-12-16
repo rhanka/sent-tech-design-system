@@ -1,9 +1,9 @@
 /**
  * Headless Focus dossier bridge for `@sentropic/diagram-canvas`.
  *
- * Re-exports validation, layout, shipped non-`generic@1` profile registry/bindings,
- * and the accessible process table helper with identical signatures and zero DOM or
- * side effects.
+ * Re-exports validation, layout, the shipped `generic@1` profile and the shipped
+ * non-`generic@1` registry/bindings, and the accessible process table helper with
+ * identical signatures and zero DOM or side effects.
  */
 
 export {
@@ -28,6 +28,7 @@ export type { LinkLegendAnchor } from "./presentation/linkLegend.js";
 export type { LayoutOptions, LayoutResult, LineMeasurer } from "./layout/index.js";
 export {
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+  genericProfile,
   lowerLayoutHintsV2,
   occurrenceRef,
   validateAnyLayoutHints,

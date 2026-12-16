@@ -1,6 +1,7 @@
 import { layoutCard, layoutZone, defaultCardMeasure, sceneCardMeasure, type CardDiagnostic, type ZoneDiagnostic } from "@sentropic/diagram-canvas/diagramCardModel";
 import {
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+  genericProfile,
   layoutScene,
   lowerLayoutHintsV2,
   shippedSceneBindings,
@@ -198,99 +199,20 @@ const PRESENTATION_CONTRACT_PIN: SceneLayoutInput["presentation"]["contractPin"]
 };
 
 // r7 creates fold groups only for types marked as containers. generic@1
-// describes containment but omits that flag. Declare the foldable generic@1
-// profile and its pinned legacy binding without importing diagram-core in the
-// design-system layer.
+// describes containment but omits that flag, and a lowered Mermaid flowchart
+// states a proposed link through a dashed stroke, so the shipped profile needs
+// the `strokeStyle` attribute to carry it. Both are additions on top of the
+// shipped generic@1 profile, so derive the foldable profile from the one
+// diagram-canvas already carries instead of shipping a second copy of it (and
+// still without importing diagram-core in the design-system layer).
 const foldableGenericProfile: NonNullable<ReturnType<SceneLayoutInput["registry"]["get"]>> = {
-  id: "generic@1",
-  name: "generic",
-  version: 1,
-  completeness: "complete",
-  entityTypes: [
-    {
-      id: "node",
-      label: "Node",
-      attributes: [
-        { name: "name", kind: "text", required: true, maxLength: 200 },
-        { name: "state", kind: "enum", values: ["draft", "active", "retired"] },
-        { name: "weight", kind: "quantity", units: ["unit"] },
-        { name: "duration", kind: "quantity", units: ["s", "min", "h"] },
-        { name: "createdAt", kind: "date" },
-        { name: "pinned", kind: "boolean" },
-        { name: "tags", kind: "collection", item: { kind: "text", maxLength: 40 }, maxItems: 8 },
-        { name: "owner", kind: "reference", refKind: "entity" },
-      ],
-    },
-    {
-      id: "container",
-      label: "Container",
-      container: true,
-      attributes: [
-        { name: "name", kind: "text", required: true, maxLength: 200 },
-        { name: "collapsed", kind: "boolean" },
-      ],
-    },
-  ],
-  portTypes: [
-    {
-      id: "port",
-      label: "Port",
-      directions: ["in", "out", "inout"],
-      attributes: [{ name: "label", kind: "text", maxLength: 80 }],
-    },
-  ],
-  relationTypes: [
-    {
-      id: "link",
-      label: "Link",
-      direction: "directed",
-      roles: [
-        { role: "source", cardinality: { min: 1, max: 1 }, targets: ["entity", "port"] },
-        { role: "target", cardinality: { min: 1, max: 1 }, targets: ["entity", "port"] },
-      ],
-      attributes: [
-        { name: "label", kind: "text", maxLength: 120 },
-        { name: "weight", kind: "quantity", units: ["unit"] },
-        // A lowered Mermaid flowchart states a proposed link through its
-        // dashed stroke; `generic@1` must declare the attribute to carry it.
-        { name: "strokeStyle", kind: "text", maxLength: 20 },
-      ],
-    },
-    {
-      id: "contains",
-      label: "Contains",
-      direction: "directed",
-      roles: [
-        { role: "parent", cardinality: { min: 1, max: 1 }, targets: ["entity"], entityTypes: ["container"] },
-        { role: "child", cardinality: { min: 1, max: 1 }, targets: ["entity"] },
-      ],
-      hierarchy: {
-        id: "containment",
-        shape: "tree",
-        parentRole: "parent",
-        childRole: "child",
-      },
-    },
-    {
-      id: "association",
-      label: "Association",
-      direction: "undirected",
-      roles: [
-        { role: "member", cardinality: { min: 2, max: 8 }, targets: ["entity"] },
-      ],
-      attributes: [{ name: "label", kind: "text", maxLength: 120 }],
-    },
-  ],
-  constraints: [
-    { kind: "acyclic-hierarchy", hierarchyId: "containment" },
-    { kind: "unique-attribute", entityType: "container", attribute: "name" },
-    { kind: "max-entities-of-type", entityType: "container", max: 64 },
-  ],
-  limits: {
-    maxEntities: 100_000,
-    maxRelations: 500_000,
-    maxEndpointsPerRelation: 8,
-  },
+  ...genericProfile,
+  entityTypes: genericProfile.entityTypes.map((type) =>
+    type.id === "container" ? { ...type, container: true } : type),
+  relationTypes: genericProfile.relationTypes.map((relation) =>
+    relation.id === "link"
+      ? { ...relation, attributes: [...relation.attributes ?? [], { name: "strokeStyle", kind: "text" as const, maxLength: 20 }] }
+      : relation),
   notes: [
     "Foldable generic@1 profile for Focus dossier diagrams.",
   ],
