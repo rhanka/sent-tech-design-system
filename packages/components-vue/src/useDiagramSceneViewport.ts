@@ -63,7 +63,10 @@ export function useDiagramSceneViewport(
     // fading layers: no read happens while it runs, one happens when it settles.
     const animating = () => transition?.animating() ?? false;
     function readRenderedBounds() {
-        if (frameEl.value === undefined || scene.value === undefined || animating()) return;
+        // Vue clears a template ref to `null` when it unmounts the figure, not
+        // to `undefined`: the read scheduled by the `nextTick` below outlives
+        // teardown, so a null frame has to end it, not dereference it.
+        if (frameEl.value == null || scene.value === undefined || animating()) return;
         const readScale = committedWorldScale(frameEl.value, zoom.value);
         const strokeFloor = Math.min(DEFAULT_MIN_READABLE_SCALE, fit.value.minZoom, readScale);
         const bounds = measureRenderedBounds(frameEl.value, scene.value.bounds, zoom.value, strokeFloor);
