@@ -20,7 +20,7 @@ describe('non-ArchiMate desktop DOM byte identity (baseline 73c9cef21)', () => {
     ]);
     for (const name of Object.keys(serialized)) {
       const baseline = readFileSync(
-        resolve(import.meta.dirname, `__fixtures__/non-archimate-dom/${name}.html`),
+        resolve(import.meta.dirname, `../tests/__fixtures__/non-archimate-dom/${name}.html`),
         'utf8',
       );
       expect(serialized[name], name).toBe(baseline);
