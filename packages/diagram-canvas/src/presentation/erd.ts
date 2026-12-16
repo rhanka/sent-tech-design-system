@@ -261,6 +261,16 @@ const erdNameRowHeight = (lineCount: number, fontSize: number): number => {
   const firstBaseline = Math.round(ERD_CARD_GEOMETRY.rowHeight * 0.5 + fontSize * 0.35);
   return Math.max(ERD_CARD_GEOMETRY.rowHeight, firstBaseline + (lineCount - 1) * erdNameLineStep(fontSize) + 8);
 };
+/**
+ * A cut that never paints wider than `width`: the cut itself when it fits, the
+ * bare ellipsis when that fits, nothing at all when even the ellipsis does not.
+ * `ellipsizeErdText` reads a word boundary, not the measured width, so the
+ * prefix it keeps can still overflow a budget narrower than that prefix.
+ */
+function clampErdCut(line: string, width: number, measure: LineMeasurer | undefined, fontSize: number): string {
+  if (erdTextWidth(line, measure, fontSize) <= width) return line;
+  return erdTextWidth('…', measure, fontSize) <= width ? '…' : '';
+}
 function cutErdWithMinPrefix(text: string, width: number, measure: LineMeasurer | undefined, fontSize: number, minChars: number): string {
   const cut = ellipsizeErdText(text, width, measure, fontSize);
   const kept = Array.from(cut.line.replace('…', '').trim());
@@ -269,7 +279,8 @@ function cutErdWithMinPrefix(text: string, width: number, measure: LineMeasurer 
   let keep = 0;
   while (keep < chars.length && erdTextWidth(chars.slice(0, keep + 1).join('') + '…', measure, fontSize) <= width) keep += 1;
   if (keep > 0) return chars.slice(0, keep).join('') + '…';
-  return cut.line;
+  // No prefix fits: the bare ellipsis when it fits, otherwise nothing (L6).
+  return clampErdCut(cut.line, width, measure, fontSize);
 }
 /**
  * Field-name fit: shrink first (down to `minFontSize`, at least 10 px), then
@@ -289,7 +300,9 @@ export function fitErdFieldName(
   }
   if (!grow) {
     const cut = ellipsizeErdText(text, width, measure, minFontSize);
-    return { lines: [cut.line], truncated: cut.truncated, fontSize: minFontSize };
+    // Same measured clamp as the last-resort cut: a boundary prefix that does
+    // not fit the budget never reaches the row.
+    return { lines: [clampErdCut(cut.line, width, measure, minFontSize)], truncated: cut.truncated, fontSize: minFontSize };
   }
   if (maxLines > 1) {
     for (let targetLines = 2; targetLines <= maxLines; targetLines += 1) {
