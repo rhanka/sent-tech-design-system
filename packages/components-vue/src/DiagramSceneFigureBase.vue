@@ -331,6 +331,15 @@ const legendEntries = computed(() => scene.value?.linkLegend?.entries.map(entry 
 })) ?? []);
 const edgeCornerRadius = computed(() => effectiveMetrics.value.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
 const { hasArchimateEdges, shafts: archimateShafts, heads: archimateHeads } = useArchimatePaint(scene, edgeCornerRadius);
+// The shared ArchiMate head layer merges into the existing marker v-for
+// below: a standalone `v-if` would leave a Vue comment placeholder in the
+// desktop DOM of every non-ArchiMate scene, breaking byte identity with
+// pre-ArchiMate output (see DiagramSceneFigure.nonArchimateDom.test.ts).
+const connectorMarkerLayers = computed(() => [
+    ...(hasArchimateEdges.value ? [{ key: 'archimate-heads', heads: true, html: archimateHeads.value }] : []),
+    ...(scene.value?.edges ?? []).flatMap(edge => edge.markers !== undefined && edge.archimate === undefined
+        ? [{ key: edge.occurrence, heads: false, html: edge.markers }] : []),
+]);
 const pathOf = (items: readonly { readonly x: number; readonly y: number }[], endTrim = 0) => connectorPath(items, edgeCornerRadius.value, endTrim);
 const pointsOf = (items: readonly { readonly x: number; readonly y: number }[]) => items.map(point => `${point.x},${point.y}`).join(' ');
 const worldStyle = computed(() => `transform:translate(${placement.value.translateX}px,${placement.value.translateY}px) scale(${zoom.value})`);
@@ -385,8 +394,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                   </template>
                   <polyline v-else :marker-end="edge.markers === undefined ? `url(#${arrowId})` : undefined" class="st-diagramSceneFigure-edge" :data-scene-edge="edge.occurrence" :points="pointsOf(edge.points)" />
                 </template>
-                <g v-if="hasArchimateEdges" data-archimate-live-heads="" v-html="archimateHeads" />
-                <g v-for="edge in scene.edges.filter(edge => edge.markers && edge.archimate === undefined)" :key="edge.occurrence" v-html="edge.markers" />
+                <g v-for="layer in connectorMarkerLayers" :key="layer.key" :data-archimate-live-heads="layer.heads ? '' : undefined" v-html="layer.html" />
                 <template v-for="edgeLabel in scene.labels.filter(label => label.leader)" :key="edgeLabel.occurrence">
                   <path v-if="scene.r7Connectors && !edgeLabel.erd" class="st-diagramSceneFigure-edge" :data-scene-leader="edgeLabel.occurrence" data-connector-mode="r7" :d="pathOf(edgeLabel.leader!)" />
                   <polyline v-else class="st-diagramSceneFigure-edge" :data-scene-leader="portrait ? edgeLabel.occurrence : undefined" :points="pointsOf(edgeLabel.leader!)" />
