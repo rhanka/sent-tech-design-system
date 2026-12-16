@@ -11,6 +11,7 @@ import { computed, nextTick, onMounted, onUnmounted, shallowRef, useId, watch } 
 import { createLayoutCache, type Rect, type LayoutResult } from '@sentropic/diagram-canvas';
 import { renderSequenceSvg, renderSequenceTable, sequenceGeometry, sequenceSceneStyle } from '@sentropic/diagram-canvas';
 import { sceneContentSize, type DiagramSceneSize } from './diagramSceneModel.js';
+import { labelPillVars } from './diagramLabelPill.js';
 import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
 import DiagramControlGlyph from './DiagramControlGlyph.vue';
@@ -149,6 +150,7 @@ const scene = computed(() => layoutResult.value.status === 'laid-out'
         ...(props.palette === undefined ? {} : { palette: props.palette }),
         resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
         metrics: effectiveMetrics.value,
+        layoutInput: layoutInput.value,
     }, { ...sceneFitInput.value }, isProcessDocument.value) : undefined);
 const sceneRects = computed<ReadonlyMap<string, Rect>>(() => scene.value === undefined ? new Map() : rectsOf(scene.value));
 onMounted(() => {
@@ -435,8 +437,8 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
               </div>
               </template>
               </template>
-              <div v-for="edgeLabel in scene.labels" :key="edgeLabel.occurrence" class="st-diagramSceneFigure-edgeLabel" :data-scene-label="edgeLabel.occurrence" :data-on-route="edgeLabel.onRoute ? '' : undefined" :data-connector-mode="scene.r7Connectors && !edgeLabel.erd ? 'r7' : undefined" :title="edgeLabel.title" :data-erd-label="edgeLabel.erd || undefined" :data-erd-pill="edgeLabel.erdPill ? '' : undefined" :data-process-pill="scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? '' : undefined"
-                :style="`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? ';border-radius:999px' : ''}${edgeLabel.erdPill ? ';box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px;border-radius:999px' : ''}${animating ? `;opacity:${eased}` : ''}`">
+              <div v-for="edgeLabel in scene.labels" :key="edgeLabel.occurrence" class="st-diagramSceneFigure-edgeLabel" :data-scene-label="edgeLabel.occurrence" :data-on-route="edgeLabel.onRoute ? '' : undefined" :data-connector-mode="scene.r7Connectors && scene.r7LabelContract && !edgeLabel.erd ? 'r7' : undefined" :title="edgeLabel.title" :data-erd-label="edgeLabel.erd || undefined" :data-erd-pill="edgeLabel.erdPill ? '' : undefined" :data-process-pill="scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? '' : undefined"
+                :style="`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? ';border-radius:999px' : ''}${edgeLabel.erdPill ? ';box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px;border-radius:999px' : ''}${labelPillVars(scene, edgeLabel)}${animating ? `;opacity:${eased}` : ''}`">
                 <template v-if="edgeLabel.bundle !== undefined">
                   <strong class="st-diagramSceneFigure-bundleHeader">{{ edgeLabel.bundle.header }}</strong>{{ ' ' }}<div v-for="(group, index) in edgeLabel.bundle.groups" :key="index" class="st-diagramSceneFigure-bundleRelation" :data-bundle-relation="index">
                     <span aria-hidden="true">•</span><div><span v-for="(line, i) in group.lines" :key="i">{{ line }}</span></div>
@@ -684,7 +686,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
   .st-diagramSceneFigure-edgeLabel {
     box-sizing: border-box;
     background: var(--st-component-diagramScene-labelSurface, var(--st-semantic-surface-raised));
-    box-shadow: inset 0 0 0 var(--st-component-diagramScene-labelBorderWidth, 1px) var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle));
+    box-shadow: inset 0 0 0 var(--st-diagram-label-pill-width, var(--st-component-diagramScene-labelBorderWidth, 1px)) var(--st-diagram-label-pill-color, var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle)));
     align-items: center;
     color: var(--st-component-diagramScene-labelText, var(--st-semantic-text-primary));
     display: flex;

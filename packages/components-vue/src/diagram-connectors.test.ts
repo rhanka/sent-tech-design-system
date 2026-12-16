@@ -77,9 +77,9 @@ for (const host of ["base", "numbered-flow"] as const) {
       expect(folded.nodes.get(system)!).toBeLessThan(folded.connectors[0]!);
       expect(folded.nodes.get(ontology)!).toBeGreaterThan(folded.connectors[0]!);
       expect(folded.nodes.get(outsideCard)!).toBeGreaterThan(folded.connectors[0]!);
-      const foldedEdges = [...view.container.querySelectorAll("polyline[data-scene-edge]")];
+      // Every architecture scene draws its connectors as r7 rounded paths (lot R2).
+      const foldedEdges = [...view.container.querySelectorAll("[data-scene-edge]")];
       expect(foldedEdges).toHaveLength(1);
-      expect(view.container.querySelectorAll("path[data-scene-edge]")).toHaveLength(0);
       await fireEvent.click(toggle());
       await tick();
       expectConnectorPaint(view.container, { frames: fixture.zones, boxes: fixture.cards, relations: fixture.relations });
@@ -248,7 +248,10 @@ for (const host of ["base", "numbered-flow"] as const) {
         });
       });
 
-      const v1Override = render(hostProps({ ...propsOf(fixture), presentation: { ...fixture.presentation, contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN } }));
+      // Lot R2 gives every architecture profile (`generic@1`, `generic@2`) the r7 route, so the
+      // v1 baseline of this case is a document that names no architecture profile.
+      const v1Document = { ...fixture.document, profileRefs: ["generic@2", "generic@1"] };
+      const v1Override = render(hostProps({ ...propsOf(fixture), document: v1Document, presentation: { ...fixture.presentation, contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN } }));
       await tick();
       await tick();
       const v1Viewport = v1Override.container.querySelector<HTMLElement>(".st-diagramSceneFigure-viewport")!;
@@ -258,7 +261,7 @@ for (const host of ["base", "numbered-flow"] as const) {
       const geometry = (container: HTMLElement) => Array.from(container.querySelectorAll("[data-scene-occurrence], [data-scene-label]"), (el) => el.getAttribute("style"));
       const legacyGeometry = geometry(v1Override.container);
       vi.restoreAllMocks();
-      const legacy = render(hostProps({ ...propsOf(fixture), metrics: { containerPadding: 1.5 } }));
+      const legacy = render(hostProps({ ...propsOf(fixture), document: v1Document, metrics: { containerPadding: 1.5 } }));
       await tick();
       expect(geometry(legacy.container)).toEqual(legacyGeometry);
 
@@ -463,6 +466,7 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
 
     const v1View = render({
       ...props,
+      document: { ...r7.document, profileRefs: ["generic@2", "generic@1"] },
       presentation: {
         ...r7.presentation,
         contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
@@ -500,7 +504,7 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
     expect(view.container.querySelectorAll('[data-scene-occurrence="occurrence:e.zone-core"] button[aria-expanded]')).toHaveLength(1);
 
     const v1View = render({
-      document: r7.document,
+      document: { ...r7.document, profileRefs: ["generic@2", "generic@1"] },
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       presentation: {

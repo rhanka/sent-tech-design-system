@@ -13,7 +13,10 @@ export default defineConfig({
   ssr: { noExternal: ['@lucide/svelte'] },
   test: {
     environment: "jsdom",
-    testTimeout: 20000,
+    // Raised from 20 s to 30 s: the dual-host `architecture/unfolded` at 340
+    // case measured 11,368 ms locally (--maxWorkers=2) and timed out at 20,000 ms
+    // on the 2-core CI runner under full-suite load.
+    testTimeout: 30000,
     projects: [
       {
         extends: true,

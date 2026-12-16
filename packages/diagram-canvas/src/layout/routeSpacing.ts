@@ -69,6 +69,13 @@ export interface CheckedRoute {
   /** True when the route also carries a start-end arrowhead (e.g. bidirectional numbered flow bundle). */
   readonly startArrowhead?: boolean;
   readonly passable?: ReadonlySet<string>;
+  /**
+   * Enclosing parent containers when containerPadding < baseInset + borderClearance
+   * and the route stays strictly inside their rect: a sibling bypass cannot clear
+   * both child and enclosing border by `borderClearance`, so border distance inside
+   * the enclosing frame is not reported as a spacing conflict.
+   */
+  readonly enclosedIn?: ReadonlySet<string>;
   /** Shared comb group id: segments, elbows, and docks shared by members of one comb are exempt among themselves (§4.6 step 7). */
   readonly combGroupId?: string;
   /** Shared archimate fan id: the members paint ONE head, so their shared dock point and trunk are exempt among themselves. */
@@ -679,6 +686,10 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
   for (const { route, segments } of parsed) {
     const lastIdx = Math.max(0, route.points.length - 2);
     for (const [entity, rect] of input.rects) {
+      if (route.enclosedIn?.has(entity) === true
+        && route.points.every((p) => p.x > rect.x + EPS && p.x < rect.x + rect.width - EPS && p.y > rect.y + EPS && p.y < rect.y + rect.height - EPS)) {
+        continue;
+      }
       const isPassable = route.passable?.has(entity) === true;
       let minDist = Number.POSITIVE_INFINITY;
       for (const seg of segments) {

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:7f95c2e6e845887ed6c945a3e04f16d7573686f8abf82743c9e61529e04f21b5",
-  "entryDigest": "sha256:2a757269d501f38ed521f31a438040ecb6ead1201bd1f84ac2386b4bd74bddaf",
+  "digest": "sha256:6ab6a7a79e826e0ffe88f7ac2f688cbf2ad62ce954a8e3abda9587cbece3ad5e",
+  "entryDigest": "sha256:b87c8ae1b0cd8e6bc78f53a087eb50204256a5793d4a05604aa8e283a4c3e9cf",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -2249,6 +2249,7 @@
                   "card-grown",
                   "channel-capacity-exceeded",
                   "channel-unresolved",
+                  "gutter-slack-exceeded",
                   "flow-bundled",
                   "badge-unplaced",
                   "flow-layout-unsupported",
@@ -2265,7 +2266,8 @@
                   "docking-overflow",
                   "composition-unplaced",
                   "aspect-unreached",
-                  "comb-fallback"
+                  "comb-fallback",
+                  "label-spacing-budget-exhausted"
                 ]
               },
               "details": {
@@ -8403,6 +8405,7 @@
                   "card-grown",
                   "channel-capacity-exceeded",
                   "channel-unresolved",
+                  "gutter-slack-exceeded",
                   "flow-bundled",
                   "badge-unplaced",
                   "flow-layout-unsupported",
@@ -8419,7 +8422,8 @@
                   "docking-overflow",
                   "composition-unplaced",
                   "aspect-unreached",
-                  "comb-fallback"
+                  "comb-fallback",
+                  "label-spacing-budget-exhausted"
                 ]
               },
               "details": {

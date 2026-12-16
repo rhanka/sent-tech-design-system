@@ -88,6 +88,8 @@ export interface RouteRequest {
   readonly endExit: Vec2;
   /** Minimum straight approach to reserve for an already sized arrowhead. */
   readonly endStubLength?: number;
+  /** Exclude parallel tracks within routeSpacing of this request's own end stub (repair-only). */
+  readonly avoidSelfStub?: boolean;
   /** Entities that are not obstacles for this edge (L-R8). */
   readonly passable: ReadonlySet<EntityRef>;
   /**
@@ -218,7 +220,10 @@ export function labelDetour(input: {
   const allFixed = input.allFixed ?? [];
   const passableZones = input.passableZones ?? [];
   const s = { x: request.start.x + step * request.startExit.x, y: request.start.y + step * request.startExit.y };
-  const t = { x: request.end.x + step * request.endExit.x, y: request.end.y + step * request.endExit.y };
+  // H-5: the arrival stub of the request is honoured, so a detour keeps its
+  // straight run before the target border.
+  const endStep = Math.max(step, request.endStubLength ?? 0);
+  const t = { x: request.end.x + endStep * request.endExit.x, y: request.end.y + endStep * request.endExit.y };
   const clear = (points: readonly Vec2[]): boolean => {
     if (points.some(point => !inside(point))) return false;
     const lastIdx = points.length - 1;
@@ -867,10 +872,14 @@ export function routeEdges(input: {
     }
   }
   for (const request of requests) {
-    for (const point of [clearancePoint(request.start, request.startExit, Math.max(clearance, request.startStubLength ?? 0)),
-      clearancePoint(request.end, request.endExit, Math.max(clearance, request.endStubLength ?? 0))]) {
+    const ep = clearancePoint(request.end, request.endExit, Math.max(clearance, request.endStubLength ?? 0));
+    for (const point of [clearancePoint(request.start, request.startExit, Math.max(clearance, request.startStubLength ?? 0)), ep]) {
       xValues.push(point.x);
       yValues.push(point.y);
+    }
+    if (useSpacing && request.avoidSelfStub) {
+      if (Math.abs(ep.x - request.end.x) <= SPACING_EPS) xValues.push(ep.x - routeSpacing, ep.x + routeSpacing);
+      else yValues.push(ep.y - routeSpacing, ep.y + routeSpacing);
     }
   }
   for (const x of input.lanes?.xs ?? []) xValues.push(x);
@@ -1250,7 +1259,7 @@ export function routeEdges(input: {
       const allH = futureH.length > 0 ? [...fixedH, ...futureH] : fixedH;
       const allV = futureV.length > 0 ? [...fixedV, ...futureV] : fixedV;
       const allElbows = futureClearancePts.length > 0 ? [...fixedElbows, ...futureClearancePts] : fixedElbows;
-      if (allH.length > 0 || allV.length > 0 || allElbows.length > 0) {
+      if (allH.length > 0 || allV.length > 0 || allElbows.length > 0 || request.avoidSelfStub) {
         const r = routeSpacing - SPACING_EPS;
         nearH = Array.from({ length: ny }, () => []);
         strictUnitH = sharedStrictH!;
@@ -1292,6 +1301,21 @@ export function routeEdges(input: {
           const jStart = Math.max(0, lowerBound(ys, pt.y - SPACING_EPS) - 1);
           for (let uj = jStart; uj < ny - 1 && ys[uj]! <= pt.y + SPACING_EPS; uj += 1) {
             if (ys[uj + 1]! >= pt.y - SPACING_EPS) strictUnitV[uj * nx + i] = 1;
+          }
+        }
+        if (request.avoidSelfStub) {
+          const h = Math.abs(endPoint.y - request.end.y) <= SPACING_EPS;
+          const ax = h ? ys : xs;
+          const tr = h ? xs : ys;
+          const mask = h ? strictUnitH : strictUnitV;
+          const c = h ? endPoint.y : endPoint.x;
+          const lo = h ? Math.min(endPoint.x, request.end.x) : Math.min(endPoint.y, request.end.y);
+          const hi = h ? Math.max(endPoint.x, request.end.x) : Math.max(endPoint.y, request.end.y);
+          for (let a = lowerBound(ax, c - r); a < ax.length && ax[a]! < c + r; a += 1) {
+            if (Math.abs(ax[a]! - c) <= SPACING_EPS) continue;
+            for (let u = Math.max(0, lowerBound(tr, lo + SPACING_EPS) - 1); u < tr.length - 1 && tr[u]! < hi - SPACING_EPS; u += 1) {
+              if (tr[u + 1]! > lo + SPACING_EPS) mask[h ? a * nx + u : u * nx + a] = 1;
+            }
           }
         }
         blockedElbow = sharedBlockedElbow!;
@@ -1432,7 +1456,17 @@ export function routeEdges(input: {
     const excluded = obstacles.filter((o) => request.passable.has(o.id));
     const excludedEmpty = excluded.length === 0;
     const passableRects: Rect[] = useSpacing
-      ? excluded.map((o) => rects.get(o.id)).filter((r): r is Rect => r !== undefined)
+      ? excluded
+          .map((o) => rects.get(o.id))
+          .filter((r): r is Rect =>
+            r !== undefined
+            && !(request.within !== undefined
+              && r.x < request.within.x
+              && r.x + r.width > request.within.x + request.within.width
+              && r.y < request.within.y
+              && r.y + r.height > request.within.y + request.within.height
+              && (request.within.x - r.x < clearance - SPACING_EPS
+                || (r.x + r.width) - (request.within.x + request.within.width) < clearance - SPACING_EPS)))
       : [];
     const passWallRow = passableRects.length > 0 ? new Uint8Array(ny) : undefined;
     const passWallCol = passableRects.length > 0 ? new Uint8Array(nx) : undefined;

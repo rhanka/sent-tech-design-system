@@ -203,6 +203,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   const connectors=`<g data-scene-connectors=""${mask===undefined?'':' mask="url(#scene-connector-mask)"'}>${edges}${archimateHeads}</g>`;
   const frames=sceneNodesOnPlane(scene.nodes,'frame').map(drawNode).join('');
   const boxes=sceneNodesOnPlane(scene.nodes,'box').map(drawNode).join('');
+  const edgeByOccurrence=new Map(scene.edges.map(edge=>[String(edge.occurrence),edge]));
   const labels=scene.labels.map(label=>{
     const b=label.box;
     // DESIGN-r2 §8.1: an ERD pill is planned, not measured here: 12-unit text on a 16-unit
@@ -226,10 +227,22 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
       :`<polyline points="${label.leader.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="var(--st-component-diagramScene-edgeStroke, #64748b)"/>`);
     // RC5 (pill half): an ERD role label is an r7 pill like every other
     // relationship label — one line box, half-height corner radius — instead of
-    // a bare rectangle that reads as a second card.
-    const isPill = (isProcess || scene.r7Connectors || label.erd === true) && !label.bundle;
+    // a bare rectangle that reads as a second card. The r7 label contract keeps
+    // its own pill rule on the scenes that opt in.
+    const isPill = (isProcess || (scene.r7Connectors && (scene.r7LabelContract || label.erd === true))) && !label.bundle;
     const pillRx = isPill ? ` rx="${b.height / 2}"` : "";
-    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}"${pillRx} fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${text}</g>`;
+    // Owner r4: a link label's pill border takes the stroke width and ink of
+    // its own link, in world units (no vector-effect), whatever the paint
+    // zoom or label treatment produced the box. Bundle and ERD role labels
+    // keep the neutral label border.
+    const linkedEdge = label.bundle === undefined && label.erd !== true ? edgeByOccurrence.get(String(label.occurrence)) : undefined;
+    const pillStroke = linkedEdge === undefined ? undefined : linkedEdge.r7
+      ? { color: linkedEdge.emphasis === "emphasis" ? LINK_EMPHASIS_STROKE : restingInk, width: connectorStrokeWidth(linkedEdge, processMetrics) }
+      : { color: "var(--st-component-diagramScene-edgeStroke, #64748b)", width: 1.5 };
+    const rectStroke = pillStroke === undefined
+      ? ` stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"`
+      : ` stroke="${pillStroke.color}" stroke-width="${pillStroke.width}"`;
+    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}"${pillRx} fill="var(--st-component-diagramScene-labelSurface, #ffffff)"${rectStroke}/>${text}</g>`;
   }).join('');
   const defaultMarker=scene.r7Connectors
     ?`<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${restingInk}"/></marker>`
