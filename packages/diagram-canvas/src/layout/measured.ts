@@ -3134,7 +3134,18 @@ function layoutMeasuredPass(
       height: ZONE_GEOMETRY.ruleHeight / 2 + ruleClearance,
     })), ...footerBands.values()];
     const baseInset = routeSpacing > 0 ? Math.max(4, borderClearance) : 4;
-    const tightContainerPadding = routeSpacing > 0 && contentInset < borderClearance + 4;
+    const tightZones = new Set<EntityRef>();
+    if (routeSpacing > 0 && contentInset < borderClearance + 4) {
+      const kidsByZone = new Map<EntityRef, Rect[]>();
+      for (const [id, r] of rects) {
+        const p = placementParentOf(id);
+        if (p !== undefined) { const list = kidsByZone.get(p); if (list) list.push(r); else kidsByZone.set(p, [r]); }
+      }
+      for (const [z, kids] of kidsByZone) {
+        const r = rects.get(z);
+        if (r && kids.length >= 3 && kids.every((k) => k.x - r.x < borderClearance + 4 && (r.x + r.width) - (k.x + k.width) < borderClearance + 4)) tightZones.add(z);
+      }
+    }
     const zoneShapes = [...rects].filter(([id]) => isStretchedBox(id));
     const shapesByEdge = new Map<RelationRef, Rect[]>();
     const passableZonesByEdge = new Map<RelationRef, Rect[]>();
@@ -3149,10 +3160,10 @@ function layoutMeasuredPass(
       const enclosing = new Set<EntityRef>();
       for (let current = placementParentOf(edge.target.entity); current !== undefined; current = placementParentOf(current)) {
         own.add(current);
-        if (sourceAncestors.has(current)) enclosing.add(current);
+        if (sourceAncestors.has(current) && tightZones.has(current)) enclosing.add(current);
       }
       const edgeId = edge.occurrence as unknown as RelationRef;
-      if (tightContainerPadding && enclosing.size > 0) {
+      if (enclosing.size > 0) {
         enclosingByEdge.set(edgeId, new Set([...enclosing].map((id) => String(id))));
       }
       shapesByEdge.set(edgeId, [
@@ -3162,7 +3173,7 @@ function layoutMeasuredPass(
       passableZonesByEdge.set(
         edgeId,
         zoneShapes
-          .filter(([id]) => own.has(id) && !(tightContainerPadding && enclosing.has(id)))
+          .filter(([id]) => own.has(id) && !enclosing.has(id))
           .map(([, rect]) => rect),
       );
     }
@@ -3173,10 +3184,7 @@ function layoutMeasuredPass(
       const rect = rects.get(container);
       const band = titleBands.get(container);
       if (rect === undefined || band === undefined) return undefined;
-      // When containerPadding < baseInset + borderClearance (e.g. 16 px padding
-      // under 15 px route clearance), a card-clearance bypass around a full-width
-      // child sits at contentInset - borderClearance inside the zone frame.
-      const inlineInset = tightContainerPadding
+      const inlineInset = tightZones.has(container)
         ? Math.max(1, contentInset - borderClearance)
         : baseInset;
       const top = band.y + band.height + baseInset;
@@ -4564,6 +4572,25 @@ function layoutMeasuredPass(
       // Stage 3: if pair conflicts still remain on a modest scene after Stage 1+2,
       // try promoting only the later-routed route of each remaining conflict (on
       // the current docks) so constrained routes claim tracks before their blockers.
+      if (bestScore > 0 && rects.size <= 25) {
+        const selfPar = new Set(
+          bestReport.conflicts
+            .filter((c) => c.kind === "parallel-segment-spacing" && c.routes.length === 1)
+            .map((c) => c.routes[0]!),
+        );
+        if (selfPar.size > 0) {
+          const nextReqs = requests.map((r) => (selfPar.has(String(r.id)) ? { ...r, avoidSelfStub: true } : r));
+          const cand = runRouter(nextReqs, bestPriority);
+          const candReport = quickAudit(cand);
+          const candScore = scoreOf(cand, candReport);
+          if (candScore < bestScore) {
+            requests = nextReqs;
+            routed = cand;
+            bestReport = candReport;
+            bestScore = candScore;
+          }
+        }
+      }
       if (bestScore > 0 && rects.size <= 25) {
         const orderRank = new Map<string, number>();
         [...requests]

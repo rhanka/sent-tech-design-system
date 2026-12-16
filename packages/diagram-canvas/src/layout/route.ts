@@ -88,6 +88,8 @@ export interface RouteRequest {
   readonly endExit: Vec2;
   /** Minimum straight approach to reserve for an already sized arrowhead. */
   readonly endStubLength?: number;
+  /** Exclude parallel tracks within routeSpacing of this request's own end stub (repair-only). */
+  readonly avoidSelfStub?: boolean;
   /** Entities that are not obstacles for this edge (L-R8). */
   readonly passable: ReadonlySet<EntityRef>;
   /**
@@ -870,10 +872,14 @@ export function routeEdges(input: {
     }
   }
   for (const request of requests) {
-    for (const point of [clearancePoint(request.start, request.startExit, Math.max(clearance, request.startStubLength ?? 0)),
-      clearancePoint(request.end, request.endExit, Math.max(clearance, request.endStubLength ?? 0))]) {
+    const ep = clearancePoint(request.end, request.endExit, Math.max(clearance, request.endStubLength ?? 0));
+    for (const point of [clearancePoint(request.start, request.startExit, Math.max(clearance, request.startStubLength ?? 0)), ep]) {
       xValues.push(point.x);
       yValues.push(point.y);
+    }
+    if (useSpacing && request.avoidSelfStub) {
+      if (Math.abs(ep.x - request.end.x) <= SPACING_EPS) xValues.push(ep.x - routeSpacing, ep.x + routeSpacing);
+      else yValues.push(ep.y - routeSpacing, ep.y + routeSpacing);
     }
   }
   for (const x of input.lanes?.xs ?? []) xValues.push(x);
@@ -1253,7 +1259,7 @@ export function routeEdges(input: {
       const allH = futureH.length > 0 ? [...fixedH, ...futureH] : fixedH;
       const allV = futureV.length > 0 ? [...fixedV, ...futureV] : fixedV;
       const allElbows = futureClearancePts.length > 0 ? [...fixedElbows, ...futureClearancePts] : fixedElbows;
-      if (allH.length > 0 || allV.length > 0 || allElbows.length > 0) {
+      if (allH.length > 0 || allV.length > 0 || allElbows.length > 0 || request.avoidSelfStub) {
         const r = routeSpacing - SPACING_EPS;
         nearH = Array.from({ length: ny }, () => []);
         strictUnitH = sharedStrictH!;
@@ -1295,6 +1301,21 @@ export function routeEdges(input: {
           const jStart = Math.max(0, lowerBound(ys, pt.y - SPACING_EPS) - 1);
           for (let uj = jStart; uj < ny - 1 && ys[uj]! <= pt.y + SPACING_EPS; uj += 1) {
             if (ys[uj + 1]! >= pt.y - SPACING_EPS) strictUnitV[uj * nx + i] = 1;
+          }
+        }
+        if (request.avoidSelfStub) {
+          const h = Math.abs(endPoint.y - request.end.y) <= SPACING_EPS;
+          const ax = h ? ys : xs;
+          const tr = h ? xs : ys;
+          const mask = h ? strictUnitH : strictUnitV;
+          const c = h ? endPoint.y : endPoint.x;
+          const lo = h ? Math.min(endPoint.x, request.end.x) : Math.min(endPoint.y, request.end.y);
+          const hi = h ? Math.max(endPoint.x, request.end.x) : Math.max(endPoint.y, request.end.y);
+          for (let a = lowerBound(ax, c - r); a < ax.length && ax[a]! < c + r; a += 1) {
+            if (Math.abs(ax[a]! - c) <= SPACING_EPS) continue;
+            for (let u = Math.max(0, lowerBound(tr, lo + SPACING_EPS) - 1); u < tr.length - 1 && tr[u]! < hi - SPACING_EPS; u += 1) {
+              if (tr[u + 1]! > lo + SPACING_EPS) mask[h ? a * nx + u : u * nx + a] = 1;
+            }
           }
         }
         blockedElbow = sharedBlockedElbow!;
@@ -1717,28 +1738,12 @@ export function routeEdges(input: {
             if (blockedElbow !== undefined && blockedElbow[j * nx + i] === 1) continue;
             if (i === si && j === sj && violatesFixedSegment(request.start, startPoint)) continue;
           }
-          const selfParallel = (horiz: boolean, coord: number, lo: number, hi: number): boolean => {
-            for (const [a, b] of [[request.start, startPoint], [endPoint, request.end]] as const) {
-              const ac = horiz ? a.y : a.x, bc = horiz ? b.y : b.x;
-              const a0 = horiz ? a.x : a.y, b0 = horiz ? b.x : b.y;
-              if (Math.abs(ac - bc) <= SPACING_EPS && Math.abs(a0 - b0) > SPACING_EPS) {
-                const gap = Math.abs(coord - ac);
-                if (gap > SPACING_EPS && gap < routeSpacing - SPACING_EPS
-                  && Math.min(hi, Math.max(a0, b0)) - Math.max(lo, Math.min(a0, b0)) > SPACING_EPS) return true;
-              }
-            }
-            return false;
-          };
           if (nh % 2 === 0) {
-            const ui = Math.min(i, ni);
-            if (strictUnitH !== undefined && strictUnitH[j * nx + ui] === 1) continue;
+            if (strictUnitH !== undefined && strictUnitH[j * nx + Math.min(i, ni)] === 1) continue;
             if (i === si && j === sj && nh === startHeading && violatesFixedH(j, request.start.x, startPoint.x)) continue;
-            if (selfParallel(true, ys[j]!, xs[ui]!, xs[ui + 1]!)) continue;
           } else {
-            const uj = Math.min(j, nj);
-            if (strictUnitV !== undefined && strictUnitV[uj * nx + i] === 1) continue;
+            if (strictUnitV !== undefined && strictUnitV[Math.min(j, nj) * nx + i] === 1) continue;
             if (i === si && j === sj && nh === startHeading && violatesFixedV(i, request.start.y, startPoint.y)) continue;
-            if (selfParallel(false, xs[i]!, ys[uj]!, ys[uj + 1]!)) continue;
           }
         } else if (!allowCrossPairOverlap) {
           if (i === si && j === sj && nh === startHeading && overlapsAnyFixedSegment(request.start, startPoint)) continue;
