@@ -1,11 +1,13 @@
 /**
  * Real Chromium packed-Vapor witness for archimate@2 in `@sentropic/design-system-vue/vapor`.
  *
- * Connects to an existing CDP Chrome endpoint (`CDP_URL`, default `http://127.0.0.1:9333`),
- * mounts the compiled `dist/vapor/index.js` + `dist/styles.css` without interop, and verifies:
+ * Chrome comes from `CDP_URL` when set, else from a self-launched `CHROME_BIN`
+ * (the CI mode, like the sibling browser witnesses), else from an existing CDP
+ * endpoint at the default `http://127.0.0.1:9333`. Mounts the compiled
+ * `dist/vapor/index.js` + `dist/styles.css` without interop, and verifies:
  * - real SVG namespace & non-zero painted bounding boxes for Sparx cards/zones/shafts/heads;
  * - browser-level ArchiMate camera scale bounds (maxDisplayScale = 0.8);
- * - painted tab bounding box matches `.st-diagramArchimate-toggle` hitbox in CSS pixels;
+ * - painted tab bounding box (x, y and size) matches `.st-diagramArchimate-toggle` hitbox in CSS pixels;
  * - real pointer click on the painted tab folds and expands a zone with single `foldChange`;
  * - reactive scene replacement (`organization` -> `cross-layer-relationships`) updates SVG notation cleanly.
  */
@@ -139,12 +141,20 @@ const server = await createServer({
 
 let browser;
 let page;
+let launchedBrowser = false;
 try {
   await server.listen();
   const address = server.httpServer.address();
   const url = `http://127.0.0.1:${address.port}/`;
 
-  browser = await puppeteer.connect({ browserURL: cdpUrl });
+  if (process.env.CDP_URL) {
+    browser = await puppeteer.connect({ browserURL: cdpUrl });
+  } else if (process.env.CHROME_BIN) {
+    browser = await puppeteer.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ["--no-sandbox"] });
+    launchedBrowser = true;
+  } else {
+    browser = await puppeteer.connect({ browserURL: cdpUrl });
+  }
   page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 900 });
 
@@ -199,9 +209,11 @@ try {
   assert.ok(initial.zoom <= 0.8 + 1e-6, `expected zoom <= 0.8, got ${initial.zoom}`);
   assert.ok(initial.toggleBox && initial.paintedTabBox, "expected toggle and painted tab rects");
   assert.ok(
-    Math.abs(initial.toggleBox.width - initial.paintedTabBox.width) <= 1.5 &&
+    Math.abs(initial.toggleBox.x - initial.paintedTabBox.x) <= 1.5 &&
+      Math.abs(initial.toggleBox.y - initial.paintedTabBox.y) <= 1.5 &&
+      Math.abs(initial.toggleBox.width - initial.paintedTabBox.width) <= 1.5 &&
       Math.abs(initial.toggleBox.height - initial.paintedTabBox.height) <= 1.5,
-    `toggle hitbox ${JSON.stringify(initial.toggleBox)} should match painted tab ${JSON.stringify(initial.paintedTabBox)}`,
+    `toggle hitbox ${JSON.stringify(initial.toggleBox)} should match painted tab ${JSON.stringify(initial.paintedTabBox)} in x, y and size`,
   );
 
   // Real pointer click at the center of the painted tab folds the zone.
@@ -272,10 +284,13 @@ try {
   assert.deepEqual(errors, [], `unexpected browser errors: ${errors.join("; ")}`);
 
   console.log(
-    `PASS archimate-vapor.browser.test: org(${initial.nodeCount} nodes, zoom=${initial.zoom}, tab=${Math.round(initial.toggleBox.width)}x${Math.round(initial.toggleBox.height)} vs painted ${Math.round(initial.paintedTabBox.width)}x${Math.round(initial.paintedTabBox.height)}), fold/unfold ok, cross-layer(${afterSwitch.shaftCount} shafts, ${afterSwitch.headCount} heads, maxZoom=${afterSwitch.cam.maxZoom})`,
+    `PASS archimate-vapor.browser.test: org(${initial.nodeCount} nodes, zoom=${initial.zoom}, tab @${Math.round(initial.toggleBox.x)},${Math.round(initial.toggleBox.y)} ${Math.round(initial.toggleBox.width)}x${Math.round(initial.toggleBox.height)} vs painted @${Math.round(initial.paintedTabBox.x)},${Math.round(initial.paintedTabBox.y)} ${Math.round(initial.paintedTabBox.width)}x${Math.round(initial.paintedTabBox.height)}), fold/unfold ok, cross-layer(${afterSwitch.shaftCount} shafts, ${afterSwitch.headCount} heads, maxZoom=${afterSwitch.cam.maxZoom})`,
   );
 } finally {
   if (page) await page.close().catch(() => {});
-  if (browser) await browser.disconnect().catch(() => {});
+  if (browser) {
+    if (launchedBrowser) await browser.close().catch(() => {});
+    else await browser.disconnect().catch(() => {});
+  }
   await server.close();
 }
