@@ -29,6 +29,13 @@ import { ERD_FIXTURE_NAMES, loadErdFixture } from '../../test-support/erdFixture
  * from the plan, so a drifted card cannot pass on a matching plan.
  */
 const measure = cardLineMeasurer();
+/** Uniform 1 em: every code point spans the token size, so a budget counts characters. */
+const uniformEmMeasure: typeof measure = request => ({
+  lines: [request.text],
+  width: Array.from(request.text).length * ERD_GEOMETRY.fontSize,
+  height: ERD_GEOMETRY.lineHeight,
+  overflow: false,
+});
 const hub = convertEngramErdScene(loadErdFixture('erd-hub-12'));
 const core = convertEngramErdScene(loadErdFixture('erd-core-4'));
 
@@ -419,6 +426,30 @@ describe('ERD field-name typography (L6)', () => {
       expect(line.endsWith('…')).toBe(true);
       expect(Array.from(line.slice(0, -1)).length).toBeGreaterThanOrEqual(6);
       expect(svg).toContain('<title>' + row.field.name + '</title>');
+    }
+  });
+
+  it('should never paint wider than the budget when no prefix of the field name fits (W_identifier at 16 px)', () => {
+    // `W_identifier` offers a boundary right after `W`, so the measured cut kept
+    // `W…` — 20 px at the 10 px floor, wider than the 16 px budget it was cut
+    // for. No prefix fits here: the row keeps the bare ellipsis, never the cut.
+    const fit = fitErdFieldName('W_identifier', 16, uniformEmMeasure, { grow: true });
+    expect(fit.fontSize).toBe(10);
+    expect(fit.lines).toEqual(['…']);
+    expect(erdTextWidth(fit.lines[0]!, uniformEmMeasure, fit.fontSize)).toBeLessThanOrEqual(16 + 1e-6);
+  });
+
+  it('should never exceed the budget for any width from 0 px to 64 px, in either fit mode', () => {
+    // Property: a uniform 1 em measurer turns the budget into a character count,
+    // so every budget the callers can hand over is exercisable in one sweep.
+    for (const options of [{ grow: true }, { grow: false }, undefined]) {
+      for (let budget = 0; budget <= 64; budget += 1) {
+        const fit = fitErdFieldName('W_identifier', budget, uniformEmMeasure, options);
+        for (const line of fit.lines) {
+          expect(erdTextWidth(line, uniformEmMeasure, fit.fontSize), `${budget} px ${JSON.stringify(options)} ${JSON.stringify(line)}`)
+            .toBeLessThanOrEqual(budget + 1e-6);
+        }
+      }
     }
   });
 
