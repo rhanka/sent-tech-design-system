@@ -7,6 +7,7 @@ import { layoutSequence } from "./sequence.js";
 import { layoutProcess } from "./process.js";
 import { layoutLifecycle } from "./lifecycle.js";
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
+import { architectureRoutes, arrivalRun } from "./architectureRoutes.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
  * Measured diagram layout (M3 §4.6–§4.8, layout half of §5.6; placement by
@@ -971,13 +972,8 @@ function layoutMeasuredPass(
     graph = read.graph;
     if (planCtx?.shared !== undefined) planCtx.shared.graph = graph;
   }
-  const r7Routing = isR7ConnectorPresentation(presentation, sourceView, document);
-  // Narrow folded column (defect A F1): span-2/3 bypasses share the single
-  // 15 px eastern gutter (380..395) instead of spreading to x≈550. Expanded
-  // span-1 and wide keep the validated 24 px spacing.
-  const narrowFoldedPhone = options.targetWidth <= PHONE_MAX_WIDTH
-    && options.collapsed !== undefined && options.collapsed.length > 0;
-  const routeSpacing = narrowFoldedPhone ? 0 : r7Routing ? (options.metrics?.routeSpacing ?? DEFAULT_ROUTE_SPACING) : 0;
+  const r7Routing = options.architectureLinks === true || isR7ConnectorPresentation(presentation, sourceView, document);
+  const routeSpacing = r7Routing ? (options.metrics?.routeSpacing ?? DEFAULT_ROUTE_SPACING) : 0;
   const borderClearance = r7Routing
     ? (options.metrics?.routeBorderClearance ?? DEFAULT_ROUTE_BORDER_CLEARANCE)
     : (options.metrics?.clearance ?? DEFAULT_LAYOUT_METRICS.clearance);
@@ -1000,8 +996,19 @@ function layoutMeasuredPass(
   // DC-2a row-pack (SPEC_EVOL_DC2A §3–§4, AC-1): every measured view is
   // packed; `options.rowPack` only tunes the objective.
   const rowPack = resolveRowPack(options.rowPack);
-  const contentInset = metrics.containerPadding;
-  const rowGaps = resolveRowGaps(hints, metrics);
+  // The margin inside an expanded zone needs space for one full arrival
+  // and its wall clearance. The gutter between two zones stays fixed.
+  const contentInset = options.architectureLinks && !composition
+    ? Math.max(metrics.containerPadding, arrivalRun(metrics.linkStrokeWidth ?? 3.5) + borderClearance)
+    : metrics.containerPadding;
+  const baseGaps = resolveRowGaps(hints, metrics);
+  // Budget two extra tracks along a row and one across it before routing.
+  // A pill can wrap in this space without changing the path or the packing.
+  const rowGaps = options.architectureLinks && !composition ? {
+    ...baseGaps,
+    cardX: hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 2 * routeSpacing),
+    cardY: hints.cardGapY ?? Math.min(baseGaps.maxY, baseGaps.cardY + routeSpacing),
+  } : baseGaps;
   const zoneGutter = resolveRowGaps(hints, metrics, zoneRule).zoneX;
   {
     const refusals: LayoutRefusal[] = [...validateRowPack(rowPack)];
@@ -3097,7 +3104,7 @@ function layoutMeasuredPass(
     // Without a shared container `within` stays undefined and the router
     // escapes to x≈550 to place labels. Expanded span-1 needs no bypass, so
     // it keeps `undefined` (free lanes, 392 px viewBox). Wide keeps it too.
-    if (narrowRestackActive && rects.size > 0 && collapsedOccurrences.size > 0) {
+    if (!options.architectureLinks && narrowRestackActive && rects.size > 0 && collapsedOccurrences.size > 0) {
       const minX = Math.min(...[...rects.values()].map((rect) => rect.x));
       const maxRight = Math.max(...[...rects.values()].map((rect) => rect.x + rect.width));
       const minY = Math.min(...[...rects.values()].map((rect) => rect.y));
@@ -3673,6 +3680,9 @@ function layoutMeasuredPass(
       const targetRole = occurrence.endpoints.find((endpoint) => endpoint.role === "target")!;
       const occurrenceId = edge.occurrence as unknown as RelationRef;
       const pair = docksMap.get(occurrenceId)!;
+      const style = relationPresentationFor(presentation.relations, occurrence.id, occurrence.relation);
+      const emphasis = (occurrence.emphasis ?? style?.emphasis) === "emphasis";
+      const stroke = emphasis ? metrics.linkEmphasisStrokeWidth ?? 5 : metrics.linkStrokeWidth ?? 3.5;
       const passable = new Set<EntityRef>([
         ...projectedAncestorsOf(sourceRole.occurrence),
         ...projectedAncestorsOf(targetRole.occurrence),
@@ -3693,6 +3703,8 @@ function layoutMeasuredPass(
         startExit: pair.source.exit,
         end: pair.target.point,
         endExit: pair.target.exit,
+        ...(options.architectureLinks && (occurrence.arrowhead ?? style?.arrowhead) !== "none"
+          ? { endStubLength: arrivalRun(stroke, metrics.edgeCornerRadius) } : {}),
         passable,
         // BF-3: an edge whose two ends share an expanded container stays in its content box.
         ...(within === undefined ? {} : { within }),
@@ -4055,7 +4067,14 @@ function layoutMeasuredPass(
         ...(priority === undefined ? {} : { priority }),
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),
       });
-    let routed = runRouter(requests);
+    const architecture = options.architectureLinks && !combPlan && !layerStack && !composition
+      ? architectureRoutes(rects, sortedBarriers, requests, finalDocks, routeSpacing, borderClearance)
+      : undefined;
+    if (architecture) {
+      adoptDocks(architecture.docks);
+      requests = buildRequests(finalDocks);
+    }
+    let routed = architecture ?? runRouter(requests);
     // P1-3: the corridor a stack offers its inter-layer links is a preference,
     // never a licence to draw through the frames. A relation held in an envelope
     // that found no admissible route inside it is retried as an ordinary
@@ -4091,7 +4110,7 @@ function layoutMeasuredPass(
     // in routing order, then greedily re-dock the most-conflicted ordinary edge
     // onto a less-congested unblocked face (updating all docks together so port
     // spacing stays exact). Zero overhead when pass 1 already yields 0 conflicts.
-    if (routeSpacing > 0 && drawnEdges.length > 1) {
+    if (!architecture && routeSpacing > 0 && drawnEdges.length > 1) {
       const quickAudit = (outcome: typeof routed) => {
         const checked: CheckedRoute[] = [];
         for (const edge of drawnEdges) {
@@ -4362,7 +4381,7 @@ function layoutMeasuredPass(
     // more room for their centred labels, especially for wrapped text. Move
     // the middle runs outward as a group, keeping the existing dock order.
     const widenedTracks = new Set<RelationRef>();
-    if (r7Routing && !narrowRestackActive) {
+    if (r7Routing && !options.architectureLinks && !narrowRestackActive) {
       const banks = new Map<string, { request: typeof requests[number]; lane: number; half: number }[]>();
       for (const request of requests) {
         const route = retryRoutes.get(request.id);
@@ -4422,7 +4441,7 @@ function layoutMeasuredPass(
     // legs share the same pitch. Preserve every constraint of the router.
     const parallel = new Map<string, typeof requests>();
     for (const request of requests) {
-      if (edgeLayouts.has(request.id)) continue;
+      if (architecture || edgeLayouts.has(request.id)) continue;
       const pair = parallel.get(request.pairKey) ?? [];
       pair.push(request);
       parallel.set(request.pairKey, pair);
@@ -4639,7 +4658,7 @@ function layoutMeasuredPass(
       if (combCarrierPlaced.has(String(entry.id))) continue;
       const edge = drawnEdges.find((candidate) => (candidate.occurrence as string) === entry.id)!;
       let choice = placePackedLabel(entry, fixedShapes, taken, metrics.labelMargin);
-      if (flowPlan.ranks.has(entry.id)) {
+      if (options.architectureLinks || flowPlan.ranks.has(entry.id)) {
         if (choice === undefined) unplaced.push(entry);
         else { labelBoxes.set(entry.id, choice.box); taken.push(choice.box); }
         continue;
@@ -5148,7 +5167,7 @@ function layoutMeasuredPass(
         zoneRule && gutter.horizontal
           ? Math.min(gutter.max, DIAGRAM_SCENE_SPACING.gapBlockMaxR7)
           : gutter.max;
-      const expected = zoneRule && gutter.zone
+      const expected = (zoneRule && gutter.zone) || architecture
         ? gutter.base
         : (() => {
             const placedFloor = Math.max(0, ...intersecting.map(box => (gutter.horizontal ? box.height : box.width) + 2 * metrics.labelMargin).filter(needed => needed <= effectiveMax));
@@ -5221,7 +5240,7 @@ function layoutMeasuredPass(
     }
 
     for (const channel of channels) {
-      if ((zoneRule && channel.zone) || isFrozenInnerGutter(channel.id)) {
+      if (architecture || (zoneRule && channel.zone) || isFrozenInnerGutter(channel.id)) {
         requested.delete(channel.id);
         continue;
       }
