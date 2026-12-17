@@ -1,3 +1,4 @@
+import type { LineMeasurer } from "../layout/measure.js";
 import { attachPortraitLabels } from "./sceneLabelClearance.js";
 import type { Rect, Vec2 } from "../transform.js";
 import type { SceneLabelModel } from "./diagramSceneModel.js";
@@ -13,11 +14,11 @@ interface Link {
   readonly head?: { readonly box: Rect; readonly pullbackWorld: number };
 }
 
-const measure = cardLineMeasurer(defaultCardMeasure);
+const pinned = cardLineMeasurer(defaultCardMeasure);
 
-// Use the same pinned advances as the static renderer. Rewrapping at paint
-// zoom must not invoke the host's layout measurer on a cached fold revisit.
-function variants(label: SceneLabelModel, scale: number, composed: boolean) {
+// Use the computed face when a live host supplies font measurements. Static
+// and cached layouts keep the pinned advances without remeasuring the scene.
+function variants(label: SceneLabelModel, scale: number, composed: boolean, measure: LineMeasurer) {
   if (label.bundle?.groups.length) return [label];
   const { bundle, ...plain } = label;
   const text = bundle?.header ?? label.lines.join(" ");
@@ -62,6 +63,7 @@ function runs(link: Link) {
  */
 export function placeArchitectureLabels(
   labels: readonly SceneLabelModel[], links: readonly Link[], shapes: readonly Rect[], scale: number, portrait: boolean, composed: boolean,
+  measure: LineMeasurer = pinned,
 ) {
   const blocked = [...shapes, ...links.flatMap(link => link.head ? [link.head.box] : [])];
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
@@ -85,7 +87,7 @@ export function placeArchitectureLabels(
     let score = Infinity;
     let crosses = false;
     const foreign = ink.filter(rect => rect.occurrence !== label.occurrence);
-    const options = variants(label, scale, composed);
+    const options = variants(label, scale, composed, measure);
     const own = links.find(link => link.occurrence === label.occurrence)!;
     const shaft = length(label.occurrence);
     const siblings = links.filter(link => link.pairKey === own.pairKey && link !== own)
@@ -137,9 +139,9 @@ export function placeArchitectureLabels(
     // On a fixed grid, a crossing has no room to move. In portrait,
     // move a crossing list off the shaft if even three lines cannot
     // contain it and it spans more than half the straight ink.
-    // Only move it when there is room for two rounded turns on either side.
+    // On a single straight, keep room for the two rounded turns on either side.
     const crowded = portrait && best && best.lines.length > 3 && best.box.height > shaft / 2
-      && best.box.width + 4 * own.cornerRadius <= shaft;
+      && (own.points.length > 2 || best.box.width + 4 * own.cornerRadius <= shaft);
     if (best && (score >= 10_000 || (crosses && (composed || crowded)))) {
       const routes = links.map(link => ({
         occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,

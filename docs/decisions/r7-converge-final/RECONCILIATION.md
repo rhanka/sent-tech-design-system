@@ -99,7 +99,7 @@ Ratios use the length of the routed polyline divided by Manhattan distance betwe
 
 ## Integration boundaries
 
-The low-level scene and SVG APIs accept `legacyConnectors: true` for historical DC-2a comparisons of unstyled full cards. Normal readers default to R7. Explicit styles and compact anatomy still select R7. For more than two links between two cards, the channel solver spreads parallel tracks before placing labels. The dense-label suite checks up to 18 links.
+The low-level scene and SVG APIs accept `legacyConnectors: true` for historical DC-2a comparisons of unstyled full cards. Normal readers default to R7. The live hosts use the loaded font to wrap labels. The SVG replay uses pinned font advances. Explicit styles and compact anatomy still select R7. For more than two links between two cards, the channel solver spreads parallel tracks before placing labels. The dense-label suite checks up to 18 links.
 
 * H-5 checks three straight head lengths after the bend in the automatic reference layouts. Fixed H2 grids keep their authored corridors. In a 72-unit gap the router reserves up to 57 units before rounding the bend, leaving 15 at the opposite wall. The H2 example A regression checks callouts at e4 and e5, zero spacing conflicts and zero obstructed routes.
 
