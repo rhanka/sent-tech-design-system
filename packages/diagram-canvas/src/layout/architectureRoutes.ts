@@ -48,7 +48,7 @@ function track(a: Vec2, b: Vec2): Track {
  */
 function connect(
   from: EntityRef, to: EntityRef, rects: ReadonlyMap<EntityRef, Rect>,
-  barriers: readonly Rect[], request: RouteRequest, used: Reservation, pitch: number, gap: number,
+  barriers: readonly Rect[], request: RouteRequest, used: Reservation, pitch: number, gap: number, bank: number,
 ) {
   const xs = new Set<number>(), ys = new Set<number>();
   const blocks: Rect[] = [...barriers], walls: Rect[] = [];
@@ -107,10 +107,11 @@ function connect(
       const span = exit.x ? r.height : r.width;
       // Prefer the centre even when the facing edge is slightly offset.
       // Additional slots are symmetric about that centre, one pitch apart.
+      const offset = Math.min(span / 2 - gap, Math.ceil(span / (4 * pitch)) * pitch);
       const slots = from === to ? [sign * pitch / 2, sign * 1.5 * pitch]
-        : [0, -pitch, pitch, -2 * pitch, 2 * pitch, -3 * pitch, 3 * pitch];
+        : [0, -pitch, pitch, -2 * pitch, 2 * pitch, -3 * pitch, 3 * pitch].map(delta => bank * offset + delta);
       for (const shift of slots) {
-        if (Math.abs(shift) + gap > span / 2) break;
+        if (Math.abs(shift) + gap > span / 2) continue;
         const point = {
           x: r.x + (exit.x + 1) * r.width / 2 + (exit.y ? shift : 0),
           y: r.y + (exit.y + 1) * r.height / 2 + (exit.x ? shift : 0),
@@ -121,8 +122,8 @@ function connect(
         xs.add(stub.x);
         ys.add(stub.y);
         result.push({ dock: { entity, point, exit, side, order: result.length, anchor: 0.5 + shift / span },
-          stub, cost: run + Math.abs(shift) * 3 });
-        if (shift === 0 && !used.ports.length) break;
+          stub, cost: run + Math.abs(shift - bank * offset) * 3 });
+        if (shift === bank * offset && !used.ports.length) break;
       }
     }
     return result;
@@ -211,6 +212,19 @@ export function architectureRoutes(
 ) {
   if (requests.length === 0 || pitch <= 0 || gap <= 0) return;
   const order = requests.slice();
+  // Opposite directions share a pair key. Give a pair two symmetric
+  // quarter-face docks so their pills have independent straight segments.
+  const pairs = new Map<string, RelationRef[]>();
+  for (const { pairKey, id } of order) {
+    const pair = pairs.get(pairKey) ?? [];
+    pair.push(id);
+    pairs.set(pairKey, pair);
+  }
+  // Reserve the paired slots before unrelated traffic can occupy one.
+  const priority = (request: RouteRequest) => pairs.get(request.pairKey)?.length === 2
+    ? Math.abs(request.start.x - request.end.x) + Math.abs(request.start.y - request.end.y)
+    : Number.MAX_VALUE;
+  order.sort((a, b) => priority(a) - priority(b));
   for (let pass = 0; pass < 4; pass++) {
     const routes = new Map<RelationRef, readonly Vec2[]>(), chosen = new Map<RelationRef, EdgeDocks>();
     const escaped: RelationRef[] = [];
@@ -219,10 +233,12 @@ export function architectureRoutes(
       const { source, target } = docks.get(request.id)!;
       if (source.port || target.port || request.flowRank !== undefined ||
           request.passable.has(source.entity) || request.passable.has(target.entity)) return;
-      let found = connect(source.entity, target.entity, rects, barriers, request, used, pitch, gap);
+      const pair = pairs.get(request.pairKey)!;
+      const bank = pair.length === 2 ? (request.id === pair[0] ? -1 : 1) : 0;
+      let found = connect(source.entity, target.entity, rects, barriers, request, used, pitch, gap, bank);
       if (!found && request.within) {
         const { within: _limit, ...relaxed } = request;
-        found = connect(source.entity, target.entity, rects, barriers, relaxed, used, pitch, gap);
+        found = connect(source.entity, target.entity, rects, barriers, relaxed, used, pitch, gap, bank);
         escaped.push(request.id);
       }
       if (!found) {

@@ -314,7 +314,7 @@ const pointsOf = (items: readonly { readonly x: number; readonly y: number }[]) 
 const boxStyle = (rect: Rect) => `left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px`;
 // DESIGN-r2 §8.1: a planned pill paints the plan typography inside the plan box.
 const ERD_PILL_STYLE = 'box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px;border-radius:999px';
-const labelStyle = (label: SceneModel["labels"][number]) => `${boxStyle(label.box)}${label.pill ? `;border-radius:999px;--st-component-diagramScene-labelBorderWidth:${label.pill.width}px;--st-component-diagramScene-labelBorder:${label.pill.stroke}` : ""}${label.erdPill ? `;${ERD_PILL_STYLE}` : ''}`;
+const labelStyle = (label: SceneModel["labels"][number]) => `${boxStyle(label.box)}${label.pill ? `;border-radius:${label.lines.length > 1 ? 10 : 999}px;--st-component-diagramScene-labelBorderWidth:${label.pill.width}px;--st-component-diagramScene-labelBorder:${label.pill.stroke}` : ""}${label.erdPill ? `;${ERD_PILL_STYLE}` : ''}`;
 
 function selectNode(node: SceneNodeModel): void {
   if (suppressClick) { suppressClick = false; return; }

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { buildFoldClickScene } from "../layout/fold-click-scene.js";
+import { rectsIntersect } from "../../src/geometry.js";
 import { r7ConnectorsFixture } from "../../test-support/r7ConnectorsFixture.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import { resolveSceneAtZoom, shippedSceneRegistry, shippedSceneBindings } from "../../src/presentation/diagramSceneModel.js";
@@ -52,6 +54,27 @@ describe("R7 architecture routing", () => {
         const prev = edge.points.at(-2)!;
         expect(Math.hypot(tip.x - prev.x, tip.y - prev.y)).toBeGreaterThanOrEqual(3 * edge.head!.lengthWorld);
       }
+    }
+  });
+});
+
+describe("R7 labelled parallel links", () => {
+  it.each([390, 1440])("keeps all stress labels and routes inside the scene at %i", targetWidth => {
+    const { scene, result } = renderSceneSvg({
+      ...input, ...buildFoldClickScene(), collapsed: [], targetWidth,
+    });
+    expect(result.warnings.filter(warning => warning.code === "route-obstructed")).toEqual([]);
+    expect(result.routeSpacing?.conflicts).toEqual([]);
+    expect(scene.labels).toHaveLength(29);
+    for (const [index, label] of scene.labels.entries()) {
+      expect(label.onRoute).toBe(true);
+      expect(label.lines.join("").replace(/\s/g, "")).toMatch(/^flow\d+synchronisesstate$/);
+      const obstacles = [
+        ...scene.nodes.filter(node => node.kind === "card").map(node => node.rect),
+        ...scene.labels.slice(0, index).map(previous => previous.box),
+        ...scene.edges.flatMap(edge => edge.head ? [edge.head.box] : []),
+      ];
+      expect(obstacles.some(rect => rectsIntersect(rect, label.box)), label.occurrence).toBe(false);
     }
   });
 });
