@@ -235,4 +235,179 @@ describe("process@1 Svelte / Vue / static SVG parity (L1e)", () => {
       vue.unmount();
     }
   });
+
+  it("paints the same 16:9 tinted process cards, corner numbers included, in Svelte and Vue", async () => {
+    const base = createDocument({ documentId: documentRef("process-tinted-parity"), profileRefs: [PROCESS_PROFILE_ID] });
+    const step = (id: string, name: string, category: string) => ({
+      id: entityRef(id),
+      profile: PROCESS_PROFILE_ID,
+      type: "step" as const,
+      attributes: { name: text(name), category: text(category) },
+    });
+    const doc: SemanticDocument = {
+      ...base,
+      entities: {
+        "entity:s1": step("s1", "Règles figées", "cadrage"),
+        "entity:s2": step("s2", "Relecture aveugle", "revue"),
+        "entity:s3": step("s3", "Arbitrage", "revue"),
+      },
+      relations: {
+        "relation:s1.s2": { id: relationRef("s1.s2"), profile: PROCESS_PROFILE_ID, type: "transition", endpoints: [{ role: "source", target: entityRef("s1") }, { role: "target", target: entityRef("s2") }], attributes: { label: text("consignes") } },
+        "relation:s2.s3": { id: relationRef("s2.s3"), profile: PROCESS_PROFILE_ID, type: "transition", endpoints: [{ role: "source", target: entityRef("s2") }, { role: "target", target: entityRef("s3") }], attributes: { label: text("à trancher") } },
+      },
+    };
+    const props = {
+      document: doc,
+      presentation: {
+        contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+        entities: {},
+        legends: {},
+        categoryTokens: [
+          { legendRef: entityRef("cadrage"), category: "cadrage", token: "category1" },
+          { legendRef: entityRef("revue"), category: "revue", token: "category2" },
+        ],
+      },
+      registry: m3ProfileRegistry as DiagramSceneFigureProps["registry"],
+      bindings: shippedExecutorBindings as DiagramSceneFigureProps["bindings"],
+      measureLines: cardLineMeasurer(),
+      targetWidth: 1280,
+      title: "Archify process cards",
+    };
+    const vue = mount(VueFigure, { props, attachTo: document.body });
+    const svelte = render(SvelteFigure, props);
+    try {
+      await nextTick();
+      await tick();
+      const vueCards = [...vue.element.querySelectorAll(".st-diagramProcessBox")];
+      const svelteCards = [...svelte.container.querySelectorAll(".st-diagramProcessBox")];
+      expect(vueCards).toHaveLength(3);
+      expect(svelteCards).toHaveLength(3);
+      for (const cards of [vueCards, svelteCards]) {
+        // Option B: the declared palette tints every card of the view.
+        expect(cards.filter((card) => card.getAttribute("data-process-surface") === "tint")).toHaveLength(3);
+        for (const card of cards) {
+          const svg = card.closest("svg")!;
+          const [width, height] = svg
+            .getAttribute("viewBox")!
+            .split(/\s+/)
+            .slice(2)
+            .map(Number) as [number, number];
+          expect(width).toBeGreaterThanOrEqual(144);
+          // `PROCESS_CARD_BOUNDS.maxWidth`: 160, the card cap since r3, not the
+          // 224 px bound the pre-card geometry allowed.
+          expect(width).toBeLessThanOrEqual(160);
+          expect(height).toBe((width * 9) / 16);
+          // The corner number is a bare text run, never a pill rect.
+          expect(card.querySelectorAll('[data-process-step-badge=""]')).toHaveLength(1);
+          expect(card.querySelector("rect[data-process-step-badge]")).toBeNull();
+        }
+      }
+      // Same DOM on both hosts, corner numbers and tints included.
+      expect(dom(vue.element)).toEqual(dom(withControlIconTokens(svelte.container.querySelector("figure")!)));
+    } finally {
+      vue.unmount();
+    }
+  });
+
+  it("paints the same lettered, multiline, partial-palette and unnumbered cards on both hosts", async () => {
+    const base = createDocument({ documentId: documentRef("process-card-states"), profileRefs: [PROCESS_PROFILE_ID] });
+    const step = (id: string, name: string, extra: Record<string, unknown>) => ({
+      id: entityRef(id),
+      profile: PROCESS_PROFILE_ID,
+      type: "step" as const,
+      attributes: { name: text(name), ...extra },
+    });
+    const transition = (from: string, to: string, label: string) => ({
+      id: relationRef(`${from}.${to}`),
+      profile: PROCESS_PROFILE_ID,
+      type: "transition" as const,
+      endpoints: [
+        { role: "source" as const, target: entityRef(from) },
+        { role: "target" as const, target: entityRef(to) },
+      ],
+      attributes: { label: text(label) },
+    });
+    const doc: SemanticDocument = {
+      ...base,
+      entities: {
+        // A lettered step with a subtitle: the multiline card.
+        "entity:s1": step("s1", "Qualification des demandes entrantes", {
+          category: text("analyse"),
+          stepNumber: text("A"),
+          subtitle: text("48 h"),
+        }),
+        // A second category nobody declared in the palette below.
+        "entity:s2": step("s2", "Arbitrage", { category: text("demande"), stepNumber: text("B") }),
+        "entity:s3": step("s3", "Notification", { category: text("analyse"), stepNumber: text("C") }),
+      },
+      relations: {
+        "relation:s1.s2": transition("s1", "s2", "instruire"),
+        "relation:s2.s3": transition("s2", "s3", "notifier"),
+      },
+      extensions: [createProcessFlowExtension({ direction: "LR" })],
+    };
+    const presentation = {
+      contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+      entities: {},
+      legends: {},
+      // Partial palette: `analyse` is declared, `demande` is left to the engine.
+      categoryTokens: [{ legendRef: entityRef("analyse"), category: "analyse", token: "category2" }],
+    };
+    const props = {
+      document: doc,
+      presentation,
+      registry: m3ProfileRegistry as DiagramSceneFigureProps["registry"],
+      bindings: shippedExecutorBindings as DiagramSceneFigureProps["bindings"],
+      measureLines: cardLineMeasurer(),
+      targetWidth: 1280,
+      title: "Archify card states",
+    };
+    const vue = mount(VueFigure, { props, attachTo: document.body });
+    const svelte = render(SvelteFigure, props);
+    try {
+      await nextTick();
+      await tick();
+      for (const root of [vue.element, svelte.container as HTMLElement]) {
+        const cards = [...root.querySelectorAll(".st-diagramProcessBox")];
+        expect(cards).toHaveLength(3);
+        // Only the declared category tints: `analyse` twice, `demande` never.
+        expect(cards.map((card) => card.getAttribute("data-process-surface"))).toEqual(["tint", "neutral", "tint"]);
+        expect(cards.map((card) => card.querySelector('[data-process-step-badge=""]')?.textContent)).toEqual(["A", "B", "C"]);
+        // The multiline card wraps its title and keeps its subtitle.
+        expect(cards[0]!.querySelectorAll("text[text-anchor='middle']").length).toBeGreaterThan(2);
+        for (const card of cards) {
+          const svg = card.closest("svg")!;
+          const [width, height] = svg
+            .getAttribute("viewBox")!
+            .split(/\s+/)
+            .slice(2)
+            .map(Number) as [number, number];
+          expect(width).toBeGreaterThanOrEqual(144);
+          expect(width).toBeLessThanOrEqual(160);
+          expect(height).toBe((width * 9) / 16);
+          // The corner number clears the outline: never painted on the border.
+          const badge = card.querySelector('[data-process-step-badge=""]')!;
+          expect(Number(badge.getAttribute("x"))).toBeGreaterThanOrEqual(8);
+          expect(Number(badge.getAttribute("y"))).toBeLessThan(height / 2);
+        }
+      }
+      expect(dom(vue.element)).toEqual(dom(withControlIconTokens(svelte.container.querySelector("figure")!)));
+    } finally {
+      vue.unmount();
+    }
+    // Unnumbered: the same document, numbered off, paints no badge on either host.
+    const unnumberedProps = { ...props, document: { ...doc, extensions: [createProcessFlowExtension({ direction: "LR", numbered: false })] } };
+    const vueOff = mount(VueFigure, { props: unnumberedProps, attachTo: document.body });
+    const svelteOff = render(SvelteFigure, unnumberedProps);
+    try {
+      await nextTick();
+      await tick();
+      expect(vueOff.element.querySelectorAll(".st-diagramProcessBox")).toHaveLength(3);
+      expect(vueOff.element.querySelectorAll('[data-process-step-badge=""]')).toHaveLength(0);
+      expect(svelteOff.container.querySelectorAll('[data-process-step-badge=""]')).toHaveLength(0);
+      expect(dom(vueOff.element)).toEqual(dom(withControlIconTokens(svelteOff.container.querySelector("figure")!)));
+    } finally {
+      vueOff.unmount();
+    }
+  });
 });
