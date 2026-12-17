@@ -3,7 +3,7 @@ import { controller } from "./controller.js";
 import { createHash } from "node:crypto";
 import { prepareLineage } from "@sentropic/diagram-canvas/diagram-render";
 import { readLineage } from "./read.js";
-import { esc, reading, record } from "./html.js";
+import { disclosure, esc, reading, record } from "./html.js";
 import { stylesheet } from "./style.js";
 export { renderHoverCard } from "./html.js";
 
@@ -19,15 +19,16 @@ function scopeOf(scope = "lineage") {
 const hash = (data: string) => createHash("sha256").update(data).digest("hex");
 
 export function renderEntityCard(document: unknown, entityId: string, options: { scope?: string; rail?: boolean } = {}) {
-  const model = readLineage(document);
+  const model = readLineage(document, undefined, true);
   const entity = model.records.find(e => e.id === entityId);
   if (!entity) return { html: "<p>Entity unavailable</p>", diagnostics: model.warnings };
   const scope = scopeOf(options.scope);
   const drawing = prepareLineage([{ label: entity.level, groups: [
     { label: entity.band?.label ?? "Ungrouped", cards: [entity] },
   ] }], []);
-  const html = drawing.svg + record(entity,scope+"-","","") +
-    (options.rail ? reading({ ...model, records: [entity] },scope,false,false).index : "");
+  const { rail, incidents } = reading({ ...model, records: [entity] },scope,false,false);
+  const html = drawing.svg + record(entity,scope+"-","",disclosure(entity.hover)+incidents(entity,true)) +
+    (options.rail ? rail : "");
   return { html, diagnostics: model.warnings };
 }
 
@@ -58,7 +59,7 @@ Without scripts expect Static only. Record the file digest, size, browser, host,
       .replace(/[<>&\u2028\u2029]/g,c => "\\u"+c.charCodeAt(0).toString(16).padStart(4,"0")) : "";
     const scripts = enhanced ? '<script type="application/json">'+data+'</script><script>'+js+'</script>' : "";
     const anchors = mode === "static";
-    const { levels, size, index, ledger, full, skip } = reading(model,scope,anchors,enhanced);
+    const { levels, size, index, ledger, full, skip } = reading(model,scope,anchors,enhanced,options.operator);
     const diagnostics = warnings.length ? `<details class="warnings"><summary>Warnings (${warnings.length})</summary><ol>${warnings.map(w =>
       `<li>${esc(w.path)} · ${esc(w.message)}</li>`).join("")}</ol></details>` : "";
     const html = `<!doctype html>

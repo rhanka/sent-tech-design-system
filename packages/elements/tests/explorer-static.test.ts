@@ -12,6 +12,15 @@ const lineage = {
 };
 const doc = { $contract:"ontology-explorer@1",id:"d",title:"Example",entities,lineage };
 describe("static explorer", () => {
+  it("allows a standalone described card without a figure or rail", () => {
+    const {html,diagnostics} = renderEntityCard({
+      $contract:doc.$contract, id:"solo", title:"Single", entities:[entities[0]],
+      hover:{"lineage:entity:a.1":payload},
+    },"a.1");
+    expect(diagnostics).toEqual([]);
+    expect(html).toContain("<summary>Description</summary>");
+    expect(html).not.toMatch(/<aside|Empty level|<script/);
+  });
   it("trims whole code points and keeps the supplied flag and provenance", () => {
     const room = 2048 - hoverPayloadBytes({...payload,excerpt:""});
     const exact = {...payload,excerpt:"é".repeat(Math.floor(room/2))+"a".repeat(room%2)};
