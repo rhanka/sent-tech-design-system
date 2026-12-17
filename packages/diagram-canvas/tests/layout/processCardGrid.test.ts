@@ -6,9 +6,10 @@
  * wrapping × numbering × branch shape must hold the same four invariants.
  *
  *  - no relation routes through a card it does not connect;
- *  - siblings only leave one row when their measured widths and gaps overflow
- *    the band (the legacy top-to-bottom band: see invariant 2 below), and every
- *    card sits inside the band it was given;
+ *  - siblings share one band whenever the band they paint in fits the target,
+ *    and leave it only when even the narrowest 16:9 cards cannot fit it (the
+ *    legacy top-to-bottom band: see invariant 2 below); every card sits inside
+ *    the band it was given;
  *  - every card keeps the 16:9 ratio exactly, on both axes;
  *  - no emitted title/subtitle line is wider than the card it paints in.
  */
@@ -233,14 +234,18 @@ describe("process@1 card layout properties", () => {
                 }
               }
 
-              // 2. Siblings leave one band only when their widths and gaps overflow it.
+              // 2. Siblings share one band whenever the band they paint in fits the
+              //    target, and leave it only when even the narrowest 16:9 cards
+              //    cannot: a two-branch diamond keeps its siblings side by side at a
+              //    phone width by spending `PROCESS_CARD_BOUNDS.minWidth`
+              //    (144 + 24 + 144 = 312 of 320 px), never by folding them into one
+              //    reading column. Only a set that overflows the target at that
+              //    narrowest width stacks — that is what stacking is for.
               //
               // The band is the cross axis of a top-to-bottom flow, and only the
-              // legacy TB path is governed by it: there two siblings share a row
-              // unless their measured widths plus gaps exceed the target, and that
-              // is the rule that used to collapse branches into one column. Two
-              // layouts answer to something else, and stacking in them is their
-              // contract rather than an overflow response:
+              // legacy TB path is governed by it. Two layouts answer to something
+              // else, and stacking in them is their contract rather than an
+              // overflow response:
               //  - `left-to-right` puts the next member of a rank below the previous
               //    one, so a rank's siblings always descend the cross axis;
               //  - the wrapped path gives every rank its own row — `wrapEligible` in
@@ -257,7 +262,28 @@ describe("process@1 card layout properties", () => {
                   const needed =
                     rects.reduce((sum, rect) => sum + rect.width, 0) +
                     PROCESS_LAYOUT_SPACING.siblingGap * (rects.length - 1);
-                  if (!shareBand) {
+                  if (shareBand) {
+                    // Painted widths, not natural ones: a band that only fits after
+                    // the cards were re-measured narrower is still one band. The
+                    // phone waterfall owns the band up to 390 px; above it, rule
+                    // P-R1 keeps the authored TB frame whatever the band, so the
+                    // fit is not the grid's business there.
+                    if (width <= 390) {
+                      expect(
+                        needed,
+                        `${label}: siblings ${siblings.join("+")} share a band ${round(needed)} px wide in a ${String(width)} px target`,
+                      ).toBeLessThanOrEqual(width);
+                    }
+                  } else {
+                    if (width <= 390) {
+                      const narrowest =
+                        siblings.length * PROCESS_CARD_BOUNDS.minWidth +
+                        PROCESS_LAYOUT_SPACING.siblingGap * (siblings.length - 1);
+                      expect(
+                        narrowest,
+                        `${label}: siblings ${siblings.join("+")} stack although ${round(narrowest)} px of narrowest 16:9 cards fits the ${String(width)} px band`,
+                      ).toBeGreaterThan(width);
+                    }
                     expect(
                       needed,
                       `${label}: siblings ${siblings.join("+")} stack although ${round(needed)} px fits the ${String(width)} px band`,
@@ -309,11 +335,19 @@ describe("process@1 card layout properties", () => {
                     innerWidth,
                   );
                 }
-                expect(box.width, `${label}: card ${cardId} measured width`).toBe(cards.get(cardId)!.width);
+                expect(box.width, `${label}: card ${cardId} measured width`).toBeGreaterThanOrEqual(
+                  cards.get(cardId)!.width,
+                );
+                // A card paints at its own 16:9 width, or — when the band could not
+                // hold it and its siblings — at the narrowest 16:9 card, never at a
+                // third width: the band spends `minWidth` and only `minWidth`.
+                const painted = cards.get(cardId)!;
+                if (painted.width !== box.width) {
+                  expect(painted.width, `${label}: card ${cardId} narrowed to`).toBe(PROCESS_CARD_BOUNDS.minWidth);
+                }
                 // The scene measures each card against the rect it paints in, so
                 // the same overflow rule holds for a card snapped narrower than
                 // its natural width (r5 P2: the lines kept the wider wrap).
-                const painted = cards.get(cardId)!;
                 const pinned = measureProcessBox(doc, entityRef(cardId), { width: painted.width, measureLines: measurer });
                 expect(pinned.width, `${label}: card ${cardId} snapped width`).toBe(painted.width);
                 expect(pinned.height, `${label}: card ${cardId} snapped height`).toBe(painted.height);
