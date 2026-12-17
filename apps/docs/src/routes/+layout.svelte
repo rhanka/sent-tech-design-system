@@ -860,7 +860,9 @@
      Le chrome sent-tech conserve exactement la structure d'origine.
      ═══════════════════════════════════════════════════════════════════════ -->
 
-{#if useCustomChrome && activeThemeId === "carbon"}
+{#if page.url.pathname === "/components/ontology-graph"}
+  {@render children()}
+{:else if useCustomChrome && activeThemeId === "carbon"}
   <div data-st-theme={activeThemeId}>
     <ChromeCarbon
       activeThemeId={activeThemeId}
