@@ -147,11 +147,26 @@ function checkFirstPaintCase(
   const strokeReserveScale = Math.min(1, scale / 0.45);
   for (const lbl of scene.labels) {
     if (scene.r7Connectors && !lbl.erd) {
-      expect(lbl.leader, `${lbl.occurrence} leader`).toBeUndefined();
       const own = scene.edges.find(e => e.occurrence === lbl.occurrence)!;
       const painted = parseConnectorPath(connectorPath(own.points, metrics.edgeCornerRadius, own.head?.pullbackWorld));
       const centre = { x: lbl.box.x + lbl.box.width / 2, y: lbl.box.y + lbl.box.height / 2 };
-      expect(distanceToPolyline(centre, painted), `${lbl.occurrence} on painted path`).toBeLessThan(0.5);
+      if (lbl.bundle?.groups.length && lbl.leader) {
+        // A folded list can be wider than its whole corridor. Its callout
+        // runs from the painted shaft to the outside of the list.
+        expect(lbl.leader).toHaveLength(2);
+        expect(distanceToPolyline(lbl.leader[0]!, painted)).toBeLessThan(0.5);
+        const end = lbl.leader[1]!;
+        expect(Math.abs(end.x - centre.x)).toBeLessThanOrEqual(lbl.box.width / 2 + 1e-6);
+        expect(Math.abs(end.y - centre.y)).toBeLessThanOrEqual(lbl.box.height / 2 + 1e-6);
+        for (const node of scene.nodes.filter(n => n.collapsed || n.kind === "card")) {
+          const r = node.rect;
+          expect(lbl.box.x >= r.x + r.width || lbl.box.x + lbl.box.width <= r.x ||
+            lbl.box.y >= r.y + r.height || lbl.box.y + lbl.box.height <= r.y).toBe(true);
+        }
+      } else {
+        expect(lbl.leader, `${lbl.occurrence} leader`).toBeUndefined();
+        expect(distanceToPolyline(centre, painted), `${lbl.occurrence} on painted path`).toBeLessThan(0.5);
+      }
     }
     const ownVis = visiblePaths.find(p => p.id === String(lbl.occurrence));
     const box = { left: lbl.box.x, top: lbl.box.y, right: lbl.box.x + lbl.box.width, bottom: lbl.box.y + lbl.box.height };
