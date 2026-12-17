@@ -129,6 +129,11 @@
   const latticeStyle = $derived(
     [
       `--st-entityCard-width: ${model.width}px`,
+      `--st-entityCard-fontSize: ${ENTITY_CARD_GEOMETRY.fontSize}px`,
+      `--st-entityCard-titleFontSize: ${model.header.titleFontSize}px`,
+      `--st-entityCard-foldWidth: ${ENTITY_CARD_GEOMETRY.titleFontSize}px`,
+      `--st-entityCard-kindWidth: ${model.header.kindWidth}px`,
+      `--st-entityCard-gap: ${ENTITY_CARD_GEOMETRY.badgeGap}px`,
       `--st-entityCard-headerHeight: ${model.headerHeight}px`,
       `--st-entityCard-rowHeight: ${ENTITY_CARD_GEOMETRY.rowHeight}px`,
       `--st-entityCard-padding: ${ENTITY_CARD_GEOMETRY.padding}px`,
@@ -266,14 +271,14 @@
   >
     <header class="st-entityCard__header" data-entity-card-header="">
       {#if onSelect}
-        <button type="button" class="st-entityCard__titleButton" data-entity-card-select="" onclick={onSelect}>
-          <span class="st-entityCard__title" id={`${uid}-title`} data-entity-card-title="">{card.title}</span>
+        <button type="button" class="st-entityCard__titleButton" id={`${uid}-title`} aria-label={card.title} data-entity-card-select="" onclick={onSelect}>
+          <span class="st-entityCard__title" data-entity-card-title="" title={card.title}>{card.header.title}</span>
         </button>
       {:else}
-        <h3 class="st-entityCard__title" id={`${uid}-title`} data-entity-card-title="">{card.title}</h3>
+        <h3 aria-label={card.title} class="st-entityCard__title" id={`${uid}-title`} data-entity-card-title="" title={card.title}>{card.header.title}</h3>
       {/if}
-      {#if card.kindLabel}
-        <span class="st-entityCard__kind" data-entity-card-kind="">{card.kindLabel}</span>
+      {#if card.header.kind}
+        <span class="st-entityCard__kind" data-entity-card-kind="" title={card.kindLabel}>{card.header.kind}</span>
       {/if}
       <button
         type="button"
@@ -304,20 +309,33 @@
 <style>
   .st-entityCard {
     background: var(--st-component-diagramCard-surface, var(--st-semantic-surface-raised));
-    border: 1px solid var(--st-component-diagramCard-border, var(--st-semantic-border-subtle));
+    --card-border: var(--st-component-diagramCard-border, var(--st-semantic-border-subtle));
     border-radius: var(--st-component-diagramCard-radius, 0);
     color: var(--st-component-diagramCard-text, var(--st-semantic-text-primary));
     display: flex;
     flex-direction: column;
-    font-size: var(--st-component-diagramCard-bodyFontSize, 0.875rem);
+    font-family: var(--st-component-diagramCard-fontFamily, var(--st-font-sans, system-ui, sans-serif));
+    font-size: var(--st-entityCard-fontSize);
+    line-height: 1.2;
     inline-size: var(--st-entityCard-width, 100%);
     overflow: hidden;
     position: relative;
   }
 
+  /* Paint the frame inside the measured box without adding border pitches. */
+  .st-entityCard::after {
+    border: 1px solid var(--card-border);
+    border-radius: inherit;
+    content: "";
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+  }
+
   .st-entityCard--erd-crowsfoot,
   .st-entityCard--erd-barker {
-    border-color: var(--st-semantic-border-subtle, #cbd5e1);
+    --card-border: var(--st-semantic-border-subtle, #cbd5e1);
+    font-family: var(--st-component-diagramErd-fontFamily, var(--st-font-sans, system-ui, sans-serif));
     border-radius: 0;
     color: var(--st-semantic-text-primary);
   }
@@ -328,7 +346,7 @@
   }
 
   .st-entityCard--highlighted {
-    border-color: var(--st-component-lineage-bandBorder, var(--st-semantic-border-interactive));
+    --card-border: var(--st-component-lineage-bandBorder, var(--st-semantic-border-interactive));
   }
 
   .st-entityCard--dimmed {
@@ -338,16 +356,20 @@
   .st-entityCard__header {
     align-items: center;
     background: var(--st-semantic-surface-subtle);
+    box-sizing: border-box;
     block-size: var(--st-entityCard-headerHeight, 2.25rem);
     border-block-end: 1px solid var(--st-component-diagramCard-border, var(--st-semantic-border-subtle));
     display: flex;
-    gap: var(--st-spacing-2, 0.5rem);
+    gap: var(--st-entityCard-gap);
     justify-content: space-between;
     padding-inline: var(--st-entityCard-padding, var(--st-spacing-3, 0.75rem));
   }
 
-  .st-entityCard__title {
-    font-size: var(--st-component-diagramCard-titleFontSize, 1rem);
+  .st-entityCard__header .st-entityCard__title {
+    display: block;
+    flex: 1;
+    font-size: var(--st-entityCard-titleFontSize);
+    line-height: 1.2;
     font-weight: 600;
     margin: 0;
     overflow: hidden;
@@ -357,8 +379,11 @@
 
   .st-entityCard__kind {
     color: var(--st-semantic-text-secondary);
-    flex: 0 0 auto;
-    font-size: 0.75rem;
+    flex: 0 0 var(--st-entityCard-kindWidth);
+    overflow: hidden;
+    text-align: end;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .st-entityCard__fold {
@@ -366,10 +391,10 @@
     border: 0;
     color: inherit;
     cursor: pointer;
-    flex: 0 0 auto;
-    font-size: 1rem;
+    flex: 0 0 var(--st-entityCard-foldWidth);
+    font-size: var(--st-entityCard-foldWidth);
     line-height: 1;
-    padding: var(--st-spacing-1, 0.25rem);
+    padding: 0;
   }
 
   .st-entityCard__body {
@@ -378,7 +403,12 @@
     min-block-size: 0;
   }
 
+  .st-entityCard button {
+    min-block-size: 0;
+  }
+
   .st-entityCard__row {
+    box-sizing: border-box;
     align-items: center;
     /* The pitch is the measured one, to the pixel: a row that comes out 4 px
        taller than the model promised breaks every figure positioning the card
@@ -401,14 +431,13 @@
   .st-entityCard__badges {
     color: var(--st-semantic-text-secondary);
     flex: 0 0 var(--st-entityCard-keyWidth, 0);
-    font-size: 0.7rem;
-    font-variant: small-caps;
+    white-space: nowrap;
     overflow: hidden;
   }
 
   .st-entityCard__name {
     flex: 0 1 auto;
-    margin-inline-end: var(--st-spacing-2, 0.5rem);
+    margin-inline-end: var(--st-entityCard-gap);
     min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -446,15 +475,25 @@
 
   .st-entityCard__row--subtype {
     /* Not a lattice row itself: it STACKS its own label row and its children. */
+    align-items: stretch;
     block-size: auto;
     flex-direction: column;
     padding-inline: 0;
     position: relative;
   }
 
+  .st-entityCard__row--subtype .st-entityCard__row--attribute,
+  .st-entityCard__subtypeLabel {
+    padding-inline-start: calc(
+      var(--st-entityCard-indent) * var(--st-entityCard-indentStep) +
+        var(--st-entityCard-padding) + var(--st-entityCard-gap)
+    );
+  }
+
   .st-entityCard__subtypeBox {
     border: 1px solid var(--st-semantic-border-subtle, #cbd5e1);
-    inset: 0;
+    inset-block: 2px;
+    inset-inline: calc(var(--st-entityCard-indent) * var(--st-entityCard-indentStep) + var(--st-entityCard-padding)) var(--st-entityCard-padding);
     pointer-events: none;
     position: absolute;
   }
@@ -464,16 +503,10 @@
     block-size: var(--st-entityCard-rowHeight, 1.5rem);
     display: flex;
     font-style: italic;
-    /* The wrapper passes its own indent down; children override it inline. */
-    padding-inline-start: calc(
-      var(--st-entityCard-indent, 0) * var(--st-entityCard-indentStep, 12px) +
-        var(--st-entityCard-padding, var(--st-spacing-2, 0.5rem))
-    );
   }
 
   .st-entityCard__row--overflow {
     color: var(--st-semantic-text-secondary);
-    font-size: 0.8125rem;
   }
 
   .st-entityCard__overflowButton {
@@ -497,8 +530,8 @@
     border: 0;
     color: inherit;
     cursor: pointer;
+    flex: 1;
     font: inherit;
-    inline-size: 100%;
     min-inline-size: 0;
     padding: 0;
     text-align: start;

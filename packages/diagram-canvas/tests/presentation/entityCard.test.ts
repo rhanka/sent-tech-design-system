@@ -275,6 +275,32 @@ describe('entity card painter (design §1.C)', () => {
     const badgesX = textX(svg, 'data-entity-card-badges=""');
     const nameX = textX(svg, 'data-entity-card-name=""');
     expect(nameX).toBe((badgesX ?? 0) + model.keyWidth);
+    expect(nameX!).toBeGreaterThanOrEqual(badgesX! + erdTextWidth('PK', measure) + ENTITY_CARD_GEOMETRY.badgeGap);
+    expect(svg).toContain('data-entity-card-type=""');
+  });
+
+  it('reserves the widest badge plus the gap across outer and subtype rows', () => {
+    const wide = field(2, { badges: ['FK', 'UK', 'NN'] });
+    for (const row of [wide, { kind: 'subtype' as const, id: 'sub', label: 'Retail', rows: [wide] }]) {
+      const model = measureEntityCard(card({ rows: [field(1, { badges: ['PK'] }), row] }), measure);
+      expect(model.keyWidth).toBeGreaterThanOrEqual(erdTextWidth('FK/UK/NN', measure) + ENTITY_CARD_GEOMETRY.badgeGap);
+    }
+  });
+
+  it('fits title, kind and fold in separate header columns and keeps the full title', () => {
+    const title = 'Historique de commande';
+    const kindLabel = 'Modèle de données';
+    for (const width of [448, 330]) {
+      const svg = renderEntityCardSvg(measureEntityCard({ title, kindLabel, width, rows: [] }, measure));
+      const line = (role: string) => svg.split('data-entity-card-' + role + '=""')[1]!.split('>')[1]!.split('<')[0]!;
+      const { badgeGap, titleFontSize, fontSize } = ENTITY_CARD_GEOMETRY;
+      const kindEnd = textX(svg, 'data-entity-card-kind')!;
+      const foldEnd = textX(svg, 'data-entity-card-fold')!;
+      const titleEnd = textX(svg, 'data-entity-card-title')! + erdTextWidth(line('title'), measure, fontSize);
+      expect(titleEnd + badgeGap).toBeLessThanOrEqual(kindEnd - erdTextWidth(line('kind'), measure));
+      expect(kindEnd + badgeGap).toBeLessThanOrEqual(foldEnd - erdTextWidth('−', measure, titleFontSize));
+      expect(svg).toContain('<title>' + title + ' (' + kindLabel + ')');
+    }
   });
 
   it('should stamp the frame, the variant and one data row per model row', () => {

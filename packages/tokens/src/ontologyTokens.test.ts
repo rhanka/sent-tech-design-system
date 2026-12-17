@@ -53,6 +53,13 @@ const EXPECTED_LEAVES = {
 } as const;
 
 describe("ontology explorer tokens", () => {
+  it("uses inverse text when a tenant omits inverseSecondary", () => {
+    const { inverseSecondary: _optional, ...text } = semantic.text;
+    const { hoverCard } = createComponent({ ...semantic, text }, foundation);
+    expect(hoverCard.secondaryText).toBe(text.inverse);
+    expect(hoverCard.provenanceText).toBe(text.inverse);
+  });
+
   it("should declare every lineage / hoverCard leaf in the light layer", () => {
     for (const [group, leaves] of Object.entries(EXPECTED_LEAVES)) {
       const tokens = (component as unknown as Record<string, Record<string, string>>)[group];

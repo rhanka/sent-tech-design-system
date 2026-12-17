@@ -33,26 +33,24 @@
 
 <script lang="ts">
   import { tick, untrack } from "svelte";
+  import { validateHoverPayload } from "@sentropic/diagram-canvas";
 
   let {
-    payload,
+    payload: input,
     placement = "top",
     labels,
     children,
     class: className
   }: HoverCardProps = $props();
 
+  // A custom hoverFor and a directly supplied prop bypass the document adapter.
+  const payload = $derived(validateHoverPayload(input) ? input : undefined);
   const t = $derived({ ...DEFAULT_HOVER_CARD_LABELS, ...labels });
   const tooltipId = $props.id();
 
   /** 8 px of breathing room the card keeps inside the viewport. */
   const VIEWPORT_MARGIN = 8;
-  /**
-   * WCAG 1.4.13: the card floats 8 px away from its anchor, and no pointer
-   * crosses that gap in one frame. Leaving the surface only *schedules* the
-   * close — entering the card cancels it — so the delay just has to outlast the
-   * hop, not hide a hover the user is still on.
-   */
+  /** Brief grace for pointer jitter outside the trigger, bridge and tooltip. */
   const HOVER_HIDE_DELAY_MS = 150;
   /** What can receive `aria-describedby`: a real focusable, never a wrapper. */
   const FOCUSABLE = "button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])";
@@ -63,7 +61,7 @@
   /** Esc dismisses while hovered; the next hover or focus re-arms it. */
   let dismissed = $state(false);
   let resolvedPlacement = $state<HoverCardPlacement>(untrack(() => placement));
-  let position = $state<{ readonly top: number; readonly left: number } | undefined>(undefined);
+  let position = $state<{ readonly top: number; readonly left: number; readonly bridge: string } | undefined>(undefined);
   let pointerInside = $state(false);
   let focusInside = $state(false);
   /** The occurrence element the card currently describes (the focused one). */
@@ -71,7 +69,7 @@
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
   const show = () => {
-    if (!payload.described || dismissed) return;
+    if (!payload || dismissed || open) return;
     resolvedPlacement = placement;
     open = true;
   };
@@ -79,7 +77,12 @@
   // A host may resolve the payload *after* the pointer is already on the
   // occurrence (lazy lookup): open as soon as it becomes described.
   $effect(() => {
-    if (open || dismissed || !payload.described) return;
+    if (!payload) {
+      open = false;
+      position = undefined;
+      return;
+    }
+    if (open || dismissed) return;
     if (!pointerInside && !focusInside) return;
     show();
   });
@@ -146,7 +149,7 @@
 
   $effect(() => {
     const target = described;
-    if (target === null || !open) return;
+    if (target === null || !open || !payload) return;
     const previous = target.getAttribute("aria-describedby");
     const ids = previous === null ? [] : previous.split(/\s+/u).filter(Boolean);
     if (!ids.includes(tooltipId)) {
@@ -165,7 +168,7 @@
    * the CSS-side placement, so nothing is measured into a corner.
    */
   $effect(() => {
-    if (!open) return;
+    if (!open || !payload) return;
     const trigger = anchor();
     void tick().then(() => {
       if (trigger === null || cardEl === null) return;
@@ -187,10 +190,17 @@
       const centredTop = anchor.top + anchor.height / 2 - card.height / 2;
       const rawLeft = side === "start" ? anchor.left - card.width - VIEWPORT_MARGIN : side === "end" ? anchor.right + VIEWPORT_MARGIN : centredLeft;
       const rawTop = side === "top" ? anchor.top - card.height - VIEWPORT_MARGIN : side === "bottom" ? anchor.bottom + VIEWPORT_MARGIN : centredTop;
-      position = {
-        top: Math.max(VIEWPORT_MARGIN, Math.min(rawTop, viewportHeight - card.height - VIEWPORT_MARGIN)),
-        left: Math.max(VIEWPORT_MARGIN, Math.min(rawLeft, viewportWidth - card.width - VIEWPORT_MARGIN))
-      };
+      const top = Math.max(VIEWPORT_MARGIN, Math.min(rawTop, viewportHeight - card.height - VIEWPORT_MARGIN));
+      const left = Math.max(VIEWPORT_MARGIN, Math.min(rawLeft, viewportWidth - card.width - VIEWPORT_MARGIN));
+
+      // A transparent sibling fills the gap without increasing the tooltip's
+      // scroll dimensions. It shares the trigger's pointer handlers, so even
+      // a pointer paused here indefinitely stays inside the hover surface.
+      const horizontal = side === "start" || side === "end";
+      const bridgeTop = side === "top" ? top + card.height : side === "bottom" ? anchor.bottom : top;
+      const bridgeLeft = side === "start" ? left + card.width : side === "end" ? anchor.right : left;
+      const bridge = `top: ${bridgeTop}px; left: ${bridgeLeft}px; width: ${horizontal ? VIEWPORT_MARGIN : card.width}px; height: ${horizontal ? card.height : VIEWPORT_MARGIN}px;`;
+      position = { top, left, bridge };
     });
   });
 
@@ -242,7 +252,10 @@
   }}
 >
   {@render children()}
-  {#if payload.described && open}
+  {#if payload && open}
+    {#if position}
+      <div aria-hidden="true" class="st-hoverCard__bridge" style={position.bridge}></div>
+    {/if}
     <div
       class={classes}
       bind:this={cardEl}
@@ -296,16 +309,14 @@
     flex-direction: column;
     font-size: 0.8125rem;
     gap: var(--st-spacing-2, 0.5rem);
-    max-inline-size: var(--st-component-hoverCard-maxWidth, 22rem);
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: min(var(--st-component-hoverCard-maxWidth, 22rem), 100vw - 16px);
     padding: var(--st-spacing-3, 0.75rem);
     /* Opacity only: the card never moves, so the pointer cannot fall off it. */
     animation: st-hoverCard-fade var(--st-motion-fast, 120ms) var(--st-motion-easing, ease);
     position: absolute;
     z-index: var(--st-component-tooltip-zIndex, 60);
-  }
-
-  .st-hoverCard--placed {
-    position: fixed;
   }
 
   /* CSS-side placement, used before anything is measured (SSR, no layout). */
@@ -325,6 +336,18 @@
 
   .st-hoverCard--end {
     inset-inline-start: 100%;
+  }
+
+  /* Drop both logical edges from the provisional placement before applying
+     the measured top/left. Otherwise top and start squeeze the fixed box. */
+  .st-hoverCard--placed {
+    inset: auto;
+    position: fixed;
+  }
+
+  .st-hoverCard__bridge {
+    position: fixed;
+    z-index: var(--st-component-tooltip-zIndex, 60);
   }
 
   .st-hoverCard__title {

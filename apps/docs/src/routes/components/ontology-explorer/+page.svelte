@@ -8,11 +8,10 @@
   } from "@sentropic/design-system-svelte";
   import type {
     EntityCardLabels,
-    ExplorerViewKind,
     HoverCardLabels,
-    OntologyExplorerLabels,
-    Selection
+    OntologyExplorerLabels
   } from "@sentropic/design-system-svelte";
+  import { ENTITY_CARD_GEOMETRY, type ExplorerViewKind, type Selection } from "@sentropic/diagram-canvas";
   import { locale } from "$lib/locale.svelte";
   import {
     ENTITY_COUNT,
@@ -104,11 +103,13 @@
   const cardLabels = $derived(locale.value === "fr" ? CARD_LABELS_FR : undefined);
   const hoverLabels = $derived(locale.value === "fr" ? HOVER_LABELS_FR : undefined);
 
-  // One source, one set of cards: everything below is measured once and the
-  // page never re-derives a row.
   const source = explorerDocument();
-  const cards = demoCards();
-  const wideCard = overflowCard();
+  // Feed the available width back to the measurer so a narrow card refits
+  // its labels while retaining the same font sizes and row pitch.
+  let availableWidth = $state(0);
+  const cardWidth = $derived(Math.min(availableWidth || ENTITY_CARD_GEOMETRY.width, ENTITY_CARD_GEOMETRY.width));
+  const cards = $derived(demoCards(cardWidth));
+  const wideCard = $derived(overflowCard(cardWidth));
   const hover = demoHover();
 
   let view = $state<ExplorerViewKind>("lineage");
@@ -217,11 +218,11 @@
     <h2>{fr("La carte d'entité", "The entity card")}</h2>
     <p>
       {fr(
-        "Une seule carte pour les trois variantes : `lineage`, `erd-crowsfoot` et `erd-barker`. Le modèle est mesuré une fois, hors framework, par `measureEntityCard()` ; le composant n'est que son jumeau DOM, et `renderEntityCardSvg()` peint la même géométrie pour l'export statique. Un groupe est une bande repliable dans la carte, un sous-type une boîte dans la boîte chez Barker et une bande indentée ailleurs ; l'indentation est une géométrie mesurée de 12 unités par niveau, jamais une marge devinée.",
-        "One card for all three variants: `lineage`, `erd-crowsfoot` and `erd-barker`. The model is measured once, framework-free, by `measureEntityCard()`; the component is only its DOM twin, and `renderEntityCardSvg()` paints the same geometry for static export. A group is a collapsible band inside the card, a subtype a box inside the box in Barker and an indented band elsewhere; the indent is measured geometry, 12 units per level, never a guessed margin."
+        "Une seule carte pour les trois variantes : `lineage`, `erd-crowsfoot` et `erd-barker`. La fonction `measureEntityCard()` mesure la carte selon la largeur disponible ; le composant n'est que son jumeau DOM, et `renderEntityCardSvg()` peint la même géométrie pour l'export statique. Un groupe est une bande repliable dans la carte, un sous-type une boîte dans la boîte chez Barker et une bande indentée ailleurs ; l'indentation est une géométrie mesurée de 12 unités par niveau, jamais une marge devinée.",
+        "One card for all three variants: `lineage`, `erd-crowsfoot` and `erd-barker`. `measureEntityCard()` fits the model to the available width; the component is only its DOM twin, and `renderEntityCardSvg()` paints the same geometry for static export. A group is a collapsible band inside the card, a subtype a box inside the box in Barker and an indented band elsewhere; the indent is measured geometry, 12 units per level, never a guessed margin."
       )}
     </p>
-    <div class="ontologyCards">
+    <div class="ontologyCards" bind:clientWidth={availableWidth}>
       {#each cards as demo (demo.variant)}
         <div class="ontologyCard">
           <p class="ontologyCardCaption">{demo.variant}</p>
@@ -342,6 +343,7 @@
   }
 
   .ontologyCards {
+    contain: inline-size;
     align-items: flex-start;
     display: flex;
     flex-wrap: wrap;
@@ -349,18 +351,14 @@
   }
 
   .ontologyCard {
-    flex: 1 1 15rem;
-    /* The card paints the width it was measured at (448 px), so the demo scrolls
-       sideways instead of cropping it to the column. */
-    max-inline-size: 28rem;
+    /* Each card takes a full measured column. Wrap before shrinking. */
+    flex: none;
     min-inline-size: 0;
-    overflow-x: auto;
   }
 
   .ontologyCard--wide {
+    contain: inline-size;
     margin-block-start: 1rem;
-    max-inline-size: 28rem;
-    overflow-x: auto;
   }
 
   .ontologyCardCaption {

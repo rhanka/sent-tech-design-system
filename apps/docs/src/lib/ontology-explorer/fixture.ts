@@ -14,7 +14,7 @@ import type {
   ExplorerSourceGroup,
   HoverResult
 } from "@sentropic/diagram-canvas";
-import { measureEntityCard, trimHoverPayload } from "@sentropic/diagram-canvas";
+import { ENTITY_CARD_GEOMETRY, measureEntityCard, trimHoverPayload } from "@sentropic/diagram-canvas";
 
 export const ENTITY_COUNT = 40;
 
@@ -122,7 +122,7 @@ export function explorerDocument(): ExplorerSourceDocument {
  * One card model per variant, measured by the same framework-free function the
  * figures use — the page never hand-writes a row.
  */
-export function demoCards(): readonly { readonly variant: "lineage" | "erd-crowsfoot" | "erd-barker"; readonly model: EntityCardModel }[] {
+export function demoCards(width: number = ENTITY_CARD_GEOMETRY.width): readonly { readonly variant: "lineage" | "erd-crowsfoot" | "erd-barker"; readonly model: EntityCardModel }[] {
   const rows = [
     { id: "id", name: "id", type: "uuid", badges: ["PK" as const] },
     { id: "customer_id", name: "customer_id", type: "uuid", badges: ["FK" as const, "NN" as const] },
@@ -142,7 +142,7 @@ export function demoCards(): readonly { readonly variant: "lineage" | "erd-crows
     },
     { id: "note", name: "note", type: "text" }
   ];
-  const input = { title: "Historique de commande", kindLabel: "Modèle de données", rows, maxVisibleRows: 6 };
+  const input = { title: "Historique de commande", kindLabel: "Modèle de données", rows, width };
   return [
     { variant: "lineage", model: measureEntityCard(input) },
     { variant: "erd-crowsfoot", model: measureEntityCard(input) },
@@ -151,8 +151,9 @@ export function demoCards(): readonly { readonly variant: "lineage" | "erd-crows
 }
 
 /** A card with 44 fields, to show that the painter has no row cap of its own. */
-export function overflowCard(): EntityCardModel {
+export function overflowCard(width: number = ENTITY_CARD_GEOMETRY.width): EntityCardModel {
   return measureEntityCard({
+    width,
     title: "Entité large",
     kindLabel: "Modèle de données",
     rows: Array.from({ length: 44 }, (_, index) => ({
