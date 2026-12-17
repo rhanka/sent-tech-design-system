@@ -1288,9 +1288,10 @@ export function resolveSceneAtZoom(
       margin + width / (2 * clearanceZoom) + CONNECTOR_CUTOUT_SLACK,
       margin + width / (2 * DEFAULT_MIN_READABLE_SCALE) + width / (2 * clearanceZoom) + 1.15,
     );
-    // A scene without a camera needs clearance at both the overview
-    // floor and the reading scale. At paint time the camera is known.
-    let pad = architecture && paintZoom !== undefined
+    // Compact footers reserve both overview and reading clearance until
+    // fit. Full-size footers only need the extra space for a nearby route.
+    const compactBeforeFit = node.presentation?.anatomy === "v2" && paintZoom === undefined;
+    let pad = architecture && !compactBeforeFit
       ? paintClearance + CONNECTOR_CUTOUT_SLACK : r7CutoutPad(baseLinkStrokeWidth);
     for (const edge of edges) {
       if (!edge.r7) continue;
