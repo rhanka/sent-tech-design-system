@@ -54,13 +54,7 @@ function segmentDistance(
   return Math.min(pointToBox(a), pointToBox(b), ...[box.left, box.right].flatMap(x => [box.top, box.bottom].map(y => pointToSegment(x, y))));
 }
 
-function checkFirstPaintCase(
-  name: string,
-  width: number,
-  height: number,
-  collapsedOverride?: string[],
-  edgeLabelSizeOverride?: number,
-) {
+function firstPaintInput(name: string, width: number, collapsedOverride?: string[], edgeLabelSizeOverride?: number) {
   const f = fixture(name) as Record<string, unknown>;
   const measureLines = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
   const metrics = edgeLabelSizeOverride ? { ...THEME_METRICS, edgeLabelSize: edgeLabelSizeOverride } : THEME_METRICS;
@@ -69,7 +63,7 @@ function checkFirstPaintCase(
     ? undefined
     : viewWidth;
   const collapsed = collapsedOverride ?? (f.defaultFolds as string[] | undefined) ?? [];
-  const input = {
+  return {
     document: f.document as never,
     view: f.view as never,
     presentation: f.presentation as never,
@@ -81,6 +75,18 @@ function checkFirstPaintCase(
     measureLines,
     metrics,
   };
+}
+
+function checkFirstPaintCase(
+  name: string,
+  width: number,
+  height: number,
+  collapsedOverride?: string[],
+  edgeLabelSizeOverride?: number,
+) {
+  const input = firstPaintInput(name, width, collapsedOverride, edgeLabelSizeOverride);
+  const { metrics } = input;
+  const viewWidth = width === 390 ? 374 : 1424;
   const laid = layoutScene(input) as SceneLaidOut;
   expect(laid.status, `${name} refused`).toBe("laid-out");
   if (name === "h2-example-a") {
@@ -231,11 +237,11 @@ describe("diagram first-paint regressions", () => {
 });
 
 it("fits the live font inside architecture pills when browser advances exceed the pinned fallback", () => {
-  const f = fixture("architecture-unfolded");
-  const measureLines = Object.assign(cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)), {
+  const base = firstPaintInput("architecture-unfolded", 1440);
+  const measureLines = Object.assign(base.measureLines, {
     version: "computed-font:wide",
   });
-  const input = { ...f, measureLines, metrics: THEME_METRICS, targetWidth: 1424, collapsed: [] } as Parameters<typeof layoutScene>[0];
+  const input = { ...base, measureLines };
   const laid = layoutScene(input) as SceneLaidOut;
   const scene = resolveSceneAtPaintZoom(laid, input, { viewWidth: 1424, windowHeight: 850, architecture: true }, false);
   const scale = (scene.overviewEdgeLabelSize ?? 18) / 18;
