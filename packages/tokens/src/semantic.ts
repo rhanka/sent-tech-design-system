@@ -13,13 +13,6 @@ export const semantic = {
     secondary: foundation.color.slate[60],
     muted: "#64748b",
     inverse: foundation.color.slate[0],
-    /**
-     * Secondary display text ON an inverse surface (a tooltip or the hover card
-     * paints `surface.inverse`). `text.secondary` is a dark grey for the light
-     * canvas, so aliasing it here would paint ~2.4:1 grey on near-black ink;
-     * this role is the light-theme counterpart of it.
-     */
-    inverseSecondary: foundation.color.slate[20],
     link: foundation.color.blue[60]
   },
   border: {

@@ -26,33 +26,40 @@ function check(name, ok, actual) {
   else console.log("PASS", name);
 }
 
-// Chromium serializes the opaque theme colours as rgb(r, g, b).
 function luminance(rgb) {
-  const [, ...channels] = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(rgb);
-  const [r, g, b] = channels.map(channel => {
-    const c = Number(channel) / 255;
+  const [r, g, b] = rgb.map(channel => {
+    const c = channel / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-async function checkHoverText(tooltip) {
-  const { background, fontSize, texts } = await tooltip.evaluate(el => {
+async function checkHoverText(tooltip, mode) {
+  const { background, fontSize, texts } = await tooltip.evaluate((el, mode) => {
+    document.documentElement.dataset.colorMode = mode;
+    // Dark tokens use OKLCH. Let Chromium convert both modes to sRGB.
+    const ctx = document.createElement("canvas").getContext("2d");
+    function rgb(color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3));
+    }
     const card = getComputedStyle(el);
     const selectors = ["[data-hovercard-title]", "[data-hovercard-excerpt]", "dt", "dd", "[data-hovercard-provenance]"];
     const texts = selectors.map(selector => {
       const node = el.querySelector(selector);
       const { color, fontSize } = getComputedStyle(node);
-      return { selector, color, fontSize, paragraph: node.matches("p") };
+      return { selector, color: rgb(color), fontSize, paragraph: node.matches("p") };
     });
-    return { background: card.backgroundColor, fontSize: card.fontSize, texts };
-  });
+    return { background: rgb(card.backgroundColor), fontSize: card.fontSize, texts };
+  }, mode);
   const bg = luminance(background);
+  check(`${mode} hover uses the inverse surface`, mode === "light" ? bg < 0.5 : bg > 0.5, background);
   for (const text of texts) {
     const fg = luminance(text.color);
     const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
-    check(`hover ${text.selector} contrast >= 4.5:1 (${ratio.toFixed(2)}:1)`, ratio >= 4.5, { ...text, background, ratio });
-    if (text.paragraph) check(`hover ${text.selector} keeps card font size`, text.fontSize === fontSize, text);
+    check(`${mode} hover ${text.selector} contrast >= 4.5:1 (${ratio.toFixed(2)}:1)`, ratio >= 4.5, { ...text, background, ratio });
+    if (text.paragraph) check(`${mode} hover ${text.selector} keeps card font size`, text.fontSize === fontSize, text);
   }
 }
 
@@ -83,7 +90,11 @@ try {
     await button.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await button.hover();
     const tooltip = await page.waitForSelector(".st-hoverCard--placed", { timeout: 3000 });
-    if (side === "top") await checkHoverText(tooltip);
+    if (side === "top") {
+      await checkHoverText(tooltip, "light");
+      await checkHoverText(tooltip, "dark");
+      await page.evaluate(() => { document.documentElement.dataset.colorMode = "light"; });
+    }
     const rect = await tooltip.boundingBox();
     const anchor = await button.boundingBox();
     const fits = await tooltip.evaluate((el) => {

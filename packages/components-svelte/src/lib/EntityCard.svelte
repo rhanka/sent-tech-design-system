@@ -353,11 +353,11 @@
   }
 
   .st-entityCard--highlighted {
-    --card-border: var(--st-component-lineage-bandBorder, var(--st-semantic-border-interactive));
+    --card-border: var(--st-component-lineage-bandBorder, var(--st-semantic-border-subtle));
   }
 
   .st-entityCard--dimmed {
-    opacity: var(--st-component-lineage-dimOpacity, 0.4);
+    opacity: var(--st-component-lineage-dimOpacity, 0.15);
   }
 
   .st-entityCard__header {
@@ -458,7 +458,7 @@
   }
 
   .st-entityCard__row--group {
-    background: var(--st-component-lineage-bandBackground, transparent);
+    background: var(--st-component-lineage-bandBackground, var(--st-semantic-surface-default));
     border: 0;
     color: inherit;
     cursor: pointer;

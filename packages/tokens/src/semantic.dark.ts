@@ -17,9 +17,6 @@ export const semanticDark = {
     secondary: "oklch(78% 0.012 250)",
     muted: "oklch(66% 0.018 250)",
     inverse: "oklch(15% 0.012 250)",
-    // Secondary text on the inverse surface, which is near-white in dark mode:
-    // the inverted counterpart of `text.secondary` (78% is a light-canvas grey).
-    inverseSecondary: "oklch(42% 0.016 250)",
     link: "oklch(72% 0.13 242)"
   },
   border: {

@@ -19,8 +19,6 @@ export const semanticDark = {
     secondary: "oklch(78% 0.012 250)",
     muted: "oklch(66% 0.018 250)",
     inverse: "oklch(15% 0.012 250)",
-    // Secondary text ON an inverse (light) surface: the hover card's own labels.
-    inverseSecondary: "oklch(42% 0.016 250)",
     link: "oklch(72% 0.13 242)"
   },
   border: {

@@ -1,13 +1,14 @@
 import { createRawSnippet, mount } from "svelte";
 import { EntityCard, HoverCard } from "@sentropic/design-system-svelte";
 import { measureEntityCard, renderEntityCardSvg } from "@sentropic/diagram-canvas";
-import { compileTheme, sentTechTheme } from "@sentropic/design-system-themes";
+import { sentTechTheme } from "@sentropic/design-system-themes";
+import { compileThemeModes } from "../../../../apps/docs/src/lib/compile-modes";
 import Demo from "../../../../apps/docs/src/routes/components/ontology-explorer/+page.svelte";
 import "../../../../apps/docs/src/app.css";
 
 // Keep the docs grid, coarse-pointer rules and default tokens around the real route.
 const style = document.createElement("style");
-style.textContent = compileTheme(sentTechTheme, { selector: ":root" });
+style.textContent = compileThemeModes(sentTechTheme);
 document.head.append(style);
 mount(Demo, { target: document.querySelector(".docs-main") });
 
