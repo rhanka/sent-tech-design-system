@@ -88,6 +88,15 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node packages/diagram-canvas/tests/browser/sequence-host.browser.test.mjs
+      # archimate@2 Sparx notation paints through the shared diagram-canvas
+      # painter in the packed Vapor build (dist built above): jsdom cannot
+      # measure painted boxes, so the tab x/y + size witness against the
+      # toggle hitbox needs real Chromium. The witness launches CHROME_BIN
+      # itself, like sequence-host above.
+      - name: ArchiMate Vapor notation (packed build, real Chromium)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: node packages/components-vue/tests/browser/archimate-vapor.browser.test.mjs
       - name: Upload first paint failures
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
