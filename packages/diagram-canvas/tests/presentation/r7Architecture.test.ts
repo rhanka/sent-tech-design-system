@@ -68,6 +68,18 @@ describe("R7 architecture routing", () => {
     }
   });
 
+  it("keeps the original unstyled layout available without changing the R7 default", () => {
+    const full = ownerInput("vue-globale", false);
+    const current = renderSceneSvg(full);
+    const original = renderSceneSvg({ ...full, legacyConnectors: true });
+    expect(current.scene.r7Connectors).toBe(true);
+    expect(current.result.routeSpacing?.routeSpacing).toBe(24);
+    expect(original.scene.r7Connectors).toBe(false);
+    expect(original.result.routeSpacing).toBeUndefined();
+    expect(renderSceneSvg({ ...input, legacyConnectors: true }).scene.r7Connectors).toBe(true);
+    expect(renderSceneSvg(full).svg).toBe(current.svg);
+  });
+
   it("routes unstyled full cards and audits a folded phone like desktop", () => {
     const { relations: _styles, ...presentation } = input.presentation;
     const full = { ...presentation, entities: Object.fromEntries(Object.entries(presentation.entities)
