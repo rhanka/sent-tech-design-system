@@ -396,6 +396,62 @@ describe("process@1 step cards carry the Archify anatomy (owner 10/12)", () => {
     expect(wide.height).not.toBe(Math.round((180 * 9) / 16));
   });
 
+  it("re-fits the wrapped lines when an explicit width snaps the card narrower", () => {
+    const base = createDocument({ documentId: documentRef("archify-narrow-width"), profileRefs: [PROCESS_PROFILE_ID] });
+    const doc: SemanticDocument = {
+      ...base,
+      entities: {
+        "entity:wide": {
+          id: entityRef("wide"),
+          profile: PROCESS_PROFILE_ID,
+          type: "step",
+          attributes: { name: text("ABCDEFGHIJKLMNO xyz") },
+        },
+      },
+    };
+    const measurer = cardLineMeasurer();
+    // The public default-parameter path, the one the review probed: with no
+    // measurer the module fits lines by its own `approxTextWidth` rule, so the
+    // 15-character word really does fit the 128 px column of a 160 px card.
+    const natural = measureProcessBox(doc, entityRef("wide"));
+    expect([natural.width, natural.height]).toEqual([PROCESS_CARD_BOUNDS.maxWidth, 90]);
+    expect(natural.titleLines).toEqual(["ABCDEFGHIJKLMNO", "xyz"]);
+    // r5 review P2: the width snapped to the 144 px card but the lines stayed
+    // wrapped for the 160 px one, so the 15-character line painted ~117.6 px in
+    // a 112 px text column. The ratio snaps, and now the text follows it.
+    const snapped = measureProcessBox(doc, entityRef("wide"), { width: PROCESS_CARD_BOUNDS.minWidth });
+    expect([snapped.width, snapped.height]).toEqual([PROCESS_CARD_BOUNDS.minWidth, 81]);
+    const innerWidth = snapped.width - PROCESS_BOX_BOUNDS.paddingX * 2;
+    expect(snapped.titleLines.length).toBeGreaterThan(0);
+    for (const line of snapped.titleLines) {
+      expect(Array.from(line).length * PROCESS_BOX_BOUNDS.titleSize * 0.56, line).toBeLessThanOrEqual(innerWidth);
+    }
+    // Same contract with a caller-measured font: the lines are wrapped against
+    // the snapped column, so the measurer's own advance fits it too.
+    const measuredSnap = measureProcessBox(doc, entityRef("wide"), {
+      width: PROCESS_CARD_BOUNDS.minWidth,
+      measureLines: measurer,
+    });
+    expect([measuredSnap.width, measuredSnap.height]).toEqual([PROCESS_CARD_BOUNDS.minWidth, 81]);
+    const widthOf = (line: string): number => {
+      const measured = measurer({
+        text: line,
+        role: "title",
+        availableWidth: Number.MAX_SAFE_INTEGER,
+        allocatedLines: 1,
+        folded: false,
+      });
+      return Math.max(
+        Array.from(line).length * PROCESS_BOX_BOUNDS.titleSize * 0.56,
+        measured.width * (PROCESS_BOX_BOUNDS.titleSize / 32),
+      );
+    };
+    expect(measuredSnap.titleLines.length).toBeGreaterThan(0);
+    for (const line of measuredSnap.titleLines) {
+      expect(widthOf(line), line).toBeLessThanOrEqual(innerWidth);
+    }
+  });
+
   it("paints a neutral surface when the view declares no palette", () => {
     const rendered = render(workflow());
     expect(rendered.result.status).toBe("laid-out");

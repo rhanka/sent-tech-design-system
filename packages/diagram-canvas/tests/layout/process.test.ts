@@ -702,6 +702,74 @@ describe("layout/process.ts (L1b)", () => {
     expect(result.fit.width).toBeLessThanOrEqual(320);
   });
 
+  it("routes the end -> a retry edge around B in the 320 px stacked column", () => {
+    const base = createDocument({ documentId: documentRef("phone-retry-320"), profileRefs: [PROCESS_PROFILE_ID] });
+    const stepEntity = (id: string, name: string, kind: string): SemanticDocument["entities"][string] => ({
+      id: entityRef(id),
+      profile: PROCESS_PROFILE_ID,
+      type: "step",
+      attributes: { name: text(name), kind: enumeration(kind) },
+    });
+    const transition = (from: string, to: string, kind?: string): SemanticDocument["relations"][string] => ({
+      id: relationRef(`${from}.${to}`),
+      profile: PROCESS_PROFILE_ID,
+      type: "transition",
+      endpoints: [
+        { role: "source", target: entityRef(from) },
+        { role: "target", target: entityRef(to) },
+      ],
+      attributes: kind === undefined ? {} : { kind: enumeration(kind) },
+    });
+    // r5 review P1. The r4 diamond above, plus a retry back edge end -> a: the
+    // recurring class, one shape further. A blocked edge used to jog at its own
+    // midpoint, which for a back edge means descending from `end` straight
+    // through B and back up into `a`; `end.y - start.y <= rankGap` is true for
+    // every back edge, so that escape branch was the back-edge branch.
+    const doc: SemanticDocument = {
+      ...base,
+      entities: {
+        "entity:start": stepEntity("start", "Départ", "start"),
+        "entity:a": stepEntity("a", "ABCDEFGHIJKLMNO", "task"),
+        "entity:b": stepEntity("b", "B", "task"),
+        "entity:end": stepEntity("end", "Fin", "end"),
+      },
+      relations: {
+        "relation:start.a": transition("start", "a"),
+        "relation:start.b": transition("start", "b"),
+        "relation:a.end": transition("a", "end"),
+        "relation:b.end": transition("b", "end"),
+        "relation:end.a": transition("end", "a", "retry"),
+      },
+      extensions: [createProcessFlowExtension({ numbered: false })],
+    };
+    const result = layoutProcess(doc, baseOptions(320));
+    expect(result.status).toBe("laid-out");
+    if (result.status !== "laid-out") return;
+    const occurrence = (id: string) => result.view.entityOccurrences[`occurrence:e.${id}`]!.geometry;
+    // Same stacked column as the r4 case: the 328 px band overflows 320 px.
+    expect(occurrence("a")).toMatchObject({ width: 160, height: 90 });
+    expect(occurrence("b")).toMatchObject({ width: 144, height: 81 });
+    expect(occurrence("a").y).not.toBe(occurrence("b").y);
+    const cards = ["start", "a", "b", "end"].map((id) => occurrence(id));
+    for (const [relationId, relation] of Object.entries(result.view.relationOccurrences)) {
+      const route = relationRoute(result.view, relation.id) ?? [];
+      expect(route.length, relationId).toBeGreaterThan(1);
+      for (const card of cards) {
+        for (let index = 1; index < route.length; index += 1) {
+          expect(segmentCrossesRectInterior(route[index - 1]!, route[index]!, card), `${relationId} crosses a card`).toBe(false);
+        }
+      }
+    }
+    // The retry leaves the column on its right side and comes back in at the
+    // target's own band, like the legacy TB corridors do: no segment of it runs
+    // down the column where B sits.
+    const columnRight = Math.max(...cards.map((card) => card.x + card.width));
+    const retry = relationRoute(result.view, result.view.relationOccurrences["occurrence:r.end.a"]!.id) ?? [];
+    expect(Math.max(...retry.map((point) => point.x))).toBeGreaterThan(columnRight);
+    expect(result.fit.width).toBeGreaterThanOrEqual(Math.max(...retry.map((point) => point.x)));
+    expect(result.fit.width).toBeLessThanOrEqual(320);
+  });
+
   it("keeps a two-up band when only a back-edge corridor overflows the target", () => {
     const base = createDocument({ documentId: documentRef("phone-band-corridor"), profileRefs: [PROCESS_PROFILE_ID] });
     const stepEntity = (id: string, name: string, kind: string): SemanticDocument["entities"][string] => ({

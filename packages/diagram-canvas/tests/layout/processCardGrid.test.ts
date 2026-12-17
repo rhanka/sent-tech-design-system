@@ -9,7 +9,7 @@
  *  - siblings only leave one row when their measured widths and gaps overflow
  *    the band (the legacy top-to-bottom band: see invariant 2 below), and every
  *    card sits inside the band it was given;
- *  - every card keeps the 16:9 ratio within 1 px;
+ *  - every card keeps the 16:9 ratio exactly, on both axes;
  *  - no emitted title/subtitle line is wider than the card it paints in.
  */
 import { describe, expect, it } from "vitest";
@@ -105,6 +105,27 @@ const SHAPES: readonly BranchShape[] = [
       ["c", "end"],
     ],
     siblingSets: [["a", "b", "c"]],
+  },
+  {
+    // A cyclic shape: the diamond above plus a retry back edge, the recurring
+    // r3/r4/r5 class. A stacked column has no free channel between two cards, so
+    // a back edge has to leave the column like a forward skip edge does; when the
+    // grid held only acyclic shapes nothing exercised that asymmetric direction.
+    id: "retry",
+    steps: [
+      ["start", "start"],
+      ["a", "task"],
+      ["b", "task"],
+      ["end", "end"],
+    ],
+    edges: [
+      ["start", "a"],
+      ["start", "b"],
+      ["a", "end"],
+      ["b", "end"],
+      ["end", "a"],
+    ],
+    siblingSets: [["a", "b"]],
   },
 ];
 
@@ -251,13 +272,16 @@ describe("process@1 card layout properties", () => {
                 }
               }
 
-              // 3. Every card keeps 16:9 within 1 px.
+              // 3. Every card keeps the 16:9 ratio exactly: the card widths are
+              // multiples of `widthStep` and both heights land on whole pixels
+              // (144×81, 160×90), so a tolerance here would only hide the 144×82
+              // the r2 review caught.
               for (const [cardId, rect] of cards) {
                 const ratioHeight = (rect.width * PROCESS_CARD_BOUNDS.aspectHeight) / PROCESS_CARD_BOUNDS.aspectWidth;
                 expect(
-                  Math.abs(rect.height - ratioHeight),
+                  rect.height - ratioHeight,
                   `${label}: card ${cardId} is ${round(rect.width)}×${round(rect.height)}`,
-                ).toBeLessThanOrEqual(1);
+                ).toBe(0);
                 expect(rect.width, `${label}: card ${cardId} width`).toBeGreaterThanOrEqual(PROCESS_CARD_BOUNDS.minWidth);
                 expect(rect.width, `${label}: card ${cardId} width`).toBeLessThanOrEqual(PROCESS_CARD_BOUNDS.maxWidth);
               }
@@ -286,6 +310,20 @@ describe("process@1 card layout properties", () => {
                   );
                 }
                 expect(box.width, `${label}: card ${cardId} measured width`).toBe(cards.get(cardId)!.width);
+                // The scene measures each card against the rect it paints in, so
+                // the same overflow rule holds for a card snapped narrower than
+                // its natural width (r5 P2: the lines kept the wider wrap).
+                const painted = cards.get(cardId)!;
+                const pinned = measureProcessBox(doc, entityRef(cardId), { width: painted.width, measureLines: measurer });
+                expect(pinned.width, `${label}: card ${cardId} snapped width`).toBe(painted.width);
+                expect(pinned.height, `${label}: card ${cardId} snapped height`).toBe(painted.height);
+                const pinnedInner = pinned.width - PROCESS_BOX_BOUNDS.paddingX * 2;
+                for (const line of pinned.titleLines) {
+                  expect(
+                    widthOf(line),
+                    `${label}: card ${cardId} snapped line "${line}" overflows ${round(pinnedInner)} px`,
+                  ).toBeLessThanOrEqual(pinnedInner);
+                }
               }
             }
           }
