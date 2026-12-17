@@ -1632,6 +1632,15 @@ export function createComponent(semantic: SemanticInput, foundation: FoundationI
       shadow: foundation.shadow.medium,
       zIndex: foundation.z.overlay
     },
+    // Ontology Explorer hover card (design §1.E/§5). The surface family is
+    // reused from `tooltip` so a hover surface stays visually consistent with
+    // the string tooltips; only the two explorer-specific leaves are new. The
+    // width cap is geometry: it is mirrored in
+    // `packages/tokens/src/ontologySpacing.ts`.
+    hoverCard: {
+      maxWidth: "22rem",
+      provenanceText: semantic.text.secondary
+    },
     toast: {
       background: semantic.surface.raised,
       text: semantic.text.primary,
@@ -1759,6 +1768,29 @@ export function createComponent(semantic: SemanticInput, foundation: FoundationI
       community2: semantic.data.category2,
       community3: semantic.data.category3,
       community4: semantic.data.category4
+    },
+    // Ontology Explorer lineage view (design §5). Surfaces alias the semantic
+    // layer only, exactly like the diagram card family above: the client theme
+    // supplies identity, this layer supplies the roles. The three geometry
+    // leaves (`laneGap`, `cardWidth`, `cardMaxVisibleRows`) are mirrored
+    // numerically in `packages/tokens/src/ontologySpacing.ts`, because the
+    // framework-free layout in `diagram-canvas` cannot read a custom property.
+    // The two motion durations are the design's 300 ms fade and 850 ms import
+    // FLIP; the 250/300 ms highlight *debounce* is a behaviour constant in
+    // canvas, never a token (a theme must not change interaction semantics).
+    lineage: {
+      laneHeaderBackground: semantic.surface.subtle,
+      laneHeaderText: semantic.text.secondary,
+      bandBackground: semantic.surface.default,
+      bandBorder: semantic.border.subtle,
+      laneGap: "24px",
+      cardWidth: "320px",
+      cardMaxVisibleRows: "12",
+      linkWidth: "1.5px",
+      linkWidthEmphasis: "2.5px",
+      dimOpacity: "0.15",
+      fadeDuration: "300ms",
+      importDuration: "850ms"
     },
     // DC-1 — atomic diagram card (spec SPEC_EVOL_DS_DIAGRAM_CARDS §5.3,
     // Appendix A). Every value is frozen: the geometry never moves to fit
