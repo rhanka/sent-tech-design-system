@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { prepareLineage, type DirectLink } from "../src/presentation/index.js";
+import { lineageCoverage, prepareLineage, type DirectLink } from "../src/presentation/index.js";
 
 const columns = [0, 1, 44].map((n, rank) => ({
   label: "Rank " + rank, groups: [{ label: "Group", cards: [{
@@ -29,4 +29,16 @@ it("preserves dots and review across a declared span and isolates broken ends", 
   const broken = prepareLineage(columns, [{ ...near, to: "missing" }]);
   expect(broken.svg).toContain("Unresolved");
   expect(broken.svg).not.toContain(">Gap<");
+});
+
+it("measures status totals below the card and keeps absent evidence out of error ink", () => {
+  const gap = { id:"g",ref:"0",fromLevel:1,toLevel:1,status:"source-gap" } as const;
+  const coverage = lineageCoverage([gap,{...gap,id:"more"}]);
+  const source = { key:"0", input:{title:"Source",rows:[]}, coverage };
+  const result = prepareLineage([{label:"Level",groups:[{label:"First",cards:[source]}]},...columns.slice(1)],
+    [{ ...near, match:"exact",coverage:lineageCoverage([{...gap,status:"partial"}]) }]);
+  expect(JSON.parse(result.geometry).cards[0].height).toBe(60);
+  expect(result.svg).toContain("/// ? Missing source (2)");
+  expect(result.svg).toContain('stroke-dasharray="2 5"');
+  expect(result.svg).not.toContain("feedback-error");
 });
