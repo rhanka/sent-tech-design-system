@@ -1,0 +1,323 @@
+<script lang="ts" module>
+  import type { Snippet } from "svelte";
+  import type { HoverResult } from "@sentropic/diagram-canvas";
+
+  export type HoverCardPlacement = "top" | "bottom" | "start" | "end";
+
+  export type HoverCardLabels = {
+    /** Painted after the excerpt when the payload was trimmed. Default `…`. */
+    truncatedMark: string;
+    /** Visually hidden companion of the mark, so SR users get the same signal. */
+    truncatedHint: string;
+  };
+
+  export const DEFAULT_HOVER_CARD_LABELS: HoverCardLabels = {
+    truncatedMark: "…",
+    truncatedHint: "(truncated)"
+  };
+
+  export interface HoverCardProps {
+    /**
+     * DS-1: the ONLY content prop. No ids, no fetch, no rich-HTML slot — a
+     * payload is display text and nothing else.
+     */
+    payload: HoverResult;
+    /** Preferred side; flipped when that side has no room. Default `top`. */
+    placement?: HoverCardPlacement;
+    labels?: Partial<HoverCardLabels>;
+    /** The occurrence element (trigger). The host keeps it focusable. */
+    children: Snippet;
+    class?: string;
+  }
+</script>
+
+<script lang="ts">
+  import { tick, untrack } from "svelte";
+
+  let {
+    payload,
+    placement = "top",
+    labels,
+    children,
+    class: className
+  }: HoverCardProps = $props();
+
+  const t = $derived({ ...DEFAULT_HOVER_CARD_LABELS, ...labels });
+  const tooltipId = $props.id();
+
+  /** 8 px of breathing room the card keeps inside the viewport. */
+  const VIEWPORT_MARGIN = 8;
+
+  let triggerEl = $state<HTMLElement | null>(null);
+  let cardEl = $state<HTMLElement | null>(null);
+  let open = $state(false);
+  /** Esc dismisses while hovered; the next hover or focus re-arms it. */
+  let dismissed = $state(false);
+  let resolvedPlacement = $state<HoverCardPlacement>(untrack(() => placement));
+  let position = $state<{ readonly top: number; readonly left: number } | undefined>(undefined);
+
+  const show = () => {
+    if (!payload.described || dismissed) return;
+    resolvedPlacement = placement;
+    open = true;
+  };
+
+  // Esc dismisses while hovered (WCAG 1.4.13). Capture phase on `window`, so a
+  // surrounding shell does not also act on the same key: dismissing the card is
+  // the narrower intent and wins.
+  $effect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      open = false;
+      dismissed = true;
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  });
+
+  const hide = () => {
+    open = false;
+    dismissed = false;
+    position = undefined;
+  };
+
+  /**
+   * DS-2: the description is linked from the trigger itself, not from a wrapper
+   * — assistive tech announces `aria-describedby` of the focused element. The
+   * trigger is a snippet, so the link is applied to the first focusable element
+   * inside it and removed when the card closes (the DOM stays the host's).
+   */
+  const triggerTarget = (): HTMLElement | null =>
+    triggerEl?.querySelector<HTMLElement>(
+      "button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
+    ) ?? null;
+
+  $effect(() => {
+    const target = triggerTarget();
+    if (target === null) return;
+    if (open) target.setAttribute("aria-describedby", tooltipId);
+    else target.removeAttribute("aria-describedby");
+    return () => target.removeAttribute("aria-describedby");
+  });
+
+  /**
+   * Measure-on-show positioning: keep the card 8 px inside the viewport, and
+   * flip to the opposite side when the preferred side has no room. A host
+   * without layout (SSR, jsdom) gets `position === undefined` and falls back to
+   * the CSS-side placement, so nothing is measured into a corner.
+   */
+  $effect(() => {
+    if (!open) return;
+    const trigger = triggerTarget();
+    void tick().then(() => {
+      if (trigger === null || cardEl === null) return;
+      const anchor = trigger.getBoundingClientRect();
+      const card = cardEl.getBoundingClientRect();
+      if (anchor.width === 0 && anchor.height === 0) return;
+      if (card.width === 0 && card.height === 0) return;
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      let side = placement;
+      const roomAbove = anchor.top >= card.height + VIEWPORT_MARGIN;
+      const roomBelow = viewportHeight - anchor.bottom >= card.height + VIEWPORT_MARGIN;
+      if (side === "top" && !roomAbove && roomBelow) side = "bottom";
+      else if (side === "bottom" && !roomBelow && roomAbove) side = "top";
+      else if (side === "start" && anchor.left < card.width + VIEWPORT_MARGIN) side = "end";
+      else if (side === "end" && viewportWidth - anchor.right < card.width + VIEWPORT_MARGIN) side = "start";
+      resolvedPlacement = side;
+      const centredLeft = anchor.left + anchor.width / 2 - card.width / 2;
+      const centredTop = anchor.top + anchor.height / 2 - card.height / 2;
+      const rawLeft = side === "start" ? anchor.left - card.width - VIEWPORT_MARGIN : side === "end" ? anchor.right + VIEWPORT_MARGIN : centredLeft;
+      const rawTop = side === "top" ? anchor.top - card.height - VIEWPORT_MARGIN : side === "bottom" ? anchor.bottom + VIEWPORT_MARGIN : centredTop;
+      position = {
+        top: Math.max(VIEWPORT_MARGIN, Math.min(rawTop, viewportHeight - card.height - VIEWPORT_MARGIN)),
+        left: Math.max(VIEWPORT_MARGIN, Math.min(rawLeft, viewportWidth - card.width - VIEWPORT_MARGIN))
+      };
+    });
+  });
+
+  const positionStyle = $derived(
+    position === undefined ? undefined : `top: ${position.top}px; left: ${position.left}px;`
+  );
+
+  const classes = $derived(
+    ["st-hoverCard", `st-hoverCard--${resolvedPlacement}`, position !== undefined && "st-hoverCard--placed", className]
+      .filter(Boolean)
+      .join(" ")
+  );
+</script>
+
+<div
+  class="st-hoverCard__trigger"
+  role="presentation"
+  bind:this={triggerEl}
+  onpointerenter={(event) => {
+    // A tap selects; it never opens the card (DS-2).
+    if (event.pointerType !== "touch") show();
+  }}
+  onpointerleave={hide}
+  onfocusin={show}
+  onfocusout={(event) => {
+    const next = event.relatedTarget;
+    if (!(next instanceof Node) || !triggerEl?.contains(next)) hide();
+  }}
+>
+  {@render children()}
+  {#if payload.described && open}
+    <div
+      class={classes}
+      bind:this={cardEl}
+      role="tooltip"
+      id={tooltipId}
+      data-hoverCard-placement={resolvedPlacement}
+      data-hoverCard-truncated={payload.truncated ? "true" : undefined}
+      style={positionStyle}
+    >
+      <p class="st-hoverCard__title" data-hoverCard-title="">
+        {payload.title}{#if payload.truncated && payload.excerpt === undefined}<span aria-hidden="true">{t.truncatedMark}</span><span class="st-hoverCard__srOnly">{t.truncatedHint}</span>{/if}
+      </p>
+      {#if payload.excerpt !== undefined}
+        <p class="st-hoverCard__excerpt" data-hoverCard-excerpt="">
+          {payload.excerpt}{#if payload.truncated}<span aria-hidden="true">{t.truncatedMark}</span><span class="st-hoverCard__srOnly">{t.truncatedHint}</span>{/if}
+        </p>
+      {/if}
+      {#if payload.properties.length > 0}
+        <dl class="st-hoverCard__properties" data-hoverCard-properties="">
+          {#each payload.properties as property (property.label)}
+            <div class="st-hoverCard__property">
+              <dt>{property.label}</dt>
+              <dd>{property.value}</dd>
+            </div>
+          {/each}
+        </dl>
+      {/if}
+      {#if payload.provenance !== undefined}
+        <footer class="st-hoverCard__footer" data-hoverCard-footer="">
+          <span class="st-hoverCard__provenance" data-hoverCard-provenance="">{payload.provenance}</span>
+        </footer>
+      {/if}
+    </div>
+  {/if}
+</div>
+
+<style>
+  /* No box of its own: the trigger's own geometry is the anchor, so wrapping a
+     card, a button or a table cell never changes the host's layout. */
+  .st-hoverCard__trigger {
+    display: contents;
+  }
+
+  .st-hoverCard {
+    background: var(--st-component-tooltip-background, var(--st-semantic-surface-raised));
+    border: 1px solid var(--st-semantic-border-subtle);
+    border-radius: var(--st-component-tooltip-radius, 0.375rem);
+    box-shadow: var(--st-component-tooltip-shadow, 0 8px 24px rgb(15 23 42 / 18%));
+    color: var(--st-component-tooltip-text, var(--st-semantic-text-primary));
+    display: flex;
+    flex-direction: column;
+    font-size: 0.8125rem;
+    gap: var(--st-spacing-2, 0.5rem);
+    max-inline-size: var(--st-component-hoverCard-maxWidth, 22rem);
+    padding: var(--st-spacing-3, 0.75rem);
+    /* Opacity only: the card never moves, so the pointer cannot fall off it. */
+    animation: st-hoverCard-fade var(--st-motion-fast, 120ms) var(--st-motion-easing, ease);
+    position: absolute;
+    z-index: var(--st-component-tooltip-zIndex, 60);
+  }
+
+  .st-hoverCard--placed {
+    position: fixed;
+  }
+
+  /* CSS-side placement, used before anything is measured (SSR, no layout). */
+  .st-hoverCard--top {
+    inset-block-end: 100%;
+    inset-inline-start: 0;
+  }
+
+  .st-hoverCard--bottom {
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+  }
+
+  .st-hoverCard--start {
+    inset-inline-end: 100%;
+  }
+
+  .st-hoverCard--end {
+    inset-inline-start: 100%;
+  }
+
+  .st-hoverCard__title {
+    font-weight: 600;
+    line-height: 1.3;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .st-hoverCard__excerpt {
+    line-height: 1.45;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .st-hoverCard__properties {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+  }
+
+  .st-hoverCard__property {
+    display: grid;
+    gap: var(--st-spacing-2, 0.5rem);
+    grid-template-columns: minmax(4rem, 35%) 1fr;
+  }
+
+  .st-hoverCard__property dt {
+    color: var(--st-semantic-text-secondary);
+  }
+
+  .st-hoverCard__property dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .st-hoverCard__footer {
+    border-block-start: 1px solid var(--st-semantic-border-subtle);
+    padding-block-start: var(--st-spacing-2, 0.5rem);
+  }
+
+  .st-hoverCard__provenance {
+    color: var(--st-component-hoverCard-provenanceText, var(--st-semantic-text-secondary));
+    font-size: 0.75rem;
+  }
+
+  .st-hoverCard__srOnly {
+    block-size: 1px;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+  }
+
+  @keyframes st-hoverCard-fade {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .st-hoverCard {
+      animation: none;
+    }
+  }
+</style>
