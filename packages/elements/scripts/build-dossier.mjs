@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { build, normalizePath } from "vite";
-import { createProfilePainterBridge } from "@sentropic/diagram-canvas/profile-painters";
+import { createProfilePainterBridge, profilePainterExportProblems } from "@sentropic/diagram-canvas/profile-painters";
 
 const packageDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const kitDir = join(packageDir, "dist", "focus-kit");
@@ -312,8 +312,11 @@ for (const { key, entryCode } of painterSpecs) {
   writeFileSync(absPath, wrapped, "utf8");
   const loadedMod = await import(`${pathToFileURL(absPath).href}?v=${Date.now()}`);
   const instantiated = loadedMod.default(bridgeSchema);
-  if (instantiated === null || typeof instantiated !== "object" || Object.keys(instantiated).length === 0) {
-    throw new Error(`Focus kit painter "${key}" factory returned empty exports`);
+  // The runtime refuses a chunk whose instances do not match the contract, so
+  // the build must emit exactly that shape; otherwise every dossier degrades.
+  const problems = profilePainterExportProblems(key, instantiated);
+  if (problems.length > 0) {
+    throw new Error(`Focus kit painter "${key}" does not match the lazy painter contract: ${problems.join(", ")}`);
   }
   const raw = Buffer.byteLength(wrapped, "utf8");
   const gzip = gzipSync(Buffer.from(wrapped, "utf8"), { level: 9 }).length;

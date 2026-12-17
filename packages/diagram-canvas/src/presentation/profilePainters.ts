@@ -109,6 +109,88 @@ export interface ProfilePainterMap {
 
 export type ProfilePainterKey = keyof ProfilePainterMap;
 
+/** How the renderer consumes one painter export: as a call or as a value. */
+export type ProfilePainterExportKind = "function" | "object";
+
+/**
+ * The exports one lazy painter chunk must provide, and how the renderer calls
+ * them. `satisfies` makes a painter interface that gains a member a compile
+ * error here, so the contract cannot silently lag the render path.
+ */
+export const PROFILE_PAINTER_EXPORTS = {
+  archimate: {
+    archimateZoneTab: "function",
+    archimateRelationOf: "function",
+    archimateNodeFragment: "function",
+    archimateNodeTab: "function",
+    archimateEdgeFragments: "function",
+    archimateHeadLayer: "function",
+    archimateEdgeDiagnostics: "function",
+    archimateNodeOverflow: "function",
+    getArchimateGlyph: "function",
+    isArchimateGlyphName: "function",
+  },
+  erd: {
+    layoutErd: "function",
+    ERD_GEOMETRY: "object",
+    erdText: "function",
+    measureErdCard: "function",
+    placeErdRoleLabels: "function",
+    renderErdCardSvg: "function",
+    renderErdMarkerSvg: "function",
+    renderErdTable: "function",
+    wrapErdText: "function",
+  },
+  "process": {
+    layoutProcess: "function",
+    computeProcessStepNumbers: "function",
+    PROCESS_BOX_GEOMETRY: "object",
+    measureProcessBox: "function",
+    renderProcessBoxSvg: "function",
+    renderProcessTable: "function",
+    renderDataFlowTable: "function",
+    assignProcessCategorySwatches: "function",
+    processCategorySlotSwatch: "function",
+  },
+  sequence: {
+    layoutSequence: "function",
+    sequenceGeometry: "function",
+    renderSequenceSvg: "function",
+    renderSequenceTable: "function",
+    sequenceSceneStyle: "function",
+  },
+  state: {
+    layoutLifecycle: "function",
+    measureState: "function",
+    renderStateBoxSvg: "function",
+    renderStateTable: "function",
+    stateTransitionLabel: "function",
+  },
+} as const satisfies {
+  readonly [K in ProfilePainterKey]: { readonly [P in keyof ProfilePainterMap[K]]: ProfilePainterExportKind };
+};
+
+/**
+ * Members an instantiated painter chunk lacks or exposes with the wrong kind.
+ * A chunk from an older or half-deployed kit has to fail like a 404, not throw
+ * a TypeError in the middle of a paint that aborts the whole dossier.
+ */
+export function profilePainterExportProblems<K extends ProfilePainterKey>(
+  key: K,
+  painter: unknown,
+): string[] {
+  if (painter === null || typeof painter !== "object") return ["the painter is not an object"];
+  const expected: Readonly<Record<string, ProfilePainterExportKind>> = PROFILE_PAINTER_EXPORTS[key];
+  const actual = painter as Readonly<Record<string, unknown>>;
+  const problems: string[] = [];
+  for (const [name, kind] of Object.entries(expected)) {
+    const value = actual[name];
+    if (value === undefined) problems.push(`missing ${name}`);
+    else if (typeof value !== kind) problems.push(`${name} is not a ${kind}`);
+  }
+  return problems;
+}
+
 const registered: Partial<ProfilePainterMap> = Object.create(null);
 
 export function registerProfilePainter<K extends ProfilePainterKey>(

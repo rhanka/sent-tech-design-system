@@ -5,8 +5,8 @@
  * `tests/focus-kit-lazy-painters.test.ts` proves the loaders and the mount in
  * isolation, but jsdom never runs the built kit's own dynamic import under a
  * strict CSP, and never opens the standalone `file://` artifact assembled
- * from the built painter chunks. The six scenarios below are the reproducible
- * form of the local Chromium checks reported on PR #455:
+ * from the built painter chunks. The eight scenarios below are the
+ * reproducible form of the local Chromium checks reported on PR #455:
  *
  *   1. HTTP healthy            — only the five painter chunks the mixed
  *                                dossier needs are fetched, all six diagrams
@@ -17,13 +17,19 @@
  *   3. HTTP throwing factory   — the state chunk imports but its default
  *                                factory throws: only the lifecycle diagram
  *                                degrades.
- *   4. Offline healthy         — the assembled single file paints all six with
+ *   4. HTTP wrong-shape chunk  — the erd chunk loads and runs but exports a
+ *                                stale subset (no `renderErdCardSvg`): the
+ *                                shape check must fail it like a 404 instead
+ *                                of letting a TypeError abort the mount.
+ *   5. Offline healthy         — the assembled single file paints all six with
  *                                zero network requests under its hash-only
  *                                CSP.
- *   5. Offline missing factory — the erd chunk is absent from the artifact:
+ *   6. Offline missing factory — the erd chunk is absent from the artifact:
  *                                only the ERD diagram degrades.
- *   6. Offline throwing factory — the embedded state factory throws: only the
+ *   7. Offline throwing factory — the embedded state factory throws: only the
  *                                lifecycle diagram degrades.
+ *   8. Offline wrong-shape factory — the embedded erd factory returns an empty
+ *                                object: only the ERD diagram degrades.
  *
  * Run after the elements package is built (build:browser + build:node):
  *   CHROME_BIN=/snap/bin/chromium node packages/elements/tests/browser/focus-kit-lazy-painters.browser.test.mjs
@@ -281,18 +287,24 @@ const companion = {
 };
 
 // ---------------------------------------------------------------------------
-// Step 3 — the six scenarios, in both loading modes.
+// Step 3 — the eight scenarios, in both loading modes.
 // ---------------------------------------------------------------------------
 
 const THROWING_FACTORY = "state painter factory exploded";
+/** A half-deployed kit: the chunk loads, its factory runs, the exports are stale. */
+const WRONG_SHAPE_HTTP_CHUNK = "export default () => ({ layoutErd: () => ({}) });\n";
+/** The same class through an embedded factory: nothing usable at all. */
+const WRONG_SHAPE_OFFLINE_FACTORY = "() => ({})";
 
 /**
- * The offline artifact ships one inline module per painter chunk. Two
+ * The offline artifact ships one inline module per painter chunk. Three
  * scenarios mutate it the way a broken deployment would, so the standalone
  * page still runs under its own hash-only CSP:
  *   - a missing chunk drops its `<script>` and its `script-src` hash;
  *   - a throwing factory appends an override of the registry entry and
- *     re-hashes that one script.
+ *     re-hashes that one script;
+ *   - a wrong-shape factory likewise swaps the registry entry for one that
+ *     returns an object missing every export.
  */
 function moduleScripts(html) {
   return [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
@@ -303,14 +315,15 @@ function escapeForScript(code) {
   return code.replace(/<\/script/gi, "<\\/script");
 }
 
-function offlineArtifact({ drop, throwFactory }) {
+function offlineArtifact({ drop, throwFactory, wrongShapeFactory }) {
   let html = assembleStandaloneDossier({
     document: companion.document,
     manifest: companion.manifest,
     views: companion.views,
   });
   const scripts = moduleScripts(html);
-  assert(scripts.length === PROFILE_PAINTERS.length + 1, `offline artifact: ${drop ?? throwFactory ?? "healthy"}`,
+  const mutated = drop ?? throwFactory ?? wrongShapeFactory ?? "healthy";
+  assert(scripts.length === PROFILE_PAINTERS.length + 1, `offline artifact: ${mutated}`,
     `expected ${PROFILE_PAINTERS.length + 1} inline modules, saw ${scripts.length}`);
 
   if (drop !== undefined) {
@@ -323,16 +336,22 @@ function offlineArtifact({ drop, throwFactory }) {
     html = html.replace(` ${hash}`, "");
   }
 
-  if (throwFactory !== undefined) {
-    const code = escapeForScript(readFileSync(join(KIT_DIR, "renderer", "painters", `${throwFactory}.js`), "utf8"));
-    const override = `\n;(globalThis.__stFocusPainterFactories ??= Object.create(null))[${JSON.stringify(throwFactory)}] = () => { throw new Error(${JSON.stringify(THROWING_FACTORY)}); };\n`;
+  const replacement = throwFactory !== undefined
+    ? { key: throwFactory, factory: `() => { throw new Error(${JSON.stringify(THROWING_FACTORY)}); }` }
+    : wrongShapeFactory !== undefined
+      ? { key: wrongShapeFactory, factory: WRONG_SHAPE_OFFLINE_FACTORY }
+      : undefined;
+  if (replacement !== undefined) {
+    const { key, factory } = replacement;
+    const code = escapeForScript(readFileSync(join(KIT_DIR, "renderer", "painters", `${key}.js`), "utf8"));
+    const override = `\n;(globalThis.__stFocusPainterFactories ??= Object.create(null))[${JSON.stringify(key)}] = ${factory};\n`;
     const tag = `<script type="module">${code}</script>`;
-    assert(html.split(tag).length === 2, `offline artifact: throw ${throwFactory}`, "the painter chunk tag is not present exactly once");
+    assert(html.split(tag).length === 2, `offline artifact: ${mutated}`, "the painter chunk tag is not present exactly once");
     const patched = `${code}${override}`;
     html = html.replace(tag, `<script type="module">${patched}</script>`);
     const before = SHA256(code);
     const after = SHA256(patched);
-    assert(html.split(before).length === 2, `offline artifact: throw ${throwFactory}`, "the painter chunk CSP hash is not present exactly once");
+    assert(html.split(before).length === 2, `offline artifact: ${mutated}`, "the painter chunk CSP hash is not present exactly once");
     html = html.replace(before, after);
   }
 
@@ -364,6 +383,13 @@ const SCENARIOS = [
     degraded: { id: "diag-state", painter: "state", detail: new RegExp(THROWING_FACTORY) },
   },
   {
+    name: "http-wrong-shape-chunk",
+    mode: "http",
+    expectedPainters: PROFILE_PAINTERS,
+    wrongShapeChunk: "erd",
+    degraded: { id: "diag-erd", painter: "erd", detail: /renderErdCardSvg/ },
+  },
+  {
     name: "offline-healthy",
     mode: "offline",
     degraded: undefined,
@@ -379,6 +405,12 @@ const SCENARIOS = [
     mode: "offline",
     throwFactory: "state",
     degraded: { id: "diag-state", painter: "state", detail: new RegExp(THROWING_FACTORY) },
+  },
+  {
+    name: "offline-wrong-shape-factory",
+    mode: "offline",
+    wrongShapeFactory: "erd",
+    degraded: { id: "diag-erd", painter: "erd", detail: /layoutErd/ },
   },
 ];
 
@@ -446,6 +478,10 @@ const server = http.createServer((request, response) => {
     }
     if (scenario.throwingFactory === painter[1]) {
       send(200, MIME[".js"], `export default () => { throw new Error(${JSON.stringify(THROWING_FACTORY)}); };\n`);
+      return;
+    }
+    if (scenario.wrongShapeChunk === painter[1]) {
+      send(200, MIME[".js"], WRONG_SHAPE_HTTP_CHUNK);
       return;
     }
   }
@@ -664,5 +700,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error(`  ${failure}`);
   process.exitCode = 1;
 } else {
-  console.log("Focus kit lazy painters: all six scenarios green.");
+  console.log("Focus kit lazy painters: all eight scenarios green.");
 }
