@@ -11,9 +11,13 @@ import {
   type EntityCardInput, type EntityCardModel,
 } from "./entityCard.js";
 
+import { coverageStyles, type LineageCoverage } from "./lineageCoverage.js";
+export { lineageCoverage, coverageStyles, type LineageCoverage } from "./lineageCoverage.js";
+type Coverage = LineageCoverage[];
+
 export interface LineageColumn {
   label: string;
-  groups: { label: string; cards: { key: string; input: EntityCardInput }[] }[];
+  groups: { label: string; cards: { key: string; input: EntityCardInput; coverage?: Coverage }[] }[];
 }
 export interface DirectLink {
   from: string;
@@ -22,6 +26,7 @@ export interface DirectLink {
   flow: boolean;
   remove: boolean;
   gaps: number[];
+  coverage?: Coverage;
 }
 interface Card extends Rect {
   key: string;
@@ -48,8 +53,8 @@ function place(columns: LineageColumn[]) {
     heading(label, groups.reduce((n, g) => n + g.cards.length, 0), true);
     for (const group of groups) {
       heading(group.label, group.cards.length, false);
-      for (const { key, input } of group.cards) {
-        const model = measureEntityCard({ ...input, variant: "lineage", width });
+      for (const { key, input, coverage } of group.cards) {
+        const model = measureEntityCard({ ...input, variant: "lineage", width, ...(coverage?.length ? {coverage} : {}) });
         cards.push({ key, rank, x, y, width, height: model.height, model });
         y += model.height + spacing.gapMinBlock;
       }
@@ -101,7 +106,7 @@ function route(plan: ReturnType<typeof place>, links: DirectLink[]) {
     const delta = end.rank - start.rank;
     const dir = Math.sign(delta) || 1;
     const far = Math.abs(delta) > 1;
-    const paint = lineageLinkPaint(Math.abs(delta), link.match);
+    const paint = lineageLinkPaint(Math.abs(delta), link.coverage?.some(c => c.status === "partial") ? "partial" : link.match);
     const gaps = spans(link.gaps, dir);
     const step = spacing.routeSpacing;
     for (let retry = 0; retry <= 1; retry++) {
@@ -129,7 +134,7 @@ function route(plan: ReturnType<typeof place>, links: DirectLink[]) {
       accepted.push(candidate);
       for (const [key, value] of used) ports.set(key, value);
       if (far) bottom = y + spacing.gapMinBlock;
-      return [{ id, points, paint, gaps, unresolved, flow: link.flow, remove: link.remove, far }];
+      return [{ id, points, paint, gaps, unresolved, flow: link.flow, remove: link.remove, far, ...(link.coverage?.length ? {coverage:link.coverage} : {}) }];
     }
     omitted.push(ordinal);
     return [];
@@ -168,9 +173,11 @@ function drawRoute(r: ReturnType<typeof route>["routes"][number]) {
     const angle = far ? -90 : q.x < before.x ? 180 : 0;
     out += `<path transform="translate(${q.x} ${q.y}) rotate(${angle})" d="M0 0L-12 -6V6Z" fill="${ink}"/>`;
   }
+  const symbols = r.coverage?.map(item =>
+    `<tspan fill="${coverageStyles[item.status].ink}"> ${coverageStyles[item.status].glyph}</tspan>`).join("") ?? "";
   const mark = r.remove ? `<tspan fill="${red}"> ×</tspan>` : "";
   const labelX = far ? p.x + dir*48 : p.x + dir*24;
-  return `<g data-link="${r.id}">${out}<text x="${labelX}" y="${y-6}" text-anchor="middle" font-size="14">${r.id}${mark}</text></g>`;
+  return `<g data-link="${r.id}">${out}<text x="${labelX}" y="${y-6}" text-anchor="middle" font-size="14">${r.id}${mark}${symbols}</text></g>`;
 }
 
 /** Supply the record scope only when embedding the drawing beside its HTML records. */
