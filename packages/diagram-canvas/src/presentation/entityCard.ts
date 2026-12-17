@@ -393,6 +393,9 @@ const PAINTS: Readonly<Record<EntityCardVariant, EntityCardPaint>> = {
 };
 
 export interface EntityCardPaintOptions {
+  /** Omit decorative controls on a read-only export. */
+  readonly static?: boolean;
+  readonly overflowLabel?: (count: number) => string;
   /** Defaults to `erd-crowsfoot`: the notation the ERD figure opens with. */
   readonly variant?: EntityCardVariant;
 }
@@ -423,6 +426,7 @@ export function renderEntityCardSvg(
   const headerRule = `<path data-entity-card-header-rule="" d="M0 ${model.headerHeight}H${width}" stroke="${paint.border}" stroke-width="${paint.strokeWidth}"/>`;
   const baseline = (size: number) => Math.round(model.headerHeight / 2 + size * 0.4);
   const foldEnd = model.width - inset - t.padding;
+  const overflow = (count: number) => options.overflowLabel?.(count) ?? '+' + count + ' more';
   const head =
     headerRule +
     text(
@@ -439,12 +443,12 @@ export function renderEntityCardSvg(
           baseline(t.fontSize),
           ` data-entity-card-kind="" font-size="${t.fontSize}" text-anchor="end"`
         )) +
-    text(
+    (options.static ? '' : text(
       model.collapsed ? '+' : '−',
       foldEnd,
       baseline(t.titleFontSize),
       ` data-entity-card-fold="" font-size="${t.titleFontSize}" text-anchor="end"`
-    );
+    ));
 
   let rows = '';
   // One cursor walks the row lattice, so a subtype row (which owns its own rows)
@@ -508,7 +512,7 @@ export function renderEntityCardSvg(
       return;
     }
     rows += `<g data-entity-card-row="overflow" data-row-hidden-count="${row.hiddenCount}">`;
-    rows += text(`+${row.hiddenCount} more`, t.padding, base, ` data-entity-card-overflow=""`);
+    rows += text(overflow(row.hiddenCount), t.padding, base, ` data-entity-card-overflow=""`);
     rows += '</g>';
   });
 
@@ -533,7 +537,7 @@ export function renderEntityCardSvg(
         ]
           .filter((part) => part !== '')
           .join(' › ');
-      return `+${row.hiddenCount} more`;
+      return overflow(row.hiddenCount);
     })
   ].join(' · ');
 
