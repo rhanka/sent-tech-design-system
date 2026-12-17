@@ -1,6 +1,7 @@
 import {
   createProfilePainterBridge,
   hasProfilePainter,
+  profilePainterExportProblems,
   registerProfilePainter,
   type ProfilePainterBridge,
   type ProfilePainterKey,
@@ -44,9 +45,13 @@ function registerFactory<K extends ProfilePainterKey>(
   register: <P extends ProfilePainterKey>(painterKey: P, painter: ProfilePainterMap[P]) => void,
 ): void {
   if (typeof factory !== "function") throw new Error(`Invalid painter factory "${key}"`);
-  const painter = (factory as PainterFactory<K>)(getBridge());
-  if (painter === null || typeof painter !== "object") throw new Error(`Empty painter "${key}"`);
-  register(key, painter);
+  const painter: unknown = (factory as PainterFactory<K>)(getBridge());
+  // A chunk that loads with the wrong shape (stale cache, half-deployed kit)
+  // fails here so the mount degrades that one diagram instead of throwing a
+  // TypeError from the first missing method and losing the whole dossier.
+  const problems = profilePainterExportProblems(key, painter);
+  if (problems.length > 0) throw new Error(`Invalid painter "${key}": ${problems.join(", ")}`);
+  register(key, painter as ProfilePainterMap[K]);
 }
 
 /** Offline loader: reads embedded factories only; never triggers dynamic import. */

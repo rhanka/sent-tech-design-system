@@ -140,11 +140,12 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node packages/elements/tests/browser/chromium-suite.mjs
-      # The six lazy-painter scenarios: the built kit under a strict CSP in
+      # The eight lazy-painter scenarios: the built kit under a strict CSP in
       # HTTP mode, then the standalone file:// artifact assembled from the
       # same built chunks (healthy, missing painter chunk/factory, throwing
-      # factory). jsdom runs neither the kit's dynamic import nor a real
-      # file:// page, so these were local checks only until now.
+      # factory, wrong-shape painter chunk/factory). jsdom runs neither the
+      # kit's dynamic import nor a real file:// page, so these were local
+      # checks only until now.
       - name: Run lazy profile painter scenarios (HTTP and offline)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}

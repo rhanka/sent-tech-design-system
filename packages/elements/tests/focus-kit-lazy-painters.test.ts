@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { baseDigest, canonicalJson } from "@sentropic/focus/editing";
 import { renderHtml } from "@sentropic/focus";
 import { assertFocusDocument } from "@sentropic/focus/validate";
-import type { ProfilePainterKey } from "@sentropic/diagram-canvas/profile-painters";
+import { createProfilePainterBridge, type ProfilePainterKey } from "@sentropic/diagram-canvas/profile-painters";
 import { collectDossierProfilePainters, PROFILE_PAINTER_KEYS } from "../src/focus-diagrams/profile-painters.js";
 import { resolveDossierScene } from "../src/focus-diagrams/diagram-source.js";
 import { renderDossierDiagramSvg } from "../src/ports/diagram-svg.js";
@@ -479,6 +479,21 @@ describe("Focus kit lazy profile painters", () => {
   });
 });
 
+/**
+ * Instantiate the built painter chunks through the shipped bridge, exactly like
+ * the kit does at runtime, so the loader tests exercise real painter shapes.
+ */
+async function builtPainterShapes(): Promise<Record<ProfilePainterKey, Record<string, unknown>>> {
+  const bridge = createProfilePainterBridge();
+  const shapes = await Promise.all(PROFILE_PAINTER_KEYS.map(async (key) => {
+    const mod = await import(
+      /* @vite-ignore */ pathToFileURL(join(KIT_DIR, "renderer", "painters", `${key}.js`)).href
+    ) as { readonly default: (value: unknown) => Record<string, unknown> };
+    return [key, mod.default(bridge)] as const;
+  }));
+  return Object.fromEntries(shapes) as Record<ProfilePainterKey, Record<string, unknown>>;
+}
+
 function companionOptions(doc: unknown) {
   const views = buildDossierViews(doc, {});
   if (views === undefined) return {};
@@ -521,6 +536,7 @@ describe("Focus kit painter loader failure isolation and mixed-profile E2E", () 
     const registered = new Map<ProfilePainterKey, unknown>();
     const importSpy = vi.fn();
     const { doc } = getMixed();
+    const shapes = await builtPainterShapes();
     const result = await ensureDossierProfilePainters(doc, undefined, {
       mode: "offline",
       hasPainter: (key) => registered.has(key),
@@ -529,13 +545,13 @@ describe("Focus kit painter loader failure isolation and mixed-profile E2E", () 
       },
       getEmbeddedFactories: () =>
         ({
-          archimate: () => ({ ok: "archimate" }),
+          archimate: () => shapes.archimate,
           // erd intentionally missing
           process: () => {
             throw new Error("process factory exploded");
           },
-          sequence: () => ({ ok: "sequence" }),
-          state: () => ({ ok: "state" }),
+          sequence: () => shapes.sequence,
+          state: () => shapes.state,
         }) as never,
       importChunk: importSpy,
     });
@@ -556,6 +572,7 @@ describe("Focus kit painter loader failure isolation and mixed-profile E2E", () 
     const registered = new Map<ProfilePainterKey, unknown>();
     const requested: string[] = [];
     const { doc } = getMixed();
+    const shapes = await builtPainterShapes();
     const result = await ensureHttpProfilePainters(doc, undefined, {
       hasPainter: (key) => registered.has(key),
       registerPainter: (key, painter) => {
@@ -574,7 +591,8 @@ describe("Focus kit painter loader failure isolation and mixed-profile E2E", () 
             },
           };
         }
-        return { default: () => ({ ok: specifier }) };
+        const key = specifier.slice("./painters/".length, -".js".length) as ProfilePainterKey;
+        return { default: () => shapes[key] };
       },
     });
 
@@ -618,6 +636,7 @@ describe("Focus kit painter loader failure isolation and mixed-profile E2E", () 
 
   it("degrades only the diagram whose painter chunk failed (offline and HTTP modes) while rendering the rest of the dossier", async () => {
     const { doc, opts } = getMixed();
+    const shapes = await builtPainterShapes();
 
     const offlineRegistered = new Map<ProfilePainterKey, unknown>();
     const offlineResult = ensureOfflineProfilePainters(doc, opts.views, {
@@ -627,11 +646,11 @@ describe("Focus kit painter loader failure isolation and mixed-profile E2E", () 
       },
       getEmbeddedFactories: () =>
         ({
-          archimate: () => ({ ok: true }),
+          archimate: () => shapes.archimate,
           // erd missing offline
-          process: () => ({ ok: true }),
-          sequence: () => ({ ok: true }),
-          state: () => ({ ok: true }),
+          process: () => shapes.process,
+          sequence: () => shapes.sequence,
+          state: () => shapes.state,
         }) as never,
     });
 
@@ -644,7 +663,8 @@ describe("Focus kit painter loader failure isolation and mixed-profile E2E", () 
       getEmbeddedFactories: () => undefined,
       importChunk: async (specifier) => {
         if (specifier === "./painters/erd.js") throw new Error("HTTP 404 for erd.js");
-        return { default: () => ({ ok: true }) };
+        const key = specifier.slice("./painters/".length, -".js".length) as ProfilePainterKey;
+        return { default: () => shapes[key] };
       },
     });
 
@@ -673,6 +693,84 @@ describe("Focus kit painter loader failure isolation and mixed-profile E2E", () 
       expect(alert?.textContent).toContain("Order data model");
       expect(alert?.textContent).toContain("erd");
       expect(degraded?.querySelector("svg")).toBeNull();
+
+      for (const id of ["diagram-1", "diag-archimate", "diag-process", "diag-sequence", "diag-state"]) {
+        const fig = host.querySelector(`[data-st-diagram="${id}"]`);
+        expect(fig?.querySelector("[data-st-diagram-error]"), `${label}: ${id} must not be degraded`).toBeNull();
+        expect(fig?.querySelector("svg"), `${label}: healthy diagram ${id} must paint its SVG`).not.toBeNull();
+      }
+    }
+  }, 30_000);
+
+  it("treats a wrong-shape painter chunk as failed and degrades only its diagram", async () => {
+    const { doc, opts } = getMixed();
+    const shapes = await builtPainterShapes();
+    // Yesterday's cached chunk: it loads and its factory runs, but the export
+    // the current renderer calls is not there (and neither are the others).
+    const shortErd = { ...shapes.erd };
+    delete shortErd.renderErdCardSvg;
+    delete shortErd.renderErdTable;
+
+    const offlineRegistered = new Map<ProfilePainterKey, unknown>();
+    const offlineResult = ensureOfflineProfilePainters(doc, opts.views, {
+      hasPainter: (key) => offlineRegistered.has(key),
+      registerPainter: (key, painter) => {
+        offlineRegistered.set(key, painter);
+      },
+      getEmbeddedFactories: () =>
+        ({
+          archimate: () => shapes.archimate,
+          erd: () => shortErd,
+          process: () => shapes.process,
+          sequence: () => shapes.sequence,
+          state: () => shapes.state,
+        }) as never,
+    });
+
+    const httpRegistered = new Map<ProfilePainterKey, unknown>();
+    const httpResult = await ensureHttpProfilePainters(doc, opts.views, {
+      hasPainter: (key) => httpRegistered.has(key),
+      registerPainter: (key, painter) => {
+        httpRegistered.set(key, painter);
+      },
+      getEmbeddedFactories: () => undefined,
+      importChunk: async (specifier) => {
+        const key = specifier.slice("./painters/".length, -".js".length) as ProfilePainterKey;
+        return { default: () => (key === "erd" ? {} : shapes[key]) };
+      },
+    });
+
+    expect(offlineResult.loaded).toEqual(["archimate", "process", "sequence", "state"]);
+    expect([...offlineResult.failed.keys()]).toEqual(["erd"]);
+    expect(offlineResult.failed.get("erd")?.message).toMatch(/renderErdCardSvg/);
+    expect(offlineRegistered.has("erd")).toBe(false);
+
+    expect(httpResult.loaded).toEqual(["archimate", "process", "sequence", "state"]);
+    expect([...httpResult.failed.keys()]).toEqual(["erd"]);
+    expect(httpResult.failed.get("erd")?.message).toMatch(/layoutErd/);
+    expect(httpRegistered.has("erd")).toBe(false);
+
+    for (const [label, failedPainters] of [
+      ["offline", offlineResult.failed],
+      ["http", httpResult.failed],
+    ] as const) {
+      const host = document.createElement("div");
+      document.body.append(host);
+      const dossier = mountDossier(host);
+      cleanups.push(() => dossier.destroy());
+
+      const ready = vi.fn();
+      host.addEventListener("st-dossier-ready", ready);
+
+      dossier.render(doc, { ...opts, failedPainters });
+
+      expect(ready, `${label}: st-dossier-ready must still fire`).toHaveBeenCalledOnce();
+      expect(host.querySelector("header h1")?.textContent).toBe(doc.title);
+      expect(host.textContent).not.toContain("The dossier could not be loaded.");
+
+      const alert = host.querySelector('[data-st-diagram="diag-erd"] [data-st-diagram-error="diag-erd"][role="alert"]');
+      expect(alert, `${label}: the wrong-shape chunk must degrade its own diagram`).not.toBeNull();
+      expect(alert?.getAttribute("data-st-failed-painters")).toBe("erd");
 
       for (const id of ["diagram-1", "diag-archimate", "diag-process", "diag-sequence", "diag-state"]) {
         const fig = host.querySelector(`[data-st-diagram="${id}"]`);
