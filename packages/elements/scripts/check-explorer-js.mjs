@@ -165,10 +165,12 @@ async function verify(dir) {
   console.error(dir,manifest.variants.preview.html);
 }
 
-// The licensing guard also inventories a source-only tree with no build
-// output. Check the shipped bytes there. Real packs always require dist.
+// Licensing inventories every workspace, even on shards that only restored
+// an unrelated Elements dist from cache. Check the committed bytes there.
+// Real packs and publishes always require the full build, even with the flag.
 const inventory = process.env.npm_lifecycle_event === "prepack" &&
-  process.env.npm_config_dry_run === "true" && !existsSync(join(root,"dist"));
+  process.env.npm_command === "pack" && process.env.npm_config_dry_run === "true" &&
+  (process.env.SENTROPIC_LICENSE_INVENTORY === "1" || !existsSync(join(root,"dist")));
 if (inventory) {
   const fixture = join(root,"fixtures/ontology-explorer");
   const html = read(join(fixture,"preview.html"));
@@ -178,6 +180,7 @@ if (inventory) {
   assert.deepEqual(bytes(source[1]),preview.js);
   assert.deepEqual(bytes(html.match(/<style>([\s\S]*?)<\/style>/)[1]),preview.css);
   assert.equal(checkBudgets(preview,html,source[1]),preview.gzip6);
+  console.error("Explorer pack inventory verified preview.html against the AST policy, manifest and budgets");
 } else {
   await verify(root);
 }

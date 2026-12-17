@@ -81,6 +81,9 @@ function packedFileLists(rootDir, names) {
   for (const name of names) args.push("-w", name);
   const result = spawnSync("npm", args, {
     cwd: rootDir,
+    // Other shards may have restored stale dists for unselected workspaces.
+    // Identify this file inventory to prepack hooks without disabling them.
+    env: { ...process.env, SENTROPIC_LICENSE_INVENTORY: "1" },
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
   });
