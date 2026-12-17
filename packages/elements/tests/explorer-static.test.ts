@@ -1,3 +1,4 @@
+import { digestOfPreimage } from "@sentropic/diagram-canvas/explorer-bridge";
 import { describe, expect, it } from "vitest";
 import { prepareExplorer, renderEntityCard, renderHoverCard } from "../src/explorer-static/index.js";
 import { readLineage } from "../src/explorer-static/read.js";
@@ -92,5 +93,87 @@ describe("static explorer", () => {
     expect(JSON.parse(preview.data).records[0].label).toBe(label);
     expect(plain.html).toContain(plan.svg);
     expect(() => prepareExplorer(doc,{scope:"bad]"})).toThrow();
+  });
+});
+
+describe("M2 projection into the m1 drawing", () => {
+  it("retains the badge order, mandatory flag and source pointers after a malformed field", () => {
+    const attrs = [
+      {id:"x",name:"Key",pk:true,uk:true,nullable:false,mandatory:true,keyGroup:"A",keyOrdinal:0,
+        fk:{entityId:"a",attributeId:"value"}},
+      {id:"y",name:"Optional",fk:{entityId:"a.1",attributeId:"value"}},
+    ];
+    const input = {...doc,entities:[{...entities[0],attributes:[null,...attrs]},
+      {...entities[1],attributes:[{id:"value",name:"Target"}]}]};
+    const plan = prepareExplorer(input,{format:"m1"});
+    expect(plan.diagnostics).toContainEqual(expect.objectContaining({
+      code:"ownership-conflict",source:"contract",severity:"error",path:"/entities/0/attributes/2/fk",
+    }));
+    expect(plan.render().html).toContain("Key<br>Mandatory");
+    expect(plan.render().html).toContain("PK FK UK NN");
+    expect(plan.svg).toContain("PK/FK/UK/NN");
+    expect(readLineage(input).records[0]?.fields[1]?.badges).toEqual([]);
+  });
+
+  it("keeps untrusted map keys out of visible warnings while preserving escaped machine paths", () => {
+    const plan = prepareExplorer({...doc,hover:{"secret~/key":payload}});
+    expect(plan.diagnostics).toContainEqual(expect.objectContaining({path:"/hover/secret~0~1key",code:"hover-invalid"}));
+    expect(plan.render().html).not.toContain("secret");
+  });
+
+  it("requires an independent source binding and lists each declaration without executing its text", () => {
+    const gaps = Array.from({length:15},(_,i) => ({
+      id:"g"+i,ref:"a.1",fromLevel:1,toLevel:1,status:"source-gap",scope:"Sector "+i,sourceRef:"<script>Sheet "+i,
+    }));
+    const contract = {name:"register",version:"1.0.0",gapsSha256:digestOfPreimage(gaps)};
+    const gapManifest = {contract,documentSha256:digestOfPreimage(doc)};
+    const options = {gaps:{contract,gaps},gapManifest};
+    const plan = prepareExplorer(doc,options);
+    expect(plan.diagnostics).toEqual([]);
+    expect(plan.svg).toContain("Missing source (15)");
+    expect(plan.svg).not.toContain("feedback-error");
+    const {html} = renderEntityCard(doc,"a.1",options);
+    expect(html).not.toContain("<script>");
+    expect(html.match(/Within level 1/g)).toHaveLength(15);
+    expect(html).toContain("Sector 14 · &lt;script&gt;Sheet 14");
+    for (const refused of [prepareExplorer(doc,{gaps:options.gaps}),prepareExplorer({...doc,title:"Changed"},options)]) {
+      expect(refused.diagnostics[0]?.code).toBe("gap-revision");
+      expect(refused.render().html).not.toContain("Sheet 14");
+      expect(refused.svg).toBe(prepareExplorer(doc).svg);
+    }
+  });
+});
+
+describe("companion link annotations", () => {
+  const input = {...doc,lineage:{...lineage,links:[{...lineage.links[0],match:"interpreted"}]}};
+  const rows = ["partial","source-gap","n-a","not-covered"].map((status,i) => ({
+    id:"g"+i,status,ref:"r",fromLevel:1,toLevel:i === 3 ? 1 : 3,
+  }));
+  function bind(source:unknown,gaps:unknown[]) {
+    const contract = {name:"sample",version:"1.0.0",gapsSha256:digestOfPreimage(gaps)};
+    return {gaps:{contract,gaps},gapManifest:{contract,documentSha256:digestOfPreimage(source)}};
+  }
+
+  it("pairs each glyph with a visible legend entry only for bound companions", () => {
+    const plan = prepareExplorer(input,bind(input,rows));
+    for (const mode of ["static","control","preview"] as const) {
+      const legend = plan.render(mode).html.match(/<div class="legend">[\s\S]*?<\/div>/)![0];
+      for (const text of ["···· Partial","/// ? Missing source","— Not applicable","─┤ ├─ Not covered"])
+        expect(legend).toContain(text);
+    }
+    expect(prepareExplorer(input).render().html).not.toContain("/// ? Missing source");
+  });
+
+  it("keeps the interpreted ledger swatch alongside partial coverage", () => {
+    const {ledger} = prepareExplorer(input,bind(input,rows)).render();
+    expect(ledger).toContain('class="swatch dashed');
+    expect(ledger).toContain("···· Partial");
+  });
+
+  it("shows bound coverage on a standalone card", () => {
+    const source = {id:doc.id,title:doc.title,$contract:doc.$contract,entities};
+    const result = renderEntityCard(source,"a.1",bind(source,[{...rows[1],ref:"a.1",toLevel:1}]));
+    expect(result.diagnostics).toEqual([]);
+    expect(result.html).toContain("/// ? Missing source (1)");
   });
 });

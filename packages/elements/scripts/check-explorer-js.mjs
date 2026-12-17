@@ -69,8 +69,7 @@ function checkBudgets(parts,html,js) {
 const reverse = v => Array.isArray(v) ? v.map(reverse) : v && typeof v === "object"
   ? Object.fromEntries(Object.entries(v).reverse().map(([k,val]) => [k,reverse(val)])) : v;
 
-function checkOrder(prepareExplorer) {
-  // Integer-like IDs must follow the arrays, including inside one band.
+function numericCases() {
   const rows = [{id:"10",label:"Ten"},{id:"2",label:"Two"},{id:"a",label:"Last"}];
   const build = order => ({
     ...document,hover:{},
@@ -80,9 +79,13 @@ function checkOrder(prepareExplorer) {
       ...row,label:"Edge "+row.label,fromId:row.id,toId:"10",
     }))},
   });
+  return [rows,[rows[1],rows[0],rows[2]]].map(order => ({ order, input: build(order) }));
+}
+
+function checkOrder(prepareExplorer) {
+  // Integer-like IDs must follow the arrays, including inside one band.
   const drawings = [];
-  for (const order of [rows,[rows[1],rows[0],rows[2]]]) {
-    const input = build(order);
+  for (const { order, input } of numericCases()) {
     const plan = prepareExplorer(input);
     const {html,svg,data,ledger} = plan.render("preview");
     assert.equal(prepareExplorer(reverse(input)).render("preview").html,html);
@@ -100,14 +103,74 @@ function checkOrder(prepareExplorer) {
   assert.notEqual(drawings[0],drawings[1]);
 }
 
+// Captured from be897b03b before replacing the reader. Compare actual bytes
+// across fresh module graphs, then pin the digest independently of both runs.
+function overlap(prepareExplorer) {
+  const valid = structuredClone(document);
+  delete valid.entities[0].slideRefs[0].href;
+  return [{input:valid,gaps}, ...numericCases()].map(test => {
+    const plan = prepareExplorer(test.input,{gaps:test.gaps});
+    return [plan.geometry,plan.svg,plan.render("control").svg];
+  });
+}
+if (process.argv[2] === "--overlap") {
+  const { prepareExplorer } = await import(process.argv[3]);
+  writeFileSync(1, JSON.stringify(overlap(prepareExplorer)));
+  process.exit(0);
+}
+
 async function verify(dir) {
   const fixture = join(dir,"fixtures/ontology-explorer");
   const dist = join(dir,"dist/explorer-static");
   const modules = readdirSync(dist).filter(f => !/\.map$|\.d\.ts$/.test(f)).sort();
   assert.deepEqual(modules,["controller.js","html.js","index.js","read.js","style.js"]);
+  // TypeScript can infer a direct Core import in declarations even when the
+  // runtime uses the Canvas bridge. Check both parts of the published entry.
+  for (const file of readdirSync(dist).filter(name => /\.(?:js|d\.ts)$/.test(name))) {
+    assert.doesNotMatch(read(join(dist,file)), /@sentropic\/diagram-core\b/, file+" must use the Canvas bridge");
+  }
   const { prepareExplorer } = await import(pathToFileURL(join(dist,"index.js")));
   checkOrder(prepareExplorer);
+  const clean = () => execFileSync(process.execPath, [fileURLToPath(import.meta.url),
+    "--overlap",pathToFileURL(join(dist,"index.js")).href]);
+  const first = clean();
+  assert(first.equals(clean()));
+  assert.equal(first.toString(),JSON.stringify(overlap(prepareExplorer)));
+  assert.deepEqual(JSON.parse(first).map(parts => parts.map(sha)), [
+    [
+      "a5aff8e94035c7ade361b44b96b81889db3b297d1e35d3000a7631e05ff8e158",
+      "a7101f1f894dccc23aed12042cf75f90a499ce786f9261244d376806ecfbeaab",
+      "bae4dbd5cbae78820c4932d134ba3fe849f82a89d1ccf688ba13c3941a546471"
+    ],
+    [
+      "1a4a861e13e40100657a04d47a0f9fe0362f7f2c08c9c282bd9b2cc5e0a62bc2",
+      "6621d29447f816ce28421cf4cd45a745da3b57dd9a24886aaa1f18e6ee8658b4",
+      "b66e4e18c0ba24a01bf2f78364b4706ea5deafc8b15f04b92bfc2fd916f6936a"
+    ],
+    [
+      "4a53541651b10c83e389aa0746e9c6836a0ccfb9897720ea2c813df762c8fb29",
+      "0f4a965bca1b58b3c2c347114dd1086c4d59e5fe542184a876cefa45becd6bfd",
+      "f662412fe9af14d90d2d0333d8d3b5ab00dcd595f56afbe16ae24f47cf5cd4bf"
+    ]
+  ]);
   const plan = prepareExplorer(document,{gaps,operator:true});
+  const sample = await import("./explorer-companion.mjs");
+  const covered = prepareExplorer(sample.document,sample.options);
+  assert.deepEqual(covered.warnings.map(w => [w.code,w.path]),[["link-blocked","/entities/0/slideRefs/0/href"]]);
+  assert.equal(covered.manifest.documentSha256,sample.options.gapManifest.documentSha256);
+  assert.match(covered.svg,/Missing source \(2\)/);
+  const interpreted = covered.svg.match(/<g data-link="2">.*?<\/g>/)[0];
+  assert.match(interpreted,/<path [^>]*stroke-dasharray="8 6"/);
+  assert.match(interpreted,/stroke-dasharray="2 5".*···· Partial/);
+  assert.match(covered.svg,/<g data-link="4">.*?v10M[^"]+v10"[^>]*feedback-error/);
+  for (const mode of ["static","control","preview"]) {
+    const output = covered.render(mode);
+    checkHTML(output.html,mode,"companion-"+mode);
+    assert.equal(output.js,plan.render(mode).js);
+    limit(Buffer.byteLength(output.html),"html");
+    limit(Buffer.byteLength(output.css),"css");
+    assert.match(output.html,/Within level 1 · North · Observations · Sheet 4/);
+  }
   const secondLink = plan.svg.match(/<g data-link="2">.*?<\/g>/)[0];
   const gap = plan.svg.match(/<g data-link="4">.*?<\/g>/)[0];
   assert.match(secondLink,/M176 228V516H1008V444.*>2<\/text>/);

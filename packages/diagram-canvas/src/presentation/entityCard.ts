@@ -24,6 +24,7 @@
  * `<title>` so a cut is never silent.
  */
 import type { LineMeasurer } from '../layout/measure.js';
+import { coverageStyles, type LineageCoverage } from "./lineageCoverage.js";
 import { ellipsizeErdText, erdTextWidth, escapeErdXml, fitErdTitle } from './erd.js';
 import { ONTOLOGY_CARD_GEOMETRY } from './ontologySpacing.generated.js';
 
@@ -91,6 +92,7 @@ export type EntityCardRow =
 export interface EntityCardModel {
   readonly title: string;
   readonly kindLabel?: string;
+  readonly coverage?: readonly LineageCoverage[];
   readonly width: number;
   readonly height: number;
   readonly headerHeight: number;
@@ -147,6 +149,7 @@ export type EntityCardInputRow =
 export interface EntityCardInput {
   readonly title: string;
   readonly kindLabel?: string;
+  readonly coverage?: readonly LineageCoverage[];
   /** Card frame width in world units; defaults to the ERD nominal frame. */
   readonly width?: number;
   /**
@@ -329,12 +332,14 @@ export function measureEntityCard(
     rows.push({ kind: 'overflow', hiddenCount: hiddenByWindow });
   }
 
+  const coverage = input.collapsed ? undefined : input.coverage;
   const height =
-    headerHeight +
+    headerHeight + (coverage?.length ?? 0) * ENTITY_CARD_GEOMETRY.rowHeight +
     rows.reduce((total, row) => total + entityCardRowHeight(row), 0);
 
   return {
     title: input.title,
+    ...(coverage?.length ? {coverage} : {}),
     ...(input.kindLabel === undefined ? {} : { kindLabel: input.kindLabel }),
     width,
     height,
@@ -522,6 +527,12 @@ export function renderEntityCardSvg(
     rows += '</g>';
   });
 
+  const summary = (model.coverage ?? []).map(({status,count},i) => {
+    const {glyph,label,ink} = coverageStyles[status];
+    const line = `${glyph} ${label} (${count})`;
+    rows += text(line, t.padding, cursor + i * t.rowHeight + 17, ` fill="${ink}" font-size="16"`);
+    return line;
+  });
   const body = `<g data-entity-card-body="" transform="translate(${inset} ${inset})">${band}${head}${rows}</g>`;
   // The left accent closes the card: painted over the body so stripes and rules
   // never interrupt it, exactly like the r7 card's `border-left`.
@@ -544,7 +555,8 @@ export function renderEntityCardSvg(
           .filter((part) => part !== '')
           .join(' › ');
       return overflow(row.hiddenCount);
-    })
+    }),
+    ...summary
   ].join(' · ');
 
   return (
