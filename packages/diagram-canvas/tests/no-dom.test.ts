@@ -186,7 +186,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
   });
 
   it("declares exactly one dependency, and no dependency of any other kind", () => {
-    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.20.0" });
+    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.21.0" });
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
@@ -256,11 +256,12 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["packages/elements", "0.22.0", "elements", "Narrow two-up in zones and nested subgraphs", "Narrow two-up in zones and nested subgraphs"],
       ["packages/components-svelte", "0.73.0", "svelte", "Icon-first buttons", "Icon-first buttons"],
       ["packages/components-vue", "0.67.0-next.0", "vue", "Icon-first buttons", "Icon-first buttons"],
+      ["packages/diagram-core", "0.21.0", "diagram-core", "Ontology Explorer M2", "Ontology Explorer M2"],
       ["packages/diagram-codecs", "0.10.0", "diagram-codecs", "Namespace-aware Office SVG import security guard", "Namespace-aware Office SVG import security guard"],
       ["packages/dataviz-svelte", "0.8.0", "dataviz-svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
       ["packages/dataviz-vue", "0.11.0-next.0", "dataviz-vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
     ] as const;
-    const [canvas, elements, svelte, vue] = releases.map(([, version]) => version);
+    const [canvas, elements, svelte, vue, core] = releases.map(([, version]) => version);
     for (const [path, version, tag, changelogTitle, guideTitle] of releases) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
       expect(workspace.version, path).toBe(version);
@@ -273,6 +274,9 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       expect(guide).toContain(`${tag}-v${version}`);
     }
     const pins = [
+      ["apps/docs", "dependencies", "@sentropic/diagram-core", core],
+      ["packages/diagram-canvas", "dependencies", "@sentropic/diagram-core", core],
+      ["packages/elements", "dependencies", "@sentropic/diagram-core", core],
       ["apps/docs", "dependencies", manifest.name, canvas],
       ["apps/docs", "dependencies", "@sentropic/design-system-svelte", svelte],
       ["apps/docs", "dependencies", "@sentropic/design-system-vue", vue],
