@@ -153,7 +153,21 @@ function drawRoute(r: ReturnType<typeof route>["routes"][number]) {
   const dir = Math.sign(q.x - p.x) || 1;
   const y = far ? before.y : p.y;
   let out = "";
-  if (far) {
+  // A companion identifies a link, never a set of skipped ranks. Cut its
+  // clear horizontal run once. Same-level declarations stay on the owner.
+  const cut = !unresolved && !r.gaps.length && r.coverage?.some(c => c.status === "not-covered" && c.spansLevels);
+  if (cut) {
+    const a = far ? points[1]! : p;
+    const b = points[far ? 2 : 1]!;
+    const centre = (a.x + b.x) / 2;
+    const side = Math.sign(b.x - a.x);
+    const l = centre - side * 6, h = centre + side * 6;
+    const left = centre - side * 16, right = centre + side * 16;
+    out += path(`M${p.x} ${p.y}V${y}H${left}`);
+    out += path(`M${left} ${y}H${l}M${h} ${y}H${right}`, red);
+    out += path(`M${l} ${y-5}v10M${h} ${y-5}v10`, red, "");
+    out += path(`M${right} ${y}L` + points.slice(far ? 2 : 1).map(v => `${v.x} ${v.y}`).join("L"));
+  } else if (far) {
     let run = `M${p.x} ${p.y}V${y}`;
     for (const { x1, x2 } of r.gaps) {
       const centre = (x1 + x2) / 2;
@@ -173,11 +187,12 @@ function drawRoute(r: ReturnType<typeof route>["routes"][number]) {
     const angle = far ? -90 : q.x < before.x ? 180 : 0;
     out += `<path transform="translate(${q.x} ${q.y}) rotate(${angle})" d="M0 0L-12 -6V6Z" fill="${ink}"/>`;
   }
-  const symbols = r.coverage?.map(item =>
+  const symbols = r.coverage?.filter(item => !(cut && item.status === "not-covered")).map(item =>
     `<tspan fill="${coverageStyles[item.status].ink}"> ${coverageStyles[item.status].glyph}</tspan>`).join("") ?? "";
   const mark = r.remove ? `<tspan fill="${red}"> ×</tspan>` : "";
   const labelX = far ? p.x + dir*48 : p.x + dir*24;
-  return `<g data-link="${r.id}">${out}<text x="${labelX}" y="${y-6}" text-anchor="middle" font-size="14">${r.id}${mark}${symbols}</text></g>`;
+  const title = r.coverage?.length ? "<title>"+r.coverage.map(c => coverageStyles[c.status].label).join(" · ")+"</title>" : "";
+  return `<g data-link="${r.id}">${title}${out}<text x="${labelX}" y="${y-6}" text-anchor="middle" font-size="14">${r.id}${mark}${symbols}</text></g>`;
 }
 
 /** Supply the record scope only when embedding the drawing beside its HTML records. */

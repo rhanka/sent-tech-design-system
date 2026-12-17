@@ -7,9 +7,14 @@ export const coverageStyles = {
   "n-a": { glyph:"—", label:"Not applicable", ink:"var(--st-semantic-text-secondary,#475569)" },
 };
 
-export interface LineageCoverage { status: ExplorerGap["status"]; count: number }
+export interface LineageCoverage { status: ExplorerGap["status"]; count: number; spansLevels: boolean }
 export function lineageCoverage(gaps: readonly ExplorerGap[]): LineageCoverage[] {
-  const counts = new Map<ExplorerGap["status"],number>();
-  for (const { status } of gaps) counts.set(status,(counts.get(status) ?? 0)+1);
-  return Array.from(counts,([status,count]) => ({status,count}));
+  const totals = new Map<ExplorerGap["status"],LineageCoverage>();
+  for (const { status, fromLevel, toLevel } of gaps) {
+    const item = totals.get(status) ?? { status,count:0,spansLevels:false };
+    item.count++;
+    item.spansLevels ||= fromLevel !== toLevel;
+    totals.set(status,item);
+  }
+  return [...totals.values()];
 }

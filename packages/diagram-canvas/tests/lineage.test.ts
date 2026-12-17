@@ -42,3 +42,13 @@ it("measures status totals below the card and keeps absent evidence out of error
   expect(result.svg).toContain('stroke-dasharray="2 5"');
   expect(result.svg).not.toContain("feedback-error");
 });
+
+it("cuts a declared inter-level defect once and keeps same-level evidence on its owner", () => {
+  for (const link of [near,far]) {
+    const gap = {id:"g",ref:"r",fromLevel:1,toLevel:2,status:"not-covered"} as const;
+    const render = (toLevel:number) => prepareLineage(columns,[{...link,coverage:lineageCoverage([{...gap,toLevel}])}]).svg;
+    expect(render(2)).toMatch(/v10M[^"]+v10"[^>]*feedback-error/);
+    expect(render(1)).not.toContain("v10M");
+    expect(render(1)).toContain("─┤ ├─");
+  }
+});
