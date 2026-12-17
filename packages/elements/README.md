@@ -64,10 +64,16 @@ directive automatically.
 style-src-attr 'unsafe-hashes' 'sha256-wXq2cG6OxHVpXnhG+zCYsNqgC7yckFuExFIqRbuuMLI='
 ```
 
-The build caps the three Focus kit files (HTML shell, JS and CSS) at
-1,437 KiB raw and 385 KiB gzip combined. It measures each file at gzip level 9.
-Dossier JSON, optional companions and their per-dossier fallback images add
-to the assembled file size.
+The build caps the three base Focus kit files (HTML shell, base JS and CSS) at
+1,268 KiB raw and 331 KiB gzip combined, measured at gzip level 9. Profile
+painters (`archimate@2`, `erd@1`, `process@1`/`dataflow@1`, `sequence@1`,
+`state@1`) split into on-demand chunks under `./focus-kit/renderer/painters/`
+with per-profile budgets; standalone offline dossiers embed only the profile
+chunks required by their diagrams. A chunk that loads but does not expose the
+exports its profile painter declares (a stale cache entry, a half-deployed
+update) is treated as failed, so only the diagrams that need it degrade.
+Dossier JSON, optional companions and their per-dossier fallback images add to
+the assembled file size.
 
 ### SVG export
 
@@ -325,5 +331,9 @@ Further reading:
   `@json-render` (not adopted).
 - `tests/browser/chromium-suite.mjs` — the offline Chromium suite: CSP rows,
   P-DATA parity, computed-style parity, lazy-chunk boundary.
+- `tests/browser/focus-kit-lazy-painters.browser.test.mjs` — the eight
+  mixed-profile lazy-painter scenarios: the built kit in HTTP mode and the
+  standalone `file://` artifact, healthy and with a missing, throwing or
+  wrong-shape painter.
 - `catalog.json` / `envelope.json` — the L1 catalogue and envelope schemas
   the validator runs (A2UI v0.9.1).

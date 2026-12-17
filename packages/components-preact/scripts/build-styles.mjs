@@ -12,9 +12,14 @@
 // them by hand, so the baseline cannot drift from it.
 //
 // WHAT IS COMPOSED
-// `BASELINE` lists the two screens and every component they render. Styling
-// more of the port is a follow-up, not a promise this file makes: the package
-// README states exactly which components carry CSS.
+// Every component the package exports, not just the ones a screen happens to
+// render: `coverage()` reads the value exports of `src/index.ts`, keeps the
+// ones with a Svelte baseline of that name, and composes them — `BASELINE`
+// first, in the cascade order above, then the rest in name order. A consumer
+// importing `Accordion` alone therefore gets its rules, which is what the
+// stylesheet of every other port already promises. `tests/packaging/` fails the
+// build when an exported component has no rule here and is not listed in
+// `NO_OWN_CSS` with its reason.
 //
 // One block is NOT composed: `PORT_RULES` closes the file and carries the few
 // rules a ported component needs and the Svelte baseline cannot express, all of
@@ -55,6 +60,66 @@ export const BASELINE = [
   "ListReportPage",
   "ObjectPage",
 ];
+
+// Components the package exports without component CSS of their own, and why.
+// Both are `Flex` wrappers: the Svelte baseline gives them no `<style>` block
+// because their layout rides an inline `style` object (gap, align, justify,
+// direction), which the port renders the same way. React's and Vue's
+// `styles.css` carry no `.st-inline` / `.st-stack` rule either, so adding one
+// here would be a fifth baseline, not a parity fix. The coverage gate ignores
+// exactly these names and fails on any other export with no rule.
+export const NO_OWN_CSS = {
+  Inline: "Flex wrapper: layout rides inline styles, no <style> block in the Svelte baseline, no rule in React or Vue",
+  Stack: "Flex wrapper: layout rides inline styles, no <style> block in the Svelte baseline, no rule in React or Vue",
+  MenuTriggerButton:
+    "Renders IconButton's markup: its `st-iconButton` classes are styled by the IconButton baseline, which is composed",
+  NavDrawer: "Renders no `st-` class of its own: it positions children that carry their own baselines",
+};
+
+// The value exports of `src/index.ts`: `export { A, B as C } from "./X.js"`
+// names components, helpers, constants and contexts alike — which of them is a
+// component is answered by the Svelte library, not by this parse.
+export function exportedComponents(dir = packageDir) {
+  const names = new Set();
+  for (const match of readFileSync(join(dir, "src", "index.ts"), "utf8").matchAll(
+    /export\s*\{([^}]*)\}\s*from\s*["'][^"']+["']/g,
+  )) {
+    for (const part of match[1].split(",")) {
+      const item = part.trim().replace(/^type\s+/, "");
+      if (item === "" || part.trim().startsWith("type ")) continue;
+      const [, alias] = item.split(/\s+as\s+/);
+      names.add(alias ? alias.trim() : item);
+    }
+  }
+  return [...names].sort();
+}
+
+// A `<style>` element of the component — the one Svelte compiles — starts its
+// own line. Anything else that spells `<style` is prose or a tag built at
+// runtime: `Icon` and `AppChrome` document the tag in a comment, and
+// `ThemeProvider` renders `{@html `<style …>${css}</style>`}`, whose body is not
+// CSS at all (composing it shipped a literal `${css}` and PostCSS refused the
+// whole stylesheet). The `m` flag is what makes `^` mean "start of a line".
+const STYLE_BLOCK = /^[ \t]*<style[^>]*>([\s\S]*?)<\/style>/gm;
+/** The same question as a boolean — a `/g` regex cannot be reused with `.test`. */
+const HAS_STYLE_BLOCK = /^[ \t]*<style[^>]*>/m;
+
+// Whether a Svelte baseline can be composed at all: a `<style>` block, or a
+// stylesheet it imports (`Icon`'s rules live in `icon.css`, all `:global`).
+export function carriesStyles(name, svelteLibDir = defaultSvelteLibDir) {
+  const file = join(svelteLibDir, `${name}.svelte`);
+  if (!existsSync(file)) return false;
+  const source = readFileSync(file, "utf8");
+  return HAS_STYLE_BLOCK.test(source) || /import\s+"\.\/[^"]+\.css"/.test(source);
+}
+
+// The composition order: the primitives and screens of `BASELINE` first, then
+// every other exported component that has a Svelte baseline, in name order.
+export function coverage(components = exportedComponents(), svelteLibDir = defaultSvelteLibDir) {
+  const styled = components.filter((name) => carriesStyles(name, svelteLibDir));
+  const rest = styled.filter((name) => !BASELINE.includes(name)).sort();
+  return [...BASELINE.filter((name) => styled.includes(name)), ...rest];
+}
 
 const HEADER = [
   "/* Component stylesheet of @sentropic/design-system-preact.",
@@ -183,7 +248,7 @@ function importedStylesheets(source, dir) {
 }
 
 export function styleBlocks(source, file = "component.svelte", dir) {
-  const blocks = [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((match) => match[1]);
+  const blocks = [...source.matchAll(STYLE_BLOCK)].map((match) => match[1]);
   if (blocks.length > 0) return blocks.map((block) => unwrapGlobal(dedent(block)));
   const imported = dir === undefined ? [] : importedStylesheets(source, dir);
   if (imported.length === 0) {
@@ -192,7 +257,7 @@ export function styleBlocks(source, file = "component.svelte", dir) {
   return imported.map((css) => unwrapGlobal(dedent(css)));
 }
 
-export function composeStyles(svelteLibDir = defaultSvelteLibDir, baseline = BASELINE) {
+export function composeStyles(svelteLibDir = defaultSvelteLibDir, baseline = coverage(exportedComponents(), svelteLibDir)) {
   const sections = baseline.map((name) => {
     const relative = `packages/components-svelte/src/lib/${name}.svelte`;
     const source = readFileSync(join(svelteLibDir, `${name}.svelte`), "utf8");
@@ -202,7 +267,7 @@ export function composeStyles(svelteLibDir = defaultSvelteLibDir, baseline = BAS
   return `${HEADER}\n${sections.join("\n\n")}\n\n${PORT_RULES}`;
 }
 
-export function checkStyles(dir = packageDir, svelteLibDir = defaultSvelteLibDir, baseline = BASELINE) {
+export function checkStyles(dir = packageDir, svelteLibDir = defaultSvelteLibDir, baseline = coverage(exportedComponents(dir), svelteLibDir)) {
   const target = join(dir, "src", "styles.css");
   const expected = composeStyles(svelteLibDir, baseline);
   if (!existsSync(target)) {
@@ -225,7 +290,7 @@ export function checkStyles(dir = packageDir, svelteLibDir = defaultSvelteLibDir
 function writeStyles(dir = packageDir, svelteLibDir = defaultSvelteLibDir) {
   const css = composeStyles(svelteLibDir);
   writeFileSync(join(dir, "src", "styles.css"), css);
-  return { bytes: Buffer.byteLength(css), components: BASELINE.length };
+  return { bytes: Buffer.byteLength(css), components: coverage(exportedComponents(dir), svelteLibDir).length };
 }
 
 function copyStyles(dir = packageDir) {
@@ -258,6 +323,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       for (const violation of violations) console.error(`[build-styles] ${violation}`);
       process.exit(1);
     }
-    console.log(`[build-styles] src/styles.css matches the ${BASELINE.length} Svelte baselines.`);
+    console.log(`[build-styles] src/styles.css matches the ${coverage().length} Svelte baselines.`);
   }
 }
