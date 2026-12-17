@@ -1,10 +1,11 @@
 import { expect, it } from "vitest";
 import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
 import { prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
-import { r7ConnectorsFixture } from "../../diagram-canvas/test-support/r7ConnectorsFixture.js";
+import type { SceneDocument } from "@sentropic/diagram-canvas/focus-bridge";
+import { fixture } from "../../../tools/diagram-first-paint/fixtures.js";
 
 it("lists every incomplete component and container in one refusal", () => {
-  const { document } = r7ConnectorsFixture();
+  const document = fixture("r7-connectors").document as SceneDocument;
   let message = "";
   try {
     prepareDossierDiagram("r7", "Incomplete", document);
@@ -19,7 +20,7 @@ it("lists every incomplete component and container in one refusal", () => {
 });
 
 it("accepts internal panning for full cards in a 390 px architecture dossier", () => {
-  const { document } = r7ConnectorsFixture();
+  const document = fixture("r7-connectors").document as SceneDocument;
   // Lowered flowcharts derive all required text from the node names.
   const scene = { ...document, flowchart: true };
   const { expanded, folded } = prepareDossierDiagram("r7", "Phone", scene, { targetWidth: 390 });
@@ -33,7 +34,7 @@ it("accepts internal panning for full cards in a 390 px architecture dossier", (
 });
 
 it("keeps R7 links on title-only generic@1 dossiers that cannot carry presentation extensions", () => {
-  const { document } = r7ConnectorsFixture();
+  const document = fixture("r7-connectors").document as SceneDocument;
   const legacy = readDossierScene("legacy", {
     ...document, profileRefs: ["generic@1"],
     entities: Object.fromEntries(Object.entries(document.entities)

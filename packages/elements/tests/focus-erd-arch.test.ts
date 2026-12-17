@@ -527,11 +527,11 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     );
   });
 
-  it("refuses extensions on generic@1, tampered hashes, invalid ds-layout-hints@2, and keeps ecosystem:overview view bytes unchanged", () => {
+  it("refuses extensions on generic@1, tampered hashes, invalid ds-layout-hints@2, and keeps the ecosystem presentation at v1 with R7 links", () => {
     const ecosystem = resolveDossierScene(makeDiagramSection("eco", "ecosystem:overview") as never) as unknown as SceneDocument;
     expect(ecosystem.profileRefs).toEqual(["generic@1"]);
     const ecoPrep = prepareDossierDiagram("eco", "Ecosystem", ecosystem);
-    expect(ecoPrep.expanded.scene.r7Connectors).toBe(false);
+    expect(ecoPrep.expanded.scene.r7Connectors).toBe(true);
     expect(ecoPrep.expanded.result.view.presentation.diagram?.contractPin.version).toBe("1");
 
     const generic1WithExt = {
