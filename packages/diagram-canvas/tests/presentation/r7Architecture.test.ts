@@ -55,3 +55,17 @@ describe("R7 architecture routing", () => {
     }
   });
 });
+
+describe("R7 phone camera", () => {
+  it("keeps the desktop card geometry and the reading floor in the phone window", () => {
+    const wide = renderSceneSvg({ ...input, targetWidth: 1440 });
+    for (const fitToWindow of [false, true]) {
+      const phone = renderSceneSvg({ ...input, targetWidth: 390 }, { fitToWindow, windowHeight: 844 });
+      expect(Number(phone.svg.match(/data-display-scale="([^"]+)"/)?.[1])).toBeGreaterThanOrEqual(0.45);
+      for (const node of phone.scene.nodes.filter(node => node.kind === "card" || node.collapsed)) {
+        const size = wide.scene.nodes.find(other => other.occurrence === node.occurrence)!.rect;
+        expect(node.rect).toMatchObject({ width: size.width, height: size.height });
+      }
+    }
+  });
+});
