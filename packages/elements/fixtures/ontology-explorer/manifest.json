@@ -1,0 +1,122 @@
+{
+  "version": "m1",
+  "policy": "preview script authorization inherited from host",
+  "modules": [
+    "controller.js",
+    "html.js",
+    "index.js",
+    "read.js",
+    "style.js"
+  ],
+  "geometry": {
+    "raw": 4471,
+    "gzip9": 985,
+    "sha256": "37279e3b2189a898ebc58fdb94a1ae853772b9f7d8343e0e16cb1d813897a868"
+  },
+  "svg": {
+    "raw": 13335,
+    "gzip9": 1815,
+    "sha256": "d86cb018bf8d9a8a3dcda5f9dd4c4a52b97b4553414c1252a05d657c12a91ffc"
+  },
+  "variants": {
+    "static": {
+      "js": {
+        "raw": 0,
+        "gzip9": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "css": {
+        "raw": 5394,
+        "gzip9": 1911,
+        "sha256": "877a5d3621b4d83754d270f04ec0dc7b9c1680ba32b713776f7fe1da2af43c6c"
+      },
+      "data": {
+        "raw": 0,
+        "gzip9": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "ledger": {
+        "raw": 1037,
+        "gzip9": 387,
+        "sha256": "26f44d752787cb52a10ff850f2393747193abc9d16649f70cffb68b2537941b0"
+      },
+      "outer": {
+        "raw": 12946,
+        "gzip9": 2505,
+        "sha256": "91599e0a2f3e8ecc00795212360a8796ae2ab63d3fb4c1cc68ab1ff4c6da4863"
+      },
+      "html": {
+        "raw": 32712,
+        "gzip9": 6066,
+        "sha256": "bc94981710ff1fb7ed4c1719994d2773a1921be5f04f76fe341c724694b25cb8"
+      },
+      "gzip6": 6272
+    },
+    "control": {
+      "js": {
+        "raw": 0,
+        "gzip9": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "css": {
+        "raw": 5394,
+        "gzip9": 1911,
+        "sha256": "877a5d3621b4d83754d270f04ec0dc7b9c1680ba32b713776f7fe1da2af43c6c"
+      },
+      "data": {
+        "raw": 0,
+        "gzip9": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "ledger": {
+        "raw": 829,
+        "gzip9": 355,
+        "sha256": "a2765e7d044cd8045fb5a3fafdf463fd9e4216b03d6cb50c8dd5c8a728b45ba6"
+      },
+      "outer": {
+        "raw": 12176,
+        "gzip9": 2454,
+        "sha256": "556a86c8ddb6fad0bed093e0d0dd8d46879f383708729f586421014773a6adc6"
+      },
+      "html": {
+        "raw": 31734,
+        "gzip9": 6009,
+        "sha256": "a20a25ab6b0047ba3f393fd8bf749c90269ef5426172b0b0c6775678543bc68e"
+      },
+      "gzip6": 6213
+    },
+    "preview": {
+      "js": {
+        "raw": 4380,
+        "gzip9": 1318,
+        "sha256": "bfd81c6d2bd460cf0a8401aff1011d1de38b7e3d077bbfebc225d927e8eed690"
+      },
+      "css": {
+        "raw": 5394,
+        "gzip9": 1911,
+        "sha256": "877a5d3621b4d83754d270f04ec0dc7b9c1680ba32b713776f7fe1da2af43c6c"
+      },
+      "data": {
+        "raw": 197,
+        "gzip9": 153,
+        "sha256": "ff57a1bc1c3904d2c4ebcbaa7a57ac071993e229cdefe151409e46884ee4328a"
+      },
+      "ledger": {
+        "raw": 829,
+        "gzip9": 355,
+        "sha256": "a2765e7d044cd8045fb5a3fafdf463fd9e4216b03d6cb50c8dd5c8a728b45ba6"
+      },
+      "outer": {
+        "raw": 12941,
+        "gzip9": 2581,
+        "sha256": "eab606f77815bf2783f6dca7c23d6a6a749765fa84b887554e29c6052a9571f5"
+      },
+      "html": {
+        "raw": 37076,
+        "gzip9": 7422,
+        "sha256": "ddebf67146454c281abe045d8342ea29e65d65641b4682bf3c2f7c29ed37709c"
+      },
+      "gzip6": 7690
+    }
+  }
+}
