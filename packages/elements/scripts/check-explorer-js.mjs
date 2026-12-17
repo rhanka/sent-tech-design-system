@@ -1,6 +1,6 @@
 // Run after build, before pack, and on the extracted package in CI.
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -40,6 +40,14 @@ const nativeGzip9 = s => gzipSync(s,{level:9}).length;
 function bytes(s) {
   return { raw:Buffer.byteLength(s), gzip9:s ? stableGzip(Buffer.from(s),{level:9,mtime:0}).length : 0, sha256:sha(s) };
 }
+function checkBudgets(parts,html,js) {
+  const gzip6 = stableGzip(Buffer.from(html),{level:6,mtime:0}).length;
+  assert(gzip6 <= 153600 && parts.html.raw < 983040);
+  limit(nativeGzip9(js),"gzip");
+  limit(parts.js.raw,"js"); limit(parts.js.gzip9,"gzip");
+  limit(parts.css.raw,"css"); limit(parts.html.raw,"html");
+  return gzip6;
+}
 const reverse = v => Array.isArray(v) ? v.map(reverse) : v && typeof v === "object"
   ? Object.fromEntries(Object.entries(v).reverse().map(([k,val]) => [k,reverse(val)])) : v;
 
@@ -64,12 +72,7 @@ async function verify(dir) {
     assert.equal(js,mode === "preview" ? source[1] : "");
     const outer = [css,ledger,data,js,plan.svg].reduce((s,part) => s.replace(part,""),html);
     const parts = Object.fromEntries(Object.entries({js,css,data,ledger,outer,html}).map(([k,v]) => [k,bytes(v)]));
-    const gzip6 = stableGzip(Buffer.from(html),{level:6,mtime:0}).length;
-    assert(gzip6 <= 153600 && parts.html.raw < 983040);
-    limit(nativeGzip9(js),"gzip");
-    limit(parts.js.raw,"js"); limit(parts.js.gzip9,"gzip");
-    limit(parts.css.raw,"css"); limit(parts.html.raw,"html");
-    manifest.variants[mode] = { ...parts, gzip6 };
+    manifest.variants[mode] = { ...parts, gzip6:checkBudgets(parts,html,js) };
     if (mode === "preview") {
       const path = join(fixture,"preview.html");
       if (process.argv.includes("--write") && dir === root) writeFileSync(path,html);
@@ -89,11 +92,27 @@ async function verify(dir) {
   if (process.argv.includes("--write") && dir === root) writeFileSync(path,content);
   assert.equal(read(path),content);
   assert.deepEqual(readdirSync(fixture).sort(),["manifest.json","preview.html"]);
-  console.log(dir,manifest.variants.preview.html);
+  // npm pack --json reserves stdout for the package listing.
+  console.error(dir,manifest.variants.preview.html);
 }
 
-await verify(root);
-if (!process.argv.includes("--write")) {
+// The licensing guard also inventories a source-only tree with no build
+// output. Check the shipped bytes there. Real packs always require dist.
+const inventory = process.env.npm_lifecycle_event === "prepack" &&
+  process.env.npm_config_dry_run === "true" && !existsSync(join(root,"dist"));
+if (inventory) {
+  const fixture = join(root,"fixtures/ontology-explorer");
+  const html = read(join(fixture,"preview.html"));
+  const { preview } = JSON.parse(read(join(fixture,"manifest.json"))).variants;
+  checkHTML(html,"preview","preview.html");
+  assert.deepEqual(bytes(html),preview.html);
+  assert.deepEqual(bytes(source[1]),preview.js);
+  assert.deepEqual(bytes(html.match(/<style>([\s\S]*?)<\/style>/)[1]),preview.css);
+  assert.equal(checkBudgets(preview,html,source[1]),preview.gzip6);
+} else {
+  await verify(root);
+}
+if (!inventory && !process.argv.includes("--write")) {
   const browser = join(root,"dist/browser");
   const core = Object.entries(JSON.parse(read(join(browser,"sri.json"))).files).filter(([,v]) => v.group === "core");
   assert(core.length && core.reduce((sum,[path]) => sum+nativeGzip9(readFileSync(join(browser,path))),0) <= 153600);

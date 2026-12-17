@@ -79,7 +79,7 @@
     "catalog:generate": "node dist/generator/main.js",
     "catalog:check": "node dist/generator/main.js --check",
     "explorer:check": "node scripts/check-explorer-js.mjs",
-    "prepack": "npm run explorer:check"
+    "prepack": "node scripts/check-explorer-js.mjs"
   },
   "dependencies": {
     "@sentropic/bpmn-canvas": "0.3.0",
