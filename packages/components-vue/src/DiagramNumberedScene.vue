@@ -409,8 +409,13 @@ const scenarioId = useId();
                 </template>
                 <template v-else><span v-for="(line, index) in label.lines" :key="index">{{ line }}</span></template>
               </div>
-              <aside v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" role="region" :aria-label="scene.linkLegend.title" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor" :style="linkLegendBoxStyle(scene.linkLegend)">
-                <div class="st-diagramSceneFigure-legendTitle">{{ scene.linkLegend.title }}</div>
+              <details open v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" :aria-label="scene.linkLegend.title" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor" :style="linkLegendBoxStyle(scene.linkLegend)">
+                <summary class="st-diagramSceneFigure-legendTitle" :aria-label="scene.linkLegend.title">
+                  <span>{{ scene.linkLegend.title }}</span>
+                  <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M2 5h4m3 0h11M2 11h4m3 0h11M2 17h4m3 0h11" />
+                  </svg>
+                </summary>
                 <ul class="st-diagramSceneFigure-legendList">
                   <li v-for="{ entry, swatch } in legendEntries" :key="entry.key" class="st-diagramSceneFigure-legendItem" :data-legend-style="entry.key" :data-edge-stroke="entry.strokeStyle" :data-edge-arrowhead="entry.arrowhead" :data-edge-emphasis="entry.emphasis">
                     <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="swatch.viewBox" aria-hidden="true">
@@ -430,7 +435,7 @@ const scenarioId = useId();
                     <span class="st-diagramSceneFigure-legendLabel">{{ mark.label }}</span>
                   </li>
                 </ul>
-              </aside>
+              </details>
             </template>
           </div>
         </div>

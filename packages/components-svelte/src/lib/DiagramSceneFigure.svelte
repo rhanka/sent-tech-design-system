@@ -1720,15 +1720,20 @@
               </div>
             {/each}
             {#if scene.linkLegend !== undefined}
-              <aside
+              <details open
                 class="st-diagramSceneFigure-legend"
-                role="region"
+
                 aria-label={scene.linkLegend.title}
                 data-scene-legend=""
                 data-legend-anchor={scene.linkLegend.anchor}
                 style={linkLegendBoxStyle(scene.linkLegend, animating ? eased : undefined)}
               >
-                <div class="st-diagramSceneFigure-legendTitle">{scene.linkLegend.title}</div>
+                <summary class="st-diagramSceneFigure-legendTitle" aria-label={scene.linkLegend.title}>
+                  <span>{scene.linkLegend.title}</span>
+                  <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M2 5h4m3 0h11M2 11h4m3 0h11M2 17h4m3 0h11" />
+                  </svg>
+                </summary>
                 <ul class="st-diagramSceneFigure-legendList">
                   {#each scene.linkLegend.entries as entry (entry.key)}
                     {@const swatch = linkLegendSwatchGeometry(entry, effectiveMetrics)}
@@ -1775,7 +1780,7 @@
                     </li>
                   {/each}
                 </ul>
-              </aside>
+              </details>
             {/if}
             {#if scene.processLegend !== undefined}
               <aside
@@ -2106,6 +2111,23 @@
     padding: var(--st-diagram-legend-padding);
     position: absolute;
   }
+  details.st-diagramSceneFigure-legend > summary {
+    cursor: pointer;
+    list-style: none;
+    justify-content: space-between;
+    margin-bottom: var(--st-diagram-legend-header-gap);
+  }
+  details.st-diagramSceneFigure-legend:not([open]) {
+    max-inline-size: 44px;
+    max-block-size: 44px;
+    padding: 0;
+  }
+  details.st-diagramSceneFigure-legend:not([open]) > summary {
+    block-size: 100%;
+    justify-content: center;
+    border: 0;
+  }
+  details.st-diagramSceneFigure-legend:not([open]) > summary > span { display: none; }
   .st-diagramSceneFigure-legendKey { gap: var(--st-spacing-2, 8px); }
   .st-diagramSceneFigure-legendKeySwatch {
     border: var(--st-component-diagramScene-labelBorderWidth, 1px) solid var(--st-semantic-border-default, #94a3b8);

@@ -463,9 +463,14 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                 </template>
                 <template v-else><span v-for="(line, index) in edgeLabel.lines" :key="index">{{ line }}</span></template>
               </div>
-              <aside v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" role="region" :aria-label="scene.linkLegend.title" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor"
+              <details open v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" :aria-label="scene.linkLegend.title" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor"
                 :style="linkLegendBoxStyle(scene.linkLegend, animating ? eased : undefined)">
-                <div class="st-diagramSceneFigure-legendTitle">{{ scene.linkLegend.title }}</div>
+                <summary class="st-diagramSceneFigure-legendTitle" :aria-label="scene.linkLegend.title">
+                  <span>{{ scene.linkLegend.title }}</span>
+                  <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M2 5h4m3 0h11M2 11h4m3 0h11M2 17h4m3 0h11" />
+                  </svg>
+                </summary>
                 <ul class="st-diagramSceneFigure-legendList">
                   <li v-for="{ entry, swatch } in legendEntries" :key="entry.key" class="st-diagramSceneFigure-legendItem" :data-legend-style="entry.key" :data-edge-stroke="entry.strokeStyle" :data-edge-arrowhead="entry.arrowhead" :data-edge-emphasis="entry.emphasis">
                     <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="swatch.viewBox" aria-hidden="true">
@@ -485,7 +490,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                     <span class="st-diagramSceneFigure-legendLabel">{{ mark.label }}</span>
                   </li>
                 </ul>
-              </aside>
+              </details>
               <aside v-if="scene.processLegend !== undefined" class="st-diagramSceneFigure-legend" role="region" :aria-label="scene.processLegend.title" data-scene-legend="" :data-legend-anchor="scene.processLegend.anchor" data-process-legend=""
                 :style="`left:${scene.processLegend.rect.x}px;top:${scene.processLegend.rect.y}px;width:${scene.processLegend.rect.width}px;height:${scene.processLegend.rect.height}px`">
                 <div class="st-diagramSceneFigure-legendTitle">{{ scene.processLegend.title }}</div>
@@ -756,6 +761,23 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     padding: var(--st-diagram-legend-padding);
     position: absolute;
   }
+  details.st-diagramSceneFigure-legend > summary {
+    cursor: pointer;
+    list-style: none;
+    justify-content: space-between;
+    margin-bottom: var(--st-diagram-legend-header-gap);
+  }
+  details.st-diagramSceneFigure-legend:not([open]) {
+    max-inline-size: 44px;
+    max-block-size: 44px;
+    padding: 0;
+  }
+  details.st-diagramSceneFigure-legend:not([open]) > summary {
+    block-size: 100%;
+    justify-content: center;
+    border: 0;
+  }
+  details.st-diagramSceneFigure-legend:not([open]) > summary > span { display: none; }
   .st-diagramSceneFigure-legendKey { gap: var(--st-spacing-2, 8px); }
   .st-diagramSceneFigure-legendKeySwatch {
     border: var(--st-component-diagramScene-labelBorderWidth, 1px) solid var(--st-semantic-border-default, #94a3b8);

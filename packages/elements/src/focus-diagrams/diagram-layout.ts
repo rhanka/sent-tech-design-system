@@ -477,6 +477,11 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
   };
 }
 
+function sceneHasArchitectureLinks(document: SceneDocument): boolean {
+  return document.profileRefs.length === 1 && ["generic@1", "generic@2"].includes(document.profileRefs[0]!)
+    && Object.values(document.relations).some(relation => relation.type === "link");
+}
+
 export function drawDossierDiagram(
   sectionId: string, title: string, layout: DossierDiagramLayout, collapsed: readonly SceneOccurrenceRef[],
 ): DossierDiagramDrawing {
@@ -498,7 +503,8 @@ export function drawDossierDiagram(
     return { ...withNarrowPansFalse(drawing, layout), diagnostics: warnings };
   }
   const narrowVariant = (layout.targetWidth ?? 0) > 0 && (layout.targetWidth ?? 0) <= FOCUS_NARROW_TARGET_WIDTH;
-  const completeText = drawing.result.status === "laid-out"
+  const architecture = sceneHasArchitectureLinks(layout.document);
+  const completeText = !architecture && drawing.result.status === "laid-out"
     && (drawing.result.fit.narrowCards === true || narrowVariant);
   const diagnostics = drawing.scene.nodes.flatMap((node) => {
     if (node.kind === "process" || node.kind === "erd") return [];
@@ -524,7 +530,12 @@ export function drawDossierDiagram(
         }, measure).diagnostics;
     return [...overflow].filter((item) => item.code === "card-overflow" || item.code === "zone-overflow");
   });
-  const warnings = drawing.result.warnings.filter(({ code }) => layoutFailures.has(code) || code.endsWith("-overflow"));
+  // A layout slot can miss and still be seated on the final painted path.
+  const painted = new Set<string>(drawing.scene.labels.filter(label => label.onRoute).map(label => label.occurrence));
+  const warnings = drawing.result.warnings.filter(warning => {
+    if (warning.code === "label-unplaced" && warning.refs.length && warning.refs.every(id => painted.has(id))) return false;
+    return layoutFailures.has(warning.code) || warning.code.endsWith("-overflow");
+  });
   // archimate@2 two-headed relations whose heads had to shrink below the recognisable minimum
   // to fit their route are reported the same way, through this draw result.
   const edgeDiagnostics = archimateEdgeDiagnostics(drawing.scene.edges) as unknown as (CardDiagnostic | ZoneDiagnostic)[];
@@ -996,6 +1007,7 @@ export function prepareDossierDiagram(
     : targetLayout;
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
   if (expanded.scene.r7Connectors) {
+    const incomplete: string[] = [];
     const archimateOccurrences = new Set(Object.values(layout.document.entities)
       .filter((entity) => entity.profile === "archimate@2").map((entity) => occurrenceRef(`e.${localIdOf(entity.id)}`)));
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
@@ -1006,10 +1018,10 @@ export function prepareDossierDiagram(
       const required = archimateOccurrences.has(occurrence as SceneOccurrenceRef) ? (["kicker", "title"] as const) : (["kicker", "title", description] as const);
       const missing = required.filter((field) => !text[field]?.trim());
       if (missing.length > 0) {
-        throw new DossierDiagramError(sectionId, "diagram-layout-refused",
-          `R7 ${form} ${occurrence} requires non-empty ${missing.join(" and ")} text`);
+        incomplete.push(`R7 ${form} ${occurrence} requires non-empty ${missing.join(" and ")} text`);
       }
     }
+    if (incomplete.length) throw new DossierDiagramError(sectionId, "diagram-layout-refused", incomplete.join("\n"));
   }
   const folded = layout.containers.length === 0 ? expanded : drawDossierDiagram(sectionId, title, layout, layout.containers);
   const diagnostics = folded === expanded ? expanded.diagnostics : [...expanded.diagnostics, ...folded.diagnostics];

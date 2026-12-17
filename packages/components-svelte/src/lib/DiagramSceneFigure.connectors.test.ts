@@ -118,6 +118,12 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     const legendEl = () => view.container.querySelector<HTMLElement>("[data-scene-legend]");
     expect(legendEl()).not.toBeNull();
     expect(legendEl()!.getAttribute("data-legend-anchor")).toBe("right");
+    const summary = legendEl()!.querySelector("summary")!;
+    await fireEvent.click(summary);
+    expect(legendEl()!.hasAttribute("open")).toBe(false);
+    expect(summary.querySelector("svg")).not.toBeNull();
+    await fireEvent.click(summary);
+    expect(legendEl()!.hasAttribute("open")).toBe(true);
     expect([...view.container.querySelectorAll("[data-legend-style]")].map((el) => el.getAttribute("data-legend-style"))).toEqual([
       "solid:arrow:default",
       "solid:none:emphasis",
