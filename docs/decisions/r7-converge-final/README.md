@@ -52,6 +52,7 @@ Columns show fit zoom, maximum detour, minimum label text size in CSS pixels and
 3. [The evidence check](../../../tools/r7-contract/trace.mjs) checks row digests, named checks or milestones, image paths, known exceptions and all nine original details. A check name is a reference. Suites outside the job require separate verification.
 
 ## Trade-offs
+* Phone labels wrap more tightly on short shafts. All 24 reference layouts keep labels on their lines. In the fixed H2 example A grid, e4 and e5 use callouts.
 
 * The 0.45 phone floor applies to automatic architecture with link relations. The folded compact phone view moves from 0.466 to 0.45 and text from 8.388 to 8.1 CSS px. Additional leaf spacing for labels reduces the open desktop request fit from 0.62 to 0.51.
 * At 0.30, open desktop governance and lab labels grow to 27.2031 world units to stay above 8 CSS px. Row 07 remains partial. The other layouts use 18.

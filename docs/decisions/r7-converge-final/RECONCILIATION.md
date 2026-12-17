@@ -98,6 +98,7 @@ Ratios use the length of the routed polyline divided by Manhattan distance betwe
 | 59 REQ-R7-25 “sans pli” S540 | Deferred (D-7, non prévu). Optional foldable false would reclaim 66 on cards and 86 on zones | G and L support folding. No opt-out tested | #316 50b554f38 | Deferred | D-7 owner decision outstanding |
 
 ## Integration boundaries
+* H-5 checks three straight head lengths after the bend in the automatic reference layouts. Fixed H2 grids keep their authored corridors. In a 72-unit gap the router reserves up to 57 units before rounding the bend, leaving 15 at the opposite wall. The H2 example A regression checks callouts at e4 and e5, zero spacing conflicts and zero obstructed routes.
 
 * #440 at 26182d8fa supplies useful world-unit dimensions and the pill rule. Its remaining short-run clamp and gutter expansion violate the current instructions. #441 at 6bf31b697 contributes only the idea of width-first portrait fit.
 * #433 and #434 supply H-1 through H-6 and the principle of measuring painted geometry. The reference set here is deliberately the December 2 set plus the four diagnostic fixtures. No expected-failure bank is used.

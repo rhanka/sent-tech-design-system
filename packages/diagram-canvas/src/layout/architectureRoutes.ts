@@ -89,11 +89,11 @@ function connect(
     cache.set(coord, spans);
     return spans;
   }
-  function clear(a: Vec2, b: Vec2, endpoint?: Rect) {
+  function clear(a: Vec2, b: Vec2, endpoint?: Rect, opposite?: Rect) {
     if (request.within && outside(b, request.within)) return false;
     const t = track(a, b);
     for (const span of obstacles(t.horizontal, t.coordinate)) {
-      if (endpoint !== undefined && span.owner === endpoint) continue;
+      if (span.owner && (span.owner === endpoint || span.owner === opposite)) continue;
       if (span.lo < t.hi - EPS && span.hi > t.lo + EPS) return false;
     }
     return true;
@@ -131,7 +131,27 @@ function connect(
     }
     return result;
   }
-  const starts = terminals(from, gap, -1), ends = terminals(to, request.endStubLength ?? gap, 1);
+  const starts = terminals(from, gap, -1);
+  // In a tight authored stack the two stubs can overlap. Facing ports
+  // can share that space on a straight route with a full arrival.
+  const arrival = request.endStubLength ?? gap;
+  const dest = rects.get(to)!;
+  let facing: Terminal[] | undefined;
+  for (const { dock: source } of request.within ? starts : []) {
+    const { exit, point } = source;
+    const distance = exit.x
+      ? (dest.x + (exit.x < 0 ? dest.width : 0) - point.x) * exit.x
+      : (dest.y + (exit.y < 0 ? dest.height : 0) - point.y) * exit.y;
+    if (distance < arrival || distance >= arrival + gap) continue;
+    facing ??= terminals(to, gap, 1);
+    const target = facing.find(({ dock }) =>
+      dock.exit.x === -exit.x && dock.exit.y === -exit.y &&
+      (exit.x ? dock.point.y === point.y : dock.point.x === point.x))?.dock;
+    if (target && clear(point, target.point, rects.get(from), dest)) {
+      return { points: [point, target.point], docks: { source, target } };
+    }
+  }
+  const ends = terminals(to, arrival, 1);
   if (!starts.length || !ends.length) return;
   const X = [...xs].sort((a, b) => a - b), Y = [...ys].sort((a, b) => a - b);
   const cols = X.length, cells = cols * Y.length;
@@ -145,7 +165,6 @@ function connect(
   const previous = new Int32Array(2 * cells);
   const done = new Uint8Array(2 * cells);
   const goals = new Map(ends.map(t => [cell(t.stub), t]));
-  const dest = rects.get(to)!;
   let best = Infinity, last = -1, target: Terminal | undefined;
   function visit(i: number, cost: number, parent: number) {
     if (cost >= costs[i]!) return;

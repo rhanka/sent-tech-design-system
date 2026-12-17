@@ -652,6 +652,8 @@ export interface SceneEdgeModel {
 }
 
 export interface SceneLabelModel {
+  /** Preserve spaces between adjacent DOM spans, except within a split word. */
+  readonly spaceBefore?: readonly boolean[];
   /** Resolved together with the linked shaft, before any host-specific paint. */
   readonly pill?: { readonly stroke: string; readonly width: number };
   readonly occurrence: SceneOccurrenceRef;
@@ -793,6 +795,7 @@ export function resolveSceneAtZoom(
   const isStateDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "state@1";
   const architecture = input.document.profileRefs.length === 1 &&
     (input.document.profileRefs[0] === "generic@1" || input.document.profileRefs[0] === "generic@2");
+  const automatic = architecture && (!result.composition || result.fit.narrowCards);
   const isFlowDoc = isProcessDoc || isDataflowDoc || isStateDoc;
   const processDirection: "left-to-right" | "top-to-bottom" =
     result.fit.direction === "top-to-bottom" ? "top-to-bottom" : "left-to-right";
@@ -1075,6 +1078,7 @@ export function resolveSceneAtZoom(
   const edges: SceneEdgeModel[] = [];
   const entries: { id: string; route: readonly Vec2[]; size: { width: number; height: number } }[] = [];
   const labelLines = new Map<string, readonly string[]>();
+  const labelText = new Map<string, string>();
   const combSuppressedArrowheads = new Set<string>();
   const combCarrierLabels = new Map<string, string>();
   const combCarriers = new Map<string, string>();
@@ -1152,6 +1156,7 @@ export function resolveSceneAtZoom(
     const erdPainterForLabel = semantic?.profile === 'erd@1' ? getProfilePainter("erd") : undefined;
     const lines = planned ?? (erdPainterForLabel !== undefined ? erdPainterForLabel.wrapErdText(label, erdPainterForLabel.ERD_GEOMETRY.labelWidth, input.measureLines) : layout.lines);
     labelLines.set(id, lines);
+    labelText.set(id, label);
     entries.push({ id, route: points, size: erdPainterForLabel !== undefined ? { width: erdPainterForLabel.ERD_GEOMETRY.labelWidth, height: lines.length * erdPainterForLabel.ERD_GEOMETRY.lineHeight } : { width: layout.width, height: layout.height } });
   }
   const labels: SceneLabelModel[] = [];
@@ -1353,7 +1358,7 @@ export function resolveSceneAtZoom(
     linkLabels = memo.get(key);
     if (linkLabels === undefined) {
       linkLabels = architecture
-        ? { labels: placeArchitectureLabels(labels, connectors, shapes, (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE), rerouted: new Map() }
+        ? { labels: placeArchitectureLabels(labels, connectors, shapes, (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE, !!result.fit.narrowCards, !!result.composition), rerouted: new Map() }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
       if (memo.size >= 8) memo.delete(memo.keys().next().value!);
       memo.set(key, linkLabels);
@@ -1544,7 +1549,7 @@ export function resolveSceneAtZoom(
             },
           };
         });
-  const linkLegend = hasVisibleAuthoredLegend
+  let linkLegend = hasVisibleAuthoredLegend
     ? undefined
     : result.legendResolved
       ? (legendNeedsReposition
@@ -1581,6 +1586,12 @@ export function resolveSceneAtZoom(
           ...(input.legendLabels === undefined ? {} : { labels: input.legendLabels }),
           ...(effectiveInputLabelSize === undefined ? {} : { fontSize: effectiveInputLabelSize }),
         });
+  // Keep an expanded automatic key at the top. An open portrait
+  // drawing can scroll, so put the key outside its functional column.
+  if (automatic && labels.length > 0 && effectiveLegendAnchor === "auto" && collapsed.size === 0 && bounds &&
+      linkLegend?.anchor === "pocket" && (result.fit.narrowCards || linkLegend.rect.y > bounds.y)) {
+    linkLegend = placeSceneLinkLegend({ ...linkLegend, width: linkLegend.rect.width, height: linkLegend.rect.height }, "right", bounds);
+  }
   if (linkLegend !== undefined) {
     bounds = bounds === undefined ? linkLegend.rect : rectUnion(bounds, linkLegend.rect);
   }
@@ -1645,7 +1656,15 @@ export function resolveSceneAtZoom(
   const paintedLabels = architecture && r7Connectors ? clearedLabels.map(label => {
     const edge = labelEdges.get(label.occurrence);
     if (!edge?.r7 || label.bundle || label.erd) return label;
-    return { ...label, pill: {
+    const text = labelText.get(label.occurrence) ?? "";
+    let offset = 0;
+    const spaceBefore = label.lines.map(line => {
+      const start = text.indexOf(line, offset);
+      const space = start > offset && /\s/.test(text.slice(offset, start));
+      if (start >= 0) offset = start + line.length;
+      return space;
+    });
+    return { ...label, spaceBefore, pill: {
       stroke: edge.emphasis === "emphasis" ? LINK_EMPHASIS_STROKE : LINK_STROKE,
       width: connectorStrokeWidth(edge, strokeMetrics),
     } };
