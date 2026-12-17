@@ -18,6 +18,67 @@ mapping to the underlying component, and component callbacks translated to
 §4.6 `st-intent` events. Every component in the bundle is compiled with
 `css: "injected"` (§6.2 known risk: styles ship inside the chunk).
 
+## Offline ontology explorer
+
+The Node-only `./explorer-static` entry reads the expanded, flat lineage
+subset of `ontology-explorer@1`. It accepts ordered levels, flat bands,
+ungrouped cards, flat field groups, entity descriptions and direct links.
+Nested structures and supplied coordinates produce diagnostics. Use the
+full tables and link ledger for fields outside the drawing window and
+relationships that cannot be routed safely. This reader does not validate
+the full profile or render ERD views.
+
+```js
+import { prepareExplorer, renderEntityCard, renderHoverCard }
+  from "@sentropic/design-system-elements/explorer-static";
+
+const plan = prepareExplorer(document, { scope: "catalogue", gaps });
+const archive = plan.render().html;
+const control = plan.render("control").html;
+const preview = plan.render("preview").html;
+const card = renderEntityCard(document, entityId, { rail: true });
+const description = renderHoverCard(payload);
+```
+
+Choose a unique scope per instance. The optional `gaps` attachment takes
+`{version:"1.0", items:[{linkId, laneIds, label}]}`. Only explicitly
+declared intermediate levels receive a red break. Open the static archive
+as a direct document. Its cards link to full records. The script-free
+control and enhanced preview use native level radios and contain no
+hrefs. In both frame variants each card is a focusable SVG button.
+With scripts withheld, activating a card leaves the document in place.
+Read the index, ledger and full records using native disclosures.
+
+All modes start at Read size. Pan inside the drawing or choose Fit for
+an overview. The modes share geometry and painted content. `plan.svg`
+is the archive drawing and `plan.render(mode).svg` includes the wrappers
+for that mode. Control and preview have byte-identical drawings.
+
+Preview inherits script authorization from its host. When ready, click,
+tap or press Enter or Space on a card or Inspect button to open its
+record in the rail. Keyboard activation focuses Return. Return restores
+focus to the initiating control. Source addresses remain inert.
+
+Open [the synthetic operator file](fixtures/ontology-explorer/preview.html)
+directly through the intended preview route. Follow **Preview check** and
+compare the file against `fixtures/ontology-explorer/manifest.json`.
+Record the observed status sequence and any errors locally. Host
+compatibility requires a positive selection in that host.
+
+After building Canvas and the Elements Node and browser entries, run
+`node scripts/check-explorer-js.mjs --pack` and
+`node tests/browser/explorer.mjs` from this workspace. Set `CHROME_BIN`
+to a Chrome executable if Playwright's Chromium is unavailable. Pass an
+existing directory as the browser script's first argument to save evidence.
+Evidence runs require Poppler's `pdftotext` to verify the generated Chromium
+PDFs. All browser runs check the rendered text in print mode.
+For an intentional fixture change, review the controller independently,
+update its pinned digest only if needed, run
+`node scripts/check-explorer-js.mjs --write`, and review the regenerated
+fixture and manifest before checking the packed copy. The manifest uses
+pinned fflate for reproducible gzip sizes across Node builds. The native
+zlib controller and core budget checks also run independently.
+
 ## Focus artifact kit
 
 The `./focus-kit/manifest.json` export lists the fixed payload by relative
