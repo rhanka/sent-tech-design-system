@@ -229,3 +229,19 @@ describe("diagram first-paint regressions", () => {
     }
   }, 30_000);
 });
+
+it("fits the live font inside architecture pills when browser advances exceed the pinned fallback", () => {
+  const f = fixture("architecture-unfolded");
+  const measureLines = Object.assign(cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)), {
+    version: "computed-font:wide",
+  });
+  const input = { ...f, measureLines, metrics: THEME_METRICS, targetWidth: 1424, collapsed: [] } as Parameters<typeof layoutScene>[0];
+  const laid = layoutScene(input) as SceneLaidOut;
+  const scene = resolveSceneAtPaintZoom(laid, input, { viewWidth: 1424, windowHeight: 850, architecture: true }, false);
+  const scale = (scene.overviewEdgeLabelSize ?? 18) / 18;
+  const pill = scene.labels.find(label => label.occurrence === "occurrence:rel-arch-09")!;
+  for (const text of pill.lines) {
+    const ink = measureLines({ role: "edge-label", text, availableWidth: Infinity, allocatedLines: 1, folded: false });
+    expect(pill.box.width).toBeGreaterThanOrEqual((ink.width + 12) * scale);
+  }
+});

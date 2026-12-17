@@ -1366,7 +1366,10 @@ export function resolveSceneAtZoom(
     };
     // A live fold revisit reuses the layout. Reuse its pill geometry when
     // the paint zoom and all placement inputs still match.
-    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions]);
+    // Both live hosts tag their canvas measurer with the loaded font.
+    // A font load can change the advances even if the seed boxes match.
+    const liveMeasure = input.measureLines.version?.startsWith("computed-font:") ? input.measureLines : undefined;
+    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version]);
     let memo = labelPlacementByLayout.get(result);
     if (memo === undefined) {
       memo = new Map();
@@ -1375,7 +1378,12 @@ export function resolveSceneAtZoom(
     linkLabels = memo.get(key);
     if (linkLabels === undefined) {
       linkLabels = architecture && !parallelChannel
-        ? { labels: placeArchitectureLabels(labels, connectors, shapes, (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE, !!result.fit.narrowCards, !!result.composition), rerouted: new Map() }
+        ? {
+            labels: placeArchitectureLabels(labels, connectors, shapes,
+              (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE,
+              !!result.fit.narrowCards, !!result.composition, liveMeasure),
+            rerouted: new Map(),
+          }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
       if (memo.size >= 8) memo.delete(memo.keys().next().value!);
       memo.set(key, linkLabels);
