@@ -970,7 +970,7 @@ describe('scene host DOM and camera/fold behavior', () => {
       expect(ae.getAttribute('data-edge-emphasis')).toBe('emphasis');
       const legend = root.querySelector('[data-scene-legend]');
       expect(legend).not.toBeNull();
-      expect(legend!.getAttribute('data-legend-anchor')).toBe('pocket');
+      expect(legend!.getAttribute('data-legend-anchor')).toBe('right');
       expect([...root.querySelectorAll('[data-legend-style]')].map((el) => el.getAttribute('data-legend-style'))).toEqual([
         'solid:none:emphasis',
         'dashed:arrow:emphasis',

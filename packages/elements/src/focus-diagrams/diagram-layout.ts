@@ -999,8 +999,13 @@ export function prepareDossierDiagram(
 ): { layout: DossierDiagramLayout; expanded: DossierDiagramDrawing; folded: DossierDiagramDrawing } {
   const baseLayout = dossierDiagramLayout(scene);
   const narrow = options?.targetWidth !== undefined && options.targetWidth <= FOCUS_NARROW_TARGET_WIDTH;
-  const targetWidth = options?.targetWidth ?? FOCUS_NARROW_TARGET_WIDTH;
-  const targetLayout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
+  // The phone template gives a composed diagram a 380 px reading column.
+  // Fit its R7 routes to that column before falling back to internal pan.
+  const requested = options?.targetWidth ?? FOCUS_NARROW_TARGET_WIDTH;
+  const targetWidth = narrow && baseLayout.hints?.composition &&
+    architectureLinks(scene, baseLayout.view, baseLayout.hints, baseLayout.presentation)
+    ? Math.min(requested, 380) : requested;
+  const targetLayout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth };
   const layout: DossierDiagramLayout = narrow && targetLayout.hints !== undefined
     ? { ...targetLayout, hints: narrowZoneStacks(scene, targetLayout, targetWidth) }
     : targetLayout;

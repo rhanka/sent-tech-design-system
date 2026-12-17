@@ -461,7 +461,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                     <span aria-hidden="true">•</span><div><span v-for="(line, i) in group.lines" :key="i">{{ line }}</span></div>
                   </div>
                 </template>
-                <template v-else><span v-for="(line, index) in edgeLabel.lines" :key="index">{{ line }}</span></template>
+                <template v-else><template v-for="(line, index) in edgeLabel.lines" :key="index">{{ edgeLabel.spaceBefore?.[index] ? ' ' : '' }}<span>{{ line }}</span></template></template>
               </div>
               <aside v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" :aria-label="scene.linkLegend.title" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor"
                 :style="linkLegendBoxStyle(scene.linkLegend, animating ? eased : undefined)">
@@ -770,8 +770,8 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     margin-bottom: var(--st-diagram-legend-header-gap);
   }
   .st-diagramSceneFigure-legend:has(> details:not([open])) {
-    max-inline-size: 44px;
-    max-block-size: 44px;
+    max-inline-size: var(--st-diagram-legend-collapsed-size, 44px);
+    max-block-size: var(--st-diagram-legend-collapsed-size, 44px);
     padding: 0;
   }
   .st-diagramSceneFigure-legend > details:not([open]) > summary {

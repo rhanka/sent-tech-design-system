@@ -17,7 +17,7 @@ const measure = cardLineMeasurer(defaultCardMeasure);
 
 // Use the same pinned advances as the static renderer. Rewrapping at paint
 // zoom must not invoke the host's layout measurer on a cached fold revisit.
-function variants(label: SceneLabelModel, scale: number) {
+function variants(label: SceneLabelModel, scale: number, composed: boolean) {
   if (label.bundle?.groups.length) return [label];
   const { bundle, ...plain } = label;
   const text = bundle?.header ?? label.lines.join(" ");
@@ -29,7 +29,9 @@ function variants(label: SceneLabelModel, scale: number) {
     const key = layout.lines.join("\n");
     if (seen.has(key)) continue;
     seen.add(key);
-    const width = (layout.width + 12) * scale;
+    // Authored grids cannot spread tracks. Reserve room for browser
+    // glyph advances in addition to the two six-unit text insets.
+    const width = (layout.width + (composed ? 18 : 12)) * scale;
     // The layout reserves the host's line box. A count-only bundle already
     // includes its own padding, so its raw height is not a line height.
     const measured = label.box.height / (Math.max(1, label.lines.length) * scale);
@@ -59,7 +61,7 @@ function runs(link: Link) {
  * opaque pill masks an intersecting shaft without rerouting either link.
  */
 export function placeArchitectureLabels(
-  labels: readonly SceneLabelModel[], links: readonly Link[], shapes: readonly Rect[], scale: number,
+  labels: readonly SceneLabelModel[], links: readonly Link[], shapes: readonly Rect[], scale: number, portrait: boolean, composed: boolean,
 ) {
   const blocked = [...shapes, ...links.flatMap(link => link.head ? [link.head.box] : [])];
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
@@ -81,9 +83,11 @@ export function placeArchitectureLabels(
   for (const label of [...labels].sort((a, b) => length(a.occurrence) - length(b.occurrence))) {
     let best: SceneLabelModel | undefined;
     let score = Infinity;
+    let crosses = false;
     const foreign = ink.filter(rect => rect.occurrence !== label.occurrence);
-    const options = variants(label, scale);
+    const options = variants(label, scale, composed);
     const own = links.find(link => link.occurrence === label.occurrence)!;
+    const shaft = length(label.occurrence);
     const siblings = links.filter(link => link.pairKey === own.pairKey && link !== own)
       .flatMap(link => routes.get(link.occurrence) ?? []);
     for (const { horizontal, lo, hi, axis } of routes.get(label.occurrence) ?? []) {
@@ -113,10 +117,13 @@ export function placeArchitectureLabels(
           if (start === end || penalty > score) continue;
           const centre = Math.max(start, Math.min(mid, end));
           const overhang = Math.max(0, half - Math.min(centre - lo, hi - centre));
-          const cost = penalty + (overlapsPair ? 1000 : 0) + (splitWord ? 50 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
+          // Prefer wrapping to obscuring over half the visible shaft.
+          const obscures = portrait && half * 4 > shaft;
+          const cost = penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? 50 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
             + Math.min(20, overhang / 5) + 50 / (hi - lo);
           if (cost >= score) continue;
           score = cost;
+          crosses = penalty > 0;
           const x = (horizontal ? centre : axis) - width / 2;
           const y = (horizontal ? axis : centre) - height / 2;
           const { leader: _leader, ...rest } = option;
@@ -127,13 +134,17 @@ export function placeArchitectureLabels(
     // A folded relation list can be larger than the entire gap. Keep
     // every row, clear of the cards, without moving either end of a link.
     // The existing callout placement supplies a leader if it must leave the shaft.
-    if (best && score >= 10_000) {
+    // On a fixed grid, a crossing has no room to move. In portrait,
+    // move a crossing list off the shaft if even three lines cannot
+    // contain it and it spans more than half the straight ink.
+    const crowded = portrait && best && best.lines.length > 3 && best.box.height > shaft / 2;
+    if (best && (score >= 10_000 || (crosses && (composed || crowded)))) {
       const routes = links.map(link => ({
         occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,
         paintPoints: parseConnectorPath(connectorPath(link.points, link.cornerRadius, link.head?.pullbackWorld)),
       }));
-      const { onRoute: _onRoute, ...callout } = best;
-      const [cleared] = attachPortraitLabels([callout], routes, blocked, 4, own.cornerRadius, undefined, true);
+      const { onRoute: _onRoute, ...callout } = crowded ? options[0]! : best;
+      const [cleared] = attachPortraitLabels([callout], routes, blocked, 10, own.cornerRadius, undefined, true);
       if (cleared) best = cleared;
     }
     if (best) {

@@ -169,6 +169,26 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     expect(edgeEl(r1!).getAttribute("data-edge-emphasis")).toBe("emphasis");
   });
 
+  it("keeps word boundaries when a folded architecture label wraps", async () => {
+    const { document, presentation, defaultFolds } = r7ConnectorsFixture(true);
+    const id = "relation:r-dashed";
+    const link = document.relations[id]!;
+    const text = "shares draft";
+    const scene = render(DiagramSceneFigure, {
+      document: { ...document, entities: Object.fromEntries(Object.entries(document.entities)
+        .filter(([id]) => ["entity:zone-core", "entity:alpha", "entity:gateway"].includes(id))), relations: {
+        "relation:c.alpha": document.relations["relation:c.alpha"]!,
+        [id]: { ...link, attributes: { label: { kind: "text", value: text } } },
+      } },
+      registry: m3ProfileRegistry, bindings: shippedExecutorBindings, presentation,
+      collapsed: defaultFolds, targetWidth: 390, measureLines: flowMeasure,
+    } as DiagramSceneFigureProps);
+    await tick();
+    const label = scene.container.querySelector('[data-scene-label="occurrence:r.r-dashed"]')!;
+    expect(label.querySelectorAll("span").length).toBeGreaterThan(1);
+    expect(label.textContent).toBe(text);
+  });
+
   it("should omit the automatic link legend for single-style scenes and when legend='none'", async () => {
     const fixture = nestedZoneFixture({ outside: true });
     const single = render(DiagramSceneFigure, propsOf(fixture));

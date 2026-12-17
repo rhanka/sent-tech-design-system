@@ -407,7 +407,7 @@ const scenarioId = useId();
                     <span aria-hidden="true">•</span><div><span v-for="(line, i) in group.lines" :key="i">{{ line }}</span></div>
                   </div>
                 </template>
-                <template v-else><span v-for="(line, index) in label.lines" :key="index">{{ line }}</span></template>
+                <template v-else><template v-for="(line, index) in label.lines" :key="index">{{ label.spaceBefore?.[index] ? ' ' : '' }}<span>{{ line }}</span></template></template>
               </div>
               <aside v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" :aria-label="scene.linkLegend.title" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor" :style="linkLegendBoxStyle(scene.linkLegend)">
                 <details open>

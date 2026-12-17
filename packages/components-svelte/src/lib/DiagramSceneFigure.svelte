@@ -1713,7 +1713,7 @@
                     </div>
                   {/each}
                 {:else}
-                  {#each edgeLabel.lines as line, lineIndex (lineIndex)}<span>{line}</span>{/each}
+                  {#each edgeLabel.lines as line, lineIndex (lineIndex)}{edgeLabel.spaceBefore?.[lineIndex] ? " " : ""}<span>{line}</span>{/each}
                 {/if}
               </div>
             {/each}
@@ -2117,8 +2117,8 @@
     margin-bottom: var(--st-diagram-legend-header-gap);
   }
   .st-diagramSceneFigure-legend:has(> details:not([open])) {
-    max-inline-size: 44px;
-    max-block-size: 44px;
+    max-inline-size: var(--st-diagram-legend-collapsed-size, 44px);
+    max-block-size: var(--st-diagram-legend-collapsed-size, 44px);
     padding: 0;
   }
   .st-diagramSceneFigure-legend > details:not([open]) > summary {

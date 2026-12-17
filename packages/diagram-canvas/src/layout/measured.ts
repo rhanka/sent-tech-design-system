@@ -964,6 +964,9 @@ function layoutMeasuredPass(
     graph = read.graph;
     if (planCtx?.shared !== undefined) planCtx.shared.graph = graph;
   }
+  // A fixed authored grid has its own route corridors and aspect plan.
+  // Recompute faces only for automatic layouts and phone restacks.
+  const chooseFaces = options.architectureLinks && (!options.hints?.composition || narrowCards);
   const r7Routing = options.architectureLinks === true || isR7ConnectorPresentation(presentation, sourceView, document);
   const routeSpacing = r7Routing ? (options.metrics?.routeSpacing ?? DEFAULT_ROUTE_SPACING) : 0;
   const borderClearance = r7Routing
@@ -3720,6 +3723,11 @@ function layoutMeasuredPass(
       // diagnostic, derived from the final route).
       const corridor = corridorOf(pair, edge.source.entity, edge.target.entity);
       const envelope = relaxedCorridors.has(occurrenceId) ? undefined : corridor;
+      // A fixed grid has to fit the arrival plus the opposite wall's
+      // clearance in one row gap. Reserve three heads before the bend.
+      const run = arrivalRun(stroke, metrics.edgeCornerRadius);
+      const endStubLength = chooseFaces ? run
+        : Math.min(run, Math.max(arrivalRun(stroke, 0), rowGaps.cardY - borderClearance));
       return {
         ...(flowRunRanks.has(edge.occurrence) ? { flowRank: flowRunRanks.get(edge.occurrence)!, flowRun: [edge.source.entity, edge.target.entity].sort().join("|") + "|" + String(sideOverrides.get(occurrenceId)?.turn === true) } : {}),
         id: occurrenceId,
@@ -3728,8 +3736,10 @@ function layoutMeasuredPass(
         startExit: pair.source.exit,
         end: pair.target.point,
         endExit: pair.target.exit,
-        ...(options.architectureLinks && (occurrence.arrowhead ?? style?.arrowhead) !== "none"
-          ? { endStubLength: arrivalRun(stroke, metrics.edgeCornerRadius) } : {}),
+        // The H2 aspect search probes many provisional grids. Long arrival
+        // stubs are only needed once the composition has been selected.
+        ...(options.architectureLinks && planCtx?.mode !== "nominal-plan" && (occurrence.arrowhead ?? style?.arrowhead) !== "none"
+          ? { endStubLength } : {}),
         passable,
         // BF-3: an edge whose two ends share an expanded container stays in its content box.
         ...(within === undefined ? {} : { within }),
@@ -4096,7 +4106,7 @@ function layoutMeasuredPass(
     // At the minimum reading zoom, reserve room for a pill and the
     // neighbouring stroke when several routes share a card face.
     const portPitch = Math.max(routeSpacing, (metrics.edgeLabelSize ?? 18) + (composition ? 2 : 4) * metrics.labelMargin);
-    const architecture = options.architectureLinks && !combPlan && !layerStack
+    const architecture = chooseFaces && !combPlan && !layerStack
       ? architectureRoutes(rects, sortedBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch)
       : undefined;
     if (architecture) {

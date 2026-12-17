@@ -83,6 +83,10 @@ function checkFirstPaintCase(
   };
   const laid = layoutScene(input) as SceneLaidOut;
   expect(laid.status, `${name} refused`).toBe("laid-out");
+  if (name === "h2-example-a") {
+    expect(laid.routeSpacing?.conflictCount).toBe(0);
+    expect(laid.warnings.filter(w => w.code === "route-obstructed")).toEqual([]);
+  }
   const viewport = {
     viewWidth,
     windowHeight: height - 50,
@@ -93,6 +97,10 @@ function checkFirstPaintCase(
     fitToWindow: name.startsWith("r7-"),
   };
   const scene = resolveSceneAtPaintZoom(laid, input, viewport, false);
+  if (name === "h2-example-a") {
+    expect(scene.labels.filter(l => l.leader).map(l => l.occurrence).sort())
+      .toEqual(["occurrence:r.e4", "occurrence:r.e5"]);
+  }
   expect(scene.bounds, `${name} ${width}x${height} bounds`).toBeDefined();
   if (!scene.bounds) return;
   if (name === "h2-aspect-16-9" && (collapsedOverride?.length ?? 0) === 0) {
@@ -150,8 +158,8 @@ function checkFirstPaintCase(
       const own = scene.edges.find(e => e.occurrence === lbl.occurrence)!;
       const painted = parseConnectorPath(connectorPath(own.points, metrics.edgeCornerRadius, own.head?.pullbackWorld));
       const centre = { x: lbl.box.x + lbl.box.width / 2, y: lbl.box.y + lbl.box.height / 2 };
-      if (lbl.bundle?.groups.length && lbl.leader) {
-        // A folded list can be wider than its whole corridor. Its callout
+      if ((lbl.bundle?.groups.length || name === "h2-example-a") && lbl.leader) {
+        // A folded list or a crossing in a fixed grid can need a callout. It
         // runs from the painted shaft to the outside of the list.
         expect(lbl.leader).toHaveLength(2);
         expect(distanceToPolyline(lbl.leader[0]!, painted)).toBeLessThan(0.5);
@@ -202,6 +210,11 @@ describe("diagram first-paint regressions", () => {
     checkFirstPaintCase("r7-nested-styles", 390, 844);
     checkFirstPaintCase("r7-authored-legend", 390, 844);
     checkFirstPaintCase("r7-category-tone", 390, 844);
+  });
+
+  it("fits full R7 arrivals in the fixed H2 grid without obstructing another track", () => {
+    checkFirstPaintCase("h2-example-a", 1440, 900);
+    checkFirstPaintCase("h2-example-a", 390, 844);
   });
 
   it("keeps h2-aspect-16-9 clear at 1440x900", () => {
