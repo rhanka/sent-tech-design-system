@@ -22,6 +22,7 @@
       "import": "./dist/index.js"
     },
     "./css/sent-tech.css": "./css/sent-tech.css",
+    "./css/ontology-graph.css": "./css/ontology-graph.css",
     "./css/forge.css": "./css/forge.css",
     "./css/entropic.css": "./css/entropic.css",
     "./schema/tenant-theme.schema.json": "./schema/tenant-theme.schema.json"
