@@ -228,8 +228,11 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     // relationship label — one line box, half-height corner radius — instead of
     // a bare rectangle that reads as a second card.
     const isPill = (isProcess || scene.r7Connectors || label.erd === true) && !label.bundle;
+    const border = label.pill === undefined
+      ? 'stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"'
+      : `stroke="${label.pill.stroke}" stroke-width="${label.pill.width}"`;
     const pillRx = isPill ? ` rx="${b.height / 2}"` : "";
-    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}"${pillRx} fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${text}</g>`;
+    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}"${pillRx} fill="var(--st-component-diagramScene-labelSurface, #ffffff)" ${border}/>${text}</g>`;
   }).join('');
   const defaultMarker=scene.r7Connectors
     ?`<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${restingInk}"/></marker>`
