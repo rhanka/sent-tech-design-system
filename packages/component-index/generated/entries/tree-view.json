@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:a054028ba0d7e5ed35cf7223588b36954a5085cb8a808a6e4fa5c5a2c6b1294d",
+      "digest": "sha256:d3910e9bf824890373402dcc8d9d4404c4fd030a1a95cf966ed284c0a8c84086",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/TreeView.svelte",
@@ -40,7 +40,7 @@
     "en": "Tree view: expand/collapse, selection, keyboard navigation (arrows).",
     "fr": "Arborescence : expand/collapse, sélection, navigation clavier (flèches)."
   },
-  "digest": "sha256:dbd993d2b23049768aea3cb9624cd785938fc881c672c692d3821cb61fb47b92",
+  "digest": "sha256:419f8a92ddc1f65c031ca534a3d3ed73e42e12fcfc06ad9d3fa6896e3f232dbc",
   "displayName": "TreeView",
   "format": "component-entry/v1",
   "frameworks": [
