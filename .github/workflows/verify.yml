@@ -136,6 +136,14 @@ jobs:
         run: node scripts/ensure-theme-dists.mjs --workspaces=@sentropic/design-system-elements
       - name: Build elements browser bundle
         run: npm --workspace @sentropic/design-system-elements run build:browser
+      - name: Verify ontology explorer bytes, packed fixture and offline behavior
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+          RAYON_NUM_THREADS: "2"
+        run: |
+          npm --workspace @sentropic/design-system-elements run build:node
+          node packages/elements/scripts/check-explorer-js.mjs --pack
+          node packages/elements/tests/browser/explorer.mjs
       - name: Run Chromium suite (stable host)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
