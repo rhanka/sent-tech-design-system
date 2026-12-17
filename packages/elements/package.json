@@ -61,7 +61,11 @@
       "import": "./dist/focus-kit.js"
     },
     "./focus-kit/manifest.json": "./dist/focus-kit-manifest.json",
-    "./focus-kit/*": "./dist/focus-kit/*"
+    "./focus-kit/*": "./dist/focus-kit/*",
+    "./explorer-static": {
+      "types": "./dist/explorer-static/index.d.ts",
+      "import": "./dist/explorer-static/index.js"
+    }
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",
