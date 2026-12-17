@@ -840,7 +840,7 @@ describe("measured layout route spacing enforcement and diagnostics", () => {
     }
   });
 
-  it("keeps existing v1 scenes on main routing/port/gutter behaviour without r7 routeSpacing or corner-inset capacity loss (REQ-R7-28)", () => {
+  it("preserves raw v1 routing but opts architecture readers into r7 regardless of card size", () => {
     // Two 460x200 v1 cards side-by-side with 10 parallel links: main slotSpacing=14 & cornerInset=0 fit 15 ports on 200px (zero docking-overflow).
     const entities: Record<string, Entity> = {
       [entityRef("a")]: { id: entityRef("a"), profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "A" } } },
@@ -895,12 +895,11 @@ describe("measured layout route spacing enforcement and diagnostics", () => {
     expect(v1Res.warnings.filter((w) => w.code === "docking-overflow")).toEqual([]);
     expect(v1Res.warnings.filter((w) => w.code === "route-spacing-conflict")).toEqual([]);
 
-    // Same architecture h-cond scene without r7 opt-in keeps dynamic widening and emits no routeSpacing report.
     const hCondV1 = layoutScene(hCondInput("architecture", false));
     expect(hCondV1.status).toBe("laid-out");
     if (hCondV1.status !== "laid-out") return;
-    expect(hCondV1.routeSpacing).toBeUndefined();
-    expect(hCondV1.channels?.some((c) => c.gap > 96)).toBe(true);
+    expect(hCondV1.routeSpacing).toMatchObject({ routeSpacing: 24, borderClearance: 15, conflicts: [] });
+    expect(hCondV1.channels?.filter((c) => c.zone).every((c) => c.gap === DEFAULT_ZONE_GUTTER)).toBe(true);
 
     // Compact v2 (anatomy: "v2" under @1 with default links) opts into DE-2 route spacing and fixed zone gutters across fold states (REQ-R7-05 / REQ-R7-11 / REQ-R7-13 / REQ-R7-14).
     const hCondV2Base = hCondInput("ontology", false);

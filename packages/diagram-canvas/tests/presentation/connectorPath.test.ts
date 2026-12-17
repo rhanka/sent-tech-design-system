@@ -105,11 +105,11 @@ describe("connectorPath — DE-2 rounded elbows", () => {
     expect(d).toBe("M0 0 L84 0 Q100 0 100 16 L100 60");
   });
 
-  it.each(foldStates)("keeps <polyline> connectors on the v1 architecture scene — $label (REQ-R7-28)", ({ folded }) => {
+  it.each(foldStates)("paints r7 links by default on full-size architecture cards — $label", ({ folded }) => {
     const { v1Input } = hCondFoldState(folded);
     const v1Rendered = renderSceneSvg(v1Input);
-    expect(v1Rendered.svg).toContain("<polyline data-scene-edge=");
-    expect(v1Rendered.svg).not.toContain('data-connector-mode="r7"');
+    expect(v1Rendered.svg).toContain("<path data-scene-edge=");
+    expect(v1Rendered.svg).toContain('data-connector-mode="r7"');
   });
 
   // The unfolded architecture scene routes 16 edges across 23 nodes: its r7

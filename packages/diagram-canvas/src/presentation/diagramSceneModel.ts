@@ -138,6 +138,7 @@ export interface ProcessRoleLegend {
 import type { DiagramAnatomy } from "./diagramCardModel.js";
 
 import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, parseConnectorPath } from "./connectorPath.js";
+import { architectureLinks } from "../r7Mode.js";
 import { connectorStrokeWidth, LINK_STROKE, LINK_EMPHASIS_STROKE } from "./connectorStyle.js";
 import {
   computeNeighborArrivalSpacing,
@@ -466,13 +467,15 @@ export interface SceneLayoutInput {
 export function layoutScene(input: SceneLayoutInput): LayoutResult {
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, input.view, input.resolveGlyph,
     input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
+  const architecture = architectureLinks(input.document, input.view);
   const hasAuthoredLegend =
-    isR7ConnectorPresentation(resolved.presentation, input.view, input.document) &&
+    (architecture || isR7ConnectorPresentation(resolved.presentation, input.view, input.document)) &&
     Object.values(resolved.presentation.entities).some((entry) => entry.form === "legend");
   const forwardLegendMeta = input.hints?.composition !== undefined || hasAuthoredLegend;
   const archimateLayoutMetrics = withArchimateMetrics(input.document, input.metrics);
   const options: LayoutOptions = {
     registry: input.registry,
+    ...(architecture ? { architectureLinks: true } : {}),
     ...(input.flows === undefined ? {} : { flows: input.flows }),
     ...(input.flowTokens === undefined ? {} : { flowTokens: input.flowTokens }),
     ...(input.bindings === undefined ? {} : { bindings: input.bindings }),
@@ -1263,7 +1266,7 @@ export function resolveSceneAtZoom(
       margin + width / (2 * clearanceZoom) + CONNECTOR_CUTOUT_SLACK,
       margin + width / (2 * DEFAULT_MIN_READABLE_SCALE) + width / (2 * clearanceZoom) + 1.15,
     );
-    const basePad = r7CutoutPad(baseLinkStrokeWidth);
+    const basePad = architecture ? paintClearance + CONNECTOR_CUTOUT_SLACK : r7CutoutPad(baseLinkStrokeWidth);
     let pad = basePad;
     for (const edge of edges) {
       if (!edge.r7) continue;
@@ -1322,7 +1325,7 @@ export function resolveSceneAtZoom(
         points: edge.points,
         strokeWidth: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) : 1.5,
         cornerRadius: edge.r7 ? cornerRadius : 0,
-        ...(edge.r7 ? {} : { fixed: true as const }),
+        ...(edge.r7 && !architecture ? {} : { fixed: true as const }),
         ...(edge.head === undefined ? {} : { head: edge.head, headInput: headInputs.get(edge.occurrence)! }),
         ...(zone === undefined || routeBounds === undefined || !rectContainsRect(zone.rect, routeBounds)
           ? {} : { within: zone.rect }),

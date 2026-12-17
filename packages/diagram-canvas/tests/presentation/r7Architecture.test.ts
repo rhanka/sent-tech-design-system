@@ -35,3 +35,23 @@ describe("R7 architecture paint", () => {
     }
   });
 });
+
+describe("R7 architecture routing", () => {
+  it("routes unstyled full cards and audits a folded phone like desktop", () => {
+    const { relations: _styles, ...presentation } = input.presentation;
+    const full = { ...presentation, entities: Object.fromEntries(Object.entries(presentation.entities)
+      .map(([id, { anatomy: _anatomy, ...entry }]) => [id, entry])) };
+    for (const targetWidth of [1440, 390]) {
+      const { result, scene } = renderSceneSvg({ ...input, presentation: full, targetWidth,
+        collapsed: r7ConnectorsFixture(true).defaultFolds });
+      expect(scene.r7Connectors).toBe(true);
+      expect(result.routeSpacing).toMatchObject({ routeSpacing: 24, borderClearance: 15, conflicts: [] });
+      for (const edge of scene.edges) {
+        expect(edge.points).toEqual(result.view.relationOccurrences[edge.occurrence]?.waypoints);
+        const tip = edge.points.at(-1)!;
+        const prev = edge.points.at(-2)!;
+        expect(Math.hypot(tip.x - prev.x, tip.y - prev.y)).toBeGreaterThanOrEqual(3 * edge.head!.lengthWorld);
+      }
+    }
+  });
+});

@@ -27,6 +27,15 @@ export function diagramAnatomyOf(
     ?? "v1";
 }
 
+/** Normal architecture readers use r7 even on a full card. Leave pure
+ * numbered flows and family-specific notation with their own painters. */
+export function architectureLinks(document: R7DocumentLike, view?: ViewDocument): boolean {
+  if (document.profileRefs.length !== 1 || !["generic@1", "generic@2"].includes(document.profileRefs[0]!)) return false;
+  const relations = view === undefined ? Object.values(document.relations)
+    : Object.values(view.relationOccurrences).map(entry => document.relations[entry.relation]);
+  return relations.some(relation => relation?.type === "link");
+}
+
 /**
  * Compact anatomy or an authored connector style opts into DE-2. The
  * presentation pin alone leaves full-size scenes unchanged (REQ-R7-28).
