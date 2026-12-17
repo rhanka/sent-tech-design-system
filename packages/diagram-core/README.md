@@ -29,7 +29,11 @@ root still fails. Input data stays untouched. The converter returns ordered
 entities and lineage, validated ERD data, an ordered inspector, original row
 pointers, the source digest before defaults and structured diagnostics.
 Normalized records and maps have null prototypes. Use `Object.hasOwn` for
-property checks. Profile execution belongs to the subsequent lineage and ERD lots.
+property checks. For lineage, pass the conversion to `retainLineage` to validate
+the `lineage@1` semantic document and its membership and refinement views.
+The shipped bindings use the scoped executor. `contains` describes display
+ownership, `refines` describes the independent parent forest, and
+`lineage-link` relates nodes. Keep the conversion for the full source rows.
 
 | Input | Normalization and ownership |
 | --- | --- |
@@ -54,10 +58,14 @@ The join verifies the digest of the original array before using any recovered
 rows. A malformed header refuses the companion. An invalid row, ambiguous
 reference or level mismatch produces a diagnostic at the original gap pointer.
 Unrelated source warnings leave valid declarations intact. Standalone cards
-can receive entity gaps without lineage, subject to the schema range 1–7.
-With lineage, levels follow one-based lane order. An entity gap starts at
-the entity’s resolved lane and ends at any existing lane. Both levels of a
-link gap must fall within its inclusive endpoint span, in either direction.
+can receive entity gaps without lineage at any positive integer level.
+With lineage, declare a unique numeric `levelId` per lane. An omitted number
+defaults to the one-based position for compatibility with earlier documents.
+The string `id` still identifies the lane for band and entity references.
+An entity gap starts at the entity’s resolved level and ends at another
+declared level or that same level. A link gap must stay within the inclusive
+endpoint span in array order. For example, level 8 can come between 5 and 6.
+An `optional: true` lane keeps its rank while hidden.
 
 ## The five objects, and which two live here
 
