@@ -214,7 +214,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
       return `<g data-scene-label="${escape(label.occurrence)}" data-erd-pill="" transform="translate(${b.x} ${b.y})" font-size="12" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}" rx="${b.height/2}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${lines}</g>`;
     }
     const labelLineHeight=Math.round(22*(edgeLabelSize/DEFAULT_EDGE_LABEL_SIZE));
-    const firstBaseline=Math.round(edgeLabelSize);
+    const firstBaseline=Math.round(edgeLabelSize + (label.pill ? 2 * edgeLabelSize / DEFAULT_EDGE_LABEL_SIZE : 0));
     let text='';
     if(label.bundle){
       text=`<text x="${b.width/2}" y="${labelLineHeight}" text-anchor="middle">${escape(label.bundle.header)}</text>`;
@@ -233,7 +233,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     const border = label.pill === undefined
       ? 'stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"'
       : `stroke="${label.pill.stroke}" stroke-width="${label.pill.width}"`;
-    const pillRx = isPill ? ` rx="${b.height / 2}"` : "";
+    const pillRx = isPill ? ` rx="${label.pill && label.lines.length > 1 ? 10 : b.height / 2}"` : "";
     return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}"${pillRx} fill="var(--st-component-diagramScene-labelSurface, #ffffff)" ${border}/>${text}</g>`;
   }).join('');
   const defaultMarker=scene.r7Connectors

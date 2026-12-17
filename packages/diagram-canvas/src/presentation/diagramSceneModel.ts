@@ -138,6 +138,7 @@ export interface ProcessRoleLegend {
 import type { DiagramAnatomy } from "./diagramCardModel.js";
 
 import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, parseConnectorPath } from "./connectorPath.js";
+import { placeArchitectureLabels } from "./architectureLabels.js";
 import { architectureLinks } from "../r7Mode.js";
 import { connectorStrokeWidth, LINK_STROKE, LINK_EMPHASIS_STROKE } from "./connectorStyle.js";
 import {
@@ -1350,7 +1351,9 @@ export function resolveSceneAtZoom(
     }
     linkLabels = memo.get(key);
     if (linkLabels === undefined) {
-      linkLabels = placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
+      linkLabels = architecture
+        ? { labels: placeArchitectureLabels(labels, connectors, shapes, (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE), rerouted: new Map() }
+        : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
       if (memo.size >= 8) memo.delete(memo.keys().next().value!);
       memo.set(key, linkLabels);
     }
@@ -1425,7 +1428,7 @@ export function resolveSceneAtZoom(
       total: painted.slice(1).reduce((sum, pt, idx) => sum + Math.hypot(pt.x - painted[idx]!.x, pt.y - painted[idx]!.y), 0),
     }));
     const hidesTooMuch = (label: SceneLabelModel): boolean => {
-      if (linkLabels === undefined) return false;
+      if (linkLabels === undefined || architecture) return false;
       for (const { painted, total } of paintedEdges) {
         if (total <= 0) continue;
         let covered = 0;
