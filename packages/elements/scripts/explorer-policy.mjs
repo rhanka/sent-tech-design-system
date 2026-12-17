@@ -8,9 +8,9 @@ export const sha = s => createHash("sha256").update(s).digest("hex");
 // M1 has exactly one browser program, with no imports, chunks or transform.
 // Independent byte pin closes the policy to *any* new control/data flow,
 // including a changed argument or receiver that still passes the syntax rules.
-const reviewed = "0bbdd17f30c9ad236e057b90c89ea89dbd6ef9988fd69316d0e12d2f03560034";
+const reviewed = "eda3be79388c0d5c049676c24f376e0bd65943efed848b14bedfd26e835f5417";
 const members = new Set(("querySelectorAll querySelector dataset bound revision records length label key " +
-  "panel button record textContent set get has size trim parse isArray tip hidden prior id " +
+  "panel button trigger detail record textContent set get has size trim parse isArray tip hidden prior id " +
   "removeAttribute setAttribute getAttribute inside dismissed activeElement addEventListener " +
   "target closest open focus pointerType version ctrlKey metaKey shiftKey altKey preventDefault").split(" "));
 const calls = new Set(("document.querySelectorAll root.querySelector root.querySelectorAll JSON.parse Array.isArray " +
@@ -23,12 +23,12 @@ const selectors = new Map([
   ["root.querySelector", ["[role=status]",".rail",".choice",".return","script[type='application/json']"]],
   ["root.querySelectorAll", ["button[data-key]","[data-record]"]],
   ["panel.querySelector", ["b"]],
-  ["trigger.querySelector", ["[role=tooltip]"]],
+  ["trigger.querySelector", ["button[data-key]","[role=tooltip]"]],
   ["button.closest", [".trigger"]],
-  ["event.target.closest", ["button[data-key],a[data-key]"]],
+  ["event.target.closest", ["button[data-key],g[role=button][data-key]","g[role=button][data-key]"]],
 ]);
 const globals = new Set(["document","JSON","Map","Array","Error","undefined","setTimeout","clearTimeout"]);
-const mutable = new Set(["bound","panel","button","tip","prior","inside","dismissed","textContent","open","hidden"]);
+const mutable = new Set(["bound","panel","button","trigger","tip","prior","inside","dismissed","textContent","open","hidden"]);
 
 export function checkJS(js, file, goal = "script", pin = true) {
   const ast = parse(js, { ecmaVersion: 2022, sourceType: goal });
@@ -122,11 +122,14 @@ export function checkHTML(html, mode, file) {
       if (name === "main") scope = attr(n,"id");
       if (name === "h3" && n.parentNode.tagName === "article") targets.add(attr(n,"id"));
       const svgLink = name === "a" && n.namespaceURI.endsWith("/svg");
-      if (svgLink) {
+      if (svgLink) assert.equal(mode,"static",at+" SVG link");
+      if (svgLink || name === "g" && attr(n,"role") === "button") {
         const key = attr(n,"data-key");
         const id = scope+"-"+key;
         assert(scope && /^e[0-9]+$/.test(key) && !cards.has(id),at);
-        assert.equal(attr(n,"href"),"#"+id,at);
+        assert.equal(attr(n,"tabindex"),"0",at);
+        if (svgLink) assert.equal(attr(n,"href"),"#"+id,at);
+        else assert.notEqual(mode,"static",at);
         assert.equal(n.childNodes.length,1,at);
         assert.equal(attr(n.childNodes[0],"data-entity-card"),"",at);
         cards.add(id);
@@ -134,7 +137,7 @@ export function checkHTML(html, mode, file) {
       for (const {name:key,value,prefix} of n.attrs) {
         assert(!/^(on|src|style|action|formaction|ping|background|data$)/i.test(key),at+" "+key);
         assert(key !== "target",at+" target");
-        if (key === "href") assert(!prefix && (svgLink || mode === "static" && name === "a") && /^#[A-Za-z0-9_-]+$/.test(value),at);
+        if (key === "href") assert(!prefix && mode === "static" && name === "a" && /^#[A-Za-z0-9_-]+$/.test(value),at);
         if (key === "http-equiv") assert.equal(value,"Content-Security-Policy");
         if (n.namespaceURI.endsWith("/svg")) assert(!/url\s*\(|\\/i.test(value),at);
       }

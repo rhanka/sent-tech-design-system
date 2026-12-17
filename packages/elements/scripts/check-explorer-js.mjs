@@ -13,7 +13,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = file => readFileSync(file,"utf8");
 const source = read(join(root,"src/explorer-static/controller.ts")).split("`");
 assert.equal(source.length,3);
-checkJS(source[1],"controller.ts");
+checkJS(source[1],"controller.ts","script",false);
 // Mutate the real closure so every receiver and data source is already bound.
 // The grammar must reject each edit independently of the final byte pin.
 for (const [before,after,reason] of [
@@ -31,6 +31,7 @@ for (const [before,after,reason] of [
   assert.notEqual(mutant,source[1],after);
   for (const pin of [false,true]) assert.throws(() => checkJS(mutant,"mutation","script",pin),reason,after);
 }
+checkJS(source[1],"controller.ts");
 const wrap = body => "(function(){"+body+"}());";
 const witness = body => checkJS(wrap(body),"witness","script",false);
 witness('const records = new Map(); records.get("ok"); switch(records.size){case 1: break;}');
@@ -68,13 +69,53 @@ function checkBudgets(parts,html,js) {
 const reverse = v => Array.isArray(v) ? v.map(reverse) : v && typeof v === "object"
   ? Object.fromEntries(Object.entries(v).reverse().map(([k,val]) => [k,reverse(val)])) : v;
 
+function checkOrder(prepareExplorer) {
+  // Integer-like IDs must follow the arrays, including inside one band.
+  const rows = [{id:"10",label:"Ten"},{id:"2",label:"Two"},{id:"a",label:"Last"}];
+  const build = order => ({
+    ...document,hover:{},
+    entities:order.map(row => ({...row,bandId:"b1",
+      attributes:order.slice(0,2).map(({id,label}) => ({id,name:"Field "+label}))})),
+    lineage:{...document.lineage,links:order.map(row => ({
+      ...row,label:"Edge "+row.label,fromId:row.id,toId:"10",
+    }))},
+  });
+  const drawings = [];
+  for (const order of [rows,[rows[1],rows[0],rows[2]]]) {
+    const input = build(order);
+    const plan = prepareExplorer(input);
+    const {html,svg,data,ledger} = plan.render("preview");
+    assert.equal(prepareExplorer(reverse(input)).render("preview").html,html);
+    const labels = order.map(row => row.label);
+    assert.deepEqual(JSON.parse(data).records.map(r => r.label),labels);
+    assert.deepEqual(JSON.parse(plan.geometry).cards.map(c => c.y),[120,276,432]);
+    const matches = (s,re) => Array.from(s.matchAll(re),m => m[1]);
+    assert.deepEqual(matches(html,/<article><h3 [^>]*>([^<]+)/g),labels);
+    assert.deepEqual(matches(html,/<li><b>([^<]+)<\/b>/g),labels);
+    assert.deepEqual(matches(svg,/data-entity-card-title=""[^>]*>([^<]+)/g),labels);
+    assert.deepEqual(matches(ledger,/Edge (\w+)/g),labels);
+    assert.deepEqual(matches(html,/<th scope="row">Field (\w+)/g),Array(3).fill(labels.slice(0,2)).flat());
+    drawings.push(svg);
+  }
+  assert.notEqual(drawings[0],drawings[1]);
+}
+
 async function verify(dir) {
   const fixture = join(dir,"fixtures/ontology-explorer");
   const dist = join(dir,"dist/explorer-static");
   const modules = readdirSync(dist).filter(f => !/\.map$|\.d\.ts$/.test(f)).sort();
   assert.deepEqual(modules,["controller.js","html.js","index.js","read.js","style.js"]);
   const { prepareExplorer } = await import(pathToFileURL(join(dist,"index.js")));
+  checkOrder(prepareExplorer);
   const plan = prepareExplorer(document,{gaps,operator:true});
+  const secondLink = plan.svg.match(/<g data-link="2">.*?<\/g>/)[0];
+  const gap = plan.svg.match(/<g data-link="4">.*?<\/g>/)[0];
+  assert.match(secondLink,/M176 228V516H1008V444.*>2<\/text>/);
+  assert.match(gap,/d="M432 588H568M616 588H752"[^>]*feedback-error[^>]*stroke-dasharray="2 5"/);
+  assert.match(gap,/d="M568 579v18M616 579v18".*>Gap<.*>4<tspan[^>]*> ×/);
+  for (const d of ["M152 228V588H432","M752 588H1032V444"])
+    assert.match(gap,new RegExp('d="'+d+'"[^>]*text-secondary[^>]*stroke-dasharray="2 5"'));
+  assert.match(plan.render("control").ledger,/Missing coverage.*Coverage review/);
   const second = prepareExplorer(reverse(document),{gaps:reverse(gaps),operator:true});
   assert.equal(plan.geometry,second.geometry);
   assert.equal(plan.svg,second.svg);
@@ -82,19 +123,26 @@ async function verify(dir) {
   const manifest = { version:"m1", policy:"preview script authorization inherited from host", modules,
     compression:"fflate 0.8.3, mtime 0", geometry:bytes(plan.geometry), svg:bytes(plan.svg), variants:{} };
   for (const mode of ["static","control","preview"]) {
-    const {html,css,ledger,data,js} = plan.render(mode);
+    const {html,svg,css,ledger,data,js} = plan.render(mode);
     checkHTML(html,mode,mode+".html");
     if (mode === "static") {
       for (const href of ["#jump","#lineage-e1","https://example.org/"])
         assert.throws(() => checkHTML(html.replace('href="#lineage-e0" data-key','href="'+href+'" data-key'),mode,"bad card"));
       for (const marker of ["<a href",'<a href="#lineage-e0" data-key'])
         assert.throws(() => checkHTML(html.replace(marker,marker.replace("<a ",'<a target="_top" ')),mode,"target"));
+    } else {
+      assert(!html.includes("href="));
+      assert.throws(() => checkHTML(html.replace(svg,plan.svg),mode,"archive drawing in frame"));
+      for (const link of ['<a/>','<a href="#lineage-e0"/>'])
+        assert.throws(() => checkHTML(html.replace("</svg>",link+"</svg>"),mode,"frame link"));
     }
+    assert.equal(svg,second.render(mode).svg);
+    if (mode === "preview") assert.equal(svg,plan.render("control").svg);
     assert.equal(html.match(/<svg[\s\S]*?<\/svg>/g)?.length,1);
-    assert.equal(html.match(/<svg[\s\S]*?<\/svg>/)?.[0],plan.svg);
+    assert.equal(html.match(/<svg[\s\S]*?<\/svg>/)?.[0],svg);
     assert.equal(js,mode === "preview" ? source[1] : "");
-    const outer = [css,ledger,data,js,plan.svg].reduce((s,part) => s.replace(part,""),html);
-    const parts = Object.fromEntries(Object.entries({js,css,data,ledger,outer,html}).map(([k,v]) => [k,bytes(v)]));
+    const outer = [css,ledger,data,js,svg].reduce((s,part) => s.replace(part,""),html);
+    const parts = Object.fromEntries(Object.entries({js,css,data,ledger,svg,outer,html}).map(([k,v]) => [k,bytes(v)]));
     manifest.variants[mode] = { ...parts, gzip6:checkBudgets(parts,html,js) };
     if (mode === "preview") {
       const path = join(fixture,"preview.html");

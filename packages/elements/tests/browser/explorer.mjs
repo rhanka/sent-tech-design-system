@@ -1,5 +1,6 @@
 // One Chromium process, sequential cases. Optional output directory for local evidence.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
@@ -18,7 +19,7 @@ const control = plan.render("control").html;
 const ordinary = plan.render().html;
 assert.equal(preview.html,fixture);
 const browser = await chromium.launch({ executablePath:process.env.CHROME_BIN || chromium.executablePath() });
-const results = { browser:browser.version(), sha256:preview.sha256, contrast:{}, firstPaint:[], transitions:[], errors:[], requests:[] };
+const results = { browser:browser.version(), sha256:preview.sha256, contrast:{}, firstPaint:[], frames:[], transitions:[], errors:[], requests:[] };
 const save = (name,value) => { if (out) writeFileSync(join(out,name),value); };
 save("control.html",control);
 save("static.html",ordinary);
@@ -88,19 +89,16 @@ async function firstPaint(p, width, enabled) {
         document.elementFromPoint(box.x+box.width/2,box.y+box.height/2) !== button)
         issues.push(button.textContent+" is unreachable");
     }
-    const port = document.querySelector(".port");
-    const frame = port.getBoundingClientRect();
-    if (!document.querySelector(".fit").checked || port.scrollWidth > port.clientWidth)
-      issues.push("drawing needs horizontal scroll");
+    if (!document.querySelector(".read").checked) issues.push("Read must be the default");
+    const heights = [];
     for (const card of cards) {
       const name = card.querySelector("[data-entity-card-title]").textContent;
-      const link = card.closest("a[href]");
-      const record = link && document.getElementById(link.getAttribute("href").slice(1));
-      if (!record?.matches(".records article h3") || record.textContent !== name || link.tabIndex < 0)
-        issues.push(name+" has no focusable record link");
+      const target = card.closest('g[role=button][data-key]');
+      if (!target || target.tabIndex !== 0 || target.getAttribute("aria-label") !== name)
+        issues.push(name+" has no focusable button");
       const box = card.getBoundingClientRect();
-      if (box.left < frame.left || box.right > frame.right || box.bottom > frame.bottom ||
-          box.top < frame.top || !box.width) issues.push(name+" clipped on first paint");
+      heights.push(box.height);
+      if (box.width < 24 || box.height < 24) issues.push(name+" too small on first paint");
     }
     const badges = [...document.querySelectorAll("[data-entity-card-badges]")];
     if (badges.map(b => b.textContent).join() !== "PK,NN") issues.push("missing badges");
@@ -110,15 +108,15 @@ async function firstPaint(p, width, enabled) {
       gaps[badge.textContent] = gap;
       if (gap < 8 * badge.getScreenCTM().a) issues.push(badge.textContent+" gap "+gap);
     }
-    return { width:innerWidth, enabled, gaps, cards:cards.length,
+    return { width:innerWidth, enabled, gaps, heights, cards:cards.length,
       inspect:buttons.filter(b => b.offsetParent).map(b => b.textContent), issues };
   },enabled);
   results.firstPaint.push(paint);
   assert.deepEqual(paint.issues,[],width+"px "+paint.issues.join(", "));
 }
 
-async function activateCards(p, enabled) {
-  const cards = p.locator("svg a[href]");
+async function activateCards(p, enabled, archive = false) {
+  const cards = p.locator(archive ? "svg a[href]" : "svg [role=button]");
   assert.equal(await cards.count(),3);
   await p.locator(".port").focus();
   for (let i=0; i<3; i++) {
@@ -128,21 +126,30 @@ async function activateCards(p, enabled) {
   for (let i=0; i<3; i++) {
     const card = cards.nth(i);
     const label = ["Item A","Item B","Item C"][i];
-    assert.equal(await p.getByRole("link",{name:label,exact:true}).count(),1);
+    assert.equal(await p.locator("svg").getByRole(archive ? "link" : "button",{name:label,exact:true}).count(),1);
     assert.equal(await card.getAttribute("aria-label"),label);
     await card.focus();
     assert(await card.evaluate(el => document.activeElement === el));
-    if (i === 1) await card.click({position:{x:8,y:8}});
-    else await card.press("Enter");
+    if (i === 1) {
+      await card.evaluate(el => el.scrollIntoView({block:"center",inline:"center"}));
+      const before = await p.evaluate(() => scrollY);
+      await card.click({position:{x:8,y:8}});
+      if (enabled && p.viewportSize().width === 1440) assert.equal(await p.evaluate(() => scrollY),before);
+    } else await card.press(i === 2 && enabled ? "Space" : "Enter");
     if (enabled) {
       assert.equal(await p.evaluate(() => location.hash),"");
       assert.equal(await p.locator("[role=status]").textContent(),"JS active "+(i+3)+" / "+label);
       assert.equal(await p.locator("[data-record]:visible b").first().textContent(),label);
+      assert.equal(await p.locator(".return").evaluate(el => document.activeElement === el),i !== 1);
+      if (i === 1) assert(await card.evaluate(el => document.activeElement === el));
       await p.locator(".return").click();
       assert(await card.evaluate(el => document.activeElement === el));
-    } else {
+    } else if (archive) {
       assert.equal(await p.evaluate(() => location.hash),"#lineage-e"+i);
       assert.equal(await p.locator(".records :target").textContent(),label);
+    } else {
+      assert.equal(await p.evaluate(() => location.hash),"");
+      assert.equal(await p.locator("[role=status]").textContent(),"Static only");
     }
   }
 }
@@ -174,19 +181,98 @@ async function exercise(f,enabled,touch = false) {
     await f.locator(".return").press("Enter");
     assert(await b.evaluate(el => el === document.activeElement));
   }
-  await f.locator(".pick-1").check();
-  assert.equal(await f.locator(".levels section:visible").count(),1);
-  assert.equal(await f.locator(".records article:visible").count(),3);
+  assert.equal(await f.locator("#lineage-levels > legend").textContent(),
+    "Levels. Choose one to filter the index immediately below.");
+  const displays = () => f.locator(".levels section").evaluateAll(nodes => nodes.map(el => getComputedStyle(el).display));
+  for (const i of [0,1,2]) {
+    const pick = f.locator(".pick-"+i);
+    if (touch) await pick.tap();
+    else await f.locator(i ? ".pick-"+(i-1) : ".all").press("ArrowRight");
+    assert(await pick.isChecked());
+    assert.deepEqual(await displays(),[0,1,2].map(n => n === i ? "block" : "none"));
+    assert.equal(await f.locator(".levels section:visible h3").textContent(),"Level "+(i+1)+" (1)");
+    assert(await f.locator(".lane-"+i+" rect").evaluateAll(rects => rects.length && rects.every(rect => {
+      const s = getComputedStyle(rect);
+      return s.stroke === "rgb(37, 99, 235)" && s.strokeWidth === "3px";
+    })));
+    assert.equal(await f.locator(".records article:visible").count(),3);
+    assert.equal(await f.locator(".ledger > ol > li:visible").count(),4);
+    if (!touch) {
+      assert(await pick.evaluate(el => el === document.activeElement));
+      await pick.press("Tab");
+      assert(await f.locator(".level-"+i+" summary").first().evaluate(el => el === document.activeElement));
+    }
+  }
   await f.locator(".all").check();
+  assert.deepEqual(await displays(),["block","block","block"]);
+  const noPan = async () => assert(await f.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await f.locator(".read").check();
+  await noPan();
   const original = await f.locator("svg").boundingBox();
   await f.locator(".plus").check();
+  await noPan();
   assert(Math.abs((await f.locator("svg").boundingBox()).width-original.width*1.2)<1);
   await f.locator(".fit").check();
+  await noPan();
   assert(await f.locator(".port").evaluate(e => e.scrollWidth === e.clientWidth));
   await f.locator(".level-0 summary").first().press("Enter");
   assert(await f.locator(".level-0 details .hover").isVisible());
   await links(f);
+}
+
+async function checkTips(p) {
+  const prior = "lineage-index lineage-levels";
+  await p.setContent(fixture.replace('data-key="e0" hidden','data-key="e0" aria-describedby="'+prior+'" hidden'));
+  for (const i of [0,2]) {
+    const button = p.locator(".trigger button").nth(i);
+    const tip = p.getByRole("tooltip");
+    await button.focus();
+    const box = await button.boundingBox();
+    const popup = await tip.boundingBox();
+    assert(Math.abs(box.x-popup.x)<1 && Math.abs(box.y+box.height-popup.y)<1);
+    assert.equal(await button.getAttribute("aria-describedby"),(i ? "" : prior+" ")+"lineage-tip-e"+i);
+    await button.press("Escape");
+    assert.equal(await tip.count(),0);
+    assert.equal(await button.getAttribute("aria-describedby"),i ? null : prior);
+    await button.press("Tab");
+    await button.hover();
+    await tip.hover();
+    await p.waitForTimeout(200);
+    assert.equal(await tip.count(),1);
+    await p.mouse.move(0,0);
+    await tip.waitFor({state:"hidden"});
+    await button.focus();
+    await button.press("Tab");
+    await tip.waitFor({state:"hidden"});
+    assert.equal(await button.getAttribute("aria-describedby"),i ? null : prior);
+  }
+}
+
+async function printFromSelection(p, mode) {
+  if (mode === "preview") assert.equal(await p.locator("[data-record]:visible").count(),1);
+  await p.locator(".pick-1").check();
+  await p.locator(".plus").check();
+  await p.locator("details").evaluateAll(nodes => nodes.forEach(el => el.open = false));
+  await p.emulateMedia({media:"print",forcedColors:"none"});
+  assert.equal(await p.locator(".levels section:visible").count(),3);
+  assert.equal(await p.locator("tbody tr:visible").count(),47);
+  assert.equal(await p.locator(".rail:visible,button:visible").count(),0);
+  const pdf = await p.pdf({format:"A4"});
+  save(mode+".pdf",pdf);
+  const verify = printed => {
+    for (const text of ["Reading 44","Measured before validation.","Coverage review","Sheet 1, B2–B45","Link blocked"])
+      assert(printed.replace(/\s+/g," ").includes(text),mode+" print missing "+text);
+  };
+  verify(await p.locator("body").innerText());
+  const extracted = spawnSync("pdftotext",["-","-"],{input:pdf,encoding:"utf8"});
+  if (extracted.error?.code === "ENOENT" && !out) {
+    console.warn("Install pdftotext for PDF extraction. Checked Chromium print layout text only.");
+  } else {
+    if (extracted.error) throw extracted.error;
+    assert.equal(extracted.status,0,extracted.stderr);
+    verify(extracted.stdout);
+  }
+  await p.emulateMedia({media:"screen",colorScheme:"light"});
 }
 
 // The harness observes the document before the first interaction-index read.
@@ -232,11 +318,31 @@ async function sandbox(html,enabled,touch = false) {
   });
   await exercise(f,enabled,touch);
   if (enabled && touch) {
-    const card = f.locator("svg a").last();
+    const card = f.locator("svg [role=button]").last();
     await card.tap();
     assert.equal(await f.locator("[role=status]").textContent(),"JS active 3 / Item C");
     await f.locator(".return").tap();
     assert(await card.evaluate(el => document.activeElement === el));
+  }
+  if (!enabled) {
+    const original = await f.evaluateHandle(() => document);
+    const url = await f.evaluate(() => location.href);
+    assert.equal(url,"about:srcdoc");
+    const cards = f.locator("svg [role=button]");
+    assert.equal(await cards.count(),3);
+    assert.equal(await f.locator("[href]").count(),0);
+    for (const card of await cards.all()) {
+      for (const action of ["Enter","tap"]) {
+        if (action === "Enter") await card.press("Enter");
+        else await card.tap();
+        assert.equal(await f.evaluate(() => location.href),url);
+        assert(await f.evaluate(doc => document === doc && !!doc.querySelector("main"),original));
+        assert.equal(await f.locator(".records article").count(),3);
+      }
+    }
+    results.frames.push({mode:html === control ? "control" : "preview",scripts:false,url,
+      unchangedDocument:true,cards:3,actions:["Enter","tap"]});
+    await original.dispose();
   }
   assert.equal(await f.evaluate(() => document.URL),"about:srcdoc");
   if (enabled) {
@@ -255,7 +361,7 @@ try {
     await p.setContent(fixture);
     const fits = async () => assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),"overflow "+width);
     await fits();
-    if ([1440,390].includes(width)) await firstPaint(p,width,enabled);
+    if ([1440,390,320].includes(width)) await firstPaint(p,width,enabled);
     assert.equal(await p.locator("tbody tr").count(),47);
     assert.equal(await p.locator(".ledger > ol > li").count(),4);
     assert.equal(await p.locator(".records").getByText("Reading 44",{exact:true}).count(),1);
@@ -265,7 +371,7 @@ try {
       await p.screenshot({path:file+"-viewport.png"});
     }
     await exercise(p,enabled);
-    if ([1440,390].includes(width)) await activateCards(p,enabled);
+    if ([1440,390,320].includes(width)) await activateCards(p,enabled);
     if (enabled) assert.deepEqual(await p.evaluate(() => [receipt.reads,receipt.mutations,
       receipt.svg === document.querySelector("svg"),receipt.violations,receipt.messages]),[1,0,true,0,0]);
     await fits();
@@ -279,31 +385,70 @@ try {
       }
       await p.emulateMedia({forcedColors:"active"});
       await fits();
-      await p.emulateMedia({media:"print",forcedColors:"none"});
-      assert.equal(await p.locator("tbody tr:visible").count(),47);
-      await p.emulateMedia({media:"screen",colorScheme:"light"});
+      await printFromSelection(p,"preview");
       await accessibility(p);
+      await checkTips(p);
     }
     await p.close();
   }
   await sandbox(fixture,true);
   await sandbox(fixture,true,true);
-  await sandbox(fixture,false);
-  await sandbox(control,false);
+  await sandbox(fixture,false,true);
+  await sandbox(control,false,true);
   const p = await browser.newPage();
-  for (const bad of [fixture.replace(preview.data,"{"),fixture.replace('"version":"1.0"','"version":"2"'),
+  p.on("pageerror",e => results.errors.push(e.message));
+  const baseline = await browser.newPage({javaScriptEnabled:false});
+  await baseline.setContent(control);
+  await printFromSelection(baseline,"control");
+  await baseline.close();
+  const missingTrigger = fixture.replace(/class="trigger"(?=><button type="button" data-key="e1")/,"");
+  assert.notEqual(missingTrigger,fixture);
+  for (const bad of [missingTrigger,fixture.replace(preview.data,"{"),fixture.replace('"version":"1.0"','"version":"2"'),
     fixture.replace('data-revision="','data-revision="bad'),fixture.replace('data-key="e0"','data-key="bad"'),
     fixture.replace('"key":"e1"','"key":"e0"')]) {
     await p.setContent(bad);
     assert.equal(await p.locator("[role=status]").textContent(),"Static only. Check the data.");
     assert.equal(await p.locator("tbody tr").count(),47);
+    assert.equal(await p.locator("button[data-key]:visible").count(),0);
+    await p.locator("svg [role=button]").first().press("Enter");
+    await p.locator("svg [role=button]").first().click();
+    assert.equal(await p.locator("[role=status]").textContent(),"Static only. Check the data.");
+    assert.equal(await p.locator("[data-record]:visible").count(),3);
   }
+  // Fail after root listeners and the first trigger have already bound.
+  const interrupted = await browser.newPage();
+  interrupted.on("pageerror",e => results.errors.push(e.message));
+  await interrupted.evaluate(() => {
+    const add = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (name,...args) {
+      if (name === "focus" && this.dataset?.key === "e2") throw new Error("Interrupted");
+      return add.call(this,name,...args);
+    };
+  });
+  await interrupted.setContent(fixture);
+  assert.equal(await interrupted.locator("button[data-key]:visible").count(),0);
+  await interrupted.locator("svg [role=button]").first().press("Enter");
+  await interrupted.locator("svg [role=button]").first().click();
+  assert.equal(await interrupted.locator("[role=status]").textContent(),"Static only. Check the data.");
+  assert.equal(await interrupted.locator("[data-record]:visible").count(),3);
+  await interrupted.close();
+  const hostile = structuredClone(example);
+  const label = "a[b] \" ' & </script> \u2028\u2029";
+  hostile.entities[0].label = label;
+  const companion = prepareExplorer(hostile,{gaps}).render("preview");
+  await p.setContent(companion.html);
+  assert.equal(await p.locator("script").count(),2);
+  assert.equal(JSON.parse(companion.data).records[0].label,label);
+  await p.locator("svg [role=button]").first().press("Enter");
+  assert.equal(await p.locator(".choice").textContent(),label);
+  assert.equal(await p.locator("[data-record]:visible b").first().textContent(),label);
   await p.setContent(fixture.replace("connect-src","script-src 'none'; connect-src"));
   await exercise(p,false);
   await p.close();
   const plain = await browser.newPage({javaScriptEnabled:false});
   await plain.setContent(ordinary);
   await links(plain);
+  await activateCards(plain,false,true);
   await plain.locator('nav a').last().click();
   await plain.locator(".level-2 li b a").click();
   assert.equal(await plain.evaluate(() => location.hash),"#lineage-e2");
@@ -340,10 +485,10 @@ try {
   await both.locator("#peer button[data-key=e0]").hover();
   assert.equal(await both.getByRole("tooltip").count(),1);
   await both.locator("#peer button[data-key=e0]").click();
-  assert(await both.locator("#lineage-fit").isChecked());
-  await both.locator("#lineage-read").check();
-  await both.locator("#peer-plus").check();
   assert(await both.locator("#lineage-read").isChecked());
+  await both.locator("#lineage-fit").check();
+  await both.locator("#peer-plus").check();
+  assert(await both.locator("#lineage-fit").isChecked());
   assert.equal(await both.locator("#lineage [role=status]").textContent(),"JS ready 3");
   assert.equal(await both.locator("#peer [role=status]").textContent(),"JS active 1 / Item A");
   await both.close();
