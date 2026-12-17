@@ -25,4 +25,5 @@ timeout 600 nice -n 19 "$bin/vitest" run --maxWorkers=2 packages/elements/tests/
   cd packages/components-vue
   timeout 600 nice -n 19 "$bin/vitest" run --maxWorkers=2 DiagramSceneFigure.nonArchimateDom.test.ts diagram-connectors.test.ts
 )
-timeout 600 nice -n 19 node tools/r7-contract/check.mjs
+nice -n 19 timeout 600 node tools/r7-contract/regressions.mjs
+nice -n 19 timeout 600 node tools/r7-contract/check.mjs

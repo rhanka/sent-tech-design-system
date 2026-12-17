@@ -2181,7 +2181,7 @@
         "heads": 3,
         "labels": 4,
         "legends": 1,
-        "centredEnds": 3,
+        "centredEnds": 4,
         "stroke": [
           3.5,
           5
@@ -2261,7 +2261,7 @@
             "id": "occurrence:r.r-solid",
             "detour": 1,
             "stroke": 3.5,
-            "centre": false,
+            "centre": true,
             "head": [
               14.8,
               12.4
@@ -2272,15 +2272,15 @@
             "css": 11.16
           }
         ],
-        "svg": "7e70afc1d5573040c97493f781ecafd31cd647cf387b8e006c253636511f1158",
+        "svg": "735e965319f513f52a7c2afc50fcb432e68952a1e2857c0c74964d64d5bb1975",
         "images": {
           "light": {
             "ref": "img/after/styles-1440-open-light.png",
-            "hash": "a869361ac58c792bacc18ba1109927421e8444026f13bc8f8c4a2a7931667b42"
+            "hash": "2681231d9f2ac27ddba0ba551128385b124d67da6598aeb4c9892f03505aead7"
           },
           "dark": {
             "ref": "img/after/styles-1440-open-dark.png",
-            "hash": "fd75abd1d5685453bf8e630155c88d8c051fc671d3bb4968f852d8e2ebf6d307"
+            "hash": "1236e869bcbf16a2fa2d8018c0e947cc61482c9d5b2fd4f2682052c748c52a52"
           }
         }
       }
@@ -2559,7 +2559,7 @@
         "heads": 3,
         "labels": 4,
         "legends": 1,
-        "centredEnds": 3,
+        "centredEnds": 4,
         "stroke": [
           3.5,
           5
@@ -2639,7 +2639,7 @@
             "id": "occurrence:r.r-solid",
             "detour": 1,
             "stroke": 3.5,
-            "centre": false,
+            "centre": true,
             "head": [
               14.8,
               12.4
@@ -2650,15 +2650,771 @@
             "css": 8.1
           }
         ],
-        "svg": "86193214050855d8e16df8cf8cbfa080df0f5902007c811f60ef14d49f8e9074",
+        "svg": "b1baae5de682d6e265ee3675fda6200d2d8bc884842bbe376b97177b4ecda116",
         "images": {
           "light": {
             "ref": "img/after/styles-390-open-light.png",
-            "hash": "6fa1e5d845c8c514d057624d218a91010d36786ec7377ef7774494761a4b1d82"
+            "hash": "61dda3c6d6ae2ae28f002d8d35546c5569b0dcbbf1d1586cc8983bc60bafde81"
           },
           "dark": {
             "ref": "img/after/styles-390-open-dark.png",
-            "hash": "2f99e9aeb363f602db19559bacb876f36eae263127e97494b3ba09c2905c7102"
+            "hash": "d0c640c188ab014f768591ebb97ba0a4a372969c3f5d488a4cf099659c4e1cb9"
+          }
+        }
+      }
+    },
+    "emphasis-1440-folded": {
+      "main": {
+        "zoom": 0.62,
+        "links": 2,
+        "heads": 2,
+        "labels": 2,
+        "legends": 1,
+        "centredEnds": 2,
+        "stroke": [
+          5,
+          5
+        ],
+        "headLength": [
+          8,
+          27.419
+        ],
+        "pitch": 24,
+        "clearance": 15,
+        "conflicts": 0,
+        "obstructed": 0,
+        "zoneGutters": [],
+        "maxDetour": 1,
+        "minLabelCss": 11.16,
+        "dimensions": {
+          "occurrence:e.zone-core": [
+            352,
+            154
+          ],
+          "occurrence:e.audit": [
+            352,
+            154
+          ],
+          "occurrence:e.gateway": [
+            352,
+            154
+          ]
+        },
+        "edges": [
+          {
+            "id": "occurrence:r.r-dashed",
+            "detour": 1,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              27.419,
+              23.065
+            ],
+            "arrival": 32,
+            "pill": 1,
+            "font": 18,
+            "css": 11.16
+          },
+          {
+            "id": "occurrence:r.r-dotted",
+            "detour": 1,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              8,
+              6.729
+            ],
+            "arrival": 9,
+            "pill": 1,
+            "font": 18,
+            "css": 11.16
+          }
+        ],
+        "svg": "ac18e00083c27e91cdd6a12a9b5310d8985d811842ff77fd016ce3ea0dfc5a05",
+        "images": {
+          "light": {
+            "ref": "img/main/emphasis-1440-folded-light.png",
+            "hash": "2e6d9f528250f009375f28f324d5fcc55b2158657655a3cd3494364175810d2f"
+          },
+          "dark": {
+            "ref": "img/main/emphasis-1440-folded-dark.png",
+            "hash": "71b9110fe006a069fd3406f2f01d52dc1791451fe0f101f209ebc26dc6830bf9"
+          }
+        }
+      },
+      "after": {
+        "zoom": 0.62,
+        "links": 2,
+        "heads": 2,
+        "labels": 2,
+        "legends": 1,
+        "centredEnds": 2,
+        "stroke": [
+          5,
+          5
+        ],
+        "headLength": [
+          21.143,
+          21.143
+        ],
+        "pitch": 24,
+        "clearance": 15,
+        "conflicts": 0,
+        "obstructed": 0,
+        "zoneGutters": [],
+        "maxDetour": 1.708,
+        "minLabelCss": 11.16,
+        "dimensions": {
+          "occurrence:e.zone-core": [
+            352,
+            154
+          ],
+          "occurrence:e.audit": [
+            352,
+            154
+          ],
+          "occurrence:e.gateway": [
+            352,
+            154
+          ]
+        },
+        "edges": [
+          {
+            "id": "occurrence:r.r-dashed",
+            "detour": 1,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              21.143,
+              17.714
+            ],
+            "arrival": 64,
+            "pill": 5,
+            "font": 18,
+            "css": 11.16
+          },
+          {
+            "id": "occurrence:r.r-dotted",
+            "detour": 1.708,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              21.143,
+              17.714
+            ],
+            "arrival": 64,
+            "pill": 5,
+            "font": 18,
+            "css": 11.16
+          }
+        ],
+        "svg": "90f5be5a885b734fec03149fc3f0a35faa59543d6f899ab440e91cf92008be42",
+        "images": {
+          "light": {
+            "ref": "img/after/emphasis-1440-folded-light.png",
+            "hash": "bcbe0ead8292e9c1721d34a05853f84201885521957d1c1df2d702af87c3aef0"
+          },
+          "dark": {
+            "ref": "img/after/emphasis-1440-folded-dark.png",
+            "hash": "7742a4a9cfe4cf7d1f59e2a6850bafe60913a045432cb5a167a3289e962c860a"
+          }
+        }
+      }
+    },
+    "emphasis-1440-open": {
+      "main": {
+        "zoom": 0.62,
+        "links": 4,
+        "heads": 3,
+        "labels": 4,
+        "legends": 1,
+        "centredEnds": 4,
+        "stroke": [
+          3.5,
+          5
+        ],
+        "headLength": [
+          6,
+          23.871
+        ],
+        "pitch": 24,
+        "clearance": 15,
+        "conflicts": 0,
+        "obstructed": 0,
+        "zoneGutters": [],
+        "maxDetour": 1.401,
+        "minLabelCss": 11.16,
+        "dimensions": {
+          "occurrence:e.alpha": [
+            352,
+            154
+          ],
+          "occurrence:e.audit": [
+            352,
+            154
+          ],
+          "occurrence:e.beta": [
+            352,
+            154
+          ],
+          "occurrence:e.gamma": [
+            352,
+            154
+          ],
+          "occurrence:e.gateway": [
+            352,
+            154
+          ]
+        },
+        "edges": [
+          {
+            "id": "occurrence:r.r-dashed",
+            "detour": 1.401,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              6,
+              5.047
+            ],
+            "arrival": 3.25,
+            "pill": 1,
+            "font": 18,
+            "css": 11.16
+          },
+          {
+            "id": "occurrence:r.r-dotted",
+            "detour": 1,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              6.5,
+              5.468
+            ],
+            "arrival": 7.5,
+            "pill": 1,
+            "font": 18,
+            "css": 11.16
+          },
+          {
+            "id": "occurrence:r.r-emph",
+            "detour": 1,
+            "stroke": 5,
+            "centre": true,
+            "pill": 1,
+            "font": 18,
+            "css": 11.16
+          },
+          {
+            "id": "occurrence:r.r-solid",
+            "detour": 1,
+            "stroke": 3.5,
+            "centre": true,
+            "head": [
+              23.871,
+              20
+            ],
+            "arrival": 108,
+            "pill": 1,
+            "font": 18,
+            "css": 11.16
+          }
+        ],
+        "svg": "d6ac8d8e6df6060901496a5aabc2b88216779e75c38bf7496720c369c9355313",
+        "images": {
+          "light": {
+            "ref": "img/main/emphasis-1440-open-light.png",
+            "hash": "31c6a619ce4ac286290891c1fa59aa932c92897f82ce2d3fd1fc74c913c14f7c"
+          },
+          "dark": {
+            "ref": "img/main/emphasis-1440-open-dark.png",
+            "hash": "7ace6f0126b561b1a32a57d6bd61ef192f0370416ca55e9bbfb17ff11f03ee45"
+          }
+        }
+      },
+      "after": {
+        "zoom": 0.62,
+        "links": 4,
+        "heads": 3,
+        "labels": 4,
+        "legends": 1,
+        "centredEnds": 4,
+        "stroke": [
+          3.5,
+          5
+        ],
+        "headLength": [
+          14.8,
+          21.143
+        ],
+        "pitch": 24,
+        "clearance": 15,
+        "conflicts": 0,
+        "obstructed": 0,
+        "zoneGutters": [],
+        "maxDetour": 1,
+        "minLabelCss": 11.16,
+        "dimensions": {
+          "occurrence:e.alpha": [
+            352,
+            154
+          ],
+          "occurrence:e.audit": [
+            352,
+            154
+          ],
+          "occurrence:e.beta": [
+            352,
+            154
+          ],
+          "occurrence:e.gamma": [
+            352,
+            154
+          ],
+          "occurrence:e.gateway": [
+            352,
+            154
+          ]
+        },
+        "edges": [
+          {
+            "id": "occurrence:r.r-dashed",
+            "detour": 1,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              21.143,
+              17.714
+            ],
+            "arrival": 64,
+            "pill": 5,
+            "font": 18,
+            "css": 11.16
+          },
+          {
+            "id": "occurrence:r.r-dotted",
+            "detour": 1,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              21.143,
+              17.714
+            ],
+            "arrival": 64,
+            "pill": 5,
+            "font": 18,
+            "css": 11.16
+          },
+          {
+            "id": "occurrence:r.r-emph",
+            "detour": 1,
+            "stroke": 5,
+            "centre": true,
+            "pill": 5,
+            "font": 18,
+            "css": 11.16
+          },
+          {
+            "id": "occurrence:r.r-solid",
+            "detour": 1,
+            "stroke": 3.5,
+            "centre": true,
+            "head": [
+              14.8,
+              12.4
+            ],
+            "arrival": 192,
+            "pill": 3.5,
+            "font": 18,
+            "css": 11.16
+          }
+        ],
+        "svg": "92bcfcabc91539f80cf580682649fb10db9a4cc84e435f42d11a764d8fc03211",
+        "images": {
+          "light": {
+            "ref": "img/after/emphasis-1440-open-light.png",
+            "hash": "e6ffdd315229bfc866620de1116a9cd69bc75088a5db53d512836f0737a199bb"
+          },
+          "dark": {
+            "ref": "img/after/emphasis-1440-open-dark.png",
+            "hash": "2c0d7409834d952197c241d1a1deff8bb8228cf77f2c49a79d66d04f7bc918d4"
+          }
+        }
+      }
+    },
+    "emphasis-390-folded": {
+      "main": {
+        "zoom": 0.485,
+        "links": 2,
+        "heads": 2,
+        "labels": 2,
+        "legends": 1,
+        "centredEnds": 2,
+        "stroke": [
+          5,
+          5
+        ],
+        "headLength": [
+          5,
+          6.5
+        ],
+        "pitch": null,
+        "clearance": null,
+        "conflicts": null,
+        "obstructed": 0,
+        "zoneGutters": [],
+        "maxDetour": 4.324,
+        "minLabelCss": 8.73,
+        "dimensions": {
+          "occurrence:e.zone-core": [
+            352,
+            154
+          ],
+          "occurrence:e.audit": [
+            352,
+            154
+          ],
+          "occurrence:e.gateway": [
+            352,
+            154
+          ]
+        },
+        "edges": [
+          {
+            "id": "occurrence:r.r-dashed",
+            "detour": 1,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              6.5,
+              5.468
+            ],
+            "arrival": 7.5,
+            "pill": 1,
+            "font": 18,
+            "css": 8.73
+          },
+          {
+            "id": "occurrence:r.r-dotted",
+            "detour": 4.324,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              5,
+              5.047
+            ],
+            "arrival": 2.5,
+            "pill": 1,
+            "font": 18,
+            "css": 8.73
+          }
+        ],
+        "svg": "d1c93535584ea1e18648817c0782bf16cece348881be491f9f0ddc279d4f8664",
+        "images": {
+          "light": {
+            "ref": "img/main/emphasis-390-folded-light.png",
+            "hash": "b0b55b5d8840397f558fa71d90f4d8118f716b4536fa7e46d7db9b1f313b23aa"
+          },
+          "dark": {
+            "ref": "img/main/emphasis-390-folded-dark.png",
+            "hash": "176b76439798452d7d8533abdb03b45655df2e02dfb102cf826db284e878130c"
+          }
+        }
+      },
+      "after": {
+        "zoom": 0.45,
+        "links": 2,
+        "heads": 2,
+        "labels": 2,
+        "legends": 1,
+        "centredEnds": 2,
+        "stroke": [
+          5,
+          5
+        ],
+        "headLength": [
+          21.143,
+          21.143
+        ],
+        "pitch": 24,
+        "clearance": 15,
+        "conflicts": 0,
+        "obstructed": 0,
+        "zoneGutters": [],
+        "maxDetour": 1.708,
+        "minLabelCss": 8.1,
+        "dimensions": {
+          "occurrence:e.zone-core": [
+            352,
+            154
+          ],
+          "occurrence:e.audit": [
+            352,
+            154
+          ],
+          "occurrence:e.gateway": [
+            352,
+            154
+          ]
+        },
+        "edges": [
+          {
+            "id": "occurrence:r.r-dashed",
+            "detour": 1,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              21.143,
+              17.714
+            ],
+            "arrival": 64,
+            "pill": 5,
+            "font": 18,
+            "css": 8.1
+          },
+          {
+            "id": "occurrence:r.r-dotted",
+            "detour": 1.708,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              21.143,
+              17.714
+            ],
+            "arrival": 64,
+            "pill": 5,
+            "font": 18,
+            "css": 8.1
+          }
+        ],
+        "svg": "0f2e050e098f1db8d0e973946a430afdc18703f0f2a23611b213f4552ff7e986",
+        "images": {
+          "light": {
+            "ref": "img/after/emphasis-390-folded-light.png",
+            "hash": "10c56cdb43c77624cc23544e32090e21d63f912bb17b313aa3b7cfc3f8d9b651"
+          },
+          "dark": {
+            "ref": "img/after/emphasis-390-folded-dark.png",
+            "hash": "39fc05bc24a2f2c2cb669a5e343bb9da71f1f84acb0c3901cd73a9d4310caaab"
+          }
+        }
+      }
+    },
+    "emphasis-390-open": {
+      "main": {
+        "zoom": 0.3,
+        "links": 4,
+        "heads": 3,
+        "labels": 4,
+        "legends": 1,
+        "centredEnds": 4,
+        "stroke": [
+          3.5,
+          5
+        ],
+        "headLength": [
+          6.5,
+          49.333
+        ],
+        "pitch": 24,
+        "clearance": 15,
+        "conflicts": 0,
+        "obstructed": 0,
+        "zoneGutters": [],
+        "maxDetour": 2.501,
+        "minLabelCss": 8.161,
+        "dimensions": {
+          "occurrence:e.alpha": [
+            352,
+            154
+          ],
+          "occurrence:e.audit": [
+            352,
+            154
+          ],
+          "occurrence:e.beta": [
+            352,
+            154
+          ],
+          "occurrence:e.gamma": [
+            352,
+            154
+          ],
+          "occurrence:e.gateway": [
+            352,
+            154
+          ]
+        },
+        "edges": [
+          {
+            "id": "occurrence:r.r-dashed",
+            "detour": 2.501,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              6.5,
+              5.468
+            ],
+            "arrival": 7.5,
+            "pill": 1,
+            "font": 27.2031,
+            "css": 8.161
+          },
+          {
+            "id": "occurrence:r.r-dotted",
+            "detour": 1.051,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              6.5,
+              5.468
+            ],
+            "arrival": 7.5,
+            "pill": 1,
+            "font": 27.2031,
+            "css": 8.161
+          },
+          {
+            "id": "occurrence:r.r-emph",
+            "detour": 1,
+            "stroke": 5,
+            "centre": true,
+            "pill": 1,
+            "font": 27.2031,
+            "css": 8.161
+          },
+          {
+            "id": "occurrence:r.r-solid",
+            "detour": 2.463,
+            "stroke": 3.5,
+            "centre": true,
+            "head": [
+              49.333,
+              41.333
+            ],
+            "arrival": 59.385,
+            "pill": 1,
+            "font": 27.2031,
+            "css": 8.161
+          }
+        ],
+        "svg": "280483a3bfde656f61ff42b656289125ce3396d483648d929e3152122687bf89",
+        "images": {
+          "light": {
+            "ref": "img/main/emphasis-390-open-light.png",
+            "hash": "1c28b1f658e0ee2ac9029e96ce50a14931082ada5c780627517aa27e4e368895"
+          },
+          "dark": {
+            "ref": "img/main/emphasis-390-open-dark.png",
+            "hash": "5e0e90da00699231056a822a3465966e353b7f8452df2228285a46dbba9b2e0f"
+          }
+        }
+      },
+      "after": {
+        "zoom": 0.45,
+        "links": 4,
+        "heads": 3,
+        "labels": 4,
+        "legends": 1,
+        "centredEnds": 4,
+        "stroke": [
+          3.5,
+          5
+        ],
+        "headLength": [
+          14.8,
+          21.143
+        ],
+        "pitch": 24,
+        "clearance": 15,
+        "conflicts": 0,
+        "obstructed": 0,
+        "zoneGutters": [],
+        "maxDetour": 1.218,
+        "minLabelCss": 8.1,
+        "dimensions": {
+          "occurrence:e.alpha": [
+            352,
+            154
+          ],
+          "occurrence:e.audit": [
+            352,
+            154
+          ],
+          "occurrence:e.beta": [
+            352,
+            154
+          ],
+          "occurrence:e.gamma": [
+            352,
+            154
+          ],
+          "occurrence:e.gateway": [
+            352,
+            154
+          ]
+        },
+        "edges": [
+          {
+            "id": "occurrence:r.r-dashed",
+            "detour": 1.208,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              21.143,
+              17.714
+            ],
+            "arrival": 64,
+            "pill": 5,
+            "font": 18,
+            "css": 8.1
+          },
+          {
+            "id": "occurrence:r.r-dotted",
+            "detour": 1.218,
+            "stroke": 5,
+            "centre": true,
+            "head": [
+              21.143,
+              17.714
+            ],
+            "arrival": 64,
+            "pill": 5,
+            "font": 18,
+            "css": 8.1
+          },
+          {
+            "id": "occurrence:r.r-emph",
+            "detour": 1,
+            "stroke": 5,
+            "centre": true,
+            "pill": 5,
+            "font": 18,
+            "css": 8.1
+          },
+          {
+            "id": "occurrence:r.r-solid",
+            "detour": 1,
+            "stroke": 3.5,
+            "centre": true,
+            "head": [
+              14.8,
+              12.4
+            ],
+            "arrival": 192,
+            "pill": 3.5,
+            "font": 18,
+            "css": 8.1
+          }
+        ],
+        "svg": "86bc5f42fded2913530f4cc679c8647a896607979115a8cad19881a4d1d655ba",
+        "images": {
+          "light": {
+            "ref": "img/after/emphasis-390-open-light.png",
+            "hash": "67d0e690a4e48aff99170a0e60471657ee1a434680095c2ce0e66d3acf65a0af"
+          },
+          "dark": {
+            "ref": "img/after/emphasis-390-open-dark.png",
+            "hash": "19f7e38cdf1ab9b4a96a376de5e078d94d8f37b4bfac41cdd2b79156bc11a25b"
           }
         }
       }
@@ -3364,7 +4120,7 @@
         "heads": 10,
         "labels": 10,
         "legends": 0,
-        "centredEnds": 9,
+        "centredEnds": 10,
         "stroke": [
           3.5,
           3.5
@@ -3599,7 +4355,7 @@
             "id": "occurrence:r.link-logs",
             "detour": 1,
             "stroke": 3.5,
-            "centre": false,
+            "centre": true,
             "head": [
               14.8,
               12.4
@@ -3638,15 +4394,15 @@
             "css": 8.161
           }
         ],
-        "svg": "af63513321c3be7b3b54a9206752558154508358222a3f4af387909f8607b398",
+        "svg": "755f9f78d36cbf79d5b54b788015787e1319f3fe3c423abfab1381d9297169b3",
         "images": {
           "light": {
             "ref": "img/after/governance-1440-open-light.png",
-            "hash": "bf6eee7489b1c43315701489a152d6c306246f9eed25530a2c2c10093d81ab30"
+            "hash": "d7be53315fa13c5b1e62b5461fc9eb96faa17a8b79299dbee6a30579a428c16f"
           },
           "dark": {
             "ref": "img/after/governance-1440-open-dark.png",
-            "hash": "59c5fcbfc440b0bd6300c832c12aaed5f5342d6a21ad64e5115f9e63675bf171"
+            "hash": "e4d84bd8debe975672ea8bdc7c94ea14bfa7482b9ceb3fe845eb11414d871a45"
           }
         }
       }
@@ -4352,7 +5108,7 @@
         "heads": 10,
         "labels": 10,
         "legends": 0,
-        "centredEnds": 9,
+        "centredEnds": 10,
         "stroke": [
           3.5,
           3.5
@@ -4585,14 +5341,14 @@
           },
           {
             "id": "occurrence:r.link-logs",
-            "detour": 1.092,
+            "detour": 1.087,
             "stroke": 3.5,
-            "centre": false,
+            "centre": true,
             "head": [
               14.8,
               12.4
             ],
-            "arrival": 175,
+            "arrival": 45,
             "pill": 3.5,
             "font": 18,
             "css": 8.1
@@ -4626,15 +5382,15 @@
             "css": 8.1
           }
         ],
-        "svg": "4ae9e0a1a4a17ea782b35eda313a2fa8d60bab3b6f5c707cef12dd15571d7006",
+        "svg": "394ac8a82affe7d056689a0dfcde4112a65e5c623f0a3967fe07302d54c234db",
         "images": {
           "light": {
             "ref": "img/after/governance-390-open-light.png",
-            "hash": "426678308e265a58af52ad23c822f1e7582ee90c6645a0199cbf0c4d32569cb0"
+            "hash": "ae19877ea8bc7b7b3a074248bc1b017a8b41644a39800f11ec95075ba70d44cf"
           },
           "dark": {
             "ref": "img/after/governance-390-open-dark.png",
-            "hash": "a90ccd0f1436de26aade74390ec17d1ac1c5b14935b3fef82fc6e71a81fd31e2"
+            "hash": "73f01c74635e2fcea25959c435dcfabb841ddb889422a9f7c5e4a5271627408f"
           }
         }
       }
@@ -5706,7 +6462,7 @@
         "heads": 39,
         "labels": 29,
         "legends": 1,
-        "centredEnds": 18,
+        "centredEnds": 22,
         "stroke": [
           3.5,
           3.5
@@ -6139,12 +6895,12 @@
             "id": "occurrence:flow-13",
             "detour": 1,
             "stroke": 3.5,
-            "centre": false,
+            "centre": true,
             "head": [
               14.8,
               12.4
             ],
-            "arrival": 45,
+            "arrival": 47,
             "pill": 3.5,
             "font": 27.2031,
             "css": 8.161
@@ -6221,14 +6977,14 @@
           },
           {
             "id": "occurrence:flow-19",
-            "detour": 1.093,
+            "detour": 1.088,
             "stroke": 3.5,
-            "centre": false,
+            "centre": true,
             "head": [
               14.8,
               12.4
             ],
-            "arrival": 69,
+            "arrival": 45,
             "pill": 3.5,
             "font": 27.2031,
             "css": 8.161
@@ -6237,12 +6993,12 @@
             "id": "occurrence:flow-20",
             "detour": 1,
             "stroke": 3.5,
-            "centre": false,
+            "centre": true,
             "head": [
               14.8,
               12.4
             ],
-            "arrival": 69,
+            "arrival": 67,
             "pill": 3.5,
             "font": 27.2031,
             "css": 8.161
@@ -6347,14 +7103,14 @@
           },
           {
             "id": "occurrence:flow-28",
-            "detour": 1.051,
+            "detour": 1.05,
             "stroke": 3.5,
             "centre": false,
             "head": [
               14.8,
               12.4
             ],
-            "arrival": 93,
+            "arrival": 69,
             "pill": 3.5,
             "font": 27.2031,
             "css": 8.161
@@ -6397,14 +7153,14 @@
           },
           {
             "id": "occurrence:struct-03",
-            "detour": 1.126,
+            "detour": 1.119,
             "stroke": 3.5,
-            "centre": false,
+            "centre": true,
             "head": [
               14.8,
               12.4
             ],
-            "arrival": 45
+            "arrival": 91
           },
           {
             "id": "occurrence:struct-04",
@@ -6484,15 +7240,15 @@
             "arrival": 45
           }
         ],
-        "svg": "40ae457c5102141675495a5d61ecd44abb447dfdba78c11183219d2d414d3fd1",
+        "svg": "92c10fdf2aa12ec0951f72a6a74252afe1e13e45a7781627fd68ec3520abfecd",
         "images": {
           "light": {
             "ref": "img/after/lab-1440-open-light.png",
-            "hash": "f6810f1fbc56182324976614eac552c21a62ada93c7ca5130638b064d0b43c58"
+            "hash": "cf725fa17a85c6805580697e5c7812337e493e1d93d5cf41223f38b26ade7d8d"
           },
           "dark": {
             "ref": "img/after/lab-1440-open-dark.png",
-            "hash": "44bbbc62776b8efaf4c8b108df04d68eaf61ba7734ffdf2f300f48d048c88a6e"
+            "hash": "ad16aba2753fc5e90a06c13c9a4e69df2c49726252b71ba8ad29aad0120b3d79"
           }
         }
       }
@@ -7564,7 +8320,7 @@
         "heads": 39,
         "labels": 29,
         "legends": 1,
-        "centredEnds": 21,
+        "centredEnds": 25,
         "stroke": [
           3.5,
           3.5
@@ -8135,14 +8891,14 @@
           },
           {
             "id": "occurrence:flow-23",
-            "detour": 1.15,
+            "detour": 1.143,
             "stroke": 3.5,
-            "centre": false,
+            "centre": true,
             "head": [
               14.8,
               12.4
             ],
-            "arrival": 267,
+            "arrival": 93,
             "pill": 3.5,
             "font": 18,
             "css": 8.1
@@ -8205,14 +8961,14 @@
           },
           {
             "id": "occurrence:flow-28",
-            "detour": 1.329,
+            "detour": 1.3,
             "stroke": 3.5,
-            "centre": false,
+            "centre": true,
             "head": [
               14.8,
               12.4
             ],
-            "arrival": 267,
+            "arrival": 69,
             "pill": 3.5,
             "font": 18,
             "css": 8.1
@@ -8244,25 +9000,25 @@
           },
           {
             "id": "occurrence:struct-02",
-            "detour": 1.184,
+            "detour": 1.28,
             "stroke": 3.5,
-            "centre": false,
+            "centre": true,
             "head": [
               14.8,
               12.4
             ],
-            "arrival": 297
+            "arrival": 45
           },
           {
             "id": "occurrence:struct-03",
-            "detour": 1.119,
+            "detour": 1.211,
             "stroke": 3.5,
-            "centre": false,
+            "centre": true,
             "head": [
               14.8,
               12.4
             ],
-            "arrival": 321
+            "arrival": 45
           },
           {
             "id": "occurrence:struct-04",
@@ -8342,15 +9098,15 @@
             "arrival": 271
           }
         ],
-        "svg": "75eba823c632e08205b30945d8d420f42552bb4f14d80af0c3b403f04d09dcd0",
+        "svg": "e83182a082323eb43dd103fe11e255d6d5edec6cd1e84350b4375fda3de70785",
         "images": {
           "light": {
             "ref": "img/after/lab-390-open-light.png",
-            "hash": "11ad91629f1c6c39c42e33091f35cfe3a75129bc717186f068ed862d50b89ba6"
+            "hash": "3bee367181523a0e5a28d9933c1eb9b716136ec5ec99ced68836693e23ae7ae8"
           },
           "dark": {
             "ref": "img/after/lab-390-open-dark.png",
-            "hash": "33fecfd85efdd0c8e2db902b47f005506e419bb9dfea36f0f43d3daef7a1fffd"
+            "hash": "6282cd2121fd93adc3a2fe5d0e0893c012b8d59b77833608ab94a6dc5f59d6af"
           }
         }
       }
