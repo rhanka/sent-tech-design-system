@@ -1,7 +1,7 @@
 import {
   lineageKey, projectView, representativeOf, retainLineage,
   type ExplorerConversion, type ExplorerGapJoin, type ExplorerGap, type NormalizedExplorerLineage,
-  type NormalizedExplorerAttribute, type OccurrenceRef,
+  type NormalizedExplorerAttribute, type NormalizedExplorerEntity, type OccurrenceRef,
 } from "@sentropic/diagram-core";
 import { measureEntityCard, ENTITY_CARD_GEOMETRY as metric, type EntityCardModel,
   type EntityCardBadge, type EntityCardInputRow } from "./entityCard.js";
@@ -73,6 +73,12 @@ function fields(attributes: NormalizedExplorerAttribute[]) {
   }
   visit(attributes,0);
   return rows;
+}
+
+export function measureLineageCard(entity:NormalizedExplorerEntity,gaps:ExplorerGap[],folded=false) {
+  return measureEntityCard({variant:"lineage",width:metric.lineageCardWidth,title:entity.label,
+    kindLabel:entity.kindLabel ?? "",rows:folded ? [] : fields(entity.attributes),
+    coverage:lineageCoverage(gaps,"entity")});
 }
 
 /** Project from both retained views on each call. Original ranks remain immutable. */
@@ -157,9 +163,7 @@ export function buildLineageModel(source: ExplorerConversion, options: LineageIn
     }
     const n = node(k,"card",rank,entity.label,entityFolds.has(k));
     n.record = "e"+i;
-    n.card = measureEntityCard({variant:"lineage",width:metric.lineageCardWidth,title:entity.label,
-      kindLabel:entity.kindLabel ?? "",rows:n.collapsed ? [] : fields(entity.attributes),
-      coverage:lineageCoverage(projected.get(k) ?? [],"entity")});
+    n.card = measureLineageCard(entity,projected.get(k) ?? [],n.collapsed);
     parent.children.push(n);
   });
   for (const [k,ids] of members) {
