@@ -300,7 +300,10 @@
   }
 
   .st-hoverCard {
-    background: var(--st-component-tooltip-background, var(--st-semantic-surface-raised));
+    /* A tenant can supply a quieter inverse foreground for labels. */
+    --hover-text: var(--st-component-tooltip-text, var(--st-semantic-text-inverse));
+    --hover-secondary: var(--st-semantic-text-inverseSecondary, var(--hover-text));
+    background: var(--st-component-tooltip-background, var(--st-semantic-surface-inverse));
     border: 1px solid var(--st-semantic-border-subtle);
     border-radius: var(--st-component-tooltip-radius, 0.375rem);
     box-shadow: var(--st-component-tooltip-shadow, 0 8px 24px rgb(15 23 42 / 18%));
@@ -355,7 +358,7 @@
   .st-hoverCard__excerpt,
   .st-hoverCard__excerpt span,
   .st-hoverCard__property dd {
-    color: var(--st-component-tooltip-text, var(--st-semantic-text-primary));
+    color: var(--hover-text);
     font-size: 0.8125rem;
   }
 
@@ -389,7 +392,7 @@
   .st-hoverCard__property dt {
     /* Secondary text ON THE INVERSE SURFACE: aliasing the canvas secondary here
        is what painted DS-3's labels ~2.4:1 (P1-3). */
-    color: var(--st-component-hoverCard-secondaryText, var(--st-semantic-text-inverseSecondary));
+    color: var(--st-component-hoverCard-secondaryText, var(--hover-secondary));
     font-size: 0.8125rem;
   }
 
@@ -404,7 +407,7 @@
   }
 
   .st-hoverCard__provenance {
-    color: var(--st-component-hoverCard-provenanceText, var(--st-semantic-text-inverseSecondary));
+    color: var(--st-component-hoverCard-provenanceText, var(--hover-secondary));
     font-size: 0.75rem;
   }
 
