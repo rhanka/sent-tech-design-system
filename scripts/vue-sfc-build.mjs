@@ -4,6 +4,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } fr
 import { dirname, join, relative, resolve, basename } from 'node:path';
 import ts from 'typescript';
 import { files, renderCalls, excluded } from './vue-vapor-source.mjs';
+import { clearStaleOutputs } from './vue-sfc-emits.mjs';
 
 const require = createRequire(resolve('package.json'));
 const stable = process.argv.includes('--stable');
@@ -11,6 +12,23 @@ const compiler = require('@vue/compiler-sfc');
 const classic = stable ? require('vue-compiler-sfc-classic') : compiler;
 for (const item of [compiler, classic]) item.registerTS(() => ts);
 const out = stable ? 'dist/classic-3.5' : 'dist';
+
+// A `dist/` outlives the build that filled it. vue-tsc and this script emit one
+// file per file in `src/`, and neither deletes the emit of a file that has
+// since been removed or renamed: the pre-Vapor naming left `dist/Icon.js` next
+// to the current `dist/Icon.vue.js`, and a deleted SFC keeps its `.vue.js` for
+// good. Nothing reads them back, so they only accumulate — and a CI job that
+// restores a cached `dist/` publishes them. Clear them first: a file in `dist/`
+// that no `src/` file derives is not an output of this build, whoever wrote it.
+// WHICH files is the compiler's answer (`vue-sfc-emits.mjs`): `outDir`,
+// `rootDir`, `sourceMap`, `declarationMap` and the extension mapping come from
+// `ts.getOutputFileNames`, and the `.vue` outputs carry the same suffixes, so a
+// live declaration, a nested module and a non-emitted asset all survive.
+// `dist/vapor` and `dist/classic-3.5` are regenerated wholesale below.
+const cleared = clearStaleOutputs({ root: resolve(".") });
+if (cleared.length > 0) {
+  console.log(`${basename(resolve('.'))}: cleared ${cleared.length} stale emit(s) no src file derives: ${cleared.sort().join(', ')}`);
+}
 if (stable) {
   rmSync(out, { recursive: true, force: true });
   for (const file of files('dist').filter(file => !file.startsWith('dist/vapor/'))) {

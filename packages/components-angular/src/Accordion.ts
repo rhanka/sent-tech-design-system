@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input as NgInput, Output } from "@angular/core";
 
 import { classNames } from "./classNames.js";
+import { Icon } from "./Icon.js";
 
 export type AccordionItem = {
   id?: string;
@@ -29,9 +30,21 @@ export type AccordionProps = {
 
 let _accordionCounter = 0;
 
+// The chevron is the `Icon` component, not a hand-written `<svg>`: the React,
+// Vue and Preact ports render it through their icon component, so its path
+// (`m6 9 6 6 6-6`), its 18px box and its 2.25 stroke stay one fact across the
+// four packages — the consumer witness compares exactly those numbers.
+//
+// No `strokeWidth` input on purpose. Icon's default already writes
+// `stroke-width="2.25"`, which the `@layer st-icon` token rule
+// (`.st-icon[stroke-width="2.25"]:not([data-st-icon-stroke])`) rewrites to
+// `--st-component-icon-strokeWidth`; passing the prop marks the SVG
+// `data-st-icon-stroke="prop"` and opts the chevron out of theming. Vue passes
+// none, so neither does this port: the chevron follows the token.
 @Component({
   selector: "st-accordion",
   standalone: true,
+  imports: [Icon],
   template: `
     <div [attr.data-st-component]="componentName" [class]="hostClass">
       @for (item of items; track itemId(item, $index)) {
@@ -48,17 +61,13 @@ let _accordionCounter = 0;
             >
               @if (resolvedAlign === 'start') {
                 <span class="st-accordion__icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
+                  <st-icon name="chevron-down" [size]="18"></st-icon>
                 </span>
               }
               <span class="st-accordion__title">{{ item.title }}</span>
               @if (resolvedAlign !== 'start') {
                 <span class="st-accordion__icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
+                  <st-icon name="chevron-down" [size]="18"></st-icon>
                 </span>
               }
             </button>
