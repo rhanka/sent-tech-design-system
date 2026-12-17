@@ -21,14 +21,14 @@ The last column pins each decision row using the first 16 hexadecimal digits of 
 | 11 | partial | met | [main](img/main/request-390-open-light.png) | [branch](img/after/request-390-open-light.png) | [r4](img/target/moment-062.png) | routeSpacing, r7-contract gutters | a7c8725b1da2d809 |
 | 12 | met | met | [main](img/main/emphasis-1440-open-light.png) | [branch](img/after/emphasis-1440-open-light.png) | [r4](img/target/moment-057.png) | r7-contract emphasis, connector registry | be8a3377815be4fd |
 | 13 | partial | partial | [main](img/main/lab-1440-open-light.png) | [branch](img/after/lab-1440-open-light.png) | [r4](img/target/moment-060.png) | r7-contract exact docks per layout | 918e95e222f2ecb4 |
-| 14 | partial | met | [main](img/main/request-390-open-light.png) | [branch](img/after/request-390-open-light.png) | [r4](img/target/moment-061.png) | r7Mode, r7-contract modes | beddaf8f53a2c5e2 |
+| 14 | partial | met | [main](img/main/request-390-open-light.png) | [branch](img/after/request-390-open-light.png) | [r4](img/target/moment-061.png) | r7Mode, r7-contract modes | d8dd8ad22174dcf2 |
 | 15 | gap | met | [main](img/main/styles-1440-open-light.png) | [branch](img/after/styles-1440-open-light.png) | [r4](img/target/moment-059.png) | r7-contract border | 6a83201e86cd4a22 |
 | 16 | gap | met | [main](img/main/compact-1440-open-light.png) | [branch](img/after/compact-1440-open-light.png) | [r4](img/target/moment-056.png) | r7-contract per-layout detour (+0.0005 rounding) | dfef9f408e21a023 |
 | 17 | met | met | [main](img/main/styles-1440-open-light.png) | [branch](img/after/styles-1440-open-light.png) | [r4](img/target/moment-061.png) | r7-contract styles | d71900e039e6b039 |
 | 18 | met | met | [main](img/main/request-1440-open-light.png) | [branch](img/after/request-1440-open-light.png) | [r4](img/target/moment-061.png) | conventions | 05caea8d8cdbf5bc |
 | 19 | met | met | [main](img/main/governance-1440-open-light.png) | [branch](img/after/governance-1440-open-light.png) | [r4](img/target/moment-054.png) | conventions | a1759194ecf20615 |
 | 20 | partial | met | [main](img/main/governance-1440-open-light.png) | [branch](img/after/governance-1440-open-light.png) | [r4](img/target/moment-054.png) | r7-contract anatomy | 314fa776ba3b0c84 |
-| 21 | gap | partial | [main](img/main/governance-1440-open-light.png) | [branch](img/after/governance-1440-open-light.png) | [r4](img/target/moment-054.png) | dossier validation | ad3760c18bbb030e |
+| 21 | gap | partial | [main](img/main/governance-1440-open-light.png) | [branch](img/after/governance-1440-open-light.png) | [r4](img/target/moment-054.png) | dossier validation | f2a2efbc995e0742 |
 | 22 | met | met | [main](img/main/governance-1440-open-light.png) | [branch](img/after/governance-1440-open-light.png) | [r4](img/target/moment-054.png) | diagram-anatomy, r7-contract sizes | a49ec05232e11948 |
 | 23 | gap | met | [main](img/main/governance-390-folded-light.png) | [branch](img/after/governance-390-folded-light.png) | [r4](img/target/moment-055.png) | r7-contract folded | 4857df0d91c26e4f |
 | 24 | partial | met | [main](img/main/governance-390-folded-light.png) | [branch](img/after/governance-390-folded-light.png) | [r4](img/target/moment-054.png) | r7-contract aspect | 28b5689ed3290604 |

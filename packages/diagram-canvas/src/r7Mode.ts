@@ -6,6 +6,7 @@ import {
   type SemanticDocument,
   type ViewDocument,
 } from "@sentropic/diagram-core";
+import type { LayoutHints } from "./layout/hints.js";
 import { entityVerdict, relationVerdict } from "./visibility.js";
 
 export type R7PresentationLike = Pick<DiagramPresentation, "contractPin" | "entities"> & {
@@ -29,7 +30,13 @@ export function diagramAnatomyOf(
 
 /** Normal architecture readers use r7 even on a full card. Leave pure
  * numbered flows and family-specific notation with their own painters. */
-export function architectureLinks(document: R7DocumentLike, view?: ViewDocument): boolean {
+export function architectureLinks(
+  document: R7DocumentLike, view?: ViewDocument,
+  hints?: LayoutHints, presentation?: R7PresentationLike,
+): boolean {
+  // Authored full-size compositions retain their original layout contract.
+  // Explicit connector styles or compact anatomy opt them into R7 as before.
+  if (hints?.composition && !isR7ConnectorPresentation(presentation, view, document)) return false;
   if (document.profileRefs.length !== 1 || !["generic@1", "generic@2"].includes(document.profileRefs[0]!)) return false;
   const relations = view === undefined ? Object.values(document.relations)
     : Object.values(view.relationOccurrences).map(entry => document.relations[entry.relation]);
