@@ -328,5 +328,9 @@ Further reading:
   `@json-render` (not adopted).
 - `tests/browser/chromium-suite.mjs` — the offline Chromium suite: CSP rows,
   P-DATA parity, computed-style parity, lazy-chunk boundary.
+- `tests/browser/focus-kit-lazy-painters.browser.test.mjs` — the six
+  mixed-profile lazy-painter scenarios: the built kit in HTTP mode and the
+  standalone `file://` artifact, healthy and with a missing or throwing
+  painter.
 - `catalog.json` / `envelope.json` — the L1 catalogue and envelope schemas
   the validator runs (A2UI v0.9.1).
