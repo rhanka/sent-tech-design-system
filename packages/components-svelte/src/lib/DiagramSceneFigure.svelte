@@ -782,8 +782,9 @@
   function readCameraTokens(): void {
     const style = frameEl === undefined ? undefined : getComputedStyle(frameEl);
     const values: Record<string, number> = {};
-    const baseKeys = ["gapMin","gapMinBlock","gapBase","gapBaseBlock","trackSpacing","trackSpacingBlock","labelBand","gapMax","bundleLabelMaxWidth","containerPadding"];
+    const baseKeys = ["gapMin","gapMinBlock","gapBase","gapBaseBlock","trackSpacing","trackSpacingBlock","labelBand","gapMax","bundleLabelMaxWidth"];
     const r7Keys = ["zoneGutter","routeSpacing","routeBorderClearance","edgeCornerRadius","linkStrokeWidth","linkRelatedStrokeWidth","linkEmphasisStrokeWidth"];
+    (r7Mode ? r7Keys : baseKeys).push("containerPadding");
     for (const key of baseKeys) {
       const value = parseFloat(tokenValue("--st-component-diagramScene-" + key, style) ?? "");
       if (Number.isFinite(value)) values[key] = value;

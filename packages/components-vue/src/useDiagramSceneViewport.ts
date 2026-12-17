@@ -121,8 +121,9 @@ export function useDiagramSceneViewport(
     function readCameraTokens() {
         const style = frameEl.value === undefined ? undefined : getComputedStyle(frameEl.value);
         const values: Record<string, number> = {};
-        const baseKeys = ["gapMin","gapMinBlock","gapBase","gapBaseBlock","trackSpacing","trackSpacingBlock","labelBand","gapMax","bundleLabelMaxWidth","containerPadding"];
+        const baseKeys = ["gapMin","gapMinBlock","gapBase","gapBaseBlock","trackSpacing","trackSpacingBlock","labelBand","gapMax","bundleLabelMaxWidth"];
         const r7Keys = ["zoneGutter","routeSpacing","routeBorderClearance","edgeCornerRadius","linkStrokeWidth","linkRelatedStrokeWidth","linkEmphasisStrokeWidth"];
+        (r7Mode.value ? r7Keys : baseKeys).push("containerPadding");
         for (const key of baseKeys) {
           const value = parseFloat(token("--st-component-diagramScene-" + key, style) ?? "");
           if (Number.isFinite(value)) values[key] = value;
