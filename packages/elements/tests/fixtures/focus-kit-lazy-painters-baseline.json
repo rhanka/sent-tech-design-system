@@ -2,6 +2,7 @@
   "baselineCommit": "73c9cef21b63f22cfcb0f57e3f5f5faf38df94e2",
   "baselineShortSha": "73c9cef21",
   "processPainterCommit": "ad2a59240d6551056b40739ef997ed5a6537e3dd",
+  "erdNarrowCommit": "d11319b8232a7ae1414fb0b9dd3a8583c7947bfc",
   "dossiers": {
     "decision-v1": {
       "focusHtml": "sha256:cab5d17f0328a5b17828ee8529e2a6d26148d679bcffe2e128424eab65cb255e",
@@ -38,8 +39,8 @@
     "erd@1": {
       "wideExpandedSvg": "sha256:c3d30672b93929ef54f3cbcbc993f766238fe7a4aea47f50eb76d9968e79c1f0",
       "wideFoldedSvg": "sha256:c3d30672b93929ef54f3cbcbc993f766238fe7a4aea47f50eb76d9968e79c1f0",
-      "narrowExpandedSvg": "sha256:0545fe5a140b6254110181e04480d8fdb676ce7914cef7a243b72736884d3f83",
-      "narrowFoldedSvg": "sha256:0545fe5a140b6254110181e04480d8fdb676ce7914cef7a243b72736884d3f83",
+      "narrowExpandedSvg": "sha256:f7da589da8d7b81e9811fd22bc65d95e46346bec9c4131f5053f08a7f47a4a82",
+      "narrowFoldedSvg": "sha256:f7da589da8d7b81e9811fd22bc65d95e46346bec9c4131f5053f08a7f47a4a82",
       "views": "sha256:efe0b95b6f3b0b0b1b0d308760c06e3c90d6b08b5b3ee0da36cfb333dfbc34ef"
     },
     "process@1": {

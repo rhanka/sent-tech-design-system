@@ -40,7 +40,7 @@ const tokens = shallowRef<FlowTokens>(DEFAULT_FLOW_TOKENS);
 // (`fit.erdScale`) as the camera's default request and cap floor, like the base
 // host. The ref lands the value as soon as the layout commits.
 const committedScale = shallowRef<number>();
-const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measureForCard, measureForNode, measureLines, effectiveMetrics, r7Mode, layoutWidth, portrait, portraitScale,
+const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measureForCard, measureForNode, measureLines, effectiveMetrics, r7Mode, layoutWidth, portrait, narrowLayout, portraitScale,
   fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
   viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
   setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, exitFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -48,7 +48,10 @@ const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measureForCa
     undefined, () => ownedCache.clear(), () => {
       const result = layout.value;
       return result.status === "laid-out" && result.fit.narrowCards === true;
-    }, committedScale);
+    }, committedScale, () => {
+      const result = layout.value;
+      return result.status === "laid-out" && result.fit.erdPhone === true;
+    });
 defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera });
 const foldState = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));
 const collapsedNow = computed(() => props.collapsed ?? foldState.value);
@@ -329,7 +332,7 @@ const scenarioId = useId();
 </script>
 
 <template>
-  <figure ref="figureEl" :class="['st-diagramSceneFigure', props.compact ? 'st-diagramSceneFigure--compact' : undefined, props.fitToWindow ? 'st-diagramSceneFigure--fitToWindow' : undefined, fullscreen ? 'st-diagramSceneFigure--fullscreen' : undefined, fallbackFullscreen ? 'st-diagramSceneFigure--fullscreenFallback' : undefined]" :aria-label="props.label ?? props.title" :data-zoom="zoom" :data-zoom-readout="readout" :data-layout-target="portrait ? 'narrow' : undefined" :data-fit-to-window="props.fitToWindow ? 'true' : undefined" :data-view-all="viewAll ? 'true' : undefined" :data-fullscreen="fullscreenMode" :data-scene-refused="layout.status === 'refused' ? layout.refusals[0]?.code : undefined" @keydown="onFigureKeydown">
+  <figure ref="figureEl" :class="['st-diagramSceneFigure', props.compact ? 'st-diagramSceneFigure--compact' : undefined, props.fitToWindow ? 'st-diagramSceneFigure--fitToWindow' : undefined, fullscreen ? 'st-diagramSceneFigure--fullscreen' : undefined, fallbackFullscreen ? 'st-diagramSceneFigure--fullscreenFallback' : undefined]" :aria-label="props.label ?? props.title" :data-zoom="zoom" :data-zoom-readout="readout" :data-layout-target="narrowLayout ? 'narrow' : undefined" :data-fit-to-window="props.fitToWindow ? 'true' : undefined" :data-view-all="viewAll ? 'true' : undefined" :data-fullscreen="fullscreenMode" :data-scene-refused="layout.status === 'refused' ? layout.refusals[0]?.code : undefined" @keydown="onFigureKeydown">
     <figcaption v-if="props.title !== undefined" class="st-diagramSceneFigure-title">{{ props.title }}</figcaption>
     <div ref="controlsEl" class="st-diagramSceneFigure-controls" role="group" :aria-label="strings.controls">
       <button type="button" class="st-iconButton st-iconButton--sm st-iconButton--secondary" :aria-label="strings.zoomOut" :disabled="zoom <= fit.minZoom" @click="zoomOut"><DiagramControlGlyph size="var(--st-component-button-anatomy-density-sm-fontSize)" /></button>
