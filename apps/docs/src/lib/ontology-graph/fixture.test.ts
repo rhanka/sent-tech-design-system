@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { beforeEach, expect, it, vi } from "vitest";
 import { computeLayout } from "@sentropic/graph/processing";
 import { makeForceRequest } from "@sentropic/diagram-canvas/diagram-render";
-import { layout, readingRoom, solve } from "./fixture.server";
+import { layout, load, readingRoom, solve } from "./fixture.server";
 
 vi.mock("@sentropic/graph/processing", { spy: true });
 const spy = vi.mocked(computeLayout);
@@ -66,5 +66,24 @@ it("rejects non-bijective and nonfinite frames", () => {
   for (const frame of [[a], [a,a], [a,b,b], [a,{...b,id:"c"}], [a,{...b,y:Infinity}]]) {
     spy.mockReturnValueOnce(frame);
     expect(() => solve({ nodes: [{id:"a"}, {id:"b"}], springs: [] })).toThrow("OG_FRAME");
+  }
+});
+
+it("prepares both languages in one solve with every label, incident row and action intact", () => {
+  const { scenes } = load();
+  expect(spy).toHaveBeenCalledTimes(1);
+  for (const scene of Object.values(scenes)) {
+    expect(scene.edges).toHaveLength(7);
+    expect(scene.symbols).toHaveLength(7);
+    expect(scene.symbols.filter(s => s.radius)).toHaveLength(5);
+    expect(scene.edges.filter(e => e.kind === "subclass").map(e => e.target))
+      .toEqual([scenes.en.items[0].hit,scenes.en.items[0].hit]);
+    expect(scene.edges.filter(e => !e.label || e.leader.length || e.points.length !== 2)).toEqual([]);
+    expect(scene.items.find(i => i.id === scene.initial)?.card.rows).toHaveLength(4);
+    for (const item of scene.items) {
+      expect(item.card.hiddenRowCount).toBe(0);
+      expect(JSON.stringify(item.card)).not.toContain("…");
+      for (const action of item.actions) expect(scene.items.some(i => i.id === action.target)).toBe(true);
+    }
   }
 });

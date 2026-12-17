@@ -1,6 +1,6 @@
 import { computeLayout } from "@sentropic/graph/processing";
 import {
-  buildOntologyGraphModel, checkedGraphPositions, makeForceRequest,
+  buildOntologyGraphModel, checkedGraphPositions, makeForceRequest, prepareOntologyGraph,
   type TeachingOntology
 } from "@sentropic/diagram-canvas/diagram-render";
 
@@ -64,4 +64,12 @@ export function solve({ nodes, springs }: ReturnType<typeof makeForceRequest>) {
 export function layout(input = readingRoom) {
   const model = buildOntologyGraphModel(input);
   return { model, positions: solve(makeForceRequest(model)) };
+}
+
+export function load() {
+  const { model, positions } = layout();
+  return { scenes: {
+    en: prepareOntologyGraph(model, positions, "en"),
+    fr: prepareOntologyGraph(model, positions, "fr")
+  }};
 }
