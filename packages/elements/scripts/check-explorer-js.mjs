@@ -149,6 +149,20 @@ async function verify(dir) {
     ]
   ]);
   const plan = prepareExplorer(document,{gaps,operator:true});
+  const sample = await import("./explorer-companion.mjs");
+  const covered = prepareExplorer(sample.document,sample.options);
+  assert.deepEqual(covered.warnings,[]);
+  assert.equal(covered.manifest.documentSha256,sample.options.gapManifest.documentSha256);
+  assert.match(covered.svg,/Missing source \(2\)/);
+  assert.match(covered.svg,/<g data-link="2">.*?stroke-dasharray="2 5"/);
+  for (const mode of ["static","control","preview"]) {
+    const output = covered.render(mode);
+    checkHTML(output.html,mode,"companion-"+mode);
+    assert.equal(output.js,plan.render(mode).js);
+    limit(Buffer.byteLength(output.html),"html");
+    limit(Buffer.byteLength(output.css),"css");
+    assert.match(output.html,/Within level 1 · North · Observations · Sheet 4/);
+  }
   const secondLink = plan.svg.match(/<g data-link="2">.*?<\/g>/)[0];
   const gap = plan.svg.match(/<g data-link="4">.*?<\/g>/)[0];
   assert.match(secondLink,/M176 228V516H1008V444.*>2<\/text>/);

@@ -11,6 +11,8 @@ import axe from "axe-core";
 import { prepareExplorer } from "@sentropic/design-system-elements/explorer-static";
 import { document as example, gaps } from "../../scripts/explorer-example.mjs";
 
+import * as coverageExample from "../../scripts/explorer-companion.mjs";
+
 const out = process.argv[2];
 const fixture = readFileSync(new URL("../../fixtures/ontology-explorer/preview.html",import.meta.url),"utf8");
 const plan = prepareExplorer(example,{gaps,operator:true});
@@ -390,6 +392,23 @@ try {
       await checkTips(p);
     }
     await p.close();
+  }
+  const covered = prepareExplorer(coverageExample.document,coverageExample.options).render("preview");
+  for (const width of [320,390,1440]) {
+    const page = await browser.newPage({viewport:{width,height:844},reducedMotion:"reduce"});
+    await page.setContent(covered.html);
+    await page.locator("svg [data-key=e0]").press("Enter");
+    assert.equal(await page.locator(".rail [data-record]:visible .coverage").first().locator("li").count(),4);
+    assert.match(await page.locator(".rail [data-record]:visible").textContent(),/Within level 1 · North · Observations · Sheet 4/);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    for (const colorScheme of ["light","dark"]) {
+      await page.emulateMedia({colorScheme});
+      const min = await page.evaluate(contrast);
+      assert(min.text >= 4.5 && min.graphics >= 3,JSON.stringify(min));
+      results.contrast["coverage-"+colorScheme] = min;
+    }
+    if (width === 1440) await accessibility(page);
+    await page.close();
   }
   await sandbox(fixture,true);
   await sandbox(fixture,true,true);
