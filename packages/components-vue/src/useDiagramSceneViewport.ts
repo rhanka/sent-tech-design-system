@@ -38,7 +38,7 @@ export function useDiagramSceneViewport(
     const frameEl = shallowRef<HTMLElement>();
     const viewportEl = shallowRef<HTMLElement>();
     const frameWidth = shallowRef<number>();
-    const architecture = computed(() => architectureLinks(props.document, props.view));
+    const architecture = computed(() => architectureLinks(props.document, props.view, props.hints, props.presentation));
     const layoutWidth = computed(() => props.targetWidth ?? (props.hints?.composition === undefined
         && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value) ? frameWidth.value : undefined));
     const portrait = computed(() => getPortrait?.() === true);

@@ -46,7 +46,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   const result=layoutScene(measuredInput);
   if(result.status!=='laid-out') throw new Error('Scene refused: '+JSON.stringify(result.refusals));
   const viewportWidth=input.targetWidth??1440;
-  const architecture = architectureLinks(input.document, input.view);
+  const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation);
   const viewport={architecture,viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(isArchimateDocument(input.document)?{maxDisplayScale:ARCHIMATE_MAX_DISPLAY_SCALE,minReadableScale:ARCHIMATE_MIN_READABLE_SCALE}:{}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||isArchimateDocument(input.document)?{}:{minReadableScale:input.minReadableScale})}:{})};
   // sequence@1 paints its own time-space matrix: lifelines, message rows,
   // activations and frames are geometry, not routed connectors.

@@ -500,7 +500,7 @@ export function drawDossierDiagram(
     return { ...withNarrowPansFalse(drawing, layout), diagnostics: warnings };
   }
   const narrowVariant = (layout.targetWidth ?? 0) > 0 && (layout.targetWidth ?? 0) <= FOCUS_NARROW_TARGET_WIDTH;
-  const architecture = architectureLinks(layout.document, layout.view);
+  const architecture = architectureLinks(layout.document, layout.view, layout.hints, layout.presentation);
   const completeText = !architecture && drawing.result.status === "laid-out"
     && (drawing.result.fit.narrowCards === true || narrowVariant);
   const diagnostics = drawing.scene.nodes.flatMap((node) => {
@@ -1007,6 +1007,9 @@ export function prepareDossierDiagram(
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
   if (expanded.scene.r7Connectors) {
     const incomplete: string[] = [];
+    // generic@1 cannot encode a presentation extension (checkScene). Its
+    // title-only input still gets R7 links, including the pinned ecosystem.
+    const titleOnly = scene.profileRefs.length === 1 && scene.profileRefs[0] === "generic@1";
     const archimateOccurrences = new Set(Object.values(layout.document.entities)
       .filter((entity) => entity.profile === "archimate@2").map((entity) => occurrenceRef(`e.${localIdOf(entity.id)}`)));
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
@@ -1014,7 +1017,9 @@ export function prepareDossierDiagram(
       // archimate@2 has no description slot (per element, so a mixed-profile document keeps its other slots): the type label (kicker) and the
       // name (title) are the whole text of a card or a zone.
       const description = form === "container" ? "subtitle" : "body";
-      const required = archimateOccurrences.has(occurrence as SceneOccurrenceRef) ? (["kicker", "title"] as const) : (["kicker", "title", description] as const);
+      const required = titleOnly ? (["title"] as const)
+        : archimateOccurrences.has(occurrence as SceneOccurrenceRef) ? (["kicker", "title"] as const)
+        : (["kicker", "title", description] as const);
       const missing = required.filter((field) => !text[field]?.trim());
       if (missing.length > 0) {
         incomplete.push(`R7 ${form} ${occurrence} requires non-empty ${missing.join(" and ")} text`);
@@ -1062,7 +1067,7 @@ export function prepareDossierDiagram(
     // at a scale bounded by ARCHIMATE_MIN_READABLE_SCALE/ARCHIMATE_MAX_DISPLAY_SCALE,
     // so the phone column pans it instead of shrinking the labels below 8 CSS px.
     const selfSizing = isFlowScene(scene) || isSequenceScene(scene) || isArchimateDocument(scene);
-    const architecture = architectureLinks(scene, layout.view);
+    const architecture = architectureLinks(scene, layout.view, layout.hints, layout.presentation);
     const wide = selfSizing ? [] : [expanded, ...(folded === expanded ? [] : [folded])].flatMap((drawing) => {
       // Like ArchiMate, architecture scrolls within the figure. Only
       // accept the extra width when the renderer actually declared panning

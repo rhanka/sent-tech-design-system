@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
 import { prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
 import { r7ConnectorsFixture } from "../../diagram-canvas/test-support/r7ConnectorsFixture.js";
 
@@ -29,4 +30,18 @@ it("accepts internal panning for full cards in a 390 px architecture dossier", (
     expect(cards.length).toBeGreaterThan(0);
     for (const card of cards) expect(card.rect).toMatchObject({ width: 460, height: 200 });
   }
+});
+
+it("keeps R7 links on title-only generic@1 dossiers that cannot carry presentation extensions", () => {
+  const { document } = r7ConnectorsFixture();
+  const legacy = readDossierScene("legacy", {
+    ...document, profileRefs: ["generic@1"],
+    entities: Object.fromEntries(Object.entries(document.entities)
+      .map(([id, entity]) => [id, { ...entity, profile: "generic@1" }])),
+    relations: Object.fromEntries(Object.entries(document.relations)
+      .map(([id, relation]) => [id, { ...relation, profile: "generic@1" }])),
+  });
+  const { expanded } = prepareDossierDiagram("legacy", "Legacy", legacy);
+  expect(expanded.scene.r7Connectors).toBe(true);
+  expect(expanded.scene.edges).toHaveLength(4);
 });

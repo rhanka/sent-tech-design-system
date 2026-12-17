@@ -306,7 +306,7 @@
   const maskId = "diagram-connector-mask-" + arrowInstance;
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
-  const architecture = $derived(architectureLinks(semanticDocument, view));
+  const architecture = $derived(architectureLinks(semanticDocument, view, hints, presentation));
   const layoutWidth = $derived(targetWidth ?? (hints?.composition === undefined
     && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
