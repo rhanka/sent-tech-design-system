@@ -18,6 +18,7 @@ import {
   defaultLegendMarkLabel,
   defaultLegendTitle,
   defaultLinkStyleLabel,
+  inferLegendLocale,
   layoutMeasured,
   LINK_LEGEND_CORNER_RADIUS,
   LINK_LEGEND_GAP,
@@ -29,6 +30,7 @@ import {
   LINK_LEGEND_ROW_HEIGHT,
   linkLegendSwatchGeometry,
   linkStyleKey,
+  normaliseLegendLocale,
   rectsIntersect,
   resolveLegendKeySwatch,
 } from "../../src/index.js";
@@ -90,6 +92,20 @@ function multiStyleFixture() {
 }
 
 describe("automatic link-style legend (DE-2 step 4)", () => {
+  it("lets the page or host locale win over the inferred one", () => {
+    // A host language tag is normalised to the supported locale it names.
+    expect(normaliseLegendLocale("fr")).toBe("fr");
+    expect(normaliseLegendLocale("fr-CA")).toBe("fr");
+    expect(normaliseLegendLocale("EN_gb")).toBe("en");
+    expect(normaliseLegendLocale(" de-DE ")).toBeUndefined();
+    expect(normaliseLegendLocale("")).toBeUndefined();
+    expect(normaliseLegendLocale(undefined)).toBeUndefined();
+    // An explicit locale wins; without one the authored title is still read.
+    expect(inferLegendLocale("Changements", "fr")).toBe("fr");
+    expect(inferLegendLocale("Légende des liens", "en")).toBe("en");
+    expect(inferLegendLocale("Légende des liens")).toBe("fr");
+  });
+
   it("omits the legend for zero edges or a single distinct link style", () => {
     expect(collectLinkLegendStyles([])).toEqual([]);
     expect(collectLinkLegendStyles([{}, { strokeStyle: "solid", arrowhead: "arrow" }, { arrowhead: "arrow", emphasis: "default" }])).toEqual([]);

@@ -90,6 +90,7 @@ import {
 
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
 import { edgeLabelPlacement, LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
+import { PHONE_MAX_WIDTH } from "../layout/types.js";
 import {
   resolveCategoryTokenToPaint,
   resolveDirectDiagramTone,
@@ -104,6 +105,7 @@ import {
   inferLegendLocale,
   LINK_LEGEND_GAP,
   measureSceneLinkLegend,
+  normaliseLegendLocale,
   placeSceneLinkLegend,
   resolveLegendKeySwatch,
   type AuthoredCombinedLegend,
@@ -431,6 +433,12 @@ export interface SceneLayoutInput {
   readonly legendTitle?: string;
   /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
   readonly legendLabels?: Readonly<Record<string, string>>;
+  /**
+   * Page or host language tag (`document.documentElement.lang`, a framework
+   * `locale` prop: `fr`, `fr-FR`, `en`). A supported locale wins over the one
+   * inferred from the authored titles, for the legend and the role legend.
+   */
+  readonly locale?: string;
   /** View-level category palette overrides (`category` -> palette slot, token, or CSS colour). */
   readonly palette?: Readonly<Record<string, string>>;
   readonly resolveGlyph?: (name: string) => import("./diagramCardModel.js").DiagramGlyphPaths | undefined;
@@ -502,6 +510,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     ...(input.hints?.composition !== undefined && input.legend !== undefined ? { legend: input.legend } : {}),
     ...(forwardLegendMeta && input.legendTitle !== undefined ? { legendTitle: input.legendTitle } : {}),
     ...(forwardLegendMeta && input.legendLabels !== undefined ? { legendLabels: input.legendLabels } : {}),
+    ...(forwardLegendMeta && input.locale !== undefined ? { locale: input.locale } : {}),
   };
   const result = input.cache !== undefined
     ? (input.view === undefined
@@ -727,7 +736,7 @@ function edgeLabelOf(document: SceneDocument, relation: string): string | undefi
     : undefined;
 }
 
-type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "legendLabels" | "palette">;
+type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "legendLabels" | "palette" | "locale">;
 
 /**
  * The drawable scene of one laid-out result: nodes at emitted geometry,
@@ -764,11 +773,17 @@ export function resolveScene(
  * Re-resolve one laid-out result at an explicit paint zoom so r7 arrowheads,
  * label clearances and cutouts are world-sized for the zoom they are painted
  * at (not the 0.45 reference). Used by the static target's paint-zoom pass.
+ *
+ * `headZoom` sizes the arrowheads alone, at the zoom they are painted at, while
+ * label clearances and cutouts keep `paintZoom`. A `process@1` workflow on the
+ * wide path uses it: its pills were placed at the reference and must not move,
+ * but a 14.8 CSS px head painted at zoom 1 may not be drawn 32.9 world px long.
  */
 export function resolveSceneAtZoom(
   result: SceneLaidOut,
   rawInput: SceneResolveInput,
   paintZoom?: number,
+  headZoom?: number,
 ): SceneModel {
   const archimateMetrics = withArchimateMetrics(rawInput.document, rawInput.metrics);
   const input: SceneResolveInput = archimateMetrics === undefined ? rawInput : { ...rawInput, metrics: archimateMetrics };
@@ -995,6 +1010,9 @@ export function resolveSceneAtZoom(
   // paint zoom grows. Without an explicit paint zoom, keep the 0.45
   // reference the v1 and flow paths were validated against (REQ-R7-28).
   const clearanceZoom = paintZoom ?? LABEL_CLEARANCE_REFERENCE_SCALE;
+  // Heads can be sized for their own paint zoom while label clearances keep
+  // the reference (flow scenes, see `resolveSceneAtZoom`).
+  const resolvedHeadZoom = headZoom ?? clearanceZoom;
   // World-unit connector paint occupies more world units at a smaller zoom.
   const relationPresentation = input.presentation.relations;
   const baseLinkStrokeWidth = r7Connectors
@@ -1233,7 +1251,7 @@ export function resolveSceneAtZoom(
         strokeWidthCss: item.strokeWidthCss,
       });
       const neighborSpacing = computeNeighborArrivalSpacing(item.arrival, arrivalList);
-      const headInput = { cssSpec, cornerRadius, clearanceZoom, neighborSpacing };
+      const headInput = { cssSpec, cornerRadius, clearanceZoom: resolvedHeadZoom, neighborSpacing };
       headInputs.set(edge.occurrence, headInput);
       const head = resolveConnectorHead({ ...headInput, points: edge.points });
       if (head !== undefined) {
@@ -1462,6 +1480,7 @@ export function resolveSceneAtZoom(
     );
   const legendLocale = inferLegendLocale(
     input.legendTitle ?? nodes.find((n) => n.presentation?.form === "legend")?.presentation?.text.title,
+    normaliseLegendLocale(input.locale),
   );
   const entityMarks = r7Connectors
     ? collectLegendEntityMarks(nodes, resolved.presentation, legendLocale)
@@ -1746,6 +1765,24 @@ export function resolveSceneAtPaintZoom(
     if (scene.bounds !== undefined) {
       const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
       if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) scene = resolveSceneAtZoom(result, input, zoom);
+    }
+  }
+  // Flow workflows paint their heads at the frame zoom too (peer report, 1440):
+  // a 12 px label must not sit beside a 33 world px head. Only the heads move:
+  // the pills keep the reference placement, so the wide artifact does not
+  // reflow. Process and dataflow figures alone: the state@1 reference keeps
+  // its approved geometry, and the phone (narrow) variant keeps the reference
+  // sizing as well (PR #441 owns it), so `portrait` and any phone target width
+  // are excluded.
+  const flowProfile = input.document.profileRefs.length === 1 ? input.document.profileRefs[0] : undefined;
+  const isWorkflowDoc = flowProfile === "process@1" || flowProfile === "dataflow@1";
+  const flowWidth = resolvedViewport.viewWidth;
+  if (scene.r7Connectors && isProcess && isWorkflowDoc && !resolvedViewport.portrait
+    && flowWidth > PHONE_MAX_WIDTH && scene.bounds !== undefined) {
+    const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
+    const headZoom = Math.max(LABEL_CLEARANCE_REFERENCE_SCALE, zoom);
+    if (headZoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) {
+      scene = resolveSceneAtZoom(result, input, undefined, headZoom);
     }
   }
   return scene;

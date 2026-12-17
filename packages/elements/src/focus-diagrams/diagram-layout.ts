@@ -356,7 +356,13 @@ type DossierDiagramDrawing = SceneDrawing & {
   diagnostics: (CardDiagnostic | ZoneDiagnostic | SceneDrawing["result"]["warnings"][number])[];
 };
 
-export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout {
+/**
+ * `locale` is the reading page's language tag (`document.documentElement.lang`
+ * in a browser host): when it names a supported locale it wins over the one
+ * inferred from the authored titles, so a French dossier never paints an
+ * English legend or step table.
+ */
+export function dossierDiagramLayout(scene: SceneDocument, locale?: string): DossierDiagramLayout {
   const processScene = isFlowScene(scene);
   const presExt = processScene ? undefined : readFocusPresentationExtension(scene);
   const hintsExt = processScene ? undefined : readFocusHintsExtension(scene);
@@ -474,6 +480,7 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
       : {}),
     // archimate@2: the live figure lays out from these props, so they carry the 72 grid and the 24/24/72/24 zone padding.
     ...(isArchimateDocument(scene) ? { metrics: { ...ARCHIMATE_SCENE_METRICS } } : {}),
+    ...(locale === undefined || locale.trim() === "" ? {} : { locale }),
   };
 }
 
@@ -985,9 +992,9 @@ export function prepareDossierDiagram(
   sectionId: string,
   title: string,
   scene: SceneDocument,
-  options?: { readonly targetWidth?: number },
+  options?: { readonly targetWidth?: number; readonly locale?: string },
 ): { layout: DossierDiagramLayout; expanded: DossierDiagramDrawing; folded: DossierDiagramDrawing } {
-  const baseLayout = dossierDiagramLayout(scene);
+  const baseLayout = dossierDiagramLayout(scene, options?.locale);
   const narrow = options?.targetWidth !== undefined && options.targetWidth <= FOCUS_NARROW_TARGET_WIDTH;
   const targetWidth = options?.targetWidth ?? FOCUS_NARROW_TARGET_WIDTH;
   const targetLayout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
