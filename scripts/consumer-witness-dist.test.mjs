@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -47,6 +47,44 @@ function makeFixturePackage(root, { name, dependencies = {} }) {
   writeFileSync(path.join(pkgDir, "dist", "index.js"), "export const ok = true;\n");
   writeFileSync(path.join(pkgDir, "dist", "omitted.js"), "export const excluded = true;\n");
   writeFileSync(path.join(pkgDir, "dist", ".npmrc"), "// seeded: npm never packs .npmrc\n");
+  return pkgDir;
+}
+
+/** Drop a package manifest where a checkout's own nested `node_modules` copy holds it. */
+function makeNestedPackage(dir, manifest) {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, "package.json"), JSON.stringify(manifest));
+  return dir;
+}
+
+/**
+ * A fixture workspace where `fake-a` brings `fake-shared@1.4.0` into the staged
+ * tree and `fake-b` declares that name as an optional `^9.0.0` peer.
+ * `declarerCopy` fills in the copy `fake-b`'s own tree carries, which npm never
+ * stages because a peer is never nested under its declarer.
+ */
+function makeOptionalPeerWorkspace(work, { declarerCopy = null } = {}) {
+  const pkgDir = makeFixturePackage(path.join(work, "pkg"), {
+    name: "@sentropic/design-system-react",
+    dependencies: { "fake-a": "^1.0.0", "fake-b": "^1.0.0" }
+  });
+  const modules = path.join(work, "pkg", "node_modules");
+  makeNestedPackage(path.join(modules, "fake-a"), {
+    name: "fake-a",
+    version: "1.0.0",
+    dependencies: { "fake-shared": "^1.0.0" }
+  });
+  makeNestedPackage(path.join(modules, "fake-a", "node_modules", "fake-shared"), {
+    name: "fake-shared",
+    version: "1.4.0"
+  });
+  makeNestedPackage(path.join(modules, "fake-b"), {
+    name: "fake-b",
+    version: "1.0.0",
+    peerDependencies: { "fake-shared": "^9.0.0" },
+    peerDependenciesMeta: { "fake-shared": { optional: true } }
+  });
+  if (declarerCopy) declarerCopy(path.join(modules, "fake-b", "node_modules", "fake-shared"));
   return pkgDir;
 }
 
@@ -345,6 +383,143 @@ test("stageConsumer validates an optional peer of a transitive dependency that t
       `expected mismatched to report the transitive optional peer react, got ${JSON.stringify(staged.mismatched)}`
     );
     assert.equal(existsSync(path.join(staged.modules, "react")), false);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("stageConsumer validates the staged optional peer, not a nested copy under the declaring package", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "st-harness-staged-optional-peer-"));
+  try {
+    // A peer is by definition the host's top-level copy: npm never nests one
+    // under its declarer. Re-resolving the peer name from the declaring
+    // package's directory therefore validates whatever that tree happens to
+    // carry — routine in an npm-workspaces checkout — while the staged
+    // consumer, and a real one, meets the top-level copy. Here the declarer
+    // carries its own `fake-shared@9.1.0`, the staged tree holds 1.4.0.
+    const pkgDir = makeOptionalPeerWorkspace(work, {
+      declarerCopy: (dir) => makeNestedPackage(dir, { name: "fake-shared", version: "9.1.0" })
+    });
+
+    const staged = stageConsumer({
+      repoRoot: REPO_ROOT,
+      packageDir: pkgDir,
+      framework: "react",
+      workDir: path.join(work, "run"),
+      writeApp: false
+    });
+    assert.ok(
+      Array.isArray(staged.mismatched) && staged.mismatched.some((entry) => entry.includes("fake-shared@1.4.0")),
+      `expected mismatched to report the staged fake-shared@1.4.0 against fake-b's ^9.0.0 peer, got ${JSON.stringify(staged.mismatched)}`
+    );
+    assert.equal(
+      staged.mismatched.some((entry) => entry.includes("9.1.0")),
+      false,
+      "the nested copy under fake-b is not in the staged tree and must not be validated as if it were"
+    );
+    assert.equal(
+      existsSync(path.join(staged.modules, "fake-shared")),
+      false,
+      "a staged peer outside a declarer's declared range must not stay staged"
+    );
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("stageConsumer validates an optional peer the declaring package cannot resolve itself", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "st-harness-unresolvable-optional-peer-"));
+  try {
+    // The silent half of the same hole: the declaring package has no copy of
+    // its own, so re-resolution finds nothing and the peer passed unchecked
+    // even though `linked` says the staged tree holds it.
+    const pkgDir = makeOptionalPeerWorkspace(work);
+
+    const staged = stageConsumer({
+      repoRoot: REPO_ROOT,
+      packageDir: pkgDir,
+      framework: "react",
+      workDir: path.join(work, "run"),
+      writeApp: false
+    });
+    assert.ok(
+      Array.isArray(staged.mismatched) && staged.mismatched.some((entry) => entry.includes("fake-shared")),
+      `expected mismatched to report the staged fake-shared@1.4.0 against fake-b's ^9.0.0 peer, got ${JSON.stringify(staged.mismatched)}`
+    );
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("stageConsumer reports an optional peer the declaring package holds only as an unreadable copy", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "st-harness-unreadable-optional-peer-"));
+  try {
+    // And the third form: the declaring package's own copy exists but cannot be
+    // parsed, so a manifest-parse failure stood in for a passing check. A peer
+    // the staged tree holds has to be validated or reported, never skipped.
+    const pkgDir = makeOptionalPeerWorkspace(work, {
+      declarerCopy: (dir) => {
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(path.join(dir, "package.json"), "{\n");
+      }
+    });
+
+    const staged = stageConsumer({
+      repoRoot: REPO_ROOT,
+      packageDir: pkgDir,
+      framework: "react",
+      workDir: path.join(work, "run"),
+      writeApp: false
+    });
+    assert.ok(
+      Array.isArray(staged.mismatched) && staged.mismatched.some((entry) => entry.includes("fake-shared")),
+      `expected mismatched to report the staged fake-shared@1.4.0 against fake-b's ^9.0.0 peer, got ${JSON.stringify(staged.mismatched)}`
+    );
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("stageConsumer validates a required peer against the staged copy, not a nested copy under the declaring package", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "st-harness-nested-required-peer-"));
+  try {
+    // The same wrong-copy shape one step earlier in the loop: a required peer is
+    // resolved from its declarer, so a nested `vue@2.7.16` under the declarer
+    // satisfies `^2.0.0` while the staged tree — and the consumer — resolves
+    // the workspace's Vue 3 through the top-level link.
+    const pkgDir = makeFixturePackage(path.join(work, "pkg"), {
+      name: "@sentropic/design-system-vue",
+      dependencies: { "fake-helper": "^1.0.0" }
+    });
+    const helperDir = path.join(work, "pkg", "node_modules", "fake-helper");
+    makeNestedPackage(helperDir, {
+      name: "fake-helper",
+      version: "1.2.0",
+      peerDependencies: { vue: "^2.0.0" }
+    });
+    makeNestedPackage(path.join(helperDir, "node_modules", "vue"), { name: "vue", version: "2.7.16" });
+
+    const staged = stageConsumer({
+      repoRoot: REPO_ROOT,
+      packageDir: pkgDir,
+      framework: "vue",
+      workDir: path.join(work, "run"),
+      writeApp: false
+    });
+    assert.equal(
+      existsSync(path.join(staged.modules, "fake-helper")),
+      true,
+      "the compatible direct dependency fake-helper@^1.0.0 must be staged"
+    );
+    assert.ok(
+      Array.isArray(staged.mismatched) && staged.mismatched.some((entry) => entry.includes("vue")),
+      `expected mismatched to report the staged vue against fake-helper's ^2.0.0 peer, got ${JSON.stringify(staged.mismatched)}`
+    );
+    assert.equal(
+      existsSync(path.join(staged.modules, "vue")),
+      false,
+      "a staged vue outside the required peer's declared range must not stay staged"
+    );
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
