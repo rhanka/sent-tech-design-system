@@ -483,6 +483,13 @@ function satisfiesDeclaredSpec(manifest, spec) {
  * declared semver range before linking: `missing` names absent packages, and
  * `mismatched` names packages whose workspace version does not satisfy the
  * declared range (and leaves them unlinked).
+ *
+ * A peer marked optional in `peerDependenciesMeta` is not installed (npm skips
+ * it), so it is not followed: the staged tree holds it only when another root
+ * or dependency pulled it in. When it IS there, its version is validated all
+ * the same — an optional `react@^18` beside a React 19 workspace is what a
+ * consumer would meet if they installed the peer, and skipping the check left
+ * both `missing` and `mismatched` empty.
  */
 function linkClosure({ modules, repoRoot, packageDir = null, roots, skip }) {
   const baseFromDirs = packageDir ? [packageDir, repoRoot] : [repoRoot];
@@ -493,6 +500,7 @@ function linkClosure({ modules, repoRoot, packageDir = null, roots, skip }) {
   const declared = new Set();
   const seenDirs = new Set();
   const queue = [...roots];
+  const optionalPeers = [];
   while (queue.length > 0) {
     const entry = queue.shift();
     const name = typeof entry === "string" ? entry : entry.name;
@@ -500,6 +508,10 @@ function linkClosure({ modules, repoRoot, packageDir = null, roots, skip }) {
     const from = typeof entry === "string" ? "root" : (entry.from ?? "root");
     const fromDir = typeof entry === "string" ? null : (entry.fromDir ?? null);
     if (name === skip) continue;
+    if (typeof entry !== "string" && entry.optionalPeer) {
+      optionalPeers.push({ name, range, from, fromDir });
+      continue;
+    }
     declared.add(name);
 
     const searchDirs = fromDir && !baseFromDirs.includes(fromDir) ? [fromDir, ...baseFromDirs] : baseFromDirs;
@@ -541,13 +553,39 @@ function linkClosure({ modules, repoRoot, packageDir = null, roots, skip }) {
         queue.push({ name: dependency, range: depRange, from: parentLabel, fromDir: dir });
       }
     }
-    // Peers are installed for a consumer too, except the ones their own
-    // manifest marks optional (preact's `preact-render-to-string`): those are
-    // absent unless the app asks for them, and nothing here imports them.
+    // Peers are installed for a consumer, and validated: an optional peer
+    // (preact's `preact-render-to-string`) is not installed by npm, so it is
+    // deferred instead of followed — but a tree that ends up holding one still
+    // has to hold a version the declaring package accepts.
     for (const [dependency, depRange] of Object.entries(manifest.peerDependencies ?? {})) {
-      if (manifest.peerDependenciesMeta?.[dependency]?.optional) continue;
-      queue.push({ name: dependency, range: depRange, from: parentLabel, fromDir: dir });
+      queue.push({
+        name: dependency,
+        range: depRange,
+        from: parentLabel,
+        fromDir: dir,
+        optionalPeer: Boolean(manifest.peerDependenciesMeta?.[dependency]?.optional)
+      });
     }
+  }
+  // Second pass: an optional peer is not installed, but a tree that holds one
+  // anyway has to hold a version the declaring package accepts.
+  for (const peer of optionalPeers) {
+    if (!linked.has(peer.name)) continue;
+    declared.add(peer.name);
+    const searchDirs = peer.fromDir && !baseFromDirs.includes(peer.fromDir) ? [peer.fromDir, ...baseFromDirs] : baseFromDirs;
+    const dir = resolvePackageDir(peer.name, searchDirs);
+    if (!dir) continue;
+    let manifest;
+    try {
+      manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
+    } catch {
+      continue;
+    }
+    if (satisfiesDeclaredSpec(manifest, peer.range)) continue;
+    mismatched.add(`${peer.from} -> ${peer.name}@${manifest.version ?? "unknown"} (declared ${peer.range})`);
+    linked.delete(peer.name);
+    const linkPath = path.join(modules, peer.name);
+    if (existsSync(linkPath)) rmSync(linkPath, { recursive: true, force: true });
   }
   return {
     linked: [...linked].sort(),
@@ -573,7 +611,11 @@ function linkClosure({ modules, repoRoot, packageDir = null, roots, skip }) {
  * - an import the package forgot to declare has no file to resolve: only its
  *   `dependencies`, `optionalDependencies`, `peerDependencies` and their own
  *   transitive closure are linked — a dev tool that happens to sit in the
- *   workspace (`typescript`, `vitest`) is simply not there.
+ *   workspace (`typescript`, `vitest`) is simply not there;
+ * - every name in that closure resolves to a version inside the range its
+ *   declarer asks for, and an optional peer is checked too whenever the tree
+ *   holds one: skipping those left an optional `react@^18` beside a React 19
+ *   workspace reporting neither `missing` nor `mismatched`.
  *
  * Internally packed tarballs and extraction directories are cleaned up as soon
  * as the consumer tree has its copy; a caller-provided `packed` stays owned by
@@ -609,8 +651,17 @@ export function stageConsumer({ repoRoot, packageDir, framework, workDir, packed
   }
   for (const [dependency, range] of Object.entries(manifest.peerDependencies ?? {})) {
     if (dependency === name) continue;
-    if (manifest.peerDependenciesMeta?.[dependency]?.optional) continue;
-    roots.push({ name: dependency, range, from: packageLabel, fromDir: packageDir });
+    // An optional peer is not installed for the witness app, so it is not a
+    // required root — but it IS validated against whatever the staged tree
+    // ends up holding under that name, which is how an optional `react@^18`
+    // beside a React 19 workspace gets reported instead of passing silently.
+    roots.push({
+      name: dependency,
+      range,
+      from: packageLabel,
+      fromDir: packageDir,
+      optionalPeer: Boolean(manifest.peerDependenciesMeta?.[dependency]?.optional)
+    });
   }
   for (const runtime of APP_RUNTIMES[framework] ?? []) {
     if (runtime === name) continue;
