@@ -6,11 +6,8 @@
     HoverCard,
     OntologyExplorerShell
   } from "@sentropic/design-system-svelte";
-  import type {
-    EntityCardLabels,
-    HoverCardLabels,
-    OntologyExplorerLabels
-  } from "@sentropic/design-system-svelte";
+  import { CARD_LABELS_FR, EXPLORER_LABELS_FR } from "$lib/ontology-explorer/labels";
+  import type { HoverCardLabels } from "@sentropic/design-system-svelte";
   import { ENTITY_CARD_GEOMETRY, type ExplorerViewKind, type Selection } from "@sentropic/diagram-canvas";
   import { locale } from "$lib/locale.svelte";
   import {
@@ -23,76 +20,6 @@
   } from "$lib/ontology-explorer/fixture";
 
   const fr = (frText: string, enText: string) => (locale.value === "fr" ? frText : enText);
-
-  // The shell carries no `locale` prop in Lot 1: a host localises it by passing
-  // EVERY string through `labels`. This is that object, so the demo is French
-  // while the component defaults stay English.
-  const EXPLORER_LABELS_FR: OntologyExplorerLabels = {
-    navigation: "Arborescence de l'ontologie",
-    inspector: "Inspecteur d'entité",
-    main: "Graphe de l'ontologie",
-    graph: { lineage: "Vue lignée", erd: "Vue entité-relation" },
-    placeholder: "La figure arrive au lot suivant : ce panneau est un emplacement nommé.",
-    viewSwitch: "Vue",
-    lineage: "Lignée",
-    erd: "ERD",
-    expandLeft: "Déployer l'arborescence",
-    collapseLeft: "Replier l'arborescence",
-    expandRight: "Déployer l'inspecteur",
-    collapseRight: "Replier l'inspecteur",
-    status: "État de l'explorateur",
-    diagnostics: "Diagnostics",
-    noDiagnostics: "Aucun diagnostic.",
-    entities: (count) => `${count} ${count === 1 ? "entité" : "entités"}`,
-    ungrouped: "Sans groupe",
-    keyboardHelp: "Raccourcis clavier",
-    shortcuts: {
-      toggleLeft: "[ — afficher ou masquer l'arbre",
-      toggleRight: "] — afficher ou masquer l'inspecteur",
-      search: "Ctrl/⌘ K — aller au champ de recherche",
-      escape: "Échap — effacer la sélection, puis la recherche"
-    },
-    empty: "Ce document ne contient aucune entité.",
-    tree: {
-      tree: "Arborescence de l'ontologie",
-      search: "Rechercher dans l'ontologie",
-      searchPlaceholder: "Rechercher un libellé ou un terme",
-      noResults: "Aucune entité ne correspond à cette recherche.",
-      capped: (shown, total) => `Les ${shown} premiers résultats sur ${total} — affinez la recherche.`,
-      kinds: { lane: "Couloir", band: "Bande", frame: "Domaine" },
-      entities: (count) => `${count} ${count === 1 ? "entité" : "entités"}`,
-      inGroups: (path) => `dans ${path.join(" › ")}`
-    },
-    inspectorLabels: {
-      empty: "Sélectionnez une entité pour l'inspecter.",
-      properties: "Propriétés",
-      provenance: "Provenance",
-      slides: "Diapositives",
-      workbooks: "Classeurs",
-      neighbours: "Voisins",
-      close: "Fermer l'inspecteur",
-      directionIn: "entrant",
-      directionOut: "sortant",
-      externalHint: "s'ouvre dans un nouvel onglet"
-    }
-  };
-
-  const CARD_LABELS_FR: Partial<EntityCardLabels> = {
-    moreRows: (hiddenCount) => `+${hiddenCount} de plus`,
-    expandGroup: (label) => `Développer ${label}`,
-    collapseGroup: (label) => `Replier ${label}`,
-    expandFold: "Déplier la carte d'entité",
-    collapseFold: "Replier la carte d'entité",
-    rows: "Attributs",
-    badges: {
-      PK: "clé primaire",
-      FK: "clé étrangère",
-      UK: "clé unique",
-      AK: "clé alternative",
-      NN: "non nul",
-      "?": "facultatif"
-    }
-  };
 
   const HOVER_LABELS_FR: Partial<HoverCardLabels> = {
     truncatedMark: "…",
@@ -167,6 +94,12 @@
         `The document shown is synthetic: ${ENTITY_COUNT} entities, 3 lanes, 6 bands, 4 frames. No client content, no internal identifier on screen — the explorer only ever speaks in labels.`
       )}
     </p>
+  </section>
+
+  <section class="docs-section" id="reading-room">
+    <h2>Reading Room</h2>
+    <p>{fr("Suivez les liens entre six classes fictives et inspectez leurs propriétés. Cette démonstration utilise un sous-ensemble de VOWL 2.", "Follow the links between six fictional classes and inspect their properties. This demo uses a subset of VOWL 2.")}</p>
+    <a href="/components/ontology-graph">{fr("Ouvrir le graphe de l’ontologie", "Open the ontology graph")} →</a>
   </section>
 
   <section class="docs-section">
