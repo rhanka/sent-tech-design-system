@@ -1,0 +1,287 @@
+// One Chromium process, sequential cases. Optional output directory for local evidence.
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { chromium } from "playwright-core";
+import axe from "axe-core";
+import { prepareExplorer } from "@sentropic/design-system-elements/explorer-static";
+import { document as example, gaps } from "../../scripts/explorer-example.mjs";
+
+const out = process.argv[2];
+const fixture = readFileSync(new URL("../../fixtures/ontology-explorer/preview.html",import.meta.url),"utf8");
+const plan = prepareExplorer(example,{gaps,operator:true});
+const preview = plan.render("preview");
+const control = plan.render("control").html;
+const ordinary = plan.render().html;
+assert.equal(preview.html,fixture);
+const browser = await chromium.launch({ executablePath:process.env.CHROME_BIN || chromium.executablePath() });
+const results = { browser:browser.version(), sha256:preview.sha256, contrast:{}, transitions:[], errors:[], requests:[] };
+const save = (name,value) => { if (out) writeFileSync(join(out,name),value); };
+save("control.html",control);
+save("static.html",ordinary);
+save("preview.html",fixture);
+
+function contrast() {
+  const rgb = value => value.match(/[\d.]+/g).map(Number);
+  const lum = c => c.slice(0,3).reduce((y,n,i) => {
+    const s = n/255;
+    return y + [0.2126,0.7152,0.0722][i] * (s <= 0.04045 ? s/12.92 : ((s+0.055)/1.055)**2.4);
+  },0);
+  const palette = getComputedStyle(document.body);
+  const paper = rgb(palette.backgroundColor);
+  const subtle = rgb(getComputedStyle(document.querySelector(".rail")).backgroundColor);
+  const min = { text:Infinity, graphics:Infinity };
+  function measure(kind,value) {
+    if (!value.startsWith("rgb")) return;
+    const fg = rgb(value);
+    const alpha = fg[3] ?? 1;
+    for (const bg of [paper,subtle]) {
+      const a = lum(fg.map((v,i) => v*alpha+bg[i]*(1-alpha)))+.05;
+      const b = lum(bg)+.05;
+      min[kind] = Math.min(min[kind],Math.max(a,b)/Math.min(a,b));
+    }
+  }
+  for (const el of document.querySelectorAll("main *")) {
+    const s = getComputedStyle(el);
+    if (el.matches("text,tspan")) measure("text",s.fill);
+    else if (el.matches("path,rect")) {
+      measure("graphics",s.stroke);
+      if (el.matches("path,[data-entity-card-accent]")) measure("graphics",s.fill);
+    } else if (!el.closest("svg")) measure("text",s.color);
+    if (s.outlineStyle !== "none") measure("graphics",s.outlineColor);
+    if (el.matches(".swatch,button")) measure("graphics",s.borderTopColor);
+  }
+  return min;
+}
+
+async function accessibility(p) {
+  await p.addScriptTag({content:axe.source});
+  const issues = await p.evaluate(async () => (await axe.run(document)).violations
+    .filter(v => ["critical","serious"].includes(v.impact)).map(v => [v.id,v.nodes.slice(0,3).map(n => n.target)]));
+  assert.deepEqual(issues,[]);
+}
+async function links(frame) {
+  const broken = await frame.evaluate(() => {
+    const ids = Array.from(document.querySelectorAll("[id]"),el => el.id);
+    const invalid = [...document.querySelectorAll("a,label,[aria-describedby]")].filter(el =>
+      !ids.includes(el.htmlFor || el.getAttribute("aria-describedby") || el.hash.slice(1)));
+    return ids.length - new Set(ids).size + invalid.length;
+  });
+  assert.equal(broken,0);
+}
+async function exercise(f,enabled,touch = false) {
+  const status = f.locator("[role=status]");
+  assert.equal(await status.textContent(),enabled ? "JS ready 3" : "Static only");
+  if (enabled) {
+    const a = f.getByRole("button",{name:"Inspect A",exact:true});
+    const b = f.getByRole("button",{name:"Inspect B",exact:true});
+    if (touch) {
+      await a.tap();
+      assert.equal(await f.getByRole("tooltip").count(),0);
+    } else {
+      await a.focus();
+      assert.equal(await f.getByRole("tooltip").count(),1);
+      await a.press("Escape");
+      assert.equal(await f.getByRole("tooltip").count(),0);
+      await a.press("Enter");
+    }
+    const first = await status.textContent();
+    assert.equal(first,"JS active 1 / Item A");
+    await f.locator(".rail > summary").click();
+    if (touch) await b.tap(); else await b.press("Enter");
+    assert.equal(await f.locator(".rail").evaluate(e => e.open),true);
+    assert.equal(await f.getByRole("tooltip").count(),0);
+    assert.equal(await status.textContent(),"JS active 2 / Item B");
+    results.transitions.push(["JS ready 3",first,await status.textContent()]);
+    await f.locator(".return").press("Enter");
+    assert(await b.evaluate(el => el === document.activeElement));
+  }
+  await f.locator(".pick-1").check();
+  assert.equal(await f.locator(".levels section:visible").count(),1);
+  assert.equal(await f.locator(".records article:visible").count(),3);
+  await f.locator(".all").check();
+  await f.locator(".read").check();
+  const original = await f.locator("svg").boundingBox();
+  await f.locator(".plus").check();
+  assert(Math.abs((await f.locator("svg").boundingBox()).width-original.width*1.2)<1);
+  await f.locator(".fit").check();
+  assert(await f.locator(".port").evaluate(e => e.scrollWidth === e.clientWidth));
+  await f.locator(".level-0 summary").first().press("Enter");
+  assert(await f.locator(".level-0 details .hover").isVisible());
+  await links(f);
+}
+
+// The harness observes the document before the first interaction-index read.
+// No instrumentation is included in the saved or distributed file.
+async function observe() {
+  globalThis.receipt = { reads:0, mutations:0, violations:0, messages:0 };
+  addEventListener("securitypolicyviolation",() => receipt.violations++);
+  addEventListener("message",() => receipt.messages++);
+  const parse = JSON.parse;
+  JSON.parse = function (s,...args) {
+    if (typeof s === "string" && s.startsWith('{"version":"1.0","revision":')) {
+      receipt.reads++;
+      receipt.svg = document.querySelector("svg");
+      new MutationObserver(rows => receipt.mutations += rows.length).observe(receipt.svg,
+        {attributes:true,childList:true,subtree:true,characterData:true});
+    }
+    return parse(s,...args);
+  };
+}
+async function sandbox(html,enabled,touch = false) {
+  const p = await browser.newPage({hasTouch:touch,viewport:{width:touch ? 390 : 1440,height:900}});
+
+  await p.route("**/*",r => { results.requests.push(r.request().url()); return r.abort(); });
+  p.on("pageerror",e => results.errors.push(e.message));
+  p.on("console",m => { if (m.type()==="error" && enabled) results.errors.push(m.text()); });
+  const escaped = html.replaceAll("&","&amp;").replaceAll('"',"&quot;");
+  await p.setContent(`<iframe width="100%" height="800" sandbox="${enabled ? "allow-scripts" : ""}" srcdoc="${escaped}"></iframe>`);
+  const f = p.frames()[1];
+  await f.waitForSelector("main");
+  await f.waitForLoadState();
+  assert.equal(await f.evaluate(() => origin),"null");
+  if (enabled) await f.evaluate(() => {
+    globalThis.observed = document.querySelector("svg");
+    globalThis.changed = 0;
+    new MutationObserver(rows => changed += rows.length).observe(observed,
+      {attributes:true,childList:true,subtree:true,characterData:true});
+  });
+  await exercise(f,enabled,touch);
+  assert.equal(await f.evaluate(() => document.URL),"about:srcdoc");
+  if (enabled) {
+    assert.deepEqual(await f.evaluate(() => [observed === document.querySelector("svg"), changed]),[true,0]);
+  }
+  await p.close();
+}
+
+try {
+  for (const width of [1440,390,320,720,360]) for (const enabled of [true,false]) {
+    const p = await browser.newPage({viewport:{width,height:width === 1440 ? 900 : 844},
+      javaScriptEnabled:enabled,reducedMotion:"reduce"});
+    p.on("pageerror",e => results.errors.push(e.message));
+    await p.route("**/*",r => { results.requests.push(r.request().url()); return r.abort(); });
+    if (enabled) await p.evaluate(observe);
+    await p.setContent(fixture);
+    const fits = async () => assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),"overflow "+width);
+    await fits();
+    assert.equal(await p.locator("tbody tr").count(),47);
+    assert.equal(await p.locator(".ledger > ol > li").count(),4);
+    assert.equal(await p.locator(".records").getByText("Reading 44",{exact:true}).count(),1);
+    if (out && [1440,390].includes(width)) {
+      const file = join(out,`${width}-scripts-${enabled?"on":"off"}`);
+      await p.screenshot({path:file+".png",fullPage:true});
+      await p.screenshot({path:file+"-viewport.png"});
+    }
+    await exercise(p,enabled);
+    if (enabled) assert.deepEqual(await p.evaluate(() => [receipt.reads,receipt.mutations,
+      receipt.svg === document.querySelector("svg"),receipt.violations,receipt.messages]),[1,0,true,0,0]);
+    await fits();
+    if (width === 1440 && enabled) {
+      for (const colorScheme of ["light","dark"]) {
+        await p.emulateMedia({colorScheme});
+        await p.locator(".port").focus();
+        const min = await p.evaluate(contrast);
+        results.contrast[colorScheme] = min;
+        assert(min.text >= 4.5 && min.graphics >= 3 && Number.isFinite(min.graphics),JSON.stringify(min));
+      }
+      await p.emulateMedia({forcedColors:"active"});
+      await fits();
+      await p.emulateMedia({media:"print",forcedColors:"none"});
+      assert.equal(await p.locator("tbody tr:visible").count(),47);
+      await p.emulateMedia({media:"screen",colorScheme:"light"});
+      await accessibility(p);
+    }
+    await p.close();
+  }
+  await sandbox(fixture,true);
+  await sandbox(fixture,true,true);
+  await sandbox(fixture,false);
+  await sandbox(control,false);
+  const p = await browser.newPage();
+  for (const bad of [fixture.replace(preview.data,"{"),fixture.replace('"version":"1.0"','"version":"2"'),
+    fixture.replace('data-revision="','data-revision="bad'),fixture.replace('data-key="e0"','data-key="bad"'),
+    fixture.replace('"key":"e1"','"key":"e0"')]) {
+    await p.setContent(bad);
+    assert.equal(await p.locator("[role=status]").textContent(),"Static only. Check the data.");
+    assert.equal(await p.locator("tbody tr").count(),47);
+  }
+  await p.setContent(fixture.replace("connect-src","script-src 'none'; connect-src"));
+  await exercise(p,false);
+  await p.close();
+  const plain = await browser.newPage({javaScriptEnabled:false});
+  await plain.setContent(ordinary);
+  await links(plain);
+  await plain.locator('nav a').last().click();
+  await plain.locator(".level-2 li b a").click();
+  assert.equal(await plain.evaluate(() => location.hash),"#lineage-e2");
+  await plain.locator(".records article").last().locator("a").last().click();
+  assert.equal(await plain.evaluate(() => location.hash),"#lineage-levels");
+  await plain.close();
+  const cssOff = await browser.newPage({javaScriptEnabled:false});
+  await cssOff.setContent(fixture.replace(/<style>[\s\S]*?<\/style>/,""));
+  assert.equal(await cssOff.locator(".levels section:visible").count(),3);
+  assert.equal(await cssOff.locator("tbody tr:visible").count(),47);
+  await cssOff.close();
+  // External-module integrity control only. The normal site packager belongs to M6.
+  for (const state of ["good","corrupt","blocked"]) {
+    const site = await browser.newPage();
+    const sri = createHash("sha384").update(preview.js).digest("base64");
+    const page = fixture.replace("<script>"+preview.js+"</script>",
+      `<script type="module" src="/controller.mjs" crossorigin="anonymous" integrity="sha384-${sri}"></script>`)
+      .replace("connect-src","script-src 'self'; connect-src");
+    await site.route("**/*",route => {
+      if (route.request().url().endsWith(".mjs")) return state === "blocked" ? route.abort() :
+        route.fulfill({contentType:"text/javascript",body:preview.js+(state === "corrupt" ? " " : "")});
+      return route.fulfill({contentType:"text/html",body:page});
+    });
+    await site.goto("https://example.invalid/");
+    await exercise(site,state === "good");
+    await site.close();
+  }
+  // Separate instance scopes must also work in one document, including radio groups.
+  const twin = prepareExplorer(example,{scope:"peer",gaps}).render("preview");
+  const both = await browser.newPage();
+  const main = html => html.slice(html.indexOf("<main"),html.indexOf("</main>")+7);
+  await both.setContent(main(fixture)+main(twin.html));
+  await links(both);
+  await both.locator("#peer button[data-key=e0]").hover();
+  assert.equal(await both.getByRole("tooltip").count(),1);
+  await both.locator("#peer button[data-key=e0]").click();
+  await both.locator("#peer-plus").check();
+  assert(await both.locator("#lineage-read").isChecked());
+  assert.equal(await both.locator("#lineage [role=status]").textContent(),"JS ready 3");
+  assert.equal(await both.locator("#peer [role=status]").textContent(),"JS active 1 / Item A");
+  await both.close();
+  assert.deepEqual(results.errors,[]);
+  assert.deepEqual(results.requests,[]);
+
+} finally {
+  await browser.close();
+}
+
+// Exercise real Chromium page zoom in isolated profiles. Check the resulting
+// CSS viewport as well as layout so an ignored preference cannot pass.
+for (const zoom of [2,4]) {
+  const dir = mkdtempSync(join(tmpdir(),"explorer-zoom-"));
+  try {
+    mkdirSync(join(dir,"Default"));
+    const level = Math.log(zoom)/Math.log(1.2);
+    const prefs = {partition:{default_zoom_level:{x:level,"0":level}}};
+    writeFileSync(join(dir,"Default/Preferences"),JSON.stringify(prefs));
+    const ctx = await chromium.launchPersistentContext(dir,{
+      executablePath:process.env.CHROME_BIN || chromium.executablePath(),viewport:{width:1440,height:900},
+    });
+    try {
+      const p = ctx.pages()[0];
+      await p.goto(new URL("../../fixtures/ontology-explorer/preview.html",import.meta.url).href);
+      const size = await p.evaluate(() => [innerWidth,document.documentElement.scrollWidth]);
+      assert.deepEqual(size,[1440/zoom,1440/zoom]);
+      await exercise(p,true);
+    } finally { await ctx.close(); }
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+}
+console.log(results);
+save("chromium.json",JSON.stringify(results,null,2)+"\n");
