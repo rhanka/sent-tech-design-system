@@ -213,7 +213,13 @@ async function sandbox(html,enabled,touch = false) {
   p.on("pageerror",e => results.errors.push(e.message));
   p.on("console",m => { if (m.type()==="error" && enabled) results.errors.push(m.text()); });
   const escaped = html.replaceAll("&","&amp;").replaceAll('"',"&quot;");
-  await p.setContent(`<iframe width="100%" height="800" sandbox="${enabled ? "allow-scripts" : ""}" srcdoc="${escaped}"></iframe>`);
+  // Chrome 159 crashes creating an opaque srcdoc under the initial about:blank
+  // (SiteInstanceImpl: has_site_). Give the parent a site, served entirely in memory.
+  const host = "https://preview.invalid/";
+  await p.route(host,route => route.fulfill({contentType:"text/html",
+    body:`<iframe width="100%" height="800" sandbox="${enabled ? "allow-scripts" : ""}" srcdoc="${escaped}"></iframe>`,
+  }),{times:1});
+  await p.goto(host);
   const f = p.frames()[1];
   await f.waitForSelector("main");
   await f.waitForLoadState();
