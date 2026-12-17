@@ -225,3 +225,7 @@ export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments
 export * from "./lineage.js";
 export * from "./ontology-graph/model.js";
 export * from "./ontology-graph/scene.js";
+export * from "./lineageModel.js";
+export * from "./lineageLayout.js";
+export * from "./lineagePaint.js";
+export * from "./lineageFigure.js";
