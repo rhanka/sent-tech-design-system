@@ -1,5 +1,6 @@
 import { defineConfig } from "vitest/config";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import vue from "@vitejs/plugin-vue";
 import { fileURLToPath } from "node:url";
 
 const reviewCoreEntry = fileURLToPath(import.meta.resolve("@sentropic/design-system-review-core"));
@@ -9,10 +10,11 @@ const reviewCoreEntry = fileURLToPath(import.meta.resolve("@sentropic/design-sys
 // of the component-bound envelopes and the lazy engine order). It is the
 // same hoisted plugin `scripts/build-browser.mjs` builds the browser bundle
 // with; it transforms only .svelte / .svelte.js / .svelte.ts files, which no
-// other suite imports.
+// other suite imports. The vue plugin compiles Vue SFCs for the cross-host
+// ArchiMate parity suite without affecting any non-.vue file.
 export default defineConfig({
   root: new URL(".", import.meta.url).pathname,
-  plugins: [svelte()],
+  plugins: [svelte(), vue()],
   // The dossier review test mounts a real Svelte component through
   // `mount(...)` under jsdom; without the browser condition Vitest resolves
   // `svelte` to its server entry and mounting is refused.
