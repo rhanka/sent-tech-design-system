@@ -1,3 +1,4 @@
+import { architectureLinks } from '../r7Mode.js';
 import { renderErdCardSvg } from './erd.js';
 import { renderProcessBoxSvg } from './process.js';
 import { renderSequenceSvg, sequenceGeometry } from './sequence.js';
@@ -49,7 +50,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   const result=layoutScene(measuredInput);
   if(result.status!=='laid-out') throw new Error('Scene refused: '+JSON.stringify(result.refusals));
   const viewportWidth=input.targetWidth??1440;
-  const viewport={viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(isArchimateDocument(input.document)?{maxDisplayScale:ARCHIMATE_MAX_DISPLAY_SCALE,minReadableScale:ARCHIMATE_MIN_READABLE_SCALE}:{}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||isArchimateDocument(input.document)?{}:{minReadableScale:input.minReadableScale})}:{})};
+  const architecture = architectureLinks(input.document, input.view);
+  const viewport={architecture,viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(isArchimateDocument(input.document)?{maxDisplayScale:ARCHIMATE_MAX_DISPLAY_SCALE,minReadableScale:ARCHIMATE_MIN_READABLE_SCALE}:{}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||isArchimateDocument(input.document)?{}:{minReadableScale:input.minReadableScale})}:{})};
   // sequence@1 paints its own time-space matrix: lifelines, message rows,
   // activations and frames are geometry, not routed connectors.
   if(input.document.profileRefs.length===1&&input.document.profileRefs[0]==='sequence@1'){
@@ -183,7 +185,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
       }
       return authoredLegendAttr?`<text data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`:`<text x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`;
     }
-    const toneOverrides={...(result.fit.narrowCards ? { completeText: true } : {}),...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
+    const toneOverrides={...(result.fit.narrowCards && !architecture ? { completeText: true } : {}),...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
     const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:true},{measure}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,height:node.rect.height},measure);
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
     const cl=node.combinedLegend;

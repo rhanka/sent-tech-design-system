@@ -1711,6 +1711,7 @@ export interface SceneCameraInput {
   readonly bounds?: Rect;
   readonly viewWidth: number;
   readonly portrait?: boolean;
+  readonly architecture?: boolean;
   readonly windowHeight: number;
   readonly viewHeight?: number;
   readonly scrollbarHeight?: number;
@@ -1776,6 +1777,7 @@ export function sceneFit(input: SceneCameraInput): CameraFit {
     viewWidth: input.viewWidth,
     windowHeight: input.windowHeight,
     ...(input.portrait ? { portrait: true } : {}),
+    ...(input.architecture ? { architecture: true } : {}),
     ...(input.viewHeight === undefined ? {} : { viewHeight: input.viewHeight }),
     ...(input.scrollbarHeight === undefined ? {} : { scrollbarHeight: input.scrollbarHeight }),
     ...(input.maxDisplayScale === undefined ? {} : { maxDisplayScale: input.maxDisplayScale }),

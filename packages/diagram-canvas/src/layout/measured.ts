@@ -919,11 +919,7 @@ function layoutMeasuredPass(
     ]);
   }
   const measure = options.measureLines;
-  // P1a/P1b (owner 9:16): the narrow variant wraps every slot (completeText),
-  // zoned or not, and reads zoom against the 0.30 floor so a one-column zone
-  // beside its rail (864 px, zoom 0.45) fits without panning. Staged grids
-  // keep their authored columns and the existing restack; wide (1440) keeps
-  // the exact contract (narrowCards false).
+  // Architecture changes the packing and camera, never the card anatomy.
   const narrowCards = isNarrowLayoutWidth(options.targetWidth);
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
@@ -936,7 +932,7 @@ function layoutMeasuredPass(
       const kind = kinds.get(projected.entityOccurrences[id]?.entity!);
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
-        id, width, collapsed, measure, metrics.containerPadding, narrowCards);
+        id, width, collapsed, measure, metrics.containerPadding, narrowCards && !options.architectureLinks);
       // archimate@2: every card is one 16:9 box and every expanded zone keeps exactly 72 above its first row (its tab is 54).
       const archimateEntity = document.entities[projected.entityOccurrences[id]?.entity!];
       if (archimateEntity?.profile === ARCHIMATE2_PROFILE_ID) {
@@ -1394,7 +1390,7 @@ function layoutMeasuredPass(
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
   /** True when some leaf card's anatomy is wider than the phone frame itself. */
   const phoneLeafOverflows = (): boolean =>
-    narrowRestackActive && options.phoneKeepsWideCards === true && [...kinds].some(([id, kind]) => kind === "leaf" && cardWidthOf(representativeOf(id)) > narrowZoneMax);
+    narrowRestackActive && (options.architectureLinks || options.phoneKeepsWideCards === true) && [...kinds].some(([id, kind]) => kind === "leaf" && cardWidthOf(representativeOf(id)) > narrowZoneMax);
   const topRootOf = (id: EntityRef): EntityRef => {
     let current = id;
     let parent = placementParentOf(current);
@@ -2475,7 +2471,7 @@ function layoutMeasuredPass(
         const anatomyWidth = cardWidthOf(occurrence);
         // A leaf wider than the phone frame is never capped below its anatomy.
         const narrowCap = folded ? narrowZoneMax : (options.phoneKeepsWideCards === true && anatomyWidth > narrowZoneMax ? anatomyWidth : narrowLeafMax);
-        const cap = narrowRestackActive ? narrowCap : Infinity;
+        const cap = narrowRestackActive && !options.architectureLinks ? narrowCap : Infinity;
         const foldedWidth = cap <= anatomyWidth ? cap : undefined;
         let measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
           : sceneBoxAt(occurrence, folded ? foldedWidth : anatomyWidth, folded);

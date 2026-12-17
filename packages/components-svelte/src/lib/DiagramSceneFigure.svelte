@@ -17,6 +17,7 @@
     FIT_ASPECT,
     NARROW_FIT_ASPECT,
     isNarrowLayoutWidth,
+    architectureLinks,
     isR7ConnectorPresentation,
     resolveMinReadableScale,
     zoomReadout,
@@ -309,8 +310,8 @@
   const maskId = "diagram-connector-mask-" + arrowInstance;
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
-  // Responsive card packing leaves authored compositions on their nominal layout.
-  const layoutWidth = $derived(targetWidth ?? (hints?.composition === undefined
+  const architecture = $derived(architectureLinks(semanticDocument, view));
+  const layoutWidth = $derived(targetWidth ?? ((architecture || hints?.composition === undefined)
     && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
@@ -319,7 +320,7 @@
   function measureForCard(folded: boolean): CardLineMeasure {
     return measureLines === undefined ? effectiveMeasure : cardMeasureFromLines(measureLines, folded, effectiveMeasure);
   }
-  const r7Mode = $derived(isR7ConnectorPresentation(presentation, view, semanticDocument));
+  const r7Mode = $derived(architecture || isR7ConnectorPresentation(presentation, view, semanticDocument));
   let maxDisplayScale = $state<number>();
   let minReadableScale = $state<number>();
   const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
@@ -461,7 +462,7 @@
     // box is the nominal 16:9 box of the layout target width.
     viewWidth: frameWidth ?? targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     windowHeight: windowHeight ?? Number.POSITIVE_INFINITY,
-    ...(portrait ? { portrait: true } : {}),
+    ...(portrait ? { portrait: true, architecture } : {}),
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
     ...(viewAll ? { unconstrained: true } : {}),
     ...(cameraMaxScale === undefined ? {} : { maxDisplayScale: cameraMaxScale }),
@@ -1348,7 +1349,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
-          ...(portrait ? { completeText: true } : {}),
+          ...(portrait && !architecture ? { completeText: true } : {}),
           height: node.rect.height,
         }
       : undefined;
@@ -1371,7 +1372,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
-          ...(portrait ? { completeText: true } : {}),
+          ...(portrait && !architecture ? { completeText: true } : {}),
           height: rect.height,
         }
       : undefined;
