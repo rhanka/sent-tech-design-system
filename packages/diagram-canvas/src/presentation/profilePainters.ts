@@ -30,11 +30,13 @@ import type {
 } from "./lifecycle.js";
 import type {
   assignProcessCategorySwatches,
+  declaredProcessCategorySwatch,
   measureProcessBox,
   PROCESS_BOX_GEOMETRY,
   processCategorySlotSwatch,
   renderDataFlowTable,
   renderProcessBoxSvg,
+  renderProcessCardSvg,
   renderProcessTable,
 } from "./process.js";
 import type {
@@ -77,9 +79,11 @@ export interface ProcessPainter {
   readonly PROCESS_BOX_GEOMETRY: typeof PROCESS_BOX_GEOMETRY;
   readonly measureProcessBox: typeof measureProcessBox;
   readonly renderProcessBoxSvg: typeof renderProcessBoxSvg;
+  readonly renderProcessCardSvg: typeof renderProcessCardSvg;
   readonly renderProcessTable: typeof renderProcessTable;
   readonly renderDataFlowTable: typeof renderDataFlowTable;
   readonly assignProcessCategorySwatches: typeof assignProcessCategorySwatches;
+  readonly declaredProcessCategorySwatch: typeof declaredProcessCategorySwatch;
   readonly processCategorySlotSwatch: typeof processCategorySlotSwatch;
 }
 
@@ -147,9 +151,11 @@ export const PROFILE_PAINTER_EXPORTS = {
     PROCESS_BOX_GEOMETRY: "object",
     measureProcessBox: "function",
     renderProcessBoxSvg: "function",
+    renderProcessCardSvg: "function",
     renderProcessTable: "function",
     renderDataFlowTable: "function",
     assignProcessCategorySwatches: "function",
+    declaredProcessCategorySwatch: "function",
     processCategorySlotSwatch: "function",
   },
   sequence: {

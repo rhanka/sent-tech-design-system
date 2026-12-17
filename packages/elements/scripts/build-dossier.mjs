@@ -213,8 +213,8 @@ const painterSpecs = [
     key: "process",
     entryCode: `
       import { computeProcessStepNumbers, layoutProcess } from ${JSON.stringify(join(diagramCanvasDistDir, "layout", "process.js"))};
-      import { assignProcessCategorySwatches, measureProcessBox, PROCESS_BOX_GEOMETRY, processCategorySlotSwatch, renderDataFlowTable, renderProcessBoxSvg, renderProcessTable } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "process.js"))};
-      export { layoutProcess, computeProcessStepNumbers, PROCESS_BOX_GEOMETRY, measureProcessBox, renderProcessBoxSvg, renderProcessTable, renderDataFlowTable, assignProcessCategorySwatches, processCategorySlotSwatch };
+      import { assignProcessCategorySwatches, declaredProcessCategorySwatch, measureProcessBox, PROCESS_BOX_GEOMETRY, processCategorySlotSwatch, renderDataFlowTable, renderProcessBoxSvg, renderProcessCardSvg, renderProcessTable } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "process.js"))};
+      export { layoutProcess, computeProcessStepNumbers, PROCESS_BOX_GEOMETRY, measureProcessBox, renderProcessBoxSvg, renderProcessCardSvg, renderProcessTable, renderDataFlowTable, assignProcessCategorySwatches, declaredProcessCategorySwatch, processCategorySlotSwatch };
     `,
   },
   {
