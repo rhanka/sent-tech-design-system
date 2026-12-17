@@ -1,7 +1,8 @@
+import { attachPortraitLabels } from "./sceneLabelClearance.js";
 import type { Rect, Vec2 } from "../transform.js";
 import type { SceneLabelModel } from "./diagramSceneModel.js";
 import { cardLineMeasurer, defaultCardMeasure } from "./diagramCardModel.js";
-import { connectorPath, parseConnectorPath } from "./connectorPath.js";
+import { connectorCornerBounds, connectorPath, parseConnectorPath } from "./connectorPath.js";
 
 interface Link {
   readonly occurrence: string;
@@ -22,14 +23,18 @@ function variants(label: SceneLabelModel, scale: number) {
   const text = bundle?.header ?? label.lines.join(" ");
   const choices = [];
   const seen = new Set<string>();
-  for (const availableWidth of [Infinity, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 46, 40, 36, 32, 28, 22, 20]) {
+  for (const availableWidth of [Infinity, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 52, 46, 40, 36, 32, 28, 22, 20]) {
     const layout = measure({ text, role: "edge-label", folded: false, availableWidth, allocatedLines: 12 });
     if (layout.lines.length > 12) continue;
     const key = layout.lines.join("\n");
     if (seen.has(key)) continue;
     seen.add(key);
     const width = (layout.width + 12) * scale;
-    const height = (layout.height + 8) * scale;
+    // The layout reserves the host's line box. A count-only bundle already
+    // includes its own padding, so its raw height is not a line height.
+    const measured = label.box.height / (Math.max(1, label.lines.length) * scale);
+    const lineHeight = bundle || measured <= 22.001 ? 22 : measured;
+    const height = (lineHeight * layout.lines.length + 8) * scale;
     choices.push({ ...plain, lines: layout.lines, box: { ...label.box, width, height } });
   }
   return choices;
@@ -63,6 +68,14 @@ export function placeArchitectureLabels(
     return { occurrence: link.occurrence, x: Math.min(a.x, b.x) - pad, y: Math.min(a.y, b.y) - pad,
       width: Math.abs(a.x - b.x) + 2 * pad, height: Math.abs(a.y - b.y) + 2 * pad };
   }));
+  // Include the pixels inside rounded corners as well as the raw legs.
+  for (const link of links) {
+    const pad = link.strokeWidth / 2 + 4;
+    for (const box of connectorCornerBounds(link.points, link.cornerRadius)) {
+      ink.push({ occurrence: link.occurrence, x: box.x - pad, y: box.y - pad,
+        width: box.width + 2 * pad, height: box.height + 2 * pad });
+    }
+  }
   const length = (id: string) => routes.get(id)?.reduce((sum, run) => sum + run.hi - run.lo, 0) ?? 0;
   const seats = new Map<string, SceneLabelModel>();
   for (const label of [...labels].sort((a, b) => length(a.occurrence) - length(b.occurrence))) {
@@ -110,6 +123,18 @@ export function placeArchitectureLabels(
           best = { ...rest, box: { x, y, width, height }, onRoute: true };
         }
       }
+    }
+    // A folded relation list can be larger than the entire gap. Keep
+    // every row, clear of the cards, without moving either end of a link.
+    // The existing callout placement supplies a leader if it must leave the shaft.
+    if (best && score >= 10_000) {
+      const routes = links.map(link => ({
+        occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,
+        paintPoints: parseConnectorPath(connectorPath(link.points, link.cornerRadius, link.head?.pullbackWorld)),
+      }));
+      const { onRoute: _onRoute, ...callout } = best;
+      const [cleared] = attachPortraitLabels([callout], routes, blocked, 4, own.cornerRadius, undefined, true);
+      if (cleared) best = cleared;
     }
     if (best) {
       seats.set(label.occurrence, best);

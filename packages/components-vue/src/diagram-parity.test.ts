@@ -970,7 +970,7 @@ describe('scene host DOM and camera/fold behavior', () => {
       expect(ae.getAttribute('data-edge-emphasis')).toBe('emphasis');
       const legend = root.querySelector('[data-scene-legend]');
       expect(legend).not.toBeNull();
-      expect(legend!.getAttribute('data-legend-anchor')).toBe('right');
+      expect(legend!.getAttribute('data-legend-anchor')).toBe('pocket');
       expect([...root.querySelectorAll('[data-legend-style]')].map((el) => el.getAttribute('data-legend-style'))).toEqual([
         'solid:none:emphasis',
         'dashed:arrow:emphasis',
@@ -1128,7 +1128,7 @@ describe('scene host DOM and camera/fold behavior', () => {
     expect(svelteDef.container.querySelector('.st-diagramCard')?.classList.contains('st-diagramCard--v2')).toBe(false);
     vueDef.unmount(); svelteDef.unmount();
 
-    // Wide v1 scene at phone width floors at 0.30 and caps at 0.62 identically on Svelte and Vue.
+    // Wide v1 scene at phone width floors at 0.45 and caps at 0.62 identically on Svelte and Vue.
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(390);
     vi.stubGlobal('innerHeight', 844);
     const wideProps = { ...host, ...WIDE, targetWidth: 1440, title: 'Wide zoom bounds' };
@@ -1136,16 +1136,16 @@ describe('scene host DOM and camera/fold behavior', () => {
     const svelteWide = render(SvelteScene, { props: wideProps });
     await nextTick(); await tick(); await nextTick();
     expect(dom(vueWide.element)).toEqual(dom(withControlIconTokens(svelteWide.container.firstElementChild!)));
-    expect(vueWide.vm.getCamera()).toMatchObject({ zoom: 0.30, minZoom: 0.30, maxZoom: 0.62, fitZoom: 0.30, pans: true, readout: 48 });
+    expect(vueWide.vm.getCamera()).toMatchObject({ zoom: 0.45, minZoom: 0.45, maxZoom: 0.62, fitZoom: 0.45, pans: true, readout: 73 });
     vueWide.vm.setZoom(10);
     await nextTick();
     expect(vueWide.vm.getCamera().zoom).toBe(0.62);
     vueWide.vm.setZoom(0.1);
     await nextTick();
-    expect(vueWide.vm.getCamera().zoom).toBe(0.30);
+    expect(vueWide.vm.getCamera().zoom).toBe(0.45);
     vueWide.vm.fitToFrame();
     await nextTick();
-    expect(vueWide.vm.getCamera().zoom).toBe(0.30);
+    expect(vueWide.vm.getCamera().zoom).toBe(0.45);
     vueWide.unmount(); svelteWide.unmount();
     vi.unstubAllGlobals();
   });
@@ -1475,10 +1475,10 @@ describe('scene host DOM and camera/fold behavior', () => {
     const svelte = render(SvelteScene, { props });
     try {
       await nextTick(); await tick(); await nextTick();
-      // 1. Resting default state (0.30 floor).
+      // 1. Resting default state (0.45 floor).
       expect(dom(vue.element)).toEqual(dom(withControlIconTokens(svelte.container.firstElementChild!)));
-      expect(vue.vm.getCamera().zoom).toBe(0.30);
-      expect(svelte.component.getCamera().zoom).toBe(0.30);
+      expect(vue.vm.getCamera().zoom).toBe(0.45);
+      expect(svelte.component.getCamera().zoom).toBe(0.45);
 
       // 2. Activate « Tout voir » on both hosts.
       await vue.find('.st-diagramSceneFigure-viewAll').trigger('click');
@@ -1497,12 +1497,12 @@ describe('scene host DOM and camera/fold behavior', () => {
       expect(vue.element.getAttribute('data-fullscreen')).toBe('fallback');
       expect(svelte.container.firstElementChild?.getAttribute('data-fullscreen')).toBe('fallback');
 
-      // 4. Exit « Tout voir » on both hosts -> restores default 0.30 floor identically.
+      // 4. Exit « Tout voir » on both hosts -> restores default 0.45 floor identically.
       await vue.find('.st-diagramSceneFigure-viewAll').trigger('click');
       svelte.container.querySelector<HTMLButtonElement>('.st-diagramSceneFigure-viewAll')!.click();
       await nextTick(); await tick(); await nextTick();
       expect(dom(vue.element)).toEqual(dom(withControlIconTokens(svelte.container.firstElementChild!)));
-      expect(vue.vm.getCamera().zoom).toBe(0.30);
+      expect(vue.vm.getCamera().zoom).toBe(0.45);
       expect(vue.vm.getCamera()).toEqual(svelte.component.getCamera());
     } finally {
       vue.unmount();

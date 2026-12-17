@@ -998,11 +998,11 @@ function layoutMeasuredPass(
     ? Math.max(metrics.containerPadding, arrivalRun(metrics.linkStrokeWidth ?? 3.5) + borderClearance)
     : metrics.containerPadding;
   const baseGaps = resolveRowGaps(hints, metrics);
-  // Budget three extra tracks along a row and one across it before routing.
+  // Budget four extra tracks along a row and one across it before routing.
   // A pill can wrap in this space without changing the path or the packing.
   const rowGaps = options.architectureLinks && !composition ? {
     ...baseGaps,
-    cardX: hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 3 * routeSpacing),
+    cardX: hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 4 * routeSpacing),
     cardY: hints.cardGapY ?? Math.min(baseGaps.maxY, baseGaps.cardY + routeSpacing),
   } : { ...baseGaps };
   const zoneGutter = resolveRowGaps(hints, metrics, zoneRule).zoneX;
@@ -4096,7 +4096,9 @@ function layoutMeasuredPass(
         ...(priority === undefined ? {} : { priority }),
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),
       });
-    const portPitch = Math.max(routeSpacing, (metrics.edgeLabelSize ?? 18) + 2 * metrics.labelMargin);
+    // At the minimum reading zoom, reserve room for a pill and the
+    // neighbouring stroke when several routes share a card face.
+    const portPitch = Math.max(routeSpacing, (metrics.edgeLabelSize ?? 18) + (composition ? 2 : 4) * metrics.labelMargin);
     const architecture = options.architectureLinks && !combPlan && !layerStack
       ? architectureRoutes(rects, sortedBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch)
       : undefined;
