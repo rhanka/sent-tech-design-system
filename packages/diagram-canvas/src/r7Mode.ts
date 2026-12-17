@@ -28,6 +28,25 @@ export function diagramAnatomyOf(
     ?? "v1";
 }
 
+function visibleRelations(view?: ViewDocument, document?: R7DocumentLike) {
+  const hasFilters = (view?.filters?.length ?? 0) > 0;
+  return view == null ? [] : Object.values(view.relationOccurrences ?? {}).filter((occ) => {
+    if (occ == null) return false;
+    if (!hasFilters) return true;
+    const relation = document?.relations?.[occ.relation];
+    if (relation !== undefined && !relationVerdict(view, relation, document).visible) return false;
+    if (document?.entities != null && view.entityOccurrences != null) {
+      for (const endpoint of occ.endpoints ?? []) {
+        const ownerOccId = view.portOccurrences?.[endpoint.occurrence]?.ownerOccurrence ?? endpoint.occurrence;
+        const entityId = view.entityOccurrences[ownerOccId]?.entity;
+        const entity = entityId === undefined ? undefined : document.entities[entityId];
+        if (entity !== undefined && !entityVerdict(view, entity).visible) return false;
+      }
+    }
+    return true;
+  });
+}
+
 /** Normal architecture readers use r7 even on a full card. Leave pure
  * numbered flows and family-specific notation with their own painters. */
 export function architectureLinks(
@@ -39,7 +58,7 @@ export function architectureLinks(
   if ((legacyConnectors || hints?.composition) && !isR7ConnectorPresentation(presentation, view, document)) return false;
   if (document.profileRefs.length !== 1 || !["generic@1", "generic@2"].includes(document.profileRefs[0]!)) return false;
   const relations = view === undefined ? Object.values(document.relations)
-    : Object.values(view.relationOccurrences).map(entry => document.relations[entry.relation]);
+    : visibleRelations(view, document).map(entry => document.relations[entry.relation]);
   return relations.some(relation => relation?.type === "link");
 }
 
@@ -57,22 +76,7 @@ export function isR7ConnectorPresentation(
   if (document?.profileRefs?.length === 1 && (document.profileRefs[0] === "process@1" || document.profileRefs[0] === "dataflow@1")) {
     return true;
   }
-  const hasFilters = (view?.filters?.length ?? 0) > 0;
-  const occurrences = view == null ? [] : Object.values(view.relationOccurrences ?? {}).filter((occ) => {
-    if (occ == null) return false;
-    if (!hasFilters) return true;
-    const relation = document?.relations?.[occ.relation];
-    if (relation !== undefined && !relationVerdict(view, relation, document).visible) return false;
-    if (document?.entities != null && view.entityOccurrences != null) {
-      for (const endpoint of occ.endpoints ?? []) {
-        const ownerOccId = view.portOccurrences?.[endpoint.occurrence]?.ownerOccurrence ?? endpoint.occurrence;
-        const entityId = view.entityOccurrences[ownerOccId]?.entity;
-        const entity = entityId === undefined ? undefined : document.entities[entityId];
-        if (entity !== undefined && !entityVerdict(view, entity).visible) return false;
-      }
-    }
-    return true;
-  });
+  const occurrences = visibleRelations(view, document);
   if (document != null) {
     const relations = view == null
       ? Object.values(document.relations ?? {})
