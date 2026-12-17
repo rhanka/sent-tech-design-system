@@ -1,8 +1,12 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { ProfilePainterKey } from "@sentropic/diagram-canvas/profile-painters";
 import { assertFocusDocument } from "@sentropic/focus/validate";
 import { diagramFallbackUrl } from "./focus-diagrams/diagram-svg.js";
 import { prepareDossierDiagramFromViews, validateDossierViews } from "./focus-diagrams/dossier-views.js";
+import { collectDossierProfilePainters } from "./focus-diagrams/profile-painters.js";
 
 export interface StandaloneDossier {
   /** Canonical UTF-8 JSON as supplied by the publisher. */
@@ -11,8 +15,14 @@ export interface StandaloneDossier {
   readonly views?: string;
 }
 
+const KIT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "focus-kit");
+
 function readKit(path: string): string {
-  return readFileSync(new URL(`./focus-kit/${path}`, import.meta.url), "utf8").replace(/\r\n?/g, "\n");
+  try {
+    return readFileSync(join(KIT_ROOT, path), "utf8").replace(/\r\n?/g, "\n");
+  } catch (error) {
+    throw new Error(`Focus kit standalone assembly is missing required asset "${path}"`, { cause: error });
+  }
 }
 
 function cspHash(text: string): string {
@@ -38,14 +48,33 @@ function noscriptDiagrams({ document, manifest, views }: StandaloneDossier): str
   }
 }
 
+function collectStandalonePainterKeys({ document, views }: StandaloneDossier): readonly ProfilePainterKey[] {
+  try {
+    const parsedDoc: unknown = JSON.parse(document);
+    const parsedViews: unknown = views === undefined ? undefined : JSON.parse(views);
+    return collectDossierProfilePainters(parsedDoc, parsedViews);
+  } catch {
+    // Keep assembling invalid JSON documents so the browser can report its usual error.
+    return [];
+  }
+}
+
+function standalonePainters(input: StandaloneDossier): readonly string[] {
+  return collectStandalonePainterKeys(input).map((key) =>
+    readKit(`renderer/painters/${key}.js`).replace(/<\/script/gi, "<\\/script"),
+  );
+}
+
 /** Inline the packaged renderer and canonical input bytes for a file:// reader. */
 export function assembleStandaloneDossier(input: StandaloneDossier): string {
   const { document, manifest, views } = input;
   const module = readKit("renderer/dossier.js").replace(/<\/script/gi, "<\\/script");
+  const painters = standalonePainters(input);
   const css = readKit("renderer/dossier.css");
+  const scriptHashes = [...painters, module].map(cspHash).join(" ");
   const csp = [
     "default-src 'none'",
-    `script-src ${cspHash(module)}`,
+    `script-src ${scriptHashes}`,
     `style-src ${cspHash(css)}`,
     // The published figure embeds one constant style attribute, on the process
     // card SVG. Keep that value compatible with strict CSP: ERD entity cards
@@ -60,11 +89,12 @@ export function assembleStandaloneDossier(input: StandaloneDossier): string {
     .flatMap(([name, value]) => value === undefined ? [] : [
       `<script type="application/octet-stream" data-st-dossier-${name}>${Buffer.from(value).toString("base64")}</script>`,
     ]);
+  const scripts = [...painters, module].map((code) => `<script type="module">${code}</script>`);
 
   return readKit("index.html")
     .replace("</main>", () => `</main>${noscriptDiagrams(input)}`)
     .replace('<link rel="stylesheet" href="./renderer/dossier.css">', () =>
       `<meta http-equiv="Content-Security-Policy" content="${csp}">\n    <style>${css}</style>`)
     .replace('<script type="module" src="./renderer/dossier.js"></script>', () =>
-      [...islands, `<script type="module">${module}</script>`].join("\n    "));
+      [...islands, ...scripts].join("\n    "));
 }

@@ -1,8 +1,10 @@
 import { baseDigest } from "@sentropic/focus/editing";
 import { assertFocusDocument } from "@sentropic/focus/validate";
+import type { ProfilePainterKey } from "@sentropic/diagram-canvas/profile-painters";
 import { renderMarkdown } from "../markdown/minimal-markdown.js";
-import { createDossierDiagram, type DossierDiagramLive } from "./engines/dossier-diagrams.js";
+import { createDegradedDossierDiagram, createDossierDiagram, type DossierDiagramLive } from "./engines/dossier-diagrams.js";
 import { validateDossierViews } from "../../focus-diagrams/dossier-views.js";
+import { collectSectionProfilePainters } from "../../focus-diagrams/profile-painters.js";
 import { connectDossier, renderDossierContent, renderMarkdownToSafeHtml } from "./engines/focus-renderer.js";
 import { renderFocusSnapshot } from "./engines/focus-snapshot.js";
 import { dispatchIntent } from "./intents.js";
@@ -30,6 +32,8 @@ export interface DossierRenderOptions {
   readonly manifest?: unknown;
   /** Optional interactive provenance, keyed by Focus diagram section ID. */
   readonly lineage?: ReadonlyMap<string, EvalLineageProjection>;
+  /** Profile painter chunks that failed to load; affected diagrams degrade individually. */
+  readonly failedPainters?: ReadonlyMap<ProfilePainterKey, Error>;
 }
 
 export interface DossierReadyDetail {
@@ -107,8 +111,28 @@ export function mountDossier(host: HTMLElement, options?: DossierMountOptions): 
       const diagramSections = sections.filter((section) => section.kind === "diagram");
       const views = validateDossierViews(document, renderOptions?.manifest, renderOptions?.views, new Set(diagramSections.map(({ id }) => id)));
       const language = host.closest("[lang]")?.getAttribute("lang") ?? host.ownerDocument.documentElement.lang;
-      const figures = new Map(diagramSections.map((section) =>
-        [section.id, createDossierDiagram(host.ownerDocument, section, views.get(section.id), renderOptions?.lineage?.get(section.id), language)]));
+      const failedPainters = renderOptions?.failedPainters;
+      const figures = new Map(diagramSections.map((section) => {
+        const companion = views.get(section.id);
+        const missing = failedPainters?.size
+          ? collectSectionProfilePainters(section, companion).filter((key) => failedPainters.has(key))
+          : [];
+        if (missing.length > 0) {
+          const detail = missing.map((key) => failedPainters!.get(key)?.message).filter(Boolean).join("; ");
+          return [section.id, createDegradedDossierDiagram(host.ownerDocument, section, missing, detail)];
+        }
+        try {
+          return [section.id, createDossierDiagram(host.ownerDocument, section, companion, renderOptions?.lineage?.get(section.id), language)];
+        } catch (error) {
+          const key = error instanceof Error
+            ? (/^Profile painter "([a-z]+)" is not loaded$/.exec(error.message)?.[1] as ProfilePainterKey | undefined)
+            : undefined;
+          if (key !== undefined && failedPainters?.has(key)) {
+            return [section.id, createDegradedDossierDiagram(host.ownerDocument, section, [key], failedPainters.get(key)?.message)];
+          }
+          throw error;
+        }
+      }));
       const drawings = new Map([...figures].map(([id, figure]) => [id, figure.root]));
       const snapshot = renderFocusSnapshot(validated, (source) => renderMarkdownToSafeHtml(renderMarkdown(source, true), true), drawings);
       const dispatch = (id: string) => dispatchIntent(host, "choose-option", id);
