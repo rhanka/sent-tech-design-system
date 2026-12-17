@@ -782,7 +782,8 @@ describe("Focus kit painter loader failure isolation and mixed-profile E2E", () 
 });
 
 // The process painter supplies process@1 and dataflow@1. Both use the reviewed
-// card branch output at ad2a59240. All other baselines come from main@73c9cef21.
+// card branch output at ad2a59240. Narrow ERD SVGs use the reviewed phone
+// layout at d11319b82. All other baselines come from main@73c9cef21.
 describe("Focus kit byte-identical parity against the pre-merge baselines", () => {
   const sha256 = (text: string) => `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;
 
@@ -840,6 +841,7 @@ describe("Focus kit byte-identical parity against the pre-merge baselines", () =
     expect(parityBaseline.baselineCommit).toBe("73c9cef21b63f22cfcb0f57e3f5f5faf38df94e2");
     expect(parityBaseline.baselineShortSha).toBe("73c9cef21");
     expect(parityBaseline.processPainterCommit).toBe("ad2a59240d6551056b40739ef997ed5a6537e3dd");
+    expect(parityBaseline.erdNarrowCommit).toBe("d11319b8232a7ae1414fb0b9dd3a8583c7947bfc");
     const actual = computeParityDigests();
     expect(actual.dossiers).toEqual(parityBaseline.dossiers);
     expect(actual.profiles).toEqual(parityBaseline.profiles);

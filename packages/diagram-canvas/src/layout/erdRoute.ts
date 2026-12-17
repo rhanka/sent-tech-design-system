@@ -649,7 +649,6 @@ class Heap<T> {
 }
 
 interface SearchNode {
-  readonly id: number;
   readonly ix: number;
   readonly iy: number;
   /** Direction of the macro that arrived here: 0 north, 1 east, 2 south, 3 west; -1 at a source port. */
@@ -686,32 +685,38 @@ export interface ErdAlternativeStates {
    * next free slot, and -1 means the bucket is full or the identity unknown.
    */
   slotOf(base: number, side: number, slot: number, pillRect: Rect | undefined, reserve: boolean): number;
+  /** Best cost belongs to the identity for the lifetime of this search. */
+  at(base: number, index: number): { best: number } | undefined;
   /** Identities kept under `base`, 0 when the base was never seen. */
   count(base: number): number;
 }
 
 /**
- * Identities are compared as scalars in parallel arrays: the push path runs
- * millions of times, so no key string is built per node.
+ * Lattice bases are consecutive integers. Allocate the index once, then only
+ * materialise buckets and costs for visited states. A slot is never evicted,
+ * so a queued node can check its cost directly when popped.
  */
-export const createAlternativeStates = (limit: number): ErdAlternativeStates => {
-  const seen = new Map<number, { sides: number[]; slots: number[]; x: number[]; y: number[] }>();
+export const createAlternativeStates = (limit: number, bases = 0): ErdAlternativeStates => {
+  interface State { side: number; slot: number; x: number; y: number; best: number }
+  const seen: State[][] = new Array(bases);
   return {
     slotOf(base, side, slot, pillRect, reserve) {
       const px = pillRect === undefined ? -1 : pillRect.x, py = pillRect === undefined ? -1 : pillRect.y;
-      const known = seen.get(base);
-      if (known === undefined) {
+      let bucket = seen[base];
+      if (bucket === undefined) {
         if (!reserve) return -1;
-        seen.set(base, { sides: [side], slots: [slot], x: [px], y: [py] });
-        return 0;
+        seen[base] = bucket = [];
       }
-      for (let index = 0; index < known.sides.length; index += 1)
-        if (known.sides[index] === side && known.slots[index] === slot && known.x[index] === px && known.y[index] === py) return index;
-      if (!reserve || known.sides.length >= limit) return -1;
-      known.sides.push(side); known.slots.push(slot); known.x.push(px); known.y.push(py);
-      return known.sides.length - 1;
+      for (let index = 0; index < bucket.length; index += 1) {
+        const state = bucket[index]!;
+        if (state.side === side && state.slot === slot && state.x === px && state.y === py) return index;
+      }
+      if (!reserve || bucket.length >= limit) return -1;
+      bucket.push({ side, slot, x: px, y: py, best: Infinity });
+      return bucket.length - 1;
     },
-    count(base) { return seen.get(base)?.sides.length ?? 0; }
+    at(base, index) { return seen[base]?.[index]; },
+    count(base) { return seen[base]?.length ?? 0; }
   };
 };
 
@@ -797,7 +802,7 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
     list.push(target);
     targetsAt[nodeId] = list;
   }
-  // The marker envelope of a target is fixed for the whole search: it is read once per arrival test.
+  // Source and target marker envelopes are fixed for the whole search.
   const markers = new Map<Candidate, Rect>();
   const markerOf = (candidate: Candidate): Rect => {
     const known = markers.get(candidate);
@@ -812,15 +817,9 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
     for (const target of targets) bound = Math.min(bound, Math.abs(x - target.stubEnd.x) + Math.abs(y - target.stubEnd.y));
     return bound;
   };
-  const maxAlternatives = ERD_ROUTE_GEOMETRY.maxAlternativeStates;
-  // The bucket identity, extracted: `createAlternativeStates` is where the
-  // (side, slot, pill) identity and its cap live.
-  const alternatives = createAlternativeStates(maxAlternatives);
-  const best = new Map<number, number>();
-  const bestOf = (base: number, slot: number): number => (slot < 0 ? Infinity : best.get(base * maxAlternatives + slot) ?? Infinity);
-  /** Record the cost of one state; the key carries the bucket slot. */
-  const noteBest = (base: number, slot: number, cost: number): void => { best.set(base * maxAlternatives + slot, cost); };
   const bendBuckets = maxBends >= 99 ? 1 : maxBends + 1;
+  // Four arrival directions and two pill flags per lattice point, as in stateBase.
+  const alternatives = createAlternativeStates(ERD_ROUTE_GEOMETRY.maxAlternativeStates, nx * ny * 8 * bendBuckets);
   const stateBase = (id: number, dir: number, pill: boolean, bends: number): number =>
     ((id * 4 + dir) * 2 + (pill ? 1 : 0)) * bendBuckets + (bendBuckets === 1 ? 0 : bends);
   const bendCost = maxBends >= 99 ? ERD_ROUTE_GEOMETRY.unlimitedBendCost : ERD_ROUTE_GEOMETRY.bendCost;
@@ -828,7 +827,8 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
   interface Arrival { cost: number; node: SearchNode; target: Candidate; pill: Rect | undefined; crossings: number }
   // The frontier, the incumbent, the cheapest arrival of any kind and the
   // hard-stop flags of this search (00a76.7 bounds).
-  let heap = new Heap<SearchNode>();
+  // All improvements of an identity share its cost. Terminal arrivals never enter the heap.
+  const heap = new Heap<SearchNode & { state: { best: number } }>();
   let found: Arrival | undefined;
   // Every feasible arrival, cheapest first at the end: the cheapest arrival's
   // pill can collide with its own route's other segments, so the search keeps
@@ -861,7 +861,7 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
     problem.budget.remaining -= 1;
     if (problem.budget.remaining < 0 || exhausted) return;
     const step = DIRS[d]!, horizontal = d === 1 || d === 3, stepX = step.x, stepY = step.y;
-    const sourceMarker = erdMarkerEnvelope(source.point, source.side);
+    const sourceMarker = markerOf(source), sourceSide = dirOf(source.side);
     const parentPill = from?.pill ?? false, parentPillRect = from?.pillRect, parentCost = from?.cost ?? source.cost;
     const parentCrossings = from?.crossings ?? 0;
     // The segment's own start: from a port, the stub counts; from a node, it does not.
@@ -928,7 +928,7 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
           problem.budget.remaining -= 1;
           if (problem.budget.remaining < 0) return;
           const terminal: SearchNode = {
-            id, ix, iy, dir: d, pill: hosted, bends, cost: total, parent: from, pillRect, crossings: parentCrossings + crossings + closing, source
+            ix, iy, dir: d, pill: hosted, bends, cost: total, parent: from, pillRect, crossings: parentCrossings + crossings + closing, source
           };
           const points = chainPoints(terminal, target);
           if (!pillClearsOwn(pillRect, points, [source, target])) continue;
@@ -967,18 +967,18 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
         const base = stateBase(id, d, hosted, Math.min(baseBends, maxBends));
         // The source slot is part of the identity: two chains that leave the
         // same side from different ports land on different painted routes.
-        const known = alternatives.slotOf(base, dirOf(source.side), source.index, pillRect, false);
-        const slot = known >= 0 ? known : alternatives.slotOf(base, dirOf(source.side), source.index, pillRect, true);
+        const slot = alternatives.slotOf(base, sourceSide, source.index, pillRect, true);
+        const state = slot < 0 ? undefined : alternatives.at(base, slot);
         // A bucket that already holds `maxAlternativeStates` arrangements keeps
         // them: the extra arrangement is dropped rather than grown, so the state
         // space stays bounded whatever the lattice holds.
-        if (baseBends <= maxBends && slot >= 0 && bestOf(base, slot) > cost + EPS) {
+        if (state !== undefined && state.best > cost + EPS) {
           // The frontier is bounded too: past its cap the search stops and the
           // relation is reported as failed instead of growing without limit.
           if (heap.size >= ERD_ROUTE_GEOMETRY.maxFrontier) { exhausted = true; return; }
-          noteBest(base, slot, cost);
+          state.best = cost;
           heap.push(cost + heuristic(nodeX, nodeY), {
-            id, ix, iy, dir: d, pill: hosted, bends: baseBends, cost, parent: from, pillRect, crossings: parentCrossings + crossings, source
+            state, ix, iy, dir: d, pill: hosted, bends: baseBends, cost, parent: from, pillRect, crossings: parentCrossings + crossings, source
           });
         }
       }
@@ -1012,9 +1012,7 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
     problem.budget.remaining -= 1;
     if (problem.budget.remaining < 0) return undefined;
     const node = entry.value;
-    const nodeBase = stateBase(node.id, node.dir, node.pill, Math.min(node.bends, maxBends));
-    const nodeSlot = alternatives.slotOf(nodeBase, dirOf(node.source.side), node.source.index, node.pillRect, false);
-    if (bestOf(nodeBase, nodeSlot) < node.cost - EPS) continue;
+    if (node.state.best < node.cost - EPS) continue;
     const turns = node.dir === 0 || node.dir === 2 ? TURNS_HORIZONTAL : TURNS_VERTICAL;
     const hereX = xs[node.ix]!, hereY = ys[node.iy]!;
     for (const turn of turns) expand(hereX, hereY, node.ix, node.iy, turn, node, node.source, false);

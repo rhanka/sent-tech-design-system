@@ -9,6 +9,7 @@ import {
   erdRowCapacity,
   erdText,
   erdTextWidth,
+  fitErdFieldName,
   measureErdCard,
   renderErdCardSvg,
 } from '../../src/presentation/erd.js';
@@ -28,6 +29,13 @@ import { ERD_FIXTURE_NAMES, loadErdFixture } from '../../test-support/erdFixture
  * from the plan, so a drifted card cannot pass on a matching plan.
  */
 const measure = cardLineMeasurer();
+/** Uniform 1 em: every code point spans the token size, so a budget counts characters. */
+const uniformEmMeasure: typeof measure = request => ({
+  lines: [request.text],
+  width: Array.from(request.text).length * ERD_GEOMETRY.fontSize,
+  height: ERD_GEOMETRY.lineHeight,
+  overflow: false,
+});
 const hub = convertEngramErdScene(loadErdFixture('erd-hub-12'));
 const core = convertEngramErdScene(loadErdFixture('erd-core-4'));
 
@@ -335,5 +343,189 @@ describe('ERD type and text floors (L2)', () => {
       expect(textCss.title, name).toBeGreaterThanOrEqual(12);
       expect(floors.body && floors.title && floors.pill, name).toBe(true);
     }
+  });
+});
+
+describe('ERD field-name typography (L6)', () => {
+  it('should shrink first (>= 11 px), then wrap on word/underscore/camelCase boundaries without ellipsis when the card can grow', () => {
+    // 1. Fits on 1 line after shrinking (>= 11 px): no wrap, no card growth, no ellipsis.
+    const shrinkFit = fitErdFieldName('projectId', 65, measure, { grow: true });
+    expect(shrinkFit.truncated).toBe(false);
+    expect(shrinkFit.lines).toEqual(['projectId']);
+    expect(shrinkFit.fontSize).toBeGreaterThanOrEqual(11);
+    expect(shrinkFit.fontSize).toBeLessThan(ERD_GEOMETRY.fontSize);
+
+    // 2. Does not fit on 1 line at 11 px: wraps on camelCase / underscore / word boundaries.
+    const tight = fitErdFieldName('supersedesFactId', 65, measure, { grow: true });
+    expect(tight.fontSize).toBe(11);
+    expect(tight.truncated).toBe(true);
+    const camelWrap = fitErdFieldName('supersedesFactId', 87, measure, { grow: true });
+    expect(camelWrap.truncated).toBe(false);
+    expect(camelWrap.lines).toEqual(['supersedes', 'FactId']);
+    expect(camelWrap.fontSize).toBeGreaterThanOrEqual(11);
+
+    const snakeWrap = fitErdFieldName('user_account_id', 65, measure, { grow: true });
+    expect(snakeWrap.truncated).toBe(false);
+    expect(snakeWrap.lines).toEqual(['user_', 'account_', 'id']);
+    expect(snakeWrap.fontSize).toBeGreaterThanOrEqual(11);
+
+    const wordWrap = fitErdFieldName('external ref id', 65, measure, { grow: true });
+    expect(wordWrap.truncated).toBe(false);
+    expect(wordWrap.lines.length).toBeGreaterThan(1);
+    expect(wordWrap.lines.join('')).toBe('external ref id');
+  });
+
+  it('should grow the card vertically and advance the PK rule instead of truncating wrappable fields', () => {
+    const scene: EngramErdScene = {
+      id: 'grow-pk',
+      container: 'schema',
+      classes: [{
+        name: 'Entity',
+        fields: [
+          { name: 'linked_user_account_id', type: 'text', pk: true, fk: null, nullable: false },
+          { name: 'milestoneId', type: 'text', pk: false, fk: null, nullable: false },
+          { name: 'note', type: 'text', pk: false, fk: null, nullable: true },
+          { name: 'status', type: 'text', pk: false, fk: null, nullable: false },
+        ],
+      }],
+      relations: [],
+    };
+    const data = convertEngramErdScene(scene);
+    const entity = Object.values(data.document.entities)[0]!.id;
+    const card = measureErdCard(data.document, entity, false, measure, 256, { grow: true });
+    expect(card.height).toBeGreaterThan(erdCardHeight(256));
+    const pkRow = card.rows[0]!;
+    expect(pkRow.truncated).toEqual([]);
+    expect(pkRow.name).toEqual(['linked_user_', 'account_id']);
+    expect(pkRow.height).toBeGreaterThan(ERD_GEOMETRY.rowHeight);
+    expect(card.rows[1]!.y).toBe(pkRow.y + pkRow.height);
+    const svg = renderErdCardSvg(card);
+    // The PK rule sits at the bottom of the grown PK row, never through its wrapped lines.
+    expect(svg).toContain('data-erd-pk-rule="" d="M0 ' + (pkRow.y + pkRow.height) + 'H');
+    expect(svg).not.toContain('>…<');
+  });
+
+  it('should cut with an ellipsis only as last resort, keeping >= 6 characters and a full-name tooltip', () => {
+    const scene: EngramErdScene = {
+      id: 'last-resort',
+      container: 'schema',
+      classes: [{
+        name: 'Table',
+        fields: [
+          { name: 'internationalization_reference_identifier', type: 'text', pk: true, fk: null, nullable: false },
+          { name: 'averylongsinglewordidentifierwithoutboundaries', type: 'text', pk: false, fk: null, nullable: false },
+        ],
+      }],
+      relations: [],
+    };
+    const data = convertEngramErdScene(scene);
+    const entity = Object.values(data.document.entities)[0]!.id;
+    const card = measureErdCard(data.document, entity, false, measure, 256, { grow: true });
+    const svg = renderErdCardSvg(card);
+    for (const row of card.rows) {
+      expect(row.truncated).toContain('name');
+      expect(row.nameFontSize).toBeGreaterThanOrEqual(11);
+      const line = row.name.at(-1)!;
+      expect(line.endsWith('…')).toBe(true);
+      expect(Array.from(line.slice(0, -1)).length).toBeGreaterThanOrEqual(6);
+      expect(svg).toContain('<title>' + row.field.name + '</title>');
+    }
+  });
+
+  it('should never paint wider than the budget when no prefix of the field name fits (W_identifier at 16 px)', () => {
+    // `W_identifier` offers a boundary right after `W`, so the measured cut kept
+    // `W…` — 22 px at the 11 px floor, wider than the 16 px budget it was cut
+    // for. No prefix fits here: the row keeps the bare ellipsis, never the cut.
+    const fit = fitErdFieldName('W_identifier', 16, uniformEmMeasure, { grow: true });
+    expect(fit.fontSize).toBe(11);
+    expect(fit.lines).toEqual(['…']);
+    expect(erdTextWidth(fit.lines[0]!, uniformEmMeasure, fit.fontSize)).toBeLessThanOrEqual(16 + 1e-6);
+  });
+
+  it('should never exceed the budget for any width from 0 px to 64 px, in either fit mode', () => {
+    // Property: a uniform 1 em measurer turns the budget into a character count,
+    // so every budget the callers can hand over is exercisable in one sweep.
+    for (const options of [{ grow: true }, { grow: false }, undefined]) {
+      for (let budget = 0; budget <= 64; budget += 1) {
+        const fit = fitErdFieldName('W_identifier', budget, uniformEmMeasure, options);
+        for (const line of fit.lines) {
+          expect(erdTextWidth(line, uniformEmMeasure, fit.fontSize), `${budget} px ${JSON.stringify(options)} ${JSON.stringify(line)}`)
+            .toBeLessThanOrEqual(budget + 1e-6);
+        }
+      }
+    }
+  });
+
+  it('should reallocate column space before enforcing the 6-char prefix minimum on a 256 px PK/FK CHAR card with a long W identifier', () => {
+    const scene: EngramErdScene = {
+      id: 'pkfk-char-w',
+      container: 'schema',
+      classes: [{
+        name: 'Table',
+        fields: [
+          { name: 'WWWWWWWWWWWWWWWWWWWW', type: 'CHAR', pk: true, fk: { class: 'Table', field: 'WWWWWWWWWWWWWWWWWWWW' }, nullable: false },
+        ],
+      }],
+      relations: [],
+    };
+    const data = convertEngramErdScene(scene);
+    const entity = Object.values(data.document.entities)[0]!.id;
+    // Wide-W measurer: proportional metrics with 1 em `W` reproduces the ~9 px overlap before column reallocation.
+    const wideWMeasure: typeof measure = request => {
+      const base = measure(request);
+      if (!request.text.includes('W')) return base;
+      return { ...base, width: Array.from(request.text).reduce((sum, ch) => sum + (ch === 'W' ? ERD_GEOMETRY.fontSize : measure({ ...request, text: ch }).width), 0) };
+    };
+    for (const activeMeasure of [measure, wideWMeasure]) {
+      const card = measureErdCard(data.document, entity, false, activeMeasure, 256, { grow: true });
+      const row = card.rows[0]!;
+      expect(row.keys).toEqual(['PK', 'FK']);
+      expect(row.nameFontSize).toBe(11);
+      expect(row.name).toHaveLength(1);
+      const nameLine = row.name[0]!;
+      expect(nameLine.endsWith('…')).toBe(true);
+      expect(Array.from(nameLine.slice(0, -1)).length).toBeGreaterThanOrEqual(6);
+      const nameRight = row.nameX + erdTextWidth(nameLine, activeMeasure, row.nameFontSize!);
+      const typeLeft = row.typeX - erdTextWidth(row.type[0] ?? '', activeMeasure, 12);
+      expect(nameRight).toBeLessThanOrEqual(typeLeft - ERD_GEOMETRY.badgeGap + 1e-6);
+    }
+    // Uniform 1 em measurer leaves only 68 px even after shrinking type to `…`: prefix clamps instead of overflowing.
+    const uniformWide: typeof measure = request => ({
+      lines: [request.text],
+      width: Array.from(request.text).length * ERD_GEOMETRY.fontSize,
+      height: ERD_GEOMETRY.lineHeight,
+      overflow: false,
+    });
+    const clampedCard = measureErdCard(data.document, entity, false, uniformWide, 256, { grow: true });
+    const clampedRow = clampedCard.rows[0]!;
+    expect(erdTextWidth(clampedRow.name[0]!, uniformWide, clampedRow.nameFontSize!)).toBeLessThanOrEqual(
+      clampedRow.typeX - erdTextWidth(clampedRow.type[0] ?? '', uniformWide, 12) - ERD_GEOMETRY.badgeGap - clampedRow.nameX + 1e-6,
+    );
+    // Even when a caller forces a narrow width directly, the prefix minimum never exceeds the measured width.
+    const tight = fitErdFieldName('WWWWWWWWWWWWWWWWWWWW', 40, uniformWide, { grow: true });
+    expect(erdTextWidth(tight.lines[0]!, uniformWide, tight.fontSize)).toBeLessThanOrEqual(40 + 1e-6);
+  });
+
+  it('should preserve the original desktop truncation path on a 448 px card with a long single-word identifier', () => {
+    const scene: EngramErdScene = {
+      id: 'desktop-long-word',
+      container: 'schema',
+      classes: [{
+        name: 'Table',
+        fields: [
+          { name: 'averylongsinglewordidentifierwithoutboundaries', type: 'text', pk: true, fk: null, nullable: false },
+        ],
+      }],
+      relations: [],
+    };
+    const data = convertEngramErdScene(scene);
+    const entity = Object.values(data.document.entities)[0]!.id;
+    const card = measureErdCard(data.document, entity, false, measure, 448);
+    const row = card.rows[0]!;
+    expect(row.nameFontSize).toBe(ERD_GEOMETRY.fontSize);
+    expect(row.name).toEqual(['…']);
+    expect(row.truncated).toEqual(['name']);
+    const svg = renderErdCardSvg(card);
+    expect(svg).not.toContain('<title>' + row.field.name + '</title>');
   });
 });

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:d6dee0a013d9734257d5f1264c043b6c468b1829a439f125e0382048330fdf14",
-  "entryDigest": "sha256:69b14b5cd0292872bf8a6225c8e629bb91c2b940d5d52440f7a665378ee740b2",
+  "digest": "sha256:6a81ae84ae63cd848356faba8e0a442c74a6cf97b80ca7624985d7d731df6419",
+  "entryDigest": "sha256:c614eedfc4b4af956bfdaec2164d22eaa1162b1386571597577f859b213df11b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1986,6 +1986,10 @@
                   "left-to-right",
                   "top-to-bottom"
                 ]
+              },
+              "erdPhone": {
+                "const": true,
+                "description": "True when the ERD render plan chose the §9 one-column phone panel stack and portrait frame (target < 632 px)."
               },
               "erdScale": {
                 "description": "Scale the ERD grid plan committed (DESIGN-r2 §6.1). When present it is both\nthe display cap and the readable floor of the camera, so the applied zoom\nis exactly the planned one instead of a second, independent fit of the same\ndrawing.",
@@ -8140,6 +8144,10 @@
                   "left-to-right",
                   "top-to-bottom"
                 ]
+              },
+              "erdPhone": {
+                "const": true,
+                "description": "True when the ERD render plan chose the §9 one-column phone panel stack and portrait frame (target < 632 px)."
               },
               "erdScale": {
                 "description": "Scale the ERD grid plan committed (DESIGN-r2 §6.1). When present it is both\nthe display cap and the readable floor of the camera, so the applied zoom\nis exactly the planned one instead of a second, independent fit of the same\ndrawing.",

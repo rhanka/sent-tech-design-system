@@ -15,6 +15,7 @@ export function useDiagramSceneViewport(
     onTokenMetricsChange?: () => void,
     getPortrait?: () => boolean,
     committedScaleSource?: Readonly<Ref<number | undefined>>,
+    getPhone?: () => boolean,
 ) {
     const scene = computed(getScene);
     const browserMeasure = shallowRef<CardLineMeasure>();
@@ -40,8 +41,9 @@ export function useDiagramSceneViewport(
     const frameWidth = shallowRef<number>();
     // Responsive card packing leaves authored compositions on their nominal layout.
     const layoutWidth = computed(() => props.targetWidth ?? (props.hints?.composition === undefined
-        && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value) ? frameWidth.value : undefined));
+        && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value, props.document.profileRefs) ? frameWidth.value : undefined));
     const portrait = computed(() => getPortrait?.() === true);
+    const narrowLayout = computed(() => portrait.value || getPhone?.() === true);
     const viewWidth = shallowRef<number>();
     const windowHeight = shallowRef<number>();
     const measuredFrameHeight = shallowRef<number>();
@@ -223,7 +225,7 @@ export function useDiagramSceneViewport(
     const sceneFitInput = computed(() => ({
         viewWidth: frameWidth.value ?? props.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
         windowHeight: windowHeight.value ?? Number.POSITIVE_INFINITY,
-        ...(portrait.value ? { portrait: true } : {}),
+        ...(portrait.value ? { portrait: true } : narrowLayout.value ? { narrowFrame: true } : {}),
         ...(fullscreenViewHeight.value === undefined ? {} : { viewHeight: fullscreenViewHeight.value }),
         ...(viewAll.value ? { unconstrained: true } : {}),
         ...(effectiveMaxDisplayScale.value === undefined ? {} : { maxDisplayScale: effectiveMaxDisplayScale.value }),
@@ -514,8 +516,8 @@ export function useDiagramSceneViewport(
         const lineHeight = edgeLabelLineHeight.value * size / (effectiveMetrics.value.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE);
         return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
     });
-    const viewportStyle = computed(() => `height:${viewportHeight.value}px;${fullscreen.value ? '' : props.fitToWindow ? 'max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;' : ownsFrameHeight.value ? '' : `aspect-ratio:${portrait.value ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.value.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.value.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom.value};--st-diagram-label-line-height:${edgeLabelLineHeight.value}px${metricPaintVars.value}${overviewLabelPaintVars.value}`);
-    return { figureEl, controlsEl, frameEl, viewportEl, measureForCard, measureForNode, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, portrait, portraitScale,
+    const viewportStyle = computed(() => `height:${viewportHeight.value}px;${fullscreen.value ? '' : props.fitToWindow ? 'max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;' : ownsFrameHeight.value ? '' : `aspect-ratio:${narrowLayout.value ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.value.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.value.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom.value};--st-diagram-label-line-height:${edgeLabelLineHeight.value}px${metricPaintVars.value}${overviewLabelPaintVars.value}`);
+    return { figureEl, controlsEl, frameEl, viewportEl, measureForCard, measureForNode, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, portrait, narrowLayout, portraitScale,
         fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
         viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
         setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, exitFullscreen, onFigureKeydown, getCamera };

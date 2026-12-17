@@ -269,7 +269,9 @@ for (const { key, entryCode } of painterSpecs) {
           if (id.startsWith("\0focus-bridge:")) {
             const group = id.slice("\0focus-bridge:".length);
             const names = Object.keys(bridgeSchema[group]);
-            return names.map((name) => `export const ${name} = __b.${group}.${name};`).join("\n") + "\n";
+            // The bridge contains plain data properties. Mark only these reads
+            // as pure so each painter ships just the bindings it uses.
+            return names.map((name) => `export const ${name} = /* @__PURE__ */ (() => __b.${group}.${name})();`).join("\n") + "\n";
           }
         },
       },
