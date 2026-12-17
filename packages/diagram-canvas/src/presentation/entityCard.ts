@@ -94,6 +94,12 @@ export interface EntityCardModel {
   readonly width: number;
   readonly height: number;
   readonly headerHeight: number;
+  /**
+   * Reserved key gutter, measured on the widest badge the visible rows carry.
+   * Both paints put a badge at the row's indent and the name after this
+   * column, so a keyed row can never have its badge overlap its name.
+   */
+  readonly keyWidth: number;
   /** Already windowed, in display order. */
   readonly rows: readonly EntityCardRow[];
   /** Rows the window or the fold hides (0 when everything is shown). */
@@ -215,10 +221,14 @@ export function measureEntityCard(
   const cap =
     input.maxVisibleRows ??
     (input.variant === 'lineage' ? ENTITY_CARD_GEOMETRY.lineageMaxVisibleRows : undefined);
+  // A folded card is the header alone: folding it must reclaim its body, in the
+  // model the figure lays out with as much as in the paint.
   const windowed =
-    input.collapsed === true || cap === undefined || input.expandedOverflow === true || flat.length <= cap
-      ? flat
-      : flat.slice(0, Math.max(0, cap - 1));
+    input.collapsed === true
+      ? []
+      : cap === undefined || input.expandedOverflow === true || flat.length <= cap
+        ? flat
+        : flat.slice(0, Math.max(0, cap - 1));
   const hiddenByWindow = input.collapsed === true ? flat.length : flat.length - windowed.length;
 
   const badges = windowed
@@ -304,6 +314,7 @@ export function measureEntityCard(
     width,
     height,
     headerHeight,
+    keyWidth,
     rows,
     hiddenRowCount: hiddenByWindow,
     collapsed: input.collapsed === true
@@ -442,8 +453,11 @@ export function renderEntityCardSvg(
     if (row.kind === 'attribute') {
       rows += `<g data-entity-card-row="attribute" data-row-id="${escapeErdXml(row.id)}" data-row-indent="${row.indent}">`;
       const badges = badgeText(row.badges);
-      if (badges !== '') rows += text(badges, t.padding, base, ` data-entity-card-badges=""`);
-      rows += text(row.name[0] ?? '', indentX, base, ` data-entity-card-name=""`);
+      if (badges !== '') rows += text(badges, indentX, base, ` data-entity-card-badges=""`);
+      // The badge sits in the measured key column and the name starts after it,
+      // badged row or not: names line up in one column and no badge is ever
+      // painted under the name it labels.
+      rows += text(row.name[0] ?? '', indentX + model.keyWidth, base, ` data-entity-card-name=""`);
       if (row.type !== undefined && row.type[0] !== undefined)
         rows += text(row.type[0], model.width - inset - t.padding, base, ` data-entity-card-type="" text-anchor="end"`);
       rows += '</g>';
@@ -472,7 +486,7 @@ export function renderEntityCardSvg(
         rows += `<g data-entity-card-row="attribute" data-row-id="${escapeErdXml(child.id)}" data-row-indent="${child.indent}" data-row-nested="true">`;
         const badges = badgeText(child.badges);
         if (badges !== '') rows += text(badges, childX, childBase, ` data-entity-card-badges=""`);
-        rows += text(child.name[0] ?? '', childX + t.badgeGap * 4, childBase, ` data-entity-card-name=""`);
+        rows += text(child.name[0] ?? '', childX + model.keyWidth, childBase, ` data-entity-card-name=""`);
         if (child.type !== undefined && child.type[0] !== undefined)
           rows += text(child.type[0], model.width - inset - t.padding, childBase, ` data-entity-card-type="" text-anchor="end"`);
         rows += '</g>';

@@ -4,7 +4,8 @@
     EntityCardModel,
     EntityCardRow,
     EntityCardVariant,
-    HoverForFn
+    HoverForFn,
+    HoverResult
   } from "@sentropic/diagram-canvas";
 
   export type EntityCardLabels = {
@@ -41,7 +42,7 @@
 </script>
 
 <script lang="ts">
-  import { ENTITY_CARD_INDENT_STEP } from "@sentropic/diagram-canvas";
+  import { ENTITY_CARD_GEOMETRY, ENTITY_CARD_INDENT_STEP } from "@sentropic/diagram-canvas";
   import HoverCard from "./HoverCard.svelte";
 
   type EntityCardProps = {
@@ -55,6 +56,8 @@
     onToggleGroup?: (groupId: string, collapsed: boolean) => void;
     /** Whole-card fold, driven by the header's fold button. */
     onToggleFold?: (collapsed: boolean) => void;
+    /** §1.C: the overflow row expands in place; without it the row is a caption. */
+    onExpandOverflow?: () => void;
     /** Occurrence hover lookup (design §1.E). Only wired when both are given. */
     hoverFor?: HoverForFn;
     occurrence?: string;
@@ -71,6 +74,7 @@
     onSelect,
     onToggleGroup,
     onToggleFold,
+    onExpandOverflow,
     hoverFor,
     occurrence,
     labels,
@@ -86,16 +90,55 @@
    */
   const view = $derived(variant === "lineage" ? "lineage" : "erd");
 
-  const hover = $derived(
-    hoverFor === undefined || occurrence === undefined ? undefined : hoverFor(view, occurrence)
-  );
+  const hoverEnabled = $derived(hoverFor !== undefined && occurrence !== undefined);
+
+  /**
+   * §1.E: `hoverFor` is called on FIRST hover/focus of an occurrence, never for
+   * every card a figure mounts — 44 mounted cards must not cost 44 lookups. The
+   * answers are cached per occurrence for the lifetime of the card.
+   */
+  const hoverCache = new Map<string, HoverResult>();
+  let hoverPayload = $state<HoverResult>({ described: false });
+
+  const resolveHover = (target: EventTarget | null): void => {
+    if (hoverFor === undefined || occurrence === undefined) return;
+    if (!(target instanceof Element)) return;
+    const rowId = target
+      .closest<HTMLElement>("[data-row-id]")
+      ?.getAttribute("data-row-id");
+    const key = rowId === null || rowId === undefined ? occurrence : `${occurrence}/${rowId}`;
+    const cached = hoverCache.get(key);
+    if (cached !== undefined) {
+      hoverPayload = cached;
+      return;
+    }
+    const resolved = hoverFor(view, key);
+    hoverCache.set(key, resolved);
+    hoverPayload = resolved;
+  };
 
   // Same separator as the SVG painter (`badgeText` in canvas), so the two paints
   // of one model cannot disagree about a row.
   const badgeText = (badges: readonly EntityCardBadge[]): string => badges.join("/");
 
-  const indentStyle = (indent: number): string =>
-    `padding-inline-start: calc(${indent} * ${ENTITY_CARD_INDENT_STEP}px + var(--st-spacing-2, 0.5rem))`;
+  /**
+   * The measured lattice, declared on the card root as custom properties. The
+   * CSS reads these numbers, so the DOM twin cannot drift from the model it was
+   * measured from (`header + rows × pitch` is `model.height`, exactly).
+   */
+  const latticeStyle = $derived(
+    [
+      `--st-entityCard-width: ${model.width}px`,
+      `--st-entityCard-headerHeight: ${model.headerHeight}px`,
+      `--st-entityCard-rowHeight: ${ENTITY_CARD_GEOMETRY.rowHeight}px`,
+      `--st-entityCard-padding: ${ENTITY_CARD_GEOMETRY.padding}px`,
+      `--st-entityCard-indentStep: ${ENTITY_CARD_INDENT_STEP}px`,
+      `--st-entityCard-keyWidth: ${model.keyWidth}px`
+    ].join("; ")
+  );
+
+  /** The indent LEVEL is data; the step and the inset are measured geometry. */
+  const indentStyle = (indent: number): string => `--st-entityCard-indent: ${indent}`;
 
   const classes = $derived(
     [
@@ -121,9 +164,16 @@
     style={indentStyle(row.indent)}
   >
     {#if row.badges.length > 0}
-      <span class="st-entityCard__badges" data-entity-card-badges="" title={row.badges.map((badge) => t.badges[badge]).join(", ")}
-        >{badgeText(row.badges)}</span
+      <span
+        class="st-entityCard__badges"
+        data-entity-card-badges=""
+        title={row.badges.map((badge) => t.badges[badge]).join(", ")}>{badgeText(row.badges)}</span
       >
+    {:else}
+      <!-- The key column is reserved on EVERY row: names line up in one column,
+           exactly as the painter paints them, and no badge ever sits under the
+           name it labels. -->
+      <span class="st-entityCard__badges" data-entity-card-badges="" aria-hidden="true"></span>
     {/if}
     <span class="st-entityCard__name" data-entity-card-name="" title={row.fullName}>{row.name[0] ?? ""}</span>
     {#if row.type !== undefined && row.type[0] !== undefined}
@@ -154,6 +204,9 @@
           <span class="st-entityCard__groupCount" data-entity-card-group-count="">{row.childCount}</span>
         </button>
       {:else if row.kind === "subtype"}
+        <!-- A subtype owns its rows: the band and the rows under it are stacked
+             here, one lattice row each, so the wrapper is exactly
+             `rowHeight × (1 + children)` — the height the measurer added. -->
         <div
           class="st-entityCard__row st-entityCard__row--subtype"
           data-entity-card-row="subtype"
@@ -170,6 +223,23 @@
               {@render attributeRow(child)}
             {/if}
           {/each}
+        </div>
+      {:else if onExpandOverflow}
+        <!-- §1.C: the overflow row expands in place — a control, not a caption. -->
+        <div
+          class="st-entityCard__row st-entityCard__row--overflow"
+          data-entity-card-row="overflow"
+          data-row-hidden-count={row.hiddenCount}
+        >
+          <button
+            type="button"
+            class="st-entityCard__overflowButton"
+            data-entity-card-overflow-expand=""
+            aria-expanded="false"
+            onclick={onExpandOverflow}
+          >
+            <span data-entity-card-overflow="">{t.moreRows(row.hiddenCount)}</span>
+          </button>
         </div>
       {:else}
         <div class="st-entityCard__row st-entityCard__row--overflow" data-entity-card-row="overflow" data-row-hidden-count={row.hiddenCount}>
@@ -188,7 +258,11 @@
     data-entity-card-height={card.height}
     data-entity-card-collapsed={card.collapsed}
     data-entity-card=""
+    role="group"
     aria-labelledby={`${uid}-title`}
+    style={latticeStyle}
+    onpointerover={(event) => resolveHover(event.target)}
+    onfocusin={(event) => resolveHover(event.target)}
   >
     <header class="st-entityCard__header" data-entity-card-header="">
       {#if onSelect}
@@ -219,8 +293,8 @@
   </div>
 {/snippet}
 
-{#if hover !== undefined}
-  <HoverCard payload={hover}>
+{#if hoverEnabled}
+  <HoverCard payload={hoverPayload}>
     {@render card(model)}
   </HoverCard>
 {:else}
@@ -236,7 +310,7 @@
     display: flex;
     flex-direction: column;
     font-size: var(--st-component-diagramCard-bodyFontSize, 0.875rem);
-    inline-size: 100%;
+    inline-size: var(--st-entityCard-width, 100%);
     overflow: hidden;
     position: relative;
   }
@@ -264,12 +338,12 @@
   .st-entityCard__header {
     align-items: center;
     background: var(--st-semantic-surface-subtle);
+    block-size: var(--st-entityCard-headerHeight, 2.25rem);
     border-block-end: 1px solid var(--st-component-diagramCard-border, var(--st-semantic-border-subtle));
     display: flex;
     gap: var(--st-spacing-2, 0.5rem);
     justify-content: space-between;
-    min-block-size: 2.25rem;
-    padding-inline: var(--st-spacing-3, 0.75rem);
+    padding-inline: var(--st-entityCard-padding, var(--st-spacing-3, 0.75rem));
   }
 
   .st-entityCard__title {
@@ -305,12 +379,19 @@
   }
 
   .st-entityCard__row {
-    align-items: baseline;
+    align-items: center;
+    /* The pitch is the measured one, to the pixel: a row that comes out 4 px
+       taller than the model promised breaks every figure positioning the card
+       from `model.height`. */
+    block-size: var(--st-entityCard-rowHeight, 1.5rem);
     display: flex;
-    gap: var(--st-spacing-2, 0.5rem);
-    min-block-size: 1.5rem;
-    padding-block: 2px;
-    padding-inline-end: var(--st-spacing-2, 0.5rem);
+    gap: 0;
+    padding-block: 0;
+    padding-inline-end: var(--st-entityCard-padding, var(--st-spacing-2, 0.5rem));
+    padding-inline-start: calc(
+      var(--st-entityCard-indent, 0) * var(--st-entityCard-indentStep, 12px) +
+        var(--st-entityCard-padding, var(--st-spacing-2, 0.5rem))
+    );
   }
 
   .st-entityCard__row--attribute:nth-child(even) {
@@ -319,12 +400,16 @@
 
   .st-entityCard__badges {
     color: var(--st-semantic-text-secondary);
-    flex: 0 0 auto;
+    flex: 0 0 var(--st-entityCard-keyWidth, 0);
     font-size: 0.7rem;
     font-variant: small-caps;
+    overflow: hidden;
   }
 
   .st-entityCard__name {
+    flex: 0 1 auto;
+    margin-inline-end: var(--st-spacing-2, 0.5rem);
+    min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -360,6 +445,10 @@
   }
 
   .st-entityCard__row--subtype {
+    /* Not a lattice row itself: it STACKS its own label row and its children. */
+    block-size: auto;
+    flex-direction: column;
+    padding-inline: 0;
     position: relative;
   }
 
@@ -371,12 +460,36 @@
   }
 
   .st-entityCard__subtypeLabel {
+    align-items: center;
+    block-size: var(--st-entityCard-rowHeight, 1.5rem);
+    display: flex;
     font-style: italic;
+    /* The wrapper passes its own indent down; children override it inline. */
+    padding-inline-start: calc(
+      var(--st-entityCard-indent, 0) * var(--st-entityCard-indentStep, 12px) +
+        var(--st-entityCard-padding, var(--st-spacing-2, 0.5rem))
+    );
   }
 
   .st-entityCard__row--overflow {
     color: var(--st-semantic-text-secondary);
     font-size: 0.8125rem;
+  }
+
+  .st-entityCard__overflowButton {
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    inline-size: 100%;
+    padding: 0;
+    text-align: start;
+  }
+
+  .st-entityCard__overflowButton:focus-visible {
+    outline: 2px solid var(--st-semantic-border-interactive);
+    outline-offset: -2px;
   }
 
   .st-entityCard__titleButton {

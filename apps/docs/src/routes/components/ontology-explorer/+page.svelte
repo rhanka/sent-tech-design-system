@@ -350,12 +350,17 @@
 
   .ontologyCard {
     flex: 1 1 15rem;
-    max-inline-size: 20rem;
+    /* The card paints the width it was measured at (448 px), so the demo scrolls
+       sideways instead of cropping it to the column. */
+    max-inline-size: 28rem;
     min-inline-size: 0;
+    overflow-x: auto;
   }
 
   .ontologyCard--wide {
     margin-block-start: 1rem;
+    max-inline-size: 28rem;
+    overflow-x: auto;
   }
 
   .ontologyCardCaption {

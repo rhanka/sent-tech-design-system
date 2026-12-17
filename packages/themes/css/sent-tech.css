@@ -255,6 +255,7 @@
   --st-semantic-text-secondary: #475569;
   --st-semantic-text-muted: #64748b;
   --st-semantic-text-inverse: #ffffff;
+  --st-semantic-text-inverseSecondary: #e2e8f0;
   --st-semantic-text-link: oklch(50% 0.134 242.749);
   --st-semantic-border-subtle: #e2e8f0;
   --st-semantic-border-strong: #94a3b8;
@@ -602,7 +603,8 @@
   --st-component-tooltip-shadow: 0 8px 24px rgb(15 23 42 / 0.12);
   --st-component-tooltip-zIndex: 80;
   --st-component-hoverCard-maxWidth: 22rem;
-  --st-component-hoverCard-provenanceText: #475569;
+  --st-component-hoverCard-secondaryText: #e2e8f0;
+  --st-component-hoverCard-provenanceText: #e2e8f0;
   --st-component-toast-background: #ffffff;
   --st-component-toast-text: #0f172a;
   --st-component-toast-border: #e2e8f0;
@@ -1348,6 +1350,7 @@
   --st-semantic-text-secondary: oklch(78% 0.012 250);
   --st-semantic-text-muted: oklch(66% 0.018 250);
   --st-semantic-text-inverse: oklch(15% 0.012 250);
+  --st-semantic-text-inverseSecondary: oklch(42% 0.016 250);
   --st-semantic-text-link: oklch(72% 0.13 242);
   --st-semantic-border-subtle: oklch(28% 0.014 250);
   --st-semantic-border-strong: oklch(42% 0.016 250);
@@ -1695,7 +1698,8 @@
   --st-component-tooltip-shadow: 0 8px 24px rgb(0 0 0 / 0.55);
   --st-component-tooltip-zIndex: 80;
   --st-component-hoverCard-maxWidth: 22rem;
-  --st-component-hoverCard-provenanceText: oklch(78% 0.012 250);
+  --st-component-hoverCard-secondaryText: oklch(42% 0.016 250);
+  --st-component-hoverCard-provenanceText: oklch(42% 0.016 250);
   --st-component-toast-background: oklch(21% 0.015 250);
   --st-component-toast-text: oklch(96% 0.005 250);
   --st-component-toast-border: oklch(28% 0.014 250);
@@ -2441,6 +2445,7 @@
   --st-semantic-text-secondary: oklch(78% 0.012 250);
   --st-semantic-text-muted: oklch(66% 0.018 250);
   --st-semantic-text-inverse: oklch(15% 0.012 250);
+  --st-semantic-text-inverseSecondary: oklch(42% 0.016 250);
   --st-semantic-text-link: oklch(72% 0.13 242);
   --st-semantic-border-subtle: oklch(28% 0.014 250);
   --st-semantic-border-strong: oklch(42% 0.016 250);
@@ -2788,7 +2793,8 @@
   --st-component-tooltip-shadow: 0 8px 24px rgb(0 0 0 / 0.55);
   --st-component-tooltip-zIndex: 80;
   --st-component-hoverCard-maxWidth: 22rem;
-  --st-component-hoverCard-provenanceText: oklch(78% 0.012 250);
+  --st-component-hoverCard-secondaryText: oklch(42% 0.016 250);
+  --st-component-hoverCard-provenanceText: oklch(42% 0.016 250);
   --st-component-toast-background: oklch(21% 0.015 250);
   --st-component-toast-text: oklch(96% 0.005 250);
   --st-component-toast-border: oklch(28% 0.014 250);

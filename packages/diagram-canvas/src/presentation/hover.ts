@@ -110,6 +110,23 @@ export const hoverPayloadBytes = (payload: HoverPayloadInput): number =>
   utf8ByteLength(canonicalContent(payload));
 
 /**
+ * UTF-8 bytes one JSON string contributes, quotes excluded.
+ *
+ * `canonicalise()` is the authority on how a string is escaped (a quote, a
+ * backslash, a control character and a lone surrogate all cost more than one
+ * byte), so the cost of a code point is asked of it once and cached: the trimmer
+ * then walks a byte budget instead of re-serialising the whole payload after
+ * every cut.
+ */
+const jsonTextBytes = (value: string, cache: Map<string, number>): number => {
+  const cached = cache.get(value);
+  if (cached !== undefined) return cached;
+  const bytes = utf8ByteLength(canonicalise(value)) - 2;
+  cache.set(value, bytes);
+  return bytes;
+};
+
+/**
  * Trims a payload to the DS-1 cap, deterministically and code-point-safely.
  *
  * Priority order (normative):
@@ -121,63 +138,86 @@ export const hoverPayloadBytes = (payload: HoverPayloadInput): number =>
  * never touched. When the mandatory remainder (provenance included) alone busts
  * the cap, the returned payload is the shortest reachable one and
  * `validateHoverPayload` reports it instead of the trimmer failing silently.
+ *
+ * The cost of every removable part is measured ONCE up front (a property row,
+ * one code point of the excerpt, one of the title) and the walk subtracts from a
+ * running total, so trimming is linear in the size of the payload it shortens —
+ * the quadratic "re-serialise, compare, cut one code point" loop this replaces
+ * needed one full canonicalisation per removed character.
  */
 export function trimHoverPayload(input: HoverPayloadInput): HoverPayload {
-  let title = input.title;
-  let excerpt = input.excerpt;
-  let properties: readonly HoverProperty[] = [...(input.properties ?? [])];
   const provenance = input.provenance;
-  let truncated = false;
+  const cache = new Map<string, number>();
+  const titleCodePoints = Array.from(input.title);
+  const titleCodePointBytes = titleCodePoints.map((point) => jsonTextBytes(point, cache));
+  let excerpt = input.excerpt;
+  const excerptCodePoints = excerpt === undefined ? [] : Array.from(excerpt);
+  const excerptCodePointBytes = excerptCodePoints.map((point) => jsonTextBytes(point, cache));
+  const properties = [...(input.properties ?? [])];
+  // A row costs its own serialisation plus the comma that separates it from the
+  // next one: `["a","b"]` is exactly `sum(rows) - 1` bytes over `[]`.
+  const rowBytes = properties.map((row) => utf8ByteLength(canonicalise(row)) + 1);
+  const rowBytesTotal = rowBytes.reduce((sum, value) => sum + value, 0);
 
-  const fits = (): boolean =>
-    hoverPayloadBytes({
-      title,
-      ...(excerpt === undefined ? {} : { excerpt }),
-      properties,
+  /** Bytes of `{title, excerpt, properties, provenance}` with nothing to say. */
+  const baseBytes = utf8ByteLength(
+    canonicalise({
+      title: '',
+      properties: [],
+      ...(excerpt === undefined ? {} : { excerpt: '' }),
       ...(provenance === undefined ? {} : { provenance })
-    }) <= HOVER_PAYLOAD_MAX_UTF8_BYTES;
+    })
+  );
+  /** What the `,"excerpt":"…"` member itself costs, quotes included. */
+  const excerptMemberBytes =
+    excerpt === undefined ? 0 : baseBytes - utf8ByteLength(canonicalise({ title: '', properties: [], ...(provenance === undefined ? {} : { provenance }) }));
+
+  let titleCount = titleCodePoints.length;
+  let excerptCount = excerptCodePoints.length;
+  let propertyCount = properties.length;
+  let truncated = false;
+  let bytes =
+    baseBytes +
+    titleCodePointBytes.reduce((sum, value) => sum + value, 0) +
+    excerptCodePointBytes.reduce((sum, value) => sum + value, 0) +
+    (propertyCount === 0 ? 0 : rowBytesTotal - 1);
 
   // 1. Trailing property rows, one whole row at a time.
-  while (!fits() && properties.length > 0) {
-    properties = properties.slice(0, -1);
+  while (bytes > HOVER_PAYLOAD_MAX_UTF8_BYTES && propertyCount > 0) {
+    // `[a]` → `[]` drops the row but keeps the brackets; `[a,b]` → `[a]` also
+    // drops one comma.
+    bytes -= propertyCount === 1 ? rowBytes[0]! - 1 : rowBytes[propertyCount - 1]!;
+    propertyCount -= 1;
     truncated = true;
   }
 
   // 2. The excerpt, by whole code points. An empty excerpt is still a member;
   //    dropping the key entirely is only reached when even that does not fit.
-  if (!fits() && excerpt !== undefined) {
-    const codePoints = Array.from(excerpt);
-    let keep = codePoints.length;
-    while (keep > 0) {
-      excerpt = codePoints.slice(0, keep).join('');
-      truncated = true;
-      if (fits()) break;
-      keep -= 1;
-    }
-    if (!fits()) {
-      excerpt = undefined;
-      truncated = true;
-    }
+  while (bytes > HOVER_PAYLOAD_MAX_UTF8_BYTES && excerptCount > 0) {
+    excerptCount -= 1;
+    bytes -= excerptCodePointBytes[excerptCount]!;
+    truncated = true;
+  }
+  if (bytes > HOVER_PAYLOAD_MAX_UTF8_BYTES && excerpt !== undefined) {
+    excerpt = undefined;
+    bytes -= excerptMemberBytes;
+    excerptCount = 0;
+    truncated = true;
   }
 
   // 3. The title, by whole code points. One code point always survives: a card
   //    with no title has nothing to be a card about.
-  const titleCodePoints = Array.from(title);
-  if (!fits() && titleCodePoints.length > 1) {
-    let keep = titleCodePoints.length - 1;
-    title = titleCodePoints.slice(0, keep).join('');
+  while (bytes > HOVER_PAYLOAD_MAX_UTF8_BYTES && titleCount > 1) {
+    titleCount -= 1;
+    bytes -= titleCodePointBytes[titleCount]!;
     truncated = true;
-    while (keep > 1 && !fits()) {
-      keep -= 1;
-      title = titleCodePoints.slice(0, keep).join('');
-    }
   }
 
   return {
     described: true,
-    title,
-    ...(excerpt === undefined ? {} : { excerpt }),
-    properties,
+    title: titleCodePoints.slice(0, titleCount).join(''),
+    ...(excerpt === undefined ? {} : { excerpt: excerptCodePoints.slice(0, excerptCount).join('') }),
+    properties: properties.slice(0, propertyCount),
     ...(provenance === undefined ? {} : { provenance }),
     truncated
   };
@@ -240,6 +280,13 @@ export interface HoverSourceDocument {
    * key wins, so one occurrence can describe itself differently per figure.
    */
   readonly hover?: Readonly<Record<string, HoverPayloadInput | HoverPayload>>;
+  /**
+   * Called once per entry the validator refused, with the cache key it was
+   * looked up under. A refused entry renders nothing (DS-1) and this is the
+   * diagnostic the host must surface — the alternative is a generator bug the
+   * user only sees as a missing card.
+   */
+  readonly onInvalid?: (key: string, entry: unknown) => void;
 }
 
 const isPayload = (value: HoverPayloadInput | HoverPayload): value is HoverPayload =>
@@ -251,20 +298,28 @@ const isPayload = (value: HoverPayloadInput | HoverPayload): value is HoverPaylo
  * A host that precomputes every payload into the contract document gets its
  * figures wired for free. Lookup is cached per key, so a figure's repeated
  * hover/focus returns the very object the first call produced.
+ *
+ * Every entry passes `validateHoverPayload` — including one that arrives
+ * pre-shaped, which is exactly where a generator bug would otherwise reach a
+ * rendered surface unchallenged. An over-cap payload is repaired by the trimmer;
+ * one the trimmer cannot repair (an identifier-shaped title, a malformed row)
+ * renders nothing and is reported through `onInvalid`.
  */
 export function hoverForFromDocument(document: HoverSourceDocument): HoverForFn {
   const cache = new Map<string, HoverResult>();
+  const describe = (key: string, entry: HoverPayloadInput | HoverPayload): HoverResult => {
+    if (isPayload(entry) && validateHoverPayload(entry)) return entry;
+    const repaired = trimHoverPayload(entry);
+    if (validateHoverPayload(repaired)) return repaired;
+    document.onInvalid?.(key, entry);
+    return { described: false };
+  };
   return (view, occurrence) => {
     const key = `${view}:${occurrence}`;
     const cached = cache.get(key);
     if (cached !== undefined) return cached;
     const entry = document.hover?.[key] ?? document.hover?.[occurrence];
-    const result: HoverResult =
-      entry === undefined
-        ? { described: false }
-        : isPayload(entry)
-          ? entry
-          : trimHoverPayload(entry);
+    const result: HoverResult = entry === undefined ? { described: false } : describe(key, entry);
     cache.set(key, result);
     return result;
   };

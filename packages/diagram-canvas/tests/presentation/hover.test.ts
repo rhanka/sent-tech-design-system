@@ -230,6 +230,29 @@ describe('trimHoverPayload (DS-1: 2048 UTF-8 bytes, code-point safe)', () => {
       })
     ).toBeGreaterThan(HOVER_PAYLOAD_MAX_UTF8_BYTES);
   });
+
+  it('should trim a very large excerpt in linear time, not one serialisation per cut', () => {
+    // The whole point of the cap is the oversize case: a 20 KB excerpt must
+    // not cost one full canonicalisation per removed code point.
+    const input: HoverPayloadInput = {
+      title: 'Order history',
+      excerpt: 'y'.repeat(20_000),
+      properties: [{ label: 'Domain', value: 'Finance' }],
+      provenance: 'Registry X'
+    };
+    const started = performance.now();
+    const trimmed = trimHoverPayload(input);
+    const elapsed = performance.now() - started;
+    expect(hoverPayloadBytes(trimmed)).toBeLessThanOrEqual(HOVER_PAYLOAD_MAX_UTF8_BYTES);
+    expect(trimmed.truncated).toBe(true);
+    expect(trimmed.excerpt?.length).toBeGreaterThan(1000);
+    expect(trimmed.title).toBe('Order history');
+    // Linear: one byte budget and one pass. The quadratic walk this replaces
+    // needed ~20 000 full serialisations of a 20 KB payload (seconds); the
+    // budget is two orders of magnitude above the measured cost, so it only
+    // fails if the complexity comes back.
+    expect(elapsed).toBeLessThan(500);
+  });
 });
 
 describe('validateHoverPayload (DS-1)', () => {
@@ -330,5 +353,62 @@ describe('hoverForFromDocument (DS-1 stub)', () => {
     };
     const hoverFor = hoverForFromDocument({ hover: { 'occ-1': payload } });
     expect(hoverFor('lineage', 'occ-1')).toBe(payload);
+  });
+
+  it('should gate a pre-shaped payload through the validator instead of trusting it', () => {
+    // DS-1: the module's validator is the only gate between a generator and a
+    // rendered hover surface, so a pre-shaped payload is validated like any
+    // other. This one is id-shaped AND over the cap.
+    const forged = {
+      described: true,
+      title: 'entity:abc123',
+      excerpt: 'y'.repeat(4000),
+      properties: [],
+      truncated: false
+    } as unknown as HoverPayload;
+    const rejected: string[] = [];
+    const hoverFor = hoverForFromDocument({
+      hover: { 'occ-1': forged },
+      onInvalid: (key) => rejected.push(key)
+    });
+    const result = hoverFor('lineage', 'occ-1');
+    // Nothing to describe beats an id-shaped title on a rendered surface.
+    expect(result).toEqual({ described: false });
+    expect(result).not.toBe(forged);
+    // A generator bug is surfaced, never swallowed.
+    expect(rejected).toEqual(['lineage:occ-1']);
+    // The host may ask again: the rejection is cached, the hook fires once.
+    expect(hoverFor('lineage', 'occ-1')).toEqual({ described: false });
+    expect(rejected).toEqual(['lineage:occ-1']);
+  });
+
+  it('should repair an over-cap pre-shaped payload by trimming it, never paint it raw', () => {
+    const overCap: HoverPayload = {
+      described: true,
+      title: 'Order history',
+      excerpt: 'y'.repeat(4000),
+      properties: [{ label: 'Domain', value: 'Finance' }],
+      truncated: false
+    };
+    const hoverFor = hoverForFromDocument({ hover: { 'occ-1': overCap } });
+    const result = hoverFor('lineage', 'occ-1');
+    expect(result).not.toBe(overCap);
+    if (!result.described) throw new Error('unreachable');
+    expect(validateHoverPayload(result)).toBe(true);
+    expect(hoverPayloadBytes(result)).toBeLessThanOrEqual(HOVER_PAYLOAD_MAX_UTF8_BYTES);
+    expect(result.truncated).toBe(true);
+    // Trimming the same content twice is the same payload: the repair is the
+    // trimmer's, not an ad-hoc shrink.
+    expect(result).toEqual(trimHoverPayload(overCap));
+  });
+
+  it('should refuse a raw input whose title is an id, and report it', () => {
+    const rejected: string[] = [];
+    const hoverFor = hoverForFromDocument({
+      hover: { 'occ-1': { title: 'occurrence:view-1/occ-2', properties: [] } },
+      onInvalid: (key) => rejected.push(key)
+    });
+    expect(hoverFor('erd', 'occ-1')).toEqual({ described: false });
+    expect(rejected).toEqual(['erd:occ-1']);
   });
 });

@@ -6,6 +6,7 @@ import { semanticDark } from "./semantic.dark.js";
 import { foundation } from "./foundation.js";
 import { foundationDark } from "./foundation.dark.js";
 import { ONTOLOGY_CARD_GEOMETRY } from "./ontologySpacing.js";
+import { contrastRatio, parseRgb } from "./color-math.js";
 import { toCssVariables } from "./css.js";
 import { flattenTokens } from "./css.js";
 
@@ -48,7 +49,7 @@ const EXPECTED_LEAVES = {
     "fadeDuration",
     "importDuration"
   ],
-  hoverCard: ["maxWidth", "provenanceText"]
+  hoverCard: ["maxWidth", "secondaryText", "provenanceText"]
 } as const;
 
 describe("ontology explorer tokens", () => {
@@ -87,6 +88,27 @@ describe("ontology explorer tokens", () => {
     }
   });
 
+  it('should keep the hover card secondary text readable on its own surface', () => {
+    // DS-3: property labels and the provenance line are SECONDARY text ON THE
+    // INVERSE SURFACE, so they must clear the WCAG AA text floor against the
+    // surface the card actually paints — the tooltip background, which is
+    // `semantic.surface.inverse`. Secondary text aliased to the *light* theme
+    // secondary (`#475569` on `#0f172a`, ~2.4:1) is the regression this pins.
+    const ratio = (foreground: string, background: string) =>
+      contrastRatio(parseRgb(foreground), parseRgb(background));
+    for (const [mode, modeComponent] of [
+      ["light", component],
+      ["dark", componentDark]
+    ] as const) {
+      for (const leaf of ["provenanceText", "secondaryText"] as const) {
+        expect(
+          ratio(modeComponent.hoverCard[leaf], modeComponent.tooltip.background),
+          `${mode} hoverCard.${leaf}`
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it("should alias the semantic layer instead of carrying raw colours", () => {
     // A theme-able surface must not be a frozen literal: the lineage surfaces
     // read the same semantic roles as the diagram card family.
@@ -94,7 +116,9 @@ describe("ontology explorer tokens", () => {
     expect(component.lineage.bandBackground).toBe(semantic.surface.default);
     expect(component.lineage.bandBorder).toBe(semantic.border.subtle);
     expect(component.lineage.laneHeaderText).toBe(semantic.text.secondary);
-    expect(component.hoverCard.provenanceText).toBe(semantic.text.secondary);
+    expect(component.hoverCard.provenanceText).toBe(semantic.text.inverseSecondary);
+    expect(component.hoverCard.secondaryText).toBe(semantic.text.inverseSecondary);
+    expect(componentDark.hoverCard.provenanceText).toBe(semanticDark.text.inverseSecondary);
     expect(componentDark.lineage.laneHeaderBackground).toBe(semanticDark.surface.subtle);
   });
 
