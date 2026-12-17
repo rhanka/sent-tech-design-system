@@ -1,0 +1,685 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`entity card measure (design §1.C) > should measure a 44-row entity FULLY — the painter has no row cap 1`] = `
+{
+  "collapsed": false,
+  "headerHeight": 36,
+  "height": 1092,
+  "hiddenRowCount": 0,
+  "rows": [
+    {
+      "badges": [
+        "FK",
+        "NN",
+      ],
+      "fullName": "attribute 1",
+      "fullType": "reference",
+      "id": "field-1",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 1",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 2",
+      "fullType": "text",
+      "id": "field-2",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 2",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 3",
+      "fullType": "reference",
+      "id": "field-3",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 3",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [
+        "PK",
+      ],
+      "fullName": "attribute 4",
+      "fullType": "text",
+      "id": "field-4",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 4",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [
+        "FK",
+        "NN",
+      ],
+      "fullName": "attribute 5",
+      "fullType": "reference",
+      "id": "field-5",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 5",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 6",
+      "fullType": "text",
+      "id": "field-6",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 6",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 7",
+      "fullType": "reference",
+      "id": "field-7",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 7",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [
+        "PK",
+      ],
+      "fullName": "attribute 8",
+      "fullType": "text",
+      "id": "field-8",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 8",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [
+        "FK",
+        "NN",
+      ],
+      "fullName": "attribute 9",
+      "fullType": "reference",
+      "id": "field-9",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 9",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 10",
+      "fullType": "text",
+      "id": "field-10",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 10",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 11",
+      "fullType": "reference",
+      "id": "field-11",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 11",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [
+        "PK",
+      ],
+      "fullName": "attribute 12",
+      "fullType": "text",
+      "id": "field-12",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 12",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [
+        "FK",
+        "NN",
+      ],
+      "fullName": "attribute 13",
+      "fullType": "reference",
+      "id": "field-13",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 13",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 14",
+      "fullType": "text",
+      "id": "field-14",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 14",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 15",
+      "fullType": "reference",
+      "id": "field-15",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 15",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [
+        "PK",
+      ],
+      "fullName": "attribute 16",
+      "fullType": "text",
+      "id": "field-16",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 16",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [
+        "FK",
+        "NN",
+      ],
+      "fullName": "attribute 17",
+      "fullType": "reference",
+      "id": "field-17",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 17",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 18",
+      "fullType": "text",
+      "id": "field-18",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 18",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 19",
+      "fullType": "reference",
+      "id": "field-19",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 19",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [
+        "PK",
+      ],
+      "fullName": "attribute 20",
+      "fullType": "text",
+      "id": "field-20",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 20",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [
+        "FK",
+        "NN",
+      ],
+      "fullName": "attribute 21",
+      "fullType": "reference",
+      "id": "field-21",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 21",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 22",
+      "fullType": "text",
+      "id": "field-22",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 22",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 23",
+      "fullType": "reference",
+      "id": "field-23",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 23",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [
+        "PK",
+      ],
+      "fullName": "attribute 24",
+      "fullType": "text",
+      "id": "field-24",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 24",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [
+        "FK",
+        "NN",
+      ],
+      "fullName": "attribute 25",
+      "fullType": "reference",
+      "id": "field-25",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 25",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 26",
+      "fullType": "text",
+      "id": "field-26",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 26",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 27",
+      "fullType": "reference",
+      "id": "field-27",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 27",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [
+        "PK",
+      ],
+      "fullName": "attribute 28",
+      "fullType": "text",
+      "id": "field-28",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 28",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [
+        "FK",
+        "NN",
+      ],
+      "fullName": "attribute 29",
+      "fullType": "reference",
+      "id": "field-29",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 29",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 30",
+      "fullType": "text",
+      "id": "field-30",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 30",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 31",
+      "fullType": "reference",
+      "id": "field-31",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 31",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [
+        "PK",
+      ],
+      "fullName": "attribute 32",
+      "fullType": "text",
+      "id": "field-32",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 32",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [
+        "FK",
+        "NN",
+      ],
+      "fullName": "attribute 33",
+      "fullType": "reference",
+      "id": "field-33",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 33",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 34",
+      "fullType": "text",
+      "id": "field-34",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 34",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 35",
+      "fullType": "reference",
+      "id": "field-35",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 35",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [
+        "PK",
+      ],
+      "fullName": "attribute 36",
+      "fullType": "text",
+      "id": "field-36",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 36",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [
+        "FK",
+        "NN",
+      ],
+      "fullName": "attribute 37",
+      "fullType": "reference",
+      "id": "field-37",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 37",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 38",
+      "fullType": "text",
+      "id": "field-38",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 38",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 39",
+      "fullType": "reference",
+      "id": "field-39",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 39",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [
+        "PK",
+      ],
+      "fullName": "attribute 40",
+      "fullType": "text",
+      "id": "field-40",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 40",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [
+        "FK",
+        "NN",
+      ],
+      "fullName": "attribute 41",
+      "fullType": "reference",
+      "id": "field-41",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 41",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 42",
+      "fullType": "text",
+      "id": "field-42",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 42",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+    {
+      "badges": [],
+      "fullName": "attribute 43",
+      "fullType": "reference",
+      "id": "field-43",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 43",
+      ],
+      "type": [
+        "reference",
+      ],
+    },
+    {
+      "badges": [
+        "PK",
+      ],
+      "fullName": "attribute 44",
+      "fullType": "text",
+      "id": "field-44",
+      "indent": 0,
+      "kind": "attribute",
+      "name": [
+        "attribute 44",
+      ],
+      "type": [
+        "text",
+      ],
+    },
+  ],
+  "title": "Order history",
+  "width": 448,
+}
+`;
