@@ -69,4 +69,3 @@ export const CARD_LABELS_FR: Partial<EntityCardLabels> = {
     "?": "facultatif"
   }
 };
-
