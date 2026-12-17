@@ -273,10 +273,10 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       expect(guide, `${path} has no release-guide section titled ${guideTitle}`).toBeDefined();
       expect(guide).toContain(`${tag}-v${version}`);
     }
+    expect(entries["packages/elements"].dependencies).not.toHaveProperty("@sentropic/diagram-core");
     const pins = [
       ["apps/docs", "dependencies", "@sentropic/diagram-core", core],
       ["packages/diagram-canvas", "dependencies", "@sentropic/diagram-core", core],
-      ["packages/elements", "dependencies", "@sentropic/diagram-core", core],
       ["apps/docs", "dependencies", manifest.name, canvas],
       ["apps/docs", "dependencies", "@sentropic/design-system-svelte", svelte],
       ["apps/docs", "dependencies", "@sentropic/design-system-vue", vue],

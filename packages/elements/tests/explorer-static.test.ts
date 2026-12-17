@@ -1,4 +1,4 @@
-import { digestOfPreimage } from "@sentropic/diagram-core";
+import { digestOfPreimage } from "@sentropic/diagram-canvas/explorer-bridge";
 import { describe, expect, it } from "vitest";
 import { prepareExplorer, renderEntityCard, renderHoverCard } from "../src/explorer-static/index.js";
 import { readLineage } from "../src/explorer-static/read.js";

@@ -1,6 +1,6 @@
 // Synthetic producer. Persist gapManifest with the lineage revision, separately
 // from the companion. The reader must never manufacture this binding on import.
-import { digestOfPreimage } from "@sentropic/diagram-core";
+import { digestOfPreimage } from "@sentropic/diagram-canvas/explorer-bridge";
 import { document as example } from "./explorer-example.mjs";
 
 export const document = structuredClone(example);

@@ -1,5 +1,5 @@
 import { coverageStyles } from "@sentropic/diagram-canvas/diagram-render";
-import type { ExplorerGap } from "@sentropic/diagram-core";
+import type { ExplorerGap } from "@sentropic/diagram-canvas/explorer-bridge";
 import type { HoverPayload } from "@sentropic/diagram-canvas";
 import { readHover, type Reader } from "./read.js";
 

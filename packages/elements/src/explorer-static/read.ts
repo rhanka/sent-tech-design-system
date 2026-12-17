@@ -2,11 +2,7 @@ import {
   looksLikeExplorerId, trimHoverPayload, validateHoverPayload,
   type EntityCardBadge, type EntityCardInputRow, type HoverPayload,
 } from "@sentropic/diagram-canvas";
-import {
-  convertOntologyExplorer, joinExplorerGaps, ONTOLOGY_EXPLORER_SHA256,
-  type ExplorerCode, type ExplorerDiagnostic, type NormalizedExplorerAttribute,
-  type NormalizedExplorerEntity, type NormalizedExplorerLineage,
-} from "@sentropic/diagram-core";
+import * as explorer from "@sentropic/diagram-canvas/explorer-bridge";
 import { lineageCoverage, lineageLinkPaint, type DirectLink, type LineageColumn } from "@sentropic/diagram-canvas/diagram-render";
 
 type Row = Record<string, unknown>;
@@ -16,7 +12,8 @@ const valid = (v: unknown): v is string => typeof v === "string" && !/[\p{Cs}\u0
 const text = (v: unknown) => valid(v) ? v : "";
 const closed = (v: Row, keys: string) => Object.keys(v).every(k => keys.split(" ").includes(k));
 
-export type Warning = ExplorerDiagnostic;
+export type ExplorerManifest = ReturnType<typeof explorer.readExplorerSource>["revision"] & { format: string };
+export type Warning = explorer.ExplorerDiagnostic;
 type Warn = (path: string, message: string) => void;
 
 export function readHover(v: unknown, warn: Warn, path = "/hover"): HoverPayload | undefined {
@@ -39,8 +36,8 @@ export function readHover(v: unknown, warn: Warn, path = "/hover"): HoverPayload
   warn(path, "Description omitted. Supply valid display text and up to 12 properties.");
 }
 
-type WarnAt = (code: ExplorerCode, path: string, message: string) => void;
-type Sources = Pick<NormalizedExplorerEntity,"provenance"|"slideRefs"|"workbookRefs">;
+type WarnAt = (code: explorer.ExplorerCode, path: string, message: string) => void;
+type Sources = Pick<explorer.NormalizedExplorerEntity,"provenance"|"slideRefs"|"workbookRefs">;
 function sources(v: Sources, warn: WarnAt, path: string, original: (path:string) => string) {
   return (["provenance","slideRefs","workbookRefs"] as const).flatMap(key => (v[key] ?? []).map((ref,i) => {
     const href = ref.href;
@@ -58,9 +55,9 @@ interface Field {
   id: string; name: string; type: string; detail: string; badges: EntityCardBadge[];
   group: boolean; depth: number; count: number;
 }
-function fields(input: NormalizedExplorerAttribute[], warn: WarnAt, path: string, original: (path:string) => string) {
+function fields(input: explorer.NormalizedExplorerAttribute[], warn: WarnAt, path: string, original: (path:string) => string) {
   const rows: Field[] = [];
-  function walk(items: NormalizedExplorerAttribute[], base: string, depth: number) {
+  function walk(items: explorer.NormalizedExplorerAttribute[], base: string, depth: number) {
     items.forEach((v,i) => {
       const here = base + "/" + i;
       const group = v.kind === "group";
@@ -103,21 +100,19 @@ function cardRows(fields: Field[]): EntityCardInputRow[] {
 
 /** Project the normalized contract onto the explicit m1 drawing format. */
 export function readLineage(input: unknown, gaps?: unknown, standalone = false, gapManifest?: unknown) {
-  const converted = convertOntologyExplorer(input,{recover:true});
-  const { document:doc, diagnostics:warnings, sourcePaths } = converted;
+  // The M1 in-memory attachment is never a fallback for a rejected stored pair.
+  const legacy = gapManifest === undefined && object(gaps) && Object.hasOwn(gaps,"items") && closed(gaps,"version items");
+  const { document:doc, diagnostics:warnings, sourcePaths, inspector, joined, revision } =
+    explorer.readExplorerSource(input, legacy ? undefined : gaps, gapManifest);
   const original = (path: string) => sourcePaths[path] ?? path;
   const warn: WarnAt = (code,path,message) => warnings.push({code,path,message,severity:"warning",source:"presentation"});
-  const lineage: NormalizedExplorerLineage = doc?.lineage ?? {lanes:[],bands:[],links:[]};
+  const lineage: explorer.NormalizedExplorerLineage = doc?.lineage ?? {lanes:[],bands:[],links:[]};
   if (!standalone && !doc?.lineage) warn("missing-lineage","/lineage","Supply levels, bands and links for a lineage drawing.");
   if (doc?.erd?.views.some(v => v.geometry))
     warn("unsupported-layout","/erd/views","Custom geometry is unsupported. Read the expanded records below.");
 
-  // The M1 in-memory attachment is never a fallback for a rejected stored pair.
-  const legacy = gapManifest === undefined && object(gaps) && Object.hasOwn(gaps,"items") && closed(gaps,"version items");
-  const joined = gaps !== undefined && !legacy ? joinExplorerGaps(converted,gaps,gapManifest) : undefined;
   if (joined) warnings.push(...joined.diagnostics);
-  const manifest = { format:"m1", schemaSha256:ONTOLOGY_EXPLORER_SHA256, documentSha256:converted.documentSha256,
-    ...(joined?.manifest ? {contract:joined.manifest.contract} : {}) };
+  const manifest: ExplorerManifest = { format:"m1", ...revision };
   const lanes = lineage.lanes.map(v => ({key:v.id,label:v.label}));
   const ranks = new Map(lanes.map((l,i) => [l.key,i]));
   const bands = lineage.bands.map((v,i) => {
@@ -126,7 +121,7 @@ export function readLineage(input: unknown, gaps?: unknown, standalone = false, 
     return { key:v.id, label:v.label, rank:ranks.get(v.laneId) };
   });
   const byBand = new Map(bands.map(b => [b.key,b]));
-  const records = converted.inspector.map(({entity:v,laneId},i) => {
+  const records = inspector.map(({entity:v,laneId},i) => {
     const base = "/entities/"+i;
     const band = v.bandId ? byBand.get(v.bandId) : undefined;
     const rank = laneId ? ranks.get(laneId) : undefined;
