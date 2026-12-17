@@ -53,7 +53,8 @@ function readFigure() {
   const frame = viewport.getBoundingClientRect();
   const title = figure.querySelector(".st-diagramSceneFigure-title").getBoundingClientRect();
   const controls = figure.querySelector(".st-diagramSceneFigure-controls");
-  const controlBox = controls.getBoundingClientRect();
+  // The controls container fills the grid track even when its buttons align right.
+  const firstButton = controls.querySelector("button").getBoundingClientRect();
   const paints = (element) => {
     if (element.closest("defs,[hidden],[data-flow-hit],[data-flow-node],.st-diagramErd-fallback") !== null) return false;
     for (let node = element; node !== null && node !== figure; node = node.parentElement) {
@@ -63,6 +64,7 @@ function readFigure() {
     return true;
   };
   const texts = [];
+  const cardSizes = new Map();
   for (const element of figure.querySelectorAll("[data-erd-card] text, [data-erd-pill] > span, [data-scene-label] > span")) {
     if (!paints(element)) continue;
     const box = element.getBoundingClientRect();
@@ -70,8 +72,14 @@ function readFigure() {
     const matrix = element.getScreenCTM?.();
     const px = Number.parseFloat(getComputedStyle(element).fontSize) * (matrix ? Math.hypot(matrix.a, matrix.b) : zoom);
     if (!Number.isFinite(px)) continue;
+    if (element.matches("[data-erd-name],[data-erd-type]")) {
+      const card = element.closest("[data-erd-card]");
+      if (!cardSizes.has(card)) cardSizes.set(card, { names: new Set(), types: new Set() });
+      const sizes = cardSizes.get(card);
+      (element.hasAttribute("data-erd-name") ? sizes.names : sizes.types).add(px);
+    }
     texts.push({ px, body: element.closest("[data-erd-card]") !== null,
-      type: element.hasAttribute("data-erd-type"), badge: element.matches("[data-erd-key],[data-erd-nullable]") });
+      badge: element.matches("[data-erd-key],[data-erd-nullable]") });
   }
   const painted = [...figure.querySelectorAll("[data-scene-occurrence],[data-erd-card],[data-erd-pill]")]
     .filter(paints)
@@ -81,15 +89,17 @@ function readFigure() {
   const right = Math.max(...painted.map((box) => box.right));
   const cols = new Set([...figure.querySelectorAll("[data-scene-occurrence]")].map((element) => Math.round(element.getBoundingClientRect().left)));
   const bareEllipses = [...figure.querySelectorAll("[data-erd-name]")].filter((node) => node.textContent === "…").length;
-  const multiLineFields = [...figure.querySelectorAll("[data-erd-field]")].filter((field) => field.querySelectorAll("[data-erd-name]").length > 1).length;
+  const wrappedNames = [...figure.querySelectorAll("[data-erd-field]")]
+    .map(field => [...field.querySelectorAll("[data-erd-name]")].map(line => line.textContent))
+    .filter(lines => lines.length > 1);
   texts.sort((a, b) => a.px - b.px);
   return {
     zoom,
     layoutTarget: figure.getAttribute("data-layout-target"),
-    stacked: controlBox.top >= title.bottom && controlBox.left === title.left && getComputedStyle(controls).justifyContent === "flex-start",
+    stacked: firstButton.top >= title.bottom && Math.abs(firstButton.left - title.left) < 0.5,
     aspect: Number.parseFloat(viewport.style.aspectRatio),
     bodyMin: texts.find(text => text.body)?.px,
-    typeSizes: [...new Set(texts.filter(text => text.type).map(text => text.px))],
+    cardSizes: [...cardSizes.values()].map(({ names, types }) => ({ names: [...names], types: [...types] })),
     badgeSizes: [...new Set(texts.filter(text => text.badge).map(text => text.px))],
     frameWidth: frame.width,
     frameHeight: frame.height,
@@ -102,7 +112,8 @@ function readFigure() {
     textMin: texts.length === 0 ? null : Math.round(texts[0].px * 100) / 100,
     textMax: texts.length === 0 ? null : Math.round(texts[texts.length - 1].px * 100) / 100,
     bareEllipses,
-    multiLineFields,
+    multiLineFields: wrappedNames.length,
+    evidenceLines: wrappedNames.find(lines => lines.join("") === "primaryEvidenceFactId"),
   };
 }
 
@@ -184,8 +195,14 @@ try {
         check(Math.abs(painted.zoom - expectedZoom) < 1e-6, `${label} planned zoom`, String(painted.zoom));
         check(painted.bodyMin >= 11, `${label} body >= 11 CSS px`, String(painted.bodyMin));
         const matchesSize = (sizes, units) => sizes.length > 0 && sizes.every(px => Math.abs(px - units * expectedZoom) < 1e-4);
+        check(painted.cardSizes.length > 0 && painted.cardSizes.every(card => card.names.length === 1),
+          `${label} one name size per table including overflow`);
         // The two schema fixtures omit types. The ontology paints them.
-        if (scene === "engram:engram-spec@1") check(matchesSize(painted.typeSizes, 12), `${label} secondary types`, painted.typeSizes.join(", "));
+        if (scene === "engram:engram-spec@1") {
+          const typed = painted.cardSizes.filter(card => card.types.length > 0);
+          check(typed.length > 0 && typed.every(({ names, types }) => matchesSize(types, Math.min(12, names[0] / expectedZoom))),
+            `${label} secondary types capped at the table's name size`);
+        }
         check(matchesSize(painted.badgeSizes, 18), `${label} keys and nullability`, painted.badgeSizes.join(", "));
         check(painted.textMin !== null && painted.textMin >= 11, `${label} text >= 11 CSS px`, String(painted.textMin));
         check(painted.ink.left >= -0.5, `${label} ink left in frame`, painted.ink.left.toFixed(2));
@@ -193,7 +210,8 @@ try {
         check(painted.scrollWidth <= painted.clientWidth + 1, `${label} no horizontal overflow`, `${painted.scrollWidth}/${painted.clientWidth}`);
         check(painted.bareEllipses === 0, `${label} zero bare ellipses`, String(painted.bareEllipses));
         if (scene === "engram:engram-spec@1") {
-          check(painted.multiLineFields > 0, `${label} wrapped field names`, String(painted.multiLineFields));
+          check(painted.evidenceLines?.join("/") === "primary/Evidence/FactId",
+            `${label} wrapped field name in decisionDossier`, painted.evidenceLines?.join("/"));
         }
         check(errors.length === 0, `${label} no page errors`, errors.slice(0, 2).join(" | "));
       }

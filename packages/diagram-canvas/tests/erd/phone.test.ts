@@ -362,11 +362,29 @@ describe('ERD phone strips keep endpoint identity (§9.4)', () => {
     }
   });
 
-  it('should give names the width saved by setting the secondary type at 12 px across the five ontologies', () => {
+  it('should paint one name size per phone card, including wrapped lines and the overflow count', () => {
+    const { document } = convertEngramErdScene(spec);
+    const dossier = Object.values(document.entities).find(entity => erd.erdText(entity.attributes, 'name') === 'decisionDossier')!;
+    const card = erd.measureErdCard(document, dossier.id, false, measure, 256, { grow: true });
+    const svg = erd.renderErdCardSvg(card);
+    const sizes = Array.from(svg.matchAll(/font-size="([^"]+)" data-erd-name=/g), match => match[1]);
+    expect(sizes).toEqual(Array(6).fill('14px'));
+    expect(card.rows.map(row => row.name)).toEqual([
+      ['dossierId'], ['decisionId'], ['primary', 'Evidence', 'FactId'], ['+7 fields'],
+    ]);
+  });
+
+  it('should give names the width saved by capping the secondary type at 12 px across the five ontologies', () => {
     const rows = ontologies.flatMap(scene => {
       const { document } = convertEngramErdScene(scene);
-      return Object.values(document.entities).flatMap(entity =>
-        erd.measureErdCard(document, entity.id, false, measure, 256, { grow: true }).rows.filter(row => !row.overflow));
+      return Object.values(document.entities).flatMap(entity => {
+        const card = erd.measureErdCard(document, entity.id, false, measure, 256, { grow: true });
+        for (const row of card.rows) {
+          expect(row.nameFontSize, card.title).toBe(card.rows[0]!.nameFontSize);
+          expect(card.typeFontSize, card.title).toBe(Math.min(12, row.nameFontSize!));
+        }
+        return card.rows.filter(row => !row.overflow);
+      });
     });
     expect(rows).toHaveLength(67);
     expect(rows.filter(row => row.name.length > 1).length).toBeLessThanOrEqual(11);
@@ -383,7 +401,8 @@ describe('ERD phone strips keep endpoint identity (§9.4)', () => {
     const row = card.rows.find(row => row.field.name === 'escalationTargetRoleId')!;
     expect(row.name.join('')).toBe(row.field.name);
     expect(row.truncated).not.toContain('name');
-    expect(card.typeFontSize).toBe(12);
+    expect(row.nameFontSize).toBe(11);
+    expect(card.typeFontSize).toBe(row.nameFontSize);
     expect(row.type[0]).toBe('string');
   });
 
