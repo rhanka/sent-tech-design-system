@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:4b6c404ca923da6355deed0f38aad61432dafd325bf236e5c0ce23bd6dc0e273",
+      "digest": "sha256:28837bf6e2bbe4cd9a6273773ec04d5d3ebb21f0410975b1feb59c5fbe097828",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Accordion.ts",
@@ -40,7 +40,7 @@
     "en": "List of collapsible panels.",
     "fr": "Liste de panneaux pliables."
   },
-  "digest": "sha256:930fa9c63a5ec103bc5cbce11b6fe6adbf2aceef614aa5f0e1ecf94dae6d887b",
+  "digest": "sha256:170e732a0e23c7bf97a899159911232769cb9bd1e8f927fb49d16b6bc57f7e5d",
   "displayName": "Accordion",
   "format": "component-entry/v1",
   "frameworks": [

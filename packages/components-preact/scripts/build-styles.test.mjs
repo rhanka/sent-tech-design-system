@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BASELINE, checkStyles, composeStyles, styleBlocks } from "./build-styles.mjs";
+import { checkStyles, composeStyles, coverage, styleBlocks } from "./build-styles.mjs";
 
 const packageDir = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 
@@ -15,8 +15,13 @@ test("the committed src/styles.css is the composition of the Svelte baselines", 
   assert.deepEqual(checkStyles().violations, []);
 });
 
-test("every baseline component is a Svelte baseline with a style block or an imported stylesheet", () => {
-  for (const name of BASELINE) {
+test("every composed component is a Svelte baseline with a style block or an imported stylesheet", () => {
+  const composed = coverage();
+  // The port's own surface, not a subset of it: a component that ships without
+  // its rules is what an unstyled Accordion looks like in a consumer's browser.
+  assert.ok(composed.includes("Accordion"), "the coverage drops Accordion, which the port exports");
+  assert.ok(composed.includes("DataTable"), "the coverage drops DataTable, which the port exports");
+  for (const name of composed) {
     const source = readFileSync(
       resolve(packageDir, "..", "components-svelte", "src", "lib", `${name}.svelte`),
       "utf8",

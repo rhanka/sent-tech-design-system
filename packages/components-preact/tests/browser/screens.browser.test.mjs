@@ -19,8 +19,10 @@
  * keys. That is the difference between proving parity and proving nothing.
  *
  * WHAT IT DOES NOT COVER
- * Only those two screens and the eleven components they render carry CSS today
- * (see the package README). Text rendering depends on the installed fonts, so a
+ * Only those two screens. Their components are the ones this check measures,
+ * although the stylesheet now carries the rules of every component the package
+ * exports (see the package README and tests/packaging/dist-styles-coverage).
+ * Text rendering depends on the installed fonts, so a
  * geometry tolerance is used rather than pixel equality; the PNGs are there for
  * the human eye, which is what a preview is for.
  *

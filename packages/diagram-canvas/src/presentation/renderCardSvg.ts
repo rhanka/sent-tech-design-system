@@ -31,10 +31,9 @@ import {
 } from "./categoryTone.js";
 import {
   DIAGRAM_GLYPH_BASE,
-  getArchimateGlyph,
   getDiagramGlyph,
-  isArchimateGlyphName,
 } from "./registry.js";
+import { getProfilePainter, hasProfilePainter } from "./profilePainters.js";
 
 export type {
   CardDiagnostic,
@@ -68,7 +67,7 @@ export function archimateMarkGroupFor(
   y: number,
   size: number,
 ): string {
-  const mark = getArchimateGlyph(name);
+  const mark = getProfilePainter("archimate").getArchimateGlyph(name);
   if (mark === undefined) return "";
   const scale = size / 64;
   const ink = name === "archimate-grouping"
@@ -91,7 +90,9 @@ export function iconGroupFor(
   y: number,
   size: number,
 ): string {
-  if (isArchimateGlyphName(name)) return archimateMarkGroupFor(name, x, y, size);
+  if (name.startsWith("archimate-") && hasProfilePainter("archimate") && getProfilePainter("archimate").isArchimateGlyphName(name)) {
+    return archimateMarkGroupFor(name, x, y, size);
+  }
   if (glyph === undefined) return "";
   const scale = size / 64;
   const lineStroke = glyph.darkLine === true
