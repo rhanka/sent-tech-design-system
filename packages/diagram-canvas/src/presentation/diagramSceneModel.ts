@@ -821,6 +821,7 @@ export function resolveSceneAtZoom(
   }
   const processCategorySwatches: ReadonlyMap<string, ProcessCategorySwatch> = (() => {
     if (!isProcessDoc) return new Map();
+    const painter = getProfilePainter("process");
     const order: string[] = [];
     const seenCategories = new Set<string>();
     for (const node of rawNodes) {
@@ -834,9 +835,17 @@ export function resolveSceneAtZoom(
     const configured = new Map<string, ProcessCategorySwatch>();
     for (const binding of resolved.presentation.categoryTokens) {
       if (!seenCategories.has(binding.category) || configured.has(binding.category)) continue;
-      configured.set(binding.category, resolveLegendKeySwatch(binding.token, binding.category));
+      configured.set(binding.category, painter.declaredProcessCategorySwatch(resolveCategoryTokenToPaint(binding.token, binding.category)));
     }
-    return getProfilePainter("process").assignProcessCategorySwatches(order, configured);
+    // Option B: a view that declares a palette — `categoryTokens` on the
+    // presentation, or the `palette` prop — tints its step cards. The prop wins
+    // over the presentation entry, as it does everywhere else in the scene.
+    for (const category of seenCategories) {
+      const override = input.palette?.[category];
+      if (override === undefined) continue;
+      configured.set(category, painter.declaredProcessCategorySwatch(resolveCategoryTokenToPaint(override, category)));
+    }
+    return painter.assignProcessCategorySwatches(order, configured);
   })();
   const legendParentByKeyEntity = new Map<string, string>();
   if (r7Connectors) {
@@ -903,6 +912,9 @@ export function resolveSceneAtZoom(
           height: node.rect.height,
           direction: processDirection,
           ...(stepNum === undefined ? {} : { stepNumber: stepNum }),
+          // `numbered: false` also suppresses an authored `stepNumber`, so the
+          // extension's opt-out is not undone by the entity attribute.
+          ...(isProcessDoc ? { numbered: processNumbered } : {}),
           ...(bandIdx === undefined ? {} : { bandIndex: bandIdx }),
           measureLines: input.measureLines,
           categorySwatches: processCategorySwatches,

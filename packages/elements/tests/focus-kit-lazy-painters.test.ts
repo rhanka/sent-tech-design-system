@@ -848,8 +848,9 @@ describe("Focus kit byte-identical parity against the main and R7 baselines", ()
     expect(parityBaseline.baselineCommit).toBe("73c9cef21b63f22cfcb0f57e3f5f5faf38df94e2");
     expect(parityBaseline.baselineShortSha).toBe("73c9cef21");
     // Only the generic overview and the two decision views embedding it use
-    // the R7 baseline. HTML and all typed painters still match 73c9cef21.
+    // the R7 baseline. Process and dataflow use the #452 card painter.
     expect(parityBaseline.architectureCommit).toBe("7c0483818cf0002373d845753028cc3d9ea92b36");
+    expect(parityBaseline.processPainterCommit).toBe("ad2a59240d6551056b40739ef997ed5a6537e3dd");
     const actual = computeParityDigests();
     expect(actual.dossiers).toEqual(parityBaseline.dossiers);
     expect(actual.profiles).toEqual(parityBaseline.profiles);
