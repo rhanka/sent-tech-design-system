@@ -22,9 +22,9 @@ function variants(label: SceneLabelModel, scale: number) {
   const text = bundle?.header ?? label.lines.join(" ");
   const choices = [];
   const seen = new Set<string>();
-  for (const availableWidth of [Infinity, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 46, 38]) {
-    const layout = measure({ text, role: "edge-label", folded: false, availableWidth, allocatedLines: 6 });
-    if (layout.lines.length > 6) continue;
+  for (const availableWidth of [Infinity, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 46, 40, 36, 32, 28, 22, 20]) {
+    const layout = measure({ text, role: "edge-label", folded: false, availableWidth, allocatedLines: 12 });
+    if (layout.lines.length > 12) continue;
     const key = layout.lines.join("\n");
     if (seen.has(key)) continue;
     seen.add(key);
@@ -100,7 +100,7 @@ export function placeArchitectureLabels(
           if (start === end || penalty > score) continue;
           const centre = Math.max(start, Math.min(mid, end));
           const overhang = Math.max(0, half - Math.min(centre - lo, hi - centre));
-          const cost = penalty + (overlapsPair ? 1000 : 0) + (splitWord ? 800 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
+          const cost = penalty + (overlapsPair ? 1000 : 0) + (splitWord ? 50 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
             + Math.min(20, overhang / 5) + 50 / (hi - lo);
           if (cost >= score) continue;
           score = cost;

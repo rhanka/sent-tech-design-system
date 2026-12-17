@@ -311,7 +311,7 @@
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
   const architecture = $derived(architectureLinks(semanticDocument, view));
-  const layoutWidth = $derived(targetWidth ?? ((architecture || hints?.composition === undefined)
+  const layoutWidth = $derived(targetWidth ?? (hints?.composition === undefined
     && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
@@ -462,7 +462,8 @@
     // box is the nominal 16:9 box of the layout target width.
     viewWidth: frameWidth ?? targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     windowHeight: windowHeight ?? Number.POSITIVE_INFINITY,
-    ...(portrait ? { portrait: true, architecture } : {}),
+    architecture,
+    ...(portrait ? { portrait: true } : {}),
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
     ...(viewAll ? { unconstrained: true } : {}),
     ...(cameraMaxScale === undefined ? {} : { maxDisplayScale: cameraMaxScale }),
@@ -1720,67 +1721,68 @@
               </div>
             {/each}
             {#if scene.linkLegend !== undefined}
-              <details open
+              <aside
                 class="st-diagramSceneFigure-legend"
-
                 aria-label={scene.linkLegend.title}
                 data-scene-legend=""
                 data-legend-anchor={scene.linkLegend.anchor}
                 style={linkLegendBoxStyle(scene.linkLegend, animating ? eased : undefined)}
               >
-                <summary class="st-diagramSceneFigure-legendTitle" aria-label={scene.linkLegend.title}>
-                  <span>{scene.linkLegend.title}</span>
-                  <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M2 5h4m3 0h11M2 11h4m3 0h11M2 17h4m3 0h11" />
-                  </svg>
-                </summary>
-                <ul class="st-diagramSceneFigure-legendList">
-                  {#each scene.linkLegend.entries as entry (entry.key)}
-                    {@const swatch = linkLegendSwatchGeometry(entry, effectiveMetrics)}
-                    <li
-                      class="st-diagramSceneFigure-legendItem"
-                      data-legend-style={entry.key}
-                      data-edge-stroke={entry.strokeStyle}
-                      data-edge-arrowhead={entry.arrowhead}
-                      data-edge-emphasis={entry.emphasis}
-                    >
-                      <svg class="st-diagramSceneFigure-legendSwatch" viewBox={swatch.viewBox} aria-hidden="true">
-                        <path
-                          data-legend-swatch={entry.key}
-                          d={swatch.linePath}
-                          fill="none"
-                          stroke={swatch.stroke}
-                          stroke-width={swatch.strokeWidth}
-                          stroke-dasharray={swatch.dashArray}
-                          style={connectorDashPaint(entry.strokeStyle)}
-                        />
-                        {#if swatch.arrowPath !== undefined}
+                <details open>
+                  <summary class="st-diagramSceneFigure-legendTitle" aria-label={scene.linkLegend.title}>
+                    <span>{scene.linkLegend.title}</span>
+                    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M2 5h4m3 0h11M2 11h4m3 0h11M2 17h4m3 0h11" />
+                    </svg>
+                  </summary>
+                  <ul class="st-diagramSceneFigure-legendList">
+                    {#each scene.linkLegend.entries as entry (entry.key)}
+                      {@const swatch = linkLegendSwatchGeometry(entry, effectiveMetrics)}
+                      <li
+                        class="st-diagramSceneFigure-legendItem"
+                        data-legend-style={entry.key}
+                        data-edge-stroke={entry.strokeStyle}
+                        data-edge-arrowhead={entry.arrowhead}
+                        data-edge-emphasis={entry.emphasis}
+                      >
+                        <svg class="st-diagramSceneFigure-legendSwatch" viewBox={swatch.viewBox} aria-hidden="true">
                           <path
-                            d={swatch.arrowPath}
-                            fill={swatch.arrowFill}
-                            stroke={swatch.arrowStroke}
-                            stroke-width={swatch.arrowStrokeWidth}
+                            data-legend-swatch={entry.key}
+                            d={swatch.linePath}
+                            fill="none"
+                            stroke={swatch.stroke}
+                            stroke-width={swatch.strokeWidth}
+                            stroke-dasharray={swatch.dashArray}
+                            style={connectorDashPaint(entry.strokeStyle)}
                           />
-                        {/if}
-                      </svg>
-                      <span class="st-diagramSceneFigure-legendLabel">{entry.label}</span>
-                    </li>
-                  {/each}
-                  {#each scene.linkLegend.entityMarks ?? [] as mark (mark.kind)}
-                    <li class="st-diagramSceneFigure-legendItem" data-legend-mark={mark.kind}>
-                      <svg class="st-diagramSceneFigure-legendSwatch" viewBox={`0 0 ${scene.linkLegend.swatchWidth} ${scene.linkLegend.swatchHeight}`} aria-hidden="true">
-                        {#if mark.kind === "proposed"}
-                          <rect x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
-                        {:else}
-                          <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
-                          <text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">+</text>
-                        {/if}
-                      </svg>
-                      <span class="st-diagramSceneFigure-legendLabel">{mark.label}</span>
-                    </li>
-                  {/each}
-                </ul>
-              </details>
+                          {#if swatch.arrowPath !== undefined}
+                            <path
+                              d={swatch.arrowPath}
+                              fill={swatch.arrowFill}
+                              stroke={swatch.arrowStroke}
+                              stroke-width={swatch.arrowStrokeWidth}
+                            />
+                          {/if}
+                        </svg>
+                        <span class="st-diagramSceneFigure-legendLabel">{entry.label}</span>
+                      </li>
+                    {/each}
+                    {#each scene.linkLegend.entityMarks ?? [] as mark (mark.kind)}
+                      <li class="st-diagramSceneFigure-legendItem" data-legend-mark={mark.kind}>
+                        <svg class="st-diagramSceneFigure-legendSwatch" viewBox={`0 0 ${scene.linkLegend.swatchWidth} ${scene.linkLegend.swatchHeight}`} aria-hidden="true">
+                          {#if mark.kind === "proposed"}
+                            <rect x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
+                          {:else}
+                            <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
+                            <text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">+</text>
+                          {/if}
+                        </svg>
+                        <span class="st-diagramSceneFigure-legendLabel">{mark.label}</span>
+                      </li>
+                    {/each}
+                  </ul>
+                </details>
+              </aside>
             {/if}
             {#if scene.processLegend !== undefined}
               <aside
@@ -2111,23 +2113,23 @@
     padding: var(--st-diagram-legend-padding);
     position: absolute;
   }
-  details.st-diagramSceneFigure-legend > summary {
+  .st-diagramSceneFigure-legend > details > summary {
     cursor: pointer;
     list-style: none;
     justify-content: space-between;
     margin-bottom: var(--st-diagram-legend-header-gap);
   }
-  details.st-diagramSceneFigure-legend:not([open]) {
+  .st-diagramSceneFigure-legend:has(> details:not([open])) {
     max-inline-size: 44px;
     max-block-size: 44px;
     padding: 0;
   }
-  details.st-diagramSceneFigure-legend:not([open]) > summary {
+  .st-diagramSceneFigure-legend > details:not([open]) > summary {
     block-size: 100%;
     justify-content: center;
     border: 0;
   }
-  details.st-diagramSceneFigure-legend:not([open]) > summary > span { display: none; }
+  .st-diagramSceneFigure-legend > details:not([open]) > summary > span { display: none; }
   .st-diagramSceneFigure-legendKey { gap: var(--st-spacing-2, 8px); }
   .st-diagramSceneFigure-legendKeySwatch {
     border: var(--st-component-diagramScene-labelBorderWidth, 1px) solid var(--st-semantic-border-default, #94a3b8);

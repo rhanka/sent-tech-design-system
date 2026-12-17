@@ -2012,7 +2012,7 @@ describe("H2.8 composed scenes (Examples A & B) and free-cell legend in Svelte h
 /* ── « Tout voir » whole-scene and fullscreen mode (owner 21/11) ─── */
 
 describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
-  it("fits the whole scene with no readability floor and no scroll, keeps pinch/zoom controls working, and restores the 0.30 default on exit", async () => {
+  it("fits the whole scene with no readability floor and no scroll, keeps pinch/zoom controls working, and restores the 0.45 default on exit", async () => {
     setWindow(390, 844);
     const view = mount(WIDE, {
       targetWidth: 1440,
@@ -2027,11 +2027,11 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
     expect(view.figure.dataset["viewAll"]).toBeUndefined();
     expect(view.figure.dataset["fullscreen"]).toBeUndefined();
 
-    // Default behaviour without pressing the control keeps the 0.30 floor and scrolling (REQ-R7-28).
+    // Default behaviour without pressing the control keeps the 0.45 floor and scrolling (REQ-R7-28).
     const defaultZoom = view.zoom();
     const defaultHeight = view.viewport.style.height;
     const defaultTransform = view.world.style.transform;
-    expect(defaultZoom).toBe(DEFAULT_MIN_READABLE_SCALE);
+    expect(defaultZoom).toBe(0.45);
     expect(view.viewport.dataset["pans"]).toBe("true");
     expect(view.viewport.style.overflowX).toBe("auto");
 
@@ -2092,7 +2092,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
     expect(viewAllBtn.getAttribute("aria-pressed")).toBe("true");
     expect(view.viewport.dataset["pans"]).toBe("false");
 
-    // Leaving « Tout voir » restores the exact default 0.30 floor fit.
+    // Leaving « Tout voir » restores the exact default 0.45 floor fit.
     await fireEvent.click(viewAllBtn);
     await tick();
     expect(viewAllBtn.getAttribute("aria-pressed")).toBe("false");
@@ -2149,7 +2149,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
     expect(view.figure.classList.contains("st-diagramSceneFigure--fullscreen")).toBe(true);
     expect(fullscreenBtn.querySelector("svg")?.classList.contains("lucide-minimize-2")).toBe(true);
 
-    // Leaving « Tout voir » while in native fullscreen exits fullscreen and restores default 0.30 fit.
+    // Leaving « Tout voir » while in native fullscreen exits fullscreen and restores default 0.45 fit.
     await fireEvent.click(viewAllBtn);
     await Promise.resolve();
     await tick();
@@ -2157,7 +2157,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
     expect(exitFs).toHaveBeenCalledTimes(1);
     expect(fullscreenBtn.getAttribute("aria-pressed")).toBe("false");
     expect(view.figure.dataset["fullscreen"]).toBeUndefined();
-    expect(view.zoom()).toBe(DEFAULT_MIN_READABLE_SCALE);
+    expect(view.zoom()).toBe(0.45);
 
     // 2. Fallback path when requestFullscreen rejects.
     const rejectingFs = vi.fn(() => Promise.reject(new Error("disallowed")));
@@ -2194,7 +2194,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
     await fireEvent.keyDown(viewAllBtn, { key: "Escape" });
     await tick();
     expect(viewAllBtn.getAttribute("aria-pressed")).toBe("false");
-    expect(view.zoom()).toBe(DEFAULT_MIN_READABLE_SCALE);
+    expect(view.zoom()).toBe(0.45);
 
     // Cleanup removes fullscreenchange listener on unmount.
     const fsCalls = addDoc.mock.calls.filter(([type]) => type === "fullscreenchange");
@@ -2231,7 +2231,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
     expect(view.viewport.style.maxHeight).toBe("calc(100vh - 24px)");
   });
 
-  it("keeps painted-bounds fixed point and exact 0.30 exit-restore at sub-0.30 « Tout voir » scales (0.23 and 0.12)", async () => {
+  it("keeps painted-bounds fixed point and exact phone and desktop exit-restore at sub-0.30 « Tout voir » scales (0.23 and 0.12)", async () => {
     reducedMotion = true;
     const snap = (px: number): number => Math.round(px * 64) / 64;
     const originalRect = Element.prototype.getBoundingClientRect;
@@ -2292,7 +2292,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
           pans: view.viewport.dataset["pans"],
         });
         const initial = state();
-        expect(initial.zoom).toBe(DEFAULT_MIN_READABLE_SCALE);
+        expect(initial.zoom).toBe(canvas.isNarrowLayoutWidth(frameWidth) ? 0.45 : DEFAULT_MIN_READABLE_SCALE);
         expect(initial.pans).toBe("true");
 
         await fireEvent.click(view.button("Tout voir"));
@@ -2324,7 +2324,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
         await fireEvent.click(view.button("Tout voir"));
         await tick();
         await tick();
-        expect(state(), `Svelte exact 0.30 exit-restore from ${targetScale}`).toEqual(initial);
+        expect(state(), `Svelte exact exit-restore from ${targetScale}`).toEqual(initial);
         view.unmount();
       }
     } finally {

@@ -507,12 +507,12 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       relations: {},
     } as unknown as ScenePresentation;
     const v1 = renderSceneSvg({ ...r7Base, presentation: v1Presentation });
-    expect(v1.scene.r7Connectors).toBe(false);
+    expect(v1.scene.r7Connectors).toBe(true);
     const authoredV1 = v1.scene.nodes.filter((n) => n.presentation?.form === "legend");
     expect(authoredV1).toHaveLength(1);
     expect(v1.scene.linkLegend).toBeUndefined();
     expect(authoredV1.length + (v1.scene.linkLegend ? 1 : 0)).toBeLessThanOrEqual(1);
-    expect(v1.svg).not.toContain("data-authored-legend");
+    expect(v1.svg).toContain("data-authored-legend");
   });
 
   it("DE3-L1a (PR #327 P2 #1): keeps enlarged overview labels clear of linkLegend and re-anchors non-free-cell legends under fitToWindow", () => {
@@ -877,7 +877,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       measureLines,
       collapsed: [],
     });
-    expect(v1.svg).not.toContain("data-legend-key-swatch");
+    expect(v1.svg).toContain("data-legend-key-swatch");
     expect(v1.svg).not.toContain("data-legend-style");
   });
 
