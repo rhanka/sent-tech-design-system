@@ -10,7 +10,9 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
-    "rootDir": ".",
+    // The no-emit tests share diagram-core/tests/ontology-seed.ts. The
+    // production build keeps its own root restricted to src.
+    "rootDir": "..",
     // Tests read the package's own sources from disk to scan them, so they need
     // node builtins; `src` still compiles with `types: []` under tsconfig.json,
     // which is what keeps the shipped modules free of node and DOM.
