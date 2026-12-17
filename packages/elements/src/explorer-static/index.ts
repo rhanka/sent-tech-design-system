@@ -2,6 +2,7 @@
 import { controller } from "./controller.js";
 import { createHash } from "node:crypto";
 import { prepareLineage } from "@sentropic/diagram-canvas/diagram-render";
+import type { ExplorerGapManifest } from "@sentropic/diagram-core";
 import { readLineage } from "./read.js";
 import { disclosure, esc, reading, record } from "./html.js";
 import { stylesheet } from "./style.js";
@@ -10,7 +11,20 @@ export { renderHoverCard } from "./html.js";
 export interface ExplorerOptions {
   scope?: string;
   gaps?: unknown;
+  gapManifest?: ExplorerGapManifest;
+  format?: "m1";
   operator?: boolean;
+}
+// Map keys and unknown properties may contain opaque IDs or untrusted text.
+function displayPath(path: string) {
+  const parts = path.split("/");
+  const safe = [""];
+  for (const part of parts.slice(1)) {
+    if (!/^(?:entities|lineage|lanes|bands|links|attributes|provenance|slideRefs|workbookRefs|href|hover|erd|views|gaps|items|contract|\d+)$/.test(part)) break;
+    safe.push(part);
+    if (part === "hover") break;
+  }
+  return safe.join("/") || "/";
 }
 function scopeOf(scope = "lineage") {
   if (!/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(scope)) throw new Error("Invalid explorer scope");
@@ -18,8 +32,8 @@ function scopeOf(scope = "lineage") {
 }
 const hash = (data: string) => createHash("sha256").update(data).digest("hex");
 
-export function renderEntityCard(document: unknown, entityId: string, options: { scope?: string; rail?: boolean } = {}) {
-  const model = readLineage(document, undefined, true);
+export function renderEntityCard(document: unknown, entityId: string, options: ExplorerOptions & { rail?: boolean } = {}) {
+  const model = readLineage(document,options.gaps,true,options.gapManifest);
   const entity = model.records.find(e => e.id === entityId);
   if (!entity) return { html: "<p>Entity unavailable</p>", diagnostics: model.warnings };
   const scope = scopeOf(options.scope);
@@ -34,13 +48,13 @@ export function renderEntityCard(document: unknown, entityId: string, options: {
 
 export function prepareExplorer(document: unknown, options: ExplorerOptions = {}) {
   const scope = scopeOf(options.scope);
-  const model = readLineage(document,options.gaps);
+  const model = readLineage(document,options.gaps,false,options.gapManifest);
   const { title, columns, links, records, warnings } = model;
   const drawing = prepareLineage(columns,links.map(l => l.direct),scope);
   for (const i of drawing.omitted)
-    warnings.push({ path: links[i]!.here, message: "Route unavailable. See the link ledger." });
+    warnings.push({ code:"route-unavailable", severity:"warning", source:"presentation", path: links[i]!.here, message: "Route unavailable. See the link ledger." });
   const { svg, geometry, width, height } = drawing;
-  const css = stylesheet(scope,width,height,columns.length);
+  const css = stylesheet(scope,width,height,columns.length,!!model.manifest.contract);
   const revision = hash(scope + geometry + JSON.stringify(records.map(r => r.label)));
   const policy = "connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; " +
     "worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src-attr 'none'; " +
@@ -62,7 +76,7 @@ Try Read, Magnify and Fit. Follow links 1, 2 and 4 and open a source. Repeat by 
 Record the file digest, size, browser, host, date, status changes and errors locally.</p></details>` : "";
     const { levels, size, index, ledger, full } = reading(model,scope,anchors,enhanced,options.operator);
     const diagnostics = warnings.length ? `<details class="warnings"><summary>Warnings (${warnings.length})</summary><ol>${warnings.map(w =>
-      `<li>${esc(w.path)} · ${esc(w.message)}</li>`).join("")}</ol></details>` : "";
+      `<li>${esc(displayPath(w.path))} · ${esc(w.message)}</li>`).join("")}</ol></details>` : "";
     const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${enhanced ? '' : "default-src 'none'; "}${policy}">
@@ -83,5 +97,5 @@ ${ledger}${full}${diagnostics}
 ${scripts}</main></body></html>`;
     return { html, svg: drawingSvg, css, ledger, js, data, mode, sha256: hash(html) };
   }
-  return { render, svg, geometry, warnings, revision, svgSha256: hash(svg), geometrySha256: hash(geometry) };
+  return { render, svg, geometry, warnings, diagnostics:warnings, manifest:model.manifest, revision, svgSha256: hash(svg), geometrySha256: hash(geometry) };
 }

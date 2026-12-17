@@ -2,17 +2,21 @@ import {
   looksLikeExplorerId, trimHoverPayload, validateHoverPayload,
   type EntityCardBadge, type EntityCardInputRow, type HoverPayload,
 } from "@sentropic/diagram-canvas";
-import { lineageLinkPaint, type DirectLink, type LineageColumn } from "@sentropic/diagram-canvas/diagram-render";
+import {
+  convertOntologyExplorer, joinExplorerGaps, ONTOLOGY_EXPLORER_SHA256,
+  type ExplorerCode, type ExplorerDiagnostic, type NormalizedExplorerAttribute,
+  type NormalizedExplorerEntity, type NormalizedExplorerLineage,
+} from "@sentropic/diagram-core";
+import { lineageCoverage, lineageLinkPaint, type DirectLink, type LineageColumn } from "@sentropic/diagram-canvas/diagram-render";
 
 type Row = Record<string, unknown>;
 const object = (v: unknown): v is Row => !!v && typeof v === "object" && !Array.isArray(v);
 const list = (v: unknown): unknown[] => Array.isArray(v) ? v : [];
 const valid = (v: unknown): v is string => typeof v === "string" && !/[\p{Cs}\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/u.test(v);
 const text = (v: unknown) => valid(v) ? v : "";
-const id = (v: unknown) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(text(v)) ? text(v) : "";
 const closed = (v: Row, keys: string) => Object.keys(v).every(k => keys.split(" ").includes(k));
 
-export interface Warning { path: string; message: string }
+export type Warning = ExplorerDiagnostic;
 type Warn = (path: string, message: string) => void;
 
 export function readHover(v: unknown, warn: Warn, path = "/hover"): HoverPayload | undefined {
@@ -35,17 +39,18 @@ export function readHover(v: unknown, warn: Warn, path = "/hover"): HoverPayload
   warn(path, "Description omitted. Supply valid display text and up to 12 properties.");
 }
 
-function sources(v: Row, warn: Warn, path: string) {
-  return ["provenance","slideRefs","workbookRefs"].flatMap(key => list(v[key]).flatMap((ref,i) => {
-    const here = path + "/" + key + "/" + i;
-    if (!object(ref) || !text(ref.label)) { warn(here, "Supply a source label."); return []; }
-    if (ref.href !== undefined) {
-      const href = text(ref.href);
-      const url = /^https?:\/\/[^/]/.test(href) && !/[\s\\\p{Cc}]/u.test(href) && URL.canParse(href) ? new URL(href) : null;
-      if (!url || url.username || url.password) warn(here + "/href", "Link blocked. Supply a valid source address.");
+type WarnAt = (code: ExplorerCode, path: string, message: string) => void;
+type Sources = Pick<NormalizedExplorerEntity,"provenance"|"slideRefs"|"workbookRefs">;
+function sources(v: Sources, warn: WarnAt, path: string, original: (path:string) => string) {
+  return (["provenance","slideRefs","workbookRefs"] as const).flatMap(key => (v[key] ?? []).map((ref,i) => {
+    const href = ref.href;
+    if (href && !href.startsWith("#")) {
+      const url = URL.canParse(href) ? new URL(href) : null;
+      if (!url || url.username || url.password)
+        warn("link-blocked",original(path+"/"+key+"/"+i)+"/href","Link blocked. Supply a valid source address.");
     }
-    // The offline reader never emits source URLs, even for allowed schemes.
-    return [[ref.label,ref.locator,ref.anchor,ref.detail].map(text).filter(Boolean).join(" · ")];
+    return [ref.label, "locator" in ref && ref.locator, "anchor" in ref && ref.anchor,
+      "detail" in ref && ref.detail].filter(Boolean).join(" · ");
   }));
 }
 
@@ -53,25 +58,20 @@ interface Field {
   id: string; name: string; type: string; detail: string; badges: EntityCardBadge[];
   group: boolean; depth: number; count: number;
 }
-function fields(input: unknown, warn: Warn, path: string) {
+function fields(input: NormalizedExplorerAttribute[], warn: WarnAt, path: string, original: (path:string) => string) {
   const rows: Field[] = [];
-  const seen = new Set<string>();
-  function walk(items: unknown, base: string, depth: number) {
-    list(items).forEach((v,i) => {
+  function walk(items: NormalizedExplorerAttribute[], base: string, depth: number) {
+    items.forEach((v,i) => {
       const here = base + "/" + i;
-      if (!object(v) || !id(v.id) || seen.has(id(v.id)) || !text(v.name)) {
-        warn(here, "Field omitted. Supply a unique field and name."); return;
-      }
-      seen.add(id(v.id));
       const group = v.kind === "group";
       if ((group && depth) || (!group && v.attributes !== undefined))
-        warn(here, "Nested fields are flattened. See the complete table.");
+        warn("group-depth",original(here), "Nested fields are flattened. See the complete table.");
       const badges: EntityCardBadge[] = [];
       if (v.pk === true) badges.push("PK");
       if (object(v.fk)) badges.push("FK");
       if (v.uk === true) badges.push("UK");
       if (v.nullable === false) badges.push("NN");
-      const field = { id: id(v.id), name: text(v.name), type: text(v.dataType), badges, group, depth,
+      const field = { id: v.id, name: text(v.name), type: text(v.dataType), badges, group, depth,
         detail: [text(v.detail), v.mandatory === true ? "Mandatory" : ""].filter(Boolean).join(" · "), count: 0 };
       rows.push(field);
       const start = rows.length;
@@ -101,55 +101,45 @@ function cardRows(fields: Field[]): EntityCardInputRow[] {
   return rows;
 }
 
-/** M1 only reads the expanded flat lineage subset of section 4.6. Never accept input geometry. */
-export function readLineage(input: unknown, gaps?: unknown, standalone = false) {
-  const warnings: Warning[] = [];
-  const warn: Warn = (path, message) => { warnings.push({ path, message }); };
-  const ok = object(input) && input.$contract === "ontology-explorer@1" && id(input.id) &&
-    text(input.title) && Array.isArray(input.entities);
-  const doc: Row = ok ? input : {};
-  if (!ok) warn("/", "Cannot read document. Supply ontology-explorer@1, an ID, title and entities.");
-  const lineage = object(doc.lineage) ? doc.lineage : {};
-  if ((!standalone || doc.lineage !== undefined) &&
-      (!list(lineage.lanes).length || !Array.isArray(lineage.bands) || !Array.isArray(lineage.links)))
-    warn("/lineage", "Supply levels, bands and links for a lineage drawing.");
-  if (!closed(lineage,"lanes bands links") || doc.geometry || list(object(doc.erd) && doc.erd.views).some(v => object(v) && v.geometry))
-    warn("/lineage", "Custom geometry is unsupported. Read the expanded records below.");
+/** Project the normalized contract onto the explicit m1 drawing format. */
+export function readLineage(input: unknown, gaps?: unknown, standalone = false, gapManifest?: unknown) {
+  const converted = convertOntologyExplorer(input,{recover:true});
+  const { document:doc, diagnostics:warnings, sourcePaths } = converted;
+  const original = (path: string) => sourcePaths[path] ?? path;
+  const warn: WarnAt = (code,path,message) => warnings.push({code,path,message,severity:"warning",source:"presentation"});
+  const lineage: NormalizedExplorerLineage = doc?.lineage ?? {lanes:[],bands:[],links:[]};
+  if (!standalone && !doc?.lineage) warn("missing-lineage","/lineage","Supply levels, bands and links for a lineage drawing.");
+  if (doc?.erd?.views.some(v => v.geometry))
+    warn("unsupported-layout","/erd/views","Custom geometry is unsupported. Read the expanded records below.");
 
-  function unique(items: unknown, path: string, label = true) {
-    const seen = new Set<string>();
-    return list(items).flatMap((v,i) => {
-      const here = path + "/" + i;
-      if (!object(v) || !id(v.id) || seen.has(id(v.id)) || (label && !text(v.label).trim())) {
-        warn(here, "Row omitted. Supply a unique identifier and required label."); return [];
-      }
-      seen.add(id(v.id));
-      return [{ v, here, key: id(v.id), label: text(v.label) }];
-    });
-  }
-  const lanes = unique(lineage.lanes,"/lineage/lanes");
+  // The M1 in-memory attachment is never a fallback for a rejected stored pair.
+  const legacy = gapManifest === undefined && object(gaps) && Object.hasOwn(gaps,"items") && closed(gaps,"version items");
+  const joined = gaps !== undefined && !legacy ? joinExplorerGaps(converted,gaps,gapManifest) : undefined;
+  if (joined) warnings.push(...joined.diagnostics);
+  const manifest = { format:"m1", schemaSha256:ONTOLOGY_EXPLORER_SHA256, documentSha256:converted.documentSha256,
+    ...(joined?.manifest ? {contract:joined.manifest.contract} : {}) };
+  const lanes = lineage.lanes.map(v => ({key:v.id,label:v.label}));
   const ranks = new Map(lanes.map((l,i) => [l.key,i]));
-  const bands = unique(lineage.bands,"/lineage/bands").map(b => {
-    const rank = ranks.get(id(b.v.laneId));
-    if (rank === undefined || b.v.parentBandId !== undefined || b.v.defaultCollapsed)
-      warn(b.here, "Only expanded flat bands are supported. Check level ownership.");
-    return { ...b, rank };
+  const bands = lineage.bands.map((v,i) => {
+    if (v.parentBandId !== undefined || v.defaultCollapsed)
+      warn("unsupported-band",original("/lineage/bands/"+i),"Only expanded flat bands are supported. Check level ownership.");
+    return { key:v.id, label:v.label, rank:ranks.get(v.laneId) };
   });
   const byBand = new Map(bands.map(b => [b.key,b]));
-  const hover = object(doc.hover) ? doc.hover : {};
-  const records = unique(doc.entities,"/entities").map(({ v, here, key, label },i) => {
-    const band = byBand.get(id(v.bandId));
-    const lane = ranks.get(id(v.laneId));
-    const rank = v.bandId === undefined ? lane : v.laneId === undefined || lane === band?.rank ? band?.rank : undefined;
-    if (rank === undefined && doc.lineage) warn(here, "Ungrouped entity. Check the level and band.");
-    if (v.parentId || v.geometry || v.x !== undefined || v.y !== undefined)
-      warn(here, "Nested entities and coordinates are unsupported. See the flat record.");
-    const rows = fields(v.attributes, warn, here);
-    return { id: key, key: "e"+i, label, rank, level: lanes[rank ?? -1]?.label ?? "Ungrouped", band,
-      detail: text(v.detail), fields: rows, kind: text(v.kindLabel), sources: sources(v,warn,here),
-      properties: list(v.properties).filter(object).map(p => ({ label: text(p.label), value: text(p.value) })),
-      hover: readHover(hover["lineage:entity:"+key], warn, here+"/description"),
-      input: { title: label, kindLabel: text(v.kindLabel), rows: cardRows(rows) } };
+  const records = converted.inspector.map(({entity:v,laneId},i) => {
+    const base = "/entities/"+i;
+    const band = v.bandId ? byBand.get(v.bandId) : undefined;
+    const rank = laneId ? ranks.get(laneId) : undefined;
+    if (v.parentId) warn("unsupported-layout",original(base),"Nested entities are unsupported. See the flat record.");
+    const rows = fields(v.attributes,warn,base,original);
+    const target = "lineage:entity:"+v.id;
+    const declarations = joined?.entities[v.id] ?? [];
+    return { id:v.id, key:"e"+i, label:v.label, rank, level:lanes[rank ?? -1]?.label ?? "Ungrouped", band,
+      detail:v.detail ?? "", fields:rows, kind:v.kindLabel ?? "", sources:sources(v,warn,base,original),
+      properties:v.properties ?? [], declarations, coverage:lineageCoverage(declarations),
+      hover:readHover(doc?.hover?.[target], (path,message) =>
+        warn(message.startsWith("Description exceeds") ? "hover-trimmed" : "hover-invalid",path,message),"/hover/"+target),
+      input:{title:v.label,kindLabel:v.kindLabel ?? "",rows:cardRows(rows)} };
   });
   const byId = new Map(records.map(e => [e.id,e]));
   const columns: LineageColumn[] = lanes.map(({ label },rank) => {
@@ -159,51 +149,48 @@ export function readLineage(input: unknown, gaps?: unknown, standalone = false) 
     if (cards.length || !groups.length) groups.push({ label: "Ungrouped", cards });
     return { label, groups };
   });
-  const links = unique(lineage.links,"/lineage/links",false).map(({ v,here,key,label }) => {
-    const from = byId.get(id(v.fromId)), to = byId.get(id(v.toId));
+  const links = lineage.links.map((v,i) => {
+    const base = "/lineage/links/"+i;
+    const here = original(base);
+    const from = byId.get(v.fromId), to = byId.get(v.toId);
     const resolved = from?.rank !== undefined && to?.rank !== undefined;
-    if (!resolved) warn(here,"Unresolved link. Check both entities and levels.");
+    if (from && to && !resolved) warn("dangling-end",here,"Unresolved link. Check both entities and levels.");
     const distance = resolved ? Math.abs(from.rank! - to.rank!) : 0;
-    const match = text(v.match ?? "unclassified");
-    const family = text(v.family);
-    const validMatch = ["partial","candidate","conditional","interpreted","exact","unclassified"].includes(match);
-    const validFamily = ["attribute","concept","data-model","flow","same-as"].includes(family);
-    if (!validMatch || (v.family !== undefined && !validFamily) || (v.toRemove !== undefined && typeof v.toRemove !== "boolean"))
-      warn(here,"Check the link family, match and review flag.");
-    const direct: DirectLink = { from: from?.key ?? "", to: to?.key ?? "", flow: family === "flow",
-      remove: v.toRemove === true, match: validMatch ? match as DirectLink["match"] : "unclassified", gaps: [] };
-    const paint = lineageLinkPaint(distance,direct.match);
+    const declarations = joined?.links[v.id] ?? [];
+    const direct: DirectLink = {from:from?.key ?? "",to:to?.key ?? "",flow:v.family === "flow",
+      remove:v.toRemove,match:v.match,gaps:[],coverage:lineageCoverage(declarations)};
+    const paint = lineageLinkPaint(distance,declarations.some(g => g.status === "partial") ? "partial" : direct.match);
     const status = !resolved ? "Unresolved" : from === to ? "self" : paint.distance +
       (distance > 1 ? " ("+(distance-1)+" intervening)" : "");
     function field(e: typeof from, ref: unknown) {
       if (ref === undefined) return "";
-      warn(here,"Field links use card endpoints. Check the field in the record.");
+      warn("field-dock",here,"Field links use card endpoints. Check the field in the record.");
       return e?.fields.find(f => f.id === ref)?.name ?? "Unresolved field";
     }
-    return { here, key, label, direct, from, to, status, paint, family: validFamily ? family : "family unspecified",
+    return { here, key:v.id, label:v.label ?? "", direct, from, to, status, paint, declarations, family:v.family ?? "family unspecified",
       fromField: field(from,v.fromAttributeId), toField: field(to,v.toAttributeId),
-      sources: sources(v,warn,here), omissions: new Map<number,string>() };
+      sources: sources(v,warn,base,original), omissions: new Map<number,string>() };
   });
-  if (gaps !== undefined) {
-    if (!object(gaps) || !closed(gaps,"version items") || gaps.version !== "1.0" || !Array.isArray(gaps.items))
-      warn("/gaps","Supply a version 1.0 gap list.");
+  if (legacy) {
+    if (gaps.version !== "1.0" || !Array.isArray(gaps.items))
+      warn("bad-gap","/gaps","Supply a version 1.0 gap list.");
     else list(gaps.items).forEach((item,i) => {
       const path = "/gaps/items/"+i;
       const link = links.find(l => object(item) && l.key === item.linkId);
       const a = link?.from?.rank, b = link?.to?.rank;
       if (!object(item) || !closed(item,"linkId laneIds label") || !link || a === undefined || b === undefined ||
           !text(item.label).trim() || !list(item.laneIds).length) {
-        warn(path,"Check the gap label, link and levels."); return;
+        warn("bad-gap",path,"Check the gap label, link and levels."); return;
       }
       for (const lane of list(item.laneIds)) {
-        const rank = ranks.get(id(lane));
+        const rank = ranks.get(text(lane));
         if (rank === undefined || rank <= Math.min(a,b) || rank >= Math.max(a,b) || link.omissions.has(rank))
-          warn(path,"Declare each intermediate level only once.");
+          warn("bad-gap",path,"Declare each intermediate level only once.");
         else link.omissions.set(rank,text(item.label));
       }
       link.direct.gaps = [...link.omissions.keys()].sort((x,y) => (x-y)*Math.sign(b-a));
     });
   }
-  return { title: text(doc.title) || "Unreadable lineage", warnings, lanes, records, columns, links };
+  return { title: doc?.title || "Unreadable lineage", manifest, warnings, lanes, records, columns, links };
 }
 export type Reader = ReturnType<typeof readLineage>;
