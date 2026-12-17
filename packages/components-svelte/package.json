@@ -102,6 +102,7 @@
     "test": "vitest run src",
     "test:browser": "node tests/browser/frame-layer.browser.test.mjs",
     "test:browser:erd-docs": "node tests/browser/erd-docs.browser.test.mjs",
+    "test:browser:ontology-docs": "node tests/browser/ontology-docs.browser.test.mjs",
     "test:dist": "node --conditions=svelte --test \"tests/packaging/*.test.mjs\"",
     "test:dev-mount": "node tests/packaging/dev-mount.mjs",
     "test:dev-mount:esbuild": "node tests/packaging/dev-mount.mjs --mode esbuild"

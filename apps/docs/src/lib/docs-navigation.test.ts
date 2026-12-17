@@ -71,7 +71,15 @@ describe("docs navigation model", () => {
           name !== "SurveyNav" &&
           name !== "SurveyPrivacyNotice" &&
           name !== "SurveyQuestionCard" &&
-          name !== "SurveyResults"
+          name !== "SurveyResults" &&
+          // Ontology Explorer (design §1) — page de démonstration livrée au lot 1,
+          // entrées catalogue et cartes de contrat livrées avec les adaptateurs :
+          // le générateur d'index exige une parité mesurée que le lot 1 n'a pas.
+          name !== "EntityCard" &&
+          name !== "EntityInspector" &&
+          name !== "ExplorerTree" &&
+          name !== "HoverCard" &&
+          name !== "OntologyExplorerShell"
       )
       .sort();
     const catalogComponents = COMPONENTS.map((component) => component.name).sort();
