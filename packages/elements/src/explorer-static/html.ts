@@ -1,3 +1,5 @@
+import { coverageStyles } from "@sentropic/diagram-canvas/diagram-render";
+import type { ExplorerGap } from "@sentropic/diagram-core";
 import type { HoverPayload } from "@sentropic/diagram-canvas";
 import { readHover, type Reader } from "./read.js";
 
@@ -27,9 +29,19 @@ function sources(items: string[]) {
   return items.length ? `<details open><summary>Sources (${items.length})</summary><ol>${items.map(s =>
     `<li>${esc(s)}</li>`).join("")}</ol></details>` : "";
 }
+function coverage(rows: ExplorerGap[]) {
+  if (!rows.length) return "";
+  return '<div class="coverage"><b>Coverage ('+rows.length+')</b><ol>'+rows.map(gap => {
+    const { glyph, label } = coverageStyles[gap.status];
+    const levels = gap.fromLevel === gap.toLevel ? "Within level "+gap.fromLevel : "Level "+gap.fromLevel+" → "+gap.toLevel;
+    const evidence = [gap.sourceRegistry,gap.sourceRef].filter(Boolean).join(" · ");
+    const detail = [levels,gap.scope,gap.basis,evidence || (gap.status === "source-gap" ? "Source unspecified" : "")];
+    return `<li><strong class="${gap.status}">${glyph} ${label}</strong> · ${esc(detail.filter(Boolean).join(" · "))}</li>`;
+  }).join("")+"</ol></div>";
+}
 function facts(e: RecordRow) {
   return `<p>${esc([e.level,e.band?.label,e.kind,e.detail].filter(Boolean).join(" · "))}</p>` +
-    properties(e.properties) + sources(e.sources);
+    properties(e.properties) + coverage(e.declarations) + sources(e.sources);
 }
 
 export function record(e: RecordRow, prefix: string, back: string, incidents: string) {
@@ -56,14 +68,14 @@ export function reading(model: Reader, scope: string, anchors: boolean, enhanced
   }
   const ledger = `<section class="ledger"><h2>Links (${links.length})</h2><ol>` +
     links.map(l => `<li><span class="swatch ${l.paint.pattern} ${l.paint.distance === "adjacent" ? "near" : ""}"></span>` +
-      `<b>${endpoint(l.from,l.fromField)} → ${endpoint(l.to,l.toField)}</b> ${esc(l.label)}<br>${statement(l)}${sources(l.sources)}</li>`).join("") +
+      `<b>${endpoint(l.from,l.fromField)} → ${endpoint(l.to,l.toField)}</b> ${esc(l.label)}<br>${statement(l)}${coverage(l.declarations)}${sources(l.sources)}</li>`).join("") +
     "</ol></section>";
   function incidents(e: RecordRow, evidence: boolean) {
     return links.map((l,i) => {
       if (l.from !== e && l.to !== e) return "";
       const incoming = l.to === e;
       return `<p>${i+1}. ${incoming ? "From "+endpoint(l.from,l.fromField) : "To "+endpoint(l.to,l.toField)} · ${statement(l)}</p>` +
-        (evidence ? sources(l.sources) : "");
+        coverage(l.declarations) + (evidence ? sources(l.sources) : "");
     }).join("");
   }
   const back = anchors ? jump("levels","Return to levels") : "";
