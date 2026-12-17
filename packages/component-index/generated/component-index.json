@@ -1650,7 +1650,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:39631434548ce5dd57434b67996b5d14348ce7f296c61a1ff3ae1d4efe857030",
+      "digest": "sha256:5c1eb629920e7c06dad388165fed646ebc96b06da8b71aec926de5bb4b32687c",
       "frameworks": [
         "svelte",
         "vue"
@@ -6016,6 +6016,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:799192b8e6deb6ed4e9e5ef861555b469435a13b9122e783b3fcd5e9d70a19db",
-  "sourceCommit": "16de06c32245d51ebb77b05222bc5fc3a7f6b5e4"
+  "registryRevision": "sha256:8c6231fddbeb2429cb08766ff9a94481367db72231f318b35aa9f2fd6bffb222",
+  "sourceCommit": "0ca44f3714a0eb45e71e7aec1219a98161c7c42a"
 }

@@ -41,7 +41,7 @@ export function useDiagramSceneViewport(
     const frameWidth = shallowRef<number>();
     // Responsive card packing leaves authored compositions on their nominal layout.
     const layoutWidth = computed(() => props.targetWidth ?? (props.hints?.composition === undefined
-        && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value) ? frameWidth.value : undefined));
+        && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value, props.document.profileRefs) ? frameWidth.value : undefined));
     const portrait = computed(() => getPortrait?.() === true);
     const narrowLayout = computed(() => portrait.value || getPhone?.() === true);
     const viewWidth = shallowRef<number>();

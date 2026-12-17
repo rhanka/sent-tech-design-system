@@ -88,6 +88,10 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node packages/diagram-canvas/tests/browser/sequence-host.browser.test.mjs
+      - name: ERD paint and narrow frames (Svelte and Vue)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: npm run test:erd-browser -w @sentropic/diagram-canvas
       # archimate@2 Sparx notation paints through the shared diagram-canvas
       # painter in the packed Vapor build (dist built above): jsdom cannot
       # measure painted boxes, so the tab x/y + size witness against the
