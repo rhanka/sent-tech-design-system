@@ -8,18 +8,18 @@ export const sha = s => createHash("sha256").update(s).digest("hex");
 // M1 has exactly one browser program, with no imports, chunks or transform.
 // Independent byte pin closes the policy to *any* new control/data flow,
 // including a changed argument or receiver that still passes the syntax rules.
-const reviewed = "bfd81c6d2bd460cf0a8401aff1011d1de38b7e3d077bbfebc225d927e8eed690";
+const reviewed = "0bbdd17f30c9ad236e057b90c89ea89dbd6ef9988fd69316d0e12d2f03560034";
 const members = new Set(("querySelectorAll querySelector dataset bound revision records length label key " +
   "panel button record textContent set get has size trim parse isArray tip hidden prior id " +
   "removeAttribute setAttribute getAttribute inside dismissed activeElement addEventListener " +
-  "target closest open clientWidth focus getClientRects checked pointerType version").split(" "));
+  "target closest open focus pointerType version ctrlKey metaKey shiftKey altKey preventDefault").split(" "));
 const calls = new Set(("document.querySelectorAll root.querySelector root.querySelectorAll JSON.parse Array.isArray " +
   "row.label.trim records.has records.set records.get panel.querySelector active.button.setAttribute " +
   "active.button.removeAttribute item.button.setAttribute root.addEventListener event.target.closest " +
-  "back.focus back.addEventListener current.button.getClientRects current.button.focus button.closest " +
+  "back.focus back.addEventListener origin.focus event.preventDefault button.closest " +
   "trigger.querySelector button.getAttribute trigger.addEventListener button.addEventListener").split(" "));
 const globals = new Set(["document","JSON","Map","Array","Error","undefined","setTimeout","clearTimeout"]);
-const mutable = new Set(["bound","panel","button","tip","prior","inside","dismissed","textContent","open","hidden","checked"]);
+const mutable = new Set(["bound","panel","button","tip","prior","inside","dismissed","textContent","open","hidden"]);
 
 export function checkJS(js, file, goal = "script", pin = true) {
   const ast = parse(js, { ecmaVersion: 2022, sourceType: goal });
@@ -95,15 +95,31 @@ export function checkHTML(html, mode, file) {
   const elements = new Set(("html head body meta title style main header h1 h2 h3 footer article nav section aside " +
     "fieldset legend div span summary details label input a button b i strong br dl dt dd ul li ol table caption " +
     "thead tbody tr td th p script svg g rect path text tspan").split(" "));
+  const attr = (node,key) => node.attrs.find(a => a.name === key)?.value;
+  let scope;
+  const targets = new Set();
+  const cards = new Set();
   function visit(n) {
     if (n.tagName) {
       const name = n.tagName;
       const at = file+":"+n.sourceCodeLocation?.startOffset+" "+name;
       assert(elements.has(name),at);
-      if (n.namespaceURI.endsWith("/svg")) assert(["svg","g","rect","path","text","tspan","title"].includes(name),at);
-      for (const {name:key,value} of n.attrs) {
+      if (n.namespaceURI.endsWith("/svg")) assert(["svg","a","g","rect","path","text","tspan","title"].includes(name),at);
+      if (name === "main") scope = attr(n,"id");
+      if (name === "h3" && n.parentNode.tagName === "article") targets.add(attr(n,"id"));
+      const svgLink = name === "a" && n.namespaceURI.endsWith("/svg");
+      if (svgLink) {
+        const key = attr(n,"data-key");
+        const id = scope+"-"+key;
+        assert(scope && /^e[0-9]+$/.test(key) && !cards.has(id),at);
+        assert.equal(attr(n,"href"),"#"+id,at);
+        assert.equal(n.childNodes.length,1,at);
+        assert.equal(attr(n.childNodes[0],"data-entity-card"),"",at);
+        cards.add(id);
+      }
+      for (const {name:key,value,prefix} of n.attrs) {
         assert(!/^(on|src|style|action|formaction|ping|background|data$)/i.test(key),at+" "+key);
-        if (key === "href") assert(mode === "static" && name === "a" && /^#[A-Za-z0-9_-]+$/.test(value),at);
+        if (key === "href") assert(!prefix && (svgLink || mode === "static" && name === "a") && /^#[A-Za-z0-9_-]+$/.test(value),at);
         if (key === "http-equiv") assert.equal(value,"Content-Security-Policy");
         if (n.namespaceURI.endsWith("/svg")) assert(!/url\s*\(|\\/i.test(value),at);
       }
@@ -117,6 +133,7 @@ export function checkHTML(html, mode, file) {
     for (const child of n.childNodes ?? []) visit(child);
   }
   visit(tree);
+  for (const id of cards) assert(targets.has(id),file+" missing card record "+id);
   assert.equal(styles.length,1);
   const css = postcss.parse(styles[0],{from:file});
   css.walkAtRules(rule => assert.equal(rule.name,"media"));

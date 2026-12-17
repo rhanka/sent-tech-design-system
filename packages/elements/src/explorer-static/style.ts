@@ -40,8 +40,13 @@ h3 {font-size:1.12rem}
 fieldset {margin:0;border:0;padding:.5rem 0;min-inline-size:0}
 legend {font-weight:650;padding:0;float:left;margin-right:1rem;line-height:2.5rem}
 input {width:1.5rem;height:1.5rem;accent-color:var(--blue);vertical-align:middle;margin:0}
-summary,label,a,button {cursor:pointer;padding:.5rem;color:var(--blue);font-weight:600}
-a,label {display:inline-block;vertical-align:middle}
+summary,label,a:not(svg a),button {cursor:pointer;padding:.5rem;color:var(--blue);font-weight:600}
+a:not(svg a),label {display:inline-block;vertical-align:middle}
+svg a {cursor:pointer}
+svg a:is(:hover,:focus-visible) [data-entity-card-surface] {stroke:var(--blue);stroke-width:4}
+.inspect {display:flex;flex-wrap:wrap;gap:.5rem;clear:both;position:relative}
+.inspect:has(button:not([hidden])) {margin-top:.6rem}
+[role=tooltip] {position:absolute;z-index:1;left:0;bottom:100%;max-width:100%}
 button {background:var(--paper);font:inherit;border:1px solid;border-radius:.35rem;padding:.4rem .8rem}
 :checked + label {text-decoration:underline;text-underline-offset:.32rem}
 :focus-visible,:target {outline:3px solid var(--blue);outline-offset:2px}
@@ -50,7 +55,8 @@ button {background:var(--paper);font:inherit;border:1px solid;border-radius:.35r
 .scale {clear:both}
 .port {margin:.7rem 0;overflow:auto;border:1px solid var(--line);border-radius:.5rem;max-inline-size:100%;block-size:min(73vh,${height+2}px)}
 .port svg {display:block;max-inline-size:none}
-#${scope}-fit:checked ~ .port svg {inline-size:100%;block-size:100%}
+#${scope}-fit:checked ~ .port {block-size:auto}
+#${scope}-fit:checked ~ .port svg {inline-size:100%;block-size:auto;max-block-size:min(73vh,${height}px)}
 #${scope}-plus:checked ~ .port svg {inline-size:${width*ZOOM_STEP_RATIO}px;block-size:${height*ZOOM_STEP_RATIO}px}
 ${rules.join("\n")}
 .error {color:var(--st-semantic-feedback-error)}
@@ -94,7 +100,7 @@ article {margin-top:1rem}
  .index,.levels,.ledger ol {display:block}
  .port {height:auto;overflow:visible}
  .port svg {width:100%!important;height:auto!important}
- button,input,label,.trigger,.rail,nav,.instructions {display:none!important}
+ button,input,label,.inspect,.trigger,.rail,nav,.instructions {display:none!important}
  tr,h2,h3 {break-inside:avoid}
 }`;
 }

@@ -261,7 +261,13 @@ export function measureEntityCard(
     const fields = isSubtype(row) ? row.rows : 'rows' in row ? [] : [row];
     for (const field of fields) {
       const badge = badgeText(field.badges ?? []);
-      if (badge) keyWidth = Math.max(keyWidth, erdTextWidth(badge, measure) + ENTITY_CARD_GEOMETRY.badgeGap);
+      if (badge) {
+        // The generic 0.6em estimate undercounts uppercase keys (NN) in system fonts.
+        // Reserve a full em per letter on unmeasured lineage cards.
+        const fallback = input.variant === 'lineage' && !measure
+          ? badge.replaceAll('/', '').length * ENTITY_CARD_GEOMETRY.fontSize : 0;
+        keyWidth = Math.max(keyWidth, Math.max(fallback, erdTextWidth(badge, measure)) + ENTITY_CARD_GEOMETRY.badgeGap);
+      }
       if (field.type) widestType = Math.max(widestType, erdTextWidth(field.type, measure));
     }
   }

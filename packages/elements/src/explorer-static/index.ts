@@ -36,7 +36,7 @@ export function prepareExplorer(document: unknown, options: ExplorerOptions = {}
   const scope = scopeOf(options.scope);
   const model = readLineage(document,options.gaps);
   const { title, columns, links, records, warnings } = model;
-  const drawing = prepareLineage(columns,links.map(l => l.direct));
+  const drawing = prepareLineage(columns,links.map(l => l.direct),scope);
   for (const i of drawing.omitted)
     warnings.push({ path: "/lineage/links/"+i, message: "Route unavailable. See the link ledger." });
   const { svg, geometry, width, height } = drawing;
@@ -49,7 +49,7 @@ export function prepareExplorer(document: unknown, options: ExplorerOptions = {}
 <p>Expect JS ready 3. Focus Inspect A, press Escape to dismiss the description, then Enter. Check JS active 1 / Item A.
 Close Entity records and inspect B. Check JS active 2 / Item B and an open rail. B has no description.
 Choose Level 2, All, Read, Magnify and Fit. Follow links 1, 2 and 4 and open a source. Repeat by touch.
-Without scripts expect Static only. Record the file digest, size, browser, host, date, status changes and errors locally.</p></details>` : "";
+Tab through the drawing and select a card. Return to the same card. Without scripts expect Static only and a jump to the full record. Record the file digest, size, browser, host, date, status changes and errors locally.</p></details>` : "";
 
   function render(mode: "static" | "control" | "preview" = "static") {
     const enhanced = mode === "preview";
@@ -59,7 +59,7 @@ Without scripts expect Static only. Record the file digest, size, browser, host,
       .replace(/[<>&\u2028\u2029]/g,c => "\\u"+c.charCodeAt(0).toString(16).padStart(4,"0")) : "";
     const scripts = enhanced ? '<script type="application/json">'+data+'</script><script>'+js+'</script>' : "";
     const anchors = mode === "static";
-    const { levels, size, index, ledger, full, skip } = reading(model,scope,anchors,enhanced,options.operator);
+    const { levels, size, inspect, index, ledger, full, skip } = reading(model,scope,anchors,enhanced,options.operator);
     const diagnostics = warnings.length ? `<details class="warnings"><summary>Warnings (${warnings.length})</summary><ol>${warnings.map(w =>
       `<li>${esc(w.path)} · ${esc(w.message)}</li>`).join("")}</ol></details>` : "";
     const html = `<!doctype html>
@@ -72,6 +72,7 @@ Without scripts expect Static only. Record the file digest, size, browser, host,
 ${instructions}${skip}
 <fieldset id="${scope}-levels" tabindex="-1"><legend>Levels</legend>${levels}
 <fieldset class="scale"><legend>Diagram size</legend>${size}
+${inspect}
 <div class="port" tabindex="0" role="region" aria-label="Scrollable lineage drawing">${svg}</div>
 <div class="legend"><span><i class="swatch near"></i>Adjacent</span><span><i class="swatch"></i>Distant or same level</span>
 <span>Solid · exact or unclassified</span><span><i class="swatch dotted"></i>Partial, candidate or conditional</span>

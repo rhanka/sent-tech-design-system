@@ -8,15 +8,16 @@
     "read.js",
     "style.js"
   ],
+  "compression": "fflate 0.8.3, mtime 0",
   "geometry": {
-    "raw": 4471,
-    "gzip9": 985,
-    "sha256": "37279e3b2189a898ebc58fdb94a1ae853772b9f7d8343e0e16cb1d813897a868"
+    "raw": 4455,
+    "gzip9": 1027,
+    "sha256": "a5aff8e94035c7ade361b44b96b81889db3b297d1e35d3000a7631e05ff8e158"
   },
   "svg": {
-    "raw": 13335,
-    "gzip9": 1815,
-    "sha256": "d86cb018bf8d9a8a3dcda5f9dd4c4a52b97b4553414c1252a05d657c12a91ffc"
+    "raw": 13524,
+    "gzip9": 1948,
+    "sha256": "1179dbd3a62ff22399d14ec49fdc89863e7a71145bccbc7dc0d85875ee6b5d1d"
   },
   "variants": {
     "static": {
@@ -26,9 +27,9 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "css": {
-        "raw": 5394,
-        "gzip9": 1911,
-        "sha256": "877a5d3621b4d83754d270f04ec0dc7b9c1680ba32b713776f7fe1da2af43c6c"
+        "raw": 5832,
+        "gzip9": 2084,
+        "sha256": "2e6f74be7af98dcef92dd8ac1c073ef1761929023f807ca6727af5e4fa8a89ad"
       },
       "data": {
         "raw": 0,
@@ -37,20 +38,20 @@
       },
       "ledger": {
         "raw": 1037,
-        "gzip9": 387,
+        "gzip9": 389,
         "sha256": "26f44d752787cb52a10ff850f2393747193abc9d16649f70cffb68b2537941b0"
       },
       "outer": {
-        "raw": 12952,
-        "gzip9": 2505,
-        "sha256": "dc7664b969c31ba8ca701839c74ea61d7a04595cbce0cbd9f84defc289909da4"
+        "raw": 13051,
+        "gzip9": 2611,
+        "sha256": "9fa36457a851806cb2df95507e8d74e81ce3afa6a4acc0242095990d83464896"
       },
       "html": {
-        "raw": 32718,
-        "gzip9": 6066,
-        "sha256": "610f17fd4ad5b17dcfe095a4d3227c986a90628250f6e54e54050ffc854ace94"
+        "raw": 33444,
+        "gzip9": 6478,
+        "sha256": "ce49f678fb2f7a8e209102f4a616ae10b842a4ab744f3da86ada92ee0053c192"
       },
-      "gzip6": 6273
+      "gzip6": 6484
     },
     "control": {
       "js": {
@@ -59,9 +60,9 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "css": {
-        "raw": 5394,
-        "gzip9": 1911,
-        "sha256": "877a5d3621b4d83754d270f04ec0dc7b9c1680ba32b713776f7fe1da2af43c6c"
+        "raw": 5832,
+        "gzip9": 2084,
+        "sha256": "2e6f74be7af98dcef92dd8ac1c073ef1761929023f807ca6727af5e4fa8a89ad"
       },
       "data": {
         "raw": 0,
@@ -70,53 +71,53 @@
       },
       "ledger": {
         "raw": 829,
-        "gzip9": 355,
+        "gzip9": 357,
         "sha256": "a2765e7d044cd8045fb5a3fafdf463fd9e4216b03d6cb50c8dd5c8a728b45ba6"
       },
       "outer": {
-        "raw": 12178,
-        "gzip9": 2455,
-        "sha256": "b2d30d913765c41b37ca64c5f2e620df1718042cd3caa281f4cc53b14b12f49b"
+        "raw": 12277,
+        "gzip9": 2564,
+        "sha256": "f9df403710cc68cfe62d3ec9089a70d5924fff4d1f5aff17b52bdd743c3310ee"
       },
       "html": {
-        "raw": 31736,
-        "gzip9": 6011,
-        "sha256": "935b83b472f0018589be71ec2792c4157eb01c375e73f4cec82d88c33a47eb04"
+        "raw": 32462,
+        "gzip9": 6433,
+        "sha256": "96646fdfa9f07ecd85a58f502cf31923f1bd27b7db0a287a1a756ddb25827ca9"
       },
-      "gzip6": 6213
+      "gzip6": 6437
     },
     "preview": {
       "js": {
-        "raw": 4380,
-        "gzip9": 1318,
-        "sha256": "bfd81c6d2bd460cf0a8401aff1011d1de38b7e3d077bbfebc225d927e8eed690"
+        "raw": 4416,
+        "gzip9": 1350,
+        "sha256": "0bbdd17f30c9ad236e057b90c89ea89dbd6ef9988fd69316d0e12d2f03560034"
       },
       "css": {
-        "raw": 5394,
-        "gzip9": 1911,
-        "sha256": "877a5d3621b4d83754d270f04ec0dc7b9c1680ba32b713776f7fe1da2af43c6c"
+        "raw": 5832,
+        "gzip9": 2084,
+        "sha256": "2e6f74be7af98dcef92dd8ac1c073ef1761929023f807ca6727af5e4fa8a89ad"
       },
       "data": {
         "raw": 197,
-        "gzip9": 153,
-        "sha256": "ff57a1bc1c3904d2c4ebcbaa7a57ac071993e229cdefe151409e46884ee4328a"
+        "gzip9": 152,
+        "sha256": "a5adbe2bc037c48bf110614a63db5c0f3d91079ccdb6d6f27bb2bfede7579f25"
       },
       "ledger": {
         "raw": 829,
-        "gzip9": 355,
+        "gzip9": 357,
         "sha256": "a2765e7d044cd8045fb5a3fafdf463fd9e4216b03d6cb50c8dd5c8a728b45ba6"
       },
       "outer": {
-        "raw": 12943,
-        "gzip9": 2582,
-        "sha256": "56d4271a30691ad78e83c9955adbcf111087ce45b7b3416511bea1e2e0db1f4c"
+        "raw": 13069,
+        "gzip9": 2696,
+        "sha256": "efdb69c3297f61d6ddf9177fe13544774bc99095f5c1bc3c5c0623bd10810f13"
       },
       "html": {
-        "raw": 37078,
-        "gzip9": 7424,
-        "sha256": "3c6ac0369f0be15c64b8ecb9b5327097a19d26fbfa6698ba35eb264aa57bc9ee"
+        "raw": 37867,
+        "gzip9": 7926,
+        "sha256": "64b0906ba780347f19d24900426031762136f6fdd123c0839a15b08bc1e007c9"
       },
-      "gzip6": 7691
+      "gzip6": 7932
     }
   }
 }

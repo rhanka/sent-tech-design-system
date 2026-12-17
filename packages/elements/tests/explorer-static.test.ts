@@ -70,7 +70,8 @@ describe("static explorer", () => {
     const preview = plan.render("preview");
     expect(plain.html).not.toContain("<script");
     expect(plain.html).toContain('href="#lineage-level-1"');
-    expect(preview.html).not.toContain("href=");
+    expect(preview.html.match(/href="[^"]*"/g)).toEqual(['href="#lineage-e0"','href="#lineage-e1"']);
+    expect(preview.html.replace(plan.svg,"")).not.toContain("href=");
     expect(preview.data).not.toMatch(/[<>&\u2028\u2029]/);
     expect(JSON.parse(preview.data).records[0].label).toBe(label);
     expect(plain.html).toContain(plan.svg);
