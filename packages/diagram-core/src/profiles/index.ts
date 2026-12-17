@@ -10,6 +10,7 @@
 import { embeddedExecutorBindings, type ExecutorProfileBindings } from "../bindings.js";
 import { createProfileRegistry, type Profile, type ProfileRegistry } from "../profile.js";
 import { erdProfile } from "./erd.js";
+import { lineageProfile } from "./lineage.js";
 import { genericProfile } from "./generic.js";
 import { generic2Profile } from "./generic2.js";
 import { processProfile } from "./process.js";
@@ -22,6 +23,7 @@ import { uml2Profile } from "./uml2.js";
 
 export * from "./dataflow.js";
 export * from "./erd.js";
+export * from "./lineage.js";
 export * from "./generic.js";
 export * from "./generic2.js";
 export * from "./process.js";
@@ -55,6 +57,7 @@ export const m3ProfileRegistry: ProfileRegistry = createProfileRegistry([
   archimate2Profile,
   uml2Profile,
   erdProfile,
+  lineageProfile,
   processProfile,
   dataflowProfile,
   sequenceProfile,
@@ -69,6 +72,7 @@ export const allProfilesRegistry: ProfileRegistry = createProfileRegistry([
   archimate2Profile,
   uml2Profile,
   erdProfile,
+  lineageProfile,
   processProfile,
   dataflowProfile,
   sequenceProfile,
@@ -102,6 +106,7 @@ export const shippedExecutorBindings: ExecutorProfileBindings = lazyBindings([
   archimate2Profile,
   uml2Profile,
   erdProfile,
+  lineageProfile,
   processProfile,
   dataflowProfile,
   sequenceProfile,

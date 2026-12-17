@@ -1,6 +1,7 @@
 import { generateExplorerFixture } from "./ontology-seed.js";
 import { expect, it } from "vitest";
 import {
+  retainLineage, shippedExecutorBindings, allProfilesRegistry, validateDocument,
   canonicalBytes, convertOntologyExplorer, digestOfPreimage, explorerLocalId, joinExplorerGaps,
   type WireExplorerDocument, type ExplorerGap,
 } from "../src/index.js";
@@ -216,4 +217,19 @@ it("joins by stable level ID across a hidden layer and tests link spans in displ
   expect(convertOntologyExplorer({ ...tiny, lineage:undefined }).document).toBeUndefined();
   const {lineage,...solo} = tiny;
   expect(bound(solo,[{...row,ref:"10"}]).entities["10"]).toHaveLength(1);
+});
+
+it("validates independent lineage trees and refuses an unbound executor", () => {
+  const entities = [tiny.entities[0],{...tiny.entities[1],parentId:"10"}];
+  const result = retainLineage(convertOntologyExplorer({...tiny,entities}))!;
+  expect(result.diagnostics).toEqual([]);
+  expect(Object.values(result.semantic.relations).map(r=>r.type))
+    .toEqual(["lineage-link","contains","contains","contains","refines"]);
+  const registry = allProfilesRegistry;
+  expect(validateDocument(result.semantic,{registry})).not.toHaveLength(0);
+  expect(validateDocument(result.semantic,{registry,bindings:shippedExecutorBindings})).toEqual([]);
+  const bands = [{...tiny.lineage.bands[0],parentBandId:"10"}];
+  const recovered = convertOntologyExplorer({...tiny,lineage:{...tiny.lineage,bands}});
+  expect(recovered.inspector[0]?.laneId).toBeUndefined();
+  expect(recovered.diagnostics.map(d=>d.code)).toContain("hierarchy-cycle");
 });
