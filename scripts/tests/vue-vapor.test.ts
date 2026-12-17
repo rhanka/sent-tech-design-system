@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it } from 'vitest';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -146,3 +146,31 @@ it('should fail the build lint for a new module and require removal after conver
     expect(lint().status).toBe(0);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+it('should clear the emits no src file derives before emitting, and keep the live ones', () => {
+  const root = mkdtempSync(join(tmpdir(), 'vue-stale-emit-'));
+  try {
+    symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'dir');
+    writeFileSync(join(root, 'package.json'), '{"type":"module"}');
+    writeFileSync(join(root, 'tsconfig.json'), JSON.stringify({ compilerOptions: {
+      target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', strict: true,
+      declaration: true, declarationMap: true, sourceMap: true, outDir: 'dist', rootDir: 'src', skipLibCheck: true,
+    }, include: ['src'] }));
+    mkdirSync(join(root, 'src'), { recursive: true });
+    mkdirSync(join(root, 'dist'), { recursive: true });
+    writeFileSync(join(root, 'src/Widget.vue'), '<script setup lang="ts">defineProps<{label?:string}>();</script><template><div>{{label}}</div></template>');
+    writeFileSync(join(root, 'src/index.ts'), "export { default as Widget } from './Widget.vue';");
+    // What a previous build leaves behind: the emits of a deleted SFC, and the
+    // same file under the pre-Vapor name (`Icon.js` beside `Icon.vue.js`).
+    const stale = ['Removed.vue.js', 'Removed.vue.d.ts', 'Removed.vue.js.map', 'Removed.js', 'Removed.d.ts'];
+    for (const file of stale) writeFileSync(join(root, 'dist', file), 'export const removed = 1;');
+    const build = spawnSync(process.execPath, [resolve('scripts/vue-sfc-build.mjs')], { cwd: root, encoding: 'utf8' });
+    expect(build.status, build.stdout + build.stderr).toBe(0);
+    expect(build.stdout).toContain(`cleared ${stale.length} stale emit(s)`);
+    for (const file of stale) expect(existsSync(join(root, 'dist', file)), file).toBe(false);
+    // The emit of a live SFC is written by the same run, so the clear cannot be
+    // passing by having deleted the tree.
+    expect(readFileSync(join(root, 'dist/Widget.vue.js'), 'utf8')).toContain('Widget');
+    expect(existsSync(join(root, 'dist/vapor/Widget.vue.js'))).toBe(true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}, 15000);
