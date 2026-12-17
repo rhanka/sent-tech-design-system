@@ -1,0 +1,105 @@
+// Run after build, before pack, and on the extracted package in CI.
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
+import { gzipSync as shellGzip } from "fflate";
+import { document, gaps } from "./explorer-example.mjs";
+import { checkJS, checkHTML, sha } from "./explorer-policy.mjs";
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const read = file => readFileSync(file,"utf8");
+const source = read(join(root,"src/explorer-static/controller.ts")).split("`");
+assert.equal(source.length,3);
+checkJS(source[1],"controller.ts");
+const wrap = body => "(function(){"+body+"}());";
+const witness = body => checkJS(wrap(body),"witness","script",false);
+witness('const records = new Map(); records.get("ok"); switch(records.size){case 1: break;}');
+for (const bad of [
+  "const a=window; a[k]", "globalThis?.[k]?.()", "const {parent:p}=window", "parent.postMessage(1)",
+  "const a=document; a.querySelector('x')", "document.location.href='x'", "const a={};a['s'+'rc']=1",
+  "const a={};a.getAttribute('href')", "const a={};a.setAttributeNS(null,'href','x')",
+  "Object.assign(document,{...x})", "Object.defineProperty(document,'src',{})", "const {fetch:f}=globalThis",
+  "fetch.call(null,'x')", "setTimeout('code',1)", "new Worker('x')", "eval('x')", "new Function('x')",
+  "atob('x')", "new Blob()", "import('x')", "if(false){fetch('x')}", "function vendor(){new XMLHttpRequest()}",
+  "const records=new Map();const f=records.get;f('x')", "const a=[];a[0]", "document.write('x')",
+]) assert.throws(() => witness(bad),undefined,bad);
+assert.throws(() => checkJS("const T={};"+wrap("T[k]"),"hoist","script",false));
+
+const caps = { js:8192, gzip:3072, css:16384, html:98304 };
+function limit(n,key) { assert(n <= caps[key],key+" exceeds "+caps[key]); }
+for (const [key,n] of Object.entries(caps)) {
+  limit(n,key);
+  assert.throws(() => limit(n+1,key));
+}
+function bytes(s) {
+  return { raw:Buffer.byteLength(s), gzip9:s ? gzipSync(s,{level:9}).length : 0, sha256:sha(s) };
+}
+const reverse = v => Array.isArray(v) ? v.map(reverse) : v && typeof v === "object"
+  ? Object.fromEntries(Object.entries(v).reverse().map(([k,val]) => [k,reverse(val)])) : v;
+
+async function verify(dir) {
+  const fixture = join(dir,"fixtures/ontology-explorer");
+  const dist = join(dir,"dist/explorer-static");
+  const modules = readdirSync(dist).filter(f => !/\.map$|\.d\.ts$/.test(f)).sort();
+  assert.deepEqual(modules,["controller.js","html.js","index.js","read.js","style.js"]);
+  const { prepareExplorer } = await import(pathToFileURL(join(dist,"index.js")));
+  const plan = prepareExplorer(document,{gaps,operator:true});
+  const second = prepareExplorer(reverse(document),{gaps:reverse(gaps),operator:true});
+  assert.equal(plan.geometry,second.geometry);
+  assert.equal(plan.svg,second.svg);
+  assert.deepEqual(plan.warnings.map(w => w.path),["/entities/0/slideRefs/0/href"]);
+  const manifest = { version:"m1", policy:"preview script authorization inherited from host", modules,
+    geometry:bytes(plan.geometry), svg:bytes(plan.svg), variants:{} };
+  for (const mode of ["static","control","preview"]) {
+    const {html,css,ledger,data,js} = plan.render(mode);
+    checkHTML(html,mode,mode+".html");
+    assert.equal(html.match(/<svg[\s\S]*?<\/svg>/g)?.length,1);
+    assert.equal(html.match(/<svg[\s\S]*?<\/svg>/)?.[0],plan.svg);
+    assert.equal(js,mode === "preview" ? source[1] : "");
+    const outer = [css,ledger,data,js,plan.svg].reduce((s,part) => s.replace(part,""),html);
+    const parts = Object.fromEntries(Object.entries({js,css,data,ledger,outer,html}).map(([k,v]) => [k,bytes(v)]));
+    const gzip6 = shellGzip(Buffer.from(html),{level:6,mtime:0}).length;
+    assert(gzip6 <= 153600 && parts.html.raw < 983040);
+    limit(parts.js.raw,"js"); limit(parts.js.gzip9,"gzip");
+    limit(parts.css.raw,"css"); limit(parts.html.raw,"html");
+    manifest.variants[mode] = { ...parts, gzip6 };
+    if (mode === "preview") {
+      const path = join(fixture,"preview.html");
+      if (process.argv.includes("--write") && dir === root) writeFileSync(path,html);
+      const actual = read(path);
+      checkHTML(actual,mode,path);
+      assert.equal(sha(actual),sha(html),"regenerate operator fixture");
+      assert(Buffer.from(html).equals(readFileSync(path)));
+      for (const bad of ['<script></script>','<a href="#jump">x</a>','<div onclick="x"></div>',
+        '<template></template>','<svg><image/></svg>','<link rel="preload">'])
+        assert.throws(() => checkHTML(html.replace("</main>",bad+"</main>"),mode,"negative"));
+    }
+  }
+  const path = join(fixture,"manifest.json");
+  const content = JSON.stringify(manifest,null,2)+"\n";
+  if (process.argv.includes("--write") && dir === root) writeFileSync(path,content);
+  assert.equal(read(path),content);
+  assert.deepEqual(readdirSync(fixture).sort(),["manifest.json","preview.html"]);
+  console.log(dir,manifest.variants.preview.html);
+}
+
+await verify(root);
+if (!process.argv.includes("--write")) {
+  const browser = join(root,"dist/browser");
+  const core = Object.entries(JSON.parse(read(join(browser,"sri.json"))).files).filter(([,v]) => v.group === "core");
+  assert(core.length && core.reduce((sum,[path]) => sum+bytes(readFileSync(join(browser,path))).gzip9,0) <= 153600);
+}
+if (process.argv.includes("--pack")) {
+  // Keep module resolution relative to this checkout, like an installed consumer.
+  const tmp = mkdtempSync(join(root,".explorer-pack-"));
+  try {
+    const name = execFileSync("npm",["pack","--silent","--pack-destination",tmp],{cwd:root,encoding:"utf8"}).trim().split("\n").at(-1);
+    execFileSync("tar",["-xzf",join(tmp,name),"-C",tmp]);
+    await verify(join(tmp,"package"));
+  } finally {
+    rmSync(tmp,{recursive:true,force:true});
+  }
+}
