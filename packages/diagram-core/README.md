@@ -8,6 +8,44 @@ This package is public as `@sentropic/diagram-core`, at version `0.3.0`.
 Pin the exact version — never a range, never `latest`. Publication is CI-only
 through `.github/workflows/diagram-core-publish.yml` on tags `diagram-core-v<version>`.
 
+## Ontology explorer input
+
+The package exports the draft 2020-12 schemas
+[ontology-explorer-1](schemas/ontology-explorer-1.json) and
+[ontology-gaps-1](schemas/ontology-gaps-1.json) with sibling `.sha256` files.
+Both digests cover the actual canonical UTF-8 bytes. Edit a schema and run
+`npm run ontology:generate -w @sentropic/diagram-core` to regenerate canonical
+files, pins, wire types and normalized types. The test suite checks generation
+and exercises every definition with Ajv and the dependency-free core reader.
+
+`convertOntologyExplorer(input, { maxBytes })` checks plain JSON, the optional
+host byte limit and the closed contract before resolving references. A shape
+failure or unknown major leaves `document` absent. For an offline reading copy,
+`recover: true` retains readable rows and diagnoses omitted fields. A malformed
+root still fails. Input data stays untouched. The converter returns ordered
+entities and lineage, validated ERD data, an ordered inspector, original row
+pointers, the source digest before defaults and structured diagnostics.
+Profile execution belongs to the subsequent lineage and ERD lots.
+
+| Input | Normalization and ownership |
+| --- | --- |
+| Arrays and IDs | Keep authored order and the first valid row per kind and owner. Field IDs are unique across an entity's recursive tree. View-local references require membership. |
+| Entity | Default `abstract` to false and `attributes` to an empty array. An omitted lane inherits its band’s lane for display. Conflicts remain unranked. |
+| Field | Default kind to attribute, PK and UK to false, FK to null and nullable to true. Only a resolved FK produces its badge. Keep key group and ordinal. Mandatory and NN are independent. |
+| Band and link | Default collapse and review to false and match to unclassified. Leave family absent. A skipped level says nothing about coverage. |
+| ERD | Default model level to logical, relationship kind to association, identifying to false and end role to an empty string. Specialisations default to disjoint, incomplete and triangle. |
+| Hover | Use `lineage` or the actual ERD view ID. Ambiguous view or field keys are omitted. The content cap is 2048 canonical UTF-8 bytes. |
+| Diagnostics | Use `code`, `severity`, `source`, an escaped source JSON Pointer and a safe remedy. Treat pointers as data because map keys may contain IDs. |
+
+For a stored companion, persist an independent `ExplorerGapManifest` with the
+source before delivery. Its `documentSha256` covers the exact canonical wire
+document, including inert metadata. Its `contract` copies the producer header.
+`joinExplorerGaps(conversion, companion, manifest)` checks the source revision,
+name, exact v1 semver and SHA-256 of the canonical ordered gaps array. Missing
+or stale bindings yield no declarations. Only unambiguous entity and link IDs
+can receive a gap. A gap ID is an opaque producer content hash. A changed
+status set or field meaning requires a new major.
+
 ## The five objects, and which two live here
 
 | Object | Where it lives |

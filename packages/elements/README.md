@@ -40,9 +40,23 @@ const card = renderEntityCard(document, entityId, { rail: true });
 const description = renderHoverCard(payload);
 ```
 
-Choose a unique scope per instance. The optional `gaps` attachment takes
-`{version:"1.0", items:[{linkId, laneIds, label}]}`. Only explicitly
-declared intermediate levels receive a red break. Open the static archive
+Choose a unique scope per instance. The default and only drawing format is
+`m1`. For a stored companion, pass both `gaps: { contract, gaps }` and the
+independent `gapManifest: { documentSha256, contract }` saved with the source.
+Keep the header outside the closed document. See the
+[synthetic producer](scripts/explorer-companion.mjs) and
+[validation rules](../diagram-core/README.md#ontology-explorer-input).
+The returned `plan.manifest` records the source and schema digests and accepted
+contract. Inspect `plan.diagnostics` for the original source pointers.
+
+Cards group declarations by status. The pane lists every scope, level,
+basis and source. Red breaks indicate uncovered targets, dots indicate
+partial coverage, amber hatching and a question mark identify missing
+evidence, and a neutral dash indicates inapplicability. Same-level gaps stay
+on their owner. Only the trusted, in-memory M1 example uses the older
+`{version:"1.0", items:[{linkId, laneIds, label}]}` option.
+
+Open the static archive
 as a direct document. Its cards link to full records. The script-free
 control and enhanced preview use native level radios and contain no
 hrefs. In both frame variants each card is a focusable SVG button.
