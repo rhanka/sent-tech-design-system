@@ -11,10 +11,8 @@
  *    render: a two-branch diamond stays two-up at 390 px, and only a band that
  *    overflows at the narrowest 16:9 card stacks.
  *
- * Every number the README now states is recomputed here from the layout
- * constants, so prose and renderer cannot drift apart again: a change to the
- * card bounds, the sibling gap or the fit scale fails this file and names the
- * sentence that has to change with it.
+ * Recompute the branch widths from the layout and the retry number from
+ * the measured figure scale. The LR and two-lane examples also use review measurements.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -128,6 +126,24 @@ function fork(): SemanticDocument {
 }
 
 describe("README *Process cards* states what the renderer does", () => {
+  it("reports the painted corner number when the retry lane widens the 320 px diamond", () => {
+    const doc = diamond();
+    const retry = { ...transition("end", "a"), attributes: { kind: enumeration("retry") } };
+    const result = layoutProcess({
+      ...doc,
+      relations: { ...doc.relations, "relation:end.a": retry },
+    }, options(320));
+    expect(result.status).toBe("laid-out");
+    if (result.status !== "laid-out") return;
+    expect(result.fit.width).toBe(336);
+    const section = processCardsSection().replace(/\s+/g, " ");
+    expect(section).toContain(`retry lane widens the diamond to ${String(result.fit.width)} units`);
+    // The r7 figure measurement includes host framing. Layout zoom alone is 320 / 336.
+    const scale = 0.934;
+    const size = PROCESS_BOX_GEOMETRY.numberSize;
+    expect(section).toContain(`${(size * scale).toFixed(1)} px (\`${String(size)} × ${String(scale)}\`)`);
+  });
+
   it("quotes the corner number's real painted size and the scale its 9 px floor needs", () => {
     const section = processCardsSection();
     const numberSize = PROCESS_BOX_GEOMETRY.numberSize;
@@ -167,7 +183,9 @@ describe("README *Process cards* states what the renderer does", () => {
     const gap = PROCESS_LAYOUT_SPACING.siblingGap;
     const band = (width: number, count: number): number => count * width + (count - 1) * gap;
     // The three bands the README quotes, composed from the layout constants.
-    expect(section).toContain(`${String(maxWidth)} + ${String(gap)} + ${String(maxWidth)} = ${String(band(maxWidth, 2))}`);
+    const measured = `${String(maxWidth)} + ${String(gap)} + ${String(maxWidth)} = ${String(band(maxWidth, 2))}`;
+    expect(section).toContain(measured);
+    expect(changelog).toContain(measured);
     expect(section).toContain(`${String(minWidth)} + ${String(gap)} + ${String(minWidth)} = ${String(band(minWidth, 2))}`);
     expect(
       section,
