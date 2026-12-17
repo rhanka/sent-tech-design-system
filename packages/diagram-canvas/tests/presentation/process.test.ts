@@ -145,7 +145,7 @@ describe("presentation/process.ts and renderSceneSvg dispatch (L1c)", () => {
     }
   });
 
-  it("truncates overflowing long titles and subtitles with an ellipsis inside 220px boxes", () => {
+  it("truncates overflowing long titles and subtitles with an ellipsis inside a 16:9 card", () => {
     const base = createDocument({ documentId: documentRef("long-text"), profileRefs: [PROCESS_PROFILE_ID] });
     const doc: SemanticDocument = {
       ...base,
@@ -165,12 +165,13 @@ describe("presentation/process.ts and renderSceneSvg dispatch (L1c)", () => {
     };
     const measurer = cardLineMeasurer();
     const box = measureProcessBox(doc, entityRef("long"), { stepNumber: "1", measureLines: measurer });
-    expect(box.width).toBeLessThanOrEqual(220);
+    expect(box.width).toBe(160);
+    expect(box.height).toBe(90);
     expect(box.titleLines.length).toBeLessThanOrEqual(2);
     expect(box.subtitleLines.length).toBeLessThanOrEqual(1);
     expect(box.titleLines.join(" ")).toContain("…");
     expect(box.subtitleLines[0]).toContain("…");
-    const innerWidth = box.width - 16 * 2 - (20 + 8);
+    const innerWidth = box.width - 16 * 2;
     for (const line of box.titleLines) {
       expect(Array.from(line).length * 14 * 0.56).toBeLessThanOrEqual(innerWidth + 10);
     }

@@ -137,6 +137,56 @@ describe("dataflow@1 flow layout (L4d)", () => {
     const dashed = relations.filter((o) => o.strokeStyle === "dashed");
     expect(dashed.map((o) => String(o.relation)).sort()).toEqual(["relation:orders-doc.mart"]);
   });
+
+  it("keeps a fitting lineage branch band at the phone width, with no card label gutter reserved", () => {
+    const base = createDocument({ documentId: documentRef("lineage-band"), profileRefs: [DATAFLOW_PROFILE_ID] });
+    const node = (id: string, name: string, kind: string): SemanticDocument["entities"][string] => ({
+      id: entityRef(id),
+      profile: DATAFLOW_PROFILE_ID,
+      type: "node",
+      attributes: { name: text(name), kind: enumeration(kind) },
+    });
+    const link = (from: string, to: string): SemanticDocument["relations"][string] => ({
+      id: relationRef(`${from}.${to}`),
+      profile: DATAFLOW_PROFILE_ID,
+      type: "flow",
+      endpoints: [
+        { role: "source", target: entityRef(from) },
+        { role: "target", target: entityRef(to) },
+      ],
+      attributes: {},
+    });
+    const doc: SemanticDocument = {
+      ...base,
+      entities: {
+        "entity:extract": node("extract", "Extraction brute", "source"),
+        "entity:clean": node("clean", "Transformation A1", "transform"),
+        "entity:join": node("join", "Transformation B2", "transform"),
+        "entity:store": node("store", "Entrepôt", "store"),
+      },
+      relations: {
+        "relation:extract.clean": link("extract", "clean"),
+        "relation:extract.join": link("extract", "join"),
+        "relation:clean.store": link("clean", "store"),
+        "relation:join.store": link("join", "store"),
+      },
+    };
+    const result = layoutMeasured(doc, baseOptions(390));
+    expect(result.status).toBe("laid-out");
+    if (result.status !== "laid-out") return;
+    expect(result.fit.direction).toBe("top-to-bottom");
+    const clean = result.view.entityOccurrences["occurrence:e.clean"]!.geometry;
+    const join = result.view.entityOccurrences["occurrence:e.join"]!.geometry;
+    // The band spans 356 px: it fits the 390 px column but leaves less than the
+    // 48 px a 16:9 card would reserve for its route label. A lineage box has no
+    // such gutter, so the two 166 px siblings stay side by side on one band.
+    const band = Math.max(clean.x + clean.width, join.x + join.width) - Math.min(clean.x, join.x);
+    expect(band).toBeGreaterThan(390 - 48);
+    expect(band).toBeLessThanOrEqual(390);
+    expect(clean).toMatchObject({ width: 166, height: 52 });
+    expect(join.y).toBe(clean.y);
+    expect(join.x - (clean.x + clean.width)).toBe(24);
+  });
 });
 
 describe("dataflow@1 SVG shapes (L4d)", () => {

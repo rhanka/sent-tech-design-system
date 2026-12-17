@@ -781,7 +781,9 @@ describe("Focus kit painter loader failure isolation and mixed-profile E2E", () 
   }, 30_000);
 });
 
-describe("Focus kit byte-identical parity against main@73c9cef21 baselines", () => {
+// The process painter supplies process@1 and dataflow@1. Both use the reviewed
+// card branch output at ad2a59240. All other baselines come from main@73c9cef21.
+describe("Focus kit byte-identical parity against the pre-merge baselines", () => {
   const sha256 = (text: string) => `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;
 
   function computeParityDigests() {
@@ -834,15 +836,16 @@ describe("Focus kit byte-identical parity against main@73c9cef21 baselines", () 
     };
   }
 
-  it("matches committed main@73c9cef21 SHA-256 baselines across all dossiers and diagram profiles", () => {
+  it("matches committed SHA-256 baselines across all dossiers and diagram profiles", () => {
     expect(parityBaseline.baselineCommit).toBe("73c9cef21b63f22cfcb0f57e3f5f5faf38df94e2");
     expect(parityBaseline.baselineShortSha).toBe("73c9cef21");
+    expect(parityBaseline.processPainterCommit).toBe("ad2a59240d6551056b40739ef997ed5a6537e3dd");
     const actual = computeParityDigests();
     expect(actual.dossiers).toEqual(parityBaseline.dossiers);
     expect(actual.profiles).toEqual(parityBaseline.profiles);
   }, 30_000);
 
-  it("matches committed main@73c9cef21 baselines when executing the built lazy painter chunks through the bridge", () => {
+  it("matches committed baselines when executing the built lazy painter chunks through the bridge", () => {
     const script = `
       import { createHash } from "node:crypto";
       import { readFileSync } from "node:fs";
