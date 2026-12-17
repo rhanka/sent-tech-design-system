@@ -1,0 +1,198 @@
+{
+  "id": "arch-hinted-narrow",
+  "family": "A-01",
+  "target": "targets/architecture-r7.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture arch-hinted-narrow",
+    "hash": "arch-hinted-narrow",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Trois cartes avec consigne d'empilement",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:arch",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "generic@2"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [
+            {
+              "namespace": "sentropic:ds-layout-hints",
+              "schemaVersion": "2",
+              "scope": {
+                "kind": "document"
+              },
+              "validation": "validated",
+              "contentHash": "fnv1a64:3c797e321269de1b",
+              "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"stage-columns\",\"grids\":{\"root\":{\"stage_columns\":[\"c0\"],\"transverse_bands\":[{\"id\":\"b0\",\"items\":[\"entity:zsvc\"]}],\"cells\":{\"entity:zsvc\":{\"column\":\"c0\"}}}},\"stacks\":{\"entity:zsvc\":{\"axis\":\"column\"}},\"aspect\":\"free\",\"fanIn\":\"separate\",\"fanOut\":\"separate\",\"legend\":\"none\"}"
+            }
+          ],
+          "entities": {
+            "entity:zsvc": {
+              "id": "entity:zsvc",
+              "profile": "generic@2",
+              "type": "container",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Zone de service"
+                }
+              }
+            },
+            "entity:mcp": {
+              "id": "entity:mcp",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "MCP"
+                }
+              }
+            },
+            "entity:cli": {
+              "id": "entity:cli",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "CLI"
+                }
+              }
+            },
+            "entity:eval": {
+              "id": "entity:eval",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Évaluateur"
+                }
+              }
+            }
+          },
+          "relations": {
+            "relation:zsvc.mcp": {
+              "id": "relation:zsvc.mcp",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:zsvc"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:mcp"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:zsvc.cli": {
+              "id": "relation:zsvc.cli",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:zsvc"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:cli"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:zsvc.eval": {
+              "id": "relation:zsvc.eval",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:zsvc"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:eval"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:mcp.eval": {
+              "id": "relation:mcp.eval",
+              "profile": "generic@2",
+              "type": "link",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:mcp"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:eval"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "soumet l'appel"
+                }
+              }
+            },
+            "relation:cli.eval": {
+              "id": "relation:cli.eval",
+              "profile": "generic@2",
+              "type": "link",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:cli"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:eval"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "soumet la commande"
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

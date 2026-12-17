@@ -356,7 +356,7 @@ describe("sequence@1 measured layout and SVG", () => {
     expect(gateway.axisX).toBeGreaterThan(0);
     expect(geometry.rows[0]!.y).toBeGreaterThan(gateway.header.height);
     const svg = renderSequenceSvg(document, geometry);
-    const boxHeight = Number(svg.match(/data-sequence-header="entity:gateway" width="[\d.]+" height="([\d.]+)"/)![1]);
+    const boxHeight = Number(svg.match(/data-sequence-participant="entity:gateway"[^>]*width="[\d.]+" height="([\d.]+)"/)![1]);
     expect(boxHeight).toBe(gateway.header.height);
     for (const line of gateway.lines) expect(svg).toContain(`>${line}<`);
   });
@@ -377,17 +377,16 @@ describe("sequence@1 measured layout and SVG", () => {
       ],
     );
     const svg = renderSequenceSvg(document, sequenceGeometry(document, sequenceMeasure()));
-    const headsOf = (kind: string): readonly string[] => {
+    const partOf = (kind: string, part: "line" | "head"): string => {
       const group = svg.match(new RegExp(`<g data-sequence-message="[^"]*" data-sequence-kind="${kind}">(.*?)</g>`));
       expect(group).not.toBeNull();
-      // The stroke is the first path, the marker head the second.
-      return [...group![1]!.matchAll(/<path d="([^"]*)"([^>]*)\/>/g)].map((match) => `${match[1]}|${match[2]}`);
+      // The stroke and the head are the two connector parts of the message.
+      const path = group![1]!.match(new RegExp(`<path data-connector-part="${part}"[^>]*? d="([^"]*)"([^>]*)\\/>`));
+      expect(path).not.toBeNull();
+      return `${path![1]}|${path![2]}`;
     };
-    const strokeOf = (kind: string): string => {
-      const group = svg.match(new RegExp(`<g data-sequence-message="[^"]*" data-sequence-kind="${kind}">(<path[^>]*/>)`));
-      expect(group).not.toBeNull();
-      return group![1]!;
-    };
+    const headsOf = (kind: string): readonly string[] => [partOf(kind, "head")];
+    const strokeOf = (kind: string): string => partOf(kind, "line");
     const sync = strokeOf("sync");
     const asyncStroke = strokeOf("async");
     const returned = strokeOf("return");
@@ -399,7 +398,7 @@ describe("sequence@1 measured layout and SVG", () => {
     // Two marker families, mirrored from the connector registry: a solid call
     // ends on a filled head, async and return on an open chevron (fill="none").
     for (const kind of ["sync", "async", "return"]) {
-      const [, head] = headsOf(kind);
+      const head = headsOf(kind)[0];
       expect(head).toBeDefined();
       if (kind === "sync") expect(head!).not.toContain('fill="none"');
       else expect(head!).toContain('fill="none"');
@@ -487,7 +486,7 @@ describe("sequence@1 measured layout and SVG", () => {
     const y = row.y + selfLoopDrop(row);
     const base = row.fromX + SEQUENCE_GEOMETRY.markerLength;
     const svg = renderSequenceSvg(document, geometry);
-    expect(svg).toContain(`<path d="M${row.fromX} ${y}L${base} ${y - SEQUENCE_GEOMETRY.markerHalfWidth}L${base} ${y + SEQUENCE_GEOMETRY.markerHalfWidth}Z" fill=`);
+    expect(svg).toContain(`<path data-connector-part="head" data-arrowhead-kind="filled-triangle" d="M${row.fromX} ${y}L${base} ${y - SEQUENCE_GEOMETRY.markerHalfWidth}L${base} ${y + SEQUENCE_GEOMETRY.markerHalfWidth}Z" fill=`);
   });
 
   it("produces byte-identical SVG across repeated renders (determinism)", () => {
@@ -580,7 +579,7 @@ describe("sequence@1 approved reference", () => {
     for (const [theme, resolved] of [[LIGHT, light], [DARK, dark]] as const) {
       const ink = theme["--st-semantic-text-primary"]!;
       expect(resolved).toContain(`color:${ink};fill:currentColor`);
-      expect(resolved).toContain(`<rect data-sequence-header="entity:client" width="168" height="48" rx="6" fill="${theme["--st-semantic-surface-subtle"]}" stroke="${theme["--st-semantic-border-strong"]}" stroke-width="2px"/>`);
+      expect(resolved).toContain(`<rect data-sequence-participant="entity:client" data-sequence-header="entity:client" width="168" height="48" rx="6" fill="${theme["--st-semantic-surface-subtle"]}" stroke="${theme["--st-semantic-border-strong"]}" stroke-width="2px"/>`);
       expect(resolved).toMatch(new RegExp(`data-sequence-lifeline="entity:client" d="[^"]*" fill="none" stroke="${escapeRegExp(theme["--st-semantic-border-subtle"]!)}"`));
       expect(resolved).toMatch(new RegExp(`data-sequence-fragment-kind="alt"><rect [^>]*stroke="${escapeRegExp(theme["--st-semantic-border-strong"]!)}"`));
       expect(resolved).toMatch(new RegExp(`data-sequence-activation="relation:call" [^>]*fill="${escapeRegExp(theme["--st-semantic-surface-subtle"]!)}" stroke="${escapeRegExp(ink)}"`));
@@ -703,7 +702,7 @@ describe("sequence@1 text never leaves its box", () => {
       expect(sequenceTextWidth(line, SEQUENCE_TEXT.headerFontSize, measure) * SEQUENCE_TEXT.headerWeightScale).toBeLessThanOrEqual(inner);
     }
     const svg = renderSequenceSvg(document, geometry);
-    const baselines = [...svg.matchAll(/<text x="84" y="([\d.]+)" text-anchor="middle"[^>]*>N+<\/text>/g)].map((match) => Number(match[1]));
+    const baselines = [...svg.matchAll(/<text data-sequence-participant-label="[^"]*" x="84" y="([\d.]+)" text-anchor="middle"[^>]*>N+<\/text>/g)].map((match) => Number(match[1]));
     expect(baselines).toHaveLength(gateway.lines.length);
     // First line starts below the header's top edge (and so inside the viewBox),
     // last line ends above its bottom edge.
@@ -761,7 +760,7 @@ describe("sequence@1 text never leaves its box", () => {
     expect(right).toBeGreaterThan(headers);
     expect(geometry.width).toBeGreaterThanOrEqual(right);
     const svg = renderSequenceSvg(document, geometry);
-    expect(svg).toContain(`<text x="${start}" y="${row.y - SEQUENCE_TEXT.labelGap}" text-anchor="start"`);
+    expect(svg).toContain(`<text data-sequence-label="relation:retry" x="${start}" y="${row.y - SEQUENCE_TEXT.labelGap}" text-anchor="start"`);
     expect(svg).toContain(`viewBox="0 0 ${geometry.width} ${geometry.height}"`);
   });
 

@@ -1,0 +1,228 @@
+{
+  "id": "dataflow-all-kinds",
+  "family": "A-04",
+  "target": "targets/dataflow.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture dataflow-all-kinds",
+    "hash": "dataflow-all-kinds",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Tous les types de nœuds de flux",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:dataflow",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "dataflow@1"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [],
+          "entities": {
+            "entity:guichet": {
+              "id": "entity:guichet",
+              "profile": "dataflow@1",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Guichet"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "source"
+                }
+              }
+            },
+            "entity:demande": {
+              "id": "entity:demande",
+              "profile": "dataflow@1",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Demande de prêt"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "document"
+                }
+              }
+            },
+            "entity:verif": {
+              "id": "entity:verif",
+              "profile": "dataflow@1",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Vérifier la demande"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "transform"
+                }
+              }
+            },
+            "entity:registre": {
+              "id": "entity:registre",
+              "profile": "dataflow@1",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Registre des outils"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "store"
+                }
+              }
+            },
+            "entity:usager": {
+              "id": "entity:usager",
+              "profile": "dataflow@1",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Usager"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "sink"
+                }
+              }
+            }
+          },
+          "relations": {
+            "relation:guichet.demande": {
+              "id": "relation:guichet.demande",
+              "profile": "dataflow@1",
+              "type": "flow",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:guichet"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:demande"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "dépose"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "stream"
+                }
+              }
+            },
+            "relation:demande.verif": {
+              "id": "relation:demande.verif",
+              "profile": "dataflow@1",
+              "type": "flow",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:demande"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:verif"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "demande"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "batch"
+                }
+              }
+            },
+            "relation:verif.registre": {
+              "id": "relation:verif.registre",
+              "profile": "dataflow@1",
+              "type": "flow",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:verif"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:registre"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "réservation"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "reference"
+                }
+              }
+            },
+            "relation:registre.usager": {
+              "id": "relation:registre.usager",
+              "profile": "dataflow@1",
+              "type": "flow",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:registre"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:usager"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "reçu"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "stream"
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

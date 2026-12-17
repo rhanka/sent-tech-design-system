@@ -45,3 +45,6 @@ packages/compile-kit/reports/worker-rows.json
 
 # Local scratch (Office/LibreOffice round-trip artefacts, debug dumps)
 /tmp/
+# The diagram-reference harness reaches its Chromium profile through this
+# transient symlink (Unix socket path length); it is removed on exit.
+/x

@@ -1,0 +1,505 @@
+{
+  "id": "arch-12-cards-3-zones",
+  "family": "A-01",
+  "target": "targets/architecture-r7.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture arch-12-cards-3-zones",
+    "hash": "arch-12-cards-3-zones",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Douze cartes en trois zones",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:arch",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "generic@2"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [
+            {
+              "namespace": "sentropic:diagram-presentation",
+              "schemaVersion": "2",
+              "scope": {
+                "kind": "document"
+              },
+              "validation": "validated",
+              "contentHash": "fnv1a64:6644f1ea30ee6fc4",
+              "source": "{\"align\":\"left\",\"entities\":{\"entity:c0\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Composant 1\",\"title\":\"Composant 1\"}},\"entity:c1\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Composant 2\",\"title\":\"Composant 2\"}},\"entity:c2\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Composant 3\",\"title\":\"Composant 3\"}},\"entity:c3\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Composant 4\",\"title\":\"Composant 4\"}},\"entity:c4\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Composant 5\",\"title\":\"Composant 5\"}},\"entity:c5\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Composant 6\",\"title\":\"Composant 6\"}},\"entity:c6\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Composant 7\",\"title\":\"Composant 7\"}},\"entity:c7\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Composant 8\",\"title\":\"Composant 8\"}},\"entity:c8\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Composant 9\",\"title\":\"Composant 9\"}},\"entity:c9\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Composant 10\",\"title\":\"Composant 10\"}},\"entity:c10\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Composant 11\",\"title\":\"Composant 11\"}},\"entity:c11\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Composant 12\",\"title\":\"Composant 12\"}},\"entity:z1\":{\"form\":\"container\",\"text\":{\"subtitle\":\"Zone un\",\"title\":\"Zone un\",\"kicker\":\"ZONE\"}},\"entity:z2\":{\"form\":\"container\",\"text\":{\"subtitle\":\"Zone deux\",\"title\":\"Zone deux\",\"kicker\":\"ZONE\"}},\"entity:z3\":{\"form\":\"container\",\"text\":{\"subtitle\":\"Zone trois\",\"title\":\"Zone trois\",\"kicker\":\"ZONE\"}}}}"
+            }
+          ],
+          "entities": {
+            "entity:z1": {
+              "id": "entity:z1",
+              "profile": "generic@2",
+              "type": "container",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Zone un"
+                }
+              }
+            },
+            "entity:z2": {
+              "id": "entity:z2",
+              "profile": "generic@2",
+              "type": "container",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Zone deux"
+                }
+              }
+            },
+            "entity:z3": {
+              "id": "entity:z3",
+              "profile": "generic@2",
+              "type": "container",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Zone trois"
+                }
+              }
+            },
+            "entity:c0": {
+              "id": "entity:c0",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Composant 1"
+                }
+              }
+            },
+            "entity:c1": {
+              "id": "entity:c1",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Composant 2"
+                }
+              }
+            },
+            "entity:c2": {
+              "id": "entity:c2",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Composant 3"
+                }
+              }
+            },
+            "entity:c3": {
+              "id": "entity:c3",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Composant 4"
+                }
+              }
+            },
+            "entity:c4": {
+              "id": "entity:c4",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Composant 5"
+                }
+              }
+            },
+            "entity:c5": {
+              "id": "entity:c5",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Composant 6"
+                }
+              }
+            },
+            "entity:c6": {
+              "id": "entity:c6",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Composant 7"
+                }
+              }
+            },
+            "entity:c7": {
+              "id": "entity:c7",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Composant 8"
+                }
+              }
+            },
+            "entity:c8": {
+              "id": "entity:c8",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Composant 9"
+                }
+              }
+            },
+            "entity:c9": {
+              "id": "entity:c9",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Composant 10"
+                }
+              }
+            },
+            "entity:c10": {
+              "id": "entity:c10",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Composant 11"
+                }
+              }
+            },
+            "entity:c11": {
+              "id": "entity:c11",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Composant 12"
+                }
+              }
+            }
+          },
+          "relations": {
+            "relation:z1.c0": {
+              "id": "relation:z1.c0",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:z1"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:c0"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:z1.c1": {
+              "id": "relation:z1.c1",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:z1"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:c1"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:z1.c2": {
+              "id": "relation:z1.c2",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:z1"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:c2"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:z1.c3": {
+              "id": "relation:z1.c3",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:z1"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:c3"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:z2.c4": {
+              "id": "relation:z2.c4",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:z2"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:c4"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:z2.c5": {
+              "id": "relation:z2.c5",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:z2"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:c5"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:z2.c6": {
+              "id": "relation:z2.c6",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:z2"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:c6"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:z2.c7": {
+              "id": "relation:z2.c7",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:z2"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:c7"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:z3.c8": {
+              "id": "relation:z3.c8",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:z3"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:c8"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:z3.c9": {
+              "id": "relation:z3.c9",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:z3"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:c9"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:z3.c10": {
+              "id": "relation:z3.c10",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:z3"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:c10"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:z3.c11": {
+              "id": "relation:z3.c11",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:z3"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:c11"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:c0.c4": {
+              "id": "relation:c0.c4",
+              "profile": "generic@2",
+              "type": "link",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:c0"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:c4"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "soutient"
+                }
+              }
+            },
+            "relation:c4.c8": {
+              "id": "relation:c4.c8",
+              "profile": "generic@2",
+              "type": "link",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:c4"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:c8"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "soutient"
+                }
+              }
+            },
+            "relation:c1.c5": {
+              "id": "relation:c1.c5",
+              "profile": "generic@2",
+              "type": "link",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:c1"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:c5"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "signale"
+                }
+              }
+            },
+            "relation:c5.c9": {
+              "id": "relation:c5.c9",
+              "profile": "generic@2",
+              "type": "link",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:c5"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:c9"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "signale"
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}
