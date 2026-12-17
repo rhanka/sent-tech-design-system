@@ -159,9 +159,6 @@ const badgeWidth = (text: string, measure?: LineMeasurer): number =>
     : Array.from(text).length * ERD_GEOMETRY.fontSize * 0.6;
 /** Wraps without truncation, breaking at identifier/punctuation boundaries where possible. */
 export function wrapErdText(text: string, width: number, measure?: LineMeasurer, fontSize: number = ERD_GEOMETRY.fontSize): string[] {
-  // The shared edge-label measurer uses the body size and may use a proportional font.
-  const size = (value: string) => Math.max(Array.from(value).length * fontSize * 0.6,
-    measure ? measure({ text: value, role: 'edge-label', availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false }).width * fontSize / ERD_GEOMETRY.fontSize : 0);
   const lines: string[] = [];
   let line = '';
   // RC3: the break class carried a literal `s` where it meant `\s`, so every
@@ -174,7 +171,7 @@ export function wrapErdText(text: string, width: number, measure?: LineMeasurer,
   const words = text.replace(/([a-z0-9])([A-Z])/g, '$1\u200b$2').split(/(?<=[\s_|(),.;:\u200b])/u);
   for (const word of words) {
     const clean = word.replaceAll('\u200b', '');
-    if (line !== '' && size((line + clean).trimEnd()) > width) {
+    if (line !== '' && erdTextWidth((line + clean).trimEnd(), measure, fontSize) > width) {
       lines.push(line);
       line = '';
     }
@@ -523,11 +520,12 @@ export function renderErdCardSvg(card: ErdCard): string {
     '<text x="' + x + '" y="' + y + '" font-size="' + (typeof size === 'number' ? size + 'px' : tokenSize(size)) + '"' + attributes + '>' + escapeErdXml(value) + '</text>';
   const surface = '<rect data-erd-card-surface="" width="' + card.width + '" height="' + card.height + '" rx="' + card.radius + '" fill="' + paper + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
   const band = '<rect data-erd-header-band="" width="' + width + '" height="' + card.headerHeight + '" fill="' + subtle + '"/>';
-  const headerRule = '<path data-erd-header-rule="" d="M0 ' + card.headerHeight + 'H' + width + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
+  const rule = (y: number, attributes = '') =>
+    '<path' + attributes + ' d="M0 ' + y + 'H' + width + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
   const titleBaseline = Math.round(card.headerHeight / 2 + card.titleFontSize * 0.4);
-  const titleToken = card.titleFontSize >= ERD_GEOMETRY.titleFontSize ? tokenSize('titleFontSize') : tokenSize('fontSize');
-  const head = headerRule
-    + '<text x="' + t.padding + '" y="' + titleBaseline + '" font-size="' + titleToken + '" data-erd-title=""' + (card.titleTruncated ? ' data-erd-truncated="title"' : '') + '>' + escapeErdXml(card.titleLines[0] ?? '') + '</text>'
+  const head = rule(card.headerHeight, ' data-erd-header-rule=""')
+    + text(card.titleLines[0] ?? '', t.padding, titleBaseline, card.titleFontSize >= t.titleFontSize ? 'titleFontSize' : 'fontSize',
+      ' data-erd-title=""' + (card.titleTruncated ? ' data-erd-truncated="title"' : ''))
     + text(card.identifier, card.headerIdentifierX, titleBaseline, 'fontSize', ' data-erd-identifier="" text-anchor="end"')
     + text(card.collapsed ? '+' : '−', card.width - strokeInset - t.padding, titleBaseline, 'titleFontSize', ' data-erd-fold-indicator="" text-anchor="end"');
   // Badges and types align with the first line of a wrapped name.
@@ -547,7 +545,7 @@ export function renderErdCardSvg(card: ErdCard): string {
     if (index % 2 === 1)
       rows += '<rect data-erd-zebra="" y="' + row.y + '" width="' + width + '" height="' + row.height + '" fill="' + subtle + '"/>';
     if (index > 0)
-      rows += '<path d="M0 ' + row.y + 'H' + width + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
+      rows += rule(row.y);
     // Badges only where the row carries a key: an ordinary field keeps its column.
     if (row.keys.length > 0)
       rows += text(row.keys.join('/'), t.padding, rowBaseline(row), 'fontSize', ' data-erd-key="' + row.keys.join('/') + '"');
@@ -557,13 +555,13 @@ export function renderErdCardSvg(card: ErdCard): string {
     // Reduced phone sizes are fixed by measured line breaks and the CSS
     // floor. Theme font-size overrides cannot resize these runs independently.
     // Keys, identifiers and nullability retain the body size in their gutters.
-    const nameFontAttr = nameSize >= t.fontSize ? tokenSize('fontSize') : nameSize + 'px';
+    const nameFont = nameSize >= t.fontSize ? 'fontSize' : nameSize;
     const firstNameBaseline = nameSize >= t.fontSize && row.name.length <= 1
       ? rowBaseline(row)
       : row.y + Math.round(frame.rowHeight * 0.5 + nameSize * 0.35);
     const nameStep = erdNameLineStep(nameSize);
     row.name.forEach((line, lineIndex) => {
-      rows += '<text x="' + row.nameX + '" y="' + (firstNameBaseline + lineIndex * nameStep) + '" font-size="' + nameFontAttr + '" data-erd-name="">' + escapeErdXml(line) + '</text>';
+      rows += text(line, row.nameX, firstNameBaseline + lineIndex * nameStep, nameFont, ' data-erd-name=""');
     });
     if (row.type.length > 0)
       rows += text(row.type[0] ?? '', row.typeX, rowBaseline(row), card.typeFontSize ?? 'fontSize', ' data-erd-type="" text-anchor="end"');
@@ -575,7 +573,7 @@ export function renderErdCardSvg(card: ErdCard): string {
   // instead of an accident of row order (§4.2/§4.3).
   const pkEndRow = pkRows > 0 ? card.rows[pkRows - 1] : undefined;
   const pkRule = card.detail === 'full' && pkEndRow !== undefined && pkRows < card.rows.length
-    ? '<path data-erd-pk-rule="" d="M0 ' + (pkEndRow.y + pkEndRow.height) + 'H' + width + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>'
+    ? rule(pkEndRow.y + pkEndRow.height, ' data-erd-pk-rule=""')
     : '';
   // Header level: the frame keeps the entity name, its identifier and the field
   // count, and paints no row at all (§4.2).
@@ -647,11 +645,15 @@ export function renderErdTable(document: SemanticDocument): string {
   const e = escapeErdXml;
   const entities = Object.values(document.entities).sort((a, b) => a.id < b.id ? -1 : 1);
   const endpoint = (target: string) => { const p = document.ports[target]; return p ? erdText(document.entities[p.owner]!.attributes, 'name') + '.' + p.name : erdText(document.entities[target]?.attributes ?? {}, 'name'); };
-  let html = '<details class="st-diagramErdTable"><summary>Entities, fields and relations</summary><table><caption>Entities and fields</caption><thead><tr><th scope="col">Entity</th><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Key</th><th scope="col">Foreign key</th><th scope="col">Nullable</th></tr></thead><tbody>';
+  const tableHead = (caption: string, columns: string[]) =>
+    '<table><caption>' + caption + '</caption><thead><tr>' + columns.map(label => '<th scope="col">' + label + '</th>').join('') + '</tr></thead><tbody>';
+  let html = '<details class="st-diagramErdTable"><summary>Entities, fields and relations</summary>'
+    + tableHead('Entities and fields', ['Entity', 'Field', 'Type', 'Key', 'Foreign key', 'Nullable']);
   for (const entity of entities)
     for (const field of erdFields(document, entity.id))
       html += '<tr data-erd-table-field="' + e(field.id) + '"><th scope="row">' + e(erdText(entity.attributes, 'name')) + '</th><td>' + e(field.name) + '</td><td>' + e(erdText(field.attributes, 'dataType')) + '</td><td>' + [erdFlag(field, 'pk') ? 'PK' : '', field.attributes.fk ? 'FK' : ''].filter(Boolean).join(' ') + '</td><td>' + e(endpoint(erdText(field.attributes, 'fk'))) + '</td><td>' + (erdFlag(field, 'nullable') ? 'Yes' : 'No') + '</td></tr>';
-  html += '</tbody></table><table><caption>Relations</caption><thead><tr><th scope="col">From</th><th scope="col">Cardinality</th><th scope="col">Role</th><th scope="col">To</th><th scope="col">Cardinality</th><th scope="col">Role</th></tr></thead><tbody>';
+  html += '</tbody></table>'
+    + tableHead('Relations', ['From', 'Cardinality', 'Role', 'To', 'Cardinality', 'Role']);
   for (const relation of Object.values(document.relations).sort((a, b) => a.id < b.id ? -1 : 1))
     html += '<tr data-erd-table-relation="' + e(relation.id) + '">' + ['from', 'to'].map(role => '<td>' + e(endpoint(relation.endpoints.find(end => end.role === role)?.target ?? '')) + '</td><td>' + e(erdText(relation.attributes, role + 'Cardinality')) + '</td><td>' + e(erdText(relation.attributes, role + 'Role') || (role === 'to' ? erdText(relation.attributes, 'label') || erdText(relation.attributes, 'name') : '')) + '</td>').join('') + '</tr>';
   return html + '</tbody></table></details>';

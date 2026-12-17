@@ -32,7 +32,7 @@ import {
 } from "../layout/archimateGeometry.js";
 import { edgeLabelPlacement, placeEdgeLabels } from "../layout/labels.js";
 import { scaleEdgeLabelMeasurer } from "../layout/measure.js";
-import { refusedLayout, resolveRowPack, validateRowPack } from "../layout/types.js";
+import { ERD_VIEWPORT, PHONE_MAX_WIDTH, refusedLayout, resolveRowPack, validateRowPack } from "../layout/types.js";
 import { portAnchorPoint } from "../scene.js";
 import { CARD_GEOMETRY, EDGE_LABEL_GEOMETRY, cardLineMeasurer } from "./diagramCardModel.js";
 import { escapeXml } from "./xmlEscape.js";
@@ -91,6 +91,8 @@ export function createProfilePainterBridge() {
       scaleEdgeLabelMeasurer,
     },
     types: {
+      ERD_VIEWPORT,
+      PHONE_MAX_WIDTH,
       refusedLayout,
       resolveRowPack,
       validateRowPack,

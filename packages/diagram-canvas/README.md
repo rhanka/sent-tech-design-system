@@ -429,6 +429,64 @@ For printed measurements, use `rtk proxy node ../../node_modules/vitest/vitest.m
 run tests/layout/cache-performance.test.ts tests/presentation/diagramSceneModel.test.ts
 --disableConsoleIntercept --reporter=verbose --maxWorkers=1` (one shell command).
 
+## Process cards (Archify anatomy, owner 10/12)
+
+A `process@1` step paints as a card, and that card has its own anatomy:
+
+- **16:9, always.** `PROCESS_CARD_BOUNDS` keeps the width on a multiple of 16
+  (`144 × 81` … `160 × 90`), so the height is the exact ratio on whole pixels,
+  and `measureProcessBox` rebuilds the height from the width whatever rect a
+  host hands in — a width outside the bounds is snapped into them first, so
+  `width: 180` measures `160 × 90` and never `180 × 101`. `measureProcessCardBox`
+  is that measurement on its own; `measureProcessStepBox(title, subtitle,
+  numbered, measureLines)` keeps the shaped box and its original signature. The
+  component card ratio (`460 × 200`) is never used here; `dataflow@1` lineage
+  nodes keep their shaped, text-driven box.
+- **Option B surface.** The card is tinted — `color-mix(in srgb, <role> 14 %,
+  var(--st-semantic-surface-raised))` — only when the **view declares a palette**
+  for the step's `category`: through the presentation `categoryTokens`, or
+  through the figure `palette` prop (which wins). A category the engine invents
+  for an undeclared palette still frames the card, but never tints it. The paint
+  is exposed as `data-process-surface="tint" | "neutral"`.
+- **Centred content, no icon.** The title and subtitle block is centred
+  horizontally *and* vertically in the whole card; no component icon, no accent
+  bar, no fold button.
+- **Optional corner number.** `stepNumber` (`1`, `2`… or an authored `A`, `B`…)
+  paints as a bare 12 px text run in the top-left corner,
+  `data-process-step-badge=""`, and never shifts the centred block;
+  `createProcessFlowExtension({ numbered: false })` removes it, the authored
+  `stepNumber` values included. 12 px is the number's size **in the card's own
+  144–160 px frame**. At full scale it paints at 12 px. In the 320 px example
+  the retry lane widens the diamond to 336 units. At the measured figure scale
+  the number paints at 11.2 px (`12 × 0.934`). At 390 px it paints at
+  7.5 px on the two-lane flow (`12 × 0.623`) and 4.3 px on the left-to-right
+  flow (`12 × 0.361`).
+  The 9 px readable floor therefore holds from a painted scale
+  of 0.75 (`0.75 × 12 = 9`) — the floor the L-R7 fit rule allows, not what a
+  390 px column actually paints a left-to-right flow at. Below it the number is
+  a corner marker, not body text: holding 9 px at that 0.361 would need a
+  24.9-unit run inside a 144-unit card, 17 % of its width and 31 % of its
+  height, louder than the 14 px title it marks — which itself paints at 5.1 px
+  there. The inset is shape-aware: a square-cornered card keeps
+  `x = 8`, while a capsule (`start`/`end`), a `decision` chamfer, a `source`
+  slant and a `store` rim move the number right until its em box clears their
+  own outline, so no variant paints the number across its border. Every card
+  ships through `renderProcessCardSvg`, the one painter the Svelte and Vue hosts
+  share, so the anatomy cannot drift between them.
+- **Branches stay side by side on a phone.** By default, a top-to-bottom flow
+  keeps siblings in one row whenever the band fits the target. If the measured
+  cards overflow, the layout tries the narrowest 16:9 card
+  (`PROCESS_CARD_BOUNDS.minWidth`, 144 px) before anything stacks. A diamond
+  with two long titles measures `160 + 24 + 160 = 344` px. That fits at 390 px.
+  At 320 px the same diamond stays two-up by narrowing both cards to give
+  `144 + 24 + 144 = 312` px. Only a band that still overflows with 144 px cards
+  stacks into one reading column (a three-way fork needs `3 × 144 + 2 × 24 = 480` px),
+  because one column chains the branches, runs every bypass route down the same
+  side of the column and lands the routes on half-length final runs.
+  `NARROW_LABEL_RESERVE` (48 px) is the route-and-label gutter of the opt-in
+  `processRowWrap` path only: that path wraps its ranks onto rows instead of
+  stacking.
+
 ## Numbered flows (DC-2c.1)
 
 Measured layouts support `flows.fanOutMax` (default 4), `countTemplate`, engine
