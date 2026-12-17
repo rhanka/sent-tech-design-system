@@ -40,17 +40,29 @@ export const completeProfiles = [genericProfile] as const;
 /** The three declared skeletons. No conformance to BPMN, ArchiMate or UML is claimed. */
 export const skeletonProfiles = [bpmnSkeletonProfile, archimateSkeletonProfile, umlSkeletonProfile] as const;
 
-export const defaultProfileRegistry: ProfileRegistry = createProfileRegistry([
+export const defaultProfileRegistry: ProfileRegistry = /* @__PURE__ */ createProfileRegistry([
   ...completeProfiles,
   ...skeletonProfiles,
 ]);
+
+// The live fold client needs only identity to request worker defaults.
+// Keep that check independent of the declarations, so a slim scene host
+// doesn't import every profile just to compare two object references.
+const workerDefaults = new WeakSet<object>();
+function workerDefault<T extends object>(value:T):T {
+  workerDefaults.add(value);
+  return value;
+}
+export function isWorkerDefault(value:ProfileRegistry | ExecutorProfileBindings):boolean {
+  return workerDefaults.has(value);
+}
 
 /**
  * `generic@2` next to the @1 profiles (M3 §5.5). Kept separate from
  * `defaultProfileRegistry` so the four retained @1 rows keep their exact
  * native behaviour and diagnostics; a consumer opts into @2 explicitly.
  */
-export const m3ProfileRegistry: ProfileRegistry = createProfileRegistry([
+export const m3ProfileRegistry: ProfileRegistry = /* @__PURE__ */ workerDefault(/* @__PURE__ */ createProfileRegistry([
   ...completeProfiles,
   ...skeletonProfiles,
   generic2Profile,
@@ -62,10 +74,10 @@ export const m3ProfileRegistry: ProfileRegistry = createProfileRegistry([
   dataflowProfile,
   sequenceProfile,
   stateProfile,
-]);
+]));
 
 /** All six @1/@2 ids for coexistence and reload witnesses (§3.13.2). */
-export const allProfilesRegistry: ProfileRegistry = createProfileRegistry([
+export const allProfilesRegistry: ProfileRegistry = /* @__PURE__ */ createProfileRegistry([
   ...completeProfiles,
   ...skeletonProfiles,
   generic2Profile,
@@ -99,7 +111,7 @@ function lazyBindings(profiles: readonly Profile[]): ExecutorProfileBindings {
   };
 }
 
-export const shippedExecutorBindings: ExecutorProfileBindings = lazyBindings([
+export const shippedExecutorBindings: ExecutorProfileBindings = /* @__PURE__ */ workerDefault(/* @__PURE__ */ lazyBindings([
   ...completeProfiles,
   ...skeletonProfiles,
   generic2Profile,
@@ -111,7 +123,7 @@ export const shippedExecutorBindings: ExecutorProfileBindings = lazyBindings([
   dataflowProfile,
   sequenceProfile,
   stateProfile,
-]);
+]));
 
 /**
  * The packaged verified default rows for exactly the four retained @1
@@ -120,7 +132,7 @@ export const shippedExecutorBindings: ExecutorProfileBindings = lazyBindings([
  *
  * Lazy like the shipped table: no preimage work at import time.
  */
-export const retainedExecutorBindings: ExecutorProfileBindings = lazyBindings([
+export const retainedExecutorBindings: ExecutorProfileBindings = /* @__PURE__ */ lazyBindings([
   ...completeProfiles,
   ...skeletonProfiles,
 ]);

@@ -16,7 +16,7 @@ import {
   sequenceProfile,
   resolveDashPattern,
   resolveLinkEmphasis,
-  shippedExecutorBindings,
+  embeddedExecutorBindings,
   stateProfile,
   STATE_PROFILE_ID,
   uml2Profile,
@@ -2006,7 +2006,7 @@ export type { DiagramSceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCam
  * that keep `@sentropic/diagram-core` out of their direct dependency graph
  * while retaining their own local `foldableGenericProfile` for `generic@1`.
  */
-export const shippedSceneRegistry: LayoutOptions["registry"] = createProfileRegistry([
+const sceneProfiles = [
   generic2Profile,
   archimate2Profile,
   uml2Profile,
@@ -2015,7 +2015,8 @@ export const shippedSceneRegistry: LayoutOptions["registry"] = createProfileRegi
   dataflowProfile,
   sequenceProfile,
   stateProfile,
-]);
+];
+export const shippedSceneRegistry: LayoutOptions["registry"] = createProfileRegistry(sceneProfiles);
 
 let cachedSceneBindings: NonNullable<LayoutOptions["bindings"]> | undefined;
 
@@ -2024,10 +2025,9 @@ export const shippedSceneBindings: NonNullable<LayoutOptions["bindings"]> = {
   schemaVersion: "1",
   get rows() {
     if (cachedSceneBindings === undefined) {
-      cachedSceneBindings = {
-        schemaVersion: "1",
-        rows: shippedExecutorBindings.rows.filter((row) => shippedSceneRegistry.has(row.profileId)),
-      };
+      // Bind only this bridge's declared profiles. Pulling in the full
+      // shipped table also bundles unrelated profiles in Focus.
+      cachedSceneBindings = embeddedExecutorBindings(sceneProfiles);
     }
     return cachedSceneBindings.rows;
   },
