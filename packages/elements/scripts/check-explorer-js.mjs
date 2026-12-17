@@ -14,6 +14,23 @@ const read = file => readFileSync(file,"utf8");
 const source = read(join(root,"src/explorer-static/controller.ts")).split("`");
 assert.equal(source.length,3);
 checkJS(source[1],"controller.ts");
+// Mutate the real closure so every receiver and data source is already bound.
+// The grammar must reject each edit independently of the final byte pin.
+for (const [before,after,reason] of [
+  ['trigger.querySelector("[role=tooltip]")','trigger.querySelector(button.dataset.key)',/selector/],
+  ['root.querySelector("[role=status]")','root.querySelector("[role=status]" + root.dataset.revision)',/selector/],
+  ['root.querySelectorAll("[data-record]")','root.querySelectorAll(root.dataset.revision)',/selector/],
+  ['root.querySelectorAll("[data-record]")','root.querySelectorAll("body")',/selector/],
+  ['button.closest(".trigger")','button.closest(".rail")',/selector/],
+  [/event\.target\.closest\("[^"]+"\)/,'event.target.closest(root.dataset.revision)',/selector/],
+  ['panel.hidden = panel !== current.panel','delete panel.hidden',/unary/],
+  ['button.getAttribute("aria-describedby")','button.getAttribute(button.dataset.key)',/attribute/],
+  ['trigger.querySelector("[role=tooltip]")','button.querySelector("[role=tooltip]")',/receiver/],
+]) {
+  const mutant = source[1].replace(before,after);
+  assert.notEqual(mutant,source[1],after);
+  for (const pin of [false,true]) assert.throws(() => checkJS(mutant,"mutation","script",pin),reason,after);
+}
 const wrap = body => "(function(){"+body+"}());";
 const witness = body => checkJS(wrap(body),"witness","script",false);
 witness('const records = new Map(); records.get("ok"); switch(records.size){case 1: break;}');
@@ -67,6 +84,12 @@ async function verify(dir) {
   for (const mode of ["static","control","preview"]) {
     const {html,css,ledger,data,js} = plan.render(mode);
     checkHTML(html,mode,mode+".html");
+    if (mode === "static") {
+      for (const href of ["#jump","#lineage-e1","https://example.org/"])
+        assert.throws(() => checkHTML(html.replace('href="#lineage-e0" data-key','href="'+href+'" data-key'),mode,"bad card"));
+      for (const marker of ["<a href",'<a href="#lineage-e0" data-key'])
+        assert.throws(() => checkHTML(html.replace(marker,marker.replace("<a ",'<a target="_top" ')),mode,"target"));
+    }
     assert.equal(html.match(/<svg[\s\S]*?<\/svg>/g)?.length,1);
     assert.equal(html.match(/<svg[\s\S]*?<\/svg>/)?.[0],plan.svg);
     assert.equal(js,mode === "preview" ? source[1] : "");
@@ -80,8 +103,6 @@ async function verify(dir) {
       checkHTML(actual,mode,path);
       assert.equal(sha(actual),sha(html),"regenerate operator fixture");
       assert(Buffer.from(html).equals(readFileSync(path)));
-      for (const href of ["#jump","#lineage-e1","https://example.org/"])
-        assert.throws(() => checkHTML(html.replace('href="#lineage-e0"','href="'+href+'"'),mode,"bad card"));
       for (const bad of ['<script></script>','<a href="#jump">x</a>','<div onclick="x"></div>',
         '<template></template>','<svg><image/></svg>','<link rel="preload">'])
         assert.throws(() => checkHTML(html.replace("</main>",bad+"</main>"),mode,"negative"));
