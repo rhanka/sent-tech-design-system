@@ -131,7 +131,7 @@ it("refuses lossy serialization before invoking user code",()=>{
   const cyclic:unknown[] = [];
   cyclic.push(cyclic);
   for (const invalid of [new Map(),new Set(),new Date(),Object.create(null),cyclic,[,],Object.assign([],{x:1}),
-    {get field(){calls++;}},Object.defineProperty({},"x",{value:1}),{[Symbol()]:1},{toJSON(){calls++;}},
+    {get field(){calls++;return 1;}},Object.defineProperty({},"x",{value:1}),{[Symbol()]:1},{toJSON(){calls++;}},
     1n,Infinity,NaN,undefined,()=>0]) expect(()=>lineageBytes({invalid})).toThrow();
   expect(calls).toBe(0);
   expect(lineageBytes([-0])).toBe("[0]");
