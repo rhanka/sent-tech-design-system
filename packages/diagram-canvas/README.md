@@ -456,10 +456,12 @@ A `process@1` step paints as a card, and that card has its own anatomy:
   `data-process-step-badge=""`, and never shifts the centred block;
   `createProcessFlowExtension({ numbered: false })` removes it, the authored
   `stepNumber` values included. 12 px is the number's size **in the card's own
-  144–160 px frame**, so it paints at `12 ×` the drawing's scale: 12 px at 1440
-  and on the phone-width top-to-bottom flows, 7.5 px on the two-lane flow at
-  390 px (`12 × 0.623`), 4.3 px on the left-to-right flow at 390 px
-  (`12 × 0.361`). The 9 px readable floor therefore holds from a painted scale
+  144–160 px frame**. At full scale it paints at 12 px. In the 320 px example
+  the retry lane widens the diamond to 336 units. At the measured figure scale
+  the number paints at 11.2 px (`12 × 0.934`). At 390 px it paints at
+  7.5 px on the two-lane flow (`12 × 0.623`) and 4.3 px on the left-to-right
+  flow (`12 × 0.361`).
+  The 9 px readable floor therefore holds from a painted scale
   of 0.75 (`0.75 × 12 = 9`) — the floor the L-R7 fit rule allows, not what a
   390 px column actually paints a left-to-right flow at. Below it the number is
   a corner marker, not body text: holding 9 px at that 0.361 would need a
@@ -471,14 +473,14 @@ A `process@1` step paints as a card, and that card has its own anatomy:
   own outline, so no variant paints the number across its border. Every card
   ships through `renderProcessCardSvg`, the one painter the Svelte and Vue hosts
   share, so the anatomy cannot drift between them.
-- **Branches stay side by side on a phone.** A top-to-bottom band keeps its
-  siblings in one row whenever the band fits the target, and when the measured
-  cards overflow it the band is re-measured at the narrowest 16:9 card
-  (`PROCESS_CARD_BOUNDS.minWidth`, 144 px) before anything stacks. A two-branch
-  diamond is two-up at 390 px — `160 + 24 + 160 = 344` of 390 — and stays two-up
-  at 320 px, where its measured `160 + 24 + 144 = 328` px did not fit and
-  `144 + 24 + 144 = 312` does. Only a band that overflows at 144 px too stacks
-  into one reading column (a three-way fork: `3 × 144 + 2 × 24 = 480` px),
+- **Branches stay side by side on a phone.** By default, a top-to-bottom flow
+  keeps siblings in one row whenever the band fits the target. If the measured
+  cards overflow, the layout tries the narrowest 16:9 card
+  (`PROCESS_CARD_BOUNDS.minWidth`, 144 px) before anything stacks. A diamond
+  with two long titles measures `160 + 24 + 160 = 344` px. That fits at 390 px.
+  At 320 px the same diamond stays two-up by narrowing both cards to give
+  `144 + 24 + 144 = 312` px. Only a band that still overflows with 144 px cards
+  stacks into one reading column (a three-way fork needs `3 × 144 + 2 × 24 = 480` px),
   because one column chains the branches, runs every bypass route down the same
   side of the column and lands the routes on half-length final runs.
   `NARROW_LABEL_RESERVE` (48 px) is the route-and-label gutter of the opt-in
