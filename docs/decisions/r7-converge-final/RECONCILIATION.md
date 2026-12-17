@@ -1,0 +1,95 @@
+# R7 rendering decisions and evidence
+
+## Owner questions
+
+* For mixed weights, use **equal heads per stroke weight** (recommended, H-3 in #434) or one absolute head size for both 3.5 and 5. The second option loses proportionality. Normal links use 14.8 × 12.4 world units. All zooms preserve the ratio.
+* When a phone cannot fit two complete cards, keep **two per row with scrolling inside the figure** (recommended, 30 November) or reflow to one. Two 460-wide cards and a 96 gap need 457.2 CSS px at 0.45 even before padding. Changing their shape was rejected on 16 December. The floor also resolves the 1.05 vs 1.25 phone question at normal fit (1.575 px).
+* For a link too short for a readable label, **wrap and slide it along the route** (recommended), or allow extra whitespace between leaf cards. Neither choice may enlarge a zone gutter. The 16 December instruction and S375 supersede the widening proposal in D9711 and #440.
+
+## Reading the evidence
+
+**D** refers to [the December 2 revision](../r7-plan-converge/index.html) by source line, **Q** to [the six answers](../r7-plan-converge/answers-2026-12-02.yaml), **S** to [the requirements](../../../spec/SPEC_EVOL_DIAGRAM_R7_REQUIREMENTS.md) by line, **R** to the December 15 recap §3.1 A, lines 237–247. Quotes retain the source language. The December 16 order takes precedence. PRs identify the introduction of a behaviour or the last working implementation. A retained feature has no regression origin.
+
+I built diagram-core, diagram-canvas and diagram-codecs from **a585bdc79**. I rendered both fold states at 1440 × 900 and 390 × 844 using the shipped registry, default SVG text measurement and the figure width as target width. G is the governance page without its optional scenario overlay (28 cards, ten containers), L the synthetic fold-click lab (60 cards, ten containers, 39 links), A the request-path demo, C the same data with compact v2 presentation, and Sx the mixed-style connector fixture. G and L are the two Q4 references. A, C and Sx isolate known failures. No client scene is needed.
+
+Ratios use the length of the routed polyline divided by Manhattan distance between its docks. The December 16 browser study used an inset frame and browser text measurement. Its C-equivalent main run reached 10.7× at 1440 and 14.7× at 390. The values below come from the fresh export run. The distinction matters because label placement can change the path **after** layout reports zero conflicts. An absent audit is a failure. Layout, controls, authoring and release decisions are distinguished below. A still image cannot establish editability or approval.
+
+## Connectors
+
+| ID and owner requirement | Validated value | Main rendered at a585bdc79 | Origin | Lot | Blocking check |
+|---|---|---|---|---|---|
+| 01 R01 “Trait de 3,5 pour un bord de carte de 2” D8786 | 3.5 / 2 = 1.75 | A 1.5 / 2, C 3.5 / 2 | #329 2872f4394 opt-in, #342 321d6fa05 | Paint | r7-contract stroke |
+| 02 R02 “Épaisseur minimale du lien sur téléphone” | ≥1.25 CSS px at normal phone fit | A open 0.533, L open 1.05 | #323 0c3295982 and #374 afde9eda4 | Fit | r7-contract minimum |
+| 03 R03 “les scaler avec le diag” D8787 | Head and shaft scale together | C desktop 11.5–23.87 world for 3.5, phone 8–35.2 | #356 3a9c148a8, #374 27a8e1790, #391 f5a9dd077 | Paint | r7-contract H-1/H-4 |
+| 04 R04 “Pointes de taille égale” | Same dimensions for like strokes within one drawing, no per-edge clamp | G open desktop 6.5–49.33 | #356 3a9c148a8 | Paint | r7-contract H-3 |
+| 05 R05 “Dernier segment suffisamment visible” | H-5, straight arrival ≥3 head lengths, tip at dock | Sx open minimum 1 head even before rounding | #356 3a9c148a8 | Routes | r7-contract H-5/H-6 |
+| 06 R06 “Libellés posés sur les traits” D8876, D9710 | Pill centred on own straight, no leader | A phone 0/6 flagged on-route, C 6/6 | #330 794f0d56a, #391 e4eb6df11 opt-in | Routes | r7-contract L-1 |
+| 07 R07 “Texte des libellés à l’échelle” S329 | 18 world, ≥8 CSS px including overview | A phone 18 × .355 = 6.39, C 19.39 × .421 = 8.16 | #329 e5128228c, #391 bc81217ac | Paint | r7-contract font |
+| 08 R08 “Coudes arrondis” S326 | Rounded shared path, 16 from #356 replaces initial radius 12, capped at short bends | A six polylines, C six paths | #329 2a02cf8e7 and #356 3a9c148a8 | Paint | connectorPath, r7-contract bends |
+| 09 R08 “séparation des tracés” S356 | 24 between independent parallel runs, turns, ports and heads | L open reports 18 conflicts desktop, 76 phone including borders. No folded phone report | #329 1be357323, #374 a3571b852 | Routes | routeSpacing, r7-contract spacing |
+| 10 S356 “link to border” | 15 world, except the docking leg and perpendicular boundary crossings | G folded phone audit absent, C desktop arrival turns at 25, G at 5.75 | #374 a3571b852, #391 621536b8d | Routes | r7-contract clearance |
+| 11 R08 “gouttière unique” S372 | One fixed 96 gap on either axis between sibling zones. Diagnose saturation | G phone opened 96, A phone ingestion to processing 72 | #329 2872f4394 opt-in | Routes | routeSpacing, r7-contract gutters |
+| 12 R09 “Lien mis en valeur à 5” D9397 S415 | 5, closed emphasis word, no custom paint. Supersedes S415 value 3.5 | Sx critical path 5, other paths 3.5 | #356 3a9c148a8 retained | Paint | r7-contract emphasis, connector registry |
+| 13 R10 “au centre des cartes” D8876 | Automatic side centre, symmetric spaced slots for multiple ports | C open phone 5/6 targets centred, G folded phone 2/10 | #329 2872f4394 and #391 621536b8d | Routes | r7-contract docks |
+| 14 R11 “flèches r7 à l’échelle” D8877 | R7 by default on full architecture as on compact. Preserve typed painters | A 0/6 r7, C 6/6 | #329 2872f4394 | Paint | r7Mode, r7-contract modes |
+| 15 “label pill border” #440 owner 10 Dec | Own stroke width and ink, including emphasis | C 1 / 3.5 = .286, Sx critical 1 / 5 | #277 f8dbdaf92 then #342 321d6fa05 | Paint | r7-contract border |
+| 16 “Le tracé est calculé par la bibliothèque” D8876 | Labels do not send a link around the drawing | C open 9.42× and 10.80×, G folded 40.24× and 34.28×, L open 69.07× and 14.06× | #383 a04b5f4cc, #391 621536b8d | Routes | r7-contract detour |
+| 17 S329 “solid, dashed, dotted” and “arrow, none” | Closed registry, preserve dash and direction | Sx four edges, three heads, one unheaded emphasis, two dash patterns | #329 e5128228c retained | Paint | r7-contract styles |
+| 18 S384 “source = initiateur” | Target gets head, opt-in lint for mismatched initiator | A starts Client app → Gateway. Direction lint cases passed | #329 2872f4394 retained | Preserve | conventions |
+| 19 S400 “Pas d'acronyme opaque” | Zone tag explanation, opt-in diagnostic | Opaque and allowed tag cases passed | #329 2872f4394 retained | Preserve | conventions |
+
+## Cards and layout
+
+| ID and owner requirement | Validated value | Main rendered at a585bdc79 | Origin | Lot | Blocking check |
+|---|---|---|---|---|---|
+| 20 D8885 “barre d'accent, icône, sur-titre, titre, description, filet, pied” | Full atomic card and origin footer | G desktop 28/28 footers, 38 kickers including containers. A zero kickers | #250 9788ca671, #330 794f0d56a | Cards | r7-contract anatomy |
+| 21 Q1 A “Refuser à la construction” D8890 | Dossier build names every missing field on every incomplete card | A renders seven cards without kicker, four containers with only a title. Standalone export is permissive | #330 794f0d56a, #359 69769139f | Cards | dossier validation |
+| 22 D8885 “460 × 200, angles droits, icône de 70” | Square, 2-unit outline, 70 icon on full card | G desktop 28 boxes 460 × 200, icon scale 1.09375 × 64, stroke 2 | #250 9788ca671 retained | Preserve | diagram-anatomy, r7-contract sizes |
+| 23 D8885 “Repliée ... même taille ... +” | Closed wrapper complete with toggle, same aspect as atomic card | G folded three 460 × 201 and two 460 × 200, five kickers | #384 2f6289939 | Cards | r7-contract folded |
+| 24 D8885 “Toutes les cartes à la même taille” | Fixed anatomy at both widths. Compact only on request | G open phone seven heights 198–333.16 at 352 wide. A 460 × 200 both, C 352 × 154 both | #388 f70bbba0b | Fit | r7-contract aspect |
+| 25 S06 “corps centré sous le titre” D8885 | Compact body centred, small 352 × 154 | Sx five middle body anchors | #308 f8111e065 retained | Preserve | diagramCardModel |
+| 26 S07 “Pas de centrage” D8885 | Full title and footer start aligned | G desktop title x92 and footer x16, start anchors | #314 c65fd03c1 retained | Preserve | diagram-card-parity |
+| 27 S267 “Titre sur une ligne” D9232 | Prefer one line, icon optional, report overflow and preserve full accessible text | G 38 title runs desktop, 59 on phone. Full titles in descriptions | #388 f70bbba0b | Fit | diagramCardModel, r7-contract sizes |
+| 28 S04 “Gris alternés” D9544 | Alternate levels, category tint in both themes | G nested frames and 28 cards, category2 border on Rôles et mandats | #308 f8111e065, #367 e8fca2816 | Preserve | r7-contract images, categoryTone |
+| 29 D8791 “réserver les cartes rectangulaires a des composants” | Process steps use their own family, no component substitution | G 28 component cards, no process shapes | #364 5f9bfcaea retained | Preserve #452 | family guard, process |
+| 30 S05 D8898 “Dépliement interactif” | Recalculate positions and arrows on each container click | G 5→38 nodes, L 4→70 and 6→39 edges | #265 909d517f7, #267 de7fd72b6 | Preserve | liveFoldLayout, host fold tests |
+| 31 S08 D9138 “sauf le chemin principal” | Authored opening state, ordinary +/- button only on containers, unchanged hover | A final preset keeps Request path open and folds three children | #314 c65fd03c1, #410 f8a3e10bb | Preserve | DiagramSceneFigure.dossierPreset |
+| 32 S09 S299 “plancher” D8898 | Desktop .30–.62, phone .45 minimum on 16 Dec. Explicit Tout voir can fit below floor | G .62→.30 desktop, .348→.30 phone. A phone .366→.355 | #323 0c3295982, #388 f70bbba0b | Fit | r7-contract zoom, fitToWindow |
+| 33 S428 D8898 “ajustement complet” | Refit on fold and resize, window fit, scroll within frame below readable scale | G desktop .62→.30, open drawing pans. A phone zoom falls below .45 | #314 c65fd03c1, #331 b5b1473e0 | Fit | fitToWindow, DiagramSceneFigure |
+| 34 D8793 “deux cartes sœurs par rangée” | 9:16 phone frame with pairs, preserve anatomy | L phone z2a five rows of two. A seven cards in three pairs and a singleton | #388 f70bbba0b, #428 ae3aea555 | Fit | narrowCards, r7-contract rows |
+| 35 D8898 “72 en vertical, 96 en horizontal” | Leaf minima, centre in zones, avoid excess vertical gaps | L first two columns 96 apart in z1a, G first channel 72 vertical. H2 alignment suite passed | #355 58602017b, #357 101ab47b3 | Preserve | h2/grid, zone-fill-and-stretch |
+| 36 S476 “bandes, colonnes périphériques, piles” | Honour authored hints, recompute on fold | H2 grid, stack, peripheral and fold-plan cases passed | #327 8f3feabdd | Preserve | h2/reference-gates |
+| 37 S493 D8793 “16:9 en target” | Desktop target frame 16:9, ±2% on composed reference, no pinned coordinates | H2 aspect and gutter tests passed. G natural ink 5736 × 2839, not a constrained H2 plate | #327 8f3feabdd | Preserve | h2/aspect |
+| 38 S505 “ISO r7 v10” | Live constraint layout and r7 styling, no hand-edited paths | C fits but has a 9.42× desktop loop | #391 bc81217ac | Routes | r7-contract, h2/reference-gates |
+| 39 S283 “Libellé d'inclusion localisable” | Preserve localised fallback | A generated “Request path → Ingestion · includes” and “· inclut” | #314 c65fd03c1 retained | Preserve | DiagramSceneFigure |
+
+## Legend, dossier and wider decisions
+
+| ID and owner requirement | Validated value | Main rendered at a585bdc79 | Origin | Lot | Blocking check |
+|---|---|---|---|---|---|
+| 40 D8907 S344 “Une seule légende, facultative” | Zero or one, current styles only, hide for one style, no duplicate role key | G none. Sx one right key, four entries open and two folded | #342 61f1959c2, #366 2a96c84ef separate role panel | Legend | linkLegend, host connectors |
+| 41 D8794 “dans un coin” | Top or bottom, left or right, outside flow, fold to icon. Supersedes right strip | Sx right strip x1366 y0, no icon control in export | #356 e53923b38 | Legend | linkLegend, host connectors |
+| 42 D8916 “Les diagrammes sont repliables” S540 | Live dossier, SVG for export, print and fallback only. No static-only mode | The readme-overview fold-click benchmark passed. Exports alone expose no live controls | #330 794f0d56a, #385 5636124e1 restored live path | Preserve | dossier live browser, fold-click-perf |
+| 43 D8916 “taille naturelle” | No page enlargement or horizontal page scroll, internal scroll at legibility floor | G capped at .62 folded, .30 open. SVG declares pan when oversized | #374 a3571b852, #380 f2154d198 | Fit | r7-contract, host viewport |
+| 44 D8790 “matrice de statuts ... un couloir par composant” | Two reusable timeline views | 29 timeline test cases passed across the two components | #389 114f7a3ae | Preserve | StatusMatrixTimeline, SwimlaneTimeline |
+| 45 S442 D8925 “Trois couches” | Semantic input, layout and style separate, common Svelte/Vue/SVG geometry | Same A document produces two presentations and six links each | #318 bdbddd859 | Preserve | projectedChainFold, host connectors |
+| 46 S458 “export draw.io statique” | One state including bent paths | G export 38 vertices and ten edges | #317 f5e6672fd | Preserve | toDrawio |
+| 47 Q2 D8796 “A+C ... double rendu” | Current live engine first, progressive switchable WebGL under same graph. No immediate WebGL default | Five scenes use the current engine. Zero WebGL canvases in export | #318 bdbddd859, #387 c3acba7d0 decision | Editing programme | host parity, separate WebGL acceptance |
+| 48 D8925 “éditables, re-raccordables” | Edit, pin and reconnect, explicit autolayout only | Five reference views are readers. No authoring controls in the exports | #370 0e02ecffc pivot, #387 c3acba7d0 E1 | Editing programme | E1 authoring acceptance outstanding |
+| 49 D8925 “à plusieurs et avec l'IA” | Shared edits across documents after diagram editing | No collaboration controls in these five readers | #387 c3acba7d0 E2/E3 | Editing programme | E2/E3 acceptance outstanding |
+| 50 D8798 S555 “Quatre cibles” | Engram per family. Svelte and Vue first, Preact and Angular follow | Two existing live diagram hosts. No four-host parity result | #265 909d517f7, #267 de7fd72b6 | T1 programme | host parity, T1 outstanding |
+| 51 S126 Q5 C D8799 “Deux lots ArchiMate” | Parallel work, standard shapes and colour, respect authored layout, dedicated painter | Zero ArchiMate substitutions on G and L. Separate notation suite applies | #444 9e3bbde8c, #446 3f39d3931, #458 a585bdc79 | Preserve | ArchiMate Sparx tests |
+| 52 D8801 “lecture et écriture + repli” | Separate BPMN integration via bpmn-js | Zero BPMN shapes in architecture reference views | #387 c3acba7d0 family plan | BPMN programme | BPMN editing acceptance outstanding |
+| 53 S524 “Panneaux comparés, annotations” | Comparison panels and annotations as a separate family | Zero comparison panels in the two reader scenes | #316 50b554f38 N2 | N2 programme | N2 acceptance outstanding |
+| 54 S03 D8800 “architecture simple” | Library scope, proxy remains client-owned. No client content here | Five public or synthetic inputs, no proxy | #316 50b554f38 | Preserve | fixture allow-list |
+| 55 S01 S570 S589 D8803 “revenir au validé” | Show before and after, identify changes and open work, no release without explicit GO | Main passed 175 targeted cases with two todos despite visible drift | #316 50b554f38, #387 c3acba7d0 | Gate | r7-contract |
+| 56 Q3 A D9755 “Trois verrous” | Assertions, whole diagrams in both themes × widths × folds, per-requirement trace citing images | Existing 84-state spacing test passed with G and L detours outside its coverage | #329 2872f4394, #387 c3acba7d0 | Gate | r7-contract |
+| 57 Q4 A D9760 “Les deux, chacune dans son rôle” | G for cards, L for density, routing, folds and timing | 28 atomic G cards and all 39 L links rendered | #383 4843d16d0, #387 c3acba7d0 | Gate | r7-contract, fold-click-perf |
+| 58 Q6 B “tu gardes ca dans une archive” | Extract only aligned work, no wholesale recovery or copying | Clean worktree at a585bdc79. Existing drafts are separate Git histories | #387 c3acba7d0 | Preserve | reviewed Git diff |
+
+## Integration boundaries
+
+* #440 at 26182d8fa supplies useful world-unit dimensions and the pill rule. Its remaining short-run clamp and gutter expansion violate the current instructions. #441 at 6bf31b697 contributes only the idea of width-first portrait fit.
+* #433 and #434 supply H-1 through H-6 and the principle of measuring painted geometry. The reference set here is deliberately the December 2 set plus the three diagnostic fixtures. No expected-failure bank is used.
+* #452 owns process card shape and #456 owns workflow paint zoom. #453 adds navigation. #457 concerns ArchiMate sheets. Neither routing policy nor the family-specific painters of those branches are imported.
+* D8925, D8798–8802 and Q2 describe staged product work. A passing r7 rendering test must never be counted as acceptance of a WebGL editor, collaboration, BPMN authoring, or a new framework host.
