@@ -45,6 +45,24 @@ describe('buildExplorerTree (design §1.A.1)', () => {
     expect(build.diagnostics).toEqual([]);
   });
 
+  it('counts distinct descendants while preserving each search path', () => {
+    const build = buildExplorerTree({
+      entities: { order: { id: 'order', label: 'Order', kindLabel: 'Model' } },
+      lineage: [{
+        id: 'lane', label: 'Lane', kind: 'lane',
+        children: [
+          { id: 'a', label: 'A', kind: 'band', entities: ['order'] },
+          { id: 'b', label: 'B', kind: 'band', entities: ['order'] }
+        ]
+      }]
+    }, 'lineage');
+    expect(build.nodes[0]?.count).toBe(1);
+    const bands = build.nodes[0]?.children ?? [];
+    expect(bands.map(band => band.count)).toEqual([1, 1]);
+    expect(bands.map(band => band.children?.[0]?.count)).toEqual([undefined, undefined]);
+    expect(build.entries.map(entry => entry.path)).toEqual([['Lane', 'A'], ['Lane', 'B']]);
+  });
+
   it('should group the ERD view by domain frame', () => {
     const build = buildExplorerTree(ontologyFixtureDocument(), 'erd');
     expect(build.nodes.map((node) => node.label)).toEqual([
@@ -82,6 +100,7 @@ describe('buildExplorerTree (design §1.A.1)', () => {
     const ungrouped = build.nodes.at(-1);
     expect(ungrouped?.label).toBe('Ungrouped');
     expect(ungrouped?.count).toBe(1);
+    expect(ungrouped?.children?.[0]?.count).toBeUndefined();
     expect(ungrouped?.children?.[0]?.entityId).toBe(lastBand?.entities?.at(-1));
     // Search still finds it: the bucket is part of the same walk.
     expect(build.entries).toHaveLength(ONTOLOGY_FIXTURE_ENTITY_COUNT);

@@ -52,7 +52,6 @@
     selected?: boolean;
     highlighted?: boolean;
     dimmed?: boolean;
-    onSelect?: () => void;
     onToggleGroup?: (groupId: string, collapsed: boolean) => void;
     /** Whole-card fold, driven by the header's fold button. */
     onToggleFold?: (collapsed: boolean) => void;
@@ -63,7 +62,10 @@
     occurrence?: string;
     labels?: Partial<EntityCardLabels>;
     class?: string;
-  };
+  } & (
+    | { entityId: string; onSelect?: (entityId: string) => void }
+    | { entityId?: undefined; onSelect?: () => void }
+  );
 
   let {
     model,
@@ -71,15 +73,20 @@
     selected = false,
     highlighted = false,
     dimmed = false,
-    onSelect,
     onToggleGroup,
     onToggleFold,
     onExpandOverflow,
     hoverFor,
     occurrence,
     labels,
-    class: className
+    class: className,
+    ...selection
   }: EntityCardProps = $props();
+
+  function selectEntity() {
+    if (selection.entityId === undefined) selection.onSelect?.();
+    else selection.onSelect?.(selection.entityId);
+  }
 
   const t = $derived({ ...DEFAULT_ENTITY_CARD_LABELS, ...labels });
   const uid = $props.id();
@@ -270,8 +277,8 @@
     onfocusin={(event) => resolveHover(event.target)}
   >
     <header class="st-entityCard__header" data-entity-card-header="">
-      {#if onSelect}
-        <button type="button" class="st-entityCard__titleButton" id={`${uid}-title`} aria-label={card.title} data-entity-card-select="" onclick={onSelect}>
+      {#if selection.onSelect}
+        <button type="button" class="st-entityCard__titleButton" id={`${uid}-title`} aria-label={card.title} data-entity-card-select="" onclick={selectEntity}>
           <span class="st-entityCard__title" data-entity-card-title="" title={card.title}>{card.header.title}</span>
         </button>
       {:else}

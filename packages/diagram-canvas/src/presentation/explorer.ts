@@ -93,18 +93,14 @@ interface WalkState {
 function walkGroups(
   state: WalkState,
   groups: readonly ExplorerSourceGroup[],
-  parents: readonly string[]
-): readonly ExplorerTreeNode[] {
+  parents: readonly string[],
+  parentIds: Set<string>
+): ExplorerTreeNode[] {
   return groups.map((group) => {
     const path = [...parents, group.label];
-    const children: ExplorerTreeNode[] = [];
-    let count = 0;
-    for (const child of group.children ?? []) {
-      for (const node of walkGroups(state, [child], path)) {
-        children.push(node);
-        count += node.count ?? 0;
-      }
-    }
+    // Search retains every path, but each badge counts distinct entities.
+    const ids = new Set<string>();
+    const children = walkGroups(state, group.children ?? [], path, ids);
     for (const entityId of group.entities ?? []) {
       const entity = state.document.entities[entityId];
       if (entity === undefined) {
@@ -122,8 +118,7 @@ function walkGroups(
         id: `${group.id}/${entityId}`,
         label: entity.label,
         kind: 'entity',
-        entityId,
-        count: 1
+        entityId
       });
       state.entries.push({
         entityId,
@@ -131,13 +126,14 @@ function walkGroups(
         path,
         haystack: foldExplorerText([entity.label, ...(entity.searchTerms ?? [])].join(' '))
       });
-      count += 1;
+      ids.add(entityId);
     }
+    for (const id of ids) parentIds.add(id);
     return {
       id: group.id,
       label: group.label,
       kind: groupKindOf(state.view, group),
-      count,
+      count: ids.size,
       children
     } satisfies ExplorerTreeNode;
   });
@@ -161,7 +157,7 @@ function ungroupedBucket(
       path: [labels.ungrouped],
       haystack: foldExplorerText([entity.label, ...(entity.searchTerms ?? [])].join(' '))
     });
-    return { id: `${EXPLORER_UNGROUPED_ID}/${entityId}`, label: entity.label, kind: 'entity', entityId, count: 1 };
+    return { id: `${EXPLORER_UNGROUPED_ID}/${entityId}`, label: entity.label, kind: 'entity', entityId };
   });
   return [
     {
@@ -194,9 +190,10 @@ export function buildExplorerTree(
 ): ExplorerTreeBuild {
   const state: WalkState = { document, view, nodes: [], entries: [], diagnostics: [] };
   const groups = view === 'lineage' ? document.lineage ?? [] : document.erd ?? [];
+  const placed = new Set<string>();
   const nodes = [
-    ...walkGroups(state, groups, []),
-    ...ungroupedBucket(state, new Set(state.entries.map((entry) => entry.entityId)), {
+    ...walkGroups(state, groups, [], placed),
+    ...ungroupedBucket(state, placed, {
       ungrouped: options.ungroupedLabel ?? 'Ungrouped'
     })
   ];

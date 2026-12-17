@@ -284,7 +284,7 @@ describe('validateHoverPayload (DS-1)', () => {
     expect(validateHoverPayload({ ...valid, excerpt: 'y'.repeat(4000) })).toBe(false);
   });
 
-  it('should reject an identifier-shaped title or property value (DS-1)', () => {
+  it('should reject an identifier in any display field (DS-1)', () => {
     for (const id of [
       'entity:abc123',
       'occurrence:view-1/occ-2',
@@ -293,6 +293,9 @@ describe('validateHoverPayload (DS-1)', () => {
     ]) {
       expect(looksLikeExplorerId(id), id).toBe(true);
       expect(validateHoverPayload({ ...valid, title: id }), id).toBe(false);
+      expect(validateHoverPayload({ ...valid, excerpt: id }), id).toBe(false);
+      expect(validateHoverPayload({ ...valid, provenance: id }), id).toBe(false);
+      expect(validateHoverPayload({ ...valid, properties: [{ label: id, value: 'Finance' }] }), id).toBe(false);
       expect(
         validateHoverPayload({ ...valid, properties: [{ label: 'Key', value: id }] }),
         id

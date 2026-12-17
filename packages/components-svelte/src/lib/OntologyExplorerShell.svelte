@@ -157,6 +157,9 @@
     class: className
   }: OntologyExplorerShellProps = $props();
 
+  const uid = $props.id();
+  const leftRegionId = `${uid}-left-region`;
+  const rightRegionId = `${uid}-right-region`;
   const t = $derived({ ...DEFAULT_EXPLORER_LABELS, ...labels });
 
   // ── Collapse state: controlled when the prop is given, else internal ────────
@@ -328,7 +331,7 @@
           bind:this={leftRailEl}
           data-explorer-rail="left"
           aria-expanded="false"
-          aria-controls="st-oe-left-region"
+          aria-controls={leftRegionId}
           aria-label={t.expandLeft}
           title={t.expandLeft}
           onclick={() => setLeft(false)}
@@ -342,7 +345,7 @@
           size="sm"
           variant="ghost"
           aria-expanded="true"
-          aria-controls="st-oe-left-region"
+          aria-controls={leftRegionId}
           data-explorer-collapse="left"
           onclick={() => setLeft(true)}
         >
@@ -352,7 +355,7 @@
     </div>
     <div
       class="st-oe__paneRegion"
-      id="st-oe-left-region"
+      id={leftRegionId}
       bind:this={leftRegionEl}
       hidden={left}
       inert={left}
@@ -424,7 +427,7 @@
           bind:this={rightRailEl}
           data-explorer-rail="right"
           aria-expanded="false"
-          aria-controls="st-oe-right-region"
+          aria-controls={rightRegionId}
           aria-label={t.expandRight}
           title={t.expandRight}
           onclick={() => setRight(false)}
@@ -438,7 +441,7 @@
           size="sm"
           variant="ghost"
           aria-expanded="true"
-          aria-controls="st-oe-right-region"
+          aria-controls={rightRegionId}
           data-explorer-collapse="right"
           onclick={() => setRight(true)}
         >
@@ -448,7 +451,7 @@
     </div>
     <div
       class="st-oe__paneRegion"
-      id="st-oe-right-region"
+      id={rightRegionId}
       bind:this={rightRegionEl}
       hidden={right}
       inert={right}
@@ -480,7 +483,7 @@
   <AppShell
     variant="workspace"
     class={appShellClasses}
-    mainId="st-oe-main"
+    mainId={`${uid}-main`}
     navigationLabel={t.navigation}
     contextLabel={t.inspector}
     panelCollapse="accordion"

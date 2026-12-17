@@ -195,6 +195,15 @@ describe("EntityCard — DOM twin (design §1.C)", () => {
     expect(name.textContent).toContain("…");
   });
 
+  it("reports the entity id when the title is selected", async () => {
+    const onSelect = vi.fn();
+    const { container } = render(EntityCard, {
+      props: { model: model(), variant: "lineage", entityId: "order", occurrence: "order-in-band", onSelect }
+    });
+    await fireEvent.click(container.querySelector("[data-entity-card-select]")!);
+    expect(onSelect).toHaveBeenCalledWith("order");
+  });
+
   it("should expose the group fold as a real button and report it", async () => {
     const onToggleGroup = vi.fn();
     const measured = model();

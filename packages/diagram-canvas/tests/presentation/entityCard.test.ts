@@ -288,19 +288,30 @@ describe('entity card painter (design §1.C)', () => {
   });
 
   it('fits title, kind and fold in separate header columns and keeps the full title', () => {
-    const title = 'Historique de commande';
-    const kindLabel = 'Modèle de données';
-    for (const width of [448, 330]) {
-      const svg = renderEntityCardSvg(measureEntityCard({ title, kindLabel, width, rows: [] }, measure));
+    for (const [title, kindLabel, width] of [
+      ['Historique de commande', 'Modèle de données', 448],
+      ['Historique de commande', 'Modèle de données', 330],
+      ['Order', 'Conceptual data model', 448]
+    ] as const) {
+      const model = measureEntityCard({ title, kindLabel, width, rows: [] }, measure);
+      const svg = renderEntityCardSvg(model);
       const line = (role: string) => svg.split('data-entity-card-' + role + '=""')[1]!.split('>')[1]!.split('<')[0]!;
-      const { badgeGap, titleFontSize, fontSize } = ENTITY_CARD_GEOMETRY;
+      const { badgeGap, titleFontSize } = ENTITY_CARD_GEOMETRY;
       const kindEnd = textX(svg, 'data-entity-card-kind')!;
       const foldEnd = textX(svg, 'data-entity-card-fold')!;
-      const titleEnd = textX(svg, 'data-entity-card-title')! + erdTextWidth(line('title'), measure, fontSize);
+      const titleEnd = textX(svg, 'data-entity-card-title')! + erdTextWidth(line('title'), measure, model.header.titleFontSize);
       expect(titleEnd + badgeGap).toBeLessThanOrEqual(kindEnd - erdTextWidth(line('kind'), measure));
       expect(kindEnd + badgeGap).toBeLessThanOrEqual(foldEnd - erdTextWidth('−', measure, titleFontSize));
       expect(svg).toContain('<title>' + title + ' (' + kindLabel + ')');
     }
+  });
+
+  it('gives unused title space to a long kind label', () => {
+    const kindLabel = 'Conceptual data model';
+    const { header } = measureEntityCard({ title: 'Order', kindLabel, width: 448, rows: [] }, measure);
+    expect(header.title).toBe('Order');
+    expect(header.titleFontSize).toBe(ENTITY_CARD_GEOMETRY.titleFontSize);
+    expect(header.kind).toBe(kindLabel);
   });
 
   it('should stamp the frame, the variant and one data row per model row', () => {
