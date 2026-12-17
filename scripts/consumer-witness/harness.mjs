@@ -201,6 +201,24 @@ function linkModuleDir(modulesDir, name, resolvedDir) {
   symlinkSync(realpathSync(resolvedDir), linkPath);
 }
 
+/**
+ * The directory the staged tree resolves `name` to — the link target under
+ * `modules/`, which is the copy a consumer's own resolution meets — or null
+ * when the tree holds no such name. A peer is validated here and not against a
+ * namesake in whichever checkout tree happens to declare it: npm never nests a
+ * peer under its declarer, so the top-level link is the only copy a consumer
+ * can meet.
+ */
+function stagedPackageDir(modulesDir, name) {
+  const linkPath = path.join(modulesDir, name);
+  if (!existsSync(linkPath)) return null;
+  try {
+    return realpathSync(linkPath);
+  } catch {
+    return null;
+  }
+}
+
 function resolvePackageDir(name, fromDirs) {
   for (const fromDir of fromDirs) {
     const resolved = packageDirOf(name, fromDir);
@@ -489,7 +507,10 @@ function satisfiesDeclaredSpec(manifest, spec) {
  * or dependency pulled it in. When it IS there, its version is validated all
  * the same — an optional `react@^18` beside a React 19 workspace is what a
  * consumer would meet if they installed the peer, and skipping the check left
- * both `missing` and `mismatched` empty.
+ * both `missing` and `mismatched` empty. Peers are validated on the staged
+ * top-level link itself, never on a namesake resolved from the declaring
+ * package's own tree: npm never nests a peer, so a checkout's nested copy is
+ * not a copy a consumer can meet.
  */
 function linkClosure({ modules, repoRoot, packageDir = null, roots, skip }) {
   const baseFromDirs = packageDir ? [packageDir, repoRoot] : [repoRoot];
@@ -509,13 +530,20 @@ function linkClosure({ modules, repoRoot, packageDir = null, roots, skip }) {
     const fromDir = typeof entry === "string" ? null : (entry.fromDir ?? null);
     if (name === skip) continue;
     if (typeof entry !== "string" && entry.optionalPeer) {
-      optionalPeers.push({ name, range, from, fromDir });
+      optionalPeers.push({ name, range, from });
       continue;
     }
     declared.add(name);
 
     const searchDirs = fromDir && !baseFromDirs.includes(fromDir) ? [fromDir, ...baseFromDirs] : baseFromDirs;
-    const dir = resolvePackageDir(name, searchDirs);
+    // A dependency may nest under its declarer, so it is resolved from there
+    // first and validated where it would be installed. A peer does not nest:
+    // it is only ever the staged top-level copy, and searching the declarer's
+    // own tree would validate a copy the staged consumer never sees.
+    const dir =
+      typeof entry !== "string" && entry.peer
+        ? (stagedPackageDir(modules, name) ?? resolvePackageDir(name, baseFromDirs))
+        : resolvePackageDir(name, searchDirs);
     if (!dir) {
       missing.add(name);
       continue;
@@ -563,26 +591,35 @@ function linkClosure({ modules, repoRoot, packageDir = null, roots, skip }) {
         range: depRange,
         from: parentLabel,
         fromDir: dir,
+        peer: true,
         optionalPeer: Boolean(manifest.peerDependenciesMeta?.[dependency]?.optional)
       });
     }
   }
   // Second pass: an optional peer is not installed, but a tree that holds one
-  // anyway has to hold a version the declaring package accepts.
+  // anyway has to hold a version the declaring package accepts — the staged
+  // top-level link, which is the copy a consumer meets, never a nested namesake
+  // in the declaring package's own tree. A staged peer whose manifest cannot be
+  // read is reported rather than skipped: the tree holds it, so its version is
+  // unverified.
   for (const peer of optionalPeers) {
     if (!linked.has(peer.name)) continue;
     declared.add(peer.name);
-    const searchDirs = peer.fromDir && !baseFromDirs.includes(peer.fromDir) ? [peer.fromDir, ...baseFromDirs] : baseFromDirs;
-    const dir = resolvePackageDir(peer.name, searchDirs);
-    if (!dir) continue;
-    let manifest;
-    try {
-      manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
-    } catch {
-      continue;
+    const dir = stagedPackageDir(modules, peer.name);
+    let manifest = null;
+    if (dir) {
+      try {
+        manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
+      } catch {
+        manifest = null;
+      }
     }
-    if (satisfiesDeclaredSpec(manifest, peer.range)) continue;
-    mismatched.add(`${peer.from} -> ${peer.name}@${manifest.version ?? "unknown"} (declared ${peer.range})`);
+    if (manifest && satisfiesDeclaredSpec(manifest, peer.range)) continue;
+    mismatched.add(
+      manifest
+        ? `${peer.from} -> ${peer.name}@${manifest.version ?? "unknown"} (declared ${peer.range})`
+        : `${peer.from} -> ${peer.name} (staged copy unreadable, declared ${peer.range})`
+    );
     linked.delete(peer.name);
     const linkPath = path.join(modules, peer.name);
     if (existsSync(linkPath)) rmSync(linkPath, { recursive: true, force: true });
