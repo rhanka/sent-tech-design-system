@@ -4,11 +4,24 @@
     label: string;
     children?: TreeNode[];
     disabled?: boolean;
+    /**
+     * Trailing count chip, painted as a DS `Badge`. `label` is the text ("14");
+     * `ariaLabel` describes what is counted ("14 entities") because a bare
+     * number is ambiguous to a screen reader. Additive: with `count` unset the
+     * row renders exactly as before.
+     */
+    count?: { readonly label: string; readonly ariaLabel?: string };
+    /**
+     * Leading category chip ("lane", "band", "domain"), muted and small.
+     * Additive; purely informative, never focusable.
+     */
+    kindLabel?: string;
   }
 </script>
 
 <script lang="ts">
   import { untrack } from "svelte";
+  import Badge from "./Badge.svelte";
 
   type FlatNode = {
     node: TreeNode;
@@ -139,6 +152,14 @@
           <span class="st-treeView__caret st-treeView__caret--leaf" aria-hidden="true"></span>
         {/if}
         <span class="st-treeView__label">{flat.node.label}</span>
+        {#if flat.node.kindLabel}
+          <span class="st-treeView__kind">{flat.node.kindLabel}</span>
+        {/if}
+        {#if flat.node.count}
+          <span class="st-treeView__count">
+            <Badge tone="neutral" size="sm" aria-label={flat.node.count.ariaLabel}>{flat.node.count.label}</Badge>
+          </span>
+        {/if}
       </div>
     </li>
   {/each}
@@ -208,5 +229,18 @@
   .st-treeView__label {
     font-size: 0.9rem;
     line-height: 1.3;
+  }
+
+  .st-treeView__kind {
+    color: var(--st-semantic-text-secondary);
+    flex: 0 0 auto;
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .st-treeView__count {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
   }
 </style>
