@@ -1,4 +1,5 @@
 /** Node entry only. No runtime dependencies in the exported document. */
+import { controller } from "./controller.js";
 import { createHash } from "node:crypto";
 import { prepareLineage } from "@sentropic/diagram-canvas/diagram-render";
 import { readLineage } from "./read.js";
@@ -49,14 +50,20 @@ Close Entity records and inspect B. Check JS active 2 / Item B and an open rail.
 Choose Level 2, All, Read, Magnify and Fit. Follow links 1, 2 and 4 and open a source. Repeat by touch.
 Without scripts expect Static only. Record the file digest, size, browser, host, date, status changes and errors locally.</p></details>` : "";
 
-  function render(mode: "static" | "control" = "static") {
+  function render(mode: "static" | "control" | "preview" = "static") {
+    const enhanced = mode === "preview";
+    const js = enhanced ? controller : "";
+    const data = enhanced ? JSON.stringify({ version: "1.0", revision,
+      records: records.map(({ key,label }) => ({ key,label })) })
+      .replace(/[<>&\u2028\u2029]/g,c => "\\u"+c.charCodeAt(0).toString(16).padStart(4,"0")) : "";
+    const scripts = enhanced ? '<script type="application/json">'+data+'</script><script>'+js+'</script>' : "";
     const anchors = mode === "static";
-    const { levels, size, index, ledger, full, skip } = reading(model,scope,anchors,false);
+    const { levels, size, index, ledger, full, skip } = reading(model,scope,anchors,enhanced);
     const diagnostics = warnings.length ? `<details class="warnings"><summary>Warnings (${warnings.length})</summary><ol>${warnings.map(w =>
       `<li>${esc(w.path)} · ${esc(w.message)}</li>`).join("")}</ol></details>` : "";
     const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; ${policy}">
+<meta http-equiv="Content-Security-Policy" content="${enhanced ? '' : "default-src 'none'; "}${policy}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><style>${css}</style></head>
 <body><main id="${scope}" data-revision="${revision}">
@@ -71,8 +78,8 @@ ${instructions}${skip}
 <span class="error">× Marked for removal</span></div></fieldset>
 <h2 id="${scope}-all" tabindex="-1">Entity index</h2>${index}</fieldset>
 ${ledger}${full}${diagnostics}
-</main></body></html>`;
-    return { html, css, ledger, js: "", data: "", mode, sha256: hash(html) };
+${scripts}</main></body></html>`;
+    return { html, css, ledger, js, data, mode, sha256: hash(html) };
   }
   return { render, svg, geometry, warnings, revision, svgSha256: hash(svg), geometrySha256: hash(geometry) };
 }
