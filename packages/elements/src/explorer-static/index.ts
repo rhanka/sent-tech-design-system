@@ -2,7 +2,7 @@
 import { controller } from "./controller.js";
 import { createHash } from "node:crypto";
 import { coverageStyles, prepareLineage } from "@sentropic/diagram-canvas/diagram-render";
-import type { ExplorerGapManifest } from "@sentropic/diagram-core";
+import type * as explorer from "@sentropic/diagram-canvas/explorer-bridge";
 import { readLineage } from "./read.js";
 import { disclosure, esc, reading, record } from "./html.js";
 import { stylesheet } from "./style.js";
@@ -11,7 +11,7 @@ export { renderHoverCard } from "./html.js";
 export interface ExplorerOptions {
   scope?: string;
   gaps?: unknown;
-  gapManifest?: ExplorerGapManifest;
+  gapManifest?: explorer.ExplorerGapManifest;
   format?: "m1";
   operator?: boolean;
 }

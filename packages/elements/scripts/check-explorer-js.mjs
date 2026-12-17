@@ -124,6 +124,11 @@ async function verify(dir) {
   const dist = join(dir,"dist/explorer-static");
   const modules = readdirSync(dist).filter(f => !/\.map$|\.d\.ts$/.test(f)).sort();
   assert.deepEqual(modules,["controller.js","html.js","index.js","read.js","style.js"]);
+  // TypeScript can infer a direct Core import in declarations even when the
+  // runtime uses the Canvas bridge. Check both parts of the published entry.
+  for (const file of readdirSync(dist).filter(name => /\.(?:js|d\.ts)$/.test(name))) {
+    assert.doesNotMatch(read(join(dist,file)), /@sentropic\/diagram-core\b/, file+" must use the Canvas bridge");
+  }
   const { prepareExplorer } = await import(pathToFileURL(join(dist,"index.js")));
   checkOrder(prepareExplorer);
   const clean = () => execFileSync(process.execPath, [fileURLToPath(import.meta.url),

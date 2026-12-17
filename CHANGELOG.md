@@ -2,7 +2,7 @@
 
 ## Unreleased — Ontology Explorer M2
 
-`@sentropic/diagram-core` 0.21.0 adds the explorer and gap schemas, their SHA-256 digests, and the conversion and gap-joining functions used by Elements’ `./explorer-static` entry. Elements, Diagram Canvas and the docs app now pin this version.
+`@sentropic/diagram-core` 0.21.0 adds the explorer and gap schemas, their SHA-256 digests, and the conversion and gap-joining functions used by Elements’ `./explorer-static` entry. Diagram Canvas and the docs app pin this version. Elements reads explorer data through the new `@sentropic/diagram-canvas/explorer-bridge` entry.
 
 ## Unreleased — Ontology Explorer lot 1: shell, entity card, hover card (Svelte reference)
 

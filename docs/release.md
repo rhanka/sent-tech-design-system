@@ -28,7 +28,7 @@ The release model follows Graphify: GitHub Actions verifies the repo, packs the 
 
 ### Ontology Explorer M2
 
-Publish `diagram-core-v0.21.0` before `diagram-canvas-v0.32.0`, then release Elements under its next unused version. The Elements `./explorer-static` entry imports `convertOntologyExplorer`, `joinExplorerGaps` and `ONTOLOGY_EXPLORER_SHA256` from Core. Published Core 0.20.0 lacks these exports.
+Publish `diagram-core-v0.21.0` before `diagram-canvas-v0.32.0`, then release Elements under its next unused version. Elements uses `@sentropic/diagram-canvas/explorer-bridge` for its `./explorer-static` entry. Canvas pins Core 0.21.0 for the converter, gap join and schema digest.
 
 ### Svelte dist as JavaScript, with per-component deep imports
 
