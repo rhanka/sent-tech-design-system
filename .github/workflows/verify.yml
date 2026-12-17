@@ -19,6 +19,8 @@ on:
       # The example's own build and checks run in apps-script-demo.yml.
       - "examples/**"
       - "docs/engines-coverage/**"
+      - "docs/decisions/r7-converge-final/**"
+      - "docs/decisions/r7-plan-converge/**"
       - "docs/eval-lineage/**"
       - "docs/graph-dataviz-*"
       - "package.json"
@@ -38,6 +40,8 @@ on:
       # The example's own build and checks run in apps-script-demo.yml.
       - "examples/**"
       - "docs/engines-coverage/**"
+      - "docs/decisions/r7-converge-final/**"
+      - "docs/decisions/r7-plan-converge/**"
       - "docs/eval-lineage/**"
       - "docs/graph-dataviz-*"
       - "package.json"
@@ -53,6 +57,34 @@ permissions:
   contents: read
 
 jobs:
+  r7-contract:
+    name: r7-contract
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    env:
+      RAYON_NUM_THREADS: "2"
+      PLAYWRIGHT_WORKERS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tools/r7-contract/package-lock.json
+      - name: Install pinned rendering tools for this checkout
+        run: |
+          npm ci --prefix tools/r7-contract --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          mv tools/r7-contract/node_modules ./node_modules
+          mkdir -p node_modules/@sentropic
+          for pkg in diagram-core diagram-canvas diagram-codecs; do
+            ln -s "$PWD/packages/$pkg" "node_modules/@sentropic/$pkg"
+          done
+          node_modules/.bin/playwright install chromium --only-shell
+      - name: Verify R7 metrics, live folding, both themes and requirement evidence
+        run: bash tools/r7-contract/run.sh
+
   # Required by the verify shards below. Always run so changes to shared tokens,
   # themes, fonts or build tooling cannot bypass the diagram browser gate.
   diagram-first-paint:
@@ -251,7 +283,7 @@ jobs:
           echo "$MATRIX"
 
   verify:
-    needs: [plan, diagram-first-paint]
+    needs: [plan, diagram-first-paint, r7-contract]
     if: ${{ needs.plan.outputs.matrix != '{"include":[]}' }}
     name: verify (${{ matrix.task }} / shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
