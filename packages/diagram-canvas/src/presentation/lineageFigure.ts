@@ -60,8 +60,8 @@ export function prepareLineageFigure(source:ExplorerConversion,inputs:LineageInp
     hidden:ledger.filter(l=>l.disposition==="hidden").length,
     hiddenEntities:exclusions.filter(e=>e.reason==="hidden").length,
     hiddenGaps:hiddenGaps.length,
-    gaps:Object.values(inputs.joined?.entities ?? {}).flat().length+ledger.reduce((s,l)=>s+l.gapIds.length,0)+
-      (inputs.omissions?.reduce((s,rows)=>s+rows.length,0) ?? 0),
+    // Legacy omissions mark intermediate ranks, not companion records.
+    gaps:Object.values(inputs.joined?.entities ?? {}).flat().length+ledger.reduce((s,l)=>s+l.gapIds.length,0),
     unrouted:ledger.filter(l=>l.disposition==="unrouted").length,
     conflicts:layout.conflicts.length,
   };

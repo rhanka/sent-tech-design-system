@@ -46,9 +46,12 @@ slots or explicit scopes for repeated instances.
 Pass `collapsedBands` and `collapsedEntities` as arrays of source IDs.
 Omitting the band selection inherits `defaultCollapsed`. A lane with
 `optional: true` starts hidden. The native checkbox switches between the
-two prepared drawings with no script. Use the shared index to reach cards
-in the alternate drawing. For a single projection pass `shownLevels: []`
-or, for example, `shownLevels: [8]`. The ledger gives link dispositions and
+two prepared drawings and their ledger entries without scripts or CSS
+`:has()`. The alternate drawing has no focusable cards or card links.
+Use the shared index to reach its records. An explicit `shownLevels` list
+selects a single projection without a checkbox. Use `[]` to hide all optional
+levels or `[8]` to show level 8 with its own static card links.
+The ledger gives link dispositions and
 counts in each state. The immutable `plan.figure` exposes geometry, ordered
 paint and hit bytes. The M3 manifest pins their sizes and SHA-256 digests.
 

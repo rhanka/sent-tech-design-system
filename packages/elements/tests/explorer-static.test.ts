@@ -191,14 +191,15 @@ describe("M3 static projection",()=>{
   it("keeps hidden links and gaps in the ledger and switches only between prepared states",()=>{
     const plan = prepareExplorer(source,options);
     expect(plan.diagnostics).toEqual([]);
-    expect(plan.figure!.counts).toMatchObject({hidden:1,hiddenGaps:2,drawn:1,conflicts:0});
+    expect(plan.figure!.counts).toMatchObject({gaps:2,hidden:1,hiddenGaps:2,drawn:1,conflicts:0});
     expect(plan.alternate!.counts).toMatchObject({hidden:0,hiddenGaps:0,drawn:2,conflicts:0});
     expect(plan.svg).not.toContain("Observation");
     expect(plan.alternate!.svg).toContain("Observation");
-    const {html,ledger,js,data} = plan.render();
+    const {html,ledger,js,data,css} = plan.render();
     expect(js+data).toBe("");
     expect(html).not.toContain("<script");
     expect(html).toContain("Show Optional");
+    expect(css).not.toMatch(/:has\([^)]*-extra/);
     expect(html).toContain(plan.svg);
     expect(html).toContain(plan.alternate!.svg);
     expect(html).toContain("Register 04");
@@ -208,6 +209,10 @@ describe("M3 static projection",()=>{
     expect(prepareExplorer(source,{...options,slot:"1"}).revision).not.toBe(plan.revision);
     const forged = {format:"m3" as const,joined:{entities:{x:gaps},links:{}}};
     expect(prepareExplorer(source,forged).figure!.counts.gaps).toBe(0);
+    const hidden = prepareExplorer(source,{...options,shownLevels:[]});
+    expect(hidden.alternate).toBeUndefined();
+    expect(hidden.svg).toBe(plan.svg);
+    expect(hidden.render().html).not.toContain("Show Optional");
     const shown = prepareExplorer(source,{...options,shownLevels:[8]});
     expect(shown.alternate).toBeUndefined();
     expect(shown.figure!.counts.hidden).toBe(0);
@@ -216,12 +221,27 @@ describe("M3 static projection",()=>{
     expect(card.html).toContain("Within level 8");
     expect(card.html).not.toContain("feedback-error");
   });
+  it("counts an entity gap at toLevel even when its starting level is hidden",()=>{
+    const rows = [{id:"end",ref:"a",status:"not-covered",fromLevel:8,toLevel:6}];
+    const header = {...contract,gapsSha256:digestOfPreimage(rows)};
+    const plan = prepareExplorer(source,{
+      gaps:{contract:header,gaps:rows},gapManifest:{...options.gapManifest,contract:header},
+    });
+    expect(plan.diagnostics).toEqual([]);
+    expect(plan.figure!.counts).toMatchObject({gaps:1,hiddenGaps:1});
+    expect(plan.alternate!.counts).toMatchObject({gaps:1,hiddenGaps:0});
+    expect(plan.render().html).toContain("Level 8 → 6");
+    expect(plan.alternate!.svg).toContain("Not covered (1)");
+  });
   it("keeps the first intermediate claim and diagnoses each conflicting or invalid declaration",()=>{
     const item = {linkId:"r",laneIds:["l2"],label:"Missing"};
     const plan = prepareExplorer(doc,{format:"m3",gaps:{version:"1.0",items:[
       item,{...item,label:"Conflicting"},{...item,laneIds:["l1"]},{...item,linkId:"missing"},
     ]}});
     expect(plan.diagnostics.map(d=>d.path)).toEqual(["/gaps/items/1","/gaps/items/2","/gaps/items/3"]);
+    expect(plan.manifest.format).toBe("m3");
+    expect(plan.figure!.counts.gaps).toBe(0);
+    expect(plan.render().html).toContain("0 coverage records");
     expect(plan.svg.match(/>Gap</g)).toHaveLength(1);
     expect(plan.render().ledger).toContain("Missing");
     expect(plan.render().ledger).not.toContain("Conflicting");

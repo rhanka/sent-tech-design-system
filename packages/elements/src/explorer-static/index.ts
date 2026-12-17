@@ -91,9 +91,11 @@ export function prepareExplorer(document: unknown, options: ExplorerOptions = {}
   for (const i of omitted)
     warnings.push({ code:"route-unavailable", severity:"warning", source:"presentation", path: links[i]!.here, message: "Route unavailable. See the link ledger." });
   const { svg, geometry, width, height } = drawing;
+  // Keep the checkbox before both sibling containers so the drawing and
+  // ledger switch together even in scriptless previews without :has().
   const toggle = alternate ? `<input id="${scope}-extra" type="checkbox"><label for="${scope}-extra">Show ${esc(model.optional.map(o=>o.label).join(", "))}</label>` : "";
   const css = stylesheet(scope,width,height,columns.length,!!model.manifest.contract) + (alternate ? `
-#${scope}:not(:has(#${scope}-extra:checked)) .extra, #${scope}:has(#${scope}-extra:checked) .base {display:none}
+#${scope}-extra:not(:checked) ~ * .extra, #${scope}-extra:checked ~ * .base {display:none}
 #${scope}-plus:checked ~ .port .extra svg {inline-size:${alternate.width*ZOOM_STEP_RATIO}px;block-size:${alternate.height*ZOOM_STEP_RATIO}px}
 ` : "");
   const coverageLegend = model.manifest.contract ? Object.entries(coverageStyles).map(([status,{glyph,label}]) =>
@@ -132,14 +134,14 @@ Record the file digest, size, browser, host, date, status changes and errors loc
 <body><main id="${scope}" data-revision="${revision}">
 <header><div><h1>${esc(title)}</h1><div class="small">${columns.length} levels · ${records.length} entities · ${links.length} links${figure ? " · "+figure.counts.gaps+" coverage records" : ""}</div></div><div role="status">Static only</div></header>
 ${instructions}
-<fieldset id="${scope}-levels" tabindex="-1"><legend>${anchors ? "Levels. Jump to an index section." : "Levels. Choose one to filter the index immediately below."}</legend>${levels}
-${figure ? toggle+ledgerJump : directory}
+${toggle}<fieldset id="${scope}-levels" tabindex="-1"><legend>${anchors ? "Levels. Jump to an index section." : "Levels. Choose one to filter the index immediately below."}</legend>${levels}
+${figure ? ledgerJump : directory}
 <fieldset class="scale"><legend>Diagram size</legend>${size}
 <div class="port" tabindex="0" role="region" aria-label="Scrollable lineage drawing">${drawings}</div>
 <div class="legend"><span><i class="swatch near"></i>Adjacent</span><span><i class="swatch"></i>Distant or same level</span>
 <span>Solid · exact or unclassified</span><span><i class="swatch dotted"></i>Partial, candidate or conditional</span>
 <span><i class="swatch dashed"></i>Interpreted</span><span>→ Flow</span><span class="error">| Gap | Declared omission</span>
-<span class="error">× Marked for removal</span>${coverageLegend}${figure ? "<span>Families · Attribute, concept, data-model, flow, same-as</span>" : ""}</div></fieldset>${figure ? directory : ""}</fieldset>
+<span class="error">× Marked for removal</span>${coverageLegend}${figure ? "<span>Families · Attribute, concept, data-model, flow, same-as</span><span>Extra space in cards keeps link endpoints apart.</span>" : ""}</div></fieldset>${figure ? directory : ""}</fieldset>
 ${ledger}${full}${diagnostics}
 ${scripts}</main></body></html>`;
     return { html, svg: drawingSvg, css, ledger, js, data, mode, sha256: hash(html) };
