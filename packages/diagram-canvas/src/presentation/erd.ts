@@ -293,7 +293,12 @@ function cutErdWithMinPrefix(text: string, width: number, measure: LineMeasurer 
 export function fitErdFieldName(
   text: string, width: number, measure?: LineMeasurer, options?: ErdFieldNameFitOptions,
 ): ErdFieldNameFit {
-  const defaultSize = ERD_GEOMETRY.fontSize;
+  return fitFieldNameWithin(text, width, measure, options, ERD_GEOMETRY.fontSize);
+}
+
+function fitFieldNameWithin(
+  text: string, width: number, measure: LineMeasurer | undefined, options: ErdFieldNameFitOptions | undefined, defaultSize: number,
+): ErdFieldNameFit {
   if (text === '') return { lines: [''], truncated: false, fontSize: defaultSize };
   const grow = options?.grow ?? false;
   const minFontSize = Math.max(ERD_BODY_FLOOR, Math.min(defaultSize, options?.minFontSize ?? (grow ? ERD_BODY_FLOOR : defaultSize)));
@@ -371,7 +376,7 @@ export function measureErdCard(
   // so both body columns must reserve enough units before line breaking.
   const bodyFloor = grow ? Math.ceil(ERD_BODY_FLOOR / (options?.scale ?? 1)) : t.fontSize;
   const minFontSize = grow ? Math.max(bodyFloor, options?.minFontSize ?? 0) : options?.minFontSize ?? t.fontSize;
-  const typeFontSize = grow ? Math.max(12, bodyFloor) : t.fontSize;
+  const typeBudgetSize = grow ? Math.max(12, bodyFloor) : t.fontSize;
   const baseHeight = erdCardHeight(width), headerHeight = Math.min(frame.headerHeight, baseHeight);
   const title = erdText(document.entities[entity]!.attributes, 'name');
   const identifier = erdEntityCodes(document).get(entity) ?? 'E1';
@@ -393,12 +398,12 @@ export function measureErdCard(
   const typeColumn = types.some(type => type !== '' && type.toLowerCase() !== 'unknown');
   // Scale the type cap as well as its text so a long type cannot reclaim
   // the space reserved for the primary field name on a phone.
-  const typeCap = Math.min(t.typeWidth, Math.round(inner * 0.38)) * typeFontSize / t.fontSize;
-  let typeWidth = typeColumn ? Math.min(typeCap, Math.max(...types.map(type => erdTextWidth(type, measure, typeFontSize)))) : 0;
+  const typeCap = Math.min(t.typeWidth, Math.round(inner * 0.38)) * typeBudgetSize / t.fontSize;
+  let typeWidth = typeColumn ? Math.min(typeCap, Math.max(...types.map(type => erdTextWidth(type, measure, typeBudgetSize)))) : 0;
   const nameColumn = (): number => inner - keyWidth - identifierWidth - (typeColumn ? typeWidth + t.badgeGap : 0) - chipWidth - t.badgeGap;
   if (nameColumn() < 48) typeWidth = Math.max(0, typeWidth - (48 - nameColumn()));
   if (grow && typeColumn) {
-    const minTypeWidth = Math.min(typeWidth, erdTextWidth('…', measure, typeFontSize));
+    const minTypeWidth = Math.min(typeWidth, erdTextWidth('…', measure, typeBudgetSize));
     const maxNameWidth = nameColumn() + typeWidth - minTypeWidth;
     let requiredNameWidth = nameColumn();
     for (const field of ordered) {
@@ -421,6 +426,12 @@ export function measureErdCard(
       typeWidth = Math.max(minTypeWidth, typeWidth - (requiredNameWidth - nameColumn()));
   }
   const nameWidth = Math.max(16, nameColumn());
+  // Probe at the final column width. Keep the smallest single-line-first
+  // fit for the whole table so wrapping never gives a field extra emphasis.
+  const names = ordered.map(field => fitErdFieldName(field.name, nameWidth, measure, { grow, minFontSize }));
+  const nameFontSize = grow ? Math.min(t.fontSize, ...names.map(name => name.fontSize)) : t.fontSize;
+  // Keep the reserved width stable when capping the secondary text.
+  const typeFontSize = Math.min(typeBudgetSize, nameFontSize);
   const foldWidth = erdTextWidth(collapsed ? '+' : '−', measure, t.titleFontSize);
   const headerIdentifierWidth = erdTextWidth(identifier, measure);
   // The header keeps the fold glyph and the entity identifier clear of the title.
@@ -429,9 +440,12 @@ export function measureErdCard(
   const headerIdentifierX = width - strokeInset - t.padding - foldWidth - t.badgeGap;
   const titleText = fitErdTitle(title, titleBudget, measure);
   let y = headerHeight;
-  const rows: ErdRow[] = ordered.map(field => {
+  const rows: ErdRow[] = ordered.map((field, index) => {
     const keys = erdKeyBadges(field);
-    const name = fitErdFieldName(field.name, nameWidth, measure, { grow, minFontSize });
+    const probe = names[index]!;
+    const name = grow && probe.fontSize !== nameFontSize
+      ? fitFieldNameWithin(field.name, nameWidth, measure, { grow, minFontSize: nameFontSize }, nameFontSize)
+      : probe;
     const type = ellipsizeErdText(typeColumn ? erdText(field.attributes, 'dataType') : '', typeWidth, measure, typeFontSize);
     const truncated: ("name" | "type")[] = [];
     if (name.truncated) truncated.push('name');
@@ -452,7 +466,7 @@ export function measureErdCard(
   if (detail === 'keys' && hiddenFields > 0 && rows.length < erdRowCapacity(width)) {
     const overflow: ErdRow = {
       field: rows.at(-1)!.field, y, height: frame.rowHeight,
-      name: ['+' + hiddenFields + (hiddenFields === 1 ? ' field' : ' fields')], nameFontSize: t.fontSize, type: [],
+      name: ['+' + hiddenFields + (hiddenFields === 1 ? ' field' : ' fields')], nameFontSize, type: [],
       keys: [], identifier: '', identifierX: t.padding + keyWidth, nameX: t.padding + keyWidth,
       typeX: width - t.padding - chipWidth - t.badgeGap, overflow: true, truncated: []
     };
@@ -540,6 +554,9 @@ export function renderErdCardSvg(card: ErdCard): string {
     if (row.identifier !== '')
       rows += text(row.identifier, row.identifierX, rowBaseline(row), 'fontSize', ' data-erd-field-identifier=""');
     const nameSize = row.nameFontSize ?? t.fontSize;
+    // Reduced phone sizes are fixed by measured line breaks and the CSS
+    // floor. Theme font-size overrides cannot resize these runs independently.
+    // Keys, identifiers and nullability retain the body size in their gutters.
     const nameFontAttr = nameSize >= t.fontSize ? tokenSize('fontSize') : nameSize + 'px';
     const firstNameBaseline = nameSize >= t.fontSize && row.name.length <= 1
       ? rowBaseline(row)
