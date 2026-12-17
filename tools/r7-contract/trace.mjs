@@ -10,7 +10,23 @@ const decisions = rows('RECONCILIATION.md');
 const trace = rows('TRACE.md');
 const gallery = read('README.md').toString();
 const { cases } = JSON.parse(read('measurements.json'));
-assert.equal(decisions.length, 58);
+// Keep the unresolved scope visible even if someone refreshes the digests.
+const questions = read('RECONCILIATION.md').toString().split('## Current result')[0];
+const decisionFor = id => decisions.find(row => row.startsWith('| ' + id + ' ')) ?? '';
+const statusFor = id => trace.find(row => row.startsWith('| ' + id + ' '))?.split('|')[3].trim();
+assert.match(questions, /leaf spacing.*96.*24.*76/);
+assert.match(questions, /process.*flow.*sequence.*workflow.*not covered/i);
+assert.match(decisionFor('02'), /inferred.*1[.]05.*1[.]25/);
+assert.match(decisionFor('59'), /REQ-R7-25.*D-7/);
+assert.equal(statusFor('59'), 'staged');
+assert.match(questions, /dossier.*standalone/i);
+assert.equal(statusFor('21'), 'partial');
+assert.match(decisionFor('41'), /legend count.*summary toggle/);
+assert.equal(statusFor('41'), 'partial');
+if (Object.values(cases).some(({ after }) => after.edges.some(e => e.font && e.font !== 18))) {
+  assert.equal(statusFor('07'), 'partial', 'reported world label size differs from 18');
+}
+assert.equal(decisions.length, 59);
 assert.equal(trace.length, decisions.length);
 for (const [i, row] of trace.entries()) {
   const id = String(i + 1).padStart(2, '0');

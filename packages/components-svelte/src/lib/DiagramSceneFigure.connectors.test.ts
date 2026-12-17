@@ -118,10 +118,18 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     const legendEl = () => view.container.querySelector<HTMLElement>("[data-scene-legend]");
     expect(legendEl()).not.toBeNull();
     expect(legendEl()!.getAttribute("data-legend-anchor")).toBe("right");
-    const summary = legendEl()!.querySelector("summary")!;
+    // The automatic right strip starts at the top, beyond the node layer.
+    const legend = legendEl()!;
+    const left = parseFloat(legend.style.left);
+    expect(parseFloat(legend.style.top)).toBe(0);
+    for (const node of view.container.querySelectorAll<HTMLElement>("[data-scene-occurrence]")) {
+      expect(left).toBeGreaterThanOrEqual(parseFloat(node.style.left) + parseFloat(node.style.width));
+    }
+    const summary = legend.querySelector("summary")!;
     await fireEvent.click(summary);
     expect(summary.parentElement!.hasAttribute("open")).toBe(false);
-    expect(summary.querySelector("svg")).not.toBeNull();
+    const icon = summary.querySelector("svg")!;
+    expect([icon.getAttribute("width"), icon.getAttribute("height")]).toEqual(["22", "22"]);
     await fireEvent.click(summary);
     expect(summary.parentElement!.hasAttribute("open")).toBe(true);
     expect([...view.container.querySelectorAll("[data-legend-style]")].map((el) => el.getAttribute("data-legend-style"))).toEqual([
