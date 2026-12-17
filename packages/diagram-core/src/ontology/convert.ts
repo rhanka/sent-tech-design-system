@@ -216,6 +216,12 @@ export function convertOntologyExplorer(input: unknown, options: ExplorerReadOpt
   }
   const lineage = doc.lineage;
   const lanes = unique(lineage?.lanes ?? [],path,report);
+  const levels = new Set<number>();
+  [...lanes.values()].forEach((lane,i) => {
+    const level = lane.levelId ?? i+1;
+    if (levels.has(level)) report("duplicate-id",path(lane)+"/levelId","Choose a unique level number.");
+    levels.add(level);
+  });
   const bands = unique(lineage?.bands ?? [],path,report);
   hierarchy(bands,"parentBandId",path,report);
   for (const b of bands.values()) {

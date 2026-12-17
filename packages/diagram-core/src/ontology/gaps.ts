@@ -34,6 +34,13 @@ export function joinExplorerGaps(source: ExplorerConversion, input: unknown, man
   const { lineage } = source.document;
   const ambiguous = new Set(source.ambiguousGapRefs);
   const ranks = new Map(lineage?.lanes.map((lane,i) => [lane.id,i+1]));
+  // Legacy documents number levels in author order. Explicit IDs travel
+  // with the lane, even when an optional level changes the display order.
+  const byLevel = new Map<number,number>();
+  lineage?.lanes.forEach((lane,i) => {
+    const id = lane.levelId ?? i+1;
+    byLevel.set(id, byLevel.has(id) ? 0 : i+1);
+  });
   const entities = new Map(source.inspector.map(({entity,laneId}) => [entity.id,laneId ? ranks.get(laneId) : undefined]));
   const links = new Map(lineage?.links.map(link => [link.id,link]));
   const ids = new Set<string>();
@@ -60,11 +67,12 @@ export function joinExplorerGaps(source: ExplorerConversion, input: unknown, man
       // anywhere within its span, including one level in either direction.
       const low = to ? Math.min(from,to) : from;
       const high = to ? Math.max(from,to) : from;
-      if (gap.fromLevel < low || gap.fromLevel > high) {
+      const start = byLevel.get(gap.fromLevel), end = byLevel.get(gap.toLevel);
+      if (!start || start < low || start > high) {
         report("bad-gap",here+"/fromLevel","Gap omitted. Check the starting level against its owner.");
         continue;
       }
-      if (gap.toLevel > lineage.lanes.length || (link && (gap.toLevel < low || gap.toLevel > high))) {
+      if (!end || (link && (end < low || end > high))) {
         report("bad-gap",here+"/toLevel","Gap omitted. Check the ending level against the available levels.");
         continue;
       }
@@ -72,6 +80,7 @@ export function joinExplorerGaps(source: ExplorerConversion, input: unknown, man
     const index = link ? result.links : result.entities;
     (index[gap.ref] ??= []).push(gap);
   }
+  if (value.gaps.length && !Object.keys(result.entities).length && !Object.keys(result.links).length) return result;
   result.manifest = { documentSha256:source.documentSha256, contract:value.contract };
   return result;
 }
