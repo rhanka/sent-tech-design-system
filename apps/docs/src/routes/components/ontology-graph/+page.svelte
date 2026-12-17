@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { getContext, tick } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
-  import { BookOpen, ChevronLeft, Moon, Sun, Undo2, ZoomIn, ZoomOut, Maximize } from "@lucide/svelte";
+  import { Palette, ChevronLeft, Moon, Sun, Undo2, ZoomIn, ZoomOut, Maximize } from "@lucide/svelte";
   import { EntityCard, OntologyExplorerShell, DEFAULT_EXPLORER_LABELS } from "@sentropic/design-system-svelte";
   import type { TeachingScene, GraphLanguage } from "@sentropic/diagram-canvas/diagram-render";
   import "@sentropic/design-system-themes/css/ontology-graph.css";
@@ -10,6 +10,7 @@
   import Drawing from "$lib/ontology-graph/Drawing.svelte";
 
   let { data }: { data: { scenes: Record<GraphLanguage, TeachingScene> } } = $props();
+  const openThemePicker = getContext<() => void>("docs:openThemePicker");
   let language = $state<GraphLanguage>("en");
   const scene = $derived(data.scenes[language]);
   const fr = $derived(language === "fr");
@@ -38,6 +39,12 @@
     ...(fr ? EXPLORER_LABELS_FR : DEFAULT_EXPLORER_LABELS),
     navigation: fr ? "Index des classes" : "Class index",
     ungrouped: "Classes",
+    shortcuts: {
+      toggleLeft: fr ? "[ · Afficher ou masquer l’index" : "[ · Show or hide the index",
+      toggleRight: fr ? "] · Afficher ou masquer les détails" : "] · Show or hide details",
+      search: fr ? "Ctrl/⌘ K · Rechercher une classe" : "Ctrl/⌘ K · Find a class",
+      escape: fr ? "Échap · Effacer la sélection, puis la recherche" : "Esc · Clear selection, then search"
+    },
     graph: { lineage: graphTitle, erd: "ERD" },
     inspector: context ? (fr ? "Contexte de l’extrémité" : "Endpoint context") :
       (fr ? "Détails de la sélection" : "Selection details"),
@@ -132,16 +139,16 @@
   </button>
 {/snippet}
 
-<div class="st-ontologyGraph" lang={language} bind:this={root} role="presentation" onkeydowncapture={shortcut}>
+<div class="st-ontologyGraph" lang={language} data-color-mode={dark ? "dark" : "light"} bind:this={root} role="presentation" onkeydowncapture={shortcut}>
   <header class="mast">
-    <a href="/components/ontology-explorer#reading-room" aria-label={fr ? "Explorateur d’ontologie" : "Ontology explorer"}>
-      <ChevronLeft size={16}/><BookOpen size={24}/>
+    <a href="/components/ontology-explorer#reading-room">
+      <ChevronLeft size={16}/> Docs
     </a>
     <h1 lang="en">Reading Room</h1>
-    <span class="subtitle">{fr ? "Ontologie pédagogique" : "Teaching ontology"}</span>
+    <span class="subtitle">{fr ? "Ontologie pédagogique · Sent Tech" : "Teaching ontology · Sent Tech"}</span>
     <div class="languages">
       {#each ["en","fr"] as lang}
-        <button lang={lang} aria-pressed={language === lang} onclick={() => language = lang === "fr" ? "fr" : "en"}>
+        <button lang={lang} aria-current={language === lang ? "true" : undefined} onclick={() => language = lang === "fr" ? "fr" : "en"}>
           {lang === "en" ? "EN" : "FR"}
         </button>
       {/each}
@@ -197,48 +204,44 @@
       {#snippet explorerExtra()}
         <div class="index">
           {#each [true,false] as properties}
-            <h3>{properties ? (fr ? "Définitions des propriétés" : "Property definitions") : (fr ? "Énoncés" : "Statements")}</h3>
+            <h2>{properties ? (fr ? "Définitions des propriétés" : "Property definitions") : (fr ? "Énoncés" : "Statements")}</h2>
             <ol>
               {#each scene.statements.filter(s => ["data","object"].includes(s.kind) === properties) as s (s.id)}
-                <li><button class="control" aria-pressed={s.id === current?.id} onclick={e => choose(s.id,e.currentTarget)}>
+                <li><button class="control" aria-current={s.id === current?.id ? "true" : undefined} onclick={e => choose(s.id,e.currentTarget)}>
                   {properties ? item(s.id).title : item(s.id).description}
                 </button></li>
               {/each}
             </ol>
           {/each}
-          <h3>{declared} · VOWL 2</h3>
+          <h2>{declared} · VOWL 2</h2>
           <Drawing legend {scene} {fr} data={datatypes} {disjoint} {scale} {choose}/>
         </div>
       {/snippet}
       {#snippet inspectorExtra()}
         {#if current}
           <div class="details" bind:this={details} tabindex="-1">
-            {#if context}
-              <h3>{current.kind}</h3>
-              <p>{current.description}</p>
-            {/if}
             <div class="card">
               <EntityCard model={folded ? {...current.card,collapsed:true,height:current.card.headerHeight} : current.card}
-                variant="lineage" labels={fr ? CARD_LABELS_FR : undefined} onToggleFold={value => folded = value}/>
+                variant="lineage" labels={{...(fr ? CARD_LABELS_FR : {}), rows: fr ? "Relations" : "Relationships"}}
+                onToggleFold={value => folded = value}/>
+              {#if !folded}
+                <div class="actions">
+                  {#each current.actions as action, i (action.target)}
+                    <button class="control" data-link={"a" + i} title={action.label}
+                      aria-label={(fr ? "Explorer " : "Explore ") + action.label}
+                      onclick={e => choose(action.target,e.currentTarget)}>
+                      {#if action.showLabel}{action.label}{/if}
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  {/each}
+                </div>
+              {/if}
             </div>
             {#if masked}
               <p>{masked === "data" ? (fr ? "Types de données masqués" : "Datatypes hidden") :
                 (fr ? "Disjonction masquée" : "Disjointness hidden")}</p>
               <button class="control" onclick={() => masked === "data" ? datatypes = true : disjoint = true}>{fr ? "Afficher" : "Show"}</button>
               <button class="control" onclick={() => choose(null)}>{fr ? "Effacer" : "Clear"}</button>
-            {/if}
-            <h3>{context ? (fr ? "Explorer les extrémités" : "Explore endpoints") : (fr ? "Explorer les liens" : "Follow links")}</h3>
-            <div class="actions">
-              {#each current.actions as action, i (action.target)}
-                <button class="control" data-link={"a" + i} onclick={e => choose(action.target,e.currentTarget)}>{action.label} <span aria-hidden="true">→</span></button>
-              {/each}
-            </div>
-            {#if scene.statements.some(s => s.id === current?.id && (s.kind === "data" || s.kind === "object"))}
-              <h3>{fr ? "Axiomes déclarés" : "Declared axioms"}</h3>
-              <ul class="axioms">
-                <li>{current.title} · rdfs:domain · {current.actions[0].label}</li>
-                <li>{current.title} · rdfs:range · {current.actions[1].label}</li>
-              </ul>
             {/if}
             <h3>Sources</h3>
             <p>{fr ? "Aucune source fournie" : "None supplied"}</p>
@@ -256,6 +259,10 @@
     </OntologyExplorerShell>
   </div>
   <footer>
+    <button class="control" onclick={openThemePicker} aria-haspopup="dialog"
+      title={fr ? "Le graphe conserve la palette Sent Tech." : "The graph keeps the Sent Tech palette."}>
+      <Palette size={15}/> {fr ? "Thème de la documentation" : "Docs theme"}
+    </button>
     <span>VOWL 2 · {fr ? "Sous-ensemble pédagogique" : "Teaching subset"}</span>
     <span>{fr ? "Les propriétés indiquent le domaine et la portée. Aucun individu n’est déclaré." :
       "Properties show domain and range. No individuals are declared."}</span>
@@ -296,8 +303,8 @@
     padding:0 9px; min-height:36px; border-radius:5px; justify-content:center; }
   .languages { margin-inline-start:auto; gap:2px; }
   .languages button { font-size:.8rem; }
-  .mast button[aria-pressed="true"],.mast button:hover,.mast a:hover { background:color-mix(in srgb,currentColor 16%,transparent); }
-  .mast button[aria-pressed="true"] { border-color:currentColor; }
+  .mast button:is([aria-pressed="true"],[aria-current="true"]),.mast button:hover,.mast a:hover { background:color-mix(in srgb,currentColor 16%,transparent); }
+  .mast button:is([aria-pressed="true"],[aria-current="true"]) { border-color:currentColor; }
   .mast a:focus-visible,.mast button:focus-visible { outline:2px solid currentColor; }
   .strip,.toolbar,footer { justify-content:space-between; flex-wrap:wrap; }
   .strip { background:var(--subtle); border-bottom:1px solid var(--line); padding:4px 24px; }
@@ -311,24 +318,42 @@
   .controls { gap:1px; flex-wrap:wrap; }
   .percent { min-width:3em; color:var(--muted); font-variant-numeric:tabular-nums; text-align:center; }
   .control:disabled { color:var(--muted); cursor:default; opacity:.6; }
-  .control:hover:not(:disabled),.control[aria-pressed="true"] { background:var(--st-component-ontologyGraph-classFill); }
+  .control:hover:not(:disabled),.control[aria-current="true"] { background:var(--st-component-ontologyGraph-classFill); }
   .control:focus-visible { outline:2px solid var(--st-component-ontologyGraph-focus); }
   .details,.index { font-size:.875rem; }
   .index { padding:0 16px 24px; }
   .details { outline-offset:3px; }
   .details:focus-visible { outline:2px solid var(--st-component-ontologyGraph-focus); }
-  .card { margin-block:12px; container-type:inline-size; }
-  .card :global(.st-entityCard) { zoom:.88; zoom:min(1,calc(100cqw / 364px)); }
-  h3 { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:20px 0 6px; }
+  /* One native action per measured relation, aligned with its row. */
+  .card {
+    --row:2.5rem;
+    --st-component-diagramCard-border:transparent;
+    --st-component-diagramErd-accentWidth:0;
+    --st-semantic-surface-subtle:transparent;
+    margin-block:12px;
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+  }
+  .card :global(.st-entityCard) { grid-area:1/1; inline-size:100%; font-size:inherit; }
+  .card :global(.st-entityCard__header),.card :global(.st-entityCard__row) {
+    padding-inline:0; block-size:var(--row); border-bottom:1px solid var(--line);
+  }
+  .card :global(.st-entityCard__header .st-entityCard__title) { font-size:1rem; }
+  .card :global(.st-entityCard__kind) { flex-basis:auto; }
+  .card :global(.st-entityCard__fold) { flex-basis:2.25rem; min-block-size:2rem; }
+  .card :global(.st-entityCard__row) { padding-inline-end:6.75rem; }
+  .card :global(.st-entityCard__name) { white-space:normal; }
+  .actions { grid-area:1/1; justify-self:end; align-self:end; flex-direction:column; align-items:end; gap:0; z-index:1; }
+  .actions button { min-width:2.25rem; height:var(--row); color:var(--accent); }
+  .actions span { font-size:1.125rem; }
+  .index h2,h3 { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:20px 0 6px; }
   p { margin:0 0 12px; }
-  .actions,.back { flex-wrap:wrap; }
-  .actions button,.back button { border-color:var(--line); color:var(--accent); min-height:40px; }
-  .axioms { margin:0; padding:0; list-style:none; line-height:1.7; }
+  .back button { border-color:var(--line); color:var(--accent); min-height:40px; }
   .index ol { padding:0; margin:0; list-style:none; }
   .index button { width:100%; justify-content:flex-start; text-align:start; }
   .back:empty { display:none; }
-  .back { margin-top:20px; padding-top:12px; border-top:1px solid var(--line); }
-  footer { border-top:1px solid var(--line); background:var(--subtle); color:var(--muted); padding:7px 16px; font-size:.75rem; }
+  .back { flex-wrap:wrap; margin-top:20px; padding-top:12px; border-top:1px solid var(--line); }
+  footer { border-top:1px solid var(--line); background:var(--subtle); color:var(--muted); padding:0 16px; font-size:.75rem; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   @media (max-width:48rem) {
     .st-ontologyGraph { height:auto; min-height:100dvh; }
@@ -353,7 +378,6 @@
     .canvas { height:auto; }
     .viewport { flex:none; height:clamp(15rem,75vw,26rem); }
     .key { padding:8px 12px; }
-    .card :global(.st-entityCard) { zoom:.77; zoom:min(1,calc(100cqw / 364px)); }
     footer { gap:4px; }
   }
 </style>

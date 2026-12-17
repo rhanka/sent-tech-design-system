@@ -104,7 +104,6 @@
             {@render head(kind,[{x:2,y:5},{x:14,y:0},{x:2,y:-5}])}
           {:else}
             {@render plate(kind,30,18)}
-            <text y="4" class="sample">{kind === "data" ? "Aa" : "→"}</text>
           {/if}
         </svg>
         {label}
@@ -122,14 +121,16 @@
       </g>
     {/each}
     {#each symbols as s (s.id)}
-      <g role="button" aria-pressed={s.id === active} tabindex={s.id === stop ? 0 : -1}
-        aria-label={s.radius ? s.lines.join(" ") : describe(s.owners[0])}
+      <g role="button" aria-current={s.id === active ? "true" : undefined} tabindex={s.id === stop ? 0 : -1}
+        aria-label={s.radius ? (fr ? "Classe · " : "Class · ") + s.lines.join(" ") : describe(s.owners[0])}
         data-hit={local(s.id)} data-kind={s.radius ? "class" : "terminal"} transform="translate({s.x} {s.y})"
         onfocus={() => cursor = s.id} onclick={() => choose(s.owners[0])}
         onkeydown={event => keydown(event,s.id,s.owners[0])}>
         {#if s.radius}
           {@render ring(s.radius,s.lines.length > 1)}
-          <circle class="halo" r={s.radius+7} />
+          {@const offset = s.radius + 6}
+          <path class="halo" d="M{-offset} {-offset+16}v-16h16 M{offset-16} {-offset}h16v16
+            M{offset} {offset-16}v16h-16 M{-offset+16} {offset}h-16v-16" />
           <circle class="focus" r={s.radius+13} />
         {:else}
           <rect class="terminal" x={-s.w/2} y={-s.h/2} width={s.w} height={s.h} />
@@ -143,7 +144,7 @@
     {/each}
     {#each edges as e (e.id)}
       {@const p = e.plate}
-      <g role="button" aria-pressed={e.id === active} tabindex={e.id === stop ? 0 : -1}
+      <g role="button" aria-current={e.id === active ? "true" : undefined} tabindex={e.id === stop ? 0 : -1}
         aria-label={describe(e.owner)} data-hit={local(e.id)} data-kind={e.kind}
         onfocus={() => cursor = e.id} onclick={() => choose(e.owner)}
         onkeydown={event => keydown(event,e.id,e.owner)}>
@@ -152,11 +153,11 @@
         <g transform="translate({p.x} {p.y})">
           <rect class="touch" x={-p.w/2} y="-20" width={p.w} height="40" />
           {@render plate(e.kind,p.w,p.h)}
-          <rect class="halo" x={-p.w/2-4} y="-17" width={p.w+8} height="34" />
-          <rect class="focus" x={-p.w/2-9} y="-22" width={p.w+18} height="44" />
+          <rect class="halo" x={-p.w/2-4} y={-p.h/2-4} width={p.w+8} height={p.h+8} />
+          <rect class="focus" x={-p.w/2-9} y={-p.h/2-9} width={p.w+18} height={p.h+18} />
           {#if e.kind === "disjoint"}<g transform="translate({-p.w/2+22} 0)">{@render pair()}</g>{/if}
           <text class="predicate" x={e.kind === "disjoint" ? 18 : 0} y="5">{e.label}</text>
-          {#if e.kind === "data"}<text class="mono" y="-18">{fr ? "donnée" : "data"}</text>{/if}
+          {#if e.kind === "data"}<text class="mono" y={-p.h/2-5}>{fr ? "donnée" : "data"}</text>{/if}
         </g>
       </g>
     {/each}
@@ -164,15 +165,15 @@
 {/if}
 
 <style>
-  svg { display:block; overflow:visible; flex:none; font: 16px Arial, sans-serif; }
+  svg { display:block; overflow:visible; flex:none; font: 16px var(--st-font-sans, system-ui, sans-serif); }
   .drawing { margin:auto; max-width:none; }
   text { fill:var(--st-component-ontologyGraph-text); text-anchor:middle; pointer-events:none; }
   .predicate { font-size:14px; }
-  .sample { font-size:13px; font-weight:bold; }
   .class,.inner,.terminal,.shaft,.head { stroke:var(--st-component-ontologyGraph-outline); stroke-width:2; }
   .class { fill:var(--st-component-ontologyGraph-classFill); }
   .inner,.shaft { fill:none; }
-  .terminal { fill:var(--st-component-ontologyGraph-datatypeFill); }
+  .terminal { fill:var(--st-component-ontologyGraph-datatypeFill); stroke:var(--st-component-ontologyGraph-datatypeStroke); }
+  .terminal ~ text { fill:var(--st-component-ontologyGraph-datatypeText); }
   .shaft,.head { stroke:var(--st-component-ontologyGraph-shaft); stroke-linejoin:round; }
   .head { fill:var(--st-component-ontologyGraph-shaft); }
   .dashed { stroke-dasharray:8 6; }
@@ -184,7 +185,7 @@
   [role="button"] { cursor:pointer; outline:none; }
   .focus,.halo { fill:none; pointer-events:none; stroke-width:3.5; }
   .chosen .shaft { stroke-width:3.5; }
-  [aria-pressed="true"] .halo { stroke:var(--st-component-ontologyGraph-selected); }
+  [aria-current="true"] .halo { stroke:var(--st-component-ontologyGraph-selected); }
   [role="button"]:hover .focus,[role="button"]:focus-visible .focus {
     stroke:var(--st-component-ontologyGraph-focus); stroke-dasharray:5 4; stroke-width:2;
   }
@@ -193,6 +194,7 @@
   .mono { display:none; }
   @media (forced-colors:active), (monochrome), print {
     svg { forced-color-adjust:none; --st-component-ontologyGraph-outline: CanvasText;
+      --st-component-ontologyGraph-datatypeText:CanvasText; --st-component-ontologyGraph-datatypeStroke:CanvasText;
       --st-component-ontologyGraph-shaft:CanvasText; --st-component-ontologyGraph-text:CanvasText;
       --st-component-ontologyGraph-selected:Highlight; --st-component-ontologyGraph-focus:Highlight; }
     .mono { display:block; font-size:12px; paint-order:stroke; stroke:Canvas; stroke-width:4; }
