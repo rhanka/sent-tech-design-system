@@ -52,3 +52,31 @@ it("cuts a declared inter-level defect once and keeps same-level evidence on its
     expect(render(1)).toContain("─┤ ├─");
   }
 });
+
+it("labels every link mark visibly in the SVG, including mixed same-level and spanning omissions", () => {
+  const statuses = ["source-gap","n-a","partial","not-covered","not-covered"] as const;
+  const coverage = lineageCoverage(statuses.map((status,i) => ({
+    id:String(i),ref:"r",status,fromLevel:1,toLevel:i === 4 ? 3 : 1,
+  })));
+  const {svg} = prepareLineage(columns,[{...far,coverage}]);
+  const link = svg.match(/<g data-link="1">.*?<\/g>/)![0].replace(/<title>.*?<\/title>/,"");
+  for (const label of ["/// ? Missing source","— Not applicable","···· Partial","─┤ ├─ Not covered"])
+    expect(link).toContain(label);
+  expect(link).toMatch(/v10M[^"]+v10"[^>]*feedback-error/);
+  expect(link).toContain("Within level");
+  expect(link).toContain("Across levels");
+});
+
+it("composes a dotted partial marker with the original match stroke", () => {
+  const coverage = lineageCoverage([{id:"g",ref:"r",fromLevel:1,toLevel:3,status:"partial"}]);
+  for (const match of ["interpreted","exact","candidate"] as const) {
+    const {geometry,svg} = prepareLineage(columns,[{...far,match,coverage}]);
+    const dash = match === "interpreted" ? "8 6" : match === "candidate" ? "2 5" : undefined;
+    expect(JSON.parse(geometry).routes[0].paint.dash).toBe(dash);
+    const route = svg.match(/<g data-link="1">.*?<path [^>]+>/)![0];
+    if (dash) expect(route).toContain('stroke-dasharray="'+dash+'"');
+    else expect(route).not.toContain("stroke-dasharray");
+    expect(svg).toContain("···· Partial");
+    expect(svg).toContain('stroke-dasharray="2 5"');
+  }
+});

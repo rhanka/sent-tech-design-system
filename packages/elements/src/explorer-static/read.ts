@@ -136,7 +136,7 @@ export function readLineage(input: unknown, gaps?: unknown, standalone = false, 
     const declarations = joined?.entities[v.id] ?? [];
     return { id:v.id, key:"e"+i, label:v.label, rank, level:lanes[rank ?? -1]?.label ?? "Ungrouped", band,
       detail:v.detail ?? "", fields:rows, kind:v.kindLabel ?? "", sources:sources(v,warn,base,original),
-      properties:v.properties ?? [], declarations, coverage:lineageCoverage(declarations),
+      properties:v.properties ?? [], declarations, coverage:lineageCoverage(declarations,"entity"),
       hover:readHover(doc?.hover?.[target], (path,message) =>
         warn(message.startsWith("Description exceeds") ? "hover-trimmed" : "hover-invalid",path,message),"/hover/"+target),
       input:{title:v.label,kindLabel:v.kindLabel ?? "",rows:cardRows(rows)} };
@@ -159,7 +159,7 @@ export function readLineage(input: unknown, gaps?: unknown, standalone = false, 
     const declarations = joined?.links[v.id] ?? [];
     const direct: DirectLink = {from:from?.key ?? "",to:to?.key ?? "",flow:v.family === "flow",
       remove:v.toRemove,match:v.match,gaps:[],coverage:lineageCoverage(declarations)};
-    const paint = lineageLinkPaint(distance,declarations.some(g => g.status === "partial") ? "partial" : direct.match);
+    const paint = lineageLinkPaint(distance,direct.match);
     const status = !resolved ? "Unresolved" : from === to ? "self" : paint.distance +
       (distance > 1 ? " ("+(distance-1)+" intervening)" : "");
     function field(e: typeof from, ref: unknown) {

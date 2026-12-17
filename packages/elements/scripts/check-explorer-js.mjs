@@ -151,10 +151,13 @@ async function verify(dir) {
   const plan = prepareExplorer(document,{gaps,operator:true});
   const sample = await import("./explorer-companion.mjs");
   const covered = prepareExplorer(sample.document,sample.options);
-  assert.deepEqual(covered.warnings,[]);
+  assert.deepEqual(covered.warnings.map(w => [w.code,w.path]),[["link-blocked","/entities/0/slideRefs/0/href"]]);
   assert.equal(covered.manifest.documentSha256,sample.options.gapManifest.documentSha256);
   assert.match(covered.svg,/Missing source \(2\)/);
-  assert.match(covered.svg,/<g data-link="2">.*?stroke-dasharray="2 5"/);
+  const interpreted = covered.svg.match(/<g data-link="2">.*?<\/g>/)[0];
+  assert.match(interpreted,/<path [^>]*stroke-dasharray="8 6"/);
+  assert.match(interpreted,/stroke-dasharray="2 5".*···· Partial/);
+  assert.match(covered.svg,/<g data-link="4">.*?v10M[^"]+v10"[^>]*feedback-error/);
   for (const mode of ["static","control","preview"]) {
     const output = covered.render(mode);
     checkHTML(output.html,mode,"companion-"+mode);

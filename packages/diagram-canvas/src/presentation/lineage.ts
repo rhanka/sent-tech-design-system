@@ -106,7 +106,7 @@ function route(plan: ReturnType<typeof place>, links: DirectLink[]) {
     const delta = end.rank - start.rank;
     const dir = Math.sign(delta) || 1;
     const far = Math.abs(delta) > 1;
-    const paint = lineageLinkPaint(Math.abs(delta), link.coverage?.some(c => c.status === "partial") ? "partial" : link.match);
+    const paint = lineageLinkPaint(Math.abs(delta), link.match);
     const gaps = spans(link.gaps, dir);
     const step = spacing.routeSpacing;
     for (let retry = 0; retry <= 1; retry++) {
@@ -139,7 +139,15 @@ function route(plan: ReturnType<typeof place>, links: DirectLink[]) {
     omitted.push(ordinal);
     return [];
   });
-  return { routes, omitted, bottom };
+  // Adjacent cards can leave just 24 units for the route. Reserve numbered
+  // rows below all tracks so the labels survive standalone SVG and print.
+  const annotated = routes.map(r => {
+    if (!r.coverage) return r;
+    const labelTop = bottom;
+    bottom += r.coverage.length * metric.rowHeight;
+    return { ...r, coverage:r.coverage, labelTop };
+  });
+  return { routes:annotated, omitted, bottom };
 }
 
 const red = "var(--st-semantic-feedback-error,#dc2626)";
@@ -187,12 +195,20 @@ function drawRoute(r: ReturnType<typeof route>["routes"][number]) {
     const angle = far ? -90 : q.x < before.x ? 180 : 0;
     out += `<path transform="translate(${q.x} ${q.y}) rotate(${angle})" d="M0 0L-12 -6V6Z" fill="${ink}"/>`;
   }
-  const symbols = r.coverage?.filter(item => !(cut && item.status === "not-covered")).map(item =>
-    `<tspan fill="${coverageStyles[item.status].ink}"> ${coverageStyles[item.status].glyph}</tspan>`).join("") ?? "";
+  const spanLabel = (item: LineageCoverage) => item.status !== "not-covered" ? ""
+    : item.spansLevels ? " · Across levels" : " · Within level";
+  const labels = "labelTop" in r ? r.coverage.map((item,i) => {
+    const { ink:color, glyph, label } = coverageStyles[item.status];
+    const baseline = r.labelTop + (i+1)*metric.rowHeight - 5;
+    const count = item.count > 1 ? ` (${item.count})` : "";
+    const sample = item.status === "partial"
+      ? path(`M${pad} ${baseline-5}h32`,color,` stroke-dasharray="${connectorDashArray("dotted")}"`) : "";
+    return sample + `<text x="${pad+44}" y="${baseline}" font-size="14">Link ${r.id} · <tspan fill="${color}">${glyph} ${label}</tspan>${count}${spanLabel(item)}</text>`;
+  }).join("") : "";
   const mark = r.remove ? `<tspan fill="${red}"> ×</tspan>` : "";
   const labelX = far ? p.x + dir*48 : p.x + dir*24;
-  const title = r.coverage?.length ? "<title>"+r.coverage.map(c => coverageStyles[c.status].label).join(" · ")+"</title>" : "";
-  return `<g data-link="${r.id}">${title}${out}<text x="${labelX}" y="${y-6}" text-anchor="middle" font-size="14">${r.id}${mark}${symbols}</text></g>`;
+  const title = r.coverage?.length ? "<title>"+r.coverage.map(c => coverageStyles[c.status].label + spanLabel(c)).join(" / ")+"</title>" : "";
+  return `<g data-link="${r.id}">${title}${out}<text x="${labelX}" y="${y-6}" text-anchor="middle" font-size="14">${r.id}${mark}</text>${labels}</g>`;
 }
 
 /** Supply the record scope only when embedding the drawing beside its HTML records. */

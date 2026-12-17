@@ -397,6 +397,19 @@ try {
   for (const width of [320,390,1440]) {
     const page = await browser.newPage({viewport:{width,height:844},reducedMotion:"reduce"});
     await page.setContent(covered.html);
+    const labels = ["/// ? Missing source","···· Partial","— Not applicable","─┤ ├─ Not covered"];
+    for (const [index,label] of labels.entries()) {
+      const marks = page.locator(`svg [data-link="${index+1}"] text`).filter({hasText:label});
+      assert.equal(await marks.count(),index === 3 ? 2 : 1);
+      assert(await marks.first().isVisible());
+      assert(await page.locator(".legend span").filter({hasText:label}).isVisible());
+    }
+    assert(await page.locator("svg [data-link] text").evaluateAll(texts => {
+      const rows = texts.filter(t => t.textContent.startsWith("Link ")).map(t => t.getBBox());
+      const box = texts[0].ownerSVGElement.viewBox.baseVal;
+      return rows.every((r,i) => r.x >= 0 && r.x+r.width <= box.width && r.y+r.height <= box.height &&
+        (!i || r.y >= rows[i-1].y+rows[i-1].height));
+    }));
     await page.locator("svg [data-key=e0]").press("Enter");
     assert.equal(await page.locator(".rail [data-record]:visible .coverage").first().locator("li").count(),4);
     assert.match(await page.locator(".rail [data-record]:visible").textContent(),/Within level 1 · North · Observations · Sheet 4/);

@@ -53,7 +53,11 @@ Cards group declarations by status. The pane lists every scope, level,
 basis and source. Red breaks indicate uncovered targets, dots indicate
 partial coverage, amber hatching and a question mark identify missing
 evidence, and a neutral dash indicates inapplicability. Same-level gaps stay
-on their owner. Only the trusted, in-memory M1 example uses the older
+on their owner. The route and ledger swatch preserve the link’s match pattern.
+Numbered rows below the SVG tracks pair coverage glyphs with visible labels,
+including separate within-level and cross-level omissions. Accepted companions
+also add a coverage key to the legend.
+Only the trusted, in-memory M1 example uses the older
 `{version:"1.0", items:[{linkId, laneIds, label}]}` option.
 
 Open the static archive
