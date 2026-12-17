@@ -30,11 +30,13 @@ import {
 } from "./lifecycle.js";
 import {
   assignProcessCategorySwatches,
+  declaredProcessCategorySwatch,
   measureProcessBox,
   PROCESS_BOX_GEOMETRY,
   processCategorySlotSwatch,
   renderDataFlowTable,
   renderProcessBoxSvg,
+  renderProcessCardSvg,
   renderProcessTable,
 } from "./process.js";
 import {
@@ -85,9 +87,11 @@ export function getDefaultProfilePainter<K extends ProfilePainterKey>(
         PROCESS_BOX_GEOMETRY,
         measureProcessBox,
         renderProcessBoxSvg,
+        renderProcessCardSvg,
         renderProcessTable,
         renderDataFlowTable,
         assignProcessCategorySwatches,
+        declaredProcessCategorySwatch,
         processCategorySlotSwatch,
       } as ProfilePainterMap[K];
     case "sequence":

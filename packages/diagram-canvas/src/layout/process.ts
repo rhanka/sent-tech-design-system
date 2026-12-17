@@ -37,6 +37,16 @@ export const PROCESS_LAYOUT_SPACING = {
 /** Narrowest target width at which an over-wide process flow wraps onto rows instead of switching to TB. */
 const PROCESS_WRAP_MIN_WIDTH = 900;
 
+/**
+ * Free width a phone column keeps beside the boxes for a route lane and its
+ * 12 px label. A TB band whose boxes leave less than this to the column edge has
+ * no room to route between them, so a wrapping flow wraps instead of sitting
+ * two-up. It only decides the opt-in wrapped path: the generic narrow path
+ * keeps a band that fits its target, because one reading column merges the
+ * branches into a single chain.
+ */
+const NARROW_LABEL_RESERVE = 48;
+
 export const PROCESS_BOX_BOUNDS = {
   minWidth: 140,
   maxWidth: 220,
@@ -52,6 +62,38 @@ export const PROCESS_BOX_BOUNDS = {
   badgeGap: 8,
   cornerRadius: 10,
 } as const;
+
+/**
+ * `process@1` step cards are 16:9, never the component card ratio (`460 × 200`,
+ * the anatomy every component card keeps): a workflow step is its own anatomy.
+ * Widths snap to a multiple of `widthStep` so the exact ratio stays on whole
+ * pixels — `144 × 81` or `160 × 90` — and the corner number and the centred
+ * block never need a fractional viewBox. The card stays close to a phone
+ * column: two of them (344 px) fit a 390 px phone column beside their routes,
+ * and the narrowest pair (144 + 24 + 144 = 312 px) fits a 320 px one, so a
+ * narrow two-branch flow keeps its branches side by side at either width; see
+ * `NARROW_LABEL_RESERVE` for the opt-in wrapped path that spends the gutter
+ * instead.
+ */
+export const PROCESS_CARD_BOUNDS = {
+  minWidth: 144,
+  maxWidth: 160,
+  widthStep: 16,
+  aspectWidth: 16,
+  aspectHeight: 9,
+} as const;
+
+/** Height of a 16:9 process card for a given width. */
+export function processCardHeight(width: number): number {
+  return Math.round((width * PROCESS_CARD_BOUNDS.aspectHeight) / PROCESS_CARD_BOUNDS.aspectWidth);
+}
+
+/** Nearest 16:9 process card width at or above `idealWidth`, inside the card bounds. */
+export function processCardWidth(idealWidth: number): number {
+  const b = PROCESS_CARD_BOUNDS;
+  const stepped = Math.ceil(idealWidth / b.widthStep) * b.widthStep;
+  return Math.max(b.minWidth, Math.min(b.maxWidth, stepped));
+}
 
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
@@ -109,6 +151,12 @@ function wrapLines(
     }
     return `${chars.join("").trimEnd()}…`;
   };
+  /**
+   * Every emitted line has to fit the text column, the first one included: a
+   * single word wider than the box (`CUSTOMER_MANAGEMENT` in a 160 px card) used
+   * to be pushed whole, painting 192 px inside a 128 px column.
+   */
+  const emitLine = (value: string): string => (measureWidth(value) > maxWidth ? ellipsizeToFit(value, true) : value);
   const words = textValue.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   const lines: string[] = [];
@@ -119,7 +167,7 @@ function wrapLines(
     const candidate = current === "" ? word : `${current} ${word}`;
     if (current !== "" && measureWidth(candidate) > maxWidth) {
       if (lines.length + 1 < maxLines) {
-        lines.push(current);
+        lines.push(emitLine(current));
         current = word;
       } else {
         lines.push(ellipsizeToFit(current, true));
@@ -132,32 +180,76 @@ function wrapLines(
     }
   }
   if (!truncated && current !== "") {
-    lines.push(measureWidth(current) > maxWidth ? ellipsizeToFit(current, true) : current);
+    lines.push(emitLine(current));
   }
   return lines.slice(0, maxLines);
 }
 
-/** Measure a compact process-box footprint within `[140, 220] x [52, 84]` px. */
+function measureProcessTextLines(
+  title: string,
+  subtitle: string | undefined,
+  innerWidth: number,
+  measureLines?: LineMeasurer,
+): Pick<MeasuredProcessStepBox, "titleLines" | "subtitleLines"> {
+  const b = PROCESS_BOX_BOUNDS;
+  return {
+    titleLines: wrapLines(title, innerWidth, 2, b.titleSize, measureLines),
+    subtitleLines: subtitle ? wrapLines(subtitle, innerWidth, 1, b.subtitleSize, measureLines) : [],
+  };
+}
+
+/**
+ * Measure a compact process-box footprint within `[140, 220] x [52, 84]` px.
+ *
+ * `numbered` is accepted for source compatibility and no longer changes the
+ * box: the step number is painted in the box corner and never reserves title
+ * width, so the content block stays centred on the whole box. A `process@1`
+ * step card is measured by `measureProcessCardBox`.
+ */
 export function measureProcessStepBox(
   title: string,
   subtitle: string | undefined,
-  numbered: boolean,
+  _numbered: boolean,
   measureLines?: LineMeasurer,
 ): MeasuredProcessStepBox {
   const b = PROCESS_BOX_BOUNDS;
-  const badgeReserve = numbered ? b.badgeSize + b.badgeGap : 0;
   const titleW = approxTextWidth(title, b.titleSize);
   const subW = subtitle ? approxTextWidth(subtitle, b.subtitleSize) : 0;
-  const idealWidth = Math.max(titleW, subW) + b.paddingX * 2 + badgeReserve;
-  const width = Math.max(b.minWidth, Math.min(b.maxWidth, Math.ceil(idealWidth)));
-  const innerWidth = Math.max(40, width - b.paddingX * 2 - badgeReserve);
-  const titleLines = wrapLines(title, innerWidth, 2, b.titleSize, measureLines);
-  const subtitleLines = subtitle ? wrapLines(subtitle, innerWidth, 1, b.subtitleSize, measureLines) : [];
+  const width = Math.max(b.minWidth, Math.min(b.maxWidth, Math.ceil(Math.max(titleW, subW) + b.paddingX * 2)));
+  const innerWidth = Math.max(40, width - b.paddingX * 2);
+  const lines = measureProcessTextLines(title, subtitle, innerWidth, measureLines);
   const textHeight =
-    Math.max(1, titleLines.length) * b.titleLineHeight +
-    (subtitleLines.length > 0 ? 2 + subtitleLines.length * b.subtitleLineHeight : 0);
+    Math.max(1, lines.titleLines.length) * b.titleLineHeight +
+    (lines.subtitleLines.length > 0 ? 2 + lines.subtitleLines.length * b.subtitleLineHeight : 0);
   const height = Math.max(b.minHeight, Math.min(b.maxHeight, Math.ceil(textHeight + b.paddingY * 2)));
-  return { width, height, titleLines, subtitleLines };
+  return { width, height, ...lines };
+}
+
+/**
+ * Measure a `process@1` step card: the width snaps to `PROCESS_CARD_BOUNDS` and
+ * the height is the exact 16:9 ratio, so a host rect can never stretch a step
+ * out of the ratio.
+ *
+ * The corner number is painted in the card corner and never reserves title
+ * width: the content block is centred in the whole card.
+ *
+ * `idealWidth` is the width the caller wants the card in (a host rect, a
+ * pinned view geometry). The lines wrap against the width the card actually
+ * gets, never the natural one: a card snapped narrower than its title measured
+ * would otherwise paint a line past its own text column.
+ */
+export function measureProcessCardBox(
+  title: string,
+  subtitle: string | undefined,
+  measureLines?: LineMeasurer,
+  idealWidth?: number,
+): MeasuredProcessStepBox {
+  const b = PROCESS_BOX_BOUNDS;
+  const titleW = approxTextWidth(title, b.titleSize);
+  const subW = subtitle ? approxTextWidth(subtitle, b.subtitleSize) : 0;
+  const width = processCardWidth(idealWidth ?? Math.max(titleW, subW) + b.paddingX * 2);
+  const innerWidth = Math.max(40, width - b.paddingX * 2);
+  return { width, height: processCardHeight(width), ...measureProcessTextLines(title, subtitle, innerWidth, measureLines) };
 }
 
 interface ProcessEdge {
@@ -403,15 +495,24 @@ interface PlacedGeometry {
   readonly unroutedEdges?: readonly string[];
   /** Relation ids whose label stayed unplaced because the label budget ran out (wrapped layout only). */
   readonly labelBudgetExceededLabels?: readonly string[];
+  /**
+   * Widest rank band along the cross axis, before the route corridors widen the
+   * frame: the room a rank's siblings need side by side. This — not `width` — is
+   * what decides restacking, because a corridor or a back-edge lane never means
+   * the siblings no longer fit their band.
+   */
+  readonly bandWidth?: number;
   /** True when the mandatory routing grid alone exceeded the hard node cap (wrapped layout only). */
   readonly gridBudgetExceeded?: boolean;
 }
 
 /**
- * F2 narrow stacking: when a TB layout is wider than the phone `targetWidth`,
+ * F2 narrow stacking: when a rank band does not fit the phone `targetWidth`,
  * stack lanes/chains vertically in a single column so the narrow viewBox fits
  * ~430 px with `xmin >= -2`. Steps are ordered by weakly connected chain
- * (then rank), centred on the widest box; edges get a short orthogonal jog.
+ * (then rank), centred on the widest box; an edge whose endpoints are adjacent
+ * gets a short orthogonal jog, and a skip edge leaves the column through a
+ * lateral lane rather than through the cards in between.
  */
 function stackProcessNarrow(
   steps: readonly Entity[],
@@ -493,25 +594,119 @@ function stackProcessNarrow(
     }
   }
   const waypointsByRelation = new Map<string, readonly Vec2[]>();
+  const s = PROCESS_LAYOUT_SPACING;
+  /**
+   * A stacked column puts every step on one axis, so a skip edge has no free
+   * vertical channel between its endpoints: docking both centres and jogging at
+   * the midpoint runs straight through every card in between — the 320 px
+   * diamond's `start -> B` crossed `A`. Such an edge leaves the column instead,
+   * dropping into the free band under its source, running down a lateral lane
+   * right of every card, and re-entering through the free band above its target.
+   * Every segment then lies in a band no card occupies.
+   *
+   * A back edge has neither of those free bands — it runs up the column, so the
+   * band under its source is where its target is — and `end.y - start.y` is
+   * negative for every one of them. It rounds the column instead: it docks on
+   * the card sides at the two card centres and uses the same lateral lane, so a
+   * retry (`end -> a`) in a phone-width column never paints down through the
+   * card in between.
+   */
+  const crossesCard = (from: Vec2, to: Vec2, own: ReadonlySet<EntityRef>): boolean => {
+    const left = Math.min(from.x, to.x);
+    const right = Math.max(from.x, to.x);
+    const top = Math.min(from.y, to.y);
+    const bottom = Math.max(from.y, to.y);
+    for (const [id, rect] of stepRects) {
+      if (own.has(id)) continue;
+      if (
+        left < rect.x + rect.width - 0.5 &&
+        right > rect.x + 0.5 &&
+        top < rect.y + rect.height - 0.5 &&
+        bottom > rect.y + 0.5
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+  const clears = (route: readonly Vec2[], own: ReadonlySet<EntityRef>): boolean => {
+    for (let index = 1; index < route.length; index += 1) {
+      if (crossesCard(route[index - 1]!, route[index]!, own)) return false;
+    }
+    return true;
+  };
+  const cardRight = [...stepRects.values()].reduce((right, rect) => Math.max(right, rect.x + rect.width), 1);
+  const blocked: {
+    readonly edge: { readonly id: string; readonly from: EntityRef; readonly to: EntityRef };
+    readonly start: Vec2;
+    readonly end: Vec2;
+    readonly fromRect: Rect;
+    readonly toRect: Rect;
+    readonly span: number;
+    /** Back edges round the column through the card sides; forward edges use the free bands. */
+    readonly back: boolean;
+  }[] = [];
   for (const edge of edges) {
     const r1 = stepRects.get(edge.from);
     const r2 = stepRects.get(edge.to);
     if (r1 === undefined || r2 === undefined) continue;
     const start: Vec2 = { x: r1.x + r1.width / 2, y: r1.y + r1.height };
     const end: Vec2 = { x: r2.x + r2.width / 2, y: r2.y };
-    if (Math.abs(start.x - end.x) <= 1e-6) {
-      waypointsByRelation.set(edge.id, [start, end]);
-    } else {
-      const midY = (start.y + end.y) / 2;
-      waypointsByRelation.set(edge.id, [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end]);
+    const own = new Set<EntityRef>([edge.from, edge.to]);
+    const midY = (start.y + end.y) / 2;
+    const route: Vec2[] =
+      Math.abs(start.x - end.x) <= 1e-6 && clears([start, end], own)
+        ? [start, end]
+        : [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end];
+    if (clears(route, own)) {
+      waypointsByRelation.set(edge.id, route);
+      continue;
     }
+    blocked.push({
+      edge,
+      start,
+      end,
+      fromRect: r1,
+      toRect: r2,
+      span: Math.abs(end.y - start.y),
+      back: end.y < start.y,
+    });
   }
+  // Shortest jump innermost: a lane only has to clear the cards it passes.
+  blocked.sort((left, right) => left.span - right.span || byCodeUnit(left.edge.id, right.edge.id));
+  let frameWidth = maxWidth;
+  blocked.forEach((item, track) => {
+    const laneX = cardRight + s.corridorGap * (track + 1);
+    if (item.back) {
+      const exit: Vec2 = { x: item.fromRect.x + item.fromRect.width, y: item.fromRect.y + item.fromRect.height / 2 };
+      const entry: Vec2 = { x: item.toRect.x + item.toRect.width, y: item.toRect.y + item.toRect.height / 2 };
+      waypointsByRelation.set(item.edge.id, [
+        exit,
+        { x: laneX, y: exit.y },
+        { x: laneX, y: entry.y },
+        entry,
+      ]);
+      frameWidth = Math.max(frameWidth, laneX + s.corridorGap);
+      return;
+    }
+    const outY = item.start.y + s.rankGap / 2;
+    const inY = item.end.y - s.rankGap / 2;
+    waypointsByRelation.set(item.edge.id, [
+      item.start,
+      { x: item.start.x, y: outY },
+      { x: laneX, y: outY },
+      { x: laneX, y: inY },
+      { x: item.end.x, y: inY },
+      item.end,
+    ]);
+    frameWidth = Math.max(frameWidth, laneX + s.corridorGap);
+  });
   return {
     direction: "top-to-bottom",
     stepRects,
     laneRects,
     waypointsByRelation,
-    width: Math.max(1, maxWidth),
+    width: Math.max(1, frameWidth),
     height: Math.max(1, height),
   };
 }
@@ -750,7 +945,14 @@ function buildGeometryForDirection(
   forwardEdges: readonly ProcessEdge[],
   backEdges: readonly ProcessEdge[],
   selfLoops: readonly ProcessEdge[],
-  measureLines?: LineMeasurer,
+  measureLines: LineMeasurer | undefined,
+  /**
+   * True for `process@1` step cards, whose measured box is exactly 16:9. A card
+   * is never stretched along the rank axis: inheriting the rank maximum on one
+   * axis alone turned `144 × 81` into `160 × 81` beside a wider sibling.
+   * `dataflow@1` lineage keeps the historical stretch on that axis.
+   */
+  cardRatio: boolean,
 ): PlacedGeometry {
   const s = PROCESS_LAYOUT_SPACING;
   const lr = direction === "left-to-right";
@@ -909,8 +1111,10 @@ function buildGeometryForDirection(
         }
         const id = key as EntityRef;
         const box = boxes.get(id)!;
-        const stepWidth = lr ? rankAlongSize[r]! : box.width;
-        const stepHeight = lr ? box.height : rankAlongSize[r]!;
+        // A 16:9 card keeps its measured box on both axes; only a lineage box
+        // inherits the rank along size.
+        const stepWidth = lr && !cardRatio ? rankAlongSize[r]! : box.width;
+        const stepHeight = !lr && !cardRatio ? rankAlongSize[r]! : box.height;
         const x = lr ? rankAlongPos[r]! : cursor;
         const y = lr ? cursor : rankAlongPos[r]!;
         stepRects.set(id, { x, y, width: stepWidth, height: stepHeight });
@@ -1091,8 +1295,10 @@ function buildGeometryForDirection(
           }
           const id = key as EntityRef;
           const box = boxes.get(id)!;
-          const stepWidth = lr ? rankAlongSize[r]! : box.width;
-          const stepHeight = lr ? box.height : rankAlongSize[r]!;
+          // A 16:9 card keeps its measured box on both axes; only a lineage box
+          // inherits the rank along size.
+          const stepWidth = lr && !cardRatio ? rankAlongSize[r]! : box.width;
+          const stepHeight = !lr && !cardRatio ? rankAlongSize[r]! : box.height;
           const x = lr ? alongStart + rankAlongPos[r]! : cursor;
           const y = lr ? cursor : alongStart + rankAlongPos[r]!;
           stepRects.set(id, { x, y, width: stepWidth, height: stepHeight });
@@ -1437,6 +1643,7 @@ function buildGeometryForDirection(
     waypointsByRelation,
     width: lr ? alongExtent : crossExtent,
     height: lr ? crossExtent : alongExtent,
+    bandWidth: mainCrossExtent,
   };
 }
 
@@ -1483,7 +1690,6 @@ export function layoutProcess(
 
   const resolvedNotation = resolveNotation(notationBlock, profile, document);
   const flowExt = parseProcessFlowExtension(document);
-  const numbered = flowExt?.numbered ?? !isDataflow;
 
   const entities = Object.values(document.entities).sort((a, b) => byCodeUnit(a.id, b.id));
   const steps: Entity[] = [];
@@ -1529,8 +1735,16 @@ export function layoutProcess(
   for (const step of steps) {
     const title = attrText(step, "name") ?? step.id;
     const subtitle = attrText(step, "subtitle") ?? (isDataflow ? attrText(step, "format") : undefined);
-    boxes.set(step.id, measureProcessStepBox(title, subtitle, numbered, options.measureLines));
+    boxes.set(step.id, isDataflow ? measureProcessStepBox(title, subtitle, false, options.measureLines) : measureProcessCardBox(title, subtitle, options.measureLines));
   }
+  /** The same `process@1` cards re-measured at one width band (`idealWidth`). */
+  const cardBoxesAt = (idealWidth: number): Map<EntityRef, MeasuredProcessStepBox> => {
+    const cardBoxes = new Map<EntityRef, MeasuredProcessStepBox>();
+    for (const step of steps) {
+      cardBoxes.set(step.id, measureProcessCardBox(attrText(step, "name") ?? step.id, attrText(step, "subtitle"), options.measureLines, idealWidth));
+    }
+    return cardBoxes;
+  };
 
   const cycleBroken = breakCyclesDfs(steps, edges, resolvedNotation.entities);
   const ranked = rankAndOrderForwardGraph(
@@ -1571,6 +1785,7 @@ export function layoutProcess(
     cycleBroken.backEdges,
     cycleBroken.selfLoops,
     options.measureLines,
+    !isDataflow,
   );
   const chosenDirection: FlowDirection =
     flowExt?.direction === "LR"
@@ -1601,15 +1816,20 @@ export function layoutProcess(
     const narrowTarget = options.targetWidth <= 390;
     const stackedTb =
       flowExt?.direction === "TB" || narrowTarget
-        ? buildGeometryForDirection("top-to-bottom", steps, lanes, laneOfStep, ranked, boxes, cycleBroken.forwardEdges, cycleBroken.backEdges, cycleBroken.selfLoops, options.measureLines)
+        ? buildGeometryForDirection("top-to-bottom", steps, lanes, laneOfStep, ranked, boxes, cycleBroken.forwardEdges, cycleBroken.backEdges, cycleBroken.selfLoops, options.measureLines, !isDataflow)
         : undefined;
-    const keepTb = stackedTb !== undefined && (flowExt?.direction === "TB" ? !narrowTarget || stackedTb.width <= options.targetWidth : stackedTb.width <= options.targetWidth);
+    // A phone column must keep `NARROW_LABEL_RESERVE` free beside the boxes:
+    // a stacked TB band that only fits by eating that gutter has no room for the
+    // routes and labels between its boxes, so the flow wraps instead.
+    const fitsColumn = (geometry: PlacedGeometry): boolean =>
+      narrowTarget ? geometry.width + NARROW_LABEL_RESERVE <= options.targetWidth : geometry.width <= options.targetWidth;
+    const keepTb = stackedTb !== undefined && (flowExt?.direction === "TB" ? !narrowTarget || fitsColumn(stackedTb) : fitsColumn(stackedTb));
     if (flowExt?.direction === "TB" && !narrowTarget) {
       // authored TB at a wide target keeps the authored geometry
     } else if (keepTb) {
       return finishProcessLayout(document, options, source, steps, lanes, edges, stackedTb!, "top-to-bottom", resolvedNotation, isDataflow);
     } else {
-      const wrapped = wrapProcessGeometry(steps, ranked, boxes, edges, cycleBroken, resolvedNotation.entities, options);
+      const wrapped = wrapProcessGeometry(steps, ranked, boxes, edges, cycleBroken, resolvedNotation.entities, options, !isDataflow);
       return finishProcessLayout(document, options, source, steps, lanes, edges, wrapped, wrapped.direction, resolvedNotation, isDataflow);
     }
   }
@@ -1628,10 +1848,47 @@ export function layoutProcess(
           cycleBroken.backEdges,
           cycleBroken.selfLoops,
           options.measureLines,
+          !isDataflow,
         );
+
   // F2: a TB layout wider than the phone target stacks lanes/chains instead
   // of reporting a ~990 px viewBox at 390 px. Wide keeps the authored TB.
-  if (chosenDirection === "top-to-bottom" && options.targetWidth <= 390 && placed.width > options.targetWidth) {
+  // The route-and-label gutter (`NARROW_LABEL_RESERVE`) never decides this on
+  // its own: two 160 px cards fit a 390 px column (344 px) and keep their branch
+  // routing, while stacking them into one reading column merges the branches
+  // into a chain and drags every skip edge across the card in between. Only a
+  // band that does not fit its target stacks — that is what stacking is for.
+  // The test is the band (`bandWidth`), never the frame: a back-edge corridor
+  // or a lateral lane widens the frame past the target while the siblings still
+  // fit their band, and restacking them then merges the branches for free.
+  // The narrowest 16:9 card is spent before the band is: a two-branch diamond
+  // whose 160 px siblings overflow a 320 px column (160 + 24 + 160 = 344) still
+  // sits two-up at `PROCESS_CARD_BOUNDS.minWidth` (144 + 24 + 144 = 312), and
+  // one reading column would chain the branches, fold both bypass routes into
+  // one lane and grow every arrowhead that lands on a half-length last run.
+  if (
+    chosenDirection === "top-to-bottom" &&
+    options.targetWidth <= 390 &&
+    (placed.bandWidth ?? placed.width) > options.targetWidth
+  ) {
+    const narrowed = isDataflow
+      ? undefined
+      : buildGeometryForDirection(
+          "top-to-bottom",
+          steps,
+          lanes,
+          laneOfStep,
+          ranked,
+          cardBoxesAt(PROCESS_CARD_BOUNDS.minWidth),
+          cycleBroken.forwardEdges,
+          cycleBroken.backEdges,
+          cycleBroken.selfLoops,
+          options.measureLines,
+          true,
+        );
+    if (narrowed !== undefined && (narrowed.bandWidth ?? narrowed.width) <= options.targetWidth) {
+      return finishProcessLayout(document, options, source, steps, lanes, edges, narrowed, chosenDirection, resolvedNotation, isDataflow);
+    }
     const stacked = stackProcessNarrow(
       steps,
       lanes,
@@ -1653,6 +1910,7 @@ function wrapProcessGeometry(
   cycleBroken: CycleBreakResult,
   resolvedEntities: Readonly<Record<string, ResolvedNotationEntity | undefined>>,
   options: LayoutOptions,
+  cardRatio: boolean,
 ): PlacedGeometry {
   const metrics = options.metrics?.labelMargin ?? 4;
   // Flow edge labels paint at 12 px against the 18 px measurement base.
@@ -1690,6 +1948,7 @@ function wrapProcessGeometry(
         width: box.width,
         height: box.height,
         centreSidesOnly: !(variant === undefined || variant === "task" || variant === "subprocess"),
+        cardRatio,
       };
     }),
     ranks: ranked.ranks.map((rank) => rank.filter((id) => !ranked.dummies.has(id))),
