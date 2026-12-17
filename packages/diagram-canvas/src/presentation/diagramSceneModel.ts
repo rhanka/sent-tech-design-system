@@ -1,5 +1,6 @@
 import { withArchimateMetrics } from "../layout/archimateGeometry.js";
-import { archimateRelationOf, type ArchimateRelationSpec } from "./archimate-sparx.js";
+import type { ArchimateRelationSpec } from "./archimate-sparx.js";
+import { getProfilePainter } from "./profilePainters.js";
 import {
   archimate2Profile,
   createProfileRegistry,
@@ -29,12 +30,11 @@ import {
 } from "@sentropic/diagram-core";
 import type { FlowArrow, FlowBundle, FlowVisibleTarget } from "../layout/flows.js";
 import { rectContainsRect, rectFromPoints } from "../geometry.js";
-import { computeProcessStepNumbers } from "../layout/process.js";
 import { DEFAULT_FLOW_STRINGS, type Visible } from "./flowModel.js";
 import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
-import { measureErdCard, renderErdMarkerSvg, erdText, wrapErdText, placeErdRoleLabels, ERD_GEOMETRY, type ErdCard } from "./erd.js";
-import { measureProcessBox, PROCESS_BOX_GEOMETRY, type ProcessBoxModel } from "./process.js";
-import { measureState, stateTransitionLabel, type StateBoxModel } from "./lifecycle.js";
+import type { ErdCard } from "./erd.js";
+import type { ProcessBoxModel, ProcessCategorySwatch } from "./process.js";
+import type { StateBoxModel } from "./lifecycle.js";
 import type { EntityRef, ErdCardinality } from "@sentropic/diagram-core";
 /**
  * `DiagramSceneFigure` — the pure half of the scene host (DC-2a lot L4,
@@ -112,7 +112,6 @@ import {
   type SceneLinkLegend,
 } from "./linkLegend.js";
 import { attachPortraitLabels, clearSceneLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
-import { assignProcessCategorySwatches, processCategorySlotSwatch, type ProcessCategorySwatch } from "./process.js";
 export interface ProcessRoleLegendEntry {
   readonly category: string;
   readonly label: string;
@@ -791,7 +790,7 @@ export function resolveSceneAtZoom(
     result.fit.direction === "top-to-bottom" ? "top-to-bottom" : "left-to-right";
   const processNumbered = isProcessDoc ? (parseProcessFlowExtension(input.document)?.numbered ?? true) : false;
   const processStepNumbers = isProcessDoc && processNumbered
-    ? computeProcessStepNumbers(
+    ? getProfilePainter("process").computeProcessStepNumbers(
         input.document,
         Object.values(input.document.entities).filter((e) => e.type === "step"),
       )
@@ -826,7 +825,7 @@ export function resolveSceneAtZoom(
       if (!seenCategories.has(binding.category) || configured.has(binding.category)) continue;
       configured.set(binding.category, resolveLegendKeySwatch(binding.token, binding.category));
     }
-    return assignProcessCategorySwatches(order, configured);
+    return getProfilePainter("process").assignProcessCategorySwatches(order, configured);
   })();
   const legendParentByKeyEntity = new Map<string, string>();
   if (r7Connectors) {
@@ -888,7 +887,7 @@ export function resolveSceneAtZoom(
     const stepNum = processStepNumbers?.get(node.entity as EntityRef);
     const bandIdx = laneBandIndexByEntity.get(node.entity);
     const processBox = isProcess
-      ? measureProcessBox(input.document, node.entity as EntityRef, {
+      ? getProfilePainter("process").measureProcessBox(input.document, node.entity as EntityRef, {
           width: node.rect.width,
           height: node.rect.height,
           direction: processDirection,
@@ -899,7 +898,7 @@ export function resolveSceneAtZoom(
         })
       : undefined;
     const stateBox = isState
-      ? measureState(input.document, node.entity as EntityRef, {
+      ? getProfilePainter("state").measureState(input.document, node.entity as EntityRef, {
           width: node.rect.width,
           height: node.rect.height,
           direction: processDirection,
@@ -946,7 +945,7 @@ export function resolveSceneAtZoom(
       collapsed: (kind === "zone" || kind === "erd") && collapsed.has(node.occurrence),
       // The card is measured on the frame the layout gave it: the plan owns the
       // 16:9 width, the scene only paints inside it (DESIGN-r2 §4.1, §6.1).
-      ...(erd ? { erd: measureErdCard(input.document, node.entity as EntityRef, collapsed.has(node.occurrence), input.measureLines, node.rect.width) } : {}),
+      ...(erd ? { erd: getProfilePainter("erd").measureErdCard(input.document, node.entity as EntityRef, collapsed.has(node.occurrence), input.measureLines, node.rect.width) } : {}),
       ...(processBox === undefined ? {} : { processBox }),
       ...(stateBox === undefined ? {} : { stateBox }),
       rect: node.rect,
@@ -1005,7 +1004,7 @@ export function resolveSceneAtZoom(
   const pendingCutouts: { readonly node: SceneNodeModel; readonly inner: number; readonly lineHeight: number; readonly bottom: number }[] = [];
   for (const node of nodes) {
     if (node.kind === "process" && node.processBox?.kind === "lane") {
-      const header = PROCESS_BOX_GEOMETRY.laneHeaderSize;
+      const header = getProfilePainter("process").PROCESS_BOX_GEOMETRY.laneHeaderSize;
       blockers.push(
         node.processBox.direction === "left-to-right"
           ? { x: node.rect.x, y: node.rect.y, width: header, height: node.rect.height }
@@ -1096,8 +1095,9 @@ export function resolveSceneAtZoom(
     const semantic = input.document.relations[occurrence.relation];
     let markers: string | undefined;
     if (semantic?.profile === 'erd@1') {
+      const erdPainter = getProfilePainter("erd");
       const first = points[0]!, second = points[1]!, last = points[points.length-1]!, before = points[points.length-2]!;
-      markers = renderErdMarkerSvg(erdText(semantic.attributes,'fromCardinality') as ErdCardinality, first, {x:second.x-first.x,y:second.y-first.y}) + renderErdMarkerSvg(erdText(semantic.attributes,'toCardinality') as ErdCardinality,last,{x:before.x-last.x,y:before.y-last.y});
+      markers = erdPainter.renderErdMarkerSvg(erdPainter.erdText(semantic.attributes,'fromCardinality') as ErdCardinality, first, {x:second.x-first.x,y:second.y-first.y}) + erdPainter.renderErdMarkerSvg(erdPainter.erdText(semantic.attributes,'toCardinality') as ErdCardinality,last,{x:before.x-last.x,y:before.y-last.y});
     }
     const relStyle = relationPresentation?.[occurrence.id] ?? relationPresentation?.[occurrence.relation];
     const rawStrokeStyle = occurrence.strokeStyle ?? relStyle?.strokeStyle;
@@ -1111,7 +1111,7 @@ export function resolveSceneAtZoom(
     const resolvedEmphasis = rawEmphasis === undefined ? undefined : resolveLinkEmphasis(rawEmphasis)?.emphasis;
     const isR7Edge = r7Connectors && markers === undefined && flow === undefined;
     const combCarrier = combCarriers.get(id);
-    const archimateSpec = archimateRelationOf(semantic);
+    const archimateSpec = semantic?.profile === "archimate@2" ? getProfilePainter("archimate").archimateRelationOf(semantic) : undefined;
     edges.push({
       ...(markers === undefined ? {} : { markers }),
       ...(isR7Edge ? { r7: true as const } : {}),
@@ -1128,9 +1128,9 @@ export function resolveSceneAtZoom(
     });
     if (result.labelBoxes !== undefined && result.labelBoxes[id] === undefined && !unplacedLabelIds.has(id)) continue;
     const label = result.edgeBundles?.[id]?.label ?? combCarrierLabels.get(id) ?? (semantic?.profile === 'erd@1'
-      ? ['fromRole','toRole'].map(role => erdText(semantic.attributes,role)).filter(Boolean).join(' / ') || edgeLabelOf(input.document, occurrence.relation)
+      ? ['fromRole','toRole'].map(role => getProfilePainter("erd").erdText(semantic.attributes,role)).filter(Boolean).join(' / ') || edgeLabelOf(input.document, occurrence.relation)
       : semantic?.profile === STATE_PROFILE_ID
-        ? stateTransitionLabel(semantic) ?? edgeLabelOf(input.document, occurrence.relation)
+        ? getProfilePainter("state").stateTransitionLabel(semantic) ?? edgeLabelOf(input.document, occurrence.relation)
         : edgeLabelOf(input.document, occurrence.relation));
     if (label === undefined) continue;
     const layout = measuredLabels.get(id) ?? edgeLabelMeasure({
@@ -1141,9 +1141,10 @@ export function resolveSceneAtZoom(
       folded: false,
     });
     const planned = semantic?.profile === 'erd@1' ? result.erdLabels?.[id] : undefined;
-    const lines = planned ?? (semantic?.profile === 'erd@1' ? wrapErdText(label, ERD_GEOMETRY.labelWidth, input.measureLines) : layout.lines);
+    const erdPainterForLabel = semantic?.profile === 'erd@1' ? getProfilePainter("erd") : undefined;
+    const lines = planned ?? (erdPainterForLabel !== undefined ? erdPainterForLabel.wrapErdText(label, erdPainterForLabel.ERD_GEOMETRY.labelWidth, input.measureLines) : layout.lines);
     labelLines.set(id, lines);
-    entries.push({ id, route: points, size: semantic?.profile === 'erd@1' ? { width: ERD_GEOMETRY.labelWidth, height: lines.length * ERD_GEOMETRY.lineHeight } : { width: layout.width, height: layout.height } });
+    entries.push({ id, route: points, size: erdPainterForLabel !== undefined ? { width: erdPainterForLabel.ERD_GEOMETRY.labelWidth, height: lines.length * erdPainterForLabel.ERD_GEOMETRY.lineHeight } : { width: layout.width, height: layout.height } });
   }
   const labels: SceneLabelModel[] = [];
   let bounds: Rect | undefined;
@@ -1157,7 +1158,7 @@ export function resolveSceneAtZoom(
   if (input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "sequence@1") {
     bounds = { x: 0, y: 0, width: result.fit.width, height: result.fit.height };
   }
-  let placements: ReadonlyMap<string, { readonly box: Rect } | undefined> = erd && result.labelBoxes === undefined ? placeErdRoleLabels(entries, blockers, margin) : result.labelBoxes === undefined
+  let placements: ReadonlyMap<string, { readonly box: Rect } | undefined> = erd && result.labelBoxes === undefined ? getProfilePainter("erd").placeErdRoleLabels(entries, blockers, margin) : result.labelBoxes === undefined
     ? placeEdgeLabels(entries, blockers, margin)
     : new Map(Object.entries(result.labelBoxes).map(([id, box]) => [id, { box }]));
   // A missed layout slot still needs a measured pill for paint-time placement.
@@ -1597,7 +1598,7 @@ export function resolveSceneAtZoom(
       const height = Math.ceil(padding * 2 + headerHeight + headerGap + labels.length * rowHeight + (labels.length - 1) * rowGap);
       const rect = { x: bounds.x + bounds.width + 16, y: bounds.y, width, height };
       const entries = labels.map(([category, label], idx) => {
-        const swatch = processCategorySwatches.get(category) ?? processCategorySlotSwatch(idx);
+        const swatch = processCategorySwatches.get(category) ?? getProfilePainter("process").processCategorySlotSwatch(idx);
         return {
           category,
           label,

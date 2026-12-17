@@ -12,11 +12,11 @@
  * - one line style and one head pair per relation type, one head per shared fan.
  */
 import { ARCHIMATE2_PROFILE_ID, type Entity, type Relation, type SemanticDocument } from "@sentropic/diagram-core";
-import { ARCHIMATE_CARD, ARCHIMATE_HEADER_ROW, ARCHIMATE_ZONE_PADDING, ARCHIMATE_ZONE_TAB } from "../layout/archimateGeometry.js";
+import { ARCHIMATE_CARD, ARCHIMATE_HEADER_ROW, ARCHIMATE_ZONE_PADDING, ARCHIMATE_ZONE_TAB, archimateEntityOf } from "../layout/archimateGeometry.js";
 import { ARCHIMATE_MARK_VIEWBOX, archimateSparxIconPath } from "./archimate-symbols.js";
 import { archimateLayerPaint, archimateToken, archimateVisualOf, type ArchimateVisual } from "./archimate.js";
 import type { CardLineMeasure } from "./diagramCardModel.js";
-import { escapeErdXml as esc } from "./erd.js";
+import { escapeXml as esc } from "./xmlEscape.js";
 
 /**
  * World-unit anatomy of one card. The label tab reads its sizes and its padding from
@@ -55,11 +55,7 @@ export interface ArchimateSparxNodeInput {
   readonly measure: CardLineMeasure;
 }
 
-/** The archimate@2 entity a scene node draws, or undefined for any other profile. */
-export function archimateEntityOf(document: SemanticDocument, id: string): Entity | undefined {
-  const entity = document.entities[id as keyof typeof document.entities];
-  return entity !== undefined && entity.profile === ARCHIMATE2_PROFILE_ID ? entity : undefined;
-}
+export { archimateEntityOf };
 
 type Face = readonly [number, number, number, number];
 interface Silhouette { readonly d: string; readonly face: Face; readonly ir: number }
