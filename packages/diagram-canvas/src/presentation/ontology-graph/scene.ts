@@ -36,7 +36,7 @@ function records(model: TeachingModel, lang: GraphLanguage) {
   function record(id: string, hit: string, context: string, title: string, kind: string,
                   rows: string[], actions: Action[], description: string) {
     const card = measureEntityCard({
-      title, kindLabel: kind, variant: "lineage", width: ENTITY_CARD_GEOMETRY.width,
+      title, kindLabel: kind, variant: "lineage", width: 364,
       rows: rows.map((name,i) => ({ id: "r" + i, name })), expandedOverflow: true
     }, measure);
     if (card.hiddenRowCount) throw Error("OG_FOLDED_CARD");
@@ -53,7 +53,9 @@ function records(model: TeachingModel, lang: GraphLanguage) {
         c.kind === "disjoint" ? (fr ? "Disjoint de" : "Disjoint with") :
         c.kind === "subclass" ? (out ? (fr ? "Sous-classe de" : "Subclass of") : (fr ? "Superclasse de" : "Superclass of")) :
         out ? statement(c,lang) : c.predicate?.id === "holds" ? (fr ? "Conservé par" : "Held by") : (fr ? "Écrit par" : "Written by");
-      rows.push(verb + " " + other.label[lang]);
+      const target = other.label[lang];
+      rows.push(fr && verb.endsWith(" de") && /^[ŒE]/.test(target)
+        ? verb.slice(0,-1) + "’" + target : verb + " " + target);
       actions.push({ label: c.predicate ? statement(c,lang) : other.label[lang], target: c.predicate ? c.id : other.key });
     }
     return record(t.key,symbol.id,t.key,t.label[lang],classLabel,rows,actions,t.detail[lang]);
