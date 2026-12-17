@@ -14,6 +14,8 @@ export const explorerLocalId = (identity: ExplorerIdentity) =>
 export interface ExplorerConversion {
   document?: Document;
   documentSha256?: string;
+  /** IDs reused by entity or link rows, including rows omitted in recovery. */
+  ambiguousGapRefs?: string[];
   diagnostics: ExplorerDiagnostic[];
   /** Retained row pointers to original source pointers, including nested fields. */
   sourcePaths: Record<string,string>;
@@ -91,29 +93,48 @@ function checkView(view: Erd["views"][number], owners: Fields, path: Path, repor
     for (const id of frame.entityIds) assigned.add(id);
   }
   const relationships = unique(view.relationships ?? [],path,report);
-  for (const row of relationships.values()) {
+  if (view.relationships) view.relationships = view.relationships.filter(row => {
+    let valid = true;
     checkSources(row,path,report);
     for (const end of [row.from,row.to]) {
-      if (!members.has(end.entityId)) report("contract-dangling-ref",path(end)+"/entityId","Choose an entity in this view.");
-      else if (end.attributeId && !owners.get(end.entityId)?.has(end.attributeId))
+      if (!members.has(end.entityId)) {
+        report("contract-dangling-ref",path(end)+"/entityId","Choose an entity in this view.");
+        valid = false;
+      } else if (end.attributeId && !owners.get(end.entityId)?.has(end.attributeId)) {
         report("ownership-conflict",path(end)+"/attributeId","Choose a field of this endpoint.");
+        valid = false;
+      }
     }
+    if (!valid) relationships.delete(row.id);
+    return valid;
+  });
+  if (view.specialisations) {
+    unique(view.specialisations,path,report);
+    view.specialisations = view.specialisations.filter(row => {
+      const valid = members.has(row.supertypeId);
+      if (!valid) report("contract-dangling-ref",path(row)+"/supertypeId","Choose a supertype in this view.");
+      row.subtypeIds = refs(row.subtypeIds,path(row)+"/subtypeIds",id => id !== row.supertypeId && members.has(id));
+      return valid && row.subtypeIds.length >= 1;
+    });
   }
-  for (const row of unique(view.specialisations ?? [],path,report).values()) {
-    if (!members.has(row.supertypeId)) report("contract-dangling-ref",path(row)+"/supertypeId","Choose a supertype in this view.");
-    refs(row.subtypeIds,path(row)+"/subtypeIds",id => id !== row.supertypeId && members.has(id));
-  }
-  for (const arc of unique(view.exclusiveArcs ?? [],path,report).values()) {
-    if (!members.has(arc.entityId)) report("contract-dangling-ref",path(arc)+"/entityId","Choose an entity in this view.");
-    refs(arc.relationshipIds,path(arc)+"/relationshipIds",id => {
-      const r = relationships.get(id);
-      return r?.from.entityId === arc.entityId || r?.to.entityId === arc.entityId;
+  if (view.exclusiveArcs) {
+    unique(view.exclusiveArcs,path,report);
+    view.exclusiveArcs = view.exclusiveArcs.filter(arc => {
+      const valid = members.has(arc.entityId);
+      if (!valid) report("contract-dangling-ref",path(arc)+"/entityId","Choose an entity in this view.");
+      arc.relationshipIds = refs(arc.relationshipIds,path(arc)+"/relationshipIds",id => {
+        const r = relationships.get(id);
+        return r?.from.entityId === arc.entityId || r?.to.entityId === arc.entityId;
+      });
+      return valid && arc.relationshipIds.length >= 2;
     });
   }
   const g = view.geometry;
   if (g) for (const [key,index] of [["entities",members],["frames",frames],["relationships",relationships]] as const)
-    for (const id of Object.keys(g[key] ?? {}).sort()) if (!index.has(id))
+    for (const id of Object.keys(g[key] ?? {}).sort()) if (!index.has(id)) {
+      delete g[key]![id];
       report("contract-dangling-ref",path(g)+"/"+key+"/"+pointer(id),"Choose a geometry owner in this view.");
+    }
   return { members, frames, relationships };
 }
 
@@ -155,9 +176,10 @@ function checkHover(doc: Document, owners: Fields, views: Map<string,ReturnType<
 
 /** Contract conversion only. Profile binding and the painter operate on this ordered projection. */
 export function convertOntologyExplorer(input: unknown, options: ExplorerReadOptions = {}): ExplorerConversion {
-  const { value:doc, diagnostics, sha256, origins } = readDocument(input,options);
+  const { value:doc, diagnostics, sha256, origins, ambiguousGapRefs } = readDocument(input,options);
   const result: ExplorerConversion = { diagnostics, inspector:[], sourcePaths:{} };
   if (!doc || !sha256) return result;
+  if (ambiguousGapRefs.size) result.ambiguousGapRefs = [...ambiguousGapRefs];
   result.document = doc;
   result.documentSha256 = sha256;
   const report = reporter(diagnostics,"contract");

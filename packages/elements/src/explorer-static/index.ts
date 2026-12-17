@@ -1,7 +1,7 @@
 /** Node entry only. No runtime dependencies in the exported document. */
 import { controller } from "./controller.js";
 import { createHash } from "node:crypto";
-import { prepareLineage } from "@sentropic/diagram-canvas/diagram-render";
+import { coverageStyles, prepareLineage } from "@sentropic/diagram-canvas/diagram-render";
 import type { ExplorerGapManifest } from "@sentropic/diagram-core";
 import { readLineage } from "./read.js";
 import { disclosure, esc, reading, record } from "./html.js";
@@ -55,6 +55,8 @@ export function prepareExplorer(document: unknown, options: ExplorerOptions = {}
     warnings.push({ code:"route-unavailable", severity:"warning", source:"presentation", path: links[i]!.here, message: "Route unavailable. See the link ledger." });
   const { svg, geometry, width, height } = drawing;
   const css = stylesheet(scope,width,height,columns.length,!!model.manifest.contract);
+  const coverageLegend = model.manifest.contract ? Object.entries(coverageStyles).map(([status,{glyph,label}]) =>
+    `<span class="${status}">${glyph} ${label}</span>`).join("") : "";
   const revision = hash(scope + geometry + JSON.stringify(records.map(r => r.label)));
   const policy = "connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; " +
     "worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src-attr 'none'; " +
@@ -92,7 +94,7 @@ ${instructions}
 <div class="legend"><span><i class="swatch near"></i>Adjacent</span><span><i class="swatch"></i>Distant or same level</span>
 <span>Solid · exact or unclassified</span><span><i class="swatch dotted"></i>Partial, candidate or conditional</span>
 <span><i class="swatch dashed"></i>Interpreted</span><span>→ Flow</span><span class="error">| Gap | Declared omission</span>
-<span class="error">× Marked for removal</span></div></fieldset></fieldset>
+<span class="error">× Marked for removal</span>${coverageLegend}</div></fieldset></fieldset>
 ${ledger}${full}${diagnostics}
 ${scripts}</main></body></html>`;
     return { html, svg: drawingSvg, css, ledger, js, data, mode, sha256: hash(html) };

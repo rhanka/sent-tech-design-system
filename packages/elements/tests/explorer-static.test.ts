@@ -1,3 +1,4 @@
+import { digestOfPreimage } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 import { prepareExplorer, renderEntityCard, renderHoverCard } from "../src/explorer-static/index.js";
 import { readLineage } from "../src/explorer-static/read.js";
@@ -120,8 +121,7 @@ describe("M2 projection into the m1 drawing", () => {
     expect(plan.render().html).not.toContain("secret");
   });
 
-  it("requires an independent source binding and lists each declaration without executing its text", async () => {
-    const {digestOfPreimage} = await import("@sentropic/diagram-core");
+  it("requires an independent source binding and lists each declaration without executing its text", () => {
     const gaps = Array.from({length:15},(_,i) => ({
       id:"g"+i,ref:"a.1",fromLevel:1,toLevel:1,status:"source-gap",scope:"Sector "+i,sourceRef:"<script>Sheet "+i,
     }));
@@ -141,5 +141,39 @@ describe("M2 projection into the m1 drawing", () => {
       expect(refused.render().html).not.toContain("Sheet 14");
       expect(refused.svg).toBe(prepareExplorer(doc).svg);
     }
+  });
+});
+
+describe("companion link annotations", () => {
+  const input = {...doc,lineage:{...lineage,links:[{...lineage.links[0],match:"interpreted"}]}};
+  const rows = ["partial","source-gap","n-a","not-covered"].map((status,i) => ({
+    id:"g"+i,status,ref:"r",fromLevel:1,toLevel:i === 3 ? 1 : 3,
+  }));
+  function bind(source:unknown,gaps:unknown[]) {
+    const contract = {name:"sample",version:"1.0.0",gapsSha256:digestOfPreimage(gaps)};
+    return {gaps:{contract,gaps},gapManifest:{contract,documentSha256:digestOfPreimage(source)}};
+  }
+
+  it("pairs each glyph with a visible legend entry only for bound companions", () => {
+    const plan = prepareExplorer(input,bind(input,rows));
+    for (const mode of ["static","control","preview"] as const) {
+      const legend = plan.render(mode).html.match(/<div class="legend">[\s\S]*?<\/div>/)![0];
+      for (const text of ["···· Partial","/// ? Missing source","— Not applicable","─┤ ├─ Not covered"])
+        expect(legend).toContain(text);
+    }
+    expect(prepareExplorer(input).render().html).not.toContain("/// ? Missing source");
+  });
+
+  it("keeps the interpreted ledger swatch alongside partial coverage", () => {
+    const {ledger} = prepareExplorer(input,bind(input,rows)).render();
+    expect(ledger).toContain('class="swatch dashed');
+    expect(ledger).toContain("···· Partial");
+  });
+
+  it("shows bound coverage on a standalone card", () => {
+    const source = {id:doc.id,title:doc.title,$contract:doc.$contract,entities};
+    const result = renderEntityCard(source,"a.1",bind(source,[{...rows[1],ref:"a.1",toLevel:1}]));
+    expect(result.diagnostics).toEqual([]);
+    expect(result.html).toContain("/// ? Missing source (1)");
   });
 });

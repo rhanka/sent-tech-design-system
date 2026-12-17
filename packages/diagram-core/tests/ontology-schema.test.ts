@@ -13,6 +13,13 @@ it("publishes reproducible schema digests and generated types", () => {
     expect(readFileSync("schemas/ontology-"+name+"-1.sha256","utf8")).toBe(digestOfPreimage(schema)+"\n");
 });
 
+// Date.parse alone rolls a non-leap February 29 over to March.
+function dateTime(s:string) {
+  if (!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/i.test(s)) return false;
+  const day = s.slice(0,10);
+  return Number.isFinite(Date.parse(s)) && Number.isFinite(Date.parse(day)) &&
+    new Date(day).toISOString().slice(0,10) === day;
+}
 const end = { entityId:"10", cardinality:"1" };
 const doc = {
   $contract:"ontology-explorer@1", id:"example", title:"Échantillon", generatedAt:"2024-02-29T00:00:00Z",
@@ -40,7 +47,7 @@ const cases: Record<string,[string,unknown]> = {
 };
 it("exercises each definition with a positive and negative through both validators", () => {
   const ajv = new Ajv2020({strictRequired:false,strictTypes:false});
-  ajv.addFormat("date-time",s => Number.isFinite(Date.parse(s)));
+  ajv.addFormat("date-time",dateTime);
   for (const schema of [explorer,companion]) {
     const check = ajv.compile(schema);
     const good = schema === explorer ? doc : sidecar;
@@ -71,4 +78,24 @@ it("rejects non-data, cyclic and oversized sources without invoking accessors", 
   expect(readDocument(doc,{maxBytes:size}).value).toBeDefined();
   expect(readDocument(doc,{maxBytes:size-1}).diagnostics[0]?.code).toBe("limit-exceeded");
   expect(readDocument({...doc,generatedAt:"2025-02-29T00:00:00Z"},{}).value).toBeUndefined();
+});
+
+it("publishes the same text restrictions that both strict readers apply", () => {
+  const ajv = new Ajv2020({strictRequired:false,strictTypes:false});
+  ajv.addFormat("date-time",dateTime);
+  const documentValid = ajv.compile(explorer), companionValid = ajv.compile(companion);
+  for (const char of ["\u0001","\u000b","\u001f","\ufffe","\uffff","\t","\n","\r","🙂"]) {
+    const valid = ["\t","\n","\r","🙂"].includes(char);
+    const text = "Example"+char;
+    const input = {...doc,entities:[{...doc.entities[0],label:text}]};
+    const gaps = {...sidecar,gaps:[{...sidecar.gaps[0],sourceRef:text}]};
+    expect.soft(documentValid(input)).toBe(valid);
+    expect.soft(!!readDocument(input,{}).value).toBe(valid);
+    expect.soft(companionValid(gaps)).toBe(valid);
+    expect.soft(!!readCompanion(gaps).value).toBe(valid);
+  }
+  for (const input of [{...doc,title:"bad\ufffe"},{...doc,generatedAt:"2025-02-29T00:00:00Z"}]) {
+    expect(documentValid(input)).toBe(false);
+    expect(readDocument(input,{}).value).toBeUndefined();
+  }
 });

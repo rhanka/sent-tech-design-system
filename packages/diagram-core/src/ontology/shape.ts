@@ -58,6 +58,8 @@ function read<T>(input: unknown, schema: Schema, options: ExplorerReadOptions) {
   const report = reporter(diagnostics, gaps ? "gaps" : "schema");
   const origins = new WeakMap<object,string>();
   let sha256: string | undefined;
+  let gapsSha256: string | undefined;
+  const gapRefs = new Set<string>(), ambiguousGapRefs = new Set<string>();
   function visit(rule: Rule, value: unknown, path: string, depth: number): unknown {
     function invalid() {
       if (gaps) report("bad-gap",path,"Check the companion header, required gap fields and status.");
@@ -85,12 +87,26 @@ function read<T>(input: unknown, schema: Schema, options: ExplorerReadOptions) {
           (rule.maximum === undefined || value <= rule.maximum) &&
           (rule.exclusiveMinimum === undefined || value > rule.exclusiveMinimum) ? value : invalid();
       case "string":
-        return typeof value === "string" && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/u.test(value) &&
+        return typeof value === "string" &&
           (!rule.minLength || value.length >= rule.minLength) && (!rule.pattern || new RegExp(rule.pattern,"u").test(value)) &&
           (!rule.format || dateTime(value)) ? value : invalid();
       case "array": {
         if (!Array.isArray(value) || value.length < (rule.minItems ?? 0) || value.length > (rule.maxItems ?? Infinity)) return invalid();
-        const rows = value.map((v,i) => visit(rule.items!,v,path+"/"+i,depth+1)).filter(v => v !== undefined);
+        // Bind to the original rows before recovery can drop or change any of them.
+        if (path === "/gaps") gapsSha256 = sha256Hex(canonicalBytes(value));
+        if (path === "/entities" || path === "/lineage/links") {
+          for (const row of value) {
+            if (typeof row?.id !== "string") continue;
+            if (gapRefs.has(row.id)) ambiguousGapRefs.add(row.id);
+            gapRefs.add(row.id);
+          }
+        }
+        const rows = value.map((v,i) => {
+          const before = diagnostics.length;
+          const item = visit(rule.items!,v,path+"/"+i,depth+1);
+          // A malformed optional field also invalidates its entire declaration.
+          return gaps && diagnostics.length !== before ? undefined : item;
+        }).filter(v => v !== undefined);
         return rows.length < (rule.minItems ?? 0) ? invalid() : rows;
       }
       case "object": {
@@ -154,9 +170,15 @@ function read<T>(input: unknown, schema: Schema, options: ExplorerReadOptions) {
   if (!value && !gaps && !diagnostics.some(d => d.code === "unknown-contract-major" || d.code === "bad-document"))
     report("bad-document","","Cannot read document. Supply ontology-explorer@1, an ID, title and entities.");
   if (!options.recover && diagnostics.length) value = undefined;
-  return { value, diagnostics, sha256, origins };
+  return { value, diagnostics, sha256, origins, gapsSha256, ambiguousGapRefs };
 }
 
 export const readDocument = (input: unknown, options: ExplorerReadOptions) =>
   read<NormalizedExplorerDocument>(input, explorer, options);
-export const readCompanion = (input: unknown) => read<ExplorerCompanion>(input, companion, {});
+export const readCompanion = (input: unknown, recover = false) => {
+  const result = read<ExplorerCompanion>(input, companion, {recover});
+  // Recovery is local to array items. Never repair a header or an envelope.
+  if (result.diagnostics.length && (!result.value?.gaps.length ||
+      result.diagnostics.some(d => !/^\/gaps\/\d+(?:\/|$)/.test(d.path)))) result.value = undefined;
+  return result;
+};

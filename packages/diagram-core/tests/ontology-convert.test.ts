@@ -112,3 +112,83 @@ it("preserves seeded producer counts, many scopes per element and deterministic 
   expect(new Set(join.entities.e0?.map(g => g.scope)).size).toBe(16);
   expect(Object.values(join.entities).flat()).toHaveLength(134);
 });
+
+it("prunes invalid ERD members, owners and undersized rows before resolving geometry and hover", () => {
+  const from = {entityId:"10",cardinality:"1"}, to = {...from,entityId:"2"};
+  const relationship = {id:"r",name:"R",from,to};
+  const spec = {id:"s",supertypeId:"10",subtypeIds:["2","missing","2"]};
+  const arc = {id:"a",entityId:"10",relationshipIds:["r","missing","r","r2","broken"]};
+  const result = convertOntologyExplorer({...tiny,erd:{views:[{
+    id:"v",notation:"barker",entityIds:["10","2"],
+    relationships:[relationship,{...relationship,id:"r2"},{...relationship,id:"broken",to:{...to,entityId:"absent"}}],
+    specialisations:[{...spec,id:"empty",subtypeIds:["10"]},spec,{...spec,id:"orphan",supertypeId:"absent"}],
+    exclusiveArcs:[{...arc,id:"short",relationshipIds:["r","r"]},arc],
+    geometry:{entities:{missing:{x:0,y:0,w:1,h:1}},relationships:{broken:{}}},
+  }]},hover:{"v:relationship:broken":description}});
+  const view = result.document!.erd!.views[0]!;
+  expect(view.specialisations?.map(s => s.subtypeIds)).toEqual([["2"]]);
+  expect(view.exclusiveArcs?.map(a => a.relationshipIds)).toEqual([["r","r2"]]);
+  expect(view.relationships?.map(r => r.id)).toEqual(["r","r2"]);
+  expect(view.geometry).toEqual({entities:{},relationships:{}});
+  expect(result.document!.hover).toEqual({});
+  expect(result.sourcePaths["/erd/views/0/specialisations/0"]).toBe("/erd/views/0/specialisations/1");
+  for (const list of ["specialisations/1/subtypeIds","exclusiveArcs/1/relationshipIds"]) {
+    expect(result.diagnostics.map(d => [d.code,d.path])).toEqual(expect.arrayContaining([
+      ["contract-dangling-ref","/erd/views/0/"+list+"/1"],["duplicate-id","/erd/views/0/"+list+"/2"],
+    ]));
+  }
+});
+
+function bound(input:unknown, rows:unknown[]) {
+  const header = {...contract,gapsSha256:digestOfPreimage(rows)};
+  return joinExplorerGaps(convertOntologyExplorer(input,{recover:true}),{contract:header,gaps:rows},
+    {documentSha256:digestOfPreimage(input),contract:header});
+}
+
+it("keeps bound entity and link gaps through unrelated source warnings", () => {
+  const doc = {...tiny,entities:[{...tiny.entities[0],slideRefs:[{label:"Plan",href:"file:///blocked"}]},tiny.entities[1]]};
+  const join = bound(doc,gaps);
+  expect(join.diagnostics).toEqual([]);
+  expect(join.entities["10"]).toEqual(gaps.slice(0,3));
+  expect(join.links.r).toEqual(gaps.slice(3));
+  expect(join.manifest?.documentSha256).toBe(digestOfPreimage(doc));
+});
+
+it("joins standalone entity gaps and diagnoses each unavailable link at its own pointer", () => {
+  const {lineage, ...solo} = tiny;
+  const join = bound(solo,[...gaps,{...gaps[3],id:"other",ref:"unknown"}]);
+  expect(join.entities["10"]).toEqual(gaps.slice(0,3));
+  expect(join.diagnostics.map(d => [d.code,d.path])).toEqual([["bad-gap","/gaps/3/ref"],["bad-gap","/gaps/4/ref"]]);
+});
+
+it("isolates ambiguous source IDs and omitted rows from independent references", () => {
+  const doc = {...tiny,entities:[...tiny.entities,tiny.entities[0],{id:"bad"}]};
+  const valid = {...gaps[0],id:"valid",ref:"2",fromLevel:2};
+  const join = bound(doc,[gaps[0],{...gaps[1],ref:"bad"},valid]);
+  expect(join.entities).toEqual({"2":[valid]});
+  expect(join.diagnostics.map(d => d.path)).toEqual(["/gaps/0/ref","/gaps/1/ref"]);
+});
+
+it("checks the original digest before isolating malformed companion rows", () => {
+  const rows = [{...gaps[0],status:"other"},{...gaps[1],extra:true},gaps[2],gaps[3]];
+  const joined = bound(tiny,rows);
+  expect(joined.entities["10"]).toEqual([gaps[2]]);
+  expect(joined.links.r).toEqual([gaps[3]]);
+  expect(joined.diagnostics.map(d => d.path)).toEqual(["/gaps/0/status","/gaps/1/extra"]);
+  expect(joinExplorerGaps(convertOntologyExplorer(tiny),{contract,gaps:rows},binding).manifest).toBeUndefined();
+});
+
+it("checks one-based entity levels and inclusive link spans without dropping valid siblings", () => {
+  const doc = {...tiny,lineage:{...tiny.lineage,lanes:[...tiny.lineage.lanes,{id:"3",label:"Third"}]}};
+  const join = bound(doc,[
+    {...gaps[0],fromLevel:7,toLevel:7},{...gaps[1],fromLevel:2,toLevel:2},
+    {...gaps[2],toLevel:4},{...gaps[3],toLevel:3},
+    {...gaps[3],id:"same",fromLevel:2}, {...gaps[0],id:"valid"},
+  ]);
+  expect(join.diagnostics.map(d => [d.code,d.path])).toEqual([
+    ["bad-gap","/gaps/0/fromLevel"],["bad-gap","/gaps/1/fromLevel"],
+    ["bad-gap","/gaps/2/toLevel"],["bad-gap","/gaps/3/toLevel"],
+  ]);
+  expect(join.links.r?.map(g => g.id)).toEqual(["same"]);
+  expect(join.entities["10"]?.map(g => g.id)).toEqual(["valid"]);
+});

@@ -8,13 +8,15 @@ export const coverageStyles = {
 };
 
 export interface LineageCoverage { status: ExplorerGap["status"]; count: number; spansLevels: boolean }
-export function lineageCoverage(gaps: readonly ExplorerGap[]): LineageCoverage[] {
-  const totals = new Map<ExplorerGap["status"],LineageCoverage>();
+export function lineageCoverage(gaps: readonly ExplorerGap[], owner: "link" | "entity" = "link"): LineageCoverage[] {
+  const totals = new Map<string,LineageCoverage>();
   for (const { status, fromLevel, toLevel } of gaps) {
-    const item = totals.get(status) ?? { status,count:0,spansLevels:false };
+    // Keep the within-level witness even if the same link also needs a break.
+    const key = owner === "link" && status === "not-covered" && fromLevel === toLevel ? "within" : status;
+    const item = totals.get(key) ?? { status,count:0,spansLevels:false };
     item.count++;
     item.spansLevels ||= fromLevel !== toLevel;
-    totals.set(status,item);
+    totals.set(key,item);
   }
   return [...totals.values()];
 }
