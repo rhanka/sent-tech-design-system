@@ -781,7 +781,7 @@ describe("Focus kit painter loader failure isolation and mixed-profile E2E", () 
   }, 30_000);
 });
 
-describe("Focus kit byte-identical parity against main@73c9cef21 baselines", () => {
+describe("Focus kit byte-identical parity against the main and R7 baselines", () => {
   const sha256 = (text: string) => `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;
 
   function computeParityDigests() {
@@ -834,15 +834,28 @@ describe("Focus kit byte-identical parity against main@73c9cef21 baselines", () 
     };
   }
 
-  it("matches committed main@73c9cef21 SHA-256 baselines across all dossiers and diagram profiles", () => {
+  it("renders the generic overview with full cards and scaled R7 strokes in both layouts", () => {
+    const scene = resolveDossierScene(decisionV1.sections.find((s) => s.kind === "diagram") as never);
+    const { wide, narrow } = renderDossierDiagramSvg({ id: "diagram-1", alt: "Shared rendering overview", scene });
+    for (const { expandedSvg } of [wide, narrow]) {
+      expect(expandedSvg).toContain('width="460" height="200"');
+      expect(expandedSvg).toMatch(/data-connector-mode="r7"[^>]*stroke-width="3\.5"/);
+    }
+    expect(narrow.expandedSvg).toContain('data-display-scale="0.45"');
+  });
+
+  it("matches committed SHA-256 baselines across all dossiers and diagram profiles", () => {
     expect(parityBaseline.baselineCommit).toBe("73c9cef21b63f22cfcb0f57e3f5f5faf38df94e2");
     expect(parityBaseline.baselineShortSha).toBe("73c9cef21");
+    // Only the generic overview and the two decision views embedding it use
+    // the R7 baseline. HTML and all typed painters still match 73c9cef21.
+    expect(parityBaseline.architectureCommit).toBe("7c0483818cf0002373d845753028cc3d9ea92b36");
     const actual = computeParityDigests();
     expect(actual.dossiers).toEqual(parityBaseline.dossiers);
     expect(actual.profiles).toEqual(parityBaseline.profiles);
   }, 30_000);
 
-  it("matches committed main@73c9cef21 baselines when executing the built lazy painter chunks through the bridge", () => {
+  it("matches committed baselines when executing the built lazy painter chunks through the bridge", () => {
     const script = `
       import { createHash } from "node:crypto";
       import { readFileSync } from "node:fs";
