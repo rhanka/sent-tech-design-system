@@ -76,7 +76,7 @@ ${instructions}${skip}
 <span>Solid · exact or unclassified</span><span><i class="swatch dotted"></i>Partial, candidate or conditional</span>
 <span><i class="swatch dashed"></i>Interpreted</span><span>→ Flow</span><span class="error">| Gap | Declared omission</span>
 <span class="error">× Marked for removal</span></div></fieldset>
-<h2 id="${scope}-all" tabindex="-1">Entity index</h2>${index}</fieldset>
+<h2 id="${scope}-index" tabindex="-1">Entity index</h2>${index}</fieldset>
 ${ledger}${full}${diagnostics}
 ${scripts}</main></body></html>`;
     return { html, css, ledger, js, data, mode, sha256: hash(html) };

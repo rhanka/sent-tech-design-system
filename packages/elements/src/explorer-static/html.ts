@@ -87,8 +87,8 @@ export function reading(model: Reader, scope: string, anchors: boolean, enhanced
     records.map(e => record(e,prefix,back,incidents(e,false))).join("") + "</section>";
   const radio = (name: string, key: string, label: string, checked = false) =>
     `<input class="${key}" type="radio" name="${prefix}${name}" id="${prefix}${key}"${checked ? " checked" : ""}><label for="${prefix}${key}">${esc(label)}</label>`;
-  const levels = anchors ? `<nav aria-label="Levels">${jump("all","All")} ${lanes.map((l,i) => jump("level-"+i,esc(l.label))).join(" ")}</nav>`
+  const levels = anchors ? `<nav aria-label="Levels">${jump("index","All")} ${lanes.map((l,i) => jump("level-"+i,esc(l.label))).join(" ")}</nav>`
     : radio("level","all","All",true)+lanes.map((l,i) => radio("level","pick-"+i,l.label)).join("");
   const size = radio("scale","fit","Fit")+radio("scale","read","Read",true)+radio("scale","plus","Magnify");
-  return { ledger,index,full,levels,size,skip: anchors ? jump("all","Skip drawing") : "" };
+  return { ledger,index,full,levels,size,skip: anchors ? jump("index","Skip drawing") : "" };
 }

@@ -41,16 +41,16 @@
         "sha256": "26f44d752787cb52a10ff850f2393747193abc9d16649f70cffb68b2537941b0"
       },
       "outer": {
-        "raw": 12946,
+        "raw": 12952,
         "gzip9": 2505,
-        "sha256": "91599e0a2f3e8ecc00795212360a8796ae2ab63d3fb4c1cc68ab1ff4c6da4863"
+        "sha256": "dc7664b969c31ba8ca701839c74ea61d7a04595cbce0cbd9f84defc289909da4"
       },
       "html": {
-        "raw": 32712,
+        "raw": 32718,
         "gzip9": 6066,
-        "sha256": "bc94981710ff1fb7ed4c1719994d2773a1921be5f04f76fe341c724694b25cb8"
+        "sha256": "610f17fd4ad5b17dcfe095a4d3227c986a90628250f6e54e54050ffc854ace94"
       },
-      "gzip6": 6272
+      "gzip6": 6273
     },
     "control": {
       "js": {
@@ -74,14 +74,14 @@
         "sha256": "a2765e7d044cd8045fb5a3fafdf463fd9e4216b03d6cb50c8dd5c8a728b45ba6"
       },
       "outer": {
-        "raw": 12176,
-        "gzip9": 2454,
-        "sha256": "556a86c8ddb6fad0bed093e0d0dd8d46879f383708729f586421014773a6adc6"
+        "raw": 12178,
+        "gzip9": 2455,
+        "sha256": "b2d30d913765c41b37ca64c5f2e620df1718042cd3caa281f4cc53b14b12f49b"
       },
       "html": {
-        "raw": 31734,
-        "gzip9": 6009,
-        "sha256": "a20a25ab6b0047ba3f393fd8bf749c90269ef5426172b0b0c6775678543bc68e"
+        "raw": 31736,
+        "gzip9": 6011,
+        "sha256": "935b83b472f0018589be71ec2792c4157eb01c375e73f4cec82d88c33a47eb04"
       },
       "gzip6": 6213
     },
@@ -107,16 +107,16 @@
         "sha256": "a2765e7d044cd8045fb5a3fafdf463fd9e4216b03d6cb50c8dd5c8a728b45ba6"
       },
       "outer": {
-        "raw": 12941,
-        "gzip9": 2581,
-        "sha256": "eab606f77815bf2783f6dca7c23d6a6a749765fa84b887554e29c6052a9571f5"
+        "raw": 12943,
+        "gzip9": 2582,
+        "sha256": "56d4271a30691ad78e83c9955adbcf111087ce45b7b3416511bea1e2e0db1f4c"
       },
       "html": {
-        "raw": 37076,
-        "gzip9": 7422,
-        "sha256": "ddebf67146454c281abe045d8342ea29e65d65641b4682bf3c2f7c29ed37709c"
+        "raw": 37078,
+        "gzip9": 7424,
+        "sha256": "3c6ac0369f0be15c64b8ecb9b5327097a19d26fbfa6698ba35eb264aa57bc9ee"
       },
-      "gzip6": 7690
+      "gzip6": 7691
     }
   }
 }
