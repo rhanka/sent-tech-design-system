@@ -1,3 +1,4 @@
+import { generateExplorerFixture } from "./ontology-seed.js";
 import { expect, it } from "vitest";
 import {
   canonicalBytes, convertOntologyExplorer, digestOfPreimage, explorerLocalId, joinExplorerGaps,
@@ -96,4 +97,18 @@ it("checks both headers, content, membership and source revision before joining"
   const header = {...contract,gapsSha256:digestOfPreimage(rows)};
   expect(joinExplorerGaps(source,{contract:header,gaps:rows},{...binding,contract:header}).diagnostics.map(d => d.path))
     .toEqual(["/gaps/4/id","/gaps/5/ref"]);
+});
+
+it("preserves seeded producer counts, many scopes per element and deterministic digests", () => {
+  const { document, companion, manifest } = generateExplorerFixture(42);
+  expect(generateExplorerFixture(42).manifest).toEqual(manifest);
+  const converted = convertOntologyExplorer(document);
+  expect(converted.diagnostics).toEqual([]);
+  expect(converted.inspector).toHaveLength(824);
+  expect(converted.document?.lineage?.links).toHaveLength(584);
+  expect(converted.document?.lineage?.lanes).toHaveLength(7);
+  const join = joinExplorerGaps(converted,companion,manifest);
+  expect(join.diagnostics).toEqual([]);
+  expect(new Set(join.entities.e0?.map(g => g.scope)).size).toBe(16);
+  expect(Object.values(join.entities).flat()).toHaveLength(134);
 });
