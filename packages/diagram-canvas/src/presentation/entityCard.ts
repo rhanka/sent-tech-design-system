@@ -261,7 +261,13 @@ export function measureEntityCard(
     const fields = isSubtype(row) ? row.rows : 'rows' in row ? [] : [row];
     for (const field of fields) {
       const badge = badgeText(field.badges ?? []);
-      if (badge) keyWidth = Math.max(keyWidth, erdTextWidth(badge, measure) + ENTITY_CARD_GEOMETRY.badgeGap);
+      if (badge) {
+        // The generic 0.6em estimate undercounts uppercase keys (NN) in system fonts.
+        // Reserve a full em per letter on unmeasured lineage cards.
+        const fallback = input.variant === 'lineage' && !measure
+          ? badge.replaceAll('/', '').length * ENTITY_CARD_GEOMETRY.fontSize : 0;
+        keyWidth = Math.max(keyWidth, Math.max(fallback, erdTextWidth(badge, measure)) + ENTITY_CARD_GEOMETRY.badgeGap);
+      }
       if (field.type) widestType = Math.max(widestType, erdTextWidth(field.type, measure));
     }
   }
@@ -384,7 +390,7 @@ const PAINTS: Readonly<Record<EntityCardVariant, EntityCardPaint>> = {
     ink: 'var(--st-semantic-text-primary, #172033)',
     paper: 'var(--st-semantic-surface-raised, #ffffff)',
     subtle: 'var(--st-semantic-surface-subtle, #f8fafc)',
-    border: 'var(--st-semantic-border-subtle, #cbd5e1)',
+    border: 'var(--st-semantic-border-subtle, #64748b)',
     accent: 'var(--st-semantic-action-primary, #2563eb)',
     fontFamily: 'var(--st-component-diagramCard-fontFamily, var(--st-font-sans, Inter, system-ui, sans-serif))',
     strokeWidth: 'var(--st-component-diagramCard-borderWidth, 2px)',
@@ -393,6 +399,9 @@ const PAINTS: Readonly<Record<EntityCardVariant, EntityCardPaint>> = {
 };
 
 export interface EntityCardPaintOptions {
+  /** Omit decorative controls on a read-only export. */
+  readonly static?: boolean;
+  readonly overflowLabel?: (count: number) => string;
   /** Defaults to `erd-crowsfoot`: the notation the ERD figure opens with. */
   readonly variant?: EntityCardVariant;
 }
@@ -423,6 +432,7 @@ export function renderEntityCardSvg(
   const headerRule = `<path data-entity-card-header-rule="" d="M0 ${model.headerHeight}H${width}" stroke="${paint.border}" stroke-width="${paint.strokeWidth}"/>`;
   const baseline = (size: number) => Math.round(model.headerHeight / 2 + size * 0.4);
   const foldEnd = model.width - inset - t.padding;
+  const overflow = (count: number) => options.overflowLabel?.(count) ?? '+' + count + ' more';
   const head =
     headerRule +
     text(
@@ -439,12 +449,12 @@ export function renderEntityCardSvg(
           baseline(t.fontSize),
           ` data-entity-card-kind="" font-size="${t.fontSize}" text-anchor="end"`
         )) +
-    text(
+    (options.static ? '' : text(
       model.collapsed ? '+' : '−',
       foldEnd,
       baseline(t.titleFontSize),
       ` data-entity-card-fold="" font-size="${t.titleFontSize}" text-anchor="end"`
-    );
+    ));
 
   let rows = '';
   // One cursor walks the row lattice, so a subtype row (which owns its own rows)
@@ -508,7 +518,7 @@ export function renderEntityCardSvg(
       return;
     }
     rows += `<g data-entity-card-row="overflow" data-row-hidden-count="${row.hiddenCount}">`;
-    rows += text(`+${row.hiddenCount} more`, t.padding, base, ` data-entity-card-overflow=""`);
+    rows += text(overflow(row.hiddenCount), t.padding, base, ` data-entity-card-overflow=""`);
     rows += '</g>';
   });
 
@@ -533,7 +543,7 @@ export function renderEntityCardSvg(
         ]
           .filter((part) => part !== '')
           .join(' › ');
-      return `+${row.hiddenCount} more`;
+      return overflow(row.hiddenCount);
     })
   ].join(' · ');
 

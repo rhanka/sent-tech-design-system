@@ -38,6 +38,16 @@ const card = (input: Partial<EntityCardInput> & { rows: readonly EntityCardInput
 });
 
 describe('entity card measure (design §1.C)', () => {
+  it('escapes the static overflow label in both title and visible row', () => {
+    const model = measureEntityCard(card({ rows: rows(44), variant: 'lineage' }), measure);
+    const svg = renderEntityCardSvg(model, {
+      variant: 'lineage', static: true, overflowLabel: count => '<more & ' + count + '>'
+    });
+    expect(svg).toMatch(/<title>[^<]*&lt;more &amp; 33&gt;<\/title>/);
+    expect(svg).toContain('data-entity-card-overflow="">&lt;more &amp; 33&gt;</text>');
+    expect(svg).not.toContain('data-entity-card-fold');
+  });
+
   it('should measure a header-only card when it has no row at all', () => {
     const model = measureEntityCard(card({ rows: [] }), measure);
     expect(model.rows).toEqual([]);
