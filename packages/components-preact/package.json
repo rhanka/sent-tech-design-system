@@ -36,6 +36,8 @@
     "build": "tsc -p tsconfig.json && node scripts/emit-react.mjs && tsc -p .react-emit/tsconfig.json && node scripts/build-styles.mjs --copy",
     "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json && node scripts/emit-react.mjs && tsc -p .react-emit/tsconfig.json --noEmit && tsc -p react/tsconfig.json && node scripts/build-styles.mjs --check",
     "test": "npm run test:emit && npm run test:scaffold && npm run test:preact && npm run test:react",
+    "test:dist": "node --test \"tests/packaging/*.test.mjs\"",
+    "test:dev-mount": "node ../../scripts/consumer-witness/dev-mount.mjs --framework preact",
     "test:emit": "node --test scripts/emit-react.test.mjs scripts/port-metrics.test.mjs && npm run measure:port:check",
     "test:scaffold": "node --test scripts/scaffold.test.mjs scripts/build-styles.test.mjs scripts/package-guard.test.mjs && node scripts/coverage-manifest.mjs --check && node scripts/package-guard.mjs --check",
     "test:preact": "vitest run",

@@ -47,13 +47,27 @@ import { ListReportPage, ObjectPage, ThemeProvider } from "@sentropic/design-sys
 `dist/styles.css` is **generated, never hand-edited**. `scripts/build-styles.mjs`
 reads the `<style>` block of each baseline Svelte component, unwraps
 `:global(...)` (balanced-paren, so `:global(:where(...))` survives) and
-concatenates the blocks in a fixed order. The coverage is the eleven components
-that own CSS in Svelte: `Button`, `Badge`, `Icon`, `Search`, `FilterBar`,
-`FilterPill`, `DataTable`, `SideNav`, `Breadcrumb`, `ListReportPage`,
-`ObjectPage`. Because the source of truth is the Svelte baseline, the two
-packages cannot drift class-by-class; `npm run check` runs
+concatenates the blocks in a fixed order. The coverage is the **export surface**
+of the package: every value exported by `src/index.ts` that has a Svelte
+baseline is composed (211 of them today), so a consumer that imports `Accordion`
+alone gets the accordion rules — the same promise the React, Vue and Angular
+stylesheets make. `BASELINE` fixes the cascade order of the primitives and the
+two screens (`Button`, `Badge`, `Icon`, `Search`, `FilterBar`, `FilterPill`,
+`DataTable`, `SideNav`, `Breadcrumb`, `ListReportPage`, `ObjectPage`); the rest
+follow in name order. Because the source of truth is the Svelte baseline, the
+two packages cannot drift class-by-class; `npm run check` runs
 `node scripts/build-styles.mjs --check` and fails on any stale byte.
 `npm run styles:write` regenerates it after a Svelte baseline change.
+
+Coverage is gated, not promised: `tests/packaging/dist-styles-coverage.test.mjs`
+reads the shipped `dist/index.js`, the class literals each exported module
+renders and the selectors of `dist/styles.css`, and fails with the list of
+exports no rule matches. An export that carries no component CSS of its own goes
+into `NO_OWN_CSS` in the generator with its reason — currently `Inline` and
+`Stack` (two `Flex` wrappers whose layout rides inline styles, unstyled in the
+Svelte baseline and in the other ports too), `MenuTriggerButton` (which renders
+`IconButton`'s `st-iconButton` classes) and `NavDrawer` (which renders no `st-`
+class at all).
 
 One block of the file is **not** composed: the `port-only rules` at the end
 carry what a ported component needs and the Svelte baseline cannot express, each
