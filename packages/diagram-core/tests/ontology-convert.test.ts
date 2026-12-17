@@ -1,6 +1,7 @@
 import { generateExplorerFixture } from "./ontology-seed.js";
 import { expect, it } from "vitest";
 import {
+  isWorkerDefault, m3ProfileRegistry, retainLineage, shippedExecutorBindings, allProfilesRegistry, validateDocument,
   canonicalBytes, convertOntologyExplorer, digestOfPreimage, explorerLocalId, joinExplorerGaps,
   type WireExplorerDocument, type ExplorerGap,
 } from "../src/index.js";
@@ -191,4 +192,64 @@ it("checks one-based entity levels and inclusive link spans without dropping val
   ]);
   expect(join.links.r?.map(g => g.id)).toEqual(["same"]);
   expect(join.entities["10"]?.map(g => g.id)).toEqual(["valid"]);
+});
+
+it("accepts either entity endpoint of a producer 6→4 gap and preserves authored order", () => {
+  const doc = {...tiny,lineage:{...tiny.lineage,lanes:[
+    {...tiny.lineage.lanes[0],levelId:4},{id:"extra",label:"Extra",levelId:8,optional:true},
+    {...tiny.lineage.lanes[1],levelId:6},
+  ]}};
+  const atEnd = {...gaps[0],fromLevel:6,toLevel:4};
+  const atStart = {...atEnd,id:"start",ref:"2"};
+  const reversed = {...atEnd,id:"reversed",fromLevel:4,toLevel:6};
+  const join = bound(doc,[atEnd,atStart,reversed,
+    {...atEnd,id:"unrelated",toLevel:8},{...atEnd,id:"missing",fromLevel:9}]);
+  expect(join.entities).toEqual({"10":[atEnd,reversed],"2":[atStart]});
+  expect(join.diagnostics.map(d=>[d.code,d.path])).toEqual([
+    ["bad-gap","/gaps/3/fromLevel"],["bad-gap","/gaps/4/fromLevel"],
+  ]);
+});
+
+it("joins by stable level ID across a hidden layer and tests link spans in display order", () => {
+  const { document, companion, manifest } = generateExplorerFixture(42,true);
+  const source = convertOntologyExplorer(document);
+  expect(source.diagnostics).toEqual([]);
+  expect(source.inspector).toHaveLength(1061);
+  expect(source.document?.lineage?.links).toHaveLength(1100);
+  expect(source.document?.lineage?.lanes.map(l => l.levelId)).toEqual([1,2,3,4,5,8,6,7]);
+  const join = joinExplorerGaps(source,companion,manifest);
+  expect(join.diagnostics).toEqual([]);
+  expect(Object.values(join.entities).flat()).toHaveLength(214);
+  expect(join.entities.x1).toMatchObject([{fromLevel:8,toLevel:6,status:"source-gap"}]);
+
+  const doc = {...tiny,lineage:{...tiny.lineage,lanes:[
+    {...tiny.lineage.lanes[0],levelId:5},{id:"extra",label:"Extra",levelId:80,optional:true},
+    {...tiny.lineage.lanes[1],levelId:6},
+  ]}};
+  const row = {...gaps[3],fromLevel:80,toLevel:6};
+  const result = bound(doc,[row,{...row,id:"wrong",toLevel:2}]);
+  expect(result.links.r).toEqual([row]);
+  expect(result.diagnostics.map(d=>d.path)).toEqual(["/gaps/1/toLevel"]);
+  expect(convertOntologyExplorer({ ...tiny, lineage:undefined }).document).toBeUndefined();
+  const {lineage,...solo} = tiny;
+  expect(bound(solo,[{...row,ref:"10"}]).entities["10"]).toHaveLength(1);
+});
+
+it("validates independent lineage trees and refuses an unbound executor", () => {
+  const entities = [tiny.entities[0],{...tiny.entities[1],parentId:"10"}];
+  const result = retainLineage(convertOntologyExplorer({...tiny,entities}))!;
+  expect(result.diagnostics).toEqual([]);
+  expect(Object.values(result.semantic.relations).map(r=>r.type))
+    .toEqual(["lineage-link","contains","contains","contains","refines"]);
+  const registry = allProfilesRegistry;
+  expect(isWorkerDefault(m3ProfileRegistry)).toBe(true);
+  expect(isWorkerDefault(shippedExecutorBindings)).toBe(true);
+  expect(isWorkerDefault(registry)).toBe(false);
+  expect(isWorkerDefault({...shippedExecutorBindings})).toBe(false);
+  expect(validateDocument(result.semantic,{registry})).not.toHaveLength(0);
+  expect(validateDocument(result.semantic,{registry,bindings:shippedExecutorBindings})).toEqual([]);
+  const bands = [{...tiny.lineage.bands[0],parentBandId:"10"}];
+  const recovered = convertOntologyExplorer({...tiny,lineage:{...tiny.lineage,bands}});
+  expect(recovered.inspector[0]?.laneId).toBeUndefined();
+  expect(recovered.diagnostics.map(d=>d.code)).toContain("hierarchy-cycle");
 });
