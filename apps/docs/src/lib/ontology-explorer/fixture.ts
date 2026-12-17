@@ -14,7 +14,7 @@ import type {
   ExplorerSourceGroup,
   HoverResult
 } from "@sentropic/diagram-canvas";
-import { measureEntityCard } from "@sentropic/diagram-canvas";
+import { measureEntityCard, trimHoverPayload } from "@sentropic/diagram-canvas";
 
 export const ENTITY_COUNT = 40;
 
@@ -182,14 +182,14 @@ export function demoHover(): {
       provenance: "Registre X · §4.2",
       truncated: false
     },
-    trimmed: {
-      described: true,
+    // Really trimmed: the input overruns the 2048-byte cap, so the payload the
+    // card paints is the trimmer's own output and its mark is honest.
+    trimmed: trimHoverPayload({
       title: "Historique de commande",
-      excerpt: "Un excerpt volontairement long que le trimeur déterministe a dû raccourcir, pour que la carte porte la marque de troncature.",
+      excerpt: Array.from({ length: 60 }, () => "Un excerpt volontairement long").join(", "),
       properties: [{ label: "Domaine", value: "Finance" }],
-      provenance: "Registre X · §4.2",
-      truncated: true
-    },
+      provenance: "Registre X · §4.2"
+    }),
     silent: { described: false }
   };
 }
