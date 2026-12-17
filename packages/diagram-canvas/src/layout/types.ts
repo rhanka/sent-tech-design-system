@@ -201,8 +201,13 @@ export const DEFAULT_LAYOUT_METRICS: LayoutMetrics = {
 export const PHONE_MIN_WIDTH = 320;
 export const PHONE_MAX_WIDTH = 390;
 
-/** Select the portrait layout from a positive figure width through 480 CSS px. */
-export function isNarrowLayoutWidth(width: number): boolean {
+/** Section 9 uses content width after the host padding, in both hosts and the planner. */
+export const ERD_VIEWPORT = { hostPadding: 16, phoneBreakpoint: 600 } as const;
+
+/** Responsive layouts use the measured frame through 480 px, or below 632 px for an ERD. */
+export function isNarrowLayoutWidth(width: number, profileRefs?: readonly string[]): boolean {
+  if (profileRefs?.length === 1 && profileRefs[0] === "erd@1")
+    return width > 0 && width - 2 * ERD_VIEWPORT.hostPadding < ERD_VIEWPORT.phoneBreakpoint;
   return width > 0 && width <= 480;
 }
 /** L-R7: the drawing scales down to this at most, then pans inside the canvas. */
@@ -325,6 +330,8 @@ export interface LayoutFit {
    * drawing.
    */
   readonly erdScale?: number;
+  /** True when the ERD render plan chose the §9 one-column phone panel stack and portrait frame (target < 632 px). */
+  readonly erdPhone?: true;
 }
 
 /** A rule the engine could not fully satisfy on this input, reported instead of dropped. */

@@ -1,7 +1,7 @@
 import { validateDocument, createView, occurrenceRef, viewRef, erdEntityOccurrence, erdPortOccurrence, type SemanticDocument, type ViewDocument, type EntityOccurrence, type OccurrenceRef, type PortOccurrence, type RelationOccurrence, type RelationOccurrenceEndpoint, type VisualGroup, type EntityRef } from '@sentropic/diagram-core';
 import { measureErdCard, erdFields } from '../presentation/erd.js';
 import { planErdGeometry } from './erdPlan.js';
-import { refusedLayout, resolveRowPack, validateRowPack, type LayoutOptions, type LayoutResult, type LayoutWarning } from './types.js';
+import { PHONE_MAX_WIDTH, refusedLayout, resolveRowPack, validateRowPack, type LayoutOptions, type LayoutResult, type LayoutWarning } from './types.js';
 import { portAnchorPoint } from '../scene.js';
 import type { Rect, Vec2 } from '../transform.js';
 /**
@@ -39,7 +39,8 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
     if (!referenceId.test(occurrence.id) && !carriedPrimary.has(occurrence.entity))
       carriedPrimary.set(occurrence.entity, occurrence.id);
   const ids = new Map(entities.map(e => [e.id, carriedPrimary.get(e.id) ?? erdEntityOccurrence(e.id)]));
-  const measured = new Map(entities.map(e => [e.id, measureErdCard(document, e.id, collapsed.has(ids.get(e.id)!), options.measureLines, cardWidth)]));
+  const isPhone = plan.mode === 'phone';
+  const measured = new Map(entities.map(e => [e.id, measureErdCard(document, e.id, collapsed.has(ids.get(e.id)!), options.measureLines, cardWidth, { grow: isPhone, scale: plan.scale })]));
   const entityOccurrences: Record<string, EntityOccurrence> = {}, portOccurrences: Record<string, PortOccurrence> = {}, relationOccurrences: Record<string, RelationOccurrence> = {}, groups: Record<string, VisualGroup> = {};
   // One occurrence per planned card, never per entity: the phone stack repeats
   // the remote entity of a strip as a reference card (§9.4), so an entity can own
@@ -137,5 +138,5 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   // plan at that same pinned scale, so it neither scrolls sideways nor unzooms
   // its text under the 8 px pill floor; `grid-relaxed` is a grid the plan itself
   // reports as below that floor, never a plain one.
-  return { status: 'laid-out', view, fit: { direction: 'top-to-bottom', width: plan.world.width, height: plan.world.height, zoom: plan.scale, pans: plan.world.width * plan.scale > options.targetWidth + 1e-6, phone: options.targetWidth <= 390, erdScale: plan.scale }, warnings, orientations: { root: 'rows' }, labelBoxes, erdLabels };
+  return { status: 'laid-out', view, fit: { direction: 'top-to-bottom', width: plan.world.width, height: plan.world.height, zoom: plan.scale, pans: plan.world.width * plan.scale > options.targetWidth + 1e-6, phone: options.targetWidth <= PHONE_MAX_WIDTH, erdScale: plan.scale, ...(isPhone ? { erdPhone: true as const } : {}) }, warnings, orientations: { root: 'rows' }, labelBoxes, erdLabels };
 }

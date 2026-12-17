@@ -781,6 +781,9 @@ describe("Focus kit painter loader failure isolation and mixed-profile E2E", () 
   }, 30_000);
 });
 
+// The process painter supplies process@1 and dataflow@1. Both use the reviewed
+// card branch output at ad2a59240. Narrow ERD SVGs use the reviewed phone
+// layout at d11319b82. Generic SVGs and embedded views use R7.
 describe("Focus kit byte-identical parity against the main and R7 baselines", () => {
   const sha256 = (text: string) => `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;
 
@@ -851,6 +854,7 @@ describe("Focus kit byte-identical parity against the main and R7 baselines", ()
     // the R7 baseline. Process and dataflow use the #452 card painter.
     expect(parityBaseline.architectureCommit).toBe("7c0483818cf0002373d845753028cc3d9ea92b36");
     expect(parityBaseline.processPainterCommit).toBe("ad2a59240d6551056b40739ef997ed5a6537e3dd");
+    expect(parityBaseline.erdNarrowCommit).toBe("d11319b8232a7ae1414fb0b9dd3a8583c7947bfc");
     const actual = computeParityDigests();
     expect(actual.dossiers).toEqual(parityBaseline.dossiers);
     expect(actual.profiles).toEqual(parityBaseline.profiles);
