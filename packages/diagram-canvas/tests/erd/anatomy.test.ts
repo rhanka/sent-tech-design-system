@@ -347,24 +347,27 @@ describe('ERD type and text floors (L2)', () => {
 });
 
 describe('ERD field-name typography (L6)', () => {
-  it('should shrink first (>= 10 px), then wrap on word/underscore/camelCase boundaries without ellipsis when the card can grow', () => {
-    // 1. Fits on 1 line after shrinking (>= 10 px): no wrap, no card growth, no ellipsis.
+  it('should shrink first (>= 11 px), then wrap on word/underscore/camelCase boundaries without ellipsis when the card can grow', () => {
+    // 1. Fits on 1 line after shrinking (>= 11 px): no wrap, no card growth, no ellipsis.
     const shrinkFit = fitErdFieldName('projectId', 65, measure, { grow: true });
     expect(shrinkFit.truncated).toBe(false);
     expect(shrinkFit.lines).toEqual(['projectId']);
-    expect(shrinkFit.fontSize).toBeGreaterThanOrEqual(10);
+    expect(shrinkFit.fontSize).toBeGreaterThanOrEqual(11);
     expect(shrinkFit.fontSize).toBeLessThan(ERD_GEOMETRY.fontSize);
 
-    // 2. Does not fit on 1 line at 10 px: wraps on camelCase / underscore / word boundaries.
-    const camelWrap = fitErdFieldName('supersedesFactId', 65, measure, { grow: true });
+    // 2. Does not fit on 1 line at 11 px: wraps on camelCase / underscore / word boundaries.
+    const tight = fitErdFieldName('supersedesFactId', 65, measure, { grow: true });
+    expect(tight.fontSize).toBe(11);
+    expect(tight.truncated).toBe(true);
+    const camelWrap = fitErdFieldName('supersedesFactId', 87, measure, { grow: true });
     expect(camelWrap.truncated).toBe(false);
     expect(camelWrap.lines).toEqual(['supersedes', 'FactId']);
-    expect(camelWrap.fontSize).toBeGreaterThanOrEqual(10);
+    expect(camelWrap.fontSize).toBeGreaterThanOrEqual(11);
 
     const snakeWrap = fitErdFieldName('user_account_id', 65, measure, { grow: true });
     expect(snakeWrap.truncated).toBe(false);
-    expect(snakeWrap.lines).toEqual(['user_', 'account_id']);
-    expect(snakeWrap.fontSize).toBeGreaterThanOrEqual(10);
+    expect(snakeWrap.lines).toEqual(['user_', 'account_', 'id']);
+    expect(snakeWrap.fontSize).toBeGreaterThanOrEqual(11);
 
     const wordWrap = fitErdFieldName('external ref id', 65, measure, { grow: true });
     expect(wordWrap.truncated).toBe(false);
@@ -379,7 +382,7 @@ describe('ERD field-name typography (L6)', () => {
       classes: [{
         name: 'Entity',
         fields: [
-          { name: 'user_account_id', type: 'text', pk: true, fk: null, nullable: false },
+          { name: 'linked_user_account_id', type: 'text', pk: true, fk: null, nullable: false },
           { name: 'milestoneId', type: 'text', pk: false, fk: null, nullable: false },
           { name: 'note', type: 'text', pk: false, fk: null, nullable: true },
           { name: 'status', type: 'text', pk: false, fk: null, nullable: false },
@@ -393,7 +396,7 @@ describe('ERD field-name typography (L6)', () => {
     expect(card.height).toBeGreaterThan(erdCardHeight(256));
     const pkRow = card.rows[0]!;
     expect(pkRow.truncated).toEqual([]);
-    expect(pkRow.name).toEqual(['user_', 'account_id']);
+    expect(pkRow.name).toEqual(['linked_user_', 'account_id']);
     expect(pkRow.height).toBeGreaterThan(ERD_GEOMETRY.rowHeight);
     expect(card.rows[1]!.y).toBe(pkRow.y + pkRow.height);
     const svg = renderErdCardSvg(card);
@@ -421,7 +424,7 @@ describe('ERD field-name typography (L6)', () => {
     const svg = renderErdCardSvg(card);
     for (const row of card.rows) {
       expect(row.truncated).toContain('name');
-      expect(row.nameFontSize).toBeGreaterThanOrEqual(10);
+      expect(row.nameFontSize).toBeGreaterThanOrEqual(11);
       const line = row.name.at(-1)!;
       expect(line.endsWith('…')).toBe(true);
       expect(Array.from(line.slice(0, -1)).length).toBeGreaterThanOrEqual(6);
@@ -431,10 +434,10 @@ describe('ERD field-name typography (L6)', () => {
 
   it('should never paint wider than the budget when no prefix of the field name fits (W_identifier at 16 px)', () => {
     // `W_identifier` offers a boundary right after `W`, so the measured cut kept
-    // `W…` — 20 px at the 10 px floor, wider than the 16 px budget it was cut
+    // `W…` — 22 px at the 11 px floor, wider than the 16 px budget it was cut
     // for. No prefix fits here: the row keeps the bare ellipsis, never the cut.
     const fit = fitErdFieldName('W_identifier', 16, uniformEmMeasure, { grow: true });
-    expect(fit.fontSize).toBe(10);
+    expect(fit.fontSize).toBe(11);
     expect(fit.lines).toEqual(['…']);
     expect(erdTextWidth(fit.lines[0]!, uniformEmMeasure, fit.fontSize)).toBeLessThanOrEqual(16 + 1e-6);
   });
@@ -477,16 +480,16 @@ describe('ERD field-name typography (L6)', () => {
       const card = measureErdCard(data.document, entity, false, activeMeasure, 256, { grow: true });
       const row = card.rows[0]!;
       expect(row.keys).toEqual(['PK', 'FK']);
-      expect(row.nameFontSize).toBe(10);
+      expect(row.nameFontSize).toBe(11);
       expect(row.name).toHaveLength(1);
       const nameLine = row.name[0]!;
       expect(nameLine.endsWith('…')).toBe(true);
       expect(Array.from(nameLine.slice(0, -1)).length).toBeGreaterThanOrEqual(6);
       const nameRight = row.nameX + erdTextWidth(nameLine, activeMeasure, row.nameFontSize!);
-      const typeLeft = row.typeX - erdTextWidth(row.type[0] ?? '', activeMeasure);
+      const typeLeft = row.typeX - erdTextWidth(row.type[0] ?? '', activeMeasure, 12);
       expect(nameRight).toBeLessThanOrEqual(typeLeft - ERD_GEOMETRY.badgeGap + 1e-6);
     }
-    // Uniform 1 em measurer leaves only 62 px even after shrinking type to `…`: prefix clamps instead of overflowing.
+    // Uniform 1 em measurer leaves only 68 px even after shrinking type to `…`: prefix clamps instead of overflowing.
     const uniformWide: typeof measure = request => ({
       lines: [request.text],
       width: Array.from(request.text).length * ERD_GEOMETRY.fontSize,
@@ -496,7 +499,7 @@ describe('ERD field-name typography (L6)', () => {
     const clampedCard = measureErdCard(data.document, entity, false, uniformWide, 256, { grow: true });
     const clampedRow = clampedCard.rows[0]!;
     expect(erdTextWidth(clampedRow.name[0]!, uniformWide, clampedRow.nameFontSize!)).toBeLessThanOrEqual(
-      clampedRow.typeX - erdTextWidth(clampedRow.type[0] ?? '', uniformWide) - ERD_GEOMETRY.badgeGap - clampedRow.nameX + 1e-6,
+      clampedRow.typeX - erdTextWidth(clampedRow.type[0] ?? '', uniformWide, 12) - ERD_GEOMETRY.badgeGap - clampedRow.nameX + 1e-6,
     );
     // Even when a caller forces a narrow width directly, the prefix minimum never exceeds the measured width.
     const tight = fitErdFieldName('WWWWWWWWWWWWWWWWWWWW', 40, uniformWide, { grow: true });
