@@ -26,6 +26,36 @@ function check(name, ok, actual) {
   else console.log("PASS", name);
 }
 
+// Chromium serializes the opaque theme colours as rgb(r, g, b).
+function luminance(rgb) {
+  const [, ...channels] = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(rgb);
+  const [r, g, b] = channels.map(channel => {
+    const c = Number(channel) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+async function checkHoverText(tooltip) {
+  const { background, fontSize, texts } = await tooltip.evaluate(el => {
+    const card = getComputedStyle(el);
+    const selectors = ["[data-hovercard-title]", "[data-hovercard-excerpt]", "dt", "dd", "[data-hovercard-provenance]"];
+    const texts = selectors.map(selector => {
+      const node = el.querySelector(selector);
+      const { color, fontSize } = getComputedStyle(node);
+      return { selector, color, fontSize, paragraph: node.matches("p") };
+    });
+    return { background: card.backgroundColor, fontSize: card.fontSize, texts };
+  });
+  const bg = luminance(background);
+  for (const text of texts) {
+    const fg = luminance(text.color);
+    const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+    check(`hover ${text.selector} contrast >= 4.5:1 (${ratio.toFixed(2)}:1)`, ratio >= 4.5, { ...text, background, ratio });
+    if (text.paragraph) check(`hover ${text.selector} keeps card font size`, text.fontSize === fontSize, text);
+  }
+}
+
 try {
   const page = await browser.newPage();
   page.on("pageerror", (error) => { console.error(error); failures.push(error.message); });
@@ -43,11 +73,17 @@ try {
     await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
   }
   await mountDemo();
+  // Keep the prose override even if the docs later exempt demo paragraphs.
+  await page.addStyleTag({ content: `
+    .docs-main p { color: #475569; font-size: 1rem; }
+    .docs-main dt, .docs-main dd, .docs-main span { color: #475569; }
+  ` });
   for (const [side, selector] of [["top", ".ontologyHover button"], ["start", "#probe .st-hoverCard__trigger button"]]) {
     const button = await page.$(selector);
     await button.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await button.hover();
     const tooltip = await page.waitForSelector(".st-hoverCard--placed", { timeout: 3000 });
+    if (side === "top") await checkHoverText(tooltip);
     const rect = await tooltip.boundingBox();
     const anchor = await button.boundingBox();
     const fits = await tooltip.evaluate((el) => {
