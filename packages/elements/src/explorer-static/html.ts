@@ -15,7 +15,7 @@ function description(h: HoverPayload) {
     (h.excerpt ? `<p>${esc(h.excerpt)}${mark}</p>` : "") + properties(h.properties) +
     (h.provenance ? `<footer>${esc(h.provenance)}</footer>` : "") + "</div>";
 }
-function disclosure(h?: HoverPayload) {
+export function disclosure(h?: HoverPayload) {
   return h ? `<details><summary>Description</summary>${description(h)}</details>` : "";
 }
 export function renderHoverCard(payload: unknown) {
@@ -43,7 +43,7 @@ export function record(e: RecordRow, prefix: string, back: string, incidents: st
   return `<article><h3 id="${prefix}${e.key}" tabindex="-1">${esc(e.label)}</h3>${facts(e)}${incidents}${table}${back}</article>`;
 }
 
-export function reading(model: Reader, scope: string, anchors: boolean, enhanced: boolean) {
+export function reading(model: Reader, scope: string, anchors: boolean, enhanced: boolean, operator = false) {
   const { lanes, records, links } = model;
   const prefix = scope+"-";
   const jump = (to: string, label: string) => anchors ? `<a href="#${prefix}${to}">${label}</a>` : label;
@@ -69,7 +69,8 @@ export function reading(model: Reader, scope: string, anchors: boolean, enhanced
   const back = anchors ? jump("levels","Return to levels") : "";
   function entry(e: RecordRow) {
     const tip = e.hover ? `<div role="tooltip" id="${prefix}tip-${e.key}" hidden>${description(e.hover)}</div>` : "";
-    const inspect = enhanced ? `<div class="trigger"><button type="button" data-key="${e.key}" hidden>Inspect ${esc(e.label.replace(/^Item /,""))}</button>${tip}</div>` : "";
+    const name = operator ? String.fromCharCode(65 + records.indexOf(e)) : e.label;
+    const inspect = enhanced ? `<div class="trigger"><button type="button" data-key="${e.key}" hidden>Inspect ${esc(name)}</button>${tip}</div>` : "";
     return `<li><b>${jump(e.key,esc(e.label))}</b> ${esc(e.band?.label ?? "Ungrouped")}${inspect}${disclosure(e.hover)}` +
       `<details><summary>Connections and sources</summary>${incidents(e,true)}${sources(e.sources)}</details></li>`;
   }
@@ -90,5 +91,5 @@ export function reading(model: Reader, scope: string, anchors: boolean, enhanced
   const levels = anchors ? `<nav aria-label="Levels">${jump("index","All")} ${lanes.map((l,i) => jump("level-"+i,esc(l.label))).join(" ")}</nav>`
     : radio("level","all","All",true)+lanes.map((l,i) => radio("level","pick-"+i,l.label)).join("");
   const size = radio("scale","fit","Fit")+radio("scale","read","Read",true)+radio("scale","plus","Magnify");
-  return { ledger,index,full,levels,size,skip: anchors ? jump("index","Skip drawing") : "" };
+  return { ledger,index,full,levels,size,rail,incidents,skip: anchors ? jump("index","Skip drawing") : "" };
 }

@@ -102,7 +102,7 @@ function cardRows(fields: Field[]): EntityCardInputRow[] {
 }
 
 /** M1 only reads the expanded flat lineage subset of section 4.6. Never accept input geometry. */
-export function readLineage(input: unknown, gaps?: unknown) {
+export function readLineage(input: unknown, gaps?: unknown, standalone = false) {
   const warnings: Warning[] = [];
   const warn: Warn = (path, message) => { warnings.push({ path, message }); };
   const ok = object(input) && input.$contract === "ontology-explorer@1" && id(input.id) &&
@@ -110,7 +110,8 @@ export function readLineage(input: unknown, gaps?: unknown) {
   const doc: Row = ok ? input : {};
   if (!ok) warn("/", "Cannot read document. Supply ontology-explorer@1, an ID, title and entities.");
   const lineage = object(doc.lineage) ? doc.lineage : {};
-  if (!list(lineage.lanes).length || !Array.isArray(lineage.bands) || !Array.isArray(lineage.links))
+  if ((!standalone || doc.lineage !== undefined) &&
+      (!list(lineage.lanes).length || !Array.isArray(lineage.bands) || !Array.isArray(lineage.links)))
     warn("/lineage", "Supply levels, bands and links for a lineage drawing.");
   if (!closed(lineage,"lanes bands links") || doc.geometry || list(object(doc.erd) && doc.erd.views).some(v => object(v) && v.geometry))
     warn("/lineage", "Custom geometry is unsupported. Read the expanded records below.");

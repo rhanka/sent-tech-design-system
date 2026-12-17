@@ -18,6 +18,52 @@ mapping to the underlying component, and component callbacks translated to
 §4.6 `st-intent` events. Every component in the bundle is compiled with
 `css: "injected"` (§6.2 known risk: styles ship inside the chunk).
 
+## Offline ontology explorer
+
+The Node-only `./explorer-static` entry reads the expanded, flat lineage
+subset of `ontology-explorer@1`. It accepts ordered levels, flat bands,
+ungrouped cards, flat field groups, entity descriptions and direct links.
+Nested structures and supplied coordinates produce diagnostics. Use the
+full tables and link ledger for fields outside the drawing window and
+relationships that cannot be routed safely. This reader does not validate
+the full profile or render ERD views.
+
+```js
+import { prepareExplorer, renderEntityCard, renderHoverCard }
+  from "@sentropic/design-system-elements/explorer-static";
+
+const plan = prepareExplorer(document, { scope: "catalogue", gaps });
+const archive = plan.render().html;
+const control = plan.render("control").html;
+const preview = plan.render("preview").html;
+const card = renderEntityCard(document, entityId, { rail: true });
+const description = renderHoverCard(payload);
+```
+
+Choose a unique scope per instance. The optional `gaps` attachment takes
+`{version:"1.0", items:[{linkId, laneIds, label}]}`. Only explicitly
+declared intermediate levels receive a red break. The ordinary archive
+uses local anchors. The script-free control and enhanced preview use
+native level radios safe in an opaque frame. All three retain the same
+`plan.svg` and `plan.geometry`. Source addresses remain inert. The preview
+inherits script authorization from its host.
+
+Open [the synthetic operator file](fixtures/ontology-explorer/preview.html)
+directly through the intended preview route. Follow **Preview check** and
+compare the file against `fixtures/ontology-explorer/manifest.json`.
+Record the observed status sequence and any errors locally. Host
+compatibility requires a positive selection in that host.
+
+After building Canvas and the Elements Node and browser entries, run
+`node scripts/check-explorer-js.mjs --pack` and
+`node tests/browser/explorer.mjs` from this workspace. Set `CHROME_BIN`
+to a Chrome executable if Playwright's Chromium is unavailable. Pass an
+existing directory as the browser script's first argument to save evidence.
+For an intentional fixture change, review the controller independently,
+update its pinned digest only if needed, run
+`node scripts/check-explorer-js.mjs --write`, and review the regenerated
+fixture and manifest before checking the packed copy.
+
 ## Focus artifact kit
 
 The `./focus-kit/manifest.json` export lists the fixed payload by relative
