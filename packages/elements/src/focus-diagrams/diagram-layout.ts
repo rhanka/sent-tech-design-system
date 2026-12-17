@@ -9,7 +9,8 @@ import {
   type SceneLayoutInput,
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/focus-bridge";
-import { ARCHIMATE_SCENE_METRICS, archimateEdgeDiagnostics, archimateEntityOf, archimateNodeOverflow, cardLineMeasurer, isArchimateDocument, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
+import { ARCHIMATE_SCENE_METRICS, archimateEntityOf, cardLineMeasurer, isArchimateDocument, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
+import { getProfilePainter } from "@sentropic/diagram-canvas/profile-painters";
 import {
   DossierDiagramError,
   readEntityProposed,
@@ -503,7 +504,7 @@ export function drawDossierDiagram(
   const diagnostics = drawing.scene.nodes.flatMap((node) => {
     if (node.kind === "process" || node.kind === "erd") return [];
     // archimate@2 paints its own fixed 16:9 card, wraps each slot inside it and ends a slot that does not fit with an ellipsis: report what it cuts.
-    if (archimateEntityOf(layout.document, node.entity) !== undefined) return [...archimateNodeOverflow(layout.document, node, measure)] as unknown as (CardDiagnostic | ZoneDiagnostic)[];
+    if (archimateEntityOf(layout.document, node.entity) !== undefined) return [...getProfilePainter("archimate").archimateNodeOverflow(layout.document, node, measure)] as unknown as (CardDiagnostic | ZoneDiagnostic)[];
     const options = { entityId: node.entity };
     const projected = node.kind === "zone"
       ? projectZoneProps(node.presentation, {
@@ -527,7 +528,9 @@ export function drawDossierDiagram(
   const warnings = drawing.result.warnings.filter(({ code }) => layoutFailures.has(code) || code.endsWith("-overflow"));
   // archimate@2 two-headed relations whose heads had to shrink below the recognisable minimum
   // to fit their route are reported the same way, through this draw result.
-  const edgeDiagnostics = archimateEdgeDiagnostics(drawing.scene.edges) as unknown as (CardDiagnostic | ZoneDiagnostic)[];
+  const edgeDiagnostics = drawing.scene.edges.some((edge) => edge.archimate !== undefined)
+    ? getProfilePainter("archimate").archimateEdgeDiagnostics(drawing.scene.edges) as unknown as (CardDiagnostic | ZoneDiagnostic)[]
+    : [];
   return { ...withNarrowPansFalse(drawing, layout), diagnostics: [...diagnostics, ...edgeDiagnostics, ...warnings] };
 }
 

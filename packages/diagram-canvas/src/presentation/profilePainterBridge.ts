@@ -1,0 +1,107 @@
+import {
+  ARCHIMATE2_PROFILE_ID,
+  DATAFLOW_PROFILE_ID,
+  PROCESS_PROFILE_ID,
+  SEQUENCE_PROFILE_ID,
+  STATE_PROFILE_ID,
+  archimate2Profile,
+  createTypeResolver,
+  createView,
+  entityRef,
+  erdEntityOccurrence,
+  erdPortOccurrence,
+  formatStateTransitionLabel,
+  notationForProfile,
+  occurrenceRef,
+  parseProcessFlowExtension,
+  relationRef,
+  resolveNotation,
+  resolveNotationEntity,
+  stateNotation,
+  validateDocument,
+  viewRef,
+} from "@sentropic/diagram-core";
+import { rectsIntersect } from "../geometry.js";
+import {
+  ARCHIMATE_CARD,
+  ARCHIMATE_HEADER_ROW,
+  ARCHIMATE_ZONE_PADDING,
+  ARCHIMATE_ZONE_TAB,
+  archimateEntityOf,
+  isArchimateNode,
+} from "../layout/archimateGeometry.js";
+import { edgeLabelPlacement, placeEdgeLabels } from "../layout/labels.js";
+import { scaleEdgeLabelMeasurer } from "../layout/measure.js";
+import { refusedLayout, resolveRowPack, validateRowPack } from "../layout/types.js";
+import { portAnchorPoint } from "../scene.js";
+import { CARD_GEOMETRY, EDGE_LABEL_GEOMETRY, cardLineMeasurer } from "./diagramCardModel.js";
+import { escapeXml } from "./xmlEscape.js";
+
+/**
+ * Shared base-chunk primitives handed to lazy profile painter chunks so each
+ * painter chunk executes with zero static imports (supporting both HTTP
+ * dynamic imports and inline offline `<script type="module">` embedding).
+ */
+export function createProfilePainterBridge() {
+  return {
+    core: {
+      ARCHIMATE2_PROFILE_ID,
+      DATAFLOW_PROFILE_ID,
+      PROCESS_PROFILE_ID,
+      SEQUENCE_PROFILE_ID,
+      STATE_PROFILE_ID,
+      archimate2Profile,
+      createTypeResolver,
+      createView,
+      entityRef,
+      erdEntityOccurrence,
+      erdPortOccurrence,
+      formatStateTransitionLabel,
+      notationForProfile,
+      occurrenceRef,
+      parseProcessFlowExtension,
+      relationRef,
+      resolveNotation,
+      resolveNotationEntity,
+      stateNotation,
+      validateDocument,
+      viewRef,
+    },
+    archimateGeometry: {
+      ARCHIMATE_CARD,
+      ARCHIMATE_HEADER_ROW,
+      ARCHIMATE_ZONE_PADDING,
+      ARCHIMATE_ZONE_TAB,
+      archimateEntityOf,
+      isArchimateNode,
+    },
+    diagramCardModel: {
+      CARD_GEOMETRY,
+      EDGE_LABEL_GEOMETRY,
+      cardLineMeasurer,
+    },
+    geometry: {
+      rectsIntersect,
+    },
+    labels: {
+      edgeLabelPlacement,
+      placeEdgeLabels,
+    },
+    measure: {
+      scaleEdgeLabelMeasurer,
+    },
+    types: {
+      refusedLayout,
+      resolveRowPack,
+      validateRowPack,
+    },
+    scene: {
+      portAnchorPoint,
+    },
+    xmlEscape: {
+      escapeXml,
+    },
+  };
+}
+
+export type ProfilePainterBridge = ReturnType<typeof createProfilePainterBridge>;
