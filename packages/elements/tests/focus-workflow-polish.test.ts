@@ -122,6 +122,25 @@ function segmentDistance(point: Vec2, a: Vec2, b: Vec2): number {
   return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy));
 }
 
+/**
+ * The box body the artist sees: `boxes()` reads the `<rect x="1" y="1">`
+ * inside the group's translate, so the painted border sits one world unit in.
+ */
+function bodyOf(box: { x: number; y: number; width: number; height: number }): { left: number; top: number; right: number; bottom: number } {
+  return { left: box.x + 1, top: box.y + 1, right: box.x + 1 + box.width, bottom: box.y + 1 + box.height };
+}
+
+/** Distance to the four finite border segments of a box body, never to their lines. */
+function distanceToBorder(body: { left: number; top: number; right: number; bottom: number }, point: Vec2): number {
+  const corners: readonly [Vec2, Vec2][] = [
+    [{ x: body.left, y: body.top }, { x: body.right, y: body.top }],
+    [{ x: body.right, y: body.top }, { x: body.right, y: body.bottom }],
+    [{ x: body.right, y: body.bottom }, { x: body.left, y: body.bottom }],
+    [{ x: body.left, y: body.bottom }, { x: body.left, y: body.top }],
+  ];
+  return Math.min(...corners.map(([a, b]) => segmentDistance(point, a, b)));
+}
+
 /** Liang–Barsky: does the segment cross the box at all? */
 function crossesBox(a: Vec2, b: Vec2, box: { x: number; y: number; width: number; height: number }): boolean {
   const dx = b.x - a.x;
@@ -224,14 +243,15 @@ describe("every process link label stays attached to its own link (item 2c guard
     // The head tip is the dock point: the shaft itself stops one pullback short.
     const head = heads(wide).find((candidate) => candidate.id === "occurrence:r.session-remise")!;
     expect(head).toBeDefined();
-    expect(Math.min(
-      Math.abs(head.tip.x - (remise.x + remise.width)),
-      Math.abs(head.tip.x - remise.x),
-      Math.abs(head.tip.y - (remise.y + remise.height)),
-      Math.abs(head.tip.y - remise.y),
     // The dock keeps the 1.5 px box stroke plus its half-stroke clear, so the
     // tip lands a couple of world px outside the geometric border.
-    )).toBeLessThanOrEqual(3);
+    expect(distanceToBorder(bodyOf(remise), head.tip)).toBeLessThanOrEqual(3);
+    // The measure is the four finite border segments, not the border lines: a
+    // tip that slid along the extension of an edge is off the box, so it must
+    // fail here even where the old line-distance read 0.
+    const alongTheRightEdge = { x: remise.x + remise.width, y: bodyOf(remise).bottom + 40 };
+    expect(Math.abs(alongTheRightEdge.x - (remise.x + remise.width))).toBe(0);
+    expect(distanceToBorder(bodyOf(remise), alongTheRightEdge)).toBeGreaterThan(3);
   });
 });
 

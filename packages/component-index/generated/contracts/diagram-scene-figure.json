@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:7f95c2e6e845887ed6c945a3e04f16d7573686f8abf82743c9e61529e04f21b5",
-  "entryDigest": "sha256:2a757269d501f38ed521f31a438040ecb6ead1201bd1f84ac2386b4bd74bddaf",
+  "digest": "sha256:3e744702c10fee4c695641de9028858bc1a951fe0ce8d66e158d85d2eecc575e",
+  "entryDigest": "sha256:266ad1863777e32ff2a858940ec33a58b12a725fe79d8729e3f1cd3d515d360b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -5115,6 +5115,10 @@
             "properties": {},
             "type": "object"
           },
+          "locale": {
+            "description": "Page or host language tag (`fr`, `fr-FR`, `en`). A supported locale wins\nover the one inferred from the authored titles: legend, role legend and\nthe accessible step table are written in it.",
+            "type": "string"
+          },
           "measureLines": {
             "additionalProperties": false,
             "description": "Layout line measurer. Defaults to the bridge over `measure`.",
@@ -5588,7 +5592,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:99ad1e2d778bc81c10638890c74fe677d706a6d16f77f0f3ff469ea0dfe9bfbe",
+        "declarationDigest": "sha256:dfd82763d2fe4da5a809ed3d33a2fc70bb50a3d6246110073721ee9520dff3c8",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
@@ -11281,6 +11285,10 @@
             "description": "Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`.",
             "properties": {},
             "type": "object"
+          },
+          "locale": {
+            "description": "Page or host language tag (`fr`, `fr-FR`, `en`). A supported locale wins\nover the inferred one: legend, role legend and the accessible step table\nare written in it.",
+            "type": "string"
           },
           "measureLines": {
             "additionalProperties": false,
