@@ -70,6 +70,13 @@ describe("compileTheme", () => {
     );
   });
 
+  it("keeps explorer-only properties out of all shared CSS, including the Focus kit theme", () => {
+    for (const id of ["sent-tech", "entropic", "forge"]) {
+      const css = readFileSync(join(process.cwd(), "css", `${id}.css`), "utf8");
+      expect(css, id).not.toMatch(/--st-(?:component-(?:lineage|hoverCard)-|semantic-text-inverseSecondary:)/);
+    }
+  });
+
   it("exports build-time CSS for Forge low-coupling integration", () => {
     const css = readFileSync(join(process.cwd(), "css", "forge.css"), "utf8");
     expect(css).toContain('[data-st-theme="forge"]');
