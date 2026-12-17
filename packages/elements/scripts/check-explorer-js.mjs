@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { gzipSync as shellGzip } from "fflate";
+import { gzipSync as stableGzip } from "fflate";
 import { document, gaps } from "./explorer-example.mjs";
 import { checkJS, checkHTML, sha } from "./explorer-policy.mjs";
 
@@ -34,8 +34,11 @@ for (const [key,n] of Object.entries(caps)) {
   limit(n,key);
   assert.throws(() => limit(n+1,key));
 }
+// Node distributions link different zlib builds. Keep the byte-for-byte
+// manifest portable with pinned fflate, and enforce native budgets separately.
+const nativeGzip9 = s => gzipSync(s,{level:9}).length;
 function bytes(s) {
-  return { raw:Buffer.byteLength(s), gzip9:s ? gzipSync(s,{level:9}).length : 0, sha256:sha(s) };
+  return { raw:Buffer.byteLength(s), gzip9:s ? stableGzip(Buffer.from(s),{level:9,mtime:0}).length : 0, sha256:sha(s) };
 }
 const reverse = v => Array.isArray(v) ? v.map(reverse) : v && typeof v === "object"
   ? Object.fromEntries(Object.entries(v).reverse().map(([k,val]) => [k,reverse(val)])) : v;
@@ -52,7 +55,7 @@ async function verify(dir) {
   assert.equal(plan.svg,second.svg);
   assert.deepEqual(plan.warnings.map(w => w.path),["/entities/0/slideRefs/0/href"]);
   const manifest = { version:"m1", policy:"preview script authorization inherited from host", modules,
-    geometry:bytes(plan.geometry), svg:bytes(plan.svg), variants:{} };
+    compression:"fflate 0.8.3, mtime 0", geometry:bytes(plan.geometry), svg:bytes(plan.svg), variants:{} };
   for (const mode of ["static","control","preview"]) {
     const {html,css,ledger,data,js} = plan.render(mode);
     checkHTML(html,mode,mode+".html");
@@ -61,8 +64,9 @@ async function verify(dir) {
     assert.equal(js,mode === "preview" ? source[1] : "");
     const outer = [css,ledger,data,js,plan.svg].reduce((s,part) => s.replace(part,""),html);
     const parts = Object.fromEntries(Object.entries({js,css,data,ledger,outer,html}).map(([k,v]) => [k,bytes(v)]));
-    const gzip6 = shellGzip(Buffer.from(html),{level:6,mtime:0}).length;
+    const gzip6 = stableGzip(Buffer.from(html),{level:6,mtime:0}).length;
     assert(gzip6 <= 153600 && parts.html.raw < 983040);
+    limit(nativeGzip9(js),"gzip");
     limit(parts.js.raw,"js"); limit(parts.js.gzip9,"gzip");
     limit(parts.css.raw,"css"); limit(parts.html.raw,"html");
     manifest.variants[mode] = { ...parts, gzip6 };
@@ -73,6 +77,8 @@ async function verify(dir) {
       checkHTML(actual,mode,path);
       assert.equal(sha(actual),sha(html),"regenerate operator fixture");
       assert(Buffer.from(html).equals(readFileSync(path)));
+      for (const href of ["#jump","#lineage-e1","https://example.org/"])
+        assert.throws(() => checkHTML(html.replace('href="#lineage-e0"','href="'+href+'"'),mode,"bad card"));
       for (const bad of ['<script></script>','<a href="#jump">x</a>','<div onclick="x"></div>',
         '<template></template>','<svg><image/></svg>','<link rel="preload">'])
         assert.throws(() => checkHTML(html.replace("</main>",bad+"</main>"),mode,"negative"));
@@ -90,7 +96,7 @@ await verify(root);
 if (!process.argv.includes("--write")) {
   const browser = join(root,"dist/browser");
   const core = Object.entries(JSON.parse(read(join(browser,"sri.json"))).files).filter(([,v]) => v.group === "core");
-  assert(core.length && core.reduce((sum,[path]) => sum+bytes(readFileSync(join(browser,path))).gzip9,0) <= 153600);
+  assert(core.length && core.reduce((sum,[path]) => sum+nativeGzip9(readFileSync(join(browser,path))),0) <= 153600);
 }
 if (process.argv.includes("--pack")) {
   // Keep module resolution relative to this checkout, like an installed consumer.

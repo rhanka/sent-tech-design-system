@@ -37,7 +37,7 @@ export const controller = `
       continue;
     }
     let count = 0;
-    let current;
+    let origin;
     let active;
     let touch = false;
     let timer;
@@ -71,21 +71,23 @@ export const controller = `
     });
     root.addEventListener("change", hide);
     root.addEventListener("click", function (event) {
-      const button = event.target.closest("button[data-key]");
-      if (!button) return;
+      const target = event.target.closest("button[data-key],a[data-key]");
+      if (!target || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const current = records.get(target.dataset.key);
+      if (!current) return;
+      event.preventDefault();
+      origin = target;
       hide();
-      current = records.get(button.dataset.key);
       for (const panel of panels) panel.hidden = panel !== current.panel;
       rail.open = true;
       choice.textContent = current.label;
       back.hidden = false;
       count += 1;
       status.textContent = "JS active " + count + " / " + current.label;
-      if (root.clientWidth < 768) back.focus();
+      back.focus();
     });
     back.addEventListener("click", function () {
-      if (!current.button.getClientRects().length) root.querySelector(".all").checked = true;
-      current.button.focus();
+      origin.focus();
     });
     for (const button of buttons) {
       const item = records.get(button.dataset.key);

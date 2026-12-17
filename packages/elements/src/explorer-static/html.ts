@@ -67,11 +67,14 @@ export function reading(model: Reader, scope: string, anchors: boolean, enhanced
     }).join("");
   }
   const back = anchors ? jump("levels","Return to levels") : "";
-  function entry(e: RecordRow) {
+  function trigger(e: RecordRow, i: number) {
     const tip = e.hover ? `<div role="tooltip" id="${prefix}tip-${e.key}" hidden>${description(e.hover)}</div>` : "";
-    const name = operator ? String.fromCharCode(65 + records.indexOf(e)) : e.label;
-    const inspect = enhanced ? `<div class="trigger"><button type="button" data-key="${e.key}" hidden>Inspect ${esc(name)}</button>${tip}</div>` : "";
-    return `<li><b>${jump(e.key,esc(e.label))}</b> ${esc(e.band?.label ?? "Ungrouped")}${inspect}${disclosure(e.hover)}` +
+    const name = operator ? String.fromCharCode(65 + i) : e.label;
+    return `<div class="trigger"><button type="button" data-key="${e.key}" hidden>Inspect ${esc(name)}</button>${tip}</div>`;
+  }
+  const inspect = enhanced ? `<div class="inspect">${records.map(trigger).join("")}</div>` : "";
+  function entry(e: RecordRow) {
+    return `<li><b>${jump(e.key,esc(e.label))}</b> ${esc(e.band?.label ?? "Ungrouped")}${disclosure(e.hover)}` +
       `<details><summary>Connections and sources</summary>${incidents(e,true)}${sources(e.sources)}</details></li>`;
   }
   const sections = [...lanes.map(l => l.label),"Ungrouped"].map((label,i) => {
@@ -90,6 +93,6 @@ export function reading(model: Reader, scope: string, anchors: boolean, enhanced
     `<input class="${key}" type="radio" name="${prefix}${name}" id="${prefix}${key}"${checked ? " checked" : ""}><label for="${prefix}${key}">${esc(label)}</label>`;
   const levels = anchors ? `<nav aria-label="Levels">${jump("index","All")} ${lanes.map((l,i) => jump("level-"+i,esc(l.label))).join(" ")}</nav>`
     : radio("level","all","All",true)+lanes.map((l,i) => radio("level","pick-"+i,l.label)).join("");
-  const size = radio("scale","fit","Fit")+radio("scale","read","Read",true)+radio("scale","plus","Magnify");
-  return { ledger,index,full,levels,size,rail,incidents,skip: anchors ? jump("index","Skip drawing") : "" };
+  const size = radio("scale","fit","Fit",true)+radio("scale","read","Read")+radio("scale","plus","Magnify");
+  return { ledger,index,full,levels,size,inspect,rail,incidents,skip: anchors ? jump("index","Skip drawing") : "" };
 }

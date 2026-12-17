@@ -45,8 +45,11 @@ Choose a unique scope per instance. The optional `gaps` attachment takes
 declared intermediate levels receive a red break. The ordinary archive
 uses local anchors. The script-free control and enhanced preview use
 native level radios safe in an opaque frame. All three retain the same
-`plan.svg` and `plan.geometry`. Source addresses remain inert. The preview
-inherits script authorization from its host.
+`plan.svg` and `plan.geometry`. Fit shows all levels on first paint. Each
+card links to its full record. When the controller is ready, selecting a
+card or an Inspect button opens the record in the rail. Return restores
+focus to the initiating control. Source addresses remain inert. The
+preview inherits script authorization from its host.
 
 Open [the synthetic operator file](fixtures/ontology-explorer/preview.html)
 directly through the intended preview route. Follow **Preview check** and
@@ -62,7 +65,9 @@ existing directory as the browser script's first argument to save evidence.
 For an intentional fixture change, review the controller independently,
 update its pinned digest only if needed, run
 `node scripts/check-explorer-js.mjs --write`, and review the regenerated
-fixture and manifest before checking the packed copy.
+fixture and manifest before checking the packed copy. The manifest uses
+pinned fflate for reproducible gzip sizes across Node builds. The native
+zlib controller and core budget checks also run independently.
 
 ## Focus artifact kit
 

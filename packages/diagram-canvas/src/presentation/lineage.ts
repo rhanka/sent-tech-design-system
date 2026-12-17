@@ -173,7 +173,8 @@ function drawRoute(r: ReturnType<typeof route>["routes"][number]) {
   return `<g data-link="${r.id}">${out}<text x="${labelX}" y="${y-6}" text-anchor="middle" font-size="14">${r.id}${mark}</text></g>`;
 }
 
-export function prepareLineage(columns: LineageColumn[], links: DirectLink[]) {
+/** Supply the record scope only when embedding the drawing beside its HTML records. */
+export function prepareLineage(columns: LineageColumn[], links: DirectLink[], recordScope?: string) {
   const plan = place(columns);
   const { routes, omitted, bottom } = route(plan, links);
   const w = Math.max(1, columns.length) * stride + pad;
@@ -182,9 +183,14 @@ export function prepareLineage(columns: LineageColumn[], links: DirectLink[]) {
   const headers = plan.headers.map(h =>
     `<g class="lane-${h.rank}"><rect x="${h.x}" y="${h.y}" width="${width}" height="${h.height}" fill="var(--st-component-lineage-bandBackground,#f8fafc)"/>` +
     `<text x="${h.x+12}" y="${h.y+24}" font-weight="${h.level ? 700 : 500}">${escapeXml(h.label)}</text></g>`);
-  const cards = plan.cards.map(c => `<g transform="translate(${c.x} ${c.y})">${renderEntityCardSvg(c.model,
-    { variant: "lineage", static: true })}</g>`);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" preserveAspectRatio="xMinYMin meet" role="img" aria-label="Lineage overview. Full links and fields follow." font-family="system-ui,sans-serif" font-size="18" fill="var(--st-semantic-text-primary,#172033)">` +
+  const cards = plan.cards.map(c => {
+    const card = renderEntityCardSvg(c.model, { variant: "lineage", static: true });
+    const content = recordScope
+      ? `<a href="#${escapeXml(recordScope)}-${escapeXml(c.key)}" data-key="${escapeXml(c.key)}" aria-label="${escapeXml(c.model.title)}" tabindex="0">${card}</a>`
+      : card;
+    return `<g transform="translate(${c.x} ${c.y})">${content}</g>`;
+  });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" preserveAspectRatio="xMinYMin meet" role="${recordScope ? "group" : "img"}" aria-label="Lineage overview. Full links and fields follow." font-family="system-ui,sans-serif" font-size="18" fill="var(--st-semantic-text-primary,#172033)">` +
     headers.join("") + routes.map(drawRoute).join("") + cards.join("") + "</svg>";
   return Object.freeze({ geometry, svg, width: w, height, omitted });
 }
