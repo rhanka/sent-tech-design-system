@@ -129,11 +129,16 @@ describe("narrow restack of the peer dossier scenes (defect A F4)", () => {
 
   it("keeps the parcours wide variant and re-pins controle-actes to the 992 px process column", () => {
     const parcours = renderDossierDiagramSvg(sectionOf(remote, "parcours"));
-    expect(viewBoxOf(parcours.wide.expandedSvg).join(" ")).toBe("-2 -31.453125 930 505.453125");
+    // Pinned in the 16:9 process-card geometry (owner 10/12): the taller card
+    // trades staircase width for height, so the wide variant is 712 x 642 instead
+    // of the 930 x 505 the shaped boxes produced, and still fits the 992 column.
+    expect(viewBoxOf(parcours.wide.expandedSvg).join(" ")).toBe("-2 -31.453125 716 675.453125");
     const controle = renderDossierDiagramSvg(sectionOf(remote, "controle-actes"));
-    // process@1 now defaults to the 992 px column (FOCUS_PROCESS_WIDE_TARGET_WIDTH): this
-    // flow fits one row there instead of the 640 px vertical fallback.
-    expect(viewBoxOf(controle.wide.expandedSvg).join(" ")).toBe("-2 -2 984 301.453125");
+    // process@1 now defaults to the 992 px column (FOCUS_PROCESS_WIDE_TARGET_WIDTH).
+    // The 16:9 card is 160 px wide where the shaped box was ~140, so this flow no
+    // longer fits the 992 px row and wraps onto two rows (804 px wide) instead of
+    // painting the 984 px single row the shaped boxes produced.
+    expect(viewBoxOf(controle.wide.expandedSvg).join(" ")).toBe("-2 -2 804 436");
   });
 });
 

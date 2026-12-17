@@ -19,10 +19,14 @@ import { processStageFixture14, processStageFixture6 } from "../../test-support/
 import { hCondInput } from "../layout/dc2a/h-cond.js";
 import { ownerInput } from "../layout/dc2a/owner-fixtures.js";
 
-// generic@2 and process@1 render byte for byte what `main` renders. The digests in
+// generic@2 renders byte for byte what `main` renders. The digests in
 // profile-isolation.digests.json were produced by running this very file against the
 // source of `main` (before the archimate@2 Sparx notation); a drift here means the
-// archimate@2 work leaked into another profile. Set PROFILE_ISOLATION_WRITE=1 to rewrite.
+// archimate@2 work leaked into another profile. The two `process@1` digests were
+// re-pinned by the process-card anatomy (16:9 card, option B tint, corner number),
+// which is a deliberate change of that profile, not a leak: they still guard the
+// rest of process@1 against the archimate@2 work. Set PROFILE_ISOLATION_WRITE=1 to
+// rewrite.
 const digestFile = fileURLToPath(new URL("./profile-isolation.digests.json", import.meta.url));
 const sha = (svg: string) => createHash("sha256").update(svg).digest("hex");
 const processInput = (document: SemanticDocument) => ({
@@ -34,8 +38,8 @@ const cases: Readonly<Record<string, () => string>> = {
   "generic@2 owner vue-globale": () => renderSceneSvg(ownerInput("vue-globale", false) as never, { title: "t" }).svg,
   "generic@2 owner vue-globale folded 390": () => renderSceneSvg({ ...ownerInput("vue-globale", true), targetWidth: 390 } as never, { title: "t" }).svg,
   "generic@2 h-cond architecture": () => renderSceneSvg(hCondInput("architecture", false) as never, { title: "t" }).svg,
-  "process@1 stage fixture 6": () => renderSceneSvg(processInput(processStageFixture6()) as never, { title: "t" }).svg,
-  "process@1 stage fixture 14": () => renderSceneSvg(processInput(processStageFixture14()) as never, { title: "t" }).svg,
+  "process@1 stage fixture 6 (process-card anatomy)": () => renderSceneSvg(processInput(processStageFixture6()) as never, { title: "t" }).svg,
+  "process@1 stage fixture 14 (process-card anatomy)": () => renderSceneSvg(processInput(processStageFixture14()) as never, { title: "t" }).svg,
 };
 
 describe("generic@2 and process@1 are unchanged by the archimate@2 notation", () => {
