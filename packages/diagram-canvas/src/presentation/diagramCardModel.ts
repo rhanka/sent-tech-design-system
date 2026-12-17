@@ -1147,7 +1147,12 @@ function completeCardBox(
   const bottom = props.footer === undefined
     ? base.borderWidth + base.padding
     : base.borderWidth + base.footerBottomInset + footerLines * lineBoxHeight(base.footer.size) + base.ruleHeight + 2 * base.ruleMargin;
-  const needed = bodyTop + counts.body * lineBoxHeight(base.body.size) + bottom;
+  // A folded subtitle has no rule below it. Let its bottom padding absorb
+  // up to half the outline before growing the box beyond the leaf height.
+  // All line boxes and the full lower border must still fit.
+  const slack = props.complete === "subtitle" && props.footer === undefined
+    ? Math.min(base.padding, base.borderWidth / 2) : 0;
+  const needed = bodyTop + counts.body * lineBoxHeight(base.body.size) + bottom - slack;
   return { width, height: Math.max(base.height, Math.ceil(needed)) };
 }
 

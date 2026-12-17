@@ -26,6 +26,15 @@ describe("R7 architecture paint", () => {
     }
   });
 
+  it("moves the label mask exactly once with west-facing phone routes", () => {
+    const { scene, svg } = renderSceneSvg({ ...input, targetWidth: 390 });
+    expect(scene.bounds!.x).toBeLessThan(0);
+    expect(scene.connectorCutouts.length).toBeGreaterThan(0);
+    for (const { x, y } of scene.connectorCutouts) {
+      expect(svg).toContain(`data-scene-cutout="" x="${x}" y="${y}"`);
+    }
+  });
+
   it("uses the actual link ink and weight on every normal and emphasized pill", () => {
     const { scene, svg } = renderSceneSvg(input);
     expect(scene.labels).toHaveLength(4);

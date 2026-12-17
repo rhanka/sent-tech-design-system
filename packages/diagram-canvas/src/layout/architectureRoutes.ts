@@ -48,7 +48,7 @@ function track(a: Vec2, b: Vec2): Track {
  */
 function connect(
   from: EntityRef, to: EntityRef, rects: ReadonlyMap<EntityRef, Rect>,
-  barriers: readonly Rect[], request: RouteRequest, used: Reservation, pitch: number, gap: number, bank: number,
+  barriers: readonly Rect[], request: RouteRequest, used: Reservation, pitch: number, gap: number, bank: number, portPitch: number,
 ) {
   const xs = new Set<number>(), ys = new Set<number>();
   const blocks: Rect[] = [...barriers], walls: Rect[] = [];
@@ -109,7 +109,7 @@ function connect(
       // Additional slots are symmetric about that centre, one pitch apart.
       const offset = Math.min(span / 2 - gap, Math.ceil(span / (4 * pitch)) * pitch);
       const slots = from === to ? [sign * pitch / 2, sign * 1.5 * pitch]
-        : [0, -pitch, pitch, -2 * pitch, 2 * pitch, -3 * pitch, 3 * pitch].map(delta => bank * offset + delta);
+        : [0, -1, 1, -2, 2, -3, 3].map(delta => bank * offset + portPitch * delta);
       for (const shift of slots) {
         if (Math.abs(shift) + gap > span / 2) continue;
         const point = {
@@ -208,7 +208,7 @@ function connect(
  * obstacle-aware router, its port semantics and its capacity diagnostics. */
 export function architectureRoutes(
   rects: ReadonlyMap<EntityRef, Rect>, barriers: readonly Rect[], requests: readonly RouteRequest[],
-  docks: ReadonlyMap<RelationRef, EdgeDocks>, pitch: number, gap: number,
+  docks: ReadonlyMap<RelationRef, EdgeDocks>, pitch: number, gap: number, portPitch: number,
 ) {
   if (requests.length === 0 || pitch <= 0 || gap <= 0) return;
   const order = requests.slice();
@@ -235,10 +235,10 @@ export function architectureRoutes(
           request.passable.has(source.entity) || request.passable.has(target.entity)) return;
       const pair = pairs.get(request.pairKey)!;
       const bank = pair.length === 2 ? (request.id === pair[0] ? -1 : 1) : 0;
-      let found = connect(source.entity, target.entity, rects, barriers, request, used, pitch, gap, bank);
+      let found = connect(source.entity, target.entity, rects, barriers, request, used, pitch, gap, bank, portPitch);
       if (!found && request.within) {
         const { within: _limit, ...relaxed } = request;
-        found = connect(source.entity, target.entity, rects, barriers, relaxed, used, pitch, gap, bank);
+        found = connect(source.entity, target.entity, rects, barriers, relaxed, used, pitch, gap, bank, portPitch);
         escaped.push(request.id);
       }
       if (!found) {

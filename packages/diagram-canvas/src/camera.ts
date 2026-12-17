@@ -1,3 +1,5 @@
+import { isNarrowLayoutWidth } from "./layout/types.js";
+
 /**
  * DC-2a camera contract, the pure half (SPEC_EVOL_DC2A §5): maximum display
  * scale, fit on both axes against a 16:9 fit box, clamp and
@@ -148,7 +150,9 @@ export function resolveMinReadableScale(
 
 export function cameraFit(input: CameraFitInput): CameraFit {
   const maxZoom = Math.max(DEFAULT_MIN_READABLE_SCALE, input.maxDisplayScale ?? DEFAULT_MAX_DISPLAY_SCALE);
-  const phone = input.portrait && input.architecture;
+  // A wide authored composition can be viewed on a phone. Preserve the
+  // authored aspect for fit and overview while enforcing the phone floor.
+  const phone = input.architecture && (input.portrait || isNarrowLayoutWidth(input.viewWidth));
   const readableFloor = resolveMinReadableScale(phone ? Math.max(0.45, input.minReadableScale ?? 0) : input.minReadableScale, maxZoom);
   const hasExplicitHeight = input.viewHeight !== undefined && Number.isFinite(input.viewHeight) && input.viewHeight >= 0;
   const frame = hasExplicitHeight

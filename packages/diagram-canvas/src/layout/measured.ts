@@ -998,11 +998,11 @@ function layoutMeasuredPass(
     ? Math.max(metrics.containerPadding, arrivalRun(metrics.linkStrokeWidth ?? 3.5) + borderClearance)
     : metrics.containerPadding;
   const baseGaps = resolveRowGaps(hints, metrics);
-  // Budget two extra tracks along a row and one across it before routing.
+  // Budget three extra tracks along a row and one across it before routing.
   // A pill can wrap in this space without changing the path or the packing.
   const rowGaps = options.architectureLinks && !composition ? {
     ...baseGaps,
-    cardX: hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 2 * routeSpacing),
+    cardX: hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 3 * routeSpacing),
     cardY: hints.cardGapY ?? Math.min(baseGaps.maxY, baseGaps.cardY + routeSpacing),
   } : { ...baseGaps };
   const zoneGutter = resolveRowGaps(hints, metrics, zoneRule).zoneX;
@@ -4096,8 +4096,9 @@ function layoutMeasuredPass(
         ...(priority === undefined ? {} : { priority }),
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),
       });
-    const architecture = options.architectureLinks && !combPlan && !layerStack && !composition
-      ? architectureRoutes(rects, sortedBarriers, requests, finalDocks, routeSpacing, borderClearance)
+    const portPitch = Math.max(routeSpacing, (metrics.edgeLabelSize ?? 18) + 2 * metrics.labelMargin);
+    const architecture = options.architectureLinks && !combPlan && !layerStack
+      ? architectureRoutes(rects, sortedBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch)
       : undefined;
     if (architecture) {
       adoptDocks(architecture.docks);
@@ -5196,7 +5197,7 @@ function layoutMeasuredPass(
         zoneRule && gutter.horizontal
           ? Math.min(gutter.max, DIAGRAM_SCENE_SPACING.gapBlockMaxR7)
           : gutter.max;
-      const expected = (zoneRule && gutter.zone) || architecture
+      const expected = (zoneRule && gutter.zone) || (architecture && !composition)
         ? gutter.base
         : (() => {
             const placedFloor = Math.max(0, ...intersecting.map(box => (gutter.horizontal ? box.height : box.width) + 2 * metrics.labelMargin).filter(needed => needed <= effectiveMax));
@@ -5269,7 +5270,7 @@ function layoutMeasuredPass(
     }
 
     for (const channel of channels) {
-      if (architecture || (zoneRule && channel.zone) || isFrozenInnerGutter(channel.id)) {
+      if ((architecture && !composition) || (zoneRule && channel.zone) || isFrozenInnerGutter(channel.id)) {
         requested.delete(channel.id);
         continue;
       }

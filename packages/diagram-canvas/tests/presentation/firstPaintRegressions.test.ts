@@ -87,6 +87,7 @@ function checkFirstPaintCase(
     viewWidth,
     windowHeight: height - 50,
     portrait: laid.fit.narrowCards === true,
+    architecture: true,
     maxDisplayScale: 0.62,
     minReadableScale: 0.30,
     fitToWindow: name.startsWith("r7-"),

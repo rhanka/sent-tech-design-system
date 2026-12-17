@@ -39,7 +39,7 @@ export function useDiagramSceneViewport(
     const viewportEl = shallowRef<HTMLElement>();
     const frameWidth = shallowRef<number>();
     const architecture = computed(() => architectureLinks(props.document, props.view));
-    const layoutWidth = computed(() => props.targetWidth ?? ((architecture.value || props.hints?.composition === undefined)
+    const layoutWidth = computed(() => props.targetWidth ?? (props.hints?.composition === undefined
         && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value) ? frameWidth.value : undefined));
     const portrait = computed(() => getPortrait?.() === true);
     const viewWidth = shallowRef<number>();
@@ -223,7 +223,8 @@ export function useDiagramSceneViewport(
     const sceneFitInput = computed(() => ({
         viewWidth: frameWidth.value ?? props.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
         windowHeight: windowHeight.value ?? Number.POSITIVE_INFINITY,
-        ...(portrait.value ? { portrait: true, architecture: architecture.value } : {}),
+        architecture: architecture.value,
+        ...(portrait.value ? { portrait: true } : {}),
         ...(fullscreenViewHeight.value === undefined ? {} : { viewHeight: fullscreenViewHeight.value }),
         ...(viewAll.value ? { unconstrained: true } : {}),
         ...(effectiveMaxDisplayScale.value === undefined ? {} : { maxDisplayScale: effectiveMaxDisplayScale.value }),
