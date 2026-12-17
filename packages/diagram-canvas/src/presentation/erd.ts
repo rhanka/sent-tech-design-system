@@ -41,10 +41,8 @@ export function erdFields(document: SemanticDocument, entity: string): SemanticP
   return Object.values(document.ports).filter(p => p.owner === entity).sort((a, b) => Number(erdText(a.attributes, 'ordinal')) - Number(erdText(b.attributes, 'ordinal')) || (a.id < b.id ? -1 : 1));
 }
 /**
- * DESIGN-r2 §4.1: the frame of an entity card. Every occurrence is a 16:9
- * rectangle at every detail level, so a reduced card is a smaller table, never
- * a differently proportioned chip. Widths are multiples of 16, which makes
- * `width × 9/16` an exact integer for every candidate.
+ * DESIGN-r2 §4.1: detail capacity uses a 16:9 frame at every width. Grid
+ * cards keep that height. Phone cards grow to fit wrapped field names.
  *
  * These numbers are the render contract, not host paint: a host may restyle
  * colours and type through `component.diagramErd`, but the frame ratio, the row
@@ -87,6 +85,8 @@ export interface ErdRow {
   readonly y: number;
   readonly height: number;
   readonly name: readonly string[];
+  /** Font size used to paint `name` in world units (default `ERD_GEOMETRY.fontSize`). */
+  readonly nameFontSize?: number;
   readonly type: readonly string[];
   /** Key badges this row carries (`PK`, `FK`, `UK`); empty on an ordinary field. */
   readonly keys: readonly ("PK" | "FK" | "UK")[];
@@ -108,7 +108,7 @@ export interface ErdCard {
   readonly entity: string;
   /** Entity display identifier (`E1`…), always visible in the header (§4.3). */
   readonly identifier: string;
-  /** Detail level painted inside the 16:9 frame (§4.2). */
+  /** Detail level painted from the base 16:9 frame (§4.2). */
   readonly detail: ErdDetailLevel;
   readonly title: string;
   /** One line: a card title is ellipsized, never wrapped (§4.3). */
@@ -137,6 +137,10 @@ export interface ErdCard {
   readonly hiddenFields: number;
   /** True when the frame owns a type column (§4.3 collapses it, never hides it silently). */
   readonly typeColumn: boolean;
+  /** Secondary type size in world units on a growing card. */
+  readonly typeFontSize?: number;
+  /** True when row names may shrink/wrap and grow the card vertically (phone L6). */
+  readonly grow?: boolean;
 }
 /** Key badges of one field, in the order the notation reads them. */
 export function erdKeyBadges(field: SemanticPort): ("PK" | "FK" | "UK")[] {
@@ -155,9 +159,6 @@ const badgeWidth = (text: string, measure?: LineMeasurer): number =>
     : Array.from(text).length * ERD_GEOMETRY.fontSize * 0.6;
 /** Wraps without truncation, breaking at identifier/punctuation boundaries where possible. */
 export function wrapErdText(text: string, width: number, measure?: LineMeasurer, fontSize: number = ERD_GEOMETRY.fontSize): string[] {
-  // The shared edge-label measurer uses the body size and may use a proportional font.
-  const size = (value: string) => Math.max(Array.from(value).length * fontSize * 0.6,
-    measure ? measure({ text: value, role: 'edge-label', availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false }).width * fontSize / ERD_GEOMETRY.fontSize : 0);
   const lines: string[] = [];
   let line = '';
   // RC3: the break class carried a literal `s` where it meant `\s`, so every
@@ -170,7 +171,7 @@ export function wrapErdText(text: string, width: number, measure?: LineMeasurer,
   const words = text.replace(/([a-z0-9])([A-Z])/g, '$1\u200b$2').split(/(?<=[\s_|(),.;:\u200b])/u);
   for (const word of words) {
     const clean = word.replaceAll('\u200b', '');
-    if (line !== '' && size((line + clean).trimEnd()) > width) {
+    if (line !== '' && erdTextWidth((line + clean).trimEnd(), measure, fontSize) > width) {
       lines.push(line);
       line = '';
     }
@@ -239,6 +240,102 @@ export function fitErdTitle(text: string, width: number, measure?: LineMeasurer)
   while (keep < chars.length && erdTextWidth(chars.slice(0, keep + 1).join('') + '…', measure, fontSize) <= width) keep++;
   return { line: chars.slice(0, keep).join('') + '…', truncated: true, fontSize };
 }
+export interface ErdFieldNameFit {
+  readonly lines: readonly string[];
+  readonly truncated: boolean;
+  readonly fontSize: number;
+}
+/** Minimum painted body size in CSS px (DESIGN-r2 §3.1). */
+export const ERD_BODY_FLOOR = 11;
+export interface ErdFieldNameFitOptions {
+  /** Allow wrapping onto extra lines (growing the card vertically). */
+  readonly grow?: boolean;
+  /** Minimum world font size when shrinking (default `11` when `grow` is true). */
+  readonly minFontSize?: number;
+  /** Maximum lines when wrapping (default `3` when `grow` is true, else `1`). */
+  readonly maxLines?: number;
+}
+const erdNameLineStep = (fontSize: number): number => Math.max(12, Math.round(fontSize * 1.4));
+const erdNameRowHeight = (lineCount: number, fontSize: number): number => {
+  if (lineCount <= 1) return ERD_CARD_GEOMETRY.rowHeight;
+  const firstBaseline = Math.round(ERD_CARD_GEOMETRY.rowHeight * 0.5 + fontSize * 0.35);
+  return Math.max(ERD_CARD_GEOMETRY.rowHeight, firstBaseline + (lineCount - 1) * erdNameLineStep(fontSize) + 8);
+};
+/**
+ * A cut that never paints wider than `width`: the cut itself when it fits, the
+ * bare ellipsis when that fits, nothing at all when even the ellipsis does not.
+ * `ellipsizeErdText` reads a word boundary, not the measured width, so the
+ * prefix it keeps can still overflow a budget narrower than that prefix.
+ */
+function clampErdCut(line: string, width: number, measure: LineMeasurer | undefined, fontSize: number): string {
+  if (erdTextWidth(line, measure, fontSize) <= width) return line;
+  return erdTextWidth('…', measure, fontSize) <= width ? '…' : '';
+}
+function cutErdWithMinPrefix(text: string, width: number, measure: LineMeasurer | undefined, fontSize: number, minChars: number): string {
+  const cut = ellipsizeErdText(text, width, measure, fontSize);
+  const kept = Array.from(cut.line.replace('…', '').trim());
+  if (kept.length >= minChars) return cut.line;
+  const chars = Array.from(text);
+  let keep = 0;
+  while (keep < chars.length && erdTextWidth(chars.slice(0, keep + 1).join('') + '…', measure, fontSize) <= width) keep += 1;
+  if (keep > 0) return chars.slice(0, keep).join('') + '…';
+  // No prefix fits: the bare ellipsis when it fits, otherwise nothing (L6).
+  return clampErdCut(cut.line, width, measure, fontSize);
+}
+/**
+ * Field-name fit: shrink first (down to `minFontSize`, at least 11 units), then
+ * wrap on word, underscore and camelCase boundaries when the card can grow,
+ * and cut with an ellipsis only as the last resort, keeping six chars when they fit.
+ */
+export function fitErdFieldName(
+  text: string, width: number, measure?: LineMeasurer, options?: ErdFieldNameFitOptions,
+): ErdFieldNameFit {
+  return fitFieldNameWithin(text, width, measure, options, ERD_GEOMETRY.fontSize);
+}
+
+function fitFieldNameWithin(
+  text: string, width: number, measure: LineMeasurer | undefined, options: ErdFieldNameFitOptions | undefined, defaultSize: number,
+): ErdFieldNameFit {
+  if (text === '') return { lines: [''], truncated: false, fontSize: defaultSize };
+  const grow = options?.grow ?? false;
+  const minFontSize = Math.max(ERD_BODY_FLOOR, Math.min(defaultSize, options?.minFontSize ?? (grow ? ERD_BODY_FLOOR : defaultSize)));
+  const maxLines = grow ? Math.max(1, options?.maxLines ?? 3) : 1;
+  for (let fontSize = defaultSize; fontSize >= minFontSize; fontSize -= 1) {
+    if (erdTextWidth(text, measure, fontSize) <= width) return { lines: [text], truncated: false, fontSize };
+  }
+  if (!grow) {
+    const cut = ellipsizeErdText(text, width, measure, minFontSize);
+    // Same measured clamp as the last-resort cut: a boundary prefix that does
+    // not fit the budget never reaches the row.
+    return { lines: [clampErdCut(cut.line, width, measure, minFontSize)], truncated: cut.truncated, fontSize: minFontSize };
+  }
+  if (maxLines > 1) {
+    for (let targetLines = 2; targetLines <= maxLines; targetLines += 1) {
+      for (let fontSize = defaultSize; fontSize >= minFontSize; fontSize -= 1) {
+        const wrapped = wrapErdText(text, width, measure, fontSize);
+        if (wrapped.length <= targetLines && wrapped.every(line => erdTextWidth(line.trimEnd(), measure, fontSize) <= width)) {
+          return { lines: wrapped, truncated: false, fontSize };
+        }
+      }
+    }
+  }
+  const fontSize = minFontSize;
+  const wrapped = maxLines > 1 ? wrapErdText(text, width, measure, fontSize) : [text];
+  const prefixLines: string[] = [];
+  let consumed = 0;
+  for (let i = 0; i < Math.min(wrapped.length, maxLines - 1); i += 1) {
+    const candidate = wrapped[i]!;
+    if (erdTextWidth(candidate.trimEnd(), measure, fontSize) > width) break;
+    prefixLines.push(candidate);
+    consumed += candidate.length;
+  }
+  const rest = text.slice(consumed);
+  return {
+    lines: [...prefixLines, cutErdWithMinPrefix(rest, width, measure, fontSize, 6)],
+    truncated: true,
+    fontSize,
+  };
+}
 /** Deterministic entity display identifiers `E1…En`, from the canonical ID order (§4.3). */
 export function erdEntityCodes(document: SemanticDocument): Map<EntityRef, string> {
   const codes = new Map<EntityRef, string>();
@@ -257,9 +354,27 @@ function erdRowOrder(fields: readonly SemanticPort[]): SemanticPort[] {
   const rank = (field: SemanticPort): number => (erdFlag(field, 'pk') ? 0 : erdKeyBadges(field).length > 0 ? 1 : 2);
   return [...fields].sort((a, b) => rank(a) - rank(b));
 }
-export function measureErdCard(document: SemanticDocument, entity: EntityRef, collapsed = false, measure?: LineMeasurer, width: number = ERD_GEOMETRY.width): ErdCard {
+export interface MeasureErdCardOptions {
+  /** Allow rows to wrap and grow the card vertically beyond the 16:9 frame. */
+  readonly grow?: boolean;
+  /** Minimum world font size for field names when shrinking. */
+  readonly minFontSize?: number;
+  /** Committed phone zoom, used to convert the CSS body floor to world units. */
+  readonly scale?: number;
+  /** Optional minimum card height (e.g. a folded card keeping its planned box). */
+  readonly frameHeight?: number;
+}
+export function measureErdCard(
+  document: SemanticDocument, entity: EntityRef, collapsed = false, measure?: LineMeasurer, width: number = ERD_GEOMETRY.width, options?: MeasureErdCardOptions,
+): ErdCard {
   const t = ERD_GEOMETRY, frame = ERD_CARD_GEOMETRY;
-  const height = erdCardHeight(width), headerHeight = Math.min(frame.headerHeight, height);
+  const grow = options?.grow ?? false;
+  // Sizes are integral world units. Below 320 px the stack is scaled down,
+  // so both body columns must reserve enough units before line breaking.
+  const bodyFloor = grow ? Math.ceil(ERD_BODY_FLOOR / (options?.scale ?? 1)) : t.fontSize;
+  const minFontSize = grow ? Math.max(bodyFloor, options?.minFontSize ?? 0) : options?.minFontSize ?? t.fontSize;
+  const typeBudgetSize = grow ? Math.max(12, bodyFloor) : t.fontSize;
+  const baseHeight = erdCardHeight(width), headerHeight = Math.min(frame.headerHeight, baseHeight);
   const title = erdText(document.entities[entity]!.attributes, 'name');
   const identifier = erdEntityCodes(document).get(entity) ?? 'E1';
   const fields = erdFields(document, entity);
@@ -278,11 +393,42 @@ export function measureErdCard(document: SemanticDocument, entity: EntityRef, co
   // §4.3: the type column collapses when every type is empty or the supported
   // unknown value, instead of painting a column of placeholders.
   const typeColumn = types.some(type => type !== '' && type.toLowerCase() !== 'unknown');
-  const widestType = types.reduce((a, b) => (erdTextWidth(b, measure) > erdTextWidth(a, measure) ? b : a), '');
-  let typeWidth = typeColumn ? Math.min(t.typeWidth, erdTextWidth(widestType, measure), Math.round(inner * 0.38)) : 0;
+  // Scale the type cap as well as its text so a long type cannot reclaim
+  // the space reserved for the primary field name on a phone.
+  const typeCap = Math.min(t.typeWidth, Math.round(inner * 0.38)) * typeBudgetSize / t.fontSize;
+  let typeWidth = typeColumn ? Math.min(typeCap, Math.max(...types.map(type => erdTextWidth(type, measure, typeBudgetSize)))) : 0;
   const nameColumn = (): number => inner - keyWidth - identifierWidth - (typeColumn ? typeWidth + t.badgeGap : 0) - chipWidth - t.badgeGap;
   if (nameColumn() < 48) typeWidth = Math.max(0, typeWidth - (48 - nameColumn()));
+  if (grow && typeColumn) {
+    const minTypeWidth = Math.min(typeWidth, erdTextWidth('…', measure, typeBudgetSize));
+    const maxNameWidth = nameColumn() + typeWidth - minTypeWidth;
+    let requiredNameWidth = nameColumn();
+    for (const field of ordered) {
+      const fit = fitErdFieldName(field.name, requiredNameWidth, measure, { grow, minFontSize });
+      if (!fit.truncated) continue;
+      // A wider browser font can push a whole identifier segment out of
+      // the column. Fund the widest segment before falling back to a cut.
+      const segments = wrapErdText(field.name, 0, measure, minFontSize);
+      const widest = Math.ceil(Math.max(...segments.map(segment => erdTextWidth(segment.trimEnd(), measure, minFontSize))));
+      if (widest <= maxNameWidth && wrapErdText(field.name, widest, measure, minFontSize).length <= 3) {
+        requiredNameWidth = Math.max(requiredNameWidth, widest);
+        continue;
+      }
+      const consumed = fit.lines.slice(0, -1).reduce((sum, line) => sum + line.length, 0);
+      const rest = Array.from(field.name.slice(consumed));
+      const prefix = rest.slice(0, 6).join('') + (rest.length > 6 ? '…' : '');
+      requiredNameWidth = Math.max(requiredNameWidth, erdTextWidth(prefix, measure, minFontSize));
+    }
+    if (requiredNameWidth > nameColumn())
+      typeWidth = Math.max(minTypeWidth, typeWidth - (requiredNameWidth - nameColumn()));
+  }
   const nameWidth = Math.max(16, nameColumn());
+  // Probe at the final column width. Keep the smallest single-line-first
+  // fit for the whole table so wrapping never gives a field extra emphasis.
+  const names = ordered.map(field => fitErdFieldName(field.name, nameWidth, measure, { grow, minFontSize }));
+  const nameFontSize = grow ? Math.min(t.fontSize, ...names.map(name => name.fontSize)) : t.fontSize;
+  // Keep the reserved width stable when capping the secondary text.
+  const typeFontSize = Math.min(typeBudgetSize, nameFontSize);
   const foldWidth = erdTextWidth(collapsed ? '+' : '−', measure, t.titleFontSize);
   const headerIdentifierWidth = erdTextWidth(identifier, measure);
   // The header keeps the fold glyph and the entity identifier clear of the title.
@@ -291,21 +437,25 @@ export function measureErdCard(document: SemanticDocument, entity: EntityRef, co
   const headerIdentifierX = width - strokeInset - t.padding - foldWidth - t.badgeGap;
   const titleText = fitErdTitle(title, titleBudget, measure);
   let y = headerHeight;
-  const rows: ErdRow[] = ordered.map(field => {
+  const rows: ErdRow[] = ordered.map((field, index) => {
     const keys = erdKeyBadges(field);
-    const name = ellipsizeErdText(field.name, nameWidth, measure);
-    const type = ellipsizeErdText(typeColumn ? erdText(field.attributes, 'dataType') : '', typeWidth, measure);
+    const probe = names[index]!;
+    const name = grow && probe.fontSize !== nameFontSize
+      ? fitFieldNameWithin(field.name, nameWidth, measure, { grow, minFontSize: nameFontSize }, nameFontSize)
+      : probe;
+    const type = ellipsizeErdText(typeColumn ? erdText(field.attributes, 'dataType') : '', typeWidth, measure, typeFontSize);
     const truncated: ("name" | "type")[] = [];
     if (name.truncated) truncated.push('name');
     if (type.truncated) truncated.push('type');
+    const rowHeight = erdNameRowHeight(name.lines.length, name.fontSize);
     const row: ErdRow = {
-      field, y, height: frame.rowHeight, name: [name.line], type: typeColumn ? [type.line] : [],
+      field, y, height: rowHeight, name: name.lines, nameFontSize: name.fontSize, type: typeColumn ? [grow ? clampErdCut(type.line, typeWidth, measure, typeFontSize) : type.line] : [],
       keys, identifier: codes.get(field.id) ?? '', identifierX: t.padding + keyWidth,
       nameX: t.padding + keyWidth + identifierWidth,
       typeX: width - t.padding - chipWidth - t.badgeGap,
       overflow: false, truncated
     };
-    y += frame.rowHeight;
+    y += rowHeight;
     return row;
   });
   // One overflow row of the keys level, never a misleading partial composite key.
@@ -313,17 +463,18 @@ export function measureErdCard(document: SemanticDocument, entity: EntityRef, co
   if (detail === 'keys' && hiddenFields > 0 && rows.length < erdRowCapacity(width)) {
     const overflow: ErdRow = {
       field: rows.at(-1)!.field, y, height: frame.rowHeight,
-      name: ['+' + hiddenFields + (hiddenFields === 1 ? ' field' : ' fields')], type: [],
+      name: ['+' + hiddenFields + (hiddenFields === 1 ? ' field' : ' fields')], nameFontSize, type: [],
       keys: [], identifier: '', identifierX: t.padding + keyWidth, nameX: t.padding + keyWidth,
       typeX: width - t.padding - chipWidth - t.badgeGap, overflow: true, truncated: []
     };
     rows.push(overflow);
     y += frame.rowHeight;
   }
+  const height = Math.max(baseHeight, options?.frameHeight ?? 0, grow ? y + frame.bottomInset : 0);
   return {
     entity, identifier, detail, title, titleLines: [titleText.line], titleTruncated: titleText.truncated, titleFontSize: titleText.fontSize,
     width, height, headerHeight, rows, collapsed, keyWidth, radius: t.radius,
-    fieldCount: fields.length, headerIdentifierX, hiddenFields, typeColumn
+    fieldCount: fields.length, headerIdentifierX, hiddenFields, typeColumn, ...(grow ? { grow: true, typeFontSize } : {})
   };
 }
 const ink = 'var(--st-semantic-text-primary, #172033)';
@@ -350,14 +501,14 @@ const fontFamily = 'var(--st-component-diagramErd-fontFamily, var(--st-font-sans
 /** Half of the card stroke in world units: the body sits inside the border, never on it. */
 const strokeInset = ERD_GEOMETRY.strokeWidth / 2;
 /**
- * Entity card of DESIGN-r2 §4: a plain group whose frame is the exact 16:9
- * rectangle the plan computed. Owner style rule of 04/12 still holds — a SQUARE
+ * Entity card of DESIGN-r2 §4: a plain group with the frame the plan computed.
+ * Owner style rule of 04/12 still holds — a SQUARE
  * table (radius 0) whose only heavy edge is the accent on the LEFT, header band
  * over a subtle fill, zebra rows, key badges only on keyed rows.
  *
  * The anatomy adds the key/name/type columns of §4.3 with the deterministic
  * field identifier in its own column, an explicit PK block closed by a rule,
- * one line per row and the detail level the frame can hold: full, keys with its
+ * wrapped phone names and the detail level the frame can hold: full, keys with its
  * overflow row, or header with the entity name, identifier and field count.
  * Truncated text is marked (`data-erd-truncated`) and its whole value travels in
  * the card's `<title>`, so nothing is silently lost.
@@ -365,18 +516,19 @@ const strokeInset = ERD_GEOMETRY.strokeWidth / 2;
 export function renderErdCardSvg(card: ErdCard): string {
   const t = ERD_GEOMETRY, frame = ERD_CARD_GEOMETRY;
   const width = card.width - strokeInset;
-  const text = (value: string, x: number, y: number, size = 'fontSize', attributes = '') =>
-    '<text x="' + x + '" y="' + y + '" font-size="' + tokenSize(size) + '"' + attributes + '>' + escapeErdXml(value) + '</text>';
+  const text = (value: string, x: number, y: number, size: string | number = 'fontSize', attributes = '') =>
+    '<text x="' + x + '" y="' + y + '" font-size="' + (typeof size === 'number' ? size + 'px' : tokenSize(size)) + '"' + attributes + '>' + escapeErdXml(value) + '</text>';
   const surface = '<rect data-erd-card-surface="" width="' + card.width + '" height="' + card.height + '" rx="' + card.radius + '" fill="' + paper + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
   const band = '<rect data-erd-header-band="" width="' + width + '" height="' + card.headerHeight + '" fill="' + subtle + '"/>';
-  const headerRule = '<path data-erd-header-rule="" d="M0 ' + card.headerHeight + 'H' + width + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
+  const rule = (y: number, attributes = '') =>
+    '<path' + attributes + ' d="M0 ' + y + 'H' + width + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
   const titleBaseline = Math.round(card.headerHeight / 2 + card.titleFontSize * 0.4);
-  const titleToken = card.titleFontSize >= ERD_GEOMETRY.titleFontSize ? tokenSize('titleFontSize') : tokenSize('fontSize');
-  const head = headerRule
-    + '<text x="' + t.padding + '" y="' + titleBaseline + '" font-size="' + titleToken + '" data-erd-title=""' + (card.titleTruncated ? ' data-erd-truncated="title"' : '') + '>' + escapeErdXml(card.titleLines[0] ?? '') + '</text>'
+  const head = rule(card.headerHeight, ' data-erd-header-rule=""')
+    + text(card.titleLines[0] ?? '', t.padding, titleBaseline, card.titleFontSize >= t.titleFontSize ? 'titleFontSize' : 'fontSize',
+      ' data-erd-title=""' + (card.titleTruncated ? ' data-erd-truncated="title"' : ''))
     + text(card.identifier, card.headerIdentifierX, titleBaseline, 'fontSize', ' data-erd-identifier="" text-anchor="end"')
     + text(card.collapsed ? '+' : '−', card.width - strokeInset - t.padding, titleBaseline, 'titleFontSize', ' data-erd-fold-indicator="" text-anchor="end"');
-  // Row lattice: one line per row, the baseline 17 units into the 24-unit row.
+  // Badges and types align with the first line of a wrapped name.
   const rowBaseline = (row: ErdRow): number => row.y + Math.round(frame.rowHeight * 0.7);
   const pkRows = card.rows.filter(row => row.keys.includes('PK')).length;
   let rows = '';
@@ -387,27 +539,41 @@ export function renderErdCardSvg(card: ErdCard): string {
     rows += row.overflow
       ? '<g data-erd-overflow="' + card.hiddenFields + '">'
       : '<g data-erd-field="' + escapeErdXml(row.field.id) + '"' + (row.identifier === '' ? '' : ' data-erd-identifier="' + row.identifier + '"') + truncated + '>';
+    if (card.grow && !row.overflow && row.truncated.includes('name'))
+      rows += '<title>' + escapeErdXml(row.field.name) + '</title>';
     // Zebra stripes on odd rows; the header rule already separates row zero.
     if (index % 2 === 1)
       rows += '<rect data-erd-zebra="" y="' + row.y + '" width="' + width + '" height="' + row.height + '" fill="' + subtle + '"/>';
     if (index > 0)
-      rows += '<path d="M0 ' + row.y + 'H' + width + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
+      rows += rule(row.y);
     // Badges only where the row carries a key: an ordinary field keeps its column.
     if (row.keys.length > 0)
       rows += text(row.keys.join('/'), t.padding, rowBaseline(row), 'fontSize', ' data-erd-key="' + row.keys.join('/') + '"');
     if (row.identifier !== '')
       rows += text(row.identifier, row.identifierX, rowBaseline(row), 'fontSize', ' data-erd-field-identifier=""');
-    rows += text(row.name[0] ?? '', row.nameX, rowBaseline(row), 'fontSize', ' data-erd-name=""');
+    const nameSize = row.nameFontSize ?? t.fontSize;
+    // Reduced phone sizes are fixed by measured line breaks and the CSS
+    // floor. Theme font-size overrides cannot resize these runs independently.
+    // Keys, identifiers and nullability retain the body size in their gutters.
+    const nameFont = nameSize >= t.fontSize ? 'fontSize' : nameSize;
+    const firstNameBaseline = nameSize >= t.fontSize && row.name.length <= 1
+      ? rowBaseline(row)
+      : row.y + Math.round(frame.rowHeight * 0.5 + nameSize * 0.35);
+    const nameStep = erdNameLineStep(nameSize);
+    row.name.forEach((line, lineIndex) => {
+      rows += text(line, row.nameX, firstNameBaseline + lineIndex * nameStep, nameFont, ' data-erd-name=""');
+    });
     if (row.type.length > 0)
-      rows += text(row.type[0] ?? '', row.typeX, rowBaseline(row), 'fontSize', ' data-erd-type="" text-anchor="end"');
+      rows += text(row.type[0] ?? '', row.typeX, rowBaseline(row), card.typeFontSize ?? 'fontSize', ' data-erd-type="" text-anchor="end"');
     if (!row.overflow)
       rows += text(erdFlag(row.field, 'nullable') ? '?' : 'NN', width - t.padding, rowBaseline(row), 'fontSize', ' data-erd-nullable="" text-anchor="end"');
     rows += '</g>';
   });
   // The PK block closes with its own rule, so the primary key reads as a block
   // instead of an accident of row order (§4.2/§4.3).
-  const pkRule = card.detail === 'full' && pkRows > 0 && pkRows < card.rows.length
-    ? '<path data-erd-pk-rule="" d="M0 ' + (card.headerHeight + pkRows * frame.rowHeight) + 'H' + width + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>'
+  const pkEndRow = pkRows > 0 ? card.rows[pkRows - 1] : undefined;
+  const pkRule = card.detail === 'full' && pkEndRow !== undefined && pkRows < card.rows.length
+    ? rule(pkEndRow.y + pkEndRow.height, ' data-erd-pk-rule=""')
     : '';
   // Header level: the frame keeps the entity name, its identifier and the field
   // count, and paints no row at all (§4.2).
@@ -479,11 +645,15 @@ export function renderErdTable(document: SemanticDocument): string {
   const e = escapeErdXml;
   const entities = Object.values(document.entities).sort((a, b) => a.id < b.id ? -1 : 1);
   const endpoint = (target: string) => { const p = document.ports[target]; return p ? erdText(document.entities[p.owner]!.attributes, 'name') + '.' + p.name : erdText(document.entities[target]?.attributes ?? {}, 'name'); };
-  let html = '<details class="st-diagramErdTable"><summary>Entities, fields and relations</summary><table><caption>Entities and fields</caption><thead><tr><th scope="col">Entity</th><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Key</th><th scope="col">Foreign key</th><th scope="col">Nullable</th></tr></thead><tbody>';
+  const tableHead = (caption: string, columns: string[]) =>
+    '<table><caption>' + caption + '</caption><thead><tr>' + columns.map(label => '<th scope="col">' + label + '</th>').join('') + '</tr></thead><tbody>';
+  let html = '<details class="st-diagramErdTable"><summary>Entities, fields and relations</summary>'
+    + tableHead('Entities and fields', ['Entity', 'Field', 'Type', 'Key', 'Foreign key', 'Nullable']);
   for (const entity of entities)
     for (const field of erdFields(document, entity.id))
       html += '<tr data-erd-table-field="' + e(field.id) + '"><th scope="row">' + e(erdText(entity.attributes, 'name')) + '</th><td>' + e(field.name) + '</td><td>' + e(erdText(field.attributes, 'dataType')) + '</td><td>' + [erdFlag(field, 'pk') ? 'PK' : '', field.attributes.fk ? 'FK' : ''].filter(Boolean).join(' ') + '</td><td>' + e(endpoint(erdText(field.attributes, 'fk'))) + '</td><td>' + (erdFlag(field, 'nullable') ? 'Yes' : 'No') + '</td></tr>';
-  html += '</tbody></table><table><caption>Relations</caption><thead><tr><th scope="col">From</th><th scope="col">Cardinality</th><th scope="col">Role</th><th scope="col">To</th><th scope="col">Cardinality</th><th scope="col">Role</th></tr></thead><tbody>';
+  html += '</tbody></table>'
+    + tableHead('Relations', ['From', 'Cardinality', 'Role', 'To', 'Cardinality', 'Role']);
   for (const relation of Object.values(document.relations).sort((a, b) => a.id < b.id ? -1 : 1))
     html += '<tr data-erd-table-relation="' + e(relation.id) + '">' + ['from', 'to'].map(role => '<td>' + e(endpoint(relation.endpoints.find(end => end.role === role)?.target ?? '')) + '</td><td>' + e(erdText(relation.attributes, role + 'Cardinality')) + '</td><td>' + e(erdText(relation.attributes, role + 'Role') || (role === 'to' ? erdText(relation.attributes, 'label') || erdText(relation.attributes, 'name') : '')) + '</td>').join('') + '</tr>';
   return html + '</tbody></table></details>';

@@ -189,6 +189,21 @@ describe('ERD routing acceptance (L4, DESIGN-r2 §11.2 wide)', () => {
     expect(roomy.count(3)).toBe(3);
   });
 
+  it('keeps the best cost with the same port and pill when a full bucket is revisited', () => {
+    const states = createAlternativeStates(2, 8);
+    const pill = { x: 240, y: 96, width: 64, height: 20 };
+    const first = states.slotOf(7, 0, 1, pill, true);
+    const queued = states.at(7, first)!;
+    queued.best = 100;
+    const other = states.slotOf(7, 0, 2, pill, true);
+    expect(states.slotOf(7, 0, 3, pill, true)).toBe(-1);
+    const cheaper = states.slotOf(7, 0, 1, { ...pill }, true);
+    states.at(7, cheaper)!.best = 75;
+    expect(queued.best).toBe(75);
+    expect(states.at(7, other)!.best).toBe(Infinity);
+    expect(states.at(6, first)).toBeUndefined();
+  });
+
   it('should cap the alternative states of one bucket and drop the overflow', () => {
     const limit = ERD_ROUTE_GEOMETRY.maxAlternativeStates;
     const states = createAlternativeStates(limit);

@@ -1,0 +1,10 @@
+{
+  "commit": "73c9cef21",
+  "note": "Frozen desktop (1440 px) SVG SHA-256 digests from #445 (origin/main) for permanent ERD fixtures.",
+  "targetWidth": 1440,
+  "digests": {
+    "erd-core-4": "877448110c0d909256cfd0b1ddc07bad3ce23cdcba281ca52b3e6f99515ae628",
+    "erd-hub-12": "d01d1ffecdb5cad2796f2e6418672a85852907a92b94e3cc4787876141e03f9d",
+    "engram:engram-spec@1": "1deee89008545a4a04ad1e5012c5d2e1c5d63a4d6dd8f6ff79ceb31ede784f87"
+  }
+}

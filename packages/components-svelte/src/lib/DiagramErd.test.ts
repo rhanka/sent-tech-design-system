@@ -81,6 +81,41 @@ describe('ERD Svelte host, phone panels (DESIGN-r2 §9)', () => {
       // strip. Derived from the fixture, not read back from the plan.
       expect(root.querySelectorAll('[data-scene-kind="erd"]')).toHaveLength(phoneCards(scene));
     });
+
+  for (const width of [320, 360, 390, 412, 430, 480, 560, 631])
+    it('should mark narrow phone target, keep portrait frame, restack in one column, and avoid bare ellipsis at ' + width + ' px (L6)', async () => {
+      const data = convertEngramErdScene(scene);
+      const mounted = render(DiagramSceneFigure, { ...data, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, targetWidth: width, title: scene.id });
+      await tick();
+      const figure = mounted.container.querySelector('figure.st-diagramSceneFigure')!;
+      expect(figure.getAttribute('data-layout-target')).toBe('narrow');
+      const viewport = figure.querySelector<HTMLElement>('.st-diagramSceneFigure-viewport')!;
+      expect(Number.parseFloat(viewport.style.aspectRatio)).toBeCloseTo(9 / 16, 4);
+      expect(Number(figure.getAttribute('data-zoom'))).toBe(1);
+      const cards = [...figure.querySelectorAll<HTMLElement>('[data-scene-kind="erd"]')];
+      expect(new Set(cards.map(card => card.style.left)).size).toBe(1);
+      const types = [...figure.querySelectorAll('[data-erd-type]')];
+      expect(new Set(types.map(type => type.getAttribute('font-size')))).toEqual(new Set(['12px']));
+      const names = [...figure.querySelectorAll('[data-erd-name]')];
+      expect(names.some(node => node.textContent === '…')).toBe(false);
+      // Wrapped camelCase fields paint multiple text lines at >= 11 px.
+      const multiLine = [...figure.querySelectorAll('[data-erd-field]')].filter(field => field.querySelectorAll('[data-erd-name]').length > 1);
+      expect(multiLine.length).toBeGreaterThan(0);
+      for (const nameEl of names) {
+        const raw = nameEl.getAttribute('font-size') ?? '18px';
+        const match = raw.match(/([0-9.]+)px/);
+        const size = Number.parseFloat(match?.[1] ?? raw);
+        expect(size).toBeGreaterThanOrEqual(11);
+      }
+    });
+
+  it('should leave desktop 1440 free of narrow layout target', async () => {
+    const data = convertEngramErdScene(scene);
+    const mounted = render(DiagramSceneFigure, { ...data, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, targetWidth: 1440, title: scene.id });
+    await tick();
+    const figure = mounted.container.querySelector('figure.st-diagramSceneFigure')!;
+    expect(figure.getAttribute('data-layout-target')).toBeNull();
+  });
 });
 
 describe('ERD Svelte host, planned pills (DESIGN-r2 §8.1)', () => {

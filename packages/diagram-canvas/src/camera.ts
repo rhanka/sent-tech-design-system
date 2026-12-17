@@ -57,6 +57,8 @@ export interface CameraFitInput {
   readonly portrait?: boolean;
   /** Preserve the architecture reading scale even inside a bounded phone window. */
   readonly architecture?: boolean;
+  /** Use the 9:16 portrait fit box aspect without forcing widthFit zoom (e.g. ERD phone stack). */
+  readonly narrowFrame?: boolean;
   /** `window.innerHeight`, CSS px. */
   readonly windowHeight: number;
   /**
@@ -157,7 +159,7 @@ export function cameraFit(input: CameraFitInput): CameraFit {
   const hasExplicitHeight = input.viewHeight !== undefined && Number.isFinite(input.viewHeight) && input.viewHeight >= 0;
   const frame = hasExplicitHeight
     ? { width: input.viewWidth, height: input.viewHeight! }
-    : fitBox(input.viewWidth, input.windowHeight, input.fitToWindow ?? false, input.portrait ? NARROW_FIT_ASPECT : FIT_ASPECT);
+    : fitBox(input.viewWidth, input.windowHeight, input.fitToWindow ?? false, input.portrait || input.narrowFrame ? NARROW_FIT_ASPECT : FIT_ASPECT);
   // Hosts add the scrollbar back to the outer height; fit and placement use
   // only the drawable area, keeping the combined height inside the fit box.
   const box = { width: frame.width, height: Math.max(0, frame.height - (input.scrollbarHeight ?? 0)) };
