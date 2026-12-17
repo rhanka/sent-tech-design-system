@@ -4,7 +4,13 @@
 
 * For mixed weights, use **equal heads per stroke weight** (recommended, H-3 in #434) or one absolute head size for both 3.5 and 5. The second option loses proportionality. Normal links use 14.8 × 12.4 world units. All zooms preserve the ratio.
 * When a phone cannot fit two complete cards, keep **two per row with scrolling inside the figure** (recommended, 30 November) or reflow to one. Two 460-wide cards and a 96 gap need 457.2 CSS px at 0.45 even before padding. Changing their shape was rejected on 16 December. The floor also resolves the 1.05 vs 1.25 phone question at normal fit (1.575 px).
-* For a link too short for a readable label, **wrap and slide it along the route** (recommended), or allow extra whitespace between leaf cards. Neither choice may enlarge a zone gutter. The 16 December instruction and S375 supersede the widening proposal in D9711 and #440.
+* For a link too short for a readable label, **wrap and slide it along the route** (recommended), or allow extra whitespace between leaf cards. Neither choice may enlarge a zone gutter. When even wrapping cannot clear a card, keep the complete text on a short leader (recommended for relation lists) or show only the count and disclose the list on demand. The five reference inputs require every pill on its own line. The 16 December instruction and S375 supersede the widening proposal in D9711 and #440.
+
+* For a straight link sharing a busy face at one end, **allow both ends to use the same offset** (recommended) or add two bends to enter the other card exactly at its centre. The first option keeps the line straight.
+
+## Current result
+
+The [evidence table](TRACE.md) records 25 requirements met on main and 48 on this branch. Rows 06, 13 and 41 remain partial across all inputs. The five reference scenes have 152 on-line labels per theme. Additional authored examples include an oversized label and folded lists that need callouts. Exact centre arrivals rose from 105 to 113 of 178 endpoints. Other arrivals use distinct tracks or an aligned offset. Live automatic legends collapse to an icon. Authored keys retain their positions. Rows 47–53 have separate acceptance milestones. See [all 20 layouts](README.md) for the measured change. This review does not grant release approval.
 
 ## Reading the evidence
 
