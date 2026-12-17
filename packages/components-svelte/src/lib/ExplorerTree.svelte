@@ -147,6 +147,10 @@
     const entityId = find(nodes)?.entityId;
     if (entityId !== undefined) onSelect?.(entityId);
   }
+
+  function handleQueryInput(event: Event) {
+    if (event.currentTarget instanceof HTMLInputElement) onQueryChange?.(event.currentTarget.value);
+  }
 </script>
 
 <div class={["st-explorerTree", className].filter(Boolean).join(" ")} role="navigation" aria-label={t.tree}>
@@ -157,7 +161,7 @@
       size="sm"
       fluid
       bind:value={query}
-      oninput={(event) => onQueryChange?.((event.currentTarget as HTMLInputElement).value)}
+      oninput={handleQueryInput}
     />
   </div>
 

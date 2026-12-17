@@ -129,6 +129,9 @@ describe("EntityCard — DOM twin (design §1.C)", () => {
     expect(geometry.padding).toBe(ENTITY_CARD_GEOMETRY.padding);
     expect(geometry.indentStep).toBe(ENTITY_CARD_INDENT_STEP);
     expect(geometry.keyWidth).toBe(measured.keyWidth);
+    expect(geometry.fontSize).toBe(ENTITY_CARD_GEOMETRY.fontSize);
+    expect(geometry.titleFontSize).toBe(measured.header.titleFontSize);
+    expect(geometry.kindWidth).toBe(measured.header.kindWidth);
     // …and `header + rows × pitch` reproduces `model.height` exactly, which is
     // what a figure positioning this card from the model relies on. A subtype
     // paints one DOM row per lattice row, so counting them is enough.
@@ -270,6 +273,16 @@ describe("EntityCard — DOM twin (design §1.C)", () => {
 });
 
 describe("EntityCard — hover wiring (design §1.C/§1.E)", () => {
+  it("rejects an identifier from a custom hoverFor", async () => {
+    const { container } = render(EntityCard, {
+      props: { model: model(), variant: "lineage", occurrence: "occ-1", hoverFor: () => described("entity:abc123") }
+    });
+    pointer(container.querySelector("[data-entity-card]") as HTMLElement, "pointerover");
+    await tick();
+    await tick();
+    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+  });
+
   it("should call hoverFor lazily on first hover, and cache it per occurrence", async () => {
     const hoverFor = vi.fn(() => described("Order history"));
     const measured = model();

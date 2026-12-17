@@ -81,6 +81,18 @@ const card = (container: HTMLElement): HTMLElement | null =>
   container.querySelector('[role="tooltip"]') as HTMLElement | null;
 
 describe("HoverCard — DS-2 mechanics", () => {
+  it.each([
+    { title: "entity:abc123" },
+    { properties: [{ label: "Key", value: "01ARZ3NDEKTSV4RRFFQ69G5FAV" }] },
+    { excerpt: "y".repeat(4000) }
+  ])("rejects invalid direct payload %# without linking a tooltip", async (invalid) => {
+    const { container } = render(HoverCard, { props: { payload: { ...payload, ...invalid }, children: trigger } });
+    const button = container.querySelector("button")!;
+    await fireEvent.focusIn(button);
+    expect(card(container)).toBeNull();
+    expect(button.hasAttribute("aria-describedby")).toBe(false);
+  });
+
   it("should open on pointer hover and close once the pointer has left for good", async () => {
     await withTimers(async () => {
       const { container } = render(HoverCard, { props: { payload, children: trigger } });

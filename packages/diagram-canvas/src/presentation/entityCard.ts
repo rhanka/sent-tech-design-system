@@ -24,7 +24,7 @@
  * `<title>` so a cut is never silent.
  */
 import type { LineMeasurer } from '../layout/measure.js';
-import { ellipsizeErdText, erdTextWidth, escapeErdXml } from './erd.js';
+import { ellipsizeErdText, erdTextWidth, escapeErdXml, fitErdTitle } from './erd.js';
 import { ONTOLOGY_CARD_GEOMETRY } from './ontologySpacing.generated.js';
 
 /**
@@ -94,6 +94,13 @@ export interface EntityCardModel {
   readonly width: number;
   readonly height: number;
   readonly headerHeight: number;
+  /** Fitted display lines. The full labels above remain available to assistive technology. */
+  readonly header: {
+    readonly title: string;
+    readonly titleFontSize: number;
+    readonly kind: string;
+    readonly kindWidth: number;
+  };
   /**
    * Reserved key gutter, measured on the widest badge the visible rows carry.
    * Both paints put a badge at the row's indent and the name after this
@@ -198,10 +205,22 @@ export function entityCardFullRowCount(rows: readonly EntityCardInputRow[]): num
 
 const badgeText = (badges: readonly EntityCardBadge[]): string => badges.join('/');
 
-const badgeWidth = (text: string, measure?: LineMeasurer): number =>
-  measure === undefined
-    ? Array.from(text).length * ENTITY_CARD_GEOMETRY.fontSize * 0.6
-    : erdTextWidth(text, measure);
+/** Reserve the trailing fold control, then fit both labels in the space left. */
+function measureHeader(input: EntityCardInput, inner: number, measure?: LineMeasurer): EntityCardModel['header'] {
+  const { titleFontSize, badgeGap, fontSize } = ENTITY_CARD_GEOMETRY;
+  const available = inner - titleFontSize - badgeGap;
+  const kindBudget = Math.max(0, (available - badgeGap) / 2);
+  const kind = kindBudget < fontSize ? '' : ellipsizeErdText(input.kindLabel ?? '', kindBudget, measure).line;
+  const kindWidth = kind ? erdTextWidth(kind, measure) : 0;
+  const titleBudget = available - (kind ? kindWidth + badgeGap : 0);
+  const title = fitErdTitle(input.title, titleBudget, measure);
+  // fitErdTitle keeps a minimum prefix for ERD frames. Narrower hosts may
+  // have less room than that prefix, even at body size.
+  const line = erdTextWidth(title.line, measure, title.fontSize) <= titleBudget
+    ? title.line
+    : titleBudget >= fontSize ? '…' : '';
+  return { title: line, titleFontSize: title.fontSize, kind, kindWidth };
+}
 
 /**
  * Measures one card.
@@ -231,24 +250,21 @@ export function measureEntityCard(
         : flat.slice(0, Math.max(0, cap - 1));
   const hiddenByWindow = input.collapsed === true ? flat.length : flat.length - windowed.length;
 
-  const badges = windowed
-    .map((row) => (isSubtype(row) || 'rows' in row ? '' : badgeText(row.badges ?? [])))
-    .reduce((a, b) => (b.length > a.length ? b : a), '');
-  const keyWidth =
-    badges === ''
-      ? 0
-      : Math.min(ENTITY_CARD_GEOMETRY.badgeGap * 7, badgeWidth(badges, measure) + ENTITY_CARD_GEOMETRY.badgeGap);
-
-  const types = windowed.map((row) =>
-    isSubtype(row) || 'rows' in row ? '' : (row.type ?? '')
-  );
-  const widestType = types.reduce((a, b) => (erdTextWidth(b, measure) > erdTextWidth(a, measure) ? b : a), '');
+  // Group children are already flat. Subtype children stay in their box,
+  // but participate in the same two column measurements as outer fields.
+  let keyWidth = 0;
+  let widestType = 0;
+  for (const row of windowed) {
+    const fields = isSubtype(row) ? row.rows : 'rows' in row ? [] : [row];
+    for (const field of fields) {
+      const badge = badgeText(field.badges ?? []);
+      if (badge) keyWidth = Math.max(keyWidth, erdTextWidth(badge, measure) + ENTITY_CARD_GEOMETRY.badgeGap);
+      if (field.type) widestType = Math.max(widestType, erdTextWidth(field.type, measure));
+    }
+  }
   // §1.C: the type column collapses when every visible row has no type, instead
   // of painting a column of placeholders.
-  let typeWidth =
-    widestType === ''
-      ? 0
-      : Math.min(ENTITY_CARD_GEOMETRY.padding * 14, erdTextWidth(widestType, measure), Math.round(inner * 0.38));
+  let typeWidth = Math.min(ENTITY_CARD_GEOMETRY.padding * 14, widestType, Math.round(inner * 0.38));
   const nameWidthFor = (indent: number): number =>
     inner - keyWidth - indent * ENTITY_CARD_INDENT_STEP - (typeWidth > 0 ? typeWidth + ENTITY_CARD_GEOMETRY.badgeGap : 0);
   if (typeWidth > 0 && nameWidthFor(0) < 48) typeWidth = Math.max(0, typeWidth - (48 - nameWidthFor(0)));
@@ -265,7 +281,7 @@ export function measureEntityCard(
           (child): EntityCardRow => ({
             kind: 'attribute',
             id: child.id,
-            name: [ellipsizeErdText(child.name, Math.max(16, nameWidthFor(indent + 1)), measure).line],
+            name: [ellipsizeErdText(child.name, Math.max(16, nameWidthFor(rowIndent(child) || indent + 1) - ENTITY_CARD_GEOMETRY.badgeGap), measure).line],
             fullName: child.name,
             ...(child.type === undefined || typeWidth === 0
               ? {}
@@ -314,6 +330,7 @@ export function measureEntityCard(
     width,
     height,
     headerHeight,
+    header: measureHeader(input, inner, measure),
     keyWidth,
     rows,
     hiddenRowCount: hiddenByWindow,
@@ -328,8 +345,6 @@ interface EntityCardPaint {
   readonly border: string;
   readonly accent: string;
   readonly fontFamily: string;
-  readonly fontSize: string;
-  readonly titleFontSize: string;
   readonly strokeWidth: string;
   readonly radius: string;
 }
@@ -349,8 +364,6 @@ const PAINTS: Readonly<Record<EntityCardVariant, EntityCardPaint>> = {
     border: 'var(--st-semantic-border-strong, #64748b)',
     accent: 'var(--st-semantic-border-strong, #64748b)',
     fontFamily: 'var(--st-component-diagramErd-fontFamily, var(--st-font-sans, Inter, system-ui, sans-serif))',
-    fontSize: 'var(--st-component-diagramErd-fontSize, 18px)',
-    titleFontSize: 'var(--st-component-diagramErd-titleFontSize, 24px)',
     strokeWidth: 'var(--st-component-diagramErd-strokeWidth, 1.5)',
     radius: 'var(--st-component-diagramErd-radius, 0px)'
   },
@@ -361,8 +374,6 @@ const PAINTS: Readonly<Record<EntityCardVariant, EntityCardPaint>> = {
     border: 'var(--st-semantic-border-strong, #64748b)',
     accent: 'var(--st-semantic-border-strong, #64748b)',
     fontFamily: 'var(--st-component-diagramErd-fontFamily, var(--st-font-sans, Inter, system-ui, sans-serif))',
-    fontSize: 'var(--st-component-diagramErd-fontSize, 18px)',
-    titleFontSize: 'var(--st-component-diagramErd-titleFontSize, 24px)',
     strokeWidth: 'var(--st-component-diagramErd-strokeWidth, 1.5)',
     radius: 'var(--st-component-diagramErd-radius, 0px)'
   },
@@ -373,8 +384,6 @@ const PAINTS: Readonly<Record<EntityCardVariant, EntityCardPaint>> = {
     border: 'var(--st-semantic-border-subtle, #cbd5e1)',
     accent: 'var(--st-semantic-action-primary, #2563eb)',
     fontFamily: 'var(--st-component-diagramCard-fontFamily, var(--st-font-sans, Inter, system-ui, sans-serif))',
-    fontSize: 'var(--st-component-diagramCard-bodyFontSize, 18px)',
-    titleFontSize: 'var(--st-component-diagramCard-titleFontSize, 24px)',
     strokeWidth: 'var(--st-component-diagramCard-borderWidth, 2px)',
     radius: 'var(--st-component-diagramCard-radius, 0px)'
   }
@@ -409,28 +418,29 @@ export function renderEntityCardSvg(
   const surface = `<rect data-entity-card-surface="" width="${model.width}" height="${model.height}" rx="${paint.radius}" fill="${paint.paper}" stroke="${paint.border}" stroke-width="${paint.strokeWidth}"/>`;
   const band = `<rect data-entity-card-header-band="" width="${width}" height="${model.headerHeight}" fill="${paint.subtle}"/>`;
   const headerRule = `<path data-entity-card-header-rule="" d="M0 ${model.headerHeight}H${width}" stroke="${paint.border}" stroke-width="${paint.strokeWidth}"/>`;
-  const titleBaseline = Math.round(model.headerHeight / 2 + t.titleFontSize * 0.4);
+  const baseline = (size: number) => Math.round(model.headerHeight / 2 + size * 0.4);
+  const foldEnd = model.width - inset - t.padding;
   const head =
     headerRule +
     text(
-      model.title,
+      model.header.title,
       t.padding,
-      titleBaseline,
-      ` data-entity-card-title="" font-size="${paint.titleFontSize}"`
+      baseline(model.header.titleFontSize),
+      ` data-entity-card-title="" font-size="${model.header.titleFontSize}"`
     ) +
-    (model.kindLabel === undefined
+    (model.header.kind === ''
       ? ''
       : text(
-          model.kindLabel,
-          model.width - inset - t.padding,
-          titleBaseline,
-          ` data-entity-card-kind="" font-size="${paint.fontSize}" text-anchor="end"`
+          model.header.kind,
+          foldEnd - t.titleFontSize - t.badgeGap,
+          baseline(t.fontSize),
+          ` data-entity-card-kind="" font-size="${t.fontSize}" text-anchor="end"`
         )) +
     text(
       model.collapsed ? '+' : '−',
-      model.width - inset - t.padding - (model.kindLabel === undefined ? 0 : t.badgeGap * 4),
-      titleBaseline,
-      ` data-entity-card-fold="" font-size="${paint.titleFontSize}" text-anchor="end"`
+      foldEnd,
+      baseline(t.titleFontSize),
+      ` data-entity-card-fold="" font-size="${t.titleFontSize}" text-anchor="end"`
     );
 
   let rows = '';
@@ -525,7 +535,7 @@ export function renderEntityCardSvg(
   ].join(' · ');
 
   return (
-    `<g data-entity-card="" class="st-entityCard" data-entity-card-variant="${variant}" data-entity-card-width="${model.width}" data-entity-card-height="${model.height}" data-entity-card-collapsed="${model.collapsed}" font-family="${paint.fontFamily}" font-size="${paint.fontSize}" fill="${paint.ink}">` +
+    `<g data-entity-card="" class="st-entityCard" data-entity-card-variant="${variant}" data-entity-card-width="${model.width}" data-entity-card-height="${model.height}" data-entity-card-collapsed="${model.collapsed}" font-family="${paint.fontFamily}" font-size="${t.fontSize}" fill="${paint.ink}">` +
     `<title>${escapeErdXml(fullText)}</title>` +
     surface +
     body +

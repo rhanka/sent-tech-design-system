@@ -3,6 +3,12 @@
 exports[`entity card measure (design §1.C) > should measure AND paint a collapsed card at its header height, with no row at all 1`] = `
 {
   "collapsed": true,
+  "header": {
+    "kind": "",
+    "kindWidth": 0,
+    "title": "Order history",
+    "titleFontSize": 24,
+  },
   "headerHeight": 36,
   "height": 36,
   "hiddenRowCount": 2,
@@ -16,10 +22,16 @@ exports[`entity card measure (design §1.C) > should measure AND paint a collaps
 exports[`entity card measure (design §1.C) > should measure a 44-row entity FULLY — the painter has no row cap 1`] = `
 {
   "collapsed": false,
+  "header": {
+    "kind": "",
+    "kindWidth": 0,
+    "title": "Order history",
+    "titleFontSize": 24,
+  },
   "headerHeight": 36,
   "height": 1092,
   "hiddenRowCount": 0,
-  "keyWidth": 56,
+  "keyWidth": 62.35736,
   "rows": [
     {
       "badges": [
@@ -698,4 +710,4 @@ exports[`entity card measure (design §1.C) > should measure a 44-row entity FUL
 }
 `;
 
-exports[`entity card painter (design §1.C) > should start an unbadged name after the same key column, so names stay in one column 1`] = `"<g data-entity-card="" class="st-entityCard" data-entity-card-variant="erd-crowsfoot" data-entity-card-width="448" data-entity-card-height="84" data-entity-card-collapsed="false" font-family="var(--st-component-diagramErd-fontFamily, var(--st-font-sans, Inter, system-ui, sans-serif))" font-size="var(--st-component-diagramErd-fontSize, 18px)" fill="var(--st-semantic-text-primary, #172033)"><title>Order history · order_id reference · customer_note text</title><rect data-entity-card-surface="" width="448" height="84" rx="var(--st-component-diagramErd-radius, 0px)" fill="var(--st-semantic-surface-default, #ffffff)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="var(--st-component-diagramErd-strokeWidth, 1.5)"/><g data-entity-card-body="" transform="translate(0.75 0.75)"><rect data-entity-card-header-band="" width="447.25" height="36" fill="var(--st-semantic-surface-subtle, #f8fafc)"/><path data-entity-card-header-rule="" d="M0 36H447.25" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="var(--st-component-diagramErd-strokeWidth, 1.5)"/><text x="12" y="28" data-entity-card-title="" font-size="var(--st-component-diagramErd-titleFontSize, 24px)">Order history</text><text x="435.25" y="28" data-entity-card-fold="" font-size="var(--st-component-diagramErd-titleFontSize, 24px)" text-anchor="end">−</text><g data-entity-card-row="attribute" data-row-id="field-1" data-row-indent="0"><text x="12" y="53" data-entity-card-badges="">PK</text><text x="42.71678" y="53" data-entity-card-name="">order_id</text><text x="435.25" y="53" data-entity-card-type="" text-anchor="end">reference</text></g><rect data-entity-card-zebra="" y="60" width="447.25" height="24" fill="var(--st-semantic-surface-subtle, #f8fafc)"/><path d="M0 60H447.25" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="var(--st-component-diagramErd-strokeWidth, 1.5)"/><g data-entity-card-row="attribute" data-row-id="field-2" data-row-indent="0"><text x="42.71678" y="77" data-entity-card-name="">customer_note</text><text x="435.25" y="77" data-entity-card-type="" text-anchor="end">text</text></g></g><rect data-entity-card-accent="" width="8" height="84" fill="var(--st-semantic-border-strong, #64748b)"/></g>"`;
+exports[`entity card painter (design §1.C) > should start an unbadged name after the same key column, so names stay in one column 1`] = `"<g data-entity-card="" class="st-entityCard" data-entity-card-variant="erd-crowsfoot" data-entity-card-width="448" data-entity-card-height="84" data-entity-card-collapsed="false" font-family="var(--st-component-diagramErd-fontFamily, var(--st-font-sans, Inter, system-ui, sans-serif))" font-size="18" fill="var(--st-semantic-text-primary, #172033)"><title>Order history · order_id reference · customer_note text</title><rect data-entity-card-surface="" width="448" height="84" rx="var(--st-component-diagramErd-radius, 0px)" fill="var(--st-semantic-surface-default, #ffffff)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="var(--st-component-diagramErd-strokeWidth, 1.5)"/><g data-entity-card-body="" transform="translate(0.75 0.75)"><rect data-entity-card-header-band="" width="447.25" height="36" fill="var(--st-semantic-surface-subtle, #f8fafc)"/><path data-entity-card-header-rule="" d="M0 36H447.25" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="var(--st-component-diagramErd-strokeWidth, 1.5)"/><text x="12" y="28" data-entity-card-title="" font-size="24">Order history</text><text x="435.25" y="28" data-entity-card-fold="" font-size="24" text-anchor="end">−</text><g data-entity-card-row="attribute" data-row-id="field-1" data-row-indent="0"><text x="12" y="53" data-entity-card-badges="">PK</text><text x="42.71678" y="53" data-entity-card-name="">order_id</text><text x="435.25" y="53" data-entity-card-type="" text-anchor="end">reference</text></g><rect data-entity-card-zebra="" y="60" width="447.25" height="24" fill="var(--st-semantic-surface-subtle, #f8fafc)"/><path d="M0 60H447.25" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="var(--st-component-diagramErd-strokeWidth, 1.5)"/><g data-entity-card-row="attribute" data-row-id="field-2" data-row-indent="0"><text x="42.71678" y="77" data-entity-card-name="">customer_note</text><text x="435.25" y="77" data-entity-card-type="" text-anchor="end">text</text></g></g><rect data-entity-card-accent="" width="8" height="84" fill="var(--st-semantic-border-strong, #64748b)"/></g>"`;

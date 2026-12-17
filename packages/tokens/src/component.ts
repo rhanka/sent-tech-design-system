@@ -15,7 +15,7 @@ interface SemanticInput {
     secondary: string;
     muted: string;
     inverse: string;
-    inverseSecondary: string;
+    inverseSecondary?: string;
     link: string;
   };
   action: { primary: string; primaryText: string; secondary: string; secondaryText: string; primaryHover?: string; secondaryHover?: string };
@@ -1649,8 +1649,8 @@ export function createComponent(semantic: SemanticInput, foundation: FoundationI
     // DS-3's property labels and provenance line would paint ~2.4:1.
     hoverCard: {
       maxWidth: "22rem",
-      secondaryText: semantic.text.inverseSecondary,
-      provenanceText: semantic.text.inverseSecondary
+      secondaryText: semantic.text.inverseSecondary ?? semantic.text.inverse,
+      provenanceText: semantic.text.inverseSecondary ?? semantic.text.inverse
     },
     toast: {
       background: semantic.surface.raised,
