@@ -26,6 +26,10 @@ Sent Tech Design System publishes twenty-six public npm packages from this priva
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Ontology Explorer M2
+
+Publish `diagram-core-v0.21.0` before `diagram-canvas-v0.32.0`, then release Elements under its next unused version. The Elements `./explorer-static` entry imports `convertOntologyExplorer`, `joinExplorerGaps` and `ONTOLOGY_EXPLORER_SHA256` from Core. Published Core 0.20.0 lacks these exports.
+
 ### Svelte dist as JavaScript, with per-component deep imports
 
 Patch bump of `@sentropic/design-system-svelte` (`0.73.0` → the next patch, `0.73.2`, tag `svelte-v0.73.2`), fixing the two packaging defects a consumer (plume-sillage) reported against the published `0.73.0`: the `dist/*.svelte` files shipped `<script lang="ts">` with annotations (an esbuild-based build failed on the first one, `Expected ")" but found "?"` at `Accordion.svelte:44`), and the exports map refused per-component deep imports (`Missing "./dist/Button.svelte" specifier`). `0.73.1` is **not** this release: hotfix #441 owns that number, which is why this branch bumps no version and `packages/components-svelte/package.json` still reads `0.73.0` — the bump to `0.73.2` happens on the tag commit, after #441 has published. The fix itself is the package's `build` script (`scripts/package-dist.mjs`, which runs `svelte-package` with `SENTROPIC_SVELTE_PACKAGE=1` and strips the script TypeScript, its `lang="ts"` attribute and the typed snippet signatures while keeping the `.d.ts` emission), the `"./*.svelte"` exports entry, and the new `test:dist` gate. No other package is republished and no pin moves: `apps/docs`, `packages/artifact-shell` and `packages/elements` keep their exact `0.73.0` pins until their next bump, which picks `0.73.2` up by moving the pin — publishing `0.73.0` again would only answer `EPUBLISHCONFLICT`.
@@ -38,7 +42,7 @@ Minor bump of `@sentropic/diagram-canvas` (`0.31.0` → `0.32.0`, tag `diagram-c
 
 Publish order after merge (each waiting for the previous `post-publish-check` to turn green; `scripts/verify-deps-published.mjs` fails closed on unpublished pins where the workflow carries it, so the order below is mandatory):
 
-1. `diagram-canvas-v0.32.0` (`diagram-canvas-publish.yml`; its `verify-deps-published` step requires `@sentropic/diagram-core@0.20.0`, already on npm)
+1. `diagram-canvas-v0.32.0` (`diagram-canvas-publish.yml`; its `verify-deps-published` step requires `@sentropic/diagram-core@0.21.0` for Ontology Explorer M2)
 2. `@sentropic/design-system-svelte` at its next version bump and tag (the consumer whose entry re-exports `occurrenceRef`; `svelte-publish.yml` fails closed until canvas `0.32.0` is on npm)
 3. The remaining pinning consumers, each at its own next version bump and tag (`vue`, `diagram-codecs`); `elements` joins this step only when its version is bumped past `0.22.0` — `elements-publish.yml` has no `verify-deps-published` step, so nothing fails closed there, but publishing `0.22.0` again would only answer `EPUBLISHCONFLICT`
 
