@@ -393,6 +393,57 @@ try {
     }
     await p.close();
   }
+  const measured = prepareExplorer(coverageExample.document,{...coverageExample.options,format:"m3"});
+  const m3Page = await browser.newPage({viewport:{width:1440,height:900},javaScriptEnabled:false});
+  await m3Page.setContent(measured.render().html);
+  // Sweep measured rows so the expanded case does not compare every pair.
+  function textOverlaps(texts) {
+    const rows = texts.map(t => ({box:t.getBBox(),text:t.textContent})).sort((a,b)=>a.box.y-b.box.y);
+    const collisions = [];
+    for (const [i,{box:a,text}] of rows.entries()) {
+      for (let j=i+1;j<rows.length && rows[j].box.y<a.y+a.height;j++) {
+        const b = rows[j].box;
+        if (a.x<b.x+b.width && b.x<a.x+a.width && a.y<b.y+b.height)
+          collisions.push([text,rows[j].text]);
+      }
+    }
+    return collisions;
+  }
+  assert.equal(await m3Page.locator("svg [data-entity-card]").count(),3);
+  assert.deepEqual(await m3Page.locator(".port svg text").evaluateAll(textOverlaps),[]);
+
+  const optional = structuredClone(example);
+  optional.lineage.lanes[1].optional = true;
+  // A fresh document clears the preceding export's style hash policy.
+  await m3Page.goto("about:blank");
+  await m3Page.setContent(prepareExplorer(optional).render().html);
+  const toggle = m3Page.getByRole("checkbox",{name:"Show Level 2"});
+  for (const shown of [false,true,false]) {
+    await toggle.setChecked(shown);
+    for (const media of ["screen","print"]) {
+      await m3Page.emulateMedia({media});
+      const state = shown ? "extra" : "base";
+      for (const parent of [".port",".ledger",".ledger > ol > li:first-child"]) {
+        assert.deepEqual(await m3Page.locator(parent+" > :is(.base,.extra):visible").evaluateAll(
+          nodes => nodes.map(n => n.className)),[state]);
+      }
+      assert.equal(await m3Page.locator(".port svg:visible").getByText("Item B",{exact:true}).count(),Number(shown));
+    }
+    await m3Page.emulateMedia({media:"screen"});
+  }
+
+  const expanded = structuredClone(example);
+  const fields = expanded.entities[2].attributes.slice(0,12);
+  for (let i=0;i<824;i++) expanded.entities.push({
+    id:"extra"+i,label:"Reading "+i,laneId:"l"+(1+i%3),attributes:fields,
+  });
+  await m3Page.goto("about:blank");
+  await m3Page.setContent(prepareExplorer(expanded,{format:"m3"}).svg);
+  const runs = m3Page.locator("svg text");
+  assert(await runs.count() >= 824*25);
+  assert.deepEqual(await runs.evaluateAll(textOverlaps),[]);
+  await m3Page.close();
+
   const covered = prepareExplorer(coverageExample.document,coverageExample.options).render("preview");
   for (const width of [320,390,1440]) {
     const page = await browser.newPage({viewport:{width,height:844},reducedMotion:"reduce"});

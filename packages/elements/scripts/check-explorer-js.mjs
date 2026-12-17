@@ -113,6 +113,16 @@ function overlap(prepareExplorer) {
     return [plan.geometry,plan.svg,plan.render("control").svg];
   });
 }
+function lineageStreams(prepareExplorer) {
+  const plan = prepareExplorer(document,{format:"m3",gaps});
+  const {geometry,paintBytes,hitBytes,svg,frameSvg} = plan.figure;
+  return [geometry,paintBytes,hitBytes,svg,frameSvg];
+}
+if (process.argv[2] === "--lineage-streams") {
+  const { prepareExplorer } = await import(process.argv[3]);
+  writeFileSync(1, JSON.stringify(lineageStreams(prepareExplorer)));
+  process.exit(0);
+}
 if (process.argv[2] === "--overlap") {
   const { prepareExplorer } = await import(process.argv[3]);
   writeFileSync(1, JSON.stringify(overlap(prepareExplorer)));
@@ -153,6 +163,29 @@ async function verify(dir) {
       "f662412fe9af14d90d2d0333d8d3b5ab00dcd595f56afbe16ae24f47cf5cd4bf"
     ]
   ]);
+  const independent = () => execFileSync(process.execPath,[fileURLToPath(import.meta.url),
+    "--lineage-streams",pathToFileURL(join(dist,"index.js")).href]);
+  const streams = lineageStreams(prepareExplorer);
+  const fresh = independent();
+  assert(fresh.equals(independent()));
+  assert.equal(fresh.toString(),JSON.stringify(streams));
+  assert.deepEqual(streams.map(sha),[
+    "f93bb85e3485b6d2ccdca09ef59fa9106bad159cf394c8708b8278c61d86813b",
+    "367952b7d0b4db7cd18bc51562e37f3bec0227afaf8c0fa8696e8c2abf3d9d90",
+    "9d743cb70c41cf161253f7630ddb37e9752191dff0c4029c7a01c61f3f034b16",
+    "0413a430e5e1ed566f7e841600454416fa30aac77830ffbd2592e6574a865276",
+    "bc152c70cdd2f3f1b4ea5f03a7f226838264dd1c28680131b921d5b44cbdad96",
+  ]);
+  const m3 = prepareExplorer(document,{format:"m3",gaps});
+  assert.deepEqual(prepareExplorer(reverse(document),{format:"m3",gaps}).manifest,m3.manifest);
+  for (const mode of ["static","control","preview"]) {
+    const output = m3.render(mode);
+    checkHTML(output.html,mode,"lineage-"+mode);
+    assert(output.html.includes(output.svg));
+    assert.equal(output.svg,streams[mode==="static" ? 3 : 4]);
+    limit(Buffer.byteLength(output.html),"html");
+    limit(Buffer.byteLength(output.css),"css");
+  }
   const plan = prepareExplorer(document,{gaps,operator:true});
   const sample = await import("./explorer-companion.mjs");
   const covered = prepareExplorer(sample.document,sample.options);

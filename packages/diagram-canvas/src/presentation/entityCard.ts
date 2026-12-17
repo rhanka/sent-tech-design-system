@@ -403,6 +403,8 @@ const PAINTS: Readonly<Record<EntityCardVariant, EntityCardPaint>> = {
   }
 };
 
+export const lineageCardPaint = PAINTS.lineage;
+
 export interface EntityCardPaintOptions {
   /** Omit decorative controls on a read-only export. */
   readonly static?: boolean;

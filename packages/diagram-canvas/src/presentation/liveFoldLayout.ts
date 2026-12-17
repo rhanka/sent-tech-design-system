@@ -1,4 +1,4 @@
-import { m3ProfileRegistry, shippedExecutorBindings } from "@sentropic/diagram-core";
+import { isWorkerDefault } from "@sentropic/diagram-core";
 import { isNarrowLayoutWidth, type LayoutResult } from "../layout/types.js";
 import { layoutPlanSnapshot, type LayoutPlanSnapshot } from "../layout/cache.js";
 import type { LineMeasurer, MeasureRequest } from "../layout/measure.js";
@@ -28,13 +28,13 @@ function workerScene(input: SceneLayoutInput): WorkerScene {
   return {
     ...scene,
     plans: layoutPlanSnapshot(cache),
-    ...(registry === m3ProfileRegistry ? {} : {
+    ...(isWorkerDefault(registry) ? {} : {
       profiles: [...new Set([...registry.list(), ...input.document.profileRefs])].flatMap(id => {
         const profile = registry.get(id);
         return profile === undefined ? [] : [profile];
       }),
     }),
-    ...(bindings === undefined ? {} : { bindings: bindings === shippedExecutorBindings ? "shipped" : bindings }),
+    ...(bindings === undefined ? {} : { bindings: isWorkerDefault(bindings) ? "shipped" : bindings }),
     ...(resolveGlyph === undefined ? {} : { glyphs: [...names].filter(name => resolveGlyph(name) !== undefined) }),
     ...(measureLines.version === undefined ? {} : { measureVersion: measureLines.version }),
   };

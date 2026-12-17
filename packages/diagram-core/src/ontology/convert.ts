@@ -39,6 +39,7 @@ function unique<T extends Row>(rows: T[], path: Path, report: Report, index = ne
 }
 
 function hierarchy<T extends Row>(rows: Map<string,T>, key: keyof T & string, path: Path, report: Report) {
+  const invalid = new Set<string>();
   const done = new Set<string>();
   for (const start of rows.values()) {
     const chain = new Set<string>();
@@ -50,13 +51,16 @@ function hierarchy<T extends Row>(rows: Map<string,T>, key: keyof T & string, pa
       if (chain.has(parent) || !rows.has(parent)) {
         report(chain.has(parent) ? "hierarchy-cycle" : "contract-dangling-ref",path(current)+"/"+key,
           "Check the parent reference and remove any cycle.");
+        for (const id of chain) invalid.add(id);
         delete current[key];
         break;
       }
       current = rows.get(parent);
     }
+    if (current && invalid.has(current.id)) for (const id of chain) invalid.add(id);
     for (const id of chain) done.add(id);
   }
+  return invalid;
 }
 
 function checkSources(row: Pick<Entity,"provenance"|"slideRefs"|"workbookRefs">, path: Path, report: Report) {
@@ -216,19 +220,32 @@ export function convertOntologyExplorer(input: unknown, options: ExplorerReadOpt
   }
   const lineage = doc.lineage;
   const lanes = unique(lineage?.lanes ?? [],path,report);
+  const levels = new Set<number>();
+  [...lanes.values()].forEach((lane,i) => {
+    const level = lane.levelId ?? i+1;
+    if (levels.has(level)) report("duplicate-id",path(lane)+"/levelId","Choose a unique level number.");
+    levels.add(level);
+  });
   const bands = unique(lineage?.bands ?? [],path,report);
-  hierarchy(bands,"parentBandId",path,report);
+  const invalidBands = hierarchy(bands,"parentBandId",path,report);
   for (const b of bands.values()) {
     if (!lanes.has(b.laneId)) report("unknown-lane",path(b)+"/laneId","Choose an existing level.");
     if (b.parentBandId && bands.get(b.parentBandId)?.laneId !== b.laneId) {
       report("ownership-conflict",path(b)+"/parentBandId","Choose a parent band on the same level.");
+      invalidBands.add(b.id);
       delete b.parentBandId;
     }
+  }
+  // A descendant of a conflicting parent has no trustworthy display chain.
+  for (const band of bands.values()) {
+    let parent = band.parentBandId;
+    while (parent && !invalidBands.has(parent)) parent = bands.get(parent)?.parentBandId;
+    if (parent) invalidBands.add(band.id);
   }
   for (const entity of doc.entities) {
     const band = entity.bandId ? bands.get(entity.bandId) : undefined;
     const laneId = entity.laneId ?? band?.laneId;
-    const valid = laneId && lanes.has(laneId) && (!entity.bandId || band?.laneId === laneId);
+    const valid = laneId && lanes.has(laneId) && (!entity.bandId || (!invalidBands.has(entity.bandId) && band?.laneId === laneId));
     if (lineage && !valid) report("unknown-lane",path(entity),"Ungrouped entity. Check the level and band.");
     result.inspector.push({entity,ref:explorerLocalId([doc.id,"lineage","entity",entity.id]),...(valid ? {laneId} : {})});
   }
