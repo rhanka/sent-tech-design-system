@@ -230,16 +230,22 @@ export function measureProcessStepBox(
  *
  * The corner number is painted in the card corner and never reserves title
  * width: the content block is centred in the whole card.
+ *
+ * `idealWidth` is the width the caller wants the card in (a host rect, a
+ * pinned view geometry). The lines wrap against the width the card actually
+ * gets, never the natural one: a card snapped narrower than its title measured
+ * would otherwise paint a line past its own text column.
  */
 export function measureProcessCardBox(
   title: string,
   subtitle: string | undefined,
   measureLines?: LineMeasurer,
+  idealWidth?: number,
 ): MeasuredProcessStepBox {
   const b = PROCESS_BOX_BOUNDS;
   const titleW = approxTextWidth(title, b.titleSize);
   const subW = subtitle ? approxTextWidth(subtitle, b.subtitleSize) : 0;
-  const width = processCardWidth(Math.max(titleW, subW) + b.paddingX * 2);
+  const width = processCardWidth(idealWidth ?? Math.max(titleW, subW) + b.paddingX * 2);
   const innerWidth = Math.max(40, width - b.paddingX * 2);
   return { width, height: processCardHeight(width), ...measureProcessTextLines(title, subtitle, innerWidth, measureLines) };
 }
@@ -595,6 +601,13 @@ function stackProcessNarrow(
    * dropping into the free band under its source, running down a lateral lane
    * right of every card, and re-entering through the free band above its target.
    * Every segment then lies in a band no card occupies.
+   *
+   * A back edge has neither of those free bands — it runs up the column, so the
+   * band under its source is where its target is — and `end.y - start.y` is
+   * negative for every one of them. It rounds the column instead: it docks on
+   * the card sides at the two card centres and uses the same lateral lane, so a
+   * retry (`end -> a`) in a phone-width column never paints down through the
+   * card in between.
    */
   const crossesCard = (from: Vec2, to: Vec2, own: ReadonlySet<EntityRef>): boolean => {
     const left = Math.min(from.x, to.x);
@@ -621,7 +634,16 @@ function stackProcessNarrow(
     return true;
   };
   const cardRight = [...stepRects.values()].reduce((right, rect) => Math.max(right, rect.x + rect.width), 1);
-  const blocked: { readonly edge: { readonly id: string; readonly from: EntityRef; readonly to: EntityRef }; readonly own: ReadonlySet<EntityRef>; readonly start: Vec2; readonly end: Vec2; readonly span: number }[] = [];
+  const blocked: {
+    readonly edge: { readonly id: string; readonly from: EntityRef; readonly to: EntityRef };
+    readonly start: Vec2;
+    readonly end: Vec2;
+    readonly fromRect: Rect;
+    readonly toRect: Rect;
+    readonly span: number;
+    /** Back edges round the column through the card sides; forward edges use the free bands. */
+    readonly back: boolean;
+  }[] = [];
   for (const edge of edges) {
     const r1 = stepRects.get(edge.from);
     const r2 = stepRects.get(edge.to);
@@ -638,19 +660,33 @@ function stackProcessNarrow(
       waypointsByRelation.set(edge.id, route);
       continue;
     }
-    if (end.y - start.y <= s.rankGap) {
-      // No free band below the source to escape through (self-loop): keep the
-      // jog and let the pair stay as it was.
-      waypointsByRelation.set(edge.id, route);
-      continue;
-    }
-    blocked.push({ edge, own, start, end, span: end.y - start.y });
+    blocked.push({
+      edge,
+      start,
+      end,
+      fromRect: r1,
+      toRect: r2,
+      span: Math.abs(end.y - start.y),
+      back: end.y < start.y,
+    });
   }
   // Shortest jump innermost: a lane only has to clear the cards it passes.
   blocked.sort((left, right) => left.span - right.span || byCodeUnit(left.edge.id, right.edge.id));
   let frameWidth = maxWidth;
   blocked.forEach((item, track) => {
     const laneX = cardRight + s.corridorGap * (track + 1);
+    if (item.back) {
+      const exit: Vec2 = { x: item.fromRect.x + item.fromRect.width, y: item.fromRect.y + item.fromRect.height / 2 };
+      const entry: Vec2 = { x: item.toRect.x + item.toRect.width, y: item.toRect.y + item.toRect.height / 2 };
+      waypointsByRelation.set(item.edge.id, [
+        exit,
+        { x: laneX, y: exit.y },
+        { x: laneX, y: entry.y },
+        entry,
+      ]);
+      frameWidth = Math.max(frameWidth, laneX + s.corridorGap);
+      return;
+    }
     const outY = item.start.y + s.rankGap / 2;
     const inY = item.end.y - s.rankGap / 2;
     waypointsByRelation.set(item.edge.id, [

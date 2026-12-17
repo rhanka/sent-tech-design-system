@@ -293,7 +293,9 @@ describe("process@1 Svelte / Vue / static SVG parity (L1e)", () => {
             .slice(2)
             .map(Number) as [number, number];
           expect(width).toBeGreaterThanOrEqual(144);
-          expect(width).toBeLessThanOrEqual(224);
+          // `PROCESS_CARD_BOUNDS.maxWidth`: 160, the card cap since r3, not the
+          // 224 px bound the pre-card geometry allowed.
+          expect(width).toBeLessThanOrEqual(160);
           expect(height).toBe((width * 9) / 16);
           // The corner number is a bare text run, never a pill rect.
           expect(card.querySelectorAll('[data-process-step-badge=""]')).toHaveLength(1);

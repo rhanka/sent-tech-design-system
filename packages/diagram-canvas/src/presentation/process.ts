@@ -12,8 +12,6 @@ import {
   computeProcessStepNumbers,
   measureProcessCardBox,
   measureProcessStepBox,
-  processCardHeight,
-  processCardWidth,
   PROCESS_BOX_BOUNDS,
   PROCESS_CARD_BOUNDS,
   PROCESS_LAYOUT_SPACING,
@@ -254,17 +252,19 @@ export function measureProcessBox(
   const swatch =
     category === undefined ? undefined : (options.categorySwatches?.get(category) ?? processCategorySlotSwatch(0));
   const card = entity?.profile !== DATAFLOW_PROFILE_ID;
+  // The card wraps its text against the width it actually gets: a caller that
+  // pins a narrower rect (a scene layout rect, a saved view geometry) must not
+  // inherit lines measured for the natural card, or the line paints past the
+  // text column of the snapped one.
   const measured = card
-    ? measureProcessCardBox(title, subtitle, options.measureLines)
+    ? measureProcessCardBox(title, subtitle, options.measureLines, options.width)
     : measureProcessStepBox(title, subtitle, false, options.measureLines);
   // A `process@1` step card is 16:9 whatever the caller hands in: the width
   // decides, the height follows, and a width outside `PROCESS_CARD_BOUNDS` snaps
   // into it instead of leaving a fractional ratio. `dataflow@1` lineage nodes
   // keep their shaped, text-driven box.
-  const width = card
-    ? processCardWidth(options.width ?? measured.width)
-    : (options.width ?? measured.width);
-  const height = card ? processCardHeight(width) : (options.height ?? measured.height);
+  const width = card ? measured.width : (options.width ?? measured.width);
+  const height = card ? measured.height : (options.height ?? measured.height);
 
   return {
     kind: "flow-node",

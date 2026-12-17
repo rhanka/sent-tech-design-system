@@ -27,18 +27,6 @@ async function mountAt(id: string, targetWidth: number, extra: Record<string, un
   return { mounted, erdScale: committed.fit.erdScale };
 }
 
-/**
- * Every case here mounts a whole `DiagramSceneFigure` and waits two ticks for
- * the plan to commit, so the per-case budget is the ERD layout, not an assertion.
- * Measured on an idle machine (Node 22, `--maxWorkers=2`): `diagram:archi@1` at
- * 992 px costs ~7.8 s per case, its 380 px twin ~0.6 s, the engram scene ~2.2 s.
- * The package default (20 s) sits only ~2.5x above the measured worst case, and
- * a loaded CI shard crossed it with no related change (PR #452, shard 2, on a
- * branch that does not touch the ERD renderer). 60 s keeps ~7x headroom over the
- * measured worst case while a real hang still fails.
- */
-const MOUNT_BUDGET = 60_000;
-
 describe('ERD Svelte host, committed camera scale (§6.1/§9)', () => {
   for (const id of ['engram:engram-spec@1', 'diagram:archi@1'])
     for (const width of [992, 380])
@@ -53,7 +41,7 @@ describe('ERD Svelte host, committed camera scale (§6.1/§9)', () => {
         // display cap, and the floor still lets the reader zoom out below it.
         expect(camera.maxZoom).toBeGreaterThanOrEqual(erdScale! - 1e-9);
         expect(camera.minZoom).toBeLessThan(erdScale!);
-      }, MOUNT_BUDGET);
+      });
 
   // A document carrying explicit flows keeps the same committed scale: the ERD
   // renderer is shared, only the host that wraps it changes.
@@ -64,7 +52,7 @@ describe('ERD Svelte host, committed camera scale (§6.1/§9)', () => {
       const camera = mounted.component.getCamera();
       expect(camera.zoom).toBeCloseTo(erdScale!, 12);
       expect(camera.maxZoom).toBeGreaterThanOrEqual(erdScale! - 1e-9);
-    }, MOUNT_BUDGET);
+    });
 
   for (const id of ['engram:engram-spec@1', 'diagram:archi@1'])
     for (const width of [992, 380])
@@ -78,7 +66,7 @@ describe('ERD Svelte host, committed camera scale (§6.1/§9)', () => {
         mounted.component.fitToFrame();
         await tick();
         expect(mounted.component.getCamera().zoom).toBeCloseTo(erdScale!, 12);
-      }, MOUNT_BUDGET);
+      });
 
   // A manual request is honoured whatever its value. Asking for the fit zoom is
   // a request like any other: a host that drops it falls back to the committed
@@ -95,5 +83,5 @@ describe('ERD Svelte host, committed camera scale (§6.1/§9)', () => {
       mounted.component.fitToFrame();
       await tick();
       expect(mounted.component.getCamera().zoom).toBeCloseTo(erdScale!, 12);
-    }, MOUNT_BUDGET);
+    });
 });
