@@ -30,6 +30,7 @@ import {
 import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
 import { measureProcessBox } from "../../src/presentation/process.js";
 import type { LineMeasurer } from "../../src/layout/measure.js";
+import { checkRouteSpacing } from "../../src/layout/routeSpacing.js";
 import {
   PROCESS_BOX_BOUNDS,
   PROCESS_CARD_BOUNDS,
@@ -189,6 +190,27 @@ function segmentCrossesRectInterior(a: Vec2, b: Vec2, rect: Rect, inset = 0.5): 
 }
 
 const round = (value: number): string => String(Math.round(value * 10) / 10);
+
+describe("phone process routes", () => {
+  for (const shape of SHAPES.filter((shape) => shape.siblingSets.length > 0)) {
+    // 300 forces even the diamond to stack. At 320 only the fork needs bypass lanes.
+    it.each([300, 320, 390])(`${shape.id} keeps distinct parallel routes at least 24 units apart at %i px`, (width) => {
+      const doc = buildDoc(shape, "ABCDEFGHIJKLMNO", false, `phone-${shape.id}`);
+      const result = layoutProcess(doc, options(width, false));
+      expect(result.status).toBe("laid-out");
+      if (result.status !== "laid-out") return;
+      const routes = shape.edges.map(([source, target]) => {
+        const id = `occurrence:r.${source}.${target}`;
+        const points = result.view.relationOccurrences[id]!.waypoints ?? [];
+        expect(points.length, id).toBeGreaterThan(1);
+        // A merged trunk is one line. The checker still compares every separated pair.
+        return { id, source, target, points, combGroupId: shape.id };
+      });
+      const { conflicts } = checkRouteSpacing({ routes, rects: new Map(), routeSpacing: 24 });
+      expect(conflicts.filter((c) => c.kind === "parallel-segment-spacing" && c.routes.length === 2)).toEqual([]);
+    });
+  }
+});
 
 describe("process@1 card layout properties", () => {
   it("keeps the grid axes honest", () => {
