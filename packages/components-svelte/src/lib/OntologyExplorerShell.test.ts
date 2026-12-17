@@ -59,6 +59,19 @@ const shellProps = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("OntologyExplorerShell — collapse rails (design §1.A)", () => {
+  it("keeps pane controls and main landmarks unique across two shells", () => {
+    const shells = [render(OntologyExplorerShell, { props: shellProps() }), render(OntologyExplorerShell, { props: shellProps() })];
+    for (const { container } of shells) {
+      const main = container.querySelector("main")!;
+      expect(document.getElementById(main.id)).toBe(main);
+      for (const side of ["left", "right"]) {
+        const control = container.querySelector(`[data-explorer-collapse="${side}"]`)!;
+        const region = container.querySelector(`[data-explorer-region="${side}"]`)!;
+        expect(document.getElementById(control.getAttribute("aria-controls")!)).toBe(region);
+      }
+    }
+  });
+
   it("should hide a collapsed pane without unmounting it, and re-open the same nodes", async () => {
     const { container } = render(OntologyExplorerShell, { props: shellProps() });
     const tree = container.querySelector('[data-explorer-region="left"] .st-explorerTree');
@@ -75,7 +88,7 @@ describe("OntologyExplorerShell — collapse rails (design §1.A)", () => {
     // The rail button is the re-open affordance and says what it controls.
     const rail = container.querySelector('[data-explorer-rail="left"]') as HTMLElement;
     expect(rail.getAttribute("aria-expanded")).toBe("false");
-    expect(rail.getAttribute("aria-controls")).toBe("st-oe-left-region");
+    expect(rail.getAttribute("aria-controls")).toBe(region.id);
     expect(rail.getAttribute("aria-label")).toBe("Expand the ontology tree");
 
     await fireEvent.click(rail);

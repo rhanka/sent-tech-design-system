@@ -209,7 +209,10 @@ const badgeText = (badges: readonly EntityCardBadge[]): string => badges.join('/
 function measureHeader(input: EntityCardInput, inner: number, measure?: LineMeasurer): EntityCardModel['header'] {
   const { titleFontSize, badgeGap, fontSize } = ENTITY_CARD_GEOMETRY;
   const available = inner - titleFontSize - badgeGap;
-  const kindBudget = Math.max(0, (available - badgeGap) / 2);
+  // Split a crowded header evenly, but let a short title yield its unused space.
+  const labelSpace = Math.max(0, available - badgeGap);
+  const titleWidth = erdTextWidth(input.title, measure, fontSize);
+  const kindBudget = Math.max(labelSpace / 2, labelSpace - titleWidth);
   const kind = kindBudget < fontSize ? '' : ellipsizeErdText(input.kindLabel ?? '', kindBudget, measure).line;
   const kindWidth = kind ? erdTextWidth(kind, measure) : 0;
   const titleBudget = available - (kind ? kindWidth + badgeGap : 0);

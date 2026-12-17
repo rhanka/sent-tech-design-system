@@ -11,7 +11,7 @@
  *
  * - **DS-1 — payload only.** The sole channel is display text. No id ever
  *   reaches a hover surface: `validateHoverPayload` refuses an
- *   identifier-shaped property value, so a generator bug cannot turn a hover
+ *   identifier-shaped display field, so a generator bug cannot turn a hover
  *   card into an id dump.
  * - **DS-1 — 2048 UTF-8 bytes.** `trimHoverPayload` shortens in a strict
  *   priority order (trailing property rows, then the excerpt, then the title),
@@ -264,7 +264,9 @@ export function validateHoverPayload(value: unknown): value is HoverPayload {
   if (!Array.isArray(properties) || !properties.every(isHoverProperty)) return false;
   // DS-1: no identifier-shaped value is ever displayed.
   if (looksLikeExplorerId(title)) return false;
-  if (properties.some((property) => looksLikeExplorerId(property.value))) return false;
+  if (excerpt !== undefined && looksLikeExplorerId(excerpt)) return false;
+  if (provenance !== undefined && looksLikeExplorerId(provenance)) return false;
+  if (properties.some(({ label, value }) => looksLikeExplorerId(label) || looksLikeExplorerId(value))) return false;
   return hoverPayloadBytes({
     title,
     ...(excerpt === undefined ? {} : { excerpt }),
