@@ -42,14 +42,22 @@ const description = renderHoverCard(payload);
 
 Choose a unique scope per instance. The optional `gaps` attachment takes
 `{version:"1.0", items:[{linkId, laneIds, label}]}`. Only explicitly
-declared intermediate levels receive a red break. The ordinary archive
-uses local anchors. The script-free control and enhanced preview use
-native level radios safe in an opaque frame. All three retain the same
-`plan.svg` and `plan.geometry`. Fit shows all levels on first paint. Each
-card links to its full record. When the controller is ready, selecting a
-card or an Inspect button opens the record in the rail. Return restores
-focus to the initiating control. Source addresses remain inert. The
-preview inherits script authorization from its host.
+declared intermediate levels receive a red break. Open the static archive
+as a direct document. Its cards link to full records. The script-free
+control and enhanced preview use native level radios and contain no
+hrefs. In both frame variants each card is a focusable SVG button.
+With scripts withheld, activating a card leaves the document in place.
+Read the index, ledger and full records using native disclosures.
+
+All modes start at Read size. Pan inside the drawing or choose Fit for
+an overview. The modes share geometry and painted content. `plan.svg`
+is the archive drawing and `plan.render(mode).svg` includes the wrappers
+for that mode. Control and preview have byte-identical drawings.
+
+Preview inherits script authorization from its host. When ready, click,
+tap or press Enter or Space on a card or Inspect button to open its
+record in the rail. Keyboard activation focuses Return. Return restores
+focus to the initiating control. Source addresses remain inert.
 
 Open [the synthetic operator file](fixtures/ontology-explorer/preview.html)
 directly through the intended preview route. Follow **Preview check** and
@@ -62,6 +70,8 @@ After building Canvas and the Elements Node and browser entries, run
 `node tests/browser/explorer.mjs` from this workspace. Set `CHROME_BIN`
 to a Chrome executable if Playwright's Chromium is unavailable. Pass an
 existing directory as the browser script's first argument to save evidence.
+Evidence runs require Poppler's `pdftotext` to verify the generated Chromium
+PDFs. All browser runs check the rendered text in print mode.
 For an intentional fixture change, review the controller independently,
 update its pinned digest only if needed, run
 `node scripts/check-explorer-js.mjs --write`, and review the regenerated

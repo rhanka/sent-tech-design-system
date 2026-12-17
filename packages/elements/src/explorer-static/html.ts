@@ -83,7 +83,7 @@ export function reading(model: Reader, scope: string, anchors: boolean, enhanced
     return `<section class="level-${i}"><h3 id="${prefix}level-${i}" tabindex="-1">${esc(label)} (${members.length})</h3>` +
       (members.length ? `<ul>${members.map(entry).join("")}</ul>` : "<p>Empty level</p>") + back + "</section>";
   }).join("");
-  const rail = `<aside><details class="rail" open><summary>Entity records</summary><p class="choice">All records</p>` +
+  const rail = `<aside>${inspect}<details class="rail" open><summary>Entity records</summary><p class="choice">All records</p>` +
     records.map(e => `<div data-record="${e.key}"><b>${esc(e.label)}</b>${facts(e)}${incidents(e,false)}${e.hover ? description(e.hover) : ""}</div>`).join("") +
     (enhanced ? '<button type="button" class="return" hidden>Return to selection</button>' : "") + back + "</details></aside>";
   const index = `<div class="index"><div class="levels">${sections}</div>${rail}</div>`;
@@ -93,6 +93,6 @@ export function reading(model: Reader, scope: string, anchors: boolean, enhanced
     `<input class="${key}" type="radio" name="${prefix}${name}" id="${prefix}${key}"${checked ? " checked" : ""}><label for="${prefix}${key}">${esc(label)}</label>`;
   const levels = anchors ? `<nav aria-label="Levels">${jump("index","All")} ${lanes.map((l,i) => jump("level-"+i,esc(l.label))).join(" ")}</nav>`
     : radio("level","all","All",true)+lanes.map((l,i) => radio("level","pick-"+i,l.label)).join("");
-  const size = radio("scale","fit","Fit",true)+radio("scale","read","Read")+radio("scale","plus","Magnify");
-  return { ledger,index,full,levels,size,inspect,rail,incidents,skip: anchors ? jump("index","Skip drawing") : "" };
+  const size = radio("scale","fit","Fit")+radio("scale","read","Read",true)+radio("scale","plus","Magnify");
+  return { ledger,index,full,levels,size,rail,incidents };
 }

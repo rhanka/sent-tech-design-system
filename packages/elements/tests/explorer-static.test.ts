@@ -18,6 +18,7 @@ describe("static explorer", () => {
       hover:{"lineage:entity:a.1":payload},
     },"a.1");
     expect(diagnostics).toEqual([]);
+    expect(html).toContain("var(--st-semantic-border-subtle, #64748b)");
     expect(html).toContain("<summary>Description</summary>");
     expect(html).not.toMatch(/<aside|Empty level|<script/);
   });
@@ -63,19 +64,33 @@ describe("static explorer", () => {
     expect(result.render().html).toContain('scope="row">Leaf');
     expect(renderEntityCard(doc,"a.1",{rail:true}).html).toContain("<aside>");
   });
-  it("keeps unsafe input in text, validates scope, and emits one stable drawing", () => {
-    const label = "</script><script> & \u2028\u2029";
+  it("reports the authored link path after skipping a duplicate", () => {
+    const links = Array.from({length:12}, (_,i) => ({ ...lineage.links[0], id:"r"+(i === 1 ? 0 : i) }));
+    const plan = prepareExplorer({...doc,lineage:{...lineage,links}});
+    expect(plan.warnings[0]).toMatchObject({path:"/lineage/links/1",message:expect.stringContaining("Row omitted")});
+    const warnings = plan.warnings.filter(w => w.message.startsWith("Route unavailable"));
+    expect(warnings.length).toBeGreaterThan(0);
+    expect(warnings.at(-1)?.path).toBe("/lineage/links/11");
+    expect(warnings.map(w => w.path)).toEqual(JSON.parse(plan.geometry).omitted.map((i: number) =>
+      "/lineage/links/"+(i ? i+1 : i)));
+  });
+  it("keeps hostile labels in text and reserves card links for the direct archive", () => {
+    const label = "a[b] \" ' </script><script> & \u2028\u2029";
     const plan = prepareExplorer({...doc,entities:[{...entities[0],label},entities[1]]});
     const plain = plan.render();
     const preview = plan.render("preview");
     expect(plain.html).not.toContain("<script");
     expect(plain.html).toContain('href="#lineage-level-1"');
-    expect(preview.html.match(/href="[^"]*"/g)).toEqual(['href="#lineage-e0"','href="#lineage-e1"']);
-    expect(preview.html.replace(plan.svg,"")).not.toContain("href=");
+    expect(plain.svg.match(/href="[^"]*"/g)).toEqual(['href="#lineage-e0"','href="#lineage-e1"']);
+    expect(preview.svg).toEqual(plan.render("control").svg);
+    for (const frame of [preview,plan.render("control")]) {
+      expect(frame.html).not.toContain("href=");
+      expect(frame.svg.match(/<g role="button" data-key="e\d" [^>]*tabindex="0"/g)).toHaveLength(2);
+      expect(frame.html).toContain(frame.svg);
+    }
     expect(preview.data).not.toMatch(/[<>&\u2028\u2029]/);
     expect(JSON.parse(preview.data).records[0].label).toBe(label);
     expect(plain.html).toContain(plan.svg);
-    expect(preview.html).toContain(plan.svg);
     expect(() => prepareExplorer(doc,{scope:"bad]"})).toThrow();
   });
 });

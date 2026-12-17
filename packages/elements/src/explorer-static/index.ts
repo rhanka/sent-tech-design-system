@@ -38,18 +38,13 @@ export function prepareExplorer(document: unknown, options: ExplorerOptions = {}
   const { title, columns, links, records, warnings } = model;
   const drawing = prepareLineage(columns,links.map(l => l.direct),scope);
   for (const i of drawing.omitted)
-    warnings.push({ path: "/lineage/links/"+i, message: "Route unavailable. See the link ledger." });
+    warnings.push({ path: links[i]!.here, message: "Route unavailable. See the link ledger." });
   const { svg, geometry, width, height } = drawing;
   const css = stylesheet(scope,width,height,columns.length);
   const revision = hash(scope + geometry + JSON.stringify(records.map(r => r.label)));
   const policy = "connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; " +
     "worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src-attr 'none'; " +
     "style-src-attr 'none'; style-src 'sha256-" + createHash("sha256").update(css).digest("base64") + "'";
-  const instructions = options.operator ? `<details class="instructions"><summary>Preview check · synthetic data</summary>
-<p>Expect JS ready 3. Focus Inspect A, press Escape to dismiss the description, then Enter. Check JS active 1 / Item A.
-Close Entity records and inspect B. Check JS active 2 / Item B and an open rail. B has no description.
-Choose Level 2, All, Read, Magnify and Fit. Follow links 1, 2 and 4 and open a source. Repeat by touch.
-Tab through the drawing and select a card. Return to the same card. Without scripts expect Static only and a jump to the full record. Record the file digest, size, browser, host, date, status changes and errors locally.</p></details>` : "";
 
   function render(mode: "static" | "control" | "preview" = "static") {
     const enhanced = mode === "preview";
@@ -59,7 +54,13 @@ Tab through the drawing and select a card. Return to the same card. Without scri
       .replace(/[<>&\u2028\u2029]/g,c => "\\u"+c.charCodeAt(0).toString(16).padStart(4,"0")) : "";
     const scripts = enhanced ? '<script type="application/json">'+data+'</script><script>'+js+'</script>' : "";
     const anchors = mode === "static";
-    const { levels, size, inspect, index, ledger, full, skip } = reading(model,scope,anchors,enhanced,options.operator);
+    const drawingSvg = anchors ? svg : drawing.frameSvg;
+    const instructions = options.operator ? `<details class="instructions"><summary>Preview check · synthetic data</summary>
+<p>${enhanced ? "Expect JS ready 3. Focus Inspect A, press Escape to dismiss the description, then Enter. Check JS active 1 / Item A. Close Entity records and inspect B. Check JS active 2 / Item B and an open rail. B has no description. Select a card and Return to it." : ""}
+${anchors ? "Follow a card to its full record." : "Choose Level 2 and All. Without scripts expect Static only. Activating a card must leave the document in place. Use the index and full records to read details."}
+Try Read, Magnify and Fit. Follow links 1, 2 and 4 and open a source. Repeat by touch.
+Record the file digest, size, browser, host, date, status changes and errors locally.</p></details>` : "";
+    const { levels, size, index, ledger, full } = reading(model,scope,anchors,enhanced,options.operator);
     const diagnostics = warnings.length ? `<details class="warnings"><summary>Warnings (${warnings.length})</summary><ol>${warnings.map(w =>
       `<li>${esc(w.path)} · ${esc(w.message)}</li>`).join("")}</ol></details>` : "";
     const html = `<!doctype html>
@@ -69,19 +70,18 @@ Tab through the drawing and select a card. Return to the same card. Without scri
 <title>${esc(title)}</title><style>${css}</style></head>
 <body><main id="${scope}" data-revision="${revision}">
 <header><div><h1>${esc(title)}</h1><div class="small">${columns.length} levels · ${records.length} entities · ${links.length} links</div></div><div role="status">Static only</div></header>
-${instructions}${skip}
-<fieldset id="${scope}-levels" tabindex="-1"><legend>Levels</legend>${levels}
+${instructions}
+<fieldset id="${scope}-levels" tabindex="-1"><legend>${anchors ? "Levels. Jump to an index section." : "Levels. Choose one to filter the index immediately below."}</legend>${levels}
+<h2 id="${scope}-index" tabindex="-1">Entity index</h2>${index}
 <fieldset class="scale"><legend>Diagram size</legend>${size}
-${inspect}
-<div class="port" tabindex="0" role="region" aria-label="Scrollable lineage drawing">${svg}</div>
+<div class="port" tabindex="0" role="region" aria-label="Scrollable lineage drawing">${drawingSvg}</div>
 <div class="legend"><span><i class="swatch near"></i>Adjacent</span><span><i class="swatch"></i>Distant or same level</span>
 <span>Solid · exact or unclassified</span><span><i class="swatch dotted"></i>Partial, candidate or conditional</span>
 <span><i class="swatch dashed"></i>Interpreted</span><span>→ Flow</span><span class="error">| Gap | Declared omission</span>
-<span class="error">× Marked for removal</span></div></fieldset>
-<h2 id="${scope}-index" tabindex="-1">Entity index</h2>${index}</fieldset>
+<span class="error">× Marked for removal</span></div></fieldset></fieldset>
 ${ledger}${full}${diagnostics}
 ${scripts}</main></body></html>`;
-    return { html, css, ledger, js, data, mode, sha256: hash(html) };
+    return { html, svg: drawingSvg, css, ledger, js, data, mode, sha256: hash(html) };
   }
   return { render, svg, geometry, warnings, revision, svgSha256: hash(svg), geometrySha256: hash(geometry) };
 }

@@ -180,7 +180,7 @@ export function readLineage(input: unknown, gaps?: unknown, standalone = false) 
       warn(here,"Field links use card endpoints. Check the field in the record.");
       return e?.fields.find(f => f.id === ref)?.name ?? "Unresolved field";
     }
-    return { key, label, direct, from, to, status, paint, family: validFamily ? family : "family unspecified",
+    return { here, key, label, direct, from, to, status, paint, family: validFamily ? family : "family unspecified",
       fromField: field(from,v.fromAttributeId), toField: field(to,v.toAttributeId),
       sources: sources(v,warn,here), omissions: new Map<number,string>() };
   });

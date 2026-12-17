@@ -42,17 +42,20 @@ legend {font-weight:650;padding:0;float:left;margin-right:1rem;line-height:2.5re
 input {width:1.5rem;height:1.5rem;accent-color:var(--blue);vertical-align:middle;margin:0}
 summary,label,a:not(svg a),button {cursor:pointer;padding:.5rem;color:var(--blue);font-weight:600}
 a:not(svg a),label {display:inline-block;vertical-align:middle}
-svg a {cursor:pointer}
-svg a:is(:hover,:focus-visible) [data-entity-card-surface] {stroke:var(--blue);stroke-width:4}
-.inspect {display:flex;flex-wrap:wrap;gap:.5rem;clear:both;position:relative}
-.inspect:has(button:not([hidden])) {margin-top:.6rem}
-[role=tooltip] {position:absolute;z-index:1;left:0;bottom:100%;max-width:100%}
+svg a,main[data-bound=true] svg [role=button] {cursor:pointer}
+svg [data-key]:is(:hover,:focus-visible) [data-entity-card-surface] {stroke:var(--blue);stroke-width:4}
+.inspect {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;align-items:start}
+.inspect:has(button:not([hidden])) {margin-bottom:.6rem}
+.trigger {position:relative}
+.trigger button {width:100%;padding-inline:.2rem}
+.trigger .hover {padding:.4rem}
+.trigger dl {display:block}
 button {background:var(--paper);font:inherit;border:1px solid;border-radius:.35rem;padding:.4rem .8rem}
 :checked + label {text-decoration:underline;text-underline-offset:.32rem}
 :focus-visible,:target {outline:3px solid var(--blue);outline-offset:2px}
 [hidden] {display:none!important}
 .sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.scale {clear:both}
+.scale,h2 {clear:both}
 .port {margin:.7rem 0;overflow:auto;border:1px solid var(--line);border-radius:.5rem;max-inline-size:100%;block-size:min(73vh,${height+2}px)}
 .port svg {display:block;max-inline-size:none}
 #${scope}-fit:checked ~ .port {block-size:auto}
@@ -69,7 +72,7 @@ ${rules.join("\n")}
 .levels,.ledger ol {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem;align-items:start}
 .levels section,.rail,article {border-top:2px solid var(--line);padding:.8rem;min-width:0}
 .rail,.group,.hover,tr:nth-child(even) {background:var(--soft)}
-.rail {border-color:var(--blue)}
+.rail {border-color:var(--blue);max-block-size:20rem;overflow:auto}
 .rail > summary {font-size:1.12rem}
 [data-record],.ledger li {padding:.5rem 0}
 .ledger li::marker {font-weight:700}
@@ -87,7 +90,12 @@ th {font-weight:600}
 article {margin-top:1rem}
 @media(max-width:48rem) {
  .index,.levels,.ledger ol {grid-template-columns:minmax(0,1fr)}
- legend {float:none}
+ legend {float:none;line-height:1.5}
+ .levels {gap:.5rem}
+ .levels section {padding:.4rem}
+ .levels h3,.levels ul {margin:0}
+ .levels summary {padding:.3rem}
+ .index {margin:.5rem 0;gap:.5rem}
  .port {block-size:min(52vh,${height+2}px)}
 }
 @media(forced-colors:active) {
@@ -96,11 +104,12 @@ article {margin-top:1rem}
  svg rect {fill:Canvas;stroke:CanvasText}
 }
 @media print {
- .levels > section,[data-record],details::details-content {display:block!important;content-visibility:visible!important}
+ .levels > section,[data-record] {display:block!important}
+ details::details-content {display:block!important;content-visibility:visible!important}
  .index,.levels,.ledger ol {display:block}
- .port {height:auto;overflow:visible}
+ .port {block-size:auto!important;overflow:visible}
  .port svg {width:100%!important;height:auto!important}
- button,input,label,.inspect,.trigger,.rail,nav,.instructions {display:none!important}
+ button,input,label,legend,.inspect,.trigger,.rail,nav,.instructions {display:none!important}
  tr,h2,h3 {break-inside:avoid}
 }`;
 }
