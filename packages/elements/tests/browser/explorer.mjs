@@ -393,6 +393,23 @@ try {
     }
     await p.close();
   }
+  const measured = prepareExplorer(coverageExample.document,{...coverageExample.options,format:"m3"});
+  const m3Page = await browser.newPage({viewport:{width:1440,height:900},javaScriptEnabled:false});
+  await m3Page.setContent(measured.render().html);
+  const collisions = await m3Page.locator(".port svg text").evaluateAll(texts => {
+    const boxes = texts.map(t => t.getBBox());
+    return texts.flatMap((text,i) => {
+      const a = boxes[i];
+      return texts.slice(i+1).filter((_,j) => {
+        const b = boxes[i+j+1];
+        return a.x < b.x+b.width && b.x < a.x+a.width && a.y < b.y+b.height && b.y < a.y+a.height;
+      }).map(t => [text.textContent,t.textContent]);
+    });
+  });
+  assert.equal(await m3Page.locator("svg [data-entity-card]").count(),3);
+  assert.deepEqual(collisions,[]);
+  await m3Page.close();
+
   const covered = prepareExplorer(coverageExample.document,coverageExample.options).render("preview");
   for (const width of [320,390,1440]) {
     const page = await browser.newPage({viewport:{width,height:844},reducedMotion:"reduce"});

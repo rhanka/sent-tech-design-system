@@ -165,7 +165,9 @@ export function lineageOperations(layout:LineageLayout):LineageStream {
       hit([owner]);
       rect(x+1,y+1,w-2,m.headerHeight,card.subtle);
       const {title,titleFontSize,kind} = model.header;
-      text(title,left,y+Math.round(m.headerHeight/2+titleFontSize*.4),titleFontSize,card.ink,true);
+      // Chromium's 24px system title spans 33 units (26 above the
+      // baseline). Keep its descenders inside the 36-unit header.
+      text(title,left,y+Math.round(m.headerHeight/2+titleFontSize/3),titleFontSize,card.ink,true);
       if (kind) text(kind,right,y+25,m.fontSize,secondary,false,"right");
       model.rows.forEach((row,i)=>{
         const top = y+model.headerHeight+i*m.rowHeight;

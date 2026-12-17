@@ -171,10 +171,10 @@ async function verify(dir) {
   assert.equal(fresh.toString(),JSON.stringify(streams));
   assert.deepEqual(streams.map(sha),[
     "f93bb85e3485b6d2ccdca09ef59fa9106bad159cf394c8708b8278c61d86813b",
-    "ff3394c7d51356b3f013d1cc63eb94cc00ef350b76583d1f359a12b6179d87da",
+    "367952b7d0b4db7cd18bc51562e37f3bec0227afaf8c0fa8696e8c2abf3d9d90",
     "9d743cb70c41cf161253f7630ddb37e9752191dff0c4029c7a01c61f3f034b16",
-    "b38964698a6d965be9aa4bcbb660f448bc34bb42ea4985ae8a12dda085be9716",
-    "4b98274e5c642f8de6a72f5ffc1c7ada0d58f205a4023eabebd1e36d9dea3215",
+    "0413a430e5e1ed566f7e841600454416fa30aac77830ffbd2592e6574a865276",
+    "bc152c70cdd2f3f1b4ea5f03a7f226838264dd1c28680131b921d5b44cbdad96",
   ]);
   const m3 = prepareExplorer(document,{format:"m3",gaps});
   assert.deepEqual(prepareExplorer(reverse(document),{format:"m3",gaps}).manifest,m3.manifest);
