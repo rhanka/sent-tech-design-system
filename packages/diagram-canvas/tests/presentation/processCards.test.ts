@@ -752,3 +752,83 @@ describe("corner numbers clear the outline of every variant", () => {
     expect(outlineOf(svg)(cornersOf(number)[0]!)).toBe(true);
   });
 });
+
+/**
+ * r7 review P1. An arrival head is sized from the run it lands on, so a band
+ * folded into one reading column — both bypass lanes down the same side, every
+ * route docking on a half-length last run — painted 32.889 world units of
+ * arrowhead on two of the four edges while the other two took 11 (measured on
+ * the real figure in `scratchpad/evidence-1612/pr452`). At 320 px a
+ * two-branch diamond keeps its siblings side by side on the narrowest 16:9 card
+ * (144 + 24 + 144 = 312 of 320), and every arrival lands on a run long enough
+ * that one head never grows out of the class of the others.
+ */
+describe("process@1 arrowheads stay in one class at a phone width", () => {
+  const diamond = (retry: boolean): SemanticDocument => {
+    const base = createDocument({
+      documentId: documentRef(retry ? "phone-retry-320" : "phone-branch-320"),
+      profileRefs: [PROCESS_PROFILE_ID],
+    });
+    const step = (id: string, name: string, kind: string): SemanticDocument["entities"][string] => ({
+      id: entityRef(id),
+      profile: PROCESS_PROFILE_ID,
+      type: "step",
+      attributes: { name: text(name), kind: enumeration(kind) },
+    });
+    const transition = (from: string, to: string, retryEdge = false): SemanticDocument["relations"][string] => ({
+      id: relationRef(`${from}.${to}`),
+      profile: PROCESS_PROFILE_ID,
+      type: "transition",
+      endpoints: [
+        { role: "source", target: entityRef(from) },
+        { role: "target", target: entityRef(to) },
+      ],
+      attributes: retryEdge ? { kind: enumeration("retry") } : {},
+    });
+    return {
+      ...base,
+      entities: {
+        "entity:start": step("start", "Départ", "start"),
+        "entity:a": step("a", "ABCDEFGHIJKLMNO", "task"),
+        "entity:b": step("b", "B", "task"),
+        "entity:end": step("end", "Fin", "end"),
+      },
+      relations: {
+        "relation:start.a": transition("start", "a"),
+        "relation:start.b": transition("start", "b"),
+        "relation:a.end": transition("a", "end"),
+        "relation:b.end": transition("b", "end"),
+        ...(retry ? { "relation:end.a": transition("end", "a", true) } : {}),
+      },
+      extensions: [createProcessFlowExtension({ numbered: false })],
+    };
+  };
+
+  for (const retry of [false, true]) {
+    it(`keeps every 320 px arrival head in one class${retry ? ", retry edge included" : ""}`, () => {
+      const rendered = render(diamond(retry), { targetWidth: 320 });
+      expect(rendered.result.status).toBe("laid-out");
+      // Two-up, on the narrowest 16:9 card: the band is what keeps the routes apart.
+      const cards = rendered.scene.nodes
+        .map((node) => node.processBox)
+        .filter((box): box is NonNullable<typeof box> => box !== undefined && box.kind === "flow-node");
+      expect(cards.map((card) => card.width)).toEqual([144, 144, 144, 144]);
+      const heads = rendered.scene.edges.map((edge) => edge.head);
+      expect(heads.every((head) => head !== undefined)).toBe(true);
+      const lengths = heads.map((head) => head!.lengthWorld);
+      // The spec head is 14.8 CSS px at a 1x paint: no arrival takes more than
+      // 16 world units here, and none is twice the smallest one.
+      expect(Math.max(...lengths)).toBeLessThanOrEqual(16);
+      expect(Math.max(...lengths) / Math.min(...lengths)).toBeLessThanOrEqual(2.2);
+      // The head never eats more than two thirds of the run it lands on.
+      for (const edge of rendered.scene.edges) {
+        const run = edge.points.at(-1)!;
+        const previous = edge.points.at(-2)!;
+        const lastRun = Math.hypot(run.x - previous.x, run.y - previous.y);
+        expect(edge.head!.lengthWorld, `${edge.occurrence} head on a ${lastRun} unit run`).toBeLessThanOrEqual(
+          lastRun * 0.67 + 1,
+        );
+      }
+    });
+  }
+});

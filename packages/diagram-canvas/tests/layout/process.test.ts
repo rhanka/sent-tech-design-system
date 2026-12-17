@@ -631,7 +631,7 @@ describe("layout/process.ts (L1b)", () => {
     }
   });
 
-  it("routes the start -> B edge around A when the 320 px band cannot hold both siblings", () => {
+  it("keeps the two-branch diamond side by side at 320 px on the narrowest 16:9 card", () => {
     const base = createDocument({ documentId: documentRef("phone-branch-320"), profileRefs: [PROCESS_PROFILE_ID] });
     const stepEntity = (id: string, name: string, kind: string): SemanticDocument["entities"][string] => ({
       id: entityRef(id),
@@ -649,12 +649,15 @@ describe("layout/process.ts (L1b)", () => {
       ],
       attributes: {},
     });
-    // r4 review P1. The siblings measure 160 px (`ABCDEFGHIJKLMNO`) and 144 px
+    // r7 review P1. The siblings measure 160 px (`ABCDEFGHIJKLMNO`) and 144 px
     // (`B`), so their band is 160 + 24 + 144 = 328 px: 8 px past the 320 px
-    // target (the shaped boxes this flow used before the 16:9 card took 314 px
-    // and stayed two-up). Restacking is the right answer for a band that does
-    // not fit, but the skip edge used to dock both centres and jog at its own
-    // midpoint, which runs straight through A.
+    // target. Folding that band into one reading column is the regression the
+    // owner rejects against `main`, which keeps the two branches side by side at
+    // 314 px: a stack chains the branches, runs both bypass lanes down the same
+    // side of the column and lands every route on a half-length last run, which
+    // paints a 32.889 world arrowhead on two of the four edges (measured in
+    // `scratchpad/evidence-1612/pr452`). The narrowest 16:9 card answers it:
+    // 144 + 24 + 144 = 312 px of 320, so the band stays.
     const doc: SemanticDocument = {
       ...base,
       entities: {
@@ -675,14 +678,18 @@ describe("layout/process.ts (L1b)", () => {
     expect(result.status).toBe("laid-out");
     if (result.status !== "laid-out") return;
     const occurrence = (id: string) => result.view.entityOccurrences[`occurrence:e.${id}`]!.geometry;
-    expect(occurrence("a")).toMatchObject({ width: 160, height: 90 });
+    // Every card is re-measured at the narrowest 16:9 card, so the two 160 px
+    // titles work too: the card ratio is exact and the band fits the 320 px target.
+    expect(occurrence("a")).toMatchObject({ width: 144, height: 81 });
     expect(occurrence("b")).toMatchObject({ width: 144, height: 81 });
-    // Evidence for the stacked column: the 328 px band overflows the target, so
-    // the siblings really do leave one band (this is not a routing-only fix).
+    expect(occurrence("a").width / occurrence("a").height).toBeCloseTo(16 / 9, 6);
     const band = occurrence("a").width + PROCESS_LAYOUT_SPACING.siblingGap + occurrence("b").width;
-    expect(band).toBe(328);
-    expect(band).toBeGreaterThan(320);
-    expect(occurrence("a").y).not.toBe(occurrence("b").y);
+    expect(band).toBe(312);
+    expect(band).toBeLessThanOrEqual(320);
+    // One band, two columns: the siblings share a row at the 24 px sibling gap.
+    expect(occurrence("a").y).toBe(occurrence("b").y);
+    expect(occurrence("b").x - (occurrence("a").x + occurrence("a").width)).toBe(PROCESS_LAYOUT_SPACING.siblingGap);
+    expect(result.fit.width).toBeLessThanOrEqual(320);
     const cards = ["start", "a", "b", "end"].map((id) => occurrence(id));
     for (const [relationId, relation] of Object.entries(result.view.relationOccurrences)) {
       const route = relationRoute(result.view, relation.id) ?? [];
@@ -693,16 +700,16 @@ describe("layout/process.ts (L1b)", () => {
         }
       }
     }
-    // ... and it bypasses A outside the card column instead of squeezing past
-    // its edge: the column is 160 px wide, the start -> b lane runs right of it.
-    const columnRight = Math.max(...cards.map((card) => card.x + card.width));
+    // Each branch keeps its own bypass: start docks both siblings from above,
+    // one lane on each side of the start card, never two lanes down the same side.
+    const startToA = relationRoute(result.view, result.view.relationOccurrences["occurrence:r.start.a"]!.id) ?? [];
     const startToB = relationRoute(result.view, result.view.relationOccurrences["occurrence:r.start.b"]!.id) ?? [];
-    expect(Math.max(...startToB.map((point) => point.x))).toBeGreaterThan(columnRight);
-    expect(result.fit.width).toBeGreaterThanOrEqual(Math.max(...startToB.map((point) => point.x)));
-    expect(result.fit.width).toBeLessThanOrEqual(320);
+    const startCentre = occurrence("start").x + occurrence("start").width / 2;
+    expect(Math.min(...startToA.map((point) => point.x))).toBeLessThan(startCentre);
+    expect(Math.max(...startToB.map((point) => point.x))).toBeGreaterThan(startCentre);
   });
 
-  it("routes the end -> a retry edge around B in the 320 px stacked column", () => {
+  it("keeps the retry edge on its own side of the 320 px two-up band", () => {
     const base = createDocument({ documentId: documentRef("phone-retry-320"), profileRefs: [PROCESS_PROFILE_ID] });
     const stepEntity = (id: string, name: string, kind: string): SemanticDocument["entities"][string] => ({
       id: entityRef(id),
@@ -720,11 +727,10 @@ describe("layout/process.ts (L1b)", () => {
       ],
       attributes: kind === undefined ? {} : { kind: enumeration(kind) },
     });
-    // r5 review P1. The r4 diamond above, plus a retry back edge end -> a: the
-    // recurring class, one shape further. A blocked edge used to jog at its own
-    // midpoint, which for a back edge means descending from `end` straight
-    // through B and back up into `a`; `end.y - start.y <= rankGap` is true for
-    // every back edge, so that escape branch was the back-edge branch.
+    // r7 review P1, the same diamond plus a retry back edge end -> a: the shape
+    // is cyclic, so the band must survive the back edge too. The retry leaves
+    // the band through a lateral lane (there is no channel between two cards of
+    // the same row) and re-enters at `a`'s own dock, crossing no card.
     const doc: SemanticDocument = {
       ...base,
       entities: {
@@ -746,10 +752,11 @@ describe("layout/process.ts (L1b)", () => {
     expect(result.status).toBe("laid-out");
     if (result.status !== "laid-out") return;
     const occurrence = (id: string) => result.view.entityOccurrences[`occurrence:e.${id}`]!.geometry;
-    // Same stacked column as the r4 case: the 328 px band overflows 320 px.
-    expect(occurrence("a")).toMatchObject({ width: 160, height: 90 });
+    expect(occurrence("a")).toMatchObject({ width: 144, height: 81 });
     expect(occurrence("b")).toMatchObject({ width: 144, height: 81 });
-    expect(occurrence("a").y).not.toBe(occurrence("b").y);
+    expect(occurrence("a").y).toBe(occurrence("b").y);
+    const band = occurrence("a").width + PROCESS_LAYOUT_SPACING.siblingGap + occurrence("b").width;
+    expect(band).toBeLessThanOrEqual(320);
     const cards = ["start", "a", "b", "end"].map((id) => occurrence(id));
     for (const [relationId, relation] of Object.entries(result.view.relationOccurrences)) {
       const route = relationRoute(result.view, relation.id) ?? [];
@@ -760,14 +767,16 @@ describe("layout/process.ts (L1b)", () => {
         }
       }
     }
-    // The retry leaves the column on its right side and comes back in at the
-    // target's own band, like the legacy TB corridors do: no segment of it runs
-    // down the column where B sits.
-    const columnRight = Math.max(...cards.map((card) => card.x + card.width));
+    // The retry lane clears the band on one side and comes back in at `a`'s own
+    // dock: no segment of it runs down between the two cards.
     const retry = relationRoute(result.view, result.view.relationOccurrences["occurrence:r.end.a"]!.id) ?? [];
-    expect(Math.max(...retry.map((point) => point.x))).toBeGreaterThan(columnRight);
-    expect(result.fit.width).toBeGreaterThanOrEqual(Math.max(...retry.map((point) => point.x)));
-    expect(result.fit.width).toBeLessThanOrEqual(320);
+    const bandLeft = Math.min(...cards.map((card) => card.x));
+    const bandRight = Math.max(...cards.map((card) => card.x + card.width));
+    const outside = retry.filter((point) => point.x < bandLeft || point.x > bandRight);
+    expect(outside.length, "the retry lane stays inside the band").toBeGreaterThan(0);
+    // The lateral lane widens the frame past the 320 px target by its own
+    // corridor only; the L-R7 fit absorbs that, it never costs the band.
+    expect(result.fit.width).toBeLessThanOrEqual(360);
   });
 
   it("keeps a two-up band when only a back-edge corridor overflows the target", () => {

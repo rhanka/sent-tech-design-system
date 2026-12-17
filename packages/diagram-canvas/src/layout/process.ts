@@ -70,8 +70,10 @@ export const PROCESS_BOX_BOUNDS = {
  * pixels — `144 × 81` or `160 × 90` — and the corner number and the centred
  * block never need a fractional viewBox. The card stays close to a phone
  * column: two of them (344 px) fit a 390 px phone column beside their routes,
- * so a narrow flow keeps its branches side by side; see `NARROW_LABEL_RESERVE`
- * for the opt-in wrapped path that spends the gutter instead.
+ * and the narrowest pair (144 + 24 + 144 = 312 px) fits a 320 px one, so a
+ * narrow two-branch flow keeps its branches side by side at either width; see
+ * `NARROW_LABEL_RESERVE` for the opt-in wrapped path that spends the gutter
+ * instead.
  */
 export const PROCESS_CARD_BOUNDS = {
   minWidth: 144,
@@ -1735,6 +1737,14 @@ export function layoutProcess(
     const subtitle = attrText(step, "subtitle") ?? (isDataflow ? attrText(step, "format") : undefined);
     boxes.set(step.id, isDataflow ? measureProcessStepBox(title, subtitle, false, options.measureLines) : measureProcessCardBox(title, subtitle, options.measureLines));
   }
+  /** The same `process@1` cards re-measured at one width band (`idealWidth`). */
+  const cardBoxesAt = (idealWidth: number): Map<EntityRef, MeasuredProcessStepBox> => {
+    const cardBoxes = new Map<EntityRef, MeasuredProcessStepBox>();
+    for (const step of steps) {
+      cardBoxes.set(step.id, measureProcessCardBox(attrText(step, "name") ?? step.id, attrText(step, "subtitle"), options.measureLines, idealWidth));
+    }
+    return cardBoxes;
+  };
 
   const cycleBroken = breakCyclesDfs(steps, edges, resolvedNotation.entities);
   const ranked = rankAndOrderForwardGraph(
@@ -1851,11 +1861,34 @@ export function layoutProcess(
   // The test is the band (`bandWidth`), never the frame: a back-edge corridor
   // or a lateral lane widens the frame past the target while the siblings still
   // fit their band, and restacking them then merges the branches for free.
+  // The narrowest 16:9 card is spent before the band is: a two-branch diamond
+  // whose 160 px siblings overflow a 320 px column (160 + 24 + 160 = 344) still
+  // sits two-up at `PROCESS_CARD_BOUNDS.minWidth` (144 + 24 + 144 = 312), and
+  // one reading column would chain the branches, fold both bypass routes into
+  // one lane and grow every arrowhead that lands on a half-length last run.
   if (
     chosenDirection === "top-to-bottom" &&
     options.targetWidth <= 390 &&
     (placed.bandWidth ?? placed.width) > options.targetWidth
   ) {
+    const narrowed = isDataflow
+      ? undefined
+      : buildGeometryForDirection(
+          "top-to-bottom",
+          steps,
+          lanes,
+          laneOfStep,
+          ranked,
+          cardBoxesAt(PROCESS_CARD_BOUNDS.minWidth),
+          cycleBroken.forwardEdges,
+          cycleBroken.backEdges,
+          cycleBroken.selfLoops,
+          options.measureLines,
+          true,
+        );
+    if (narrowed !== undefined && (narrowed.bandWidth ?? narrowed.width) <= options.targetWidth) {
+      return finishProcessLayout(document, options, source, steps, lanes, edges, narrowed, chosenDirection, resolvedNotation, isDataflow);
+    }
     const stacked = stackProcessNarrow(
       steps,
       lanes,
