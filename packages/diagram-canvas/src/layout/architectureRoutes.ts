@@ -121,8 +121,11 @@ function connect(
         if (!clear(point, stub, r)) continue;
         xs.add(stub.x);
         ys.add(stub.y);
+        // Prefer moving the departure when the two ends compete for a
+        // centre. Keep the symmetric pair slots as the preferred anchors.
+        const offsetCost = sign > 0 ? 6 : 3;
         result.push({ dock: { entity, point, exit, side, order: result.length, anchor: 0.5 + shift / span },
-          stub, cost: run + Math.abs(shift - bank * offset) * 3 });
+          stub, cost: run + Math.abs(shift - bank * offset) * offsetCost });
         if (shift === bank * offset && !used.ports.length) break;
       }
     }
@@ -224,7 +227,9 @@ export function architectureRoutes(
   const priority = (request: RouteRequest) => pairs.get(request.pairKey)?.length === 2
     ? Math.abs(request.start.x - request.end.x) + Math.abs(request.start.y - request.end.y)
     : Number.MAX_VALUE;
-  order.sort((a, b) => priority(a) - priority(b));
+  // Reserve the least flexible arrivals first. An unheaded connection
+  // can turn after the border clearance and use a different departure.
+  order.sort((a, b) => priority(a) - priority(b) || (b.endStubLength ?? 0) - (a.endStubLength ?? 0));
   // Try the preferred label space first. A crowded face may need its
   // ports one track apart to avoid a much longer route on another side.
   for (let pass = 0; pass < 4; pass++) {

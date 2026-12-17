@@ -22,6 +22,12 @@ const {
 
 const lab = buildFoldClickScene();
 const request = { document: diagramDocument, presentation: diagramPresentation, defaultFolds: diagramFoldLevels[2] };
+// Two independent directed emphasis links survive folding. Keep the original
+// styles case too so its undirected emphasis and normal heads stay covered.
+const emphasis = r7ConnectorsFixture(true);
+for (const id of ['relation:r-dashed', 'relation:r-dotted']) {
+  emphasis.presentation.relations[id].emphasis = 'emphasis';
+}
 export const scenes = {
   request,
   compact: {
@@ -33,6 +39,7 @@ export const scenes = {
     },
   },
   styles: r7ConnectorsFixture(true),
+  emphasis,
   governance: {
     document: governanceDocument, presentation: governancePresentation,
     depthParityStart: governanceDepthParityStart, legend: 'none', defaultFolds: governanceContainers,
