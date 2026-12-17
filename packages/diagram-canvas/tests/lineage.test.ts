@@ -1,0 +1,32 @@
+import { expect, it } from "vitest";
+import { prepareLineage, type DirectLink } from "../src/presentation/index.js";
+
+const columns = [0, 1, 44].map((n, rank) => ({
+  label: "Rank " + rank, groups: [{ label: "Group", cards: [{
+    key: String(rank), input: { title: "A & B", rows: Array.from({ length: n }, (_, i) =>
+      ({ id: String(i), name: "Field " + i })) },
+  }] }],
+}));
+const near: DirectLink = { from: "0", to: "1", flow: true, match: "partial", remove: false, gaps: [] };
+const far: DirectLink = { ...near, to: "2", flow: false, match: "exact" };
+
+it("uses the measured lineage window, with static headers and no invented gap", () => {
+  const { geometry, svg, omitted } = prepareLineage(columns, [near, far]);
+  expect(omitted).toEqual([]);
+  const plan = JSON.parse(geometry);
+  expect(plan.cards.map((c: { height: number }) => c.height)).toEqual([36,60,324]);
+  expect(plan.routes[0].paint).toMatchObject({ distance: "adjacent", dash: "2 5" });
+  expect(plan.routes[1].paint).toMatchObject({ distance: "distant", pattern: "solid" });
+  expect(svg).toContain("+33 more");
+  expect(svg).toContain("A &amp; B");
+  expect(svg).not.toMatch(/data-entity-card-fold|style=|>Gap</);
+});
+it("preserves dots and review across a declared span and isolates broken ends", () => {
+  const result = prepareLineage(columns, [{ ...far, match: "partial", remove: true, gaps: [1] }]);
+  expect(result.svg).toMatch(/error,#dc2626\)" stroke-width="3.5" stroke-dasharray="2 5"/);
+  expect(result.svg).toContain(">Gap<");
+  expect(result.svg).toContain("×");
+  const broken = prepareLineage(columns, [{ ...near, to: "missing" }]);
+  expect(broken.svg).toContain("Unresolved");
+  expect(broken.svg).not.toContain(">Gap<");
+});
