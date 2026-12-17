@@ -20,13 +20,10 @@ mapping to the underlying component, and component callbacks translated to
 
 ## Offline ontology explorer
 
-The Node-only `./explorer-static` entry reads the expanded, flat lineage
-subset of `ontology-explorer@1`. It accepts ordered levels, flat bands,
-ungrouped cards, flat field groups, entity descriptions and direct links.
-Nested structures and supplied coordinates produce diagnostics. Use the
-full tables and link ledger for fields outside the drawing window and
-relationships that cannot be routed safely. This reader does not validate
-the full profile or render ERD views.
+The Node-only `./explorer-static` entry reads `ontology-explorer@1`.
+Use `format: "m3"` for the validated lineage profile, nested bands,
+refinement, field docks and grouped routes. The index and ledger retain
+records outside the drawing window. ERD views are separate from this drawing.
 
 ```js
 import { prepareExplorer, renderEntityCard, renderHoverCard }
@@ -40,8 +37,25 @@ const card = renderEntityCard(document, entityId, { rail: true });
 const description = renderHoverCard(payload);
 ```
 
-Choose a unique scope per instance. The default and only drawing format is
-`m1`. For a stored companion, pass both `gaps: { contract, gaps }` and the
+Flat legacy documents keep the pinned `m1` writer. Declared level numbers,
+optional lanes, nested bands, default folds or refinement select M3
+automatically. Set `format` explicitly for reproducible exports. M3 derives
+a scope from the document and host `slot` (default `"0"`). Supply distinct
+slots or explicit scopes for repeated instances.
+
+Pass `collapsedBands` and `collapsedEntities` as arrays of source IDs.
+Omitting the band selection inherits `defaultCollapsed`. A lane with
+`optional: true` starts hidden. The native checkbox switches between the
+two prepared drawings and their ledger entries without scripts or CSS
+`:has()`. The alternate drawing has no focusable cards or card links.
+Use the shared index to reach its records. An explicit `shownLevels` list
+selects a single projection without a checkbox. Use `[]` to hide all optional
+levels or `[8]` to show level 8 with its own static card links.
+The ledger gives link dispositions and
+counts in each state. The immutable `plan.figure` exposes geometry, ordered
+paint and hit bytes. The M3 manifest pins their sizes and SHA-256 digests.
+
+For a stored companion, pass both `gaps: { contract, gaps }` and the
 independent `gapManifest: { documentSha256, contract }` saved with the source.
 Keep the header outside the closed document. See the
 [synthetic producer](scripts/explorer-companion.mjs) and
@@ -54,10 +68,10 @@ basis and source. Red breaks indicate uncovered targets, dots indicate
 partial coverage, amber hatching and a question mark identify missing
 evidence, and a neutral dash indicates inapplicability. Same-level gaps stay
 on their owner. The route and ledger swatch preserve the link’s match pattern.
-Numbered rows below the SVG tracks pair coverage glyphs with visible labels,
+M3 reserves space for coverage labels at the dock. M1 places numbered rows below the tracks,
 including separate within-level and cross-level omissions. Accepted companions
 also add a coverage key to the legend.
-Only the trusted, in-memory M1 example uses the older
+Trusted, in-memory examples can also use the older
 `{version:"1.0", items:[{linkId, laneIds, label}]}` option.
 
 Open the static archive
