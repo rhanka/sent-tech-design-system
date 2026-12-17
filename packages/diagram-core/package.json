@@ -36,7 +36,11 @@
     "./schemas/ds-layout-hints-2.sha256": "./schemas/ds-layout-hints-2.sha256",
     "./fixtures/archimate-m1/manifest.json": "./fixtures/archimate-m1/manifest.json",
     "./fixtures/archimate-m1/valid.json": "./fixtures/archimate-m1/valid.json",
-    "./fixtures/archimate-m1/refused.json": "./fixtures/archimate-m1/refused.json"
+    "./fixtures/archimate-m1/refused.json": "./fixtures/archimate-m1/refused.json",
+    "./schemas/ontology-explorer-1.json": "./schemas/ontology-explorer-1.json",
+    "./schemas/ontology-explorer-1.sha256": "./schemas/ontology-explorer-1.sha256",
+    "./schemas/ontology-gaps-1.json": "./schemas/ontology-gaps-1.json",
+    "./schemas/ontology-gaps-1.sha256": "./schemas/ontology-gaps-1.sha256"
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",
@@ -44,6 +48,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.check.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "ontology:generate": "node scripts/generate-ontology.mjs"
   }
 }

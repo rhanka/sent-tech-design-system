@@ -1,0 +1,887 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.sentropic.example/ontology-explorer-1.json",
+  "title": "ontology-explorer@1",
+  "type": "object",
+  "required": [
+    "$contract",
+    "id",
+    "title",
+    "entities"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$contract": {
+      "const": "ontology-explorer@1"
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "generator": {
+      "type": "string"
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entity"
+      }
+    },
+    "lineage": {
+      "$ref": "#/$defs/lineage"
+    },
+    "erd": {
+      "$ref": "#/$defs/erd"
+    },
+    "hover": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9._-]+:(entity|attribute|link|relationship|band|frame):[A-Za-z0-9][A-Za-z0-9._-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/hoverPayload"
+      }
+    },
+    "meta": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "href": {
+      "type": "string",
+      "pattern": "^(https?://|#)"
+    },
+    "provenanceRef": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "href": {
+          "$ref": "#/$defs/href"
+        },
+        "anchor": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      }
+    },
+    "documentRef": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "href": {
+          "$ref": "#/$defs/href"
+        },
+        "locator": {
+          "type": "string"
+        }
+      }
+    },
+    "attribute": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "attribute",
+            "group"
+          ],
+          "default": "attribute"
+        },
+        "dataType": {
+          "type": "string"
+        },
+        "pk": {
+          "type": "boolean",
+          "default": false
+        },
+        "uk": {
+          "type": "boolean",
+          "default": false
+        },
+        "keyGroup": {
+          "type": "string"
+        },
+        "keyOrdinal": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fk": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "default": null,
+          "required": [
+            "entityId",
+            "attributeId"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "entityId": {
+              "$ref": "#/$defs/id"
+            },
+            "attributeId": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        "nullable": {
+          "type": "boolean",
+          "default": true
+        },
+        "mandatory": {
+          "type": "boolean"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attribute"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "group"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "attributes"
+            ]
+          }
+        }
+      ]
+    },
+    "entity": {
+      "type": "object",
+      "required": [
+        "id",
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kindLabel": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "parentId": {
+          "$ref": "#/$defs/id"
+        },
+        "groupId": {
+          "$ref": "#/$defs/id"
+        },
+        "bandId": {
+          "$ref": "#/$defs/id"
+        },
+        "laneId": {
+          "$ref": "#/$defs/id"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "sector": {
+          "type": "string"
+        },
+        "taxonomy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "searchTerms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "supertypeId": {
+          "$ref": "#/$defs/id"
+        },
+        "abstract": {
+          "type": "boolean",
+          "default": false
+        },
+        "schema": {
+          "type": "string"
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attribute"
+          },
+          "default": []
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/provenanceRef"
+          }
+        },
+        "slideRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/documentRef"
+          }
+        },
+        "workbookRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/documentRef"
+          }
+        }
+      }
+    },
+    "lineage": {
+      "type": "object",
+      "required": [
+        "lanes",
+        "bands",
+        "links"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "lanes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "bands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "laneId"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "laneId": {
+                "$ref": "#/$defs/id"
+              },
+              "parentBandId": {
+                "$ref": "#/$defs/id"
+              },
+              "domain": {
+                "type": "string"
+              },
+              "defaultCollapsed": {
+                "type": "boolean",
+                "default": false
+              }
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "fromId",
+              "toId"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "fromId": {
+                "$ref": "#/$defs/id"
+              },
+              "toId": {
+                "$ref": "#/$defs/id"
+              },
+              "fromAttributeId": {
+                "$ref": "#/$defs/id"
+              },
+              "toAttributeId": {
+                "$ref": "#/$defs/id"
+              },
+              "family": {
+                "enum": [
+                  "attribute",
+                  "concept",
+                  "data-model",
+                  "flow",
+                  "same-as"
+                ]
+              },
+              "match": {
+                "enum": [
+                  "exact",
+                  "partial",
+                  "interpreted",
+                  "candidate",
+                  "conditional",
+                  "unclassified"
+                ],
+                "default": "unclassified"
+              },
+              "toRemove": {
+                "type": "boolean",
+                "default": false
+              },
+              "label": {
+                "type": "string"
+              },
+              "provenance": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/provenanceRef"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "rect": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "h": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "point": {
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
+    },
+    "erdEnd": {
+      "type": "object",
+      "required": [
+        "entityId",
+        "cardinality"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "entityId": {
+          "$ref": "#/$defs/id"
+        },
+        "attributeId": {
+          "$ref": "#/$defs/id"
+        },
+        "cardinality": {
+          "enum": [
+            "1",
+            "0..1",
+            "1..n",
+            "0..n"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "default": ""
+        },
+        "mandatory": {
+          "type": "boolean"
+        }
+      }
+    },
+    "erd": {
+      "type": "object",
+      "required": [
+        "views"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "views": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "notation",
+              "entityIds"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "title": {
+                "type": "string"
+              },
+              "notation": {
+                "enum": [
+                  "crows-foot",
+                  "barker"
+                ]
+              },
+              "modelLevel": {
+                "enum": [
+                  "conceptual",
+                  "logical",
+                  "physical"
+                ],
+                "default": "logical"
+              },
+              "entityIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "frames": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "label"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "parentFrameId": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "entityIds": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/id"
+                      }
+                    }
+                  }
+                }
+              },
+              "relationships": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "from",
+                    "to"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "association",
+                        "composition",
+                        "reference"
+                      ],
+                      "default": "association"
+                    },
+                    "identifying": {
+                      "type": "boolean",
+                      "default": false
+                    },
+                    "from": {
+                      "$ref": "#/$defs/erdEnd"
+                    },
+                    "to": {
+                      "$ref": "#/$defs/erdEnd"
+                    },
+                    "provenance": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/provenanceRef"
+                      }
+                    }
+                  }
+                }
+              },
+              "specialisations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "supertypeId",
+                    "subtypeIds"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "supertypeId": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "subtypeIds": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "disjoint": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "complete": {
+                      "type": "boolean",
+                      "default": false
+                    },
+                    "presentation": {
+                      "enum": [
+                        "triangle",
+                        "nested"
+                      ],
+                      "default": "triangle"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "exclusiveArcs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "entityId",
+                    "relationshipIds"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "entityId": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "relationshipIds": {
+                      "type": "array",
+                      "minItems": 2,
+                      "items": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "geometry": {
+                "type": "object",
+                "required": [
+                  "entities"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "engine": {
+                        "type": "string"
+                      },
+                      "engineVersion": {
+                        "type": "string"
+                      },
+                      "generatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  },
+                  "canvas": {
+                    "type": "object",
+                    "required": [
+                      "width",
+                      "height"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "width": {
+                        "type": "number"
+                      },
+                      "height": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "entities": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "$ref": "#/$defs/rect"
+                    }
+                  },
+                  "frames": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "$ref": "#/$defs/rect"
+                    }
+                  },
+                  "relationships": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "points": {
+                          "type": "array",
+                          "minItems": 2,
+                          "items": {
+                            "$ref": "#/$defs/point"
+                          }
+                        },
+                        "segments": {
+                          "type": "array",
+                          "minItems": 1,
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "x1",
+                              "y1",
+                              "x2",
+                              "y2"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "x1": {
+                                "type": "number"
+                              },
+                              "y1": {
+                                "type": "number"
+                              },
+                              "x2": {
+                                "type": "number"
+                              },
+                              "y2": {
+                                "type": "number"
+                              }
+                            }
+                          }
+                        },
+                        "labelPoint": {
+                          "$ref": "#/$defs/point"
+                        },
+                        "markerPaths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "hoverPayload": {
+      "type": "object",
+      "required": [
+        "described"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "described": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string"
+        },
+        "excerpt": {
+          "type": "string"
+        },
+        "properties": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "provenance": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "described": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "title",
+              "properties",
+              "truncated"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "description": "Ordered entities, lineage and ERD views with display-only descriptions. Geometry is confined to ERD views."
+}

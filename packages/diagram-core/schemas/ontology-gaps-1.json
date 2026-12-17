@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.sentropic.example/ontology-gaps-1.json",
+  "title": "Ontology gaps v1",
+  "description": "Independent companion. SHA-256 covers the canonical gaps array.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "gaps"
+  ],
+  "properties": {
+    "contract": {
+      "$ref": "#/$defs/gapHeader"
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/gap"
+      }
+    }
+  },
+  "$defs": {
+    "gapHeader": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "gapsSha256"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\\+[0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*)?$"
+        },
+        "gapsSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "gap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "ref",
+        "fromLevel",
+        "toLevel",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "fromLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7
+        },
+        "toLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7
+        },
+        "scope": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "not-covered",
+            "partial",
+            "n-a",
+            "source-gap"
+          ]
+        },
+        "basis": {
+          "type": "string"
+        },
+        "sourceRegistry": {
+          "type": "string"
+        },
+        "sourceRef": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
