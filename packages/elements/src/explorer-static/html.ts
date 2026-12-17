@@ -1,4 +1,5 @@
 import { coverageStyles } from "@sentropic/diagram-canvas/diagram-render";
+import type { PreparedLineageFigure } from "@sentropic/diagram-canvas/diagram-render";
 import type { ExplorerGap } from "@sentropic/diagram-canvas/explorer-bridge";
 import type { HoverPayload } from "@sentropic/diagram-canvas";
 import { readHover, type Reader } from "./read.js";
@@ -55,7 +56,7 @@ export function record(e: RecordRow, prefix: string, back: string, incidents: st
   return `<article><h3 id="${prefix}${e.key}" tabindex="-1">${esc(e.label)}</h3>${facts(e)}${incidents}${table}${back}</article>`;
 }
 
-export function reading(model: Reader, scope: string, anchors: boolean, enhanced: boolean, operator = false) {
+export function reading(model: Reader, scope: string, anchors: boolean, enhanced: boolean, operator = false, figure?:PreparedLineageFigure, alternate?:PreparedLineageFigure) {
   const { lanes, records, links } = model;
   const prefix = scope+"-";
   const jump = (to: string, label: string) => anchors ? `<a href="#${prefix}${to}">${label}</a>` : label;
@@ -66,9 +67,24 @@ export function reading(model: Reader, scope: string, anchors: boolean, enhanced
     return [esc(l.status), l.direct.match, l.family, ...gaps,
       l.direct.remove ? '<strong class="error">× Marked for removal</strong>' : ""].filter(Boolean).join(" · ");
   }
-  const ledger = `<section class="ledger"><h2>Links (${links.length})</h2><ol>` +
-    links.map(l => `<li><span class="swatch ${l.paint.pattern} ${l.paint.distance === "adjacent" ? "near" : ""}"></span>` +
-      `<b>${endpoint(l.from,l.fromField)} → ${endpoint(l.to,l.toField)}</b> ${esc(l.label)}<br>${statement(l)}${coverage(l.declarations)}${sources(l.sources)}</li>`).join("") +
+  function summary(plan:PreparedLineageFigure,variant:string) {
+    const c = plan.counts;
+    const internal = plan.internal.map(n=>`<details><summary>${esc(n.label)} · ${n.links.length} internal links</summary><ol>`+
+      n.links.map(id=>{
+        const l = links.find(l=>l.key===id)!;
+        return "<li>"+endpoint(l.from,l.fromField)+" → "+endpoint(l.to,l.toField)+" · "+statement(l)+coverage(l.declarations)+"</li>";
+      }).join("")+"</ol></details>").join("");
+    return `<div class="${variant}"><p>${c.drawn} links in ${c.groups} groups · ${c.internal} internal · ${c.unresolved} unresolved · ${c.unrouted} unrouted</p>`+
+      `<p>${c.gaps} coverage records · Hidden with optional levels · ${c.hiddenEntities} entities, ${c.hidden} links, ${c.hiddenGaps} gaps</p>${internal}</div>`;
+  }
+  function disposition(plan:PreparedLineageFigure,i:number,variant:string) {
+    const row = plan.ledger[i]!;
+    return ` <span class="${variant}">· ${row.disposition}${row.group ? " #"+row.group : ""}</span>`;
+  }
+  const totals = (figure ? summary(figure,"base") : "")+(alternate ? summary(alternate,"extra") : "");
+  const ledger = `<section class="ledger"${figure ? ` id="${prefix}ledger" tabindex="-1"` : ""}><h2>Links (${links.length})</h2>${totals}<ol>` +
+    links.map((l,i) => `<li><span class="swatch ${l.paint.pattern} ${l.paint.distance === "adjacent" ? "near" : ""}"></span>` +
+      `<b>${endpoint(l.from,l.fromField)} → ${endpoint(l.to,l.toField)}</b> ${esc(l.label)}<br>${statement(l)}${figure ? disposition(figure,i,"base") : ""}${alternate ? disposition(alternate,i,"extra") : ""}${coverage(l.declarations)}${sources(l.sources)}</li>`).join("") +
     "</ol></section>";
   function incidents(e: RecordRow, evidence: boolean) {
     return links.map((l,i) => {

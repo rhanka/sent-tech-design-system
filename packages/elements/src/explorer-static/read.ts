@@ -98,11 +98,11 @@ function cardRows(fields: Field[]): EntityCardInputRow[] {
   return rows;
 }
 
-/** Project the normalized contract onto the explicit m1 drawing format. */
-export function readLineage(input: unknown, gaps?: unknown, standalone = false, gapManifest?: unknown) {
+/** Keep the full ledger and source mapping alongside the legacy flat columns. */
+export function readLineage(input: unknown, gaps?: unknown, standalone = false, gapManifest?: unknown, format?: "m1"|"m3") {
   // The M1 in-memory attachment is never a fallback for a rejected stored pair.
   const legacy = gapManifest === undefined && object(gaps) && Object.hasOwn(gaps,"items") && closed(gaps,"version items");
-  const { document:doc, diagnostics:warnings, sourcePaths, inspector, joined, revision } =
+  const { source, document:doc, diagnostics:warnings, sourcePaths, inspector, joined, revision } =
     explorer.readExplorerSource(input, legacy ? undefined : gaps, gapManifest);
   const original = (path: string) => sourcePaths[path] ?? path;
   const warn: WarnAt = (code,path,message) => warnings.push({code,path,message,severity:"warning",source:"presentation"});
@@ -112,11 +112,13 @@ export function readLineage(input: unknown, gaps?: unknown, standalone = false, 
     warn("unsupported-layout","/erd/views","Custom geometry is unsupported. Read the expanded records below.");
 
   if (joined) warnings.push(...joined.diagnostics);
-  const manifest: ExplorerManifest = { format:"m1", ...revision };
+  const m3 = !!doc?.lineage && (format === "m3" || (!format && (lineage.lanes.some(l=>l.optional || l.levelId !== undefined) ||
+    lineage.bands.some(b=>b.parentBandId || b.defaultCollapsed) || doc.entities.some(e=>e.parentId))));
+  const manifest: ExplorerManifest = { format:m3 ? "m3" : "m1", ...revision };
   const lanes = lineage.lanes.map(v => ({key:v.id,label:v.label}));
   const ranks = new Map(lanes.map((l,i) => [l.key,i]));
   const bands = lineage.bands.map((v,i) => {
-    if (v.parentBandId !== undefined || v.defaultCollapsed)
+    if (!m3 && (v.parentBandId !== undefined || v.defaultCollapsed))
       warn("unsupported-band",original("/lineage/bands/"+i),"Only expanded flat bands are supported. Check level ownership.");
     return { key:v.id, label:v.label, rank:ranks.get(v.laneId) };
   });
@@ -125,7 +127,7 @@ export function readLineage(input: unknown, gaps?: unknown, standalone = false, 
     const base = "/entities/"+i;
     const band = v.bandId ? byBand.get(v.bandId) : undefined;
     const rank = laneId ? ranks.get(laneId) : undefined;
-    if (v.parentId) warn("unsupported-layout",original(base),"Nested entities are unsupported. See the flat record.");
+    if (!m3 && v.parentId) warn("unsupported-layout",original(base),"Nested entities are unsupported. See the flat record.");
     const rows = fields(v.attributes,warn,base,original);
     const target = "lineage:entity:"+v.id;
     const declarations = joined?.entities[v.id] ?? [];
@@ -159,7 +161,7 @@ export function readLineage(input: unknown, gaps?: unknown, standalone = false, 
       (distance > 1 ? " ("+(distance-1)+" intervening)" : "");
     function field(e: typeof from, ref: unknown) {
       if (ref === undefined) return "";
-      warn("field-dock",here,"Field links use card endpoints. Check the field in the record.");
+      if (!m3) warn("field-dock",here,"Field links use card endpoints. Check the field in the record.");
       return e?.fields.find(f => f.id === ref)?.name ?? "Unresolved field";
     }
     return { here, key:v.id, label:v.label ?? "", direct, from, to, status, paint, declarations, family:v.family ?? "family unspecified",
@@ -186,6 +188,8 @@ export function readLineage(input: unknown, gaps?: unknown, standalone = false, 
       link.direct.gaps = [...link.omissions.keys()].sort((x,y) => (x-y)*Math.sign(b-a));
     });
   }
-  return { title: doc?.title || "Unreadable lineage", manifest, warnings, lanes, records, columns, links };
+  const inputSource: {source:explorer.ExplorerConversion;joined:explorer.ExplorerGapJoin|undefined} = {source,joined};
+  const optional = lineage.lanes.flatMap((lane,i)=>lane.optional ? [{level:lane.levelId ?? i+1,label:lane.label}] : []);
+  return { inputSource, optional, title: doc?.title || "Unreadable lineage", manifest, warnings, lanes, records, columns, links };
 }
 export type Reader = ReturnType<typeof readLineage>;
