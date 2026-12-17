@@ -208,7 +208,7 @@ function connect(
  * obstacle-aware router, its port semantics and its capacity diagnostics. */
 export function architectureRoutes(
   rects: ReadonlyMap<EntityRef, Rect>, barriers: readonly Rect[], requests: readonly RouteRequest[],
-  docks: ReadonlyMap<RelationRef, EdgeDocks>, pitch: number, gap: number, portPitch: number,
+  docks: ReadonlyMap<RelationRef, EdgeDocks>, pitch: number, gap: number, preferredPitch: number,
 ) {
   if (requests.length === 0 || pitch <= 0 || gap <= 0) return;
   const order = requests.slice();
@@ -225,7 +225,10 @@ export function architectureRoutes(
     ? Math.abs(request.start.x - request.end.x) + Math.abs(request.start.y - request.end.y)
     : Number.MAX_VALUE;
   order.sort((a, b) => priority(a) - priority(b));
+  // Try the preferred label space first. A crowded face may need its
+  // ports one track apart to avoid a much longer route on another side.
   for (let pass = 0; pass < 4; pass++) {
+    const portPitch = pass < 2 ? preferredPitch : pitch;
     const routes = new Map<RelationRef, readonly Vec2[]>(), chosen = new Map<RelationRef, EdgeDocks>();
     const escaped: RelationRef[] = [];
     const used: Reservation = { tracks: [], corners: [], ports: [] };
@@ -242,7 +245,12 @@ export function architectureRoutes(
         escaped.push(request.id);
       }
       if (!found) {
-        if (order[0] === request) return;
+        if (order[0] === request) {
+          if (portPitch === pitch) return;
+          // The next search must change the pitch, not just the order.
+          pass = 1;
+          break;
+        }
         order.splice(order.indexOf(request), 1);
         order.unshift(request);
         break;
