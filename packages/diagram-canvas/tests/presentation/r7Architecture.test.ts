@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { ownerInput } from "../layout/dc2a/owner-fixtures.js";
+import { pinnedMeasurer } from "../layout/dc2a/scenes.js";
 import { buildFoldClickScene } from "../layout/fold-click-scene.js";
 import { rectsIntersect } from "../../src/geometry.js";
 import { r7ConnectorsFixture } from "../../test-support/r7ConnectorsFixture.js";
@@ -48,6 +50,24 @@ describe("R7 architecture paint", () => {
 });
 
 describe("R7 architecture routing", () => {
+  it("keeps complete arrivals when opening the design system inside the governance overview", () => {
+    const { document, presentation, hints } = ownerInput("readme-overview");
+    const collapsed = Object.keys(presentation.entities)
+      .filter(id => presentation.entities[id]!.form === "container" && id !== "occurrence:e.design-system");
+    const { scene, result } = renderSceneSvg({
+      document, presentation, hints, targetWidth: 1440,
+      registry: shippedSceneRegistry, bindings: shippedSceneBindings,
+      measureLines: pinnedMeasurer, collapsed: collapsed as typeof input.collapsed,
+    });
+    expect(scene.edges).toHaveLength(15);
+    expect(result.routeSpacing).toMatchObject({ routeSpacing: 24, borderClearance: 15, conflicts: [] });
+    for (const edge of scene.edges) {
+      const tip = edge.points.at(-1)!;
+      const bend = edge.points.at(-2)!;
+      expect(Math.hypot(tip.x - bend.x, tip.y - bend.y)).toBeGreaterThanOrEqual(3 * edge.head!.lengthWorld + 16);
+    }
+  });
+
   it("routes unstyled full cards and audits a folded phone like desktop", () => {
     const { relations: _styles, ...presentation } = input.presentation;
     const full = { ...presentation, entities: Object.fromEntries(Object.entries(presentation.entities)
