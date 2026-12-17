@@ -2,6 +2,8 @@ import { convertOntologyExplorer, joinExplorerGaps, ONTOLOGY_EXPLORER_SHA256 } f
 
 export {
   digestOfPreimage,
+  type ExplorerConversion,
+  type ExplorerGapJoin,
   type ExplorerCode,
   type ExplorerDiagnostic,
   type ExplorerGap,
@@ -21,5 +23,5 @@ export function readExplorerSource(input: unknown, gaps?: unknown, gapManifest?:
     documentSha256,
     ...(joined?.manifest ? { contract: joined.manifest.contract } : {}),
   };
-  return { document, diagnostics, inspector, sourcePaths, joined, revision };
+  return { source, document, diagnostics, inspector, sourcePaths, joined, revision };
 }
