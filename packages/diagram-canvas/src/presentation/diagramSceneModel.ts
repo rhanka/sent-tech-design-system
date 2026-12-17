@@ -1288,8 +1288,10 @@ export function resolveSceneAtZoom(
       margin + width / (2 * clearanceZoom) + CONNECTOR_CUTOUT_SLACK,
       margin + width / (2 * DEFAULT_MIN_READABLE_SCALE) + width / (2 * clearanceZoom) + 1.15,
     );
-    const basePad = architecture ? paintClearance + CONNECTOR_CUTOUT_SLACK : r7CutoutPad(baseLinkStrokeWidth);
-    let pad = basePad;
+    // A scene without a camera needs clearance at both the overview
+    // floor and the reading scale. At paint time the camera is known.
+    let pad = architecture && paintZoom !== undefined
+      ? paintClearance + CONNECTOR_CUTOUT_SLACK : r7CutoutPad(baseLinkStrokeWidth);
     for (const edge of edges) {
       if (!edge.r7) continue;
       const edgePad = r7CutoutPad(connectorStrokeWidth(edge, input.metrics));
