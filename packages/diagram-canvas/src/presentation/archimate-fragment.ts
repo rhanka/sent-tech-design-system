@@ -9,9 +9,9 @@
 import type { SemanticDocument } from "@sentropic/diagram-core";
 import type { CardLineMeasure } from "./diagramCardModel.js";
 import type { SceneEdgeModel, SceneNodeModel } from "./diagramSceneModel.js";
+import { isArchimateNode } from "../layout/archimateGeometry.js";
 import {
   archimateEdgeDiagnostics as sparxEdgeDiagnostics,
-  archimateEntityOf,
   archimateTextOverflow,
   archimateZoneTab,
   renderArchimateHeadLayer,
@@ -24,10 +24,7 @@ import {
   type ArchimateTextOverflow,
 } from "./archimate-sparx.js";
 
-/** True when the scene node is an archimate@2 element (card or zone). */
-export function isArchimateNode(document: SemanticDocument, node: SceneNodeModel): boolean {
-  return (node.kind === "card" || node.kind === "zone") && archimateEntityOf(document, node.entity) !== undefined;
-}
+export { isArchimateNode };
 
 function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): ArchimateSparxNodeInput {
   const text = node.presentation?.text;

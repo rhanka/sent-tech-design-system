@@ -3,13 +3,9 @@
   import { getDiagramGlyph } from "./diagram-icons/registry.js";
   import { tick, untrack } from "svelte";
   import { Maximize2, Minimize2, Minus, Plus, Scan } from "./lucide/index.js";
+  import { getProfilePainter } from "@sentropic/diagram-canvas/profile-painters";
   import {
-    renderDataFlowTable,
-    renderErdCardSvg, renderErdTable,
-    renderProcessBoxSvg, renderProcessTable,
-    renderSequenceSvg, renderSequenceTable, sequenceGeometry, sequenceSceneStyle,
-    renderStateBoxSvg, renderStateTable,
-    archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeTab, isArchimateNode,
+    isArchimateNode,
     ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument,
     clampZoom,
     createLayoutCache,
@@ -1379,23 +1375,23 @@
       : undefined;
   };
 
-  const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? renderErdTable(semanticDocument) : "");
-  const processTable = $derived(semanticDocument.profileRefs.includes("process@1") ? renderProcessTable(semanticDocument) : "");
-  const dataFlowTable = $derived(semanticDocument.profileRefs.includes("dataflow@1") ? renderDataFlowTable(semanticDocument) : "");
-  const sequenceGeometryFor = $derived(isSequence ? sequenceGeometry(semanticDocument, (request) => ({ width: lineMeasurer(request).width })) : undefined);
+  const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? getProfilePainter("erd").renderErdTable(semanticDocument) : "");
+  const processTable = $derived(semanticDocument.profileRefs.includes("process@1") ? getProfilePainter("process").renderProcessTable(semanticDocument) : "");
+  const dataFlowTable = $derived(semanticDocument.profileRefs.includes("dataflow@1") ? getProfilePainter("process").renderDataFlowTable(semanticDocument) : "");
+  const sequenceGeometryFor = $derived(isSequence ? getProfilePainter("sequence").sequenceGeometry(semanticDocument, (request) => ({ width: lineMeasurer(request).width })) : undefined);
   const sequenceSvg = $derived(
     sequenceGeometryFor === undefined
       ? ""
-      : renderSequenceSvg(semanticDocument, sequenceGeometryFor),
+      : getProfilePainter("sequence").renderSequenceSvg(semanticDocument, sequenceGeometryFor),
   );
   const sequenceTable = $derived(
-    sequenceGeometryFor === undefined ? "" : renderSequenceTable(semanticDocument, sequenceGeometryFor),
+    sequenceGeometryFor === undefined ? "" : getProfilePainter("sequence").renderSequenceTable(semanticDocument, sequenceGeometryFor),
   );
-  const stateTable = $derived(semanticDocument.profileRefs.includes("state@1") ? renderStateTable(semanticDocument) : "");
+  const stateTable = $derived(semanticDocument.profileRefs.includes("state@1") ? getProfilePainter("state").renderStateTable(semanticDocument) : "");
   const processBoxCardSvg = (box: ProcessBoxModel): string =>
-    `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramProcessCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderProcessBoxSvg(box)}</svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramProcessCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${getProfilePainter("process").renderProcessBoxSvg(box)}</svg>`;
   const stateBoxCardSvg = (box: StateBoxModel): string =>
-    `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramStateCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderStateBoxSvg(box)}</svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramStateCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${getProfilePainter("state").renderStateBoxSvg(box)}</svg>`;
 
   const edgeCornerRadius = $derived(effectiveMetrics.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
   const pathOf = (points: readonly { readonly x: number; readonly y: number }[], endTrim = 0): string =>
@@ -1527,7 +1523,7 @@
               data-sequence-scene=""
               data-sequence-width={sequenceGeometryFor.width}
               data-sequence-height={sequenceGeometryFor.height}
-              style={sequenceSceneStyle(sequenceGeometryFor)}
+              style={getProfilePainter("sequence").sequenceSceneStyle(sequenceGeometryFor)}
             >{@html sequenceSvg}</div>
           {:else if scene !== undefined}
             {#snippet sceneNode(node: SceneNodeModel)}
@@ -1542,7 +1538,7 @@
               >
                 {#if node.kind === "erd" && node.erd}
                   <button class="st-diagramErd-toggle" type="button" aria-label={node.collapsed ? strings.expand(node.erd.title) : strings.collapse(node.erd.title)} aria-expanded={!node.collapsed} style={`--st-erd-header-height: ${node.erd.headerHeight}px`} onclick={() => toggleFold(node)}>{node.erd.title}</button>
-                  <div class="st-diagramErd-svg"><svg viewBox={`0 0 ${node.erd.width} ${node.erd.height}`} width="100%" height="100%" aria-hidden="true">{@html renderErdCardSvg(node.erd)}</svg></div>
+                  <div class="st-diagramErd-svg"><svg viewBox={`0 0 ${node.erd.width} ${node.erd.height}`} width="100%" height="100%" aria-hidden="true">{@html getProfilePainter("erd").renderErdCardSvg(node.erd)}</svg></div>
                 {:else if node.kind === "process" && node.processBox}
                   <div class="st-diagramProcess-svg">{@html processBoxCardSvg(node.processBox)}</div>
                 {:else if node.kind === "state" && node.stateBox}
@@ -1550,10 +1546,10 @@
                 {:else if isArchimateNode(semanticDocument, node)}
                   <!-- archimate@2: the same fragment builder as renderSceneSvg (one painter). -->
                   <div class="st-diagramArchimate-svg" data-archimate-live="" role="presentation" onclick={() => selectNode(node, { entityId: node.entity })}>
-                    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${rect.width} ${rect.height}`}>{@html archimateNodeFragment(semanticDocument, node, measureForCard(node.collapsed))}</svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${rect.width} ${rect.height}`}>{@html getProfilePainter("archimate").archimateNodeFragment(semanticDocument, node, measureForCard(node.collapsed))}</svg>
                   </div>
                   {#if node.kind === "zone"}
-                    {@const tab = archimateNodeTab(semanticDocument, node, measureForCard(node.collapsed))}
+                    {@const tab = getProfilePainter("archimate").archimateNodeTab(semanticDocument, node, measureForCard(node.collapsed))}
                     <button class="st-diagramArchimate-toggle" type="button" style={tab === undefined ? undefined : `width:${tab.width}px;height:${tab.height}px`} aria-label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} aria-expanded={!node.collapsed} onclick={() => toggleFold(node)}></button>
                   {/if}
                 {:else if node.kind === "card"}
@@ -1632,7 +1628,8 @@
                 {/if}
               </div>
             {/snippet}
-            {@const archimateShafts = archimateEdgeFragments(scene.edges, { radius: edgeCornerRadius, ink: "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" })}
+            {@const hasArchimateEdges = scene.edges.some((edge) => edge.archimate !== undefined)}
+            {@const archimateShafts = hasArchimateEdges ? getProfilePainter("archimate").archimateEdgeFragments(scene.edges, { radius: edgeCornerRadius, ink: "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" }) : new Map()}
             {@const connectorMask = sceneConnectorMask(scene)}
             {@const extraMarkers = extraConnectorMarkers(scene.edges, markerIds)}
             <!-- Paint order (diagram-canvas `scenePaintPlane`): expanded zone
@@ -1670,8 +1667,8 @@
                 {/if}
               {/each}
               <!-- archimate@2 heads: one layer above every shaft, a shared fan's head painted once. -->
-              {#if scene.edges.some((edge) => edge.archimate !== undefined)}
-                <g data-archimate-live-heads="">{@html archimateHeadLayer(scene.edges, { radius: edgeCornerRadius, ink: "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" })}</g>
+              {#if hasArchimateEdges}
+                <g data-archimate-live-heads="">{@html getProfilePainter("archimate").archimateHeadLayer(scene.edges, { radius: edgeCornerRadius, ink: "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" })}</g>
               {/if}
               {#each scene.edges as edge (edge.occurrence)}
                 {#if edge.markers}<g>{@html edge.markers}</g>{/if}

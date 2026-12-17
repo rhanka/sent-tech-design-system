@@ -1,8 +1,5 @@
 import { architectureLinks } from '../r7Mode.js';
-import { renderErdCardSvg } from './erd.js';
-import { renderProcessBoxSvg } from './process.js';
-import { renderSequenceSvg, sequenceGeometry } from './sequence.js';
-import { renderStateBoxSvg } from './lifecycle.js';
+import { getProfilePainter } from './profilePainters.js';
 /** Standalone server-side SVG, consuming exactly the scene model used by the framework hosts. */
 import { diagramToneCssDefaults } from './categoryTone.js';
 import {
@@ -35,8 +32,7 @@ import {
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
 import { renderCardSvg } from './renderCardSvg.js';
-import { archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, isArchimateNode } from './archimate-fragment.js';
-import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument, withArchimateMetrics } from '../layout/archimateGeometry.js';
+import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument, isArchimateNode, withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
 const escape = (text:string) => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -57,9 +53,10 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   if(input.document.profileRefs.length===1&&input.document.profileRefs[0]==='sequence@1'){
     // Same resolved measurer the layout used, so a wrapped header or label
     // never disagrees with the box the layout sized from it.
+    const sequencePainter=getProfilePainter('sequence');
     const lines=measuredInput.measureLines;
-    const geometry=sequenceGeometry(input.document,lines===undefined?undefined:(request)=>({width:lines(request).width}));
-    const svg=renderSequenceSvg(input.document,geometry);
+    const geometry=sequencePainter.sequenceGeometry(input.document,lines===undefined?undefined:(request)=>({width:lines(request).width}));
+    const svg=sequencePainter.renderSequenceSvg(input.document,geometry);
     // The scene model stays part of the result for every profile: its bounds
     // are the drawing, which is what a host camera frames.
     const scene=resolveSceneAtPaintZoom(result,measuredInput,{...viewport,maxDisplayScale:1},true);
@@ -100,7 +97,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     const strokeAttrs=marker.stroke===undefined?'':` stroke="${escape(marker.stroke)}" stroke-width="${marker.strokeWidth??1.5}"`;
     return `<marker id="${escape(marker.id)}" data-arrowhead-kind="${escape(marker.kind)}" data-arrowhead-emphasis="${escape(marker.emphasis)}" viewBox="${marker.viewBox}" refX="${marker.refX}" refY="${marker.refY}" markerUnits="${marker.markerUnits}" markerWidth="${marker.markerWidth}" markerHeight="${marker.markerHeight}" orient="${marker.orient}"><path d="${marker.path}" fill="${escape(marker.fill)}"${strokeAttrs}/></marker>`;
   }).join('');
-  const archimateShafts=archimateEdgeFragments(scene.edges,{radius:cornerRadius,ink:restingInk});
+  const hasArchimateEdges=scene.edges.some(edge=>edge.archimate!==undefined);
+  const archimateShafts=hasArchimateEdges?getProfilePainter('archimate').archimateEdgeFragments(scene.edges,{radius:cornerRadius,ink:restingInk}):new Map<string,string>();
   const edges=scene.edges.map(edge=>{
     const archimateEdge=archimateShafts.get(edge.occurrence);
     if(archimateEdge!==undefined)return archimateEdge;
@@ -169,11 +167,11 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   const drawNode=(node:SceneNodeModel)=>{
     const authoredLegendAttr=scene.r7Connectors&&node.presentation?.form==='legend'?' data-authored-legend=""':'';
     const measure=measureFor(node.collapsed);
-    if(node.kind==='erd'&&node.erd!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderErdCardSvg(node.erd)}</g>`;
-    if(node.kind==='process'&&node.processBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderProcessBoxSvg(node.processBox)}</g>`;
-    if(node.kind==='state'&&node.stateBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderStateBoxSvg(node.stateBox)}</g>`;
+    if(node.kind==='erd'&&node.erd!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${getProfilePainter('erd').renderErdCardSvg(node.erd)}</g>`;
+    if(node.kind==='process'&&node.processBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${getProfilePainter('process').renderProcessBoxSvg(node.processBox)}</g>`;
+    if(node.kind==='state'&&node.stateBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${getProfilePainter('state').renderStateBoxSvg(node.stateBox)}</g>`;
     if(isArchimateNode(input.document,node)){
-      return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${archimateNodeFragment(input.document,node,measure)}</g>`;
+      return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${getProfilePainter('archimate').archimateNodeFragment(input.document,node,measure)}</g>`;
     }
     const props={entityId:node.entity,resolveGlyph:input.resolveGlyph??getDiagramGlyph};
     const hideLegendToggle=scene.r7Connectors&&node.presentation?.form==='legend';
@@ -194,7 +192,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   };
   // Expanded zone surfaces are opaque: they paint under the connectors, the boxes above them.
   // archimate@2 heads are one layer above every shaft: a shared fan paints its head once, over all its members.
-  const archimateHeads=archimateHeadLayer(scene.edges,{radius:cornerRadius,ink:restingInk});
+  const archimateHeads=hasArchimateEdges?getProfilePainter('archimate').archimateHeadLayer(scene.edges,{radius:cornerRadius,ink:restingInk}):'';
   // The connector layer is masked over the footer text the frames paint themselves.
   // The parent group translates the entire mask with the paint. Its
   // cutouts stay in connector coordinates, including on a panned phone.

@@ -13,7 +13,7 @@ import {
 import type { LineMeasurer } from "../layout/measure.js";
 import { ARCHIMATE_MARK_VIEWBOX, archimateTypeIconPath } from "./archimate-symbols.js";
 import { CARD_GEOMETRY, cardLineMeasurer } from "./diagramCardModel.js";
-import { escapeErdXml as escapeXml } from "./erd.js";
+import { escapeXml } from "./xmlEscape.js";
 
 const geometry = {
   width: 260, minWidth: 220, minHeight: 96, collapsedMinHeight: 84,
