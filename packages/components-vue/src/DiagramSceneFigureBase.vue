@@ -86,9 +86,10 @@ const layoutKeys = computed(() => [
         props.resolveGlyph,
         props.bindings,
         props.legend,
-        strings.value.legend,
+        props.labels?.legend,
         props.legendLabels,
         JSON.stringify(props.palette ?? null),
+        props.locale,
 ]);
 
 const layoutInput = computed<SceneLayoutInput>(() => ({
@@ -103,7 +104,9 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
         ...(props.bindings === undefined ? {} : { bindings: props.bindings }),
         ...(props.hints === undefined ? {} : { hints: props.hints }),
         ...(props.legend === undefined ? {} : { legend: props.legend }),
-        ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
+        // Only a heading the host actually supplied: the `"Legend"` default
+        // would win over the locale and paint an English title in French.
+        ...(props.labels?.legend === undefined ? {} : { legendTitle: props.labels.legend }),
         ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
         ...(props.palette === undefined ? {} : { palette: props.palette }),
         metrics: effectiveMetrics.value,
@@ -145,9 +148,13 @@ const scene = computed(() => layoutResult.value.status === 'laid-out'
         strictIcons: props.strictIcons ?? true,
         ...(props.depthParityStart === undefined ? {} : { depthParityStart: props.depthParityStart }),
         ...(props.legend === undefined ? {} : { legend: props.legend }),
-        ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
+        ...(props.labels?.legend === undefined ? {} : { legendTitle: props.labels.legend }),
         ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
         ...(props.palette === undefined ? {} : { palette: props.palette }),
+        // The page locale is a paint input too: the role legend is titled at
+        // resolve time, so without it a French page painted « Roles » beside a
+        // French step table.
+        ...(props.locale === undefined ? {} : { locale: props.locale }),
         resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
         metrics: effectiveMetrics.value,
     }, { ...sceneFitInput.value }, isProcessDocument.value) : undefined);

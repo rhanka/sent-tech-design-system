@@ -368,9 +368,10 @@
     resolveGlyph,
     bindings,
     legend,
-    strings.legend,
+    labels?.legend,
     legendLabels,
     palette,
+    locale,
   ]);
 
   const layoutInput = $derived<SceneLayoutInput>({
@@ -390,7 +391,9 @@
     collapsed: collapsedNow,
     ...(hints === undefined ? {} : { hints }),
     ...(legend === undefined ? {} : { legend }),
-    ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
+    // Only a heading the host actually supplied: the `"Legend"` default would
+    // win over the locale and paint an English title in a French legend.
+    ...(labels?.legend === undefined ? {} : { legendTitle: labels.legend }),
     ...(legendLabels === undefined ? {} : { legendLabels }),
     ...(palette === undefined ? {} : { palette }),
     metrics: effectiveMetrics,
@@ -491,9 +494,13 @@
       strictIcons,
       ...(depthParityStart === undefined ? {} : { depthParityStart }),
       ...(legend === undefined ? {} : { legend }),
-      ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
+      ...(labels?.legend === undefined ? {} : { legendTitle: labels.legend }),
       ...(legendLabels === undefined ? {} : { legendLabels }),
       ...(palette === undefined ? {} : { palette }),
+      // The page locale is a paint input too: the role legend is titled at
+      // resolve time, so without it a French page painted « Roles » beside a
+      // French step table.
+      ...(locale === undefined ? {} : { locale }),
       resolveGlyph,
           measureLines: lineMeasurer,
           flows: flowOptions,

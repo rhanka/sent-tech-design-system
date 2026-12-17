@@ -79,7 +79,65 @@ function processFixture(): SemanticDocument {
   };
 }
 
+/** Two distinct step categories: the role legend paints only from two upwards. */
+function categorisedProcessFixture(): SemanticDocument {
+  const base = createDocument({ documentId: documentRef("process-locale-legend"), profileRefs: [PROCESS_PROFILE_ID] });
+  const step = (id: string, name: string, kind: string, category: string) => ({
+    id: entityRef(id), profile: PROCESS_PROFILE_ID, type: "step",
+    attributes: { name: text(name), kind: enumeration(kind), category: text(category) },
+  });
+  return {
+    ...base,
+    entities: {
+      "entity:s1": step("s1", "Submit", "start", "intake"),
+      "entity:s2": step("s2", "Decision", "decision", "review"),
+      "entity:s3": step("s3", "Done", "end", "delivery"),
+    },
+    relations: {
+      "relation:s1.s2": { id: relationRef("s1.s2"), profile: PROCESS_PROFILE_ID, type: "transition", endpoints: [{ role: "source", target: entityRef("s1") }, { role: "target", target: entityRef("s2") }], attributes: { label: text("Route") } },
+      "relation:s2.s3": { id: relationRef("s2.s3"), profile: PROCESS_PROFILE_ID, type: "transition", endpoints: [{ role: "source", target: entityRef("s2") }, { role: "target", target: entityRef("s3") }], attributes: { label: text("Go") } },
+    },
+    extensions: [createProcessFlowExtension({ direction: "LR" })],
+  } as SemanticDocument;
+}
+
 describe("process@1 Svelte / Vue / static SVG parity (L1e)", () => {
+  // P1 (review r1): the locale reached the layout and the step table but not the
+  // paint-zoom resolve, so a French page painted a role legend titled « Roles ».
+  it("titles the role legend in the host locale, in both framework hosts", async () => {
+    const props = {
+      document: categorisedProcessFixture(),
+      presentation: {
+        contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+        entities: {},
+        legends: {},
+        categoryTokens: [],
+      },
+      registry: m3ProfileRegistry as DiagramSceneFigureProps["registry"],
+      bindings: shippedExecutorBindings as DiagramSceneFigureProps["bindings"],
+      measureLines: cardLineMeasurer(),
+      title: "Locale role legend",
+      locale: "fr-FR",
+    };
+    const vue = mount(VueFigure, { props, attachTo: document.body });
+    const svelte = render(SvelteFigure, props);
+    try {
+      await nextTick();
+      await tick();
+      const vueLegend = vue.find("[data-process-legend]");
+      expect(vueLegend.exists()).toBe(true);
+      expect(vueLegend.find(".st-diagramSceneFigure-legendTitle").text()).toBe("Rôles");
+      expect(vueLegend.attributes("aria-label")).toBe("Rôles");
+      const svelteLegend = svelte.container.querySelector("[data-process-legend]");
+      expect(svelteLegend).not.toBeNull();
+      expect(svelteLegend!.querySelector(".st-diagramSceneFigure-legendTitle")!.textContent!.trim()).toBe("Rôles");
+      expect(svelteLegend!.getAttribute("aria-label")).toBe("Rôles");
+    } finally {
+      vue.unmount();
+    }
+  });
+
+
   it("writes the step table in the host locale, in both framework hosts", async () => {
     const doc = processFixture();
     const presentation = {
@@ -263,5 +321,63 @@ describe("process@1 Svelte / Vue / static SVG parity (L1e)", () => {
     } finally {
       vue.unmount();
     }
+  });
+});
+
+describe("the link-style legend heading follows the page locale (P1)", () => {
+  /** Two connector styles and no authored legend: the automatic legend paints. */
+  const twoStyleProps = (locale?: string, legendLabel?: string) => ({
+    document: {
+      ...createDocument({ documentId: documentRef("locale-link-legend"), profileRefs: ["generic@2"] }),
+      entities: {
+        "entity:a": { id: entityRef("a"), profile: "generic@2", type: "node", attributes: { name: text("Alpha") } },
+        "entity:b": { id: entityRef("b"), profile: "generic@2", type: "node", attributes: { name: text("Beta") } },
+        "entity:c": { id: entityRef("c"), profile: "generic@2", type: "node", attributes: { name: text("Gamma") } },
+      },
+      relations: {
+        "relation:a.b": { id: relationRef("a.b"), profile: "generic@2", type: "link", endpoints: [{ role: "source", target: entityRef("a") }, { role: "target", target: entityRef("b") }], attributes: { label: text("calls") } },
+        "relation:b.c": { id: relationRef("b.c"), profile: "generic@2", type: "link", endpoints: [{ role: "source", target: entityRef("b") }, { role: "target", target: entityRef("c") }], attributes: { label: text("serves") } },
+      },
+      ports: {},
+      resources: {},
+      extensions: [],
+    },
+    presentation: {
+      contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+      entities: {
+        "occurrence:e.a": { form: "card" as const, text: { title: "Alpha" } },
+        "occurrence:e.b": { form: "card" as const, text: { title: "Beta" } },
+        "occurrence:e.c": { form: "card" as const, text: { title: "Gamma" } },
+      },
+      relations: { "relation:b.c": { strokeStyle: "dashed" as const } },
+      legends: {},
+      categoryTokens: [],
+    },
+    registry: m3ProfileRegistry as DiagramSceneFigureProps["registry"],
+    bindings: shippedExecutorBindings as DiagramSceneFigureProps["bindings"],
+    measureLines: cardLineMeasurer(),
+    ...(locale === undefined ? {} : { locale }),
+    ...(legendLabel === undefined ? {} : { labels: { legend: legendLabel } }),
+  }) as unknown as DiagramSceneFigureProps;
+
+  async function heading(props: DiagramSceneFigureProps): Promise<string> {
+    const vue = mount(VueFigure, { props, attachTo: document.body });
+    try {
+      await nextTick();
+      const legend = vue.find("[data-scene-legend]");
+      expect(legend.exists()).toBe(true);
+      return legend.find(".st-diagramSceneFigure-legendTitle").text().trim();
+    } finally {
+      vue.unmount();
+    }
+  }
+
+  it("paints « Légende » instead of the host default « Legend »", async () => {
+    expect(await heading(twoStyleProps())).toBe("Legend");
+    expect(await heading(twoStyleProps("fr-FR"))).toBe("Légende");
+  });
+
+  it("still honours a heading the host supplies", async () => {
+    expect(await heading(twoStyleProps("fr-FR", "Clé de lecture"))).toBe("Clé de lecture");
   });
 });

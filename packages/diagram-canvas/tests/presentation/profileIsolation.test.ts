@@ -19,10 +19,17 @@ import { processStageFixture14, processStageFixture6 } from "../../test-support/
 import { hCondInput } from "../layout/dc2a/h-cond.js";
 import { ownerInput } from "../layout/dc2a/owner-fixtures.js";
 
-// generic@2 and process@1 render byte for byte what `main` renders. The digests in
+// generic@2 renders byte for byte what `main` renders. The digests in
 // profile-isolation.digests.json were produced by running this very file against the
 // source of `main` (before the archimate@2 Sparx notation); a drift here means the
 // archimate@2 work leaked into another profile. Set PROFILE_ISOLATION_WRITE=1 to rewrite.
+//
+// The two `process@1` rows are the recorded exception: PR #456 sizes the wide
+// workflow arrowheads at their paint zoom (a 12 px label may not sit beside a
+// 33 world px head), which is a deliberate own-profile change, measured at
+// targetWidth 1280. Disabling that one block reproduces the pre-#456 digests, so
+// these rows still isolate the archimate@2 notation from `process@1`. The three
+// `generic@2` rows were not rewritten.
 const digestFile = fileURLToPath(new URL("./profile-isolation.digests.json", import.meta.url));
 const sha = (svg: string) => createHash("sha256").update(svg).digest("hex");
 const processInput = (document: SemanticDocument) => ({
