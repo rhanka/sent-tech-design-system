@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createVaporApp, nextTick, vaporInteropPlugin, type VaporComponent } from 'vue';
+import { createVaporApp, nextTick, shallowRef, vaporInteropPlugin, type VaporComponent } from 'vue';
 import { DiagramCard, DiagramZone, DiagramSceneFigure, ForceGraph, GraphCanvas, GraphLegend, DataTable, Button, LabelledIconButton, WebFrame, CopyButton, Toast, TreeView, Modal, Drawer } from '../dist/vapor/index.js';
 import { ComposerEditor, RichTextEditor } from '../dist/vapor/rich-text-editor/index.js';
 import { LockPresenceBadge } from '../dist/vapor/presence-badge/index.js';
@@ -10,6 +10,7 @@ import type { RichTextEditor as CoreEditor } from '@sentropic/design-system-rich
 import { DiagramIcon, DIAGRAM_GLYPH_NAMES } from '../dist/vapor/diagram-icons/index.js';
 import { BpmnCanvas } from '../dist/vapor/bpmn/index.js';
 import { CURRENT_SCHEMA_VERSION, DIAGRAM_PRESENTATION_CONTRACT_PIN, DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, m3ProfileRegistry, shippedExecutorBindings } from '../../diagram-canvas/tests/scene-host-fixtures.js';
+import { shippedSceneBindings, shippedSceneRegistry } from '@sentropic/diagram-canvas/diagramSceneModel';
 
 import { flowFixture, flowMeasure } from '../../diagram-canvas/test-support/flowFixture.js';
 import {
@@ -351,4 +352,170 @@ it('should render process@1 simple boxes, lanes, dashed retry edges, and step ta
   expect(scene.root.querySelectorAll('.st-diagramProcessLane')).toHaveLength(1);
   expect(scene.root.querySelector('[data-edge-stroke="dashed"]')).not.toBeNull();
   expect(scene.root.querySelectorAll('.st-diagramProcess-fallback details.st-diagramProcessTable tbody tr')).toHaveLength(3);
+});
+
+function loadArchimateSparxFixture(name: string) {
+  const raw = JSON.parse(readFileSync(resolve(import.meta.dirname, `../../diagram-canvas/tests/fixtures/archimate-sparx/${name}.scene.json`), 'utf8')) as {
+    title: string;
+    scene: { extensions: { namespace: string; source: string }[] } & Record<string, unknown>;
+  };
+  const presExt = raw.scene.extensions.find((ext) => ext.namespace === 'sentropic:diagram-presentation');
+  const parsed = presExt ? JSON.parse(presExt.source) as { entities?: Record<string, { text?: Record<string, unknown> }> } : {};
+  const relations = (raw.scene['relations'] ?? {}) as Record<string, { type: string; endpoints: { role: string; target: string }[] }>;
+  const parents = new Set(
+    Object.values(relations)
+      .filter((rel) => rel.type === 'groupingContainment')
+      .map((rel) => rel.endpoints.find((ep) => ep.role === 'parent')?.target)
+      .filter((id): id is string => id !== undefined),
+  );
+  const entities = Object.fromEntries(
+    Object.entries(parsed.entities ?? {}).map(([entityId, cfg]) => [
+      entityId.replace(/^entity:/, 'occurrence:e.'),
+      { form: parents.has(entityId) ? 'container' : 'card', anatomy: 'v2', text: cfg.text ?? {} },
+    ]),
+  );
+  return {
+    title: raw.title,
+    document: raw.scene,
+    presentation: { contractPin: { ...DIAGRAM_PRESENTATION_V2_CONTRACT_PIN }, entities, legends: {}, categoryTokens: [] },
+  };
+}
+
+it('should render Sparx archimate@2 nodes, shared relation heads, reactive scene updates, and live tab folding in native Vapor', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const loadFixture = loadArchimateSparxFixture;
+  const org = loadFixture('organization');
+  const cross = loadFixture('cross-layer-relationships');
+
+  const onFoldChange = vi.fn();
+  const onSelect = vi.fn();
+  const root = document.createElement('div');
+  document.body.append(root);
+  const currentDoc = shallowRef(org.document);
+  const currentPres = shallowRef(org.presentation);
+  const app = createVaporApp(DiagramSceneFigure, {
+    document: () => currentDoc.value,
+    presentation: () => currentPres.value,
+    registry: () => shippedSceneRegistry,
+    bindings: () => shippedSceneBindings,
+    targetWidth: () => 1280,
+    onFoldChange: () => onFoldChange,
+    onSelect: () => onSelect,
+  });
+  apps.push(app);
+  const vm = app.mount(root) as unknown as { getCamera: () => { maxZoom: number; minZoom: number; zoom: number } };
+  await nextTick();
+
+  // Initial organization scene: Sparx zones + cards in real SVG namespace, no generic cards.
+  expect(root.querySelectorAll('[data-archimate-type]').length).toBeGreaterThan(0);
+  expect(root.querySelectorAll('.st-diagramCard, .st-diagramZone, [data-diagram-icon]')).toHaveLength(0);
+  for (const el of root.querySelectorAll('[data-archimate-type]')) {
+    expect(el.namespaceURI).toBe(SVG_NS);
+  }
+  expect(vm.getCamera().maxZoom).toBeCloseTo(0.8, 6);
+
+  // Fold the first zone via its painted-tab toggle and verify live relayout + single foldChange.
+  const toggle = root.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
+  expect(toggle).not.toBeNull();
+  const paintedTab = toggle.closest('[data-scene-occurrence]')!.querySelector('[data-archimate-tab]')!.getAttribute('data-archimate-tab');
+  expect(`${parseFloat(toggle.style.width)}x${parseFloat(toggle.style.height)}`).toBe(paintedTab);
+  const expandedCount = root.querySelectorAll('[data-archimate-zone="expanded"]').length;
+  toggle.click();
+  await nextTick();
+  expect(onFoldChange).toHaveBeenCalledTimes(1);
+  expect(root.querySelectorAll('[data-archimate-zone="collapsed"]').length).toBe(1);
+  expect(root.querySelectorAll('[data-archimate-zone="expanded"]').length).toBeLessThan(expandedCount);
+
+  // Selection on a card emits once.
+  root.querySelector<HTMLElement>('[data-scene-kind="card"] .st-diagramArchimate-svg')!.click();
+  await nextTick();
+  expect(onSelect).toHaveBeenCalledTimes(1);
+
+  // Reactive scene switch to cross-layer-relationships renders shafts + shared head layer in SVG namespace.
+  currentDoc.value = cross.document;
+  currentPres.value = cross.presentation;
+  await nextTick();
+  await nextTick();
+  expect(root.querySelectorAll('[data-archimate-relation]').length).toBeGreaterThan(0);
+  expect(root.querySelectorAll('[data-archimate-head]').length).toBeGreaterThan(0);
+  expect(root.querySelectorAll('[data-archimate-live-heads]').length).toBe(1);
+  for (const el of root.querySelectorAll('[data-archimate-relation], [data-archimate-head]')) {
+    expect(el.namespaceURI).toBe(SVG_NS);
+  }
+  expect(root.querySelectorAll('[data-connector-part="head"]')).toHaveLength(0);
+});
+
+it('should render Sparx archimate@2 notation and live tab folding in native Vapor through the numbered host (explicit flows: {})', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const org = loadArchimateSparxFixture('organization');
+  const cross = loadArchimateSparxFixture('cross-layer-relationships');
+
+  // Explicit `flows: {}` routes the published Vapor entry to the numbered
+  // host (DiagramNumberedScene), unlike the standard-host case above.
+  const onFoldChange = vi.fn();
+  const onSelect = vi.fn();
+  const root = document.createElement('div');
+  document.body.append(root);
+  const currentDoc = shallowRef(org.document);
+  const currentPres = shallowRef(org.presentation);
+  const app = createVaporApp(DiagramSceneFigure, {
+    document: () => currentDoc.value,
+    presentation: () => currentPres.value,
+    registry: () => shippedSceneRegistry,
+    bindings: () => shippedSceneBindings,
+    flows: {},
+    targetWidth: () => 1280,
+    onFoldChange: () => onFoldChange,
+    onSelect: () => onSelect,
+  });
+  apps.push(app);
+  const vm = app.mount(root) as unknown as { getCamera: () => { maxZoom: number; minZoom: number; zoom: number } };
+  await nextTick();
+
+  // Sparx notation in the numbered host: SVG-namespace zones/cards, no generic cards.
+  expect(root.querySelectorAll('[data-archimate-type]').length).toBeGreaterThan(0);
+  expect(root.querySelectorAll('.st-diagramCard, .st-diagramZone, [data-diagram-icon]')).toHaveLength(0);
+  for (const el of root.querySelectorAll('[data-archimate-type]')) {
+    expect(el.namespaceURI).toBe(SVG_NS);
+  }
+  expect(vm.getCamera().maxZoom).toBeCloseTo(0.8, 6);
+
+  // Fold then unfold the first zone through its painted-tab toggle.
+  const toggle = root.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
+  expect(toggle).not.toBeNull();
+  const occurrence = toggle.closest('[data-scene-occurrence]')!.getAttribute('data-scene-occurrence');
+  const expandedCount = root.querySelectorAll('[data-archimate-zone="expanded"]').length;
+  toggle.click();
+  await nextTick();
+  expect(onFoldChange).toHaveBeenCalledTimes(1);
+  expect(onFoldChange.mock.calls[0]![1]).toEqual({ occurrence, collapsed: true });
+  expect(root.querySelectorAll('[data-archimate-zone="collapsed"]').length).toBe(1);
+  expect(root.querySelectorAll('[data-archimate-zone="expanded"]').length).toBeLessThan(expandedCount);
+
+  const collapsedToggle = root.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle[aria-expanded="false"]')!;
+  collapsedToggle.click();
+  await nextTick();
+  expect(onFoldChange).toHaveBeenCalledTimes(2);
+  expect(onFoldChange.mock.calls[1]![1]).toEqual({ occurrence, collapsed: false });
+  expect(root.querySelectorAll('[data-archimate-zone="collapsed"]').length).toBe(0);
+
+  // Selection on a card emits exactly once in the numbered host.
+  root.querySelector<HTMLElement>('[data-scene-kind="card"] .st-diagramArchimate-svg')!.click();
+  await nextTick();
+  expect(onSelect).toHaveBeenCalledTimes(1);
+
+  // Reactive switch renders shafts + the single shared head layer, no generic heads.
+  currentDoc.value = cross.document;
+  currentPres.value = cross.presentation;
+  await nextTick();
+  await nextTick();
+  expect(root.querySelectorAll('[data-archimate-relation]').length).toBeGreaterThan(0);
+  expect(root.querySelectorAll('[data-archimate-head]').length).toBeGreaterThan(0);
+  expect(root.querySelectorAll('[data-archimate-live-heads]').length).toBe(1);
+  for (const el of root.querySelectorAll('[data-archimate-relation], [data-archimate-head]')) {
+    expect(el.namespaceURI).toBe(SVG_NS);
+  }
+  expect(root.querySelectorAll('[data-connector-part="head"]')).toHaveLength(0);
 });

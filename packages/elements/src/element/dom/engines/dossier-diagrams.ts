@@ -2,9 +2,9 @@ import { mount, unmount } from "svelte";
 import { DEFAULT_SCENE_TARGET_WIDTH } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { DiagramSceneFigure } from "@sentropic/design-system-svelte";
 import { canonicalJson } from "@sentropic/focus/editing";
-import { renderDataFlowTable } from "@sentropic/diagram-canvas/focus-bridge";
+import { getProfilePainter, type ProfilePainterKey } from "@sentropic/diagram-canvas/profile-painters";
 import type { DiagramNode } from "@sentropic/focus";
-import { diagramFallbackUrl } from "../../../focus-diagrams/diagram-svg.js";
+import { diagramFallbackUrl, diagramTitle } from "../../../focus-diagrams/diagram-svg.js";
 import { prepareDossierDiagramFromViews, type DiagramCompanion } from "../../../focus-diagrams/dossier-views.js";
 
 import type { prepareDossierDiagram } from "../../../focus-diagrams/diagram-layout.js";
@@ -31,6 +31,30 @@ export interface DossierDiagramLive {
   readonly root: HTMLElement;
   connect(): void;
   destroy(): void;
+}
+
+/** Visible per-diagram error fallback when a required lazy profile painter chunk failed to load. */
+export function createDegradedDossierDiagram(
+  owner: Document,
+  section: DiagramNode,
+  missingPainters: readonly ProfilePainterKey[],
+  detail?: string,
+): DossierDiagramLive {
+  const root = owner.createElement("div");
+  root.className = "st-dossier__diagramDrawing st-dossier__diagramError";
+  root.setAttribute("role", "alert");
+  root.setAttribute("data-st-diagram-error", section.id);
+  root.setAttribute("data-st-failed-painters", missingPainters.join(","));
+  const heading = owner.createElement("p");
+  heading.className = "st-dossier__diagramErrorTitle";
+  const label = diagramTitle(section);
+  heading.textContent = label ? `Diagram unavailable: ${label}` : "Diagram unavailable";
+  const body = owner.createElement("p");
+  body.className = "st-dossier__diagramErrorMessage";
+  const list = missingPainters.join(", ");
+  body.textContent = detail ? `Could not load painter (${list}): ${detail}` : `Could not load painter (${list}).`;
+  root.append(heading, body);
+  return { root, connect() {}, destroy() {} };
 }
 
 /** Validate the authored scene and any companion before replacing the dossier DOM. */
@@ -253,7 +277,7 @@ function createLineageDiagram(
   attachViewAll(owner, drawing, viewport, controls, viewport.id);
   attachLineageNavigation(drawing, viewport, expanded.result.view, lineage, language);
   const tableTemplate = owner.createElement("template");
-  tableTemplate.innerHTML = renderDataFlowTable(scene);
+  tableTemplate.innerHTML = getProfilePainter("process").renderDataFlowTable(scene);
   const table = tableTemplate.content.firstElementChild;
   if (table !== null) {
     if (lineage.edgeRows.some(({ documentation }) => documentation)) table.setAttribute("open", "");
