@@ -390,7 +390,7 @@ const PAINTS: Readonly<Record<EntityCardVariant, EntityCardPaint>> = {
     ink: 'var(--st-semantic-text-primary, #172033)',
     paper: 'var(--st-semantic-surface-raised, #ffffff)',
     subtle: 'var(--st-semantic-surface-subtle, #f8fafc)',
-    border: 'var(--st-semantic-border-subtle, #cbd5e1)',
+    border: 'var(--st-semantic-border-subtle, #64748b)',
     accent: 'var(--st-semantic-action-primary, #2563eb)',
     fontFamily: 'var(--st-component-diagramCard-fontFamily, var(--st-font-sans, Inter, system-ui, sans-serif))',
     strokeWidth: 'var(--st-component-diagramCard-borderWidth, 2px)',
