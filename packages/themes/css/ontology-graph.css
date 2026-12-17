@@ -4,6 +4,8 @@
   --st-component-ontologyGraph-objectPlate: color-mix(in srgb, var(--st-semantic-data-category1) 44%, var(--st-semantic-surface-default));
   --st-component-ontologyGraph-dataPlate: color-mix(in srgb, var(--st-semantic-data-category5) 44%, var(--st-semantic-surface-default));
   --st-component-ontologyGraph-datatypeFill: color-mix(in srgb, var(--st-semantic-data-category6) 36%, var(--st-semantic-surface-default));
+  --st-component-ontologyGraph-datatypeText: var(--st-semantic-text-primary);
+  --st-component-ontologyGraph-datatypeStroke: var(--st-semantic-text-primary);
   --st-component-ontologyGraph-defaultFill: var(--st-semantic-surface-default);
   --st-component-ontologyGraph-outline: var(--st-semantic-text-primary);
   --st-component-ontologyGraph-shaft: var(--st-semantic-text-primary);
@@ -11,4 +13,13 @@
   --st-component-ontologyGraph-qualifier: var(--st-semantic-text-secondary);
   --st-component-ontologyGraph-selected: var(--st-semantic-action-primary);
   --st-component-ontologyGraph-focus: var(--st-semantic-border-interactive);
+}
+
+.st-ontologyGraph[data-color-mode="dark"] {
+  --st-component-ontologyGraph-classFill: color-mix(in srgb, var(--st-semantic-data-category1) 55%, var(--st-semantic-surface-default));
+  --st-component-ontologyGraph-objectPlate: color-mix(in srgb, var(--st-semantic-data-category1) 80%, var(--st-semantic-surface-default));
+  --st-component-ontologyGraph-dataPlate: color-mix(in srgb, var(--st-semantic-data-category5) 65%, var(--st-semantic-surface-default));
+  --st-component-ontologyGraph-datatypeFill: color-mix(in srgb, var(--st-semantic-data-category6) 98%, var(--st-semantic-surface-default));
+  --st-component-ontologyGraph-datatypeText: var(--st-semantic-surface-default);
+  --st-component-ontologyGraph-datatypeStroke: color-mix(in srgb, var(--st-semantic-data-category6) 47%, var(--st-semantic-surface-default));
 }

@@ -32,11 +32,13 @@ function records(model: TeachingModel, lang: GraphLanguage) {
   const entities = Object.fromEntries(model.classes.map(t => [t.key, {
     id: t.key, label: t.label[lang], kindLabel: classLabel, detail: t.detail[lang], searchTerms: Object.values(t.label)
   }]));
-  type Action = { label: string; target: string };
+  type Action = { label: string; target: string; showLabel?: boolean };
   function record(id: string, hit: string, context: string, title: string, kind: string,
                   rows: string[], actions: Action[], description: string) {
     const card = measureEntityCard({
-      title, kindLabel: kind, variant: "lineage", width: 364,
+      // The shell already supplies the class heading and kind in the inspector.
+      title: context === id ? (fr ? "Relations" : "Relationships") : title,
+      kindLabel: context === id ? "" : kind, variant: "lineage", width: 364,
       rows: rows.map((name,i) => ({ id: "r" + i, name })), expandedOverflow: true
     }, measure);
     if (card.hiddenRowCount) throw Error("OG_FOLDED_CARD");
@@ -56,7 +58,10 @@ function records(model: TeachingModel, lang: GraphLanguage) {
       const target = other.label[lang];
       rows.push(fr && verb.endsWith(" de") && /^[ŒE]/.test(target)
         ? verb.slice(0,-1) + "’" + target : verb + " " + target);
-      actions.push({ label: c.predicate ? statement(c,lang) : other.label[lang], target: c.predicate ? c.id : other.key });
+      // Incoming rows use a passive verb. Show the predicate name beside that row.
+      actions.push(c.predicate
+        ? { label: statement(c,lang), target: c.id, showLabel: !out }
+        : { label: other.label[lang], target: other.key });
     }
     return record(t.key,symbol.id,t.key,t.label[lang],classLabel,rows,actions,t.detail[lang]);
   });
@@ -109,14 +114,17 @@ export function prepareOntologyGraph(model: TeachingModel, positions: GraphPosit
   const occupied: Box[] = [...symbols];
   const edges: Connection[] = [];
   for (const edge of routes) {
-    const w = Math.max(64,advance(edge.label,14)+16+(edge.kind === "disjoint" ? 36 : 0));
+    // Plain subclass labels need only the four-unit text inset on each side.
+    // Keep the taller system-font line box clear of the hollow arrowhead.
+    const padding = edge.kind === "subclass" ? 8 : 16;
+    const w = Math.max(64,advance(edge.label,14)+padding+(edge.kind === "disjoint" ? 36 : 0));
     const clear = (plate: Box, leader: Point[]) =>
       !occupied.some(b => overlaps(plate,b,6) || crosses(leader,b)) &&
       !routes.some(r => crosses(r.head,plate) || (r !== edge && crosses(r.points,plate))) &&
       !edges.some(e => crosses(e.leader,plate));
     let placed = false;
     for (const {x,y,leader} of candidates(edge.points)) {
-      const plate = {x,y,w,h:26};
+      const plate = {x,y,w,h:30};
       if (!clear(plate,leader)) continue;
       occupied.push(plate);
       edges.push({...edge,plate,leader});
