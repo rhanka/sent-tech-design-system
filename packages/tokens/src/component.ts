@@ -10,7 +10,14 @@ import type { ComponentAnatomy, DensityAnatomy, FieldAnatomy, TypographyAnatomy 
 // string) sans friction de types littéraux.
 interface SemanticInput {
   surface: { default: string; subtle: string; raised: string; inverse: string; overlay: string };
-  text: { primary: string; secondary: string; muted: string; inverse: string; link: string };
+  text: {
+    primary: string;
+    secondary: string;
+    muted: string;
+    inverse: string;
+    inverseSecondary: string;
+    link: string;
+  };
   action: { primary: string; primaryText: string; secondary: string; secondaryText: string; primaryHover?: string; secondaryHover?: string };
   border: { subtle: string; strong: string; interactive: string };
   feedback: { info: string; success: string; warning: string; error: string };
@@ -1636,10 +1643,14 @@ export function createComponent(semantic: SemanticInput, foundation: FoundationI
     // reused from `tooltip` so a hover surface stays visually consistent with
     // the string tooltips; only the two explorer-specific leaves are new. The
     // width cap is geometry: it is mirrored in
-    // `packages/tokens/src/ontologySpacing.ts`.
+    // `packages/tokens/src/ontologySpacing.ts`. Both text leaves are SECONDARY
+    // TEXT ON THE INVERSE SURFACE (the tooltip background): they alias
+    // `semantic.text.inverseSecondary`, never the light-canvas secondary, or
+    // DS-3's property labels and provenance line would paint ~2.4:1.
     hoverCard: {
       maxWidth: "22rem",
-      provenanceText: semantic.text.secondary
+      secondaryText: semantic.text.inverseSecondary,
+      provenanceText: semantic.text.inverseSecondary
     },
     toast: {
       background: semantic.surface.raised,

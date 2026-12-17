@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardLineMeasurer } from '../../src/presentation/index.js';
+import { erdTextWidth } from '../../src/presentation/erd.js';
 import {
   ENTITY_CARD_GEOMETRY,
   ENTITY_CARD_INDENT_STEP,
@@ -185,6 +186,21 @@ describe('entity card measure (design §1.C)', () => {
     expect(svg).toContain(`data-row-indent="1"`);
   });
 
+  it('should measure AND paint a collapsed card at its header height, with no row at all', () => {
+    const model = measureEntityCard(card({ rows: rows(2), collapsed: true }), measure);
+    expect(model.collapsed).toBe(true);
+    // Folding a card reclaims its body: the model the figure lays out with the
+    // header height alone must not still carry the rows it claims to hide.
+    expect(model.rows).toEqual([]);
+    expect(model.height).toBe(ENTITY_CARD_GEOMETRY.headerHeight);
+    expect(model.hiddenRowCount).toBe(2);
+    // The painter is a function of the model: no model row, no painted row.
+    const svg = renderEntityCardSvg(model);
+    expect([...svg.matchAll(/data-entity-card-row=/gu)]).toHaveLength(0);
+    expect(svg).not.toContain('data-entity-card-name=""');
+    expect(model).toMatchSnapshot();
+  });
+
   it('should be deterministic: same input, same model, same bytes', () => {
     const input = card({ rows: rows(44), maxVisibleRows: 12, kindLabel: 'Data model' });
     const first = measureEntityCard(input, measure);
@@ -194,7 +210,73 @@ describe('entity card measure (design §1.C)', () => {
   });
 });
 
+/** The `x` of the first `<text>` whose attributes contain `marker`. */
+const textX = (svg: string, marker: string): number | undefined => {
+  const match = new RegExp(`<text x="([\\d.-]+)" y="[\\d.-]+"[^>]*${marker}`, 'u').exec(svg);
+  return match?.[1] === undefined ? undefined : Number(match[1]);
+};
+
 describe('entity card painter (design §1.C)', () => {
+  it('should reserve the measured key column, so a badge never sits under its name', () => {
+    const model = measureEntityCard(
+      card({ rows: [field(1, { name: 'order_id', type: 'uuid', badges: ['PK'] })] }),
+      measure
+    );
+    // The measurer reserved a gutter for the widest badge…
+    expect(model.keyWidth).toBeGreaterThan(0);
+    const svg = renderEntityCardSvg(model);
+    // …and the painter puts the badge in it and the name after it.
+    const badgesX = textX(svg, 'data-entity-card-badges=""');
+    const nameX = textX(svg, 'data-entity-card-name=""');
+    expect(badgesX).toBe(ENTITY_CARD_GEOMETRY.padding);
+    expect(nameX).toBe(ENTITY_CARD_GEOMETRY.padding + model.keyWidth);
+    expect(nameX!).toBeGreaterThan(badgesX!);
+    // The measured column is wide enough to hold the badge itself.
+    expect(model.keyWidth).toBeGreaterThanOrEqual(erdTextWidth('PK', measure));
+  });
+
+  it('should start an unbadged name after the same key column, so names stay in one column', () => {
+    const model = measureEntityCard(
+      card({
+        rows: [
+          field(1, { name: 'order_id', badges: ['PK'] }),
+          field(2, { name: 'customer_note', badges: [] })
+        ]
+      }),
+      measure
+    );
+    const svg = renderEntityCardSvg(model);
+    const names = [...svg.matchAll(/<text x="([\d.-]+)" y="[\d.-]+" data-entity-card-name=""/gu)].map(
+      (match) => Number(match[1])
+    );
+    expect(names).toHaveLength(2);
+    expect(names[1]).toBe(names[0]);
+    expect(names[0]).toBe(ENTITY_CARD_GEOMETRY.padding + model.keyWidth);
+    // A whole-card snapshot of the painted bytes: a coordinate that drifts is a
+    // painter regression, which asserting text content alone can never catch.
+    expect(svg).toMatchSnapshot();
+  });
+
+  it('should keep a nested subtype row in the same key column', () => {
+    const model = measureEntityCard(
+      card({
+        rows: [
+          {
+            kind: 'subtype',
+            id: 'subtype-retail',
+            label: 'Retail order',
+            rows: [field(1, { name: 'order_id', badges: ['PK'] }), field(2, { name: 'note' })]
+          }
+        ]
+      }),
+      measure
+    );
+    const svg = renderEntityCardSvg(model);
+    const badgesX = textX(svg, 'data-entity-card-badges=""');
+    const nameX = textX(svg, 'data-entity-card-name=""');
+    expect(nameX).toBe((badgesX ?? 0) + model.keyWidth);
+  });
+
   it('should stamp the frame, the variant and one data row per model row', () => {
     const model = measureEntityCard(
       card({

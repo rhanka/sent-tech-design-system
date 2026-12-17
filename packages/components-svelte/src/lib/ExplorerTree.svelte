@@ -167,7 +167,7 @@
         <p class="st-explorerTree__empty" role="status">{t.noResults}</p>
       {:else}
         <ul class="st-explorerTree__resultList" aria-label={t.search}>
-          {#each result.entries as entry (entry.entityId)}
+          {#each result.entries as entry, index (`${entry.entityId}-${index}`)}
             <li>
               <button
                 type="button"

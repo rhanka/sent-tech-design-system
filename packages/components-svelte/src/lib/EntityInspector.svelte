@@ -95,7 +95,7 @@
         <section class="st-entityInspector__section" aria-labelledby={`${uid}-properties`}>
           <h3 class="st-entityInspector__sectionTitle" id={`${uid}-properties`}>{t.properties}</h3>
           <dl class="st-entityInspector__properties" data-inspector-properties="">
-            {#each entity.properties as property (property.label)}
+            {#each entity.properties as property, index (index)}
               <div class="st-entityInspector__property">
                 <dt>{property.label}</dt>
                 <dd>{property.value}</dd>
@@ -109,7 +109,7 @@
         <section class="st-entityInspector__section" aria-labelledby={`${uid}-provenance`}>
           <h3 class="st-entityInspector__sectionTitle" id={`${uid}-provenance`}>{t.provenance}</h3>
           <ul class="st-entityInspector__links" data-inspector-provenance="">
-            {#each entity.provenance as ref (ref.label)}
+            {#each entity.provenance as ref, index (index)}
               {@const href = linkHref(ref.href)}
               {@const anchorHref = linkHref(ref.anchor?.href)}
               <li>
@@ -143,7 +143,7 @@
         <section class="st-entityInspector__section" aria-labelledby={`${uid}-slides`}>
           <h3 class="st-entityInspector__sectionTitle" id={`${uid}-slides`}>{t.slides}</h3>
           <ul class="st-entityInspector__links" data-inspector-slides="">
-            {#each entity.slideRefs as ref (ref.label)}
+            {#each entity.slideRefs as ref, index (index)}
               {@const href = linkHref(ref.href)}
               <li>
                 {#if href}
@@ -161,7 +161,7 @@
         <section class="st-entityInspector__section" aria-labelledby={`${uid}-workbooks`}>
           <h3 class="st-entityInspector__sectionTitle" id={`${uid}-workbooks`}>{t.workbooks}</h3>
           <ul class="st-entityInspector__links" data-inspector-workbooks="">
-            {#each entity.workbookRefs as ref (ref.label)}
+            {#each entity.workbookRefs as ref, index (index)}
               {@const href = linkHref(ref.href)}
               <li>
                 {#if href}
@@ -179,7 +179,7 @@
         <section class="st-entityInspector__section" aria-labelledby={`${uid}-neighbours`}>
           <h3 class="st-entityInspector__sectionTitle" id={`${uid}-neighbours`}>{t.neighbours}</h3>
           <ul class="st-entityInspector__neighbours" data-inspector-neighbours="">
-            {#each entity.neighbours as neighbour (neighbour.entityId + neighbour.direction)}
+            {#each entity.neighbours as neighbour, index (index)}
               <li>
                 <button
                   type="button"
@@ -194,8 +194,13 @@
                     {neighbour.direction === "in" ? t.directionIn : t.directionOut}
                   </span>
                   <span class="st-entityInspector__neighbourLabel">
-                    {neighbour.linkLabel ?? neighbour.label}
+                    {neighbour.label}
                   </span>
+                  {#if neighbour.linkLabel !== undefined}
+                    <!-- The edge that leads there, as a hint: the button's name
+                         must say WHERE it goes before it says HOW. -->
+                    <span class="st-entityInspector__neighbourLink">{neighbour.linkLabel}</span>
+                  {/if}
                 </button>
               </li>
             {/each}
@@ -357,6 +362,12 @@
 
   .st-entityInspector__neighbourLabel {
     font-size: 0.875rem;
+  }
+
+  .st-entityInspector__neighbourLink {
+    color: var(--st-semantic-text-secondary);
+    font-size: 0.75rem;
+    margin-inline-start: auto;
   }
 
   .st-entityInspector__empty {

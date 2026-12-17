@@ -100,6 +100,27 @@ describe("OntologyExplorerShell — collapse rails (design §1.A)", () => {
     expect(document.activeElement).toBe(row);
   });
 
+  it("should give focus back when the collapse control itself had it, not only the tree row", async () => {
+    const { container } = render(OntologyExplorerShell, { props: shellProps() });
+    const collapse = container.querySelector('[data-explorer-collapse="left"]') as HTMLElement;
+    // A pointer or a Tab reaches the collapse button before activating it: focus
+    // is on that button, in the pane HEADER, outside the pane region.
+    collapse.focus();
+    expect(document.activeElement).toBe(collapse);
+    await fireEvent.click(collapse);
+    await flush();
+    // Collapsing hands focus to the rail, because the button unmounts…
+    const rail = container.querySelector('[data-explorer-rail="left"]') as HTMLElement;
+    expect(document.activeElement).toBe(rail);
+    await fireEvent.click(rail);
+    await flush();
+    // …and re-opening lands on a real control again, never on <body>.
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toBe(
+      container.querySelector('[data-explorer-collapse="left"]')
+    );
+  });
+
   it("should report a collapse change once, so the host can persist it", async () => {
     const onPaneCollapseChange = vi.fn();
     const { container } = render(OntologyExplorerShell, {
@@ -166,6 +187,22 @@ describe("OntologyExplorerShell — keyboard (design §1.A)", () => {
       ctrlKey: true
     });
     expect(document.activeElement).toBe(input);
+  });
+
+  it("should re-open the collapsed tree before focusing the search on Ctrl/Cmd+K", async () => {
+    const { container } = render(OntologyExplorerShell, { props: shellProps() });
+    const root = container.querySelector('[data-explorer-shell]') as HTMLElement;
+    await fireEvent.keyDown(root, { key: "[" });
+    const region = container.querySelector('[data-explorer-region="left"]') as HTMLElement;
+    expect(region.hasAttribute("hidden")).toBe(true);
+    // Focusing an input inside a hidden pane is a no-op the user cannot see: the
+    // shortcut has to bring the pane back first, then land on the field.
+    await fireEvent.keyDown(root, { key: "k", ctrlKey: true });
+    await flush();
+    expect(region.hasAttribute("hidden")).toBe(false);
+    expect(document.activeElement).toBe(
+      container.querySelector('input[type="search"]') as HTMLInputElement
+    );
   });
 
   it("should peel Esc: the selection first, then the search", async () => {
@@ -312,6 +349,24 @@ describe("ExplorerTree — search (design §1.A.1)", () => {
     expect(container.querySelector(".st-treeView")).not.toBeNull();
   });
 
+  it("should list the same entity twice when it sits at two paths", async () => {
+    // One entity can be indexed under several paths: the entityId is not a key
+    // for a RESULT row, only the pair (entityId, path) is.
+    const entries: ExplorerSearchEntry[] = [
+      { entityId: "entity-1", label: "Order profile", path: ["Ingestion"], haystack: "order profile ingestion" },
+      { entityId: "entity-1", label: "Order profile", path: ["Billing"], haystack: "order profile billing" }
+    ];
+    const { container } = render(ExplorerTree, { props: { nodes, entries } });
+    const input = container.querySelector('input[type="search"]') as HTMLInputElement;
+    await fireEvent.input(input, { target: { value: "order" } });
+    const results = container.querySelectorAll("[data-explorer-result]");
+    expect(results).toHaveLength(2);
+    expect(Array.from(results).map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Ingestion"),
+      expect.stringContaining("Billing")
+    ]);
+  });
+
   it("should say so when nothing matches", async () => {
     const { container } = render(ExplorerTree, { props: { nodes } });
     const input = container.querySelector('input[type="search"]') as HTMLInputElement;
@@ -383,5 +438,50 @@ describe("EntityInspector — href scheme filter (design §1.A.2)", () => {
     const { container } = render(EntityInspector, { props: { entity, onNavigate } });
     await fireEvent.click(container.querySelector("[data-inspector-neighbour]") as HTMLElement);
     expect(onNavigate).toHaveBeenCalledWith({ entityId: "entity-2" });
+  });
+
+  it("should name the neighbour it leads to, with its link label as a hint", () => {
+    const linked = {
+      ...entity,
+      neighbours: [
+        { entityId: "entity-2", label: "Order history", direction: "out" as const, linkLabel: "owns" }
+      ]
+    };
+    const { container, getByRole } = render(EntityInspector, { props: { entity: linked } });
+    const button = container.querySelector("[data-inspector-neighbour]") as HTMLElement;
+    // The destination comes first: "owns" alone never says where the button goes.
+    expect(button.textContent).toContain("Order history");
+    expect(button.textContent).toContain("owns");
+    expect(getByRole("button", { name: /Order history/u })).toBeTruthy();
+  });
+
+  it("should paint repeated labels instead of collapsing them", () => {
+    // Same label twice is legal data (two sources, two slides, two edges with a
+    // different link label): a keyed each on the label throws on it.
+    const repeated = {
+      ...entity,
+      properties: [
+        { label: "Source", value: "Registry X" },
+        { label: "Source", value: "Registry Y" }
+      ],
+      provenance: [
+        { label: "Registry", href: "https://a.test/1" },
+        { label: "Registry", href: "https://b.test/2" }
+      ],
+      slideRefs: [{ label: "Quarterly review, slide 12" }, { label: "Quarterly review, slide 12" }],
+      workbookRefs: [{ label: "Cost workbook, sheet 3" }, { label: "Cost workbook, sheet 3" }],
+      neighbours: [
+        { entityId: "entity-2", label: "Order history", direction: "out" as const, linkLabel: "owns" },
+        { entityId: "entity-2", label: "Order history", direction: "out" as const, linkLabel: "reads" }
+      ]
+    };
+    const { container } = render(EntityInspector, { props: { entity: repeated } });
+    expect(container.querySelectorAll("[data-inspector-properties] > div")).toHaveLength(2);
+    expect(container.querySelectorAll("[data-inspector-provenance] > li")).toHaveLength(2);
+    expect(container.querySelectorAll("[data-inspector-slides] > li")).toHaveLength(2);
+    expect(container.querySelectorAll("[data-inspector-workbooks] > li")).toHaveLength(2);
+    expect(container.querySelectorAll("[data-inspector-neighbour]")).toHaveLength(2);
+    expect(container.textContent).toContain("Registry X");
+    expect(container.textContent).toContain("Registry Y");
   });
 });

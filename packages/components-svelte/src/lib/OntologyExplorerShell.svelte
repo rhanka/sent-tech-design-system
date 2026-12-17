@@ -167,6 +167,8 @@
 
   let searchQuery = $state("");
   let treeRef = $state<{ focusSearch: () => void } | undefined>(undefined);
+  let leftPaneEl = $state<HTMLElement | null>(null);
+  let rightPaneEl = $state<HTMLElement | null>(null);
   let leftRegionEl = $state<HTMLElement | null>(null);
   let rightRegionEl = $state<HTMLElement | null>(null);
   let leftRailEl = $state<HTMLButtonElement | null>(null);
@@ -188,31 +190,56 @@
   const isEmpty = $derived(entityCount === 0);
 
   function setLeft(next: boolean) {
-    if (next) leftReturnFocus = documentActiveChild(leftRegionEl) ?? leftReturnFocus;
+    // The whole PANE is captured, header included: a pointer or a Tab reaches
+    // the collapse control before activating it, and that control unmounts.
+    if (next) leftReturnFocus = documentActiveChild(leftPaneEl) ?? leftReturnFocus;
     if (leftCollapsed === undefined) internalLeft = next;
     onPaneCollapseChange?.("left", next);
     // Focus never stays inside a hidden region, and a re-opened pane hands it
     // back to the very node the user was on — the pane never remounted, so the
     // node is still there to receive it.
     void tick().then(() => {
-      if (next) leftRailEl?.focus();
-      else leftReturnFocus?.focus();
+      if (next) {
+        leftRailEl?.focus();
+        return;
+      }
+      restoreFocus(leftReturnFocus, leftPaneEl, "left");
     });
   }
 
   function setRight(next: boolean) {
-    if (next) rightReturnFocus = documentActiveChild(rightRegionEl) ?? rightReturnFocus;
+    if (next) rightReturnFocus = documentActiveChild(rightPaneEl) ?? rightReturnFocus;
     if (rightCollapsed === undefined) internalRight = next;
     onPaneCollapseChange?.("right", next);
     void tick().then(() => {
-      if (next) rightRailEl?.focus();
-      else rightReturnFocus?.focus();
+      if (next) {
+        rightRailEl?.focus();
+        return;
+      }
+      restoreFocus(rightReturnFocus, rightPaneEl, "right");
     });
   }
 
-  function documentActiveChild(region: HTMLElement | null): HTMLElement | null {
-    const active = region?.ownerDocument.activeElement;
-    return active instanceof HTMLElement && region?.contains(active) ? active : null;
+  /**
+   * A captured node can be gone by the time the pane re-opens (the collapse
+   * control itself is replaced by the rail button). Focus then lands on the
+   * pane's own expand/collapse control rather than on `<body>`.
+   */
+  function restoreFocus(
+    captured: HTMLElement | null,
+    pane: HTMLElement | null,
+    side: "left" | "right"
+  ): void {
+    if (captured !== null && captured.isConnected) {
+      captured.focus();
+      return;
+    }
+    pane?.querySelector<HTMLElement>(`[data-explorer-collapse="${side}"]`)?.focus();
+  }
+
+  function documentActiveChild(pane: HTMLElement | null): HTMLElement | null {
+    const active = pane?.ownerDocument.activeElement;
+    return active instanceof HTMLElement && pane?.contains(active) ? active : null;
   }
 
   const setQuery = (next: string) => {
@@ -233,7 +260,15 @@
     // Ctrl/⌘ K works from anywhere inside the shell, including a text field.
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();
-      treeRef?.focusSearch();
+      // Focusing a field inside a hidden pane would be invisible: re-open the
+      // tree first, then land on the search it brings back.
+      const wasCollapsed = left;
+      if (wasCollapsed) {
+        setLeft(false);
+        void tick().then(() => treeRef?.focusSearch());
+      } else {
+        treeRef?.focusSearch();
+      }
       return;
     }
     if (event.key === "Escape") {
@@ -284,7 +319,7 @@
 </script>
 
 {#snippet leftPane()}
-  <div class="st-oe__pane" data-explorer-pane="left" data-collapsed={left}>
+  <div class="st-oe__pane" data-explorer-pane="left" data-collapsed={left} bind:this={leftPaneEl}>
     <div class="st-oe__paneHeader">
       {#if left}
         <button
@@ -380,7 +415,7 @@
 {/snippet}
 
 {#snippet rightPane()}
-  <div class="st-oe__pane" data-explorer-pane="right" data-collapsed={right}>
+  <div class="st-oe__pane" data-explorer-pane="right" data-collapsed={right} bind:this={rightPaneEl}>
     <div class="st-oe__paneHeader">
       {#if right}
         <button

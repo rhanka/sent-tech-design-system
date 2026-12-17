@@ -47,6 +47,15 @@
 
   /** 8 px of breathing room the card keeps inside the viewport. */
   const VIEWPORT_MARGIN = 8;
+  /**
+   * WCAG 1.4.13: the card floats 8 px away from its anchor, and no pointer
+   * crosses that gap in one frame. Leaving the surface only *schedules* the
+   * close — entering the card cancels it — so the delay just has to outlast the
+   * hop, not hide a hover the user is still on.
+   */
+  const HOVER_HIDE_DELAY_MS = 150;
+  /** What can receive `aria-describedby`: a real focusable, never a wrapper. */
+  const FOCUSABLE = "button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])";
 
   let triggerEl = $state<HTMLElement | null>(null);
   let cardEl = $state<HTMLElement | null>(null);
@@ -55,12 +64,25 @@
   let dismissed = $state(false);
   let resolvedPlacement = $state<HoverCardPlacement>(untrack(() => placement));
   let position = $state<{ readonly top: number; readonly left: number } | undefined>(undefined);
+  let pointerInside = $state(false);
+  let focusInside = $state(false);
+  /** The occurrence element the card currently describes (the focused one). */
+  let described = $state<HTMLElement | null>(null);
+  let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
   const show = () => {
     if (!payload.described || dismissed) return;
     resolvedPlacement = placement;
     open = true;
   };
+
+  // A host may resolve the payload *after* the pointer is already on the
+  // occurrence (lazy lookup): open as soon as it becomes described.
+  $effect(() => {
+    if (open || dismissed || !payload.described) return;
+    if (!pointerInside && !focusInside) return;
+    show();
+  });
 
   // Esc dismisses while hovered (WCAG 1.4.13). Capture phase on `window`, so a
   // surrounding shell does not also act on the same key: dismissing the card is
@@ -77,29 +99,63 @@
     return () => window.removeEventListener("keydown", onKey, { capture: true });
   });
 
+  const cancelHide = () => {
+    if (hideTimer === undefined) return;
+    clearTimeout(hideTimer);
+    hideTimer = undefined;
+  };
+
   const hide = () => {
+    cancelHide();
+    pointerInside = false;
+    focusInside = false;
     open = false;
     dismissed = false;
+    described = null;
     position = undefined;
   };
 
   /**
-   * DS-2: the description is linked from the trigger itself, not from a wrapper
-   * — assistive tech announces `aria-describedby` of the focused element. The
-   * trigger is a snippet, so the link is applied to the first focusable element
-   * inside it and removed when the card closes (the DOM stays the host's).
+   * Leaving the surface is not final: the pointer can still be on its way to
+   * the card (WCAG 1.4.13), and coming back must cancel the pending close.
    */
-  const triggerTarget = (): HTMLElement | null =>
-    triggerEl?.querySelector<HTMLElement>(
-      "button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
-    ) ?? null;
+  const scheduleHide = () => {
+    cancelHide();
+    hideTimer = setTimeout(() => {
+      hideTimer = undefined;
+      hide();
+    }, HOVER_HIDE_DELAY_MS);
+  };
+
+  $effect(() => () => cancelHide());
+
+  /**
+   * DS-2: the description is linked from the occurrence element itself, not
+   * from a wrapper — assistive tech announces the `aria-describedby` of the
+   * FOCUSED element, so a card wrapping several occurrences must describe the
+   * one the user is on. The trigger is a snippet (the DOM stays the host's), so
+   * the attribute is merged while the card is open and put back byte-for-byte
+   * when it closes: a host hint (`aria-describedby="hint-id"`) survives.
+   */
+  const closestFocusable = (node: EventTarget | null): HTMLElement | null =>
+    node instanceof Element ? node.closest<HTMLElement>(FOCUSABLE) : null;
+
+  /** The box the card is positioned against. */
+  const anchor = (): HTMLElement | null =>
+    described ?? triggerEl?.querySelector<HTMLElement>(FOCUSABLE) ?? triggerEl;
 
   $effect(() => {
-    const target = triggerTarget();
-    if (target === null) return;
-    if (open) target.setAttribute("aria-describedby", tooltipId);
-    else target.removeAttribute("aria-describedby");
-    return () => target.removeAttribute("aria-describedby");
+    const target = described;
+    if (target === null || !open) return;
+    const previous = target.getAttribute("aria-describedby");
+    const ids = previous === null ? [] : previous.split(/\s+/u).filter(Boolean);
+    if (!ids.includes(tooltipId)) {
+      target.setAttribute("aria-describedby", [...ids, tooltipId].join(" "));
+    }
+    return () => {
+      if (previous === null) target.removeAttribute("aria-describedby");
+      else target.setAttribute("aria-describedby", previous);
+    };
   });
 
   /**
@@ -110,7 +166,7 @@
    */
   $effect(() => {
     if (!open) return;
-    const trigger = triggerTarget();
+    const trigger = anchor();
     void tick().then(() => {
       if (trigger === null || cardEl === null) return;
       const anchor = trigger.getBoundingClientRect();
@@ -153,15 +209,36 @@
   class="st-hoverCard__trigger"
   role="presentation"
   bind:this={triggerEl}
-  onpointerenter={(event) => {
+  onpointerover={(event) => {
     // A tap selects; it never opens the card (DS-2).
-    if (event.pointerType !== "touch") show();
+    if (event.pointerType === "touch") return;
+    pointerInside = true;
+    cancelHide();
+    const target = closestFocusable(event.target);
+    if (target !== null) described = target;
+    show();
   }}
-  onpointerleave={hide}
-  onfocusin={show}
+  onpointerout={(event) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && triggerEl?.contains(next)) return;
+    pointerInside = false;
+    // Not `hide()`: the pointer may be on its way to the card (WCAG 1.4.13).
+    scheduleHide();
+  }}
+  onfocusin={(event) => {
+    focusInside = true;
+    const target = closestFocusable(event.target);
+    if (target !== null) described = target;
+    show();
+  }}
   onfocusout={(event) => {
     const next = event.relatedTarget;
-    if (!(next instanceof Node) || !triggerEl?.contains(next)) hide();
+    if (next instanceof Node && triggerEl?.contains(next)) return;
+    focusInside = false;
+    // The description follows the FOCUSED occurrence: nothing here is being
+    // described any more, even when the pointer keeps the card on screen.
+    described = null;
+    if (!pointerInside) hide();
   }}
 >
   {@render children()}
@@ -185,7 +262,7 @@
       {/if}
       {#if payload.properties.length > 0}
         <dl class="st-hoverCard__properties" data-hoverCard-properties="">
-          {#each payload.properties as property (property.label)}
+          {#each payload.properties as property, index (index)}
             <div class="st-hoverCard__property">
               <dt>{property.label}</dt>
               <dd>{property.value}</dd>
@@ -278,7 +355,9 @@
   }
 
   .st-hoverCard__property dt {
-    color: var(--st-semantic-text-secondary);
+    /* Secondary text ON THE INVERSE SURFACE: aliasing the canvas secondary here
+       is what painted DS-3's labels ~2.4:1 (P1-3). */
+    color: var(--st-component-hoverCard-secondaryText, var(--st-semantic-text-inverseSecondary));
   }
 
   .st-hoverCard__property dd {
@@ -292,7 +371,7 @@
   }
 
   .st-hoverCard__provenance {
-    color: var(--st-component-hoverCard-provenanceText, var(--st-semantic-text-secondary));
+    color: var(--st-component-hoverCard-provenanceText, var(--st-semantic-text-inverseSecondary));
     font-size: 0.75rem;
   }
 
