@@ -194,6 +194,22 @@ it("checks one-based entity levels and inclusive link spans without dropping val
   expect(join.entities["10"]?.map(g => g.id)).toEqual(["valid"]);
 });
 
+it("accepts either entity endpoint of a producer 6→4 gap and preserves authored order", () => {
+  const doc = {...tiny,lineage:{...tiny.lineage,lanes:[
+    {...tiny.lineage.lanes[0],levelId:4},{id:"extra",label:"Extra",levelId:8,optional:true},
+    {...tiny.lineage.lanes[1],levelId:6},
+  ]}};
+  const atEnd = {...gaps[0],fromLevel:6,toLevel:4};
+  const atStart = {...atEnd,id:"start",ref:"2"};
+  const reversed = {...atEnd,id:"reversed",fromLevel:4,toLevel:6};
+  const join = bound(doc,[atEnd,atStart,reversed,
+    {...atEnd,id:"unrelated",toLevel:8},{...atEnd,id:"missing",fromLevel:9}]);
+  expect(join.entities).toEqual({"10":[atEnd,reversed],"2":[atStart]});
+  expect(join.diagnostics.map(d=>[d.code,d.path])).toEqual([
+    ["bad-gap","/gaps/3/fromLevel"],["bad-gap","/gaps/4/fromLevel"],
+  ]);
+});
+
 it("joins by stable level ID across a hidden layer and tests link spans in display order", () => {
   const { document, companion, manifest } = generateExplorerFixture(42,true);
   const source = convertOntologyExplorer(document);

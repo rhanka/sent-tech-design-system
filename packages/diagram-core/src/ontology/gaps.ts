@@ -63,17 +63,21 @@ export function joinExplorerGaps(source: ExplorerConversion, input: unknown, man
         report("bad-gap",here+"/ref","Gap omitted. Choose a target with unambiguous levels.");
         continue;
       }
-      // A node owns its starting level. A link can carry a declaration
-      // anywhere within its span, including one level in either direction.
+      // An entity can own either end. Keep the producer's order in the
+      // record. Both ends of a link declaration must lie within its span.
       const low = to ? Math.min(from,to) : from;
       const high = to ? Math.max(from,to) : from;
       const start = byLevel.get(gap.fromLevel), end = byLevel.get(gap.toLevel);
-      if (!start || start < low || start > high) {
-        report("bad-gap",here+"/fromLevel","Gap omitted. Check the starting level against its owner.");
+      if (!start || (link && (start < low || start > high))) {
+        report("bad-gap",here+"/fromLevel","Gap omitted. Check the starting level against the available levels.");
         continue;
       }
       if (!end || (link && (end < low || end > high))) {
         report("bad-gap",here+"/toLevel","Gap omitted. Check the ending level against the available levels.");
+        continue;
+      }
+      if (!link && start !== from && end !== from) {
+        report("bad-gap",here+"/fromLevel","Gap omitted. One endpoint must match the entity's level.");
         continue;
       }
     }
