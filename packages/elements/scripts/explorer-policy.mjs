@@ -18,6 +18,15 @@ const calls = new Set(("document.querySelectorAll root.querySelector root.queryS
   "active.button.removeAttribute item.button.setAttribute root.addEventListener event.target.closest " +
   "back.focus back.addEventListener origin.focus event.preventDefault button.closest " +
   "trigger.querySelector button.getAttribute trigger.addEventListener button.addEventListener").split(" "));
+const selectors = new Map([
+  ["document.querySelectorAll", ["main[data-revision]"]],
+  ["root.querySelector", ["[role=status]",".rail",".choice",".return","script[type='application/json']"]],
+  ["root.querySelectorAll", ["button[data-key]","[data-record]"]],
+  ["panel.querySelector", ["b"]],
+  ["trigger.querySelector", ["[role=tooltip]"]],
+  ["button.closest", [".trigger"]],
+  ["event.target.closest", ["button[data-key],a[data-key]"]],
+]);
 const globals = new Set(["document","JSON","Map","Array","Error","undefined","setTimeout","clearTimeout"]);
 const mutable = new Set(["bound","panel","button","tip","prior","inside","dismissed","textContent","open","hidden"]);
 
@@ -53,6 +62,8 @@ export function checkJS(js, file, goal = "script", pin = true) {
         if (n === invoke) break;
         if (!calls.has(name) && scope.get(name) !== "function" &&
             name !== "setTimeout" && name !== "clearTimeout") fail(n,"indirect call or unknown receiver");
+        if (selectors.has(name) && (n.arguments.length !== 1 || n.arguments[0].type !== "Literal" ||
+            !selectors.get(name).includes(n.arguments[0].value))) fail(n,"selector");
         if (name === "setTimeout" && scope.get(source(n.arguments[0])) !== "function") fail(n,"timer");
         if (/Attribute$/.test(name) && n.arguments[0]?.value !== "aria-describedby") fail(n,"attribute");
         if (name.endsWith(".addEventListener") && (n.arguments[0]?.type !== "Literal" ||
@@ -60,6 +71,9 @@ export function checkJS(js, file, goal = "script", pin = true) {
           fail(n,"listener");
         break;
       }
+      case "UnaryExpression":
+        if (!["!","typeof"].includes(n.operator)) fail(n,"unary operator");
+        break;
       case "NewExpression":
         if (!["Map","Error"].includes(source(n.callee))) fail(n,"constructor");
         break;
@@ -72,7 +86,7 @@ export function checkJS(js, file, goal = "script", pin = true) {
         break;
       case "FunctionExpression": case "FunctionDeclaration": case "VariableDeclaration":
       case "BlockStatement": case "ForOfStatement": case "IfStatement": case "LogicalExpression":
-      case "UnaryExpression": case "BinaryExpression": case "ExpressionStatement": case "Literal":
+      case "BinaryExpression": case "ExpressionStatement": case "Literal":
       case "TryStatement": case "CatchClause": case "ThrowStatement": case "VariableDeclarator":
       case "ObjectExpression": case "ConditionalExpression": case "ReturnStatement":
       case "SwitchStatement": case "SwitchCase": case "BreakStatement": case "ContinueStatement": break;
@@ -119,6 +133,7 @@ export function checkHTML(html, mode, file) {
       }
       for (const {name:key,value,prefix} of n.attrs) {
         assert(!/^(on|src|style|action|formaction|ping|background|data$)/i.test(key),at+" "+key);
+        assert(key !== "target",at+" target");
         if (key === "href") assert(!prefix && (svgLink || mode === "static" && name === "a") && /^#[A-Za-z0-9_-]+$/.test(value),at);
         if (key === "http-equiv") assert.equal(value,"Content-Security-Policy");
         if (n.namespaceURI.endsWith("/svg")) assert(!/url\s*\(|\\/i.test(value),at);
