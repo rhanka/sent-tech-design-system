@@ -160,6 +160,196 @@ test("auditIconImports catches parenthesised dynamic import() in both reachable 
   }
 });
 
+test("moduleSpecifiers sees the CommonJS module.require form, computed key included", () => {
+  // `module.require("pkg")` reaches the same loader as a bare `require`. The
+  // callee test only accepted an Identifier, so a dist that named its icon
+  // package this way returned no specifier at all: both the reachable and the
+  // orphan audit scored it green.
+  const source = [
+    'const one = () => module.require("lucide-vue-next");',
+    'const two = () => (module).require(("lucide-react"));',
+    'const three = () => module["require"]((0, "lucide-svelte"));',
+    "const four = () => module[`require`]((`lucide`));",
+    'const five = () => require("plain-require");',
+    'const six = () => import("plain-import");',
+    // Not module loads: a property named `require` on some other object, and a
+    // `module` member that is not the loader.
+    'const seven = () => other.require("not-a-load");',
+    'const eight = () => module.resolve("not-a-load-either");'
+  ].join("\n");
+
+  assert.deepEqual(moduleSpecifiers(REPO_ROOT, source).sort(), [
+    "lucide",
+    "lucide-react",
+    "lucide-svelte",
+    "lucide-vue-next",
+    "plain-import",
+    "plain-require"
+  ]);
+});
+
+test("auditIconImports catches module.require in both reachable and stale dist files", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "st-audit-icons-module-require-"));
+  try {
+    const distDir = path.join(work, "dist");
+    mkdirSync(distDir, { recursive: true });
+    writeFileSync(path.join(distDir, "index.js"), 'module.require("./Icon.cjs");\n');
+    writeFileSync(
+      path.join(distDir, "Icon.cjs"),
+      'module.exports = { Icon: () => module.require("lucide-vue-next") };\n'
+    );
+    writeFileSync(
+      path.join(distDir, "Stale.cjs"),
+      'module.exports = () => module["require"]("lucide");\n'
+    );
+
+    const result = auditIconImports({
+      repoRoot: REPO_ROOT,
+      distDir,
+      manifest: { exports: { ".": "./dist/index.js" } },
+      forbiddenIconDependencies: ["lucide", "lucide-vue-next"]
+    });
+
+    assert.ok(
+      result.reachable.includes("Icon.cjs"),
+      "a relative module.require() must be followed by the reachable closure"
+    );
+    assert.deepEqual(
+      result.forbiddenReachable["lucide-vue-next"],
+      ["lucide-vue-next"],
+      "a module.require() of a removed icon package must not escape the reachable audit"
+    );
+    assert.deepEqual(
+      result.orphans,
+      ["Stale.cjs -> lucide"],
+      "a computed module[\"require\"]() in a stale dist file must not escape the orphan audit"
+    );
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("stageConsumer validates an optional peer the staged tree holds", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "st-harness-optional-peer-"));
+  try {
+    // The reported false-green: an optional `react@^18` peer beside a React 19
+    // workspace, where the witness app's own runtime is what puts react in the
+    // tree. Skipping optional peers outright left `missing` AND `mismatched`
+    // empty, so the version check never ran on the one package that was there.
+    const pkgRoot = path.join(work, "opt-peer");
+    const pkgDir = path.join(pkgRoot, "pkg");
+    mkdirSync(path.join(pkgDir, "dist"), { recursive: true });
+    writeFileSync(
+      path.join(pkgDir, "package.json"),
+      JSON.stringify({
+        name: "@sentropic/design-system-react",
+        version: "0.0.0-test",
+        type: "module",
+        files: ["dist"],
+        exports: { ".": "./dist/index.js" },
+        peerDependencies: { react: "^18.0.0" },
+        peerDependenciesMeta: { react: { optional: true } }
+      })
+    );
+    writeFileSync(path.join(pkgDir, "dist", "index.js"), "export const ok = true;\n");
+
+    const staged = stageConsumer({
+      repoRoot: REPO_ROOT,
+      packageDir: pkgDir,
+      framework: "react",
+      workDir: path.join(work, "run-opt-peer"),
+      writeApp: false
+    });
+    assert.ok(
+      Array.isArray(staged.mismatched) && staged.mismatched.some((entry) => entry.includes("react")),
+      `expected mismatched to report the optional peer react, got ${JSON.stringify(staged.mismatched)}`
+    );
+    assert.equal(
+      existsSync(path.join(staged.modules, "react")),
+      false,
+      "an optional peer outside its declared range must not stay staged"
+    );
+
+    // And the other half: an optional peer the tree does NOT hold stays out of
+    // `missing`, because npm never installs it and nothing asked for it.
+    const absentRoot = path.join(work, "absent-peer");
+    const absentDir = path.join(absentRoot, "pkg");
+    mkdirSync(path.join(absentDir, "dist"), { recursive: true });
+    writeFileSync(
+      path.join(absentDir, "package.json"),
+      JSON.stringify({
+        name: "@sentropic/design-system-vue",
+        version: "0.0.0-test",
+        type: "module",
+        files: ["dist"],
+        exports: { ".": "./dist/index.js" },
+        peerDependencies: { "dependency-that-was-never-installed": "^1.0.0" },
+        peerDependenciesMeta: { "dependency-that-was-never-installed": { optional: true } }
+      })
+    );
+    writeFileSync(path.join(absentDir, "dist", "index.js"), "export const ok = true;\n");
+    const absent = stageConsumer({
+      repoRoot: REPO_ROOT,
+      packageDir: absentDir,
+      framework: "vue",
+      workDir: path.join(work, "run-absent-peer"),
+      writeApp: false
+    });
+    assert.deepEqual(
+      absent.missing,
+      [],
+      `an absent optional peer must not be reported missing, got ${JSON.stringify(absent.missing)}`
+    );
+    assert.deepEqual(absent.mismatched, []);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("stageConsumer validates an optional peer of a transitive dependency that the tree holds", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "st-harness-transitive-optional-peer-"));
+  try {
+    // The same hole one level down: a transitive package's optional peer is not
+    // installed by npm, but the app (or another dependency) can put it in the
+    // tree, and then its version has to satisfy what the declarer asks for.
+    const pkgDir = makeFixturePackage(path.join(work, "pkg"), {
+      name: "@sentropic/design-system-react",
+      dependencies: { "fake-helper": "^1.0.0" }
+    });
+    const helperDir = path.join(work, "pkg", "node_modules", "fake-helper");
+    mkdirSync(helperDir, { recursive: true });
+    writeFileSync(
+      path.join(helperDir, "package.json"),
+      JSON.stringify({
+        name: "fake-helper",
+        version: "1.2.0",
+        peerDependencies: { react: "^18.0.0" },
+        peerDependenciesMeta: { react: { optional: true } }
+      })
+    );
+
+    const staged = stageConsumer({
+      repoRoot: REPO_ROOT,
+      packageDir: pkgDir,
+      framework: "react",
+      workDir: path.join(work, "run"),
+      writeApp: false
+    });
+    assert.equal(
+      existsSync(path.join(staged.modules, "fake-helper")),
+      true,
+      "the compatible direct dependency fake-helper@^1.0.0 must be staged"
+    );
+    assert.ok(
+      Array.isArray(staged.mismatched) && staged.mismatched.some((entry) => entry.includes("react")),
+      `expected mismatched to report the transitive optional peer react, got ${JSON.stringify(staged.mismatched)}`
+    );
+    assert.equal(existsSync(path.join(staged.modules, "react")), false);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
 test("stageConsumer releases internally packed tarballs and supports all five ports including svelte", () => {
   const work = mkdtempSync(path.join(tmpdir(), "st-harness-cleanup-"));
   try {

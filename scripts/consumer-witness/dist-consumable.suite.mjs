@@ -58,7 +58,9 @@ const JS_FILE_RE = /\.(?:js|mjs|cjs)$/;
 
 /**
  * Every module specifier a shipped `.js`, `.mjs`, or `.cjs` file names: static
- * imports, re-exports, dynamic `import()` and CommonJS `require()`.
+ * imports, re-exports, dynamic `import()` and CommonJS `require()` — the bare
+ * `require` a transpiler emits and the same loader reached through the module
+ * object, `module.require("pkg")`.
  *
  * Parsed, not matched. The regex this replaced keyed on a line start and so
  * missed the second static import of a line (`import "a"; import "b";`) plus
@@ -97,6 +99,27 @@ export function moduleSpecifiers(repoRoot, text) {
     }
     return current;
   };
+  /**
+   * A CommonJS load by name: `require("pkg")`, and the same loader reached
+   * through the module object — `module.require("pkg")` or its computed form.
+   * Minifiers and module wrappers rewrite a bare `require` into
+   * `module.require`, which names exactly the same dependency edge; testing
+   * only for the identifier left both audits blind to the rewritten form.
+   */
+  const isRequireCallee = (callee) => {
+    if (!callee) return false;
+    if (ts.isIdentifier(callee)) return callee.text === "require";
+    if (ts.isPropertyAccessExpression(callee)) {
+      const object = unwrap(callee.expression);
+      return ts.isIdentifier(object) && object.text === "module" && ts.isIdentifier(callee.name) && callee.name.text === "require";
+    }
+    if (ts.isElementAccessExpression(callee)) {
+      const object = unwrap(callee.expression);
+      const key = unwrap(callee.argumentExpression);
+      return ts.isIdentifier(object) && object.text === "module" && Boolean(key) && ts.isStringLiteralLike(key) && key.text === "require";
+    }
+    return false;
+  };
   const visit = (node) => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       const specifier = node.moduleSpecifier ? unwrap(node.moduleSpecifier) : null;
@@ -105,8 +128,7 @@ export function moduleSpecifiers(repoRoot, text) {
       const callee = unwrap(node.expression);
       const argument = unwrap(node.arguments[0]);
       const dynamic = callee.kind === ts.SyntaxKind.ImportKeyword;
-      const required = ts.isIdentifier(callee) && callee.text === "require";
-      if ((dynamic || required) && ts.isStringLiteralLike(argument)) add(argument.text);
+      if ((dynamic || isRequireCallee(callee)) && ts.isStringLiteralLike(argument)) add(argument.text);
     } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
       const reference = unwrap(node.moduleReference.expression);
       if (reference && ts.isStringLiteralLike(reference)) add(reference.text);
