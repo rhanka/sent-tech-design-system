@@ -994,7 +994,7 @@ function layoutMeasuredPass(
   // The margin inside an expanded zone needs space for one full arrival
   // and its wall clearance. The gutter between two zones stays fixed.
   const contentInset = options.architectureLinks && !composition
-    ? Math.max(metrics.containerPadding, arrivalRun(metrics.linkStrokeWidth ?? 3.5) + borderClearance)
+    ? Math.max(0, metrics.containerPadding - DIAGRAM_SCENE_SPACING.containerPadding) + arrivalRun(metrics.linkStrokeWidth ?? 3.5) + borderClearance
     : metrics.containerPadding;
   const baseGaps = resolveRowGaps(hints, metrics);
   // Budget four extra tracks along a row and one across it before routing.
@@ -1607,6 +1607,9 @@ function layoutMeasuredPass(
       pairs.add(pair);
     }
   }
+  // A whole bank of parallel links needs the channel solver to
+  // allocate individual tracks before seating the labels.
+  const parallelChannel = options.architectureLinks && drawnEdges.length > 2 && kinds.size === 2;
   const portClaims = new Map<string, number>();
   if (hasFlows) for (const edge of drawnEdges) for (const end of projected.relationOccurrences[edge.occurrence]!.endpoints) {
     if (projected.portOccurrences[end.occurrence] !== undefined) portClaims.set(end.occurrence, (portClaims.get(end.occurrence) ?? 0) + 1);
@@ -4106,7 +4109,7 @@ function layoutMeasuredPass(
     // At the minimum reading zoom, reserve room for a pill and the
     // neighbouring stroke when several routes share a card face.
     const portPitch = Math.max(routeSpacing, (metrics.edgeLabelSize ?? 18) + (composition ? 2 : 4) * metrics.labelMargin);
-    const architecture = chooseFaces && !combPlan && !layerStack
+    const architecture = chooseFaces && !parallelChannel && !combPlan && !layerStack
       ? architectureRoutes(rects, sortedBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch)
       : undefined;
     if (architecture) {
@@ -4420,7 +4423,7 @@ function layoutMeasuredPass(
     // more room for their centred labels, especially for wrapped text. Move
     // the middle runs outward as a group, keeping the existing dock order.
     const widenedTracks = new Set<RelationRef>();
-    if (r7Routing && !options.architectureLinks && !narrowRestackActive) {
+    if (r7Routing && (!options.architectureLinks || parallelChannel) && !narrowRestackActive) {
       const banks = new Map<string, { request: typeof requests[number]; lane: number; half: number }[]>();
       for (const request of requests) {
         const route = retryRoutes.get(request.id);
@@ -4697,7 +4700,7 @@ function layoutMeasuredPass(
       if (combCarrierPlaced.has(String(entry.id))) continue;
       const edge = drawnEdges.find((candidate) => (candidate.occurrence as string) === entry.id)!;
       let choice = placePackedLabel(entry, fixedShapes, taken, metrics.labelMargin);
-      if (options.architectureLinks || flowPlan.ranks.has(entry.id)) {
+      if ((options.architectureLinks && !parallelChannel) || flowPlan.ranks.has(entry.id)) {
         if (choice === undefined) unplaced.push(entry);
         else { labelBoxes.set(entry.id, choice.box); taken.push(choice.box); }
         continue;

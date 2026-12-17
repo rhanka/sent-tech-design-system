@@ -415,6 +415,9 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
 }
 
 export interface SceneLayoutInput {
+  /** Preserve the original DC-2a layout of full, unstyled diagrams.
+   * Compact cards and explicit link styles still select R7. */
+  readonly legacyConnectors?: boolean;
   readonly iconBindings?: SceneIconBindings;
   readonly strictIcons?: boolean;
   /**
@@ -467,7 +470,7 @@ export interface SceneLayoutInput {
 export function layoutScene(input: SceneLayoutInput): LayoutResult {
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, input.view, input.resolveGlyph,
     input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
-  const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation);
+  const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation, input.legacyConnectors);
   const hasAuthoredLegend =
     (architecture || isR7ConnectorPresentation(resolved.presentation, input.view, input.document)) &&
     Object.values(resolved.presentation.entities).some((entry) => entry.form === "legend");
@@ -1329,6 +1332,8 @@ export function resolveSceneAtZoom(
   const pillPadding = margin / 2 * (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
   let linkLabels: SceneLabelPlacement | undefined;
   if (placeLinkLabels && labels.length > 0) {
+    // The shared parallel-channel solver can spread more than two lanes.
+    const parallelChannel = architecture && edges.length > 2 && nodes.length === 2;
     const connectors = edges.map(edge => {
       const endpoints = view.relationOccurrences[edge.occurrence]!.endpoints.map(({ occurrence }) =>
         view.portOccurrences[occurrence]?.ownerOccurrence ?? occurrence);
@@ -1344,7 +1349,7 @@ export function resolveSceneAtZoom(
         points: edge.points,
         strokeWidth: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) : 1.5,
         cornerRadius: edge.r7 ? cornerRadius : 0,
-        ...(edge.r7 && !architecture ? {} : { fixed: true as const }),
+        ...(edge.r7 && (!architecture || parallelChannel) ? {} : { fixed: true as const }),
         ...(edge.head === undefined ? {} : { head: edge.head, headInput: headInputs.get(edge.occurrence)! }),
         ...(zone === undefined || routeBounds === undefined || !rectContainsRect(zone.rect, routeBounds)
           ? {} : { within: zone.rect }),
@@ -1369,7 +1374,7 @@ export function resolveSceneAtZoom(
     }
     linkLabels = memo.get(key);
     if (linkLabels === undefined) {
-      linkLabels = architecture
+      linkLabels = architecture && !parallelChannel
         ? { labels: placeArchitectureLabels(labels, connectors, shapes, (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE, !!result.fit.narrowCards, !!result.composition), rerouted: new Map() }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
       if (memo.size >= 8) memo.delete(memo.keys().next().value!);

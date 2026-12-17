@@ -4,7 +4,7 @@ import { rectsIntersect } from "../../../src/index.js";
 import { layoutScene, resolveScene, sceneFit, scenePlacement } from "../../../src/presentation/diagramSceneModel.js";
 import { defaultCardMeasure, sceneCardMeasure, layoutCard, projectCardProps, projectZoneProps,
   zoneCollapsedCardProps } from "../../../src/presentation/diagramCardModel.js";
-import { hCondInput } from "./h-cond.js";
+import { legacyHCondInput as hCondInput } from "./h-cond.js";
 
 describe("h-cond golden scenes", () => {
   it.each(["architecture", "ontology"] as const)("should clear the painted connectors at the 0.30 floor in %s", name => {

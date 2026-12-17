@@ -42,3 +42,9 @@ export function ownerInput(name:string, folded?:boolean) {
   collapsed:fixture.cards.filter(card=>card.container&&(folded??card.folded)).map(card=>occurrenceRef('e.'+card.id)),
   hints:{rootOrder,ordering}};
 }
+
+// DC-2a snapshots require the original channel sizing and off-line labels.
+// Default architecture callers still use ownerInput and get R7.
+export function legacyOwnerInput(...args: Parameters<typeof ownerInput>) {
+  return { ...ownerInput(...args), legacyConnectors: true };
+}

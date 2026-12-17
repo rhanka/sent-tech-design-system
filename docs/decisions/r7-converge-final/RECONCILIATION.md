@@ -98,9 +98,12 @@ Ratios use the length of the routed polyline divided by Manhattan distance betwe
 | 59 REQ-R7-25 “sans pli” S540 | Deferred (D-7, non prévu). Optional foldable false would reclaim 66 on cards and 86 on zones | G and L support folding. No opt-out tested | #316 50b554f38 | Deferred | D-7 owner decision outstanding |
 
 ## Integration boundaries
+
+The low-level scene and SVG APIs accept `legacyConnectors: true` for historical DC-2a comparisons of unstyled full cards. Normal readers default to R7. Explicit styles and compact anatomy still select R7. For more than two links between two cards, the channel solver spreads parallel tracks before placing labels. The dense-label suite checks up to 18 links.
+
 * H-5 checks three straight head lengths after the bend in the automatic reference layouts. Fixed H2 grids keep their authored corridors. In a 72-unit gap the router reserves up to 57 units before rounding the bend, leaving 15 at the opposite wall. The H2 example A regression checks callouts at e4 and e5, zero spacing conflicts and zero obstructed routes.
 
 * #440 at 26182d8fa supplies useful world-unit dimensions and the pill rule. Its remaining short-run clamp and gutter expansion violate the current instructions. #441 at 6bf31b697 contributes only the idea of width-first portrait fit.
 * #433 and #434 supply H-1 through H-6 and the principle of measuring painted geometry. The reference set here is deliberately the December 2 set plus the four diagnostic fixtures. No expected-failure bank is used.
-* #452 owns process card shape and #456 owns workflow paint zoom. #453 adds navigation. #457 concerns ArchiMate sheets. Neither routing policy nor the family-specific painters of those branches are imported.
+* #452 merged into main at 477325c8a. Its process cards and Focus process and dataflow digests are preserved here. #456 owns workflow paint zoom, #453 adds navigation and #457 concerns ArchiMate sheets.
 * D8925, D8798–8802 and Q2 describe staged product work. A passing r7 rendering test must never be counted as acceptance of a WebGL editor, collaboration, BPMN authoring, or a new framework host.

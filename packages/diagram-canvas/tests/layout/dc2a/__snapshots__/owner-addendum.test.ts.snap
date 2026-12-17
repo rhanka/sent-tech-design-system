@@ -2219,7 +2219,7 @@ exports[`Owner addendum A1–A13 > should retain all readme-overview cards, icon
         "height": 180,
         "width": 320,
         "x": -333.6666666666667,
-        "y": 716.1666666666666,
+        "y": 713.6666666666666,
       },
     ],
     [
@@ -2234,7 +2234,7 @@ exports[`Owner addendum A1–A13 > should retain all readme-overview cards, icon
         "height": 120,
         "width": 320,
         "x": 507.5,
-        "y": 824.6666666666666,
+        "y": 821.6666666666666,
       },
     ],
     [
@@ -2246,7 +2246,7 @@ exports[`Owner addendum A1–A13 > should retain all readme-overview cards, icon
         "height": 22,
         "width": 143.23024320000002,
         "x": 1042.6666666666667,
-        "y": 226,
+        "y": 225,
       },
     ],
     [
@@ -2261,7 +2261,7 @@ exports[`Owner addendum A1–A13 > should retain all readme-overview cards, icon
         "height": 120,
         "width": 320,
         "x": 181.83333333333331,
-        "y": 824.6666666666666,
+        "y": 821.6666666666666,
       },
     ],
     [
@@ -2273,7 +2273,7 @@ exports[`Owner addendum A1–A13 > should retain all readme-overview cards, icon
         "height": 22,
         "width": 152.9163168,
         "x": 833.1666666666666,
-        "y": 815.6666666666666,
+        "y": 813.6666666666666,
       },
     ],
     [
@@ -2285,7 +2285,7 @@ exports[`Owner addendum A1–A13 > should retain all readme-overview cards, icon
         "height": 22,
         "width": 152.4830784,
         "x": 567.2584608,
-        "y": 213.33333333333334,
+        "y": 212.33333333333334,
       },
     ],
     [
@@ -2300,7 +2300,7 @@ exports[`Owner addendum A1–A13 > should retain all readme-overview cards, icon
         "height": 120,
         "width": 320,
         "x": -333.6666666666667,
-        "y": -25.16666666666667,
+        "y": -25.66666666666667,
       },
     ],
     [
@@ -2312,7 +2312,7 @@ exports[`Owner addendum A1–A13 > should retain all readme-overview cards, icon
         "height": 22,
         "width": 164.13817920000002,
         "x": -330.3333333333333,
-        "y": 394.5,
+        "y": 393,
       },
     ],
     [
@@ -2324,7 +2324,7 @@ exports[`Owner addendum A1–A13 > should retain all readme-overview cards, icon
         "height": 22,
         "width": 205.18656000000004,
         "x": 831.5,
-        "y": 502.6666666666667,
+        "y": 500.6666666666667,
       },
     ],
     [
@@ -2336,7 +2336,7 @@ exports[`Owner addendum A1–A13 > should retain all readme-overview cards, icon
         "height": 22,
         "width": 132.401904,
         "x": 553.6666666666666,
-        "y": 394.5,
+        "y": 393,
       },
     ],
   ],
@@ -2344,25 +2344,25 @@ exports[`Owner addendum A1–A13 > should retain all readme-overview cards, icon
     [
       "occurrence:e.cluster-mesh",
       {
-        "height": 201,
+        "height": 200,
         "width": 540,
         "x": 0,
-        "y": 610,
+        "y": 608,
       },
     ],
     [
       "occurrence:e.design-system",
       {
-        "height": 201,
+        "height": 200,
         "width": 540,
         "x": 774,
-        "y": 281,
+        "y": 280,
       },
     ],
     [
       "occurrence:e.engram",
       {
-        "height": 201,
+        "height": 200,
         "width": 480,
         "x": 774,
         "y": 0,
@@ -2371,7 +2371,7 @@ exports[`Owner addendum A1–A13 > should retain all readme-overview cards, icon
     [
       "occurrence:e.h2a",
       {
-        "height": 201,
+        "height": 200,
         "width": 500,
         "x": 0,
         "y": 0,
@@ -2383,16 +2383,16 @@ exports[`Owner addendum A1–A13 > should retain all readme-overview cards, icon
         "height": 200,
         "width": 460,
         "x": 774,
-        "y": 610,
+        "y": 608,
       },
     ],
     [
       "occurrence:e.surfaces",
       {
-        "height": 201,
+        "height": 200,
         "width": 460,
         "x": 0,
-        "y": 281,
+        "y": 280,
       },
     ],
   ],

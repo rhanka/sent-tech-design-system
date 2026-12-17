@@ -137,7 +137,9 @@ export function placeArchitectureLabels(
     // On a fixed grid, a crossing has no room to move. In portrait,
     // move a crossing list off the shaft if even three lines cannot
     // contain it and it spans more than half the straight ink.
-    const crowded = portrait && best && best.lines.length > 3 && best.box.height > shaft / 2;
+    // Only move it when there is room for two rounded turns on either side.
+    const crowded = portrait && best && best.lines.length > 3 && best.box.height > shaft / 2
+      && best.box.width + 4 * own.cornerRadius <= shaft;
     if (best && (score >= 10_000 || (crosses && (composed || crowded)))) {
       const routes = links.map(link => ({
         occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,
