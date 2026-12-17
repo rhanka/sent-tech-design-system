@@ -185,7 +185,6 @@ export {
   ARCHIMATE_LINE_PATTERNS,
   ARCHIMATE_RELATION_STYLES,
   ARCHIMATE_SPARX_GEOMETRY,
-  archimateEntityOf,
   archimatePolyPath,
   archimateRelationOf,
   archimateTextOverflow,
@@ -217,7 +216,9 @@ export {
   ARCHIMATE_MIN_READABLE_SCALE,
   ARCHIMATE_SCENE_METRICS,
   ARCHIMATE_ZONE_PADDING,
+  archimateEntityOf,
   isArchimateDocument,
+  isArchimateNode,
   withArchimateMetrics,
 } from "../layout/archimateGeometry.js";
-export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./archimate-fragment.js";
+export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab } from "./archimate-fragment.js";

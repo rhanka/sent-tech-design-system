@@ -7,6 +7,7 @@ import {
   type EntityRef,
   type SemanticDocument,
 } from "@sentropic/diagram-core";
+import { escapeXml } from "./xmlEscape.js";
 import type { LineMeasurer } from "../layout/measure.js";
 import {
   computeProcessStepNumbers,
@@ -158,13 +159,7 @@ export function assignProcessCategorySwatches(
 
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
-export const escapeProcessXml = (value: string): string =>
-  String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+export const escapeProcessXml = (value: string): string => escapeXml(String(value));
 
 function textAttr(entityOrRel: { readonly attributes: Entity["attributes"] }, key: string): string | undefined {
   const attr = entityOrRel.attributes[key];
@@ -371,14 +366,13 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
     const border = "var(--st-semantic-border-subtle, #cbd5e1)";
     const textFill = "var(--st-semantic-text-secondary, #475569)";
     const header = g.laneHeaderSize;
-    const divider =
-      box.direction === "left-to-right"
-        ? `<path d="M${header} 0V${h}" stroke="${border}" stroke-width="1"/>`
-        : `<path d="M0 ${header}H${w}" stroke="${border}" stroke-width="1"/>`;
-    const label =
-      box.direction === "left-to-right"
-        ? `<text x="${header / 2}" y="${h / 2}" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 ${header / 2} ${h / 2})" font-size="12" font-weight="600" fill="${textFill}">${escapeProcessXml(box.title)}</text>`
-        : `<text x="${w / 2}" y="${header / 2}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="${textFill}">${escapeProcessXml(box.title)}</text>`;
+    const verticalHeader = box.direction === "left-to-right";
+    const path = verticalHeader ? `M${header} 0V${h}` : `M0 ${header}H${w}`;
+    const divider = `<path d="${path}" stroke="${border}" stroke-width="1"/>`;
+    const x = (verticalHeader ? header : w) / 2;
+    const y = (verticalHeader ? h : header) / 2;
+    const transform = verticalHeader ? ` transform="rotate(-90 ${x} ${y})"` : "";
+    const label = `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central"${transform} font-size="12" font-weight="600" fill="${textFill}">${escapeProcessXml(box.title)}</text>`;
     return `<g class="st-diagramProcessLane" data-process-lane="${escapeProcessXml(box.title)}"><rect x="0.5" y="0.5" width="${Math.max(1, w - 1)}" height="${Math.max(1, h - 1)}" rx="6" fill="${surface}" stroke="${border}" stroke-width="1"/>${divider}${label}</g>`;
   }
 
@@ -393,29 +387,22 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
   const categoryAttr = box.category === undefined ? "" : ` data-process-category="${escapeProcessXml(box.category)}"`;
   const surfaceAttr = ` data-process-surface="${tinted ? "tint" : "neutral"}"`;
 
-  let shapeSvg = "";
-  if (box.variant === "start" || box.variant === "end") {
-    const rx = Math.max(10, (h - 2) / 2);
-    const strokeWidth = box.variant === "end" ? 2.5 : 1.5;
-    shapeSvg = `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}"/>`;
-  } else if (box.variant === "decision") {
+  const paint = `fill="${fill}" stroke="${stroke}" stroke-width="${box.variant === "end" ? 2.5 : 1.5}"`;
+  let shapeSvg: string;
+  if (box.variant === "decision") {
     const chamfer = Math.min(18, Math.round(h * 0.3));
     const pts = `${chamfer},1 ${w - chamfer},1 ${w - 1},${h / 2} ${w - chamfer},${h - 1} ${chamfer},${h - 1} 1,${h / 2}`;
-    shapeSvg = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/>`;
-  } else if (box.variant === "subprocess") {
-    shapeSvg =
-      `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${g.cornerRadius}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>` +
-      `<rect x="5" y="5" width="${Math.max(1, w - 10)}" height="${Math.max(1, h - 10)}" rx="${Math.max(4, g.cornerRadius - 3)}" fill="none" stroke="${stroke}" stroke-width="1"/>`;
+    shapeSvg = `<polygon points="${pts}" ${paint} stroke-linejoin="round"/>`;
   } else if (box.variant === "store") {
     const rimRy = Math.min(7, Math.max(4, Math.round(h * 0.12)));
     const rimCy = 1 + rimRy;
     shapeSvg =
-      `<rect x="1" y="${rimCy}" width="${w - 2}" height="${Math.max(1, h - rimCy - 1)}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>` +
-      `<ellipse cx="${w / 2}" cy="${rimCy}" rx="${(w - 2) / 2}" ry="${rimRy}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+      `<rect x="1" y="${rimCy}" width="${w - 2}" height="${Math.max(1, h - rimCy - 1)}" ${paint}/>` +
+      `<ellipse cx="${w / 2}" cy="${rimCy}" rx="${(w - 2) / 2}" ry="${rimRy}" ${paint}/>`;
   } else if (box.variant === "document") {
     const fold = Math.min(14, Math.round(Math.min(w, h) * 0.25));
     shapeSvg =
-      `<path d="M1 1H${w - 1 - fold}L${w - 1} ${1 + fold}V${h - 1}H1Z" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/>` +
+      `<path d="M1 1H${w - 1 - fold}L${w - 1} ${1 + fold}V${h - 1}H1Z" ${paint} stroke-linejoin="round"/>` +
       `<path d="M${w - 1 - fold} 1V${1 + fold}H${w - 1}" fill="var(--st-semantic-surface-subtle, #f1f5f9)" stroke="${stroke}" stroke-width="1" stroke-linejoin="round" data-dataflow-fold=""/>`;
   } else if (box.variant === "source" || box.variant === "sink") {
     const slant = Math.min(14, Math.round(w * 0.12));
@@ -423,11 +410,13 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
       box.variant === "source"
         ? `${1 + slant},1 ${w - 1},1 ${w - 1 - slant},${h - 1} 1,${h - 1}`
         : `1,1 ${w - 1 - slant},1 ${w - 1},${h - 1} ${1 + slant},${h - 1}`;
-    shapeSvg = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/>`;
-  } else if (box.variant === "transform") {
-    shapeSvg = `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${g.cornerRadius}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+    shapeSvg = `<polygon points="${pts}" ${paint} stroke-linejoin="round"/>`;
   } else {
-    shapeSvg = `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${g.cornerRadius}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+    const rx = box.variant === "start" || box.variant === "end" ? Math.max(10, (h - 2) / 2) : g.cornerRadius;
+    shapeSvg = `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${rx}" ${paint}/>`;
+    if (box.variant === "subprocess") {
+      shapeSvg += `<rect x="5" y="5" width="${Math.max(1, w - 10)}" height="${Math.max(1, h - 10)}" rx="${Math.max(4, g.cornerRadius - 3)}" fill="none" stroke="${stroke}" stroke-width="1"/>`;
+    }
   }
 
   const numberInset = processNumberInset(box.variant, w, h);
