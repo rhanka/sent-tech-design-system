@@ -103,7 +103,8 @@
     "test:browser": "node tests/browser/frame-layer.browser.test.mjs",
     "test:browser:erd-docs": "node tests/browser/erd-docs.browser.test.mjs",
     "test:dist": "node --conditions=svelte --test \"tests/packaging/*.test.mjs\"",
-    "test:dev-mount": "node tests/packaging/dev-mount.mjs"
+    "test:dev-mount": "node tests/packaging/dev-mount.mjs",
+    "test:dev-mount:esbuild": "node tests/packaging/dev-mount.mjs --mode esbuild"
   },
   "devDependencies": {
     "@lucide/svelte": "^0.562.0",
