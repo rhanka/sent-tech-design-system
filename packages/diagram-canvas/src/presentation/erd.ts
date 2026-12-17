@@ -2,6 +2,7 @@ import { rectsIntersect } from '../geometry.js';
 import { edgeLabelPlacement, placeEdgeLabels } from '../layout/labels.js';
 import type { Rect } from '../transform.js';
 import { type SemanticDocument, type SemanticPort, type EntityRef, type ErdCardinality } from '@sentropic/diagram-core';
+import { escapeXml } from './xmlEscape.js';
 import type { LineMeasurer } from '../layout/measure.js';
 import type { Vec2 } from '../transform.js';
 /** Numeric mirrors of component.diagramErd; verified against the token source. */
@@ -30,7 +31,7 @@ export const ERD_GEOMETRY = {
   "gapBlock": 64,
   "labelWidth": 240
 } as const;
-export const escapeErdXml = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+export const escapeErdXml = escapeXml;
 export function erdText(attributes: SemanticPort['attributes'], key: string): string {
   const value = attributes[key];
   return value && 'value' in value ? String(value.value) : '';

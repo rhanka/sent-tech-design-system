@@ -1,8 +1,8 @@
 {
   "componentId": "accordion",
   "contractSource": "derived",
-  "digest": "sha256:9edf6623035fb56083f7db4a82dc50f5bfabcb4ffae4ba2c59f720eca0ff4e04",
-  "entryDigest": "sha256:930fa9c63a5ec103bc5cbce11b6fe6adbf2aceef614aa5f0e1ecf94dae6d887b",
+  "digest": "sha256:11d2ad542d34674e9691655a9d22a01a682edf9fabcc1712be9cdcf3fe512311",
+  "entryDigest": "sha256:170e732a0e23c7bf97a899159911232769cb9bd1e8f927fb49d16b6bc57f7e5d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

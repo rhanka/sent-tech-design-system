@@ -2,10 +2,7 @@ import { parseProcessFlowExtension, relationBaseType } from "@sentropic/diagram-
 import { validateFlows } from "@sentropic/diagram-core";
 import { relationVerdict } from "../visibility.js";
 import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
-import { layoutErd } from "./erd.js";
-import { layoutSequence } from "./sequence.js";
-import { layoutProcess } from "./process.js";
-import { layoutLifecycle } from "./lifecycle.js";
+import { getProfilePainter } from "../presentation/profilePainters.js";
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
 import { architectureRoutes, arrivalRun } from "./architectureRoutes.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
@@ -120,13 +117,12 @@ import {
   type LayoutHints,
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
-import { ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, isArchimateDocument } from "./archimateGeometry.js";
+import { ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, archimateEntityOf, isArchimateDocument } from "./archimateGeometry.js";
 
 /** Relation types of archimate@2 that share one head through a fan. */
 const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggregation", "specialization"]);
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
 import { anatomyCardGeometry, anatomyZoneGeometry, cardMeasureFromLines, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
-import { archimateZoneTab } from "../presentation/archimate-sparx.js";
 import {
   collectLegendEntityMarks,
   findLegendPocket,
@@ -836,16 +832,16 @@ export function layoutMeasured(
   if (relationStyleRefusals.length > 0) {
     return refusedLayout(relationStyleRefusals);
   }
-  if (document.profileRefs.length === 1 && document.profileRefs[0] === "erd@1") return layoutErd(document, options, sourceView);
-  if (document.profileRefs.length === 1 && document.profileRefs[0] === "sequence@1") return layoutSequence(document, options);
+  if (document.profileRefs.length === 1 && document.profileRefs[0] === "erd@1") return getProfilePainter("erd").layoutErd(document, options, sourceView);
+  if (document.profileRefs.length === 1 && document.profileRefs[0] === "sequence@1") return getProfilePainter("sequence").layoutSequence(document, options);
   if (
     document.profileRefs.length === 1 &&
     (document.profileRefs[0] === "process@1" || document.profileRefs[0] === "dataflow@1")
   ) {
-    return layoutProcess(document, options, sourceView);
+    return getProfilePainter("process").layoutProcess(document, options, sourceView);
   }
   if (document.profileRefs.length === 1 && document.profileRefs[0] === "state@1") {
-    return layoutLifecycle(document, options, sourceView);
+    return getProfilePainter("state").layoutLifecycle(document, options, sourceView);
   }
   let stateCtx: PlanExecutionContext | undefined;
   if (options.hints?.composition !== undefined) {
@@ -3814,8 +3810,9 @@ function layoutMeasuredPass(
     // the frame it folds.
     const tabMeasure = cardMeasureFromLines(measure, false);
     const tabBoxOf = (id: EntityRef, rect: Rect): Rect | undefined => {
+      if (archimateEntityOf(document, id) === undefined) return undefined;
       const slots = slotTexts(document, presentation, representativeOf(id), id);
-      const tab = archimateZoneTab({
+      const tab = getProfilePainter("archimate").archimateZoneTab({
         document,
         entity: id,
         text: {

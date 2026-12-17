@@ -8,6 +8,7 @@
  * - one grid gap of 72 between neighbouring cards and zones;
  * - one zone padding: 24 at the sides and at the bottom, 72 above the first row.
  */
+import type { Entity, SemanticDocument } from "@sentropic/diagram-core";
 import type { LayoutMetrics } from "./types.js";
 
 export const ARCHIMATE_CARD = Object.freeze({ width: 260, height: 146.25 });
@@ -77,4 +78,18 @@ export function withArchimateMetrics(
   metrics: Partial<LayoutMetrics> | undefined,
 ): Partial<LayoutMetrics> | undefined {
   return isArchimateDocument(document) ? { ...ARCHIMATE_SCENE_METRICS, ...metrics } : metrics;
+}
+
+/** The archimate@2 entity a scene node draws, or undefined for any other profile. */
+export function archimateEntityOf(document: SemanticDocument, id: string): Entity | undefined {
+  const entity = document.entities[id as keyof typeof document.entities];
+  return entity !== undefined && entity.profile === ARCHIMATE2_PROFILE_REF ? entity : undefined;
+}
+
+/** True when a scene node is an archimate@2 element (card or zone). */
+export function isArchimateNode(
+  document: SemanticDocument,
+  node: { readonly kind: string; readonly entity: string },
+): boolean {
+  return (node.kind === "card" || node.kind === "zone") && archimateEntityOf(document, node.entity) !== undefined;
 }

@@ -172,6 +172,16 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node packages/elements/tests/browser/chromium-suite.mjs
+      # The eight lazy-painter scenarios: the built kit under a strict CSP in
+      # HTTP mode, then the standalone file:// artifact assembled from the
+      # same built chunks (healthy, missing painter chunk/factory, throwing
+      # factory, wrong-shape painter chunk/factory). jsdom runs neither the
+      # kit's dynamic import nor a real file:// page, so these were local
+      # checks only until now.
+      - name: Run lazy profile painter scenarios (HTTP and offline)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: node packages/elements/tests/browser/focus-kit-lazy-painters.browser.test.mjs
       - name: Set up Chrome for the evaluation lineage screenshots
         id: setup-lineage-chrome
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
@@ -360,6 +370,35 @@ jobs:
           git fetch --no-tags --depth=1 origin "$BASE_REF"
           git cat-file -e "$BASE_REF^{commit}"
 
+      # The same guarantee for the four compiled ports (PR #448 follow-up).
+      # They run before `test` on purpose: they read the built dist, and a test
+      # failure elsewhere in the shard would otherwise skip them and hide the
+      # packaging evidence (measured: one shard's diagram test timed out and its
+      # Preact gate never ran). Each one checks that the packed tarball carries
+      # no TypeScript or SFC source and that every shipped `.js` parses with a
+      # plain JavaScript loader, that the icon source the package names is
+      # consumable (or absent, for Vue and Angular, which inline the glyphs),
+      # that `dist/styles.css` carries the `@layer st-icon` token rules, and
+      # that an esbuild consumer witness bundles *and executes* with Accordion,
+      # Button+Icon and DataTable mounted. Angular adds the linker run its
+      # partial declarations need. Guarded per workspace so only the owning
+      # shard pays for it, exactly like the Svelte step below.
+      - name: Dist consumability (react)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-react')
+        run: npm --workspace @sentropic/design-system-react run test:dist
+
+      - name: Dist consumability (vue)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-vue')
+        run: npm --workspace @sentropic/design-system-vue run test:dist
+
+      - name: Dist consumability (angular)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-angular')
+        run: npm --workspace @sentropic/design-system-angular run test:dist
+
+      - name: Dist consumability (preact)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-preact')
+        run: npm --workspace @sentropic/design-system-preact run test:dist
+
       - name: test
         if: matrix.task == 'test'
         run: node scripts/run-workspaces.mjs test --workspaces="${{ matrix.workspaces }}"
@@ -374,6 +413,41 @@ jobs:
       - name: Dist consumability (svelte)
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
         run: npm --workspace @sentropic/design-system-svelte run test:dist
+
+      # Browser consumer witnesses (PR #449 review r1, P2-5): the four compiled
+      # ports and Svelte assert, in a real Chromium, what jsdom cannot — the
+      # computed stroke the shipped stylesheet puts on the SVG — in the two
+      # shapes a consumer runs them: a Vite dev server (where the 0.73.0
+      # `?svelte&type=style` failure lived) and an esbuild production bundle.
+      # `scripts/consumer-witness/parity.mjs` runs the ports this shard owns and
+      # compares their chevrons against `chevron-parity.mjs`, so a port that
+      # pins the stroke on the SVG instead of letting the `@layer st-icon` token
+      # drive it fails here instead of passing unrecorded. The ports are
+      # resolved first so a shard that owns none of them pays nothing, Chrome
+      # included. Measured on this branch: 27 s for all ten runs (five ports ×
+      # two modes) against one attached Chromium, ~35 s when each run launches
+      # its own (0.6 s per launch) — a shard owning one port pays ~4 s, one
+      # owning two ~8 s.
+      - name: Resolve the consumer-witness ports of this shard
+        id: consumer-witness-ports
+        if: matrix.task == 'test'
+        run: node scripts/consumer-witness/parity.mjs --workspaces="${{ matrix.workspaces }}" --github-output "$GITHUB_OUTPUT"
+
+      - name: Set up Chrome for the consumer witnesses
+        if: matrix.task == 'test' && steps.consumer-witness-ports.outputs.ports != ''
+        id: setup-chrome-consumer-witness
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
+      - name: Browser consumer witnesses (vite and esbuild, computed styles)
+        if: matrix.task == 'test' && steps.consumer-witness-ports.outputs.ports != ''
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome-consumer-witness.outputs.chrome-path }}
+        run: |
+          node scripts/consumer-witness/parity.mjs --ports "${{ steps.consumer-witness-ports.outputs.ports }}" \
+            --json "$RUNNER_TEMP/consumer-witness-parity.json"
 
       # Browser witnesses B-1..B-3 (artifact-shell lot AS-1, spec §8.2): the
       # workspace `npm test` runs vitest only, which excludes
