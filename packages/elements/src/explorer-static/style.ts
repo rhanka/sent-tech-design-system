@@ -1,10 +1,19 @@
 import { ZOOM_STEP_RATIO } from "@sentropic/diagram-canvas/diagramSceneModel";
 
-export function stylesheet(scope: string, width: number, height: number, lanes: number) {
+export function stylesheet(scope: string, width: number, height: number, lanes: number, coverage = false) {
   const rules = Array.from({length: lanes}, (_,i) =>
     `#${scope}-pick-${i}:checked ~ .index .levels > :not(.level-${i}) {display:none}
 #${scope}-pick-${i}:checked ~ .scale .lane-${i} rect {stroke:var(--blue);stroke-width:3}`);
-  return `
+  const status = coverage ? `
+:root {--coverage-unknown:#854d0e}
+@media screen and (prefers-color-scheme:dark) {:root {--coverage-unknown:#fcd34d}}
+.not-covered {color:var(--st-semantic-feedback-error)}
+.source-gap {color:var(--coverage-unknown)}
+.n-a {color:var(--grey)}
+.coverage ol {display:block}
+.coverage li {padding:.15rem 0}
+` : "";
+  return `${status}
 :root {
  color-scheme:light;
  --st-semantic-surface-default:#fff; --st-semantic-surface-raised:#fff;

@@ -11,9 +11,13 @@ import {
   type EntityCardInput, type EntityCardModel,
 } from "./entityCard.js";
 
+import { coverageStyles, type LineageCoverage } from "./lineageCoverage.js";
+export { lineageCoverage, coverageStyles, type LineageCoverage } from "./lineageCoverage.js";
+type Coverage = LineageCoverage[];
+
 export interface LineageColumn {
   label: string;
-  groups: { label: string; cards: { key: string; input: EntityCardInput }[] }[];
+  groups: { label: string; cards: { key: string; input: EntityCardInput; coverage?: Coverage }[] }[];
 }
 export interface DirectLink {
   from: string;
@@ -22,6 +26,7 @@ export interface DirectLink {
   flow: boolean;
   remove: boolean;
   gaps: number[];
+  coverage?: Coverage;
 }
 interface Card extends Rect {
   key: string;
@@ -48,8 +53,8 @@ function place(columns: LineageColumn[]) {
     heading(label, groups.reduce((n, g) => n + g.cards.length, 0), true);
     for (const group of groups) {
       heading(group.label, group.cards.length, false);
-      for (const { key, input } of group.cards) {
-        const model = measureEntityCard({ ...input, variant: "lineage", width });
+      for (const { key, input, coverage } of group.cards) {
+        const model = measureEntityCard({ ...input, variant: "lineage", width, ...(coverage?.length ? {coverage} : {}) });
         cards.push({ key, rank, x, y, width, height: model.height, model });
         y += model.height + spacing.gapMinBlock;
       }
@@ -129,12 +134,20 @@ function route(plan: ReturnType<typeof place>, links: DirectLink[]) {
       accepted.push(candidate);
       for (const [key, value] of used) ports.set(key, value);
       if (far) bottom = y + spacing.gapMinBlock;
-      return [{ id, points, paint, gaps, unresolved, flow: link.flow, remove: link.remove, far }];
+      return [{ id, points, paint, gaps, unresolved, flow: link.flow, remove: link.remove, far, ...(link.coverage?.length ? {coverage:link.coverage} : {}) }];
     }
     omitted.push(ordinal);
     return [];
   });
-  return { routes, omitted, bottom };
+  // Adjacent cards can leave just 24 units for the route. Reserve numbered
+  // rows below all tracks so the labels survive standalone SVG and print.
+  const annotated = routes.map(r => {
+    if (!r.coverage) return r;
+    const labelTop = bottom;
+    bottom += r.coverage.length * metric.rowHeight;
+    return { ...r, coverage:r.coverage, labelTop };
+  });
+  return { routes:annotated, omitted, bottom };
 }
 
 const red = "var(--st-semantic-feedback-error,#dc2626)";
@@ -148,7 +161,21 @@ function drawRoute(r: ReturnType<typeof route>["routes"][number]) {
   const dir = Math.sign(q.x - p.x) || 1;
   const y = far ? before.y : p.y;
   let out = "";
-  if (far) {
+  // A companion identifies a link, never a set of skipped ranks. Cut its
+  // clear horizontal run once. Same-level declarations stay on the owner.
+  const cut = !unresolved && !r.gaps.length && r.coverage?.some(c => c.status === "not-covered" && c.spansLevels);
+  if (cut) {
+    const a = far ? points[1]! : p;
+    const b = points[far ? 2 : 1]!;
+    const centre = (a.x + b.x) / 2;
+    const side = Math.sign(b.x - a.x);
+    const l = centre - side * 6, h = centre + side * 6;
+    const left = centre - side * 16, right = centre + side * 16;
+    out += path(`M${p.x} ${p.y}V${y}H${left}`);
+    out += path(`M${left} ${y}H${l}M${h} ${y}H${right}`, red);
+    out += path(`M${l} ${y-5}v10M${h} ${y-5}v10`, red, "");
+    out += path(`M${right} ${y}L` + points.slice(far ? 2 : 1).map(v => `${v.x} ${v.y}`).join("L"));
+  } else if (far) {
     let run = `M${p.x} ${p.y}V${y}`;
     for (const { x1, x2 } of r.gaps) {
       const centre = (x1 + x2) / 2;
@@ -168,9 +195,20 @@ function drawRoute(r: ReturnType<typeof route>["routes"][number]) {
     const angle = far ? -90 : q.x < before.x ? 180 : 0;
     out += `<path transform="translate(${q.x} ${q.y}) rotate(${angle})" d="M0 0L-12 -6V6Z" fill="${ink}"/>`;
   }
+  const spanLabel = (item: LineageCoverage) => item.status !== "not-covered" ? ""
+    : item.spansLevels ? " · Across levels" : " · Within level";
+  const labels = "labelTop" in r ? r.coverage.map((item,i) => {
+    const { ink:color, glyph, label } = coverageStyles[item.status];
+    const baseline = r.labelTop + (i+1)*metric.rowHeight - 5;
+    const count = item.count > 1 ? ` (${item.count})` : "";
+    const sample = item.status === "partial"
+      ? path(`M${pad} ${baseline-5}h32`,color,` stroke-dasharray="${connectorDashArray("dotted")}"`) : "";
+    return sample + `<text x="${pad+44}" y="${baseline}" font-size="14">Link ${r.id} · <tspan fill="${color}">${glyph} ${label}</tspan>${count}${spanLabel(item)}</text>`;
+  }).join("") : "";
   const mark = r.remove ? `<tspan fill="${red}"> ×</tspan>` : "";
   const labelX = far ? p.x + dir*48 : p.x + dir*24;
-  return `<g data-link="${r.id}">${out}<text x="${labelX}" y="${y-6}" text-anchor="middle" font-size="14">${r.id}${mark}</text></g>`;
+  const title = r.coverage?.length ? "<title>"+r.coverage.map(c => coverageStyles[c.status].label + spanLabel(c)).join(" / ")+"</title>" : "";
+  return `<g data-link="${r.id}">${title}${out}<text x="${labelX}" y="${y-6}" text-anchor="middle" font-size="14">${r.id}${mark}</text>${labels}</g>`;
 }
 
 /** Supply the record scope only when embedding the drawing beside its HTML records. */

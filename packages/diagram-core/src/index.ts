@@ -44,3 +44,4 @@ export * from "./layout-hints-v2.js";
 export * from "./notation.js";
 export * from "./notation-v2.js";
 export * from "./notation-resolve.js";
+export * from "./ontology/index.js";

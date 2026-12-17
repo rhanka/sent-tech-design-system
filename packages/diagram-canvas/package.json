@@ -57,6 +57,10 @@
       "types": "./dist/presentation/flowModel.d.ts",
       "import": "./dist/presentation/flowModel.js"
     },
+    "./explorer-bridge": {
+      "types": "./dist/explorer-bridge.d.ts",
+      "import": "./dist/explorer-bridge.js"
+    },
     "./focus-bridge": {
       "types": "./dist/focus-bridge.d.ts",
       "import": "./dist/focus-bridge.js"
@@ -78,7 +82,7 @@
   "main": "./dist/index.js",
   "sideEffects": false,
   "dependencies": {
-    "@sentropic/diagram-core": "0.20.0"
+    "@sentropic/diagram-core": "0.21.0"
   },
   "scripts": {
     "build": "node ../../scripts/sync-diagram-spacing.mjs && tsc -p tsconfig.json",

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Ontology Explorer M2
+
+`@sentropic/diagram-core` 0.21.0 adds the explorer and gap schemas, their SHA-256 digests, and the conversion and gap-joining functions used by Elements’ `./explorer-static` entry. Diagram Canvas and the docs app pin this version. Elements reads explorer data through the new `@sentropic/diagram-canvas/explorer-bridge` entry.
+
 ## Unreleased — Ontology Explorer lot 1: shell, entity card, hover card (Svelte reference)
 
 First lot of the Ontology Explorer design (`scratchpad/rev/ontology-explorer-design-muse.md`, §§1.A, 1.C, 1.E, 5, Lot 1). Svelte is the reference adapter; no version is bumped here, and no React/Vue/Angular port is part of this lot.
