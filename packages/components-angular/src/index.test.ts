@@ -50,6 +50,15 @@ const SURVEY_KIT_SVELTE_ONLY = new Set([
   "SurveyResults",
 ]);
 
+// Explorer lot 1 ships only the Svelte reference adapter.
+const ONTOLOGY_SVELTE_ONLY = new Set([
+  "OntologyExplorerShell",
+  "ExplorerTree",
+  "EntityInspector",
+  "EntityCard",
+  "HoverCard",
+]);
+
 const componentNames = [
   ...svelteIndex.matchAll(/^export \{ default as (\w+)(?:,| \})/gm),
 ]
@@ -62,7 +71,8 @@ const componentNames = [
       name !== "AppShell" &&
       name !== "IdentityButton" &&
       !REVIEW_KIT_SVELTE_ONLY.has(name) &&
-      !SURVEY_KIT_SVELTE_ONLY.has(name),
+      !SURVEY_KIT_SVELTE_ONLY.has(name) &&
+      !ONTOLOGY_SVELTE_ONLY.has(name),
   )
   .filter((name) => !absentFromAngular.has(name));
 
@@ -73,14 +83,15 @@ describe("Angular public surface", () => {
     expect((value as { stComponentName?: string }).stComponentName).toBe(name);
   });
 
-  it("tracks Svelte-only survey kit exports in component-index barrelOnly parity baseline", () => {
+  it("tracks Svelte-only survey and explorer exports in component-index barrelOnly parity baseline", () => {
     const parityBaseline = JSON.parse(
       readFileSync(resolve("../component-index/parity-baseline.json"), "utf8"),
     );
     const barrelOnlySvelte = new Set<string>(parityBaseline.barrelOnly?.svelte ?? []);
-    for (const name of SURVEY_KIT_SVELTE_ONLY) {
+    for (const name of [...SURVEY_KIT_SVELTE_ONLY, ...ONTOLOGY_SVELTE_ONLY]) {
       expect(svelteIndex).toMatch(new RegExp(`^export \\{ default as ${name}(?:,| \\})`, "m"));
       expect(barrelOnlySvelte.has(name)).toBe(true);
+      expect(parityBaseline.barrelOnly.angular).not.toContain(name);
     }
   });
 

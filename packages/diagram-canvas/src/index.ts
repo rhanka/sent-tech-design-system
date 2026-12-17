@@ -26,6 +26,13 @@ export * from "./hit.js";
 export * from "./layout/index.js";
 
 export * from "./presentation/erd.js";
+// Ontology Explorer (design §1.A–§1.E, Lot 1): the entity card, the hover
+// payload contract and the tree/inspector projections are framework-free, so
+// every adapter renders the same models instead of re-deriving them.
+export * from "./presentation/ontologyTypes.js";
+export * from "./presentation/entityCard.js";
+export * from "./presentation/hover.js";
+export * from "./presentation/explorer.js";
 export * from "./presentation/process.js";
 export * from "./presentation/sequence.js";
 export * from "./presentation/lifecycle.js";
