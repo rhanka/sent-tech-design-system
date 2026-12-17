@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { r7ConnectorsFixture } from "../../test-support/r7ConnectorsFixture.js";
+import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
+import { resolveSceneAtZoom, shippedSceneRegistry, shippedSceneBindings } from "../../src/presentation/diagramSceneModel.js";
+import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
+
+const fixture = r7ConnectorsFixture();
+const input = {
+  ...fixture, registry: shippedSceneRegistry, bindings: shippedSceneBindings,
+  collapsed: fixture.defaultFolds, measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)),
+};
+
+describe("R7 architecture paint", () => {
+  it("keeps the same triangle per stroke at every zoom, including short arrivals", () => {
+    const { result } = renderSceneSvg(input);
+    for (const zoom of [0.3, 0.45, 0.62, 1.24]) {
+      const scene = resolveSceneAtZoom(result, input, zoom);
+      expect(scene.edges.filter(edge => edge.head)).toHaveLength(3);
+      for (const edge of scene.edges) {
+        if (edge.arrowhead === "none") expect(edge.head).toBeUndefined();
+        else expect(edge.head).toMatchObject({lengthWorld: 14.8, widthWorld: 12.4, pullbackWorld: 13.5});
+      }
+      expect((scene.overviewEdgeLabelSize ?? 18) * zoom).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it("uses the actual link ink and weight on every normal and emphasized pill", () => {
+    const { scene, svg } = renderSceneSvg(input);
+    expect(scene.labels).toHaveLength(4);
+    for (const edge of scene.edges) {
+      const path = svg.split('data-scene-edge="' + edge.occurrence + '"')[1]!.split("/>")[0]!;
+      const pill = svg.split('data-scene-label="' + edge.occurrence + '"')[1]!.split("/>")[0]!;
+      expect(pill).toContain('stroke-width="' + (edge.emphasis === "emphasis" ? 5 : 3.5) + '"');
+      expect(pill).toContain(path.match(/ stroke="[^"]+"/)![0]);
+    }
+  });
+});

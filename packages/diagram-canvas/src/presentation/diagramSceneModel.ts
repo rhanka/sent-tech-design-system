@@ -138,7 +138,7 @@ export interface ProcessRoleLegend {
 import type { DiagramAnatomy } from "./diagramCardModel.js";
 
 import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, parseConnectorPath } from "./connectorPath.js";
-import { connectorStrokeWidth } from "./connectorStyle.js";
+import { connectorStrokeWidth, LINK_STROKE, LINK_EMPHASIS_STROKE } from "./connectorStyle.js";
 import {
   computeNeighborArrivalSpacing,
   extractEdgeArrivalSegment,
@@ -649,6 +649,8 @@ export interface SceneEdgeModel {
 }
 
 export interface SceneLabelModel {
+  /** Resolved together with the linked shaft, before any host-specific paint. */
+  readonly pill?: { readonly stroke: string; readonly width: number };
   readonly occurrence: SceneOccurrenceRef;
   readonly lines: readonly string[];
   readonly box: Rect;
@@ -786,6 +788,8 @@ export function resolveSceneAtZoom(
   const isProcessDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "process@1";
   const isDataflowDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "dataflow@1";
   const isStateDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "state@1";
+  const architecture = input.document.profileRefs.length === 1 &&
+    (input.document.profileRefs[0] === "generic@1" || input.document.profileRefs[0] === "generic@2");
   const isFlowDoc = isProcessDoc || isDataflowDoc || isStateDoc;
   const processDirection: "left-to-right" | "top-to-bottom" =
     result.fit.direction === "top-to-bottom" ? "top-to-bottom" : "left-to-right";
@@ -1232,8 +1236,10 @@ export function resolveSceneAtZoom(
         ...(edge.strokeStyle === undefined ? {} : { strokeStyle: edge.strokeStyle }),
         strokeWidthCss: item.strokeWidthCss,
       });
-      const neighborSpacing = computeNeighborArrivalSpacing(item.arrival, arrivalList);
-      const headInput = { cssSpec, cornerRadius, clearanceZoom, neighborSpacing };
+      const sizing = architecture
+        ? { worldStroke: item.strokeWidthCss }
+        : { neighborSpacing: computeNeighborArrivalSpacing(item.arrival, arrivalList) };
+      const headInput = { cssSpec, cornerRadius, clearanceZoom, ...sizing };
       headInputs.set(edge.occurrence, headInput);
       const head = resolveConnectorHead({ ...headInput, points: edge.points });
       if (head !== undefined) {
@@ -1628,6 +1634,15 @@ export function resolveSceneAtZoom(
     const x = Math.floor(bounds.x * 64) / 64, y = Math.floor(bounds.y * 64) / 64;
     bounds = { x, y, width: Math.ceil((bounds.x + bounds.width) * 64) / 64 - x, height: Math.ceil((bounds.y + bounds.height) * 64) / 64 - y };
   }
+  const labelEdges = new Map(edges.map(edge => [edge.occurrence, edge]));
+  const paintedLabels = architecture && r7Connectors ? clearedLabels.map(label => {
+    const edge = labelEdges.get(label.occurrence);
+    if (!edge?.r7 || label.bundle || label.erd) return label;
+    return { ...label, pill: {
+      stroke: edge.emphasis === "emphasis" ? LINK_EMPHASIS_STROKE : LINK_STROKE,
+      width: connectorStrokeWidth(edge, strokeMetrics),
+    } };
+  }) : clearedLabels;
   const nodeTargets = finalNodes.filter((node) => Object.values(flowEnds).some((ends) => ends.some((id) => id === node.occurrence || (flowAncestors[id] ?? []).includes(node.occurrence)))).map((node) => ({ occurrence: node.occurrence, entity: node.entity, anchor: { x: node.rect.x, y: node.rect.y } }));
   return {
     badges, flows, flowTargets, nodeTargets, flowEnds, flowRepresentatives, flowAncestors,
@@ -1635,7 +1650,7 @@ export function resolveSceneAtZoom(
     contentSize: sceneContentSize(result),
     nodes: finalNodes,
     edges,
-    labels: clearedLabels,
+    labels: paintedLabels,
     ...(overviewEdgeLabelSize === undefined ? {} : { overviewEdgeLabelSize }),
     r7Connectors,
     ...(isFlowDoc ? { processConnectors: true as const } : {}),
