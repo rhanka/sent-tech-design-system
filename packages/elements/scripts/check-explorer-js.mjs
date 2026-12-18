@@ -142,7 +142,13 @@ async function verify(dir) {
   // runtime uses the Canvas bridge. Check both parts of the published entry.
   for (const file of readdirSync(dist).filter(name => /\.(?:js|d\.ts)$/.test(name))) {
     assert.doesNotMatch(read(join(dist,file)), /@sentropic\/diagram-core\b/, file+" must use the Canvas bridge");
+    assert.doesNotMatch(read(join(dist,file)), /explorer-review|design-system-review-core/,file+" must stay host-independent");
   }
+  const pkg = JSON.parse(read(join(dir,"package.json")));
+  const adapter = pkg.exports["./explorer-review"];
+  assert(existsSync(join(dir,adapter.types)));
+  const review = await import(pathToFileURL(join(dir,adapter.import)));
+  assert.deepEqual(Object.keys(review).sort(),["captureCitationAnchor","resolveCitationAnchor"]);
   const { prepareExplorer, prepareExplorerShell, renderExplorerPage } = await import(pathToFileURL(join(dist,"index.js")));
   for (const control of [false,true]) {
     const shell = prepareExplorerShell(document,{control,gaps});
