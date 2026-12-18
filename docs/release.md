@@ -26,6 +26,10 @@ Sent Tech Design System publishes twenty-six public npm packages from this priva
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Shared diagram fold controls
+
+Publish `diagram-canvas-v0.33.0` after Diagram Core 0.21.0. Wait for the registry check before releasing Svelte or Vue with the new fold controls. The docs app, Elements and Diagram Codecs also pin Canvas 0.33.0. Each publishable consumer picks up the pin at its next unused version.
+
 ### Ontology Explorer M2
 
 Publish `diagram-core-v0.21.0` before `diagram-canvas-v0.32.0`, then release Elements under its next unused version. Elements uses `@sentropic/diagram-canvas/explorer-bridge` for its `./explorer-static` entry. Canvas pins Core 0.21.0 for the converter, gap join and schema digest.
