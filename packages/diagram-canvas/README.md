@@ -79,7 +79,7 @@ return value includes `document`, `view`, `presentation` and `authoredGeometry: 
 
 | Recorded input | Destination |
 | --- | --- |
-| `zones[]`, `cards[]` | `generic@2` containers and nodes. Titles become semantic names. Kicker, title, subtitle, body lines, footer and icon are presentation slots. |
+| `zones[]`, `cards[]` | `generic@2` containers and nodes. Titles become semantic names. Kicker, title, subtitle, body lines, footer and icon are presentation slots. Pass the returned presentation to preserve the transient `proposed` dashed border. |
 | `x, y, w, h` | Retained occurrence rectangle. Cards default to 460 × 200. Zones require both dimensions. |
 | `zone` on a card or nested zone | A semantic `contains` relation and membership in the parent's occurrence fold group. |
 | `links[].from`, `to`, `label` | Box ids or kit anchor tuples become source and target occurrences. Label lines join with a newline. The router recomputes docks, bends and pill placement. |

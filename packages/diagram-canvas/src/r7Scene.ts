@@ -4,6 +4,7 @@ import {
   type Entity, type EntityOccurrence, type EntityPresentation, type Relation, type RelationOccurrence,
   type SemanticDocument, type ViewDocument, type VisualGroup,
 } from "@sentropic/diagram-core";
+import { persistableDiagramPresentation } from "./layout/persistablePresentation.js";
 
 interface R7Box {
   readonly id: string;
@@ -127,7 +128,7 @@ export function convertR7Scene(scene: R7Scene) {
   const view: ViewDocument = {
     viewId: viewRef("view." + local(scene.id)), semanticDocumentId: document.documentId, revision: document.revision,
     entityOccurrences, relationOccurrences, portOccurrences: {}, groups, filters: [],
-    presentation: { camera: { x: 0, y: 0, zoom: 1 }, diagram: presentation },
+    presentation: { camera: { x: 0, y: 0, zoom: 1 }, diagram: persistableDiagramPresentation(presentation, true) },
   };
   return { document, view, presentation, authoredGeometry: true as const };
 }
