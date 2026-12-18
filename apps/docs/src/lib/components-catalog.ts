@@ -207,6 +207,17 @@ export const COMPONENTS: ComponentEntry[] = [
     }
   },
   {
+    name: "LoginScreen",
+    slug: "login-screen",
+    status: "documented",
+    category: "form",
+    groupSlug: "login-screen",
+    description: {
+      fr: "Connexion par passkey, récupération, inscription et fournisseurs d’identité.",
+      en: "Passkey sign-in, recovery, registration and identity providers."
+    }
+  },
+  {
     name: "MultiSelect",
     slug: "multi-select",
     status: "documented",
