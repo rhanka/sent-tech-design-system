@@ -1446,7 +1446,11 @@ export function resolveSceneAtZoom(
     // Both live hosts tag their canvas measurer with the loaded font.
     // A font load can change the advances even if the seed boxes match.
     const liveMeasure = input.measureLines.version?.startsWith("computed-font:") ? input.measureLines : undefined;
-    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version]);
+    // Only automatic grids can add lanes. Keep retained views on their
+    // layout routes so overview labels do not enlarge the fitted frame.
+    const allowDetours = architecture && input.document.profileRefs[0] === "generic@2"
+      && input.view === undefined && !result.composition && !parallelChannel;
+    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours]);
     let memo = labelPlacementByLayout.get(result);
     if (memo === undefined) {
       memo = new Map();
@@ -1464,7 +1468,7 @@ export function resolveSceneAtZoom(
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
       // On automatic generic@2 grids a crowded label can use a new lane. Keep
       // the other pills and their routes fixed while trying that detour.
-      if (architecture && input.document.profileRefs[0] === "generic@2" && !result.composition && !parallelChannel) {
+      if (allowDetours) {
         const seated = linkLabels.labels;
         const pending = seated.filter(label => label.leader && !label.bundle);
         if (pending.length) {
