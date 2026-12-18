@@ -245,8 +245,13 @@
 
   // Même priorité que dans app.html avant la première peinture : lien public,
   // thème de démo de cet onglet, préférence publique, puis thème maison.
+  // Le script de démarrage a déjà retiré le paramètre refusé de l'URL.
+  // Son défaut temporaire ne devient pas une préférence, même en changeant de mode.
+  const bootRejected = browser && document.documentElement.hasAttribute("data-st-theme-rejected");
+  if (bootRejected) document.documentElement.removeAttribute("data-st-theme-rejected");
+  let themeRejected = $state(bootRejected);
   let activeThemeId = $state(browser
-    ? resolveTheme(readUrlParams().theme, THEME_STORAGE_KEY, allowsPrivateTheme(initialAccess))
+    ? resolveTheme(bootRejected ? sentTechTheme.id : readUrlParams().theme, THEME_STORAGE_KEY, allowsPrivateTheme(initialAccess))
     : sentTechTheme.id
   );
   const activeTheme = $derived(
@@ -277,6 +282,7 @@
   });
 
   function selectTheme(id: string) {
+    themeRejected = false;
     access = closePicker(access);
     activeThemeId = enforceThemePrivacy(id, allowsPrivateTheme(access));
   }
@@ -286,7 +292,7 @@
   $effect(() => {
     if (!browser) return;
     // Dépendance réactive explicite : tout changement d'URL relit l'état.
-    const { theme: urlTheme, framework: urlFramework } = readUrlParams(page.url.search);
+    const { theme: urlTheme, themeRejected: rejected, framework: urlFramework } = readUrlParams(page.url.search);
 
     // Lecture/écriture de l'état dans untrack() : cet effet ne doit dépendre QUE de
     // page.url.search. Sans untrack, lire framework.value/activeThemeId ici les rend
@@ -299,6 +305,7 @@
       // Le filtre s'applique ICI, sur la valeur qui vient de l'URL, et non plus
       // seulement dans une garde en aval : un `?theme=` privé n'atteint jamais
       // l'état, donc il ne peut ni être appliqué ni être persisté.
+      if (urlTheme !== null) themeRejected = rejected;
       const nextTheme = enforceThemePrivacy(
         reconcileTheme(urlTheme, activeThemeId as UrlThemeId),
         allowsPrivateTheme(access)
@@ -339,7 +346,7 @@
     }
     el.textContent = compileThemeModes(activeTheme, { selector: ":root" });
     document.documentElement.setAttribute("data-st-theme", activeThemeId);
-    persistTheme(activeThemeId, THEME_STORAGE_KEY, allowsPrivateTheme(access));
+    persistTheme(activeThemeId, THEME_STORAGE_KEY, allowsPrivateTheme(access), themeRejected);
   });
 
   // Reflète le framework actif sur <html data-st-framework> et persiste le choix.

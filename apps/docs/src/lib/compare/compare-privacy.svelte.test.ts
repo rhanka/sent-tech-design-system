@@ -74,7 +74,10 @@ describe("compare deep-link: private themes stay behind Ctrl+Shift+X", () => {
     sessionStorage.setItem("st-docs-theme", "carbon");
     await openLayoutAt("/components/button?compare=1&scenario=Button");
     expect(triptych()?.textContent).toContain("Sentropic: carbon");
+    expect(document.querySelector(".compare-btn-link")?.getAttribute("href"))
+      .toBe("/components/button?compare=1&scenario=Button");
     expect(triptych()?.querySelector('a[href*="theme="]')).toBeNull();
+    expect(localStorage.getItem("st-docs-theme")).toBeNull();
     await pressDemoShortcut();
     expect(triptych()).toBeNull();
   });

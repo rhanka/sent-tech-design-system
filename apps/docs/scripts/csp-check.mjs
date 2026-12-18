@@ -58,6 +58,21 @@ const BOOT_CASES = [
     angular: true
   },
   {
+    label: "lien privé refusé : défaut temporaire et préférence publique intacte",
+    path: "/components/button?theme=cossette",
+    storage: { "st-docs-theme": "canada" },
+    atBody: { theme: "sent-tech", search: [] },
+    savedTheme: "canada"
+  },
+  {
+    label: "session de démo inconnue : retour à la préférence publique",
+    path: "/components/button",
+    storage: { "st-docs-demo-mode": "true", "st-docs-theme": "canada" },
+    sessionTheme: "foo",
+    atBody: { theme: "canada", search: ["theme=canada"] },
+    savedTheme: "canada"
+  },
+  {
     label: "pré-hydratation : thème privé avec mode révélé persisté",
     path: "/components/button",
     storage: { "st-docs-demo-mode": "true" },
@@ -334,6 +349,7 @@ async function checkPage(browser, origin, entry) {
     return {
       violations: window.__cspViolations,
       atBody: window.__atBody,
+      savedTheme: localStorage.getItem("st-docs-theme"),
       values,
       urls: [...window.__urls, location.search],
       compilerFacade: Boolean(globalThis.ng && globalThis.ng["ɵcompilerFacade"]),
@@ -374,6 +390,13 @@ async function checkPage(browser, origin, entry) {
       if (expected.search.length === 0 && new URLSearchParams(at.search).has("theme")) {
         failures.push(`à l'insertion de <body> : URL amorcée avec un thème (${at.search})`);
       }
+    }
+  }
+  if (entry.savedTheme) {
+    if (state.savedTheme !== entry.savedTheme) failures.push(`préférence publique modifiée : ${state.savedTheme}`);
+    if (state.values["data-st-theme"].at(-1) !== expected.theme) failures.push("thème modifié à l'hydratation");
+    if (!expected.search.length && new URLSearchParams(state.urls.at(-1)).has("theme")) {
+      failures.push("thème réintroduit dans l'URL à l'hydratation");
     }
   }
   if (neverTheme) {

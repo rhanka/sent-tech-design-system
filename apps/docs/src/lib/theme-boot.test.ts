@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { injectBootThemes } from "../hooks.server";
+import { THEMES, isPrivateTheme } from "./theme-catalog";
 
-const appHtml = readFileSync(resolve(__dirname, "../app.html"), "utf8");
+const appHtml = injectBootThemes(readFileSync(resolve(__dirname, "../app.html"), "utf8"));
 const preHydrationScript = appHtml.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? "";
 
 type Values = Record<string, string>;
@@ -62,6 +64,21 @@ describe("pre-hydration theme", () => {
     expect(runBootScript(local)).toEqual({ theme: "dsfr", url: "/components/button?theme=dsfr" });
   });
 
+  it("restores only known private catalogue IDs from a demo session", () => {
+    for (const { id } of THEMES) {
+      const result = runBootScript(demo, "", { [key]: id });
+      expect(result, id).toEqual({ theme: isPrivateTheme(id) ? id : null, url: null });
+    }
+  });
+
+  it("ignores an unknown demo session and falls back to the public preference or default", () => {
+    const session = { [key]: "foo" };
+    expect(runBootScript({ ...demo, [key]: "canada" }, "", session)).toEqual({
+      theme: "canada", url: "/components/button?theme=canada"
+    });
+    expect(runBootScript(demo, "", session)).toEqual({ theme: null, url: null });
+  });
+
   it("forgets the session when masked", () => {
     const session = { [key]: "cossette" };
     expect(runBootScript({}, "", session)).toEqual({ theme: null, url: null });
@@ -69,16 +86,23 @@ describe("pre-hydration theme", () => {
   });
 
   it.each(["theme=cossette", "theme=dsfr&theme=carbon", "theme=unknown"])(
-    "strips %s before hydration and overrides both preferences", (query) => {
+    "strips %s for this load without losing the saved public preference", (query) => {
       const session = { [key]: "cossette" };
       const local = { ...demo, [key]: "dsfr" };
       expect(runBootScript(local, "?" + query + "&compare=1", session, "#example")).toEqual({
         theme: "sent-tech", url: "/components/button?compare=1#example"
       });
       expect(session[key]).toBeUndefined();
-      expect(local[key]).toBeUndefined();
+      expect(local[key]).toBe("dsfr");
+      expect(runBootScript(local)).toEqual({ theme: "dsfr", url: "/components/button?theme=dsfr" });
     }
   );
+
+  it.each(["cossette", "unknown", ""])("purges an invalid stored value %s even on a rejected link", (id) => {
+    const local = { [key]: id };
+    expect(runBootScript(local, "?theme=carbon")).toEqual({ theme: "sent-tech", url: "/components/button" });
+    expect(local[key]).toBeUndefined();
+  });
 
   it("honors explicit public links and keeps the default URL clean", () => {
     const session = { [key]: "cossette" };
