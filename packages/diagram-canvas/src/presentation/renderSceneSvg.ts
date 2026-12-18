@@ -32,14 +32,21 @@ import {
   type SceneNodeModel,
 } from './diagramSceneModel.js';
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
-import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
+import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure, type CardLayout, type ZoneLayout } from './diagramCardModel.js';
 import { renderCardSvg, toggleStyle } from './renderCardSvg.js';
-import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument, isArchimateNode, withArchimateMetrics } from '../layout/archimateGeometry.js';
+import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, usesArchimateMetrics, isArchimateNode, withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
 const escape = (text:string) => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: CardLineMeasure; title?: string; fitToWindow?: boolean; windowHeight?: number } = {}) {
-  const archimateMetrics=withArchimateMetrics(rawInput.document,rawInput.metrics);
+export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
+  measure?: CardLineMeasure;
+  title?: string;
+  fitToWindow?: boolean;
+  windowHeight?: number;
+  /** Inspect the exact component geometry used for the nested SVG. */
+  onComponentLayout?: (node: SceneNodeModel, layout: CardLayout | ZoneLayout) => void;
+} = {}) {
+  const archimateMetrics=withArchimateMetrics(rawInput.document,rawInput.metrics,rawInput.presentation);
   const input:SceneLayoutInput=archimateMetrics===undefined?rawInput:{...rawInput,metrics:archimateMetrics};
   const fallback=sceneCardMeasure(defaultCardMeasure);
   const measureFor=(folded:boolean):CardLineMeasure=>options.measure??(input.measureLines===undefined?fallback:cardMeasureFromLines(input.measureLines,folded));
@@ -49,7 +56,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   if(result.status!=='laid-out') throw new Error('Scene refused: '+JSON.stringify(result.refusals));
   const viewportWidth=input.targetWidth??1440;
   const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation, input.legacyConnectors);
-  const viewport={architecture,viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(isArchimateDocument(input.document)?{maxDisplayScale:ARCHIMATE_MAX_DISPLAY_SCALE,minReadableScale:ARCHIMATE_MIN_READABLE_SCALE}:{}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||isArchimateDocument(input.document)?{}:{minReadableScale:input.minReadableScale})}:{})};
+  const notation=usesArchimateMetrics(input.document,input.presentation);
+  const viewport={architecture,viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(notation?{maxDisplayScale:ARCHIMATE_MAX_DISPLAY_SCALE,minReadableScale:ARCHIMATE_MIN_READABLE_SCALE}:{}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||notation?{}:{minReadableScale:input.minReadableScale})}:{})};
   // sequence@1 paints its own time-space matrix: lifelines, message rows,
   // activations and frames are geometry, not routed connectors.
   if(input.document.profileRefs.length===1&&input.document.profileRefs[0]==='sequence@1'){
@@ -187,6 +195,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     const toneOverrides={...(result.fit.narrowCards && !architecture ? { completeText: true } : {}),...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
     const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:true},{measure,sceneStyles:true}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,height:node.rect.height},measure);
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
+    options.onComponentLayout?.(node,rendered.layout);
     const cl=node.combinedLegend;
     const combinedSvg=cl===undefined?'':`<g transform="translate(0 ${cl.topOffset-cl.rowGap})"><path d="M${cl.padding} 0.5H${node.rect.width-cl.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/><g transform="translate(0 ${cl.rowGap})">${drawLegendRowsSvg(cl.entries,cl.entityMarks,{padding:cl.padding,swatchWidth:cl.swatchWidth,swatchHeight:cl.swatchHeight,swatchGap:cl.swatchGap,fontSize:cl.fontSize})}</g></g>`;
     return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${rendered.svg}${combinedSvg}</g>`;

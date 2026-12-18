@@ -1,3 +1,4 @@
+export { isNarrowLayoutWidth } from "../layout/types.js";
 export { renderSceneSvg } from "./renderSceneSvg.js";
 export {
   ARROW_DIRECTION_CONVENTION,
@@ -221,6 +222,7 @@ export {
   archimateEntityOf,
   isArchimateDocument,
   isArchimateNode,
+  usesArchimateMetrics,
   withArchimateMetrics,
 } from "../layout/archimateGeometry.js";
 export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab } from "./archimate-fragment.js";
