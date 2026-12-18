@@ -1,10 +1,10 @@
 {
   "commit": "73c9cef21",
-  "note": "Desktop SVGs from #445, updated for link-matched ERD pill outlines and semantic surface/text. Removing only those paint changes restores the original SHA-256 digests.",
+  "note": "Desktop 16:9 frames from #445 with link-matched ERD pills and the shared ghost fold control in the header.",
   "targetWidth": 1440,
   "digests": {
-    "erd-core-4": "6a3d76d81d77854c5af850069fb52c047042d4623b2a93b10df92c8e310bed80",
-    "erd-hub-12": "c7fe763c9241ea694eea95957c4112cdf91931529d4172f6d41b1c539eb9ec6e",
-    "engram:engram-spec@1": "4b150fff703c647a7fef678459292b36e4c76595182d9719ab57d87fb6efdb3d"
+    "erd-core-4": "ac2b0a4a38ed8bc9f8ca20846c936ac969c1c678059137a30252d523141e8471",
+    "erd-hub-12": "d5f9386aeb45b7cf8ac734c7f51c147928991708e13f66c0d0cf683254b3d875",
+    "engram:engram-spec@1": "5a8a1ce35fe1bb60db02dd029decca0ba7503b48896f6dd06b16bb4c72aad3bc"
   }
 }

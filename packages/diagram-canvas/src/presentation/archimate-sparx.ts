@@ -16,7 +16,8 @@ import { bridgePaths, type BridgeOptions } from "./linkBridges.js";
 import { ARCHIMATE_CARD, ARCHIMATE_HEADER_ROW, ARCHIMATE_SCENE_METRICS, ARCHIMATE_ZONE_PADDING, ARCHIMATE_ZONE_TAB, archimateEntityOf } from "../layout/archimateGeometry.js";
 import { ARCHIMATE_MARK_VIEWBOX, archimateSparxIconPath } from "./archimate-symbols.js";
 import { archimateLayerPaint, archimateToken, archimateVisualOf, type ArchimateVisual } from "./archimate.js";
-import type { CardLineMeasure } from "./diagramCardModel.js";
+import { toggleGlyph } from "./foldToggle.js";
+import { foldToggleBox, CARD_GEOMETRY, type CardLineMeasure } from "./diagramCardModel.js";
 import { escapeXml as esc } from "./xmlEscape.js";
 
 /**
@@ -52,6 +53,8 @@ export interface ArchimateSparxNodeInput {
   readonly width: number;
   readonly height: number;
   readonly zone?: boolean;
+  /** Live hosts place a native button over the reserved slot. */
+  readonly live?: boolean;
   readonly collapsed?: boolean;
   readonly measure: CardLineMeasure;
 }
@@ -323,7 +326,7 @@ function layoutCardText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
   const kicker = kickerOf(entity, text).toUpperCase();
   const px = pxOf(measure);
   const kickerWidthOf = withLetterSpacing(px("kicker", g.kicker.size, false));
-  const kickerFit = fitText(kickerWidthOf, kicker, width - g.icon - g.inset, 1);
+  const kickerFit = fitText(kickerWidthOf, kicker, width - g.icon - g.inset - (input.collapsed ? CARD_GEOMETRY.toggleBoxSize : 0), 1);
   const hasBody = text.body !== undefined && text.body.trim() !== "";
   const heightOf = hdr ? y1 - y0 - 8 : y1 - 4 - kickBottom;
   const reserve = hasBody ? 4 + g.desc.lineHeight : 0;
@@ -342,12 +345,25 @@ function layoutCardText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
   return { kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, desc: bodyFit.lines, top, overflow };
 }
 
+function zoneToggle(input: ArchimateSparxNodeInput): string {
+  return input.live || !input.zone ? "" : toggleGlyph(
+    { collapsed: !!input.collapsed, label: input.text.title }, foldToggleBox(input.width));
+}
+
+function foldedCard(input: ArchimateSparxNodeInput): ArchimateSparxNodeInput {
+  const body = input.text.subtitle ?? input.text.body;
+  return body === undefined ? input : { ...input, text: { ...input.text, body } };
+}
+
 /** One archimate@2 element, translate-ready: silhouette, icon, type label, name and optional description. */
 export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string {
   const entity = archimateEntityOf(input.document, input.entity);
   const visual = entity === undefined ? undefined : archimateVisualOf(input.document, entity);
   if (entity === undefined || visual === undefined) return "";
-  if (visual.grouping || input.zone === true) return renderGroupingZone(input, entity, visual);
+  if (visual.grouping || input.zone) {
+    if (!input.collapsed) return renderGroupingZone(input, entity, visual);
+    input = foldedCard(input);
+  }
   if (visual.operator !== undefined) {
     const ink = archimateToken("junctionBorder", "#0f172a");
     const circle = visual.operator === "or"
@@ -360,7 +376,7 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
   const sil = silhouette(visual, entity.type, w, h, paint.fill, paint.border);
   const [x0, , x1] = sil.face;
   const { iy } = cardBox(visual, entity.type, w, h);
-  const ix = x1 - g.inset - g.icon - sil.ir;
+  const ix = x1 - g.inset - g.icon - sil.ir - (input.collapsed ? CARD_GEOMETRY.toggleBoxSize : 0);
   const cx = (x0 + x1) / 2;
   const laid = layoutCardText(input, entity, visual);
   const { kicker, title, desc } = laid;
@@ -383,7 +399,7 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
     body += `<text data-archimate-role="body" x="${r1(cx)}" y="${base(y, g.desc.lineHeight, g.desc.size)}" font-size="${g.desc.size}" fill="${paint.ink}" fill-opacity="0.85">${esc(line)}</text>`;
     y += g.desc.lineHeight;
   }
-  return `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-card="${w}x${h}" data-archimate-header="${g.band}"${truncationAttr(laid.overflow)}>${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g></g>`;
+  return `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" ${input.collapsed ? 'data-archimate-zone="collapsed" ' : ""}data-archimate-card="${w}x${h}" data-archimate-header="${g.band}"${truncationAttr(laid.overflow)}>${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g>${zoneToggle(input)}</g>`;
 }
 
 const truncationAttr = (overflow: readonly ArchimateTextOverflow[]) =>
@@ -392,17 +408,16 @@ const truncationAttr = (overflow: readonly ArchimateTextOverflow[]) =>
 interface ZoneTextLayout {
   readonly kicker: string;
   readonly title: readonly string[];
-  readonly note: readonly string[];
   readonly tabWidth: number;
   readonly tabHeight: number;
   readonly overflow: readonly ArchimateTextOverflow[];
 }
 
-/** The tab of a frame and the note of a folded one, both bounded by the frame's own width and height. */
+/** The tab leaves room for the fold button on the opposite side of the frame. */
 function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity): ZoneTextLayout {
-  const { width: w, height: h, text, measure } = input;
+  const { width: w, text, measure } = input;
   const px = pxOf(measure);
-  const inner = Math.max(0, w - g.tabPadding);
+  const inner = Math.max(0, w - g.tabPadding - CARD_GEOMETRY.toggleBoxSize - CARD_GEOMETRY.toggleInset);
   const kicker = kickerOf(entity, text).toUpperCase();
   const kickerWidthOf = withLetterSpacing(px("kicker", g.tabKicker, false));
   const kickerFit = fitText(kickerWidthOf, kicker, inner, 1);
@@ -411,20 +426,14 @@ function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity): ZoneTex
   const kickerWidth = Math.max(0, ...kickerFit.lines.map(kickerWidthOf));
   const tabWidth = Math.min(w, Math.ceil(Math.max(kickerWidth, titleWidth)) + g.tabPadding);
   const tabHeight = titleFit.lines.length > 1 ? g.tabTwoLines : g.tab;
-  const sub = text.subtitle ?? text.body;
-  const noteTop = tabHeight + 13;
-  const noteCap = Math.max(0, Math.floor((h - 6 - noteTop) / g.noteLineHeight));
-  const showNote = input.collapsed === true && sub !== undefined && sub.trim() !== "";
-  const noteFit = showNote ? fitText(px("body", g.desc.size, false), sub, Math.max(0, w - 24), noteCap) : { lines: [], wanted: 0, truncated: false, hiddenLength: 0 };
   const { overflow, report } = overflowReporter("zone-overflow", input.entity);
   report("kicker", kicker, kickerFit, g.tabKicker, g.tabKicker);
   report("title", text.title, titleFit, g.tabTitleLineHeight, g.tabMaxTitleLines * g.tabTitleLineHeight);
-  if (showNote) report("body", sub, noteFit, g.noteLineHeight, noteCap * g.noteLineHeight);
-  return { kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, note: noteFit.lines, tabWidth, tabHeight, overflow };
+  return { kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, tabWidth, tabHeight, overflow };
 }
 
 /**
- * A frame with its tab, as zone (expanded) or as a card-sized box (folded). A grouping is dashed;
+ * An expanded frame with its tab. A grouping is dashed;
  * any other element that nests its parts (an actor around actors) keeps a solid frame in its layer colours.
  */
 function renderGroupingZone(input: ArchimateSparxNodeInput, entity: Entity, visual: ArchimateVisual): string {
@@ -440,16 +449,15 @@ function renderGroupingZone(input: ArchimateSparxNodeInput, entity: Entity, visu
   const titleY = (index: number) => (two ? 38 : 43) + index * g.tabTitleLineHeight;
   const label = `<text data-archimate-role="kicker" x="12" y="${kickerY}" font-size="${g.tabKicker}" letter-spacing="0.5" fill="${paint.icon}">${esc(laid.kicker)}</text>` +
     laid.title.map((line, index) => `<text data-archimate-role="title" x="12" y="${titleY(index)}" font-size="${g.tabTitle}" font-weight="700" fill="${paint.ink}">${esc(line)}</text>`).join("");
-  const note = laid.note.map((line, index) =>
-    `<text data-archimate-role="body" x="12" y="${laid.tabHeight + 28 + index * g.noteLineHeight}" font-size="${g.desc.size}" fill="${paint.ink}" fill-opacity="0.85">${esc(line)}</text>`).join("");
-  return `<g class="st-diagramArchimateCard st-diagramArchimateZone" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-nested="${nested}" data-archimate-zone="${input.collapsed === true ? "collapsed" : "expanded"}" data-archimate-zone-padding="${ARCHIMATE_ZONE_PADDING.top} ${ARCHIMATE_ZONE_PADDING.right} ${ARCHIMATE_ZONE_PADDING.bottom} ${ARCHIMATE_ZONE_PADDING.left}" data-archimate-tab="${laid.tabWidth}x${laid.tabHeight}"${truncationAttr(laid.overflow)}>${frame}<g font-family="${FONT}">${label}${note}</g></g>`;
+  return `<g class="st-diagramArchimateCard st-diagramArchimateZone" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-nested="${nested}" data-archimate-zone="expanded" data-archimate-zone-padding="${ARCHIMATE_ZONE_PADDING.top} ${ARCHIMATE_ZONE_PADDING.right} ${ARCHIMATE_ZONE_PADDING.bottom} ${ARCHIMATE_ZONE_PADDING.left}" data-archimate-tab="${laid.tabWidth}x${laid.tabHeight}"${truncationAttr(laid.overflow)}>${frame}<g font-family="${FONT}">${label}</g>${zoneToggle(input)}</g>`;
 }
 
-/** The painted tab of a frame (zone) in its own box coordinates: the area that folds it. */
+/** The painted tab of an expanded frame in its own box coordinates. */
 export function archimateZoneTab(input: ArchimateSparxNodeInput): { readonly width: number; readonly height: number } | undefined {
   const entity = archimateEntityOf(input.document, input.entity);
   const visual = entity === undefined ? undefined : archimateVisualOf(input.document, entity);
   if (entity === undefined || visual === undefined || visual.operator !== undefined || !(visual.grouping || input.zone === true)) return undefined;
+  if (input.collapsed) return undefined;
   const { tabWidth, tabHeight } = layoutZoneText(input, entity);
   return { width: tabWidth, height: tabHeight };
 }
@@ -463,6 +471,7 @@ export function archimateTextOverflow(input: ArchimateSparxNodeInput): readonly 
   const entity = archimateEntityOf(input.document, input.entity);
   const visual = entity === undefined ? undefined : archimateVisualOf(input.document, entity);
   if (entity === undefined || visual === undefined || visual.operator !== undefined) return [];
+  if (input.collapsed) return layoutCardText(foldedCard(input), entity, visual).overflow;
   return visual.grouping || input.zone === true ? layoutZoneText(input, entity).overflow : layoutCardText(input, entity, visual).overflow;
 }
 

@@ -46,8 +46,8 @@ function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: Ca
 }
 
 /** The node's drawing in its own box coordinates (origin = top left of the node). */
-export function archimateNodeFragment(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): string {
-  return renderArchimateSparxCard(nodeInput(document, node, measure));
+export function archimateNodeFragment(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure, options: { live?: boolean } = {}): string {
+  return renderArchimateSparxCard({ ...nodeInput(document, node, measure), ...options });
 }
 
 export interface ArchimateEdgeOptions { readonly radius: number; readonly ink: string; readonly bridges?: import("./linkBridges.js").BridgeOptions | undefined }
@@ -57,7 +57,7 @@ const paintOf = (edge: SceneEdgeModel, options: ArchimateEdgeOptions): Archimate
     ? undefined
     : { occurrence: edge.occurrence, points: edge.points, spec: edge.archimate, radius: options.radius, ink: options.ink };
 
-/** The painted tab of an archimate@2 zone: exactly the box the live reader makes clickable to fold it. */
+/** Bounds of the painted tab on an expanded archimate@2 zone. */
 export function archimateNodeTab(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): { readonly width: number; readonly height: number } | undefined {
   return archimateZoneTab(nodeInput(document, node, measure));
 }

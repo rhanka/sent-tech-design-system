@@ -30,6 +30,7 @@
   import Button from "./Button.svelte";
   import DiagramCard from "./DiagramCard.svelte";
   import DiagramZone from "./DiagramZone.svelte";
+  import DiagramFoldToggle from "./DiagramFoldToggle.svelte";
   import IconButton from "./IconButton.svelte";
   import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from "./diagramRenderedBounds.js";
   import { measureRenderedSceneFont } from "./diagramFontMeasure.js";
@@ -155,6 +156,8 @@
     viewport: string;
     expand: (title: string) => string;
     collapse: (title: string) => string;
+    /** Templates for a generated folded footer. {n} is the direct member count. */
+    memberCount?: { one: string; other: string };
     /** Localized fallback label for containment relations without an explicit edge label (DE-1b). */
     contains?: string;
     /** Heading for the automatic link-style legend strip (DE-2). */
@@ -364,6 +367,8 @@
     bindings,
     legend,
     strings.legend,
+    strings.memberCount?.one,
+    strings.memberCount?.other,
     legendLabels,
     palette,
   ]);
@@ -386,6 +391,7 @@
     ...(hints === undefined ? {} : { hints }),
     ...(legend === undefined ? {} : { legend }),
     ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
+    ...(strings.memberCount === undefined ? {} : { memberCount: strings.memberCount }),
     ...(legendLabels === undefined ? {} : { legendLabels }),
     ...(palette === undefined ? {} : { palette }),
     metrics: effectiveMetrics,
@@ -488,6 +494,7 @@
       ...(depthParityStart === undefined ? {} : { depthParityStart }),
       ...(legend === undefined ? {} : { legend }),
       ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
+      ...(strings.memberCount === undefined ? {} : { memberCount: strings.memberCount }),
       ...(legendLabels === undefined ? {} : { legendLabels }),
       ...(palette === undefined ? {} : { palette }),
       resolveGlyph,
@@ -1333,13 +1340,14 @@
   });
 
   function toggleFold(node: SceneNodeModel): void {
-    const wasCollapsed = collapsedNow.includes(node.occurrence);
+    const occurrence = node.foldOccurrence ?? node.occurrence;
+    const wasCollapsed = collapsedNow.includes(occurrence);
     const next = wasCollapsed
-      ? collapsedNow.filter((id) => id !== node.occurrence)
-      : [...collapsedNow, node.occurrence];
+      ? collapsedNow.filter((id) => id !== occurrence)
+      : [...collapsedNow, occurrence];
     pendingFoldFocus = node.occurrence;
     if (collapsed === undefined) foldState = next;
-    onFoldChange?.(next, { occurrence: node.occurrence, collapsed: !wasCollapsed });
+    onFoldChange?.(next, { occurrence, collapsed: !wasCollapsed });
   }
 
   const cardPropsOf = (node: SceneNodeModel) => {
@@ -1544,8 +1552,9 @@
                 style={`left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px${entering(node) ? `;opacity:${eased}` : ""}`}
               >
                 {#if node.kind === "erd" && node.erd}
-                  <button class="st-diagramErd-toggle" type="button" aria-label={node.collapsed ? strings.expand(node.erd.title) : strings.collapse(node.erd.title)} aria-expanded={!node.collapsed} style={`--st-erd-header-height: ${node.erd.headerHeight}px`} onclick={() => toggleFold(node)}>{node.erd.title}</button>
-                  <div class="st-diagramErd-svg"><svg viewBox={`0 0 ${node.erd.width} ${node.erd.height}`} width="100%" height="100%" aria-hidden="true">{@html getProfilePainter("erd").renderErdCardSvg(node.erd)}</svg></div>
+                  <div class="st-diagramErd-svg"><svg viewBox={`0 0 ${node.erd.width} ${node.erd.height}`} width="100%" height="100%" aria-hidden="true">{@html getProfilePainter("erd").renderErdCardSvg(node.erd, { live: true })}</svg></div>
+                  <DiagramFoldToggle profile="Erd" headerHeight={node.erd.headerHeight} collapsed={node.collapsed}
+                    label={node.collapsed ? strings.expand(node.erd.title) : strings.collapse(node.erd.title)} onToggle={() => toggleFold(node)} />
                 {:else if node.kind === "process" && node.processBox}
                   <div class="st-diagramProcess-svg">{@html processBoxCardSvg(node.processBox)}</div>
                 {:else if node.kind === "state" && node.stateBox}
@@ -1553,11 +1562,11 @@
                 {:else if isArchimateNode(semanticDocument, node)}
                   <!-- archimate@2: the same fragment builder as renderSceneSvg (one painter). -->
                   <div class="st-diagramArchimate-svg" data-archimate-live="" role="presentation" onclick={() => selectNode(node, { entityId: node.entity })}>
-                    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${rect.width} ${rect.height}`}>{@html getProfilePainter("archimate").archimateNodeFragment(semanticDocument, node, measureForCard(node.collapsed))}</svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${rect.width} ${rect.height}`}>{@html getProfilePainter("archimate").archimateNodeFragment(semanticDocument, node, measureForCard(node.collapsed), { live: true })}</svg>
                   </div>
                   {#if node.kind === "zone"}
-                    {@const tab = getProfilePainter("archimate").archimateNodeTab(semanticDocument, node, measureForCard(node.collapsed))}
-                    <button class="st-diagramArchimate-toggle" type="button" style={tab === undefined ? undefined : `width:${tab.width}px;height:${tab.height}px`} aria-label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} aria-expanded={!node.collapsed} onclick={() => toggleFold(node)}></button>
+                    <DiagramFoldToggle profile="Archimate" collapsed={node.collapsed}
+                      label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} onToggle={() => toggleFold(node)} />
                   {/if}
                 {:else if node.kind === "card"}
                   {@const cardProps = cardPropsOf(node)}
@@ -1614,7 +1623,7 @@
                                 <rect x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
                               {:else}
                                 <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
-                                <text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">+</text>
+                                <path d="M19 9h6m-3-3v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                               {/if}
                             </svg>
                             <span class="st-diagramSceneFigure-legendLabel">{mark.label}</span>
@@ -1778,7 +1787,7 @@
                             <rect x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
                           {:else}
                             <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
-                            <text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">+</text>
+                            <path d="M19 9h6m-3-3v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                           {/if}
                         </svg>
                         <span class="st-diagramSceneFigure-legendLabel">{mark.label}</span>
@@ -1827,11 +1836,9 @@
 <style>
   .st-diagramSceneFigure-fallback { position: absolute; width: var(--st-component-diagramCard-ruleHeight, 1px); height: var(--st-component-diagramCard-ruleHeight, 1px); padding: 0; margin: calc(-1 * var(--st-component-diagramCard-ruleHeight, 1px)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  /* archimate@2 nodes (live reader); the toggle takes the size of the painted tab inline. */
+  /* The native fold button is a sibling of the profile drawing. */
   .st-diagramArchimate-svg { height: 100%; width: 100%; }
   .st-diagramArchimate-svg svg { display: block; overflow: visible; }
-  .st-diagramArchimate-toggle { position: absolute; left: 0; top: 0; padding: 0; background: transparent; border: 0; cursor: pointer; }
-  .st-diagramArchimate-toggle:focus-visible { outline: 2px solid var(--st-semantic-border-interactive); outline-offset: -2px; }
   .st-diagramSceneFigure-flowNavigator { display: flex; align-items: center; gap: var(--st-spacing-2); grid-column: 1 / -1; }
   .st-diagramSceneFigure-flowHit { fill: none; stroke: var(--st-component-diagramScene-flowHitStroke); stroke-width: var(--st-component-diagramScene-flowHitWidth); pointer-events: stroke; cursor: pointer; }
   .st-diagramSceneFigure-edge[data-flow-step] { stroke: var(--st-component-diagramScene-flowStroke); stroke-width: var(--st-component-diagramScene-flowStrokeWidth); }
@@ -1849,7 +1856,6 @@
   .st-diagramSceneFigure-flowBadge[aria-pressed="true"] { color: var(--st-component-diagramScene-flowBadgeBackground); background: var(--st-component-diagramScene-flowPrimaryStroke); }
   .st-diagramSceneFigure-flowNode:not(:focus-visible) { opacity: var(--st-component-diagramScene-flowHiddenOpacity); }
   .st-diagramSceneFigure-flowBadge:focus-visible, .st-diagramSceneFigure-flowNode:focus-visible { opacity: var(--st-component-diagramScene-flowFullOpacity); outline: var(--st-component-diagramScene-flowOutlineWidth) solid var(--st-component-diagramScene-flowFocusOutline); }
-  .st-diagramErd-toggle { position: absolute; inset: 0 0 auto; height: var(--st-erd-header-height); width: 100%; background: transparent; border: 0; color: transparent; cursor: pointer; }
   .st-diagramErd-svg { height: 100%; width: 100%; }
   /* The card is an SVG fragment (`renderErdCardSvg`), so it is parsed inside an
      `<svg>` whose viewBox is the plan box: injected into HTML the parser makes
@@ -1874,7 +1880,6 @@
   .st-diagramSceneFigure-sequence { position: relative; display: block; }
   .st-diagramSequence-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramDataFlow-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
-  .st-diagramErd-toggle:focus-visible { outline: var(--st-component-diagramErd-strokeWidth) solid var(--st-semantic-border-interactive); outline-offset: calc(-1 * var(--st-component-diagramErd-strokeWidth)); }
   .st-diagramSceneFigure {
     /* Title and camera controls share the first row; the frame spans both. */
     align-items: center;
@@ -1999,6 +2004,8 @@
     cursor: progress;
   }
   .st-diagramSceneFigure-extent {
+    /* Invisible touch targets must not extend the camera scroll range. */
+    overflow: clip;
     min-height: 100%;
     min-width: 100%;
     position: relative;

@@ -136,12 +136,12 @@ export function placeArchitectureLabels(
     // A folded relation list can be larger than the entire gap. Keep
     // every row, clear of the cards, without moving either end of a link.
     // The existing callout placement supplies a leader if it must leave the shaft.
-    // On a fixed grid, a crossing has no room to move. In portrait,
-    // move a crossing list off the shaft if even three lines cannot
-    // contain it and it spans more than half the straight ink.
-    // On a single straight, keep room for the two rounded turns on either side.
+    // A portrait label may cover only its own shaft. Move a crossing
+    // label to a callout and unwrap crowded lists before placing them.
+    // A stack taller than the entire shaft can intersect a foreign route
+    // even on a short straight with no room for two rounded turns.
     const crowded = portrait && best && best.lines.length > 3 && best.box.height > shaft / 2
-      && (own.points.length > 2 || best.box.width + 4 * own.cornerRadius <= shaft);
+      && (best.box.height > shaft || own.points.length > 2 || best.box.width + 4 * own.cornerRadius <= shaft);
     if (best && (score >= 10_000 || (crosses && (composed || crowded)))) {
       const routes = links.map(link => ({
         occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,

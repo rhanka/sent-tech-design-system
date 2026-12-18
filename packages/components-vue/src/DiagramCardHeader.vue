@@ -3,7 +3,7 @@
 defineOptions({ name: 'DiagramCardHeader' });
 import { computed } from 'vue';
 import { getDiagramGlyph } from './diagram-icons/registry.js';
-import DiagramControlGlyph from "./DiagramControlGlyph.vue";
+import DiagramFoldToggle from "./DiagramFoldToggle.vue";
 import type { DiagramGlyphPaths, LaidOutLine } from "./diagramCardModel.js";
 /**
  * Internal shared header row (DC-D1): icon box, kicker over title, toggle
@@ -80,13 +80,7 @@ const toggleOffsetExpr = computed(() =>
   </div>
   <template v-if="toggle !== undefined">
     <div class="st-diagramCard-toggle" :style="{ top: toggleOffsetExpr, right: toggleOffsetExpr }">
-      <button type="button" class="st-iconButton st-iconButton--sm st-iconButton--ghost" :aria-label="toggle.label" :aria-expanded="!toggle.collapsed" @click="toggle.onToggle">
-        <template v-if="toggle.collapsed">
-          <DiagramControlGlyph plus size="var(--st-component-button-anatomy-density-sm-fontSize)" aria-hidden="true"></DiagramControlGlyph>
-        </template><template v-else>
-          <DiagramControlGlyph size="var(--st-component-button-anatomy-density-sm-fontSize)" aria-hidden="true"></DiagramControlGlyph>
-        </template>
-      </button>
+      <DiagramFoldToggle v-bind="toggle" />
     </div>
   </template>
 </div>
@@ -135,10 +129,6 @@ const toggleOffsetExpr = computed(() =>
     color: var(--st-component-diagramCard-text, var(--st-semantic-text-primary));
     overflow-wrap: normal;
     word-break: normal;
-  }
-  .st-diagramCard-toggle .st-iconButton::before {
-    min-width: max(2.75rem, 44px / var(--st-diagram-zoom, 1));
-    min-height: max(2.75rem, 44px / var(--st-diagram-zoom, 1));
   }
   .st-diagramCard-toggle {
     position: absolute;

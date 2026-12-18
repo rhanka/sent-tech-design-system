@@ -429,6 +429,8 @@ describe("container complete cards — scene", () => {
       expect(svg).toContain(">API serveur<");
       expect(svg).toContain('data-collapsed="true"');
     }
+    const localized = renderSceneSvg({ ...sparse, collapsed: [id], memberCount: { one: "{n} élément", other: "{n} éléments" } });
+    expect(localized.svg).toContain(">1 élément<");
     expect(sparse.presentation.entities[id]!.text).toEqual({ title: "Request path" });
   });
 
