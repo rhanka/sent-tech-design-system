@@ -1,14 +1,15 @@
 <script lang="ts">
   import { cameraFit, clampZoom, zoomReadout, ARCHIMATE_MAX_DISPLAY_SCALE as max, ARCHIMATE_MIN_READABLE_SCALE as min } from "@sentropic/diagram-canvas";
   import {
-    acquire, anchor, box, desk, dock, drawing, membership, nameOf, sides, snapMove,
+    acquire, anchor, assignmentIssue, box, desk, dock, drawing, membership, nameOf, sides, snapMove,
     type Project, type OccurrenceRef, type Dock, type Gesture, type Guides, type Point, type Snap,
   } from "@sentropic/diagram-canvas/editor";
   import Icon from "../Icon.svelte";
 
-  let { project, candidate, selected, editable, connecting, source, snap, select, edit, attach, busy = $bindable(false) }: {
+  let { project, candidate, selected, editable, connecting, source, snap, select, edit, attach, abort, choose, miss, busy = $bindable(false) }: {
     project: Project; candidate?: Project; selected: OccurrenceRef; editable: boolean; connecting: boolean;
     source?: Dock; snap: Snap; select: (id: OccurrenceRef) => void; edit: (action: Gesture) => void;
+    abort: () => void; miss: () => void; choose: (id: OccurrenceRef) => void;
     attach: (end: Dock) => void; busy?: boolean;
   } = $props();
   const gridId = $props.id();
@@ -31,8 +32,26 @@
     pointer: number; panning: boolean; start: Point; pan: Point; id?: OccurrenceRef; from?: Dock; moved: boolean;
     at: Point; point?: Point; guides?: Guides; member?: boolean; end?: Dock;
   }
+  let space = $state(false);
+  function panKeys(node: HTMLElement) {
+    function key(e: KeyboardEvent) {
+      if (e.code !== "Space" || e.isComposing || e.target !== node) return;
+      e.preventDefault();
+      space = e.type === "keydown";
+    }
+    node.addEventListener("keydown",key);
+    node.addEventListener("keyup",key);
+    return { destroy() {
+      node.removeEventListener("keydown",key);
+      node.removeEventListener("keyup",key);
+    }};
+  }
   let drag = $state<Drag>();
+  const active = $derived(drag?.from ?? source);
 
+  function interrupted(e: PointerEvent) {
+    if (drag?.pointer === e.pointerId) abort();
+  }
   export function cancel() { drag = undefined; busy = false; }
   export function reveal(id: OccurrenceRef) {
     const r = box(shown, id);
@@ -52,12 +71,12 @@
     return middle ? dock(end.occurrence,side) : end;
   }
   function down(e: PointerEvent) {
-    if (drag) return cancel();
+    if (drag) return abort();
     if (!e.isPrimary || e.button > 1) return;
     surface.focus({ preventScroll: true });
     const id = (e.target as Element).closest<HTMLElement>("[data-node]")?.dataset.node as OccurrenceRef | undefined;
     const at = world(e);
-    const panning = e.button === 1 || (!connecting && (!editable || !id));
+    const panning = space || e.button === 1 || (!connecting && (!editable || !id));
     const from = connecting && !panning ? source ?? hit(e,"east") : undefined;
     surface.setPointerCapture(e.pointerId);
     drag = { pointer: e.pointerId, panning, start: { x: e.clientX, y: e.clientY }, at,
@@ -89,10 +108,11 @@
     const { id, from, point, member, moved, end } = drag;
     cancel();
     if (connecting) {
-      if (!from) return;
+      if (!from) return miss();
       const target = moved ? end : source ? hit(e,"west") : undefined;
       if (!source) attach(from);
-      if (target && target.occurrence !== from.occurrence) attach(target);
+      if (target) attach(target);
+      else miss();
     } else if (id && (!moved || point)) {
       select(id);
       if (point) edit({ op:"move", target:id, point, member });
@@ -112,9 +132,9 @@
 </script>
 
 <div class="viewport">
-  <div class="surface" bind:this={surface} bind:clientWidth={width} bind:clientHeight={height}
+  <div class="surface" use:panKeys onblur={() => space=false} bind:this={surface} bind:clientWidth={width} bind:clientHeight={height}
     tabindex="-1" role="group" aria-label="Drawing" class:connecting
-    onpointerdown={down} onpointermove={motion} onpointerup={release} onpointercancel={cancel} onlostpointercapture={cancel}>
+    onpointerdown={down} onpointermove={motion} onpointerup={release} onpointercancel={interrupted} onlostpointercapture={interrupted}>
     <svg width="100%" height="100%" aria-hidden="true">
       <g transform={`translate(${origin.x} ${origin.y}) scale(${zoom})`}>
         {#if editable && snap.grid}
@@ -129,6 +149,10 @@
           {#if candidate && (before.x !== node.x || before.y !== node.y)}
             <rect {...before} stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
           {/if}
+          {#if active && !assignmentIssue(project,active.occurrence,node.id)}
+            <rect x={node.x-7} y={node.y-7} width={node.width+14} height={node.height+14} fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 4"/>
+            <text x={node.x} y={node.y-18} fill="var(--accent)" font-size="17">Assign here</text>
+          {/if}
           <g transform={`translate(${node.x} ${node.y})`}>{@html node.svg}</g>
           {#if connecting && snap.magnets}
             {#each sides as side}
@@ -139,6 +163,10 @@
             {/each}
           {/if}
         {/each}
+        {#if active}
+          {@const pt = anchor(project,active)}
+          <circle cx={pt.x} cy={pt.y} r="10" fill="var(--accent)" stroke="var(--panel)" stroke-width="3"/>
+        {/if}
         {#if drag?.point && drag.id}
           {@const r = box(project,drag.id)}
           <rect {...drag.point} width={r.width} height={r.height} fill="var(--accent)" fill-opacity=".15" stroke="var(--accent)" stroke-width="3"/>
@@ -159,7 +187,7 @@
         style:left={screenX(node.x)+"px"} style:top={screenY(node.y)+"px"}
         style:width={node.width*zoom+"px"} style:height={node.height*zoom+"px"}
         onfocus={() => { if (!drag) reveal(node.id); }}
-        onclick={(e) => { if (!e.detail) connecting ? attach(dock(node.id,source?"west":"east")) : select(node.id); }}
+        onclick={(e) => { if (!e.detail) choose(node.id); }}
         onkeydown={e => key(e,node.id)}>
         {#if project.placement.locks[node.id]}<span class="pinned"><Icon name="map-pin" size={13}/> Pinned</span>{/if}
       </button>
@@ -179,7 +207,7 @@
   .surface button { position: absolute; background: transparent; border: none; cursor: grab; border-radius: 2px; }
   .surface button[aria-pressed=true], .surface button.changed, .surface button:hover { outline: 2px solid var(--accent); outline-offset: 4px; }
   .surface button:focus-visible { outline: 3px double var(--accent); outline-offset: 5px; }
-  .connecting button { cursor: crosshair; }
+  .surface.connecting,.connecting button { cursor: crosshair; }
   .pinned, .camera { display: flex; align-items: center; gap: 4px; position: absolute; border-radius: 7px; }
   .pinned { bottom: -14px; left: 8px; background: var(--accent); color: var(--on-accent); padding: 3px 6px; font-size: 11px; }
   .camera { bottom: 14px; right: 14px; padding: 3px; border: 1px solid var(--border); background: var(--panel); font-size: 12px; font-variant-numeric: tabular-nums; }

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import {
-    allowsAssignment, assignment, batch, box, cooperation, dock, ids, library, membership, nameOf, openEditor, sides,
+    assignmentIssue, ports, assignment, batch, box, cooperation, dock, ids, library, membership, nameOf, openEditor, sides,
     snapDefaults, type Batch, type Dock, type Editor, type EditorStorage, type Gesture, type OccurrenceRef,
     type Preview, type ProposalPort, type Snap,
   } from "@sentropic/diagram-canvas/editor";
@@ -20,6 +20,8 @@
   let snapshot = $state.raw<ReturnType<ProposalPort["read"]>>();
   let requested = $state(false);
   let preview = $state.raw<Preview>();
+  let explicit = $state(false);
+  let targetSide = $state<Dock['side']>('west'), targetPort = $state('');
   let selected = $state(library);
   let mode = $state<"View" | "Edit">("Edit");
   let snapOpen = $state(false);
@@ -67,16 +69,31 @@
   function cancel() {
     snapOpen = false;
     surface?.cancel();
+    if (connecting) explicit = false;
     source = undefined;
+    targetSide = "west";
+    targetPort = "";
     connecting = false;
     message = "";
   }
   function select(id: OccurrenceRef) {
+    explicit = true;
     selected = id;
     message = "";
   }
+  function assign(id?: OccurrenceRef) {
+    if (!editable || busy) return;
+    if (connecting) return cancel();
+    connecting = true;
+    message = "";
+    if (id) attach(dock(id,"east"));
+  }
+  function endpoint(id: OccurrenceRef, side: Dock["side"], name: string) {
+    const port = name as keyof typeof ports;
+    return name ? { ...dock(id,side,ports[port]), port } : dock(id,side);
+  }
   function choose(id: OccurrenceRef) {
-    if (connecting) attach(dock(id,source?"west":"east"));
+    if (connecting) attach(source ? endpoint(id,targetSide,targetPort) : dock(id,"east"));
     else select(id);
     drawer = "";
     surface?.reveal(id);
@@ -85,6 +102,8 @@
     if (!editable) return;
     if (!source) { source = end; select(end.occurrence); return; }
     const from = source;
+    const issue = assignmentIssue(project, from.occurrence, end.occurrence);
+    if (issue) { message = issue; return; }
     cancel();
     void save(assignment(from,end));
   }
@@ -133,6 +152,10 @@
   }
   function shortcut(e: KeyboardEvent) {
     if (e.isComposing || (e.target as Element).matches("input,select,textarea,[contenteditable]")) return;
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && e.key.toLowerCase()==="c") {
+      const focused = (e.target as HTMLElement).dataset.node as OccurrenceRef | undefined;
+      assign(focused ?? (explicit ? selected : undefined));
+    }
     if (e.key==="Escape") {
       if (busy || connecting || snapOpen) cancel();
       else if (preview) reject();
@@ -166,8 +189,8 @@
       <button class="compact" onclick={() => drawer=drawer==="model"?"":"model"}>Model</button>
       {#if mode==="Edit"}
         <button aria-pressed={!connecting} disabled={!editable} onclick={cancel}>Select</button>
-        <button aria-pressed={connecting} disabled={!editable} onclick={() => { source=undefined; connecting=!connecting; message=""; }}>
-          <Icon name="link" size={16}/> Connect
+        <button aria-pressed={connecting} disabled={!editable || busy} title="Assign (C)" onclick={() => assign(explicit ? selected : undefined)}>
+          <Icon name="link" size={16}/> Assign
         </button>
         <span class="divider"></span>
         {#each ["undo","redo"] as action}
@@ -205,7 +228,7 @@
         {/each}
       </aside>
       <Viewport bind:this={surface} {project} candidate={preview?.candidate} {selected} {editable} {connecting} {source}
-        {snap} {select} edit={save} {attach} bind:busy/>
+        {snap} {select} edit={save} {attach} {choose} abort={cancel} miss={() => message=""} bind:busy/>
       <aside class="properties" class:open={drawer==="properties"}>
         {#if preview}
           <h2><Icon name="sparkles"/> Review changes</h2>
@@ -242,8 +265,19 @@
               <label>Source side <select value={source.side} onchange={e => source=dock(source!.occurrence,e.currentTarget.value as Dock["side"])}>
                 {#each sides as side}<option>{side}</option>{/each}
               </select></label>
+              <label>Source port <select value={source.port ?? ""} onchange={e => source=endpoint(source!.occurrence,source!.side,e.currentTarget.value)}>
+                <option value="">Midpoint</option>
+                {#each Object.keys(ports) as port}<option>{port}</option>{/each}
+              </select></label>
+              <label>Target side <select bind:value={targetSide}>
+                {#each sides as side}<option>{side}</option>{/each}
+              </select></label>
+              <label>Target port <select bind:value={targetPort}>
+                <option value="">Midpoint</option>
+                {#each Object.keys(ports) as port}<option>{port}</option>{/each}
+              </select></label>
               <h3>Allowed targets</h3>
-              {#each ids.filter(id => allowsAssignment(project,source!.occurrence,id)) as id}
+              {#each ids.filter(id => !assignmentIssue(project,source!.occurrence,id)) as id}
                 <button class="change" onclick={() => choose(id)}>→ {nameOf(id)}</button>
               {:else}<p>No valid assignment in this view.</p>{/each}
             {/if}
@@ -279,7 +313,7 @@
       </aside>
     </main>
     <footer>
-      <span role="status">{saving?"Saving…":connecting?(source?"Assignment · choose target":"Assignment · choose source"):message || (editable?"Drag a card to pin it":"View only")}</span>
+      <span role="status">{saving?"Saving…":message || (connecting?(source?"Choose a target for "+nameOf(source.occurrence):"Choose a source"): (editable?"Drag a card to pin it":"View only"))}</span>
       <span>{relations.length} relationships</span><span>{locks.length} pinned</span>
       <span><Icon name="check-circle-2" size={15}/> {saving ? "Pending" : snapshot.sequence ? "Saved" : "Ready"}</span>
     </footer>
@@ -345,6 +379,7 @@
   .model button,.change { width:100%; text-align:left; margin:2px 0; }
   .properties { border-left:1px solid var(--border); }
   .properties h3 { margin-top:20px; }
+  .properties label { margin-block:6px; }
   .properties p,.actions,.coords { margin: 9px 0; }
   .properties .change { display:block; padding:6px 0; }
   .change small { display:block; margin-top:3px; font-size:12px; }

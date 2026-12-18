@@ -14,7 +14,7 @@ import {
   type RelationRef,
 } from "@sentropic/diagram-core";
 import {
-  allowsAssignment,
+  assignmentIssue,
   box,
   checkDock,
   courier,
@@ -127,7 +127,8 @@ function connect(p: Project, op: Connect, commands: Command[]) {
       parseRef("occurrence", op.occurrence, "").ok,
     "Invalid assignment",
   );
-  ensure(allowsAssignment(p, from, to), "ArchiMate 3.2 forbids assigning " + nameOf(from) + " to " + nameOf(to));
+  const issue = assignmentIssue(p, from, to);
+  if (issue) throw new Error(issue);
   ensure(
     !ids.includes(op.occurrence) &&
       !p.constraints.glue[op.occurrence] &&

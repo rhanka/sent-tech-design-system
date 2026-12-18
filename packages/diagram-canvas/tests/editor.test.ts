@@ -69,6 +69,18 @@ describe("Co-operation editor", () => {
     }
   });
 
+  it("keeps declined and stale assignments out of the winning history", async () => {
+    const store = memory();
+    const a = await openEditor(store), b = await openEditor(store);
+    await a.edit("winner", pin);
+    const bytes = await store.load();
+    expect((await b.edit("duplicate", assignment(dock(library, "east"), dock(dispatch, "west")))).status).toBe("refused");
+    expect(b.history()).toEqual([]);
+    expect((await b.edit("late", assignment())).status).toBe("conflict");
+    expect(b.history()).toEqual(a.history());
+    expect(await store.load()).toBe(bytes);
+  });
+
   it("persists position without a semantic change, glues both ends, paints heads and undoes single gestures", async () => {
     const store = memory();
     await (await openEditor(store)).edit("pin", pin);

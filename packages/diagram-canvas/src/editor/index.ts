@@ -11,6 +11,7 @@ export {
   ports,
   desk,
   allowsAssignment,
+  assignmentIssue,
   type Point,
   type Dock,
   type Geometry,
