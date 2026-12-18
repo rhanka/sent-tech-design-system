@@ -31,7 +31,7 @@ export const shellStyle = `
 body{margin:0;background:var(--st-semantic-surface-default)}
 .oe{--paper:var(--st-semantic-surface-default);--soft:var(--st-semantic-surface-subtle);
  --blue:var(--st-semantic-border-interactive);--grey:var(--st-semantic-text-secondary);
- --line:var(--st-semantic-border-subtle);--error:var(--st-semantic-feedback-error);
+ --line:var(--st-semantic-border-interactive);--error:var(--st-semantic-feedback-error);
  --st-appShell-navigation-width:var(--st-component-appShell-navigationWidth,20rem);
  --st-appShell-context-width:var(--st-component-appShell-contextWidth,22rem);
  --gap:var(--st-spacing-3,.75rem);
@@ -91,6 +91,7 @@ fieldset>nav ol,header nav,.legend{display:flex;flex-wrap:wrap;align-items:cente
 .ledger>ol{column-gap:2.5rem}.ledger>ol>li::marker{font-weight:700}
 .citations{margin-block:.5rem}
 .citations>ol>li{margin-block:.5rem;padding:.25rem}
+.citations>.numbered{list-style:none;padding-inline-start:0}
 .citations .evidence{border-inline-start:3px solid var(--line);padding-inline-start:.75rem}
 .citations .evidence p{margin-block:.2rem;white-space:pre-wrap}
 .ledger,.records{margin-top:1.5rem}
