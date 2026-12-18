@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { checkCompact } from "./explorer-compact-policy.mjs";
 import { parse } from "acorn";
 import { parse as htmlTree } from "parse5";
 import postcss from "postcss";
@@ -101,7 +102,17 @@ export function checkJS(js, file, goal = "script", pin = true) {
   if (pin && sha(js) !== reviewed) fail(ast,"unreviewed executable bytes");
 }
 
-export function checkHTML(html, mode, file) {
+export function checkHTML(html, mode, file, assets = {}) {
+  const external = mode==="module", compact = external || mode==="compact";
+  let links=0;
+  const policies=[];
+  function asset(n,ext,attrs) {
+    const bytes=assets[ext];
+    assert.equal(typeof bytes,"string");
+    assert.deepEqual(Object.fromEntries(n.attrs.map(a=>[a.name,a.value])),{...attrs,
+      [ext==="css"?"href":"src"]:"./explorer."+sha(bytes)+"."+ext,
+      integrity:"sha384-"+createHash("sha384").update(bytes).digest("base64"),crossorigin:"anonymous"});
+  }
   const scripts = [], styles = [];
   const tree = htmlTree(html, { sourceCodeLocationInfo: true, onParseError: e => {
     throw new Error(file+":"+e.startOffset+" "+e.code);
@@ -113,12 +124,18 @@ export function checkHTML(html, mode, file) {
   let scope;
   const targets = new Set();
   const cards = new Set();
+  let cardsInSvg=0;
   function visit(n) {
+    if (n.tagName==="svg") cardsInSvg++;
     const enclosingScope = scope;
     if (n.tagName) {
       const name = n.tagName;
       const at = file+":"+n.sourceCodeLocation?.startOffset+" "+name;
-      assert(elements.has(name),at);
+      if (compact && name==="meta" && attr(n,"http-equiv")) policies.push(attr(n,"content"));
+      if (compact && (name==="style" || name==="link" || name==="script")) assert.equal(policies.length,1,at+" CSP order");
+      if (external && name==="link") {
+        asset(n,"css",{rel:"stylesheet"}); links++;
+      } else assert(elements.has(name),at);
       if (n.namespaceURI.endsWith("/svg")) assert(["svg","a","g","rect","path","text","tspan","title"].includes(name),at);
       if (name === "main" || (name === "section" && attr(n,"class") === "oe")) scope = attr(n,"id");
       if (name === "h3" && n.parentNode.tagName === "article") targets.add(attr(n,"id"));
@@ -127,15 +144,17 @@ export function checkHTML(html, mode, file) {
       if (svgLink || name === "g" && attr(n,"role") === "button") {
         const key = attr(n,"data-key");
         const id = scope+"-"+key;
-        assert(scope && /^e[0-9]+$/.test(key) && !cards.has(id),at);
+        const cardId = compact ? id+"-"+cardsInSvg : id;
+        assert(scope && /^e[0-9]+$/.test(key) && !cards.has(cardId),at);
         assert.equal(attr(n,"tabindex"),"0",at);
         if (svgLink) assert.equal(attr(n,"href"),"#"+id,at);
         else assert.notEqual(mode,"static",at);
         assert.equal(n.childNodes.length,1,at);
         assert.equal(attr(n.childNodes[0],"data-entity-card"),"",at);
-        cards.add(id);
+        cards.add(cardId);
       }
       for (const {name:key,value,prefix} of n.attrs) {
+        if(external && (name==="link" || name==="script")) continue;
         assert(!/^(on|src|style|action|formaction|ping|background|data$)/i.test(key),at+" "+key);
         assert(key !== "target",at+" target");
         if (key === "href") assert(!prefix && mode === "static" && name === "a" && /^#[A-Za-z0-9_-]+$/.test(value),at);
@@ -153,17 +172,34 @@ export function checkHTML(html, mode, file) {
     scope = enclosingScope;
   }
   visit(tree);
-  for (const id of cards) assert(targets.has(id),file+" missing card record "+id);
-  assert.equal(styles.length,1);
+  for (const id of cards) assert(targets.has(compact ? id.replace(/-\d+$/,"") : id),file+" missing card record "+id);
+  assert.equal(links,external ? 1 : 0);
+  assert.equal(styles.length,external ? 0 : 1);
+  if(external) styles.push(assets.css);
   const css = postcss.parse(styles[0],{from:file});
   css.walkAtRules(rule => assert.equal(rule.name,"media"));
   css.walkDecls(d => assert(!/url\s*\(|image-set|expression|\\|\/\*/i.test(d.value),file+" "+d.prop));
-  assert(html.includes("style-src 'sha256-"+createHash("sha256").update(styles[0]).digest("base64")+"'"));
-  assert.equal(scripts.length,mode === "preview" ? 2 : 0,file+" script count");
+  if(compact) {
+    const hash=createHash("sha256").update(styles[0]).digest("base64");
+    assert.deepEqual(policies,["base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'; "+
+      "worker-src 'none'; script-src-attr 'none'; style-src-attr 'none'; "+(external ?
+      "default-src 'none'; script-src 'self'; style-src 'self'" :
+      "img-src 'none'; font-src 'none'; media-src 'none'; style-src 'sha256-"+hash+"'")]);
+  }
+  if(!external) assert(html.includes("style-src 'sha256-"+createHash("sha256").update(styles[0]).digest("base64")+"'"));
+  assert.equal(scripts.length,compact || mode === "preview" ? 2 : 0,file+" script count");
   if (scripts.length) {
     assert.deepEqual(scripts[0].attrs,[{name:"type",value:"application/json"}]);
     assert.equal(JSON.parse(scripts[0].raw).version,"1.0");
-    assert.deepEqual(scripts[1].attrs,[]);
+    if (external) {
+      asset(scripts[1],"mjs",{type:"module"});
+      assert.equal(scripts[1].raw,"");
+      assert.deepEqual(Object.keys(assets).sort(),["css","mjs"]);
+    } else assert.deepEqual(scripts[1].attrs,[]);
+    if(compact) {
+      checkCompact(external ? assets.mjs : scripts[1].raw,file,external ? "module" : "script");
+      return;
+    }
     checkJS(scripts[1].raw,file);
     checkJS(scripts[1].raw,file,"module");
   }
