@@ -1094,7 +1094,6 @@ export function prepareDossierDiagram(
   }
   const folded = layout.containers.length === 0 ? expanded : drawDossierDiagram(sectionId, title, layout, layout.containers);
   const diagnostics = folded === expanded ? expanded.diagnostics : [...expanded.diagnostics, ...folded.diagnostics];
-  // A fallback that kept all the text is safe. Actual truncation is fatal.
   const blocking = narrow
     ? diagnostics.filter((d) => {
         const code = (d as { code?: string }).code ?? "";
@@ -1102,7 +1101,12 @@ export function prepareDossierDiagram(
         // label: the reader cannot tell which branch carries which condition.
         // Process layout now places every label or reports it, so it blocks.
         if (code === "label-unplaced" && !isProcessScene(scene)) return false;
-        if (code === "card-overflow" || code === "zone-overflow") return "reason" in d && d.reason === "truncated";
+        // Only fixed components require every text slot to fit. Notation
+        // cards can ellipsize a slot while keeping its full accessible text.
+        if (code === "card-overflow" || code === "zone-overflow") {
+          return "reason" in d && d.reason === "truncated" && "entityId" in d
+            && expanded.scene.nodes.some(node => node.entity === d.entityId && node.presentation?.fixedComponent);
+        }
         return layoutFailures.has(code);
       })
     : diagnostics;
