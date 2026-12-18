@@ -42,6 +42,13 @@ h1{font-size:clamp(1.65rem,3vw,2.25rem);line-height:1.2;letter-spacing:-.035em}
 h2{font-size:1.35rem}h3{font-size:1.1rem}
 header{display:flex;align-items:center;gap:var(--gap);flex-wrap:wrap;padding-bottom:.6rem;border-bottom:1px solid var(--line)}
 header nav{margin-inline-start:auto}
+header nav a,fieldset>nav a{border-radius:var(--st-radius-md,.375rem);text-decoration:none}
+header nav a:hover,fieldset>nav a:hover,summary:hover{background:var(--soft);text-decoration:underline}
+fieldset>nav a{background:var(--soft);padding-inline:var(--gap)}
+.oe>h2{margin-top:.9rem}
+.oe>fieldset>legend{float:left;line-height:2.5rem;margin-inline-end:1rem}
+.oe>fieldset>h2{clear:both}
+@media (max-width:48rem){.oe>fieldset>legend{float:none;line-height:1.6}}
 [role=status],.legend,footer{color:var(--grey);font-size:.9rem}
 .warnings{width:100%;border-inline-start:3px solid var(--error)}
 fieldset{border:0;margin:0;padding:0}
@@ -55,12 +62,15 @@ label,a:not(svg a){display:inline-block;vertical-align:middle;max-width:100%}
 svg a:is(:hover,:focus-visible) [data-entity-card-surface]{stroke:var(--blue);stroke-width:4}
 ol{padding-inline-start:1.6rem}
 fieldset>nav ol,header nav,.legend{display:flex;flex-wrap:wrap;align-items:center;gap:var(--st-spacing-1,.25rem);list-style:none;padding:0}
-.index{max-height:13rem;overflow:auto;scroll-padding:3rem .5rem .5rem;padding:.4rem}
+.index{max-height:13rem;overflow:auto;scroll-padding:4.5rem .5rem .5rem;padding:.4rem}
 .levels,.ledger>ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:var(--st-spacing-4,1rem);align-items:start}
 .levels section,article{border-top:2px solid var(--line);padding:.5rem}
+.levels h3{max-height:3.5rem;overflow:auto}
 .levels h3{position:sticky;top:0;background:var(--paper);padding:.25rem;z-index:1}
 .levels ol,.rail ol{list-style:none;padding-inline-start:.65rem}
 .workspace{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--gap);align-items:start;margin:1rem 0}
+.right{grid-column:3;grid-row:1}
+.scale{grid-column:2;grid-row:1}
 .rail,.port,.hover{border:1px solid var(--st-component-appShell-border,var(--line));border-radius:var(--st-radius-md,.375rem)}
 .rail,.hover,.group,tr:nth-child(even){background:var(--soft)}
 .rail{inline-size:2.5rem;border-top:3px solid var(--blue)}
@@ -73,6 +83,8 @@ fieldset>nav ol,header nav,.legend{display:flex;flex-wrap:wrap;align-items:cente
 .port svg{display:block;max-inline-size:none}
 .scale input:first-of-type:checked~.port svg{inline-size:100%;block-size:min(73vh,var(--height))}
 .legend{gap:.6rem 1rem}
+.ledger>ol>li{padding:.65rem;border-block-start:1px solid var(--line)}
+.records article{padding:var(--gap);margin-block:1.2rem}
 .swatch{display:inline-block;width:2rem;border-top:3px solid var(--grey);margin:0 .5rem .3rem 0}
 .near{border-color:var(--blue)}.dotted{border-top-style:dotted}.dashed{border-top-style:dashed}
 .error,.not-covered{color:var(--error)}.source-gap{color:var(--coverage-unknown)}.n-a{color:var(--grey)}
@@ -88,6 +100,7 @@ table{width:100%;table-layout:fixed;border-collapse:collapse}
 caption,td,th{padding:.5rem;text-align:left;vertical-align:top}
 @media(max-width:48rem){
  .workspace,.levels,.ledger>ol{grid-template-columns:minmax(0,1fr)}
+ .scale,.right{grid-area:auto}
  .rail,.rail[open]{inline-size:100%}
  .rail:not([open])>summary{writing-mode:horizontal-tb;padding:.5rem}
  .index{max-height:42vh}
@@ -103,7 +116,7 @@ caption,td,th{padding:.5rem;text-align:left;vertical-align:top}
  header,.workspace,.levels,.index,.levels>section,.ledger>ol{display:block!important}
  .index,.port{max-height:none;block-size:auto!important;overflow:visible}
  .port svg{inline-size:100%!important;block-size:auto!important;max-block-size:70vh}
- .levels h3{position:static}
+ .levels h3{position:static;max-height:none;overflow:visible}
  input,label,legend,.rail,nav,.incident,.results,.index details,.oe a[href$="-levels"]{display:none!important}
  .warnings::details-content{display:block!important;content-visibility:visible!important}
  a:not(svg a){color:inherit;text-decoration:none;padding:0}

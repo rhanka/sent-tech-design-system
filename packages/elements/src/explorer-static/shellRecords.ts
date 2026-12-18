@@ -1,6 +1,6 @@
 import { coverageLabel, coverageStyles, type PreparedLineageFigure } from "@sentropic/diagram-canvas/diagram-render";
 import { description, esc, properties } from "./html.js";
-import type { Reader } from "./read.js";
+import { readHover, type Reader } from "./read.js";
 
 type Entity = Reader["records"][number];
 type Link = Reader["links"][number];
@@ -20,6 +20,16 @@ export function recordViews(model:Reader, locale:"en"|"fr", jump:(key:string,lab
   figure?:PreparedLineageFigure, alternate?:PreparedLineageFigure) {
   const { records, links, lanes, inputSource } = model;
   const t = (en:string,fr:string) => locale==="fr" ? fr : en;
+  const extraNotes = new Map<string,string>();
+  for (const [target,payload] of Object.entries(inputSource.source.document?.hover ?? {}).sort(([a],[b])=>a<b ? -1 : a>b ? 1 : 0)) {
+    if (!/^lineage:(band|attribute|link):/.test(target)) continue;
+    const note = readHover(payload,(path,message)=>model.warnings.push({
+      code:message.startsWith("Description exceeds") ? "hover-trimmed" : "hover-invalid",
+      source:"presentation",severity:"warning",path,message,
+    }),"/hover/"+target);
+    if (note) extraNotes.set(target,description(note,t("truncated","tronqué")));
+  }
+  const bandNote = (key:string)=>key.startsWith("band-") ? extraNotes.get("lineage:band:"+key.slice(5)) ?? "" : "";
   const term = (key:string) => t(key,french[key] ?? key);
   const level = (e:Entity) => e.rank===undefined ? t("Ungrouped","Sans groupe") : e.level;
   const name = (e:Entity) => jump(e.key,e.label);
@@ -76,7 +86,7 @@ export function recordViews(model:Reader, locale:"en"|"fr", jump:(key:string,lab
     const rows = e.fields.map(f=>{
       const indent = "› ".repeat(f.depth);
       const detail = [f.rawDetail,f.mandatory && t("Mandatory","Obligatoire")].filter(Boolean).join(" · ");
-      const label = indent+esc(f.name)+(detail ? "<br>"+esc(detail) : "");
+      const label = indent+esc(f.name)+(detail ? "<br>"+esc(detail) : "")+(extraNotes.get("lineage:attribute:"+f.id) ?? "");
       return f.group ? `<tr><th class="group" colspan="3">${label} (${f.count})</th></tr>` :
         `<tr><th scope="row">${label}</th><td>${esc(f.type)}</td><td>${f.badges.join(" ")}</td></tr>`;
     });
@@ -96,12 +106,12 @@ export function recordViews(model:Reader, locale:"en"|"fr", jump:(key:string,lab
   }
   const ledger = state(figure,"base")+state(alternate,"extra")+"<ol>"+links.map((l,i)=>
     `<li><span class="swatch ${l.paint.pattern} ${l.paint.distance==="adjacent" ? "near" : ""}"></span>`+
-    `<b>${direction(l)}</b> ${esc(l.label)}<br>${statements[i]}${state(figure,"base",i)}${state(alternate,"extra",i)}${coverage(l.declarations)}${sources(l.sources)}</li>`
+    `<b>${direction(l)}</b> ${esc(l.label)}<br>${statements[i]}${extraNotes.get("lineage:link:"+l.key) ?? ""}${state(figure,"base",i)}${state(alternate,"extra",i)}${coverage(l.declarations)}${sources(l.sources)}</li>`
   ).join("")+"</ol>"+back;
   const key = t("PK primary key · FK foreign key · UK unique key · NN not nullable",
     "PK clé primaire · FK clé étrangère · UK clé unique · NN non nul");
   const full = (prefix:string) => `<p>${key}</p>`+records.map(e=>
     `<article><h3 id="${prefix}${e.key}" tabindex="-1">${esc(e.label)}</h3>${facts(e)}${hover(e)}<div class="incident">${neighbours(e)}</div>${table(e)}${back}</article>`
   ).join("");
-  return { entry, name, inspector, ledger, full, back };
+  return { entry, name, inspector, ledger, full, back, bandNote };
 }

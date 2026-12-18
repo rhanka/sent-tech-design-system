@@ -183,6 +183,26 @@ try {
       assert(text.replace(/\s+/g," ").includes(s),"print missing "+s);
     await p.close();
   }
+  // Exercise the exact frame bytes under an opaque origin in both sandboxes.
+  for (const permission of ["","allow-scripts"]) {
+    const host=await open("",390,"light",true);
+    await host.evaluate(({permission,html})=>{
+      window.messages=0;
+      window.addEventListener("message",()=>window.messages++);
+      const frame=document.createElement("iframe");
+      frame.setAttribute("sandbox",permission);
+      frame.srcdoc=html;
+      document.body.append(frame);
+    },{permission,html:control.render().html});
+    const frame=host.frameLocator("iframe");
+    await frame.locator("#demo-pick-1").check();
+    assert.equal(await frame.locator(".levels>section:visible").count(),1);
+    assert.equal(await frame.locator("article").count(),3);
+    assert.equal(await frame.locator("[href],script").count(),0);
+    assert.equal(await host.evaluate(()=>window.messages),0);
+    await host.close();
+  }
+
   const audit=await open(page.html,1440,"light",true);
   await audit.evaluate(axe.source);
   results.issues=await audit.evaluate(async()=>(await axe.run(document)).violations.filter(v=>
