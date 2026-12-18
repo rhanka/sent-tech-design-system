@@ -7,6 +7,12 @@ export const coverageStyles = {
   "n-a": { glyph:"—", label:"Not applicable", ink:"var(--st-semantic-text-secondary,#475569)" },
 };
 
+export function coverageLabel(status: ExplorerGap["status"], locale = "en") {
+  return locale === "fr" ? {
+    "not-covered":"Non couvert", partial:"Partiel", "source-gap":"Source manquante", "n-a":"Sans objet",
+  }[status] : coverageStyles[status].label;
+}
+
 export interface LineageCoverage { status: ExplorerGap["status"]; count: number; spansLevels: boolean }
 export function lineageCoverage(gaps: readonly ExplorerGap[], owner: "link" | "entity" = "link"): LineageCoverage[] {
   const totals = new Map<string,LineageCoverage>();

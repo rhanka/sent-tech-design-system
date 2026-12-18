@@ -2,7 +2,7 @@ import { canonicalBytes, canonicalise } from "@sentropic/diagram-core";
 import type { Rect, Vec2 } from "../transform.js";
 import { ENTITY_CARD_GEOMETRY as m, ENTITY_CARD_INDENT_STEP, lineageCardPaint as card } from "./entityCard.js";
 import { ellipsizeErdText, erdTextWidth } from "./erd.js";
-import { coverageStyles, lineageCoverage } from "./lineageCoverage.js";
+import { coverageStyles, coverageLabel, lineageCoverage } from "./lineageCoverage.js";
 import { lineageLinkPaint } from "./lineage.js";
 import { lineageAnnotations, type LineageLayout, type LineageRoute } from "./lineageLayout.js";
 import { escapeXml as esc } from "./xmlEscape.js";
@@ -19,6 +19,7 @@ export type LineageOp = Shape & {owner:string;ordinal:number;z:number;bounds:Rec
 export interface LineageHit {owners:string[];bounds:Rect;ordinal:number;points?:readonly Vec2[]}
 interface Wrapper {owner:string;record?:string;rank?:number;label?:string;link?:string}
 export interface LineageStream {
+  accessibleName?: string;
   version:"lineage-ops@1";
   width:number;
   height:number;
@@ -41,7 +42,9 @@ export function lineageBytes(tree:unknown) {
   return bytes;
 }
 
-export function lineageOperations(layout:LineageLayout):LineageStream {
+export function lineageOperations(layout:LineageLayout,locale = "en"):LineageStream {
+  const fr = locale==="fr";
+  const gap = fr ? "Écart" : "Gap";
   const {width,height,boxes,routes} = layout;
   const ops:LineageOp[] = [], wrappers:Wrapper[] = [], hits:LineageHit[] = [];
   let owner = "", z = 0;
@@ -86,7 +89,7 @@ export function lineageOperations(layout:LineageLayout):LineageStream {
     const ticks = (x:number,y:number)=>{
       line([{x,y:y-8},{x,y:y+8}],red,"");
     };
-    const {title,review,mark,broken,badges} = lineageAnnotations(g);
+    const {title,review,mark,broken,badges} = lineageAnnotations(g,locale);
     const annotation = (value:string,offset:number,color:string)=>{
       text(value,p.x+side*offset,p.y-5,14,color,true,side>0 ? "left" : "right");
       hit(g.members);
@@ -119,7 +122,7 @@ export function lineageOperations(layout:LineageLayout):LineageStream {
       line([{x:h,y},{x:x2,y}],red);
       ticks(l,y);
       ticks(h,y);
-      text("Gap",centre,y+5,14,red,true,"center");
+      text(gap,centre,y+5,14,red,true,"center");
       hit(g.members);
     }
     if (cuts.length) {
@@ -137,7 +140,7 @@ export function lineageOperations(layout:LineageLayout):LineageStream {
       cut(x1,x2,p.y);
       line([{x:x2,y:p.y},...points.slice(1)]);
     } else line(points);
-    if (runs.length>cuts.length) annotation("─┤ Gap ├─",mark,red);
+    if (runs.length>cuts.length) annotation("─┤ "+gap+" ├─",mark,red);
     for (const {text,ink,offset,partial} of badges) {
       if (partial) {
         const y = p.y-10;
@@ -174,7 +177,7 @@ export function lineageOperations(layout:LineageLayout):LineageStream {
         if (i%2) rect(x+1,top,w-2,m.rowHeight,card.subtle);
         path([{x,y:top},{x:x+w,y:top}],card.border,"",1);
         const base = top+17;
-        if (row.kind === "overflow") text("+"+row.hiddenCount+" more",left,base,16,secondary);
+        if (row.kind === "overflow") text("+"+row.hiddenCount+(fr ? " de plus" : " more"),left,base,16,secondary);
         if (row.kind !== "attribute") return;
         const start = left+row.indent*ENTITY_CARD_INDENT_STEP;
         if (row.badges.length) text(row.badges.join("/"),start,base,16,blue);
@@ -192,24 +195,25 @@ export function lineageOperations(layout:LineageLayout):LineageStream {
     }
     let base = y+m.headerHeight+(model?.rows.length ?? 0)*m.rowHeight+17;
     if (n.collapsed) {
-      text(n.members.length+" nodes · "+n.internal.length+" internal links",left,base,15,secondary);
+      text(n.members.length+(fr ? " nœuds · " : " nodes · ")+n.internal.length+(fr ? " liens internes" : " internal links"),left,base,15,secondary);
       base+=m.rowHeight;
     }
     for (const c of lineageCoverage(n.gaps,"entity")) {
-      const {glyph,label,ink} = coverageStyles[c.status];
+      const label = coverageLabel(c.status,locale);
+      const {glyph,ink} = coverageStyles[c.status];
       text(glyph+" "+label+" ("+c.count+")",left,base,16,ink);
       hit([owner,...n.gaps.filter(g=>g.status===c.status).map(g=>g.id)]);
       base+=m.rowHeight;
     }
   }
-  return {version:"lineage-ops@1",width,height,ops,wrappers,hits:hits.reverse()};
+  return {...fr ? {accessibleName:"Vue du lignage. Les liens et les champs suivent."} : {},version:"lineage-ops@1",width,height,ops,wrappers,hits:hits.reverse()};
 }
 
 /** Pure replay of trusted, prepared primitives. No measurements or SVG parsing. */
 export function writeLineageSvg(stream:LineageStream,scope?:string,frame=false) {
   const {width,height,ops,wrappers} = stream;
   const groups = new Map(wrappers.map(g=>[g.owner,g]));
-  let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet" role="${scope ? "group" : "img"}" aria-label="Lineage overview. Full links and fields follow." font-family="system-ui,sans-serif">`;
+  let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet" role="${scope ? "group" : "img"}" aria-label="${esc(stream.accessibleName ?? "Lineage overview. Full links and fields follow.")}" font-family="system-ui,sans-serif">`;
   let owner = "", close = "";
   for (const op of ops) {
     if (owner !== op.owner) {
