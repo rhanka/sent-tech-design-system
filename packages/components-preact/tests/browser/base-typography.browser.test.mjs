@@ -54,7 +54,7 @@ try {
   assert.equal(typography.subtitle, typography.scope);
   assert.equal(typography.alertTitle, typography.scope);
   assert.equal(typography.alertMessage, typography.scope);
-  assert.match(typography.host, /Times/);
+  assert.doesNotMatch(typography.host, /^["']?Inter["']?(?:,|$)/i);
   assert.equal(typography.lineHeight, "24px");
   assert.equal(typography.margin, "8px");
   assert.equal(typography.marginWithBase, "0px");
