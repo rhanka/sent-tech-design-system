@@ -26,6 +26,12 @@ Sent Tech Design System publishes twenty-six public npm packages from this priva
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### core-v0.23.0: tokens 0.23.0 then themes 0.23.0
+
+After merge, `npm-publish.yml` publishes the Explorer lineage, hover-card and ERD card tokens first. Themes pins tokens at `0.23.0` and ships the tenant theme validator and JSON schema from #442.
+
+`core-v0.23.0` also ships the G-DS-4 Office theme registry for Engram PPTX export (#475). Themes exports six light and dark profiles (version `1.0.1`) at `@sentropic/design-system-themes/office/v1/registry.json`, with the [manifest and schema](../packages/themes/office/README.md) for verification.
+
 ### Ontology Explorer M1–M3
 
 `@sentropic/design-system-elements` moves from `0.22.0` to `0.23.0` for the `./explorer-static` entry. The Vue package now pins its optional Elements peer to `0.23.0`, and the workspace lockfile records both changes. Elements uses `@sentropic/diagram-canvas/explorer-bridge` for the Core converter, gap join and schema digest.
