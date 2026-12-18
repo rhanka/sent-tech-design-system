@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Office theme registry v1",
+  "type": "array",
+  "minItems": 6,
+  "maxItems": 6,
+  "uniqueItems": true,
+  "items": {
+    "type": "object",
+    "properties": {
+      "pin": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "enum": [
+              "entropic.dark",
+              "entropic.light",
+              "forge.dark",
+              "forge.light",
+              "sent-tech.dark",
+              "sent-tech.light"
+            ]
+          },
+          "version": {
+            "const": "1.0.0"
+          },
+          "contentDigest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "contentDigest"
+        ],
+        "additionalProperties": false
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "enum": [
+              "entropic.dark",
+              "entropic.light",
+              "forge.dark",
+              "forge.light",
+              "sent-tech.dark",
+              "sent-tech.light"
+            ]
+          },
+          "version": {
+            "const": "1.0.0"
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "theme": {
+                "enum": [
+                  "entropic",
+                  "forge",
+                  "sent-tech"
+                ]
+              },
+              "mode": {
+                "enum": [
+                  "dark",
+                  "light"
+                ]
+              },
+              "themes": {
+                "const": "0.23.0"
+              },
+              "tokens": {
+                "const": "0.22.0"
+              }
+            },
+            "required": [
+              "theme",
+              "mode",
+              "themes",
+              "tokens"
+            ],
+            "additionalProperties": false
+          },
+          "notationPin": {
+            "const": {
+              "id": "diagram-notation",
+              "version": "2",
+              "contentDigest": "d8ea985f358cbbc74f8017af478a8c55310f3b9b3a737ecdcfde638b268b1483"
+            }
+          },
+          "colours": {
+            "const": {
+              "dk1": "--st-semantic-text-primary",
+              "lt1": "--st-semantic-surface-default",
+              "dk2": "--st-semantic-text-secondary",
+              "lt2": "--st-semantic-surface-subtle",
+              "accent1": "--st-semantic-data-category1",
+              "accent2": "--st-semantic-data-category2",
+              "accent3": "--st-semantic-data-category3",
+              "accent4": "--st-semantic-data-category4",
+              "accent5": "--st-semantic-data-category5",
+              "accent6": "--st-semantic-data-category6",
+              "hlink": "--st-semantic-text-link",
+              "folHlink": "--st-semantic-action-primaryHover"
+            }
+          },
+          "layers": {
+            "const": {
+              "business": "--st-component-diagramArchimate-businessFill",
+              "application": "--st-component-diagramArchimate-applicationFill",
+              "technology": "--st-component-diagramArchimate-technologyFill",
+              "physical": "--st-component-diagramArchimate-physicalFill",
+              "motivation": "--st-component-diagramArchimate-motivationFill",
+              "strategy": "--st-component-diagramArchimate-strategyFill",
+              "implementation": "--st-component-diagramArchimate-implementationFill",
+              "grouping": "--st-component-diagramArchimate-groupingFill",
+              "location": "--st-component-diagramArchimate-locationFill",
+              "junction": "--st-component-diagramArchimate-junctionFill"
+            }
+          },
+          "fonts": {
+            "const": {
+              "majorFont": "--st-font-display",
+              "minorFont": "--st-font-sans"
+            }
+          },
+          "rgb": {
+            "type": "object",
+            "properties": {
+              "--st-semantic-text-primary": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-semantic-surface-default": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-semantic-text-secondary": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-semantic-surface-subtle": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-semantic-data-category1": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-semantic-data-category2": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-semantic-data-category3": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-semantic-data-category4": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-semantic-data-category5": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-semantic-data-category6": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-semantic-text-link": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-semantic-action-primaryHover": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-component-diagramArchimate-businessFill": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-component-diagramArchimate-applicationFill": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-component-diagramArchimate-technologyFill": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-component-diagramArchimate-physicalFill": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-component-diagramArchimate-motivationFill": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-component-diagramArchimate-strategyFill": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-component-diagramArchimate-implementationFill": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-component-diagramArchimate-groupingFill": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-component-diagramArchimate-locationFill": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "--st-component-diagramArchimate-junctionFill": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              }
+            },
+            "required": [
+              "--st-semantic-text-primary",
+              "--st-semantic-surface-default",
+              "--st-semantic-text-secondary",
+              "--st-semantic-surface-subtle",
+              "--st-semantic-data-category1",
+              "--st-semantic-data-category2",
+              "--st-semantic-data-category3",
+              "--st-semantic-data-category4",
+              "--st-semantic-data-category5",
+              "--st-semantic-data-category6",
+              "--st-semantic-text-link",
+              "--st-semantic-action-primaryHover",
+              "--st-component-diagramArchimate-businessFill",
+              "--st-component-diagramArchimate-applicationFill",
+              "--st-component-diagramArchimate-technologyFill",
+              "--st-component-diagramArchimate-physicalFill",
+              "--st-component-diagramArchimate-motivationFill",
+              "--st-component-diagramArchimate-strategyFill",
+              "--st-component-diagramArchimate-implementationFill",
+              "--st-component-diagramArchimate-groupingFill",
+              "--st-component-diagramArchimate-locationFill",
+              "--st-component-diagramArchimate-junctionFill"
+            ],
+            "additionalProperties": false
+          },
+          "faces": {
+            "type": "object",
+            "properties": {
+              "--st-font-display": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^,\\x00-\\x1f\\x7f-\\x9f]+$"
+              },
+              "--st-font-sans": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^,\\x00-\\x1f\\x7f-\\x9f]+$"
+              }
+            },
+            "required": [
+              "--st-font-display",
+              "--st-font-sans"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "source",
+          "notationPin",
+          "colours",
+          "layers",
+          "fonts",
+          "rgb",
+          "faces"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "pin",
+      "body"
+    ],
+    "additionalProperties": false
+  }
+}
