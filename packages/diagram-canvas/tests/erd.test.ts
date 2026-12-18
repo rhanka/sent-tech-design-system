@@ -328,7 +328,7 @@ describe('ERD measured layout and SVG', () => {
     const table = svg.replace(/<g class="st-diagramCard-toggle".*?<\/g>/, '');
     const strokes = [...table.matchAll(/stroke-width="([^"]*)"/g)].map(match => match[1]!);
     expect(strokes).not.toHaveLength(0);
-    expect(new Set(strokes)).toEqual(new Set(['var(--st-component-diagramErd-strokeWidth, 1.5)', String(ERD_GEOMETRY.strokeWidth)]));
+    expect(new Set(strokes)).toEqual(new Set(['var(--st-component-diagramErd-strokeWidth, 1.5)']));
     expect(svg).not.toContain('<rect width="' + card.width + '" height="' + ERD_GEOMETRY.accentWidth + '"');
     // The one heavy edge is the left accent: token width, full height, no x offset.
     const accent = svg.match(/<rect data-erd-card-accent="[^>]*\/>/)![0];

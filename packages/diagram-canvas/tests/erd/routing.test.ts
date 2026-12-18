@@ -44,7 +44,8 @@ describe('ERD routing acceptance (L4, DESIGN-r2 §11.2 wide)', () => {
   it.each([992, 1440])('keeps Address–Party on facing slots within twice Manhattan distance at %i', width => {
     const result = plan(core, width);
     const address = Object.values(core.entities).find(e => erdText(e.attributes, 'name') === 'Address')!.id;
-    const route = result.routes.find(r => r.to.entity === address || r.from.entity === address)!;
+    const party = Object.values(core.entities).find(e => erdText(e.attributes, 'name') === 'Party')!.id;
+    const route = result.routes.find(r => r.from.entity === party && r.to.entity === address)!;
     expect(route.from.side).toBe('north');
     expect(route.to.side).toBe('south');
     expect(route.routeClass).toBe('corridor');

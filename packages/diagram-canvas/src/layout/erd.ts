@@ -131,6 +131,13 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
     }
   }
   const warnings: LayoutWarning[] = [];
+  if (plan.skeleton.limited) {
+    const refs = plan.cards.filter(card => card.hiddenFields > 0).map(card => card.entity);
+    if (refs.length) warnings.push({
+      code: 'card-overflow', refs,
+      message: 'The ERD height limit shortened field previews. The accessible table lists every field.'
+    });
+  }
   const view = { ...createView({ viewId: options.viewId ?? source?.viewId ?? viewRef('erd'), semanticDocumentId: document.documentId, revision: document.revision }), entityOccurrences, portOccurrences, relationOccurrences, groups };
   // In every ERD mode the plan owns the scale, so the camera must not fit the
   // drawing again: `erdScale` pins the readable floor and the display cap to the

@@ -368,6 +368,7 @@ export interface ErdGrid {
   readonly height: number;
   /** Routing track coordinates of every channel, interior and exterior (§6.2). */
   readonly trackX: readonly number[];
+  /** All horizontal routing tracks before compaction. Afterwards only the used levels remain. */
   readonly trackY: readonly number[];
 }
 
@@ -587,6 +588,10 @@ export interface ErdPlanAudit {
     readonly straight: number;
     readonly corridor: number;
     readonly detour: number;
+    /** Grid detours with at most two bends, including short combing runs outside the pair of frames. */
+    readonly excursionOnly: number;
+    /** Detours with more than two bends, comparable with the previous grid metric. */
+    readonly bendDetours: number;
     readonly crossings: number;
     readonly pills: number;
   };
@@ -600,6 +605,8 @@ export interface ErdSolverReport {
   readonly channelCommits: number;
   /** §6.7 potential `Σ(512 − size) / 8` left after the committed enlargements. */
   readonly channelPotential: number;
+  /** Only the camera floor could be met. Check audit.floors for text readability. */
+  readonly relaxedFloor?: true;
   /** Why the last rejected skeleton was rejected, for the annex and the audit. */
   readonly rejectedBecause?: string;
 }
@@ -607,10 +614,11 @@ export interface ErdSolverReport {
 export interface ErdRenderPlan {
   /**
    * `grid`: the layered grid at or above the readable floor of §3.1.
+   * `grid-relaxed`: the fallback grid at the camera floor, below the readable floor.
    * `phone`: the one-column panel stack of §9, chosen below
    * {@link ERD_PLAN_GEOMETRY.phoneBreakpoint} content width.
    */
-  readonly mode: 'grid' | 'phone';
+  readonly mode: 'grid' | 'grid-relaxed' | 'phone';
   readonly targetWidth: number;
   readonly contentWidth: number;
   readonly ranking: ErdRanking;
@@ -623,6 +631,7 @@ export interface ErdRenderPlan {
     /** Maximum frame height. */
     readonly cardHeight: number;
   };
+  /** Compacted block sizes include pill clearance and may fall between growth steps. */
   readonly channels: { readonly inline: readonly number[]; readonly block: readonly number[]; readonly outer: ErdOuter };
   readonly cards: readonly ErdCardFrame[];
   readonly slots: readonly ErdSlot[];
@@ -1027,10 +1036,10 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
   // §9 phone panels: one constructive skeleton, charged to the same ledger as a
   // grid skeleton, and built without searching — one column, one strip per
   // relationship inside its panel, so nothing can overflow the width and no
-  // candidate enumeration can be spent on it. Grid attempts must keep
-  // the readable floor even when deduplication leaves spare work budget.
+  // candidate enumeration can be spent on it. Only a grid can retry at the
+  // camera floor, using whatever remains of the readable pass's ledger.
   let pass: { chosen: Candidate; solved: Solved } | undefined;
-  const mode: ErdRenderPlan['mode'] = phone ? 'phone' : 'grid';
+  let mode: ErdRenderPlan['mode'] = phone ? 'phone' : 'grid';
   if (phone) {
     if (skeletons >= G.maxSkeletons) {
       lastRejection = 'the skeleton budget of ' + G.maxSkeletons + ' is exhausted';
@@ -1045,6 +1054,11 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
     }
   } else {
     pass = solvePass(order(skeletonsOf(FRAME.widths, G.bandSizes, readableFloor), true), readableFloor);
+    if (!pass && skeletons < G.maxSkeletons && budget.remaining > 0) {
+      const cameraFloor = 0.3;
+      pass = solvePass(order(skeletonsOf(FRAME.widths, G.bandSizes, cameraFloor), true), cameraFloor);
+      mode = 'grid-relaxed';
+    }
   }
   if (pass === undefined)
     return {
@@ -1138,6 +1152,8 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
     phone,
     routing: {
       relations: relationIds.length, routed: routes.length, straight: classes.straight, corridor: classes.corridor, detour: classes.detour,
+      excursionOnly: phone ? 0 : routes.filter(route => route.routeClass === 'detour' && route.bends <= 2).length,
+      bendDetours: routes.filter(route => route.bends > 2).length,
       crossings: solved.solution.crossings, pills: routes.filter(route => route.pill !== undefined).length
     }
   };
@@ -1169,6 +1185,7 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
         candidateEvaluations: ERD_PLAN_GEOMETRY.maxCandidateEvaluations - budget.remaining,
         channelCommits: solved.commits,
         channelPotential: round(potential(solved.inline) + potential(solved.block) + potential(solved.outer)),
+        ...(mode === 'grid-relaxed' ? { relaxedFloor: true as const } : {}),
         ...(lastRejection === undefined ? {} : { rejectedBecause: lastRejection })
       }
     }
