@@ -23,11 +23,16 @@ export interface Graph {
   multigraph?: boolean
   stats?: { nodeCount?: number; edgeCount?: number; windowed?: boolean; windowLimit?: number }
 }
+type Grade = "verified" | "supported" | "tentative" | "unknown"
 export interface Candidate {
   rowId: string
   leftId: string
   rightId: string
-  score?: number
+  score?: number | null
+  /** Supplied only after calibration. Null when unavailable or withheld. */
+  probability?: number | null
+  grade?: Grade | null
+  observations?: { id: string; score: number | null }[]
   tier?: string
   shared_terms?: string[]
   reasons?: string[]
