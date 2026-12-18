@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { CitationAnchor, SourceArtifact } from "@sentropic/design-system-citation-core";
 import type { CitationOwner } from "./evidenceShape.js";
-import { bindEvidence, ownerKey, referenceIndex, type BoundCitation, type Reference } from "./evidence.js";
+import { bindEvidence, ownerKey, referenceIndex, validAddress, type BoundCitation, type Reference } from "./evidence.js";
 import { esc } from "./html.js";
 import type { Reader, Warning } from "./read.js";
 
@@ -29,15 +29,6 @@ function location(a:CitationAnchor) {
   return fields;
 }
 
-// Only the generator's own callouts become links. Producer fragments have
-// no target namespace in an export, even when they resemble a generated ID.
-function validAddress(value:string) {
-  if (!/^https?:\/\/[^/@?#]+(?:[/?#].*)?$/.test(value) || /[\s\\\p{Cc}]|%(?![a-f\d]{2})/iu.test(value)) return false;
-  if (!URL.canParse(value)) return false;
-  const url = new URL(value);
-  return !url.username && !url.password;
-}
-
 export function citationViews(model:Reader,scope:string,options:CitationOptions): {
   block:(owner:CitationOwner,key:string)=>string; diagnostics:Warning[]; sha256:string|undefined;
 } {
@@ -56,8 +47,8 @@ export function citationViews(model:Reader,scope:string,options:CitationOptions)
       warn("link-blocked",path,"Link blocked. Supply a valid source address.");
     }
   }
-  if (result?.ok) result.value.sources.forEach((s,i)=>s.chain.forEach((a,j)=>
-    check(a.openHref,"/evidence/sources/"+i+"/chain/"+j+"/openHref")));
+  if (result?.ok) for (const path of result.blocked)
+    warn("link-blocked",path,"Link blocked. Supply a valid source address.");
   const t = (en:string,fr:string) => options.locale==="fr" ? fr : en;
   const line = (label:string,fields:(string|undefined)[]) => {
     const value = fields.filter(Boolean).join(" · ");
@@ -66,7 +57,7 @@ export function citationViews(model:Reader,scope:string,options:CitationOptions)
   function evidence({citation:c,artifacts}:BoundCitation,aid:string) {
     const {locator:l,evidence:e} = c;
     // A bundle path, source URL or resolver key is never a display locator.
-    const file = l.source_file.split(/[?#]/,1)[0]!.split(/[\\/]/).at(-1);
+    const file = /^[a-z][a-z0-9+.-]*:\/\//i.test(l.source_file) ? undefined : l.source_file.split(/[?#]/,1)[0]!.split(/[\\/]/).at(-1);
     const status = artifacts ? e.groundingStatus ?? e.grounding : t("Ungrounded","Sans source");
     const artifact = (label:string,a:SourceArtifact,anchor?:CitationAnchor|null) =>
       line(label,[a.displayLabel,a.available ? t("available","disponible") : t("unavailable","indisponible"),
@@ -112,7 +103,7 @@ export function citationViews(model:Reader,scope:string,options:CitationOptions)
       calls.push(`<a id="${id}-call" href="#${id}" aria-label="${t("Source","Source")} ${i+1} · ${esc(row.label)}">${number}</a>`);
       return `<li id="${id}" tabindex="-1">${label}${body}<a class="return" href="#${id}-call">${t("Return to","Retour à")} ${number}</a></li>`;
     });
-    return section+calls.join(" ")+"<ol>"+entries.join("")+"</ol></section>";
+    return section+calls.join(" ")+(options.control ? '<ol class="numbered">' : "<ol>")+entries.join("")+"</ol></section>";
   }
   return {block,diagnostics,sha256:result?.ok ? result.sha256 : undefined};
 }

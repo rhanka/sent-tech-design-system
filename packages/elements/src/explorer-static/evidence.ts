@@ -48,6 +48,15 @@ export function referenceIndex(source:ExplorerConversion) {
   return index;
 }
 
+// Only the generator's own callouts become links. Producer fragments have
+// no target namespace in an export, even when they resemble a generated ID.
+export function validAddress(value:string) {
+  if (!/^https?:\/\/[^/@?#]+(?:[/?#].*)?$/.test(value) || /[\s\\\p{Cc}]|%(?![a-f\d]{2})/iu.test(value)) return false;
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return !url.username && !url.password;
+}
+
 interface Artifacts {
   cited:SourceArtifact;
   display:SourceArtifact;
@@ -82,6 +91,7 @@ export function bindEvidence(source:ExplorerConversion,refs:Map<string,Reference
   if (!sources.ok) return failure("/sources","Check source artifacts and relative locators.");
   if (!citations.ok) return failure("/citations","Check citation IDs and spans.");
 
+  const blocked:string[] = [];
   const files = new Map<string,Artifacts>();
   for (const [i,s] of sources.value.entries()) {
     const path = "/sources/"+i;
@@ -91,6 +101,14 @@ export function bindEvidence(source:ExplorerConversion,refs:Map<string,Reference
     if (chain.size!==s.chain.length || !cited || !display?.available ||
         s.chain.some(a=>a.linkKind==="url" && (a.kind!==null || a.mediaType!==null || a.available || a.locator!==null)))
       return failure(path+"/chain","Check artifact membership and display availability.");
+    // guardSources returns fresh artifacts with unavailable and HTML opens
+    // removed. Keep valid excerpts when an additional address is refused.
+    s.chain.forEach((artifact,j)=>{
+      if (artifact.openHref && !validAddress(artifact.openHref)) {
+        blocked.push("/evidence"+path+"/chain/"+j+"/openHref");
+        artifact.openHref = null;
+      }
+    });
     files.set(s.sourceId,{cited,display});
   }
   const resolved = new Map<string,BoundCitation>();
@@ -107,14 +125,15 @@ export function bindEvidence(source:ExplorerConversion,refs:Map<string,Reference
     }
   }
 
+  const ambiguous = source.diagnostics.some(d=>d.code==="duplicate-id" &&
+        /^\/(?:entities\/\d+|lineage\/links\/\d+|erd\/views\/\d+(?:\/relationships\/\d+)?)$/.test(d.path));
   const bound = new Map<Reference,BoundCitation[]>();
   const positions = new Map<string,Map<string,Reference>>();
   for (const [i,b] of input.bindings.entries()) {
     const path = "/bindings/"+i;
     const key = ownerKey(b.owner);
     const rows = refs.get(key);
-    if (!rows || source.diagnostics.some(d=>d.code==="duplicate-id" &&
-        /^\/(?:entities\/\d+|lineage\/links\/\d+|erd\/views\/\d+(?:\/relationships\/\d+)?)$/.test(d.path)))
+    if (!rows || ambiguous)
       return failure(path+"/owner","Choose an existing, unambiguous owner in this view.");
     if (!positions.has(key)) positions.set(key,new Map(rows.map(r=>[r.section+"/"+r.index,r])));
     const row = positions.get(key)!.get(b.section+"/"+b.index);
@@ -127,7 +146,7 @@ export function bindEvidence(source:ExplorerConversion,refs:Map<string,Reference
     }
     bound.set(row,values);
   }
-  return {ok:true as const,sha256,bound,value:{...input,sources:sources.value,citations:citations.value}};
+  return {ok:true as const,sha256,bound,blocked,value:{...input,sources:sources.value,citations:citations.value}};
 }
 
 /** Strict component boundary. Static rendering instead preserves plain text
@@ -135,5 +154,7 @@ export function bindEvidence(source:ExplorerConversion,refs:Map<string,Reference
 export function validateExplorerEvidence(document:unknown,input:unknown) {
   const {source} = readExplorerSource(document);
   const result = bindEvidence(source,referenceIndex(source),input);
-  return result.ok ? {ok:true as const,value:result.value,sha256:result.sha256} : result;
+  if (!result.ok) return result;
+  if (result.blocked.length) return {ok:false as const,path:result.blocked[0]!,message:"Link blocked. Supply a valid source address."};
+  return {ok:true as const,value:result.value,sha256:result.sha256};
 }
