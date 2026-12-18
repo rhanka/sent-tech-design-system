@@ -1,3 +1,4 @@
+import { isNarrowLayoutWidth } from "@sentropic/diagram-canvas";
 import {
   baselineOf,
   CARD_GEOMETRY,
@@ -25,7 +26,6 @@ import {
   cardLineMeasurer,
   isArchimateDocument,
   isArchimateNode,
-  isNarrowLayoutWidth,
   renderSceneSvg,
 } from "@sentropic/diagram-canvas/diagram-render";
 import { getProfilePainter } from "@sentropic/diagram-canvas/profile-painters";
