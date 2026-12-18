@@ -265,6 +265,7 @@ export function readRelationStrokeStyle(attributes: SceneDocument["relations"][s
 
 export interface FocusPresentationExtension {
   readonly keepStageColumns?: boolean;
+  readonly archimateCardAspect?: "4:3";
   readonly anatomy?: "v1" | "v2";
   readonly align?: "left" | "center";
   readonly entities?: Readonly<Record<string, {
@@ -299,9 +300,10 @@ export interface FocusPresentationExtension {
 }
 
 function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusPresentationExtension {
-  if (!closed(raw, ["keepStageColumns", "anatomy", "align", "entities", "relations", "legends", "categoryTokens", "legend", "legendTitle", "legendLabels", "palette", "depthParityStart"])) {
+  if (!closed(raw, ["keepStageColumns", "archimateCardAspect", "anatomy", "align", "entities", "relations", "legends", "categoryTokens", "legend", "legendTitle", "legendLabels", "palette", "depthParityStart"])) {
     refuse("Unsupported diagram-presentation@2 extension payload");
   }
+  if (raw.archimateCardAspect !== undefined && raw.archimateCardAspect !== "4:3") refuse("Invalid ArchiMate card aspect");
   if (raw.keepStageColumns !== undefined && typeof raw.keepStageColumns !== "boolean") refuse("Invalid keepStageColumns");
   if (raw.anatomy !== undefined && raw.anatomy !== "v1" && raw.anatomy !== "v2") {
     refuse("Invalid diagram-presentation@2 anatomy");

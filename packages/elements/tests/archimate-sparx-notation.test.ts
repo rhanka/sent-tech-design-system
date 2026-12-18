@@ -106,23 +106,24 @@ describe.each(IDS)("archimate@2 golden scene %s", (id) => {
       const entity = "entity:" + part.split('"')[0];
       if (!parents.has(entity) || scene.entities[entity]!.type === "grouping") continue;
       const width = Number(/<rect width="([\d.]+)"/.exec(part)![1]);
-      expect(Number(/data-archimate-icon-x="([\d.]+)"/.exec(part)![1])).toBe(width - 34 - foldToggleBox(width).size);
-      expect(part).toContain('data-archimate-icon-y="10"');
+      expect(Number(/data-archimate-icon-x="([\d.]+)"/.exec(part)![1])).toBe(width - 38 - foldToggleBox(width).size);
+      expect(part).toContain('data-archimate-icon-y="8"');
     }
     const cards = parts.filter(part => part.includes("data-archimate-card=")).join("");
     const icons = [...cards.matchAll(/data-archimate-icon="([^"]+)" data-archimate-icon-x="([\d.]+)" data-archimate-icon-y="([\d.]+)"/g)];
     expect(icons).toHaveLength(leaves.length);
     for (const [, , x, y] of icons) {
-      expect(Number(y)).toBeGreaterThanOrEqual(10);
-      expect(Number(y) + 24).toBeLessThanOrEqual(44 + 16);
-      expect(Number(x) + 24 + 10).toBeLessThanOrEqual(260);
+      expect(Number(y)).toBeGreaterThanOrEqual(8);
+      expect(Number(y) + 28).toBeLessThanOrEqual(44 + 16);
+      expect(Number(x) + 28 + 10).toBeLessThanOrEqual(260);
       expect(Number(x)).toBeGreaterThan(130);
     }
     expect(parts).toHaveLength(Object.keys(scene.entities).length);
     for (const part of parts) {
-      const kickers = [...part.matchAll(/data-archimate-role="kicker"[^>]* y="([\d.]+)" font-size="14"/g)];
+      const kickers = [...part.matchAll(/data-archimate-role="kicker"[^>]* y="([\d.]+)" font-size="18"/g)];
       expect([1, 2]).toContain(kickers.length);
-      for (const line of kickers) expect(Number(line[1])).toBeLessThan(44);
+      const top = part.includes('data-archimate-shape="box-3d"') ? 16 : 0;
+      for (const line of kickers) expect(Number(line[1]) - top).toBeLessThan(44);
     }
   });
 

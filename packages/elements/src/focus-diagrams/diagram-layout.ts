@@ -465,7 +465,10 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
     presentation,
     measureLines: processScene ? processMeasureLines : measureLines,
     containers,
-    ...(hints === undefined ? {} : { hints: presExt?.keepStageColumns && isArchimateDocument(scene) ? { ...hints, keepStageColumns: true } : hints }),
+    ...(hints === undefined ? {} : { hints: presExt?.keepStageColumns && isArchimateDocument(scene) ? {
+      ...hints, keepStageColumns: true,
+      ...(presExt.archimateCardAspect ? { archimateCardAspect: presExt.archimateCardAspect } : {}),
+    } : hints }),
     phoneKeepsWideCards: true,
     // Focus-only activation of the wrapped process layout: set here, on the
     // Focus dossier path, for process@1 scenes only. No other caller sets it;

@@ -30,7 +30,7 @@ import { DEFAULT_LAYOUT_METRICS } from "../layout/types.js";
 import type { Rect, Vec2 } from "../transform.js";
 import { ARCHIMATE_SPARX_GEOMETRY, archimateRelationHeadHalfWidths, archimateTextOverflow, type ArchimateSparxNodeInput, type ArchimateSparxType } from "./archimate-sparx.js";
 
-/** The scale a sheet is designed at: the 22 unit name then paints at 13.2 CSS px. */
+/** The scale a sheet is designed at: the 26 unit name then paints at 15.6 CSS px. */
 export const ARCHIMATE_SHEET_SCALE = 0.6;
 /** Smallest gap a sheet keeps between two cards: room for two route tracks between their borders. */
 export const ARCHIMATE_SHEET_MIN_GAP = 48;
@@ -47,7 +47,7 @@ const REFERENCE_TYPE: ArchimateSparxType = Object.freeze({
 const up = (value: number): number => Math.ceil(value * 10 - 1e-9) / 10;
 
 /**
- * The type roles that stay legible at `fitScale` CSS px per world unit: the shared 22 / 14 when
+ * The type roles that stay legible at `fitScale` CSS px per world unit: the shared 26 / 18 when
  * the scale shows them at 12 / 10 CSS px or more, larger roles otherwise. A scale that is not a
  * positive number keeps the validated roles.
  */

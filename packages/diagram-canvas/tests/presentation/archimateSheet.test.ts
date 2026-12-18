@@ -26,9 +26,9 @@ describe("archimate@2 card type roles", () => {
   const first = cards[0]!;
   it("paints the validated card when no roles are given", () => {
     const plain = renderArchimateSparxCard({ ...first, width: ARCHIMATE_CARD.width, height: ARCHIMATE_CARD.height });
-    const same = renderArchimateSparxCard({ ...first, width: ARCHIMATE_CARD.width, height: ARCHIMATE_CARD.height, type: { title: 22, kicker: 14 } });
-    expect(attr(plain, "title", "font-size")).toBe("22");
-    expect(attr(plain, "kicker", "font-size")).toBe("14");
+    const same = renderArchimateSparxCard({ ...first, width: ARCHIMATE_CARD.width, height: ARCHIMATE_CARD.height, type: { title: 26, kicker: 18 } });
+    expect(attr(plain, "title", "font-size")).toBe("26");
+    expect(attr(plain, "kicker", "font-size")).toBe("18");
     expect(same).toBe(plain);
   });
 
@@ -36,7 +36,7 @@ describe("archimate@2 card type roles", () => {
     const svg = renderArchimateSparxCard({ ...first, width: 400, height: 225, type: { title: 34, kicker: 28 } });
     expect(attr(svg, "title", "font-size")).toBe("34");
     expect(attr(svg, "kicker", "font-size")).toBe("28");
-    const icon = ARCHIMATE_SPARX_GEOMETRY.icon * 28 / 14;
+    const icon = Math.round(ARCHIMATE_SPARX_GEOMETRY.icon * 28 / 18 * 10) / 10;
     expect(Number(/data-archimate-header="([^"]*)"/.exec(svg)?.[1])).toBeCloseTo(icon + 2 * ARCHIMATE_SPARX_GEOMETRY.inset, 1);
     expect(svg).toContain(`scale(${String(icon / 16)})`);
   });
@@ -51,11 +51,11 @@ describe("archimate@2 card type roles", () => {
     expect(archimateTextOverflow(twoLines)).toEqual([]);
     const svg = renderArchimateSparxCard(twoLines);
     expect([...svg.matchAll(/data-archimate-role="kicker"[^>]*>([^<]*)</g)].map((match) => match[1])).toEqual(["APPLICATION", "COMPONENT"]);
-    const lineHeight = Math.round(17.5 * 17.4 / 14 * 10) / 10;
+    const lineHeight = Math.round(20 * 17.4 / 18 * 10) / 10;
     expect(Number(/data-archimate-header="([^"]*)"/.exec(svg)?.[1])).toBeCloseTo(2 * lineHeight + 2 * ARCHIMATE_SPARX_GEOMETRY.inset, 1);
     // A label that fits one line keeps the one-line header row.
     const short = renderArchimateSparxCard({ ...cards[0]!, ...box, text: { title: "Party", kicker: "Process" }, type: { title: 20, kicker: 17.4, kickerLines: 2 } });
-    expect(Number(/data-archimate-header="([^"]*)"/.exec(short)?.[1])).toBeCloseTo(24 * 17.4 / 14 + 2 * ARCHIMATE_SPARX_GEOMETRY.inset, 1);
+    expect(Number(/data-archimate-header="([^"]*)"/.exec(short)?.[1])).toBeCloseTo(28 * 17.4 / 18 + 2 * ARCHIMATE_SPARX_GEOMETRY.inset, 1);
   });
 
   it("reports a name the larger role no longer fits", () => {
@@ -68,8 +68,8 @@ describe("archimate@2 card type roles", () => {
 
 describe("archimateLegibleType", () => {
   it("keeps the validated roles where the scale already shows them at 12 and 10 CSS px", () => {
-    expect(archimateLegibleType(1)).toEqual({ title: 22, kicker: 14 });
-    expect(archimateLegibleType(10 / 12)).toEqual({ title: 22, kicker: 14 });
+    expect(archimateLegibleType(1)).toEqual({ title: 26, kicker: 18 });
+    expect(archimateLegibleType(10 / 12)).toEqual({ title: 26, kicker: 18 });
   });
 
   it("raises each role to its on-screen floor at a small scale", () => {
@@ -77,13 +77,13 @@ describe("archimateLegibleType", () => {
       const type = archimateLegibleType(scale);
       expect(type.title * scale).toBeGreaterThanOrEqual(ARCHIMATE_LEGIBLE_PX.title);
       expect(type.kicker * scale).toBeGreaterThanOrEqual(ARCHIMATE_LEGIBLE_PX.kicker);
-      expect(type.title * scale).toBeLessThan(Math.max(22 * scale, ARCHIMATE_LEGIBLE_PX.title) + 0.11 * scale);
+      expect(type.title * scale).toBeLessThan(Math.max(26 * scale, ARCHIMATE_LEGIBLE_PX.title) + 0.11 * scale);
     }
-    expect(archimateLegibleType(0.6)).toEqual({ title: 22, kicker: 16.7, kickerLines: 2 });
+    expect(archimateLegibleType(0.5)).toEqual({ title: 26, kicker: 20, kickerLines: 2 });
   });
 
   it("keeps the validated roles for a scale that is not a positive number", () => {
-    for (const scale of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(archimateLegibleType(scale)).toEqual({ title: 22, kicker: 14 });
+    for (const scale of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(archimateLegibleType(scale)).toEqual({ title: 26, kicker: 18 });
   });
 });
 
@@ -115,28 +115,28 @@ describe("fitArchimateSheet", () => {
     }
   });
 
-  it("keeps the validated 260 card for five columns on a 996 px page, with a two-line type label and a tighter gap", () => {
+  it("fits the long names at five columns on a 996 px page with the tightest gap", () => {
     const fit = fitArchimateSheet({ cards, columns: 5, displayWidth: 996 });
-    expect(fit).toMatchObject({ width: ARCHIMATE_CARD.width, height: ARCHIMATE_CARD.height, gap: 60, legible: true, whole: true });
-    expect(fit.type).toEqual({ title: 22, kicker: 16.7, kickerLines: 2 });
-    expect(fit.fitScale).toBeCloseTo(996 / 1660, 9);
-    expect(fit.fitScale).toBeGreaterThanOrEqual(ARCHIMATE_SHEET_SCALE);
+    expect(fit).toMatchObject({ width: 300, height: 168.75, gap: ARCHIMATE_SHEET_MIN_GAP, legible: true, whole: true });
+    expect(fit.type).toEqual({ title: 26, kicker: 18 });
+    expect(fit.fitScale).toBeCloseTo(996 / 1788, 9);
+    expect(fit.fitScale).toBeLessThan(ARCHIMATE_SHEET_SCALE);
     // A host whose frames need the full gap keeps it, at a smaller scale and larger roles.
     const framed = fitArchimateSheet({ cards, columns: 5, displayWidth: 996, minGap: ARCHIMATE_GAP });
-    expect(framed).toMatchObject({ width: ARCHIMATE_CARD.width, gap: ARCHIMATE_GAP, legible: true, whole: true });
-    expect(framed.type).toEqual({ title: 22, kicker: 17.4, kickerLines: 2 });
-    expect(framed.fitScale).toBeCloseTo(996 / 1732, 9);
+    expect(framed).toMatchObject({ width: 300, gap: ARCHIMATE_GAP, legible: true, whole: true });
+    expect(framed.type).toEqual({ title: 26, kicker: 19.4, kickerLines: 2 });
+    expect(framed.fitScale).toBeCloseTo(996 / 1932, 9);
   });
 
   it("keeps the preferred gap when the sheet reaches its design scale with it", () => {
-    expect(fitArchimateSheet({ cards, columns: 4, displayWidth: 996 })).toMatchObject({ gap: ARCHIMATE_GAP, width: ARCHIMATE_CARD.width });
+    expect(fitArchimateSheet({ cards, columns: 4, displayWidth: 996 })).toMatchObject({ gap: ARCHIMATE_GAP, width: 300 });
     expect(fitArchimateSheet({ cards, columns: 4, displayWidth: 996 }).fitScale).toBeGreaterThanOrEqual(ARCHIMATE_SHEET_SCALE);
   });
 
   it("keeps the validated card where the page shows it large enough", () => {
-    const short = cards.filter((_card, index) => index !== 1 && index !== 6);
+    const short = cards.filter((_card, index) => index !== 1 && index !== 6 && index !== 7);
     const fit = fitArchimateSheet({ cards: short, columns: 3, displayWidth: 1200 });
-    expect(fit).toMatchObject({ width: ARCHIMATE_CARD.width, height: ARCHIMATE_CARD.height, type: { title: 22, kicker: 14 }, legible: true, whole: true });
+    expect(fit).toMatchObject({ width: ARCHIMATE_CARD.width, height: ARCHIMATE_CARD.height, type: { title: 26, kicker: 18 }, legible: true, whole: true });
     expect(fit.fitScale).toBeGreaterThan(1);
   });
 
@@ -153,9 +153,9 @@ describe("fitArchimateSheet", () => {
     const fit = fitArchimateSheet({ cards, columns: 12, displayWidth: 600 });
     expect(fit.legible).toBe(false);
     expect(fit.whole).toBe(true);
-    expect(fit.type).toEqual({ title: 22, kicker: 14 });
+    expect(fit.type).toEqual({ title: 26, kicker: 18 });
     expect(fit.titlePx).toBeLessThan(ARCHIMATE_LEGIBLE_PX.title);
-    expect(fit.titlePx).toBeCloseTo(22 * fit.fitScale, 2);
+    expect(fit.titlePx).toBeCloseTo(26 * fit.fitScale, 2);
   });
 
   it("is deterministic", () => {

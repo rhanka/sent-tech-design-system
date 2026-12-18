@@ -98,6 +98,8 @@ describe.each(views)("equipment loan $id", (view) => {
         expect(outside || inside, occurrence).toBe(true);
       }
     }
+    const cards = nodes.filter(n => n.kind === "card");
+    expect(cards.every(n => n.rect.height === ([5, 23].includes(number) ? 195 : 146.25))).toBe(true);
     if (number === 9) {
       expect(nodes.filter(node => node.kind === "zone")).toHaveLength(7);
       expect(nodes.every(node => layout.document.entities[node.entity]!.type === "assessment")).toBe(true);
