@@ -1,0 +1,448 @@
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import type { HTMLAttributes } from "svelte/elements";
+  import AppShell from "./AppShell.svelte";
+  import Button from "./Button.svelte";
+  import ChatComposer from "./ChatComposer.svelte";
+  import ChatSessionList from "./ChatSessionList.svelte";
+  import ChatThread from "./ChatThread.svelte";
+  import EmptyState from "./EmptyState.svelte";
+  import IconButton from "./IconButton.svelte";
+  import StatusDot from "./StatusDot.svelte";
+  import { Menu, X } from "./lucide/index.js";
+  import {
+    DEFAULT_SESSION_STATUS_LABELS,
+    DEFAULT_SESSION_STATUS_TONES,
+    type ChatCodeTone,
+    type ChatSession,
+    type ChatSessionGroup
+  } from "./chat-code";
+
+  type ChatComposerSubmit = (payload: {
+    message: string;
+    source: "submit" | "keyboard";
+    event?: SubmitEvent | KeyboardEvent;
+  }) => void | Promise<void>;
+
+  type ChatCodeWorkspaceProps = Omit<HTMLAttributes<HTMLDivElement>, "class" | "onselect" | "onsubmit"> & {
+    /** Workspace title shown in the top bar when no session is selected. */
+    title?: string;
+    groups?: ChatSessionGroup[];
+    sessions?: ChatSession[];
+    /** Selected session id (bindable). */
+    activeId?: string;
+    statusLabels?: Record<string, string>;
+    statusTones?: Record<string, ChatCodeTone>;
+    agentLabels?: Record<string, string>;
+    locale?: string;
+    /** Session-list landmark name and toggle label. */
+    sessionsLabel?: string;
+    /** Accessible name of the conversation log. */
+    threadLabel?: string;
+    /** Primary action for the selected session (for example "Take over"). Hidden when unset. */
+    sessionActionLabel?: string;
+    onsessionaction?: (session: ChatSession) => void;
+    onselect?: (id: string, session: ChatSession) => void;
+    /** Compact layout (side pane behind a toggle). `undefined` = automatic under `compactBreakpoint`. */
+    compact?: boolean;
+    /** Width in px under which the workspace switches to compact. */
+    compactBreakpoint?: number;
+    /** Side pane open in compact mode (bindable). Ignored on wide layouts. */
+    sidePaneOpen?: boolean;
+    openSessionsLabel?: string;
+    closeSessionsLabel?: string;
+    /** Empty state shown in the main area when there is no session at all. */
+    emptyTitle?: string;
+    emptyMessage?: string;
+    sessionListEmptyLabel?: string;
+    /** Built-in composer bindings (ignored when `composer` is provided). */
+    composerValue?: string;
+    composerPlaceholder?: string;
+    composerDisabled?: boolean;
+    composerBusy?: boolean;
+    composerStoppable?: boolean;
+    composerSendLabel?: string;
+    composerStopLabel?: string;
+    composerInputLabel?: string;
+    onsubmit?: ChatComposerSubmit;
+    onstop?: () => void;
+    /** Conversation content (ChatMessage list). */
+    children?: Snippet;
+    /** Replaces the built-in composer. */
+    composer?: Snippet;
+    /** Replaces the built-in empty state. */
+    empty?: Snippet;
+    /** Extra actions at the end of the top bar. */
+    headerActions?: Snippet;
+    /** Replaces the session list in the side pane (keeps the toggle behaviour). */
+    sidePane?: Snippet;
+    class?: string;
+  };
+
+  let {
+    title = "Sessions",
+    groups,
+    sessions,
+    activeId = $bindable(),
+    statusLabels,
+    statusTones,
+    agentLabels,
+    locale,
+    sessionsLabel = "Sessions",
+    threadLabel = "Conversation",
+    sessionActionLabel,
+    onsessionaction,
+    onselect,
+    compact,
+    compactBreakpoint = 768,
+    sidePaneOpen = $bindable(false),
+    openSessionsLabel = "Show sessions",
+    closeSessionsLabel = "Hide sessions",
+    emptyTitle = "No session",
+    emptyMessage,
+    sessionListEmptyLabel,
+    composerValue = $bindable(""),
+    composerPlaceholder,
+    composerDisabled = false,
+    composerBusy = false,
+    composerStoppable = false,
+    composerSendLabel,
+    composerStopLabel,
+    composerInputLabel,
+    onsubmit,
+    onstop,
+    children,
+    composer,
+    empty,
+    headerActions,
+    sidePane,
+    class: className,
+    ...rest
+  }: ChatCodeWorkspaceProps = $props();
+
+  const uid = $props.id();
+  const paneId = `st-chatCodeWorkspace-${uid}-pane`;
+  const mainId = `st-chatCodeWorkspace-${uid}-main`;
+
+  let rootEl: HTMLDivElement | undefined = $state();
+  let toggleEl: HTMLElement | undefined = $state();
+  let measuredWidth = $state<number | undefined>(undefined);
+
+  const isCompact = $derived(
+    compact ?? (measuredWidth !== undefined ? measuredWidth < compactBreakpoint : false)
+  );
+  const paneVisible = $derived(!isCompact || sidePaneOpen);
+
+  const allSessions = $derived<ChatSession[]>(
+    groups ? groups.flatMap((group) => group.sessions) : (sessions ?? [])
+  );
+  const activeSession = $derived(allSessions.find((session) => session.id === activeId));
+  const activeGroup = $derived(
+    groups?.find((group) => group.sessions.some((session) => session.id === activeId))
+  );
+  const hasSessions = $derived(allSessions.length > 0);
+
+  const statusLabel = (status: string) =>
+    statusLabels?.[status] ?? DEFAULT_SESSION_STATUS_LABELS[status] ?? status;
+  const statusTone = (status: string): ChatCodeTone =>
+    statusTones?.[status] ?? DEFAULT_SESSION_STATUS_TONES[status] ?? "neutral";
+  const agentLabel = (agent: string) => agentLabels?.[agent] ?? agent;
+
+  const classes = () =>
+    ["st-chatCodeWorkspace", isCompact ? "st-chatCodeWorkspace--compact" : null, className]
+      .filter(Boolean)
+      .join(" ");
+
+  $effect(() => {
+    const node = rootEl;
+    if (!node || compact !== undefined || typeof ResizeObserver === "undefined") return;
+    measuredWidth = node.getBoundingClientRect().width || undefined;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width;
+      if (width) measuredWidth = width;
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  });
+
+  function handleSelect(id: string, session: ChatSession) {
+    onselect?.(id, session);
+    if (isCompact && sidePaneOpen) {
+      sidePaneOpen = false;
+      queueMicrotask(() => toggleEl?.focus());
+    }
+  }
+
+  function onKeydown(event: KeyboardEvent) {
+    if (event.key !== "Escape" || !isCompact || !sidePaneOpen) return;
+    const target = event.target as Node | null;
+    const pane = rootEl?.querySelector(`#${paneId}`);
+    if (!pane || !target || !pane.contains(target)) return;
+    event.preventDefault();
+    sidePaneOpen = false;
+    toggleEl?.focus();
+  }
+
+  function captureToggle(node: HTMLElement) {
+    toggleEl = node.querySelector("button") ?? node;
+  }
+</script>
+
+{#snippet topBar()}
+  <div class="st-chatCodeWorkspace__bar">
+    {#if isCompact}
+      <span class="st-chatCodeWorkspace__toggle" use:captureToggle>
+        <IconButton
+          size="sm"
+          variant="ghost"
+          aria-label={sidePaneOpen ? closeSessionsLabel : openSessionsLabel}
+          aria-expanded={sidePaneOpen}
+          aria-controls={paneId}
+          onclick={() => (sidePaneOpen = !sidePaneOpen)}
+        >
+          {#if sidePaneOpen}<X size={18} aria-hidden="true" />{:else}<Menu size={18} aria-hidden="true" />{/if}
+        </IconButton>
+      </span>
+    {/if}
+    <div class="st-chatCodeWorkspace__heading">
+      {#if activeSession}
+        <p class="st-chatCodeWorkspace__title">{activeSession.title}</p>
+        <p class="st-chatCodeWorkspace__subtitle">
+          {#if activeGroup?.label}<span>{activeGroup.label}</span>{/if}
+          {#if activeSession.agent}<span class="st-chatCodeWorkspace__agent">{agentLabel(activeSession.agent)}</span>{/if}
+          {#if activeSession.status}
+            <StatusDot tone={statusTone(activeSession.status)} label={statusLabel(activeSession.status)} />
+          {/if}
+        </p>
+      {:else}
+        <p class="st-chatCodeWorkspace__title">{title}</p>
+      {/if}
+    </div>
+    <div class="st-chatCodeWorkspace__barActions">
+      {#if activeSession && sessionActionLabel}
+        <Button size="sm" variant="primary" onclick={() => onsessionaction?.(activeSession)}>{sessionActionLabel}</Button>
+      {/if}
+      {@render headerActions?.()}
+    </div>
+  </div>
+{/snippet}
+
+{#snippet pane()}
+  <div class="st-chatCodeWorkspace__pane" id={paneId} hidden={!paneVisible}>
+    {#if sidePane}
+      {@render sidePane()}
+    {:else}
+      <ChatSessionList
+        {groups}
+        {sessions}
+        bind:activeId
+        label={sessionsLabel}
+        {statusLabels}
+        {statusTones}
+        {agentLabels}
+        {locale}
+        landmark={false}
+        emptyLabel={sessionListEmptyLabel}
+        onselect={handleSelect}
+      />
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet mainArea()}
+  <div class="st-chatCodeWorkspace__main">
+    {#if isCompact && sidePaneOpen}
+      <!-- Pointer-only scrim: keyboard users close with Escape or the toggle. -->
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div class="st-chatCodeWorkspace__scrim" aria-hidden="true" onclick={() => (sidePaneOpen = false)}></div>
+    {/if}
+    {#if !hasSessions && !sidePane}
+      <div class="st-chatCodeWorkspace__empty">
+        {#if empty}{@render empty()}{:else}<EmptyState title={emptyTitle} message={emptyMessage} />{/if}
+      </div>
+    {:else}
+      <ChatThread label={threadLabel} class="st-chatCodeWorkspace__thread">
+        {@render children?.()}
+      </ChatThread>
+      <div class="st-chatCodeWorkspace__composer">
+        {#if composer}
+          {@render composer()}
+        {:else}
+          <ChatComposer
+            bind:value={composerValue}
+            placeholder={composerPlaceholder}
+            disabled={composerDisabled || !activeSession}
+            busy={composerBusy}
+            stoppable={composerStoppable}
+            sendLabel={composerSendLabel}
+            stopLabel={composerStopLabel}
+            inputAriaLabel={composerInputLabel}
+            {onsubmit}
+            {onstop}
+          />
+        {/if}
+      </div>
+    {/if}
+  </div>
+{/snippet}
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+  {...rest}
+  bind:this={rootEl}
+  class={classes()}
+  data-compact={isCompact ? "true" : "false"}
+  data-pane-open={paneVisible ? "true" : "false"}
+  onkeydown={onKeydown}
+>
+  <AppShell
+    variant="workspace"
+    class="st-chatCodeWorkspace__shell"
+    {mainId}
+    navigationLabel={sessionsLabel}
+    topChrome={topBar}
+    navigationPanel={pane}
+    main={mainArea}
+  />
+</div>
+
+<style>
+  .st-chatCodeWorkspace {
+    background: var(--st-component-chatCodeWorkspace-background, var(--st-semantic-surface-default));
+    block-size: var(--st-component-chatCodeWorkspace-height, 100%);
+    border: 1px solid var(--st-component-chatCodeWorkspace-border, var(--st-semantic-border-subtle));
+    border-radius: var(--st-component-chatCodeWorkspace-radius, var(--st-radius-md, 0.5rem));
+    box-sizing: border-box;
+    min-block-size: 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .st-chatCodeWorkspace :global(.st-chatCodeWorkspace__shell) {
+    block-size: 100%;
+    min-block-size: 0;
+  }
+
+  .st-chatCodeWorkspace__bar {
+    align-items: center;
+    display: flex;
+    gap: var(--st-spacing-2, 0.5rem);
+    min-block-size: 3.5rem;
+    padding: var(--st-spacing-2, 0.5rem) var(--st-spacing-4, 1rem);
+  }
+
+  .st-chatCodeWorkspace--compact .st-chatCodeWorkspace__bar {
+    padding-inline: var(--st-spacing-2, 0.5rem) var(--st-spacing-3, 0.75rem);
+  }
+
+  .st-chatCodeWorkspace__toggle {
+    display: inline-flex;
+  }
+
+  .st-chatCodeWorkspace__heading {
+    display: grid;
+    flex: 1 1 auto;
+    gap: 0.125rem;
+    min-inline-size: 0;
+  }
+
+  .st-chatCodeWorkspace__title {
+    font-size: 0.9375rem;
+    font-weight: 650;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .st-chatCodeWorkspace__subtitle {
+    align-items: center;
+    color: var(--st-semantic-text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+    gap: var(--st-spacing-1, 0.25rem) var(--st-spacing-2, 0.5rem);
+    margin: 0;
+  }
+
+  .st-chatCodeWorkspace__agent {
+    border: 1px solid var(--st-semantic-border-subtle);
+    border-radius: var(--st-radius-pill, 999px);
+    font-family: var(--st-font-mono, monospace);
+    font-size: 0.6875rem;
+    padding: 0 0.375rem;
+  }
+
+  .st-chatCodeWorkspace__barActions {
+    align-items: center;
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: var(--st-spacing-2, 0.5rem);
+  }
+
+  .st-chatCodeWorkspace__pane {
+    block-size: 100%;
+    overflow-y: auto;
+  }
+
+  .st-chatCodeWorkspace__pane[hidden] {
+    display: none;
+  }
+
+  /* Compact: the navigation aside becomes an overlay drawer over the body,
+     opened from the top-bar toggle. Hidden entirely while closed. */
+  .st-chatCodeWorkspace--compact :global(.st-appShell__navigationPanel) {
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--st-component-appShell-border, var(--st-semantic-border-subtle));
+    box-shadow: var(--st-component-chatCodeWorkspace-drawerShadow, var(--st-shadow-floating, none));
+    inline-size: min(20rem, 85%);
+    inset-block: 0;
+    inset-inline-start: 0;
+    max-block-size: none;
+    position: absolute;
+    z-index: var(--st-component-chatCodeWorkspace-drawer-zIndex, 20);
+  }
+
+  .st-chatCodeWorkspace--compact[data-pane-open="false"] :global(.st-appShell__navigationPanel) {
+    display: none;
+  }
+
+  /* Rendered inside <main>, positioned against the AppShell body (the
+     nearest positioned ancestor): it dims the body, never the top bar. */
+  .st-chatCodeWorkspace__scrim {
+    background: var(--st-component-chatCodeWorkspace-scrim, var(--st-semantic-surface-overlay));
+    inset: 0;
+    position: absolute;
+    z-index: calc(var(--st-component-chatCodeWorkspace-drawer-zIndex, 20) - 1);
+  }
+
+  .st-chatCodeWorkspace__main {
+    --st-component-chatThread-maxHeight: none;
+    --st-component-chatThread-minHeight: 0;
+    --st-component-chatThread-radius: 0;
+    block-size: 100%;
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  .st-chatCodeWorkspace__main :global(.st-chatCodeWorkspace__thread) {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    padding: var(--st-spacing-4, 1rem);
+  }
+
+  .st-chatCodeWorkspace__composer {
+    border-block-start: 1px solid var(--st-semantic-border-subtle);
+    flex: 0 0 auto;
+    padding: var(--st-spacing-3, 0.75rem) var(--st-spacing-4, 1rem);
+  }
+
+  .st-chatCodeWorkspace__empty {
+    align-items: center;
+    display: flex;
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: var(--st-spacing-6, 1.5rem);
+  }
+</style>

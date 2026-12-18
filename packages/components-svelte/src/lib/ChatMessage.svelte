@@ -1,10 +1,17 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
+  import ChatToolCall from "./ChatToolCall.svelte";
+  import ChatPermissionRequest from "./ChatPermissionRequest.svelte";
+  import ChatTerminalOutput from "./ChatTerminalOutput.svelte";
+  import CodeSnippet from "./CodeSnippet.svelte";
+  import type { ChatMessageBlock, ChatPermissionChoice, ChatToolCallStatus } from "./chat-code";
 
   export type ChatMessageRole = "user" | "assistant" | "system" | "tool";
   export type ChatMessageStatus = "pending" | "processing" | "completed" | "failed";
   type ChatMessageLegacyStatus = "idle" | "streaming" | "error";
+  /** `bubble` (default) = conversational bubbles; `code` = coding-agent layout (full-width, block-based). */
+  export type ChatMessageVariant = "bubble" | "code";
 
   type ChatMessageProps = Omit<HTMLAttributes<HTMLElement>, "class" | "role"> & {
     role: ChatMessageRole;
@@ -19,6 +26,23 @@
      */
     children?: Snippet;
     content?: string;
+    /**
+     * Contract blocks (text / code / tool-call / permission / terminal).
+     * Rendered when no children are supplied; `content` is rendered first
+     * when both are given.
+     */
+    blocks?: ChatMessageBlock[];
+    variant?: ChatMessageVariant;
+    /** Emitted when a permission block is answered. */
+    onpermission?: (toolCallId: string, value: string, choice: ChatPermissionChoice) => void;
+    /** Labels forwarded to the tool-call blocks. */
+    toolCallStatusLabels?: Partial<Record<ChatToolCallStatus, string>>;
+    /** Props forwarded to every permission block (title, toolLabel, resolvedLabel…). */
+    permissionLabels?: { title?: string; toolLabel?: string; resolvedLabel?: string; choicesLabel?: string };
+    /** Copy-button labels for code blocks and tool-call payloads. */
+    copyLabels?: { copyLabel?: string; copiedLabel?: string };
+    /** Props forwarded to every terminal block. */
+    terminalLabels?: { label?: string; runningLabel?: string; exitLabel?: string; showMoreLabel?: string; showLessLabel?: string; copyLabel?: string; copiedLabel?: string };
     footer?: Snippet;
     actions?: Snippet;
   };
@@ -31,6 +55,13 @@
     avatar,
     children,
     content,
+    blocks,
+    variant = "bubble",
+    onpermission,
+    toolCallStatusLabels,
+    permissionLabels,
+    terminalLabels,
+    copyLabels,
     footer,
     actions,
     ...rest
@@ -49,6 +80,7 @@
       "st-chatMessage",
       `st-chatMessage--${role}`,
       `st-chatMessage--${normalizedStatus()}`,
+      variant === "code" ? "st-chatMessage--code" : null,
       className
     ]
       .filter(Boolean)
@@ -63,6 +95,7 @@
   data-role={role}
   data-status={normalizedStatus()}
   data-align={alignment}
+  data-variant={variant}
   aria-live={isStreaming() ? "polite" : undefined}
 >
   {#if avatar}
@@ -73,7 +106,41 @@
   <div class="st-chatMessage__body">
     <div class="st-chatMessage__bubble">
       <div class="st-chatMessage__content">
-        {#if children}{@render children()}{:else if content}{content}{/if}
+        {#if children}{@render children()}{:else}{#if content}{content}{/if}{#if blocks && blocks.length > 0}<div class="st-chatMessage__blocks">
+          {#each blocks as block, index (index)}
+            {#if block.type === "text"}
+              <p class="st-chatMessage__text">{block.text}</p>
+            {:else if block.type === "code"}
+              <CodeSnippet {...copyLabels} code={block.code} language={block.language} />
+            {:else if block.type === "tool-call"}
+              <ChatToolCall
+                {...copyLabels}
+                toolCallId={block.toolCallId}
+                toolName={block.toolName}
+                status={block.status}
+                summary={block.summary}
+                args={block.args}
+                result={block.result}
+                duration={block.duration}
+                expanded={block.expanded}
+                statusLabels={toolCallStatusLabels}
+              />
+            {:else if block.type === "permission"}
+              <ChatPermissionRequest
+                {...permissionLabels}
+                toolCallId={block.toolCallId}
+                toolName={block.toolName ?? block.toolCallId}
+                reason={block.reason}
+                detail={block.detail}
+                choices={block.choices}
+                value={block.value}
+                onchoose={(value, choice) => onpermission?.(block.toolCallId, value, choice)}
+              />
+            {:else if block.type === "terminal"}
+              <ChatTerminalOutput {...terminalLabels} command={block.command} output={block.output} exitCode={block.exitCode} maxLines={block.maxLines} />
+            {/if}
+          {/each}
+        </div>{/if}{/if}
       </div>
       {#if isStreaming()}
         <span class="st-chatMessage__pulse" aria-hidden="true"></span>
@@ -265,6 +332,60 @@
 
   .st-chatMessage__timestamp {
     font-variant-numeric: tabular-nums;
+  }
+
+  .st-chatMessage__blocks {
+    display: grid;
+    gap: var(--st-component-chatMessage-blockGap, 0.5rem);
+    min-width: 0;
+  }
+
+  .st-chatMessage__content > .st-chatMessage__blocks:not(:first-child) {
+    margin-top: 0.5rem;
+  }
+
+  .st-chatMessage__text {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+
+  /* Code mode: assistant / tool turns drop the bubble and take the full
+     width so tool cards, terminals and code read like a coding-agent log.
+     User turns keep their bubble. */
+  .st-chatMessage--code:not(.st-chatMessage--user) .st-chatMessage__body {
+    flex: 1 1 auto;
+    max-width: 100%;
+  }
+
+  .st-chatMessage--code:not(.st-chatMessage--user) .st-chatMessage__bubble {
+    background: transparent;
+    font-style: normal;
+    padding-inline: 0;
+  }
+
+  .st-chatMessage--code:not(.st-chatMessage--user):not(.st-chatMessage--failed):not(.st-chatMessage--pending):not(.st-chatMessage--processing) .st-chatMessage__bubble {
+    border-color: transparent;
+  }
+
+  .st-chatMessage--code.st-chatMessage--failed .st-chatMessage__bubble,
+  .st-chatMessage--code.st-chatMessage--pending .st-chatMessage__bubble,
+  .st-chatMessage--code.st-chatMessage--processing .st-chatMessage__bubble {
+    border-color: transparent;
+    border-inline-start-width: 2px;
+    border-radius: 0;
+    padding-inline-start: 0.75rem;
+  }
+
+  .st-chatMessage--code.st-chatMessage--failed .st-chatMessage__bubble {
+    border-inline-start-color: var(--st-component-chatMessage-errorBorder, var(--st-semantic-feedback-danger, var(--st-semantic-feedback-error)));
+  }
+
+  .st-chatMessage--code.st-chatMessage--pending .st-chatMessage__bubble {
+    border-inline-start-color: var(--st-component-chatMessage-pendingBorder, var(--st-semantic-status-pending));
+  }
+
+  .st-chatMessage--code.st-chatMessage--processing .st-chatMessage__bubble {
+    border-inline-start-color: var(--st-component-chatMessage-processingBorder, var(--st-semantic-status-processing));
   }
 
   .st-chatMessage__actions {

@@ -1,0 +1,448 @@
+{
+  "componentId": "chat-code",
+  "contractSource": "derived",
+  "digest": "sha256:5c7c87f11c1b3ed095b84eaff5656f416e0be612332ac9a1d16fd61467b8da85",
+  "entryDigest": "sha256:7359b12627473cdc3f52a9ff85988c8b5391eb97bb02983294fd359fe9366e74",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"ChatCodeWorkspace\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationPath": "packages/components-angular/dist/ChatCodeWorkspace.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "ChatCodeWorkspaceProps",
+        "version": "0.41.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-angular/src/index.ts), not a declaration"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"ChatCodeWorkspace\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationPath": "packages/components-react/dist/ChatCodeWorkspace.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "ChatCodeWorkspaceProps",
+        "version": "0.41.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-react/src/index.ts), not a declaration"
+      ]
+    },
+    "svelte": {
+      "bindable": [
+        "activeId",
+        "composerValue",
+        "sidePaneOpen"
+      ],
+      "dropped": [],
+      "events": [
+        {
+          "name": "onselect",
+          "payload": {
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ChatSession"
+              }
+            ],
+            "type": "array"
+          }
+        },
+        {
+          "name": "onsessionaction",
+          "payload": {
+            "$ref": "#/$defs/ChatSession"
+          }
+        },
+        {
+          "name": "onstop"
+        },
+        {
+          "name": "onsubmit",
+          "payload": {
+            "additionalProperties": false,
+            "properties": {
+              "event": {},
+              "message": {
+                "type": "string"
+              },
+              "source": {
+                "enum": [
+                  "submit",
+                  "keyboard"
+                ]
+              }
+            },
+            "required": [
+              "message",
+              "source"
+            ],
+            "type": "object"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "passthrough": {
+        "base": "HTMLAttributes<HTMLDivElement>",
+        "omitted": [
+          "class",
+          "onselect",
+          "onsubmit"
+        ]
+      },
+      "props": {
+        "$defs": {
+          "ChatSession": {
+            "additionalProperties": false,
+            "properties": {
+              "agent": {
+                "description": "Agent key (for example `claude`, `codex`, `gemini`); label via `agentLabels`.",
+                "type": "string"
+              },
+              "disabled": {
+                "type": "boolean"
+              },
+              "href": {
+                "description": "Renders the row as a link instead of a button.",
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "relativeTime": {
+                "description": "Preformatted relative time (\"3 min ago\"). Wins over `updatedAt`.",
+                "type": "string"
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "const": "idle"
+                  },
+                  {
+                    "const": "working"
+                  },
+                  {
+                    "const": "blocked"
+                  },
+                  {
+                    "const": "waiting"
+                  },
+                  {
+                    "const": "completed"
+                  },
+                  {
+                    "const": "failed"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  }
+                ],
+                "description": "Timestamp formatted with Intl.RelativeTimeFormat when `relativeTime` is absent."
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "type": "object"
+          },
+          "ChatSessionGroup": {
+            "additionalProperties": false,
+            "properties": {
+              "description": {
+                "description": "Secondary heading text (for example \"online\").",
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "description": "Group heading (for example a machine name).",
+                "type": "string"
+              },
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/ChatSession"
+                },
+                "type": "array"
+              },
+              "tone": {
+                "description": "Optional dot tone next to the heading.",
+                "enum": [
+                  "neutral",
+                  "info",
+                  "success",
+                  "warning",
+                  "error"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "sessions"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "activeId": {
+            "description": "Selected session id (bindable).",
+            "type": "string"
+          },
+          "agentLabels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "properties": {},
+            "type": "object"
+          },
+          "class": {
+            "type": "string"
+          },
+          "closeSessionsLabel": {
+            "type": "string"
+          },
+          "compact": {
+            "description": "Compact layout (side pane behind a toggle). `undefined` = automatic under `compactBreakpoint`.",
+            "type": "boolean"
+          },
+          "compactBreakpoint": {
+            "description": "Width in px under which the workspace switches to compact.",
+            "type": "number"
+          },
+          "composerBusy": {
+            "type": "boolean"
+          },
+          "composerDisabled": {
+            "type": "boolean"
+          },
+          "composerInputLabel": {
+            "type": "string"
+          },
+          "composerPlaceholder": {
+            "type": "string"
+          },
+          "composerSendLabel": {
+            "type": "string"
+          },
+          "composerStopLabel": {
+            "type": "string"
+          },
+          "composerStoppable": {
+            "type": "boolean"
+          },
+          "composerValue": {
+            "description": "Built-in composer bindings (ignored when `composer` is provided).",
+            "type": "string"
+          },
+          "emptyMessage": {
+            "type": "string"
+          },
+          "emptyTitle": {
+            "description": "Empty state shown in the main area when there is no session at all.",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/$defs/ChatSessionGroup"
+            },
+            "type": "array"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "openSessionsLabel": {
+            "type": "string"
+          },
+          "sessionActionLabel": {
+            "description": "Primary action for the selected session (for example \"Take over\"). Hidden when unset.",
+            "type": "string"
+          },
+          "sessionListEmptyLabel": {
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/$defs/ChatSession"
+            },
+            "type": "array"
+          },
+          "sessionsLabel": {
+            "description": "Session-list landmark name and toggle label.",
+            "type": "string"
+          },
+          "sidePaneOpen": {
+            "description": "Side pane open in compact mode (bindable). Ignored on wide layouts.",
+            "type": "boolean"
+          },
+          "statusLabels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "properties": {},
+            "type": "object"
+          },
+          "statusTones": {
+            "additionalProperties": {
+              "enum": [
+                "neutral",
+                "info",
+                "success",
+                "warning",
+                "error"
+              ]
+            },
+            "properties": {},
+            "type": "object"
+          },
+          "threadLabel": {
+            "description": "Accessible name of the conversation log.",
+            "type": "string"
+          },
+          "title": {
+            "description": "Workspace title shown in the top bar when no session is selected.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "replaced": [
+        {
+          "name": "ChatSession.updatedAt",
+          "reason": "runtime value is an object; JSON form is a string",
+          "replacement": "{\"type\":\"string\",\"format\":\"date-time\"}",
+          "sourceType": "Date"
+        },
+        {
+          "name": "agentLabels",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Record<string, string>"
+        },
+        {
+          "name": "statusLabels",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Record<string, string>"
+        },
+        {
+          "name": "statusTones",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"enum\":[\"neutral\",\"info\",\"success\",\"warning\",\"error\"]}",
+          "sourceType": "Record<string, ChatCodeTone>"
+        }
+      ],
+      "slots": [
+        {
+          "name": "children"
+        },
+        {
+          "name": "composer"
+        },
+        {
+          "name": "empty"
+        },
+        {
+          "name": "headerActions"
+        },
+        {
+          "name": "sidePane"
+        }
+      ],
+      "source": {
+        "declarationDigest": "sha256:24cb522f64127cbccd0ba91fc9997fce51aca0c1a91fb4d09915f524f2df24fa",
+        "declarationPath": "packages/components-svelte/dist/ChatCodeWorkspace.svelte.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "ChatCodeWorkspaceProps",
+        "version": "0.74.0"
+      },
+      "status": "partial",
+      "unresolved": [
+        {
+          "kind": "other",
+          "name": "payload.event",
+          "reason": "library type has no JSON Schema form",
+          "sourceType": "SubmitEvent"
+        },
+        {
+          "kind": "other",
+          "name": "payload.event",
+          "reason": "library type has no JSON Schema form",
+          "sourceType": "KeyboardEvent"
+        }
+      ],
+      "warnings": []
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"ChatCodeWorkspace\" is not exported from @sentropic/design-system-vue (packages/components-vue/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:6fce624800647d5d100f2a37d0901eebb188903b1b0afe5d15f75f16d82888a7",
+        "declarationPath": "packages/components-vue/dist/ChatCodeWorkspace.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "ChatCodeWorkspaceProps",
+        "version": "0.67.0-next.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-vue/src/index.ts), not a declaration"
+      ]
+    }
+  },
+  "producerId": "sentropic-ds"
+}

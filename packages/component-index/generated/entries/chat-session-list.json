@@ -1,0 +1,37 @@
+{
+  "category": "chat",
+  "componentId": "chat-session-list",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:9bdeb7640840dc326c95428c0c128685dba25663793e8108fe0e419fe0d63424",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/ChatSessionList.svelte",
+      "version": "0.74.0"
+    }
+  ],
+  "description": {
+    "en": "Side list of grouped sessions with agent, status and keyboard navigation.",
+    "fr": "Liste latérale de sessions groupées, avec agent, statut et navigation clavier."
+  },
+  "digest": "sha256:6f1240eb4e784e0dc7b174bcd277546eddbf4ebebd5c587bac1f098348e894e3",
+  "displayName": "ChatSessionList",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte"
+  ],
+  "groupSlug": "chat-code",
+  "parity": {
+    "angular": "missing",
+    "react": "missing",
+    "svelte": "source-of-truth",
+    "vue": "missing"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}

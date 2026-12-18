@@ -1,0 +1,37 @@
+{
+  "category": "chat",
+  "componentId": "chat-permission-request",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:6c5ebe0d1bfe2193b4c0605e021fd81b8251281e1f7d3d57d8f2894b17024f84",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/ChatPermissionRequest.svelte",
+      "version": "0.74.0"
+    }
+  ],
+  "description": {
+    "en": "Tool permission request with configurable choices, keyboard and focus managed.",
+    "fr": "Demande d’autorisation d’outil avec choix configurables, clavier et focus gérés."
+  },
+  "digest": "sha256:c85c3c93c6b13a27cc4eb8cc185938b0102b9eb27b89fa2f5aedd7b5ac0a26ad",
+  "displayName": "ChatPermissionRequest",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte"
+  ],
+  "groupSlug": "chat-code",
+  "parity": {
+    "angular": "missing",
+    "react": "missing",
+    "svelte": "source-of-truth",
+    "vue": "missing"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}

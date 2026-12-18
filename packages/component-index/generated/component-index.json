@@ -1,11 +1,11 @@
 {
   "counts": {
     "byRenderable": {
-      "doc-only": 225,
+      "doc-only": 230,
       "https": 0,
       "mcp": 0
     },
-    "entries": 225
+    "entries": 230
   },
   "entries": [
     {
@@ -765,6 +765,30 @@
     },
     {
       "category": "chat",
+      "componentId": "chat-code",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:7359b12627473cdc3f52a9ff85988c8b5391eb97bb02983294fd359fe9366e74",
+      "frameworks": [
+        "svelte"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "missing",
+        "svelte": "source-of-truth",
+        "vue": "missing"
+      },
+      "path": "entries/chat-code.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "chat",
       "componentId": "chat-composer",
       "dataClass": "public-safe",
       "deliveryChannels": [
@@ -797,7 +821,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:c3adcae925c0d827d03500195c5b7014dff7110b7e7012f8b3b69d197b71ef68",
+      "digest": "sha256:935b29ed06aafe1d6ca511be4717f80ec165f1a1194afbaa9406ea39de5842d9",
       "frameworks": [
         "svelte",
         "react",
@@ -811,6 +835,78 @@
         "vue": "match"
       },
       "path": "entries/chat-message.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "chat",
+      "componentId": "chat-permission-request",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:c85c3c93c6b13a27cc4eb8cc185938b0102b9eb27b89fa2f5aedd7b5ac0a26ad",
+      "frameworks": [
+        "svelte"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "missing",
+        "svelte": "source-of-truth",
+        "vue": "missing"
+      },
+      "path": "entries/chat-permission-request.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "chat",
+      "componentId": "chat-session-list",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:6f1240eb4e784e0dc7b174bcd277546eddbf4ebebd5c587bac1f098348e894e3",
+      "frameworks": [
+        "svelte"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "missing",
+        "svelte": "source-of-truth",
+        "vue": "missing"
+      },
+      "path": "entries/chat-session-list.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "chat",
+      "componentId": "chat-terminal-output",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:827ae1eda1af8004648086fb9a3fb46df093e213e1c2435055c7266f2ad08742",
+      "frameworks": [
+        "svelte"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "missing",
+        "svelte": "source-of-truth",
+        "vue": "missing"
+      },
+      "path": "entries/chat-terminal-output.json",
       "producerId": "sentropic-ds",
       "renderable": "doc-only",
       "scope": "generic",
@@ -838,6 +934,30 @@
         "vue": "match"
       },
       "path": "entries/chat-thread.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "chat",
+      "componentId": "chat-tool-call",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:4a91ec579b8ec0cd3698e4c4683c6617df56cd122e5019f2097950f8d40f7287",
+      "frameworks": [
+        "svelte"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "missing",
+        "svelte": "source-of-truth",
+        "vue": "missing"
+      },
+      "path": "entries/chat-tool-call.json",
       "producerId": "sentropic-ds",
       "renderable": "doc-only",
       "scope": "generic",
@@ -6040,6 +6160,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:daa96d998e0ca9914cdfc78471be219b48af6d9ce9a515006a5629a97594929d",
-  "sourceCommit": "e2ead1bcb7325be3f9372e7015a1bad94b0fdb3d"
+  "registryRevision": "sha256:06e3f9f41606a2ed8484709e5e4cf9c5e3e078a26cbe6b47807db2b512658c20",
+  "sourceCommit": "69c50c13fe4e2df5ec9cc9a54f5f8350b34e1887"
 }
