@@ -141,6 +141,7 @@
       <Badge tone="neutral">Documenté</Badge>
     </div>
     <p>{text().intro}</p>
+    <a href="/components/ontology-graph">Reading Room · {locale.value === "fr" ? "Graphe d’ontologie VOWL" : "VOWL ontology graph"} →</a>
   </section>
 
   <section class="docs-section">

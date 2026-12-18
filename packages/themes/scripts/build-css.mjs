@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileThemeWithModes, entropicTheme, forgeTheme, sentTechTheme } from "../dist/index.js";
+import { ontologyGraphCss } from "../dist/ontology-graph/css.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const cssDir = join(root, "css");
@@ -20,3 +21,5 @@ for (const theme of themes) {
 
   writeFileSync(join(cssDir, `${theme.id}.css`), content);
 }
+
+writeFileSync(join(cssDir, "ontology-graph.css"), ontologyGraphCss());

@@ -2,7 +2,7 @@
   import { page } from "$app/state";
   import { browser } from "$app/environment";
   import { replaceState, afterNavigate } from "$app/navigation";
-  import { tick, untrack } from "svelte";
+  import { setContext, tick, untrack } from "svelte";
   import "../app.css";
   // CSS global des composants (classes .st-*) pour styler les îles React/Vue/Angular :
   // le Svelte a ses styles scoped, mais les rendus React/Vue/Angular n'ont que les classes
@@ -271,6 +271,11 @@
     access = openPicker(access);
   }
 
+  // La salle de lecture conserve les couleurs VOWL sans modifier le choix
+  // du thème pour le reste de la documentation.
+  const readingRoom = $derived(page.route?.id === "/components/ontology-graph");
+  setContext("docs:openThemePicker", openThemePicker);
+
   function toggleThemePicker() {
     access = access.open ? closePicker(access) : openPicker(access);
   }
@@ -363,8 +368,9 @@
       el.id = STYLE_ID;
       document.head.appendChild(el);
     }
-    el.textContent = compileThemeModes(activeTheme, { selector: ":root" });
-    document.documentElement.setAttribute("data-st-theme", activeThemeId);
+    const displayedTheme = readingRoom ? sentTechTheme : activeTheme;
+    el.textContent = compileThemeModes(displayedTheme, { selector: ":root" });
+    document.documentElement.setAttribute("data-st-theme", displayedTheme.id);
     localStorage.setItem(THEME_STORAGE_KEY, activeThemeId);
   });
 
@@ -860,7 +866,9 @@
      Le chrome sent-tech conserve exactement la structure d'origine.
      ═══════════════════════════════════════════════════════════════════════ -->
 
-{#if useCustomChrome && activeThemeId === "carbon"}
+{#if readingRoom}
+  {@render children()}
+{:else if useCustomChrome && activeThemeId === "carbon"}
   <div data-st-theme={activeThemeId}>
     <ChromeCarbon
       activeThemeId={activeThemeId}
