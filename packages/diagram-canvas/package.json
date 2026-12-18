@@ -76,7 +76,14 @@
     "./profile-painters": {
       "types": "./dist/presentation/profilePainters.d.ts",
       "import": "./dist/presentation/profilePainters.js"
-    }
+    },
+    "./diagram-shapes-v1": {
+      "types": "./dist/diagram-shapes-v1.d.ts",
+      "import": "./dist/diagram-shapes-v1.js"
+    },
+    "./contracts/diagram-shapes.v1.json": "./contracts/diagram-shapes.v1.json",
+    "./contracts/slide-16x9.v1.json": "./contracts/slide-16x9.v1.json",
+    "./contracts/slide-16x9.v1.sha256": "./contracts/slide-16x9.v1.sha256"
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",
