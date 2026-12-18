@@ -6,25 +6,27 @@ const schemas = new Set([
 ]);
 const id = (x: unknown): x is string => typeof x === "string" && x.trim().length > 0;
 const list = (x: unknown) => x === undefined || (Array.isArray(x) && x.every(id));
-type Page = NonNullable<StudioDataset["queue"]>;
 
 // The workspace descriptor can label this artifact differently. The response owns its schema.
-export function decodeQueue(input: unknown, ids?: Set<string>): Page {
-  const empty = { items: [], total: 0 };
-  if (!input || typeof input !== "object") return empty;
+export function decodeQueue(input: unknown, ids?: Set<string>): StudioDataset["queue"] {
+  if (!input || typeof input !== "object") return undefined;
   const q = input as Record<string, unknown>;
   if (typeof q.schema !== "string" || !schemas.has(q.schema) || !Array.isArray(q.items)
     || typeof q.total !== "number" || !Number.isSafeInteger(q.total) || q.total < q.items.length
-    || (q.stale !== undefined && typeof q.stale !== "boolean")) return empty;
+    || (q.offset !== undefined && (typeof q.offset !== "number" || !Number.isSafeInteger(q.offset)
+      || q.offset < 0 || q.offset > q.total - q.items.length))
+    || (q.limit !== undefined && (typeof q.limit !== "number" || !Number.isSafeInteger(q.limit)
+      || q.limit < q.items.length))
+    || (q.stale !== undefined && typeof q.stale !== "boolean")) return undefined;
   const seen = new Set<string>();
   const items: Candidate[] = [];
   for (const item of q.items) {
-    if (!item || typeof item !== "object") return empty;
+    if (!item || typeof item !== "object") return undefined;
     const { id: rowId, candidate_id: leftId, canonical_id: rightId, score, tier, shared_terms, evidence_refs, reasons } = item;
     if (!id(rowId) || seen.has(rowId) || !id(leftId) || !id(rightId) || leftId === rightId ||
       (ids && (!ids.has(leftId) || !ids.has(rightId))) ||
       (score !== undefined && !Number.isFinite(score)) || (tier !== undefined && !id(tier)) ||
-      ![shared_terms, evidence_refs, reasons].every(list)) return empty;
+      ![shared_terms, evidence_refs, reasons].every(list)) return undefined;
     seen.add(rowId);
     items.push({ rowId, leftId, rightId, score, tier, shared_terms, evidence_refs, reasons });
   }

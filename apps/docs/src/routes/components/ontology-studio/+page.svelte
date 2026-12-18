@@ -20,6 +20,8 @@
     "supplies the graph, scene, taxonomy and queue."} <code>onIntent(event, next)</code>
     {fr ? "renvoie le prochain état contrôlé. Le lecteur ne permet aucune modification des données." :
     "returns the next controlled state. The reader has no permission to change the dataset."}</p>
+  <p>{fr ? "Les réglages du graphe font partie de GraphViewer. SelectionPanel est un alias de StudioInspector. Chaque module autonome a son propre contrôleur. Pour les synchroniser, transmettez le même état à tous après chaque appel à onIntent."
+    : "GraphViewer includes the graph settings. SelectionPanel is an alias for StudioInspector. Each standalone part has its own controller. To keep parts in sync, pass the same state to all of them after each onIntent call."}</p>
   <p><code>renderSource(element, context)</code> {fr ? "monte le lecteur de citations et renvoie une fonction de nettoyage."
     : "mounts the citation viewer and returns a cleanup function."}</p>
   <h2>{fr ? "Clavier et réinitialisation" : "Keyboard and reset"}</h2>

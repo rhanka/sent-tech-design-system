@@ -30,7 +30,7 @@ export function inspector(m, ui) {
       entity.source_file && text(entity.source_file, "muted"),
       entity.description && text(entity.description, "markdown"),
       section(ui, "references", t("Citations") + " · " + (entity.references?.length ?? 0),
-        () => [{ kind: "citations", children: [citations(m, entity)] }], true),
+        () => [{ kind: "citations", owner: entity.id, children: [citations(m, entity)] }], true),
       section(ui, "relations", t("Relations") + " · " + relations.length, () =>
         relations.map(r => row(text(r.relation, "muted"), action(r.otherLabel, () =>
           dispatch({ type: "open", value: r.otherId })))), true)));
@@ -62,10 +62,18 @@ export function queue(m, ui) {
   const { active, filtered, groups, label, picked } = m.comparison;
   const { state, dispatch } = m;
   const t = translate(m);
-  return block("stack", text(t("Candidates", "Candidats") + " · " + filtered.length, "heading"),
+  const page = m.dataset.queue;
+  const title = t("Candidates", "Candidats");
+  if (!page) return block("stack", text(title, "heading"),
+    text(t("Candidate queue unavailable", "Liste de candidats indisponible"), "status"));
+  const loaded = page.items.length;
+  return block("stack", text(title + " · " + page.total, "heading"),
+    loaded < page.total && text(t("Partial list · ", "Liste partielle · ") + loaded +
+      t(" of ", " sur ") + page.total, "status"),
     field(t("Filter candidates", "Filtrer les candidats"), state.reviewQuery,
       value => dispatch({ type: "reviewQuery", value })),
-    !filtered.length && text(t("No candidates available", "Aucun candidat disponible"), "status"),
+    page.total === 0 && text(t("No candidates available", "Aucun candidat disponible"), "status"),
+    loaded > 0 && !filtered.length && text(t("No matching candidates", "Aucun candidat correspondant"), "status"),
     filtered.length && action(t("Select visible", "Sélectionner les lignes visibles") + " · " + picked.length,
       () => dispatch({ type: "selectAll" }), picked.length === filtered.length),
     groups.map(([name, rows]) => section(ui, "review:" + name, name + " · " + rows.length, () =>

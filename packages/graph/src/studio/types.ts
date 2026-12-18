@@ -16,7 +16,13 @@ export interface Entity {
   [key: string]: unknown
 }
 export interface Edge { source: string; target: string; relation?: string; [key: string]: unknown }
-export interface Graph { nodes: Entity[]; edges?: Edge[]; links?: Edge[]; multigraph?: boolean }
+export interface Graph {
+  nodes: Entity[]
+  edges?: Edge[]
+  links?: Edge[]
+  multigraph?: boolean
+  stats?: { nodeCount?: number; edgeCount?: number; windowed?: boolean; windowLimit?: number }
+}
 export interface Candidate {
   rowId: string
   leftId: string
@@ -36,6 +42,8 @@ export interface StudioDataset {
   modelId?: string
   graph?: Graph
   scene?: Graph
+  /** Full corpus size, when known for a bounded scene. The window limit is not a total. */
+  corpusNodeCount?: number
   taxonomy?: Record<string, unknown>
   forests?: Record<string, unknown>
   profile?: {
@@ -46,6 +54,7 @@ export interface StudioDataset {
     typeOrder?: string[]
     rootOrder?: string[]
   }
+  /** Absent when unavailable. A partial page has fewer items than total. */
   queue?: { items: Candidate[]; total: number; stale?: boolean }
   search?: (query: string, signal: AbortSignal) => Promise<Answer>
 }

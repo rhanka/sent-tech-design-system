@@ -27,7 +27,7 @@ function project(m, ui, part) {
   const header = block("header", row(Object.entries(views).map(([id, label]) =>
     action(label, () => select(id), state.activeView === id))),
     block("mobile", action(leftLabel, () => drawer("left")), action(rightLabel, () => drawer("right"))));
-  const parts = { GraphViewer: main, StudioRail: left, GraphSettings: settings(m, ui), TimeScrub: timeScrub(m),
+  const parts = { GraphViewer: main, StudioRail: left, TimeScrub: timeScrub(m),
     StudioSearch: searchPanel(m), ReconciliationView: review && block("comparison", left, main, right),
     SelectionPanel: right, StudioInspector: right };
   return { left, main, right, header, part: parts[part], leftLabel, rightLabel, model: m, drawer: ui.drawer,

@@ -17,7 +17,7 @@ test("reject a moved release and changes in content, kind, path or size", () => 
   }
 });
 
-test("queue identity comes from the response and missing or invalid pages degrade to empty", () => {
+test("queue identity comes from the response and only a valid zero total means empty", () => {
   const row = { id: "r", candidate_id: "l", canonical_id: "c" };
   const q = { schema: "graphify_ontology_reconciliation_candidates_response_v1", items: [row], total: 1 };
   for (const prefix of ["graphify", "engram"]) {
@@ -26,9 +26,15 @@ test("queue identity comes from the response and missing or invalid pages degrad
     assert.equal(page.items[0].leftId, "l");
     assert.equal(page.items[0].rightId, "c");
   }
-  for (const bad of [null, {}, { ...q, schema: "other" }, { ...q, items: [{}] }, { ...q, total: 0 },
+  assert.deepEqual(decodeQueue({ ...q, items: [], total: 0 }), { items: [], total: 0, stale: false });
+  const partial = decodeQueue({ ...q, total: 31 });
+  assert.equal(partial.items.length, 1);
+  assert.equal(partial.total, 31);
+  assert.equal(decodeQueue(q, new Set(["l"])), undefined);
+  for (const bad of [undefined, null, "invalid", {}, { ...q, stale: 0 }, { ...q, total: 1.5 }, { ...q, offset: -1 }, { ...q, offset: 1 }, { ...q, limit: 0 }, { ...q, limit: "1" },
+    { ...q, items: [], total: 0, offset: 1 }, { ...q, schema: "other" }, { ...q, items: [{}] }, { ...q, total: 0 },
     { ...q, items: [row, row], total: 2 }, { ...q, items: [{ ...row, reasons: 1 }] }]) {
-    assert.deepEqual(decodeQueue(bad), { items: [], total: 0 });
+    assert.equal(decodeQueue(bad), undefined);
   }
 });
 

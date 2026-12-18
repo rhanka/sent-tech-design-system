@@ -3,7 +3,6 @@ export type * from "@sentropic/graph/studio";
 export const OntologyStudio = component("OntologyStudio");
 export const GraphViewer = component("GraphViewer");
 export const StudioRail = component("StudioRail");
-export const GraphSettings = component("GraphSettings");
 export const TimeScrub = component("TimeScrub");
 export const StudioSearch = component("StudioSearch");
 export const ReconciliationView = component("ReconciliationView");
