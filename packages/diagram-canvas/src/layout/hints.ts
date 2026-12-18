@@ -45,6 +45,10 @@ export interface LayoutGroup {
 }
 
 export interface LayoutHints {
+  /** Preserve authored ArchiMate comparisons at narrow widths. */
+  readonly keepStageColumns?: boolean;
+  /** Taller cards for dense, fixed-column ArchiMate comparisons. */
+  readonly archimateCardAspect?: "4:3";
   readonly ordering?: Readonly<Record<EntityRef, readonly EntityRef[]>>;
   /**
    * Declaration order of the root level (DC-2a §6.4) of a measured view:

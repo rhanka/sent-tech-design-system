@@ -490,8 +490,8 @@ describe("DiagramZone — expanded paints frame, header, rule, children", () => 
     }
   });
 
-  it("pins v1 card and zone fold toggle placement and size to 0.41.5 and isolates v1 from v2 headerInset overrides", () => {
-    // v1 expanded zone preserves 0.41.5 header right inset (containerPadding ?? 16) and toggle offsets.
+  it("accounts for asymmetric v1 header insets and isolates v1 from v2 headerInset overrides", () => {
+    // v1 expanded zone preserves 0.41.5 header right inset (containerPadding ?? 16).
     for (const anatomy of [undefined, "v1"] as const) {
       const { container, unmount } = render(DiagramZone, {
         props: {
@@ -511,7 +511,7 @@ describe("DiagramZone — expanded paints frame, header, rule, children", () => 
       expect(toggle.style.top).toBe(
         "calc(var(--st-component-diagramZone-toggleInset, 8px) - var(--st-component-diagramZone-headerInset, 16px) - var(--st-component-diagramZone-borderWidth, 1.5px))",
       );
-      expect(toggle.style.right).toBe(toggle.style.top);
+      expect(toggle.style.right).toBe("calc(var(--st-component-diagramZone-toggleInset, 8px) - 24px - var(--st-component-diagramZone-borderWidth, 1.5px))");
       expect(button.classList.contains("st-iconButton--sm")).toBe(true);
       unmount();
     }

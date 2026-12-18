@@ -42,7 +42,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { NO_OWN_CSS } from "../../scripts/build-styles.mjs";
-import { coverageFindings, parseStylesheet } from "../../scripts/styles-coverage.mjs";
+import { coverageFindings, exportedModules, parseStylesheet } from "../../scripts/styles-coverage.mjs";
 
 const PACKAGE_DIR = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const DIST = join(PACKAGE_DIR, "dist");
@@ -100,6 +100,48 @@ test("every component the package exports has its classes in dist/styles.css", (
       "or list them in its NO_OWN_CSS with the reason:\n  " +
       findings.ownClassGaps.join("\n  ")
   );
+});
+
+test("each exported component has a root rule in dist/styles.css, even when child selectors survive", () => {
+  const { modules } = JSON.parse(readFileSync(join(PACKAGE_DIR, "coverage-manifest.json"), "utf8"));
+  const exports = exportedModules(entry());
+  const { selectors } = parseStylesheet(stylesheet());
+  const rules = new Set(selectors);
+  // Most roots use .st-<lowerCamelCase>. Pin alternate spellings, shared
+  // field wrappers and the two baselines that style a more specific root.
+  const roots = {
+    Checkbox: [".st-choice"],
+    DatePicker: [".st-datepicker"],
+    EmptyState: [".st-empty-state"],
+    ErrorSummary: [".st-error-summary"],
+    FileUploader: [".st-field", ".st-fileUploader-field"],
+    FormGroup: [".st-form-group"],
+    GeoChart: [".st-geoMap"],
+    HLCChart: [".st-hlcChart"],
+    Icon: [':where(.st-icon[stroke="currentColor"])'],
+    Input: [".st-field", ".st-control"],
+    ListReportPage: [".st-lrp"],
+    LoadingState: [".st-loading"],
+    NavShell: [".st-navShell--rail"],
+    ObjectPage: [".st-op"],
+    OHLCChart: [".st-ohlcChart"],
+    Radio: [".st-choice"],
+    SideNav: [".st-sidenav"],
+    SkeletonText: [".st-skeleton"],
+    StackedBarChart: [".st-stackedBar"],
+    TimePicker: [".st-timepicker"]
+  };
+  const missing = [];
+  for (const { module: name } of modules) {
+    assert.ok(exports.has(name), `dist/index.js is missing ${name}`);
+    // ThemeProvider injects theme variables on a data attribute, with no root class.
+    if (name === "ThemeProvider" || name in NO_OWN_CSS) continue;
+    const expected = roots[name] ?? [`.st-${name[0].toLowerCase()}${name.slice(1)}`];
+    for (const selector of expected) {
+      if (!rules.has(selector)) missing.push(`${name}: ${selector}`);
+    }
+  }
+  assert.deepEqual(missing, []);
 });
 
 test("the structural selectors of the mounted components exist by name", () => {

@@ -58,7 +58,7 @@ export function syncUrlOutbound(deps: OutboundUrlSyncDeps): void {
     // Écriture seulement si différente : l'effet ne dépend pas de l'URL, et
     // `replaceState` ne modifie pas `page.url` : aucune boucle possible.
     if (newSearch !== window.location.search) {
-      deps.replaceState(window.location.pathname + newSearch, deps.pageState());
+      deps.replaceState(window.location.pathname + newSearch + window.location.hash, deps.pageState());
     }
   }
 

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:f6d69ee7a6df9044d27c3ece3ec8b6939ef89462aa43ed63c9fbef65c35ecaa2",
-  "entryDigest": "sha256:a567c8508a9dac78b3c6b587730eb8df3d6e193d2b57344316850866856a5647",
+  "digest": "sha256:46826ee1840f0aec287640d23298a32efc07c8d1a796ed13cae32ecfae770fd2",
+  "entryDigest": "sha256:61c8ddf33d312c333ae6ebcc3761e37130578d714bb54ad615aa165628c5a680",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -290,6 +290,10 @@
             "description": "Preserve the historical one-line allocation for this caption.",
             "type": "boolean"
           },
+          "preferAtomic": {
+            "description": "Scene measurement can try compact type before allocating the folded box.",
+            "type": "boolean"
+          },
           "proposed": {
             "description": "Neutral status prop: `true` draws the border dashed (owner criterion:\na proposed state is always dashed), independently of `tone` — the tint\nstays host-supplied legend meaning.",
             "type": "boolean"
@@ -328,7 +332,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramCardProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -605,6 +609,10 @@
           },
           "legacyFooterCaption": {
             "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
+          },
+          "preferAtomic": {
+            "description": "Scene measurement can try compact type before allocating the folded box.",
             "type": "boolean"
           },
           "proposed": {

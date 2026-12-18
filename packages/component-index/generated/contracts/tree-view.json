@@ -1,8 +1,8 @@
 {
   "componentId": "tree-view",
   "contractSource": "derived",
-  "digest": "sha256:30ab33a661dc60c2daaa86ca90ff9600c0347f28c41575563ac33af6a3870945",
-  "entryDigest": "sha256:419f8a92ddc1f65c031ca534a3d3ed73e42e12fcfc06ad9d3fa6896e3f232dbc",
+  "digest": "sha256:d1a2d2e268a50cb9193e4e402a0a0cd89fe4cb136cb938aeafb1efc5133ec407",
+  "entryDigest": "sha256:cfdff9f7482d84c56eab6714d7cf29f2287a331515fc78f1b14300a151f205b8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -328,7 +328,7 @@
         "declarationPath": "packages/components-svelte/dist/TreeView.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TreeViewProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],

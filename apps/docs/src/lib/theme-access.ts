@@ -69,11 +69,7 @@ export function themesForPicker<T extends { id: string }>(
   return state.demoMode ? [...catalog] : catalog.filter((theme) => !isPrivateTheme(theme.id));
 }
 
-/**
- * Un identifiant privé venu de l'extérieur (URL, localStorage) est-il
- * acceptable dans cet état ? Passé à `enforceThemePrivacy`, c'est ce qui rend
- * un `?theme=cossette` inerte hors mode révélé.
- */
+/** Autorise une sélection privée dans cet onglet, jamais depuis un lien. */
 export function allowsPrivateTheme(state: ThemeAccess): boolean {
   return state.demoMode;
 }

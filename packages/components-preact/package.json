@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-preact",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "Preact + Signals components for the Sentropic design system. JSX source of truth for the Preact and the emitted React builds.",
   "type": "module",
@@ -24,7 +24,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./styles.css": "./dist/styles.css"
+    "./styles.css": "./dist/styles.css",
+    "./ontology-studio": {
+      "types": "./dist/ontology-studio/index.d.ts",
+      "import": "./dist/ontology-studio/index.js"
+    }
   },
   "files": [
     "dist",
@@ -57,7 +61,13 @@
   },
   "peerDependencies": {
     "@preact/signals": "^2.11.4",
+    "@sentropic/graph": ">=0.5.0",
     "preact": "^10.29.8"
+  },
+  "peerDependenciesMeta": {
+    "@sentropic/graph": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@babel/core": "7.29.7",

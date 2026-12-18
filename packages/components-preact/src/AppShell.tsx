@@ -344,7 +344,8 @@ export function AppShell({
   if (variant === "site") {
     return (
       <div {...rest} className={classNames("st-appShell st-appShell--site", className)} data-st-app-shell-variant="site">
-        {topChrome ?? children}
+        {topChrome}
+        {main ?? children}
       </div>
     );
   }

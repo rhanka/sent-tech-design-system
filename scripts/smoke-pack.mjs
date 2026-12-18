@@ -252,6 +252,14 @@ const packages = [
     absentPatterns: ["\\.map$", "\\.srchash$", "\\.test\\."],
   },
   {
+    name: "@sentropic/design-system-citation-svelte",
+    requiredFiles: ["dist/index.js", "dist/index.d.ts", "TRANSPLANT.sha256",
+      ...["CitedSourceViewer", "bodies/MarkdownBody", "bodies/PdfBody"].flatMap(
+        file => [`dist/${file}.svelte`, `dist/${file}.svelte.d.ts`]),
+    ],
+    absentFiles: ["dist/pdfjs-ambient.d.ts"],
+  },
+  {
     name: citationCoreName,
     // DESIGN cited-viewer lot 01a: framework-neutral, zero runtime dependency.
     // TRANSPLANT.sha256 rides in the tarball on purpose - the register is the
@@ -298,7 +306,8 @@ const packages = [
     // of its two screens and their components, composed from the Svelte
     // baselines by scripts/build-styles.mjs; theme variables still come from
     // @sentropic/design-system-themes.
-    get requiredFiles() { return ["dist/index.js", "dist/index.d.ts", "dist/styles.css", ...preactComponentFiles()]; },
+    get requiredFiles() { return ["dist/index.js", "dist/index.d.ts", "dist/styles.css",
+      "dist/ontology-studio/index.js", "dist/ontology-studio/index.d.ts", ...preactComponentFiles()]; },
     absentPatterns: ["\\.srchash$"],
   },
   {
@@ -489,6 +498,9 @@ const deepVerify = {
   // CLEAN consumer, not a deep import, so its gate installs the tarball into a
   // project with no workspace in reach (below).
   [citationCoreName]: { closure: [], peers: [] },
+  "@sentropic/design-system-citation-svelte": {
+    closure: [citationCoreName], peers: [["svelte", rootManifest.devDependencies.svelte]],
+  },
   "@sentropic/design-system-elements": { closure: ["@sentropic/dataviz-core", "@sentropic/design-system-svelte"], peers: [] },
   "@sentropic/design-system-react": {
     closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens"],
@@ -498,8 +510,7 @@ const deepVerify = {
     ],
   },
   "@sentropic/design-system-preact": {
-    // Same closure as React: the component source compiles against the themes
-    // package (and its tokens), and both are packed from the local workspace.
+    // The strict consumer proves the main entry and types work without Studio's peer.
     closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens"],
     // The consumer app (cv) runs Preact + Signals, and both are declared as
     // peerDependencies of the package.

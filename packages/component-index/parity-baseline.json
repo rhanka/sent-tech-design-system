@@ -1347,6 +1347,12 @@
       "react": "missing",
       "vue": "match",
       "angular": "missing"
+    },
+    "login-screen": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "missing",
+      "angular": "missing"
     }
   },
   "gaps": [
@@ -1478,7 +1484,7 @@
         "vue": "missing",
         "angular": "missing"
       },
-      "reason": "Svelte-first site marketing primitive (owner decision 2026-11-06): value-exported only from @sentropic/design-system-svelte (lib/Hero.svelte); React/Vue/Angular ports are follow-up track items."
+      "reason": "Hero ships in Svelte and in @sentropic/design-system-preact from 0.2.0. The v1 index tracks Svelte, React, Vue and Angular. The latter three still lack a public Hero export."
     },
     {
       "componentId": "section",
@@ -1509,6 +1515,16 @@
         "angular": "missing"
       },
       "reason": "The decision timelines ship in Svelte and Vue."
+    },
+    {
+      "componentId": "login-screen",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "missing",
+        "angular": "missing"
+      },
+      "reason": "LoginScreen ships in Svelte and as a standalone custom element. Native React, Vue and Angular ports remain open."
     }
   ],
   "barrelOnly": {

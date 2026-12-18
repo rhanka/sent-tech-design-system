@@ -1,10 +1,10 @@
 {
   "commit": "73c9cef21",
-  "note": "Frozen desktop (1440 px) SVG SHA-256 digests from #445 (origin/main) for permanent ERD fixtures.",
+  "note": "Desktop 16:9 frames from #445 with link-matched ERD pills and the shared ghost fold control in the header.",
   "targetWidth": 1440,
   "digests": {
-    "erd-core-4": "877448110c0d909256cfd0b1ddc07bad3ce23cdcba281ca52b3e6f99515ae628",
-    "erd-hub-12": "d01d1ffecdb5cad2796f2e6418672a85852907a92b94e3cc4787876141e03f9d",
-    "engram:engram-spec@1": "1deee89008545a4a04ad1e5012c5d2e1c5d63a4d6dd8f6ff79ceb31ede784f87"
+    "erd-core-4": "6efadbbae1738c489398375d784d09c23a495d11736291a46a2cb2670476133a",
+    "erd-hub-12": "cdac6ae497ca26effdaa92fb6680fa23d4f03daa13e24dc025bbdb81eac1e465",
+    "engram:engram-spec@1": "3b652e792fcf39d50d028cb754ac86e58872bc87741ca64f51839b234285abb4"
   }
 }

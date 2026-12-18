@@ -1,0 +1,43 @@
+{
+  "repository": "rhanka/engram-examples",
+  "tag": "studio-bundle-v1",
+  "revision": "1324512273eaa6ad1e8c54b60217308cfe4f49ce",
+  "assets": [
+    {
+      "kind": "graph",
+      "path": "graph.json",
+      "size": 3927893,
+      "sha256": "eca012636d3db9c08da6376e22d61d1ccd0b610b4ccfdc297222b7fe0104dc9f"
+    },
+    {
+      "kind": "scene",
+      "path": "scene.json",
+      "size": 1409749,
+      "sha256": "edc1f0f5d714886d405543269dd8c93276246335260cf0a374987d62dba558b4"
+    },
+    {
+      "kind": "entities",
+      "path": "entities.json",
+      "size": 840465,
+      "sha256": "68ca4ecf8c6a5bf6fa8d3997efe1f8613479895c903f9faa69656b2eeec633c2"
+    },
+    {
+      "kind": "class-hierarchies",
+      "path": "class-hierarchies.json",
+      "size": 85696,
+      "sha256": "2b5b05b5f3f755c510e300ea5743e8211eff1e19a84e388ccaec9c5e4fa63ca8"
+    },
+    {
+      "kind": "reconciliation-candidates",
+      "path": "reconciliation-candidates.json",
+      "size": 334244,
+      "sha256": "1233b4a06ad79800a9c69f25400ea5151e26c4f36389a0bf218ea2d16f20f6f3"
+    },
+    {
+      "kind": "citations",
+      "path": "ontology/citations.json",
+      "size": 973110,
+      "sha256": "c6d5daf15809ac2974a5905a2bd6192b15c669ac48d3857456943f3fa11a653b"
+    }
+  ]
+}
