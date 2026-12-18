@@ -31,7 +31,7 @@ The release model follows Graphify: GitHub Actions verifies the repo, packs the 
 After #479 and #484 both merge, prepare the version bumps and exact dependency pins in a separate release PR. Publish in this order, waiting for each registry check before releasing dependants.
 
 1. Release a minor version of `@sentropic/diagram-core`. Allowing nested assessments changes the `archimate2` profile digest, so the published 0.21.0 cannot supply this profile.
-2. Release `@sentropic/diagram-canvas` 0.33.0 with an exact pin to the new Core.
+2. Release `@sentropic/diagram-canvas` with an exact pin to the new Core using the tag `diagram-canvas-v0.33.0`.
 3. Release `@sentropic/design-system-elements` 0.24.0 and a minor version of `@sentropic/diagram-codecs` with the updated diagram pins.
 4. Release `@sentropic/design-system-svelte` with an exact pin to Canvas 0.33.0.
 
