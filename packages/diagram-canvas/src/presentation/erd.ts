@@ -43,7 +43,10 @@ export const erdFlag = (p: SemanticPort, key: string): boolean => p.attributes[k
 export function erdFields(document: SemanticDocument, entity: string): SemanticPort[] {
   return Object.values(document.ports).filter(p => p.owner === entity).sort((a, b) => Number(erdText(a.attributes, 'ordinal')) - Number(erdText(b.attributes, 'ordinal')) || (a.id < b.id ? -1 : 1));
 }
-/** One grid width. Only uniform cards derive height from the width. */
+/**
+ * One grid width. Only uniform cards derive height from the width.
+ * Band sizing needs the plan's frameHeight. A single card measures its content first.
+ */
 export type ErdCardSizing = 'content' | 'uniform' | 'band';
 export const ERD_PHONE_FONT_SIZE = 14;
 export const ERD_CARD_GEOMETRY = {
@@ -67,10 +70,11 @@ export const erdCardHeight = (width: number): number => (width * 9) / 16;
 export function erdRowCapacity(width: number): number {
   return Math.max(0, Math.floor((erdCardHeight(width) - ERD_CARD_GEOMETRY.headerHeight - ERD_CARD_GEOMETRY.bottomInset) / ERD_CARD_GEOMETRY.rowHeight));
 }
-/** A count occupies the final row whenever the field list overflows. */
-export function erdCardDetailLevel(fieldCount: number, _keyCount: number, capacity: number, collapsed: boolean): ErdDetailLevel {
+/** An overflowing preview must fit every key and the final count together. */
+export function erdCardDetailLevel(fieldCount: number, keyCount: number, capacity: number, collapsed: boolean): ErdDetailLevel {
   if (collapsed || capacity < 1) return 'header';
-  return fieldCount <= capacity ? 'full' : 'partial';
+  if (fieldCount <= capacity) return 'full';
+  return keyCount < capacity ? 'partial' : 'header';
 }
 export type ErdRow = ErdRowContent & (
   | { readonly overflow: false; readonly field: SemanticPort }
@@ -288,6 +292,7 @@ export interface MeasureErdCardOptions {
   /** @deprecated Each mode now has a fixed size. */
   readonly minFontSize?: number;
   readonly scale?: number;
+  /** For band sizing pass the planned frameHeight to match the tallest card in the row. */
   readonly sizing?: ErdCardSizing;
   readonly phone?: boolean;
   /** Grid solver fallback when full content exceeds the readable height. */
@@ -413,7 +418,7 @@ const SIZE_FALLBACK: Readonly<Record<string, number>> = { fontSize: ERD_GEOMETRY
  */
 const tokenSize = (size: string): string => 'var(--st-component-diagramErd-' + size + ', ' + (SIZE_FALLBACK[size] ?? ERD_GEOMETRY.fontSize) + 'px)';
 const fontFamily = 'var(--st-component-diagramErd-fontFamily, var(--st-font-sans, Inter, system-ui, sans-serif))';
-/** Inset the centreline so the outer stroke edge coincides with the frame. */
+/** The outer edge meets the frame at the default 1.5-unit stroke. Theme overrides leave the inset fixed. */
 const strokeInset = ERD_GEOMETRY.strokeWidth / 2;
 /**
  * Entity card of DESIGN-r2 §4: a plain group with the frame the plan computed.
@@ -434,7 +439,7 @@ export function renderErdCardSvg(card: ErdCard, options: { live?: boolean } = {}
   const text = (value: string, x: number, y: number, size: string | number = 'fontSize', attributes = '') =>
     '<text x="' + x + '" y="' + y + '" font-size="' + (typeof size === 'number' ? size + 'px' : tokenSize(size)) + '"' + attributes + '>' + escapeErdXml(value) + '</text>';
   const surface = '<rect data-erd-card-surface="" width="' + card.width + '" height="' + card.height + '" rx="' + card.radius + '" fill="' + paper + '"/>';
-  const outline = '<rect data-erd-card-outline="" x="' + strokeInset + '" y="' + strokeInset + '" width="' + right + '" height="' + (card.height - t.strokeWidth) + '" fill="none" stroke="' + border + '" stroke-width="' + t.strokeWidth + '"/>';
+  const outline = '<rect data-erd-card-outline="" x="' + strokeInset + '" y="' + strokeInset + '" width="' + right + '" height="' + (card.height - t.strokeWidth) + '" fill="none" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
   const band = '<rect data-erd-header-band="" x="' + t.accentWidth + '" y="' + t.strokeWidth + '" width="' + width + '" height="' + (card.headerHeight - t.strokeWidth) + '" fill="' + subtle + '"/>';
   const rule = (y: number, attributes = '') =>
     '<path' + attributes + ' d="M' + t.accentWidth + ' ' + y + 'H' + right + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';

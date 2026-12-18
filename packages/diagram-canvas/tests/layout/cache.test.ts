@@ -64,6 +64,17 @@ describe("layout cache", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it("shares the default ERD content sizing and separates band and uniform geometry", () => {
+    const run = mockPipeline();
+    const cache = createLayoutCache();
+    const first = cache.layout(document, options);
+    expect(cache.layout(document, { ...options, erdCardSizing: "content" })).toBe(first);
+    const band = cache.layout(document, { ...options, erdCardSizing: "band" });
+    const uniform = cache.layout(document, { ...options, erdCardSizing: "uniform" });
+    expect(new Set([first, band, uniform]).size).toBe(3);
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+
   it("should share a state between omitted and explicit resolved row-pack defaults", () => {
     const run = mockPipeline();
     const cache = createLayoutCache();

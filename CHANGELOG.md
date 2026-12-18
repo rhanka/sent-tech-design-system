@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — Breaking ERD presentation change in Diagram Canvas
+
+The next breaking 0.x minor of `@sentropic/diagram-canvas` after `0.32.0` changes
+the `erd@1` default to content-fit cards. This owner-approved decision supersedes
+the Onto multirender R2 §12.2 output freeze for Canvas presentation only.
+The Diagram Core profile, validation, converters and registry digests stay unchanged.
+
+Card heights, field previews, phone text, routing and SVG snapshots change.
+The `uniform` option preserves 16∶9 frames only. Consumers must migrate the
+detail, row and card types and invalidate persisted layouts. See the
+[ERD migration note](packages/diagram-canvas/README.md#erd-migration-from-0320).
+The release PR must bump the package and dependent pins, and record Focus and
+Elements owners’ acceptance of their updated snapshots.
+
 ## Unreleased — Ontology Explorer M2
 
 `@sentropic/diagram-core` 0.21.0 adds the explorer and gap schemas, their SHA-256 digests, and the conversion and gap-joining functions used by Elements’ `./explorer-static` entry. Diagram Canvas and the docs app pin this version. Elements reads explorer data through the new `@sentropic/diagram-canvas/explorer-bridge` entry.

@@ -28,11 +28,14 @@ and field count, including repeated references on phone layouts. SVG
 exports draw the same inert plus or minus without an interactive role.
 
 Set `erdCardSizing` on the layout or `renderSceneSvg` input to choose ERD heights.
+This option is available through the Canvas API. The Svelte and Vue
+`DiagramSceneFigure` components use the default.
 The default `"content"` aligns card tops and keeps enough side slots for each
 entity's relationships. `"band"` matches each card to its tallest neighbour in
 the same grid row. `"uniform"` gives every card a 16∶9 frame. Each grid uses a
 single width. A card shows up to 17 rows. When space runs out, the last row
-counts hidden fields. The preview prioritizes keys, referenced fields, required
+counts hidden fields. If the complete key block and count cannot fit together,
+the card shows its header and field count. The preview prioritizes keys, referenced fields, required
 fields and typed fields. Repeated phone cards show a key preview. The full
 field names and types remain in the SVG title and the accessible table.
 
@@ -48,6 +51,42 @@ perpendicular interiors of straight segments qualify, after trimming heads
 and rounding corners. Jumps keep 24 world units from neighbouring runs,
 turns and shaft ends and 15 from borders. Labels and cutouts also exclude
 jumps. Routing, waypoints, label placement and hit testing stay unchanged.
+
+## ERD migration from 0.32.0
+
+The next breaking minor changes how Canvas renders existing `erd@1` documents.
+The owner approved content-fit cards for this profile, superseding Onto
+multirender R2 §12.2 for Canvas presentation. Keep the existing Diagram Core
+profile, documents and registry digests.
+
+- **Choose the frame policy.** Omit `erdCardSizing` for content-fit heights.
+  Use `"uniform"` for the old 16∶9 aspect ratio. The planner can still choose
+  different widths, columns and bands. For `"band"`, pass the planned
+  `frameHeight` to `measureErdCard`. Without it, the single card measures
+  its own content.
+- **Update rendering code.** Replace `keys` with `partial` in `ErdDetailLevel`,
+  `data-erd-detail` selectors and audit `detailLevels`. A partial card can
+  include plain fields. Handle `header` even on an expanded card if the keys
+  overflow. Check `!row.overflow` before reading `row.field`. When constructing
+  an `ErdCard`, remove `grow` and supply `description` and `typeFontSize`.
+- **Review text and phone layouts.** Field names and types use single-line
+  ellipsis at 18 units on grids and 14 on phones. The old `grow` option on
+  `fitErdFieldName` and `measureErdCard` selects phone typography. Prefer
+  `phone` on the latter. Phone stacks can grow as primary cards show more
+  fields. Repeats preview keys. The phone body floor requires scale ≥ 11/14.
+- **Check fit and routing.** Read `fit.erdCardSizing` and `fit.erdLimited`.
+  A height-limited preview emits a `card-overflow` warning. A grid that only
+  fits below the readable floor can still return `grid-relaxed` with
+  `solver.relaxedFloor` at scales down to 0.3. Check `audit.floors`.
+  Compacted channel sizes can fall between 8-unit steps. Grid detours now
+  include routes leaving the rectangle around both cards. Use
+  `audit.routing.bendDetours` for the previous metric and `excursionOnly`
+  for the additional routes.
+- **Refresh caches and snapshots.** Invalidate persisted layouts from the old
+  engine. Review SVGs even in `uniform` mode. Header alignment, inset outlines,
+  previews, routes and channel spacing all change the output bytes. The outline
+  follows the stroke width token, with geometry calculated for 1.5 units.
+  Focus and Elements owners should verify their snapshots before release.
 
 ## Publication
 

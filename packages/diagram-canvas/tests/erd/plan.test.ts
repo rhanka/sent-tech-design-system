@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { convertEngramErdScene, type EngramErdScene, type SemanticDocument } from '@sentropic/diagram-core';
+import { convertEngramErdScene, m3ProfileRegistry, shippedExecutorBindings, type EngramErdScene, type SemanticDocument } from '@sentropic/diagram-core';
+import { layoutErd } from '../../src/layout/erd.js';
 import { cardLineMeasurer } from '../../src/presentation/index.js';
 import { erdText } from '../../src/presentation/erd.js';
 import { ERD_PLAN_GEOMETRY, erdBands, erdRanking, erdRankingParent, erdSlotCapacity, planErdGeometry, type ErdRenderPlan } from '../../src/layout/erdPlan.js';
@@ -21,6 +22,20 @@ const plan = (document: SemanticDocument, width: number): ErdRenderPlan => {
 };
 const idOf = (document: SemanticDocument, name: string): string =>
   Object.values(document.entities).find(entity => erdText(entity.attributes, 'name') === name)!.id;
+
+// Ten ranks force ten bands regardless of the column count.
+const chain = (fieldCount: number) => convertEngramErdScene({
+  id: 'chain', container: 'schema',
+  classes: Array.from({ length: 10 }, (_, i) => ({
+    name: 'E' + i, fields: Array.from({ length: fieldCount }, (_, j) => ({
+      name: 'f' + j, type: 'text', pk: j === 0, fk: null, nullable: false,
+    })),
+  })),
+  relations: Array.from({ length: 9 }, (_, i) => ({
+    name: 'rel' + i, roleLabel: 'owns',
+    from: { class: 'E' + i, cardinality: '1' }, to: { class: 'E' + (i + 1), cardinality: '0..n' },
+  })),
+} as EngramErdScene).document;
 
 const CARDINALITIES = ['1', '0..1', '1..n', '0..n'] as const;
 type Cardinality = (typeof CARDINALITIES)[number];
@@ -135,6 +150,31 @@ describe('ERD render plan (L3, §§3, 6.1-6.3, 6.7)', () => {
     }
   });
 
+  it('retries a tall grid at the camera floor within the original work budget', () => {
+    const result = plan(chain(17), 1440);
+    expect(result.mode).toBe('grid-relaxed');
+    expect(result.solver.relaxedFloor).toBe(true);
+    expect(result.scale).toBeGreaterThanOrEqual(0.3);
+    expect(result.scale).toBeLessThan(ERD_PLAN_GEOMETRY.minScale);
+    expect(result.audit.floors.pill).toBe(false);
+    expect(result.audit.withinHeightBudget).toBe(true);
+    expect(result.routes).toHaveLength(9);
+    expect(result.solver.skeletonsEvaluated).toBeLessThanOrEqual(ERD_PLAN_GEOMETRY.maxSkeletons);
+    expect(result.solver.candidateEvaluations).toBeLessThanOrEqual(ERD_PLAN_GEOMETRY.maxCandidateEvaluations);
+  });
+
+  it('warns when the readable grid needs shorter previews after channel compaction', () => {
+    const document = chain(14);
+    const result = layoutErd(document, {
+      registry: m3ProfileRegistry, bindings: shippedExecutorBindings, targetWidth: 1440,
+      measureText: () => ({ width: 1, height: 1 }), measureLines: measure,
+    });
+    if (result.status !== 'laid-out') throw new Error(JSON.stringify(result.refusals));
+    expect(result.fit.erdLimited).toBe(true);
+    expect(result.fit.erdScale).toBeGreaterThanOrEqual(ERD_PLAN_GEOMETRY.minScale);
+    expect(result.warnings).toMatchObject([{ code: 'card-overflow', refs: expect.arrayContaining(Object.keys(document.entities)) }]);
+  });
+
   it('reserves enough side slots for a sparse hub with eleven incident ends', () => {
     const source = loadErdFixture('erd-hub-12');
     const sparse = convertEngramErdScene({ ...source, classes: source.classes.map(entity =>
@@ -149,6 +189,10 @@ describe('ERD render plan (L3, §§3, 6.1-6.3, 6.7)', () => {
   it('compacts each empty channel to two stubs and centres one used track with its pill', () => {
     const result = plan(hub, 1440);
     expect(result.audit.routing.crossings).toBeLessThanOrEqual(40);
+    const { detour, bendDetours, excursionOnly } = result.audit.routing;
+    expect(bendDetours).toBe(result.routes.filter(route => route.bends > 2).length);
+    expect(excursionOnly).toBeGreaterThan(0);
+    expect(detour).toBe(bendDetours + excursionOnly);
     expect(result.channels.block[1]).toBe(24 + 24 + 24);
     for (const [i, gap] of result.channels.block.entries()) {
       const start = Math.max(...result.cards.filter(c => c.band === i).map(c => c.frame.y + c.frame.height));

@@ -112,6 +112,27 @@ describe('ERD detail levels (L2)', () => {
     for (const row of rows) expect(svg).toContain('data-erd-field="' + row.field.id + '"');
   });
 
+  it.each([4, 5, 17])('keeps a %i-field composite key intact when the preview overflows', keys => {
+    const { document } = convertEngramErdScene({
+      id: 'composite', container: 'schema', relations: [],
+      classes: [{ name: 'Table', fields: Array.from({ length: keys + 2 }, (_, i) => ({
+        name: 'f' + i, type: 'text', pk: i < keys, fk: null, nullable: false,
+      })) }],
+    });
+    const entity = Object.values(document.entities)[0]!.id;
+    for (const options of [{ sizing: 'uniform' }, { limited: true }, ...(keys === 17 ? [{}] : [])] as const) {
+      const card = measureErdCard(document, entity, false, measure, 256, options);
+      expect(card).toMatchObject({ detail: 'header', hiddenFields: keys + 2, rows: [] });
+      const svg = renderErdCardSvg(card);
+      expect(svg).toContain('data-erd-field-count=""');
+      expect(svg).not.toContain('data-erd-key=');
+      expect(svg).not.toContain('data-erd-pk-rule');
+    }
+    expect(erdCardDetailLevel(keys, keys, keys, false)).toBe('full');
+    expect(erdCardDetailLevel(keys + 2, keys, keys + 1, false)).toBe('partial');
+    expect(erdCardDetailLevel(keys + 2, keys, 1, false)).toBe('header');
+  });
+
   it('selects referenced, then required, then typed plain fields and restores source order', () => {
     const { document } = convertEngramErdScene({
       id: 'priority', container: 'schema',
@@ -375,6 +396,7 @@ describe('ERD row typography and outline', () => {
       expect(svg).toContain('transform="translate(' + (width - 40) + ' 2)"');
       expect(svg).toContain('data-erd-card-body="">');
       expect(svg).toContain('data-erd-card-outline="" x="0.75" y="0.75" width="' + (width - 1.5) + '" height="86.5"');
+      expect(svg).toMatch(/data-erd-card-outline[^>]*stroke-width="var\(--st-component-diagramErd-strokeWidth, 1\.5\)"/);
       expect(svg.indexOf('data-erd-card-outline')).toBeGreaterThan(svg.lastIndexOf('data-erd-zebra'));
       expect(svg).toContain('data-erd-zebra="" x="8" y="60" width="' + (width - 9.5) + '"');
       expect(svg).toContain('M8 60H' + (width - 1.5));
