@@ -603,7 +603,7 @@ export function bendCount(points: readonly Vec2[]): number {
  * of equal estimated pair. The backing arrays are kept across requests with
  * a logical count (never cleared, no `pop()`): only `count` resets.
  */
-class LexHeap {
+export class LexHeap {
   private readonly bends: number[] = [];
   private readonly lens: number[] = [];
   private readonly states: number[] = [];

@@ -9,8 +9,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('non-ArchiMate desktop DOM byte identity (baseline 73c9cef21)', () => {
-  it('serialises both hosts byte-identically to the committed 73c9cef21 baselines', async () => {
+describe('non-ArchiMate desktop DOM byte identity (r7 links and unchanged 73c9cef21 empty hosts)', () => {
+  it('serialises both hosts byte-identically to the committed baselines', async () => {
     const serialized = await serializeNonArchimateHosts();
     expect(Object.keys(serialized).sort()).toEqual([
       'empty-numbered',

@@ -56,7 +56,7 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
 
   it("paints r7 connectors with linkStrokeWidth (not zone borderWidth) and edgeLabelSize in renderSceneSvg while preserving v1 1.5px polylines (REQ-R7-11 / REQ-R7-28)", () => {
     const v1Fixture = nestedZoneFixture({ outside: true });
-    const v1Rendered = renderSceneSvg({ ...v1Fixture, measureLines, collapsed: [] });
+    const v1Rendered = renderSceneSvg({ ...v1Fixture, legacyConnectors: true, measureLines, collapsed: [] });
     expect(v1Rendered.scene.r7Connectors).toBe(false);
     expect(v1Rendered.svg).toContain("<polyline data-scene-edge=");
     expect(v1Rendered.svg).toContain('stroke-width="1.5"');
@@ -64,7 +64,14 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
     expect(v1Rendered.svg).not.toContain('data-connector-mode="r7"');
 
     const fixture = r7NestedFixture();
-    const base = renderSceneSvg({ ...fixture, measureLines, collapsed: [] });
+    // The default fit now needs overview compensation. Compare the
+    // 18 and 24 world sizes at the same reading scale as well.
+    const overview = renderSceneSvg({ ...fixture, measureLines, collapsed: [] });
+    const zoom = Number(overview.svg.match(/data-display-scale="([\d.]+)"/)?.[1]);
+    expect(overview.scene.overviewEdgeLabelSize! * zoom).toBeGreaterThanOrEqual(8);
+    const reading = { ...fixture, measureLines, targetWidth: 2400, collapsed: [] };
+    const base = renderSceneSvg(reading, { windowHeight: 1600 });
+    expect(base.scene.overviewEdgeLabelSize).toBeUndefined();
     expect(base.scene.r7Connectors).toBe(true);
     expect(base.svg).toContain('data-connector-mode="r7"');
     expect(base.svg).toContain('stroke="var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))"');
@@ -88,11 +95,9 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
     expect(base.scene.labels.map((l) => l.box)).not.toEqual(baselineAt25.labels.map((l) => l.box));
 
     const thicker = renderSceneSvg({
-      ...fixture,
-      measureLines,
-      collapsed: [],
+      ...reading,
       metrics: { linkStrokeWidth: 4, edgeLabelSize: 24 },
-    });
+    }, { windowHeight: 1600 });
     expect(thicker.svg).toContain('stroke-width="4"');
     expect(thicker.svg).toContain('font-size="24"');
     // Overriding edgeLabelSize scales measured edge-label boxes proportionally without overflow.
@@ -213,14 +218,14 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
 
   it("keeps the full-size architecture SVG identical with the existing @2 pin (REQ-R7-28)", () => {
     const input = hCondInput("architecture", false);
-    const legacy = renderSceneSvg(input);
+    const unpinned = renderSceneSvg(input);
     const pinned = renderSceneSvg({
       ...input,
       view: { ...input.view, presentation: { ...input.view.presentation, diagram: { ...input.presentation, contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN } } },
       presentation: { ...input.presentation, contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN },
     });
-    expect(pinned.scene.r7Connectors).toBe(false);
-    expect(pinned.svg).toBe(legacy.svg);
+    expect(pinned.scene.r7Connectors).toBe(true);
+    expect(pinned.svg).toBe(unpinned.svg);
   });
 
   it("keeps all three compact flow badges fixed when a retained link is excluded by the view filter (REQ-R7-28)", () => {
@@ -419,6 +424,7 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
       categoryTokens: [],
     };
     const res = layoutScene({
+      legacyConnectors: true,
       document,
       view,
       registry: m3ProfileRegistry,

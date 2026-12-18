@@ -139,6 +139,11 @@ function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = fa
     throw new Error(`${label} includes unrelated Svelte components: ${outsideDossier.map(([id]) => id).join(", ")}`);
   }
   if (forbidLazyPainters) {
+    // This read-only kit never applies a presentation. Keep the catalogue's
+    // pinned adapter source out of the base while retaining it for editing.
+    if (renderedModules.some(([id]) => normalizePath(id).endsWith("/presentation-pinned-adapter.js"))) {
+      throw new Error("The dossier kit includes the unused presentation adapter source");
+    }
     const leakedPainters = renderedModules.filter(([id]) => lazyPainterModulePattern.test(id));
     if (leakedPainters.length > 0) {
       throw new Error(

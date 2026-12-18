@@ -531,7 +531,8 @@ function paintEdge(edge: SceneEdgeModel, tokens: Readonly<Record<string, string>
   })}/>`;
   const previous = points[points.length - 2];
   const showArrow = edge.markers === undefined && edge.directed !== true && edge.arrowhead !== "none";
-  const arrow = showArrow && previous !== undefined ? arrowPath(end, previous, ink) : "";
+  const arrow = showArrow && edge.head ? `<path${attrs({ d: edge.head.path, fill: ink })}/>`
+    : showArrow && previous !== undefined ? arrowPath(end, previous, ink) : "";
   return shaft + arrow;
 }
 
@@ -645,7 +646,8 @@ export function toOfficeSvg(scene: SceneModel, options: ToOfficeSvgOptions = {})
         height: label.box.height,
         rx: scene.r7Connectors ? label.box.height / 2 : undefined,
         fill: labelSurface,
-        stroke: labelBorder,
+        stroke: label.pill ? paint(label.pill.stroke, tokens) ?? labelBorder : labelBorder,
+        "stroke-width": label.pill?.width,
       })}/>` +
       label.lines
         .map(

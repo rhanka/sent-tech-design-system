@@ -5,7 +5,7 @@ import { shippedSceneBindings, shippedSceneRegistry, validateSceneDocument, type
 import { mountDossier } from "../src/element/dom/dossier-mount.js";
 import { FOCUS_PROCESS_TARGET_WIDTH, prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
 import { DossierDiagramError, readDossierScene, resolveDossierScene } from "../src/focus-diagrams/diagram-source.js";
-import { buildDossierViews, validateDossierViews } from "../src/focus-diagrams/dossier-views.js";
+import { buildDossierViews, prepareDossierDiagramFromViews, validateDossierViews } from "../src/focus-diagrams/dossier-views.js";
 import decision from "./fixtures/focus-artifact/decision-v1.json";
 
 const kit = { name: "test-kit", files: [{ path: "index.html", size: 10 }] };
@@ -202,6 +202,14 @@ describe("Focus process@1 lowering and validation bridge (L1d)", () => {
         },
       },
     };
+    // A single stale coordinate must fail even when the other state
+    // exactly matches the frozen kit.
+    const frozen = frozenViews.diagrams["diagram-flowchart"];
+    const altered = structuredClone(frozenGenericView);
+    altered.entityOccurrences["occurrence:e.s1"].geometry.x += 1;
+    expect(() => prepareDossierDiagramFromViews(makeFlowchartSection("diagram-flowchart", legacyFlow), {
+      ...frozen, views: { ...frozen.views, folded: altered },
+    })).toThrow(expect.objectContaining({ code: "diagram-views-invalid" }));
     const containerPrep = prepareDossierDiagram("diagram-container", "Container", containerScene as unknown as SceneDocument);
     expect(containerPrep.folded.svg).not.toContain("Child");
     expect(containerPrep.expanded.svg).toContain("Child");

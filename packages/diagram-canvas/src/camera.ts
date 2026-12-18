@@ -1,3 +1,5 @@
+import { isNarrowLayoutWidth } from "./layout/types.js";
+
 /**
  * DC-2a camera contract, the pure half (SPEC_EVOL_DC2A §5): maximum display
  * scale, fit on both axes against a 16:9 fit box, clamp and
@@ -53,6 +55,8 @@ export interface CameraFitInput {
   readonly viewWidth: number;
   /** Frame portrait cards by width and scroll taller scenes vertically. */
   readonly portrait?: boolean;
+  /** Preserve the architecture reading scale even inside a bounded phone window. */
+  readonly architecture?: boolean;
   /** Use the 9:16 portrait fit box aspect without forcing widthFit zoom (e.g. ERD phone stack). */
   readonly narrowFrame?: boolean;
   /** `window.innerHeight`, CSS px. */
@@ -148,7 +152,10 @@ export function resolveMinReadableScale(
 
 export function cameraFit(input: CameraFitInput): CameraFit {
   const maxZoom = Math.max(DEFAULT_MIN_READABLE_SCALE, input.maxDisplayScale ?? DEFAULT_MAX_DISPLAY_SCALE);
-  const readableFloor = resolveMinReadableScale(input.minReadableScale, maxZoom);
+  // A wide authored composition can be viewed on a phone. Preserve the
+  // authored aspect for fit and overview while enforcing the phone floor.
+  const phone = input.architecture && (input.portrait || isNarrowLayoutWidth(input.viewWidth));
+  const readableFloor = resolveMinReadableScale(phone ? Math.max(0.45, input.minReadableScale ?? 0) : input.minReadableScale, maxZoom);
   const hasExplicitHeight = input.viewHeight !== undefined && Number.isFinite(input.viewHeight) && input.viewHeight >= 0;
   const frame = hasExplicitHeight
     ? { width: input.viewWidth, height: input.viewHeight! }
@@ -163,7 +170,7 @@ export function cameraFit(input: CameraFitInput): CameraFit {
   }
   const widthFit = Math.min(Math.max(0, box.width - 2 * FIT_PAINT_INSET) / bounds.width, maxZoom);
   const zoomFit = Math.min(widthFit, Math.max(0, box.height - 2 * FIT_PAINT_INSET) / bounds.height);
-  const fitScale = input.portrait && !input.unconstrained && !input.fitToWindow ? widthFit : zoomFit;
+  const fitScale = input.portrait && !input.unconstrained && (phone || !input.fitToWindow) ? widthFit : zoomFit;
   // The applied zoom is quantised here, once, and downward: every consumer
   // (transform, camera state, painted-bounds read) gets this single value,
   // and the fit height below is the one of the drawing at that same zoom.
@@ -172,7 +179,7 @@ export function cameraFit(input: CameraFitInput): CameraFit {
   // readability floor so the whole scene fits without scrolling; keep a
   // strictly positive scale even if an extreme scene lands below one quantum
   // step. Default framing keeps the readability floor and scrolls oversized scenes.
-  const zoom = input.unconstrained === true || input.fitToWindow === true
+  const zoom = input.unconstrained === true || (input.fitToWindow === true && !phone)
     ? (applied > 0 ? applied : zoomFit > 0 ? zoomFit : readableFloor)
     : Math.max(readableFloor, applied);
   const fitHeight = hasExplicitHeight

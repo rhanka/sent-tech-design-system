@@ -240,7 +240,9 @@ const PRIVATE_ENTRY_2 = {
   }
 } as const;
 
-const PRIVATE_PACKAGED_CATALOG = {
+// Only private literals are frozen here. Readers that never resolve a
+// catalogue can drop this initializer and its pinned adapter source.
+const PRIVATE_PACKAGED_CATALOG = /* @__PURE__ */ deepFreezeValue({
   compatibilityAdapter: PRIVATE_ENTRY_2.ontology.compatibility.adapter,
   adapterBytes: PINNED_ADAPTER_BYTES,
   schemaPin: PRIVATE_ENTRY_2.ontology.artifactBinding.schemaPin,
@@ -257,8 +259,7 @@ const PRIVATE_PACKAGED_CATALOG = {
       "entryDigest": "a83e2c1d0ea9612d38a0b3ad1a0f0ae4e93e7f7a10fcee49ab57a6a06659da0a"
     }
   },
-} as const;
-deepFreezeValue(PRIVATE_PACKAGED_CATALOG);
+} as const);
 
 export function resolveGovernedCatalog(): typeof PRIVATE_PACKAGED_CATALOG {
   return PRIVATE_PACKAGED_CATALOG;

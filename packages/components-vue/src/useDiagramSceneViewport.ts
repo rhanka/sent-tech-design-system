@@ -1,5 +1,5 @@
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch, type Ref } from 'vue';
-import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, isArchimateDocument, isArchimateNode, NARROW_FIT_ASPECT, isNarrowLayoutWidth, isR7ConnectorPresentation, resolveMinReadableScale, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
+import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, isArchimateDocument, isArchimateNode, NARROW_FIT_ASPECT, isNarrowLayoutWidth, architectureLinks, isR7ConnectorPresentation, resolveMinReadableScale, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
 import { sceneCardMeasure, cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, type CardLineMeasure } from './diagramCardModel.js';
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel, type SceneNodeModel } from './diagramSceneModel.js';
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from './diagramRenderedBounds.js';
@@ -39,7 +39,7 @@ export function useDiagramSceneViewport(
     const frameEl = shallowRef<HTMLElement>();
     const viewportEl = shallowRef<HTMLElement>();
     const frameWidth = shallowRef<number>();
-    // Responsive card packing leaves authored compositions on their nominal layout.
+    const architecture = computed(() => architectureLinks(props.document, props.view, props.hints, props.presentation));
     const layoutWidth = computed(() => props.targetWidth ?? (props.hints?.composition === undefined
         && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value, props.document.profileRefs) ? frameWidth.value : undefined));
     const portrait = computed(() => getPortrait?.() === true);
@@ -119,12 +119,13 @@ export function useDiagramSceneViewport(
           probe.remove();
         }
     }
-    const r7Mode = computed(() => isR7ConnectorPresentation(props.presentation, props.view, props.document));
+    const r7Mode = computed(() => architecture.value || isR7ConnectorPresentation(props.presentation, props.view, props.document));
     function readCameraTokens() {
         const style = frameEl.value === undefined ? undefined : getComputedStyle(frameEl.value);
         const values: Record<string, number> = {};
-        const baseKeys = ["gapMin","gapMinBlock","gapBase","gapBaseBlock","trackSpacing","trackSpacingBlock","labelBand","gapMax","bundleLabelMaxWidth","containerPadding"];
+        const baseKeys = ["gapMin","gapMinBlock","gapBase","gapBaseBlock","trackSpacing","trackSpacingBlock","labelBand","gapMax","bundleLabelMaxWidth"];
         const r7Keys = ["zoneGutter","routeSpacing","routeBorderClearance","edgeCornerRadius","linkStrokeWidth","linkRelatedStrokeWidth","linkEmphasisStrokeWidth"];
+        (r7Mode.value ? r7Keys : baseKeys).push("containerPadding");
         for (const key of baseKeys) {
           const value = parseFloat(token("--st-component-diagramScene-" + key, style) ?? "");
           if (Number.isFinite(value)) values[key] = value;
@@ -225,6 +226,7 @@ export function useDiagramSceneViewport(
     const sceneFitInput = computed(() => ({
         viewWidth: frameWidth.value ?? props.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
         windowHeight: windowHeight.value ?? Number.POSITIVE_INFINITY,
+        architecture: architecture.value,
         ...(portrait.value ? { portrait: true } : narrowLayout.value ? { narrowFrame: true } : {}),
         ...(fullscreenViewHeight.value === undefined ? {} : { viewHeight: fullscreenViewHeight.value }),
         ...(viewAll.value ? { unconstrained: true } : {}),
@@ -517,7 +519,7 @@ export function useDiagramSceneViewport(
         return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
     });
     const viewportStyle = computed(() => `height:${viewportHeight.value}px;${fullscreen.value ? '' : props.fitToWindow ? 'max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;' : ownsFrameHeight.value ? '' : `aspect-ratio:${narrowLayout.value ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.value.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.value.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom.value};--st-diagram-label-line-height:${edgeLabelLineHeight.value}px${metricPaintVars.value}${overviewLabelPaintVars.value}`);
-    return { figureEl, controlsEl, frameEl, viewportEl, measureForCard, measureForNode, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, portrait, narrowLayout, portraitScale,
+    return { figureEl, controlsEl, frameEl, viewportEl, measureForCard, measureForNode, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, architecture, portrait, narrowLayout, portraitScale,
         fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
         viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
         setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, exitFullscreen, onFigureKeydown, getCamera };

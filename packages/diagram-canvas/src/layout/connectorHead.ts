@@ -147,6 +147,9 @@ export function resolveConnectorHead(input: {
   readonly cornerRadius: number;
   readonly clearanceZoom: number;
   readonly neighborSpacing?: number;
+  /** Architecture uses the same world transform for the shaft and triangle.
+   * Reserve the approach in the router. Never resize a head to hide a short run. */
+  readonly worldStroke?: number;
 }): SceneEdgeHead | undefined {
   const arrival = extractEdgeArrivalSegment("edge", input.points, input.cornerRadius);
   if (arrival === undefined) return undefined;
@@ -162,9 +165,11 @@ export function resolveConnectorHead(input: {
   const maxWidthWorld = Number.isFinite(neighbor) ? Math.max(6, neighbor - 2) : Infinity;
 
   const scale = Math.min(1, maxLengthWorld / rawLengthWorld, maxWidthWorld / rawWidthWorld);
-  const lengthWorld = clean(Math.min(rawLengthWorld * scale, arrival.lastRunLen));
-  const widthWorld = clean(rawWidthWorld * scale);
-  const pullbackWorld = clean(
+  const nominal = CONNECTOR_HEAD_SPECS.default;
+  const ratio = input.worldStroke === undefined ? undefined : input.worldStroke / nominal.strokeCss;
+  const lengthWorld = clean(ratio === undefined ? Math.min(rawLengthWorld * scale, arrival.lastRunLen) : nominal.lengthCss * ratio);
+  const widthWorld = clean(ratio === undefined ? rawWidthWorld * scale : nominal.widthCss * ratio);
+  const pullbackWorld = clean(ratio !== undefined ? nominal.pullbackCss * ratio :
     Math.max(0, Math.min(rawPullbackWorld * scale, lengthWorld - 1.5 / safeZoom, straightRoom)),
   );
 

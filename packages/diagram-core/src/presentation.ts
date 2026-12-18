@@ -292,9 +292,8 @@ deepFreezeValue(PRIVATE_RECORD);
 export const DIAGRAM_PRESENTATION_RECORD = frozenCopy(PRIVATE_RECORD);
 
 /** Qualified executor/adapter refs from Engram catalog entry 2. */
-export const DIAGRAM_PRESENTATION_COMPATIBILITY = frozenCopy(
-  resolveGovernedCatalog().entry.ontology.compatibility,
-);
+export const DIAGRAM_PRESENTATION_COMPATIBILITY = /* @__PURE__ */ (() =>
+  frozenCopy(resolveGovernedCatalog().entry.ontology.compatibility))();
 
 /**
  * Resolved contract catalog entry used by application authentication.
@@ -308,16 +307,14 @@ export interface PresentationContractCatalog {
   readonly schemaPin: PresentationPin;
 }
 
-const PRIVATE_PACKAGED_CATALOG_SNAPSHOT: PresentationContractCatalog = {
-  compatibilityAdapter: resolveGovernedCatalog().compatibilityAdapter,
-  adapterBytes: resolveGovernedCatalog().adapterBytes,
-  schemaPin: { ...resolveGovernedCatalog().schemaPin },
-};
-deepFreezeValue(PRIVATE_PACKAGED_CATALOG_SNAPSHOT);
+// Keep catalogue reads inside the initializer so read-only consumers can
+// tree-shake the snapshot without dropping validation in the apply path.
+function packagedCatalogSnapshot(): PresentationContractCatalog {
+  const { compatibilityAdapter, adapterBytes, schemaPin } = resolveGovernedCatalog();
+  return frozenCopy({ compatibilityAdapter, adapterBytes, schemaPin });
+}
 
-export const DIAGRAM_PRESENTATION_PACKAGED_CATALOG: PresentationContractCatalog = frozenCopy(
-  PRIVATE_PACKAGED_CATALOG_SNAPSHOT,
-);
+export const DIAGRAM_PRESENTATION_PACKAGED_CATALOG = /* @__PURE__ */ packagedCatalogSnapshot();
 
 /** Parse an exact pinned adapter reference `id@version#sha256=<digest>`. */
 export function parsePinnedAdapterReference(ref: string): PresentationPin | undefined {
