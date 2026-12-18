@@ -3,8 +3,9 @@ import { getProfilePainter } from './profilePainters.js';
 /** Standalone server-side SVG, consuming exactly the scene model used by the framework hosts. */
 import { diagramToneCssDefaults } from './categoryTone.js';
 import {
-  connectorStrokeWidth,
-  LINK_EMPHASIS_STROKE,
+  sceneConnectorPaint,
+  sceneStrokeMetrics,
+  EDGE_STROKE,
   LINK_EMPHASIS_STROKE_FALLBACK,
   LINK_STROKE,
   LINK_STROKE_FALLBACK,
@@ -23,6 +24,7 @@ import {
   LINK_LEGEND_CORNER_RADIUS,
   linkLegendSwatchGeometry,
   resolveSceneAtPaintZoom,
+  sceneBridges,
   sceneConnectorMask,
   sceneFit,
   sceneNodesOnPlane,
@@ -31,7 +33,7 @@ import {
 } from './diagramSceneModel.js';
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
-import { renderCardSvg } from './renderCardSvg.js';
+import { renderCardSvg, toggleStyle } from './renderCardSvg.js';
 import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument, isArchimateNode, withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
@@ -88,8 +90,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   const worldStrokes=scene.r7Connectors&&!isProcess;
   const cornerRadius=input.metrics?.edgeCornerRadius??DEFAULT_EDGE_CORNER_RADIUS;
   const linkStrokeWidth=input.metrics?.linkStrokeWidth??(isProcess?2.5:DEFAULT_LINK_STROKE_WIDTH);
-  const processMetrics=isProcess&&input.metrics?.linkStrokeWidth===undefined?{...input.metrics,linkStrokeWidth:2.5,linkRelatedStrokeWidth:2.5,linkEmphasisStrokeWidth:2.5}:input.metrics;
-  const restingInk=isProcess?'var(--st-component-diagramScene-edgeStroke, #64748b)':LINK_STROKE;
+  const strokeMetrics=sceneStrokeMetrics(isProcess,input.metrics);
+  const restingInk=isProcess?EDGE_STROKE:LINK_STROKE;
   const edgeLabelSize=scene.overviewEdgeLabelSize??(scene.r7Connectors ? input.metrics?.edgeLabelSize : undefined)??(isProcess ? 12 : DEFAULT_EDGE_LABEL_SIZE);
   const markerIds=connectorMarkerIds('scene-arrow');
   const extraMarkers=extraConnectorMarkers(scene.edges,markerIds);
@@ -98,24 +100,23 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     return `<marker id="${escape(marker.id)}" data-arrowhead-kind="${escape(marker.kind)}" data-arrowhead-emphasis="${escape(marker.emphasis)}" viewBox="${marker.viewBox}" refX="${marker.refX}" refY="${marker.refY}" markerUnits="${marker.markerUnits}" markerWidth="${marker.markerWidth}" markerHeight="${marker.markerHeight}" orient="${marker.orient}"><path d="${marker.path}" fill="${escape(marker.fill)}"${strokeAttrs}/></marker>`;
   }).join('');
   const hasArchimateEdges=scene.edges.some(edge=>edge.archimate!==undefined);
-  const archimateShafts=hasArchimateEdges?getProfilePainter('archimate').archimateEdgeFragments(scene.edges,{radius:cornerRadius,ink:restingInk}):new Map<string,string>();
+  const bridges=architecture||hasArchimateEdges?sceneBridges(scene,input.linkBridges,cornerRadius):undefined;
+  const archimateShafts=hasArchimateEdges?getProfilePainter('archimate').archimateEdgeFragments(scene.edges,{radius:cornerRadius,ink:restingInk,bridges:bridges?.options}):new Map<string,string>();
   const edges=scene.edges.map(edge=>{
     const archimateEdge=archimateShafts.get(edge.occurrence);
     if(archimateEdge!==undefined)return archimateEdge;
+    const {stroke,width:strokeWidth,nonScaling}=sceneConnectorPaint(edge,isProcess,strokeMetrics);
     if(!edge.r7){
       const markerAttr=edge.markers===undefined?' marker-end="url(#scene-arrow)"':'';
-      return `<polyline data-scene-edge="${escape(edge.occurrence)}" points="${edge.points.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="var(--st-component-diagramScene-edgeStroke, #64748b)" stroke-width="1.5" stroke-linejoin="round"${markerAttr}/>${edge.markers??''}`;
+      return `<polyline data-scene-edge="${escape(edge.occurrence)}" points="${edge.points.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round"${markerAttr}/>${edge.markers??''}`;
     }
-    const emphasized=edge.emphasis==='emphasis';
-    const stroke=emphasized?LINK_EMPHASIS_STROKE:restingInk;
-    const strokeWidth=connectorStrokeWidth(edge,processMetrics);
     const dash=connectorDashArray(edge.strokeStyle);
     const markerRef=edge.head===undefined?connectorMarkerRef(edge,markerIds):undefined;
     const endTrim=edge.head?.pullbackWorld??0;
     const attrs=[
       `data-scene-edge="${escape(edge.occurrence)}"`,
       'data-connector-mode="r7"',
-      `d="${connectorPath(edge.points,cornerRadius,endTrim)}"`,
+      `d="${bridges?.paths.get(edge.occurrence)??connectorPath(edge.points,cornerRadius,endTrim)}"`,
       ...(edge.head===undefined?[]:[`data-edge-tip="${edge.head.tip.x},${edge.head.tip.y}"`,`data-edge-pullback="${edge.head.pullbackWorld}"`]),
       ...(edge.strokeStyle===undefined?[]:[`data-edge-stroke="${escape(edge.strokeStyle)}"`]),
       ...(edge.arrowhead===undefined?[]:[`data-edge-arrowhead="${escape(edge.arrowhead)}"`]),
@@ -123,7 +124,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
       'fill="none"',
       `stroke="${stroke}"`,
       `stroke-width="${strokeWidth}"`,
-      ...(worldStrokes?[]:['vector-effect="non-scaling-stroke"']),
+      ...(nonScaling?['vector-effect="non-scaling-stroke"']:[]),
       'stroke-linejoin="round"',
       ...(dash===undefined?[]:[`stroke-dasharray="${dash}"`,`style="${connectorDashPaint(edge.strokeStyle)}"`]),
       ...(markerRef===undefined?[]:[`marker-end="${markerRef}"`]),
@@ -184,7 +185,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
       return authoredLegendAttr?`<text data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`:`<text x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`;
     }
     const toneOverrides={...(result.fit.narrowCards && !architecture ? { completeText: true } : {}),...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
-    const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:true},{measure}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,height:node.rect.height},measure);
+    const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:true},{measure,sceneStyles:true}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,height:node.rect.height},measure);
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
     const cl=node.combinedLegend;
     const combinedSvg=cl===undefined?'':`<g transform="translate(0 ${cl.topOffset-cl.rowGap})"><path d="M${cl.padding} 0.5H${node.rect.width-cl.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/><g transform="translate(0 ${cl.rowGap})">${drawLegendRowsSvg(cl.entries,cl.entityMarks,{padding:cl.padding,swatchWidth:cl.swatchWidth,swatchHeight:cl.swatchHeight,swatchGap:cl.swatchGap,fontSize:cl.fontSize})}</g></g>`;
@@ -204,14 +205,19 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   const boxes=sceneNodesOnPlane(scene.nodes,'box').map(drawNode).join('');
   const labels=scene.labels.map(label=>{
     const b=label.box;
+    const surface=label.pill?.surface ?? "var(--st-component-diagramScene-labelSurface, #ffffff)";
+    const ink=label.pill?.text ?? "var(--st-component-diagramScene-labelText, #172033)";
+    const border=label.pill === undefined
+      ? 'stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"'
+      : `stroke="${label.pill.stroke}" stroke-width="${label.pill.width}"${label.pill.nonScaling?' vector-effect="non-scaling-stroke"':''}`;
     // DESIGN-r2 §8.1: an ERD pill is planned, not measured here: 12-unit text on a 16-unit
     // line, 4-unit vertical padding, corner radius half the height, no leader.
     if(label.erdPill===true){
       const lines=label.lines.map((line,i)=>`<text x="${b.width/2}" y="${4+16*i+11.5}" text-anchor="middle">${escape(line)}</text>`).join('');
-      return `<g data-scene-label="${escape(label.occurrence)}" data-erd-pill="" transform="translate(${b.x} ${b.y})" font-size="12" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}" rx="${b.height/2}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${lines}</g>`;
+      return `<g data-scene-label="${escape(label.occurrence)}" data-erd-pill="" transform="translate(${b.x} ${b.y})" font-size="12" fill="${ink}"><rect width="${b.width}" height="${b.height}" rx="${b.height/2}" fill="${surface}" ${border}/>${lines}</g>`;
     }
     const labelLineHeight=Math.round(22*(edgeLabelSize/DEFAULT_EDGE_LABEL_SIZE));
-    const firstBaseline=Math.round(edgeLabelSize + (label.pill ? 2 * edgeLabelSize / DEFAULT_EDGE_LABEL_SIZE : 0));
+    const firstBaseline=Math.round(edgeLabelSize + (architecture && label.pill ? 2 * edgeLabelSize / DEFAULT_EDGE_LABEL_SIZE : 0));
     let text='';
     if(label.bundle){
       text=`<text x="${b.width/2}" y="${labelLineHeight}" text-anchor="middle">${escape(label.bundle.header)}</text>`;
@@ -223,15 +229,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     const leader=label.leader===undefined?'':(scene.r7Connectors&&!label.erd
       ?`<path data-scene-leader="${escape(label.occurrence)}" data-connector-mode="r7" d="${connectorPath(label.leader,cornerRadius)}" fill="none" stroke="${restingInk}" stroke-width="${linkStrokeWidth}"${worldStrokes?'':' vector-effect="non-scaling-stroke"'} stroke-linejoin="round"/>`
       :`<polyline points="${label.leader.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="var(--st-component-diagramScene-edgeStroke, #64748b)"/>`);
-    // RC5 (pill half): an ERD role label is an r7 pill like every other
-    // relationship label — one line box, half-height corner radius — instead of
-    // a bare rectangle that reads as a second card.
-    const isPill = (isProcess || scene.r7Connectors || label.erd === true) && !label.bundle;
-    const border = label.pill === undefined
-      ? 'stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"'
-      : `stroke="${label.pill.stroke}" stroke-width="${label.pill.width}"`;
-    const pillRx = isPill ? ` rx="${label.pill && label.lines.length > 1 ? 10 : b.height / 2}"` : "";
-    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}"${pillRx} fill="var(--st-component-diagramScene-labelSurface, #ffffff)" ${border}/>${text}</g>`;
+    const pillRx = label.pill ? ` rx="${architecture && label.lines.length > 1 ? 10 : b.height / 2}"` : "";
+    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="${ink}"><rect width="${b.width}" height="${b.height}"${pillRx} fill="${surface}" ${border}/>${text}</g>`;
   }).join('');
   const defaultMarker=scene.r7Connectors
     ?`<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${restingInk}"/></marker>`
@@ -269,8 +268,9 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   // paint tokens: every other family keeps its exact bytes, and the committed
   // references in tests/layout/__references__ prove it.
   const erdPaint=scene.nodes.some(node=>node.kind==="erd");
-  const erdStyleTokens="--st-semantic-surface-default:#ffffff;--st-component-diagramErd-fontFamily:var(--st-font-sans,Inter,system-ui,sans-serif);--st-component-diagramErd-fontSize:18px;--st-component-diagramErd-titleFontSize:24px;--st-component-diagramErd-lineHeight:24px;--st-component-diagramErd-strokeWidth:1.5px";
+  const erdStyleTokens="--st-semantic-surface-default:#ffffff;--st-semantic-border-interactive:currentColor;--st-component-diagramErd-fontFamily:var(--st-font-sans,Inter,system-ui,sans-serif);--st-component-diagramErd-fontSize:18px;--st-component-diagramErd-titleFontSize:24px;--st-component-diagramErd-lineHeight:24px;--st-component-diagramErd-strokeWidth:1.5px";
   const paint=westShift>0?`<g transform="translate(${westShift} 0)">${paintInner}</g>`:paintInner;
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${box.y-2} ${box.width+4} ${box.height+4}" width="${(box.width+4)*fit.zoom}" height="${(box.height+4)*fit.zoom}" data-viewport-width="${viewportWidth}" data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>${scene.r7Connectors ? `@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}</style><defs>${defaultMarker}${extraMarkerDefs}${maskDef}</defs>${paint}</svg>`;
+  const toggleCss=scene.nodes.some(node=>node.kind==='zone'||node.kind==='erd')?`svg[data-display-scale="${fit.zoom}"]{--st-diagram-fit:${fit.zoom}}${toggleStyle}`:'';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${box.y-2} ${box.width+4} ${box.height+4}" width="${(box.width+4)*fit.zoom}" height="${(box.height+4)*fit.zoom}" data-viewport-width="${viewportWidth}" data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>${scene.r7Connectors ? `@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}${toggleCss}</style><defs>${defaultMarker}${extraMarkerDefs}${maskDef}</defs>${paint}</svg>`;
   return {svg,result,scene};
 }

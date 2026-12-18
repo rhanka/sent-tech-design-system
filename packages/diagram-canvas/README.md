@@ -11,6 +11,35 @@ primitives of §7; the layout engine (SPEC_EVOL_DS_JSON_RENDER_STANDARD §10.5,
 L8) was added after it. What it deliberately leaves out is listed
 under *What is not covered yet*, with the lot that owns each item.
 
+## Folds and link bridges
+
+In an R7 architecture scene, a collapsed container uses the atomic card and
+keeps its + control. Authored slots take precedence. A missing kicker uses
+the entity type. If no description or subtitle is available, the card previews
+up to two direct child titles. The default footer counts the direct children.
+Set `labels.memberCount` in either host or `memberCount` on the SVG input
+to localize the count, for example `{ one: "{n} élément", other: "{n} éléments" }`.
+An authored footer wins. Long text wraps before the card grows. The explicit
+legacy layout keeps its old slots.
+
+R7, ArchiMate and ERD use the same ghost IconButton in each live host.
+An ArchiMate frame folds into a card. An ERD entity folds to its header
+and field count, including repeated references on phone layouts. SVG
+exports draw the same inert plus or minus without an interactive role.
+
+Set `linkBridges` on the input to `renderSceneSvg` or the live
+`DiagramSceneFigure` in Svelte or Vue. It applies to R7 architecture links
+and ArchiMate 2 relations. The default `"off"` preserves the plain paths.
+`"on"` draws every eligible jump. `"auto"` switches on at **three eligible
+crossings** in the current drawing, so an isolated crossing stays plain.
+
+The horizontal shaft rises over the vertical one in an 8-unit semicircle.
+A gap in the vertical stroke clears the crest on any background. Only
+perpendicular interiors of straight segments qualify, after trimming heads
+and rounding corners. Jumps keep 24 world units from neighbouring runs,
+turns and shaft ends and 15 from borders. Labels and cutouts also exclude
+jumps. Routing, waypoints, label placement and hit testing stay unchanged.
+
 ## Publication
 
 The manifest is publishable since DC-2a (SPEC_EVOL_DC2A Appendix D, BF-5): no

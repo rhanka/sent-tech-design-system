@@ -122,7 +122,7 @@ const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentComposer|CommentP
 const glyphClosure = /[\\/]components-svelte[\\/]dist[\\/]lucide[\\/][^\\/]+\.svelte$/;
 const inReviewClosure = (id) =>
   reviewClosure.test(id) || glyphClosure.test(id) || id.includes("dossier-review.svelte");
-const diagramClosure = /[\\/](?:DiagramSceneFigure|DiagramCard|DiagramCardHeader|DiagramZone|DiagramZoneHeader|Select)\.svelte$/;
+const diagramClosure = /[\\/](?:DiagramSceneFigure|DiagramCard|DiagramCardHeader|DiagramFoldToggle|DiagramZone|DiagramZoneHeader|Select)\.svelte$/;
 
 const lazyPainterModulePattern =
   /[\\/]diagram-canvas[\\/]dist[\\/](?:(?:presentation[\\/](?:archimate-sparx|archimate-symbols|archimate-fragment|archimate|erd|process|sequence|lifecycle))|(?:layout[\\/](?:erd|erdPlan|erdRoute|process|processWrap|sequence|lifecycle)))\.js$/;
@@ -194,6 +194,7 @@ const bridgeModules = new Map([
   [normalizePath(join(diagramCanvasDistDir, "layout", "archimateText.js")), "archimateText"],
   [normalizePath(join(diagramCanvasDistDir, "layout", "archimateGeometry.js")), "archimateGeometry"],
   [normalizePath(join(diagramCanvasDistDir, "presentation", "diagramCardModel.js")), "diagramCardModel"],
+  [normalizePath(join(diagramCanvasDistDir, "presentation", "foldToggle.js")), "foldToggle"],
   [normalizePath(join(diagramCanvasDistDir, "geometry.js")), "geometry"],
   [normalizePath(join(diagramCanvasDistDir, "layout", "labels.js")), "labels"],
   [normalizePath(join(diagramCanvasDistDir, "layout", "measure.js")), "measure"],

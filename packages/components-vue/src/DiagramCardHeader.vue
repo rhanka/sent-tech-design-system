@@ -3,7 +3,7 @@
 defineOptions({ name: 'DiagramCardHeader' });
 import { computed } from 'vue';
 import { getDiagramGlyph } from './diagram-icons/registry.js';
-import DiagramControlGlyph from "./DiagramControlGlyph.vue";
+import DiagramFoldToggle from "./DiagramFoldToggle.vue";
 import type { DiagramGlyphPaths, LaidOutLine } from "./diagramCardModel.js";
 /**
  * Internal shared header row (DC-D1): icon box, kicker over title, toggle
@@ -72,21 +72,15 @@ const toggleOffsetExpr = computed(() =>
   </template>
   <div class="st-diagramCardHeader-text" :style="`width:${headerTextWidth}px`">
     <template v-for="(line, kickerIndex) in kicker" :key="kickerIndex">
-      <span class="st-diagramCard-kicker" :style="`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
+      <span class="st-diagramCard-kicker" :style="`${line.size === 22 ? '' : `font-size:${line.size}px;`}line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
     </template>
     <template v-for="(line, titleIndex) in title" :key="titleIndex">
-      <span class="st-diagramCard-title" :style="`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
+      <span class="st-diagramCard-title" :style="`${line.size === 32 ? '' : `font-size:${line.size}px;`}line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
     </template>
   </div>
   <template v-if="toggle !== undefined">
     <div class="st-diagramCard-toggle" :style="{ top: toggleOffsetExpr, right: toggleOffsetExpr }">
-      <button type="button" class="st-iconButton st-iconButton--sm st-iconButton--ghost" :aria-label="toggle.label" :aria-expanded="!toggle.collapsed" @click="toggle.onToggle">
-        <template v-if="toggle.collapsed">
-          <DiagramControlGlyph plus size="var(--st-component-button-anatomy-density-sm-fontSize)" aria-hidden="true"></DiagramControlGlyph>
-        </template><template v-else>
-          <DiagramControlGlyph size="var(--st-component-button-anatomy-density-sm-fontSize)" aria-hidden="true"></DiagramControlGlyph>
-        </template>
-      </button>
+      <DiagramFoldToggle v-bind="toggle" />
     </div>
   </template>
 </div>

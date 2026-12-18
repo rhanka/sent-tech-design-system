@@ -51,18 +51,18 @@ function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: Ca
 }
 
 /** The node's drawing in its own box coordinates (origin = top left of the node). */
-export function archimateNodeFragment(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): string {
-  return renderArchimateSparxCard(nodeInput(document, node, measure));
+export function archimateNodeFragment(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure, options: { live?: boolean } = {}): string {
+  return renderArchimateSparxCard({ ...nodeInput(document, node, measure), ...options });
 }
 
-export interface ArchimateEdgeOptions { readonly radius: number; readonly ink: string }
+export interface ArchimateEdgeOptions { readonly radius: number; readonly ink: string; readonly bridges?: import("./linkBridges.js").BridgeOptions | undefined }
 
 const paintOf = (edge: SceneEdgeModel, options: ArchimateEdgeOptions): ArchimateEdgePaint | undefined =>
   edge.archimate === undefined
     ? undefined
     : { occurrence: edge.occurrence, points: edge.points, spec: edge.archimate, radius: options.radius, ink: options.ink };
 
-/** The painted tab of an archimate@2 zone: exactly the box the live reader makes clickable to fold it. */
+/** Bounds of the painted header of an expanded archimate@2 zone. */
 export function archimateNodeTab(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): ReturnType<typeof archimateZoneTab> {
   return archimateZoneTab(nodeInput(document, node, measure));
 }
@@ -84,7 +84,7 @@ export function archimateEdgeFragment(edge: SceneEdgeModel, options: ArchimateEd
  * `archimateHeadLayer` paints. Non-archimate edges are absent from the map.
  */
 export function archimateEdgeFragments(edges: readonly SceneEdgeModel[], options: ArchimateEdgeOptions): ReadonlyMap<string, string> {
-  return renderArchimateShaftsByOccurrence(edges.flatMap((edge) => paintOf(edge, options) ?? []));
+  return renderArchimateShaftsByOccurrence(edges.flatMap((edge) => paintOf(edge, options) ?? []), options.bridges);
 }
 
 /**

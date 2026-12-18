@@ -1,8 +1,7 @@
 <script lang="ts">
   import { lineBoxHeight } from "./diagramCardModel.js";
   import { getDiagramGlyph } from "./diagram-icons/registry.js";
-  import IconButton from "./IconButton.svelte";
-  import { Minus, Plus } from "./lucide/index.js";
+  import DiagramFoldToggle from "./DiagramFoldToggle.svelte";
   import type { DiagramGlyphPaths, LaidOutLine } from "./diagramCardModel.js";
 
   /**
@@ -131,10 +130,10 @@
   {/if}
   <div class="st-diagramCardHeader-text" style={`width:${headerTextWidth}px`}>
     {#each kicker as line, kickerIndex (kickerIndex)}
-      <span class="st-diagramCard-kicker" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
+      <span class="st-diagramCard-kicker" style={`${line.size === 22 ? '' : `font-size:${line.size}px;`}line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
     {/each}
     {#each title as line, titleIndex (titleIndex)}
-      <span class="st-diagramCard-title" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
+      <span class="st-diagramCard-title" style={`${line.size === 32 ? '' : `font-size:${line.size}px;`}line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
     {/each}
   </div>
   {#if toggle !== undefined}
@@ -142,19 +141,7 @@
       class="st-diagramCard-toggle"
       style={`top:${toggleOffsetExpr};right:${toggleOffsetExpr}`}
     >
-      <IconButton
-        size="sm"
-        variant="ghost"
-        aria-label={toggle.label}
-        aria-expanded={!toggle.collapsed}
-        onclick={toggle.onToggle}
-      >
-        {#if toggle.collapsed}
-          <Plus size="var(--st-component-button-anatomy-density-sm-fontSize)" aria-hidden="true" />
-        {:else}
-          <Minus size="var(--st-component-button-anatomy-density-sm-fontSize)" aria-hidden="true" />
-        {/if}
-      </IconButton>
+      <DiagramFoldToggle {...toggle} />
     </div>
   {/if}
 </div>

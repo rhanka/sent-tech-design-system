@@ -437,8 +437,8 @@ describe('ERD phone strips keep endpoint identity (§9.4)', () => {
     expect(audit.text.minFieldNameCss).toBeGreaterThanOrEqual(11);
   });
 
-  it('should keep 1440 byte-identical to #445', () => {
-    // Permanent fixtures at 1440 match the frozen #445 desktop SVG digests, grid mode, and exact 16:9 card frames.
+  it('should match the 1440 ERD SVG pins and #445 geometry', () => {
+    // Permanent fixtures at 1440 match the desktop digests with themed link pills, grid mode, and exact 16:9 card frames.
     const desktopBaseline = JSON.parse(readFileSync(new URL('../fixtures/erd/desktop-baseline-445.json', import.meta.url), 'utf8')) as {
       readonly digests: Readonly<Record<string, string>>;
     };

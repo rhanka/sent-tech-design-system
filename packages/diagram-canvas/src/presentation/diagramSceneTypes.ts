@@ -28,6 +28,8 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     viewport: string;
     expand: (title: string) => string;
     collapse: (title: string) => string;
+    /** Templates for a generated folded footer. {n} is the direct member count. */
+    memberCount?: { one: string; other: string };
     /** Localized fallback label for containment relations without an explicit edge label (DE-1b). */
     contains?: string;
     /** Heading for the automatic link-style legend strip (DE-2). */
@@ -60,6 +62,7 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     registry: LayoutOptions["registry"];
     bindings?: LayoutOptions["bindings"];
     presentation: ScenePresentation;
+    linkBridges?: import("./linkBridges.js").LinkBridges;
     /** Declaration order (`rootOrder`, `ordering[parent]`) and the other layout hints. */
     hints?: LayoutHints;
     /** Runtime token numbers for the engine (gaps, caps). */

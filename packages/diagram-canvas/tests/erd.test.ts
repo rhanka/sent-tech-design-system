@@ -290,8 +290,12 @@ describe('ERD measured layout and SVG', () => {
   it('should show the current fold affordance', () => {
     const { document } = convertEngramErdScene(scenes[0]!);
     const entity = Object.values(document.entities)[0]!.id;
-    expect(renderErdCardSvg(measureErdCard(document, entity))).toMatch(/data-erd-fold-indicator[^>]*>−<\/text>/);
-    expect(renderErdCardSvg(measureErdCard(document, entity, true))).toMatch(/data-erd-fold-indicator[^>]*>\+<\/text>/);
+    for (const collapsed of [false, true]) {
+      const svg = renderErdCardSvg(measureErdCard(document, entity, collapsed));
+      expect(svg).toContain(`class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${collapsed}"`);
+      expect(svg).toContain(`d="M 9 16 H 23${collapsed ? ' M 16 9 V 23' : ''}"`);
+      expect(svg).not.toMatch(/role="button"|tabindex=|onclick=|>−<|>\+</);
+    }
   });
   it('should route shared PK corridors without fallbacks or card intersections in all acceptance scenes', () => {
     for (const source of scenes) {
@@ -321,9 +325,9 @@ describe('ERD measured layout and SVG', () => {
     const card = measureErdCard(data.document, Object.values(data.document.entities).find(e => erdText(e.attributes, 'name') === 'Record Main')!.id);
     const svg = renderErdCardSvg(card);
     expect(svg.match(/rx="([^"]*)"/g)).toEqual(['rx="0"']);
-    // No heavy edge anywhere: every stroke carries the token width, so no
-    // accent bar can exist on top of the card.
-    const strokes = [...svg.matchAll(/stroke-width="([^"]*)"/g)].map(match => match[1]!);
+    // The ghost's path has its own icon stroke. Every table edge still uses the ERD width.
+    const table = svg.replace(/<g class="st-diagramCard-toggle".*?<\/g>/, '');
+    const strokes = [...table.matchAll(/stroke-width="([^"]*)"/g)].map(match => match[1]!);
     expect(strokes).not.toHaveLength(0);
     expect(new Set(strokes)).toEqual(new Set(['var(--st-component-diagramErd-strokeWidth, 1.5)']));
     expect(svg).not.toContain('<rect width="' + card.width + '" height="' + ERD_GEOMETRY.accentWidth + '"');
