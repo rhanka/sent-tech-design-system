@@ -598,7 +598,7 @@ interface LabelRoute {
  * plaque to the carrier in crowded channels. */
 export function attachPortraitLabels<T extends LabelBox & { readonly occurrence: string }>(
   labels: readonly T[], routes: readonly LabelRoute[], shapes: readonly Rect[],
-  clearance: number, cornerRadius: number, limit?: Rect,
+  clearance: number, cornerRadius: number, limit?: Rect, requireLeader = false,
 ): T[] {
   const obstacles = shapes.map(normaliseRect);
   const routeObstacles = routes.map(route => routeBounds(route.points, cornerRadius, route.extraMargin));
@@ -610,6 +610,7 @@ export function attachPortraitLabels<T extends LabelBox & { readonly occurrence:
     const foreign = [...obstacles, ...routeObstacles.filter((_, i) => i !== index).flat(), ...taken];
     const { box } = label;
     const canCoverShaft = (candidate: Rect) => {
+      if (requireLeader) return false;
       let covered = 0;
       let length = 0;
       for (const [index, b] of route.paintPoints.slice(1).entries()) {

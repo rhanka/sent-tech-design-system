@@ -77,9 +77,9 @@ for (const host of ["base", "numbered-flow"] as const) {
       expect(folded.nodes.get(system)!).toBeLessThan(folded.connectors[0]!);
       expect(folded.nodes.get(ontology)!).toBeGreaterThan(folded.connectors[0]!);
       expect(folded.nodes.get(outsideCard)!).toBeGreaterThan(folded.connectors[0]!);
-      const foldedEdges = [...view.container.querySelectorAll("polyline[data-scene-edge]")];
+      const foldedEdges = [...view.container.querySelectorAll("path[data-scene-edge]")];
       expect(foldedEdges).toHaveLength(1);
-      expect(view.container.querySelectorAll("path[data-scene-edge]")).toHaveLength(0);
+      expect(view.container.querySelectorAll("polyline[data-scene-edge]")).toHaveLength(0);
       await fireEvent.click(toggle());
       await tick();
       expectConnectorPaint(view.container, { frames: fixture.zones, boxes: fixture.cards, relations: fixture.relations });
@@ -128,6 +128,12 @@ for (const host of ["base", "numbered-flow"] as const) {
       const legendEl = () => view.container.querySelector<HTMLElement>("[data-scene-legend]");
       expect(legendEl()).not.toBeNull();
       expect(legendEl()!.getAttribute("data-legend-anchor")).toBe("right");
+      const summary = legendEl()!.querySelector("summary")!;
+      await fireEvent.click(summary);
+      expect(summary.parentElement!.hasAttribute("open")).toBe(false);
+      expect(summary.querySelector("svg")).not.toBeNull();
+      await fireEvent.click(summary);
+      expect(summary.parentElement!.hasAttribute("open")).toBe(true);
       expect([...view.container.querySelectorAll("[data-legend-style]")].map((el) => el.getAttribute("data-legend-style"))).toEqual([
         "solid:arrow:default",
         "solid:none:emphasis",
@@ -226,7 +232,7 @@ for (const host of ["base", "numbered-flow"] as const) {
       }
     });
 
-    it("preserves v1 token geometry and resolves r7 CSS lengths and explicit paint metrics (REQ-R7-11 / REQ-R7-28)", async () => {
+    it("resolves r7 CSS lengths and explicit paint metrics on full and compact cards", async () => {
       const fixture = nestedZoneFixture({ outside: true });
       const compact = { ...fixture, view: { ...fixture.view, presentation: { ...fixture.view.presentation, anatomy: "v2" as const } } };
       const realGetComputedStyle = window.getComputedStyle.bind(window);
@@ -252,13 +258,13 @@ for (const host of ["base", "numbered-flow"] as const) {
       await tick();
       await tick();
       const v1Viewport = v1Override.container.querySelector<HTMLElement>(".st-diagramSceneFigure-viewport")!;
-      expect(v1Viewport.style.getPropertyValue("--st-diagram-edge-label-size")).toBe("");
-      expect(v1Viewport.style.getPropertyValue("--st-diagram-label-line-height")).toBe("24px");
-      expect(v1Override.container.querySelector('polyline[data-scene-edge]')).not.toBeNull();
+      expect(v1Viewport.style.getPropertyValue("--st-diagram-edge-label-size")).toBe("14px");
+      expect(v1Viewport.style.getPropertyValue("--st-diagram-label-line-height")).toBe("18.666666666666668px");
+      expect(v1Override.container.querySelector('path[data-scene-edge]')).not.toBeNull();
       const geometry = (container: HTMLElement) => Array.from(container.querySelectorAll("[data-scene-occurrence], [data-scene-label]"), (el) => el.getAttribute("style"));
       const legacyGeometry = geometry(v1Override.container);
       vi.restoreAllMocks();
-      const legacy = render(hostProps({ ...propsOf(fixture), metrics: { containerPadding: 1.5 } }));
+      const legacy = render(hostProps({ ...propsOf(fixture), metrics: { containerPadding: 24, edgeLabelSize: 14 } }));
       await tick();
       expect(geometry(legacy.container)).toEqual(legacyGeometry);
 
@@ -440,7 +446,7 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
     }
   });
 
-  it("DE3-L1a: renders exactly one legend on r7-authored-legend (unfolded and folded) and omits data-authored-legend on v1", async () => {
+  it("DE3-L1a: renders exactly one legend on r7-authored-legend (unfolded and folded) including on full cards", async () => {
     const r7 = r7AuthoredLegendFixture(false);
     const props = {
       document: r7.document,
@@ -476,7 +482,7 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
       },
     } as DiagramSceneFigureProps);
     await tick();
-    expect(v1View.container.querySelectorAll("[data-authored-legend]")).toHaveLength(0);
+    expect(v1View.container.querySelectorAll("[data-authored-legend]")).toHaveLength(1);
     expect(v1View.container.querySelectorAll("[data-scene-legend]")).toHaveLength(0);
   });
 
@@ -518,7 +524,7 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
       collapsed: [],
     } as DiagramSceneFigureProps);
     await tick();
-    expect(v1View.container.querySelectorAll("[data-legend-key-swatch]")).toHaveLength(0);
+    expect(v1View.container.querySelectorAll("[data-legend-key-swatch]")).toHaveLength(2);
 
     const r7Folded = r7ConnectorsFixture(true);
     const markView = render({

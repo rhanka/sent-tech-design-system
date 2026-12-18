@@ -122,11 +122,11 @@ describe("fit-to-window host framing (DE-2 ask 9)", () => {
       document, presentation, registry: m3ProfileRegistry, bindings: shippedExecutorBindings,
       measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)), collapsed: [], targetWidth: 390,
     }, { fitToWindow: true, windowHeight: 844 });
-    const fit = sceneFit({ bounds: scene.bounds!, viewWidth: 390, windowHeight: 844, fitToWindow: true });
+    const fit = sceneFit({ bounds: scene.bounds!, viewWidth: 390, windowHeight: 844, portrait: true, architecture: true, fitToWindow: true });
     const zoom = Number(svg.match(/data-display-scale="([^"]+)"/)?.[1]);
     expect(zoom).toBeCloseTo(fit.zoom);
-    expect(zoom).toBeLessThan(0.45);
-    expect(fit.pans).toBe(false);
+    expect(zoom).toBe(0.45);
+    expect(fit.pans).toBe(true);
     const expectedWidths: readonly [string, number][] = [
       ["occurrence:r.r-solid", 3.5],
       ["occurrence:r.r-emph", 5],

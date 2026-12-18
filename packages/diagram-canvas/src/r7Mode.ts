@@ -6,6 +6,7 @@ import {
   type SemanticDocument,
   type ViewDocument,
 } from "@sentropic/diagram-core";
+import type { LayoutHints } from "./layout/hints.js";
 import { entityVerdict, relationVerdict } from "./visibility.js";
 
 export type R7PresentationLike = Pick<DiagramPresentation, "contractPin" | "entities"> & {
@@ -27,22 +28,9 @@ export function diagramAnatomyOf(
     ?? "v1";
 }
 
-/**
- * Compact anatomy or an authored connector style opts into DE-2. The
- * presentation pin alone leaves full-size scenes unchanged (REQ-R7-28).
- * ERD and views containing only numbered flows keep their own routing.
- */
-export function isR7ConnectorPresentation(
-  presentation: R7PresentationLike | undefined,
-  view?: ViewDocument,
-  document?: R7DocumentLike,
-): boolean {
-  if (document?.profileRefs?.length === 1 && document.profileRefs[0] === "erd@1") return false;
-  if (document?.profileRefs?.length === 1 && (document.profileRefs[0] === "process@1" || document.profileRefs[0] === "dataflow@1")) {
-    return true;
-  }
+function visibleRelations(view?: ViewDocument, document?: R7DocumentLike) {
   const hasFilters = (view?.filters?.length ?? 0) > 0;
-  const occurrences = view == null ? [] : Object.values(view.relationOccurrences ?? {}).filter((occ) => {
+  return view == null ? [] : Object.values(view.relationOccurrences ?? {}).filter((occ) => {
     if (occ == null) return false;
     if (!hasFilters) return true;
     const relation = document?.relations?.[occ.relation];
@@ -57,6 +45,38 @@ export function isR7ConnectorPresentation(
     }
     return true;
   });
+}
+
+/** Normal architecture readers use r7 even on a full card. Leave pure
+ * numbered flows and family-specific notation with their own painters. */
+export function architectureLinks(
+  document: R7DocumentLike, view?: ViewDocument,
+  hints?: LayoutHints, presentation?: R7PresentationLike, legacyConnectors = false,
+): boolean {
+  // Authored full-size compositions retain their original layout contract.
+  // Explicit connector styles or compact anatomy opt them into R7 as before.
+  if ((legacyConnectors || hints?.composition) && !isR7ConnectorPresentation(presentation, view, document)) return false;
+  if (document.profileRefs.length !== 1 || !["generic@1", "generic@2"].includes(document.profileRefs[0]!)) return false;
+  const relations = view === undefined ? Object.values(document.relations)
+    : visibleRelations(view, document).map(entry => document.relations[entry.relation]);
+  return relations.some(relation => relation?.type === "link");
+}
+
+/**
+ * Compact anatomy or an authored connector style opts into DE-2. The
+ * presentation pin alone leaves full-size scenes unchanged (REQ-R7-28).
+ * ERD and views containing only numbered flows keep their own routing.
+ */
+export function isR7ConnectorPresentation(
+  presentation: R7PresentationLike | undefined,
+  view?: ViewDocument,
+  document?: R7DocumentLike,
+): boolean {
+  if (document?.profileRefs?.length === 1 && document.profileRefs[0] === "erd@1") return false;
+  if (document?.profileRefs?.length === 1 && (document.profileRefs[0] === "process@1" || document.profileRefs[0] === "dataflow@1")) {
+    return true;
+  }
+  const occurrences = visibleRelations(view, document);
   if (document != null) {
     const relations = view == null
       ? Object.values(document.relations ?? {})

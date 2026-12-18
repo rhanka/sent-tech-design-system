@@ -2,7 +2,7 @@ import type { DiagramNode } from "@sentropic/focus";
 import { baseDigest, canonicalJson } from "@sentropic/focus/editing";
 import { assertFocusDocument } from "@sentropic/focus/validate";
 import type { SceneDocument, SceneView } from "@sentropic/diagram-canvas/focus-bridge";
-import { prepareDossierDiagram } from "./diagram-layout.js";
+import { drawDossierDiagram, prepareDossierDiagram } from "./diagram-layout.js";
 import { DossierDiagramError, isRecord, readDossierScene, resolveDossierScene } from "./diagram-source.js";
 import { diagramTitle } from "./diagram-svg.js";
 
@@ -32,10 +32,23 @@ export function prepareDossierDiagramFromViews(section: DiagramNode, derived?: D
   const title = diagramTitle(section);
   const diagram = prepareDossierDiagram(section.id, title, scene);
   const { expanded, folded } = diagram;
-  if (derived !== undefined &&
-      (canonicalJson(derived.scene) !== canonicalJson(scene) ||
-        canonicalJson(derived.views) !== canonicalJson({ expanded: expanded.result.view, folded: folded.result.view }))) {
-    throw new DossierDiagramError(section.id, "diagram-views-invalid", "The views companion does not match the scene");
+  if (derived !== undefined) {
+    const matchesScene = canonicalJson(derived.scene) === canonicalJson(scene);
+    const supplied = canonicalJson(derived.views);
+    let matchesViews = supplied === canonicalJson({ expanded: expanded.result.view, folded: folded.result.view });
+    // Focus 0.5.0 stored full generic cards before R7 became the default.
+    // Verify both layouts by exact replay. Paint from the current
+    // document above, never from the supplied coordinates.
+    if (matchesScene && !matchesViews && scene.profileRefs.length === 1 && scene.profileRefs[0] === "generic@1") {
+      const legacy = { ...diagram.layout, legacyConnectors: true };
+      const open = drawDossierDiagram(section.id, title, legacy, []).result.view;
+      const closed = legacy.containers.length === 0 ? open
+        : drawDossierDiagram(section.id, title, legacy, legacy.containers).result.view;
+      matchesViews = supplied === canonicalJson({ expanded: open, folded: closed });
+    }
+    if (!matchesScene || !matchesViews) {
+      throw new DossierDiagramError(section.id, "diagram-views-invalid", "The views companion does not match the scene");
+    }
   }
   return { ...diagram, title };
 }
