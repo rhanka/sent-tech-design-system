@@ -1,6 +1,6 @@
 import { validateDocument, createView, occurrenceRef, viewRef, erdEntityOccurrence, erdPortOccurrence, type SemanticDocument, type ViewDocument, type EntityOccurrence, type OccurrenceRef, type PortOccurrence, type RelationOccurrence, type RelationOccurrenceEndpoint, type VisualGroup, type EntityRef } from '@sentropic/diagram-core';
 import { measureErdCard, erdFields } from '../presentation/erd.js';
-import { planErdGeometry } from './erdPlan.js';
+import { solveErdGeometry } from './erdPlan.js';
 import { PHONE_MAX_WIDTH, refusedLayout, resolveRowPack, validateRowPack, type LayoutOptions, type LayoutResult, type LayoutWarning } from './types.js';
 import { portAnchorPoint } from '../scene.js';
 import type { Rect, Vec2 } from '../transform.js';
@@ -19,10 +19,12 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   const rowPackRefusals = validateRowPack(resolveRowPack(options.rowPack));
   if (rowPackRefusals.length)
     return refusedLayout(rowPackRefusals);
-  const planned = planErdGeometry(document, { targetWidth: options.targetWidth, erdCardSizing: options.erdCardSizing ?? 'content', ...(options.measureLines === undefined ? {} : { measureLines: options.measureLines }) });
-  if (planned.status === 'infeasible')
-    return refusedLayout([...planned.refusals]);
-  const plan = planned.plan, cardWidth = plan.skeleton.cardWidth;
+  const plan = solveErdGeometry(document, options);
+  if (plan.status === 'infeasible')
+    return refusedLayout([...plan.refusals]);
+  const { cardWidth, limited } = plan.chosen;
+  const { grid, scale } = plan.solved;
+  const sizing = options.erdCardSizing ?? 'content';
   const collapsed = new Set(options.collapsed ?? Object.values(source?.groups ?? {}).filter(g => g.collapsed).map(g => g.occurrence!));
   const entities = Object.values(document.entities).sort((a, b) => a.id < b.id ? -1 : 1);
   // The primary occurrence of an entity is the one a view carries from one
@@ -55,7 +57,7 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
     if (!primary) erdFoldTargets[occurrence] = ids.get(entity)!;
     cardOccurrence[card.card] = occurrence;
     const measuredCard = measureErdCard(document, entity, collapsed.has(ids.get(entity)!), options.measureLines, cardWidth, {
-      phone: isPhone, reference: !primary, limited: plan.skeleton.limited, sizing: options.erdCardSizing ?? 'content', frameHeight: card.frame.height
+      phone: isPhone, reference: !primary, limited, sizing, frameHeight: card.frame.height
     });
     entityOccurrences[occurrence] = { id: occurrence, entity, geometry: { x: card.frame.x, y: card.frame.y, width: card.frame.width, height: card.frame.height } };
     if (primary) groups['fold.' + occurrence.slice(11)] = { id: 'fold.' + occurrence.slice(11), occurrence, collapsed: collapsed.has(occurrence) };
@@ -133,7 +135,7 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
     }
   }
   const warnings: LayoutWarning[] = [];
-  if (plan.skeleton.limited) {
+  if (limited) {
     const refs = plan.cards.filter(card => card.hiddenFields > 0).map(card => card.entity);
     if (refs.length) warnings.push({
       code: 'card-overflow', refs,
@@ -148,5 +150,13 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   // plan at that same pinned scale, so it neither scrolls sideways nor unzooms
   // its text under the 8 px pill floor; `grid-relaxed` is a grid the plan itself
   // reports as below that floor, never a plain one.
-  return { status: 'laid-out', view, fit: { direction: 'top-to-bottom', width: plan.world.width, height: plan.world.height, zoom: plan.scale, pans: plan.world.width * plan.scale > options.targetWidth + 1e-6, phone: options.targetWidth <= PHONE_MAX_WIDTH, erdScale: plan.scale, erdLimited: plan.skeleton.limited, erdCardSizing: options.erdCardSizing ?? 'content', ...(isPhone ? { erdPhone: true as const } : {}) }, warnings, orientations: { root: 'rows' }, labelBoxes, erdLabels, ...(isPhone ? { erdFoldTargets } : {}) };
+  return {
+    status: 'laid-out', view,
+    fit: {
+      direction: 'top-to-bottom', width: grid.width, height: grid.height, zoom: scale,
+      pans: grid.width * scale > options.targetWidth + 1e-6, phone: options.targetWidth <= PHONE_MAX_WIDTH,
+      erdScale: scale, erdLimited: limited, erdCardSizing: sizing, ...(isPhone ? { erdPhone: true as const } : {})
+    },
+    warnings, orientations: { root: 'rows' }, labelBoxes, erdLabels, ...(isPhone ? { erdFoldTargets } : {})
+  };
 }
