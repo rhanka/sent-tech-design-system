@@ -64,6 +64,7 @@ try {
     else await page.addScriptTag({ type: "module", content: file.text });
   }
   await page.waitForFunction(() => typeof window.start === "function");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   let baseline;
   for (const name of ["Svelte","Vue","Preact"]) {
     await page.evaluate(name => { window.stopStudio = window.start(name); }, name);
@@ -72,18 +73,38 @@ try {
         [el.localName, el.getAttribute("role"), el.getAttribute("aria-label"),
           el.getAttribute("aria-pressed"), el.getAttribute("aria-expanded"), el.localName === "aside" ? el.textContent.replace(/\s+/g, "") : el.textContent.trim()]));
     await page.locator(".st-studio__canvas").waitFor();
-    const ink = await page.locator(".st-studio__canvas").evaluate(canvas => {
+    const ink = () => page.locator(".st-studio__canvas").evaluate(canvas => {
       const { width, height } = canvas;
       const pixels = canvas.getContext("2d").getImageData(0, 0, width, height).data;
       return width > 100 && height > 100 && new Set(new Uint32Array(pixels.buffer)).size > 1;
     });
-    assert(ink, name + " blank Canvas2D fallback");
+    assert(await ink(), name + " blank Canvas2D fallback");
+    const click = label => page.getByRole("button", { name: label, exact: true }).click();
+    const host = page.locator(".st-studio__host");
+    for (const step of ["switch", "retry", "loss"]) {
+      await host.evaluate(el => { window.previousCanvas = el.querySelector(".st-studio__canvas"); });
+      if (step === "loss") await page.locator(".st-studio__canvas").dispatchEvent("webglcontextlost");
+      else await host.press("Control+Shift+x");
+      assert(await page.evaluate(() => !window.previousCanvas.isConnected), name + " stale canvas after " + step);
+      assert(await ink(), name + " blank Canvas2D after " + step);
+    }
     const structures = [await controls()];
     for (const label of ["Reconciliation", "Search", "Graph"]) {
       await page.getByRole("button", { name: label, exact: true }).click();
       await page.waitForTimeout(80);
       structures.push(await controls());
     }
+    await page.getByPlaceholder("Filter entities").fill("Alpha");
+    await click("Alpha · Point");
+    await page.getByText("Relations · 1", { exact: false }).first().waitFor();
+    structures.push(await controls());
+    await click("Graph settings");
+    for (const layout of ["Radial", "Grid", "Layers", "Metro", "Force"]) {
+      await click(layout);
+      await page.waitForTimeout(100);
+      assert(await ink(), name + " empty " + layout);
+    }
+    await click("Graph settings");
     await page.evaluate(() => window.stopStudio());
     assert.equal(await page.locator("canvas").count(), 0);
     assert.deepEqual(errors, []);
