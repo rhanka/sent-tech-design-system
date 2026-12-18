@@ -92,6 +92,8 @@ const layoutKeys = computed(() => [
         props.bindings,
         props.legend,
         strings.value.legend,
+        strings.value.memberCount?.one,
+        strings.value.memberCount?.other,
         props.legendLabels,
         JSON.stringify(props.palette ?? null),
 ]);
@@ -109,6 +111,7 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
         ...(props.hints === undefined ? {} : { hints: props.hints }),
         ...(props.legend === undefined ? {} : { legend: props.legend }),
         ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
+        ...(strings.value.memberCount === undefined ? {} : { memberCount: strings.value.memberCount }),
         ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
         ...(props.palette === undefined ? {} : { palette: props.palette }),
         metrics: effectiveMetrics.value,
@@ -150,6 +153,7 @@ const scene = computed(() => layoutResult.value.status === 'laid-out'
         ...(props.depthParityStart === undefined ? {} : { depthParityStart: props.depthParityStart }),
         ...(props.legend === undefined ? {} : { legend: props.legend }),
         ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
+        ...(strings.value.memberCount === undefined ? {} : { memberCount: strings.value.memberCount }),
         ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
         ...(props.palette === undefined ? {} : { palette: props.palette }),
         resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
@@ -221,6 +225,7 @@ let frameHandle: number | undefined;
 let shown = sceneRects.value;
 let shownDocument = props.document.documentId;
 let pendingFocus: {
+    foldOccurrence: SceneOccurrenceRef;
     occurrence: SceneOccurrenceRef;
     collapsed: boolean;
 } | undefined;
@@ -271,12 +276,13 @@ function nodeStyle(node: SceneNodeModel) {
     return `left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px${origin.value !== undefined && !origin.value.has(node.occurrence) ? `;opacity:${eased.value}` : ''}`;
 }
 function toggleFold(node: SceneNodeModel) {
-    const wasCollapsed = collapsedNow.value.includes(node.occurrence);
-    pendingFocus = { occurrence: node.occurrence, collapsed: !wasCollapsed };
-    const next = wasCollapsed ? collapsedNow.value.filter(id => id !== node.occurrence) : [...collapsedNow.value, node.occurrence];
+    const occurrence = node.foldOccurrence ?? node.occurrence;
+    const wasCollapsed = collapsedNow.value.includes(occurrence);
+    pendingFocus = { occurrence: node.occurrence, foldOccurrence: occurrence, collapsed: !wasCollapsed };
+    const next = wasCollapsed ? collapsedNow.value.filter(id => id !== occurrence) : [...collapsedNow.value, occurrence];
     if (props.collapsed === undefined)
         folds.value = next;
-    emit('foldChange', next, { occurrence: node.occurrence, collapsed: !wasCollapsed });
+    emit('foldChange', next, { occurrence, collapsed: !wasCollapsed });
     void nextTick(restoreToggleFocus);
 }
 function restoreToggleFocus() {
@@ -285,7 +291,7 @@ function restoreToggleFocus() {
     for (const candidate of viewportEl.value?.querySelectorAll<HTMLElement>('[data-scene-occurrence]') ?? []) {
         if (candidate.dataset['sceneOccurrence'] === pendingFocus.occurrence) {
             candidate.querySelector<HTMLElement>('button[aria-expanded]')?.focus({ preventScroll: true });
-            if (collapsedNow.value.includes(pendingFocus.occurrence) === pendingFocus.collapsed)
+            if (collapsedNow.value.includes(pendingFocus.foldOccurrence) === pendingFocus.collapsed)
                 pendingFocus = undefined;
             return;
         }
@@ -443,7 +449,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                           <rect v-if="mark.kind === 'proposed'" x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
                           <template v-else>
                             <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
-                            <text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">+</text>
+                            <path d="M19 9h6m-3-3v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                           </template>
                         </svg>
                         <span class="st-diagramSceneFigure-legendLabel">{{ mark.label }}</span>
@@ -490,7 +496,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                         <rect v-if="mark.kind === 'proposed'" x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
                         <template v-else>
                           <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
-                          <text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">+</text>
+                          <path d="M19 9h6m-3-3v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                         </template>
                       </svg>
                       <span class="st-diagramSceneFigure-legendLabel">{{ mark.label }}</span>
@@ -650,6 +656,8 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     outline: none;
   }
   .st-diagramSceneFigure-extent {
+    /* Invisible touch targets must not extend the camera scroll range. */
+    overflow: clip;
     min-height: 100%;
     min-width: 100%;
     position: relative;

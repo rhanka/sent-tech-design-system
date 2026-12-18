@@ -253,6 +253,27 @@ export interface DiagramCardToggle {
   readonly onToggle?: () => void;
 }
 
+export interface FoldToggleProps extends DiagramCardToggle {
+  readonly profile?: "Erd" | "Archimate";
+  readonly headerHeight?: number;
+}
+
+function foldToggleTop(headerHeight?: number): number {
+  return headerHeight === undefined ? CARD_GEOMETRY.toggleInset : (headerHeight - CARD_GEOMETRY.toggleBoxSize) / 2;
+}
+
+/** Position from the right edge so animated frame resizes keep the inset. */
+export function foldToggleStyle(headerHeight?: number): string {
+  const y = foldToggleTop(headerHeight);
+  return `position:absolute;right:${CARD_GEOMETRY.toggleInset}px;top:${y}px`;
+}
+
+/** Profile headers share the card control. Centre it in shorter ERD bands. */
+export function foldToggleBox(width: number, headerHeight?: number) {
+  const { toggleBoxSize: size, toggleInset: inset } = CARD_GEOMETRY;
+  return { x: width - inset - size, y: foldToggleTop(headerHeight), size };
+}
+
 export interface DiagramCardTonePaint {
   readonly accent: string;
   readonly border: string;
@@ -318,6 +339,8 @@ export interface DiagramCardProps extends LegacyFooterCaption {
    * the frozen box and the frozen slot allocations.
    */
   readonly complete?: "description" | "subtitle";
+  /** Scene measurement can try compact type before allocating the folded box. */
+  readonly preferAtomic?: boolean;
   /** Width already reserved by scene placement for a complete folded card. */
   readonly foldedWidth?: number;
 }
@@ -1185,7 +1208,9 @@ function layoutCardAt(
   // Prefer the atomic footprint when the full footer takes away a line.
   // Re-wrap at the smaller type scale before the normal long-copy growth
   // or compact-to-full fallback. The icon, margins and toggle stay fixed.
-  if (complete && props.footer && !props.legacyFooterCaption && g.height > base.height) {
+  // Unconstrained compact zones keep their approved fallback to full size.
+  const fixedFootprint = anatomy !== "v2" || props.preferAtomic || props.foldedWidth !== undefined;
+  if (fixedFootprint && complete && props.footer && !props.legacyFooterCaption && g.height > base.height) {
     const normal = base;
     base = {
       ...base,
@@ -1194,7 +1219,11 @@ function layoutCardAt(
     };
     const original = measure;
     measure = (text, role, width, lines) => original(text, role, width * normal[role].size / base[role].size, lines);
-    g = sized();
+    const compact = sized();
+    // Shrink only when it saves the atomic footprint. Long copy keeps its
+    // natural measure and grows the card instead (A11).
+    if (compact.height <= base.height) g = compact;
+    else { base = normal; measure = original; }
   }
   const contentTop = g.borderWidth + g.padding;
   const contentRight = g.width - g.borderWidth - g.padding;
@@ -1778,7 +1807,7 @@ function childLayoutHeight(child: ZoneChildSpec, measure: CardLineMeasure): numb
  * the header block), and the content box 16 px under the rule.
  */
 export function layoutZone(
-  props: DiagramZoneProps,
+  props: DiagramZoneProps & { preferAtomic?: boolean },
   measure: CardLineMeasure,
   children: readonly ZoneChildSpec[] = [],
 ): ZoneLayout {
@@ -1816,7 +1845,7 @@ export function layoutZone(
   }
 
   if (props.collapsed) {
-    const card = layoutCard(zoneCollapsedCardProps(props), measure);
+    const card = layoutCard({ ...zoneCollapsedCardProps(props), preferAtomic: !!props.preferAtomic }, measure);
     for (const diagnostic of card.diagnostics) {
       diagnostics.push({
         code: diagnostic.code === "card-icon-missing" ? "card-icon-missing" : diagnostic.code === "card-icon-unknown" ? "zone-icon-unknown" : diagnostic.code === "card-grown" ? "zone-grown" : "zone-overflow",

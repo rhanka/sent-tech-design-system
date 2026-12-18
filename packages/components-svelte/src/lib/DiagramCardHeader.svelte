@@ -1,8 +1,7 @@
 <script lang="ts">
   import { lineBoxHeight } from "./diagramCardModel.js";
   import { getDiagramGlyph } from "./diagram-icons/registry.js";
-  import IconButton from "./IconButton.svelte";
-  import { Minus, Plus } from "./lucide/index.js";
+  import DiagramFoldToggle from "./DiagramFoldToggle.svelte";
   import type { DiagramGlyphPaths, LaidOutLine } from "./diagramCardModel.js";
 
   /**
@@ -142,19 +141,7 @@
       class="st-diagramCard-toggle"
       style={`top:${toggleOffsetExpr};right:${toggleOffsetExpr}`}
     >
-      <IconButton
-        size="sm"
-        variant="ghost"
-        aria-label={toggle.label}
-        aria-expanded={!toggle.collapsed}
-        onclick={toggle.onToggle}
-      >
-        {#if toggle.collapsed}
-          <Plus size="var(--st-component-button-anatomy-density-sm-fontSize)" aria-hidden="true" />
-        {:else}
-          <Minus size="var(--st-component-button-anatomy-density-sm-fontSize)" aria-hidden="true" />
-        {/if}
-      </IconButton>
+      <DiagramFoldToggle {...toggle} />
     </div>
   {/if}
 </div>
@@ -201,11 +188,6 @@
     color: var(--st-component-diagramCard-text, var(--st-semantic-text-primary));
     overflow-wrap: normal;
     word-break: normal;
-  }
-  /* The scene camera also scales IconButton's invisible hit area. */
-  .st-diagramCard-toggle :global(.st-iconButton)::before {
-    min-width: max(2.75rem, 44px / var(--st-diagram-zoom, 1));
-    min-height: max(2.75rem, 44px / var(--st-diagram-zoom, 1));
   }
   .st-diagramCard-toggle {
     position: absolute;

@@ -285,7 +285,7 @@ export const ROLE_ICONS: Readonly<Record<string, string>> = { card: "base", zone
 
 export function resolveScenePresentation(document: SceneDocument, presentation: ScenePresentation,
   bindings: SceneIconBindings = {}, strict = true, view?: SceneView, resolveGlyph: (name: string) => import("./diagramCardModel.js").DiagramGlyphPaths | undefined = getDiagramGlyph,
-  options: { readonly depthParityStart?: 0 | 1; readonly collapsed?: readonly SceneOccurrenceRef[] } = {}) {
+  options: Pick<SceneLayoutInput, "depthParityStart" | "memberCount"> & { readonly collapsed?: readonly SceneOccurrenceRef[] } = {}) {
   const missing: string[] = [];
   /**
    * View-level anatomy default (DE-1): a view pins `diagram-anatomy/v1 | v2`
@@ -416,7 +416,10 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
         const preview = members.filter(Boolean).slice(0, 2);
         text.body = preview.join(" · ") || textOf("name") || entity.type;
       }
-      if (!text.footer?.trim()) text.footer = members.length + (members.length === 1 ? " element" : " elements");
+      if (!text.footer?.trim()) {
+        const template = members.length === 1 ? options.memberCount?.one ?? "{n} element" : options.memberCount?.other ?? "{n} elements";
+        text.footer = template.replaceAll("{n}", String(members.length));
+      }
     }
     return { ...entry, text };
   };
@@ -463,6 +466,8 @@ export interface SceneLayoutInput {
   readonly legendTitle?: string;
   /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
   readonly legendLabels?: Readonly<Record<string, string>>;
+  /** Singular and plural templates for generated container footers. */
+  readonly memberCount?: DiagramSceneFigureLabels["memberCount"];
   /** View-level category palette overrides (`category` -> palette slot, token, or CSS colour). */
   readonly palette?: Readonly<Record<string, string>>;
   readonly resolveGlyph?: (name: string) => import("./diagramCardModel.js").DiagramGlyphPaths | undefined;
@@ -497,7 +502,7 @@ export interface SceneLayoutInput {
  */
 export function layoutScene(input: SceneLayoutInput): LayoutResult {
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, input.view, input.resolveGlyph,
-    { collapsed: input.legacyConnectors ? [] : input.collapsed, ...(input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart }) });
+    { memberCount: input.memberCount, collapsed: input.legacyConnectors ? [] : input.collapsed, ...(input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart }) });
   const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation, input.legacyConnectors);
   const hasAuthoredLegend =
     (architecture || isR7ConnectorPresentation(resolved.presentation, input.view, input.document)) &&
@@ -564,7 +569,8 @@ export interface SceneNodeModel {
   readonly occurrence: SceneOccurrenceRef;
   readonly entity: string;
   readonly kind: SceneNodeKind;
-  /** Zones only: drawn as the atomic card (collapsed) or as the frame. */
+  /** Repeated ERD phone cards share their primary occurrence's fold group. */
+  readonly foldOccurrence?: SceneOccurrenceRef;
   readonly collapsed: boolean;
   readonly rect: Rect;
   readonly z?: number;
@@ -784,7 +790,7 @@ function edgeLabelOf(document: SceneDocument, relation: string): string | undefi
     : undefined;
 }
 
-type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "legendLabels" | "palette">;
+type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "memberCount" | "legendLabels" | "palette">;
 
 /**
  * The drawable scene of one laid-out result: nodes at emitted geometry,
@@ -832,13 +838,21 @@ export function resolveSceneAtZoom(
   const view = result.view;
   const foldedOccurrences = collapsedOccurrencesOf(view);
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, view, input.resolveGlyph,
-    { collapsed: input.legacyConnectors ? [] : foldedOccurrences, ...(input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart }) });
+    { memberCount: input.memberCount, collapsed: input.legacyConnectors ? [] : foldedOccurrences, ...(input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart }) });
   const frame = buildScene({ document: input.document, views: { [view.viewId]: view } }, view.viewId);
   const bundledMembers = new Set(Object.values(result.edgeBundles ?? {}).flatMap(bundle => bundle.members.slice(1)));
   const items = frame.items.filter(item => item.kind !== "edge" || !bundledMembers.has(item.occurrence));
   const visibleEdges = new Set(items.filter(item => item.kind === "edge").map(item => item.occurrence as string));
   const collapsed = new Set<string>(foldedOccurrences);
   const rawNodes = sceneNodes(frame);
+  const erdFolds = new Map<string, SceneOccurrenceRef>();
+  if (result.fit.erdPhone) {
+    for (const group of Object.values(view.groups)) {
+      const id = group.occurrence;
+      const entity = id && view.entityOccurrences[id]?.entity;
+      if (entity && id) erdFolds.set(entity, id);
+    }
+  }
   const erdDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
   const r7Connectors = !erdDoc && (result.routeSpacing !== undefined || isR7ConnectorPresentation(input.presentation, input.view ?? view, input.document));
   const isProcessDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "process@1";
@@ -943,6 +957,8 @@ export function resolveSceneAtZoom(
     const titled = presentation?.text.title !== undefined && presentation.text.title !== "";
     const entity = input.document.entities[node.entity];
     const erd = entity?.profile === "erd@1";
+    const foldOccurrence = erdFolds.get(node.entity) ?? node.occurrence;
+    const isCollapsed = collapsed.has(foldOccurrence);
     const isState = entity?.profile === "state@1";
     const isProcess = entity?.profile === "process@1" || entity?.profile === "dataflow@1";
     const kind: SceneNodeKind =
@@ -1016,10 +1032,11 @@ export function resolveSceneAtZoom(
       occurrence: node.occurrence,
       entity: node.entity,
       kind,
-      collapsed: (kind === "zone" || kind === "erd") && collapsed.has(node.occurrence),
+      ...(foldOccurrence === node.occurrence ? {} : { foldOccurrence }),
+      collapsed: (kind === "zone" || kind === "erd") && isCollapsed,
       // The card is measured on the frame the layout gave it: the plan owns the
       // width and the height of any wrapped phone rows (DESIGN-r2 §4.1, §6.1).
-      ...(erd ? { erd: getProfilePainter("erd").measureErdCard(input.document, node.entity as EntityRef, collapsed.has(node.occurrence), input.measureLines, node.rect.width, { grow: result.fit.erdPhone === true, scale: result.fit.zoom, frameHeight: node.rect.height }) } : {}),
+      ...(erd ? { erd: getProfilePainter("erd").measureErdCard(input.document, node.entity as EntityRef, isCollapsed, input.measureLines, node.rect.width, { grow: result.fit.erdPhone === true, scale: result.fit.zoom, frameHeight: node.rect.height }) } : {}),
       ...(processBox === undefined ? {} : { processBox }),
       ...(stateBox === undefined ? {} : { stateBox }),
       rect: node.rect,

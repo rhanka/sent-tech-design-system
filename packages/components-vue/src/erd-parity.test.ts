@@ -53,7 +53,7 @@ describe('ERD Vue/Svelte DOM and ARIA parity', () => {
     const fallback = svelte.match(/\.st-diagramSceneFigure-fallback\s*\{[^}]*\}/)?.[0] ?? '';
     const shared = styles('src/DiagramErdNode.vue') + styles('src/DiagramProcessNode.vue') +
       styles('src/DiagramStateNode.vue') + styles('src/DiagramSceneFallback.vue');
-    expect(rules(fallback + svelte.slice(svelte.indexOf('  .st-diagramErd-toggle')))).toEqual(
+    expect(rules(fallback + svelte.slice(svelte.indexOf('  .st-diagramErd-svg')))).toEqual(
       rules(shared + styles('src/DiagramSceneFigureBase.vue')));
   });
   it('should paint every ERD card in the SVG namespace in both hosts', async () => {
@@ -126,13 +126,16 @@ describe('ERD Vue/Svelte DOM and ARIA parity', () => {
         expect(dom(vue.element)).toEqual(dom(withControlIconTokens(svelte.container.querySelector('figure')!)));
         const vbutton = vue.find('.st-diagramErd-toggle');
         const sbutton = svelte.container.querySelector<HTMLButtonElement>('.st-diagramErd-toggle')!;
-        expect(sbutton.style.position).toBe('');
-        expect(sbutton.style.getPropertyValue('--st-erd-header-height')).not.toBe('');
+        expect(sbutton.matches('button.st-iconButton--sm.st-iconButton--ghost')).toBe(true);
+        expect(sbutton.querySelector('.lucide-minus')).not.toBeNull();
+        expect(sbutton.parentElement!.querySelector('[data-toggle]')).toBeNull();
         await vbutton.trigger('click');
         await fireEvent.click(sbutton);
         await nextTick();
         await tick();
         expect(vbutton.attributes('aria-expanded')).toBe('false');
+        expect(vbutton.find('.lucide-plus').exists()).toBe(true);
+        expect(sbutton.parentElement!.querySelector('[data-erd-detail="header"]')).not.toBeNull();
         expect(dom(vue.element)).toEqual(dom(withControlIconTokens(svelte.container.querySelector('figure')!)));
         await vbutton.trigger('click');
         await fireEvent.click(sbutton);
@@ -218,6 +221,36 @@ it('should fold a container through captureClick with active flow-steps and supp
 
 describe('ERD phone panels across the Vue and Svelte hosts (DESIGN-r2 §9)', () => {
   const source = scenes.find(candidate => candidate.id === 'engram:engram-spec@1')!;
+  it('folds every copy from a reference card and restores focus in both hosts', async () => {
+    const props = { ...convertEngramErdScene(source), registry: m3ProfileRegistry, bindings: shippedExecutorBindings, targetWidth: 390 };
+    const vue = mount(VueFigure, { props, attachTo: document.body });
+    const svelte = render(SvelteFigure, props);
+    try {
+      await nextTick(); await tick();
+      for (const host of [vue.element, svelte.container]) {
+        const ref = host.querySelector<HTMLButtonElement>('[data-scene-occurrence*=".ref."] .st-diagramErd-toggle')!;
+        const label = ref.getAttribute('aria-label');
+        const copies = [...host.querySelectorAll<HTMLButtonElement>('.st-diagramErd-toggle')]
+          .filter(button => button.getAttribute('aria-label') === label);
+        expect(copies.length).toBeGreaterThan(1);
+        const detail = (button: HTMLButtonElement) => button.parentElement!.querySelector('[data-erd-detail]')!.getAttribute('data-erd-detail');
+        const original = copies.map(detail);
+        await fireEvent.click(ref);
+        await nextTick(); await tick();
+        expect(document.activeElement).toBe(ref);
+        for (const button of copies) {
+          expect(button.getAttribute('aria-expanded')).toBe('false');
+          expect(detail(button)).toBe('header');
+          expect(button.parentElement!.querySelector('[data-erd-field]')).toBeNull();
+        }
+        await fireEvent.click(ref);
+        await nextTick(); await tick();
+        expect(copies.map(detail)).toEqual(original);
+        expect(ref.getAttribute('aria-expanded')).toBe('true');
+      }
+    } finally { vue.unmount(); }
+  });
+
   for (const width of [340, 360, 390, 412, 430])
     it('should paint no horizontal overflow at ' + width + ' px in either host', async () => {
       const data = convertEngramErdScene(source);

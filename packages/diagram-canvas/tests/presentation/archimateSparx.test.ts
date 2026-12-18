@@ -1143,11 +1143,14 @@ describe("archimate@2 text stays inside the fixed card", () => {
     expect(linesOf(cut, "title").at(-1)!.endsWith("…")).toBe(true);
     expect(attr(cut, "data-archimate-truncated")).toContain("title");
     expect(archimateTextOverflow({ document: doc, entity: grouping.id, text: { title: "Gestion des relations clients et des partenaires de distribution sur tous les territoires et canaux", kicker: "Grouping" }, width: 260, height: 400, zone: true, measure }).map((item) => [item.code, item.slot])).toEqual([["zone-overflow", "title"]]);
-    // a folded frame wraps its note to the frame width and height
+    // The folded card uses its full face below the kicker instead of a frame tab.
     const folded = zone(true, 260, 146.25, "Domaine", description);
     const notes = linesOf(folded, "body");
     expect(notes.length).toBeGreaterThan(1);
-    expect(notes.length).toBeLessThanOrEqual(3);
+    expect(folded).toContain('data-archimate-card="260x146.25"');
+    expect(folded).toContain('data-toggle="true" data-collapsed="true"');
+    expect(folded).not.toMatch(/data-archimate-tab|role="button"|tabindex=|onclick=/);
+    expect(notes.length).toBe(4);
     for (const line of notes) expect(widthOf(line, 15, "body")).toBeLessThanOrEqual(260 - 24 + 0.5);
     expect(notes.at(-1)!.endsWith("…")).toBe(true);
     for (const m of folded.matchAll(/data-archimate-role="body"[^>]* y="([\d.]+)"/g)) expect(Number(m[1])).toBeLessThan(146.25);

@@ -78,6 +78,8 @@ const layoutKeys = computed(() => [
       props.resolveGlyph,
       props.legend,
       strings.value.legend,
+      strings.value.memberCount?.one,
+      strings.value.memberCount?.other,
       props.legendLabels,
       props.palette,
 ]);
@@ -93,6 +95,7 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
     ...(props.hints === undefined ? {} : { hints: props.hints }),
     ...(props.legend === undefined ? {} : { legend: props.legend }),
     ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
+    ...(strings.value.memberCount === undefined ? {} : { memberCount: strings.value.memberCount }),
     ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
     ...(props.palette === undefined ? {} : { palette: props.palette }),
     metrics: effectiveMetrics.value,
@@ -115,6 +118,7 @@ const scene = computed<SceneModel | undefined>(() => layout.value.status !== "la
   ...(props.depthParityStart === undefined ? {} : { depthParityStart: props.depthParityStart }),
   ...(props.legend === undefined ? {} : { legend: props.legend }),
   ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
+  ...(strings.value.memberCount === undefined ? {} : { memberCount: strings.value.memberCount }),
   ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
   ...(props.palette === undefined ? {} : { palette: props.palette }),
   resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
@@ -211,10 +215,11 @@ function focusFoldToggle(occurrence: string): void {
   zone?.querySelector<HTMLElement>("button[aria-expanded]")?.focus({ preventScroll: true });
 }
 function toggle(node: SceneNodeModel): void {
-  const wasCollapsed = collapsedNow.value.includes(node.occurrence);
-  const next = wasCollapsed ? collapsedNow.value.filter((id) => id !== node.occurrence) : [...collapsedNow.value, node.occurrence];
+  const occurrence = node.foldOccurrence ?? node.occurrence;
+  const wasCollapsed = collapsedNow.value.includes(occurrence);
+  const next = wasCollapsed ? collapsedNow.value.filter((id) => id !== occurrence) : [...collapsedNow.value, occurrence];
   if (props.collapsed === undefined) foldState.value = next;
-  props.onFoldChange?.(next, { occurrence: node.occurrence, collapsed: !wasCollapsed });
+  props.onFoldChange?.(next, { occurrence, collapsed: !wasCollapsed });
   void nextTick(() => focusFoldToggle(node.occurrence));
 }
 function captureClick(event: MouseEvent): void {
@@ -431,7 +436,7 @@ const scenarioId = useId();
                         <rect v-if="mark.kind === 'proposed'" x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
                         <template v-else>
                           <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
-                          <text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">+</text>
+                          <path d="M19 9h6m-3-3v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                         </template>
                       </svg>
                       <span class="st-diagramSceneFigure-legendLabel">{{ mark.label }}</span>

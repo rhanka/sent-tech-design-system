@@ -17,8 +17,15 @@ In an R7 architecture scene, a collapsed container uses the atomic card and
 keeps its + control. Authored slots take precedence. A missing kicker uses
 the entity type. If no description or subtitle is available, the card previews
 up to two direct child titles. The default footer counts the direct children.
-Supply a footer in the presentation to use a localized caption. Long text
-wraps before the card grows. The explicit legacy layout keeps its old slots.
+Set `labels.memberCount` in either host or `memberCount` on the SVG input
+to localize the count, for example `{ one: "{n} élément", other: "{n} éléments" }`.
+An authored footer wins. Long text wraps before the card grows. The explicit
+legacy layout keeps its old slots.
+
+R7, ArchiMate and ERD use the same ghost IconButton in each live host.
+An ArchiMate frame folds into a card. An ERD entity folds to its header
+and field count, including repeated references on phone layouts. SVG
+exports draw the same inert plus or minus without an interactive role.
 
 Set `linkBridges` on the input to `renderSceneSvg` or the live
 `DiagramSceneFigure` in Svelte or Vue. It applies to R7 architecture links
