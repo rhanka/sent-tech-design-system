@@ -202,7 +202,7 @@ function measure() {
   const occluders = [...surfaces, ...cutouts];
   const frameBox = box(frame);
   const scrollbars = [frame.offsetWidth - frame.clientWidth, frame.offsetHeight - frame.clientHeight];
-  return { camera: window.__camera, fitToWindow: figure.hasAttribute('data-fit-to-window'),
+  return { camera: window.__camera, architecture: window.__architecture, fitToWindow: figure.hasAttribute('data-fit-to-window'),
     portrait, scale, transform, world: box(world), frame: frameBox, scrollbars, leaders,
     viewport: { ...frameBox, right: frameBox.right - scrollbars[0], bottom: frameBox.bottom - scrollbars[1],
       width: frameBox.width - scrollbars[0], height: frameBox.height - scrollbars[1] },
@@ -351,7 +351,9 @@ function check(state, scene, viewportWidth) {
   assert.ok(state.frame.width > 0 && state.frame.height > 0, 'nonempty frame');
   assert.ok(Number.isFinite(state.camera.fitZoom), 'finite fit');
   assert.ok(state.scale > 0, 'positive display scale');
-  if (!state.fitToWindow) assert.ok(state.scale >= 0.30, `display scale ${state.scale} < 0.30`);
+  const phone = state.architecture && viewportWidth <= 480;
+  const floor = phone ? 0.45 : 0.30;
+  if (phone || !state.fitToWindow) assert.ok(state.scale >= floor, `display scale ${state.scale} < ${floor}`);
   assert.ok(Number.isFinite(state.clearance) && state.clearance > 0, 'clearance token must resolve');
   if (counts.expectEdges || counts.expectLabels) {
     if (counts.expectEdges) assert.ok(state.paths.length > 0, 'scene must have connectors');
@@ -392,13 +394,13 @@ function check(state, scene, viewportWidth) {
   }
   assert.ok(state.outerScroll[0] <= state.outerScroll[1] && state.outerScroll[2] <= state.outerScroll[3],
     `outer frame overflows: ${state.outerScroll}`);
-  if (state.portrait && !state.fitToWindow) {
-    if (widthFit >= 0.30) assert.equal(overflow[0], false, 'portrait framing fits the width at readable scale');
-    if (overflow[0]) assert.equal(state.scale, 0.30, 'wide portrait content stops at the readability floor');
-  } else if (state.fitToWindow || unclampedFit >= 0.30) {
+  if (state.portrait && (phone || !state.fitToWindow)) {
+    if (widthFit >= floor) assert.equal(overflow[0], false, 'portrait framing fits the width at readable scale');
+    if (overflow[0]) assert.equal(state.scale, floor, 'wide portrait content stops at the readability floor');
+  } else if ((state.fitToWindow && !phone) || unclampedFit >= floor) {
     assert.deepEqual(overflow, [false, false], `feasible fit ${unclampedFit} must not scroll`);
   } else {
-    assert.equal(state.scale, 0.30, 'infeasible fit must stop at the readability floor');
+    assert.equal(state.scale, floor, 'infeasible fit must stop at the readability floor');
   }
   for (const [axis, index] of [['x', 0], ['y', 1]]) {
     assert.equal(state.scroll[index * 2] > state.scroll[index * 2 + 1], overflow[index],

@@ -55,7 +55,7 @@ const ownedCache = createLayoutCache();
 // reads reactively, so the committed scale lands the moment the layout commits
 // — no re-evaluation gap between the layout pass and the camera.
 const committedScale = shallowRef<number>();
-const { figureEl, controlsEl, frameEl, viewportEl, measureForCard, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, portrait, narrowLayout, portraitScale,
+const { figureEl, controlsEl, frameEl, viewportEl, measureForCard, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, architecture, portrait, narrowLayout, portraitScale,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -295,7 +295,7 @@ watch(layoutResult, () => { void nextTick(restoreToggleFocus); }, { flush: 'post
 function cardPropsOf(node: SceneNodeModel) {
     const projected = projectCardProps(node.presentation, { entityId: node.entity,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value ? { completeText: true } : {}), height: node.rect.height } : undefined;
+    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value && !architecture.value ? { completeText: true } : {}), height: node.rect.height } : undefined;
 }
 function zonePropsOf(node: SceneNodeModel) {
     const title = node.presentation?.text.title ?? '';
@@ -306,7 +306,7 @@ function zonePropsOf(node: SceneNodeModel) {
         ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.value.expand(title) : strings.value.collapse(title) }),
         width: rect.width,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value ? { completeText: true } : {}), height: rect.height } : undefined;
+    return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value && !architecture.value ? { completeText: true } : {}), height: rect.height } : undefined;
 }
 const projectedNodes = computed(() => scene.value?.nodes.map(node => {
     const archimate = isArchimateNode(props.document, node);
@@ -458,36 +458,43 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
               </template>
               </template>
               <div v-for="edgeLabel in scene.labels" :key="edgeLabel.occurrence" class="st-diagramSceneFigure-edgeLabel" :data-scene-label="edgeLabel.occurrence" :data-on-route="edgeLabel.onRoute ? '' : undefined" :data-connector-mode="scene.r7Connectors && !edgeLabel.erd ? 'r7' : undefined" :title="edgeLabel.title" :data-erd-label="edgeLabel.erd || undefined" :data-erd-pill="edgeLabel.erdPill ? '' : undefined" :data-process-pill="scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? '' : undefined"
-                :style="`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? ';border-radius:999px' : ''}${edgeLabel.erdPill ? ';box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px;border-radius:999px' : ''}${animating ? `;opacity:${eased}` : ''}`">
+                :style="`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? `;border-radius:${edgeLabel.pill && edgeLabel.lines.length > 1 ? 10 : 999}px` : ''}${edgeLabel.pill ? `;--st-component-diagramScene-labelBorderWidth:${edgeLabel.pill.width}px;--st-component-diagramScene-labelBorder:${edgeLabel.pill.stroke}` : ''}${edgeLabel.erdPill ? ';box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px;border-radius:999px' : ''}${animating ? `;opacity:${eased}` : ''}`">
                 <template v-if="edgeLabel.bundle !== undefined">
                   <strong class="st-diagramSceneFigure-bundleHeader">{{ edgeLabel.bundle.header }}</strong>{{ ' ' }}<div v-for="(group, index) in edgeLabel.bundle.groups" :key="index" class="st-diagramSceneFigure-bundleRelation" :data-bundle-relation="index">
                     <span aria-hidden="true">•</span><div><span v-for="(line, i) in group.lines" :key="i">{{ line }}</span></div>
                   </div>
                 </template>
-                <template v-else><span v-for="(line, index) in edgeLabel.lines" :key="index">{{ line }}</span></template>
+                <template v-else><template v-for="(line, index) in edgeLabel.lines" :key="index">{{ edgeLabel.spaceBefore?.[index] ? ' ' : '' }}<span>{{ line }}</span></template></template>
               </div>
-              <aside v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" role="region" :aria-label="scene.linkLegend.title" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor"
+              <aside v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" :aria-label="scene.linkLegend.title" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor"
                 :style="linkLegendBoxStyle(scene.linkLegend, animating ? eased : undefined)">
-                <div class="st-diagramSceneFigure-legendTitle">{{ scene.linkLegend.title }}</div>
-                <ul class="st-diagramSceneFigure-legendList">
-                  <li v-for="{ entry, swatch } in legendEntries" :key="entry.key" class="st-diagramSceneFigure-legendItem" :data-legend-style="entry.key" :data-edge-stroke="entry.strokeStyle" :data-edge-arrowhead="entry.arrowhead" :data-edge-emphasis="entry.emphasis">
-                    <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="swatch.viewBox" aria-hidden="true">
-                      <path :data-legend-swatch="entry.key" :d="swatch.linePath" fill="none" :stroke="swatch.stroke" :stroke-width="swatch.strokeWidth" :stroke-dasharray="swatch.dashArray" :style="connectorDashPaint(entry.strokeStyle)" />
-                      <path v-if="swatch.arrowPath !== undefined" :d="swatch.arrowPath" :fill="swatch.arrowFill" :stroke="swatch.arrowStroke" :stroke-width="swatch.arrowStrokeWidth" />
+                <details open>
+                  <summary class="st-diagramSceneFigure-legendTitle" :aria-label="scene.linkLegend.title">
+                    <span>{{ scene.linkLegend.title }}</span>
+                    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M2 5h4m3 0h11M2 11h4m3 0h11M2 17h4m3 0h11" />
                     </svg>
-                    <span class="st-diagramSceneFigure-legendLabel">{{ entry.label }}</span>
-                  </li>
-                  <li v-for="mark in scene.linkLegend.entityMarks ?? []" :key="mark.kind" class="st-diagramSceneFigure-legendItem" :data-legend-mark="mark.kind">
-                    <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="`0 0 ${scene.linkLegend.swatchWidth} ${scene.linkLegend.swatchHeight}`" aria-hidden="true">
-                      <rect v-if="mark.kind === 'proposed'" x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
-                      <template v-else>
-                        <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
-                        <text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">+</text>
-                      </template>
-                    </svg>
-                    <span class="st-diagramSceneFigure-legendLabel">{{ mark.label }}</span>
-                  </li>
-                </ul>
+                  </summary>
+                  <ul class="st-diagramSceneFigure-legendList">
+                    <li v-for="{ entry, swatch } in legendEntries" :key="entry.key" class="st-diagramSceneFigure-legendItem" :data-legend-style="entry.key" :data-edge-stroke="entry.strokeStyle" :data-edge-arrowhead="entry.arrowhead" :data-edge-emphasis="entry.emphasis">
+                      <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="swatch.viewBox" aria-hidden="true">
+                        <path :data-legend-swatch="entry.key" :d="swatch.linePath" fill="none" :stroke="swatch.stroke" :stroke-width="swatch.strokeWidth" :stroke-dasharray="swatch.dashArray" :style="connectorDashPaint(entry.strokeStyle)" />
+                        <path v-if="swatch.arrowPath !== undefined" :d="swatch.arrowPath" :fill="swatch.arrowFill" :stroke="swatch.arrowStroke" :stroke-width="swatch.arrowStrokeWidth" />
+                      </svg>
+                      <span class="st-diagramSceneFigure-legendLabel">{{ entry.label }}</span>
+                    </li>
+                    <li v-for="mark in scene.linkLegend.entityMarks ?? []" :key="mark.kind" class="st-diagramSceneFigure-legendItem" :data-legend-mark="mark.kind">
+                      <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="`0 0 ${scene.linkLegend.swatchWidth} ${scene.linkLegend.swatchHeight}`" aria-hidden="true">
+                        <rect v-if="mark.kind === 'proposed'" x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
+                        <template v-else>
+                          <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
+                          <text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">+</text>
+                        </template>
+                      </svg>
+                      <span class="st-diagramSceneFigure-legendLabel">{{ mark.label }}</span>
+                    </li>
+                  </ul>
+                </details>
               </aside>
               <aside v-if="scene.processLegend !== undefined" class="st-diagramSceneFigure-legend" role="region" :aria-label="scene.processLegend.title" data-scene-legend="" :data-legend-anchor="scene.processLegend.anchor" data-process-legend=""
                 :style="`left:${scene.processLegend.rect.x}px;top:${scene.processLegend.rect.y}px;width:${scene.processLegend.rect.width}px;height:${scene.processLegend.rect.height}px`">
@@ -759,6 +766,23 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     padding: var(--st-diagram-legend-padding);
     position: absolute;
   }
+  .st-diagramSceneFigure-legend > details > summary {
+    cursor: pointer;
+    list-style: none;
+    justify-content: space-between;
+    margin-bottom: var(--st-diagram-legend-header-gap);
+  }
+  .st-diagramSceneFigure-legend:has(> details:not([open])) {
+    max-inline-size: var(--st-diagram-legend-collapsed-size, 44px);
+    max-block-size: var(--st-diagram-legend-collapsed-size, 44px);
+    padding: 0;
+  }
+  .st-diagramSceneFigure-legend > details:not([open]) > summary {
+    block-size: 100%;
+    justify-content: center;
+    border: 0;
+  }
+  .st-diagramSceneFigure-legend > details:not([open]) > summary > span { display: none; }
   .st-diagramSceneFigure-legendKey { gap: var(--st-spacing-2, 8px); }
   .st-diagramSceneFigure-legendKeySwatch {
     border: var(--st-component-diagramScene-labelBorderWidth, 1px) solid var(--st-semantic-border-default, #94a3b8);

@@ -4,6 +4,7 @@
  * rendered DOM. It never starts a browser; painted occlusion itself is
  * measured by the first-paint gate (`tools/diagram-first-paint`).
  */
+import { parseConnectorPath } from "../../src/presentation/connectorPath.js";
 import { expect } from "vitest";
 
 export interface ConnectorExpectation {
@@ -76,10 +77,18 @@ export function expectConnectorPaint(container: HTMLElement, expected: Connector
     .toEqual(expected.relations.map((relation) => relation.occurrence).sort());
   for (const relation of expected.relations) {
     const connector = connectors.find((candidate) => candidate.getAttribute("data-scene-edge") === relation.occurrence)!;
-    const points = (connector.getAttribute("points") ?? "").trim().split(/\s+/).map((pair) => {
+    const path = connector.getAttribute("d");
+    const tip = connector.getAttribute("data-edge-tip");
+    const points = path ? [...parseConnectorPath(path)] : (connector.getAttribute("points") ?? "").trim().split(/\s+/).map((pair) => {
       const [x, y] = pair.split(",").map(Number);
       return { x: x!, y: y! };
     });
+    if (tip) {
+      const [x, y] = tip.split(",").map(Number);
+      const end = points.at(-1)!;
+      expect(Math.hypot(end.x - x!, end.y - y!)).toBeCloseTo(Number(connector.getAttribute("data-edge-pullback")), 2);
+      points.push({ x: x!, y: y! });
+    }
     expect(points.length, `${relation.occurrence} route`).toBeGreaterThanOrEqual(2);
     expect(points.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y)), `${relation.occurrence} finite route`).toBe(true);
     expect(borderDistance(points[0]!, boxOf(relation.ends[0])), `${relation.occurrence} leaves ${relation.ends[0]}`).toBeLessThanOrEqual(TOLERANCE);

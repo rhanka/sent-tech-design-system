@@ -1,3 +1,5 @@
+import { connectorPoints } from './test-support/connector-points.js';
+import { isNarrowLayoutWidth } from '@sentropic/diagram-canvas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/svelte';
@@ -66,7 +68,7 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
       const extent = viewport.querySelector<HTMLElement>('.st-diagramSceneFigure-extent')!;
       const label = world.querySelector<HTMLElement>('[data-scene-label="occurrence:rel-ont-17"]')!;
       const edge = world.querySelector('[data-scene-edge="occurrence:rel-ont-17"]')!;
-      const xOfLeftmostPoint = Math.min(...edge.getAttribute('points')!.split(' ').map(point => Number(point.split(',')[0])));
+      const xOfLeftmostPoint = Math.min(...connectorPoints(edge).map(point => point.x));
       const paintedLabel = rect(label);
       expect(label.textContent).toContain('reads');
       expect(label.textContent).toContain('writes');
@@ -119,8 +121,7 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
             truncatedLeaves++;
           }
         }
-        if (size.width === 340) expect(truncatedLeaves).toBe(0);
-        else if (!folded) expect(truncatedLeaves).toBeGreaterThan(0);
+        if (!folded) expect(truncatedLeaves).toBeGreaterThan(0);
         view.dispose();
       });
       it(`should clear painted ${name}/${folded} zone rules at ${size.width} (second probe rules)`, async () => {
@@ -207,8 +208,8 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
         const boxes = [...view.element.querySelectorAll<HTMLElement>('[data-scene-occurrence],[data-scene-label]')].map(rect);
         // Routes are part of the probe's union too, including segments that
         // lie outside the node bbox. Markers dock inside endpoint cards.
-        for (const edge of view.element.querySelectorAll('[data-scene-edge]')) for (const point of edge.getAttribute('points')!.split(' ')) {
-          const [x, y] = point.split(',').map(Number); boxes.push({ x, y, width: 0, height: 0 });
+        for (const edge of view.element.querySelectorAll('[data-scene-edge]')) for (const { x, y } of connectorPoints(edge)) {
+          boxes.push({ x, y, width: 0, height: 0 });
         }
         const left = Math.min(...boxes.map(r => r.x));
         const top = Math.min(...boxes.map(r => r.y));
@@ -217,7 +218,7 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
         const overflowX = (right - left) * zoom + 2 > size.width + .5;
         const overflowY = (bottom - top) * zoom + 2 > height + .5;
         expect(viewport.dataset.pans).toBe(String(overflowX || overflowY));
-        if (overflowX || overflowY) expect(zoom).toBe(.30);
+        if (overflowX || overflowY) expect(zoom).toBe(isNarrowLayoutWidth(size.width) ? .45 : .30);
         const extent = view.element.querySelector<HTMLElement>('.st-diagramSceneFigure-extent')!;
         expect((right - left) * zoom).toBeLessThanOrEqual(Math.max(size.width, parseFloat(extent.style.width)) + .5);
         expect((bottom - top) * zoom).toBeLessThanOrEqual(Math.max(height, parseFloat(extent.style.height)) + .5);
@@ -237,12 +238,7 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
           const box = rect(node);
           if (node.dataset.sceneKind === 'card') {
             expect(parseFloat(card.style.height)).toBe(box.height);
-            if (size.width === 340) {
-              expect(box.height).toBeGreaterThanOrEqual(CARD_GEOMETRY.height);
-              expect(card.dataset.cardOverflow).toBeUndefined();
-            } else {
-              expect(box.height).toBe(CARD_GEOMETRY.height);
-            }
+            expect(box.height).toBe(CARD_GEOMETRY.height);
             expect(box.width).toBe(CARD_GEOMETRY.width);
             fixedCards++;
           } else {
@@ -289,7 +285,9 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
           const groups = label.querySelectorAll('[data-bundle-relation]');
           const count = groups.length === 0 ? label.querySelectorAll(':scope > span').length
             : 1 + label.querySelectorAll('[data-bundle-relation] div > span').length;
-          expect(rect(label).height).toBe(count * 24 + (groups.length === 0 ? 0 : 8 * (groups.length + 1)));
+          const edgeSize = parseFloat(viewport.style.getPropertyValue('--st-diagram-overview-edge-label-size')) || 18;
+          const expected = count * 24 + 8 * (groups.length + 1);
+          expect(rect(label).height).toBeCloseTo(expected * edgeSize / 18, 5);
         }
         const parent = (id: string) => input.view.groups[input.view.entityOccurrences[id]?.group ?? '']?.occurrence;
         let minGap = Infinity, minVerticalScreenGap = Infinity, minHorizontalScreenGap = Infinity;

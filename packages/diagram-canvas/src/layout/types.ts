@@ -256,6 +256,9 @@ export interface LayoutOptions {
    * the column by the renderer. Default off (slot capped at the phone frame).
    */
   readonly phoneKeepsWideCards?: boolean;
+  /** The shared architecture reader requests r7 for full and compact cards alike.
+   * Low-level geometry consumers retain the pinned DC-2a layout by default. */
+  readonly architectureLinks?: boolean;
   /**
    * Opt-in (default off): an over-wide unlaned `process@1` flow wraps its ranks
    * onto rows and routes every edge from its own endpoints (phone and wide

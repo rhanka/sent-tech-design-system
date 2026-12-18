@@ -301,6 +301,17 @@ describe.each(architectureSections)("generic@2 $id", (section) => {
     expectTopology(section, measured);
     expectCardsInsideZones(section, measured);
     expectInsideViewBox(measured, PHONE_COLUMN);
+    if (section.id === "config-centrale") {
+      // The 72-unit gap fits a straight R7 arrival. A detour outside the
+      // shared zone would obstruct both of these short vertical links.
+      for (const id of ["registre-vers-mesh", "session-vers-focus"]) {
+        const edge = measured.edges.get("occurrence:r." + id)!;
+        expect(edge.points).toHaveLength(2);
+        expect(edge.start.x).toBe(edge.tip.x);
+        expect(Math.abs(edge.start.y - edge.tip.y)).toBe(72);
+      }
+      expect(measured.displayedWidth / measured.viewBox.width).toBeGreaterThanOrEqual(0.45);
+    }
   });
 
   it("paints every link and label on the desktop", () => {

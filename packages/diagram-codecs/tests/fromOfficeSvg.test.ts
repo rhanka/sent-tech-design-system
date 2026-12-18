@@ -104,15 +104,15 @@ describe("fromOfficeSvg", () => {
     const [change] = diff.changes;
     expect(change!.kind).toBe("moved");
     expect(change!.id).toBe("occurrence:e.planner");
-    expect(change!.from).toEqual({ x: 492, y: 278.75, width: 352, height: 154 });
-    expect(change!.toBbox).toEqual({ x: 532, y: 303.75, width: 352, height: 154 });
+    expect(change!.from).toEqual({ x: 696, y: 398.75, width: 352, height: 154 });
+    expect(change!.toBbox).toEqual({ x: 736, y: 423.75, width: 352, height: 154 });
   });
 
   it("reports a resized shape", () => {
     const { svg, baseline } = exported();
     // Widen the handoff card's border rect from 350 to 420.
     const resized = svg.replace(
-      /(<g id="engram-occurrence_e\.handoff"[^>]*>[\s\S]*?<rect x="957" y="140\.38" width=")350/,
+      /(<g id="engram-occurrence_e\.handoff"[^>]*>[\s\S]*?<rect x="1221" y="200\.38" width=")350/,
       "$1420",
     );
     expect(resized).not.toBe(svg);
@@ -120,8 +120,8 @@ describe("fromOfficeSvg", () => {
     expect(diff.changes).toHaveLength(1);
     expect(diff.changes[0]!.kind).toBe("moved");
     expect(diff.changes[0]!.id).toBe("occurrence:e.handoff");
-    expect(diff.changes[0]!.from).toEqual({ x: 956, y: 139.38, width: 352, height: 154 });
-    expect(diff.changes[0]!.toBbox).toMatchObject({ x: 956, width: 422 });
+    expect(diff.changes[0]!.from).toEqual({ x: 1220, y: 199.38, width: 352, height: 154 });
+    expect(diff.changes[0]!.toBbox).toMatchObject({ x: 1220, y: 199.38, width: 422, height: 154 });
   });
 
   it("reports a deleted element", () => {
@@ -135,7 +135,7 @@ describe("fromOfficeSvg", () => {
         kind: "deleted",
         id: "occurrence:e.renderer",
         elementKind: "card",
-        from: { x: 32, y: 504.75, width: 352, height: 154 },
+        from: { x: 152, y: 648.75, width: 352, height: 154 },
       },
     ]);
   });

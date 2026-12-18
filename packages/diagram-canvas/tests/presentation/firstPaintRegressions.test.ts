@@ -54,13 +54,7 @@ function segmentDistance(
   return Math.min(pointToBox(a), pointToBox(b), ...[box.left, box.right].flatMap(x => [box.top, box.bottom].map(y => pointToSegment(x, y))));
 }
 
-function checkFirstPaintCase(
-  name: string,
-  width: number,
-  height: number,
-  collapsedOverride?: string[],
-  edgeLabelSizeOverride?: number,
-) {
+function firstPaintInput(name: string, width: number, collapsedOverride?: string[], edgeLabelSizeOverride?: number) {
   const f = fixture(name) as Record<string, unknown>;
   const measureLines = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
   const metrics = edgeLabelSizeOverride ? { ...THEME_METRICS, edgeLabelSize: edgeLabelSizeOverride } : THEME_METRICS;
@@ -69,7 +63,7 @@ function checkFirstPaintCase(
     ? undefined
     : viewWidth;
   const collapsed = collapsedOverride ?? (f.defaultFolds as string[] | undefined) ?? [];
-  const input = {
+  return {
     document: f.document as never,
     view: f.view as never,
     presentation: f.presentation as never,
@@ -81,17 +75,38 @@ function checkFirstPaintCase(
     measureLines,
     metrics,
   };
+}
+
+function checkFirstPaintCase(
+  name: string,
+  width: number,
+  height: number,
+  collapsedOverride?: string[],
+  edgeLabelSizeOverride?: number,
+) {
+  const input = firstPaintInput(name, width, collapsedOverride, edgeLabelSizeOverride);
+  const { metrics } = input;
+  const viewWidth = width === 390 ? 374 : 1424;
   const laid = layoutScene(input) as SceneLaidOut;
   expect(laid.status, `${name} refused`).toBe("laid-out");
+  if (name === "h2-example-a") {
+    expect(laid.routeSpacing?.conflictCount).toBe(0);
+    expect(laid.warnings.filter(w => w.code === "route-obstructed")).toEqual([]);
+  }
   const viewport = {
     viewWidth,
     windowHeight: height - 50,
     portrait: laid.fit.narrowCards === true,
+    architecture: true,
     maxDisplayScale: 0.62,
     minReadableScale: 0.30,
     fitToWindow: name.startsWith("r7-"),
   };
   const scene = resolveSceneAtPaintZoom(laid, input, viewport, false);
+  if (name === "h2-example-a") {
+    expect(scene.labels.filter(l => l.leader).map(l => l.occurrence).sort())
+      .toEqual(["occurrence:r.e4", "occurrence:r.e5"]);
+  }
   expect(scene.bounds, `${name} ${width}x${height} bounds`).toBeDefined();
   if (!scene.bounds) return;
   if (name === "h2-aspect-16-9" && (collapsedOverride?.length ?? 0) === 0) {
@@ -146,11 +161,26 @@ function checkFirstPaintCase(
   const strokeReserveScale = Math.min(1, scale / 0.45);
   for (const lbl of scene.labels) {
     if (scene.r7Connectors && !lbl.erd) {
-      expect(lbl.leader, `${lbl.occurrence} leader`).toBeUndefined();
       const own = scene.edges.find(e => e.occurrence === lbl.occurrence)!;
       const painted = parseConnectorPath(connectorPath(own.points, metrics.edgeCornerRadius, own.head?.pullbackWorld));
       const centre = { x: lbl.box.x + lbl.box.width / 2, y: lbl.box.y + lbl.box.height / 2 };
-      expect(distanceToPolyline(centre, painted), `${lbl.occurrence} on painted path`).toBeLessThan(0.5);
+      if ((lbl.bundle?.groups.length || name === "h2-example-a") && lbl.leader) {
+        // A folded list or a crossing in a fixed grid can need a callout. It
+        // runs from the painted shaft to the outside of the list.
+        expect(lbl.leader).toHaveLength(2);
+        expect(distanceToPolyline(lbl.leader[0]!, painted)).toBeLessThan(0.5);
+        const end = lbl.leader[1]!;
+        expect(Math.abs(end.x - centre.x)).toBeLessThanOrEqual(lbl.box.width / 2 + 1e-6);
+        expect(Math.abs(end.y - centre.y)).toBeLessThanOrEqual(lbl.box.height / 2 + 1e-6);
+        for (const node of scene.nodes.filter(n => n.collapsed || n.kind === "card")) {
+          const r = node.rect;
+          expect(lbl.box.x >= r.x + r.width || lbl.box.x + lbl.box.width <= r.x ||
+            lbl.box.y >= r.y + r.height || lbl.box.y + lbl.box.height <= r.y).toBe(true);
+        }
+      } else {
+        expect(lbl.leader, `${lbl.occurrence} leader`).toBeUndefined();
+        expect(distanceToPolyline(centre, painted), `${lbl.occurrence} on painted path`).toBeLessThan(0.5);
+      }
     }
     const ownVis = visiblePaths.find(p => p.id === String(lbl.occurrence));
     const box = { left: lbl.box.x, top: lbl.box.y, right: lbl.box.x + lbl.box.width, bottom: lbl.box.y + lbl.box.height };
@@ -188,6 +218,11 @@ describe("diagram first-paint regressions", () => {
     checkFirstPaintCase("r7-category-tone", 390, 844);
   });
 
+  it("fits full R7 arrivals in the fixed H2 grid without obstructing another track", () => {
+    checkFirstPaintCase("h2-example-a", 1440, 900);
+    checkFirstPaintCase("h2-example-a", 390, 844);
+  });
+
   it("keeps h2-aspect-16-9 clear at 1440x900", () => {
     checkFirstPaintCase("h2-aspect-16-9", 1440, 900);
     checkFirstPaintCase("h2-aspect-16-9", 1440, 900, ["occurrence:zone-graph-json"]);
@@ -199,4 +234,20 @@ describe("diagram first-paint regressions", () => {
       checkFirstPaintCase("h2-aspect-16-9", 390, 844, [target]);
     }
   }, 30_000);
+});
+
+it("fits the live font inside architecture pills when browser advances exceed the pinned fallback", () => {
+  const base = firstPaintInput("architecture-unfolded", 1440);
+  const measureLines = Object.assign(base.measureLines, {
+    version: "computed-font:wide",
+  });
+  const input = { ...base, measureLines };
+  const laid = layoutScene(input) as SceneLaidOut;
+  const scene = resolveSceneAtPaintZoom(laid, input, { viewWidth: 1424, windowHeight: 850, architecture: true }, false);
+  const scale = (scene.overviewEdgeLabelSize ?? 18) / 18;
+  const pill = scene.labels.find(label => label.occurrence === "occurrence:rel-arch-09")!;
+  for (const text of pill.lines) {
+    const ink = measureLines({ role: "edge-label", text, availableWidth: Infinity, allocatedLines: 1, folded: false });
+    expect(pill.box.width).toBeGreaterThanOrEqual((ink.width + 12) * scale);
+  }
 });

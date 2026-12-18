@@ -138,7 +138,7 @@ describe("shared scene presentation (DC-2b)", () => {
     expect(layout).toHaveBeenCalledTimes(2);
   });
 
-  it("should preserve measured label sizes and lines while clearing connector paint without remeasuring", () => {
+  it("should keep the complete measured text including missed slots when wrapping on the painted links", () => {
     const measureLines = vi.fn(pinnedMeasurer);
     const cache = createLayoutCache();
     const result = layoutScene({ ...input, cache, measureLines });
@@ -147,10 +147,12 @@ describe("shared scene presentation (DC-2b)", () => {
     measureLines.mockClear();
     const place = vi.spyOn(labelsModule, "placeEdgeLabels");
     const scene = resolveScene(result, { ...input, measureLines });
-    expect(scene.labels.length).toBe(Object.keys(result.labelBoxes!).length);
+    const missed = result.warnings.filter(warning => warning.code === "label-unplaced");
+    expect(scene.labels.length).toBe(Object.keys(result.labelBoxes!).length + missed.length);
     for (const label of scene.labels) {
-      expect(label.box).toMatchObject({ width: result.labelBoxes![label.occurrence]!.width, height: result.labelBoxes![label.occurrence]!.height });
-      expect(label.lines).toBe(result.measurements!.slots.find((slot) => slot.occurrence === label.occurrence && slot.role === "edge-label")!.layout.lines);
+      const original = result.measurements!.slots.find(slot => slot.occurrence === label.occurrence && slot.role === "edge-label")!;
+      expect(label.onRoute).toBe(true);
+      expect(label.lines.join("").replace(/\s/g, "")).toEqual(original.layout.lines.join("").replace(/\s/g, ""));
     }
     expect(place).not.toHaveBeenCalled();
     expect(measureLines).not.toHaveBeenCalled();

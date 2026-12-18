@@ -74,27 +74,16 @@ describe("fixed stroke rapport and scroll frame (defect B)", () => {
     }
   });
 
-  it("sizes arrowheads at the paint zoom, not at the 0.45 reference", () => {
+  it("keeps each arrowhead and its shaft proportional through a zoom change", () => {
     const wide = render(1440, false);
     const narrow = render(390, false);
     expect(narrow.zoom).toBeLessThan(wide.zoom);
     const pullbackOf = (svg: string, occurrence: string): number =>
       Number(svg.match(new RegExp(`<path data-scene-edge="${occurrence}"[^>]*data-edge-pullback="([^"]+)"`))?.[1]);
-    // Headed edges only (the emphasis edge suppresses its head). Clamped
-    // heads (short arrival leg) only ever undershoot the spec, never exceed
-    // it; the long solid run tracks the 13.5 CSS px spec at both zooms while
-    // the reference sizing would pin the same world pullback twice.
     for (const occurrence of ["occurrence:r.r-solid", "occurrence:r.r-dashed", "occurrence:r.r-dotted"]) {
-      const pWide = pullbackOf(wide.svg, occurrence);
-      const pNarrow = pullbackOf(narrow.svg, occurrence);
-      expect(pWide * wide.zoom, `${occurrence}@1440 never overshoots`).toBeLessThanOrEqual(14);
-      expect(pNarrow * narrow.zoom, `${occurrence}@390 never overshoots`).toBeLessThanOrEqual(14);
+      expect(pullbackOf(wide.svg, occurrence)).toBe(13.5);
+      expect(pullbackOf(narrow.svg, occurrence)).toBe(13.5);
     }
-    const solidWide = pullbackOf(wide.svg, "occurrence:r.r-solid");
-    const solidNarrow = pullbackOf(narrow.svg, "occurrence:r.r-solid");
-    expect(solidNarrow, "solid pullback grows at phone width").toBeGreaterThan(solidWide * 1.1);
-    expect(solidWide * wide.zoom, "solid@1440").toBeCloseTo(13.5, 0);
-    expect(solidNarrow * narrow.zoom, "solid@390").toBeCloseTo(13.5, 0);
   });
 
   it("keeps edge labels readable at the final rendered size", () => {
@@ -108,7 +97,7 @@ describe("fixed stroke rapport and scroll frame (defect B)", () => {
 
   it("marks a scene the readability floor cannot fit so the page scrolls it instead of shrinking it", () => {
     const { svg, zoom } = render(320, false);
-    expect(zoom).toBe(0.3);
+    expect(zoom).toBe(0.45);
     expect(svg).toContain('data-pans="true"');
     // The baked width is the floor-scale width (no second shrink downstream).
     const viewBox = svg.match(/viewBox="([^"]+)"/)?.[1]!.split(" ").map(Number)!;

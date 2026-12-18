@@ -56,6 +56,7 @@ import {
   parseDurationMs,
   parseEasing,
   resolveScene,
+  resolveSceneAtPaintZoom,
   scenePlacement,
   sceneFit,
   ZOOM_STEP_RATIO,
@@ -321,7 +322,7 @@ function mount(
 }
 
 /** The scene model the engine emits for a fixture and fold state, with no figure involved. */
-function modelOf(scene: ReturnType<typeof sceneOf>, collapsed: readonly string[] = []) {
+function modelOf(scene: ReturnType<typeof sceneOf>, collapsed: readonly string[] = [], previousOrientation?: SceneLaidOut["orientations"]) {
   const input = {
     document: scene.document,
     registry: m3ProfileRegistry as DiagramSceneFigureProps["registry"],
@@ -330,6 +331,7 @@ function modelOf(scene: ReturnType<typeof sceneOf>, collapsed: readonly string[]
     hints: scene.hints,
     measureLines,
     collapsed: collapsed.map(occurrence),
+    ...(previousOrientation ? { previousOrientation } : {}),
   };
   const result = layoutScene(input);
   if (result.status !== "laid-out") throw new Error(JSON.stringify(result.refusals));
@@ -506,7 +508,10 @@ describe("DiagramSceneFigure camera", () => {
     const { result, model } = modelOf(LABELLED);
     expect(result.warnings.filter((warning) => warning.code === "label-unplaced")).toEqual([]);
     expect(model.labels.map((entry) => entry.lines)).toEqual([["ok"]]);
-    for (const entry of model.labels) expect(entry.box).toMatchObject({ width: result.labelBoxes![entry.occurrence]!.width, height: result.labelBoxes![entry.occurrence]!.height });
+    for (const entry of model.labels) {
+      expect(entry.box.width).toBeGreaterThan(result.labelBoxes![entry.occurrence]!.width);
+      expect(entry.box.height).toBeGreaterThan(result.labelBoxes![entry.occurrence]!.height);
+    }
     const bounds = model.bounds!;
     const inside = (box: Rect): void => {
       expect(box.x).toBeGreaterThanOrEqual(bounds.x);
@@ -517,12 +522,11 @@ describe("DiagramSceneFigure camera", () => {
     for (const node of model.nodes) inside(node.rect);
     for (const entry of model.labels) inside(entry.box);
     for (const edge of model.edges) for (const point of edge.points) inside({ ...point, width: 0, height: 0 });
-    // The host never draws a label the engine reported unplaced, in any fold state.
+    // Missed layout slots are recovered by placing the pill on the painted link.
     for (const folds of [[], ["a"], ["a", "b"]]) {
       const folded = modelOf(WIDE, folds);
-      const unplaced = folded.result.warnings.filter((warning) => warning.code === "label-unplaced").length;
-      expect(folded.model.labels.length).toBe(1 - unplaced);
-      for (const entry of folded.model.labels) expect(entry.box).toMatchObject({ width: folded.result.labelBoxes![entry.occurrence]!.width, height: folded.result.labelBoxes![entry.occurrence]!.height });
+      expect(folded.model.labels).toHaveLength(1);
+      expect(folded.model.labels[0]!.onRoute).toBe(true);
     }
     // The figure draws the label at its box and fits that same bbox.
     const view = mount(LABELLED);
@@ -531,7 +535,7 @@ describe("DiagramSceneFigure camera", () => {
     expect(drawnLabel.textContent?.trim()).toBe("ok");
     expect(parseFloat(drawnLabel.style.left)).toBe(model.labels[0]!.box.x);
     expect(parseFloat(drawnLabel.style.top)).toBe(model.labels[0]!.box.y);
-    expect(view.root.querySelectorAll("polyline[data-scene-edge]").length).toBe(1);
+    expect(view.root.querySelectorAll("path[data-scene-edge]").length).toBe(1);
     expect(view.zoom()).toBe(sceneFit({ bounds, viewWidth: 1280, windowHeight: 720 }).zoom);
   });
 
@@ -574,7 +578,7 @@ describe("DiagramSceneFigure camera", () => {
         snap(ty + (y + parseFloat(this.style.height)) * scale) - top);
     });
     const zooms: number[] = [];
-    for (const [width, height] of [[1920, 1080], [1600, 900], [600, 720]] as const) {
+    for (const [width, height] of [[2560, 1440], [1600, 900], [600, 720]] as const) {
       setWindow(width, height);
       const view = mount(WIDE);
       await tick();
@@ -1296,7 +1300,7 @@ describe("DiagramSceneFigure folds", () => {
     await fireEvent.click(view.toggle("outerA"));
     await tick();
     await tick();
-    const outerFoldModel = modelOf(nested, ["outerA"]).model;
+    const outerFoldModel = modelOf(nested, ["outerA"], initialModel.orientations).model;
     expect(view.drawn().sort()).toEqual([
       occurrence("b1"),
       occurrence("ext"),
@@ -1348,7 +1352,7 @@ describe("DiagramSceneFigure transition", () => {
     const view = mount(WIDE, { cameraTransitionMs: 240 });
     await tick();
     const before = modelOf(WIDE).model;
-    const after = modelOf(WIDE, ["a"]).model;
+    const after = modelOf(WIDE, ["a"], modelOf(WIDE).model.orientations).model;
     const rectIn = (model: typeof before, id: string): Rect =>
       model.nodes.find((node) => node.occurrence === occurrence(id))!.rect;
     // The folded zone changes size even when the frozen shelves keep sibling positions.
@@ -1401,7 +1405,7 @@ describe("DiagramSceneFigure transition", () => {
     reducedMotion = true;
     const view = mount(WIDE);
     await tick();
-    const after = modelOf(WIDE, ["a"]).model;
+    const after = modelOf(WIDE, ["a"], modelOf(WIDE).model.orientations).model;
     const frames = vi.spyOn(window, "requestAnimationFrame");
     await fireEvent.click(view.toggle("a"));
     await tick();
@@ -1513,7 +1517,7 @@ describe("M1 production edge labels (BF-6) and readability floor", () => {
     };
     const result = layoutScene(input);
     if (result.status !== "laid-out") throw new Error(JSON.stringify(result.refusals));
-    return { result, model: resolveScene(result, input) };
+    return { result, model: resolveSceneAtPaintZoom(result, input, { viewWidth: viewW, windowHeight: window.innerHeight }, false) };
   }
 
   function mountDefault(scene: ReturnType<typeof sceneOf>, extra: Partial<DiagramSceneFigureProps> = {}) {
@@ -1568,13 +1572,13 @@ describe("M1 production edge labels (BF-6) and readability floor", () => {
         expect(parseFloat(label!.style.left)).toBe(entry.box.x);
         expect(parseFloat(label!.style.top)).toBe(entry.box.y);
         expect(entry.box.height * view.component.getCamera().zoom).toBeGreaterThanOrEqual(8);
-        expect(18 * view.component.getCamera().zoom).toBeGreaterThanOrEqual(8);
+        expect((model.overviewEdgeLabelSize ?? 18) * view.component.getCamera().zoom).toBeGreaterThanOrEqual(8);
       }
       view.component.setZoom(view.component.getCamera().maxZoom);
       await tick();
       expect(view.root.querySelector("output")?.textContent?.trim()).toBe("100 %");
       for (const entry of model.labels) {
-        expect(18 * view.component.getCamera().zoom).toBeGreaterThanOrEqual(8);
+        expect((model.overviewEdgeLabelSize ?? 18) * view.component.getCamera().zoom).toBeGreaterThanOrEqual(8);
       }
     }
     // WIDE proves the default path is mounted (no stub): the figure draws
@@ -1592,7 +1596,7 @@ describe("M1 production edge labels (BF-6) and readability floor", () => {
         expect(parseFloat(label!.style.left)).toBe(entry.box.x);
         expect(parseFloat(label!.style.top)).toBe(entry.box.y);
         expect(entry.box.height * view.component.getCamera().zoom).toBeGreaterThanOrEqual(8);
-        expect(18 * view.component.getCamera().zoom).toBeGreaterThanOrEqual(8);
+        expect((model.overviewEdgeLabelSize ?? 18) * view.component.getCamera().zoom).toBeGreaterThanOrEqual(8);
       }
     }
   });
@@ -2008,7 +2012,7 @@ describe("H2.8 composed scenes (Examples A & B) and free-cell legend in Svelte h
 /* ── « Tout voir » whole-scene and fullscreen mode (owner 21/11) ─── */
 
 describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
-  it("fits the whole scene with no readability floor and no scroll, keeps pinch/zoom controls working, and restores the 0.30 default on exit", async () => {
+  it("fits the whole scene with no readability floor and no scroll, keeps pinch/zoom controls working, and restores the 0.45 default on exit", async () => {
     setWindow(390, 844);
     const view = mount(WIDE, {
       targetWidth: 1440,
@@ -2023,11 +2027,11 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
     expect(view.figure.dataset["viewAll"]).toBeUndefined();
     expect(view.figure.dataset["fullscreen"]).toBeUndefined();
 
-    // Default behaviour without pressing the control keeps the 0.30 floor and scrolling (REQ-R7-28).
+    // Default behaviour without pressing the control keeps the 0.45 floor and scrolling (REQ-R7-28).
     const defaultZoom = view.zoom();
     const defaultHeight = view.viewport.style.height;
     const defaultTransform = view.world.style.transform;
-    expect(defaultZoom).toBe(DEFAULT_MIN_READABLE_SCALE);
+    expect(defaultZoom).toBe(0.45);
     expect(view.viewport.dataset["pans"]).toBe("true");
     expect(view.viewport.style.overflowX).toBe("auto");
 
@@ -2088,7 +2092,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
     expect(viewAllBtn.getAttribute("aria-pressed")).toBe("true");
     expect(view.viewport.dataset["pans"]).toBe("false");
 
-    // Leaving « Tout voir » restores the exact default 0.30 floor fit.
+    // Leaving « Tout voir » restores the exact default 0.45 floor fit.
     await fireEvent.click(viewAllBtn);
     await tick();
     expect(viewAllBtn.getAttribute("aria-pressed")).toBe("false");
@@ -2145,7 +2149,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
     expect(view.figure.classList.contains("st-diagramSceneFigure--fullscreen")).toBe(true);
     expect(fullscreenBtn.querySelector("svg")?.classList.contains("lucide-minimize-2")).toBe(true);
 
-    // Leaving « Tout voir » while in native fullscreen exits fullscreen and restores default 0.30 fit.
+    // Leaving « Tout voir » while in native fullscreen exits fullscreen and restores default 0.45 fit.
     await fireEvent.click(viewAllBtn);
     await Promise.resolve();
     await tick();
@@ -2153,7 +2157,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
     expect(exitFs).toHaveBeenCalledTimes(1);
     expect(fullscreenBtn.getAttribute("aria-pressed")).toBe("false");
     expect(view.figure.dataset["fullscreen"]).toBeUndefined();
-    expect(view.zoom()).toBe(DEFAULT_MIN_READABLE_SCALE);
+    expect(view.zoom()).toBe(0.45);
 
     // 2. Fallback path when requestFullscreen rejects.
     const rejectingFs = vi.fn(() => Promise.reject(new Error("disallowed")));
@@ -2190,7 +2194,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
     await fireEvent.keyDown(viewAllBtn, { key: "Escape" });
     await tick();
     expect(viewAllBtn.getAttribute("aria-pressed")).toBe("false");
-    expect(view.zoom()).toBe(DEFAULT_MIN_READABLE_SCALE);
+    expect(view.zoom()).toBe(0.45);
 
     // Cleanup removes fullscreenchange listener on unmount.
     const fsCalls = addDoc.mock.calls.filter(([type]) => type === "fullscreenchange");
@@ -2227,7 +2231,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
     expect(view.viewport.style.maxHeight).toBe("calc(100vh - 24px)");
   });
 
-  it("keeps painted-bounds fixed point and exact 0.30 exit-restore at sub-0.30 « Tout voir » scales (0.23 and 0.12)", async () => {
+  it("keeps painted-bounds fixed point and exact phone and desktop exit-restore at sub-0.30 « Tout voir » scales (0.23 and 0.12)", async () => {
     reducedMotion = true;
     const snap = (px: number): number => Math.round(px * 64) / 64;
     const originalRect = Element.prototype.getBoundingClientRect;
@@ -2288,7 +2292,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
           pans: view.viewport.dataset["pans"],
         });
         const initial = state();
-        expect(initial.zoom).toBe(DEFAULT_MIN_READABLE_SCALE);
+        expect(initial.zoom).toBe(canvas.isNarrowLayoutWidth(frameWidth) ? 0.45 : DEFAULT_MIN_READABLE_SCALE);
         expect(initial.pans).toBe("true");
 
         await fireEvent.click(view.button("Tout voir"));
@@ -2320,7 +2324,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
         await fireEvent.click(view.button("Tout voir"));
         await tick();
         await tick();
-        expect(state(), `Svelte exact 0.30 exit-restore from ${targetScale}`).toEqual(initial);
+        expect(state(), `Svelte exact exit-restore from ${targetScale}`).toEqual(initial);
         view.unmount();
       }
     } finally {

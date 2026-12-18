@@ -65,6 +65,7 @@ function directScene(input: SceneLayoutInput) {
     input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart },
   );
   const laid = layoutMeasured(input.document, {
+    architectureLinks: true,
     registry: input.registry,
     ...(input.bindings === undefined ? {} : { bindings: input.bindings }),
     measureText: (text) => {

@@ -136,6 +136,7 @@ describe("r7 category tones, configurable palette, and static SVG export", () =>
   it("preserves untoned zone depth surfaces and v1 REQ-R7-28 neutrality", () => {
     const v1 = nestedZoneFixture();
     const renderedV1 = renderSceneSvg({
+      legacyConnectors: true,
       document: v1.document as unknown as SemanticDocument,
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,

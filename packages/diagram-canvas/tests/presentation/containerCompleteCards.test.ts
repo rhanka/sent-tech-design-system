@@ -164,6 +164,17 @@ describe("container complete cards — D2 nothing is shortened", () => {
     expect(layout.box.height).toBe(CARD_GEOMETRY.height);
   });
 
+  it("keeps a folded two-line subtitle inside the full card outline", () => {
+    const subtitle = "API, workflows, catalogues, stockage et sécurité";
+    const layout = layoutZone({
+      entityId: "occurrence:socle", kicker: "SENTROPIC", title: "Sentropic · Socle",
+      width: 460, height: 200, subtitle, collapsed: true, toggleLabel: "Déplier",
+    }, defaultCardMeasure);
+    expect(textOf(layout.card?.body)).toBe(subtitle);
+    expect(layout.card!.bodyBottom).toBeLessThan(200 - CARD_GEOMETRY.borderWidth);
+    expect([layout.box.width, layout.box.height]).toEqual([460, 200]);
+  });
+
   it("never shortens a long description: unfolded it wraps across the real frame width", () => {
     for (const width of [460, 900, 1177]) {
       const layout = layoutZone(baseZone({ description: LONG_DESCRIPTION, width }), defaultCardMeasure);
