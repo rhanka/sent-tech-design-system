@@ -7,6 +7,15 @@ import ThemeProvider from "./ThemeProvider.svelte";
 const child = createRawSnippet(() => ({ render: () => `<span>inside</span>` }));
 
 describe("ThemeProvider", () => {
+  it("applies the theme sans-serif font to the wrapper", () => {
+    const { container } = render(ThemeProvider, { props: { theme: sentTechTheme, children: child } });
+    const wrapper = container.querySelector('[data-st-theme="sent-tech"]')!;
+    const typography = getComputedStyle(wrapper);
+    // jsdom can leave var() unresolved in computed font-family.
+    expect(typography.fontFamily.replace("var(--st-font-sans)", typography.getPropertyValue("--st-font-sans")))
+      .toMatch(/^"?Inter"?,.*sans-serif$/);
+  });
+
   for (const theme of [sentTechTheme, forgeTheme, entropicTheme]) {
     it(`renders the valid ${theme.id} theme with its style element`, () => {
       const { container } = render(ThemeProvider, { props: { theme, children: child } });

@@ -124,12 +124,19 @@ function readTheme(input: unknown): TenantTheme {
   return normalizeTenantTheme(input);
 }
 
+function compileThemeScope(tokens: TenantTheme["tokens"], selector: string, namespace: string): string {
+  return toCssVariables(tokens, selector, namespace).replace(
+    "{\n",
+    `{\n  font-family: var(--${namespace}-font-sans);\n  line-height: 1.5;\n  color: var(--${namespace}-semantic-text-primary);\n`
+  );
+}
+
 export function compileTheme(input: unknown, options: CompileThemeOptions = {}): string {
   const theme = readTheme(input);
   const safeOptions = assertSafeOptions(options);
   const selector = safeOptions.selector ?? `[data-st-theme="${theme.id}"]`;
   const namespace = safeOptions.namespace ?? "st";
-  const css = toCssVariables(theme.tokens, selector, namespace);
+  const css = compileThemeScope(theme.tokens, selector, namespace);
   assertNoStyleBreakout(css);
   return css;
 }
@@ -166,7 +173,7 @@ export function compileThemeWithModes(input: unknown, options: CompileThemeOptio
   const selector = safeOptions.selector ?? `[data-st-theme="${theme.id}"]`;
 
   // Block 1: light mode (explicit selector, e.g. :root or [data-st-theme="…"])
-  const lightBlock = toCssVariables(theme.tokens, selector, namespace)
+  const lightBlock = compileThemeScope(theme.tokens, selector, namespace)
     .replace(/\{/, `{\n  color-scheme: light;`);
 
   // Block 2: auto dark (prefers-color-scheme, overrideable by data-color-mode)

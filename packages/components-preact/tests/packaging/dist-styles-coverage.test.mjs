@@ -155,6 +155,13 @@ test("the structural selectors of the mounted components exist by name", () => {
   );
 });
 
+test("the published stylesheet includes the site typography fixture's markup", () => {
+  const { classes } = parseStylesheet(stylesheet());
+  for (const name of ["st-appShell", "st-hero__subtitle", "st-alert__title", "st-alert__message"]) {
+    assert.ok(classes.has(name), `dist/styles.css is missing .${name}`);
+  }
+});
+
 test("the four NO_OWN_CSS exceptions still hold", () => {
   const findings = coverageFindings({ distDir: DIST, entryText: entry(), stylesheet: stylesheet(), noOwnCss: NO_OWN_CSS });
   assert.deepEqual(Object.keys(NO_OWN_CSS).sort(), ["Inline", "MenuTriggerButton", "NavDrawer", "Stack"]);

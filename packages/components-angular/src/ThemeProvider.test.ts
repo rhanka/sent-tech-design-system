@@ -1,14 +1,36 @@
+// @vitest-environment jsdom
 import "@angular/compiler";
+import { createComponent, provideZonelessChangeDetection } from "@angular/core";
+import { createApplication } from "@angular/platform-browser";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ThemeProvider } from "../dist/ThemeProvider.js";
+
+it("applies the theme sans-serif font to the wrapper", async () => {
+  const app = await createApplication({ providers: [provideZonelessChangeDetection()] });
+  const host = document.createElement("st-theme-provider");
+  document.body.append(host);
+  try {
+    const provider = createComponent(ThemeProvider, { environmentInjector: app.injector, hostElement: host });
+    app.attachView(provider.hostView);
+    app.tick();
+
+    const typography = getComputedStyle(host.querySelector('[data-st-theme="sent-tech"]')!);
+    // jsdom can leave var() unresolved in computed font-family.
+    expect(typography.fontFamily.replace("var(--st-font-sans)", typography.getPropertyValue("--st-font-sans")))
+      .toMatch(/^"?Inter"?,.*sans-serif$/);
+  } finally {
+    app.destroy();
+    host.remove();
+  }
+});
 
 /**
  * The rejection branches of `ThemeProvider.applyTheme`. Themes arrive as JSON
  * from apps, so an invalid theme — or an invalid compile option — must render
  * without a style element instead of throwing, and must remove the style it
- * installed earlier. The vitest environment is node, so a minimal fake
- * document records what applyTheme injects and removes.
+ * installed earlier. A minimal fake document records what applyTheme injects
+ * and removes.
  */
 describe("ThemeProvider (angular) rejection branches", () => {
   const created: Array<{ attrs: Map<string, string>; textContent: string; parentNode: unknown }> = [];

@@ -3,6 +3,9 @@
 /* Dark mode: 3 blocks (light + auto + explicit) */
 [data-st-theme="sent-tech"] {
   color-scheme: light;
+  font-family: var(--st-font-sans);
+  line-height: 1.5;
+  color: var(--st-semantic-text-primary);
   --st-foundation-color-blue-10: oklch(97% 0.02 242);
   --st-color-blue-10: oklch(97% 0.02 242);
   --st-foundation-color-blue-60: oklch(50% 0.134 242.749);
