@@ -191,6 +191,8 @@
     bindings?: LayoutOptions["bindings"];
     presentation: ScenePresentation;
     linkBridges?: LinkBridges;
+    /** Retain the authored rectangles, optionally with placement locks. */
+    authoredGeometry?: SceneLayoutInput["authoredGeometry"];
     /** Declaration order (`rootOrder`, `ordering[parent]`) and the other layout hints. */
     hints?: LayoutHints;
     /** Runtime token numbers for the engine (gaps, caps). */
@@ -256,6 +258,7 @@
     bindings,
     presentation,
     linkBridges = "off",
+    authoredGeometry,
     hints,
     metrics,
     rowPack,
@@ -350,6 +353,7 @@
     semanticDocument.revision,
     view,
     presentation,
+    JSON.stringify(authoredGeometry ?? null),
     JSON.stringify(hints ?? null),
     JSON.stringify(effectiveMetrics),
     JSON.stringify(rowPack ?? null),
@@ -388,6 +392,7 @@
     resolveGlyph: resolveGlyph as typeof getDiagramGlyph,
     measureLines: lineMeasurer,
     collapsed: collapsedNow,
+    ...(authoredGeometry === undefined ? {} : { authoredGeometry }),
     ...(hints === undefined ? {} : { hints }),
     ...(legend === undefined ? {} : { legend }),
     ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
@@ -1361,7 +1366,8 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
-          ...(portrait && !architecture ? { completeText: true } : {}),
+          ...(portrait && !architecture && !authoredGeometry ? { completeText: true } : {}),
+          ...(authoredGeometry ? { fixedSize: node.rect } : {}),
           height: node.rect.height,
         }
       : undefined;
@@ -1383,8 +1389,8 @@
           ...projected.props,
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
-          autoSize: true,
-          ...(portrait && !architecture ? { completeText: true } : {}),
+          autoSize: !authoredGeometry,
+          ...(portrait && !architecture && !authoredGeometry ? { completeText: true } : {}),
           height: rect.height,
         }
       : undefined;
