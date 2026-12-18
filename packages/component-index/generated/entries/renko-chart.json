@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/RenkoChart.svelte",
-      "version": "0.73.0"
+      "version": "0.74.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Renko bricks: from a price series, stacks fixed-size bricks (boxSize) while ignoring regular time.",
     "fr": "Briques Renko : à partir d'une série de prix, empile des briques d'une taille fixe (boxSize) en ignorant le temps régulier."
   },
-  "digest": "sha256:dd29a356f5aaa9f4c86c054a740bb48f198e3b63707f561b5299155ca6e1753d",
+  "digest": "sha256:94fbdbdaea64f54523871fc46baff49f47b0c7139c4ddc4a876b5e085f51d994",
   "displayName": "RenkoChart",
   "format": "component-entry/v1",
   "frameworks": [
