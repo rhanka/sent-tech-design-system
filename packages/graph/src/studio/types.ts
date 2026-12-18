@@ -1,0 +1,94 @@
+export type View = 'workspace' | 'answer' | 'reconciliation'
+export interface Citation {
+  id: string
+  file: string
+  page?: number
+  section?: string
+  quote?: string
+}
+export interface Entity {
+  id: string
+  label?: string
+  type?: string
+  description?: string
+  references?: Citation[]
+  community_name?: string
+  [key: string]: unknown
+}
+export interface Edge { source: string; target: string; relation?: string; [key: string]: unknown }
+export interface Graph { nodes: Entity[]; edges?: Edge[]; links?: Edge[]; multigraph?: boolean }
+export interface Candidate {
+  rowId: string
+  leftId: string
+  rightId: string
+  score?: number
+  tier?: string
+  shared_terms?: string[]
+  reasons?: string[]
+  evidence_refs?: string[]
+}
+export interface Result { id: string; label: string; score?: number; excerpt?: string }
+export interface Answer { results: Result[]; prose?: string; refusal?: string; details?: string }
+export interface StudioDataset {
+  id: string
+  label: string
+  revision: string
+  modelId?: string
+  graph?: Graph
+  scene?: Graph
+  taxonomy?: Record<string, unknown>
+  forests?: Record<string, unknown>
+  profile?: {
+    shapes?: Record<string, string>
+    dashes?: Record<string, string>
+    variants?: Record<string, { fill?: string; border?: string }>
+    hubTypes?: string[]
+    typeOrder?: string[]
+    rootOrder?: string[]
+  }
+  queue?: { items: Candidate[]; total: number; stale?: boolean }
+  search?: (query: string, signal: AbortSignal) => Promise<Answer>
+}
+export interface StudioState {
+  activeView: View
+  query: string
+  question: string
+  reviewQuery: string
+  checked: string[]
+  active: string | null
+  focusId: string | null
+  selection: { types: string[]; communities: string[]; entities: string[] }
+  options: {
+    groupBy: { grouped: string[] }
+    visibility: { hidden: string[]; solo: string[] }
+    showWeakLinks: boolean
+    timeCursor: number | null
+  }
+  source: { owner: string; id: string; scope: 'entity' | 'selection' } | null
+}
+export type StudioIntent =
+  | { type: 'view'; value: View }
+  | { type: 'open' | 'entity' | 'type' | 'community' | 'active' | 'check' | 'query' | 'question' | 'reviewQuery'; value: string }
+  | { type: 'source'; value: StudioState['source'] }
+  | { type: 'time'; value: number | null }
+  | { type: 'visibility'; key: string; value: 'normal' | 'hidden' | 'grouped' | 'solo' }
+  | { type: 'clear' | 'weak' | 'reset' | 'search' | 'play' | 'selectAll' | 'communities' }
+  | { type: 'entities'; value: string[] }
+  | { type: 'level'; value: number }
+export interface StudioProps {
+  dataset: StudioDataset
+  state?: Partial<StudioState>
+  labels?: Record<string, string>
+  locale?: 'en' | 'fr'
+  onIntent?: (event: StudioIntent, next: StudioState) => void
+  embedded?: boolean
+  renderCitations?: StudioSlot
+  renderSource?: StudioSlot
+}
+
+export interface SlotContext {
+  state: StudioState
+  dataset: StudioDataset
+  dispatch: (intent: StudioIntent) => void
+}
+export type StudioSlot = (element: HTMLElement, context: SlotContext) => void | (() => void)

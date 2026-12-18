@@ -1,0 +1,128 @@
+import * as g from "../scene/index.js";
+import * as select from "./select.js";
+import * as group from "./groups.js";
+import { normalizeViewerState } from "./state.js";
+import { setEntityState, resetVisibility } from "./visibility.js";
+import { graphProjection } from "./projection.js";
+import { reviewProjection } from "./review.js";
+
+/** @param {import('./types').StudioProps} props */
+export function createStudio(props) {
+  const { dataset } = props;
+  const graph = dataset.graph ?? dataset.scene ?? { nodes: [] };
+  const index = g.indexNodes(graph);
+  const project = graphProjection(dataset, graph);
+  const review = reviewProjection(dataset, graph, index);
+  const types = g.groupCounts(graph, g.nodeType);
+  const tree = g.buildOntologyTree(types, dataset.taxonomy, g.buildForestList(dataset.forests), dataset.profile?.rootOrder);
+  const communities = g.communityStats(graph).live;
+  const listeners = new Set();
+  const initial = { question: "", reviewQuery: "", checked: [], active: null, source: null };
+  let state = normalizeViewerState({ ...initial, ...props.state });
+  let answer, request, timer, metrics, disposed = false;
+  let model;
+  function publish() {
+    if (disposed) return;
+    const graphView = project(state);
+    const comparison = state.activeView === "reconciliation" ? review(state, metrics) : null;
+    model = { state, graphView, comparison, answer, playing: !!timer, tree, types, communities, index,
+      graph, dataset, dispatch, labels: props.labels, locale: props.locale };
+    for (const listener of listeners) listener(model);
+  }
+  function stop() {
+    clearInterval(timer);
+    timer = undefined;
+  }
+  function play() {
+    const range = model.graphView.range;
+    if (timer || !range) return stop();
+    const { min, max } = range;
+    if ((state.options.timeCursor ?? max) >= max) state = select.setTimeCursor(state, min);
+    timer = setInterval(() => {
+      const value = Math.min(max, (state.options.timeCursor ?? min) + ((max - min) / 60 || 1));
+      if (value >= max) stop();
+      state = select.setTimeCursor(state, value);
+      props.onIntent?.({ type: "time", value }, state);
+      publish();
+    }, 200);
+  }
+  async function search() {
+    request?.abort();
+    const query = state.question.trim();
+    if (!query || !dataset.search) { answer = null; return; }
+    request = new AbortController();
+    const { signal } = request;
+    answer = { pending: true };
+    try {
+      const result = await dataset.search(query, signal);
+      if (!signal.aborted) answer = result;
+    } catch {
+      if (!signal.aborted) answer = { error: true };
+    }
+    if (!signal.aborted) publish();
+  }
+  /** @param {import('./types').StudioIntent} intent */
+  function dispatch(intent) {
+    if (disposed) return;
+    const { type, value } = intent;
+    const before = state;
+    const actions = {
+      type: select.toggleType, community: select.toggleCommunity, entities: select.toggleEntitySet,
+      clear: select.clearSelection, query: select.setQuery, reset: resetVisibility,
+    };
+    if (Object.hasOwn(actions, type)) state = actions[type](state, value);
+    else switch (type) {
+      case "entity":
+      case "open":
+        if (!index.has(value)) {
+          const members = [...model.graphView.anchors].filter(([, parent]) => parent === value).map(([id]) => id);
+          if (members.length) state = select.toggleEntitySet(state, members);
+          break;
+        }
+        state = type === "open"
+          ? select.setActiveView(select.focusEntity(state, value), "workspace") : select.toggleEntity(state, value);
+        break;
+      case "view": stop(); state = { ...select.setActiveView(state, value), source: null }; break;
+      case "time": stop(); state = select.setTimeCursor(state, value); break;
+      case "play": play(); break;
+      case "weak": state = select.setShowWeakLinks(state, !state.options.showWeakLinks); break;
+      case "visibility": state = setEntityState(state, intent.key, value); break;
+      case "level":
+        state = value < 0 ? group.clearOntologyGrouping(state) : group.groupOntologyLevel(state, value,
+          g.classIdsAtLevel(dataset.taxonomy, value), types.map(t => t.key));
+        break;
+      case "communities":
+        state = group.hasCommunityGrouping(state) ? group.clearCommunityGrouping(state)
+          : group.groupAllCommunities(state, communities.map(c => c.key));
+        break;
+      case "check": state = { ...state, checked: select.toggleIn(state.checked, value) }; break;
+      case "selectAll": {
+        const ids = model.comparison.filtered.map(row => row.rowId);
+        const checked = new Set(state.checked);
+        const clear = ids.every(id => checked.has(id));
+        for (const id of ids) clear ? checked.delete(id) : checked.add(id);
+        state = { ...state, checked: [...checked] };
+        break;
+      }
+      case "search": search(); break;
+      case "active": case "question": case "reviewQuery": case "source":
+        state = { ...state, [type]: value }; break;
+    }
+    if (before.focusId !== state.focusId || type === "clear") state = { ...state, source: null };
+    props.onIntent?.(intent, state);
+    publish();
+  }
+  publish();
+  return {
+    dispatch,
+    get model() { return model; },
+    subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    update(next) {
+      props = next;
+      if (next.state && next.state !== state) state = normalizeViewerState({ ...state, ...next.state });
+      publish();
+    },
+    measure(next) { metrics = next; publish(); },
+    destroy() { disposed = true; stop(); request?.abort(); listeners.clear(); },
+  };
+}
