@@ -1,8 +1,8 @@
 {
   "componentId": "chat-permission-request",
   "contractSource": "derived",
-  "digest": "sha256:67a97af11e56a305ceda3c2bfe53bad0506acd8009d39de9e8f32dab18a54e7b",
-  "entryDigest": "sha256:c85c3c93c6b13a27cc4eb8cc185938b0102b9eb27b89fa2f5aedd7b5ac0a26ad",
+  "digest": "sha256:ae8a116f0e19104db732afdf7faaa38aef6103d44566558b000d1ede5041bdbf",
+  "entryDigest": "sha256:5ab8d9c1dec645394d736cbf805895d0a0766e0c89d1544460a038a3605a36e7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -189,7 +189,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9213fc5dc94b1bfc757f495b18c983cab58cbb414b1c307f3a8a9f3b9151fd59",
+        "declarationDigest": "sha256:714a54890aca3b5add9412c20e03605f3f30b483e8eff4c8902afd5988ccf8bb",
         "declarationPath": "packages/components-svelte/dist/ChatPermissionRequest.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatPermissionRequestProps",

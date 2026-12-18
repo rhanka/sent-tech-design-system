@@ -1,7 +1,7 @@
 import { fireEvent, render } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import ChatMessage from "./ChatMessage.svelte";
-import type { ChatMessageBlock } from "./chat-code";
+import type { ChatMessageBlock } from "./chat-code.js";
 
 const blocks: ChatMessageBlock[] = [
   { type: "text", text: "Running the tests." },

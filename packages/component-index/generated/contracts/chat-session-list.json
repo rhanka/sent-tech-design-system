@@ -1,8 +1,8 @@
 {
   "componentId": "chat-session-list",
   "contractSource": "derived",
-  "digest": "sha256:ed2f7729ff68916ee4d6e03e606083b78591dcf8d410db7946add7e302fc5d20",
-  "entryDigest": "sha256:6f1240eb4e784e0dc7b174bcd277546eddbf4ebebd5c587bac1f098348e894e3",
+  "digest": "sha256:fd16ee115e549df32c5c75beb216d3c78c1aa8d88f2d649025e5e575fb3e7c01",
+  "entryDigest": "sha256:b9d363e754566eb916019f6f018701bb79be5aed9ec2fe28e9bb6cba837a07a8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -296,7 +296,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:5553b5d05d71bca1079e50fb80d68132548b78252a57ee93858055e64af4558e",
+        "declarationDigest": "sha256:06e695948a1f4fd4d8fa9fd93c76c4bf537af31f2733bddd0eeaed8f0e0a0327",
         "declarationPath": "packages/components-svelte/dist/ChatSessionList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatSessionListProps",
