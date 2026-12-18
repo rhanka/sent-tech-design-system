@@ -9,7 +9,7 @@
     type ChatCodeTone,
     type ChatSession,
     type ChatSessionGroup
-  } from "./chat-code";
+  } from "./chat-code.js";
 
   type ChatSessionListProps = Omit<HTMLAttributes<HTMLElement>, "class" | "onselect"> & {
     /** Grouped sessions (for example by machine). Wins over `sessions`. */

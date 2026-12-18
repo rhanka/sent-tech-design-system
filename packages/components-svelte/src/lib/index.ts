@@ -80,7 +80,7 @@ export {
   DEFAULT_SESSION_STATUS_LABELS,
   DEFAULT_SESSION_STATUS_TONES,
   DEFAULT_TOOL_CALL_STATUS_LABELS
-} from "./chat-code";
+} from "./chat-code.js";
 export { default as MessageActions } from "./MessageActions.svelte";
 export { default as StreamingMessage } from "./StreamingMessage.svelte";
 export { default as MessageStatusBadge } from "./MessageStatusBadge.svelte";
@@ -584,7 +584,7 @@ export type {
   ChatSessionStatus,
   ChatToolCallStatus,
   ChatToolCallStatusInput
-} from "./chat-code";
+} from "./chat-code.js";
 export type { MessageAction, MessageActionVariant } from "./MessageActions.svelte";
 export type { StreamingMessageEvent, StreamingMessageMode } from "./StreamingMessage.svelte";
 export type { ComboboxOption } from "./Combobox.svelte";

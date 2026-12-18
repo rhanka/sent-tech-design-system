@@ -5,7 +5,7 @@
   import ChatPermissionRequest from "./ChatPermissionRequest.svelte";
   import ChatTerminalOutput from "./ChatTerminalOutput.svelte";
   import CodeSnippet from "./CodeSnippet.svelte";
-  import type { ChatMessageBlock, ChatPermissionChoice, ChatToolCallStatus } from "./chat-code";
+  import type { ChatMessageBlock, ChatPermissionChoice, ChatToolCallStatus } from "./chat-code.js";
 
   export type ChatMessageRole = "user" | "assistant" | "system" | "tool";
   export type ChatMessageStatus = "pending" | "processing" | "completed" | "failed";

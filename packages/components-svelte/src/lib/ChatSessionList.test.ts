@@ -1,7 +1,7 @@
 import { fireEvent, render } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import ChatSessionList from "./ChatSessionList.svelte";
-import { formatRelativeTime } from "./chat-code";
+import { formatRelativeTime } from "./chat-code.js";
 
 const groups = [
   {

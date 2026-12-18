@@ -12,7 +12,7 @@
     stringifyChatPayload,
     type ChatToolCallStatus,
     type ChatToolCallStatusInput
-  } from "./chat-code";
+  } from "./chat-code.js";
 
   type ChatToolCallProps = Omit<HTMLAttributes<HTMLElement>, "class" | "ontoggle"> & {
     toolName: string;

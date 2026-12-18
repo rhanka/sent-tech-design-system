@@ -4,7 +4,7 @@
   import Button from "./Button.svelte";
   import CodeSnippet from "./CodeSnippet.svelte";
   import { Shield, ShieldCheck } from "./lucide/index.js";
-  import { normalizePermissionChoices, type ChatPermissionChoice } from "./chat-code";
+  import { normalizePermissionChoices, type ChatPermissionChoice } from "./chat-code.js";
 
   type ChatPermissionRequestProps = Omit<HTMLAttributes<HTMLElement>, "class"> & {
     toolName: string;

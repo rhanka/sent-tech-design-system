@@ -16,7 +16,7 @@
     type ChatCodeTone,
     type ChatSession,
     type ChatSessionGroup
-  } from "./chat-code";
+  } from "./chat-code.js";
 
   type ChatComposerSubmit = (payload: {
     message: string;
