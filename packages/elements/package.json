@@ -13,7 +13,8 @@
     "directory": "packages/elements"
   },
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "./dist/login.js"
   ],
   "files": [
     "dist",
@@ -69,12 +70,16 @@
     "./explorer-static": {
       "types": "./dist/explorer-static/index.d.ts",
       "import": "./dist/explorer-static/index.js"
+    },
+    "./login": {
+      "types": "./dist/login/elements/src/element/dom/login.d.ts",
+      "import": "./dist/login.js"
     }
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",
   "scripts": {
-    "build": "npm run build:node && npm run build:browser && npm run explorer:check",
+    "build": "npm run build:node && npm run build:browser && npm run build:login && npm run explorer:check",
     "prebuild:node": "node -e \"require('node:fs').rmSync('dist/explorer-static', { recursive: true, force: true })\"",
     "build:node": "tsc -p tsconfig.json && tsc -p tsconfig.dossier.json && tsc -p tsconfig.explorer-review.json",
     "build:browser": "node scripts/build-browser.mjs",
@@ -84,7 +89,8 @@
     "catalog:generate": "node dist/generator/main.js",
     "catalog:check": "node dist/generator/main.js --check",
     "explorer:check": "node scripts/check-explorer-js.mjs",
-    "prepack": "node scripts/check-explorer-js.mjs"
+    "prepack": "node scripts/check-explorer-js.mjs",
+    "build:login": "tsc -p tsconfig.login.json && node scripts/build-login.mjs"
   },
   "dependencies": {
     "@sentropic/bpmn-canvas": "0.3.0",
