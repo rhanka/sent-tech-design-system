@@ -518,6 +518,19 @@ async function verifyReviewCore() {
   console.log("OK @sentropic/design-system-review-core: DS-1 + DS-2 exports import verified");
 }
 
+async function verifyCitationSvelte() {
+  const name = "@sentropic/design-system-citation-svelte";
+  const { compile } = await import("svelte/compiler");
+  const viewer = await import(name);
+  for (const key of ["renderSourceHtml", "computeHighlightRects", "registerBodyRenderer"]) {
+    if (typeof viewer[key] !== "function") fail(name, "missing " + key);
+  }
+  for (const file of ["CitedSourceViewer", "bodies/MarkdownBody", "bodies/PdfBody"]) {
+    const filename = fileURLToPath(import.meta.resolve(name + "/" + file + ".svelte"));
+    compile(readFileSync(filename, "utf8"), { filename, generate: "client" });
+  }
+}
+
 // DESIGN cited-viewer lot 01a. The full clean-consumer run (tarball installed
 // alone into its own project) belongs to scripts/verify-citation-core-consumer.mjs
 // and is driven from smoke-pack.mjs — a multi-line fixture cannot live inside a
@@ -903,6 +916,7 @@ const verifiers = {
   "@sentropic/design-system-rich-text": verifyRichText,
   "@sentropic/design-system-review-core": verifyReviewCore,
   "@sentropic/design-system-citation-core": verifyCitationCore,
+  "@sentropic/design-system-citation-svelte": verifyCitationSvelte,
   "@sentropic/design-system-elements": verifyElements,
   "@sentropic/dataviz-core": verifyDatavizCore,
   "@sentropic/dataviz-svelte": verifyDatavizSvelte,

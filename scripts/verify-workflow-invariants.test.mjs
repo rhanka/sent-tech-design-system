@@ -528,6 +528,7 @@ test("the AC-L7a tarball guard runs in a built CI job and pack-smoke shards cove
     "@sentropic/design-system-rich-text",
     "@sentropic/design-system-review-core",
     "@sentropic/design-system-citation-core",
+    "@sentropic/design-system-citation-svelte",
     "@sentropic/design-system-preact",
     "@sentropic/diagram-core",
     "@sentropic/diagram-canvas",
