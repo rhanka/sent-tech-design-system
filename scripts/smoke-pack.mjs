@@ -510,8 +510,8 @@ const deepVerify = {
     ],
   },
   "@sentropic/design-system-preact": {
-    // The standalone strict install must also resolve Studio's exact Graph pin locally.
-    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/graph"],
+    // The strict consumer proves the main entry and types work without Studio's peer.
+    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens"],
     // The consumer app (cv) runs Preact + Signals, and both are declared as
     // peerDependencies of the package.
     peers: [

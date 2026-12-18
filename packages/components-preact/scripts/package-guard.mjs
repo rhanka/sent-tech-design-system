@@ -10,9 +10,11 @@
 // `devDependencies` included.
 //
 // Usage: `node scripts/package-guard.mjs --check`
-import { readFileSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
+import { isPreactStudioPeer } from "../../../scripts/preact-studio-peer.mjs";
 
 const packageDir = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -275,6 +277,23 @@ export function checkPackaging(dir = packageDir) {
     }
   }
 
+  if (!isPreactStudioPeer(manifest, "@sentropic/graph")) {
+    violations.push("package.json: ./ontology-studio requires @sentropic/graph >=0.5.0 as an optional peer only.");
+  }
+
+  // The packed import checks execute static JS imports. Also catch lazy
+  // imports and type-only references before they can reach a consumer.
+  const src = join(dir, "src");
+  for (const file of existsSync(src) ? readdirSync(src, { recursive: true }) : []) {
+    if (file.startsWith("ontology-studio" + sep) || !/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
+    const source = readFileSync(join(src, file), "utf8");
+    for (const { fileName } of ts.preProcessFile(source, true, true).importedFiles) {
+      if (/^@sentropic\/graph(?:\/|$)/.test(fileName) || /(?:^|\/)ontology-studio(?:\/|$)/.test(fileName)) {
+        violations.push(`src/${file}: ${fileName} must stay inside ./ontology-studio.`);
+      }
+    }
+  }
+
   // Every dependency a consumer or an installer resolves must come from the
   // registry, in `devDependencies` too, where a workspace reference or a
   // shorthand is the usual way back in. The allowlist above states the three
@@ -295,6 +314,7 @@ export function checkPackaging(dir = packageDir) {
         );
         continue;
       }
+      if (field === "peerDependencies" && isPreactStudioPeer(manifest, name)) continue;
       if (field !== "devDependencies" && !PINNED_RUNTIME_SPEC_RE.test(spec)) {
         violations.push(
           `package.json: ${field}.${name} is ${JSON.stringify(spec)}, not an exact or ^/~ semver range.`,
