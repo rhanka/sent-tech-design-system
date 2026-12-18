@@ -43,6 +43,17 @@ it("binds translations to operations and the prepared key without translating au
   expect(()=>renderExplorerPage([fr.part,en.part])).toThrow(/distinct/);
   expect(()=>prepareExplorerShell(doc,{selection:{entityId:"none"}})).toThrow(/Unknown/);
 });
+it("keeps non-entity descriptions beside the original band, field and link",()=>{
+  const note = (title:string)=>({described:true,title,truncated:false,properties:[]});
+  const plan = prepareExplorerShell({...doc,entities:doc.entities.slice(0,2),
+    lineage:{...doc.lineage,links:[{id:"rel",fromId:"e0",toId:"e1"}]},
+    hover:{"lineage:attribute:a0":note("Calibration notes"),
+      "lineage:band:inner":note("Band notes"),"lineage:link:rel":note("Connection details")}});
+  expect(plan.part.ledger).toContain("Connection details");
+  expect(plan.part.html).toMatch(/Inner \(2\)<\/strong><div class="hover"><strong>Band notes/);
+  expect(plan.part.html).toMatch(/Reading 1<div class="hover"><strong>Calibration notes/);
+});
+
 it("escapes hostile text and degrades missing lineage without a false switch",()=>{
   const page = prepareExplorerShell({...doc,lineage:undefined,entities:[{id:"a",label:"</style><script>"}]},
     {query:"</style><script>"}).render();

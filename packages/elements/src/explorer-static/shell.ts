@@ -50,7 +50,7 @@ export function shell(model:Reader,scope:string,plan:ReturnType<typeof prepareEx
     return options.control ? esc(label) : `<a href="#${prefix}${to}">${esc(label)}</a>`;
   };
   const heading = (id:string,label:string) => `<h2 id="${prefix}${id}" tabindex="-1">${esc(label)}</h2>`;
-  const { entry, name, inspector, ledger, full, back } = recordViews(model,locale,jump,figure,alternate);
+  const { entry, name, inspector, ledger, full, back, bandNote } = recordViews(model,locale,jump,figure,alternate);
   const tree = buildLineageTree(model.inputSource.source,t("Ungrouped","Sans groupe"));
   const byId = new Map(records.map(e=>[e.id,e]));
   const query = options.query?.trim() ?? "";
@@ -74,11 +74,13 @@ export function shell(model:Reader,scope:string,plan:ReturnType<typeof prepareEx
       }
       const body = list(n.children ?? [],rail);
       return rail ? `<li><details><summary>${groupName(n)}</summary>${body}</details></li>` :
-        `<li><strong>${groupName(n)}</strong>${body}</li>`;
+        `<li><strong>${groupName(n)}</strong>${bandNote(n.id)}${body}</li>`;
     }).join("")+"</ol>";
   }
+  const laneDetails = model.inputSource.source.document?.lineage?.lanes.map(l=>l.detail ? "<p>"+esc(l.detail)+"</p>" : "");
   const sections = tree.nodes.map((n,i)=>`<section class="level-${i}"><h3 id="${prefix}level-${i}" tabindex="-1">${groupName(n)}</h3>`+
-    (n.count ? list(n.children!,false) : `<p>${t("Empty level","Niveau vide")}</p>`)+(options.control ? "" : back)+"</section>").join("");
+    (laneDetails?.[i] ?? "")+
+    (list(n.children ?? [],false)+(n.count ? "" : `<p>${t("Empty level","Niveau vide")}</p>`))+(options.control ? "" : back)+"</section>").join("");
   const levels = `<fieldset id="${prefix}levels" tabindex="-1"><legend>${options.control ?
     t("Levels · filter the index below","Niveaux · filtrer l’index ci-dessous") : t("Jump to a level","Accéder à un niveau")}</legend>${controls}`+
     heading("index",labels.index)+`<div class="index"><div class="levels">${sections}</div></div>`;
@@ -110,7 +112,7 @@ export function shell(model:Reader,scope:string,plan:ReturnType<typeof prepareEx
   const totals = `${lanes.length} ${t("levels","niveaux")} · ${records.length} ${t("entities","entités")} · ${links.length} ${t("links","liens")} · ${figure?.counts.gaps ?? 0} ${t("coverage records","observations de couverture")}`;
   const jumps = options.control ? "" : `<nav aria-label="${t("Jump to","Accès rapide")}">`+
     Object.entries(labels).filter(([key])=>canDraw || key!=="index").map(([key,label])=>jump(key,label)).join("")+"</nav>";
-  const workspace = canDraw ? levels+`<div class="workspace">${left}${drawing}${right}</div></fieldset>` :
+  const workspace = canDraw ? levels+`<div class="workspace">${left}${right}${drawing}</div></fieldset>` :
     `<p>${t("No lineage drawing available.","Aucun diagramme de lignage disponible.")}</p>`;
   const html = `<section class="oe" lang="${locale}" id="${scope}" aria-labelledby="${prefix}title" data-revision="${plan.revision}">`+
     `<header><h1 id="${prefix}title">${esc(title)}</h1><div role="status">${totals}</div>${jumps}${warningsBlock}</header>`+
@@ -124,7 +126,7 @@ export function shell(model:Reader,scope:string,plan:ReturnType<typeof prepareEx
 }
 
 interface Part {
-  html:string; scope:string; locale:string; title:string; mode:string; ledger:string; svg:string; css:string;
+  html:string; scope:string; locale:string; title:string; mode:"static"|"control"; ledger:string; svg:string; css:string;
 }
 
 /** Compose trusted, generated parts with a single style hash and main landmark. */

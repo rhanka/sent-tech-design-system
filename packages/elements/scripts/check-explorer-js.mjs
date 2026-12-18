@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { gzipSync as stableGzip } from "fflate";
 import { document, gaps } from "./explorer-example.mjs";
+import { compiledExplorerTheme } from "./explorer-theme.mjs";
 import { checkJS, checkHTML, sha } from "./explorer-policy.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -144,6 +145,8 @@ async function verify(dir) {
   const { prepareExplorer, prepareExplorerShell, renderExplorerPage } = await import(pathToFileURL(join(dist,"index.js")));
   for (const control of [false,true]) {
     const shell = prepareExplorerShell(document,{control,gaps});
+    assert.equal(shell.render().html,prepareExplorerShell(reverse(document),{control,gaps:reverse(gaps)}).render().html);
+    if (!control && dir===root) compiledExplorerTheme(shell.render(),shell);
     const fr = prepareExplorerShell(document,{control,gaps,locale:"fr",slot:"second"});
     for (const page of [shell.render(),renderExplorerPage([shell.part,fr.part])]) {
       checkHTML(page.html,page.mode,"shell-"+page.mode);
