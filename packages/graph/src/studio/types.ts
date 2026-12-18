@@ -97,6 +97,11 @@ export interface StudioProps {
   labels?: Record<string, string>
   locale?: 'en' | 'fr'
   onIntent?: (event: StudioIntent, next: StudioState) => void
+  review?: {
+    authorized: boolean
+    decide: (pair: { leftId: string; rightId: string; verdict: "accept" | "reject" },
+      signal: AbortSignal) => Promise<{ stale: boolean; refusal?: string }>
+  }
   embedded?: boolean
   renderCitations?: StudioSlot
   renderSource?: StudioSlot

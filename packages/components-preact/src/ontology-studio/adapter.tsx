@@ -40,7 +40,7 @@ export function component(part: string) {
     }, [view]);
     useLayoutEffect(() => {
       view.controller.update(props);
-    }, [view, state, input.locale, input.labels, input.onIntent]);
+    }, [view, state, input.locale, input.labels, input.onIntent, input.review, input.review?.authorized]);
     const page = view.snapshot;
     function draw(w: any, i = 0): ComponentChildren {
       if (!w) return null;
