@@ -1,5 +1,6 @@
 import { render } from "svelte/server";
-import { cooperation } from "@sentropic/diagram-canvas/editor";
+import { cooperation, type Project } from "@sentropic/diagram-canvas/editor";
 import Reader from "../../packages/components-svelte/src/lib/diagram-editor/Reader.svelte";
 
-export const fallback = render(Reader, { props: { project: cooperation() } }).body;
+export const renderReader = (project: Project) => render(Reader, { props: { project } }).body;
+export const fallback = renderReader(cooperation());

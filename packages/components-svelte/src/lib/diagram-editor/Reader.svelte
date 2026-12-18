@@ -15,13 +15,13 @@
       <g transform={`translate(${node.x} ${node.y})`}>{@html node.svg}</g>
     {/each}
   </svg>
-  <ul>{#each scene.nodes as node}<li>{node.type} · {nameOf(node.id)}</li>{/each}</ul>
+  <ul>{#each scene.nodes as node}<li>{node.type} · {nameOf(node.id, project)}</li>{/each}</ul>
   <table>
     <thead><tr><th>Source</th><th>Relationship</th><th>Target</th></tr></thead>
     <tbody>
       {#each Object.entries(project.constraints.glue) as [id, ends]}
         {@const relation = project.view.relationOccurrences[id as OccurrenceRef]!}
-        <tr><td>{nameOf(ends.source.occurrence)}</td><td>{project.document.relations[relation.relation]!.type}</td><td>{nameOf(ends.target.occurrence)}</td></tr>
+        <tr><td>{nameOf(ends.source.occurrence, project)}</td><td>{project.document.relations[relation.relation]!.type}</td><td>{nameOf(ends.target.occurrence, project)}</td></tr>
       {/each}
     </tbody>
   </table>

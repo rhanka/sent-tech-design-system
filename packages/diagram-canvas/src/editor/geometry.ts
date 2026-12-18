@@ -1,3 +1,4 @@
+import { entityRef, localIdOf, relationRef } from "@sentropic/diagram-core";
 import { ARCHIMATE_GAP } from "../layout/archimateGeometry.js";
 import { routeEdges } from "../layout/route.js";
 import {
@@ -21,6 +22,8 @@ import {
   ids,
   library,
   nameOf,
+  occurrenceIds,
+  typeOf,
   ports,
   sides,
   type Dock,
@@ -42,7 +45,7 @@ export function snapMove(p: Project, id: OccurrenceRef, at: Point, zoom: number,
     const value = at[key];
     if (snap.guides) {
       // Equal-size cards share edges and centres at the same origin.
-      const peers = ids.filter((other) => other !== id).map((other) => box(p, other)[key]);
+      const peers = occurrenceIds(p).filter((other) => other !== id).map((other) => box(p, other)[key]);
       const nearest = peers.sort((a, b) => Math.abs(a - value) - Math.abs(b - value) || a - b)[0]!;
       const held = last[key];
       if (held !== undefined && Math.abs(held - value) * zoom <= 10) return (guides[key] = held);
@@ -81,7 +84,7 @@ export function acquire(
     return Math.hypot(at.x - pt.x, at.y - pt.y);
   };
   if (enabled && last && distance(last) <= 1.5 * radius) return last;
-  const candidates = ids.flatMap((id) => {
+  const candidates = occurrenceIds(p).flatMap((id) => {
     const r = box(p, id);
     return sides.flatMap((side) => {
       const vertical = side === "east" || side === "west";
@@ -145,7 +148,7 @@ export function reflow(p: Project, scope: OccurrenceRef[]) {
           !occupied.some((other) => overlaps(r, other, ARCHIMATE_GAP)) &&
           (!p.constraints.members.includes(id) || inside({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, desk)),
       );
-    ensure(found, "No free gap for " + nameOf(id) + ". Expand the selection or release a neighbouring pin.");
+    ensure(found, "No free gap for " + nameOf(id, p) + ". Expand the selection or release a neighbouring pin.");
     reposition(p, id, found);
     occupied.push(found);
   }
@@ -155,15 +158,15 @@ const normal = { north: { x: 0, y: -1 }, east: { x: 1, y: 0 }, south: { x: 0, y:
 
 export function routes(p: Project): SceneEdgeModel[] {
   const drawings = Object.values(p.view.relationOccurrences);
-  const nodes = p.view.entityOccurrences;
+  // The router's key types are semantic. Give every drawing its own routing key.
   const result = routeEdges({
-    rects: new Map(ids.map((id) => [nodes[id]!.entity, box(p, id)])),
+    rects: new Map(occurrenceIds(p).map((id) => [entityRef(localIdOf(id)), box(p, id)])),
     clearance: 18,
     avoidFallbackInteriors: true,
     requests: drawings.map((edge) => {
       const { source, target } = p.constraints.glue[edge.id]!;
       return {
-        id: edge.relation,
+        id: relationRef(localIdOf(edge.id)),
         pairKey: [source.occurrence, target.occurrence].sort().join("|"),
         start: anchor(p, source),
         startExit: normal[source.side],
@@ -180,7 +183,7 @@ export function routes(p: Project): SceneEdgeModel[] {
     occurrence: id,
     directed: true,
     arrows: [],
-    points: result.routes.get(relation)!,
+    points: result.routes.get(relationRef(localIdOf(id)))!,
     archimate: archimateRelationOf(p.document.relations[relation])!,
   }));
 }
@@ -190,15 +193,15 @@ export function drawing(p: Project) {
   const edges = routes(p);
   const paint = { ink: "var(--st-semantic-text-primary, #243345)", radius: 9 };
   const shafts = archimateEdgeFragments(edges, paint);
-  const nodes = ids.map((id, i) => {
+  const nodes = occurrenceIds(p).map((id) => {
     const node = p.view.entityOccurrences[id]!;
-    const type = "Business " + cards[i]![2];
+    const type = typeOf(p, id);
     const svg = archimateNodeFragment(
       p.document,
       {
         occurrence: id,
         entity: node.entity,
-        text: nameOf(id),
+        text: nameOf(id, p),
         kind: "card",
         collapsed: false,
         rect: node.geometry,

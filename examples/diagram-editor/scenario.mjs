@@ -1,10 +1,22 @@
 import { strict as assert } from "node:assert";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { cooperation } from "@sentropic/diagram-canvas/editor";
 import { chromium } from "playwright-core";
 
 const out = resolve(process.argv[2] ?? resolve(import.meta.dirname, "dist"));
 const url = pathToFileURL(resolve(out, "index.html")).href;
+const { renderReader } = await import("../../node_modules/.vite/diagram-editor/reader.mjs");
+const sample = cooperation();
+const extra = { ...sample.view.entityOccurrences["occurrence:courier"], id: "occurrence:extra" };
+sample.view.entityOccurrences[extra.id] = extra;
+assert.equal(renderReader(sample).match(/<li>/g).length, 7);
+delete sample.view.entityOccurrences["occurrence:library"];
+sample.view.relationOccurrences = {};
+sample.constraints.glue = {};
+assert.doesNotMatch(renderReader(sample), /Library/);
+sample.view.entityOccurrences = {};
+assert.doesNotMatch(renderReader(sample), /Infinity|NaN|<li>/);
 const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
 const errors = [];
 try {

@@ -1,3 +1,4 @@
+import { occurrenceRef } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 import {
   acquire,
@@ -13,6 +14,7 @@ import {
   library,
   membership,
   openEditor,
+  selectionFor,
   snapDefaults,
   snapMove,
   tidyRequest,
@@ -47,6 +49,29 @@ function preview(e: Editor, request: Batch) {
 }
 
 describe("Co-operation editor", () => {
+  it("derives ink, guides and selection from the active occurrences, including an empty view", () => {
+    const p = cooperation();
+    const seventh = occurrenceRef("another");
+    const card = p.view.entityOccurrences[courier]!;
+    const extra = { ...card, id: seventh, geometry: { ...card.geometry, x: 1632 } };
+    const nodes = { ...p.view.entityOccurrences, [seventh]: extra };
+    p.view = { ...p.view, entityOccurrences: nodes };
+    expect(drawing(p).nodes.map(n => n.id)).toHaveLength(7);
+    expect(snapMove(p, courier, { x: 1634, y: 900 }, 1, snapDefaults).guides.x).toBe(1632);
+    expect(acquire(p, { x: 1631, y: 553 }, 1, true)?.occurrence).toBe(seventh);
+    const { [library]: removed, ...remaining } = nodes;
+    p.view = { ...p.view, entityOccurrences: remaining, relationOccurrences: {} };
+    p.constraints.glue = {};
+    p.constraints.members = [dispatch];
+    expect(drawing(p).nodes.map(n => n.id)).not.toContain(removed!.id);
+    expect(selectionFor(p, library)).toBe(dispatch);
+    expect(selectionFor(p, seventh)).toBe(seventh);
+    p.view = { ...p.view, entityOccurrences: {} };
+    p.constraints.members = [];
+    expect(selectionFor(p, seventh)).toBeUndefined();
+    expect(Object.values(drawing(p).bounds).every(Number.isFinite)).toBe(true);
+  });
+
   it("validates the seed and refuses reverse assignment, overlap and corrupt or foreign placement", async () => {
     const store = memory(),
       e = await openEditor(store);
