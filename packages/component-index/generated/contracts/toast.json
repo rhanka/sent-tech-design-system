@@ -1,8 +1,8 @@
 {
   "componentId": "toast",
   "contractSource": "derived",
-  "digest": "sha256:262c3232f353ba75f820840c495ac0c48120afe6e6f8de9df02078fe9a560ffe",
-  "entryDigest": "sha256:ba91cbfbcbc5f4ab78a3a98cd1eb91449fd3f0fb33c393e2ecef9265edd87a49",
+  "digest": "sha256:4165101d0bd139ad71f8ca8654832c811068e5b288d691d11deefb174115f7b2",
+  "entryDigest": "sha256:709040149b6481c54bdc32cf1270072bd55e0219e73f9eb3ef22ced36b77378b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -252,7 +252,7 @@
         "declarationPath": "packages/components-svelte/dist/Toast.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ToastProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],

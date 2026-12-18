@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/SwimlaneTimeline.svelte",
-      "version": "0.73.0"
+      "version": "0.74.0"
     },
     {
       "channel": "source",
@@ -24,7 +24,7 @@
     "en": "Decision timeline by component, with a shared time axis and stacked cards on phones.",
     "fr": "Frise de décisions par composant, avec un axe temporel partagé et des cartes empilées sur téléphone."
   },
-  "digest": "sha256:37f11320387a0ccd187620cf3ba295c7a5f5b28726439b93b1f1c37372f08d08",
+  "digest": "sha256:f40b3598066ce9712b0db631d69c9c0319f84fd306b0e59211910cee8b8cea38",
   "displayName": "SwimlaneTimeline",
   "format": "component-entry/v1",
   "frameworks": [
