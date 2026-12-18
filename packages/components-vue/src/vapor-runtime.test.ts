@@ -381,7 +381,7 @@ function loadArchimateSparxFixture(name: string) {
   };
 }
 
-it('should render Sparx archimate@2 nodes, shared relation heads, reactive scene updates, and live tab folding in native Vapor', async () => {
+it('should render Sparx archimate@2 nodes, shared relation heads, reactive scene updates, and live button folding in native Vapor', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const loadFixture = loadArchimateSparxFixture;
@@ -415,11 +415,13 @@ it('should render Sparx archimate@2 nodes, shared relation heads, reactive scene
   }
   expect(vm.getCamera().maxZoom).toBeCloseTo(0.8, 6);
 
-  // Fold the first zone via its painted-tab toggle and verify live relayout + single foldChange.
+  // Fold the first zone via its ghost toggle and verify live relayout + single foldChange.
   const toggle = root.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
   expect(toggle).not.toBeNull();
   const paintedTab = toggle.closest('[data-scene-occurrence]')!.querySelector('[data-archimate-tab]')!.getAttribute('data-archimate-tab');
-  expect(`${parseFloat(toggle.style.width)}x${parseFloat(toggle.style.height)}`).toBe(paintedTab);
+  expect(paintedTab).toMatch(/^\d+x\d+$/);
+  expect(toggle.matches('button.st-iconButton--sm.st-iconButton--ghost')).toBe(true);
+  expect(toggle.querySelector('.lucide-minus')).not.toBeNull();
   const expandedCount = root.querySelectorAll('[data-archimate-zone="expanded"]').length;
   toggle.click();
   await nextTick();
@@ -446,7 +448,7 @@ it('should render Sparx archimate@2 nodes, shared relation heads, reactive scene
   expect(root.querySelectorAll('[data-connector-part="head"]')).toHaveLength(0);
 });
 
-it('should render Sparx archimate@2 notation and live tab folding in native Vapor through the numbered host (explicit flows: {})', async () => {
+it('should render Sparx archimate@2 notation and live button folding in native Vapor through the numbered host (explicit flows: {})', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const org = loadArchimateSparxFixture('organization');
@@ -482,7 +484,7 @@ it('should render Sparx archimate@2 notation and live tab folding in native Vapo
   }
   expect(vm.getCamera().maxZoom).toBeCloseTo(0.8, 6);
 
-  // Fold then unfold the first zone through its painted-tab toggle.
+  // Fold then unfold the first zone through its ghost toggle.
   const toggle = root.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
   expect(toggle).not.toBeNull();
   const occurrence = toggle.closest('[data-scene-occurrence]')!.getAttribute('data-scene-occurrence');
@@ -495,6 +497,8 @@ it('should render Sparx archimate@2 notation and live tab folding in native Vapo
   expect(root.querySelectorAll('[data-archimate-zone="expanded"]').length).toBeLessThan(expandedCount);
 
   const collapsedToggle = root.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle[aria-expanded="false"]')!;
+  expect(collapsedToggle.querySelector('.lucide-plus')).not.toBeNull();
+  expect(root.querySelector('[data-archimate-zone="collapsed"][data-archimate-card]')).not.toBeNull();
   collapsedToggle.click();
   await nextTick();
   expect(onFoldChange).toHaveBeenCalledTimes(2);

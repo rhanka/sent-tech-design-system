@@ -26,6 +26,7 @@ import { rectsIntersect } from "../geometry.js";
 import {
   ARCHIMATE_CARD, ARCHIMATE_OUTLINE,
   ARCHIMATE_HEADER_ROW,
+  ARCHIMATE_SCENE_METRICS,
   ARCHIMATE_ZONE_PADDING,
   ARCHIMATE_CHEVRON_DEPTH,
   ARCHIMATE_ZONE_TAB,
@@ -36,7 +37,8 @@ import { edgeLabelPlacement, placeEdgeLabels } from "../layout/labels.js";
 import { scaleEdgeLabelMeasurer } from "../layout/measure.js";
 import { ERD_VIEWPORT, PHONE_MAX_WIDTH, refusedLayout, resolveRowPack, validateRowPack } from "../layout/types.js";
 import { portAnchorPoint } from "../scene.js";
-import { CARD_GEOMETRY, EDGE_LABEL_GEOMETRY, cardLineMeasurer } from "./diagramCardModel.js";
+import { CARD_GEOMETRY, EDGE_LABEL_GEOMETRY, cardLineMeasurer, foldToggleBox } from "./diagramCardModel.js";
+import { toggleGlyph } from "./foldToggle.js";
 import { escapeXml } from "./xmlEscape.js";
 
 /**
@@ -73,6 +75,7 @@ export function createProfilePainterBridge() {
     archimateGeometry: {
       ARCHIMATE_CARD, ARCHIMATE_OUTLINE,
       ARCHIMATE_HEADER_ROW,
+      ARCHIMATE_SCENE_METRICS,
       ARCHIMATE_ZONE_PADDING,
       ARCHIMATE_CHEVRON_DEPTH,
       ARCHIMATE_ZONE_TAB,
@@ -83,6 +86,10 @@ export function createProfilePainterBridge() {
       CARD_GEOMETRY,
       EDGE_LABEL_GEOMETRY,
       cardLineMeasurer,
+      foldToggleBox,
+    },
+    foldToggle: {
+      toggleGlyph,
     },
     geometry: {
       rectsIntersect,

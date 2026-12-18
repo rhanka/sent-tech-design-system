@@ -19,6 +19,7 @@ import { nestedZoneFixture } from "../../diagram-canvas/test-support/nestedZoneF
 import { r7AuthoredLegendFixture } from "../../diagram-canvas/test-support/r7AuthoredLegendFixture.js";
 import { r7CategoryToneFixture } from "../../diagram-canvas/test-support/r7CategoryToneFixture.js";
 import { r7ConnectorsFixture } from "../../diagram-canvas/test-support/r7ConnectorsFixture.js";
+import { ownerInput } from "../../diagram-canvas/tests/layout/dc2a/owner-fixtures.js";
 import DiagramSceneFigure from "./DiagramSceneFigure.vue";
 import type { DiagramSceneFigureProps } from "./DiagramSceneFigure.types.js";
 
@@ -47,6 +48,22 @@ function propsOf(fixture: ReturnType<typeof nestedZoneFixture>): DiagramSceneFig
   return { document: fixture.document, view: fixture.view, registry: fixture.registry, bindings: fixture.bindings,
     presentation: fixture.presentation, measureLines: flowMeasure } as DiagramSceneFigureProps;
 }
+
+it("switches link bridges without moving an architecture endpoint", async () => {
+  const view = mount(DiagramSceneFigure, { props: { ...ownerInput("readme-overview", false), linkBridges: "off" } });
+  try {
+    const paths = () => view.findAll("path[data-scene-edge]").map(path => path.attributes("d"));
+    const plain = paths();
+    expect(plain.length).toBeGreaterThan(0);
+    expect(plain.join("")).not.toContain("A8 8");
+    await view.setProps({ linkBridges: "on" });
+    expect(paths().join("")).toContain("A8 8");
+    await view.setProps({ linkBridges: "off" });
+    expect(paths()).toEqual(plain);
+  } finally {
+    view.unmount();
+  }
+});
 
 // The Vue figure has two scene hosts: the base one, and the numbered-flow one
 // selected by an explicit `flows` input. Both follow the same paint order.

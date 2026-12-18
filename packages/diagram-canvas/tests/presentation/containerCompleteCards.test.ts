@@ -409,6 +409,58 @@ describe("container complete cards — scene", () => {
     };
   };
 
+  it("completes a title-only folded wrapper without changing the source or the open header", () => {
+    const input = sceneInput();
+    const id = occurrenceRef("e.repo");
+    const repo = input.document.entities["entity:repo"]!;
+    const sparse = {
+      ...input,
+      document: { ...input.document, entities: { ...input.document.entities,
+        [repo.id]: { ...repo, attributes: { name: repo.attributes.name! } } } },
+      presentation: { ...input.presentation, entities: { ...input.presentation.entities,
+        [id]: { form: "container" as const, text: { title: "Request path" } } } },
+    };
+    for (const targetWidth of [390, 1440]) {
+      const { scene, svg } = renderSceneSvg({ ...sparse, targetWidth, collapsed: [id] });
+      expect(scene.nodes[0]!.rect).toMatchObject({ width: 460, height: 200 });
+      for (const slot of ["kicker", "title", "body", "rule", "footer", "toggle"]) {
+        expect(svg).toContain('class="st-diagramCard-' + slot + '"');
+      }
+      expect(svg).toContain(">API serveur<");
+      expect(svg).toContain('data-collapsed="true"');
+    }
+    const localized = renderSceneSvg({ ...sparse, collapsed: [id], memberCount: { one: "{n} élément", other: "{n} éléments" } });
+    expect(localized.svg).toContain(">1 élément<");
+    expect(sparse.presentation.entities[id]!.text).toEqual({ title: "Request path" });
+  });
+
+  it("retains authored copy and footer in the atomic footprint when the heading wraps", () => {
+    const props = baseZone({
+      kicker: "SENTROPIC", title: "Sentropic · Socle", description: "API, workflows, catalogues, stockage et sécurité",
+      footer: "Plateforme", collapsed: true, toggleLabel: "Déplier",
+    });
+    const card = layoutZone(props, defaultCardMeasure).card!;
+    expect(card.box).toEqual({ width: 460, height: 200 });
+    expect(textOf(card.kicker)).toBe(props.kicker);
+    expect(textOf(card.title)).toBe(props.title);
+    expect(textOf(card.body)).toBe(props.description);
+    expect(textOf(card.footerLines)).toBe(props.footer);
+    expect(card.bodyBottom).toBeLessThan(card.ruleY!);
+    expect(card.footerLines[0]!.baseline).toBeGreaterThan(card.ruleY!);
+  });
+
+  it.each([true, false])("uses a ghost icon with DS focus and hover tokens (collapsed %s)", (collapsed) => {
+    const result = renderZoneSvg(baseZone({ collapsed, toggleLabel: "Toggle" }));
+    if (result.kind !== "rendered") throw new Error("Expected a zone");
+    const { svg } = result;
+    expect(svg).toContain("var(--st-component-iconButton-text, var(--st-semantic-text-primary))");
+    expect(svg).toContain("var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive))");
+    expect(svg).toContain("var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle))");
+    expect(svg).toContain(":focus-visible");
+    expect(svg).toContain('stroke="currentColor"');
+    expect(svg).toContain("44px");
+  });
+
   it.each([false, true])("paints every unfolded container header in the static scene svg (domain only: %s)", (domainOnly) => {
     const { svg } = renderSceneSvg(sceneInput({ domainOnly }), { title: "Trois niveaux" });
     for (const title of ["Sentropic", "API serveur", "Paquets"]) expect(svg).toContain(`>${title}<`);
