@@ -1,7 +1,7 @@
 // Packaging guard of the first public release: the manifest is publishable
 // (not private, public access, a real semver version), the licence and the
 // third-party notices are filed, the tarball carries exactly the allowlisted
-// files, one JS entry point plus the component stylesheet, the adapter side
+// files, both JS entries and the component stylesheet, the adapter side
 // effects a bundler must keep, and every dependency spec of a registry shape
 // (a semver version or range, a dist-tag, or an `npm:` alias to a registry
 // package) — never a path, a link, a git URL, a workspace alias, a `owner/repo`
@@ -142,11 +142,11 @@ function isRegistrySpec(spec) {
 // packaged directory, a broadened negation or a dropped notice fails here and
 // has to be added deliberately.
 const FILES_ALLOWLIST = ["dist", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PARTY.md"];
-// Exports: the JS barrel plus the component stylesheet, both mapped to a file
-// the build writes.
+// The main barrel, component stylesheet and opt-in Studio subpath.
 const EXPORTS = {
   ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
   "./styles.css": "./dist/styles.css",
+  "./ontology-studio": { types: "./dist/ontology-studio/index.d.ts", import: "./dist/ontology-studio/index.js" },
 };
 const SIDE_EFFECTS = ["./dist/runtime.js", "./dist/signals.js", "./dist/styles.css"];
 
@@ -205,14 +205,13 @@ export function checkPackaging(dir = packageDir) {
     );
   }
 
-  // Two public entry points, both required and both mapped to a build output:
-  // the JS barrel and the component stylesheet (the same `./styles.css`
-  // subpath `-react`, `-vue` and `-angular` publish). The adapters stay
-  // internal: component modules reach them through relative specifiers, and
-  // the emission swaps the files, so no subpath export is needed for either
-  // runtime.
+  // Require every declared output. The emission adapters remain internal.
   for (const [subpath, target] of Object.entries(EXPORTS)) {
     const actual = manifest.exports?.[subpath];
+    if (typeof target === "string") {
+      if (actual !== target) violations.push(`package.json: exports[${JSON.stringify(subpath)}] must be ${target}.`);
+      continue;
+    }
     for (const [condition, file] of Object.entries(target)) {
       if (actual?.[condition] !== file) {
         violations.push(`package.json: exports[${JSON.stringify(subpath)}].${condition} must be ${file}.`);

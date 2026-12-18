@@ -1,0 +1,10 @@
+import { component } from "./adapter.js";
+export type * from "@sentropic/graph/studio";
+export const OntologyStudio = component("OntologyStudio");
+export const GraphViewer = component("GraphViewer");
+export const StudioRail = component("StudioRail");
+export const TimeScrub = component("TimeScrub");
+export const StudioSearch = component("StudioSearch");
+export const ReconciliationView = component("ReconciliationView");
+export const SelectionPanel = component("SelectionPanel");
+export const StudioInspector = component("StudioInspector");
