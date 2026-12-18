@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import {
-    assignmentIssue, ports, assignment, batch, box, cooperation, dock, ids, library, membership, nameOf, openEditor, sides,
+    assignmentIssue, ports, assignment, batch, box, cooperation, dock, library, occurrenceIds, selectionFor, typeOf, membership, nameOf as occurrenceName, openEditor, sides,
     snapDefaults, type Batch, type Dock, type Editor, type EditorStorage, type Gesture, type OccurrenceRef,
     type Preview, type ProposalPort, type Snap,
   } from "@sentropic/diagram-canvas/editor";
@@ -25,7 +25,7 @@
   let preview = $state.raw<Preview>();
   let explicit = $state(false);
   let targetSide = $state<Dock['side']>('west'), targetPort = $state('');
-  let selected = $state(library);
+  let preferred = $state<OccurrenceRef>(library);
   let mode = $state<"View" | "Edit">("Edit");
   let snapOpen = $state(false);
   let connecting = $state(false), busy = $state(false), saving = $state(false), waiting = $state(false);
@@ -38,14 +38,17 @@
   let surface = $state<Viewport>();
   const project = $derived(snapshot?.project ?? cooperation());
   const editable = $derived(mode === "Edit" && !preview && !saving);
-  const pinned = $derived(project.placement.locks[selected]);
+  const ids = $derived(occurrenceIds(project));
+  const selected = $derived(selectionFor(project,preferred));
+  const pinned = $derived(selected && project.placement.locks[selected]);
   const locks = $derived(Object.values(project.placement.locks));
   const relations = $derived(Object.values(project.view.relationOccurrences));
   const toggles = ["grid","guides","magnets","adopt"] as const;
   const labels = { grid:"Grid", guides:"Guides", magnets:"Magnets", adopt:"Adopt container" };
   const uid = () => crypto.randomUUID();
   const point = (p: { x:number; y:number }) => p.x + ", " + p.y;
-  const kind = (id: OccurrenceRef) => project.document.entities[project.view.entityOccurrences[id]!.entity]!.type.slice(9);
+  const kind = (id: OccurrenceRef) => typeOf(project,id);
+  const nameOf = (id: OccurrenceRef) => occurrenceName(id,project);
   const type = (id: OccurrenceRef) => project.document.relations[project.view.relationOccurrences[id]!.relation]!.type;
 
   function propose(request: Batch, fromAsk = false) {
@@ -96,7 +99,7 @@
   }
   function select(id: OccurrenceRef) {
     explicit = true;
-    selected = id;
+    preferred = id;
     message = "";
   }
   function showPane(next: "model" | "palette" | "properties" | "") {
@@ -163,6 +166,7 @@
   }
   function coordinates(e: SubmitEvent) {
     e.preventDefault();
+    if (!selected) return;
     const fields = new FormData(e.currentTarget as HTMLFormElement);
     const point = { x:Number(fields.get("x")), y:Number(fields.get("y")) };
     const r = box(project,selected);
@@ -255,11 +259,11 @@
             </PanelSection>
           {/if}
           <PanelSection id={pane+"model"} label="In this model">
-        {#each ["actor","role","collaboration","interaction"] as group}
-          <h3>{group==="actor"?"Actors":group==="role"?"Roles":group}</h3>
+        {#each [...new Set(ids.map(kind))] as group}
+          <h3>{group}</h3>
           {#each ids.filter(id => kind(id)===group) as id}
             <button aria-pressed={selected===id} onclick={() => choose(id)}>
-              <Icon name={group==="actor"?"user-round":group==="role"?"shield-check":group==="interaction"?"handshake":"users"} size={16}/>
+              <Icon name={group==="Business Actor"?"user-round":group==="Business Role"?"shield-check":group==="Business Interaction"?"handshake":"users"} size={16}/>
               {nameOf(id)}
               {#if project.placement.locks[id]}<Icon name="map-pin" size={14}/>{/if}
             </button>
@@ -297,7 +301,8 @@
           </div>
         {:else}
           <h2><Icon name="settings" size={17}/> Properties</h2>
-          <h3>Business {kind(selected)}</h3>
+          {#if selected}
+          <h3>{kind(selected)}</h3>
           <strong>{nameOf(selected)}</strong>
           {#if connecting}
             <h3>Assignment</h3>
@@ -337,7 +342,7 @@
               </form>
             {/key}
             {#if pinned}<p><Icon name="map-pin" size={14}/> Position pinned</p>
-              {#if editable}<button class="link" onclick={() => save({op:"unpin",target:selected})}>Unpin</button>{/if}
+              {#if editable}<button class="link" onclick={() => save({op:"unpin",target:selected!})}>Unpin</button>{/if}
             {:else}<p>Free to move</p>{/if}
             <h3>Container</h3>
             <p>{project.constraints.members.includes(selected)?"Dispatch desk":"Canvas"}</p>
@@ -350,6 +355,7 @@
             <button class="change" onclick={() => choose(other.occurrence)}>{outgoing?"→":"←"} {nameOf(other.occurrence)}
               <small>{type(r.id)} · {outgoing?edge.source.side:edge.target.side}</small></button>
           {:else}<p>No relationships</p>{/each}
+          {:else}<p>No cards in this view.</p>{/if}
         {/if}
       </aside>
     </main>

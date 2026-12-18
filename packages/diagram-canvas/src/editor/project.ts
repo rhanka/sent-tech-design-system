@@ -30,6 +30,7 @@ import {
   type SemanticDocument,
   type ViewDocument,
 } from "@sentropic/diagram-core";
+import { palette } from "./palette.js";
 import { ARCHIMATE_CARD } from "../layout/archimateGeometry.js";
 
 export type { Geometry, Point, PortSide, OccurrenceRef };
@@ -88,7 +89,20 @@ export const dock = (occurrence: OccurrenceRef, side: PortSide, fraction = 0.5):
   fraction,
 });
 export const box = (project: Project, id: OccurrenceRef) => project.view.entityOccurrences[id]!.geometry;
-export const nameOf = (id: OccurrenceRef) => cards[ids.indexOf(id)]![1];
+export const occurrenceIds = (p: Project) => Object.values(p.view.entityOccurrences).map((node) => node.id);
+export function selectionFor(p: Project, preferred?: OccurrenceRef): OccurrenceRef | undefined {
+  return preferred && p.view.entityOccurrences[preferred] ? preferred : occurrenceIds(p)[0];
+}
+const owner = (p: Project, id: OccurrenceRef) => p.document.entities[p.view.entityOccurrences[id]!.entity]!;
+export function typeOf(p: Project, id: OccurrenceRef) {
+  const type = owner(p, id).type;
+  return palette.find((row) => row.id === type)?.name ?? type;
+}
+export function nameOf(id: OccurrenceRef, p?: Project) {
+  if (!p) return cards[ids.indexOf(id)]![1];
+  const name = owner(p, id).attributes.name;
+  return name?.kind === "text" && name.value ? name.value : typeOf(p, id);
+}
 export function ensure(ok: unknown, message: string): asserts ok {
   if (!ok) throw new Error(message);
 }
@@ -125,13 +139,13 @@ export function allowsAssignment(p: Project, source: OccurrenceRef, target: Occu
 }
 
 export function assignmentIssue(p: Project, from: OccurrenceRef, to: OccurrenceRef) {
-  if (!allowsAssignment(p, from, to)) return "ArchiMate 3.2 forbids assigning " + nameOf(from) + " to " + nameOf(to);
+  if (!allowsAssignment(p, from, to)) return "ArchiMate 3.2 forbids assigning " + nameOf(from, p) + " to " + nameOf(to, p);
   const entity = (id: OccurrenceRef) => p.view.entityOccurrences[id]!.entity;
   const duplicate = Object.values(p.document.relations).some(({ endpoints }) =>
     endpoints.some((e) => e.role === "source" && e.target === entity(from)) &&
     endpoints.some((e) => e.role === "target" && e.target === entity(to)),
   );
-  if (duplicate) return nameOf(from) + " already has a relationship to " + nameOf(to) + ".";
+  if (duplicate) return nameOf(from, p) + " already has a relationship to " + nameOf(to, p) + ".";
 }
 
 export function relationship(

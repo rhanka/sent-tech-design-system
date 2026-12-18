@@ -1,5 +1,6 @@
 import {
   ARCHIMATE_CATALOGUE,
+  ARCHIMATE2_PROFILE_ID as profile,
   createDocument,
   documentRef,
   entityRef,
@@ -7,7 +8,6 @@ import {
 } from "@sentropic/diagram-core";
 import { renderArchimateSparxCard } from "../presentation/archimate-sparx.js";
 import { defaultCardMeasure, sceneCardMeasure } from "../presentation/diagramCardModel.js";
-import { profile } from "./project.js";
 
 export const palette = ARCHIMATE_CATALOGUE.map((row) => ({
   ...row,

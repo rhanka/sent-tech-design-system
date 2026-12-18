@@ -7,7 +7,7 @@
   import Icon from "../Icon.svelte";
 
   let { project, candidate, selected, editable, connecting, source, snap, select, edit, attach, abort, choose, miss, busy = $bindable(false) }: {
-    project: Project; candidate?: Project; selected: OccurrenceRef; editable: boolean; connecting: boolean;
+    project: Project; candidate?: Project; selected: OccurrenceRef | undefined; editable: boolean; connecting: boolean;
     source?: Dock; snap: Snap; select: (id: OccurrenceRef) => void; edit: (action: Gesture) => void;
     abort: () => void; miss: () => void; choose: (id: OccurrenceRef) => void;
     attach: (end: Dock) => void; busy?: boolean;
@@ -145,8 +145,8 @@
         <text x="54" y="66" font-size="16" font-weight="600" fill="var(--muted)">Dispatch desk</text>
         {@html scene.links}
         {#each scene.nodes as node (node.id)}
-          {@const before = box(project,node.id)}
-          {#if candidate && (before.x !== node.x || before.y !== node.y)}
+          {@const before = project.view.entityOccurrences[node.id]?.geometry}
+          {#if candidate && before && (before.x !== node.x || before.y !== node.y)}
             <rect {...before} stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
           {/if}
           {#if active && !assignmentIssue(project,active.occurrence,node.id)}
@@ -182,8 +182,8 @@
       </g>
     </svg>
     {#each scene.nodes as node (node.id)}
-      <button data-node={node.id} aria-label={nameOf(node.id)} aria-pressed={node.id===selected}
-        class:changed={candidate && (box(project,node.id).x !== node.x || box(project,node.id).y !== node.y)}
+      <button data-node={node.id} aria-label={nameOf(node.id,shown)} aria-pressed={node.id===selected}
+        class:changed={candidate && (!project.view.entityOccurrences[node.id] || box(project,node.id).x !== node.x || box(project,node.id).y !== node.y)}
         style:left={screenX(node.x)+"px"} style:top={screenY(node.y)+"px"}
         style:width={node.width*zoom+"px"} style:height={node.height*zoom+"px"}
         onfocus={() => { if (!drag) reveal(node.id); }}
