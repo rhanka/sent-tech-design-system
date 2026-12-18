@@ -246,14 +246,14 @@ async function verifyReact() {
 async function verifyPreact() {
   const mod = await import("@sentropic/design-system-preact");
   assertModuleExports("@sentropic/design-system-preact", mod, minExportCounts["@sentropic/design-system-preact"] ?? 0);
-  for (const name of ["ListReportPage", "ObjectPage", "ThemeProvider", "SideNav", "Breadcrumb", "Button", "Badge", "Search", "DataTable"]) {
+  for (const name of ["Hero", "ListReportPage", "ObjectPage", "ThemeProvider", "SideNav", "Breadcrumb", "Button", "Badge", "Search", "DataTable"]) {
     if (typeof mod[name] !== "function") {
       fail("@sentropic/design-system-preact", "missing " + name + " export (or not a function)");
     }
   }
   const cssPath = fileURLToPath(import.meta.resolve("@sentropic/design-system-preact/styles.css"));
   const css = readFileSync(cssPath, "utf8");
-  for (const selector of [".st-lrp__body", ".st-op__kpi-row", ".st-sidenav", ".st-breadcrumb"]) {
+  for (const selector of [".st-hero {", ".st-lrp__body", ".st-op__kpi-row", ".st-sidenav", ".st-breadcrumb"]) {
     if (!css.includes(selector)) {
       fail("@sentropic/design-system-preact", "styles.css is missing " + selector);
     }

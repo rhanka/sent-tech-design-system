@@ -126,6 +126,8 @@ export { Grid, gridTemplateColumns } from "./Grid.js";
 export type { GridProps } from "./Grid.js";
 export { Header, deriveInitials } from "./Header.js";
 export type { HeaderProps, HeaderAccount } from "./Header.js";
+export { Hero } from "./Hero.js";
+export type { HeroAlign, HeroProps, HeroSize } from "./Hero.js";
 export { Hidden } from "./Hidden.js";
 export type { HiddenProps, HiddenBreakpoint } from "./Hidden.js";
 export { Highlight } from "./Highlight.js";
