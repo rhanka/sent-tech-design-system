@@ -5,7 +5,7 @@ import { checkRouteSpacing, type CheckedRoute } from "../layout/routeSpacing.js"
 import { DIAGRAM_SCENE_SPACING as s } from "../layout/spacing.generated.js";
 import type { Rect, Vec2 } from "../transform.js";
 import { ENTITY_CARD_GEOMETRY as m } from "./entityCard.js";
-import { lineageCoverage, coverageStyles } from "./lineageCoverage.js";
+import { lineageCoverage, coverageLabel, coverageStyles } from "./lineageCoverage.js";
 import { erdTextWidth } from "./erd.js";
 import type { LineageGroup, LineageModel, LineageNode } from "./lineageModel.js";
 
@@ -17,9 +17,9 @@ interface Interval {lo:number;hi:number;dock:Dock}
 interface Box extends Rect { x:number; width:number; node:LineageNode; frameHeight:number }
 export interface LineageRoute extends CheckedRoute { group:LineageGroup; side:number }
 
-export function lineageAnnotations(group:LineageGroup) {
+export function lineageAnnotations(group:LineageGroup,locale = "en") {
   const label = "#"+group.id+(group.members.length>1 ? " ×"+group.members.length : "");
-  const title = group.unresolved ? label+" Unresolved" : label;
+  const title = group.unresolved ? label+(locale==="fr" ? " Non résolu" : " Unresolved") : label;
   const review = Math.ceil(erdTextWidth(title,undefined,14))+16;
   const mark = review+(group.link.toRemove ? 24 : 0);
   const coverage = lineageCoverage(group.gaps);
@@ -27,7 +27,8 @@ export function lineageAnnotations(group:LineageGroup) {
   let width = mark+(broken || group.ranks.length ? 112 : 0);
   const badges = coverage.flatMap(c=>{
     if (c.status==="not-covered" && c.spansLevels) return [];
-    const {glyph,label,ink} = coverageStyles[c.status];
+    const label = coverageLabel(c.status,locale);
+    const {glyph,ink} = coverageStyles[c.status];
     const text = glyph+" "+label+(c.count>1 ? " ("+c.count+")" : "");
     const offset = width+(c.status==="partial" ? 42 : 0);
     width = offset+Math.ceil(erdTextWidth(text,undefined,14))+12;
@@ -62,7 +63,7 @@ function corridor(intervals:Interval[],leftLabel:number,rightLabel:number) {
     offset:(dock:Dock)=>offsets[tracks.get(dock)!]!};
 }
 
-export function layoutLineage(model:LineageModel) {
+export function layoutLineage(model:LineageModel,locale = "en") {
   const {columns,groups} = model;
   const boxes:Box[] = [], byKey = new Map<string,Box>();
   const columnOf = new Map<string,number>();
@@ -136,7 +137,7 @@ export function layoutLineage(model:LineageModel) {
     const gutter = (d:Dock,i:number)=>i-(d.side<0 ? 1 : 0);
     const g = gutter(start,a), h = gutter(end,b);
     const side = start.side > 0 ? 0 : 1;
-    const label = lineageAnnotations(group).width;
+    const label = lineageAnnotations(group,locale).width;
     labels[g]![side] = Math.max(labels[g]![side]!,label);
     if (group.unresolved) continue;
     if (Math.abs(b-a)>1) {
@@ -183,7 +184,7 @@ export function layoutLineage(model:LineageModel) {
     const result = routeEdges({
       rects:new Map([...rects.values()].map((r,i)=>[entityRef("box"+i),r])),
       requests:[{id,pairKey:route.id,start,end,startExit:exit(start,route.points[1]!),
-        endExit:exit(end,route.points.at(-2)!),passable:new Set(),startStubLength:lineageAnnotations(route.group).width}],
+        endExit:exit(end,route.points.at(-2)!),passable:new Set(),startStubLength:lineageAnnotations(route.group,locale).width}],
       clearance,routeSpacing:pitch,lanes:{xs:[],ys:[bottom]},avoidFallbackInteriors:true,
       reservedRoutes:accepted.map(r=>r.points),requireComplete:true,
     });
