@@ -11,7 +11,7 @@ name: Preact Publish
 # dist/ puis émet et compile le tree React (.react-emit/), et son `test` fait
 # tourner les tests écrits de components-react sur les modules émis. Il dépend
 # donc, à la compilation, de @sentropic/design-system-themes (et de son propre
-# paquet de tokens) : ils sont construits avant lui.
+# paquet de tokens) et de @sentropic/graph pour le sous-chemin Studio.
 
 on:
   push:
@@ -121,9 +121,15 @@ jobs:
           npm ci
           npm --workspace @sentropic/design-system-tokens run build
           npm --workspace @sentropic/design-system-themes run build
+          # Studio declarations need graph even though main-entry consumers do not.
+          npm --workspace @sentropic/graph run build
           npm --workspace @sentropic/design-system-preact run build
       - name: Dist import closure (packed package with registry dependencies)
         run: npm run dist:import-closure -- --workspaces=@sentropic/design-system-preact
+      - name: Smoke packed Preact without graph
+        run: npm run pack:smoke -- --workspaces=@sentropic/design-system-preact
+      - name: Verify Preact runtime dependencies on npm
+        run: node scripts/verify-deps-published.mjs --workspace packages/components-preact --runtime
       - name: Publish Preact package
         env:
           TAG: ${{ github.ref_name }}
