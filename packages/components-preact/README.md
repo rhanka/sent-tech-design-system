@@ -4,16 +4,36 @@ Preact + Signals components for the Sentropic design system, and the **JSX
 source of truth** for two builds: the Preact package and the React tree emitted
 from it by a build-time specifier rewrite.
 
-Status: **0.1.0, first public release**. The port covers the full component
+Status: **0.2.0**. The port covers the full component
 set, the two screen templates included, and the manifest is publishable: not
 private, `publishConfig.access: public`, `LICENSE` and
 `LICENSE.THIRD-PARTY.md` in the tarball, `preact` and `@preact/signals` as the
 only peers. `scripts/package-guard.mjs --check` pins those invariants.
 Publication runs from `.github/workflows/preact-publish.yml` on a
-`preact-v<version>` tag, with the first-publish bootstrap documented in
+`preact-v<version>` tag, with the release checks documented in
 [`docs/release.md`](../../docs/release.md). Findings, measurements and the
 estimate behind the port are in
 [`docs/preact-s1-spike.md`](../../docs/preact-s1-spike.md).
+
+## Hero and site layout
+
+Import the stylesheet once and render the site header before the page content.
+The `main` prop takes precedence over children. Hero accepts JSX in `leading`,
+`actions` and `children`. Its full layout centers the title and its compact layout
+aligns it to the start by default.
+
+```tsx
+import "@sentropic/design-system-preact/styles.css";
+import { AppShell, Button, Hero } from "@sentropic/design-system-preact";
+
+export const page = (
+  <AppShell variant="site" topChrome={<header>Studio</header>}>
+    <Hero size="compact" title="Portfolio" actions={<Button>Contact</Button>}>
+      Selected projects
+    </Hero>
+  </AppShell>
+);
+```
 
 ## Screens
 
@@ -49,7 +69,7 @@ reads the `<style>` block of each baseline Svelte component, unwraps
 `:global(...)` (balanced-paren, so `:global(:where(...))` survives) and
 concatenates the blocks in a fixed order. The coverage is the **export surface**
 of the package: every value exported by `src/index.ts` that has a Svelte
-baseline is composed (211 of them today), so a consumer that imports `Accordion`
+baseline is composed (212 in 0.2.0), so a consumer that imports `Accordion`
 alone gets the accordion rules — the same promise the React, Vue and Angular
 stylesheets make. `BASELINE` fixes the cascade order of the primitives and the
 two screens (`Button`, `Badge`, `Icon`, `Search`, `FilterBar`, `FilterPill`,
@@ -150,7 +170,7 @@ npm audit signatures     # in a project that installed the package
 ```
 
 `docs/release.md` carries the release-gate wording, the `gh attestation verify`
-caveat and the bootstrap of the first publish.
+caveat and the Trusted Publishing configuration.
 
 ## Layout
 
