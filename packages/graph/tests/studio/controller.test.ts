@@ -60,3 +60,14 @@ it("displays a scene alone and isolates roots, mask and time", () => {
   expect(a.model.graphView.scene).toBe(graph);
   expect(b.model.state.options.visibility.hidden).toEqual([]);
 });
+
+it("follows the citation owner across selected entities without reordering them", () => {
+  const c = createStudio({ dataset });
+  c.dispatch({ type: "entities", value: ["left", "right"] });
+  const source = { owner: "right", scope: "selection" as const, id: "passage" };
+  c.dispatch({ type: "source", value: source });
+  expect(c.model.state).toMatchObject({ focusId: "right", source, selection: { entities: ["left", "right"] } });
+  c.dispatch({ type: "source", value: { ...source, owner: "other" } });
+  expect(c.model.state.focusId).toBe("right");
+  c.destroy();
+});

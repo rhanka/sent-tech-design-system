@@ -102,6 +102,7 @@ export function bindScheduleResize(ctx) {
     }
     ctx.labelsHidden = hidden;
     if (hidden) {
+      ctx.updateLabels();
       ctx.labels = [];
     } else {
       ctx.updateLabels();
