@@ -8,6 +8,8 @@ import {
 } from "@sentropic/diagram-core";
 import { DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, DEFAULT_LINK_RELATED_STROKE_WIDTH, DEFAULT_LINK_STROKE_WIDTH } from "../camera.js";
 import type { LayoutMetrics } from "../layout/types.js";
+import { ARCHIMATE_SCENE_METRICS } from "../layout/archimateGeometry.js";
+import type { SceneEdgeModel } from "./diagramSceneModel.js";
 
 export interface ConnectorMarkerIds {
   readonly filled: string;
@@ -57,6 +59,7 @@ export const ARROWHEAD_MARKER_GEOMETRY = Object.freeze({
 export const LINK_STROKE_FALLBACK = "#0f172a";
 export const LINK_STROKE =
   `var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, ${LINK_STROKE_FALLBACK}))`;
+export const EDGE_STROKE = "var(--st-component-diagramScene-edgeStroke, #64748b)";
 
 /**
  * Single emphasis-stroke token expression shared across Svelte, Vue and SVG
@@ -97,6 +100,24 @@ export function connectorStrokeWidth(
   if (edge.emphasis === "emphasis") return widths?.linkEmphasisStrokeWidth ?? DEFAULT_LINK_EMPHASIS_STROKE_WIDTH;
   if (edge.arrowhead === "none") return widths?.linkRelatedStrokeWidth ?? DEFAULT_LINK_RELATED_STROKE_WIDTH;
   return widths?.linkStrokeWidth ?? DEFAULT_LINK_STROKE_WIDTH;
+}
+
+export function sceneStrokeMetrics(isFlowDoc: boolean, metrics?: Partial<LayoutMetrics>) {
+  return isFlowDoc && metrics?.linkStrokeWidth === undefined
+    ? { ...metrics, linkStrokeWidth: 2.5, linkRelatedStrokeWidth: 2.5, linkEmphasisStrokeWidth: 2.5 }
+    : metrics;
+}
+
+/** A link label takes its solid outline from the shaft, including its scaling behaviour.
+ * Sparx paints its own shaft even when the scene uses r7 routing. */
+export function sceneConnectorPaint(edge: SceneEdgeModel, isFlowDoc: boolean, strokeMetrics?: Partial<LayoutMetrics>) {
+  if (edge.archimate) return { stroke: LINK_STROKE, width: ARCHIMATE_SCENE_METRICS.linkStrokeWidth };
+  if (!edge.r7) return { stroke: EDGE_STROKE, width: 1.5 };
+  return {
+    stroke: edge.emphasis === "emphasis" ? LINK_EMPHASIS_STROKE : isFlowDoc ? EDGE_STROKE : LINK_STROKE,
+    width: connectorStrokeWidth(edge, strokeMetrics),
+    ...(isFlowDoc ? { nonScaling: true as const } : {}),
+  };
 }
 
 /** Normalize a closed `ArrowheadKind` word (`arrow | none`). */

@@ -100,16 +100,30 @@ describe.each(IDS)("archimate@2 golden scene %s", (id) => {
 
   it("puts the type label and the corner icon in the 44 header row of every card", () => {
     const { svg } = draw(id, 992);
-    const icons = [...svg.matchAll(/data-archimate-icon="([^"]+)" data-archimate-icon-x="([\d.]+)" data-archimate-icon-y="([\d.]+)"/g)];
+    const parts = svg.split('data-scene-occurrence="occurrence:e.').slice(1);
+    for (const part of parts) {
+      const entity = "entity:" + part.split('"')[0];
+      if (!parents.has(entity) || scene.entities[entity]!.type === "grouping") continue;
+      const width = Number(/<rect width="([\d.]+)"/.exec(part)![1]);
+      expect(Number(/data-archimate-icon-x="([\d.]+)"/.exec(part)![1])).toBe(width - 38);
+      expect(part).toContain('data-archimate-icon-y="8"');
+    }
+    const cards = parts.filter(part => part.includes("data-archimate-card=")).join("");
+    const icons = [...cards.matchAll(/data-archimate-icon="([^"]+)" data-archimate-icon-x="([\d.]+)" data-archimate-icon-y="([\d.]+)"/g)];
     expect(icons).toHaveLength(leaves.length);
     for (const [, , x, y] of icons) {
-      expect(Number(y)).toBeGreaterThanOrEqual(10);
-      expect(Number(y) + 24).toBeLessThanOrEqual(44 + 16);
-      expect(Number(x) + 24 + 10).toBeLessThanOrEqual(260);
+      expect(Number(y)).toBeGreaterThanOrEqual(8);
+      expect(Number(y) + 28).toBeLessThanOrEqual(44 + 16);
+      expect(Number(x) + 28 + 10).toBeLessThanOrEqual(260);
       expect(Number(x)).toBeGreaterThan(130);
     }
-    const kickers = [...svg.matchAll(/data-archimate-role="kicker"/g)];
-    expect(kickers).toHaveLength(leaves.length + Object.keys(scene.entities).length - leaves.length);
+    expect(parts).toHaveLength(Object.keys(scene.entities).length);
+    for (const part of parts) {
+      const kickers = [...part.matchAll(/data-archimate-role="kicker"[^>]* y="([\d.]+)" font-size="18"/g)];
+      expect([1, 2]).toContain(kickers.length);
+      const top = part.includes('data-archimate-shape="box-3d"') ? 16 : 0;
+      for (const line of kickers) expect(Number(line[1]) - top).toBeLessThan(44);
+    }
   });
 
   it("draws one head per fan and the head type of each relation", () => {

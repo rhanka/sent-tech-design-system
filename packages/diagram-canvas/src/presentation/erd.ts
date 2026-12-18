@@ -1,3 +1,5 @@
+import { foldToggleBox } from './diagramCardModel.js';
+import { toggleGlyph } from './foldToggle.js';
 import { rectsIntersect } from '../geometry.js';
 import { edgeLabelPlacement, placeEdgeLabels } from '../layout/labels.js';
 import type { Rect } from '../transform.js';
@@ -429,12 +431,12 @@ export function measureErdCard(
   const nameFontSize = grow ? Math.min(t.fontSize, ...names.map(name => name.fontSize)) : t.fontSize;
   // Keep the reserved width stable when capping the secondary text.
   const typeFontSize = Math.min(typeBudgetSize, nameFontSize);
-  const foldWidth = erdTextWidth(collapsed ? '+' : '−', measure, t.titleFontSize);
+  const toggle = foldToggleBox(width, headerHeight);
   const headerIdentifierWidth = erdTextWidth(identifier, measure);
   // The header keeps the fold glyph and the entity identifier clear of the title.
-  const headerRight = foldWidth + t.badgeGap + headerIdentifierWidth + t.badgeGap;
-  const titleBudget = Math.max(16, width - 2 * t.padding - headerRight);
-  const headerIdentifierX = width - strokeInset - t.padding - foldWidth - t.badgeGap;
+  // The centred icon already has padding inside its button box.
+  const headerIdentifierX = toggle.x;
+  const titleBudget = Math.max(16, headerIdentifierX - headerIdentifierWidth - t.badgeGap - t.padding);
   const titleText = fitErdTitle(title, titleBudget, measure);
   let y = headerHeight;
   const rows: ErdRow[] = ordered.map((field, index) => {
@@ -513,7 +515,7 @@ const strokeInset = ERD_GEOMETRY.strokeWidth / 2;
  * Truncated text is marked (`data-erd-truncated`) and its whole value travels in
  * the card's `<title>`, so nothing is silently lost.
  */
-export function renderErdCardSvg(card: ErdCard): string {
+export function renderErdCardSvg(card: ErdCard, options: { live?: boolean } = {}): string {
   const t = ERD_GEOMETRY, frame = ERD_CARD_GEOMETRY;
   const width = card.width - strokeInset;
   const text = (value: string, x: number, y: number, size: string | number = 'fontSize', attributes = '') =>
@@ -526,8 +528,9 @@ export function renderErdCardSvg(card: ErdCard): string {
   const head = rule(card.headerHeight, ' data-erd-header-rule=""')
     + text(card.titleLines[0] ?? '', t.padding, titleBaseline, card.titleFontSize >= t.titleFontSize ? 'titleFontSize' : 'fontSize',
       ' data-erd-title=""' + (card.titleTruncated ? ' data-erd-truncated="title"' : ''))
-    + text(card.identifier, card.headerIdentifierX, titleBaseline, 'fontSize', ' data-erd-identifier="" text-anchor="end"')
-    + text(card.collapsed ? '+' : '−', card.width - strokeInset - t.padding, titleBaseline, 'titleFontSize', ' data-erd-fold-indicator="" text-anchor="end"');
+    + text(card.identifier, card.headerIdentifierX, titleBaseline, 'fontSize', ' data-erd-identifier="" text-anchor="end"');
+  // Anchor to the outer frame like the native button, outside the inset body.
+  const toggle = options.live ? '' : toggleGlyph({ collapsed: card.collapsed, label: card.title }, foldToggleBox(card.width, card.headerHeight), ink);
   // Badges and types align with the first line of a wrapped name.
   const rowBaseline = (row: ErdRow): number => row.y + Math.round(frame.rowHeight * 0.7);
   const pkRows = card.rows.filter(row => row.keys.includes('PK')).length;
@@ -602,7 +605,7 @@ export function renderErdCardSvg(card: ErdCard): string {
   // same tokens and fallbacks, inherit into the card text and stay outside
   // `style-src-attr`.
   return '<g data-erd-card="" class="st-diagramErdCard" data-erd-card-width="' + card.width + '" data-erd-card-height="' + card.height + '" data-erd-detail="' + card.detail + '" font-family="' + fontFamily + '" fill="' + ink + '">'
-    + '<title>' + escapeErdXml(fullText) + '</title>' + surface + body + accent + '</g>';
+    + '<title>' + escapeErdXml(fullText) + '</title>' + surface + body + accent + toggle + '</g>';
 }
 export interface ErdMarker {
   readonly lines: readonly (readonly [

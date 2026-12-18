@@ -130,7 +130,8 @@ describe('ERD detail levels (L2)', () => {
     expect(svg).toContain('data-erd-field-count=""');
     expect(svg).toContain(card.fieldCount + (card.fieldCount === 1 ? ' field' : ' fields'));
     expect(svg).not.toContain('data-erd-field=');
-    expect(svg.match(/data-erd-fold-indicator[^>]*>\+</)).not.toBeNull();
+    expect(svg).toContain('class="st-diagramCard-toggle" data-toggle="true" data-collapsed="true"');
+    expect(svg).toContain('<path d="M5 12h14"/><path d="M12 5v14"/>');
   });
 
   it('should never open a key block on a keyless entity', () => {

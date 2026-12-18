@@ -206,6 +206,26 @@ try {
           await page.screenshot({ path: file, fullPage: true });
           console.log(`png ${file}`);
         }
+        // The component label colours can remain light even under an explicit dark theme.
+        await page.addStyleTag({ path: join(repoRoot, "packages/themes/css/sent-tech.css") });
+        const dark = await page.evaluate(() => {
+          const root = document.documentElement;
+          root.dataset.stTheme = "sent-tech";
+          root.dataset.colorMode = "dark";
+          const frame = document.querySelector("#frame");
+          frame.style.backgroundColor = "var(--st-semantic-surface-default)";
+          frame.style.color = "var(--st-semantic-text-primary)";
+          const theme = getComputedStyle(frame);
+          const pills = [...frame.querySelectorAll("[data-erd-pill]")];
+          return {
+            surface: theme.backgroundColor,
+            matching: pills.filter(pill =>
+              getComputedStyle(pill.querySelector("rect")).fill === theme.backgroundColor &&
+              getComputedStyle(pill.querySelector("text")).fill === theme.color).length,
+          };
+        });
+        assert.notEqual(dark.surface, "rgb(255, 255, 255)", `${label}: dark surface`);
+        assert.equal(dark.matching, expected.relations, `${label}: themed dark pills`);
         console.log(`ok ${label} cards=${report.cards.length} markers=${report.markers.length} ink=${report.markersWithInk} sampled=${report.markersSampled}/${report.markersVisible} labels=${report.labels.pills}/${report.labels.total} text=${report.minTextCss}..${report.maxTextCss}px scale=${report.displayScale} viewBox=${report.viewBox.width}x${report.viewBox.height}`);
       } finally {
         await page.close();

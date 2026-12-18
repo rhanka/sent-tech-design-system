@@ -38,6 +38,7 @@ import {
   type DiagramTonePaint,
 } from "@sentropic/diagram-canvas/categoryTone";
 import { getDiagramGlyph } from "../diagram-icons/registry.js";
+import { toggleStyle } from "@sentropic/diagram-canvas/renderCardSvg";
 import { iconGroupFor, renderCardContent, toggleGlyph } from "./renderCardSvg.js";
 
 export type {
@@ -268,7 +269,7 @@ export function renderZoneSvg(
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramZoneSvg" width="${x + width}" height="${y + height}" viewBox="0 0 ${x + width} ${y + height}" role="img" aria-label="${escapeXml(props.title)}" aria-description="${escapeXml(zoneFullText(props))}" style="font-family:${FONT_STACK}">` +
     `<g class="st-diagramZone${layout.collapsed ? " st-diagramZone--collapsed" : " st-diagramZone--expanded"}" data-entity="${escapeXml(props.entityId)}" data-collapsed="${layout.collapsed ? "true" : "false"}"${props.tone === undefined ? "" : ` data-tone="${escapeXml(props.tone)}"`}${props.proposed === true ? ' data-proposed="true"' : ""}${firstOverflow === undefined ? "" : ` data-zone-overflow="${firstOverflow}"`}${unknownIcon ? ` data-zone-icon-unknown=""` : ""} transform="translate(${x} ${y})">` +
-    content +
+    (content.includes('data-toggle="true"') ? `<style>${toggleStyle}</style>` : "") + content +
     `</g>` +
     `</svg>`;
   return { kind: "rendered", svg, diagnostics, layout };

@@ -64,6 +64,7 @@ function runs(link: Link) {
 export function placeArchitectureLabels(
   labels: readonly SceneLabelModel[], links: readonly Link[], shapes: readonly Rect[], scale: number, portrait: boolean, composed: boolean,
   measure: LineMeasurer = pinned,
+  fixedCaptions = false,
 ) {
   const blocked = [...shapes, ...links.flatMap(link => link.head ? [link.head.box] : [])];
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
@@ -87,7 +88,7 @@ export function placeArchitectureLabels(
     let score = Infinity;
     let crosses = false;
     const foreign = ink.filter(rect => rect.occurrence !== label.occurrence);
-    const options = variants(label, scale, composed, measure);
+    const options = fixedCaptions ? [label] : variants(label, scale, composed, measure);
     const own = links.find(link => link.occurrence === label.occurrence)!;
     const shaft = length(label.occurrence);
     const siblings = links.filter(link => link.pairKey === own.pairKey && link !== own)
@@ -109,7 +110,7 @@ export function placeArchitectureLabels(
           const b = a + (horizontal ? r.width : r.height) + 2 * (half + pad);
           if (b > lo && a < hi) events.push([Math.max(lo, a), weight], [Math.min(hi, b), -weight]);
         };
-        for (const rect of blocked) reserve(rect, 10_000, 3);
+        for (const rect of blocked) reserve(rect, 10_000, fixedCaptions ? 6 : 3);
         for (const rect of foreign) reserve(rect, 100, 0);
         events.sort(([a], [b]) => a - b);
         let penalty = 0;
@@ -119,6 +120,7 @@ export function placeArchitectureLabels(
           if (start === end || penalty > score) continue;
           const centre = Math.max(start, Math.min(mid, end));
           const overhang = Math.max(0, half - Math.min(centre - lo, hi - centre));
+          if (fixedCaptions && (penalty > 0 || overhang > 0)) continue;
           // Prefer wrapping to obscuring over half the visible shaft.
           const obscures = portrait && half * 4 > shaft;
           const cost = penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? 50 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
@@ -136,12 +138,12 @@ export function placeArchitectureLabels(
     // A folded relation list can be larger than the entire gap. Keep
     // every row, clear of the cards, without moving either end of a link.
     // The existing callout placement supplies a leader if it must leave the shaft.
-    // On a fixed grid, a crossing has no room to move. In portrait,
-    // move a crossing list off the shaft if even three lines cannot
-    // contain it and it spans more than half the straight ink.
-    // On a single straight, keep room for the two rounded turns on either side.
+    // A portrait label may cover only its own shaft. Move a crossing
+    // label to a callout and unwrap crowded lists before placing them.
+    // A stack taller than the entire shaft can intersect a foreign route
+    // even on a short straight with no room for two rounded turns.
     const crowded = portrait && best && best.lines.length > 3 && best.box.height > shaft / 2
-      && (own.points.length > 2 || best.box.width + 4 * own.cornerRadius <= shaft);
+      && (best.box.height > shaft || own.points.length > 2 || best.box.width + 4 * own.cornerRadius <= shaft);
     if (best && (score >= 10_000 || (crosses && (composed || crowded)))) {
       const routes = links.map(link => ({
         occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,

@@ -253,6 +253,50 @@ export interface DiagramCardToggle {
   readonly onToggle?: () => void;
 }
 
+export interface FoldToggleProps extends DiagramCardToggle {
+  readonly profile?: "Erd" | "Archimate";
+  readonly side?: "left" | "right";
+  readonly headerHeight?: number;
+}
+
+function foldToggleTop(headerHeight?: number): number {
+  return headerHeight === undefined ? CARD_GEOMETRY.toggleInset : (headerHeight - CARD_GEOMETRY.toggleBoxSize) / 2;
+}
+
+/** Shared slot coordinates for the card and expanded-zone header.
+ * The latter can have extra padding on the right, independent of its top. */
+export function headerToggleOffsets(offset?: number, top: number = CARD_GEOMETRY.headerInset, right = top) {
+  const inset = "var(--st-component-diagramZone-toggleInset, 8px)";
+  if (offset === undefined) {
+    const card = `calc(${inset} - var(--st-component-diagramCard-borderWidth, 2px))`;
+    return { top: card, right: card };
+  }
+  const fromFrame = (start: number) => {
+    const header = start === 16 ? "var(--st-component-diagramZone-headerInset, 16px)" : `${start}px`;
+    const value = offset === CARD_GEOMETRY.toggleInset - top
+      ? `${inset} - ${header}` : `${offset + top - start}px`;
+    return `calc(${value} - var(--st-component-diagramZone-borderWidth, 1.5px))`;
+  };
+  return { top: fromFrame(top), right: fromFrame(right) };
+}
+
+/** The notation, independent of title alignment or fold state, owns the default side. */
+export function archimateFoldSide(type: string | undefined, side?: FoldToggleProps["side"]) {
+  return side ?? (type === "grouping" ? "right" : "left");
+}
+
+/** Anchor to the selected edge through animated frame resizes. */
+export function foldToggleStyle(headerHeight?: number, side: FoldToggleProps["side"] = "right"): string {
+  const y = foldToggleTop(headerHeight);
+  return `position:absolute;${side}:${CARD_GEOMETRY.toggleInset}px;top:${y}px`;
+}
+
+/** Profile headers share the card control. Centre it in shorter ERD bands. */
+export function foldToggleBox(width: number, headerHeight?: number, side: FoldToggleProps["side"] = "right") {
+  const { toggleBoxSize: size, toggleInset: inset } = CARD_GEOMETRY;
+  return { x: side === "left" ? inset : width - inset - size, y: foldToggleTop(headerHeight), size };
+}
+
 export interface DiagramCardTonePaint {
   readonly accent: string;
   readonly border: string;
@@ -318,6 +362,8 @@ export interface DiagramCardProps extends LegacyFooterCaption {
    * the frozen box and the frozen slot allocations.
    */
   readonly complete?: "description" | "subtitle";
+  /** Scene measurement can try compact type before allocating the folded box. */
+  readonly preferAtomic?: boolean;
   /** Width already reserved by scene placement for a complete folded card. */
   readonly foldedWidth?: number;
 }
@@ -913,8 +959,9 @@ export function headerSlotGeometry(opts: {
   readonly titleLines: number;
   /** Icon floor for the block height; defaults to the v1 `70`. */
   readonly iconSize?: number;
+  readonly geometry?: CardGeometry;
 }): HeaderSlotGeometry {
-  const g = CARD_GEOMETRY;
+  const g = opts.geometry ?? CARD_GEOMETRY;
   const kickerHeight = lineBoxHeight(g.kicker.size);
   const titleHeight = lineBoxHeight(g.title.size);
   const contentHeight = opts.kickerLines * kickerHeight + opts.titleLines * titleHeight;
@@ -1117,11 +1164,13 @@ function completeCardBox(
   hasIcon: boolean,
   toggle: boolean,
   bodyMode: "leaf" | "subtitle",
+  base: CardGeometry,
 ): { readonly width: number; readonly height: number } {
-  const base: CardGeometry = anatomyCardGeometry(anatomy);
   const c = COMPLETE_CARD_GEOMETRY;
+  const authoredLines = props.body.flatMap(part => part.split("\n")).length;
+  // Reuse the atomic card's two body lines before widening for a description.
   const targetBodyLines = props.complete === "subtitle" ? base.allocatedLines.body
-    : props.body.flatMap((part) => part.split("\n")).length;
+    : props.footer && !props.legacyFooterCaption ? Math.max(base.allocatedLines.body, authoredLines) : authoredLines;
   const linesOf = (text: string | undefined, role: "kicker" | "title" | "body", width: number): number =>
     text === undefined ? 0 : wrapSlot(text, role, width, measure).length;
   const countAt = (width: number) => {
@@ -1141,7 +1190,7 @@ function completeCardBox(
     width = Math.min(widthLimit(), width + c.widthStep);
     counts = countAt(width);
   }
-  const header = headerSlotGeometry({ hasIcon, kickerLines: counts.kicker, titleLines: counts.title, iconSize: base.iconSize });
+  const header = headerSlotGeometry({ hasIcon, kickerLines: counts.kicker, titleLines: counts.title, iconSize: base.iconSize, geometry: base });
   const bodyTop = base.borderWidth + base.padding + header.blockHeight + base.gap;
   const footerLines = props.footer === undefined ? 0 : Math.min(base.allocatedLines.footer, Math.max(1, wrapSlot(props.footer, "footer", width - base.borderWidth - base.padding - base.headerInset, measure).length));
   const bottom = props.footer === undefined
@@ -1167,7 +1216,7 @@ function layoutCardAt(
   const missing = !suppressed && props.iconGlyph === undefined && getDiagramGlyph(icon) === undefined;
   props = { ...props, autoSize: props.autoSize ?? true, icon: missing ? "unknown" : icon,
     iconGlyph: suppressed ? { face: "" } : props.iconGlyph ?? getDiagramGlyph(icon) ?? getDiagramGlyph("unknown")! };
-  const base: CardGeometry = anatomyCardGeometry(anatomy);
+  let base: CardGeometry = anatomyCardGeometry(anatomy);
   const diagnostics: CardDiagnostic[] = missing ? [{code:"card-icon-missing",slot:"icon",entityId:props.entityId,neededPx:1,allocatedPx:0}] : [];
   const bodyMode = props.bodyMode ?? "leaf";
   // The icon slot collapses when the glyph is missing (DIF-14): the header
@@ -1177,7 +1226,28 @@ function layoutCardAt(
   // Owner 02/12 — a complete box (folded container) sizes itself to hold its
   // full text; every other card keeps the frozen anatomy box.
   const complete = props.complete !== undefined;
-  const g: CardGeometry = complete ? { ...base, ...completeCardBox(props, measure, anatomy, hasIcon, toggle, bodyMode) } : base;
+  const sized = () => complete ? { ...base, ...completeCardBox(props, measure, anatomy, hasIcon, toggle, bodyMode, base) } : base;
+  let g = sized();
+  // Prefer the atomic footprint when the full footer takes away a line.
+  // Re-wrap at the smaller type scale before the normal long-copy growth
+  // or compact-to-full fallback. The icon, margins and toggle stay fixed.
+  // Unconstrained compact zones keep their approved fallback to full size.
+  const fixedFootprint = anatomy !== "v2" || props.preferAtomic || props.foldedWidth !== undefined;
+  if (fixedFootprint && complete && props.footer && !props.legacyFooterCaption && g.height > base.height) {
+    const normal = base;
+    base = {
+      ...base,
+      title: { ...base.title, size: 24 }, kicker: { ...base.kicker, size: 18 },
+      body: { ...base.body, size: anatomy === "v2" ? 18 : 20 }, footer: { ...base.footer, size: 18 },
+    };
+    const original = measure;
+    measure = (text, role, width, lines) => original(text, role, width * normal[role].size / base[role].size, lines);
+    const compact = sized();
+    // Shrink only when it saves the atomic footprint. Long copy keeps its
+    // natural measure and grows the card instead (A11).
+    if (compact.height <= base.height) g = compact;
+    else { base = normal; measure = original; }
+  }
   const contentTop = g.borderWidth + g.padding;
   const contentRight = g.width - g.borderWidth - g.padding;
   const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle, props.completeText);
@@ -1226,6 +1296,7 @@ function layoutCardAt(
     kickerLines: kickerTexts.length,
     titleLines: titleTexts.length,
     iconSize: g.iconSize,
+    geometry: g,
   });
   const kickerHeight = headerGeo.kickerHeight;
   const titleHeight = headerGeo.titleHeight;
@@ -1332,18 +1403,7 @@ function layoutCardAt(
     anchor: headerAnchor,
   }));
 
-  // Toggle slot: top right of the content box with the card's own margins
-  // (hrpn folded-card placement, y = content top = 10 at the frozen values).
-  // The slot box is the 32 px IconButton; the 66 px text reservation is
-  // carried by headerTextWidth above.
-  const toggleBox =
-    props.toggle === undefined
-      ? undefined
-      : {
-          x: g.width - g.toggleInset - g.toggleBoxSize,
-          y: g.toggleInset,
-          size: g.toggleBoxSize,
-        };
+  const toggleBox = props.toggle === undefined ? undefined : foldToggleBox(g.width);
 
   return {
     icon: { name: props.icon!, glyph: props.iconGlyph! },
@@ -1467,11 +1527,7 @@ export const ZONE_GEOMETRY = {
   footerBottomInset: CARD_GEOMETRY.footerBottomInset,
   toggleAllocation: CARD_GEOMETRY.toggleAllocation,
   toggleBoxSize: CARD_GEOMETRY.toggleBoxSize,
-  /**
-   * Expanded toggle top inset: the frozen SVG places every zone toggle at
-   * `y + 10` (flush under the frame's top edge), while the header band
-   * starts at `y + 16`.
-   */
+  /** Same top-right inset in both fold states. */
   toggleTopInset: CARD_GEOMETRY.toggleInset,
   toggleInset: CARD_GEOMETRY.toggleInset,
   /**
@@ -1759,7 +1815,7 @@ function childLayoutHeight(child: ZoneChildSpec, measure: CardLineMeasure): numb
  * the header block), and the content box 16 px under the rule.
  */
 export function layoutZone(
-  props: DiagramZoneProps,
+  props: DiagramZoneProps & { preferAtomic?: boolean },
   measure: CardLineMeasure,
   children: readonly ZoneChildSpec[] = [],
 ): ZoneLayout {
@@ -1797,7 +1853,7 @@ export function layoutZone(
   }
 
   if (props.collapsed) {
-    const card = layoutCard(zoneCollapsedCardProps(props), measure);
+    const card = layoutCard({ ...zoneCollapsedCardProps(props), preferAtomic: !!props.preferAtomic }, measure);
     for (const diagnostic of card.diagnostics) {
       diagnostics.push({
         code: diagnostic.code === "card-icon-missing" ? "card-icon-missing" : diagnostic.code === "card-icon-unknown" ? "zone-icon-unknown" : diagnostic.code === "card-grown" ? "zone-grown" : "zone-overflow",
@@ -2012,12 +2068,8 @@ export function layoutZone(
     });
   }
 
-  // Toggle slot: the frozen SVG places every expanded-zone toggle at
-  // y + 10 (the header band itself starts at y + 16).
-  const toggleBox =
-    props.toggleLabel === undefined
-      ? undefined
-      : { x: x + width - g.toggleInset - g.toggleBoxSize, y: y + g.toggleInset, size: g.toggleBoxSize };
+  const slot = foldToggleBox(width);
+  const toggleBox = props.toggleLabel === undefined ? undefined : { ...slot, x: x + slot.x, y: y + slot.y };
 
   const footerBottom = y + height - g.borderWidth - g.footerBottomInset;
   let footer: LaidOutLine[] = [];

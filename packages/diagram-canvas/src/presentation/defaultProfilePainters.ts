@@ -1,3 +1,4 @@
+import { archimateLayerStack } from "../layout/archimateLayers.js";
 import { layoutErd } from "../layout/erd.js";
 import { layoutLifecycle } from "../layout/lifecycle.js";
 import { computeProcessStepNumbers, layoutProcess } from "../layout/process.js";
@@ -57,6 +58,7 @@ export function getDefaultProfilePainter<K extends ProfilePainterKey>(
   switch (key) {
     case "archimate":
       return {
+        archimateLayerStack,
         archimateZoneTab,
         archimateRelationOf,
         archimateNodeFragment,
