@@ -1,8 +1,8 @@
 {
   "componentId": "item-chart",
   "contractSource": "derived",
-  "digest": "sha256:338472194da418b2474560a4c70995f24c87ee3208c0e94c5ea6ee13aa59bdc9",
-  "entryDigest": "sha256:e00e27602db3286130d979d35d5093925ce50bea5e4617e6a0ca5cda6db7f4b2",
+  "digest": "sha256:275e0d3ac3e1ac6adea403e60c3680624bd3af55290cbf56163bfa82e725b492",
+  "entryDigest": "sha256:b2fd258013665bda008745d58de81483985880c0d834875125849270acaa11a1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -235,7 +235,7 @@
         "declarationPath": "packages/components-svelte/dist/ItemChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ItemChartProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
