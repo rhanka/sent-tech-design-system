@@ -252,6 +252,14 @@ const packages = [
     absentPatterns: ["\\.map$", "\\.srchash$", "\\.test\\."],
   },
   {
+    name: "@sentropic/design-system-citation-svelte",
+    requiredFiles: ["dist/index.js", "dist/index.d.ts", "TRANSPLANT.sha256",
+      ...["CitedSourceViewer", "bodies/MarkdownBody", "bodies/PdfBody"].flatMap(
+        file => [`dist/${file}.svelte`, `dist/${file}.svelte.d.ts`]),
+    ],
+    absentFiles: ["dist/pdfjs-ambient.d.ts"],
+  },
+  {
     name: citationCoreName,
     // DESIGN cited-viewer lot 01a: framework-neutral, zero runtime dependency.
     // TRANSPLANT.sha256 rides in the tarball on purpose - the register is the
@@ -489,6 +497,9 @@ const deepVerify = {
   // CLEAN consumer, not a deep import, so its gate installs the tarball into a
   // project with no workspace in reach (below).
   [citationCoreName]: { closure: [], peers: [] },
+  "@sentropic/design-system-citation-svelte": {
+    closure: [citationCoreName], peers: [["svelte", rootManifest.devDependencies.svelte]],
+  },
   "@sentropic/design-system-elements": { closure: ["@sentropic/dataviz-core", "@sentropic/design-system-svelte"], peers: [] },
   "@sentropic/design-system-react": {
     closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens"],
