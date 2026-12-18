@@ -46,6 +46,9 @@
   const pinned = $derived(selected && project.placement.locks[selected]);
   const locks = $derived(Object.values(project.placement.locks));
   const relations = $derived(Object.values(project.view.relationOccurrences));
+  const modes = ["View","Edit"] as const;
+  const axes = ["x","y"] as const;
+  const targets = $derived(source ? ids.filter(id => !assignmentIssue(project,source!.occurrence,id)) : []);
   const toggles = ["grid","guides","magnets","adopt"] as const;
   const labels = { grid:"Grid", guides:"Guides", magnets:"Magnets", adopt:"Adopt container" };
   const uid = () => crypto.randomUUID();
@@ -167,6 +170,12 @@
     catch (reason) { message = String(reason); }
     finally { waiting = false; }
   }
+  function changeSource(side: string, port: string) {
+    if (source) source = endpoint(source.occurrence, side as Dock["side"], port);
+  }
+  function layout() {
+    if (snapshot) propose(batch(snapshot.base,uid(),[{ op:"layout",scope:"view",respectPins:true }],project));
+  }
   function coordinates(e: SubmitEvent) {
     e.preventDefault();
     if (!selected) return;
@@ -214,8 +223,8 @@
       <span class="crumb">{documentTitle} <Icon name="chevron-right" size={14}/></span>
       <h1>{viewTitle}</h1>
       <div class="modes">
-        {#each ["View","Edit"] as choice}
-          <button disabled={saving || busy || !!preview} aria-pressed={mode===choice} onclick={() => { cancel(); mode=choice as typeof mode; }}>{choice}</button>
+        {#each modes as choice}
+          <button disabled={saving || busy || !!preview} aria-pressed={mode===choice} onclick={() => { cancel(); mode=choice; }}>{choice}</button>
         {/each}
       </div>
       {#if ask && mode==="Edit"}
@@ -247,7 +256,7 @@
         {/each}
         <button title="Restore snapping defaults" disabled={!editable} onclick={() => snap={...snapDefaults}}>Reset</button>
         </div>
-        <button class="layout" disabled={!editable || busy} onclick={() => propose(batch(snapshot!.base,uid(),[{ op:"layout",scope:"view",respectPins:true }],project))}>
+        <button class="layout" disabled={!editable || busy} onclick={layout}>
           <Icon name="layout-grid" size={15}/> Auto-layout
         </button>
       {/if}
@@ -284,7 +293,7 @@
           {#if requested && proposalNote}<p>{proposalNote}</p>{/if}
           <h3>Model</h3>
           {#each preview.added as id}
-            {@const edge = preview.candidate.constraints.glue[id]!}
+            {@const edge = preview.candidate.constraints.glue[id]}
             <p>+ Assignment</p>
             <p>{nameOf(edge.source.occurrence)} · {edge.source.side} {edge.source.port ?? edge.source.fraction}<br/>
               → {nameOf(edge.target.occurrence)} · {edge.target.side} {edge.target.port ?? edge.target.fraction}</p>
@@ -312,10 +321,10 @@
             <h3>Assignment</h3>
             <p>{message || (source?"Choose a target for "+nameOf(source.occurrence):"Choose a source in the model or drawing.")}</p>
             {#if source}
-              <label>Source side <select value={source.side} onchange={e => source=dock(source!.occurrence,e.currentTarget.value as Dock["side"])}>
+              <label>Source side <select value={source.side} onchange={e => changeSource(e.currentTarget.value,"")}>
                 {#each sides as side}<option>{side}</option>{/each}
               </select></label>
-              <label>Source port <select value={source.port ?? ""} onchange={e => source=endpoint(source!.occurrence,source!.side,e.currentTarget.value)}>
+              <label>Source port <select value={source.port ?? ""} onchange={e => source && changeSource(source.side,e.currentTarget.value)}>
                 <option value="">Midpoint</option>
                 {#each Object.keys(ports) as port}<option>{port}</option>{/each}
               </select></label>
@@ -327,7 +336,7 @@
                 {#each Object.keys(ports) as port}<option>{port}</option>{/each}
               </select></label>
               <h3>Allowed targets</h3>
-              {#each ids.filter(id => !assignmentIssue(project,source!.occurrence,id)) as id}
+              {#each targets as id}
                 <button class="change" onclick={() => choose(id)}>→ {nameOf(id)}</button>
               {:else}<p>No valid assignment in this view.</p>{/each}
             {/if}
@@ -337,16 +346,16 @@
             {#key snapshot.base.projectDigest+selected}
               <form onsubmit={coordinates}>
                 <div class="coords">
-                  {#each ["x","y"] as key}
+                  {#each axes as key}
                     <label>{key.toUpperCase()}<input name={key} type="number" step="any" required readonly={!editable}
-                      value={box(project,selected)[key as "x"|"y"]}/></label>
+                      value={box(project,selected)[key]}/></label>
                   {/each}
                 </div>
                 {#if mode==="Edit"}<Button type="submit" size="sm" variant="secondary" disabled={!editable}>Move & pin</Button>{/if}
               </form>
             {/key}
             {#if pinned}<p><Icon name="map-pin" size={14}/> Position pinned</p>
-              {#if editable}<button class="link" onclick={() => save({op:"unpin",target:selected!})}>Unpin</button>{/if}
+              {#if editable}<button class="link" onclick={() => selected && save({op:"unpin",target:selected})}>Unpin</button>{/if}
             {:else}<p>Free to move</p>{/if}
             {#if legacy(project)}
               <h3>Container</h3>
@@ -355,7 +364,7 @@
           {/if}
           <h3>Relationships</h3>
           {#each relations.filter(r => r.endpoints.some(end => end.occurrence===selected)) as r}
-            {@const edge = project.constraints.glue[r.id]!}
+            {@const edge = project.constraints.glue[r.id]}
             {@const outgoing = selected===edge.source.occurrence}
             {@const other = outgoing ? edge.target : edge.source}
             <button class="change" onclick={() => choose(other.occurrence)}>{outgoing?"→":"←"} {nameOf(other.occurrence)}
