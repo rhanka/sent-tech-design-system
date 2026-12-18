@@ -97,7 +97,7 @@ export function createStudio(props) {
         break;
       case "check": state = { ...state, checked: select.toggleIn(state.checked, value) }; break;
       case "selectAll": {
-        const ids = model.comparison.filtered.map(row => row.rowId);
+        const ids = model.comparison.entities.map(row => row.rowId);
         const checked = new Set(state.checked);
         const clear = ids.every(id => checked.has(id));
         for (const id of ids) clear ? checked.delete(id) : checked.add(id);

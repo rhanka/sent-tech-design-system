@@ -59,7 +59,7 @@ export function searchPanel(m) {
 
 export function queue(m, ui) {
   if (!m.comparison) return null;
-  const { active, filtered, groups, label, picked } = m.comparison;
+  const { active, filtered, entities, alternatives, groups, label, picked } = m.comparison;
   const { state, dispatch } = m;
   const t = translate(m);
   const page = m.dataset.queue;
@@ -74,8 +74,12 @@ export function queue(m, ui) {
       value => dispatch({ type: "reviewQuery", value })),
     page.total === 0 && text(t("No candidates available", "Aucun candidat disponible"), "status"),
     loaded > 0 && !filtered.length && text(t("No matching candidates", "Aucun candidat correspondant"), "status"),
-    filtered.length && action(t("Select visible", "Sélectionner les lignes visibles") + " · " + picked.length,
-      () => dispatch({ type: "selectAll" }), picked.length === filtered.length),
+    entities.length && action(t("Select visible", "Sélectionner les lignes visibles") + " · " + picked.length,
+      () => dispatch({ type: "selectAll" }), picked.length === entities.length),
+    alternatives.map(([name, rows]) => section(ui, "links:" + name,
+      t("Ambiguous · ", "Ambigu · ") + name, () => rows.map(r =>
+        action(r.leftId + " ↔ " + r.rightId, () => dispatch({ type: "active", value: r.rowId }),
+          r.rowId === active?.rowId)), true)),
     groups.map(([name, rows]) => section(ui, "review:" + name, name + " · " + rows.length, () =>
       rows.map(r => row(action(state.checked.includes(r.rowId) ? "✓" : "○",
         () => dispatch({ type: "check", value: r.rowId }), state.checked.includes(r.rowId),
@@ -108,6 +112,18 @@ function evidence(t, r, locale) {
     (r.observations ?? []).map(o => text(o.id + " · " + (Number.isFinite(o.score) ? o.score : unscored), "muted")));
 }
 
+export function linkCitations(m) {
+  const t = translate(m);
+  const r = m.comparison.active;
+  if (!r) return block("stack", text(t("Select an alternative to inspect its citations.",
+    "Sélectionnez une possibilité pour consulter ses citations."), "status"));
+  return block("stack", text(r.leftId + " ↔ " + r.rightId, "heading"),
+    r.evidence_refs?.length ? { kind: "table", label: t("Citations"),
+      headers: [t("Left link", "Lien gauche"), t("Right link", "Lien droit"), t("Citation")],
+      rows: r.evidence_refs.map(ref => [r.leftId, r.rightId, ref]) }
+      : text(t("No citations supplied", "Aucune citation fournie"), "status"));
+}
+
 export function compare(m) {
   const r = m.comparison?.active;
   if (!r) return null;
@@ -115,11 +131,12 @@ export function compare(m) {
   return block("stack", text(t("Comparison", "Comparaison"), "heading"),
     m.dataset.queue.stale && text(t("Stale candidates", "Candidats périmés"), "status"),
     evidence(t, r, m.locale),
-    [r.leftId, r.rightId].map(id => {
+    r.ambiguousGroup != null ? text(r.leftId + " ↔ " + r.rightId) : [r.leftId, r.rightId].map(id => {
       const n = m.index.get(id);
       return n ? block("card", action(nodeLabel(n), () => m.dispatch({ type: "open", value: id })),
         text(nodeType(n), "muted"), text(n.description, "markdown"))
         : text(t("Missing entity ", "Entité manquante ") + id);
     }), r.shared_terms?.length && text(r.shared_terms.join(", ")),
-    text(t("Evidence", "Sources"), "heading"), (r.evidence_refs ?? []).map(s => text(s, "muted")));
+    r.ambiguousGroup == null && block("stack", text(t("Evidence", "Sources"), "heading"),
+      (r.evidence_refs ?? []).map(s => text(s, "muted"))));
 }

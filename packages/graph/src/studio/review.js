@@ -40,21 +40,28 @@ export function reviewProjection(dataset, graph, index) {
     const filtered = rows.filter(c =>
       [c.leftId, c.rightId, label(c.leftId), label(c.rightId), ...c.shared_terms ?? []]
         .some(term => term.toLowerCase().includes(q)));
+    const alternatives = new Map();
+    const entities = filtered.filter(c => {
+      if (c.ambiguousGroup == null) return true;
+      if (!alternatives.has(c.ambiguousGroup)) alternatives.set(c.ambiguousGroup, []);
+      alternatives.get(c.ambiguousGroup).push(c);
+      return false;
+    });
     const buckets = new Map();
-    for (const c of filtered) {
+    for (const c of entities) {
       const type = nodeType(index.get(c.leftId)) ?? nodeType(index.get(c.rightId)) ?? "—";
       if (!buckets.has(type)) buckets.set(type, []);
       buckets.get(type).push(c);
     }
     const groups = [...buckets].sort(([a], [b]) =>
       (order.get(a) ?? 999) - (order.get(b) ?? 999) || a.localeCompare(b));
-    const picked = filtered.filter(c => state.checked.includes(c.rowId));
+    const picked = entities.filter(c => state.checked.includes(c.rowId));
     const active = filtered.find(c => c.rowId === state.active) ?? groups[0]?.[1][0];
     const signature = JSON.stringify([active?.rowId, picked.map(c => c.rowId), metrics?.pixelRatio]);
     if (key !== signature) {
       key = signature;
-      cached = preview(graph, active, picked, dataset.profile, metrics);
+      cached = preview(graph, active?.ambiguousGroup != null ? undefined : active, picked, dataset.profile, metrics);
     }
-    return { ...cached, groups, filtered, active, label, picked };
+    return { ...cached, groups, alternatives: [...alternatives], entities, filtered, active, label, picked };
   };
 }

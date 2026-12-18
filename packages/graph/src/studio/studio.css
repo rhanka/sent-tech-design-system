@@ -98,3 +98,8 @@
   .st-studio .st-studio__header { width: 100%; justify-content: center; }
   .st-studio .st-studio__top { justify-content: center; }
 }
+
+.st-studio__table { width: 100%; border-collapse: collapse; }
+.st-studio__table caption { text-align: start; font-weight: 650; margin-bottom: .5rem; }
+.st-studio__table :is(th, td) { padding: .5rem; border-bottom: var(--st-studio-rule); text-align: start; }
+.st-studio__table th { background: var(--st-semantic-surface-subtle); }

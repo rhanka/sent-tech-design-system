@@ -35,6 +35,13 @@ onBeforeUnmount(() => dispose?.());
         <Widget v-for="(child,i) in w.children" :key="child.kind + (child.owner ?? i)" :w="child" :view="view" :host="host" />
       </div>
     </section>
+    <table v-else-if="w.kind === 'table'" class="st-studio__table">
+      <caption>{{ w.label }}</caption>
+      <thead><tr><th v-for="(header,i) in w.headers" :key="i" scope="col">{{ header }}</th></tr></thead>
+      <tbody><tr v-for="(cells,i) in w.rows" :key="i">
+        <td v-for="(cell,j) in cells" :key="j">{{ cell }}</td>
+      </tr></tbody>
+    </table>
     <Search v-else-if="w.kind === 'search'" size="sm" fluid :placeholder="w.label" :aria-label="w.label"
       :model-value="w.value" @update:model-value="w.run" @keydown.enter="w.submit?.()" />
     <Slider v-else-if="w.kind === 'slider'" size="sm" :label="w.label" :value="w.value" :min="w.min"

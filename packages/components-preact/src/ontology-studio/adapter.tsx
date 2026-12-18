@@ -61,6 +61,14 @@ export function component(part: string) {
             </Button>
             {w.expanded && <div className="st-studio__stack">{w.children.map(draw)}</div>}
           </section>;
+        case "table":
+          return <table key={key} className="st-studio__table">
+            <caption>{w.label}</caption>
+            <thead><tr>{w.headers.map((header: string, j: number) => <th key={j} scope="col">{header}</th>)}</tr></thead>
+            <tbody>{w.rows.map((cells: string[], j: number) => <tr key={j}>
+              {cells.map((cell, k) => <td key={k}>{cell}</td>)}
+            </tr>)}</tbody>
+          </table>;
         case "search":
           return <Search key={key} size="sm" fluid placeholder={w.label} aria-label={w.label} value={w.value}
             onInput={event => w.run(event.currentTarget.value)} onClear={() => w.run("")}

@@ -34,6 +34,8 @@ export interface Candidate {
   grade?: Grade | null
   observations?: { id: string; score: number | null }[]
   tier?: string
+  /** Ordered alternatives for parallel native links. Neither ID identifies a graph node. */
+  ambiguousGroup?: string
   shared_terms?: string[]
   reasons?: string[]
   evidence_refs?: string[]
