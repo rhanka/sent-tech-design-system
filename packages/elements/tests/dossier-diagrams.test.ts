@@ -63,9 +63,10 @@ it("renders the authoritative scene and replots it when a container folds or exp
   const figure = host.querySelector('[data-anchor-id="diagram-1"]')!;
   const drawing = figure.querySelector(".st-diagramSceneFigure-world")!;
   const group = '[data-scene-occurrence="occurrence:e.group"]';
+  const child = () => drawing.querySelector('[data-scene-occurrence="occurrence:e.child"]');
   const geometry = () => drawing.querySelector<HTMLElement>(group)!.style.height;
   const expandedHeight = geometry();
-  expect(drawing.textContent).toContain("Child");
+  expect(child()?.textContent).toContain("Child");
   expect(figure.textContent).not.toContain("unsupported source");
 
   const toggle = () => figure.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
@@ -73,12 +74,13 @@ it("renders the authoritative scene and replots it when a container folds or exp
   await tick();
   expect(toggle().getAttribute("aria-expanded")).toBe("false");
   expect(geometry()).not.toBe(expandedHeight);
-  expect(drawing.textContent).not.toContain("Child");
+  expect(child()).toBeNull();
+  expect(drawing.querySelector(group)?.textContent).toContain("Child");
   toggle().click();
   await tick();
   expect(toggle().getAttribute("aria-expanded")).toBe("true");
   expect(geometry()).toBe(expandedHeight);
-  expect(drawing.textContent).toContain("Child");
+  expect(child()?.textContent).toContain("Child");
 });
 
 it.each([
