@@ -1,0 +1,85 @@
+.st-login {
+  color: var(--st-semantic-text-primary);
+  background: var(--st-semantic-surface-subtle);
+  font-family: var(--st-font-sans, system-ui);
+  overflow-wrap: anywhere;
+}
+
+.st-login__panel {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(100%, 18.5rem);
+  padding: 3.5rem var(--st-spacing-4) var(--st-spacing-8);
+  margin: 0 auto;
+  text-align: center;
+}
+
+.st-login__header {
+  margin-bottom: var(--st-spacing-6);
+}
+
+.st-login__header h1 {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.st-login__header p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--st-semantic-text-secondary);
+}
+
+.st-login__error:not(:empty) {
+  color: var(--st-semantic-feedback-error);
+  background: var(--st-semantic-surface-default);
+  padding: var(--st-spacing-2);
+  margin-bottom: var(--st-spacing-4);
+}
+
+.st-login .st-login__panel > .st-button,
+.st-login .st-login__panel > .st-link {
+  min-height: max(44px, var(--st-component-button-anatomy-density-md-controlHeight, 44px));
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+}
+
+.st-login__panel > .st-button--primary {
+  margin-bottom: var(--st-spacing-2);
+}
+
+.st-login__panel > .st-link:first-of-type {
+  font-size: 0.9375rem;
+  margin-bottom: var(--st-spacing-1);
+}
+
+.st-login__panel > .st-link:first-of-type:not(:hover) {
+  text-decoration: none;
+}
+
+.st-login__panel > .st-divider {
+  margin-top: var(--st-spacing-2);
+}
+
+.st-login__panel .st-divider__label {
+  white-space: normal;
+  flex-shrink: 1;
+}
+
+.st-login__panel > .st-button--secondary,
+.st-login__email {
+  margin-top: var(--st-spacing-4);
+}
+
+.st-login__glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
