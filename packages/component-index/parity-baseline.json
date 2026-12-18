@@ -1347,6 +1347,12 @@
       "react": "missing",
       "vue": "match",
       "angular": "missing"
+    },
+    "login-screen": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "missing",
+      "angular": "missing"
     }
   },
   "gaps": [
@@ -1509,6 +1515,16 @@
         "angular": "missing"
       },
       "reason": "The decision timelines ship in Svelte and Vue."
+    },
+    {
+      "componentId": "login-screen",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "missing",
+        "angular": "missing"
+      },
+      "reason": "LoginScreen ships in Svelte and as a standalone custom element. Native React, Vue and Angular ports remain open."
     }
   ],
   "barrelOnly": {
