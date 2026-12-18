@@ -74,7 +74,7 @@ export function head(p: Project, sequence: number) {
       document: p.document,
       viewHead,
     }),
-    viewHeads: { [viewId]: viewHead },
+    viewHeads: { [p.view.viewId]: viewHead },
   };
 }
 
@@ -93,19 +93,23 @@ export function assignment(source = dock(courier, "east"), target = dock(deliver
   };
 }
 
-export function batch(base: Batch["base"], opId: string, ops: ProposalOp[]): Batch {
-  return { schema: "ds:diagram-edit/1", opId, documentId, viewId, profile, base, ops };
+export function batch(base: Batch["base"], opId: string, ops: ProposalOp[], project?: Project): Batch {
+  return {
+    schema: "ds:diagram-edit/1", opId, profile, base, ops,
+    documentId: project?.document.documentId ?? documentId,
+    viewId: project?.view.viewId ?? viewId,
+  };
 }
 
 export function checkId(id: string) {
   ensure(typeof id === "string" && /^[a-zA-Z0-9_-]{1,96}$/.test(id), "Invalid operation ID");
 }
 
-export function checkBatch(b: Batch) {
+export function checkBatch(b: Batch, project: Project) {
   fields(b, "schema opId documentId viewId profile base ops");
   checkId(b.opId);
   ensure(
-    b.schema === "ds:diagram-edit/1" && b.documentId === documentId && b.viewId === viewId && b.profile === profile,
+    b.schema === "ds:diagram-edit/1" && b.documentId === project.document.documentId && b.viewId === project.view.viewId && b.profile === profile,
     "Wrong document, view or profile",
   );
   ensure(
@@ -212,6 +216,7 @@ export function stage(before: Project, opId: string, ops: (Gesture | ProposalOp)
     }
   }
   ensure(digest(before) !== digest(p), "No changes needed");
+  const viewId = p.view.viewId;
   commands.push({ kind: "replace-view", view: viewId, source: p.view, collapsed: [] });
   const result = applyTransaction(
     createState(before.document, [before.view]),

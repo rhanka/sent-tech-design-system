@@ -21,6 +21,7 @@ import {
   ensure,
   ids,
   library,
+  legacy,
   nameOf,
   occurrenceIds,
   typeOf,
@@ -59,7 +60,7 @@ export function snapMove(p: Project, id: OccurrenceRef, at: Point, zoom: number,
 export function membership(p: Project, id: OccurrenceRef, at: Point, pointer: Point, enabled: boolean) {
   const { width, height } = box(p, id);
   const centre = { x: at.x + width / 2, y: at.y + height / 2 };
-  if (!enabled) return p.constraints.members.includes(id);
+  if (!enabled || !legacy(p)) return p.constraints.members.includes(id);
   if (!inside(centre, desk)) return false;
   return inside(pointer, desk) || p.constraints.members.includes(id);
 }
@@ -120,17 +121,22 @@ export function reposition(p: Project, id: OccurrenceRef, at: Point) {
 
 /** Reserve the complement and pins before trying gaps in authored rank order. */
 export function reflow(p: Project, scope: OccurrenceRef[]) {
-  const movable = ids.filter((id) => scope.includes(id) && !p.placement.locks[id]);
-  const occupied = ids.filter((id) => !movable.includes(id)).map((id) => box(p, id));
+  const order = legacy(p) ? ids : occurrenceIds(p);
+  const movable = order.filter((id) => scope.includes(id) && !p.placement.locks[id]);
+  const occupied = order.filter((id) => !movable.includes(id)).map((id) => box(p, id));
   for (const id of movable) {
-    const [, , , x, y] = cards[ids.indexOf(id)]!;
-    const preferred = { ...box(p, id), x: Number(x), y: Number(y) };
-    if (id === delivery) {
-      preferred.x = box(p, dispatch).x;
-      preferred.y = box(p, courier).y;
+    const preferred = { ...box(p, id) };
+    if (legacy(p)) {
+      const [, , , x, y] = cards[ids.indexOf(id)]!;
+      preferred.x = x;
+      preferred.y = y;
+      if (id === delivery) {
+        preferred.x = box(p, dispatch).x;
+        preferred.y = box(p, courier).y;
+      }
+      if (id === dispatch) preferred.y = box(p, library).y;
+      if (id === courier && scope.includes(library)) preferred.x = box(p, library).x;
     }
-    if (id === dispatch) preferred.y = box(p, library).y;
-    if (id === courier && scope.includes(library)) preferred.x = box(p, library).x;
     const xs = [
       preferred.x,
       ...occupied.flatMap((r) => [r.x + r.width + ARCHIMATE_GAP, r.x - preferred.width - ARCHIMATE_GAP]),
@@ -146,7 +152,7 @@ export function reflow(p: Project, scope: OccurrenceRef[]) {
       .find(
         (r) =>
           !occupied.some((other) => overlaps(r, other, ARCHIMATE_GAP)) &&
-          (!p.constraints.members.includes(id) || inside({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, desk)),
+          (!legacy(p) || !p.constraints.members.includes(id) || inside({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, desk)),
       );
     ensure(found, "No free gap for " + nameOf(id, p) + ". Expand the selection or release a neighbouring pin.");
     reposition(p, id, found);
@@ -211,7 +217,7 @@ export function drawing(p: Project) {
     return { id, type, svg, ...node.geometry };
   });
   const points = edges.flatMap((e) => e.points);
-  const rects = [desk, ...nodes];
+  const rects = legacy(p) ? [desk, ...nodes] : nodes.length ? nodes : [{ x: 0, y: 0, width: 1, height: 1 }];
   const x = Math.min(...rects.map((r) => r.x), ...points.map((p) => p.x)) - 32;
   const y = Math.min(...rects.map((r) => r.y), ...points.map((p) => p.y)) - 32;
   const width = Math.max(...rects.map((r) => r.x + r.width), ...points.map((p) => p.x)) + 32 - x;

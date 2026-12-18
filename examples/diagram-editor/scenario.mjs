@@ -17,6 +17,16 @@ sample.constraints.glue = {};
 assert.doesNotMatch(renderReader(sample), /Library/);
 sample.view.entityOccurrences = {};
 assert.doesNotMatch(renderReader(sample), /Infinity|NaN|<li>/);
+sample.constraints.schema = "ds:cooperation-constraints/2";
+sample.document.documentId = "document:fulfilment";
+sample.view.viewId = "view:partners";
+sample.view.semanticDocumentId = sample.document.documentId;
+sample.placement.documentId = sample.document.documentId;
+sample.placement.viewId = sample.view.viewId;
+sample.constraints.members = [];
+const reader = renderReader(sample);
+assert.match(reader, /view:partners/);
+assert.doesNotMatch(reader, /Dispatch desk|Loan exchange|Infinity|NaN/);
 const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
 const errors = [];
 try {
@@ -130,7 +140,9 @@ try {
   const layer = page.getByLabel("Palette layer");
   const rows = page.locator("[data-concept]");
   assert.equal(await layer.inputValue(), "business");
+  await page.setViewportSize({ width: 1680, height: 960 });
   await shot("palette");
+  await page.setViewportSize({ width: 1440, height: 900 });
   await layer.selectOption("all");
   const keys = await rows.evaluateAll((items) => items.map((item) => item.dataset.concept));
   assert.equal(keys.length, 61);
@@ -173,6 +185,8 @@ try {
   await page.mouse.move(courier.x + courier.width - 2, courier.y + courier.height / 2);
   await page.mouse.down();
   await page.mouse.move(delivery.x + 2, delivery.y + delivery.height / 2, { steps: 9 });
+  assert.match(await page.locator("footer").innerText(), /Courier/);
+  await shot("connect");
   await page.mouse.up();
   await saved();
   await count(5);

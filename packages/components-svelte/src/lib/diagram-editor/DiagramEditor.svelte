@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import {
-    assignmentIssue, ports, assignment, batch, box, cooperation, dock, library, occurrenceIds, selectionFor, typeOf, membership, nameOf as occurrenceName, openEditor, sides,
-    snapDefaults, type Batch, type Dock, type Editor, type EditorStorage, type Gesture, type OccurrenceRef,
+    assignmentIssue, ports, assignment, batch, box, cooperation, dock, library, legacy, occurrenceIds, selectionFor, typeOf, membership, nameOf as occurrenceName, openEditor, sides,
+    snapDefaults, type Batch, type Dock, type Editor, type EditorBinding, type EditorStorage, type Gesture, type OccurrenceRef,
     type Preview, type ProposalPort, type Snap,
   } from "@sentropic/diagram-canvas/editor";
   import Button from "../Button.svelte";
@@ -13,7 +13,8 @@
   import Reader from "./Reader.svelte";
   import Viewport from "./Viewport.svelte";
 
-  let { storage, ask, ready, proposalNote }: {
+  let { storage, binding, ask, ready, proposalNote }: {
+    binding?: EditorBinding;
     storage?: EditorStorage;
     proposalNote?: string;
     ask?: (snapshot: ReturnType<ProposalPort["read"]>, opId: string) => Batch | Promise<Batch>;
@@ -36,7 +37,9 @@
   let drawer = $state<"model" | "palette" | "properties" | "">("");
   let snap = $state<Snap>({...snapDefaults});
   let surface = $state<Viewport>();
-  const project = $derived(snapshot?.project ?? cooperation());
+  const project = $derived(snapshot?.project ?? binding?.project ?? cooperation());
+  const documentTitle = $derived(legacy(project) ? "Loan exchange" : project.document.documentId);
+  const viewTitle = $derived(legacy(project) ? "Business Actor Co-operation" : project.view.viewId);
   const editable = $derived(mode === "Edit" && !preview && !saving);
   const ids = $derived(occurrenceIds(project));
   const selected = $derived(selectionFor(project,preferred));
@@ -66,7 +69,7 @@
 
   onMount(() => {
     let disposed = false;
-    if (storage) openEditor(storage).then(session => {
+    if (storage) openEditor(storage,binding).then(session => {
       if (disposed) return;
       editor = session;
       snapshot = editor.agent.read();
@@ -183,6 +186,7 @@
       e.preventDefault();
       return cancel();
     }
+    if (e.key==="Escape" && !e.isComposing && connecting) return cancel();
     if (e.isComposing || (e.target as Element).matches("input,select,textarea,[contenteditable]")) return;
     if (e.key==="Insert" && editable && !busy) { e.preventDefault(); void add(); }
     if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && e.key.toLowerCase()==="c") {
@@ -207,8 +211,8 @@
   <section class="editor" aria-label="Diagram editor" use:shortcuts>
     <header>
       <span class="logo"><Icon name="network" size={22}/></span>
-      <span class="crumb">Loan exchange <Icon name="chevron-right" size={14}/></span>
-      <h1>Business Actor Co-operation</h1>
+      <span class="crumb">{documentTitle} <Icon name="chevron-right" size={14}/></span>
+      <h1>{viewTitle}</h1>
       <div class="modes">
         {#each ["View","Edit"] as choice}
           <button disabled={saving || busy || !!preview} aria-pressed={mode===choice} onclick={() => { cancel(); mode=choice as typeof mode; }}>{choice}</button>
@@ -238,12 +242,12 @@
         <span class="divider"></span>
         <button class="compact" aria-expanded={snapOpen} onclick={() => snapOpen=!snapOpen}>Snap <Icon name="chevron-down" size={14}/></button>
         <div class="snap" class:expanded={snapOpen}>
-        {#each toggles as key}
+        {#each toggles.filter(key => key!=="adopt" || legacy(project)) as key}
           <label><input type="checkbox" role="switch" bind:checked={snap[key]} disabled={!editable}/>{labels[key]}</label>
         {/each}
         <button title="Restore snapping defaults" disabled={!editable} onclick={() => snap={...snapDefaults}}>Reset</button>
         </div>
-        <button class="layout" disabled={!editable || busy} onclick={() => propose(batch(snapshot!.base,uid(),[{ op:"layout",scope:"view",respectPins:true }]))}>
+        <button class="layout" disabled={!editable || busy} onclick={() => propose(batch(snapshot!.base,uid(),[{ op:"layout",scope:"view",respectPins:true }],project))}>
           <Icon name="layout-grid" size={15}/> Auto-layout
         </button>
       {/if}
@@ -306,7 +310,7 @@
           <strong>{nameOf(selected)}</strong>
           {#if connecting}
             <h3>Assignment</h3>
-            <p>{source?"Choose a target for "+nameOf(source.occurrence):"Choose a source in the model or drawing."}</p>
+            <p>{message || (source?"Choose a target for "+nameOf(source.occurrence):"Choose a source in the model or drawing.")}</p>
             {#if source}
               <label>Source side <select value={source.side} onchange={e => source=dock(source!.occurrence,e.currentTarget.value as Dock["side"])}>
                 {#each sides as side}<option>{side}</option>{/each}
@@ -344,8 +348,10 @@
             {#if pinned}<p><Icon name="map-pin" size={14}/> Position pinned</p>
               {#if editable}<button class="link" onclick={() => save({op:"unpin",target:selected!})}>Unpin</button>{/if}
             {:else}<p>Free to move</p>{/if}
-            <h3>Container</h3>
-            <p>{project.constraints.members.includes(selected)?"Dispatch desk":"Canvas"}</p>
+            {#if legacy(project)}
+              <h3>Container</h3>
+              <p>{project.constraints.members.includes(selected)?"Dispatch desk":"Canvas"}</p>
+            {/if}
           {/if}
           <h3>Relationships</h3>
           {#each relations.filter(r => r.endpoints.some(end => end.occurrence===selected)) as r}

@@ -1,15 +1,18 @@
 <script lang="ts">
-  import { desk, drawing, nameOf, type Project, type OccurrenceRef } from "@sentropic/diagram-canvas/editor";
+  import { desk, drawing, legacy, nameOf, type Project, type OccurrenceRef } from "@sentropic/diagram-canvas/editor";
   let { project }: { project: Project } = $props();
   const scene = $derived(drawing(project));
+  const title = $derived(legacy(project) ? "Business Actor Co-operation" : project.view.viewId);
   const bounds = $derived(scene.bounds);
 </script>
 
 <figure>
-  <figcaption>Loan exchange / Business Actor Co-operation</figcaption>
-  <svg viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} role="img" aria-label="Business Actor Co-operation">
+  <figcaption>{legacy(project) ? "Loan exchange" : project.document.documentId} / {title}</figcaption>
+  <svg viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} role="img" aria-label={title}>
+    {#if legacy(project)}
     <rect {...desk} rx="18" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="8 6"/>
     <text x="54" y="66" fill="currentColor">Dispatch desk</text>
+    {/if}
     {@html scene.links}
     {#each scene.nodes as node}
       <g transform={`translate(${node.x} ${node.y})`}>{@html node.svg}</g>
