@@ -102,21 +102,21 @@ export function connectorStrokeWidth(
   return widths?.linkStrokeWidth ?? DEFAULT_LINK_STROKE_WIDTH;
 }
 
-export function sceneStrokeMetrics(process: boolean, metrics?: Partial<LayoutMetrics>) {
-  return process && metrics?.linkStrokeWidth === undefined
+export function sceneStrokeMetrics(isFlowDoc: boolean, metrics?: Partial<LayoutMetrics>) {
+  return isFlowDoc && metrics?.linkStrokeWidth === undefined
     ? { ...metrics, linkStrokeWidth: 2.5, linkRelatedStrokeWidth: 2.5, linkEmphasisStrokeWidth: 2.5 }
     : metrics;
 }
 
 /** A link label takes its solid outline from the shaft, including its scaling behaviour.
  * Sparx paints its own shaft even when the scene uses r7 routing. */
-export function sceneConnectorPaint(edge: SceneEdgeModel, process: boolean, strokeMetrics?: Partial<LayoutMetrics>) {
+export function sceneConnectorPaint(edge: SceneEdgeModel, isFlowDoc: boolean, strokeMetrics?: Partial<LayoutMetrics>) {
   if (edge.archimate) return { stroke: LINK_STROKE, width: ARCHIMATE_SCENE_METRICS.linkStrokeWidth };
   if (!edge.r7) return { stroke: EDGE_STROKE, width: 1.5 };
   return {
-    stroke: edge.emphasis === "emphasis" ? LINK_EMPHASIS_STROKE : process ? EDGE_STROKE : LINK_STROKE,
+    stroke: edge.emphasis === "emphasis" ? LINK_EMPHASIS_STROKE : isFlowDoc ? EDGE_STROKE : LINK_STROKE,
     width: connectorStrokeWidth(edge, strokeMetrics),
-    ...(process ? { nonScaling: true as const } : {}),
+    ...(isFlowDoc ? { nonScaling: true as const } : {}),
   };
 }
 

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   ARCHIMATE_CATALOGUE,
   CURRENT_SCHEMA_VERSION,
@@ -454,16 +454,25 @@ describe("archimate@2 focused notation parity (silhouettes, junctions, relations
   });
 });
 
-describe.each(["svelte", "vue"] as const)("equipment loan in %s", host => {
-  it.each([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 22, 23, 38, 39, 40, 58])("matches the phone export of VP %i", async number => {
-    const { views } = await import("../examples/archimate/loan.mjs");
-    const { id, title, scene } = views.find(v => v.number === number)!;
-    const layout = { ...dossierDiagramLayout(readDossierScene(id, scene)), targetWidth: 390 };
-    const drawing = drawDossierDiagram(id, title, layout, []);
-    const exported = parseStaticSvg(drawing.svg);
-    const expected = extractSerializedArchimateNotation(exported, "static");
-    const { containers: _containers, ...props } = layout;
-    const live = await mountArchimateHost(host, { ...props, label: title });
+async function phoneExport(number: number) {
+  const { views } = await import("../examples/archimate/loan.mjs");
+  const { id, title, scene } = views.find(v => v.number === number)!;
+  const layout = { ...dossierDiagramLayout(readDossierScene(id, scene)), targetWidth: 390 };
+  const drawing = drawDossierDiagram(id, title, layout, []);
+  const exported = parseStaticSvg(drawing.svg);
+  const expected = extractSerializedArchimateNotation(exported, "static");
+  const { containers: _containers, ...props } = layout;
+  return { layout, drawing, exported, expected, props: { ...props, label: title } };
+}
+
+// The two live hosts compare against the same independently rendered SVG.
+describe.each([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 22, 23, 38, 39, 40, 58])("equipment loan VP %i", number => {
+  let reference: Awaited<ReturnType<typeof phoneExport>>;
+  beforeAll(async () => { reference = await phoneExport(number); });
+
+  it.each(["svelte", "vue"] as const)("matches the phone export in %s", async host => {
+    const { layout, drawing, exported, expected, props } = reference;
+    const live = await mountArchimateHost(host, props);
     mounted.push(live);
     const actual = extractSerializedArchimateNotation(live.target, "live");
     expect(actual.nodes).toEqual(expected.nodes);

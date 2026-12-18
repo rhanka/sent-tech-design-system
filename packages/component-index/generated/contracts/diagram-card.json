@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:1be5474f3023821f23803e3a2b0c3c32bca947e1c15c0032522773380c152c53",
+  "digest": "sha256:6241c7905fadd847c0bc45c1717a30aa2f78ee69de66401b698f37faa1162bc6",
   "entryDigest": "sha256:3420edbbaf44c8b5917e4f6d18562704a3bab2a63558b7b4251a519dab4d3590",
   "format": "component-contract/v1",
   "frameworks": {
@@ -221,8 +221,8 @@
           "align": {
             "description": "Owner variant: `\"center\"` centres the kicker/title/footer text slots\nhorizontally inside their frozen allocations (same 460 × 200 box). The\nbody block is always centred — horizontally and vertically — inside\nthe remaining body box. Default `\"left\"`.",
             "enum": [
-              "left",
-              "center"
+              "center",
+              "left"
             ]
           },
           "anatomy": {
@@ -542,8 +542,8 @@
           "align": {
             "description": "Owner variant: `\"center\"` centres the kicker/title/footer text slots\nhorizontally inside their frozen allocations (same 460 × 200 box). The\nbody block is always centred — horizontally and vertically — inside\nthe remaining body box. Default `\"left\"`.",
             "enum": [
-              "left",
-              "center"
+              "center",
+              "left"
             ]
           },
           "anatomy": {
@@ -574,8 +574,8 @@
           "complete": {
             "description": "Owner 02/12 — complete wrapper boxes: a folded CONTAINER card shows the\nkicker, the full title and the description, wrapped and never shortened\nwith `…`. The box widens (`COMPLETE_CARD_GEOMETRY`) then grows in height\nto hold them. Only `zoneCollapsedCardProps` sets it: component cards keep\nthe frozen box and the frozen slot allocations.",
             "enum": [
-              "subtitle",
-              "description"
+              "description",
+              "subtitle"
             ]
           },
           "completeText": {

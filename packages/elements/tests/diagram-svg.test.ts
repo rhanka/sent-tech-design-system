@@ -423,10 +423,18 @@ describe("renderDossierDiagramSvg (pure DOM-free Focus diagram SVG export)", () 
     if (foldable) {
       expect(out.foldedSvg).not.toBe(out.expandedSvg);
       expect(out.narrow.foldedSvg).not.toBe(out.narrow.expandedSvg);
-      expect(out.expandedSvg).toContain(childText!);
-      expect(out.foldedSvg).not.toContain(childText!);
-      expect(out.narrow.expandedSvg).toContain(childText!);
-      expect(out.narrow.foldedSvg).not.toContain(childText!);
+      for (const { expandedSvg, foldedSvg } of [out.wide, out.narrow]) {
+        expect(expandedSvg).toContain(childText!);
+        // A generic container without a description previews its members.
+        if (scene === generic1FoldScene) {
+          const child = 'data-scene-occurrence="occurrence:e.child"';
+          expect(expandedSvg).toContain(child);
+          expect(foldedSvg).not.toContain(child);
+          expect(foldedSvg).toContain(childText!);
+        } else {
+          expect(foldedSvg).not.toContain(childText!);
+        }
+      }
     } else {
       expect(out.foldedSvg).toBe(out.expandedSvg);
       expect(out.wide.foldedSvg).toBe(out.wide.expandedSvg);
