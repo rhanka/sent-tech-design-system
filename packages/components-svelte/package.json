@@ -27,11 +27,6 @@
       "types": "./dist/presence-badge/index.d.ts",
       "import": "./dist/presence-badge/index.js"
     },
-    "./diagram-editor": {
-      "svelte": "./dist/diagram-editor/index.js",
-      "types": "./dist/diagram-editor/index.d.ts",
-      "import": "./dist/diagram-editor/index.js"
-    },
     "./diagram-icons": {
       "svelte": "./dist/diagram-icons/index.js",
       "types": "./dist/diagram-icons/index.d.ts",

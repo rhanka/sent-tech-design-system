@@ -1,5 +1,7 @@
 import { mount } from "svelte";
-import { tidyRequest, type ProposalPort } from "@sentropic/diagram-canvas/editor";
+import type { ProposalPort, Snapshot } from "@sentropic/diagram-canvas/edit-bridge";
+import { openEditor, tidyRequest } from "./host.js";
+import { cooperation } from "./fixture.js";
 import { DiagramEditor } from "../../packages/components-svelte/src/lib/diagram-editor/index.js";
 import { browserStorage } from "./storage.js";
 
@@ -14,10 +16,11 @@ target.replaceChildren();
 mount(DiagramEditor, {
   target,
   props: {
-    storage: browserStorage(),
+    initial: cooperation(),
+    host: openEditor(browserStorage()).editor,
     proposalNote: "Local demo · Tidy this view",
-    ask: (state, id) => tidyRequest(state, id),
-    ready: (port) => {
+    ask: (state: Snapshot, id: string) => tidyRequest(state, id),
+    ready: (port: ProposalPort) => {
       window.cooperation = port;
     },
   },

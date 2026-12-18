@@ -1,26 +1,29 @@
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import {
-    allowsAssignment, assignment, batch, box, cooperation, dock, ids, library, membership, nameOf, openEditor, sides,
-    snapDefaults, type Batch, type Dock, type Editor, type EditorStorage, type Gesture, type OccurrenceRef,
+    allowsAssignment, assignment, batch, box, dock, idsOf, membership, nameOf, sides,
+    snapDefaults, type Batch, type Dock, type Editor, type EditorState,type Snapshot,type Project,type GestureKind,type Review, type Gesture, type OccurrenceRef,
     type Preview, type ProposalPort, type Snap,
-  } from "@sentropic/diagram-canvas/editor";
+  } from "@sentropic/diagram-canvas/edit-bridge";
   import Button from "../Button.svelte";
   import Icon from "../Icon.svelte";
   import Reader from "./Reader.svelte";
   import Viewport from "./Viewport.svelte";
 
-  let { storage, ask, ready, proposalNote }: {
-    storage?: EditorStorage;
+  let { initial,host, ask, ready, proposalNote }: {
+    initial:Project;host:Editor;
     proposalNote?: string;
-    ask?: (snapshot: ReturnType<ProposalPort["read"]>, opId: string) => Batch | Promise<Batch>;
+    ask?: (snapshot: Snapshot, opId: string) => Batch | Promise<Batch>;
     ready?: (port: ProposalPort) => void;
   } = $props();
   let editor = $state.raw<Editor>();
-  let snapshot = $state.raw<ReturnType<ProposalPort["read"]>>();
+  let snapshot = $state.raw<EditorState>();
   let requested = $state(false);
   let preview = $state.raw<Preview>();
-  let selected = $state(library);
+  let selected = $state(untrack(()=>idsOf(initial)[0]!));
+  let shown = $state.raw<Preview>();
+  let cancelled=false;
+  let proposing=$state(false);
   let mode = $state<"View" | "Edit">("Edit");
   let snapOpen = $state(false);
   let connecting = $state(false), busy = $state(false), saving = $state(false), waiting = $state(false);
@@ -28,8 +31,9 @@
   let drawer = $state<"model" | "properties" | "">("");
   let snap = $state<Snap>({...snapDefaults});
   let surface = $state<Viewport>();
-  const project = $derived(snapshot?.project ?? cooperation());
-  const editable = $derived(mode === "Edit" && !preview && !saving);
+  const project = $derived(snapshot?.project ?? initial);
+  const ids=$derived(idsOf(project));
+  const editable = $derived(mode === "Edit" && !preview && !saving && !proposing);
   const pinned = $derived(project.placement.locks[selected]);
   const locks = $derived(Object.values(project.placement.locks));
   const relations = $derived(Object.values(project.view.relationOccurrences));
@@ -40,28 +44,33 @@
   const kind = (id: OccurrenceRef) => project.document.entities[project.view.entityOccurrences[id]!.entity]!.type.slice(9);
   const type = (id: OccurrenceRef) => project.document.relations[project.view.relationOccurrences[id]!.relation]!.type;
 
-  function propose(request: Batch, fromAsk = false) {
-    if (!editor || busy || saving || preview || mode !== "Edit") return { status:"refused" as const, message:"Editor busy or read-only" };
-    const result = editor.agent.propose(request);
-    if (result.status === "preview") {
+  function present(result:Review) {
+    if ("proposalId" in result) {
       cancel();
-      requested = fromAsk;
-      preview = result;
-      drawer = "properties";
-      message = "Review before saving";
-    } else message = result.status === "accepted" ? "Already saved" : result.message;
-    return result;
+      preview=structuredClone(result);
+      drawer="properties";
+      message="Review before saving";
+    } else message=result.kind==="conflict"?"The drawing changed. Review a fresh proposal.":result.diagnostics.map(d=>d.message).join(" · ");
   }
-
+  async function propose(request: Batch, fromAsk=false):Promise<Review> {
+    if(!editor || busy || !editable) return {kind:"refused",diagnostics:[{opIndex:null,severity:"error",code:"busy",path:"",refs:[],message:"Editor busy or read-only",recovery:"Try again in Edit mode."}]};
+    proposing=true;
+    try {
+      const result=await editor.agent.propose(request);
+      requested=fromAsk;
+      present(result);
+      return structuredClone(result);
+    } finally {proposing=false;}
+  }
   onMount(() => {
-    let disposed = false;
-    if (storage) openEditor(storage).then(session => {
-      if (disposed) return;
-      editor = session;
-      snapshot = editor.agent.read();
-      ready?.({ read: session.agent.read, propose });
-    }).catch(reason => error = "Could not open saved drawing. " + String(reason));
-    return () => { disposed = true; editor = undefined; };
+    let disposed=false;
+    host.inspect().then(state=>{
+      if(disposed)return;
+      editor=host;
+      snapshot=state;
+      ready?.({read:async()=>({...await host.agent.read(),busy:busy||saving}),propose:request=>propose(request)});
+    }).catch(reason=>error="Could not open saved drawing. "+String(reason));
+    return ()=>{disposed=true;cancelled=true;editor=undefined;};
   });
 
   function cancel() {
@@ -86,35 +95,49 @@
     if (!source) { source = end; select(end.occurrence); return; }
     const from = source;
     cancel();
-    void save(assignment(from,end));
+    void save(assignment(from,end),"drop");
   }
-  async function save(action: Gesture | "undo" | "redo" | "accept") {
-    if (!editor || busy || saving || mode !== "Edit" || (preview && action !== "accept")) return;
-    saving = true;
-    cancel();
+  async function display(review:Preview) {
+    shown=review;
     await tick();
-    try {
-      const result = action === "accept" ? await editor.accept(preview!.review) : await editor.edit(uid(),action);
-      if (!editor) return;
-      snapshot = editor.agent.read();
-      if (result.status !== "refused") {
-        preview = undefined;
-        drawer = "";
-      }
-      message = result.status === "accepted" ? (action === "accept" ? "Proposal accepted" : "Changes saved") : result.message;
-    } finally { saving = false; }
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    return cancelled || document.hidden || !editor ? null : shown ?? null;
   }
-  function reject() {
-    if (saving || !preview) return;
-    editor?.reject(preview.review.proposalId);
-    preview = undefined;
-    drawer = "";
-    message = "Rejected · drawing unchanged";
+  async function save(action: Gesture | "undo" | "redo" | "accept",kind:GestureKind="toolbar") {
+    if(!editor||!snapshot||busy||proposing||saving||mode!=="Edit"||(preview&&action!=="accept"))return;
+    saving=true;
+    cancelled=false;
+    cancel();
+    try {
+      const result=action==="accept"?await editor.accept(preview!):await editor.gesture(snapshot,uid(),action,kind,display);
+      if(!editor)return;
+      snapshot=await editor.inspect();
+      if("outcome" in result){
+        preview=undefined;
+        drawer="";
+        message=action==="accept"?"Proposal accepted":"Changes saved";
+      }else{
+        if(result.kind==="conflict")preview=undefined;
+        present(result);
+      }
+    }catch(reason){message=String(reason);}
+    finally{shown=undefined;saving=false;}
+  }
+  async function reject(){
+    if(!editor||saving||!preview)return;
+    saving=true;
+    try{
+      const result=await editor.reject(preview.proposalId);
+      if(typeof result!=="string")return present(result);
+      preview=undefined;
+      drawer="";
+      message=result==="rejected"?"Rejected · drawing unchanged":result;
+    }finally{saving=false;}
   }
   async function request() {
     if (!ask || !editor) return;
     waiting = true;
-    try { propose(await ask(editor.agent.read(),uid()),true); }
+    try { await propose(await ask(await editor.agent.read(),uid()),true); }
     catch (reason) { message = String(reason); }
     finally { waiting = false; }
   }
@@ -124,17 +147,21 @@
     const point = { x:Number(fields.get("x")), y:Number(fields.get("y")) };
     const r = box(project,selected);
     const centre = { x:point.x+r.width/2, y:point.y+r.height/2 };
-    void save({ op:"move", target:selected, point, member:membership(project,selected,point,centre,snap.adopt) });
+    void save({ op:"move", target:selected, point, member:membership(project,selected,point,centre,snap.adopt) },'submit');
   }
   // The listener belongs to this editor only. Native controls keep their own shortcuts.
   function shortcuts(node: HTMLElement) {
+    const local=(e:Event)=>{if(!e.isTrusted){e.preventDefault();e.stopImmediatePropagation();}};
+    const inputs=["pointerdown","pointerup","keydown","click","submit"];
+    for(const input of inputs)node.addEventListener(input,local,true);
     node.addEventListener("keydown",shortcut);
-    return { destroy: () => node.removeEventListener("keydown",shortcut) };
+    return { destroy: () => {for(const input of inputs)node.removeEventListener(input,local,true);node.removeEventListener("keydown",shortcut);} };
   }
   function shortcut(e: KeyboardEvent) {
     if (e.isComposing || (e.target as Element).matches("input,select,textarea,[contenteditable]")) return;
     if (e.key==="Escape") {
-      if (busy || connecting || snapOpen) cancel();
+      if(saving)cancelled=true;
+      else if (busy || connecting || snapOpen) cancel();
       else if (preview) reject();
       else drawer = "";
     }
@@ -171,7 +198,7 @@
         </button>
         <span class="divider"></span>
         {#each ["undo","redo"] as action}
-          <button disabled={!editable || busy || !(action==="undo"?snapshot.canUndo:snapshot.canRedo)}
+          <button disabled={!editable || busy || !(action==="undo"?snapshot.undo:snapshot.redo)}
             onclick={() => save(action==="undo"?"undo":"redo")}>
             <span class:flip={action==="redo"}><Icon name="rotate-ccw" size={15}/></span>{action==="undo"?"Undo":"Redo"}
           </button>
@@ -184,7 +211,7 @@
         {/each}
         <button title="Restore snapping defaults" disabled={!editable} onclick={() => snap={...snapDefaults}}>Reset</button>
         </div>
-        <button class="layout" disabled={!editable || busy} onclick={() => propose(batch(snapshot!.base,uid(),[{ op:"layout",scope:"view",respectPins:true }]))}>
+        <button class="layout" disabled={!editable || busy} onclick={() => propose(batch(snapshot!,uid(),[{ op:"layout",scope:"view",respectPins:true }]))}>
           <Icon name="layout-grid" size={15}/> Auto-layout
         </button>
       {/if}
@@ -198,34 +225,28 @@
           {#each ids.filter(id => kind(id)===group) as id}
             <button aria-pressed={selected===id} onclick={() => choose(id)}>
               <Icon name={group==="actor"?"user-round":group==="role"?"shield-check":group==="interaction"?"handshake":"users"} size={16}/>
-              {nameOf(id)}
+              {nameOf(project,id)}
               {#if project.placement.locks[id]}<Icon name="map-pin" size={14}/>{/if}
             </button>
           {/each}
         {/each}
       </aside>
-      <Viewport bind:this={surface} {project} candidate={preview?.candidate} {selected} {editable} {connecting} {source}
+      <Viewport bind:this={surface} {project} review={preview??shown} {selected} {editable} {connecting} {source}
         {snap} {select} edit={save} {attach} bind:busy/>
       <aside class="properties" class:open={drawer==="properties"}>
         {#if preview}
           <h2><Icon name="sparkles"/> Review changes</h2>
           {#if requested && proposalNote}<p>{proposalNote}</p>{/if}
-          <h3>Model</h3>
-          {#each preview.added as id}
-            {@const edge = preview.candidate.constraints.glue[id]!}
-            <p>+ Assignment</p>
-            <p>{nameOf(edge.source.occurrence)} · {edge.source.side} {edge.source.port ?? edge.source.fraction}<br/>
-              → {nameOf(edge.target.occurrence)} · {edge.target.side} {edge.target.port ?? edge.target.fraction}</p>
-          {:else}<p>Unchanged</p>{/each}
-          <h3>Placement</h3>
-          {#each preview.moved as change}
-            <button class="change" onclick={() => surface?.reveal(change.id)}>{nameOf(change.id)}
-              <small>{point(change.from)} → {point(change.to)}</small>
-            </button>
-          {:else}<p>Unchanged</p>{/each}
-          <p>{preview.rerouted.length} routes updated</p>
+          {#each ["model","placement"] as section}
+            <h3>{section==="model"?"Model":"Placement"}</h3>
+            {#each section==="model"?preview.changes.model:preview.changes.placement as change}
+              <p>{change.refs.join(", ")} · {change.path}</p>
+              <small>{JSON.stringify(change.before)} → {JSON.stringify(change.after)}</small>
+            {:else}<p>Unchanged</p>{/each}
+          {/each}
+          {#each preview.diagnostics as issue}<p>{issue.message}</p>{/each}
           {#each locks as lock}
-            <p><Icon name="map-pin" size={15}/> {nameOf(lock.occurrence)} stays at {point(lock)}</p>
+            <p><Icon name="map-pin" size={15}/> {nameOf(project,lock.occurrence)} at {point(lock)}</p>
           {/each}
           <div class="actions">
             <Button size="sm" variant="secondary" disabled={saving} onclick={reject}>Reject</Button>
@@ -234,17 +255,17 @@
         {:else}
           <h2><Icon name="settings" size={17}/> Properties</h2>
           <h3>Business {kind(selected)}</h3>
-          <strong>{nameOf(selected)}</strong>
+          <strong>{nameOf(project,selected)}</strong>
           {#if connecting}
             <h3>Assignment</h3>
-            <p>{source?"Choose a target for "+nameOf(source.occurrence):"Choose a source in the model or drawing."}</p>
+            <p>{source?"Choose a target for "+nameOf(project,source.occurrence):"Choose a source in the model or drawing."}</p>
             {#if source}
               <label>Source side <select value={source.side} onchange={e => source=dock(source!.occurrence,e.currentTarget.value as Dock["side"])}>
                 {#each sides as side}<option>{side}</option>{/each}
               </select></label>
               <h3>Allowed targets</h3>
               {#each ids.filter(id => allowsAssignment(project,source!.occurrence,id)) as id}
-                <button class="change" onclick={() => choose(id)}>→ {nameOf(id)}</button>
+                <button class="change" onclick={() => choose(id)}>→ {nameOf(project,id)}</button>
               {:else}<p>No valid assignment in this view.</p>{/each}
             {/if}
             <button onclick={cancel}>Cancel</button>
@@ -272,12 +293,20 @@
             {@const edge = project.constraints.glue[r.id]!}
             {@const outgoing = selected===edge.source.occurrence}
             {@const other = outgoing ? edge.target : edge.source}
-            <button class="change" onclick={() => choose(other.occurrence)}>{outgoing?"→":"←"} {nameOf(other.occurrence)}
+            <button class="change" onclick={() => choose(other.occurrence)}>{outgoing?"→":"←"} {nameOf(project,other.occurrence)}
               <small>{type(r.id)} · {outgoing?edge.source.side:edge.target.side}</small></button>
           {:else}<p>No relationships</p>{/each}
         {/if}
       </aside>
     </main>
+    {#if shown}
+      <output aria-live="polite">
+        {#each [...shown.changes.model,...shown.changes.placement] as change}
+          <span>{change.refs.join(", ")} {change.path} → {JSON.stringify(change.after)}</span>
+        {/each}
+        {#each shown.diagnostics as issue}<span>{issue.message}</span>{/each}
+      </output>
+    {/if}
     <footer>
       <span role="status">{saving?"Saving…":connecting?(source?"Assignment · choose target":"Assignment · choose source"):message || (editable?"Drag a card to pin it":"View only")}</span>
       <span>{relations.length} relationships</span><span>{locks.length} pinned</span>
@@ -287,6 +316,9 @@
 {/if}
 
 <style>
+  output { position:absolute; z-index:5; bottom:42px; background:var(--panel); padding:8px; max-width:90%; max-height:30%; overflow:auto; }
+  output span { display:block; }
+  small,output { overflow-wrap:anywhere; }
   .printOnly { display: none; }
   .editor {
     --panel: var(--st-semantic-surface-default,#fff);

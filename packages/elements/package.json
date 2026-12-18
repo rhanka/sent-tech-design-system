@@ -20,10 +20,12 @@
     "catalog.json",
     "envelope.json",
     "fixtures",
-    "schemas",
     "skill",
     "!dist/**/*.map",
-    "!dist/.srchash"
+    "!dist/.srchash",
+    "schemas/*.*",
+    "schemas/edit/fixtures/contract-v2.json",
+    "schemas/edit/sha256.json"
   ],
   "exports": {
     ".": {
@@ -69,7 +71,9 @@
     "./explorer-static": {
       "types": "./dist/explorer-static/index.d.ts",
       "import": "./dist/explorer-static/index.js"
-    }
+    },
+    "./schemas/edit/fixtures/contract-v2.json": "./schemas/edit/fixtures/contract-v2.json",
+    "./schemas/edit/sha256.json": "./schemas/edit/sha256.json"
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",

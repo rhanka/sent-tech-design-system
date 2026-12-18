@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { desk, drawing, nameOf, type Project, type OccurrenceRef } from "@sentropic/diagram-canvas/editor";
+  import { drawing, nameOf, type Project, type OccurrenceRef } from "@sentropic/diagram-canvas/edit-bridge";
   let { project }: { project: Project } = $props();
   const scene = $derived(drawing(project));
   const bounds = $derived(scene.bounds);
@@ -8,20 +8,20 @@
 <figure>
   <figcaption>Loan exchange / Business Actor Co-operation</figcaption>
   <svg viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} role="img" aria-label="Business Actor Co-operation">
-    <rect {...desk} rx="18" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="8 6"/>
+    <rect {...project.constraints.frame} rx="18" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="8 6"/>
     <text x="54" y="66" fill="currentColor">Dispatch desk</text>
     {@html scene.links}
     {#each scene.nodes as node}
       <g transform={`translate(${node.x} ${node.y})`}>{@html node.svg}</g>
     {/each}
   </svg>
-  <ul>{#each scene.nodes as node}<li>{node.type} · {nameOf(node.id)}</li>{/each}</ul>
+  <ul>{#each scene.nodes as node}<li>{node.type} · {nameOf(project,node.id)}</li>{/each}</ul>
   <table>
     <thead><tr><th>Source</th><th>Relationship</th><th>Target</th></tr></thead>
     <tbody>
       {#each Object.entries(project.constraints.glue) as [id, ends]}
         {@const relation = project.view.relationOccurrences[id as OccurrenceRef]!}
-        <tr><td>{nameOf(ends.source.occurrence)}</td><td>{project.document.relations[relation.relation]!.type}</td><td>{nameOf(ends.target.occurrence)}</td></tr>
+        <tr><td>{nameOf(project,ends.source.occurrence)}</td><td>{project.document.relations[relation.relation]!.type}</td><td>{nameOf(project,ends.target.occurrence)}</td></tr>
       {/each}
     </tbody>
   </table>
