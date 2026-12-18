@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Studio D2 diagram editing
+
+`@sentropic/diagram-core` 0.22.0 adds `./edit` for previewing and applying diagram edits. `@sentropic/diagram-canvas` 0.33.0 pins Core 0.22.0 and exposes `./edit-bridge` for the Svelte editor.
+
 ## Unreleased — Ontology Explorer M2
 
 `@sentropic/diagram-core` 0.21.0 adds the explorer and gap schemas, their SHA-256 digests, and the conversion and gap-joining functions used by Elements’ `./explorer-static` entry. Diagram Canvas and the docs app pin this version. Elements reads explorer data through the new `@sentropic/diagram-canvas/explorer-bridge` entry.
