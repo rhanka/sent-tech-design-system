@@ -104,7 +104,7 @@ describe.each(["organization", "cross-layer-relationships"] as const)("archimate
     });
     live.push(mounted);
 
-    // A static glyph and the native DS button share the same top-right slot.
+    // A static glyph and the native DS button share the same fold slot.
     const toggles = mounted.target.querySelectorAll<HTMLElement>(".st-diagramArchimate-toggle");
     expect(toggles.length).toBeGreaterThan(0);
     expect(toggles.length).toBe(initialStatic.querySelectorAll("[data-archimate-tab]").length);
@@ -113,7 +113,7 @@ describe.each(["organization", "cross-layer-relationships"] as const)("archimate
       const id = frame.getAttribute("data-scene-occurrence");
       const glyph = initialStatic.querySelector('[data-scene-occurrence="' + id + '"] [data-toggle]')!;
       const size = Number(glyph.querySelector("rect")!.getAttribute("width"));
-      const x = parseFloat(frame.style.width) - parseFloat(button.style.right) - size;
+      const x = button.style.left ? parseFloat(button.style.left) : parseFloat(frame.style.width) - parseFloat(button.style.right) - size;
       expect(button.matches("button.st-iconButton[aria-expanded=true]")).toBe(true);
       expect(glyph.getAttribute("transform")).toBe(`translate(${x} ${parseFloat(button.style.top)})`);
     }

@@ -134,12 +134,13 @@ export function motivationViews(define, view) {
       grid(["chances", 2], ["partnership", "grant"]);
       grid(["threats", 2], ["theft", "inflation"]);
     }),
-    view(10, "Des objectifs aux moyens", "Pour qui ? Pourquoi ? Quoi ? Comment ? Avec quoi ? Trois chaînes relient les attentes aux moyens du réseau.", 5, (grid, link) => {
+    view(10, "Des objectifs aux moyens", "Pour qui ? Pourquoi ? Quoi ? Comment ? Avec quoi ? Trois chaînes relient les attentes aux moyens du réseau.", 5, (grid, link, decorate) => {
       const bands = ["parties", "drivers", "findings", "goals", "results"];
       const rows = [["treasurer", "director", "members"], ["costs", "balance", "reliability"], ["costly", "fewer", "missing"], objectives, outcomes];
       grid(null, ...bands.map((key, index) => [...span(key, 4), ...(index === 4 ? [["working", 4]] : [])]),
-        ["principles", ["limits", 2, 3]], span("requirements", 4), ["stock", ["core", 1, 3]]);
+        [["principles", 0, 1], ["limits", 2, 3]], span("requirements", 4), ["stock", ["core", 1, 3]]);
       bands.forEach((key, index) => grid(key, rows[index]));
+      decorate("principles", { joinNext: true });
       grid("principles", ["reuse"]);
       grid("limits", [null, null, "local"]);
       grid("requirements", ["parts", "reminder", "kitList"]);

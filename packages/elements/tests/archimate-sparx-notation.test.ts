@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { relationRoute } from "@sentropic/diagram-canvas";
-import { foldToggleBox } from "@sentropic/diagram-canvas/diagramCardModel";
 import { describe, expect, it } from "vitest";
 import { dossierDiagramLayout, drawDossierDiagram, prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
 import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
@@ -106,7 +105,7 @@ describe.each(IDS)("archimate@2 golden scene %s", (id) => {
       const entity = "entity:" + part.split('"')[0];
       if (!parents.has(entity) || scene.entities[entity]!.type === "grouping") continue;
       const width = Number(/<rect width="([\d.]+)"/.exec(part)![1]);
-      expect(Number(/data-archimate-icon-x="([\d.]+)"/.exec(part)![1])).toBe(width - 38 - foldToggleBox(width).size);
+      expect(Number(/data-archimate-icon-x="([\d.]+)"/.exec(part)![1])).toBe(width - 38);
       expect(part).toContain('data-archimate-icon-y="8"');
     }
     const cards = parts.filter(part => part.includes("data-archimate-card=")).join("");

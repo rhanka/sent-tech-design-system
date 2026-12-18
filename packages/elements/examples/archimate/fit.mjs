@@ -25,10 +25,13 @@ export function fitCardText(svg) {
     kicker.setAttribute("y", 17 + type * .35);
     title.setAttribute("y", 49 + name * .35);
     if (scale < .5) {
-      // Keep a tall stream heading away from the stage row below it.
-      title.setAttribute("x", kicker.getBBox().width + 46);
-      title.setAttribute("y", 47);
-      kicker.setAttribute("y", 44);
+      // One line for a tall stream heading. The name remains centred
+      // while the type sits just before it, clear of the first stage.
+      const edge = title.getBBox().x - 24;
+      kicker.setAttribute("text-anchor", "end");
+      kicker.setAttribute("x", edge);
+      title.setAttribute("y", 36 + name * .35);
+      kicker.setAttribute("y", 36 + type * .35);
     }
   }
   for (const card of svg.querySelectorAll("[data-archimate-card]")) {

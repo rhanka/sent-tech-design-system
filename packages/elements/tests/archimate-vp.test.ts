@@ -100,6 +100,37 @@ describe.each(views)("equipment loan $id", (view) => {
     }
     const cards = nodes.filter(n => n.kind === "card");
     expect(cards.every(n => n.rect.height === ([5, 23].includes(number) ? 195 : 146.25))).toBe(true);
+    const route = (key: string) => edges.find(e => e.occurrence === "occurrence:r." + key)!.points;
+    if (number === 7) {
+      // The straight branch to Simple used to cut the next branch to Affordable.
+      const starts = ["wait", "simple", "affordable"].map(name => route("once." + name)[0]!.x);
+      const ends = ["once", "share", "flexible"].map(name => route(name + ".affordable").at(-1)!.x);
+      expect(starts[0]).toBeLessThan(starts[1]!);
+      expect(starts[1]).toBeLessThan(starts[2]!);
+      expect(route("once.simple")).toHaveLength(2);
+      expect(ends[1]! - ends[0]!).toBeGreaterThanOrEqual(rect("affordable").width / 5);
+      expect(ends[2]! - ends[1]!).toBeCloseTo(ends[1]! - ends[0]!);
+    }
+    if (number === 10) {
+      const frame = rect("principles");
+      expect(frame.x + frame.width).toBe(rect("limits").x);
+      expect(frame.width).toBe(rect("limits").width);
+      expect(rect("reuse").x).toBeGreaterThan(frame.x);
+    }
+    if (number === 13) {
+      const spine = route("preserve.viable");
+      expect(spine).toHaveLength(2);
+      for (const [parent, left, right] of [["viable", "renew", "affordable"], ["preserve", "online", "consolidate"]] as const) {
+        const box = rect(parent), axis = box.x + box.width / 2;
+        expect(spine.every(p => p.x === axis)).toBe(true);
+        const west = route(parent + "." + left), east = route(parent + "." + right);
+        expect(west).toHaveLength(3);
+        expect(west[0]).toEqual({ x: box.x, y: box.y + box.height / 2 });
+        expect(east).toEqual(west.map(({ x, y }) => ({ x: 2 * axis - x, y })));
+        expect(west.every(p => p.x < axis)).toBe(true);
+        expect(west[1]!.x).toBe(west[2]!.x);
+      }
+    }
     if (number === 9) {
       expect(nodes.filter(node => node.kind === "zone")).toHaveLength(7);
       expect(nodes.every(node => layout.document.entities[node.entity]!.type === "assessment")).toBe(true);
@@ -153,6 +184,13 @@ describe.each(views)("equipment loan $id", (view) => {
       expect(frame).toContain("applicationFill");
       expect(frame).toContain("data-archimate-icon=");
       expect(frame).toContain('data-toggle="true"');
+      // The two faces only touch in projection. Both required bends must
+      // stay rounded even after trimming the fractional arrowhead position.
+      expect(rect("accepted").y).toBe(child.y + child.height);
+      expect(route("hold.held")).toHaveLength(2);
+      expect(route("accepted.hold")).toHaveLength(4);
+      const path = draw.svg.split('data-scene-edge="occurrence:r.accepted.hold"')[1]!.split("/>")[0]!;
+      expect(path.match(/Q/g)).toHaveLength(2);
       for (const edge of edges.filter(e => e.archimate?.type === "triggering")) {
         for (const bend of edge.points.slice(1, -1)) expect(bend.x).toBeGreaterThanOrEqual(parent.x + parent.width + 16);
       }
@@ -191,6 +229,59 @@ describe.each(views)("equipment loan $id", (view) => {
   });
 });
 
+it("orders a reversed row of principles by the barycentre of its goals", () => {
+  const { id, title, scene } = views.find(v => v.number === 7)!;
+  const layout = dossierDiagramLayout(readDossierScene(id, scene));
+  const composition = layout.hints!.composition!;
+  const root = composition.grids!.root!;
+  const cells = { ...root.cells, "entity:share": { column: "c3" }, "entity:flexible": { column: "c2" } };
+  const hints = { ...layout.hints, composition: { ...composition, grids: { root: { ...root, cells } } } };
+  const draw = drawDossierDiagram(id, title, { ...layout, hints }, []);
+  expect(draw.diagnostics).toEqual([]);
+  const x = (key: string) => draw.scene.nodes.find(n => n.entity === "entity:" + key)!.rect.x;
+  expect(x("share")).toBeLessThan(x("flexible"));
+  expect(x("share")).toBe(x("affordable"));
+});
+
+it("retains grouping padding unless a join or flush card edge is authored", () => {
+  const { id, title, scene } = views.find(v => v.number === 10)!;
+  const layout = dossierDiagramLayout(readDossierScene(id, scene));
+  const presentation = layout.presentation;
+  for (const flush of [false, true]) {
+    const entities = { ...presentation.entities,
+      "occurrence:e.principles": { ...presentation.entities["occurrence:e.principles"]!, joinNext: false },
+      "occurrence:e.reuse": { ...presentation.entities["occurrence:e.reuse"]!, ...(flush ? { groupingEdge: "left" as const } : {}) },
+    };
+    const draw = drawDossierDiagram(id, title, { ...layout, presentation: { ...presentation, entities } }, []);
+    expect(draw.diagnostics).toEqual([]);
+    const rect = (key: string) => draw.scene.nodes.find(n => n.entity === "entity:" + key)!.rect;
+    const group = rect("principles");
+    expect(group.x + group.width).toBeLessThan(rect("limits").x);
+    expect(rect("reuse").x - group.x).toBe(flush ? 0 : 24);
+  }
+});
+
+it("keeps the Inventaire toggle on the left when only its title is left-aligned", () => {
+  const { id, title, scene } = views.find(v => v.number === 58)!;
+  const layout = dossierDiagramLayout(readDossierScene(id, scene));
+  const { presentation } = layout;
+  const key = "occurrence:e.inventory";
+  expect(presentation.entities[key]?.align).toBeUndefined();
+  for (const right of [false, true]) {
+    const entities = { ...presentation.entities, [key]: {
+      ...presentation.entities[key]!, align: "left" as const, ...(right ? { foldSide: "right" as const } : {}),
+    } };
+    const render = (collapsed: typeof layout.containers) =>
+      drawDossierDiagram(id, title, { ...layout, presentation: { ...presentation, entities } }, collapsed);
+    const expanded = render([]);
+    const frame = expanded.svg.split('data-scene-occurrence="' + key + '"')[1]!.split("data-scene-connectors")[0]!;
+    const width = expanded.scene.nodes.find(n => n.occurrence === key)!.rect.width;
+    expect(frame).toContain('data-archimate-role="title" x="' + (right ? 12 : 52) + '"');
+    expect(frame).toContain('data-collapsed="false" transform="translate(' + (right ? width - 40 : 8) + ' 8)"');
+    expect(render(layout.containers).svg).toContain('data-collapsed="true" transform="translate(' + (right ? 220 : 8) + ' 8)"');
+  }
+});
+
 it.each([11, 12, 22, 23, 39, 58])("does not reserve any box spacing for VP %i captions", number => {
   const { id, title, scene } = views.find(view => view.number === number)!;
   const layout = dossierDiagramLayout(readDossierScene(id, scene));
@@ -227,6 +318,7 @@ it("moves the attachment with the transfer after adding a fourth stage", () => {
     expect(diagnostics).toEqual([]);
     expect(svg.match(/data-archimate-shape="chevron"/g)).toHaveLength(4);
     const path = (key: string) => scene.edges.find(e => e.occurrence === "occurrence:r." + key)!.points;
+    expect(path("benefit")).toHaveLength(4);
     const p = path("benefit").at(-1)!;
     expect(p.y).toBe(path("reserve.collect")[0]!.y);
     expect(p.x).toBeCloseTo((path("reserve.collect")[0]!.x + path("reserve.collect")[1]!.x) / 2);

@@ -18,7 +18,7 @@ import { ARCHIMATE_SCENE_METRICS, ARCHIMATE_OUTLINE, ARCHIMATE_CHEVRON_DEPTH, AR
 import { ARCHIMATE_MARK_VIEWBOX, archimateSparxIconPath } from "./archimate-symbols.js";
 import { archimateLayerPaint, archimateToken, archimateVisualOf, type ArchimateVisual } from "./archimate.js";
 import { toggleGlyph } from "./foldToggle.js";
-import { foldToggleBox, CARD_GEOMETRY, type CardLineMeasure } from "./diagramCardModel.js";
+import { archimateFoldSide, foldToggleBox, CARD_GEOMETRY, type CardLineMeasure } from "./diagramCardModel.js";
 import { escapeXml as esc } from "./xmlEscape.js";
 
 /**
@@ -93,6 +93,8 @@ export interface ArchimateSparxNodeInput {
   readonly columnRise?: number;
   readonly layerLegend?: boolean;
   readonly stageShape?: "chevron";
+  readonly align?: "center" | "left";
+  readonly foldSide?: "left" | "right";
   readonly zone?: boolean;
   /** Live hosts place a native button over the reserved slot. */
   readonly live?: boolean;
@@ -280,9 +282,13 @@ function layoutCardText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
   return { geo, box, kicker: kickerFit.lines.length === 0 ? [""] : kickerFit.lines, title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, desc: bodyFit.lines, top, overflow };
 }
 
+function foldSide(input: ArchimateSparxNodeInput) {
+  return archimateFoldSide(archimateEntityOf(input.document, input.entity)?.type, input.foldSide);
+}
+
 function zoneToggle(input: ArchimateSparxNodeInput): string {
   return input.live || !input.zone ? "" : toggleGlyph(
-    { collapsed: !!input.collapsed, label: input.text.title }, foldToggleBox(input.width));
+    { collapsed: !!input.collapsed, label: input.text.title }, foldToggleBox(input.width, undefined, foldSide(input)));
 }
 
 function foldedCard(input: ArchimateSparxNodeInput): ArchimateSparxNodeInput {
@@ -314,7 +320,7 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
   const chevron = entity.type === "value-stream" && input.stageShape === "chevron";
   const sil = silhouette(geo, visual, entity.type, w, h, paint.fill, paint.border, chevron);
   const [x0, , x1] = sil.face;
-  const ix = x1 - geo.inset - geo.icon - sil.ir - (input.collapsed ? CARD_GEOMETRY.toggleBoxSize : 0);
+  const ix = x1 - geo.inset - geo.icon - sil.ir - (input.collapsed && foldSide(input) === "right" ? CARD_GEOMETRY.toggleBoxSize : 0);
   const cx = (x0 + x1) / 2;
   const kickerWidth = withLetterSpacing(pxOf(input.measure)("kicker", geo.kicker.size, false));
   const kx = visual.shape === "rect-split-band" ? w / 4 : Math.min(cx, ix - geo.inset - Math.max(...kicker.map(kickerWidth)) / 2);
@@ -345,15 +351,16 @@ const truncationAttr = (overflow: readonly ArchimateTextOverflow[]) =>
   overflow.length === 0 ? "" : ` data-archimate-truncated="${[...new Set(overflow.map((item) => item.slot))].join(" ")}"`;
 
 /** Use exactly this icon box for the SVG, the north exit and the route audit. */
-function zoneIcon(visual: ArchimateVisual, type: string, width: number, height: number) {
+function zoneIcon(visual: ArchimateVisual, type: string, width: number, height: number, reserve: number) {
   if (visual.grouping) return undefined;
   const { sil, iy } = cardBox(g, visual, type, width, height);
-  return { x: sil.face[2] - g.inset - g.icon - sil.ir - CARD_GEOMETRY.toggleBoxSize, y: iy, width: g.icon, height: g.icon };
+  return { x: sil.face[2] - g.inset - g.icon - sil.ir - reserve, y: iy, width: g.icon, height: g.icon };
 }
 
 interface ZoneTextLayout {
   readonly icon: ReturnType<typeof zoneIcon>;
   readonly centered: boolean;
+  readonly start: number;
   readonly kicker: string;
   readonly title: readonly string[];
   readonly tabWidth: number;
@@ -365,22 +372,27 @@ interface ZoneTextLayout {
 function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity, visual: ArchimateVisual): ZoneTextLayout {
   const { width: w, height: h, text, measure } = input;
   const px = pxOf(measure);
-  const box = zoneIcon(visual, entity.type, w, h);
-  const centered = entity.type === "business-process";
-  const inner = Math.max(0, (box?.x ?? foldToggleBox(w).x) - g.tabPadding - (centered && box ? w - box.x : 0));
+  const left = foldSide(input) === "left";
+  const box = zoneIcon(visual, entity.type, w, h, left ? 0 : CARD_GEOMETRY.toggleBoxSize);
+  const centered = !visual.grouping && input.align !== "left";
+  const start = left ? CARD_GEOMETRY.toggleBoxSize + CARD_GEOMETRY.toggleInset : 0;
+  const end = box?.x ?? foldToggleBox(w).x;
+  const inner = Math.max(0, end - (centered ? Math.max(start, w - end) : start) - g.tabPadding);
   const kicker = kickerOf(entity, text).toUpperCase();
   const kickerWidthOf = withLetterSpacing(px("kicker", g.tabKicker, false));
   const kickerFit = fitText(kickerWidthOf, kicker, visual.shape === "rect-split-band" ? w / 2 - g.tabPadding : inner, 1);
   const titleFit = fitText(px("title", g.tabTitle, true), text.title, inner, g.tabMaxTitleLines);
   const titleWidth = Math.max(0, ...titleFit.lines.map(px("title", g.tabTitle, true)));
   const kickerWidth = Math.max(0, ...kickerFit.lines.map(kickerWidthOf));
-  const tabWidth = Math.min(w, Math.ceil(Math.max(kickerWidth, titleWidth)) + g.tabPadding);
+  // A centred typed heading has no painted tab. Only the ink needs
+  // reserving here, the router adds its own clearance on either side.
+  const tabWidth = Math.min(w, Math.ceil(Math.max(kickerWidth, titleWidth)) + (centered ? 0 : g.tabPadding + (visual.grouping ? start : 0)));
   const tabHeight = box ? ARCHIMATE_ZONE_PADDING.top : titleFit.lines.length > 1 ? g.tabTwoLines : g.tab;
   const { overflow, report } = overflowReporter("zone-overflow", input.entity);
   report("kicker", kicker, kickerFit, g.tabKicker, g.tabKicker);
   report("title", text.title, titleFit, g.tabTitleLineHeight, g.tabMaxTitleLines * g.tabTitleLineHeight);
   const icon = box && titleFit.lines.length > 1 ? { ...box, y: visual.shape === "box-3d" ? 17 : 2 } : box;
-  return { icon, centered, kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, tabWidth, tabHeight, overflow };
+  return { icon, centered, start, kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, tabWidth, tabHeight, overflow };
 }
 
 /**
@@ -416,7 +428,7 @@ function renderGroupingZone(input: ArchimateSparxNodeInput, entity: Entity, visu
     `<rect width="${laid.tabWidth}" height="${laid.tabHeight}" fill="${tabFill}" stroke="${paint.border}" stroke-width="1.5"/>`;
   const kickerY = two && visual.shape === "box-3d" ? 29 : laid.icon ? laid.icon.y + g.icon / 2 + g.tabKicker * 0.35 : two ? 17 : 20;
   const titleY = (index: number) => (two ? (nested ? 47 : 41) : nested ? 60 : 45) + index * g.tabTitleLineHeight;
-  const anchor = laid.centered ? `x="${w / 2}" text-anchor="middle"` : `x="12"`;
+  const anchor = laid.centered ? `x="${w / 2}" text-anchor="middle"` : `x="${laid.start + 12}"`;
   const label = `<text data-archimate-role="kicker" ${anchor} y="${kickerY}" font-size="${g.tabKicker}" letter-spacing="0.5" fill="${paint.icon}">${esc(laid.kicker)}</text>` +
     laid.title.map((line, index) => `<text data-archimate-role="title" ${anchor} y="${titleY(index)}" font-size="${g.tabTitle}" font-weight="700" fill="${paint.ink}">${esc(line)}</text>`).join("");
   return `<g class="st-diagramArchimateCard st-diagramArchimateZone" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-nested="${nested}" data-archimate-zone="expanded" data-archimate-zone-padding="${ARCHIMATE_ZONE_PADDING.top} ${ARCHIMATE_ZONE_PADDING.right} ${ARCHIMATE_ZONE_PADDING.bottom} ${ARCHIMATE_ZONE_PADDING.left}" data-archimate-tab="${laid.tabWidth}x${laid.tabHeight}"${truncationAttr(laid.overflow)}>${frame}<g font-family="${FONT}">${rules}${label}</g>${zoneToggle(input)}</g>`;
@@ -428,8 +440,8 @@ export function archimateZoneTab(input: ArchimateSparxNodeInput): { readonly wid
   const visual = entity === undefined ? undefined : archimateVisualOf(input.document, entity);
   if (entity === undefined || visual === undefined || visual.operator !== undefined || !(visual.grouping || input.zone === true)) return undefined;
   if (input.collapsed) return undefined;
-  const { tabWidth, tabHeight, centered, icon } = layoutZoneText(input, entity, visual);
-  return { width: tabWidth, height: tabHeight, ...(centered ? { x: (input.width - tabWidth) / 2 } : {}), ...(icon ? { icon } : {}) };
+  const { tabWidth, tabHeight, centered, start, icon } = layoutZoneText(input, entity, visual);
+  return { width: tabWidth, height: tabHeight, ...(centered ? { x: (input.width - tabWidth) / 2 } : start && !visual.grouping ? { x: start } : {}), ...(icon ? { icon } : {}) };
 }
 
 /**
@@ -1046,8 +1058,12 @@ function planEdge(edge: ArchimateEdgePaint, canonical?: ReadonlyMap<string, Cano
   const { style } = edge.spec;
   const sourceItem: HeadPlan | undefined = style.source === undefined ? undefined : { kind: style.source, end: "source", tip: raw[0]!, dir: [-parsed.d0[0], -parsed.d0[1]], scale: parsed.scale };
   const targetItem: HeadPlan | undefined = style.target === undefined ? undefined : { kind: style.target, end: "target", tip: raw[n - 1]!, dir: parsed.d1, scale: parsed.scale };
-  const canonOf = (item: HeadPlan | undefined): CanonicalHead | undefined =>
-    item === undefined ? undefined : canonical?.get(fanKey(edge.spec.type, item));
+  const canonOf = (item: HeadPlan | undefined): CanonicalHead | undefined => {
+    const head = item && canonical?.get(fanKey(edge.spec.type, item));
+    // On a bent route, snapping a lone fractional endpoint adds a
+    // subpixel segment that flattens the preceding rounded corner.
+    return head && (n === 2 || head.members > 1) ? head : undefined;
+  };
   const sourceCanon = canonOf(sourceItem), targetCanon = canonOf(targetItem);
   let sourceScale = sourceCanon?.scale ?? sourceItem?.scale ?? parsed.scale;
   let targetScale = targetCanon?.scale ?? targetItem?.scale ?? parsed.scale;

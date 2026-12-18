@@ -274,6 +274,9 @@ export interface FocusPresentationExtension {
     readonly layerLegend?: boolean;
     readonly concept?: string;
     readonly stageShape?: "chevron";
+    readonly foldSide?: "left" | "right";
+    readonly groupingEdge?: "left" | "right";
+    readonly joinNext?: boolean;
     readonly form?: "card" | "container" | "legend" | "legend-key";
     readonly anatomy?: "v1" | "v2";
     readonly align?: "left" | "center";
@@ -337,13 +340,16 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
     if (!isRecord(raw.entities)) refuse("Invalid diagram-presentation@2 entities");
     for (const [key, entry] of Object.entries(raw.entities)) {
       if ((!key.startsWith("occurrence:") && !key.startsWith("entity:")) ||
-          !closed(entry, ["bandLayer", "columnCount", "concept", "layerLegend", "stageShape", "form", "anatomy", "align", "icon", "categoryRef", "status", "text"])) {
+          !closed(entry, ["bandLayer", "columnCount", "concept", "layerLegend", "stageShape", "foldSide", "groupingEdge", "joinNext", "form", "anatomy", "align", "icon", "categoryRef", "status", "text"])) {
         refuse(`Invalid diagram-presentation@2 entity entry: ${key}`);
       }
       if (entry.bandLayer !== undefined && (typeof entry.bandLayer !== "string" || !["motivation", "strategy", "business", "application"].includes(entry.bandLayer))) refuse("Invalid layer band");
       if (entry.layerLegend !== undefined && typeof entry.layerLegend !== "boolean") refuse("Invalid layer legend");
       if (entry.columnCount !== undefined && (typeof entry.columnCount !== "number" || !Number.isInteger(entry.columnCount) || entry.columnCount < 2 || entry.columnCount > 64 || !entry.bandLayer)) refuse("Invalid band columns");
       if (entry.concept !== undefined && (typeof entry.concept !== "string" || !/^[a-zA-Z0-9._-]+$/.test(entry.concept))) refuse("Invalid shared concept");
+      if (entry.foldSide !== undefined && entry.foldSide !== "left" && entry.foldSide !== "right") refuse("Invalid fold side");
+      if (entry.groupingEdge !== undefined && entry.groupingEdge !== "left" && entry.groupingEdge !== "right") refuse("Invalid grouping edge");
+      if (entry.joinNext !== undefined && typeof entry.joinNext !== "boolean") refuse("Invalid grouping join");
       if (entry.stageShape !== undefined && entry.stageShape !== "chevron") refuse("Invalid stage shape");
       if (entry.form !== undefined && !["card", "container", "legend", "legend-key"].includes(String(entry.form))) {
         refuse(`Invalid diagram-presentation@2 form on ${key}`);
@@ -594,6 +600,8 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
           const stage = isRecord(entities) && entities[key.replace(/^occurrence:e\./, "entity:")];
           const archimate = isRecord(stage) && stage.profile === "archimate@2";
           if ((entry.bandLayer || entry.layerLegend) && (!archimate || stage.type !== "grouping")) return fail("Bands and keys require an ArchiMate grouping");
+          if (entry.joinNext && (!archimate || stage.type !== "grouping")) return fail("Joining requires an ArchiMate grouping");
+          if ((entry.foldSide || entry.groupingEdge) && !archimate) return fail("Fold side and grouping edge require ArchiMate");
           if (entry.concept && !archimate) return fail("Shared concepts require ArchiMate");
           if (entry.stageShape && (!archimate || stage.type !== "value-stream")) return fail("Chevrons require a value stream stage");
         }

@@ -228,6 +228,9 @@ export interface LayoutOptions {
   readonly presentation?: DiagramPresentation & {
     readonly entities: Readonly<Record<string, EntityPresentation & {
       readonly stageShape?: "chevron";
+      readonly foldSide?: "left" | "right";
+      readonly groupingEdge?: "left" | "right";
+      readonly joinNext?: boolean;
       readonly bandLayer?: "application" | "motivation" | "strategy" | "business";
       readonly columnCount?: number;
       readonly layerLegend?: boolean;

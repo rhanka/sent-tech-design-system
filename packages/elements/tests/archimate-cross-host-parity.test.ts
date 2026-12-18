@@ -470,6 +470,22 @@ describe.each(["svelte", "vue"] as const)("equipment loan in %s", host => {
     expect(actual.shafts).toEqual(expected.shafts);
     expect(actual.heads).toEqual(expected.heads);
     expect(actual.placements).toEqual(Object.fromEntries(drawing.scene.nodes.map(node => [node.occurrence, node.rect])));
+    // Parcours (39), nested assessments (9), Inventaire (58) and Prêt (23)
+    // share the same centred header. Front-stage (40) has a grouping tab.
+    for (const node of drawing.scene.nodes.filter(n => n.kind === "zone")) {
+      const grouping = layout.document.entities[node.entity]!.type === "grouping";
+      const selector = '[data-scene-occurrence="' + node.occurrence + '"]';
+      const button = live.target.querySelector<HTMLButtonElement>(selector + " button.st-iconButton--sm.st-iconButton--ghost")!;
+      expect(button.querySelector(".lucide-minus"), node.occurrence).not.toBeNull();
+      expect(button.style[grouping ? "right" : "left"], node.occurrence).toBe("8px");
+      const glyph = exported.querySelector(selector + " [data-toggle]")!;
+      expect(glyph.getAttribute("transform"), node.occurrence).toBe("translate(" + (grouping ? node.rect.width - 40 : 8) + " 8)");
+      if (!grouping) for (const root of [live.target, exported]) {
+        const title = root.querySelector(selector + ' [data-archimate-role="title"]')!;
+        expect(title.getAttribute("text-anchor"), node.occurrence).toBe("middle");
+        expect(Number(title.getAttribute("x")), node.occurrence).toBeCloseTo(node.rect.width / 2, 1);
+      }
+    }
     const captions = (root: ParentNode) => [...root.querySelectorAll("[data-scene-label]")].map(label => {
       const position = label instanceof HTMLElement ? [parseFloat(label.style.left), parseFloat(label.style.top)]
         : label.getAttribute("transform")!.slice(10, -1).split(" ").map(Number);

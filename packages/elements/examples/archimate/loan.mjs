@@ -78,7 +78,7 @@ export const stages = steps.map((_, i) => mapRows.map(rows => rows
 
 function view(number, title, alt, count, author) {
   const entities = {}, relations = {}, grids = {}, identities = {};
-  const presentation = { anatomy: "v2", align: "center", keepStageColumns: true,
+  const presentation = { anatomy: "v2", keepStageColumns: true,
     ...([5, 23].includes(number) ? { archimateCardAspect: "4:3" } : {}), entities: {}, relations: {}, legend: "none" };
   function link(type, from, to, key = from + "." + to, label, attributes = {}, labelPlacement) {
     const id = relation(key);
