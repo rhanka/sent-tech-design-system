@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { lineBoxHeight } from "./diagramCardModel.js";
+  import { headerToggleOffsets, lineBoxHeight } from "./diagramCardModel.js";
 defineOptions({ name: 'DiagramCardHeader' });
 import { computed } from 'vue';
 import { getDiagramGlyph } from './diagram-icons/registry.js';
@@ -20,6 +20,7 @@ interface DiagramCardHeaderProps {
     iconSize?: number;
     /** Frame header inset when rendered inside a zone header (`16` in v1, `12` in v2). */
     headerInset?: number;
+    headerRightInset?: number;
     /** Width the title/kicker block may take (toggle-aware). */
     headerTextWidth: number;
     /**
@@ -37,21 +38,13 @@ interface DiagramCardHeaderProps {
     };
     /**
      * Extra px the toggle slot is pulled up (zone expanded: the toggle sits
-     * at frame top + 10 while the header band starts at + 16, so −6).
+     * at frame top + 8 while the header band starts at + 16, so −8).
      */
     toggleTopOffset?: number;
 }
-const { kicker, title, iconName, iconGlyph, iconSize = 70, headerInset, headerTextWidth, headerBlockHeight, toggle, toggleTopOffset, } = defineProps<DiagramCardHeaderProps>();
+const { kicker, title, iconName, iconGlyph, iconSize = 70, headerInset, headerRightInset, headerTextWidth, headerBlockHeight, toggle, toggleTopOffset, } = defineProps<DiagramCardHeaderProps>();
 const glyph = computed(() => iconGlyph ?? (iconName === undefined || iconName === "none" ? undefined : getDiagramGlyph(iconName) ?? getDiagramGlyph("unknown")));
-const toggleOffsetExpr = computed(() =>
-    toggleTopOffset === undefined
-        ? 'calc(var(--st-component-diagramZone-toggleInset, 8px) - var(--st-component-diagramCard-borderWidth, 2px))'
-        : toggleTopOffset === -8 && (headerInset === undefined || headerInset === 16)
-            ? 'calc(var(--st-component-diagramZone-toggleInset, 8px) - var(--st-component-diagramZone-headerInset, 16px) - var(--st-component-diagramZone-borderWidth, 1.5px))'
-            : headerInset !== undefined && toggleTopOffset === 8 - headerInset
-                ? `calc(var(--st-component-diagramZone-toggleInset, 8px) - ${headerInset}px - var(--st-component-diagramZone-borderWidth, 1.5px))`
-                : `calc(${toggleTopOffset}px - var(--st-component-diagramZone-borderWidth, 1.5px))`,
-);
+const toggleOffsets = computed(() => headerToggleOffsets(toggleTopOffset, headerInset, headerRightInset));
 </script>
 
 <template>
@@ -79,7 +72,7 @@ const toggleOffsetExpr = computed(() =>
     </template>
   </div>
   <template v-if="toggle !== undefined">
-    <div class="st-diagramCard-toggle" :style="{ top: toggleOffsetExpr, right: toggleOffsetExpr }">
+    <div class="st-diagramCard-toggle" :style="toggleOffsets">
       <DiagramFoldToggle v-bind="toggle" />
     </div>
   </template>

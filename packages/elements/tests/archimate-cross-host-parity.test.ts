@@ -488,6 +488,9 @@ describe.each([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 22, 23, 38, 39, 40, 58])(
       expect(button.querySelector(".lucide-minus"), node.occurrence).not.toBeNull();
       expect(button.style[grouping ? "right" : "left"], node.occurrence).toBe("8px");
       const glyph = exported.querySelector(selector + " [data-toggle]")!;
+      for (const control of [button, glyph]) {
+        expect([...control.querySelectorAll("path")].map(path => path.getAttribute("d")), node.occurrence).toEqual(["M5 12h14"]);
+      }
       expect(glyph.getAttribute("transform"), node.occurrence).toBe("translate(" + (grouping ? node.rect.width - 40 : 8) + " 8)");
       if (!grouping) for (const root of [live.target, exported]) {
         const title = root.querySelector(selector + ' [data-archimate-role="title"]')!;

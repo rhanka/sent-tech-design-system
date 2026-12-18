@@ -31,13 +31,7 @@ function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: Ca
   return {
     document,
     entity: node.entity,
-    text: {
-      title: text?.title ?? node.text,
-      ...(text?.kicker === undefined ? {} : { kicker: text.kicker }),
-      ...(text?.detail === undefined ? {} : { detail: text.detail }),
-      ...(text?.body === undefined ? {} : { body: text.body }),
-      ...(text?.subtitle === undefined ? {} : { subtitle: text.subtitle }),
-    },
+    text: { ...text, title: text?.title ?? node.text },
     ...(node.presentation?.bandLayer ? { bandLayer: node.presentation.bandLayer, columnCount: node.presentation.columnCount ?? 1 } : {}),
     ...(node.columnRise ? { columnRise: node.columnRise } : {}),
     ...(node.presentation?.layerLegend ? { layerLegend: true } : {}),

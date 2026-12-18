@@ -125,7 +125,7 @@ const inReviewClosure = (id) =>
 const diagramClosure = /[\\/](?:DiagramSceneFigure|DiagramCard|DiagramCardHeader|DiagramFoldToggle|DiagramZone|DiagramZoneHeader|Select)\.svelte$/;
 
 const lazyPainterModulePattern =
-  /[\\/]diagram-canvas[\\/]dist[\\/](?:(?:presentation[\\/](?:archimate-sparx|archimate-symbols|archimate-fragment|archimate|erd|process|sequence|lifecycle))|(?:layout[\\/](?:erd|erdPlan|erdRoute|process|processWrap|sequence|lifecycle)))\.js$/;
+  /[\\/]diagram-canvas[\\/]dist[\\/](?:(?:presentation[\\/](?:archimate-sparx|archimate-symbols|archimate-fragment|archimate|erd|process|sequence|lifecycle))|(?:layout[\\/](?:archimateLayers|erd|erdPlan|erdRoute|process|processWrap|sequence|lifecycle)))\.js$/;
 
 function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = false } = {}) {
   const renderedModules = Object.entries(chunk.modules).filter(([, module]) => module.renderedLength > 0);
@@ -208,10 +208,11 @@ const painterSpecs = [
   {
     key: "archimate",
     entryCode: `
+      import { archimateLayerStack } from ${JSON.stringify(join(diagramCanvasDistDir, "layout", "archimateLayers.js"))};
       import { archimateRelationOf, archimateZoneTab } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "archimate-sparx.js"))};
       import { archimateEdgeDiagnostics, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "archimate-fragment.js"))};
       import { getArchimateGlyph, isArchimateGlyphName } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "archimate-symbols.js"))};
-      export { archimateZoneTab, archimateRelationOf, archimateNodeFragment, archimateNodeTab, archimateEdgeFragments, archimateHeadLayer, archimateEdgeDiagnostics, archimateNodeOverflow, getArchimateGlyph, isArchimateGlyphName };
+      export { archimateLayerStack, archimateZoneTab, archimateRelationOf, archimateNodeFragment, archimateNodeTab, archimateEdgeFragments, archimateHeadLayer, archimateEdgeDiagnostics, archimateNodeOverflow, getArchimateGlyph, isArchimateGlyphName };
     `,
   },
   {
