@@ -1,0 +1,131 @@
+// MIT · Adapted from GraphCanvas.svelte at faea9376c
+import { isBoxShape, truncateLabel } from "../../scene/index.js";
+
+export function bindScheduleResize(ctx) {
+  function scheduleResize() {
+    if (typeof window === "undefined") return;
+    if (ctx.resizeFrame !== null) return;
+    ctx.resizeFrame = window.requestAnimationFrame(() => {
+      ctx.resizeFrame = null;
+      ctx.handleResize();
+    });
+  }
+
+  function computeNodeDegrees() {
+    ctx.nodeDegrees = [];
+    ctx.maxNodeDegree = 1;
+    ctx.labelEligibleIds = [];
+    const graph = ctx.payload?.renderGraph;
+    if (!graph) return;
+    const nodeCount = graph.nodeIds.length;
+    const degrees = new Array(nodeCount).fill(0);
+    const edgeCount = graph.edges.length / 2;
+    for (let e = 0; e < edgeCount; e += 1) {
+      degrees[graph.edges[e * 2]] += 1;
+      degrees[graph.edges[e * 2 + 1]] += 1;
+    }
+    let max = 1;
+    for (let i = 0; i < nodeCount; i += 1) {
+      if (degrees[i] > max) max = degrees[i];
+    }
+    ctx.nodeDegrees = degrees;
+    ctx.maxNodeDegree = max;
+    const threshold = ctx.labelDegreeRatio * max;
+    const eligible = [];
+    for (let i = 0; i < nodeCount; i += 1) {
+      if (degrees[i] >= threshold && degrees[i] > 0) eligible.push(graph.nodeIds[i]);
+    }
+    ctx.labelEligibleIds = eligible;
+  }
+
+  function degreeForNodeId(nodeId) {
+    const idx = ctx.payload?.nodeIndexById?.get(nodeId);
+    return Number.isInteger(idx) ? (ctx.nodeDegrees[idx] ?? 0) : 0;
+  }
+
+  function worldToScreen(worldX, worldY) {
+    if (!ctx.canvas) return null;
+    const rect = ctx.canvas.getBoundingClientRect();
+    const scaleX = ctx.canvas.width / Math.max(1, rect.width);
+    const scaleY = ctx.canvas.height / Math.max(1, rect.height);
+    return {
+      x: ((worldX - ctx.camera.x) * ctx.camera.zoom) / scaleX + rect.width / 2,
+      y: ((worldY - ctx.camera.y) * ctx.camera.zoom) / scaleY + rect.height / 2,
+    };
+  }
+
+  function updateLabels() {
+    const graph = ctx.payload?.renderGraph;
+    if (ctx.labelMode === "none" || !graph || !ctx.canvas) {
+      ctx.labels = [];
+      return;
+    }
+    if (ctx.labelsHidden) return;
+    const activeIds = new Set(
+      [ctx.hoveredNodeId, ctx.focusId, ...(ctx.selectedIds ?? []), ctx.draggingNodeId].filter(Boolean),
+    );
+    const ids = new Set(ctx.labelEligibleIds);
+    for (const id of activeIds) ids.add(id);
+    const next = [];
+    for (const id of ids) {
+      const idx = ctx.payload.nodeIndexById?.get(id);
+      if (!Number.isInteger(idx)) continue;
+      const node = ctx.payload.nodeById?.get(id);
+      if (isBoxShape(node?.shape)) continue;
+      const worldX = graph.positions[idx * 2] ?? 0;
+      const worldY = graph.positions[idx * 2 + 1] ?? 0;
+      const screen = ctx.worldToScreen(worldX, worldY);
+      if (!screen) continue;
+      const radius = (ctx.payload.style?.nodeSizes?.[idx] ?? ctx.NODE_RADIUS) * ctx.camera.zoom;
+      const fullLabel = node?.label ?? id;
+      next.push({
+        id,
+        label: truncateLabel(fullLabel, ctx.labelMaxChars),
+        fullLabel,
+        x: screen.x,
+        y: screen.y - radius - 4,
+        active: activeIds.has(id),
+      });
+    }
+    ctx.labels = next;
+  }
+
+  function setLabelsHidden(hidden) {
+    if (ctx.labelEligibleIds.length <= ctx.LABEL_SKIP_THRESHOLD) {
+      ctx.labelsHidden = false;
+      ctx.updateLabels();
+      return;
+    }
+    if (ctx.labelsHidden === hidden) {
+      if (!hidden) ctx.updateLabels();
+      return;
+    }
+    ctx.labelsHidden = hidden;
+    if (hidden) {
+      ctx.updateLabels();
+      ctx.labels = [];
+    } else {
+      ctx.updateLabels();
+    }
+  }
+
+  function eventToWorld(event) {
+    if (!ctx.canvas || !ctx.camera.zoom) return null;
+    const rect = ctx.canvas.getBoundingClientRect();
+    const localX = event.clientX - rect.left;
+    const localY = event.clientY - rect.top;
+    const scaleX = ctx.canvas.width / Math.max(1, rect.width);
+    const scaleY = ctx.canvas.height / Math.max(1, rect.height);
+    const screenX = (localX - rect.width / 2) * scaleX;
+    const screenY = (localY - rect.height / 2) * scaleY;
+    return {
+      x: ctx.camera.x + screenX / ctx.camera.zoom,
+      y: ctx.camera.y + screenY / ctx.camera.zoom,
+      scale: Math.max(scaleX, scaleY),
+      localX,
+      localY,
+    };
+  }
+
+  Object.assign(ctx, { scheduleResize, computeNodeDegrees, degreeForNodeId, worldToScreen, updateLabels, setLabelsHidden, eventToWorld });
+}

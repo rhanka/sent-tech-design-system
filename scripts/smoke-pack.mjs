@@ -306,7 +306,8 @@ const packages = [
     // of its two screens and their components, composed from the Svelte
     // baselines by scripts/build-styles.mjs; theme variables still come from
     // @sentropic/design-system-themes.
-    get requiredFiles() { return ["dist/index.js", "dist/index.d.ts", "dist/styles.css", ...preactComponentFiles()]; },
+    get requiredFiles() { return ["dist/index.js", "dist/index.d.ts", "dist/styles.css",
+      "dist/ontology-studio/index.js", "dist/ontology-studio/index.d.ts", ...preactComponentFiles()]; },
     absentPatterns: ["\\.srchash$"],
   },
   {
@@ -509,9 +510,8 @@ const deepVerify = {
     ],
   },
   "@sentropic/design-system-preact": {
-    // Same closure as React: the component source compiles against the themes
-    // package (and its tokens), and both are packed from the local workspace.
-    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens"],
+    // The standalone strict install must also resolve Studio's exact Graph pin locally.
+    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/graph"],
     // The consumer app (cv) runs Preact + Signals, and both are declared as
     // peerDependencies of the package.
     peers: [

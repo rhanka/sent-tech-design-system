@@ -86,6 +86,9 @@ function tscBuild(packageDir) {
 // `npm ci` does not build.
 tscBuild(join(repo, "packages", "tokens"));
 tscBuild(join(repo, "packages", "themes"));
+// The Preact project also type-checks the optional Studio entry. Its Graph
+// subpaths need tsup declarations even though the kit only bundles core controls.
+execFileSync("npm", ["run", "build", "-w", "@sentropic/graph"], { cwd: repo, stdio: "inherit" });
 tscBuild(join(repo, "packages", "components-preact"));
 tscBuild(join(repo, "packages", "dataviz-core"));
 tscBuild(join(repo, "packages", "dataviz-preact"));

@@ -6,6 +6,7 @@
       "DOM"
     ],
     "rootDir": "./src",
+    "allowJs": true,
     "outDir": "./dist",
     "strict": true,
     // The provenance copies under src/processing/ compile upstream with

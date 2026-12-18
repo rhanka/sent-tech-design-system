@@ -120,6 +120,13 @@ describe("docs navigation model", () => {
     expect(DOCS_TOP_NAV.map((item) => item.href)).toEqual(["/", "/components", "/layouts", "/views"]);
   });
 
+  it("links the opt-in Studio page from Ontology Explorer outside the default barrel catalog", () => {
+    expect(COMPONENTS.some(entry => entry.slug === "ontology-studio")).toBe(false);
+    const explorer = readFileSync(new URL("../routes/components/ontology-explorer/+page.svelte", import.meta.url), "utf8");
+    expect(explorer).toContain("/components/ontology-studio");
+    expect(resolveBreadcrumb("/components/ontology-studio", "en").at(-1)?.label).toBe("Ontology Studio");
+  });
+
   it("localizes top and side navigation labels", () => {
     expect(buildTopNav("en").map((item) => item.label)).toEqual([
       "Documentation",

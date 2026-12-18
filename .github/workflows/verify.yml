@@ -415,6 +415,10 @@ jobs:
         if: matrix.task == 'test'
         run: node scripts/run-workspaces.mjs test --workspaces="${{ matrix.workspaces }}"
 
+      - name: Packed Button and Studio isolation
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
+        run: npm run test:studio -w @sentropic/design-system-svelte
+
       # Consumability of the published Svelte dist: two defects a consumer
       # reported against 0.73.0 (TypeScript left in dist/*.svelte, and no
       # exports entry for `…/Button.svelte`) were invisible to `check` and
@@ -602,7 +606,7 @@ jobs:
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
         run: node --test scripts/verify-dataviz-docs-lot1.test.mjs
 
-      - name: Set up Chrome for the timeline documentation
+      - name: Set up Chrome for the timeline and Studio documentation
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
         id: setup-chrome-timeline
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
@@ -614,3 +618,31 @@ jobs:
         env:
           TIMELINE_CHROMIUM_PATH: ${{ steps.setup-chrome-timeline.outputs.chrome-path }}
         run: node --test --test-name-pattern='swimlane fills the preview' scripts/verify-dataviz-docs-lot1.test.mjs
+
+      # The docs prebuild has already staged and verified the pinned pack.
+      - name: Studio pack, three-framework parity and built showcase
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome-timeline.outputs.chrome-path }}
+          STUDIO_URL: http://127.0.0.1:4173/studio
+          STUDIO_COMPARE_DIR: ${{ runner.temp }}/studio-comparison
+          RAYON_NUM_THREADS: "2"
+        run: |
+          node scripts/serve-built-docs.mjs apps/docs/build 4173 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          npm run test:studio:pack -w @sentropic/design-system-docs
+          npm run test:studio:parity -w @sentropic/design-system-docs
+          npm run test:studio:showcase -w @sentropic/design-system-docs
+          # Only an explicit dispatch depends on the separate live deployment.
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            npm run test:studio:compare -w @sentropic/design-system-docs
+          fi
+
+      - name: Upload live Studio comparison
+        if: github.event_name == 'workflow_dispatch' && matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-comparison
+          path: ${{ runner.temp }}/studio-comparison
+          if-no-files-found: error
