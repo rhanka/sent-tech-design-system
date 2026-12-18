@@ -100,7 +100,7 @@ describe('ERD render plan (L3, §§3, 6.1-6.3, 6.7)', () => {
   for (const name of ERD_FIXTURE_NAMES)
     for (const width of [1024, 992]) {
       const document = docs[name]!;
-      it(name + '@' + width + ': grid mode, 16:9 cards, zero overlap, width within the target', () => {
+      it(name + '@' + width + ': grid mode, content-fit cards, zero overlap, width within the target', () => {
         const result = plan(document, width);
         expect(result.mode).toBe('grid');
         expect(result.cards).toHaveLength(Object.keys(document.entities).length);
@@ -117,6 +117,50 @@ describe('ERD render plan (L3, §§3, 6.1-6.3, 6.7)', () => {
       });
     }
 
+  it.each(['content', 'band', 'uniform'] as const)('sizes %s frames and aligns band tops', erdCardSizing => {
+    const result = planErdGeometry(hub, { targetWidth: 1440, measureLines: measure, erdCardSizing });
+    if (result.status !== 'planned') throw new Error(JSON.stringify(result.refusals));
+    const { cards, skeleton, audit } = result.plan;
+    expect(audit.aspectErrors).toBe(0);
+    expect(audit.routing.crossings).toBeLessThanOrEqual(40);
+    if (erdCardSizing === 'uniform') expect(skeleton.cardWidth).toBe(512);
+    for (const card of cards) {
+      const band = cards.filter(other => other.band === card.band);
+      expect(band.every(other => other.frame.y === card.frame.y)).toBe(true);
+      expect(card.frame.width).toBe(skeleton.cardWidth);
+      const natural = (c: typeof card) => Math.max(40 + (c.visibleFields + Number(c.hiddenFields > 0)) * 24,
+        (1 + Math.ceil(result.plan.ranking.degree[c.entity]! / 2)) * 24);
+      expect(card.frame.height).toBe(erdCardSizing === 'uniform' ? card.frame.width * 9 / 16
+        : erdCardSizing === 'band' ? Math.max(...band.map(natural)) : natural(card));
+    }
+  });
+
+  it('reserves enough side slots for a sparse hub with eleven incident ends', () => {
+    const source = loadErdFixture('erd-hub-12');
+    const sparse = convertEngramErdScene({ ...source, classes: source.classes.map(entity =>
+      entity.name === 'E01' ? { ...entity, fields: entity.fields.slice(0, 1) } : entity) }).document;
+    const result = plan(sparse, 1440);
+    const hubCard = result.cards.find(card => card.entity === result.ranking.hubs[0])!;
+    expect(hubCard.frame.height).toBe(48 + 5 * 24);
+    expect(erdSlotCapacity(hubCard.frame.height)).toBe(6);
+    expect(result.slots.filter(slot => slot.entity === hubCard.entity)).toHaveLength(11);
+  });
+
+  it('compacts each empty channel to two stubs and centres one used track with its pill', () => {
+    const result = plan(hub, 1440);
+    expect(result.audit.routing.crossings).toBeLessThanOrEqual(40);
+    expect(result.channels.block[1]).toBe(24 + 24 + 24);
+    for (const [i, gap] of result.channels.block.entries()) {
+      const start = Math.max(...result.cards.filter(c => c.band === i).map(c => c.frame.y + c.frame.height));
+      const end = result.cards.find(c => c.band === i + 1)!.frame.y;
+      expect(end - start).toBe(gap);
+      const tracks = result.routes.flatMap(route => route.points.filter((p, j) =>
+        p.y > start && p.y < end && p.y === route.points[j + 1]?.y));
+      if (!tracks.length) expect(gap).toBe(48);
+      for (const p of tracks) expect(Math.min(p.y - start, end - p.y)).toBeGreaterThanOrEqual(24);
+    }
+  });
+
   it('should place the core parents in strictly lower ranks and every channel inside its cap', () => {
     const result = plan(core, 992);
     const ranks = result.ranking.rankOf;
@@ -131,7 +175,7 @@ describe('ERD render plan (L3, §§3, 6.1-6.3, 6.7)', () => {
     }
     for (const size of [...result.channels.inline, ...result.channels.block]) {
       expect(size).toBeLessThanOrEqual(ERD_PLAN_GEOMETRY.channelCap);
-      expect(size % ERD_PLAN_GEOMETRY.channelStep).toBe(0);
+      expect(size).toBeGreaterThanOrEqual(48);
     }
   });
 

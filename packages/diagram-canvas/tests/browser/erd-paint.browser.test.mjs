@@ -161,6 +161,8 @@ try {
           assert.equal(card.textFill, "rgb(23, 32, 51)", `${label}: ${card.occurrence} text ink ${card.textFill}`);
         }
         for (const surface of report.cardSurfaces) {
+          for (const pixel of surface.rightEdge)
+            assert.deepEqual(pixel, [100, 116, 139, 255], label + " continuous inset border on " + surface.occurrence);
           const { r, g, b, a } = surface.centre;
           // White body or subtle header band: both are card surfaces; a transparent
           // or dark pixel means the isolated document lost its surface token.
@@ -189,7 +191,8 @@ try {
         assert.equal(report.labels.pills, expected.relations, `${label}: pill labels`);
 
         // 5. Text resolves to the component tokens, at the paint zoom.
-        assert.ok(report.textSizes.card.includes(18), `${label}: no 18 px body text`);
+        const bodySize = viewport.width <= PHONE_MAX_WIDTH ? 14 : 18;
+        assert.ok(report.textSizes.card.includes(bodySize), `${label}: missing ${bodySize} px body text`);
         assert.ok(report.textSizes.card.includes(24), `${label}: no 24 px title text`);
         // DESIGN-r2 §8.1: planned pills paint 12-unit text (the old 18-unit
         // scene label size belongs to the non-ERD label path).

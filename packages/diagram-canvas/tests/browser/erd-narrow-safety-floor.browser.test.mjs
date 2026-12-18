@@ -28,8 +28,9 @@ const HEIGHT = 844;
 const DESKTOP = { width: 1440, height: 900 };
 const DESKTOP_EXPECTED_ZOOMS = {
   "erd-core-4": 1,
-  "erd-hub-12": 1408 / 2040,
-  "engram:engram-spec@1": 1408 / 1736,
+  // The mounted font selects four 384-unit columns in both hosts.
+  "erd-hub-12": 1408 / 2048,
+  "engram:engram-spec@1": 3000 / 3218,
 };
 
 const server = await createServer({
@@ -101,6 +102,8 @@ function readFigure() {
     bodyMin: texts.find(text => text.body)?.px,
     cardSizes: [...cardSizes.values()].map(({ names, types }) => ({ names: [...names], types: [...types] })),
     badgeSizes: [...new Set(texts.filter(text => text.badge).map(text => text.px))],
+    // First and last cards bound a phone strip stack in world units.
+    stackHeight: Math.round((Math.max(...painted.map(box => box.bottom)) - Math.min(...painted.map(box => box.top))) / zoom),
     frameWidth: frame.width,
     frameHeight: frame.height,
     clientHeight: viewport.clientHeight,
@@ -113,7 +116,7 @@ function readFigure() {
     textMax: texts.length === 0 ? null : Math.round(texts[texts.length - 1].px * 100) / 100,
     bareEllipses,
     multiLineFields: wrappedNames.length,
-    evidenceLines: wrappedNames.find(lines => lines.join("") === "primaryEvidenceFactId"),
+    evidenceAccessible: [...figure.querySelectorAll("[data-erd-card] > title")].some(node => node.textContent.includes("primaryEvidenceFactId")),
   };
 }
 
@@ -188,31 +191,35 @@ try {
         check(painted.frameHeight > painted.frameWidth, `${label} portrait frame`, `${painted.frameWidth}x${painted.frameHeight}`);
         check(painted.stacked, `${label} controls stacked below title and left-aligned`);
         check(Math.abs(painted.aspect - 9 / 16) < 1e-6, `${label} 9:16 aspect`, String(painted.aspect));
-        const frameHeight = Math.min(painted.frameWidth * 16 / 9, HEIGHT * 0.85);
+        // cameraFit rounds fit zoom down to 0.001 before sizing the
+        // viewport. A short stack can end just below its portrait cap.
+        const cap = Math.min(painted.frameWidth * 16 / 9, HEIGHT * 0.85);
+        const fit = Math.max(0.3, Math.floor((cap - 2) / painted.stackHeight * 1000) / 1000);
+        const frameHeight = Math.min(cap, Math.ceil((fit * painted.stackHeight + 2) * 64) / 64);
+        check(painted.frameHeight <= cap + 1e-6, label + " within portrait cap");
         check(Math.abs(painted.clientHeight - frameHeight) <= 1, `${label} capped frame height`, String(painted.frameHeight));
         check(painted.cols === 1, `${label} one column`, String(painted.cols));
         const expectedZoom = Math.min(1, (width - 32) / 288);
         check(Math.abs(painted.zoom - expectedZoom) < 1e-6, `${label} planned zoom`, String(painted.zoom));
         check(painted.bodyMin >= 11, `${label} body >= 11 CSS px`, String(painted.bodyMin));
         const matchesSize = (sizes, units) => sizes.length > 0 && sizes.every(px => Math.abs(px - units * expectedZoom) < 1e-4);
-        check(painted.cardSizes.length > 0 && painted.cardSizes.every(card => card.names.length === 1),
+        check(painted.cardSizes.length > 0 && painted.cardSizes.every(card => matchesSize(card.names, 14)),
           `${label} one name size per table including overflow`);
         // The two schema fixtures omit types. The ontology paints them.
         if (scene === "engram:engram-spec@1") {
           const typed = painted.cardSizes.filter(card => card.types.length > 0);
-          check(typed.length > 0 && typed.every(({ names, types }) => matchesSize(types, Math.min(12, names[0] / expectedZoom))),
-            `${label} secondary types capped at the table's name size`);
+          check(typed.length > 0 && typed.every(({ names, types }) => matchesSize(types, 14) && matchesSize(names, 14)),
+            `${label} 14-unit types and names`);
         }
-        check(matchesSize(painted.badgeSizes, 18), `${label} keys and nullability`, painted.badgeSizes.join(", "));
+        check(matchesSize(painted.badgeSizes, 14), `${label} keys and nullability`, painted.badgeSizes.join(", "));
         check(painted.textMin !== null && painted.textMin >= 11, `${label} text >= 11 CSS px`, String(painted.textMin));
         check(painted.ink.left >= -0.5, `${label} ink left in frame`, painted.ink.left.toFixed(2));
         check(painted.ink.right <= painted.frameWidth + 0.5, `${label} ink right in frame`, `${painted.ink.right.toFixed(2)} / ${painted.frameWidth}`);
         check(painted.scrollWidth <= painted.clientWidth + 1, `${label} no horizontal overflow`, `${painted.scrollWidth}/${painted.clientWidth}`);
         check(painted.bareEllipses === 0, `${label} zero bare ellipses`, String(painted.bareEllipses));
-        if (scene === "engram:engram-spec@1") {
-          check(painted.evidenceLines?.join("/") === "primary/Evidence/FactId",
-            `${label} wrapped field name in decisionDossier`, painted.evidenceLines?.join("/"));
-        }
+        check(painted.multiLineFields === 0, label + " one line per field");
+        if (scene === "engram:engram-spec@1")
+          check(painted.evidenceAccessible, label + " primaryEvidenceFactId in the accessible text");
         check(errors.length === 0, `${label} no page errors`, errors.slice(0, 2).join(" | "));
       }
     }
@@ -225,7 +232,7 @@ try {
         const expectedZoom = DESKTOP_EXPECTED_ZOOMS[scene];
         check(painted !== null && painted.layoutTarget === null, `${label} target is null`, String(painted?.layoutTarget));
         check(painted !== null && painted.cols > 1, `${label} multi-column grid`, String(painted?.cols));
-        check(painted !== null && Math.abs(painted.zoom - expectedZoom) < 1e-4, `${label} zoom unchanged`, `${painted?.zoom} (expected ${expectedZoom})`);
+        check(painted !== null && Math.abs(painted.zoom - expectedZoom) < 1e-4, `${label} planned grid zoom`, `${painted?.zoom} (expected ${expectedZoom})`);
         check(errors.length === 0, `${label} no page errors`, errors.slice(0, 2).join(" | "));
       }
     }

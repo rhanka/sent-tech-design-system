@@ -27,7 +27,7 @@ import { DEFAULT_LAYOUT_METRICS, resolveRowPack, type LayoutMetrics, type Layout
 export const LAYOUT_ENGINE_VERSION = "de2.gutter.2";
 
 export interface LayoutFingerprintInput {
-  readonly options: Pick<LayoutOptions, "collapsed" | "hints" | "metrics" | "presentation" | "rowPack" | "previousOrientation" | "viewId" | "flows" | "flowTokens" | "architectureLinks">;
+  readonly options: Pick<LayoutOptions, "collapsed" | "hints" | "metrics" | "presentation" | "rowPack" | "previousOrientation" | "viewId" | "flows" | "flowTokens" | "architectureLinks" | "erdCardSizing">;
   /** Measured sizes of a previous call on the same document and measurer, when a cache has them. */
   readonly measurements?: LayoutMeasurements;
   /** Resolved token numbers the host read (gaps, caps, target aspect, display scales, …), by token name. */
@@ -97,6 +97,7 @@ export function layoutFingerprintInputs(input: LayoutFingerprintInput): Readonly
   return {
     engine: LAYOUT_ENGINE_VERSION,
     ...(options.architectureLinks ? { architectureLinks: true } : {}),
+    ...(options.erdCardSizing ? { erdCardSizing: options.erdCardSizing } : {}),
     flows: options.flows,
     flowTokens: options.flowTokens,
     fold: [...(options.collapsed ?? [])].map(String).sort(byString),

@@ -98,7 +98,7 @@ describe('ERD measured layout and SVG', () => {
       const svg = erdCards.map(card => renderErdCardSvg(card)).join('');
       expect(svg.match(/data-erd-field=/g)).toHaveLength(visible);
       for (const card of erdCards) {
-        expect(card.height).toBeCloseTo(card.width * 9 / 16, 9);
+        expect(card.height).toBe(scene.nodes.find(node => node.erd === card)!.rect.height);
         expect(card.headerHeight + card.rows.length * ERD_GEOMETRY.rowHeight).toBeLessThanOrEqual(card.height);
       }
       expect(scene.edges.map(e => e.markers).join('').match(/data-erd-marker=/g)).toHaveLength(2 * source.relations.length);
@@ -120,7 +120,7 @@ describe('ERD measured layout and SVG', () => {
           // for one endpoint (§6.3) anchors at its planned slot instead, which
           // the route-end equality below pins either way.
           if ((po.side === 'east' || po.side === 'west') && end.occurrence === erdPortOccurrence(po.port, po.side)) {
-            const row = node.erd!.rows.find(r => r.field.id === po.port);
+            const row = node.erd!.rows.find(r => !r.overflow && r.field.id === po.port);
             const expectedY = row === undefined ? node.rect.y + node.rect.height / 2 : node.rect.y + row.y + row.height / 2;
             expect(point.y).toBeCloseTo(expectedY, 8);
           }
@@ -137,9 +137,6 @@ describe('ERD measured layout and SVG', () => {
       return;
     expect(validateView(folded.view, document, options)).toEqual([]);
     expect(buildScene({ document, views: { [folded.view.viewId]: folded.view } }, folded.view.viewId).items.filter(item => item.kind === 'port')).toHaveLength(0);
-    // Owner rule 11/12: a folded card keeps its 16:9 frame and drops to the
-    // header detail level; folding never stretches the frame to a header band.
-    expect(Object.values(folded.view.entityOccurrences).every(o => o.geometry.height === (o.geometry.width * 9) / 16)).toBe(true);
     const foldedScene = resolveScene(folded, { document, presentation, measureLines: options.measureLines });
     expect(foldedScene.nodes.every(node => node.erd?.detail === 'header' && node.erd.rows.length === 0)).toBe(true);
     expect(Object.values(folded.view.relationOccurrences)).toHaveLength(scenes[0]!.relations.length);
@@ -155,6 +152,8 @@ describe('ERD measured layout and SVG', () => {
       }
     }
     const unfolded = layoutFolded(document, folded.view, { ...options, presentation, collapsed: [] });
+    if (unfolded.status !== 'laid-out') throw new Error('missing unfolded plan');
+    expect(unfolded.view.entityOccurrences).toEqual(folded.view.entityOccurrences);
     expect(unfolded).toEqual(layoutMeasured(document, { ...options, presentation }, view));
     expect(renderErdTable(document).match(/data-erd-table-field=/g)).toHaveLength(Object.keys(document.ports).length);
   });
@@ -329,7 +328,7 @@ describe('ERD measured layout and SVG', () => {
     const table = svg.replace(/<g class="st-diagramCard-toggle".*?<\/g>/, '');
     const strokes = [...table.matchAll(/stroke-width="([^"]*)"/g)].map(match => match[1]!);
     expect(strokes).not.toHaveLength(0);
-    expect(new Set(strokes)).toEqual(new Set(['var(--st-component-diagramErd-strokeWidth, 1.5)']));
+    expect(new Set(strokes)).toEqual(new Set(['var(--st-component-diagramErd-strokeWidth, 1.5)', String(ERD_GEOMETRY.strokeWidth)]));
     expect(svg).not.toContain('<rect width="' + card.width + '" height="' + ERD_GEOMETRY.accentWidth + '"');
     // The one heavy edge is the left accent: token width, full height, no x offset.
     const accent = svg.match(/<rect data-erd-card-accent="[^>]*\/>/)![0];
@@ -379,7 +378,7 @@ describe('ERD measured layout and SVG', () => {
         expect(row.typeX - row.nameX).toBeGreaterThanOrEqual(16);
       }
     const svg = renderErdCardSvg(keyed);
-    const baseline = (row: (typeof keyed.rows)[number]) => row.y + Math.round(ERD_GEOMETRY.rowHeight * 0.7);
+    const baseline = (row: (typeof keyed.rows)[number]) => row.y + Math.round(ERD_GEOMETRY.rowHeight / 2 + ERD_GEOMETRY.fontSize * 0.35);
     for (const row of keyed.rows.filter(r => r.type.length > 0).slice(0, 3))
       expect(svg).toContain('<text x="' + row.typeX + '" y="' + baseline(row) + '" font-size="var(--st-component-diagramErd-fontSize, 18px)" data-erd-type="" text-anchor="end">' + row.type[0]);
     expect(svg).toContain('data-erd-key="PK"');

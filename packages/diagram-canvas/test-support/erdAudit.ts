@@ -254,7 +254,7 @@ export function auditErdScene(scene: EngramErdScene, viewportWidth: number): Erd
   }
 
   const midWord = [
-    ...erdNodes.flatMap(node => node.erd.rows.flatMap(row => [
+    ...erdNodes.flatMap(node => node.erd.rows.flatMap(row => row.overflow ? [] : [
       { owner: `${String(node.occurrence)}/${row.field.id}/name`, lines: row.name, text: row.field.name },
       { owner: `${String(node.occurrence)}/${row.field.id}/type`, lines: row.type, text: erdText(row.field.attributes, 'dataType') },
     ])),
@@ -288,11 +288,11 @@ export function auditErdScene(scene: EngramErdScene, viewportWidth: number): Erd
       outsideViewBox: markerBoxes.filter(box => !rectContains(viewBox, box)).length,
     },
     text: {
-      bodyWorld: ERD_GEOMETRY.fontSize,
+      bodyWorld: minFieldNameWorld,
       titleWorld: ERD_GEOMETRY.titleFontSize,
       labelWorld: DEFAULT_EDGE_LABEL_SIZE,
       minFieldNameWorld,
-      bodyCss: round(ERD_GEOMETRY.fontSize * displayScale),
+      bodyCss: round(minFieldNameWorld * displayScale),
       titleCss: round(ERD_GEOMETRY.titleFontSize * displayScale),
       labelCss: round(DEFAULT_EDGE_LABEL_SIZE * displayScale),
       minFieldNameCss: round(minFieldNameWorld * displayScale),

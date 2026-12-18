@@ -358,11 +358,11 @@ function facingCosts(rect: Rect, peer: Rect): Record<ErdSide, number> {
   return out;
 }
 
-function candidatesOf(context: Context, end: ErdRouteEnd, peer: Rect, perSide: number): Candidate[] {
+function candidatesOf(context: Context, end: ErdRouteEnd, peer: Rect, perSide: number, sides: readonly ErdSide[] = SIDES): Candidate[] {
   const rect = context.problem.cards.get(end.entity)!;
   const costs = facingCosts(rect, peer);
   const out: Candidate[] = [];
-  for (const side of SIDES) {
+  for (const side of sides) {
     const vertical = side === 'north' || side === 'south';
     const target = vertical ? peer.x + peer.width / 2 - rect.x : peer.y + peer.height / 2 - rect.y;
     const wanted = end.rowY !== undefined && !vertical ? end.rowY - rect.y : target;
@@ -440,7 +440,12 @@ function pillOn(context: Context, request: ErdRouteRequest, y: number, from: num
   return rect;
 }
 
-const classOf = (bends: number): ErdRouteClass => (bends === 0 ? 'straight' : bends <= 2 ? 'corridor' : 'detour');
+function classOf(points: readonly ErdPoint[], a: Rect, b: Rect): ErdRouteClass {
+  const left = Math.min(a.x, b.x), right = Math.max(a.x + a.width, b.x + b.width);
+  const top = Math.min(a.y, b.y), bottom = Math.max(a.y + a.height, b.y + b.height);
+  if (points.length > 4 || points.some(p => p.x < left || p.x > right || p.y < top || p.y > bottom)) return 'detour';
+  return points.length === 2 ? 'straight' : 'corridor';
+}
 
 const polyline = (from: Candidate, nodes: readonly ErdPoint[], to: Candidate): ErdPoint[] => {
   const raw = [from.point, ...nodes, to.point];
@@ -470,7 +475,7 @@ function commit(context: Context, request: ErdRouteRequest, from: Candidate, to:
   const bends = Math.max(0, points.length - 2);
   const route: ErdRoute = {
     relation: request.relation, points, from: toEnd(from), to: toEnd(to),
-    ...(pill === undefined ? {} : { pill }), bends, crossings, routeClass: classOf(bends)
+    ...(pill === undefined ? {} : { pill }), bends, crossings, routeClass: classOf(points, context.problem.cards.get(from.entity)!, context.problem.cards.get(to.entity)!)
   };
   const segments = toSegments(points);
   const obstacles = reservedOf(route);
@@ -588,8 +593,6 @@ function tryStraight(context: Context, request: ErdRouteRequest): ErdRoute | und
           erdMarkerEnvelope(pa, sa), erdMarkerEnvelope(pb, sb));
         if (pill === undefined) continue;
       }
-      const middle = (vertical ? (a.x + b.x) / 2 : (a.y + b.y) / 2);
-      void middle;
       const cost = crossings * ERD_ROUTE_GEOMETRY.crossingCost
         + (wantedA === undefined ? 0 : Math.abs(ca - wantedA)) + (wantedB === undefined ? 0 : Math.abs(cb - wantedB))
         + (wantedA === undefined && wantedB === undefined ? Math.abs(ca - sideLength(a, sa) / 2) * 0.01 : 0);
@@ -1078,6 +1081,30 @@ function tryCorridor(context: Context, request: ErdRouteRequest): ErdRoute | und
       + Math.max(0, points.length - 2) * ERD_ROUTE_GEOMETRY.bendCost + fromC.cost + toC.cost;
     if (best === undefined || cost < best.cost - EPS) best = { cost, from: fromC, to: toC, points, pill, crossings };
   };
+  // Three central slots span only 48 units. For overlapping columns,
+  // search the facing edges independently of the small general candidate
+  // set. Only jogs long enough to carry the pill can be legal.
+  if (request.pill && a.x < b.x + b.width && b.x < a.x + a.width
+    && (a.y + a.height + 2 * stub <= b.y || b.y + b.height + 2 * stub <= a.y)) {
+    const side = a.y < b.y ? 'south' : 'north';
+    const facing = candidatesOf(context, request.from, b, Infinity, [side]);
+    const opposite = candidatesOf(context, request.to, a, Infinity, [OPPOSITE[side]]);
+    const needed = request.pill.width + 2 * ERD_ROUTE_GEOMETRY.pillEndMargin;
+    const low = Math.min(a.y + a.height, b.y + b.height) + stub;
+    const high = Math.max(a.y, b.y) - stub;
+    const tracks = [...new Set([low, ...problem.trackY.filter(y => y > low && y < high), high])];
+    for (const from of facing) {
+      if (problem.budget.remaining < 0) break;
+      for (const to of opposite) {
+        if (--problem.budget.remaining < 0) break;
+        if (Math.abs(from.point.x - to.point.x) < needed - EPS) continue;
+        for (const y of tracks) {
+          if (problem.budget.remaining < 0) break;
+          consider(from, to, [{ x: from.point.x, y }, { x: to.point.x, y }], [{ y, a: from.point.x, b: to.point.x }]);
+        }
+      }
+    }
+  }
   for (const fromC of sources) {
     if (problem.budget.remaining < 0) break;
     for (const toC of targets) {

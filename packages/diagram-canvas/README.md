@@ -27,6 +27,15 @@ An ArchiMate frame folds into a card. An ERD entity folds to its header
 and field count, including repeated references on phone layouts. SVG
 exports draw the same inert plus or minus without an interactive role.
 
+Set `erdCardSizing` on the layout or `renderSceneSvg` input to choose ERD heights.
+The default `"content"` aligns card tops and keeps enough side slots for each
+entity's relationships. `"band"` matches each card to its tallest neighbour in
+the same grid row. `"uniform"` gives every card a 16∶9 frame. Each grid uses a
+single width. A card shows up to 17 rows. When space runs out, the last row
+counts hidden fields. The preview prioritizes keys, referenced fields, required
+fields and typed fields. Repeated phone cards show a key preview. The full
+field names and types remain in the SVG title and the accessible table.
+
 Set `linkBridges` on the input to `renderSceneSvg` or the live
 `DiagramSceneFigure` in Svelte or Vue. It applies to R7 architecture links
 and ArchiMate 2 relations. The default `"off"` preserves the plain paths.

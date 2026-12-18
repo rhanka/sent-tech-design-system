@@ -19,7 +19,7 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   const rowPackRefusals = validateRowPack(resolveRowPack(options.rowPack));
   if (rowPackRefusals.length)
     return refusedLayout(rowPackRefusals);
-  const planned = planErdGeometry(document, { targetWidth: options.targetWidth, ...(options.measureLines === undefined ? {} : { measureLines: options.measureLines }) });
+  const planned = planErdGeometry(document, { targetWidth: options.targetWidth, erdCardSizing: options.erdCardSizing ?? 'content', ...(options.measureLines === undefined ? {} : { measureLines: options.measureLines }) });
   if (planned.status === 'infeasible')
     return refusedLayout([...planned.refusals]);
   const plan = planned.plan, cardWidth = plan.skeleton.cardWidth;
@@ -40,7 +40,6 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
       carriedPrimary.set(occurrence.entity, occurrence.id);
   const ids = new Map(entities.map(e => [e.id, carriedPrimary.get(e.id) ?? erdEntityOccurrence(e.id)]));
   const isPhone = plan.mode === 'phone';
-  const measured = new Map(entities.map(e => [e.id, measureErdCard(document, e.id, collapsed.has(ids.get(e.id)!), options.measureLines, cardWidth, { grow: isPhone, scale: plan.scale })]));
   const entityOccurrences: Record<string, EntityOccurrence> = {}, portOccurrences: Record<string, PortOccurrence> = {}, relationOccurrences: Record<string, RelationOccurrence> = {}, groups: Record<string, VisualGroup> = {};
   // One occurrence per planned card, never per entity: the phone stack repeats
   // the remote entity of a strip as a reference card (§9.4), so an entity can own
@@ -53,12 +52,14 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
     const occurrence = primary ? ids.get(entity)! : referenceOccurrence(entity, card.card);
     if (primary && !primaryCard.has(entity)) primaryCard.set(entity, card.card);
     cardOccurrence[card.card] = occurrence;
-    const measuredCard = measured.get(entity)!;
+    const measuredCard = measureErdCard(document, entity, collapsed.has(ids.get(entity)!), options.measureLines, cardWidth, {
+      phone: isPhone, reference: !primary, limited: plan.skeleton.limited, sizing: options.erdCardSizing ?? 'content', frameHeight: card.frame.height
+    });
     entityOccurrences[occurrence] = { id: occurrence, entity, geometry: { x: card.frame.x, y: card.frame.y, width: card.frame.width, height: card.frame.height } };
     if (primary) groups['fold.' + occurrence.slice(11)] = { id: 'fold.' + occurrence.slice(11), occurrence, collapsed: collapsed.has(occurrence) };
     for (const field of erdFields(document, entity))
       for (const side of ['west', 'east'] as const) {
-        const row = measuredCard.rows.find(r => r.field.id === field.id);
+        const row = measuredCard.rows.find(r => !r.overflow && r.field.id === field.id);
         const idp = primary ? erdPortOccurrence(field.id, side) : occurrenceRef('p.' + side + '.' + field.id.slice(5) + '.ref.' + card.card);
         portOccurrences[idp] = { id: idp, port: field.id, ownerOccurrence: occurrence, side, order: row ? measuredCard.rows.indexOf(row) : 0, anchor: row ? (row.y + row.height / 2) / measuredCard.height : 0.5 };
       }
@@ -136,7 +137,6 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   // same value, and `pans` then only reports a width budget the plan already
   // guaranteed. The phone panel stack of §9 (below 600) commits a one-column
   // plan at that same pinned scale, so it neither scrolls sideways nor unzooms
-  // its text under the 8 px pill floor; `grid-relaxed` is a grid the plan itself
-  // reports as below that floor, never a plain one.
-  return { status: 'laid-out', view, fit: { direction: 'top-to-bottom', width: plan.world.width, height: plan.world.height, zoom: plan.scale, pans: plan.world.width * plan.scale > options.targetWidth + 1e-6, phone: options.targetWidth <= PHONE_MAX_WIDTH, erdScale: plan.scale, ...(isPhone ? { erdPhone: true as const } : {}) }, warnings, orientations: { root: 'rows' }, labelBoxes, erdLabels };
+  // its text under the 8 px pill floor.
+  return { status: 'laid-out', view, fit: { direction: 'top-to-bottom', width: plan.world.width, height: plan.world.height, zoom: plan.scale, pans: plan.world.width * plan.scale > options.targetWidth + 1e-6, phone: options.targetWidth <= PHONE_MAX_WIDTH, erdScale: plan.scale, erdLimited: plan.skeleton.limited, erdCardSizing: options.erdCardSizing ?? 'content', ...(isPhone ? { erdPhone: true as const } : {}) }, warnings, orientations: { root: 'rows' }, labelBoxes, erdLabels };
 }

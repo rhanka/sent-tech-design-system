@@ -152,6 +152,7 @@ async function measure() {
     const occurrence = group.getAttribute("data-scene-occurrence")!;
     const node = pass.scene.nodes.find(candidate => String(candidate.occurrence) === occurrence);
     const surface = card.querySelector("[data-erd-card-surface]");
+    const outline = card.querySelector("[data-erd-card-outline]");
     const firstText = card.querySelector("text");
     return {
       occurrence,
@@ -165,7 +166,7 @@ async function measure() {
       client: rectOf(group.getBoundingClientRect()),
       percentageSized: card.querySelector("svg") !== null,
       surfaceFill: surface === null ? null : getComputedStyle(surface).fill,
-      surfaceStroke: surface === null ? null : getComputedStyle(surface).stroke,
+      surfaceStroke: outline === null ? null : getComputedStyle(outline).stroke,
       textFill: firstText === null ? null : getComputedStyle(firstText).fill,
       texts: [...card.querySelectorAll("text")].map(text => ({
         content: text.textContent ?? "",
@@ -226,10 +227,17 @@ async function measure() {
   const cardSurfaces = cards.flatMap(card => {
     if (card.layout === null) return [];
     const surface = card.layout;
-    const centre = toRaster(surface.x + surface.width / 2, surface.y + surface.height * 0.3);
+    // Sample the text-free right padding of the first row. Its centre can contain ink.
+    const centre = toRaster(surface.x + surface.width - 6, surface.y + 48);
     const at = standalone.context.getImageData(Math.round(centre.x), Math.round(centre.y), 1, 1).data;
+    const rightEdge = [];
+    for (let y = 18; y < surface.height - 2; y = y === 18 ? 48 : y + 24) {
+      const pixel = toRaster(surface.x + surface.width - 0.75, surface.y + y);
+      rightEdge.push([...standalone.context.getImageData(Math.floor(pixel.x), Math.floor(pixel.y), 1, 1).data]);
+    }
     return [{
       occurrence: card.occurrence,
+      rightEdge,
       centre: { r: at[0]!, g: at[1]!, b: at[2]!, a: at[3]! },
       titleBand: inkIn({ x: surface.x + 2, y: surface.y + 16, width: surface.width - 4, height: 22 }),
     }];
@@ -248,7 +256,7 @@ async function measure() {
   const midWord = erdNodes.flatMap(node => {
     const entries = [
       { owner: `${String(node.occurrence)}/title`, lines: node.erd!.titleLines, text: node.erd!.title },
-      ...node.erd!.rows.flatMap(row => [
+      ...node.erd!.rows.flatMap(row => row.overflow ? [] : [
         { owner: `${String(node.occurrence)}/${row.field.id}/name`, lines: row.name, text: row.field.name },
         { owner: `${String(node.occurrence)}/${row.field.id}/type`, lines: row.type, text: erdText(row.field.attributes, "dataType") },
       ]),

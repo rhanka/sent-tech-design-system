@@ -265,6 +265,8 @@ export interface LayoutOptions {
    * reading column). Off, the historical process geometry is unchanged.
    */
   readonly processRowWrap?: boolean;
+  /** ERD frame height policy. Defaults to content with a floor for side ports. */
+  readonly erdCardSizing?: import('../presentation/erd.js').ErdCardSizing;
   /** Effective host readability floor for automatic portrait packing. */
   readonly minReadableScale?: number;
   /** The view reference of the produced view. Defaults to `view:layout`. */
@@ -332,6 +334,8 @@ export interface LayoutFit {
   readonly erdScale?: number;
   /** True when the ERD render plan chose the §9 one-column phone panel stack and portrait frame (target < 632 px). */
   readonly erdPhone?: true;
+  readonly erdLimited?: boolean;
+  readonly erdCardSizing?: LayoutOptions['erdCardSizing'];
 }
 
 /** A rule the engine could not fully satisfy on this input, reported instead of dropped. */

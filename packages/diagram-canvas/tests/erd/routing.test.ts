@@ -41,6 +41,24 @@ describe('ERD routing acceptance (L4, DESIGN-r2 §11.2 wide)', () => {
     expect(result.audit.routing.pills).toBe(20);
   });
 
+  it.each([992, 1440])('keeps Address–Party on facing slots within twice Manhattan distance at %i', width => {
+    const result = plan(core, width);
+    const address = Object.values(core.entities).find(e => erdText(e.attributes, 'name') === 'Address')!.id;
+    const route = result.routes.find(r => r.to.entity === address || r.from.entity === address)!;
+    expect(route.from.side).toBe('north');
+    expect(route.to.side).toBe('south');
+    expect(route.routeClass).toBe('corridor');
+    expect(route.bends).toBe(2);
+    const distance = (a: typeof route.from.point, b: typeof route.to.point) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    const length = segmentsOf(route.points).reduce((sum, segment) => sum + distance(segment.a, segment.b), 0);
+    expect(length).toBeLessThanOrEqual(2 * distance(route.from.point, route.to.point));
+    const pill = route.pill!.box;
+    expect(Math.abs(route.to.point.x - route.from.point.x)).toBeGreaterThanOrEqual(pill.width + 16);
+    expect(pill.y).toBeGreaterThan(route.to.point.y);
+    expect(pill.y + pill.height).toBeLessThan(route.from.point.y);
+    expect(result.audit.routing.crossings).toBe(0);
+  });
+
   it('core@992: four cards, three relations, six markers, zero crossings', () => {
     const result = plan(core, 992);
     expect(result.cards).toHaveLength(4);
@@ -59,6 +77,10 @@ describe('ERD routing acceptance (L4, DESIGN-r2 §11.2 wide)', () => {
       const byId = new Map<string, (typeof result.cards)[number]['frame']>(result.cards.map(card => [card.entity, card.frame]));
       const all: { relation: string; a: { x: number; y: number }; b: { x: number; y: number }; horizontal: boolean }[] = [];
       for (const route of result.routes) {
+        const a = byId.get(route.from.entity)!, b = byId.get(route.to.entity)!;
+        if (route.points.some(p => p.x < Math.min(a.x, b.x) || p.x > Math.max(a.x + a.width, b.x + b.width)
+          || p.y < Math.min(a.y, b.y) || p.y > Math.max(a.y + a.height, b.y + b.height)))
+          expect(route.routeClass).toBe('detour');
         // Straight outward stub of at least 24 at both ends (§6.4).
         const first = route.points[1]!, origin = route.points[0]!;
         const last = route.points[route.points.length - 1]!, beforeLast = route.points[route.points.length - 2]!;
@@ -225,6 +247,9 @@ describe('ERD routing acceptance (L4, DESIGN-r2 §11.2 wide)', () => {
     const started = performance.now();
     const result = plan(archi, 1440);
     const elapsed = performance.now() - started;
+    expect(result.scale).toBeGreaterThanOrEqual(ERD_PLAN_GEOMETRY.minScale);
+    expect(result.css.height).toBeLessThanOrEqual(ERD_PLAN_GEOMETRY.heightBudget);
+    expect(result.audit.rowsOutsideFrame).toBe(0);
     expect(result.audit.routing.relations).toBe(relations);
     expect(result.audit.routing.routed).toBe(relations);
     expect(result.audit.routing.pills).toBe(relations);
