@@ -12,7 +12,7 @@
     <div class="docs-hero-title">
       <h1>Hero</h1>
       <Badge tone="success">{t(locale.value, "statusStable")}</Badge>
-      <Badge tone="info">{fr("Svelte uniquement", "Svelte only")}</Badge>
+      <Badge tone="info">Svelte + Preact</Badge>
     </div>
     <p>
       {fr(
@@ -22,8 +22,8 @@
     </p>
     <p>
       {fr(
-        "Les ports React, Vue et Angular sont des écarts de parité inscrits (packages/component-index/parity-baseline.json).",
-        "React, Vue and Angular ports are recorded parity gaps (packages/component-index/parity-baseline.json)."
+        "Dans Preact 0.2.0, passez leading et actions comme propriétés JSX et placez le contenu entre les balises Hero. Les ports React, Vue et Angular sont des écarts de parité inscrits (packages/component-index/parity-baseline.json).",
+        "In Preact 0.2.0, pass leading and actions as JSX props and place content between the Hero tags. React, Vue and Angular ports are recorded parity gaps (packages/component-index/parity-baseline.json)."
       )}
     </p>
   </section>
@@ -72,7 +72,7 @@
         <tr><td><code>scrollCue</code></td><td><code>boolean</code></td><td><code>false</code></td></tr>
         <tr><td><code>scrollCueHref</code></td><td><code>string</code></td><td>—</td></tr>
         <tr><td><code>scrollCueLabel</code></td><td><code>string</code></td><td><code>"Faire défiler"</code></td></tr>
-        <tr><td><code>leading</code> / <code>actions</code> / <code>children</code></td><td><code>Snippet</code></td><td>—</td></tr>
+        <tr><td><code>leading</code> / <code>actions</code> / <code>children</code></td><td><code>Snippet</code> (Svelte) / <code>ComponentChildren</code> (Preact)</td><td>—</td></tr>
         <tr><td><code>as</code></td><td><code>string</code></td><td><code>"section"</code></td></tr>
       </tbody>
     </table>
