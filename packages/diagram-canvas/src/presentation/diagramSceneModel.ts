@@ -1462,6 +1462,20 @@ export function resolveSceneAtZoom(
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
+      // On automatic generic@2 grids a crowded label can use a new lane. Keep
+      // the other pills and their routes fixed while trying that detour.
+      if (architecture && input.document.profileRefs[0] === "generic@2" && !result.composition && !parallelChannel) {
+        const seated = linkLabels.labels;
+        const pending = seated.filter(label => label.leader && !label.bundle);
+        if (pending.length) {
+          const ids = new Set(pending.map(label => label.occurrence));
+          const obstacles = [...shapes, ...seated.filter(label => !ids.has(label.occurrence)).map(label => label.box)];
+          const retry = placeSceneLinkLabels(pending, connectors.map(({ fixed: _fixed, ...link }) =>
+            ids.has(link.occurrence) ? link : { ...link, fixed: true as const }), obstacles, margin, 0, placementOptions);
+          const placed = new Map(retry.labels.map(label => [label.occurrence, label]));
+          linkLabels = { labels: seated.map(label => placed.get(label.occurrence) ?? label), rerouted: retry.rerouted };
+        }
+      }
       if (memo.size >= 8) memo.delete(memo.keys().next().value!);
       memo.set(key, linkLabels);
     }

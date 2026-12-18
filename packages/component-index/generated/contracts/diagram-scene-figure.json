@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:b1c69ba7937691e2ff72c1954c2c2e04d5c9a89e8600f52da76e13db90331e09",
+  "digest": "sha256:408bbc8c252bfa5e7da50a2edbf05833ae75c3060cd344425ced5ad78349ff7f",
   "entryDigest": "sha256:45b32ea072ba113dbbe20408b144c8f42afadc945e9443dc74cee9cde4a43d8c",
   "format": "component-contract/v1",
   "frameworks": {
@@ -928,8 +928,8 @@
               },
               "severity": {
                 "enum": [
-                  "error",
-                  "warning"
+                  "warning",
+                  "error"
                 ]
               }
             },
@@ -1418,8 +1418,8 @@
               "align": {
                 "description": "Optional alignment (`diagram-presentation@2`, DE-1).",
                 "enum": [
-                  "left",
-                  "center"
+                  "center",
+                  "left"
                 ]
               },
               "categoryRef": {
@@ -1427,8 +1427,8 @@
               },
               "form": {
                 "enum": [
-                  "legend",
                   "card",
+                  "legend",
                   "container",
                   "legend-key"
                 ]
@@ -1881,10 +1881,10 @@
               "legend": {
                 "description": "\"host\" uses the scene option and its default.",
                 "enum": [
+                  "none",
                   "right",
                   "bottom",
                   "free-cell",
-                  "none",
                   "host"
                 ]
               },
@@ -2472,9 +2472,9 @@
               },
               "slot": {
                 "enum": [
+                  "title",
                   "subtitle",
                   "kicker",
-                  "title",
                   "body",
                   "detail",
                   "footer",
@@ -2852,12 +2852,12 @@
               },
               "refKind": {
                 "enum": [
+                  "resource",
                   "occurrence",
                   "document",
                   "entity",
                   "relation",
                   "port",
-                  "resource",
                   "view"
                 ]
               },
@@ -3199,6 +3199,8 @@
               "arrowhead": {
                 "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
+                  "open",
+                  "diamond",
                   "none",
                   "arrow",
                   "arrow-open",
@@ -3208,9 +3210,7 @@
                   "diamond-filled",
                   "diamond-hollow",
                   "dot-filled",
-                  "open",
-                  "hollow",
-                  "diamond"
+                  "hollow"
                 ]
               },
               "emphasis": {
@@ -3930,9 +3930,9 @@
               },
               "role": {
                 "enum": [
+                  "title",
                   "subtitle",
                   "kicker",
-                  "title",
                   "body",
                   "detail",
                   "footer",
@@ -4555,12 +4555,12 @@
                         },
                         "refKind": {
                           "enum": [
+                            "resource",
                             "occurrence",
                             "document",
                             "entity",
                             "relation",
                             "port",
-                            "resource",
                             "view"
                           ]
                         },
@@ -5067,11 +5067,11 @@
           "legend": {
             "description": "Automatic link-style legend anchor (`\"right\"` default; `\"none\"` suppresses).",
             "enum": [
+              "auto",
+              "none",
               "right",
               "bottom",
-              "free-cell",
-              "none",
-              "auto"
+              "free-cell"
             ]
           },
           "legendLabels": {
@@ -5536,7 +5536,7 @@
         {
           "name": "presentation.entities",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"legend\",\"card\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"bandLayer\":{\"enum\":[\"application\",\"motivation\",\"strategy\",\"business\"]},\"columnCount\":{\"type\":\"number\"},\"concept\":{\"type\":\"string\"},\"foldSide\":{\"enum\":[\"left\",\"right\"]},\"groupingEdge\":{\"enum\":[\"left\",\"right\"]},\"joinNext\":{\"type\":\"boolean\"},\"layerLegend\":{\"type\":\"boolean\"},\"stageShape\":{\"const\":\"chevron\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
+          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"card\",\"legend\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"bandLayer\":{\"enum\":[\"application\",\"motivation\",\"strategy\",\"business\"]},\"columnCount\":{\"type\":\"number\"},\"concept\":{\"type\":\"string\"},\"foldSide\":{\"enum\":[\"left\",\"right\"]},\"groupingEdge\":{\"enum\":[\"left\",\"right\"]},\"joinNext\":{\"type\":\"boolean\"},\"layerLegend\":{\"type\":\"boolean\"},\"stageShape\":{\"const\":\"chevron\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
           "sourceType": "Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | \"right\" | undefined; ... 4 more ...; readonly concept?: string | undefined; } & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaptio..."
         },
         {
@@ -6191,8 +6191,8 @@
                   "orientations": {
                     "additionalProperties": {
                       "enum": [
-                        "rows",
-                        "columns"
+                        "columns",
+                        "rows"
                       ]
                     },
                     "description": "Orientation chosen per packed level (§4.1, §6.1). Present on measured\nviews only; the host feeds it back as `previousOrientation`.",
@@ -6540,8 +6540,8 @@
                   "orientations": {
                     "additionalProperties": {
                       "enum": [
-                        "rows",
-                        "columns"
+                        "columns",
+                        "rows"
                       ]
                     },
                     "description": "Orientation chosen per packed level (§4.1, §6.1). Present on measured\nviews only; the host feeds it back as `previousOrientation`.",
@@ -7108,8 +7108,8 @@
               },
               "severity": {
                 "enum": [
-                  "error",
-                  "warning"
+                  "warning",
+                  "error"
                 ]
               }
             },
@@ -7598,8 +7598,8 @@
               "align": {
                 "description": "Optional alignment (`diagram-presentation@2`, DE-1).",
                 "enum": [
-                  "left",
-                  "center"
+                  "center",
+                  "left"
                 ]
               },
               "categoryRef": {
@@ -8061,10 +8061,10 @@
               "legend": {
                 "description": "\"host\" uses the scene option and its default.",
                 "enum": [
+                  "none",
                   "right",
                   "bottom",
                   "free-cell",
-                  "none",
                   "host"
                 ]
               },
@@ -8250,8 +8250,8 @@
               "direction": {
                 "description": "How the group packs its items on a measured view (DC-2a §3.7): `rows` =\nhorizontal shelves filled left to right and wrapping downward, `columns` =\nvertical shelves filled top to bottom and wrapping rightward. Before\nDC-2a `rows` was one vertical stack and `columns` one horizontal row.",
                 "enum": [
-                  "rows",
-                  "columns"
+                  "columns",
+                  "rows"
                 ]
               },
               "gapAfter": {
@@ -8652,11 +8652,11 @@
               },
               "slot": {
                 "enum": [
+                  "title",
+                  "footer",
                   "subtitle",
                   "kicker",
-                  "title",
                   "body",
-                  "footer",
                   "detail",
                   "legend-label",
                   "edge-label",
@@ -9379,6 +9379,8 @@
               "arrowhead": {
                 "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
+                  "open",
+                  "diamond",
                   "none",
                   "arrow",
                   "arrow-open",
@@ -9388,9 +9390,7 @@
                   "diamond-filled",
                   "diamond-hollow",
                   "dot-filled",
-                  "open",
-                  "hollow",
-                  "diamond"
+                  "hollow"
                 ]
               },
               "emphasis": {
@@ -10123,11 +10123,11 @@
               },
               "role": {
                 "enum": [
+                  "title",
+                  "footer",
                   "subtitle",
                   "kicker",
-                  "title",
                   "body",
-                  "footer",
                   "detail",
                   "legend-label",
                   "edge-label",
@@ -11260,11 +11260,11 @@
           "legend": {
             "description": "Automatic link-style legend anchor (`\"right\"` default; `\"none\"` suppresses; single-style scenes never emit one).",
             "enum": [
+              "auto",
+              "none",
               "right",
               "bottom",
-              "free-cell",
-              "none",
-              "auto"
+              "free-cell"
             ]
           },
           "legendLabels": {
@@ -11350,9 +11350,9 @@
                     },
                     "labelPlacement": {
                       "enum": [
+                        "offset",
                         "on-link",
-                        "beside",
-                        "offset"
+                        "beside"
                       ]
                     },
                     "startArrowhead": {
@@ -11699,7 +11699,7 @@
         {
           "name": "args.orientations",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"enum\":[\"rows\",\"columns\"]}",
+          "replacement": "{\"enum\":[\"columns\",\"rows\"]}",
           "sourceType": "Readonly<Record<string, LevelOrientation>>"
         },
         {
@@ -11789,8 +11789,8 @@
         {
           "name": "presentation.relations",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"type\":\"object\",\"properties\":{\"arrowhead\":{\"enum\":[\"none\",\"arrow\",\"arrow-open\",\"arrow-open-sm\",\"arrow-half-open\",\"triangle-hollow\",\"diamond-filled\",\"diamond-hollow\",\"dot-filled\"]},\"emphasis\":{\"enum\":[\"default\",\"emphasis\"]},\"startArrowhead\":{\"enum\":[\"none\",\"arrow\",\"arrow-open\",\"arrow-open-sm\",\"arrow-half-open\",\"triangle-hollow\",\"diamond-filled\",\"diamond-hollow\",\"dot-filled\"]},\"strokeStyle\":{\"enum\":[\"solid\",\"dashed\",\"dotted\"]},\"label\":{\"type\":\"string\"},\"labelPlacement\":{\"enum\":[\"on-link\",\"beside\",\"offset\"]}},\"additionalProperties\":false}",
-          "sourceType": "Readonly<Record<string, RelationPresentation & { readonly label?: string | undefined; readonly labelPlacement?: \"on-link\" | \"beside\" | \"offset\" | undefined; }>>"
+          "replacement": "{\"type\":\"object\",\"properties\":{\"arrowhead\":{\"enum\":[\"none\",\"arrow\",\"arrow-open\",\"arrow-open-sm\",\"arrow-half-open\",\"triangle-hollow\",\"diamond-filled\",\"diamond-hollow\",\"dot-filled\"]},\"emphasis\":{\"enum\":[\"default\",\"emphasis\"]},\"startArrowhead\":{\"enum\":[\"none\",\"arrow\",\"arrow-open\",\"arrow-open-sm\",\"arrow-half-open\",\"triangle-hollow\",\"diamond-filled\",\"diamond-hollow\",\"dot-filled\"]},\"strokeStyle\":{\"enum\":[\"solid\",\"dashed\",\"dotted\"]},\"label\":{\"type\":\"string\"},\"labelPlacement\":{\"enum\":[\"offset\",\"on-link\",\"beside\"]}},\"additionalProperties\":false}",
+          "sourceType": "Readonly<Record<string, RelationPresentation & { readonly label?: string | undefined; readonly labelPlacement?: \"offset\" | \"on-link\" | \"beside\" | undefined; }>>"
         },
         {
           "name": "result.arrowBoxes",
@@ -11831,7 +11831,7 @@
         {
           "name": "result.orientations",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"enum\":[\"rows\",\"columns\"]}",
+          "replacement": "{\"enum\":[\"columns\",\"rows\"]}",
           "sourceType": "Readonly<Record<string, LevelOrientation>>"
         },
         {
