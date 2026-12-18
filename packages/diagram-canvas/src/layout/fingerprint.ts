@@ -77,7 +77,7 @@ const groupOf = (group: LayoutGroup): unknown => ({
 export function layoutFingerprintInputs(input: LayoutFingerprintInput): Readonly<Record<string, unknown>> {
   const { options } = input;
   const authoredGeometry = supportsAuthoredGeometry ? options.authoredGeometry : undefined;
-  const r7Routing = !!authoredGeometry || (input.r7Routing ?? isR7ConnectorPresentation(options.presentation));
+  const r7Routing = input.r7Routing ?? (!!authoredGeometry || isR7ConnectorPresentation(options.presentation));
   const metrics: LayoutMetrics = { ...DEFAULT_LAYOUT_METRICS, ...options.metrics };
   const hints: LayoutHints = options.hints ?? {};
   const zoneRule = r7Routing || hints.composition !== undefined;

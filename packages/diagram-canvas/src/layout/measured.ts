@@ -962,7 +962,8 @@ function layoutMeasuredPass(
   // A fixed composition grid has its own route corridors and aspect plan.
   // Recompute faces only for automatic layouts and phone restacks.
   const chooseFaces = options.architectureLinks && (!options.hints?.composition || narrowCards);
-  const r7Routing = retained !== undefined || options.architectureLinks === true || isR7ConnectorPresentation(presentation, sourceView, document);
+  // Retaining an ArchiMate drawing must preserve its native connector clearances.
+  const r7Routing = (retained !== undefined && document.profileRefs[0] === "generic@2") || options.architectureLinks === true || isR7ConnectorPresentation(presentation, sourceView, document);
   const routeSpacing = r7Routing ? (options.metrics?.routeSpacing ?? DEFAULT_ROUTE_SPACING) : 0;
   const borderClearance = r7Routing
     ? (options.metrics?.routeBorderClearance ?? DEFAULT_ROUTE_BORDER_CLEARANCE)
