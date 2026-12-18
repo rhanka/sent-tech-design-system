@@ -1394,6 +1394,9 @@ export function resolveSceneAtZoom(
   if (placeLinkLabels && labels.length > 0) {
     // The shared parallel-channel solver can spread more than two lanes.
     const parallelChannel = architecture && edges.length > 2 && nodes.length === 2;
+    // In a zone-only overview, detours through frame interiors cannot cut
+    // through a child card. Compositions retain their prescribed corridors.
+    const zoneOverview = architecture && !result.composition && nodes.every(node => node.kind === "zone");
     const connectors = edges.map(edge => {
       const endpoints = view.relationOccurrences[edge.occurrence]!.endpoints.map(({ occurrence }) =>
         view.portOccurrences[occurrence]?.ownerOccurrence ?? occurrence);
@@ -1409,7 +1412,7 @@ export function resolveSceneAtZoom(
         points: edge.points,
         strokeWidth: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) : 1.5,
         cornerRadius: edge.r7 ? cornerRadius : 0,
-        ...(edge.r7 && (!architecture || parallelChannel) ? {} : { fixed: true as const }),
+        ...(edge.r7 && (!architecture || parallelChannel || zoneOverview) ? {} : { fixed: true as const }),
         ...(edge.head === undefined ? {} : { head: edge.head, headInput: headInputs.get(edge.occurrence)! }),
         ...(zone === undefined || routeBounds === undefined || !rectContainsRect(zone.rect, routeBounds)
           ? {} : { within: zone.rect }),
@@ -1445,6 +1448,18 @@ export function resolveSceneAtZoom(
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
+      // An automatic architecture can route through a callout when the
+      // original shaft is too short. Keep all seated pills as obstacles.
+      if (zoneOverview && linkLabels.labels.some(label => label.leader)) {
+        const pending = linkLabels.labels.filter(label => label.leader);
+        const occupied = linkLabels.labels.filter(label => !label.leader).map(label => label.box);
+        const trial = placeSceneLinkLabels(pending, connectors,
+          [...shapes, ...occupied], margin, 0, placementOptions);
+        if (trial.labels.length === pending.length) linkLabels = {
+          labels: linkLabels.labels.map(label => trial.labels.find(next => next.occurrence === label.occurrence) ?? label),
+          rerouted: trial.rerouted,
+        };
+      }
       if (memo.size >= 8) memo.delete(memo.keys().next().value!);
       memo.set(key, linkLabels);
     }

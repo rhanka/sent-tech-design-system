@@ -44,6 +44,7 @@ const dossierConfig = {
 function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = {}) {
   return build({
     ...dossierConfig,
+    define: lazyPainters ? { __ST_FOCUS_AUTO_LAYOUT_ONLY__: "true" } : {},
     plugins: [
       ...(lazyPainters
         ? [
@@ -65,7 +66,7 @@ function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = 
           // The standalone reader only accepts automatic layout. Keep the
           // regular dossier mount and other canvas consumers fully featured.
           if (lazyPainters && normalizePath(id) === authoredSupportFile) {
-            return "export const supportsAuthoredGeometry = false; export const authoredLayout = undefined;\n";
+            return 'export { supportsAuthoredGeometry } from "../presentation/diagramCardModel.js"; export const authoredLayout = undefined;\n';
           }
         },
         transform(source, id) {

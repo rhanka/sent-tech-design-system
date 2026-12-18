@@ -1,8 +1,10 @@
-import { supportsAuthoredGeometry } from "../layout/authoredSupport.js";
 import { DIAGRAM_SCENE_SPACING as spacing } from '../layout/spacing.generated.js';
 import { getDiagramGlyph } from "./registry.js";
 
-export { supportsAuthoredGeometry };
+// Keep the standalone card model independent of the scene layout graph.
+// Only the automatic-layout Focus reader defines this build constant.
+declare const __ST_FOCUS_AUTO_LAYOUT_ONLY__: boolean;
+export const supportsAuthoredGeometry = typeof __ST_FOCUS_AUTO_LAYOUT_ONLY__ === "undefined" || !__ST_FOCUS_AUTO_LAYOUT_ONLY__;
 
 /**
  * DiagramCard shared model — geometry, projection and line layout (DC-1).

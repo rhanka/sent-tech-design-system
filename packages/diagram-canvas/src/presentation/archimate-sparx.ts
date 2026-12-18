@@ -399,7 +399,7 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
     body += `<text data-archimate-role="body" x="${r1(cx)}" y="${base(y, g.desc.lineHeight, g.desc.size)}" font-size="${g.desc.size}" fill="${paint.ink}" fill-opacity="0.85">${esc(line)}</text>`;
     y += g.desc.lineHeight;
   }
-  return `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" ${input.collapsed ? 'data-archimate-zone="collapsed" ' : ""}data-archimate-card="${w}x${h}" data-archimate-header="${g.band}"${truncationAttr(laid.overflow)}>${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g>${zoneToggle(input)}</g>`;
+  return `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" ${input.collapsed ? 'data-archimate-zone="collapsed" ' : ""}data-archimate-card="${w}x${h}" data-archimate-header="${g.band}"${truncationAttr(laid.overflow)}>${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g></g>${zoneToggle(input)}`;
 }
 
 const truncationAttr = (overflow: readonly ArchimateTextOverflow[]) =>
@@ -449,7 +449,7 @@ function renderGroupingZone(input: ArchimateSparxNodeInput, entity: Entity, visu
   const titleY = (index: number) => (two ? 38 : 43) + index * g.tabTitleLineHeight;
   const label = `<text data-archimate-role="kicker" x="12" y="${kickerY}" font-size="${g.tabKicker}" letter-spacing="0.5" fill="${paint.icon}">${esc(laid.kicker)}</text>` +
     laid.title.map((line, index) => `<text data-archimate-role="title" x="12" y="${titleY(index)}" font-size="${g.tabTitle}" font-weight="700" fill="${paint.ink}">${esc(line)}</text>`).join("");
-  return `<g class="st-diagramArchimateCard st-diagramArchimateZone" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-nested="${nested}" data-archimate-zone="expanded" data-archimate-zone-padding="${ARCHIMATE_ZONE_PADDING.top} ${ARCHIMATE_ZONE_PADDING.right} ${ARCHIMATE_ZONE_PADDING.bottom} ${ARCHIMATE_ZONE_PADDING.left}" data-archimate-tab="${laid.tabWidth}x${laid.tabHeight}"${truncationAttr(laid.overflow)}>${frame}<g font-family="${FONT}">${label}</g>${zoneToggle(input)}</g>`;
+  return `<g class="st-diagramArchimateCard st-diagramArchimateZone" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-nested="${nested}" data-archimate-zone="expanded" data-archimate-zone-padding="${ARCHIMATE_ZONE_PADDING.top} ${ARCHIMATE_ZONE_PADDING.right} ${ARCHIMATE_ZONE_PADDING.bottom} ${ARCHIMATE_ZONE_PADDING.left}" data-archimate-tab="${laid.tabWidth}x${laid.tabHeight}"${truncationAttr(laid.overflow)}>${frame}<g font-family="${FONT}">${label}</g></g>${zoneToggle(input)}`;
 }
 
 /** The painted tab of an expanded frame in its own box coordinates. */
