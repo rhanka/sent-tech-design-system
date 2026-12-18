@@ -1,3 +1,4 @@
+import type { archimateLayerStack } from "../layout/archimateLayers.js";
 import type { layoutErd } from "../layout/erd.js";
 import type { layoutLifecycle } from "../layout/lifecycle.js";
 import type { computeProcessStepNumbers, layoutProcess } from "../layout/process.js";
@@ -49,6 +50,7 @@ import { getDefaultProfilePainter } from "./defaultProfilePainters.js";
 export { createProfilePainterBridge, type ProfilePainterBridge } from "./profilePainterBridge.js";
 
 export interface ArchimatePainter {
+  readonly archimateLayerStack: typeof archimateLayerStack;
   readonly archimateZoneTab: typeof archimateZoneTab;
   readonly archimateRelationOf: typeof archimateRelationOf;
   readonly archimateNodeFragment: typeof archimateNodeFragment;
@@ -123,6 +125,7 @@ export type ProfilePainterExportKind = "function" | "object";
  */
 export const PROFILE_PAINTER_EXPORTS = {
   archimate: {
+    archimateLayerStack: "function",
     archimateZoneTab: "function",
     archimateRelationOf: "function",
     archimateNodeFragment: "function",

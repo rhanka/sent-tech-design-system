@@ -6,12 +6,13 @@ import type { SceneModel } from './diagramSceneModel.js';
 export function useArchimatePaint(
   scene: MaybeRefOrGetter<SceneModel | undefined>,
   radius: MaybeRefOrGetter<number>,
+  bridges?: () => Parameters<typeof archimateEdgeFragments>[1]["bridges"],
 ) {
   const edges = computed(() => toValue(scene)?.edges ?? []);
   const hasArchimateEdges = computed(() => edges.value.some((edge) => edge.archimate !== undefined));
   const options = computed(() => ({ radius: toValue(radius), ink: LINK_STROKE }));
   const shafts = computed<ReadonlyMap<string, string>>(() =>
-    hasArchimateEdges.value ? archimateEdgeFragments(edges.value, options.value) : new Map(),
+    hasArchimateEdges.value ? archimateEdgeFragments(edges.value, { ...options.value, bridges: bridges?.() }) : new Map(),
   );
   const heads = computed(() =>
     hasArchimateEdges.value ? archimateHeadLayer(edges.value, options.value) : '',

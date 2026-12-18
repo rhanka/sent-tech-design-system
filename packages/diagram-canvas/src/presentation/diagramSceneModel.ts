@@ -1,3 +1,5 @@
+import { entityVerdict } from "../visibility.js";
+import { archimateCaptions } from "./archimateLabels.js";
 import { withArchimateMetrics } from "../layout/archimateGeometry.js";
 import type { ArchimateRelationSpec } from "./archimate-sparx.js";
 import { getProfilePainter } from "./profilePainters.js";
@@ -139,7 +141,7 @@ import type { DiagramAnatomy } from "./diagramCardModel.js";
 import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, parseConnectorPath } from "./connectorPath.js";
 import { placeArchitectureLabels } from "./architectureLabels.js";
 import { architectureLinks } from "../r7Mode.js";
-import { connectorStrokeWidth, LINK_STROKE, LINK_EMPHASIS_STROKE } from "./connectorStyle.js";
+import { connectorStrokeWidth, sceneConnectorPaint, sceneStrokeMetrics } from "./connectorStyle.js";
 import {
   computeNeighborArrivalSpacing,
   extractEdgeArrivalSegment,
@@ -148,6 +150,7 @@ import {
   type EdgeArrivalSegment,
   type SceneEdgeHead,
 } from "../layout/connectorHead.js";
+export { sceneBridges, type LinkBridges } from "./linkBridges.js";
 export { connectorPath, parseConnectorPath, simplifyElbowPoints, DEFAULT_EDGE_CORNER_RADIUS } from "./connectorPath.js";
 export {
   CONNECTOR_HEAD_SPECS,
@@ -283,7 +286,7 @@ export const ROLE_ICONS: Readonly<Record<string, string>> = { card: "base", zone
 
 export function resolveScenePresentation(document: SceneDocument, presentation: ScenePresentation,
   bindings: SceneIconBindings = {}, strict = true, view?: SceneView, resolveGlyph: (name: string) => import("./diagramCardModel.js").DiagramGlyphPaths | undefined = getDiagramGlyph,
-  options: { readonly depthParityStart?: 0 | 1 } = {}) {
+  options: Pick<SceneLayoutInput, "depthParityStart" | "memberCount"> & { readonly collapsed?: readonly SceneOccurrenceRef[] } = {}) {
   const missing: string[] = [];
   /**
    * View-level anatomy default (DE-1): a view pins `diagram-anatomy/v1 | v2`
@@ -373,26 +376,53 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
    * attributes). Missing presentation slots inherit the semantic name,
    * kicker and description. Authored presentation text takes precedence.
    */
+  // Fill only the folded occurrence. Index direct members from the same
+  // containment source as depth, before hidden descendants leave the scene.
+  const folds = new Set<string>(options.collapsed);
+  const children = new Map<string, string[]>();
+  if (folds.size) {
+    for (const [id, child] of Object.entries(presentation.entities)) {
+      const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
+      const parent = hasViewGroups ? parentOccurrenceOf(view, id as SceneOccurrenceRef) : semanticParentOf.get(entityId);
+      if (!parent) continue;
+      const entity = document.entities[entityId];
+      if (!entity || (view && !entityVerdict(view, entity).visible)) continue;
+      const name = entity.attributes?.name;
+      const title = child.text.title?.trim() || (name?.kind === "text" ? name.value : "");
+      const members = children.get(parent) ?? [];
+      members.push(title);
+      children.set(parent, members);
+    }
+  }
   const withDomainText = (id: string, entry: SceneEntityPresentation): SceneEntityPresentation => {
     if (entry.form !== "container") return entry;
     const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
     const entity = document.entities[entityId];
-    if (entity?.profile !== "generic@2") return entry;
+    if (entity?.profile !== "generic@2" && entity?.profile !== "generic@1") return entry;
     const textOf = (name: string): string | undefined => {
       const value = entity.attributes?.[name];
       return value?.kind === "text" && typeof value.value === "string" && value.value.trim() !== "" ? value.value : undefined;
     };
-    const title = entry.text.title === undefined ? textOf("name") : undefined;
-    const kicker = entry.text.kicker === undefined ? textOf("kicker") : undefined;
-    const body = entry.text.body === undefined && entry.text.detail === undefined && entry.text.subtitle === undefined
-      ? textOf("description") : undefined;
-    if (title === undefined && kicker === undefined && body === undefined) return entry;
-    return { ...entry, text: {
-      ...entry.text,
-      ...(title === undefined ? {} : { title }),
-      ...(kicker === undefined ? {} : { kicker }),
-      ...(body === undefined ? {} : { body }),
-    } };
+    const text = { ...entry.text };
+    if (!text.title?.trim()) text.title = textOf("name") ?? "";
+    const kicker = textOf("kicker");
+    if (!text.kicker?.trim() && kicker) text.kicker = kicker;
+    const missingBody = () => ![text.subtitle, text.body, text.detail].some(value => value?.trim());
+    const description = textOf("description");
+    if (missingBody() && description) text.body = description;
+    if (folds.has(id)) {
+      const members = children.get(hasViewGroups ? id : entityId) ?? [];
+      if (!text.kicker?.trim()) text.kicker = entity.type;
+      if (missingBody()) {
+        const preview = members.filter(Boolean).slice(0, 2);
+        text.body = preview.join(" · ") || textOf("name") || entity.type;
+      }
+      if (!text.footer?.trim()) {
+        const template = members.length === 1 ? options.memberCount?.one ?? "{n} element" : options.memberCount?.other ?? "{n} elements";
+        text.footer = template.replaceAll("{n}", String(members.length));
+      }
+    }
+    return { ...entry, text };
   };
   const stamped = Object.fromEntries(Object.entries(entities).map(([id, raw]) => {
     const entry = withDomainText(id, raw);
@@ -415,6 +445,8 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
 }
 
 export interface SceneLayoutInput {
+  /** Paint-only line jumps for architecture and ArchiMate. Defaults to off. */
+  readonly linkBridges?: import("./linkBridges.js").LinkBridges;
   /** Preserve the original DC-2a layout of full, unstyled diagrams.
    * Compact cards and explicit link styles still select R7. */
   readonly legacyConnectors?: boolean;
@@ -435,6 +467,8 @@ export interface SceneLayoutInput {
   readonly legendTitle?: string;
   /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
   readonly legendLabels?: Readonly<Record<string, string>>;
+  /** Singular and plural templates for generated container footers. */
+  readonly memberCount?: DiagramSceneFigureLabels["memberCount"];
   /** View-level category palette overrides (`category` -> palette slot, token, or CSS colour). */
   readonly palette?: Readonly<Record<string, string>>;
   readonly resolveGlyph?: (name: string) => import("./diagramCardModel.js").DiagramGlyphPaths | undefined;
@@ -469,7 +503,7 @@ export interface SceneLayoutInput {
  */
 export function layoutScene(input: SceneLayoutInput): LayoutResult {
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, input.view, input.resolveGlyph,
-    input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
+    { memberCount: input.memberCount, collapsed: input.legacyConnectors ? [] : input.collapsed, ...(input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart }) });
   const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation, input.legacyConnectors);
   const hasAuthoredLegend =
     (architecture || isR7ConnectorPresentation(resolved.presentation, input.view, input.document)) &&
@@ -536,11 +570,14 @@ export interface SceneNodeModel {
   readonly occurrence: SceneOccurrenceRef;
   readonly entity: string;
   readonly kind: SceneNodeKind;
-  /** Zones only: drawn as the atomic card (collapsed) or as the frame. */
+  /** Repeated ERD phone cards share their primary occurrence's fold group. */
+  readonly foldOccurrence?: SceneOccurrenceRef;
   readonly collapsed: boolean;
   readonly rect: Rect;
   readonly z?: number;
   readonly presentation?: SceneEntityPresentation;
+  /** Distance up to the preceding band on this column grid. */
+  readonly columnRise?: number;
   /** Text of a node with no card form (L-R12 label) or of a legend key. */
   readonly text: string;
   /** Resolved category fill & stroke swatch for `r7` `legend-key` items. */
@@ -658,7 +695,13 @@ export interface SceneLabelModel {
   /** Preserve spaces between adjacent DOM spans, except within a split word. */
   readonly spaceBefore?: readonly boolean[];
   /** Resolved together with the linked shaft, before any host-specific paint. */
-  readonly pill?: { readonly stroke: string; readonly width: number };
+  readonly pill?: {
+    readonly stroke: string;
+    readonly width: number;
+    readonly nonScaling?: true;
+    readonly surface?: string;
+    readonly text?: string;
+  };
   readonly occurrence: SceneOccurrenceRef;
   readonly lines: readonly string[];
   readonly box: Rect;
@@ -669,6 +712,19 @@ export interface SceneLabelModel {
   /** A pill sized and placed by the ERD plan: painted at 12 world units on its own box (§8). */
   readonly erdPill?: true;
   readonly onRoute?: true;
+}
+
+/** The live hosts use an inset outline so the planned label box never grows. */
+export function sceneLabelPillStyle(label: SceneLabelModel, architecture: boolean): string {
+  const { pill } = label;
+  if (!pill) return "";
+  const radius = architecture && label.lines.length > 1 ? 10 : 999;
+  // These two live shafts take CSS widths, independent of the r7 camera metrics.
+  const width = label.erd ? `var(--st-component-diagramZone-borderWidth, ${pill.width}px)`
+    : pill.nonScaling ? "var(--st-component-diagramScene-processStrokeWidth, 2.5px)" : `${pill.width}px`;
+  return `;border-radius:${radius}px;--st-component-diagramScene-labelBorderWidth:${width};--st-component-diagramScene-labelBorder:${pill.stroke}`
+    + (pill.surface ? `;--st-component-diagramScene-labelSurface:${pill.surface};--st-component-diagramScene-labelText:${pill.text}` : "")
+    + (label.erdPill ? ";box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px" : "");
 }
 
 type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelModel>>;
@@ -737,7 +793,7 @@ function edgeLabelOf(document: SceneDocument, relation: string): string | undefi
     : undefined;
 }
 
-type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "legendLabels" | "palette">;
+type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "memberCount" | "legendLabels" | "palette">;
 
 /**
  * The drawable scene of one laid-out result: nodes at emitted geometry,
@@ -783,13 +839,14 @@ export function resolveSceneAtZoom(
   const archimateMetrics = withArchimateMetrics(rawInput.document, rawInput.metrics);
   const input: SceneResolveInput = archimateMetrics === undefined ? rawInput : { ...rawInput, metrics: archimateMetrics };
   const view = result.view;
+  const foldedOccurrences = collapsedOccurrencesOf(view);
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, view, input.resolveGlyph,
-    input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
+    { memberCount: input.memberCount, collapsed: input.legacyConnectors ? [] : foldedOccurrences, ...(input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart }) });
   const frame = buildScene({ document: input.document, views: { [view.viewId]: view } }, view.viewId);
   const bundledMembers = new Set(Object.values(result.edgeBundles ?? {}).flatMap(bundle => bundle.members.slice(1)));
   const items = frame.items.filter(item => item.kind !== "edge" || !bundledMembers.has(item.occurrence));
   const visibleEdges = new Set(items.filter(item => item.kind === "edge").map(item => item.occurrence as string));
-  const collapsed = new Set<string>(collapsedOccurrencesOf(view));
+  const collapsed = new Set<string>(foldedOccurrences);
   const rawNodes = sceneNodes(frame);
   const erdDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
   const r7Connectors = !erdDoc && (result.routeSpacing !== undefined || isR7ConnectorPresentation(input.presentation, input.view ?? view, input.document));
@@ -895,6 +952,8 @@ export function resolveSceneAtZoom(
     const titled = presentation?.text.title !== undefined && presentation.text.title !== "";
     const entity = input.document.entities[node.entity];
     const erd = entity?.profile === "erd@1";
+    const foldOccurrence = result.erdFoldTargets?.[node.occurrence] ?? node.occurrence;
+    const isCollapsed = collapsed.has(foldOccurrence);
     const isState = entity?.profile === "state@1";
     const isProcess = entity?.profile === "process@1" || entity?.profile === "dataflow@1";
     const kind: SceneNodeKind =
@@ -964,14 +1023,20 @@ export function resolveSceneAtZoom(
     } else if (!r7Connectors && (kind === "card" || kind === "zone") && presentation?.categoryRef !== undefined) {
       resolvedTone = presentation.categoryRef;
     }
+    const previousBand = presentation?.columnCount && !isCollapsed ? rawNodes
+      .filter(other => resolved.presentation.entities[other.occurrence]?.bandLayer && !collapsed.has(other.occurrence) &&
+        other.rect.x === node.rect.x && other.rect.width === node.rect.width && other.rect.y < node.rect.y)
+      .sort((a, b) => b.rect.y - a.rect.y)[0] : undefined;
     return {
       occurrence: node.occurrence,
       entity: node.entity,
       kind,
-      collapsed: (kind === "zone" || kind === "erd") && collapsed.has(node.occurrence),
+      ...(previousBand ? { columnRise: node.rect.y - previousBand.rect.y - previousBand.rect.height } : {}),
+      ...(foldOccurrence === node.occurrence ? {} : { foldOccurrence }),
+      collapsed: (kind === "zone" || kind === "erd") && isCollapsed,
       // The card is measured on the frame the layout gave it: the plan owns the
       // width and the height of any wrapped phone rows (DESIGN-r2 §4.1, §6.1).
-      ...(erd ? { erd: getProfilePainter("erd").measureErdCard(input.document, node.entity as EntityRef, collapsed.has(node.occurrence), input.measureLines, node.rect.width, { grow: result.fit.erdPhone === true, scale: result.fit.zoom, frameHeight: node.rect.height }) } : {}),
+      ...(erd ? { erd: getProfilePainter("erd").measureErdCard(input.document, node.entity as EntityRef, isCollapsed, input.measureLines, node.rect.width, { grow: result.fit.erdPhone === true, scale: result.fit.zoom, frameHeight: node.rect.height }) } : {}),
       ...(processBox === undefined ? {} : { processBox }),
       ...(stateBox === undefined ? {} : { stateBox }),
       rect: node.rect,
@@ -1093,6 +1158,7 @@ export function resolveSceneAtZoom(
   const edges: SceneEdgeModel[] = [];
   const entries: { id: string; route: readonly Vec2[]; size: { width: number; height: number } }[] = [];
   const labelLines = new Map<string, readonly string[]>();
+  const captions = new Map<string, NonNullable<typeof relationPresentation>[string]>();
   const labelText = new Map<string, string>();
   const combSuppressedArrowheads = new Set<string>();
   const combCarrierLabels = new Map<string, string>();
@@ -1139,6 +1205,8 @@ export function resolveSceneAtZoom(
     const isR7Edge = r7Connectors && markers === undefined && flow === undefined;
     const combCarrier = combCarriers.get(id);
     const archimateSpec = semantic?.profile === "archimate@2" ? getProfilePainter("archimate").archimateRelationOf(semantic) : undefined;
+    const caption = archimateSpec && relStyle?.label;
+    if (caption) captions.set(occurrence.id, relStyle!);
     edges.push({
       ...(markers === undefined ? {} : { markers }),
       ...(isR7Edge ? { r7: true as const } : {}),
@@ -1153,6 +1221,7 @@ export function resolveSceneAtZoom(
       ...(archimateSpec !== undefined ? { archimate: archimateSpec, arrowhead: "none" as const } : isR7Edge && effectiveArrowhead !== undefined && effectiveArrowhead !== "arrow" ? { arrowhead: effectiveArrowhead } : {}),
       ...(isR7Edge && resolvedEmphasis === "emphasis" ? { emphasis: resolvedEmphasis } : {}),
     });
+    if (caption) continue;
     if (result.labelBoxes !== undefined && result.labelBoxes[id] === undefined && !unplacedLabelIds.has(id)) continue;
     const label = result.edgeBundles?.[id]?.label ?? combCarrierLabels.get(id) ?? (semantic?.profile === 'erd@1'
       ? ['fromRole','toRole'].map(role => getProfilePainter("erd").erdText(semantic.attributes,role)).filter(Boolean).join(' / ') || edgeLabelOf(input.document, occurrence.relation)
@@ -1235,10 +1304,7 @@ export function resolveSceneAtZoom(
   }
   for (const arrows of Object.values(result.arrowBoxes ?? {})) for (const arrow of arrows) bounds = bounds === undefined ? arrow.box : rectUnion(bounds,arrow.box);
   const cornerRadius = r7Connectors ? (input.metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS) : 0;
-  const strokeMetrics =
-    isFlowDoc && input.metrics?.linkStrokeWidth === undefined
-      ? { ...input.metrics, linkStrokeWidth: 2.5, linkRelatedStrokeWidth: 2.5, linkEmphasisStrokeWidth: 2.5 }
-      : input.metrics;
+  const strokeMetrics = sceneStrokeMetrics(isFlowDoc, input.metrics);
   const r7Arrivals: { readonly edgeIdx: number; readonly arrival: EdgeArrivalSegment; readonly strokeWidthCss: number }[] = [];
   const headInputs = new Map<string, Omit<Parameters<typeof resolveConnectorHead>[0], "points">>();
   for (let idx = 0; idx < edges.length; idx += 1) {
@@ -1372,7 +1438,11 @@ export function resolveSceneAtZoom(
     // Both live hosts tag their canvas measurer with the loaded font.
     // A font load can change the advances even if the seed boxes match.
     const liveMeasure = input.measureLines.version?.startsWith("computed-font:") ? input.measureLines : undefined;
-    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version]);
+    // Only automatic grids can add lanes. Keep retained views on their
+    // layout routes so overview labels do not enlarge the fitted frame.
+    const allowDetours = architecture && input.document.profileRefs[0] === "generic@2"
+      && input.view === undefined && !result.composition && !parallelChannel;
+    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours]);
     let memo = labelPlacementByLayout.get(result);
     if (memo === undefined) {
       memo = new Map();
@@ -1388,6 +1458,20 @@ export function resolveSceneAtZoom(
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
+      // On automatic generic@2 grids a crowded label can use a new lane. Keep
+      // the other pills and their routes fixed while trying that detour.
+      if (allowDetours) {
+        const seated = linkLabels.labels;
+        const pending = seated.filter(label => label.leader && !label.bundle);
+        if (pending.length) {
+          const ids = new Set(pending.map(label => label.occurrence));
+          const obstacles = [...shapes, ...seated.filter(label => !ids.has(label.occurrence)).map(label => label.box)];
+          const retry = placeSceneLinkLabels(pending, connectors.map(({ fixed: _fixed, ...link }) =>
+            ids.has(link.occurrence) ? link : { ...link, fixed: true as const }), obstacles, margin, 0, placementOptions);
+          const placed = new Map(retry.labels.map(label => [label.occurrence, label]));
+          linkLabels = { labels: seated.map(label => placed.get(label.occurrence) ?? label), rerouted: retry.rerouted };
+        }
+      }
       if (memo.size >= 8) memo.delete(memo.keys().next().value!);
       memo.set(key, linkLabels);
     }
@@ -1412,7 +1496,7 @@ export function resolveSceneAtZoom(
   // aside. The ERD plan wins over link placement; a process doc places none.
   const keepsPlannedPills = erd && result.erdLabels !== undefined;
   const keepsAnchoredPills = isProcessDoc && result.labelBoxes !== undefined;
-  const clearedLabels = keepsPlannedPills
+  const cleared = keepsPlannedPills
     ? labels
     : linkLabels?.labels ?? (keepsAnchoredPills ? labels : result.fit.narrowCards
     ? attachPortraitLabels(labels, edges.map(edge => ({
@@ -1435,6 +1519,9 @@ export function resolveSceneAtZoom(
       0,
       undefined,
       clearLimit));
+  const clearedLabels = captions.size
+    ? [...cleared, ...archimateCaptions(captions, edges, nodes, cleared, edgeLabelMeasure, labelScale, cornerRadius)]
+    : cleared;
   if (result.fit.narrowCards) {
     // On r7, opaque pills already paint above the SVG connector layer. Omit
     // the mask cutout when a zoomed pill covers enough of any painted edge
@@ -1681,9 +1768,18 @@ export function resolveSceneAtZoom(
     bounds = { x, y, width: Math.ceil((bounds.x + bounds.width) * 64) / 64 - x, height: Math.ceil((bounds.y + bounds.height) * 64) / 64 - y };
   }
   const labelEdges = new Map(edges.map(edge => [edge.occurrence, edge]));
-  const paintedLabels = architecture && r7Connectors ? clearedLabels.map(label => {
+  const paintedLabels = clearedLabels.map(label => {
     const edge = labelEdges.get(label.occurrence);
-    if (!edge?.r7 || label.bundle || label.erd) return label;
+    if (!edge || label.bundle || !(r7Connectors || isFlowDoc || label.erd || edge.archimate)) return label;
+    const pill = {
+      ...sceneConnectorPaint(edge, isFlowDoc, strokeMetrics),
+      // The legacy label surface and text stay white and navy in both modes.
+      ...(label.erd || edge.archimate ? {
+        surface: "var(--st-semantic-surface-default, #ffffff)",
+        text: "var(--st-semantic-text-primary, #172033)",
+      } : {}),
+    };
+    if (!architecture || !edge.r7) return { ...label, pill };
     const text = labelText.get(label.occurrence) ?? "";
     let offset = 0;
     const spaceBefore = label.lines.map(line => {
@@ -1692,11 +1788,8 @@ export function resolveSceneAtZoom(
       if (start >= 0) offset = start + line.length;
       return space;
     });
-    return { ...label, spaceBefore, pill: {
-      stroke: edge.emphasis === "emphasis" ? LINK_EMPHASIS_STROKE : LINK_STROKE,
-      width: connectorStrokeWidth(edge, strokeMetrics),
-    } };
-  }) : clearedLabels;
+    return { ...label, spaceBefore, pill };
+  });
   const nodeTargets = finalNodes.filter((node) => Object.values(flowEnds).some((ends) => ends.some((id) => id === node.occurrence || (flowAncestors[id] ?? []).includes(node.occurrence)))).map((node) => ({ occurrence: node.occurrence, entity: node.entity, anchor: { x: node.rect.x, y: node.rect.y } }));
   return {
     badges, flows, flowTargets, nodeTargets, flowEnds, flowRepresentatives, flowAncestors,
