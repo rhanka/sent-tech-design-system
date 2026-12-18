@@ -262,6 +262,23 @@ function foldToggleTop(headerHeight?: number): number {
   return headerHeight === undefined ? CARD_GEOMETRY.toggleInset : (headerHeight - CARD_GEOMETRY.toggleBoxSize) / 2;
 }
 
+/** Shared slot coordinates for the card and expanded-zone header.
+ * The latter can have extra padding on the right, independent of its top. */
+export function headerToggleOffsets(offset?: number, top: number = CARD_GEOMETRY.headerInset, right = top) {
+  const inset = "var(--st-component-diagramZone-toggleInset, 8px)";
+  if (offset === undefined) {
+    const card = `calc(${inset} - var(--st-component-diagramCard-borderWidth, 2px))`;
+    return { top: card, right: card };
+  }
+  const fromFrame = (start: number) => {
+    const header = start === 16 ? "var(--st-component-diagramZone-headerInset, 16px)" : `${start}px`;
+    const value = offset === CARD_GEOMETRY.toggleInset - top
+      ? `${inset} - ${header}` : `${offset + top - start}px`;
+    return `calc(${value} - var(--st-component-diagramZone-borderWidth, 1.5px))`;
+  };
+  return { top: fromFrame(top), right: fromFrame(right) };
+}
+
 /** Position from the right edge so animated frame resizes keep the inset. */
 export function foldToggleStyle(headerHeight?: number): string {
   const y = foldToggleTop(headerHeight);
@@ -1380,18 +1397,7 @@ function layoutCardAt(
     anchor: headerAnchor,
   }));
 
-  // Toggle slot: top right of the content box with the card's own margins
-  // (hrpn folded-card placement, y = content top = 10 at the frozen values).
-  // The slot box is the 32 px IconButton; the 66 px text reservation is
-  // carried by headerTextWidth above.
-  const toggleBox =
-    props.toggle === undefined
-      ? undefined
-      : {
-          x: g.width - g.toggleInset - g.toggleBoxSize,
-          y: g.toggleInset,
-          size: g.toggleBoxSize,
-        };
+  const toggleBox = props.toggle === undefined ? undefined : foldToggleBox(g.width);
 
   return {
     icon: { name: props.icon!, glyph: props.iconGlyph! },
@@ -1515,11 +1521,7 @@ export const ZONE_GEOMETRY = {
   footerBottomInset: CARD_GEOMETRY.footerBottomInset,
   toggleAllocation: CARD_GEOMETRY.toggleAllocation,
   toggleBoxSize: CARD_GEOMETRY.toggleBoxSize,
-  /**
-   * Expanded toggle top inset: the frozen SVG places every zone toggle at
-   * `y + 10` (flush under the frame's top edge), while the header band
-   * starts at `y + 16`.
-   */
+  /** Same top-right inset in both fold states. */
   toggleTopInset: CARD_GEOMETRY.toggleInset,
   toggleInset: CARD_GEOMETRY.toggleInset,
   /**
@@ -2060,12 +2062,8 @@ export function layoutZone(
     });
   }
 
-  // Toggle slot: the frozen SVG places every expanded-zone toggle at
-  // y + 10 (the header band itself starts at y + 16).
-  const toggleBox =
-    props.toggleLabel === undefined
-      ? undefined
-      : { x: x + width - g.toggleInset - g.toggleBoxSize, y: y + g.toggleInset, size: g.toggleBoxSize };
+  const slot = foldToggleBox(width);
+  const toggleBox = props.toggleLabel === undefined ? undefined : { ...slot, x: x + slot.x, y: y + slot.y };
 
   const footerBottom = y + height - g.borderWidth - g.footerBottomInset;
   let footer: LaidOutLine[] = [];

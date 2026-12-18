@@ -22,6 +22,7 @@
     iconSize?: number;
     /** Frame header inset; defaults to the v1 `16` (v2: `12`). */
     headerInset?: number;
+    headerRightInset?: number;
     headerTextWidth: number;
     /**
      * Header row height from the shared model (`headerSlotGeometry`, review
@@ -32,7 +33,7 @@
     subtitleWidth: number;
     toggle?: { collapsed: boolean; label: string; onToggle?: () => void };
     /**
-     * Frame-top inset of the toggle (10 px in the frozen SVG) while the
+     * Frame-top inset of the toggle (8 px) while the
      * header band starts at the 16 px headerInset: forwarded as the toggle
      * slot's top offset.
      */
@@ -49,6 +50,7 @@
     iconGlyph,
     iconSize,
     headerInset = 16,
+    headerRightInset,
     headerTextWidth,
     headerBlockHeight,
     subtitleWidth,
@@ -65,6 +67,7 @@
     {iconGlyph}
     {iconSize}
     {headerInset}
+    {headerRightInset}
     {headerTextWidth}
     {headerBlockHeight}
     {toggle}

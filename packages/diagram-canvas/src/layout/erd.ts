@@ -46,11 +46,13 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   // two cards and an endpoint must draw on the card the plan routed it to.
   // `primaryCard` remembers the first card of each entity, the only one that can
   // carry the fold group and the row ports of its west and east sides.
+  const erdFoldTargets: Record<string, OccurrenceRef> = {};
   const cardOccurrence: OccurrenceRef[] = [], primaryCard = new Map<EntityRef, number>();
   for (const card of plan.cards) {
     const entity = card.entity, primary = card.reference === undefined;
     const occurrence = primary ? ids.get(entity)! : referenceOccurrence(entity, card.card);
     if (primary && !primaryCard.has(entity)) primaryCard.set(entity, card.card);
+    if (!primary) erdFoldTargets[occurrence] = ids.get(entity)!;
     cardOccurrence[card.card] = occurrence;
     const measuredCard = measureErdCard(document, entity, collapsed.has(ids.get(entity)!), options.measureLines, cardWidth, {
       phone: isPhone, reference: !primary, limited: plan.skeleton.limited, sizing: options.erdCardSizing ?? 'content', frameHeight: card.frame.height
@@ -144,6 +146,7 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   // same value, and `pans` then only reports a width budget the plan already
   // guaranteed. The phone panel stack of §9 (below 600) commits a one-column
   // plan at that same pinned scale, so it neither scrolls sideways nor unzooms
-  // its text under the 8 px pill floor.
-  return { status: 'laid-out', view, fit: { direction: 'top-to-bottom', width: plan.world.width, height: plan.world.height, zoom: plan.scale, pans: plan.world.width * plan.scale > options.targetWidth + 1e-6, phone: options.targetWidth <= PHONE_MAX_WIDTH, erdScale: plan.scale, erdLimited: plan.skeleton.limited, erdCardSizing: options.erdCardSizing ?? 'content', ...(isPhone ? { erdPhone: true as const } : {}) }, warnings, orientations: { root: 'rows' }, labelBoxes, erdLabels };
+  // its text under the 8 px pill floor; `grid-relaxed` is a grid the plan itself
+  // reports as below that floor, never a plain one.
+  return { status: 'laid-out', view, fit: { direction: 'top-to-bottom', width: plan.world.width, height: plan.world.height, zoom: plan.scale, pans: plan.world.width * plan.scale > options.targetWidth + 1e-6, phone: options.targetWidth <= PHONE_MAX_WIDTH, erdScale: plan.scale, erdLimited: plan.skeleton.limited, erdCardSizing: options.erdCardSizing ?? 'content', ...(isPhone ? { erdPhone: true as const } : {}) }, warnings, orientations: { root: 'rows' }, labelBoxes, erdLabels, ...(isPhone ? { erdFoldTargets } : {}) };
 }

@@ -1,10 +1,10 @@
 {
   "commit": "73c9cef21",
-  "note": "The #445 reference now uses content-fit heights, filled previews, single-size rows, an inset outline using the shared stroke width token, centred header runs and the shared fold control. Facing pill slots and compacted tracks change the grid and route coordinates.",
+  "note": "The #445 reference now uses content-fit heights, filled previews, single-size rows, an inset outline using the shared stroke width token, centred header runs and the shared fold control painted last. Facing pill slots and compacted tracks change the grid and route coordinates.",
   "targetWidth": 1440,
   "digests": {
-    "erd-core-4": "f6260b7ee38404c6babb07561eeb4c2af5b77cfc1cfe51901134bbcdf0512215",
-    "erd-hub-12": "d88d964e0f234751c4a02f37c1d5ba35572c22c8742a0a17e84e57cfdb9bd262",
-    "engram:engram-spec@1": "a7a9098e09e26915dd583b3d897274870cf49eed9e5f37fd0ebefd9c2e92eb3c"
+    "erd-core-4": "e7dc9b8fb2fb8ceb0957aee3dfd16a4d205aba950c1be05fa511d3755ae8c3e2",
+    "erd-hub-12": "a697f0b6697e774594fc7ee253d6df98cc34c47f7a5860705141690930296e0d",
+    "engram:engram-spec@1": "b9060283d9f0300fb5ca1a754d133f3cda35d724a04598d86ebaca6ad803d321"
   }
 }
