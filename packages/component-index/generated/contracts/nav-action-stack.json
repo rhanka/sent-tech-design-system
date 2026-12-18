@@ -1,8 +1,8 @@
 {
   "componentId": "nav-action-stack",
   "contractSource": "derived",
-  "digest": "sha256:303133a9fef735ee14a305c993b39ef6e5a45947b0af2e011068fa111dae9152",
-  "entryDigest": "sha256:4a70584366d7b1176c78acb417afe2067c7dc2b4266d7ab32ab93a6c3f9fc6e2",
+  "digest": "sha256:1a150b05d3b786a91999b80ad929a62c5750503117d19daee292f44fd75f6a2f",
+  "entryDigest": "sha256:ef4a5bde7163d1465a4f5d78b8283e05aa373dbb4012b67ca3d9b244df9b0b63",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -342,7 +342,7 @@
         "declarationPath": "packages/components-svelte/dist/NavActionStack.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "NavActionStackProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "partial",
       "unresolved": [],

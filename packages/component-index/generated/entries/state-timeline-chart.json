@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/StateTimelineChart.svelte",
-      "version": "0.73.0"
+      "version": "0.74.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Discrete state bands over time: one lane per series, contiguous segments colored by state.",
     "fr": "Bandes d'états discrets dans le temps : une ligne par série, segments contigus colorés par état."
   },
-  "digest": "sha256:26aff89b2ec0faf24a18bdc123c2c98a69c64b005fbca27cb268379f1dfd04b6",
+  "digest": "sha256:1dca8443de3595fe50fe48ac4216d989fb822dd4f847990147c72ccc4fa871bc",
   "displayName": "StateTimelineChart",
   "format": "component-entry/v1",
   "frameworks": [

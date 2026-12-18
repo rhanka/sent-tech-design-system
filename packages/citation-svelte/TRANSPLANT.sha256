@@ -1,0 +1,13 @@
+# upstream-repo    rhanka/sentropic
+# upstream-dir     packages/cited-source-viewer
+# upstream-commit  97fe9f53e8079694e35771227c11544ce8658316
+# In dist only, prepare-viewer.mjs adds prop types, applies DS classes and theme variables, and disables PDF.js XFA.
+00ab4f489baa7e10a8e1d243573bcdb3f4a581bdba262cb87deed27999b2598e  src/CitedSourceViewer.svelte
+87118f6eaab1a0f1a5b036297dabbbc51f68c2bc9f952eb3d1d7f9e5fcd568dc  src/bodies/MarkdownBody.svelte
+4f8c2bd1eeb2fa2a003bd34aa5cfb7197ff304257375c26855d17e700ed2e117  src/bodies/PdfBody.svelte
+812e9e729cf7cd0e0e870cdf50e7fbe29d949fc65913a8065b4c93d6f37098e1  src/bodies/registry.ts
+4355a87df7c37a8f55f01fc6799742f56e7f6383d604e6aa200f1d51c412e24e  src/pdfEngine.ts
+9b7931142911dbacda17f38a76c935ab01b5e7740355b4213e7bed13486377d4  src/pdfjs-ambient.d.ts
+c662443e64878dd4f0421798cbf7c384378c5465522e130a672080885c61f5a8  tests/body-registry.spec.ts
+86f14df7e6bc5e0e04ff55d69d77f53653059d37d968201b346bfc3f81ead078  tests/pdf-geometry.spec.ts
+4cf8a8789d74905782f65590bf8060895cde7bf2650ac99d8258fb4ce46ad0e2  tests/viewer-frame.dom.spec.ts
