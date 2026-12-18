@@ -73,6 +73,19 @@ import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
 
 import type { Rect, Vec2 } from "../transform.js";
 
+/**
+ * One track of a cable tray assigned to a relation (`trays.ts`): the line the route runs on
+ * between two turns. The gates of a request are ordered from its start to its end, and two
+ * consecutive gates are perpendicular: a route that honours them is fully determined, turn by turn.
+ */
+export interface RouteGate {
+  /** True when the track runs left-right: `track` is then a `y`. */
+  readonly horizontal: boolean;
+  readonly track: number;
+  /** The tray the track was allocated in (`Tray.id` / `LayerCorridor.id`), for diagnostics. */
+  readonly tray?: string;
+}
+
 export interface RouteRequest {
   readonly flowRank?: number;
   readonly flowRun?: string;
@@ -107,10 +120,29 @@ export interface RouteRequest {
    * keeping that elbow (see the `route-corridor-escape` diagnostic).
    */
   readonly envelope?: Rect;
+  /**
+   * The tray tracks allocated to this relation, in the order it traverses them. A gated request is
+   * tried on its gates first — dock, exit run, one turn per gate, arrival run, dock — and that walk
+   * is accepted when it runs through no obstacle, leaves no envelope and shares no track with a
+   * relation of another fan. Otherwise the request falls back to the search tiers, where the gate
+   * lines stay available as ordinary grid lines. An empty list is a request with no tray to cross:
+   * a straight run or a single turn.
+   */
+  readonly gates?: readonly RouteGate[];
+  /**
+   * The semantic fan this relation belongs to (archimate@2 composition, aggregation and
+   * specialization around one hub): its members paint ONE head and may share a trunk. A grid unit
+   * used only by relations of the same fan is not occupied for this request — it costs less than a
+   * free one, so a member follows the trunk the earlier ones drew — and the spacing tiers do not
+   * hold it clear of its own fan. Relations of different fans, and relations of no fan, stay apart.
+   */
+  readonly fan?: string;
 }
 
 /** A gap between two sibling layer zones, and the longitudinal tracks it offers. */
 export interface LayerCorridor {
+  /** Stable identifier: the scope, the orientation and the two rows or columns the gap separates. */
+  readonly id?: string;
   /** True when the corridor runs left-right: the gap between vertically stacked zones. */
   readonly horizontal: boolean;
   readonly rect: Rect;
@@ -155,6 +187,16 @@ export interface RouteOutcome {
   readonly obstructed: readonly RelationRef[];
   /** Relations routed outside their `within` rectangle because no route exists inside it. */
   readonly escaped: readonly RelationRef[];
+  /** Relations drawn on the tray tracks allocated to them (`RouteRequest.gates`). */
+  readonly gated?: readonly RelationRef[];
+}
+
+/** Strips a route may cross and never run along: the walls of a frame, its complete title band. */
+export interface NoTravelStrips {
+  /** No left-right run inside these (grown by the clearance above and below). */
+  readonly horizontal?: readonly Rect[];
+  /** No up-down run inside these (grown by the clearance left and right). */
+  readonly vertical?: readonly Rect[];
 }
 
 /** L-R9 applies to full dock-to-dock routes, including clearance joins. */
@@ -432,6 +474,8 @@ export function labelDetour(input: {
 }
 
 const OVERLAP_PENALTY = 2;
+/** Cost of a grid unit already drawn by the request's own fan, per unit of length: the trunk is cheaper than free ground. */
+const FAN_TRUNK_COST = 0.25;
 const DX = [1, 0, -1, 0] as const;
 const DY = [0, 1, 0, -1] as const;
 
@@ -706,6 +750,7 @@ interface RouteSearchResult {
   readonly fallback?: readonly Vec2[];
   readonly escaped: boolean;
   readonly index: number;
+  readonly gated?: boolean;
 }
 
 interface ObstacleMask {
@@ -734,6 +779,16 @@ export function routeEdges(input: {
    * falling back to cross-pair relaxation if capacity is exhausted.
    */
   readonly routeSpacing?: number;
+  /**
+   * With `routeSpacing`, the length of travel closer than the route spacing to another relation
+   * that is worth one more turn, in world units — in place of the strict-spacing tier, which
+   * refuses that travel whatever the way round costs. The search still counts turns first, a
+   * crowded stretch counting as the share of a turn its length is of `crowding`: a relation leaves
+   * a full gap for a free one when the way round costs fewer turns than the crowd it avoids, and
+   * stays in it otherwise. Used to find the turns of a drawing before its trays allocate the
+   * tracks (`allocateTrays`).
+   */
+  readonly crowding?: number;
   /** Inflation applied to `barriers` (title bands); defaults to `clearance`. */
   readonly barrierClearance?: number;
   /**
@@ -758,6 +813,15 @@ export function routeEdges(input: {
    * corridor instead of hugging or leaving a frame edge.
    */
   readonly layerStack?: LayerStack;
+  /**
+   * Strips no route travels along, whatever its ends, and any route may cross: a frame wall (a
+   * link never hugs a frame edge) and the complete title band of a frame (a link enters under a
+   * title where no tab is painted, it never runs inside the band). The painted tab itself stays a
+   * `barriers` rectangle, or a `layerStack` label.
+   */
+  readonly noTravel?: NoTravelStrips;
+  /** Clearance kept on both sides of a `noTravel` strip; defaults to `clearance`. */
+  readonly noTravelClearance?: number;
   /** Measured layouts avoid raw interiors even when routing is obstructed. */
   readonly avoidFallbackInteriors?: boolean;
   /** Optional priority subset routed before other requests (deterministic conflict repair). */
@@ -775,6 +839,9 @@ export function routeEdges(input: {
   const { rects, requests, clearance } = input;
   const routeSpacing = input.routeSpacing !== undefined && input.routeSpacing > 0 ? input.routeSpacing : 0;
   const useSpacing = routeSpacing > 0;
+  const crowding = useSpacing ? Math.max(0, input.crowding ?? 0) : 0;
+  /** A turn, in the units the search counts turns in: finer than one when a crowded stretch counts as a share of a turn. */
+  const bendUnit = crowding > 0 ? 1024 : 1;
   const barrierPad = input.barrierClearance ?? clearance;
   const entities = [...rects.keys()].sort();
 
@@ -875,6 +942,16 @@ export function routeEdges(input: {
   }
   for (const x of input.lanes?.xs ?? []) xValues.push(x);
   for (const y of input.lanes?.ys ?? []) yValues.push(y);
+  // One grid line per allocated tray track: a gated route turns on lines of its own.
+  for (const request of requests) {
+    for (const gate of request.gates ?? []) (gate.horizontal ? yValues : xValues).push(gate.track);
+  }
+  // The two edges of every closed strip: a route may run ON the edge, never inside.
+  const noTravelPad = input.noTravelClearance ?? clearance;
+  const closedH = input.noTravel?.horizontal ?? [];
+  const closedV = input.noTravel?.vertical ?? [];
+  for (const strip of closedH) yValues.push(strip.y - noTravelPad, strip.y + strip.height + noTravelPad);
+  for (const strip of closedV) xValues.push(strip.x - noTravelPad, strip.x + strip.width + noTravelPad);
   // One grid line per corridor track, so an inter-layer route has a line of its
   // own between two frames instead of the clearance line that hugs a frame edge.
   for (const corridor of (input.layerStack?.groups ?? []).flatMap((group) => group.corridors)) {
@@ -890,7 +967,7 @@ export function routeEdges(input: {
     const cells = nx * ny * requests.length;
     if (cells > trialBudget.remainingCells) {
       trialBudget.remainingCells = 0;
-      return { routes: new Map(), obstructed: requests.map(request => request.id), escaped: [] };
+      return { routes: new Map(), obstructed: requests.map(request => request.id), escaped: [], gated: [] };
     }
     trialBudget.remainingCells -= cells;
   }
@@ -945,6 +1022,37 @@ export function routeEdges(input: {
   }
   // The running sums above accumulate row prefix sums over a column prefix:
   // standard 2D prefix of a difference array.
+  // A closed strip covers the units that run ALONG it only: the units that cross it stay free.
+  if (closedH.length > 0 || closedV.length > 0) {
+    const firstAbove = (values: readonly number[], target: number): number => {
+      let lo = 0;
+      let hi = values.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (values[mid]! <= target + SPACING_EPS) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    };
+    for (const strip of closedH) {
+      const top = strip.y - noTravelPad;
+      const bottom = strip.y + strip.height + noTravelPad;
+      for (let j = firstAbove(ys, top); j < ny && ys[j]! < bottom - SPACING_EPS; j += 1) {
+        for (let i = Math.max(0, firstAbove(xs, strip.x) - 1); i < nx - 1 && xs[i]! < strip.x + strip.width - SPACING_EPS; i += 1) {
+          if (xs[i + 1]! > strip.x + SPACING_EPS) coverH[j * nx + i]! += 1;
+        }
+      }
+    }
+    for (const strip of closedV) {
+      const left = strip.x - noTravelPad;
+      const right = strip.x + strip.width + noTravelPad;
+      for (let i = firstAbove(xs, left); i < nx && xs[i]! < right - SPACING_EPS; i += 1) {
+        for (let j = Math.max(0, firstAbove(ys, strip.y) - 1); j < ny - 1 && ys[j]! < strip.y + strip.height - SPACING_EPS; j += 1) {
+          if (ys[j + 1]! > strip.y + SPACING_EPS) coverV[j * nx + i]! += 1;
+        }
+      }
+    }
+  }
 
   const coversH = (o: Obstacle, i: number, j: number) => i >= o.iL && i <= o.iR - 1 && j > o.jT && j < o.jB;
   const coversV = (o: Obstacle, i: number, j: number) => i > o.iL && i < o.iR && j >= o.jT && j <= o.jB - 1;
@@ -993,10 +1101,23 @@ export function routeEdges(input: {
     if (extra === undefined) extraUsers.set(unit, [pid]);
     else if (!extra.includes(pid)) extra.push(pid);
   };
+  // Fans: `unitFan` holds `fan id + 1` while every user of the unit belongs to that one fan, and
+  // -1 as soon as a relation of another fan, or of no fan, uses it. Allocated only when a request
+  // names a fan: a layout without fans pays nothing.
+  const fanIds = new Map<string, number>();
+  for (const request of requests) {
+    if (request.fan !== undefined && !fanIds.has(request.fan)) fanIds.set(request.fan, fanIds.size);
+  }
+  const unitFan = fanIds.size > 0 ? new Int32Array(2 * nx * ny) : undefined;
+  const markFan = (unit: number, fan: number): void => {
+    if (unitFan === undefined) return;
+    const current = unitFan[unit]!;
+    unitFan[unit] = current === 0 ? fan + 1 : current === fan + 1 ? current : -1;
+  };
   // Reserve every grid unit of an orthogonal grid path (consecutive points
   // share an `x` or a `y`): the fallback elbow's units, like a searched
   // route's, penalise later pairs.
-  const reserveGridPath = (points: readonly Vec2[], pid: number): void => {
+  const reserveGridPath = (points: readonly Vec2[], pid: number, fan: number = -1): void => {
     for (let k = 1; k < points.length; k += 1) {
       const a = points[k - 1]!;
       const b = points[k]!;
@@ -1008,11 +1129,11 @@ export function routeEdges(input: {
       if (aj === bj) {
         const lo = Math.min(ai, bi);
         const hi = Math.max(ai, bi);
-        for (let u = lo; u < hi; u += 1) addUser((aj * nx + u) * 2, pid);
+        for (let u = lo; u < hi; u += 1) { addUser((aj * nx + u) * 2, pid); markFan((aj * nx + u) * 2, fan); }
       } else if (ai === bi) {
         const lo = Math.min(aj, bj);
         const hi = Math.max(aj, bj);
-        for (let u = lo; u < hi; u += 1) addUser((u * nx + ai) * 2 + 1, pid);
+        for (let u = lo; u < hi; u += 1) { addUser((u * nx + ai) * 2 + 1, pid); markFan((u * nx + ai) * 2 + 1, fan); }
       }
     }
   };
@@ -1021,22 +1142,22 @@ export function routeEdges(input: {
   // these, and reserved through them.
   const pairFull = new Map([...(input.reservedPairRoutes ?? [])].map(([pair, routes]) => [pair, [...routes]]));
   // Cross-pair spacing state (active only when `useSpacing` is true).
-  const fixedH: { readonly y: number; readonly lo: number; readonly hi: number }[] = [];
-  const fixedV: { readonly x: number; readonly lo: number; readonly hi: number }[] = [];
-  const fixedElbows: Vec2[] = [];
-  const recordFixedRoute = (full: readonly Vec2[]): void => {
+  const fixedH: { readonly y: number; readonly lo: number; readonly hi: number; readonly fan: number }[] = [];
+  const fixedV: { readonly x: number; readonly lo: number; readonly hi: number; readonly fan: number }[] = [];
+  const fixedElbows: (Vec2 & { readonly fan: number })[] = [];
+  const recordFixedRoute = (full: readonly Vec2[], fan: number = -1): void => {
     if (!useSpacing) return;
     for (let k = 1; k < full.length; k += 1) {
       const a = full[k - 1]!;
       const b = full[k]!;
       if (Math.abs(a.y - b.y) <= SPACING_EPS && Math.abs(a.x - b.x) > SPACING_EPS) {
-        fixedH.push({ y: (a.y + b.y) / 2, lo: Math.min(a.x, b.x), hi: Math.max(a.x, b.x) });
+        fixedH.push({ y: (a.y + b.y) / 2, lo: Math.min(a.x, b.x), hi: Math.max(a.x, b.x), fan });
       } else if (Math.abs(a.x - b.x) <= SPACING_EPS && Math.abs(a.y - b.y) > SPACING_EPS) {
-        fixedV.push({ x: (a.x + b.x) / 2, lo: Math.min(a.y, b.y), hi: Math.max(a.y, b.y) });
+        fixedV.push({ x: (a.x + b.x) / 2, lo: Math.min(a.y, b.y), hi: Math.max(a.y, b.y), fan });
       }
     }
     for (let k = 1; k + 1 < full.length; k += 1) {
-      fixedElbows.push(full[k]!);
+      fixedElbows.push({ x: full[k]!.x, y: full[k]!.y, fan });
     }
   };
   for (const reserved of input.reservedRoutes ?? []) {
@@ -1048,6 +1169,7 @@ export function routeEdges(input: {
   const routes = new Map<RelationRef, readonly Vec2[]>();
   const obstructed: RelationRef[] = [];
   const escaped: RelationRef[] = [];
+  const gated: RelationRef[] = [];
 
   const elbowFor = (startPoint: Vec2, endPoint: Vec2, startExit: Vec2): Vec2[] => {
     if (startPoint.x === endPoint.x || startPoint.y === endPoint.y) return [];
@@ -1123,6 +1245,10 @@ export function routeEdges(input: {
   const priority = input.priority;
   const orderedRequests = permuteFlowRuns(
     [...requests].sort((a, b) => {
+      // A gated request owns its tracks: it is drawn before any request that has to search.
+      const aGated = a.gates !== undefined ? 0 : 1;
+      const bGated = b.gates !== undefined ? 0 : 1;
+      if (aGated !== bGated) return aGated - bGated;
       if (useSpacing) {
         if (priority !== undefined) {
           const aPri = priority.has(a.id) ? 0 : 1;
@@ -1175,6 +1301,9 @@ export function routeEdges(input: {
       pairIds.set(request.pairKey, pairId);
     }
     const pid = pairId;
+    const fan = request.fan === undefined ? -1 : fanIds.get(request.fan)!;
+    /** True when every relation that drew `unit` belongs to this request's fan: its trunk. */
+    const isTrunk = (unit: number): boolean => fan >= 0 && unitFan![unit] === fan + 1;
     const earlier: readonly (readonly Vec2[])[] = pairFull.get(request.pairKey) ?? [];
     const hasSamePair = earlier.length > 0;
     const startPoint = dockStubs[reqIndex]!.startPoint;
@@ -1189,22 +1318,24 @@ export function routeEdges(input: {
     ]);
     const accept = (result: RouteSearchResult) => {
       if (result.escaped) escaped.push(request.id);
+      if (result.gated === true) gated.push(request.id);
       if (result.fallback !== undefined) {
         obstructed.push(request.id);
-        reserveGridPath(result.fallback, pid);
+        reserveGridPath(result.fallback, pid, fan);
       }
-      for (const unit of result.units) addUser(unit, pid);
+      for (const unit of result.units) { addUser(unit, pid); markFan(unit, fan); }
       routes.set(request.id, result.points);
       const list = pairFull.get(request.pairKey) ?? [];
       list.push(result.points);
       pairFull.set(request.pairKey, list);
-      recordFixedRoute(result.points);
+      recordFixedRoute(result.points, fan);
       if (searches !== undefined) prefix += `/${result.index}`;
     };
-    const remember = (points: readonly Vec2[], units: readonly number[], escaped: boolean, fallback?: readonly Vec2[]) => {
+    const remember = (points: readonly Vec2[], units: readonly number[], escaped: boolean, fallback?: readonly Vec2[], onGates?: boolean) => {
       const result = {
         points, units, escaped, index: repairMemo === undefined ? 0 : repairMemo.nextIndex++,
         ...(fallback === undefined ? {} : { fallback }),
+        ...(onGates === true ? { gated: true } : {}),
       };
       if (searchKey !== undefined) {
         if (searches!.size >= 256) searches!.delete(searches!.keys().next().value!);
@@ -1247,9 +1378,13 @@ export function routeEdges(input: {
         pushStub(stub.start, stub.startPoint);
         pushStub(stub.end, stub.endPoint);
       }
-      const allH = futureH.length > 0 ? [...fixedH, ...futureH] : fixedH;
-      const allV = futureV.length > 0 ? [...fixedV, ...futureV] : fixedV;
-      const allElbows = futureClearancePts.length > 0 ? [...fixedElbows, ...futureClearancePts] : fixedElbows;
+      // The request's own fan is its trunk, not a neighbour to keep clear of.
+      const foreignH = fan < 0 ? fixedH : fixedH.filter((segment) => segment.fan !== fan);
+      const foreignV = fan < 0 ? fixedV : fixedV.filter((segment) => segment.fan !== fan);
+      const foreignElbows = fan < 0 ? fixedElbows : fixedElbows.filter((elbow) => elbow.fan !== fan);
+      const allH = futureH.length > 0 ? [...foreignH, ...futureH] : foreignH;
+      const allV = futureV.length > 0 ? [...foreignV, ...futureV] : foreignV;
+      const allElbows = futureClearancePts.length > 0 ? [...foreignElbows, ...futureClearancePts] : foreignElbows;
       if (allH.length > 0 || allV.length > 0 || allElbows.length > 0) {
         const r = routeSpacing - SPACING_EPS;
         nearH = Array.from({ length: ny }, () => []);
@@ -1356,14 +1491,14 @@ export function routeEdges(input: {
         if (j !== undefined) return violatesFixedH(j, a.x, b.x);
         const lo = Math.min(a.x, b.x);
         const hi = Math.max(a.x, b.x);
-        return hi - lo > SPACING_EPS && fixedH.some((seg) => Math.abs(seg.y - a.y) < routeSpacing - SPACING_EPS && Math.min(hi, seg.hi) - Math.max(lo, seg.lo) > SPACING_EPS);
+        return hi - lo > SPACING_EPS && fixedH.some((seg) => (fan < 0 || seg.fan !== fan) && Math.abs(seg.y - a.y) < routeSpacing - SPACING_EPS && Math.min(hi, seg.hi) - Math.max(lo, seg.lo) > SPACING_EPS);
       }
       if (Math.abs(a.x - b.x) <= SPACING_EPS) {
         const i = xIndex.get(a.x);
         if (i !== undefined) return violatesFixedV(i, a.y, b.y);
         const lo = Math.min(a.y, b.y);
         const hi = Math.max(a.y, b.y);
-        return hi - lo > SPACING_EPS && fixedV.some((seg) => Math.abs(seg.x - a.x) < routeSpacing - SPACING_EPS && Math.min(hi, seg.hi) - Math.max(lo, seg.lo) > SPACING_EPS);
+        return hi - lo > SPACING_EPS && fixedV.some((seg) => (fan < 0 || seg.fan !== fan) && Math.abs(seg.x - a.x) < routeSpacing - SPACING_EPS && Math.min(hi, seg.hi) - Math.max(lo, seg.lo) > SPACING_EPS);
       }
       return false;
     };
@@ -1374,7 +1509,7 @@ export function routeEdges(input: {
         if (hi - lo <= SPACING_EPS) return false;
         const j = yIndex.get(a.y);
         const list = j !== undefined ? nearH?.[j] : fixedH;
-        return list !== undefined && list.some((seg) => Math.abs(seg.y - a.y) <= SPACING_EPS && Math.min(hi, seg.hi) - Math.max(lo, seg.lo) > SPACING_EPS);
+        return list !== undefined && list.some((seg) => (fan < 0 || (seg as { fan?: number }).fan !== fan) && Math.abs(seg.y - a.y) <= SPACING_EPS && Math.min(hi, seg.hi) - Math.max(lo, seg.lo) > SPACING_EPS);
       }
       if (Math.abs(a.x - b.x) <= SPACING_EPS) {
         const lo = Math.min(a.y, b.y);
@@ -1382,7 +1517,7 @@ export function routeEdges(input: {
         if (hi - lo <= SPACING_EPS) return false;
         const i = xIndex.get(a.x);
         const list = i !== undefined ? nearV?.[i] : fixedV;
-        return list !== undefined && list.some((seg) => Math.abs(seg.x - a.x) <= SPACING_EPS && Math.min(hi, seg.hi) - Math.max(lo, seg.lo) > SPACING_EPS);
+        return list !== undefined && list.some((seg) => (fan < 0 || (seg as { fan?: number }).fan !== fan) && Math.abs(seg.x - a.x) <= SPACING_EPS && Math.min(hi, seg.hi) - Math.max(lo, seg.lo) > SPACING_EPS);
       }
       return false;
     };
@@ -1399,7 +1534,7 @@ export function routeEdges(input: {
     }
     const tiers: SearchTier[] = [];
     if (useSpacing) {
-      const hasOtherGeometry = nearH !== undefined;
+      const hasOtherGeometry = nearH !== undefined && crowding === 0;
       if (request.within !== undefined) {
         if (hasOtherGeometry) {
           tiers.push({ clamp: request.within, strictSpacing: true, allowCrossPairOverlap: false });
@@ -1485,19 +1620,6 @@ export function routeEdges(input: {
     };
     const startViolatesStrict = useSpacing && violatesFixedSegment(request.start, startPoint);
     const endViolatesStrict = useSpacing && violatesFixedSegment(endPoint, request.end);
-    for (const tier of tiers) {
-    if (goalParent >= 0 || terminalObstructed) break;
-    const { clamp, strictSpacing, allowCrossPairOverlap } = tier;
-    // O(1) feasibility pre-check for strictSpacing: if either fixed dock stub
-    // already violates strict spacing with an existing route, no strict path can
-    // close; skip straight to the next tier instead of exhausting A*.
-    if (strictSpacing && (startViolatesStrict || endViolatesStrict)) continue;
-    const insideClamp = (x: number, y: number): boolean =>
-      clamp === undefined ||
-      (x >= clamp.x && x <= clamp.x + clamp.width && y >= clamp.y && y <= clamp.y + clamp.height);
-    if (!insideClamp(startPoint.x, startPoint.y) || !insideClamp(endPoint.x, endPoint.y)) continue;
-    generation += 1;
-    heap.clear();
     const blockedH = (i: number, j: number) => {
       const unit = j * nx + i;
       const known = mask?.horizontal[unit];
@@ -1523,6 +1645,90 @@ export function routeEdges(input: {
     const isBlockedH = excludedEmpty ? blockedHFast : blockedH;
     const isBlockedV = excludedEmpty ? blockedVFast : blockedV;
 
+    // Tier 0 — the tray tracks allocated to the request. The gates fix every turn, so there is
+    // nothing to search: the walk is built, then checked unit by unit like any searched route
+    // (obstacles, closed strips, envelope, same-pair bans) and refused when one of its units is
+    // already drawn by a relation outside its fan — an allocated track is owned, never shared.
+    if (request.gates !== undefined) {
+      const walk = ((): { readonly corners: readonly Vec2[]; readonly units: readonly number[] } | undefined => {
+        const corners: Vec2[] = [];
+        let current = request.start;
+        let horizontalRun = request.startExit.y === 0;
+        for (const gate of request.gates) {
+          if (gate.horizontal === horizontalRun) return undefined;
+          current = horizontalRun ? { x: gate.track, y: current.y } : { x: current.x, y: gate.track };
+          corners.push(current);
+          horizontalRun = !horizontalRun;
+        }
+        if ((request.endExit.y === 0) === horizontalRun) {
+          // The last run is the arrival run itself: it has to lie on the arrival line.
+          if (Math.abs(horizontalRun ? current.y - request.end.y : current.x - request.end.x) > SPACING_EPS) return undefined;
+        } else {
+          current = horizontalRun ? { x: request.end.x, y: current.y } : { x: current.x, y: request.end.y };
+          corners.push(current);
+        }
+        // Both end runs leave their card along its exit, at least as far as the clearance point.
+        const first = corners[0] ?? request.end;
+        const last = corners[corners.length - 1] ?? request.start;
+        const startRun = (first.x - request.start.x) * request.startExit.x + (first.y - request.start.y) * request.startExit.y;
+        const endRun = (last.x - request.end.x) * request.endExit.x + (last.y - request.end.y) * request.endExit.y;
+        const startStub = Math.abs(startPoint.x - request.start.x) + Math.abs(startPoint.y - request.start.y);
+        const endStub = Math.abs(endPoint.x - request.end.x) + Math.abs(endPoint.y - request.end.y);
+        if (corners.length === 0) {
+          if (startRun < startStub + endStub - SPACING_EPS || endRun < startStub + endStub - SPACING_EPS) return undefined;
+        } else if (startRun < startStub - SPACING_EPS || endRun < endStub - SPACING_EPS) return undefined;
+        for (let k = 1; k < corners.length; k += 1) {
+          if (Math.abs(corners[k]!.x - corners[k - 1]!.x) + Math.abs(corners[k]!.y - corners[k - 1]!.y) <= SPACING_EPS) return undefined;
+        }
+        const full = [request.start, ...corners, request.end];
+        if (hasSamePair) {
+          for (let k = 1; k < full.length; k += 1) {
+            if (sharesSamePair(full[k - 1]!, full[k]!, earlier) || crossesSamePair(full[k - 1]!, full[k]!, earlier)) return undefined;
+          }
+        }
+        // The grid part runs between the two clearance points.
+        const path = [startPoint, ...corners, endPoint];
+        const units: number[] = [];
+        for (let k = 1; k < path.length; k += 1) {
+          const a = path[k - 1]!;
+          const b = path[k]!;
+          const ai = xIndex.get(a.x), aj = yIndex.get(a.y), bi = xIndex.get(b.x), bj = yIndex.get(b.y);
+          if (ai === undefined || aj === undefined || bi === undefined || bj === undefined) return undefined;
+          if (aj === bj) {
+            for (let u = Math.min(ai, bi); u < Math.max(ai, bi); u += 1) {
+              const unit = (aj * nx + u) * 2;
+              if (isBlockedH(u, aj) || (isOccupied(unit) && !isTrunk(unit))) return undefined;
+              units.push(unit);
+            }
+          } else if (ai === bi) {
+            for (let u = Math.min(aj, bj); u < Math.max(aj, bj); u += 1) {
+              const unit = (u * nx + ai) * 2 + 1;
+              if (isBlockedV(ai, u) || (isOccupied(unit) && !isTrunk(unit))) return undefined;
+              units.push(unit);
+            }
+          } else return undefined;
+        }
+        return { corners, units };
+      })();
+      if (walk !== undefined) {
+        remember(simplifyRoute([request.start, ...walk.corners, request.end]), walk.units, false, undefined, true);
+        continue;
+      }
+    }
+    for (const tier of tiers) {
+    if (goalParent >= 0 || terminalObstructed) break;
+    const { clamp, strictSpacing, allowCrossPairOverlap } = tier;
+    // O(1) feasibility pre-check for strictSpacing: if either fixed dock stub
+    // already violates strict spacing with an existing route, no strict path can
+    // close; skip straight to the next tier instead of exhausting A*.
+    if (strictSpacing && (startViolatesStrict || endViolatesStrict)) continue;
+    const insideClamp = (x: number, y: number): boolean =>
+      clamp === undefined ||
+      (x >= clamp.x && x <= clamp.x + clamp.width && y >= clamp.y && y <= clamp.y + clamp.height);
+    if (!insideClamp(startPoint.x, startPoint.y) || !insideClamp(endPoint.x, endPoint.y)) continue;
+    generation += 1;
+    heap.clear();
+
     const si = xIndex.get(startPoint.x)!;
     const sj = yIndex.get(startPoint.y)!;
     const ti = xIndex.get(endPoint.x)!;
@@ -1539,13 +1745,13 @@ export function routeEdges(input: {
         if (arrival % 2 === 0) {
           const ui = Math.min(pi, ti);
           const u = (tj * nx + ui) * 2;
-          if (isBlockedH(ui, tj) || isOccupied(u) || (strictUnitH !== undefined && strictUnitH[tj * nx + ui] === 1)) {
+          if (isBlockedH(ui, tj) || (isOccupied(u) && !isTrunk(u)) || (strictUnitH !== undefined && strictUnitH[tj * nx + ui] === 1)) {
             straightIncomingOk = false;
           }
         } else {
           const uj = Math.min(pj, tj);
           const u = (uj * nx + ti) * 2 + 1;
-          if (isBlockedV(ti, uj) || isOccupied(u) || (strictUnitV !== undefined && strictUnitV[uj * nx + ti] === 1)) {
+          if (isBlockedV(ti, uj) || (isOccupied(u) && !isTrunk(u)) || (strictUnitV !== undefined && strictUnitV[uj * nx + ti] === 1)) {
             straightIncomingOk = false;
           }
         }
@@ -1571,9 +1777,10 @@ export function routeEdges(input: {
     // Pair heuristic `(t, |dx| + |dy|)`: an admissible lower bound on each
     // component, since `m >= 1`.
     const heuristicB = (i: number, j: number, h: number): number =>
-      turnsLowerBound(xs[i]!, ys[j]!, h, endPoint.x, endPoint.y, arrival);
+      bendUnit * turnsLowerBound(xs[i]!, ys[j]!, h, endPoint.x, endPoint.y, arrival);
+    const unitCost = fan < 0 ? 1 : FAN_TRUNK_COST;
     const heuristicL = (i: number, j: number): number =>
-      Math.abs(endPoint.x - xs[i]!) + Math.abs(endPoint.y - ys[j]!);
+      (Math.abs(endPoint.x - xs[i]!) + Math.abs(endPoint.y - ys[j]!)) * unitCost;
 
     const startState = (sj * nx + si) * 4 + startHeading;
     gBends[startState] = 0;
@@ -1646,7 +1853,7 @@ export function routeEdges(input: {
               }
             }
           } else {
-            const totalB = gb + (h === arrival ? 0 : 1);
+            const totalB = gb + (h === arrival ? 0 : bendUnit);
             const totalL = gl;
             if (totalB < goalBends || (totalB === goalBends && totalL < goalLen)) {
               goalBends = totalB;
@@ -1678,8 +1885,10 @@ export function routeEdges(input: {
           unit = (uj * nx + i) * 2 + 1;
           length = ys[uj + 1]! - ys[uj]!;
         }
-        const occupied = isOccupied(unit);
+        const trunk = isTrunk(unit);
+        const occupied = !trunk && isOccupied(unit);
         if (occupied && (!allowCrossPairOverlap || isUsedBy(unit, pid))) continue;
+        if (trunk && isUsedBy(unit, pid)) continue;
         // The candidate's current straight run, from its last bend (or the
         // start clearance point) to the new point: the transversal and
         // terminal-sharing bans are checked on this whole simplified segment,
@@ -1714,16 +1923,19 @@ export function routeEdges(input: {
         } else if (!allowCrossPairOverlap) {
           if (i === si && j === sj && nh === startHeading && overlapsAnyFixedSegment(request.start, startPoint)) continue;
         }
+        const crowded = crowding > 0 && !strictSpacing && !trunk && (nh % 2 === 0
+          ? strictUnitH !== undefined && strictUnitH[j * nx + Math.min(i, ni)] === 1
+          : strictUnitV !== undefined && strictUnitV[Math.min(j, nj) * nx + i] === 1);
         if (hasSamePair) {
           const straightStart = nrsx === si && nrsy === sj && nh === startHeading;
           const a1: Vec2 = straightStart ? request.start : { x: xs[nrsx]!, y: ys[nrsy]! };
           const a2: Vec2 = { x: xs[ni]!, y: ys[nj]! };
           if (crossesSamePair(a1, a2, earlier) || sharesSamePair(a1, a2, earlier)) continue;
         }
-        const nb = gb + (nh === h ? 0 : 1);
+        const nb = gb + (nh === h ? 0 : bendUnit) + (crowded ? Math.round((length / crowding) * bendUnit) : 0);
         const hb = heuristicB(ni, nj, nh);
-        if (strictSpacing && nb + hb > 12) continue;
-        const nl = gl + length * (occupied ? 1 + OVERLAP_PENALTY : 1);
+        if (strictSpacing && nb + hb > 12 * bendUnit) continue;
+        const nl = gl + length * (trunk ? FAN_TRUNK_COST : occupied ? 1 + OVERLAP_PENALTY : 1);
         const next = (nj * nx + ni) * 4 + nh;
         if (stamp[next] === generation) {
           const rb = gBends[next]!;
@@ -1754,7 +1966,7 @@ export function routeEdges(input: {
       // grid (clearance-point lanes); here at least avoid raw interiors.
       if (input.requireComplete) {
         obstructed.push(request.id);
-        return { routes, obstructed, escaped };
+        return { routes, obstructed, escaped, gated };
       }
       const elbow = input.avoidFallbackInteriors === true
         ? bestFallback(request.start, startPoint, endPoint, request.end, request.startExit)
@@ -1812,7 +2024,7 @@ export function routeEdges(input: {
     if (violates) {
       if (input.requireComplete) {
         obstructed.push(request.id);
-        return { routes, obstructed, escaped };
+        return { routes, obstructed, escaped, gated };
       }
       const elbow = input.avoidFallbackInteriors === true
         ? bestFallback(request.start, startPoint, endPoint, request.end, request.startExit)
@@ -1824,5 +2036,5 @@ export function routeEdges(input: {
     remember(full, pending, didEscape);
   }
 
-  return { routes, obstructed, escaped };
+  return { routes, obstructed, escaped, gated };
 }
