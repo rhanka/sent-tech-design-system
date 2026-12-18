@@ -22,6 +22,7 @@ function isFrameworkId(value: string | null): value is FrameworkId {
 
 export interface UrlParams {
   theme: ThemeId | null;
+  themeRejected: boolean;
   framework: FrameworkId | null;
 }
 
@@ -30,9 +31,11 @@ export interface UrlParams {
 export function readUrlParams(search = window.location.search): UrlParams {
   const params = new URLSearchParams(search);
   const themes = params.getAll("theme");
+  const themeRejected = themes.some(isPrivateTheme);
   const rawFramework = params.get("framework");
   return {
-    theme: themes.some(isPrivateTheme) ? DEFAULT_THEME_ID : themes[0] ?? null,
+    themeRejected,
+    theme: themeRejected ? DEFAULT_THEME_ID : themes[0] ?? null,
     framework: isFrameworkId(rawFramework) ? rawFramework : null
   };
 }
@@ -54,13 +57,18 @@ export function resolveTheme(
 }
 
 /** La démo de cet onglet laisse intact le dernier choix public. */
-export function persistTheme(id: ThemeId, storageKey: string, allowPrivate: boolean): void {
+export function persistTheme(
+  id: ThemeId,
+  storageKey: string,
+  allowPrivate: boolean,
+  themeRejected = false
+): void {
   const privateDemo = allowPrivate && isPrivateTheme(id) && isThemeId(id);
   try {
     if (privateDemo) sessionStorage.setItem(storageKey, id);
     else sessionStorage.removeItem(storageKey);
   } catch { /* la démo reste en mémoire uniquement */ }
-  if (!privateDemo) localStorage.setItem(storageKey, enforceThemePrivacy(id, false));
+  if (!privateDemo && !themeRejected) localStorage.setItem(storageKey, enforceThemePrivacy(id, false));
 }
 
 export function resolveFramework(

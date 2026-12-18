@@ -142,16 +142,32 @@ describe("layout: Ctrl+Shift+X reveals private themes, it does not open the pick
     expect(mobileThemes).toHaveLength(THEMES.length);
   });
 
+  it("keeps the fallback after boot strips a private link without persisting it", async () => {
+    localStorage.setItem("st-docs-theme", "canada");
+    document.documentElement.setAttribute("data-st-theme-rejected", "");
+    await openLayoutAt("/");
+    expect(activeTheme()).toBe("sent-tech");
+    await pressRevealShortcut();
+    expect(localStorage.getItem("st-docs-theme")).toBe("canada");
+    cleanup();
+
+    await openLayoutAt("/");
+    expect(activeTheme()).toBe("canada");
+  });
+
   it("restores a demo from the tab only, and rejects a private link even then", async () => {
     localStorage.setItem("st-docs-demo-mode", "true");
+    localStorage.setItem("st-docs-theme", "canada");
     sessionStorage.setItem("st-docs-theme", "cossette");
     await openLayoutAt("/");
     expect(activeTheme()).toBe("cossette");
+    expect(localStorage.getItem("st-docs-theme")).toBe("canada");
     cleanup();
 
     await openLayoutAt("/?theme=carbon");
     expect(activeTheme()).toBe("sent-tech");
     expect(sessionStorage.getItem("st-docs-theme")).toBeNull();
+    expect(localStorage.getItem("st-docs-theme")).toBe("canada");
     cleanup();
 
     localStorage.setItem("st-docs-theme", "cossette");

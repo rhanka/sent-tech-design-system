@@ -30,6 +30,8 @@
         var PUBLIC_BOOT_THEMES = [
           "canada", "dsfr", "quebec", "sent-tech"
         ];
+        // Injecté par hooks.server.ts depuis le même catalogue que resolveTheme.
+        var PRIVATE_BOOT_THEMES = [/* private-theme-ids */];
         function isPublic(id) {
           return PUBLIC_BOOT_THEMES.indexOf(id) !== -1;
         }
@@ -38,6 +40,7 @@
         var changed = rejected;
         if (rejected) {
           params.delete("theme");
+          document.documentElement.setAttribute("data-st-theme-rejected", "");
           document.documentElement.setAttribute("data-st-theme", "sent-tech");
         }
 
@@ -47,9 +50,8 @@
             document.documentElement.setAttribute("data-color-mode", mode);
           }
           var saved = localStorage.getItem("st-docs-theme");
-          // Purger les anciennes préférences privées. Après suppression d'un
-          // paramètre refusé, l'hydratation doit aussi retrouver le défaut.
-          if (rejected || (saved && !isPublic(saved))) {
+          // Un lien refusé ne change pas la préférence publique.
+          if (saved !== null && !isPublic(saved)) {
             localStorage.removeItem("st-docs-theme");
             saved = null;
           }
@@ -62,8 +64,8 @@
               sessionStorage.removeItem("st-docs-theme");
             }
           } catch (e) { /* garder les préférences publiques */ }
-          var theme = params.get("theme") || (session && !isPublic(session) ? session : saved);
-          if (theme) {
+          var theme = params.get("theme") || (PRIVATE_BOOT_THEMES.indexOf(session) !== -1 ? session : saved);
+          if (!rejected && theme) {
             document.documentElement.setAttribute("data-st-theme", theme);
             if (!params.has("theme") && isPublic(theme) && theme !== "sent-tech") {
               params.set("theme", theme); changed = true;

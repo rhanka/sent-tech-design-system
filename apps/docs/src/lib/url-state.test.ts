@@ -115,6 +115,14 @@ describe("url-state helpers", () => {
       expect(reconcileTheme("cossette", "dsfr")).toBe(DEFAULT_THEME_ID);
     });
 
+    it("ignores an unknown demo session and falls back to the public preference or default", () => {
+      session[key] = "foo";
+      store[key] = "canada";
+      expect(resolveTheme(null, key, true)).toBe("canada");
+      delete store[key];
+      expect(resolveTheme(null, key, true)).toBe(DEFAULT_THEME_ID);
+    });
+
     it("keeps the demo in this tab and leaves the public preference available elsewhere", () => {
       persistTheme("dsfr", key, false);
       persistTheme("cossette", key, true);
