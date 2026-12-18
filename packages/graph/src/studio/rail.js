@@ -23,6 +23,13 @@ export function rail(m, ui) {
   const t = translate(m);
   const send = (type, value) => () => dispatch({ type, value });
   const { nodes, edges = graphView.scene.links ?? [] } = graphView.scene;
+  const windowed = graphView.scene.stats?.windowed === true || m.dataset.scene?.stats?.windowed === true;
+  const total = m.dataset.corpusNodeCount;
+  const knownTotal = Number.isSafeInteger(total) && total > 0 && total >= nodes.length;
+  const count = windowed && knownTotal ? nodes.length + t(" of ", " sur ") + total : nodes.length;
+  const scope = windowed ? t("Bounded slice · ", "Vue partielle · ") : "";
+  const nodeLabel = nodes.length === 1 && !(windowed && knownTotal) ? t(" node", " nœud") : t(" nodes", " nœuds");
+  const linkLabel = edges.length === 1 ? t(" link", " lien") : t(" links", " liens");
   const q = state.query.trim().toLowerCase();
   const entities = graph.nodes.filter(n =>
     g.nodeLabel(n).toLowerCase().includes(q) || String(n.id).toLowerCase().includes(q))
@@ -70,7 +77,7 @@ export function rail(m, ui) {
   const limit = ui.limit ?? 50;
   return block("stack",
     field(t("Filter entities", "Filtrer les entités"), state.query, value => dispatch({ type: "query", value })),
-    text(nodes.length + t(" nodes · ", " nœuds · ") + edges.length + t(" links", " liens"), "muted"),
+    text(scope + count + nodeLabel + " · " + edges.length + linkLabel, "muted"),
     timeScrub(m),
     section(ui, "taxonomy", t("Ontology", "Ontologie"), () => [
       row(tree && action(t("Domain", "Domaine"), send("level", 0)),

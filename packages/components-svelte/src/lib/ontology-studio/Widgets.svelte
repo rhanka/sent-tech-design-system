@@ -45,7 +45,7 @@
       <div class="st-studio__host" role="group" tabindex="0" aria-label={view.snapshot.graphLabel}
         use:attach={"canvas"}></div>
     {:else if w.kind === "source" || (w.kind === "citations" && props.renderCitations)}
-      {#key view.snapshot.model.state.source?.id}
+      {#key w.kind === "citations" ? w.owner : w.id}
         <div class={"st-studio__" + w.kind} role="region" aria-label="Citations" use:attach={w.kind}></div>
       {/key}
     {:else if w.kind === "heading"}

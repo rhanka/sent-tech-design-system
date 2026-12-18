@@ -78,6 +78,7 @@ export const focusColor = scene.cssColorToRgba("oklch(50% 0.134 242.749)");
 const options = { profile, palette: GROUP_PALETTE, edgeColor: [148,163,184], focusColor, low, high };
 export const buildGraphRendererPayload = (s, o = {}) => scene.buildGraphRendererPayload(s, { ...options, ...o });
 export const buildScene = (g, o = {}) => scene.buildScene(g, { ...options, ...o });
+export const buildWindowScene = (g, o = {}) => scene.buildWindowScene(g, { ...options, ...o });
 export const computeGodClass = (n, d, m) => scene.computeGodClass(n, d, m, profile.hubTypes);
 export const applyWeakFilter = (s, w) => scene.applyWeakFilter(s, w, options);
 export const shapeForType = n => scene.shapeForType(n, profile);

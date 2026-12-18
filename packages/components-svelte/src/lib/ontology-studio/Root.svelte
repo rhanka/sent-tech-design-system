@@ -26,7 +26,7 @@
   <div class="st-studio__main">
     <div inert={!!page.model.state.source}>{@render render(page.main)}</div>
     {#if page.model.state.source}
-      {@render render({kind:"source"})}
+      {@render render({ kind: "source", id: page.model.state.source.id })}
     {/if}
   </div>
 {/snippet}

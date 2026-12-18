@@ -32,7 +32,7 @@ onBeforeUnmount(() => dispose?.());
         {{ w.label }}<span aria-hidden="true">{{ w.expanded ? "−" : "+" }}</span>
       </Button>
       <div v-if="w.expanded" class="st-studio__stack">
-        <Widget v-for="(child,i) in w.children" :key="child.kind+i" :w="child" :view="view" :host="host" />
+        <Widget v-for="(child,i) in w.children" :key="child.kind + (child.owner ?? i)" :w="child" :view="view" :host="host" />
       </div>
     </section>
     <Search v-else-if="w.kind === 'search'" size="sm" fluid :placeholder="w.label" :aria-label="w.label"
@@ -48,7 +48,7 @@ onBeforeUnmount(() => dispose?.());
     <div v-else :class="'st-studio__' + w.kind" :role="w.kind === 'status' ? 'status' : undefined"
       :style="{ paddingInlineStart: w.indent ? w.indent + 'rem' : undefined }">
       {{ w.label ?? "" }}
-      <Widget v-for="(child,i) in w.children" :key="child.kind+i" :w="child" :view="view" :host="host" />
+      <Widget v-for="(child,i) in w.children" :key="child.kind + (child.owner ?? i)" :w="child" :view="view" :host="host" />
     </div>
   </template>
 </template>
