@@ -22,30 +22,53 @@ function isFrameworkId(value: string | null): value is FrameworkId {
 
 export interface UrlParams {
   theme: ThemeId | null;
+  themeRejected: boolean;
   framework: FrameworkId | null;
 }
 
-/** Lit `?theme` et `?framework` depuis l'URL courante. Retourne null si absent ou invalide. */
-export function readUrlParams(): UrlParams {
-  const params = new URLSearchParams(window.location.search);
-  const rawTheme = params.get("theme");
+/** Un thème refusé impose le défaut, même si l'onglet a un autre thème.
+ * Inspecter toutes les occurrences pour ne jamais relayer un doublon privé. */
+export function readUrlParams(search = window.location.search): UrlParams {
+  const params = new URLSearchParams(search);
+  const themes = params.getAll("theme");
+  const themeRejected = themes.some(isPrivateTheme);
   const rawFramework = params.get("framework");
   return {
-    theme: isThemeId(rawTheme) ? rawTheme : null,
+    themeRejected,
+    theme: themeRejected ? DEFAULT_THEME_ID : themes[0] ?? null,
     framework: isFrameworkId(rawFramework) ? rawFramework : null
   };
 }
 
-// ── Résolution avec priorité URL > localStorage > défaut ─────────────────────
-
 export function resolveTheme(
   urlValue: ThemeId | null,
-  storageKey: string
+  storageKey: string,
+  allowPrivate = false
 ): ThemeId {
-  if (urlValue !== null) return urlValue;
+  if (urlValue !== null) return enforceThemePrivacy(urlValue, false);
+  if (allowPrivate) {
+    try {
+      const session = sessionStorage.getItem(storageKey);
+      if (isThemeId(session) && isPrivateTheme(session)) return session;
+    } catch { /* stockage de session indisponible */ }
+  }
   const saved = localStorage.getItem(storageKey);
-  if (isThemeId(saved)) return saved;
-  return DEFAULT_THEME_ID;
+  return saved && !isPrivateTheme(saved) ? saved : DEFAULT_THEME_ID;
+}
+
+/** La démo de cet onglet laisse intact le dernier choix public. */
+export function persistTheme(
+  id: ThemeId,
+  storageKey: string,
+  allowPrivate: boolean,
+  themeRejected = false
+): void {
+  const privateDemo = allowPrivate && isPrivateTheme(id) && isThemeId(id);
+  try {
+    if (privateDemo) sessionStorage.setItem(storageKey, id);
+    else sessionStorage.removeItem(storageKey);
+  } catch { /* la démo reste en mémoire uniquement */ }
+  if (!privateDemo && !themeRejected) localStorage.setItem(storageKey, enforceThemePrivacy(id, false));
 }
 
 export function resolveFramework(
@@ -58,34 +81,12 @@ export function resolveFramework(
   return DEFAULT_FRAMEWORK;
 }
 
-// ── Réconciliation URL -> store (URL = SOURCE DE VÉRITÉ) ──────────────────────
-//
-// Architecture : le thème (couleur) ET le framework vivent dans l'URL. L'URL fait
-// foi ; le store MIROIR l'URL (jamais l'inverse). localStorage ne sert qu'à
-// AMORCER le tout premier chargement (URL sans param) — l'amorce est faite par le
-// script anti-FOUC de app.html qui réécrit l'URL AVANT l'hydratation, puis par
-// `afterNavigate` qui ré-inscrit l'état courant dans l'URL après chaque navigation
-// interne. Ainsi page.url porte toujours ?theme/?framework.
-//
-// Règle : le param d'URL fait autorité dès qu'il est PRÉSENT (deep-link, partage,
-// back/forward, ou URL ré-estampillée par afterNavigate). Quand il est ABSENT
-// (instant fugace entre un clic de lien interne « nu » et la ré-estampille
-// afterNavigate), on CONSERVE l'état courant pour éviter tout flash au défaut ;
-// la ré-estampille remet aussitôt le param dans l'URL. Le store ne diverge donc
-// jamais durablement de l'URL.
-
+// Une navigation sans paramètre conserve le thème courant, y compris en démo.
+// Un paramètre explicite ne peut sélectionner qu'un thème public.
 export function reconcileTheme(urlValue: ThemeId | null, current: ThemeId): ThemeId {
-  return urlValue !== null ? urlValue : current;
+  return urlValue === null ? current : enforceThemePrivacy(urlValue, false);
 }
 
-/**
- * Filtre de confidentialité, appliqué à tout identifiant venant de l'extérieur —
- * URL ou localStorage. Il vit ici, et non dans un `$effect` du layout, parce
- * qu'une protection qui ne tient qu'à l'ordre textuel des effets se casse au
- * premier réagencement, sans qu'aucun test ne bronche.
- *
- * Sûr par défaut : un identifiant inconnu est privé, donc écarté.
- */
 export function enforceThemePrivacy(id: ThemeId, allowPrivate: boolean): ThemeId {
   if (allowPrivate) return id;
   return isPrivateTheme(id) ? DEFAULT_THEME_ID : id;
@@ -110,7 +111,7 @@ export function buildUpdatedSearch(themeId: ThemeId, frameworkId: FrameworkId): 
   // Partir des paramètres actuels pour préserver les params tierces (compare, scenario…).
   const params = new URLSearchParams(window.location.search);
 
-  if (themeId === DEFAULT_THEME_ID) {
+  if (themeId === DEFAULT_THEME_ID || isPrivateTheme(themeId)) {
     params.delete("theme");
   } else {
     params.set("theme", themeId);
