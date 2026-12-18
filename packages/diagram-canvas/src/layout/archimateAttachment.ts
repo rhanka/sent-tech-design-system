@@ -5,6 +5,19 @@ import { ARCHIMATE_CHEVRON_DEPTH, ARCHIMATE_OUTLINE as g } from "./archimateGeom
 
 const notation = notationForProfile(ARCHIMATE2_PROFILE_ID);
 
+/** Exclude the curved or bevelled ends before choosing an orthogonal port. */
+export function archimateInset(entity: Entity, chevron: boolean): number {
+  if (chevron) return ARCHIMATE_CHEVRON_DEPTH;
+  const visual = resolveNotationEntity(notation, entity);
+  switch (visual?.shape) {
+    case "rect-rounded": return visual.icon === "service" || visual.icon === "event" ? g.pill : g.round;
+    case "rect-chamfered": return g.chamfer;
+    case "rect-dogear": return g.dogear;
+    case "box-3d": return g.bevel;
+    default: return 0;
+  }
+}
+
 /** Intersect the final orthogonal approach with the painted edge, in local
  * coordinates. The adjacent waypoint distinguishes the two faces at corners. */
 export function archimateDock(entity: Entity, box: Rect, point: Vec2, adjacent: Vec2, chevron: boolean): Vec2 {
@@ -59,6 +72,7 @@ export function archimateDock(entity: Entity, box: Rect, point: Vec2, adjacent: 
 export function attachToShaft(box: Rect, shaft: readonly Vec2[], obstacles: readonly Rect[], joins: readonly Vec2[] = []): Vec2[] | undefined {
   let best: Vec2[] | undefined;
   let cost = Infinity;
+  let deviation = Infinity;
   for (let i = 1; i < shaft.length; i++) {
     const a = shaft[i - 1]!, b = shaft[i]!;
     const horizontal = a.y === b.y;
@@ -76,12 +90,14 @@ export function attachToShaft(box: Rect, shaft: readonly Vec2[], obstacles: read
     for (const u of [mid, Math.max(lo, Math.min(x, hi)), lo, hi, ...offsets]) {
       if (used.some(p => Math.abs(p.x - u) < 24)) continue;
       const dock = Math.abs(x - u) < width / 2 - 20 ? u : x;
-      const turn = y + Math.sign(start.y - y) * Math.min(30, Math.abs(start.y - y) / 2);
+      const turn = (y + start.y) / 2;
       const path = [{ x: dock, y }, ...(dock === u ? [] : [{ x: dock, y: turn }, { x: u, y: turn }]), { x: u, y: start.y }].map(swap);
-      const score = Math.abs(start.y - y) + Math.abs(dock - u) + Math.abs(u - mid) / 2;
-      if (score >= cost || (start.y >= top.y && start.y <= bottom) || obstacles.some(rect => polylineIntersectsRect(path, rect))) continue;
+      const score = Math.abs(start.y - y) + Math.abs(dock - u);
+      const offset = Math.abs(u - mid);
+      if (offset > deviation || (offset === deviation && score >= cost) || (start.y >= top.y && start.y <= bottom) || obstacles.some(rect => polylineIntersectsRect(path, rect))) continue;
       best = path;
       cost = score;
+      deviation = offset;
     }
   }
   return best;

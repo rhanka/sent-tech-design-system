@@ -194,6 +194,7 @@ const bridgeModules = new Map([
   [normalizePath(join(diagramCanvasDistDir, "layout", "archimateText.js")), "archimateText"],
   [normalizePath(join(diagramCanvasDistDir, "layout", "archimateGeometry.js")), "archimateGeometry"],
   [normalizePath(join(diagramCanvasDistDir, "presentation", "diagramCardModel.js")), "diagramCardModel"],
+  [normalizePath(join(diagramCanvasDistDir, "presentation", "linkBridges.js")), "linkBridges"],
   [normalizePath(join(diagramCanvasDistDir, "presentation", "foldToggle.js")), "foldToggle"],
   [normalizePath(join(diagramCanvasDistDir, "geometry.js")), "geometry"],
   [normalizePath(join(diagramCanvasDistDir, "layout", "labels.js")), "labels"],

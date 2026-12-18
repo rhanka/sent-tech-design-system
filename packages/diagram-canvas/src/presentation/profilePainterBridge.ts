@@ -21,6 +21,7 @@ import {
   validateDocument,
   viewRef,
 } from "@sentropic/diagram-core";
+import { bridgePaths } from "./linkBridges.js";
 import { fitText } from "../layout/archimateText.js";
 import { rectsIntersect } from "../geometry.js";
 import {
@@ -71,6 +72,7 @@ export function createProfilePainterBridge() {
       validateDocument,
       viewRef,
     },
+    linkBridges: { bridgePaths },
     archimateText: { fitText },
     archimateGeometry: {
       ARCHIMATE_CARD, ARCHIMATE_OUTLINE,

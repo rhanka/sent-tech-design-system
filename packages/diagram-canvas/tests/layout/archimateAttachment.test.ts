@@ -50,3 +50,10 @@ it("separates two joins on the same segment and reports a full shaft", () => {
   const longer = [{ x: 60, y: 210 }, { x: 200, y: 210 }];
   expect(attachToShaft(box, longer, [], [first])!.at(-1)).toEqual({ x: 106, y: 210 });
 });
+
+it("prefers the middle of the flow even when the nearest free join is shorter", () => {
+  const shaft = [{ x: 300, y: 300 }, { x: 500, y: 300 }];
+  const path = attachToShaft(box, shaft, [])!;
+  expect(path.at(-1)).toEqual({ x: 400, y: 300 });
+  expect(path[1]!.y).toBe((box.height + 300) / 2);
+});

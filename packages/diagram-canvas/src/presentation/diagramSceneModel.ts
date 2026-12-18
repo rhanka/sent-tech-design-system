@@ -1,4 +1,5 @@
 import { entityVerdict } from "../visibility.js";
+import { archimateCaptions } from "./archimateLabels.js";
 import { withArchimateMetrics } from "../layout/archimateGeometry.js";
 import type { ArchimateRelationSpec } from "./archimate-sparx.js";
 import { getProfilePainter } from "./profilePainters.js";
@@ -575,6 +576,8 @@ export interface SceneNodeModel {
   readonly rect: Rect;
   readonly z?: number;
   readonly presentation?: SceneEntityPresentation;
+  /** Distance up to the preceding band on this column grid. */
+  readonly columnRise?: number;
   /** Text of a node with no card form (L-R12 label) or of a legend key. */
   readonly text: string;
   /** Resolved category fill & stroke swatch for `r7` `legend-key` items. */
@@ -682,39 +685,10 @@ export interface SceneEdgeModel {
   readonly arrowhead?: ArrowheadKind;
   /** archimate@2 relation: its notation line style and heads, painted by the Sparx-faithful painter. */
   readonly archimate?: ArchimateRelationSpec;
-  readonly archimateLabel?: { readonly halo?: boolean; readonly text: string; readonly x: number; readonly y: number };
   /** Closed link-emphasis word from the view/presentation (`default | emphasis`). */
   readonly emphasis?: LinkEmphasis;
   /** Single-source trimmed arrowhead geometry computed at `clearanceZoom` (DE3-L2b). */
   readonly head?: SceneEdgeHead;
-}
-
-/** Place an ArchiMate caption beside a shaft. A branch can be a label
- * carrier too. Never cut a hole in the shaft that another value attaches to. */
-function relationshipCaption(text: string, route: readonly Vec2[], nodes: readonly SceneNodeModel[]) {
-  const width = 9 * text.length + 8;
-  // Prefer space outside frames. Nested connections may only have
-  // interior space, so keep that as a fallback.
-  const segments = route.slice(1).map((b, i) => {
-    const a = route[i]!;
-    return { a, b, vertical: a.x === b.x, length: Math.abs(a.x - b.x) + Math.abs(a.y - b.y) };
-  }).sort((a, b) => b.length - a.length);
-  const options = segments.flatMap(({ a, b, vertical }) =>
-    [0.5, 0.25, 0.75].flatMap(t => [1, -1].map(side => ({
-      text, x: a.x + t * (b.x - a.x) + (vertical ? side * (width / 2 + 7) : 0),
-      y: a.y + t * (b.y - a.y) + (vertical ? 0 : side * 18),
-    }))));
-  let inside;
-  for (const option of options) {
-    const { x, y } = option;
-    const box = { x: x - width / 2, y: y - 10, width, height: 20 };
-    const covered = nodes.filter(n => rectsIntersect(n.rect, box));
-    if (!covered.length) return option;
-    if (covered.every(({ kind, rect: r }) => kind === "zone" && box.x > r.x && box.y > r.y + 72 &&
-      box.x + width < r.x + r.width && box.y + 20 < r.y + r.height)) inside ??= option;
-  }
-  // In a short gap the caption can straddle the border of a parent.
-  return inside ?? (options[0] && { ...options[0], halo: true });
 }
 
 export interface SceneLabelModel {
@@ -1057,10 +1031,15 @@ export function resolveSceneAtZoom(
     } else if (!r7Connectors && (kind === "card" || kind === "zone") && presentation?.categoryRef !== undefined) {
       resolvedTone = presentation.categoryRef;
     }
+    const previousBand = presentation?.columnCount && !isCollapsed ? rawNodes
+      .filter(other => resolved.presentation.entities[other.occurrence]?.bandLayer && !collapsed.has(other.occurrence) &&
+        other.rect.x === node.rect.x && other.rect.width === node.rect.width && other.rect.y < node.rect.y)
+      .sort((a, b) => b.rect.y - a.rect.y)[0] : undefined;
     return {
       occurrence: node.occurrence,
       entity: node.entity,
       kind,
+      ...(previousBand ? { columnRise: node.rect.y - previousBand.rect.y - previousBand.rect.height } : {}),
       ...(foldOccurrence === node.occurrence ? {} : { foldOccurrence }),
       collapsed: (kind === "zone" || kind === "erd") && isCollapsed,
       // The card is measured on the frame the layout gave it: the plan owns the
@@ -1187,6 +1166,7 @@ export function resolveSceneAtZoom(
   const edges: SceneEdgeModel[] = [];
   const entries: { id: string; route: readonly Vec2[]; size: { width: number; height: number } }[] = [];
   const labelLines = new Map<string, readonly string[]>();
+  const captions = new Map<string, string>();
   const labelText = new Map<string, string>();
   const combSuppressedArrowheads = new Set<string>();
   const combCarrierLabels = new Map<string, string>();
@@ -1234,9 +1214,8 @@ export function resolveSceneAtZoom(
     const combCarrier = combCarriers.get(id);
     const archimateSpec = semantic?.profile === "archimate@2" ? getProfilePainter("archimate").archimateRelationOf(semantic) : undefined;
     const caption = archimateSpec && relStyle?.label;
-    const archimateLabel = caption ? relationshipCaption(caption, points, nodes) : undefined;
+    if (caption) captions.set(occurrence.id, caption);
     edges.push({
-      ...(archimateLabel ? { archimateLabel } : {}),
       ...(markers === undefined ? {} : { markers }),
       ...(isR7Edge ? { r7: true as const } : {}),
       occurrence: occurrence.id,
@@ -1250,6 +1229,7 @@ export function resolveSceneAtZoom(
       ...(archimateSpec !== undefined ? { archimate: archimateSpec, arrowhead: "none" as const } : isR7Edge && effectiveArrowhead !== undefined && effectiveArrowhead !== "arrow" ? { arrowhead: effectiveArrowhead } : {}),
       ...(isR7Edge && resolvedEmphasis === "emphasis" ? { emphasis: resolvedEmphasis } : {}),
     });
+    if (caption) continue;
     if (result.labelBoxes !== undefined && result.labelBoxes[id] === undefined && !unplacedLabelIds.has(id)) continue;
     const label = result.edgeBundles?.[id]?.label ?? combCarrierLabels.get(id) ?? (semantic?.profile === 'erd@1'
       ? ['fromRole','toRole'].map(role => getProfilePainter("erd").erdText(semantic.attributes,role)).filter(Boolean).join(' / ') || edgeLabelOf(input.document, occurrence.relation)
@@ -1506,7 +1486,7 @@ export function resolveSceneAtZoom(
   // aside. The ERD plan wins over link placement; a process doc places none.
   const keepsPlannedPills = erd && result.erdLabels !== undefined;
   const keepsAnchoredPills = isProcessDoc && result.labelBoxes !== undefined;
-  const clearedLabels = keepsPlannedPills
+  const cleared = keepsPlannedPills
     ? labels
     : linkLabels?.labels ?? (keepsAnchoredPills ? labels : result.fit.narrowCards
     ? attachPortraitLabels(labels, edges.map(edge => ({
@@ -1529,6 +1509,9 @@ export function resolveSceneAtZoom(
       0,
       undefined,
       clearLimit));
+  const clearedLabels = captions.size
+    ? [...cleared, ...archimateCaptions(captions, edges, nodes, cleared, edgeLabelMeasure, labelScale)]
+    : cleared;
   if (result.fit.narrowCards) {
     // On r7, opaque pills already paint above the SVG connector layer. Omit
     // the mask cutout when a zoomed pill covers enough of any painted edge

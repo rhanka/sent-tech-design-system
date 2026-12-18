@@ -9,7 +9,6 @@
 import type { SemanticDocument } from "@sentropic/diagram-core";
 import type { CardLineMeasure } from "./diagramCardModel.js";
 import type { SceneEdgeModel, SceneNodeModel } from "./diagramSceneModel.js";
-import { escapeXml } from "./xmlEscape.js";
 import { isArchimateNode } from "../layout/archimateGeometry.js";
 import {
   archimateEdgeDiagnostics as sparxEdgeDiagnostics,
@@ -40,6 +39,7 @@ function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: Ca
       ...(text?.subtitle === undefined ? {} : { subtitle: text.subtitle }),
     },
     ...(node.presentation?.bandLayer ? { bandLayer: node.presentation.bandLayer, columnCount: node.presentation.columnCount ?? 1 } : {}),
+    ...(node.columnRise ? { columnRise: node.columnRise } : {}),
     ...(node.presentation?.layerLegend ? { layerLegend: true } : {}),
     width: node.rect.width,
     height: node.rect.height,
@@ -94,10 +94,7 @@ export function archimateEdgeFragments(edges: readonly SceneEdgeModel[], options
  * result does not depend on the order of `edges` or on which member carries that id.
  */
 export function archimateHeadLayer(edges: readonly SceneEdgeModel[], options: ArchimateEdgeOptions): string {
-  const heads = renderArchimateHeadLayer(edges.flatMap((edge) => paintOf(edge, options) ?? []));
-  return heads + edges.map(({ archimateLabel: label, occurrence }) => label
-    ? `<text data-archimate-label="${escapeXml(occurrence)}" x="${label.x}" y="${label.y + 5}" text-anchor="middle" font-family="var(--st-font-sans,system-ui)" font-size="16" fill="${options.ink}"${label.halo ? ' paint-order="stroke" stroke="var(--st-component-diagramArchimate-groupingFill, #f8fafc)" stroke-width="4" stroke-linejoin="round"' : ""}>${escapeXml(label.text)}</text>`
-    : "").join("");
+  return renderArchimateHeadLayer(edges.flatMap((edge) => paintOf(edge, options) ?? []));
 }
 
 /**

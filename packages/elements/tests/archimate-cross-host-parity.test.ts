@@ -469,8 +469,11 @@ describe.each(["svelte", "vue"] as const)("equipment loan in %s", host => {
     expect(actual.shafts).toEqual(expected.shafts);
     expect(actual.heads).toEqual(expected.heads);
     expect(actual.placements).toEqual(expected.placements);
-    const captions = (root: ParentNode) => [...root.querySelectorAll("[data-archimate-label]")].map(label =>
-      [label.getAttribute("data-archimate-label"), label.textContent, label.getAttribute("x"), label.getAttribute("y")]);
+    const captions = (root: ParentNode) => [...root.querySelectorAll("[data-scene-label]")].map(label => {
+      const position = label instanceof HTMLElement ? [parseFloat(label.style.left), parseFloat(label.style.top)]
+        : label.getAttribute("transform")!.slice(10, -1).split(" ").map(Number);
+      return [label.getAttribute("data-scene-label"), label.textContent?.trim(), ...position.map(n => n.toFixed(3))];
+    });
     expect(captions(live.target)).toEqual(captions(exported));
   });
 });

@@ -15,7 +15,7 @@ import {
 
 // One painter: the static / print SVG and every live host (Svelte, Vue standard, Vue numbered)
 // draw archimate@2 through the same fragment builders. This pins that all DOMs agree on shapes,
-// icons, heads, typography, descriptions, tab hitboxes, folding, focus restoration, and selection.
+// icons, heads, typography, descriptions, fold controls, folding, focus restoration, and selection.
 const fixtureDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "diagram-canvas", "tests", "fixtures", "archimate-sparx");
 const IDS = ["information-structure", "cross-layer-relationships", "organization", "principles"] as const;
 const load = (id: string) => JSON.parse(readFileSync(join(fixtureDir, `${id}.scene.json`), "utf8")) as { title: string; scene: Record<string, unknown> };
@@ -87,7 +87,7 @@ describe.each(IDS)("archimate@2 %s: live DOM and static SVG", (id) => {
 });
 
 describe.each(["organization", "cross-layer-relationships"] as const)("archimate@2 %s: fold controls, folding relayout, focus restoration, and selection", (id) => {
-  it.each(ARCHIMATE_LIVE_HOSTS)("matches painted tab dimensions by occurrence, folds/expands to match static oracle, restores focus, and emits selection once in %s", async (host) => {
+  it.each(ARCHIMATE_LIVE_HOSTS)("matches shared fold control positions by occurrence, folds/expands to match static oracle, restores focus, and emits selection once in %s", async (host) => {
     const { title, scene } = load(id);
     const layout = { ...dossierDiagramLayout(readDossierScene(id, scene)), targetWidth: DEFAULT_SCENE_TARGET_WIDTH };
     const initialStatic = parseStatic(drawDossierDiagram(id, title, layout, []).svg);
@@ -104,23 +104,19 @@ describe.each(["organization", "cross-layer-relationships"] as const)("archimate
     });
     live.push(mounted);
 
-    // Match painted tab dimensions per occurrence id (not just a sorted multiset).
-    const paintedByOcc = Object.fromEntries(
-      [...initialStatic.querySelectorAll("[data-archimate-tab]")].map((el) => [
-        el.closest("[data-scene-occurrence]")!.getAttribute("data-scene-occurrence")!,
-        el.getAttribute("data-archimate-tab")!,
-      ]),
-    );
-    const togglesByOcc = Object.fromEntries(
-      [...mounted.target.querySelectorAll<HTMLElement>(".st-diagramArchimate-toggle")].map((el) => [
-        el.closest("[data-scene-occurrence]")!.getAttribute("data-scene-occurrence")!,
-        `${parseFloat(el.style.width)}x${parseFloat(el.style.height)}`,
-      ]),
-    );
-    expect(Object.keys(paintedByOcc).length).toBeGreaterThan(0);
-    expect(togglesByOcc).toEqual(paintedByOcc);
-    // Not the old fixed 54 x 54 square: a tab follows its label.
-    expect(Object.values(paintedByOcc).some((tab) => tab !== "54x54")).toBe(true);
+    // A static glyph and the native DS button share the same top-right slot.
+    const toggles = mounted.target.querySelectorAll<HTMLElement>(".st-diagramArchimate-toggle");
+    expect(toggles.length).toBeGreaterThan(0);
+    expect(toggles.length).toBe(initialStatic.querySelectorAll("[data-archimate-tab]").length);
+    for (const button of toggles) {
+      const frame = button.closest<HTMLElement>("[data-scene-occurrence]")!;
+      const id = frame.getAttribute("data-scene-occurrence");
+      const glyph = initialStatic.querySelector('[data-scene-occurrence="' + id + '"] [data-toggle]')!;
+      const size = Number(glyph.querySelector("rect")!.getAttribute("width"));
+      const x = parseFloat(frame.style.width) - parseFloat(button.style.right) - size;
+      expect(button.matches("button.st-iconButton[aria-expanded=true]")).toBe(true);
+      expect(glyph.getAttribute("transform")).toBe(`translate(${x} ${parseFloat(button.style.top)})`);
+    }
 
     // Selection emitted exactly once when clicking a card surface.
     const firstCard = mounted.target.querySelector<HTMLElement>('[data-scene-kind="card"] .st-diagramArchimate-svg')!;
@@ -129,7 +125,7 @@ describe.each(["organization", "cross-layer-relationships"] as const)("archimate
     await mounted.flush();
     expect(onSelect).toHaveBeenCalledTimes(1);
 
-    // Fold the first zone via its tab toggle -> relayout -> compare with collapsed static oracle.
+    // Fold the first zone via its fold button -> relayout -> compare with collapsed static oracle.
     const firstToggle = mounted.target.querySelector<HTMLButtonElement>(".st-diagramArchimate-toggle")!;
     const targetOccurrence = firstToggle.closest("[data-scene-occurrence]")!.getAttribute("data-scene-occurrence")!;
     firstToggle.focus();
