@@ -81,12 +81,22 @@ it("updates labels, states, providers and slots in place", async () => {
   expect(root.querySelector<HTMLSlotElement>('slot[name="brand"]')!.assignedElements()).toHaveLength(1);
 });
 
-it("ships the primitive styles in the shadow root and the standard Google mark", () => {
+it("links only a same-origin sheet when adoption is unavailable", () => {
+  const { root, element } = host();
+  const link = root.querySelector<HTMLLinkElement>('link[rel="stylesheet"]')!;
+  expect(link.href).toBe(location.origin + "/login.css");
+  element.setAttribute("stylesheet-href", "/assets/login.css");
+  expect(link.href).toBe(location.origin + "/assets/login.css");
+  for (const href of ["//example.invalid/style.css", "https://[", "data:text/css,"]) {
+    element.setAttribute("stylesheet-href", href);
+    expect(link.href).toBe(location.origin + "/login.css");
+  }
+  expect(root.querySelectorAll("link")).toHaveLength(1);
+  expect(root.querySelector("style, [style]")).toBeNull();
+});
+
+it("ships the standard Google mark", () => {
   const { root } = host();
-  const css = root.querySelector("style")!.textContent!;
-  for (const selector of [".st-button:focus-visible", ".st-button > .st-icon", ".st-link:focus-visible",
-    ".st-divider__line", ".st-login__panel", "--st-login-background"]) expect(css).toContain(selector);
-  expect(css).not.toContain(":global(");
   expect([...root.querySelectorAll("svg path")].map(path => path.getAttribute("fill")))
     .toEqual(["#4285F4", "#34A853", "#FBBC05", "#EA4335"]);
 });

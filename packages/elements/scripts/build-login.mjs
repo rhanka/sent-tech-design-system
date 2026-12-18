@@ -16,14 +16,16 @@ const css = ["Button", "Link", "Divider"].map((name) => {
 });
 css.push(read("login-screen.css"));
 
+css.unshift(":host { display: block } [hidden] { display: none !important }");
 const styles = postcss.parse(css.join("\n"));
 styles.walkComments(comment => comment.remove());
 
+const loginCss = styles.toString().replace(/\n\s+/g, "\n");
 const result = await build({
   root: fileURLToPath(new URL("../", import.meta.url)),
   configFile: false,
   envDir: false,
-  define: { LOGIN_CSS: JSON.stringify(styles.toString().replace(/\n\s+/g, "\n")) },
+  define: { LOGIN_CSS: JSON.stringify(loginCss) },
   build: {
     target: "es2022",
     emptyOutDir: false,
@@ -39,6 +41,8 @@ const entry = exports["./login"];
 assert.equal(entry.import, "./dist/login.js");
 assert.equal(entry.types, "./dist/login.d.ts");
 assert(sideEffects.includes("dist/login.js"));
+assert.equal(exports["./login.css"], "./dist/login.css");
+writeFileSync(new URL(exports["./login.css"], root), loginCss);
 const declaration = "./login/elements/src/element/dom/login.js";
 accessSync(new URL("dist/" + declaration.replace(/\.js$/, ".d.ts"), root));
 writeFileSync(new URL(entry.types, root), `export * from "${declaration}";\n`);
@@ -55,4 +59,7 @@ for (const { output } of [result].flat()) {
 }
 const js = readFileSync(new URL(entry.import, root), "utf8");
 assert.doesNotMatch(js, /\b(?:import|fetch|XMLHttpRequest|PublicKeyCredential|credentials)\b|@(?:simple)?webauthn/i);
+// Reject inline styles at the source, including style nodes populated via
+// textContent. Other textContent writes are needed for labels and errors.
+assert.doesNotMatch(js, /<style|\bstyle\s*=|["'`]style["'`]|\.style\b/i);
 assert(Buffer.byteLength(js) <= 19_600, "login.js exceeds 19.6 kB");

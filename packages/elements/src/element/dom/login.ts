@@ -5,6 +5,7 @@ import {
 
 export type { LoginLabels, LoginLocale, LoginProvider };
 declare const LOGIN_CSS: string;
+let loginSheet: CSSStyleSheet | undefined;
 
 declare global {
   interface HTMLElementEventMap {
@@ -28,7 +29,8 @@ const Base = typeof HTMLElement === "undefined" ? class {} as typeof HTMLElement
 
 export class StLoginScreen extends Base {
   static observedAttributes = [
-    "locale", "busy", "disabled", "error", "providers", "labels", "lost-device-href", "register-href"
+    "locale", "busy", "disabled", "error", "providers", "labels", "lost-device-href", "register-href",
+    "stylesheet-href"
   ];
 
   get locale(): LoginLocale { return this.getAttribute("locale") === "en" ? "en" : "fr"; }
@@ -64,7 +66,6 @@ export class StLoginScreen extends Base {
     super();
     // Static template only. Labels, errors and provider data are always text.
     this.root.innerHTML = `
-      <style></style>
       <div class="st-login">
         <div class="st-login__status" role="status"></div>
         <slot name="brand"></slot>
@@ -83,9 +84,6 @@ export class StLoginScreen extends Base {
           <div class="st-login__email"><slot name="email"></slot></div>
         </div>
       </div>`;
-    this.root.querySelector("style")!.textContent =
-      ":host { display: block } [hidden] { display: none !important }" +
-      (typeof LOGIN_CSS === "string" ? LOGIN_CSS : "");
     this.root.querySelector("button")!.onclick = () => this.emit("st-passkey");
     this.root.querySelectorAll("a").forEach((link, index) => {
       link.onclick = event => {
@@ -95,7 +93,40 @@ export class StLoginScreen extends Base {
     this.root.querySelector('slot[name="email"]')!.addEventListener("slotchange", () => this.update());
   }
 
+  private applyStyles() {
+    if ("adoptedStyleSheets" in this.root && typeof CSSStyleSheet !== "undefined"
+      && typeof CSSStyleSheet.prototype.replaceSync === "function") {
+      try {
+        if (!loginSheet) {
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(LOGIN_CSS);
+          loginSheet = sheet;
+        }
+        this.root.adoptedStyleSheets = [loginSheet];
+        return;
+      } catch {
+        // Partial implementations may expose the API but refuse construction.
+      }
+    }
+
+    const link = this.root.querySelector("link") ?? document.createElement("link");
+    link.rel = "stylesheet";
+    let url = new URL("/login.css", location.href);
+    const href = this.getAttribute("stylesheet-href");
+    if (href) {
+      try {
+        const candidate = new URL(href, this.baseURI);
+        if (candidate.origin === location.origin && candidate.protocol === location.protocol) url = candidate;
+      } catch {
+        // Keep the same-origin default for malformed URLs.
+      }
+    }
+    link.href = url.href;
+    this.root.prepend(link);
+  }
+
   connectedCallback() {
+    this.applyStyles();
     // Replay assignments made before customElements.define through the accessors.
     for (const key of [
       "locale", "busy", "disabled", "error", "providers", "labels", "lostDeviceHref", "registerHref"
@@ -108,7 +139,11 @@ export class StLoginScreen extends Base {
     }
     this.update();
   }
-  attributeChangedCallback() { if (this.isConnected) this.update(); }
+  attributeChangedCallback(name: string) {
+    if (!this.isConnected) return;
+    if (name === "stylesheet-href") this.applyStyles();
+    else this.update();
+  }
 
   private emit(name: string, detail?: { id: string }) {
     return !this.busy && !this.disabled && this.dispatchEvent(new CustomEvent(name, {
