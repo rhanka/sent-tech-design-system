@@ -5,6 +5,12 @@ import { settings } from "./settings.js";
 import { action, block, row, translate } from "./widgets.js";
 
 function project(m, ui, part) {
+  const original = m.dispatch;
+  m = { ...m, dispatch(intent) {
+    if (intent.type === "source" || intent.type === "open") ui.drawer = null;
+    if (intent.type === "entity" && ui.drawer === "left") ui.drawer = "right";
+    original(intent);
+  } };
   const { state, dispatch, graphView, comparison } = m;
   const t = translate(m);
   const review = !!comparison;

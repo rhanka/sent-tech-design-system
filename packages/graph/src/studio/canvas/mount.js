@@ -98,6 +98,7 @@ export function mountCanvas(container, view) {
     const restore = current !== key && ui.cameras[key];
     current = key;
     ctx.scene = graph.scene;
+    ctx.labelMode = m.comparison ? "plain" : "none";
     ctx.groupTransition = graph.groupTransition;
     ctx.selectedIds = graph.selectedIds;
     ctx.centerOnIds = m.comparison?.selectedIds ?? [];

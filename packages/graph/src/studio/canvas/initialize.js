@@ -31,7 +31,7 @@ export function initialize(ctx) {
   ctx.onEdgeHover = undefined;
   ctx.edgeSkipThreshold = ctx.EDGE_SKIP_THRESHOLD;
   ctx.labelDegreeRatio = ctx.LABEL_DEGREE_RATIO;
-  ctx.labelMode = 'detail';
+  ctx.labelMode = "none";
   ctx.labelMaxChars = undefined;
   ctx.theme = undefined;
   ctx.solveForce = undefined;

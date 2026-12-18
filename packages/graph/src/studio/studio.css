@@ -39,7 +39,7 @@
   height: 100%;
   padding: 0;
 }
-.st-studio__main > .st-studio__stack { padding: 1.5rem; }
+.st-studio__main > div > .st-studio__stack { padding: 1.5rem; }
 .st-studio__top, .st-studio__header, .st-studio__row, .st-studio__mobile {
   display: flex;
   align-items: center;
@@ -73,7 +73,8 @@
 .st-studio .st-button { max-width: 100%; text-align: start; white-space: normal; }
 .st-studio__branch > .st-studio__row:first-child { flex-wrap: nowrap; }
 .st-studio__branch .st-button { min-width: 0; padding-inline: .35rem; }
-.st-studio__branch .st-studio__count { margin-inline-start: auto; }
+.st-studio__branch .st-studio__count { margin-inline-start: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.st-studio__branch .st-button:last-child { flex-shrink: 0; white-space: nowrap; }
 .st-studio__viewer, .st-studio__host, .st-studio__source { position: absolute; inset: 0; overflow: hidden; }
 .st-studio__host { isolation: isolate; background: var(--st-semantic-surface-subtle); }
 .st-studio__canvas, .st-studio__overlay, .st-studio__labels { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -84,7 +85,7 @@
 .st-studio__backend { bottom: .75rem; right: .75rem; }
 .st-studio__tooltip { max-width: 16rem; z-index: 2; }
 .st-studio__controls { position: absolute; top: .75rem; right: .75rem; max-width: calc(100% - 1.5rem); }
-.st-studio__controls > .st-studio__row { justify-content: flex-end; }
+.st-studio__controls > .st-studio__row { justify-content: flex-end; background: var(--st-studio-bg); border: var(--st-studio-rule); border-radius: var(--st-radius-md, .375rem); }
 .st-studio__popover { width: min(19rem, 100%); margin-top: .5rem; max-height: 65vh; overflow: auto; }
 .st-studio__scale { border-bottom: .4rem solid; border-image: linear-gradient(to right, var(--st-semantic-data-category2), var(--st-semantic-data-category5)) 1; }
 .st-studio__source { background: var(--st-studio-bg); z-index: 3; overflow: auto; }

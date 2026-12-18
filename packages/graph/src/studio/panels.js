@@ -5,8 +5,8 @@ import { action, block, field, row, section, text, translate } from "./widgets.j
 export function citations(m, entity) {
   const owner = entity.id;
   return block("stack", (entity.references ?? []).map(ref =>
-    block("card", text(ref.file, "muted"), text(ref.quote || ref.section),
-      action(translate(m)("View passage", "Voir le passage"), () =>
+    block("card", text(ref.file, "muted"), text(ref.section, "muted"), text(ref.quote),
+      m.canOpen && action(translate(m)("View passage", "Voir le passage"), () =>
         m.dispatch({ type: "source", value: { owner, id: ref.id, scope: "entity" } })))));
 }
 
@@ -27,6 +27,7 @@ export function inspector(m, ui) {
     !entity && text(t("Select an entity to inspect it.", "Sélectionnez une entité pour afficher ses détails."), "muted"),
     entity && block("stack", text(nodeLabel(entity), "heading"),
       text([nodeType(entity), entity.community_name, entity.status].filter(Boolean).join(" · "), "muted"),
+      entity.source_file && text(entity.source_file, "muted"),
       entity.description && text(entity.description, "markdown"),
       section(ui, "references", t("Citations") + " · " + (entity.references?.length ?? 0),
         () => [{ kind: "citations", children: [citations(m, entity)] }], true),
@@ -40,7 +41,8 @@ export function searchPanel(m) {
   const t = translate(m);
   const run = () => dispatch({ type: "search" });
   return block("stack", text(t("Search", "Recherche"), "heading"),
-    !dataset.search ? text(t("No search index available.", "Index indisponible.")) :
+    !dataset.search ? block("card", text(t("No search index available.", "Index indisponible."), "status"),
+      text(t("Use Filter entities to find a name in the graph.", "Filtrez les entités pour trouver un nom dans le graphe."))) :
       block("stack", field(t("Ask a question", "Poser une question"), state.question,
         value => dispatch({ type: "question", value }), run), action(t("Search", "Rechercher"), run)),
     answer?.pending && text(t("Searching…", "Recherche…"), "status"),
@@ -86,6 +88,6 @@ export function compare(m) {
       return n ? block("card", action(nodeLabel(n), () => m.dispatch({ type: "open", value: id })),
         text(nodeType(n), "muted"), text(n.description, "markdown"))
         : text(t("Missing entity ", "Entité manquante ") + id);
-    }), text(t("Reasons", "Motifs"), "heading"), (r.reasons ?? []).map(s => text(s)),
+    }), r.shared_terms?.length && text(r.shared_terms.join(", ")), text(t("Reasons", "Motifs"), "heading"), (r.reasons ?? []).map(s => text(s)),
     text(t("Evidence", "Sources"), "heading"), (r.evidence_refs ?? []).map(s => text(s, "muted")));
 }

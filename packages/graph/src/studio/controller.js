@@ -26,7 +26,7 @@ export function createStudio(props) {
     const graphView = project(state);
     const comparison = state.activeView === "reconciliation" ? review(state, metrics) : null;
     model = { state, graphView, comparison, answer, playing: !!timer, tree, types, communities, index,
-      graph, dataset, dispatch, labels: props.labels, locale: props.locale };
+      graph, dataset, dispatch, canOpen: !!props.renderSource, labels: props.labels, locale: props.locale };
     for (const listener of listeners) listener(model);
   }
   function stop() {
@@ -105,10 +105,14 @@ export function createStudio(props) {
         break;
       }
       case "search": search(); break;
-      case "active": case "question": case "reviewQuery": case "source":
+      case "source":
+        if (value && !state.selection.entities.includes(value.owner)) return;
+        state = { ...state, focusId: value?.owner ?? state.focusId, source: value };
+        break;
+      case "active": case "question": case "reviewQuery":
         state = { ...state, [type]: value }; break;
     }
-    if (before.focusId !== state.focusId || type === "clear") state = { ...state, source: null };
+    if ((type !== "source" && before.focusId !== state.focusId) || type === "clear" || type === "open") state = { ...state, source: null };
     props.onIntent?.(intent, state);
     publish();
   }

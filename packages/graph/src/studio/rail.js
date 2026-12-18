@@ -83,7 +83,7 @@ export function rail(m, ui) {
       ...communities.map(c => facet(g.groupKeyForCommunity(c.key), c.key, c.count, 0,
         action(c.key, send("community", c.key), state.selection.communities.includes(c.key)),
         null, g.colorForGroup(c.groupKey, ui.palette))),
-    ]),
+    ], !q),
     section(ui, q ? "matches" : "entities", t("Entities", "Entités") + " · " + entities.length, () => [
       ...entities.slice(0, limit).map(n => action(g.nodeLabel(n), send("entity", n.id),
         state.selection.entities.includes(n.id), g.nodeLabel(n) + " · " + (g.nodeType(n) ?? n.id))),
