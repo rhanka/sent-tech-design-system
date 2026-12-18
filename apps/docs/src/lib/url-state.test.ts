@@ -9,16 +9,22 @@ vi.stubGlobal("window", {
   }
 });
 
-// localStorage mock
 const store: Record<string, string> = {};
-vi.stubGlobal("localStorage", {
-  getItem: (k: string) => store[k] ?? null,
-  setItem: (k: string, v: string) => { store[k] = v; }
-});
+const session: Record<string, string> = {};
+function storage(values: Record<string, string>) {
+  return {
+    getItem: (key: string) => values[key] ?? null,
+    setItem: (key: string, value: string) => { values[key] = value; },
+    removeItem: (key: string) => { delete values[key]; }
+  };
+}
+vi.stubGlobal("localStorage", storage(store));
+vi.stubGlobal("sessionStorage", storage(session));
 
 import {
   readUrlParams,
   resolveTheme,
+  persistTheme,
   resolveFramework,
   reconcileTheme,
   reconcileFramework,
@@ -31,6 +37,7 @@ describe("url-state helpers", () => {
   beforeEach(() => {
     mockSearch.current = "";
     for (const k of Object.keys(store)) delete store[k];
+    for (const k of Object.keys(session)) delete session[k];
   });
 
   describe("readUrlParams", () => {
@@ -56,10 +63,18 @@ describe("url-state helpers", () => {
       expect(readUrlParams().framework).toBe("angular");
     });
 
-    it("rejects an invalid theme (returns null)", () => {
-      mockSearch.current = "?theme=evil";
-      expect(readUrlParams().theme).toBeNull();
-    });
+    it.each(["?theme=cossette", "?theme=unknown", "?theme=dsfr&theme=carbon"])(
+      "forces the default for %s even during a demo", (search) => {
+        mockSearch.current = search;
+        store["st-docs-theme"] = "dsfr";
+        session["st-docs-theme"] = "carbon";
+        const { theme } = readUrlParams();
+        expect(theme).toBe(DEFAULT_THEME_ID);
+        expect(resolveTheme(theme, "st-docs-theme", true)).toBe(DEFAULT_THEME_ID);
+        expect(reconcileTheme(theme, "carbon")).toBe(DEFAULT_THEME_ID);
+        expect(buildUpdatedSearch(DEFAULT_THEME_ID, "svelte")).toBe("");
+      }
+    );
 
     it("rejects an invalid framework (returns null)", () => {
       mockSearch.current = "?framework=ember";
@@ -67,26 +82,73 @@ describe("url-state helpers", () => {
     });
 
     it("reads both params together", () => {
-      mockSearch.current = "?theme=carbon&framework=vue";
+      mockSearch.current = "?theme=canada&framework=vue";
       const { theme, framework } = readUrlParams();
-      expect(theme).toBe("carbon");
+      expect(theme).toBe("canada");
       expect(framework).toBe("vue");
     });
   });
 
   describe("resolveTheme (precedence: URL > localStorage > default)", () => {
     it("uses URL value when present", () => {
-      store["st-docs-theme"] = "carbon";
+      store["st-docs-theme"] = "canada";
       expect(resolveTheme("dsfr", "st-docs-theme")).toBe("dsfr");
     });
 
     it("falls back to localStorage when URL is null", () => {
-      store["st-docs-theme"] = "carbon";
-      expect(resolveTheme(null, "st-docs-theme")).toBe("carbon");
+      store["st-docs-theme"] = "canada";
+      expect(resolveTheme(null, "st-docs-theme")).toBe("canada");
     });
 
     it("falls back to default when both are absent", () => {
       expect(resolveTheme(null, "st-docs-theme")).toBe(DEFAULT_THEME_ID);
+    });
+  });
+
+  describe("private themes in demo mode", () => {
+    const key = "st-docs-theme";
+
+    it("rejects private URL and legacy local selections even in demo mode", () => {
+      store[key] = "cossette";
+      expect(resolveTheme(null, key, true)).toBe(DEFAULT_THEME_ID);
+      expect(resolveTheme("cossette", key, true)).toBe(DEFAULT_THEME_ID);
+      expect(reconcileTheme("cossette", "dsfr")).toBe(DEFAULT_THEME_ID);
+    });
+
+    it("keeps the demo in this tab and leaves the public preference available elsewhere", () => {
+      persistTheme("dsfr", key, false);
+      persistTheme("cossette", key, true);
+      expect(session[key]).toBe("cossette");
+      expect(store[key]).toBe("dsfr");
+      expect(resolveTheme(null, key, true)).toBe("cossette");
+      expect(reconcileTheme(null, "cossette")).toBe("cossette");
+      expect(resolveTheme(null, key, false)).toBe("dsfr");
+      expect(resolveTheme("canada", key, true)).toBe("canada");
+      delete session[key];
+      expect(resolveTheme(null, key, true)).toBe("dsfr");
+    });
+
+    it("keeps public storage working if session storage is unavailable", () => {
+      vi.stubGlobal("sessionStorage", undefined);
+      try {
+        persistTheme("dsfr", key, false);
+        persistTheme("cossette", key, true);
+        expect(resolveTheme(null, key, true)).toBe("dsfr");
+        expect(store[key]).toBe("dsfr");
+      } finally {
+        vi.stubGlobal("sessionStorage", storage(session));
+      }
+    });
+
+    it("clears private state on a public selection or on leaving demo mode", () => {
+      persistTheme("cossette", key, true);
+      persistTheme("quebec", key, true);
+      expect(session[key]).toBeUndefined();
+      expect(store[key]).toBe("quebec");
+      persistTheme("cossette", key, true);
+      persistTheme("cossette", key, false);
+      expect(session[key]).toBeUndefined();
+      expect(store[key]).toBe(DEFAULT_THEME_ID);
     });
   });
 
@@ -112,6 +174,12 @@ describe("url-state helpers", () => {
       expect(buildUpdatedSearch("sent-tech", "svelte")).toBe("");
     });
 
+    it.each(["cossette", "carbon", "unknown"])("never serializes %s", (id) => {
+      expect(buildUpdatedSearch(id, "svelte")).toBe("");
+      mockSearch.current = "?theme=dsfr&compare=1&theme=carbon";
+      expect(buildUpdatedSearch(id, "vue")).toBe("?compare=1&framework=vue");
+    });
+
     it("adds ?theme= for a non-default theme", () => {
       mockSearch.current = "";
       expect(buildUpdatedSearch("dsfr", "svelte")).toBe("?theme=dsfr");
@@ -129,8 +197,8 @@ describe("url-state helpers", () => {
 
     it("adds both params when both are non-default", () => {
       mockSearch.current = "";
-      const result = buildUpdatedSearch("carbon", "vue");
-      expect(result).toContain("theme=carbon");
+      const result = buildUpdatedSearch("canada", "vue");
+      expect(result).toContain("theme=canada");
       expect(result).toContain("framework=vue");
     });
 
@@ -156,7 +224,7 @@ describe("url-state helpers", () => {
   describe("reconcileTheme / reconcileFramework (navigation persists state)", () => {
     it("keeps the current theme when the URL param is absent (internal nav)", () => {
       expect(reconcileTheme(null, "dsfr")).toBe("dsfr");
-      expect(reconcileTheme(null, "carbon")).toBe("carbon");
+      expect(reconcileTheme(null, "canada")).toBe("canada");
     });
 
     it("keeps the current framework when the URL param is absent (internal nav)", () => {
@@ -165,14 +233,14 @@ describe("url-state helpers", () => {
     });
 
     it("lets the URL param win when present (deep-link / back-forward)", () => {
-      expect(reconcileTheme("airbus", "dsfr")).toBe("airbus");
+      expect(reconcileTheme("quebec", "dsfr")).toBe("quebec");
       expect(reconcileFramework("vue", "react")).toBe("vue");
     });
 
     it("never falls back to default on internal navigation", () => {
       // Le bug d'origine : nextTheme = urlTheme ?? DEFAULT => réinit au défaut.
       // Garantie : un thème/framework non-défaut survit à une nav sans params.
-      expect(reconcileTheme(null, "carbon")).not.toBe(DEFAULT_THEME_ID);
+      expect(reconcileTheme(null, "canada")).not.toBe(DEFAULT_THEME_ID);
       expect(reconcileFramework(null, "vue")).not.toBe(DEFAULT_FRAMEWORK);
     });
   });
@@ -183,10 +251,10 @@ describe("url-state helpers", () => {
   // params) puis un reload (localStorage relu au montage initial).
   describe("end-to-end: theme + framework survive navigation and reload", () => {
     it("survives an internal navigation that clears the URL params", () => {
-      // 1) L'utilisateur a choisi carbon + react ; l'état est persisté.
-      store["st-docs-theme"] = "carbon";
+      // 1) L'utilisateur a choisi canada + react ; l'état est persisté.
+      store["st-docs-theme"] = "canada";
       store[FRAMEWORK_STORAGE_KEY] = "react";
-      let currentTheme = "carbon" as const;
+      let currentTheme = "canada" as const;
       let currentFramework = "react" as const;
 
       // 2) Navigation interne -> l'URL ne porte AUCUN param.
@@ -198,7 +266,7 @@ describe("url-state helpers", () => {
       // 3) Réconciliation : l'état doit être CONSERVÉ (pas de retour au défaut).
       const nextTheme = reconcileTheme(urlTheme, currentTheme);
       const nextFramework = reconcileFramework(urlFramework, currentFramework);
-      expect(nextTheme).toBe("carbon");
+      expect(nextTheme).toBe("canada");
       expect(nextFramework).toBe("react");
 
       // 4) Ré-estampille (afterNavigate, store -> URL) : l'URL REDEVIENT la
@@ -206,16 +274,16 @@ describe("url-state helpers", () => {
       //    l'état courant dans la search => l'URL porte de nouveau ?theme/?framework,
       //    donc partageable et deep-linkable (le store ne diverge jamais de l'URL).
       const restamped = buildUpdatedSearch(nextTheme, nextFramework);
-      expect(restamped).toContain("theme=carbon");
+      expect(restamped).toContain("theme=canada");
       expect(restamped).toContain("framework=react");
     });
 
     it("re-stamps the URL as the source of truth after a theme/framework change", () => {
       // Un clic de sélecteur ne navigue pas : la sync sortante écrit l'URL.
-      // Partir d'une URL au défaut (vide) -> choisir airbus + vue.
+      // Partir d'une URL au défaut (vide) -> choisir quebec + vue.
       mockSearch.current = "";
-      const search = buildUpdatedSearch("airbus", "vue");
-      expect(search).toContain("theme=airbus");
+      const search = buildUpdatedSearch("quebec", "vue");
+      expect(search).toContain("theme=quebec");
       expect(search).toContain("framework=vue");
       // Et un retour au défaut nettoie l'URL (source de vérité = défaut implicite).
       mockSearch.current = search;
@@ -236,9 +304,9 @@ describe("url-state helpers", () => {
     it("a deep-link URL still wins over a stale localStorage on reload", () => {
       store["st-docs-theme"] = "dsfr";
       store[FRAMEWORK_STORAGE_KEY] = "vue";
-      mockSearch.current = "?theme=carbon&framework=react";
+      mockSearch.current = "?theme=canada&framework=react";
       const { theme: urlTheme, framework: urlFramework } = readUrlParams();
-      expect(resolveTheme(urlTheme, "st-docs-theme")).toBe("carbon");
+      expect(resolveTheme(urlTheme, "st-docs-theme")).toBe("canada");
       expect(resolveFramework(urlFramework, FRAMEWORK_STORAGE_KEY)).toBe("react");
     });
   });

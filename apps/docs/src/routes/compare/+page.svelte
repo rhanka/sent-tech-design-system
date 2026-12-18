@@ -55,7 +55,8 @@
   import { getReferenceThemes } from "$lib/compare/reference-themes.mjs";
   // getCompareManifest({includeLocal:true}) intègre les scénarios privés locaux.
   import { getCompareManifest } from "$lib/compare/manifest.mjs";
-  import { compareThemeFor, readPrivateThemeAccess } from "$lib/compare/compare-store.svelte";
+  import { isPrivateTheme } from "$lib/theme-catalog";
+  import { readPrivateThemeAccess } from "$lib/compare/compare-store.svelte";
 
   // Registre des thèmes de référence (public + overlay local si présent).
   const ALL_REF_THEMES = getReferenceThemes({ includeLocal: true });
@@ -79,7 +80,7 @@
   const THEMES: TenantTheme[] = $derived(
     Object.keys(ALL_REF_THEMES)
       .filter((id) => TENANT_REGISTRY[id] != null)
-      .filter((id) => compareThemeFor(id, privateThemesAllowed()) !== null)
+      .filter((id) => privateThemesAllowed() || !isPrivateTheme(id))
       .map((id) => TENANT_REGISTRY[id])
   );
 
