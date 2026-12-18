@@ -144,3 +144,13 @@ export function compare(m) {
     r.ambiguousGroup == null && block("stack", text(t("Evidence", "Sources"), "heading"),
       (r.evidence_refs ?? []).map(s => text(s, "muted"))));
 }
+
+export function gaps(m) {
+  const t = translate(m);
+  const { coverage, total, reason } = m.dataset.comparison;
+  const complete = coverage === "complete";
+  const title = t("Gaps", "Écarts");
+  return block("stack",
+    text(complete && Number.isFinite(total) ? title + " · " + total : title, "heading"),
+    !complete && text([gradeLabel(t, "unknown"), reason].filter(Boolean).join(" · "), "status"));
+}

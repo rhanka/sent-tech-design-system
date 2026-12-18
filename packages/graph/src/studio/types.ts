@@ -63,6 +63,13 @@ export interface StudioDataset {
   }
   /** Absent when unavailable. A partial page has fewer items than total. */
   queue?: { items: Candidate[]; total: number; stale?: boolean }
+  /** Inventory coverage is independent of candidate queue pagination. */
+  comparison?: {
+    coverage: "complete" | "partial" | "unknown"
+    reason?: string
+    total?: number
+    items: { findingId: string }[]
+  }
   search?: (query: string, signal: AbortSignal) => Promise<Answer>
 }
 export interface StudioState {

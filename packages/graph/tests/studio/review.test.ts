@@ -111,3 +111,18 @@ it("discards pending bytes after the download capability is revoked", async () =
   expect(button(view.snapshot.header, "Download ontology")).toBeUndefined();
   view.destroy();
 });
+
+it("distinguishes incomplete inventories from a proven empty comparison independently of the queue", () => {
+  for (const coverage of ["partial", "unknown", "complete"] as const) {
+    const comparison = { coverage, items: [], total: 0, reason: coverage === "complete" ? undefined : "Inventory pending" };
+    const view = createStudioView({ dataset: { ...dataset, comparison } }, "ReconciliationView");
+    const summary = labels(view.snapshot.main).join(" ");
+    if (coverage === "complete") expect(summary).toContain("Gaps · 0");
+    else {
+      expect(summary).toContain("— Unknown");
+      expect(summary).toContain("Inventory pending");
+      expect(summary).not.toContain("0");
+    }
+    view.destroy();
+  }
+});
