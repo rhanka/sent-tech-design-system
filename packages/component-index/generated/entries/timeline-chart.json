@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/TimelineChart.svelte",
-      "version": "0.73.0"
+      "version": "0.74.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Timeline: events positioned on a graduated horizontal axis, categorical markers and labels alternated above/below.",
     "fr": "Frise chronologique : événements positionnés sur un axe horizontal gradué, marqueurs catégoriels et libellés alternés au-dessus/dessous."
   },
-  "digest": "sha256:c43d922a704a2404d3bd44be6c215df0e9660a735138d68d43775d2c1f96931a",
+  "digest": "sha256:011654efc55a3c7f68e9c8c77c074c447609432b7250418d073d7dc67014274e",
   "displayName": "TimelineChart",
   "format": "component-entry/v1",
   "frameworks": [

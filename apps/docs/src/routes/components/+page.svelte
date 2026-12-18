@@ -27,6 +27,8 @@
     </p>
   </section>
 
+  <Link href="/components/cited-source-viewer">CitedSourceViewer · Svelte</Link>
+
   <section class="docs-section" aria-label="Dataviz">
     <Card class="dataviz-banner">
       <h2 class="dataviz-banner-title">
