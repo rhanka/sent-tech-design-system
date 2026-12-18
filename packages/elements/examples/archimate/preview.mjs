@@ -15,6 +15,18 @@ const colours = theme.split("@media")[1].split(":root[data-color-mode")[0];
 const paint = css => [...css.matchAll(/--st-component-diagram(?:Archimate-\w+|Scene-linkStroke):[^;]+;/g)].map(m => m[0]).join("");
 const css = await readFile(new URL("preview.css", import.meta.url), "utf8");
 const descriptions = {
+  2: ["Motivation", "Du suivi des pièces à l’équilibre financier, la trésorière relie le coût du prêt à la pérennité du parc.", "Les traits pleins expriment les associations. Les triangles creux en pointillé indiquent les réalisations."],
+  3: ["Mission, valeurs et vision", "Partager les outils est la mission. Équiper chaque foyer est la vision qui en découle.", "Lire les trois objectifs sous la vision et les trois valeurs dans le cadre de droite."],
+  4: ["Carte de valeur stratégique", "Les quatre perspectives rassemblent 21 valeurs. Les finances soutiennent un accès durable aux outils.", "Les influences convergent vers le rendement et la croissance du réseau."],
+  5: ["Analyse des parties prenantes", "Quatre responsables suivent onze moteurs de changement. La dernière bande documente six constats.", "La trésorière et la direction surveillent toutes deux les cotisations."],
+  6: ["Parties prenantes", "Six moteurs relient trois parties prenantes aux objectifs du réseau.", "Le délai de mise en rayon agit à la fois sur l’attente et sur les ressaisies."],
+  7: ["Principes", "Cinq principes réalisent sept objectifs. La saisie unique limite l’attente, les ressaisies et les frais.", "Trois réalisations convergent vers la réduction des frais."],
+  8: ["Risques et sécurité", "Une usurpation de compte peut conduire à un prêt frauduleux. Le portail vérifie l’identité du membre.", "Les deux spécialisations relient les mesures générales au cadre de sécurité."],
+  9: ["Analyse SWOT", "Le diagnostic est une hiérarchie d’évaluations. Chaque quadrant contient deux constats.", "Replier une évaluation pour isoler les autres quadrants."],
+  10: ["Objectifs", "Pour qui ? La trésorière, la direction et les membres. Pourquoi ? Les réparations coûtent plus cher, les adhésions baissent et les kits arrivent incomplets.", "Quoi ? Trois objectifs. Comment ? Par les résultats, principes, contraintes et exigences. Avec quoi ? Une capacité et trois moyens opérationnels."],
+  11: ["Objectifs et résultats clés", "Sept résultats chiffrés rendent mesurables les objectifs de coût, de fidélité et de qualité.", "Masquer les libellés pour suivre les trois, deux et deux réalisations."],
+  12: ["Objectifs, résultats clés et actions", "Chaque résultat clé s’appuie sur une action concrète du réseau de prêt.", "Partir de l’essai à vide pour remonter à la qualité du kit."],
+  13: ["Stratégie", "La direction veut financer le parc. Deux axes déclinent cet objectif et deux autres déclinent le plan d’action.", "Quatre ressources sont affectées à deux capacités. Les losanges indiquent les agrégations."],
   22: ["Flux de valeur", "La demande ouvre une chaîne de trois étapes. La valeur se rattache au transfert entre deux étapes. Les capacités qui les soutiennent se lisent de bas en haut.", "Suivre le trait de Stock garanti jusqu’au flux qui relie Réserver à Retirer."],
   23: ["Correspondance entre flux et capacités", "Une couche de capacités propres aux étapes repose sur un socle partagé. Le pilotage alimente le flux de prêt.", "Six capacités du socle soutiennent les quatre groupes au-dessus."],
   38: ["Carte du parcours client", "Quatre bandes alignent les étapes, les objectifs, les bénéfices et les capacités. Le groupe de membres reste en marge. Les cases vides ont un sens.", "Sous Retirer, deux capacités contribuent à réduire l’attente."],
@@ -25,7 +37,7 @@ const descriptions = {
 const esc = s => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const table = (heads, rows) => '<table><thead><tr>' + heads.map(h => '<th scope="col">'+esc(h)+'</th>').join("") +
   '</tr></thead><tbody>' + rows.map(row => '<tr>'+row.map((s,i) => i ? '<td>'+esc(s)+'</td>' : '<th scope="row">'+esc(s)+'</th>').join("")+'</tr>').join("")+'</tbody></table>';
-const verbs = { groupingContainment: "contient", association: "est associé à", realization: "réalise", triggering: "déclenche", assignment: "est affecté à", serving: "sert", flow: "transmet à", influence: "influence" };
+const verbs = { groupingContainment: "contient", association: "est associé à", realization: "réalise", triggering: "déclenche", assignment: "est affecté à", serving: "sert", flow: "transmet à", influence: "influence", specialization: "spécialise", aggregation: "agrège" };
 function alternative(v) {
   if (v.number === 38) return table(["Étape", "Objectif", "Valeur", "Capacité"], stages);
   const { entities, relations } = v.scene;
@@ -38,6 +50,18 @@ function alternative(v) {
 }
 
 const columns = {
+  2: ["treasurer", "viable", "saved", "lower"],
+  3: ["affordable", "vision", "durable", "solidarity", "sobriety", "equity"],
+  4: ["price", "working", "available", "quick", "variety", "guidance", "reputation"],
+  5: ["costs", "treasurer", "balance", "director", "trust", "leadTime", "satisfaction", "digital", "range", "outreach", "reach"],
+  6: ["costs", "balance", "director", "satisfaction", "leadTime", "range", "reliability"],
+  7: ["wait", "simple", "affordable", "agile", "loyal", "quality", "consistent"],
+  8: ["secure", "protect", "strong"],
+  9: ["donors", "expertise", "aging", "hours"],
+  10: ["treasurer", "director", "members", "inventory", "working"],
+  11: ["saved", "reused", "pooled", "returned", "active", "complete", "tested"],
+  12: ["monitor", "fix", "pool", "contact", "recruit", "checklist", "trial"],
+  13: ["website", "volunteers", "director", "depot", "scanners"],
   22: ["demand", "reserve", "collect", "back", "outcome"],
   23: ["demand", "intake", "reserve", "advice", "counter", "collect", "packing", "returns", "back", "check", "outcome"],
   38: ["members", "request", "reserve", "collect", "use", "back"],
@@ -80,7 +104,7 @@ for (const view of views) {
 const page = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Le prêt d’outils · ArchiMate</title><style>:root{${paint(theme.split("@media")[0])}}@media(prefers-color-scheme:dark){:root{${paint(colours)}}}${css}</style>
 <header><small>ARCHIMATE 3.2 &nbsp; / &nbsp; BIBLIOTHÈQUE D’OUTILS</small>
-<h1>Le prêt d’outils</h1><nav>${views.map(v => '<a href="#'+v.id+'">'+v.number+' · '+v.title+'</a>').join("")}<a href="focus.html">Dossier Focus hors ligne</a></nav>
+<h1>Le prêt d’outils</h1><nav id="vp-1" aria-label="1 · Cadre de navigation"><b>1 · Cadre de navigation</b>${[...views].sort((left,right)=>left.number-right.number).map(view => '<a href="#'+view.id+'">'+view.number+' · '+view.title+'</a>').join("")}<a href="focus.html">Dossier Focus hors ligne</a></nav>
 <div class="legend"><span>Motivation</span><span>Stratégie</span><span>Métier</span><span>Application</span></div></header>
 <main>${panels.join("")}</main>
 <script>
@@ -90,27 +114,47 @@ for(const a of document.querySelectorAll("article")){
   const zoom = a.querySelector(".zoom"), fold = a.querySelector(".fold");
   const labels = a.querySelector(".labels");
   if (labels) labels.onclick = () => labels.setAttribute("aria-pressed", String(!a.classList.toggle("unlabelled")));
+  if (a.id === "vp-10") for (const sheet of pan.querySelectorAll(".expanded svg")) {
+    const bounds = sheet.viewBox.baseVal;
+    bounds.x -= 240;
+    bounds.width += 240;
+    sheet.removeAttribute("width");
+    sheet.removeAttribute("height");
+    sheet.parentElement.style.setProperty("--reading", Math.ceil(bounds.width * .86) + "px");
+    const frame = key => sheet.querySelector('[data-scene-occurrence="occurrence:e.' + key + '"]');
+    const top = key => frame(key).transform.baseVal.getItem(0).matrix.f;
+    for (const [question, first, last] of [["Pour qui ?", "parties", "parties"], ["Pourquoi ?", "drivers", "findings"],
+      ["Quoi ?", "goals", "goals"], ["Comment ?", "results", "requirements"], ["Avec quoi ?", "core", "core"]]) {
+      const height = top(last) + frame(last).querySelector("rect").height.baseVal.value - top(first);
+      const note = document.createElementNS(sheet.namespaceURI, "g");
+      note.setAttribute("transform", "translate(-238 " + top(first) + ")");
+      note.innerHTML = '<path d="M0 0H174L210 36V' + height + 'H0Z M174 0V36H210" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/>' +
+        '<text x="105" y="' + (height / 2 + 9) + '" text-anchor="middle" font-size="28" font-weight="700" fill="var(--ink)">' + question + '</text>';
+      sheet.append(note);
+    }
+  }
   if (a.id === "vp-23") {
-    // Two crops of the same sheet, split in the gutter between capability
-    // groups. The overview retains the full stream and the shared frame.
     const sheet = pan.querySelector(".wide.expanded svg");
     const group = key => sheet.querySelector('[data-scene-occurrence="occurrence:e.' + key + '"]');
     const origin = key => group(key).transform.baseVal.getItem(0).matrix;
     const split = origin("desk").e - 24;
-    const bottom = origin("common").f + group("common").getBBox().height + 6;
+    const bottom = origin("strategy").f + group("strategy").getBBox().height + 6;
     const top = origin("strategy").f - 4;
     const width = origin("closing").e + group("closing").getBBox().width + 6;
     const detail = document.createElement("div");
     detail.className = "details23";
     detail.setAttribute("aria-hidden", "true");
-    for (const [name, start, end] of [["Pilotage et réservation", -6, split], ["Retrait et retour", split, width]]) {
+    const common = group("common").getBBox();
+    const left = origin("common").e - 6;
+    for (const [name, start, end, y, height] of [["Pilotage et réservation", -6, split, top, bottom - top], ["Retrait et retour", split, width, top, bottom - top],
+      ["Socle partagé", left, left + common.width + 12, origin("common").f - 6, common.height + 12]]) {
       const svg = sheet.cloneNode(true);
-      svg.setAttribute("viewBox", [start, top, end - start, bottom - top].join(" "));
+      svg.setAttribute("viewBox", [start, y, end - start, height].join(" "));
       svg.removeAttribute("width");
       svg.removeAttribute("height");
       svg.style.maxWidth = (end - start) + "px";
       const heading = document.createElement("h3");
-      heading.textContent = name + " · capacités et socle partagé";
+      heading.textContent = name + " · capacités";
       detail.append(heading, svg);
     }
     pan.after(detail);
@@ -176,8 +220,8 @@ try {
           const frame = svg.getBoundingClientRect();
           return [...svg.querySelectorAll('[data-archimate-type="capability"] [data-archimate-role="title"]')].flatMap(t => {
             const b = t.getBoundingClientRect();
-            if (b.right < frame.left || b.left > frame.right) return [];
-            if (b.left < frame.left || b.right > frame.right || b.height < 14) throw Error("Unreadable detail " + t.textContent);
+            if (b.right < frame.left || b.left > frame.right || b.top > frame.bottom || b.bottom < frame.top) return [];
+            if (b.left < frame.left || b.right > frame.right || b.top < frame.top || b.bottom > frame.bottom || b.height < 14) throw Error("Unreadable detail " + t.textContent);
             return [t.textContent];
           });
         }));

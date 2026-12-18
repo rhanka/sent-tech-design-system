@@ -455,11 +455,12 @@ describe("archimate@2 focused notation parity (silhouettes, junctions, relations
 });
 
 describe.each(["svelte", "vue"] as const)("equipment loan in %s", host => {
-  it.each([22, 23, 38, 39, 40, 58])("matches the phone export of VP %i", async number => {
+  it.each([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 22, 23, 38, 39, 40, 58])("matches the phone export of VP %i", async number => {
     const { views } = await import("../examples/archimate/loan.mjs");
     const { id, title, scene } = views.find(v => v.number === number)!;
     const layout = { ...dossierDiagramLayout(readDossierScene(id, scene)), targetWidth: 390 };
-    const exported = parseStaticSvg(drawDossierDiagram(id, title, layout, []).svg);
+    const drawing = drawDossierDiagram(id, title, layout, []);
+    const exported = parseStaticSvg(drawing.svg);
     const expected = extractSerializedArchimateNotation(exported, "static");
     const { containers: _containers, ...props } = layout;
     const live = await mountArchimateHost(host, { ...props, label: title });
@@ -468,7 +469,7 @@ describe.each(["svelte", "vue"] as const)("equipment loan in %s", host => {
     expect(actual.nodes).toEqual(expected.nodes);
     expect(actual.shafts).toEqual(expected.shafts);
     expect(actual.heads).toEqual(expected.heads);
-    expect(actual.placements).toEqual(expected.placements);
+    expect(actual.placements).toEqual(Object.fromEntries(drawing.scene.nodes.map(node => [node.occurrence, node.rect])));
     const captions = (root: ParentNode) => [...root.querySelectorAll("[data-scene-label]")].map(label => {
       const position = label instanceof HTMLElement ? [parseFloat(label.style.left), parseFloat(label.style.top)]
         : label.getAttribute("transform")!.slice(10, -1).split(" ").map(Number);

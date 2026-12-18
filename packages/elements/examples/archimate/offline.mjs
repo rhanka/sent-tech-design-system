@@ -5,7 +5,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { views } from "./loan.mjs";
 
-/** Replay the same six scenes through the installed kit, including noscript. */
+/** Replay the same scenes through the installed kit, including noscript. */
 export async function offline(dir, descriptions) {
   const kit = JSON.parse(await readFile(new URL("../../dist/focus-kit-manifest.json", import.meta.url), "utf8"));
   const ref = "report-equipment-loan";
@@ -23,7 +23,7 @@ export async function offline(dir, descriptions) {
     ref, subject: "Prêt d’outils", title: "Le prêt d’outils", hash: baseDigest(sections), cursor, sections,
     schemaVersion: 2, kind: "report", sources: [], citations: [], evidenceGroups: [], annexes: [],
     amendmentTrace: [], interactions: [], provenance: { source: "Modèle fictif", readAt: cursor },
-    readability: { ownerRequestQuote: "using ONE fictional equipment-loan model across the five views",
+    readability: { ownerRequestQuote: "Isomorphic, with synthetic tool-lending data, labels on/off demo kept.",
       stakes: "Suivre la demande du membre et la réponse du comptoir.", stakesLevel: "medium", readingBudgetMinutes: 5 },
   };
   const companion = buildDossierViews(doc, kit);

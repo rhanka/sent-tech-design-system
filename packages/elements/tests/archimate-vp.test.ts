@@ -4,7 +4,11 @@ import { drawDossierDiagram, dossierDiagramLayout } from "../src/focus-diagrams/
 import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
 import { renderDossierDiagramSvg } from "../src/focus-diagrams/diagram-svg.js";
 
-const expected = new Map([[22, [19, 11, 11]], [23, [40, 16, 14]], [38, [23, 0, 0]], [39, [23, 18, 6]], [40, [23, 16, 0]], [58, [5, 3, 3]]]);
+const expected = new Map([
+  [2, [10, 13, 0]], [3, [9, 4, 0]], [4, [25, 6, 0]], [5, [24, 22, 0]], [6, [18, 17, 0]], [7, [12, 9, 0]],
+  [8, [9, 8, 0]], [9, [15, 0, 0]], [10, [34, 24, 0]], [11, [12, 7, 7]], [12, [20, 14, 14]], [13, [16, 12, 0]],
+  [22, [19, 11, 11]], [23, [40, 16, 14]], [38, [23, 0, 0]], [39, [23, 18, 6]], [40, [23, 16, 0]], [58, [5, 3, 3]],
+]);
 
 describe.each(views)("equipment loan $id", (view) => {
   const { id, scene, title, number } = view;
@@ -28,7 +32,8 @@ describe.each(views)("equipment loan $id", (view) => {
         const a = points[i - 1]!, b = points[i]!;
         expect(a.x === b.x || a.y === b.y, occurrence).toBe(true);
         expect(Math.hypot(b.x - a.x, b.y - a.y), occurrence).toBeGreaterThanOrEqual(16);
-        for (const { box } of labels) {
+        for (const { box, occurrence: owner, onRoute } of labels) {
+          if (owner === occurrence && onRoute) continue;
           expect(box.x + box.width + 6 <= Math.min(a.x, b.x) || box.x - 6 >= Math.max(a.x, b.x) ||
             box.y + box.height + 6 <= Math.min(a.y, b.y) || box.y - 6 >= Math.max(a.y, b.y), occurrence).toBe(true);
         }
@@ -48,7 +53,8 @@ describe.each(views)("equipment loan $id", (view) => {
         if (node) {
           const box = node.rect;
           const type = layout.document.entities[node.entity]!.type;
-          const radius = /-(service|event)$/.test(type) ? 32 : /-process$|^value-stream$/.test(type) ? 20 : 0;
+          const radius = /-(service|event)$/.test(type) ? 32 : /-process$|^value-stream$|^capability$|^course-of-action$/.test(type) ? 20
+            : /^(stakeholder|driver|goal|outcome|assessment|requirement|constraint|principle|value)$/.test(type) ? 16 : 0;
           const cross = tip.x === next.x ? Math.min(tip.x - box.x, box.x + box.width - tip.x)
             : Math.min(tip.y - box.y, box.y + box.height - tip.y);
           expect(cross, occurrence).toBeGreaterThanOrEqual(radius);
@@ -59,7 +65,24 @@ describe.each(views)("equipment loan $id", (view) => {
         }
       }
     }
-    for (const { occurrence, box, pill } of labels) {
+    for (const { occurrence, box, pill, onRoute } of labels) {
+      const points = edges.find(edge => edge.occurrence === occurrence)!.points;
+      const centerX = box.x + box.width / 2, centerY = box.y + box.height / 2;
+      if (occurrence === "occurrence:r.member.borrower") {
+        expect(onRoute).toBeUndefined();
+        expect(Math.abs(centerY - points[0]!.y) - box.height / 2).toBeGreaterThanOrEqual(40);
+      } else {
+        expect(onRoute, occurrence).toBe(true);
+        expect(points.slice(1).some((end, index) => {
+          const start = points[index]!;
+          return start.x === end.x ? centerX === start.x && box.y >= Math.min(start.y, end.y) && box.y + box.height <= Math.max(start.y, end.y)
+            : centerY === start.y && box.x >= Math.min(start.x, end.x) && box.x + box.width <= Math.max(start.x, end.x);
+        }), occurrence).toBe(true);
+      }
+      for (const other of labels) if (other.occurrence !== occurrence) {
+        expect(box.x + box.width + 6 <= other.box.x || box.x >= other.box.x + other.box.width + 6 ||
+          box.y + box.height + 6 <= other.box.y || box.y >= other.box.y + other.box.height + 6, occurrence).toBe(true);
+      }
       const shaft = draw.svg.split('data-scene-edge="' + occurrence + '"')[1]!.split("/>")[0]!;
       const tag = draw.svg.split('data-scene-label="' + occurrence + '"')[1]!.split("/>")[0]!;
       expect(tag).toContain(' rx="');
@@ -74,6 +97,12 @@ describe.each(views)("equipment loan $id", (view) => {
           box.x + box.width + 6 <= b.x + b.width && box.y + box.height + 6 <= b.y + b.height;
         expect(outside || inside, occurrence).toBe(true);
       }
+    }
+    if (number === 9) {
+      expect(nodes.filter(node => node.kind === "zone")).toHaveLength(7);
+      expect(nodes.every(node => layout.document.entities[node.entity]!.type === "assessment")).toBe(true);
+      expect(draw.svg.match(/data-archimate-nested="true"/g)).toHaveLength(7);
+      expect(draw.svg.match(/data-archimate-icon="assessment"/g)).toHaveLength(15);
     }
     if (number === 38) {
       const x = (name: string) => rect(name).x + rect(name).width / 2;
@@ -95,6 +124,13 @@ describe.each(views)("equipment loan $id", (view) => {
       expect(path("selection.reserve")[0]!.y).toBe(rect("selection").y);
       expect(Object.values(layout.document.entities).filter(e => e.type === "capability")).toHaveLength(number === 22 ? 6 : 25);
       if (number === 23) {
+        const gap = rect("matching").y - rect("intake").y - rect("intake").height;
+        expect(gap).toBe(72);
+        for (const [group, ...cards] of [["selection", "intake", "advice"], ["desk", "counter", "packing"],
+          ["closing", "returns", "check"], ["common", "logistics", "risk", "privacy", "finance", "staff", "supply"]] as const) {
+          expect(rect(group).width).toBe(cards.length * rect(cards[0]!).width + (cards.length - 1) * gap + 48);
+          cards.slice(1).forEach((card, index) => expect(rect(card).x - rect(cards[index]!).x - rect(card).width).toBe(gap));
+        }
         const end = path("strategy.loan").at(-1)!;
         expect(end.y).toBe(rect("loan").y + rect("loan").height);
       }
@@ -120,6 +156,9 @@ describe.each(views)("equipment loan $id", (view) => {
       }
     }
     if (number === 39) {
+      expect(rect("member").x).toBe(rect("verify").x);
+      expect(rect("borrower").x).toBe(rect("queue").x);
+      expect(rect("borrower").x - rect("member").x).toBe(rect("handover").x - rect("queue").x);
       for (const [a, b] of [["before", "during"], ["during", "after"]] as const) {
         const trigger = edges.find(edge => edge.occurrence === "occurrence:r." + a + "." + b)!;
         expect(trigger.points).toHaveLength(2);
@@ -148,6 +187,34 @@ describe.each(views)("equipment loan $id", (view) => {
       .map(r => r.endpoints.find(e => e.role === "child")!.target);
     expect(folded.scene.nodes.map(n => n.entity).sort()).toEqual(Object.keys(scene.entities).filter(k => !children.includes(k)).sort());
   });
+});
+
+it.each([11, 12, 22, 23, 39, 58])("does not reserve any box spacing for VP %i captions", number => {
+  const { id, title, scene } = views.find(view => view.number === number)!;
+  const layout = dossierDiagramLayout(readDossierScene(id, scene));
+  const withLabels = drawDossierDiagram(id, title, layout, []).scene;
+  const withoutLabels = drawDossierDiagram(id, title, { ...layout, presentation: { ...layout.presentation, relations: {} } }, []).scene;
+  expect(withoutLabels.labels).toEqual([]);
+  expect(withLabels.nodes.map(node => node.rect)).toEqual(withoutLabels.nodes.map(node => node.rect));
+  expect(withLabels.edges.map(edge => edge.points)).toEqual(withoutLabels.edges.map(edge => edge.points));
+});
+
+it("supports beside as an explicit presentation choice on a normally inline label", () => {
+  const { id, title, scene } = views.find(view => view.number === 39)!;
+  const layout = dossierDiagramLayout(readDossierScene(id, scene));
+  const relations = { ...layout.presentation.relations, "relation:loanDesk.borrower": { label: "serving", labelPlacement: "beside" as const } };
+  const result = drawDossierDiagram(id, title, { ...layout, presentation: { ...layout.presentation, relations } }, []);
+  const caption = result.scene.labels.find(label => label.occurrence === "occurrence:r.loanDesk.borrower")!;
+  const edge = result.scene.edges.find(edge => edge.occurrence === caption.occurrence)!;
+  expect(caption.onRoute).toBeUndefined();
+  expect(Math.abs(caption.box.x + caption.box.width / 2 - edge.points[0]!.x) - caption.box.width / 2).toBeGreaterThanOrEqual(10);
+});
+
+it("refuses raw offsets in the relationship presentation", () => {
+  const { id, scene } = views.find(view => view.number === 39)!;
+  const extensions = scene.extensions.map(extension => extension.namespace === "sentropic:diagram-presentation"
+    ? { ...extension, source: extension.source!.replace('"offset"', '64') } : extension);
+  expect(() => readDossierScene(id, { ...scene, extensions })).toThrow(/label placement/);
 });
 
 it("moves the attachment with the transfer after adding a fourth stage", () => {

@@ -237,7 +237,10 @@ export interface LayoutOptions {
      * Word-addressed connector styles keyed by relation occurrence id or
      * semantic relation id (DE-2). Closed registry words only, never raw geometry.
      */
-    readonly relations?: Readonly<Record<string, RelationPresentation & { readonly label?: string }>>;
+    readonly relations?: Readonly<Record<string, RelationPresentation & {
+      readonly label?: string;
+      readonly labelPlacement?: "on-link" | "beside" | "offset";
+    }>>;
   };
   /** Injected shared line measurer for measured views (M3 §4.6.2/§5.6). */
   readonly measureLines?: LineMeasurer;

@@ -1,4 +1,5 @@
 import { ARCHIMATE_CATALOGUE } from "@sentropic/diagram-core";
+import { motivationViews } from "./motivation.mjs";
 
 const profile = "archimate@2";
 const entity = key => "entity:" + key;
@@ -7,7 +8,7 @@ const column = index => "c" + index;
 const text = value => ({ kind: "text", value });
 const enumeration = value => ({ kind: "enum", value });
 
-// A single catalogue for all six projections. An occurrence can point back
+// A single catalogue for all projections. An occurrence can point back
 // to a shared concept when it is needed at both ends of the same journey.
 const concepts = {};
 const labels = {};
@@ -78,7 +79,7 @@ export const stages = steps.map((_, i) => mapRows.map(rows => rows
 function view(number, title, alt, count, author) {
   const entities = {}, relations = {}, grids = {}, identities = {};
   const presentation = { anatomy: "v2", align: "center", keepStageColumns: true, entities: {}, relations: {}, legend: "none" };
-  function link(type, from, to, key = from + "." + to, label, attributes = {}) {
+  function link(type, from, to, key = from + "." + to, label, attributes = {}, labelPlacement) {
     const id = relation(key);
     if (relations[id]) throw Error(id);
     const roles = type === "groupingContainment" ? ["parent", "child"] : ["source", "target"];
@@ -86,7 +87,7 @@ function view(number, title, alt, count, author) {
       role: roles[index], target: item.startsWith("@") ? relation(item.slice(1)) : entity(item),
     }));
     relations[id] = { id, profile, type, endpoints, attributes };
-    if (label) presentation.relations[id] = { label };
+    if (label) presentation.relations[id] = { label, labelPlacement };
   }
   function add(key) {
     const id = entity(key);
@@ -101,9 +102,10 @@ function view(number, title, alt, count, author) {
       ...(stage ? { stageShape: "chevron" } : {}) };
     return id;
   }
-  // An item [key, first, last] spans inclusive columns. All child grids
-  // inherit the stage tracks, including the empty positions of sparse rows.
   function grid(parent, ...rows) {
+    const local = Array.isArray(parent);
+    const tracks = local ? parent[1] : count;
+    if (local) parent = parent[0];
     const cells = {};
     const transverse_bands = rows.map((row, i) => ({
       id: "b" + i,
@@ -117,7 +119,7 @@ function view(number, title, alt, count, author) {
       }),
     }));
     grids[parent ? entity(parent) : "root"] = {
-      stage_columns: parent ? "inherit" : Array.from({ length: count }, (_, i) => column(i)), transverse_bands, cells,
+      stage_columns: parent && !local ? "inherit" : Array.from({ length: tracks }, (_, i) => column(i)), transverse_bands, cells,
     };
   }
   author(grid, link, (key, options) => Object.assign(presentation.entities[entity(key)], options));
@@ -132,23 +134,18 @@ function view(number, title, alt, count, author) {
 export function stream(number, sequence = ["reserve", "collect", "back"]) {
   const cross = number === 23;
   const n = sequence.length;
-  const span = cross ? 2 : 1;
-  const start = i => 1 + i * span;
-  const end = i => start(i + 1) - 1;
+  const start = i => 1 + i;
   const last = start(n);
   const pos = key => sequence.indexOf(key);
   const groups = { request: "strategy", reserve: "selection", collect: "desk", back: "closing" };
   return view(number, cross ? "Capacités et étapes" : "Flux de valeur",
-    "Le stock est garanti entre la réservation et le retrait. Le dépôt est remboursé à la clôture du prêt.", last + 1, (grid, link) => {
-    const values = ["certainty", "ready", "refund"].map((value, i) => {
-      const j = pos("reserve") + i;
-      return [value, end(j)];
-    });
-    grid(null, [...values, ["members", last]],
-      ["demand", ["loan", 1, last - 1], ["outcome", last]],
-      [...(cross ? ["strategy"] : []), ...sequence.map((key, i) => [groups[key], start(i), end(i)])],
-      ...(cross ? [[["common", 0, last]]] : []));
-    grid("loan", sequence.map((key, i) => [key, start(i), end(i)]));
+    "Le stock est garanti entre la réservation et le retrait. Le dépôt est remboursé à la clôture du prêt.", last + 2, (grid, link) => {
+    const values = [["certainty", start(pos("reserve"))], ["ready", start(pos("collect")), start(pos("back"))], ["refund", last]];
+    grid(null, [...values, ["members", last + 1]],
+      ["demand", ["loan", 1, last - 1], ["outcome", last + 1]],
+      [...(cross ? ["strategy"] : []), ...sequence.map((key, i) => [groups[key], start(i)])],
+      ...(cross ? [[["common", 0, last - 1]]] : []));
+    grid("loan", sequence.map((key, i) => [key, start(i)]));
     const rows = {
       request: [["advice"], ["intake"]],
       reserve: cross ? [["intake", "advice"], ["matching", "dates"], ["catalogue", "stock"]] : [["search"], ["stock"]],
@@ -156,7 +153,7 @@ export function stream(number, sequence = ["reserve", "collect", "back"]) {
       back: cross ? [["returns", "check"], ["repair", "refunding"]] : [["check"], ["refunding"]],
     };
     sequence.forEach((key, i) => {
-      grid(groups[key], ...rows[key].map(row => row.map((name, k) => [name, start(i) + k])));
+      grid([groups[key], rows[key][0].length], ...rows[key]);
       if (i) link("flow", sequence[i - 1], key, undefined, "flow");
       link("serving", groups[key], key, undefined, "serving");
     });
@@ -167,8 +164,8 @@ export function stream(number, sequence = ["reserve", "collect", "back"]) {
     link("association", "ready", "@collect.back", "kit", "associate");
     link("association", "refund", "@back.outcome", "result", "associate");
     if (cross) {
-      grid("strategy", ["planning"], ["budget"], ["policy"]);
-      grid("common", ["logistics", "risk", "privacy", "finance", "staff", "supply"]);
+      grid(["strategy", 1], ["planning"], ["budget"], ["policy"]);
+      grid(["common", 6], ["logistics", "risk", "privacy", "finance", "staff", "supply"]);
       link("flow", "strategy", "loan", undefined, "flow");
       for (const group of ["strategy", "selection", "desk", "closing"]) link("serving", "common", group, undefined, "serving");
     }
@@ -195,7 +192,7 @@ export const views = [
     grid("before", [["confirm", 1]]);
     grid("during", [["verify", 2], ["queue", 3], ["handover", 4]]);
     grid("after", [["receipt", 5]]);
-    link("assignment", "member", "borrower", undefined, "assignment");
+    link("assignment", "member", "borrower", undefined, "assignment", {}, "offset");
     link("serving", "loanDesk", "borrower", undefined, "serving");
     link("realization", "journey", "loanDesk", undefined, "realization");
     link("triggering", "need", "journey", undefined, "trigger");
@@ -233,4 +230,5 @@ export const views = [
     link("triggering", "hold", "held", undefined, "trigger");
     link("realization", "hold", "availability", undefined, "realization");
   }),
+  ...motivationViews(define, view),
 ];

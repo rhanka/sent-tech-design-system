@@ -1166,7 +1166,7 @@ export function resolveSceneAtZoom(
   const edges: SceneEdgeModel[] = [];
   const entries: { id: string; route: readonly Vec2[]; size: { width: number; height: number } }[] = [];
   const labelLines = new Map<string, readonly string[]>();
-  const captions = new Map<string, string>();
+  const captions = new Map<string, NonNullable<typeof relationPresentation>[string]>();
   const labelText = new Map<string, string>();
   const combSuppressedArrowheads = new Set<string>();
   const combCarrierLabels = new Map<string, string>();
@@ -1214,7 +1214,7 @@ export function resolveSceneAtZoom(
     const combCarrier = combCarriers.get(id);
     const archimateSpec = semantic?.profile === "archimate@2" ? getProfilePainter("archimate").archimateRelationOf(semantic) : undefined;
     const caption = archimateSpec && relStyle?.label;
-    if (caption) captions.set(occurrence.id, caption);
+    if (caption) captions.set(occurrence.id, relStyle!);
     edges.push({
       ...(markers === undefined ? {} : { markers }),
       ...(isR7Edge ? { r7: true as const } : {}),
@@ -1510,7 +1510,7 @@ export function resolveSceneAtZoom(
       undefined,
       clearLimit));
   const clearedLabels = captions.size
-    ? [...cleared, ...archimateCaptions(captions, edges, nodes, cleared, edgeLabelMeasure, labelScale)]
+    ? [...cleared, ...archimateCaptions(captions, edges, nodes, cleared, edgeLabelMeasure, labelScale, cornerRadius)]
     : cleared;
   if (result.fit.narrowCards) {
     // On r7, opaque pills already paint above the SVG connector layer. Omit

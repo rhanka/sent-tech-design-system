@@ -75,7 +75,7 @@ import { baseDocument, ent, rel } from "./m3-helpers.js";
 const V1_PIN_LITERAL = "b4bfa7174a7a53ec23b8a8d7580d6bdfc3bab7f29deb1204aa2e4ce12424909f";
 const V2_PIN_LITERAL = "d8ea985f358cbbc74f8017af478a8c55310f3b9b3a737ecdcfde638b268b1483";
 // owner 11/12: archimate@2 widened to nestable parents, additive
-const ARCHIMATE2_DIGEST = "3374ebc0ef98a412e5d09d7494a86512ec6e58b8aedb67834cc852b6f7e98c43";
+const ARCHIMATE2_DIGEST = "d09771080740b764663d5267a1e79c29802d04eaf03dc6525139ec201e3762d2";
 
 function expectDeepFrozen(value: unknown): void {
   if (value === null || typeof value !== "object") return;
