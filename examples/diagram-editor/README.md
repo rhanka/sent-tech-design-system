@@ -33,6 +33,10 @@ RAYON_NUM_THREADS=2 nice -n 19 timeout 600 npm run test -w packages/diagram-canv
    **Auto-layout** asks for placement alone.
 4. Reopen the same URL. Undo and redo operate on the entire accepted batch.
 
+Open **Add** or press Insert to browse ArchiMate concepts. Search spans all layers.
+Enter selects the first result. Choose AND or OR for Junction. The palette records the choice
+locally for this editor session. Creation and placement are separate future actions.
+
 Drag the background to pan. Fit keeps the ArchiMate reading floor, so use the model list to reach offscreen cards.
 Snap controls are under **Snap** on small screens. Alt temporarily bypasses automatic attraction.
 The Dispatch desk is a visual container. Drop a card's centre and pointer inside it to join or move out to leave.

@@ -31,4 +31,5 @@ export {
   type Snap,
 } from "./geometry.js";
 export { assignment, batch, type Gesture, type ProposalOp, type Batch } from "./commands.js";
+export { palette, miniature, type Concept } from "./palette.js";
 export * from "./session.js";
