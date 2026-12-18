@@ -24,6 +24,7 @@
     "./css/sent-tech.css": "./css/sent-tech.css",
     "./css/forge.css": "./css/forge.css",
     "./css/entropic.css": "./css/entropic.css",
+    "./styles/base.css": "./css/base.css",
     "./schema/tenant-theme.schema.json": "./schema/tenant-theme.schema.json",
     "./schema/office-registry-1.json": "./schema/office-registry-1.json",
     "./office/v1/registry.json": "./office/v1/registry.json",

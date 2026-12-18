@@ -136,6 +136,21 @@ import { quebecTheme } from "@sentropic/design-system-theme-quebec";
   </section>
 
   <section class="docs-section">
+    <h2>{fr ? "Site bord à bord" : "Edge-to-edge sites"}</h2>
+    <p>
+      {fr
+        ? "ThemeProvider applique la police sans sérif, l’interligne et la couleur du texte du thème à son contenu. La marge du body est gérée par l’application hôte."
+        : "ThemeProvider applies the theme’s sans-serif font, base line height, and text color to its content. The host application controls the body margin."}
+    </p>
+    <p>
+      {fr
+        ? "Pour afficher AppShell en variante site bord à bord, importez cette feuille de style dans le point d’entrée de votre application. Elle retire la marge du body et applique la typographie du thème au body si ses variables sont définies sur body ou sur html."
+        : "For an edge-to-edge AppShell with the site variant, import this stylesheet at your application entry point. It removes the body margin and applies theme typography to the body when the theme variables are available on body or html."}
+    </p>
+    <pre class="gs-code"><code>{`import "@sentropic/design-system-themes/styles/base.css";`}</code></pre>
+  </section>
+
+  <section class="docs-section">
     <h2>{fr ? "Étapes suivantes" : "Next steps"}</h2>
     <ul class="gs-checklist">
       <li><a href="/components">{fr ? "Catalogue des composants" : "Component catalog"}</a></li>
