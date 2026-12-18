@@ -317,6 +317,12 @@
   outline: 2px solid var(--st-semantic-border-interactive, #2563eb);
   outline-offset: 2px;
 }
+/* Lineage labels keep a subtle outline so the active route stands out. */
+.st-dossier__diagramDrawing[data-st-dataflow] [data-scene-label] > rect {
+  stroke: var(--st-component-diagramScene-labelBorder);
+  stroke-width: 1;
+  vector-effect: none;
+}
 .st-dossier__diagramDrawing [data-lineage-node] { cursor: pointer; }
 .st-dossier__diagramDrawing [data-lineage-node][data-lineage-active] {
   outline: 3px solid var(--st-semantic-border-interactive, #2563eb);
