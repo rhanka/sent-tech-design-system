@@ -1,7 +1,7 @@
 {
   "componentId": "popover",
   "contractSource": "derived",
-  "digest": "sha256:fc5d4c38308ed80245e40a9c384d0577892df37c532aca6905b7972e08c5f1e5",
+  "digest": "sha256:a65b10e81afd7c29c8acedaa98c8f4ab8ef4447781e1f14da38a3773b36f6604",
   "entryDigest": "sha256:582236992bb6ffc68ebefffd52ae6243b62c8ce74040d7afd84c653a98665fd7",
   "format": "component-contract/v1",
   "frameworks": {
@@ -158,8 +158,8 @@
           "openOn": {
             "description": "Déclenchement : \"manual\" (l'hôte pilote `open`, défaut) ou \"hover\" (ouvre au\nsurvol ET au focus clavier du déclencheur — a11y, pas souris-seulement).",
             "enum": [
-              "hover",
-              "manual"
+              "manual",
+              "hover"
             ]
           },
           "placement": {

@@ -300,7 +300,9 @@ it("opens comments from the drawing and keeps its controls interactive in review
   expect(click.defaultPrevented).toBe(false);
   await tick();
   expect(toggle().getAttribute("aria-expanded")).toBe("false");
-  expect(figure.querySelector(".st-diagramSceneFigure-world")?.textContent).not.toContain("Child");
+  const world = figure.querySelector(".st-diagramSceneFigure-world")!;
+  expect(world.querySelector('[data-scene-occurrence="occurrence:e.child"]')).toBeNull();
+  expect(world.querySelector('[data-scene-occurrence="occurrence:e.group"] .st-diagramCard-body')?.textContent).toContain("Child");
   expect(document.querySelector(".st-review-composer__textarea")).toBeNull();
   toggle().click();
   await tick();
@@ -407,7 +409,9 @@ it("keeps an independent expanded SVG for printing after the live figure folds",
 
   figure.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!.click();
   await tick();
-  expect(figure.querySelector(".st-diagramSceneFigure-world")?.textContent).not.toContain("Child");
+  const world = figure.querySelector(".st-diagramSceneFigure-world")!;
+  expect(world.querySelector('[data-scene-occurrence="occurrence:e.child"]')).toBeNull();
+  expect(world.querySelector('[data-scene-occurrence="occurrence:e.group"] .st-diagramCard-body')?.textContent).toContain("Child");
   expect(decodeURIComponent(print.src.slice("data:image/svg+xml,".length))).toContain("Child");
 
   rendered.render(doc);

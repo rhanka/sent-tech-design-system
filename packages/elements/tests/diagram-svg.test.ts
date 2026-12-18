@@ -424,9 +424,19 @@ describe("renderDossierDiagramSvg (pure DOM-free Focus diagram SVG export)", () 
       expect(out.foldedSvg).not.toBe(out.expandedSvg);
       expect(out.narrow.foldedSvg).not.toBe(out.narrow.expandedSvg);
       expect(out.expandedSvg).toContain(childText!);
-      expect(out.foldedSvg).not.toContain(childText!);
       expect(out.narrow.expandedSvg).toContain(childText!);
-      expect(out.narrow.foldedSvg).not.toContain(childText!);
+      for (const variant of [out.wide, out.narrow]) {
+        if (scene === generic1FoldScene) {
+          // A sparse generic container previews its members inside the
+          // folded card. Only the expanded drawing has a child node.
+          const child = 'data-scene-occurrence="occurrence:e.child"';
+          expect(variant.expandedSvg).toContain(child);
+          expect(variant.foldedSvg).not.toContain(child);
+          expect(variant.foldedSvg).toContain(`>${childText}</text>`);
+        } else {
+          expect(variant.foldedSvg).not.toContain(childText!);
+        }
+      }
     } else {
       expect(out.foldedSvg).toBe(out.expandedSvg);
       expect(out.wide.foldedSvg).toBe(out.wide.expandedSvg);

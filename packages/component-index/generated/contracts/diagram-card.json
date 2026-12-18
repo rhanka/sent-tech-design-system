@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:50fcd0830f94c5d9982c726ed65ab2f5d41edefbb587e3b4cda63e88fec44c15",
-  "entryDigest": "sha256:957a4d9c3614a0023105ea7cba83e1da5e02266ead638b6e6176f3905b9a3538",
+  "digest": "sha256:d6550f5f8729378c0bdaafa0895c521c171207de9a7646f2113c11eef7ae8333",
+  "entryDigest": "sha256:1e823aeae26ed4e9b7f0359e17f95f135d34d2ef78b37f892e43d86d4a99b1ef",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -267,6 +267,23 @@
           "entityId": {
             "type": "string"
           },
+          "fixedSize": {
+            "additionalProperties": false,
+            "description": "Exact occurrence dimensions when the scene owns placement.",
+            "properties": {
+              "height": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "height",
+              "width"
+            ],
+            "type": "object"
+          },
           "foldedWidth": {
             "description": "Width already reserved by scene placement for a complete folded card.",
             "type": "number"
@@ -288,6 +305,10 @@
           },
           "legacyFooterCaption": {
             "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
+          },
+          "preferAtomic": {
+            "description": "Scene measurement can try compact type before allocating the folded box.",
             "type": "boolean"
           },
           "proposed": {
@@ -584,6 +605,23 @@
           "entityId": {
             "type": "string"
           },
+          "fixedSize": {
+            "additionalProperties": false,
+            "description": "Exact occurrence dimensions when the scene owns placement.",
+            "properties": {
+              "height": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "height",
+              "width"
+            ],
+            "type": "object"
+          },
           "foldedWidth": {
             "description": "Width already reserved by scene placement for a complete folded card.",
             "type": "number"
@@ -605,6 +643,10 @@
           },
           "legacyFooterCaption": {
             "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
+          },
+          "preferAtomic": {
+            "description": "Scene measurement can try compact type before allocating the folded box.",
             "type": "boolean"
           },
           "proposed": {

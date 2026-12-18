@@ -211,7 +211,10 @@ describe("Focus process@1 lowering and validation bridge (L1d)", () => {
       ...frozen, views: { ...frozen.views, folded: altered },
     })).toThrow(expect.objectContaining({ code: "diagram-views-invalid" }));
     const containerPrep = prepareDossierDiagram("diagram-container", "Container", containerScene as unknown as SceneDocument);
-    expect(containerPrep.folded.svg).not.toContain("Child");
+    const child = 'data-scene-occurrence="occurrence:e.child"';
+    expect(containerPrep.expanded.svg).toContain(child);
+    expect(containerPrep.folded.svg).not.toContain(child);
+    expect(containerPrep.folded.svg).toContain(">Child</text>");
     expect(containerPrep.expanded.svg).toContain("Child");
 
     const manifest = {

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:f39a1afc5ae0f1196dd2a517a7471ae3b3bb3b33c2c3acc85bdbdf7e31e5d043",
-  "entryDigest": "sha256:d0b006d756baebafa85353eaaf2c5774c431ab82b0cf27028b09942c040e0278",
+  "digest": "sha256:f4937cb5f478dec5360001db567c5768d8b5ede6302c0f955e46d3318e9fb305",
+  "entryDigest": "sha256:569c4a109289febc7087137d66f1fcd69aa9f588f061f0f201443ec96de32f67",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -277,6 +277,14 @@
                       "type": "object"
                     },
                     "description": "Lifted parallel relations share a route; semantic occurrences remain intact.",
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "erdFoldTargets": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Repeated phone cards address the primary occurrence for folding.",
                     "properties": {},
                     "type": "object"
                   },
@@ -938,6 +946,68 @@
               "message",
               "path",
               "severity"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacement": {
+            "additionalProperties": false,
+            "properties": {
+              "documentId": {
+                "type": "string"
+              },
+              "layoutMode": {
+                "enum": [
+                  "manual",
+                  "rank",
+                  "bands"
+                ]
+              },
+              "locks": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacementLock"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "schema": {
+                "const": "ds:diagram-placement/1"
+              },
+              "viewId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "documentId",
+              "layoutMode",
+              "locks",
+              "schema",
+              "viewId"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacementLock": {
+            "additionalProperties": false,
+            "properties": {
+              "h": {
+                "type": "number"
+              },
+              "occurrence": {
+                "type": "string"
+              },
+              "w": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "occurrence",
+              "x",
+              "y"
             ],
             "type": "object"
           },
@@ -2845,8 +2915,8 @@
               "refKind": {
                 "enum": [
                   "resource",
-                  "occurrence",
                   "document",
+                  "occurrence",
                   "entity",
                   "relation",
                   "port",
@@ -4593,8 +4663,8 @@
                         "refKind": {
                           "enum": [
                             "resource",
-                            "occurrence",
                             "document",
+                            "occurrence",
                             "entity",
                             "relation",
                             "port",
@@ -4999,6 +5069,17 @@
               "null"
             ]
           },
+          "authoredGeometry": {
+            "anyOf": [
+              {
+                "const": true
+              },
+              {
+                "$ref": "#/$defs/DiagramPlacement"
+              }
+            ],
+            "description": "Retain the authored rectangles, optionally with placement locks."
+          },
           "bindings": {
             "$ref": "#/$defs/ExecutorProfileBindings"
           },
@@ -5119,6 +5200,13 @@
             "properties": {},
             "type": "object"
           },
+          "linkBridges": {
+            "enum": [
+              "auto",
+              "off",
+              "on"
+            ]
+          },
           "measureLines": {
             "additionalProperties": false,
             "description": "Layout line measurer. Defaults to the bridge over `measure`.",
@@ -5234,6 +5322,18 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"},{\"const\":false},{\"const\":true}]}",
           "sourceType": "Readonly<Record<string, string | number | boolean>>"
+        },
+        {
+          "name": "DiagramPlacement.documentId",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "DocumentRef"
+        },
+        {
+          "name": "DiagramPlacement.locks",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPlacementLock\"}",
+          "sourceType": "Readonly<Record<string, DiagramPlacementLock>>"
         },
         {
           "name": "DiagramPresentation.entities",
@@ -5548,6 +5648,12 @@
           "sourceType": "Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[] | undefined; chip?: { header: string; groups: BundleLabelGroup[]; layout: LineLayout; } | undefined; }>>"
         },
         {
+          "name": "result.erdFoldTargets",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, OccurrenceRef>>"
+        },
+        {
           "name": "result.erdLabels",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
@@ -5592,7 +5698,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:99ad1e2d778bc81c10638890c74fe677d706a6d16f77f0f3ff469ea0dfe9bfbe",
+        "declarationDigest": "sha256:9f36b79e39e958a45b784b251c05939c22cc3676721740b5aba9bd9e0b89cd71",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
@@ -6033,6 +6139,14 @@
                     "properties": {},
                     "type": "object"
                   },
+                  "erdFoldTargets": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Repeated phone cards address the primary occurrence for folding.",
+                    "properties": {},
+                    "type": "object"
+                  },
                   "erdLabels": {
                     "additionalProperties": {
                       "items": {
@@ -6379,6 +6493,14 @@
                       "type": "object"
                     },
                     "description": "Lifted parallel relations share a route; semantic occurrences remain intact.",
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "erdFoldTargets": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Repeated phone cards address the primary occurrence for folding.",
                     "properties": {},
                     "type": "object"
                   },
@@ -7096,6 +7218,68 @@
               "message",
               "path",
               "severity"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacement": {
+            "additionalProperties": false,
+            "properties": {
+              "documentId": {
+                "type": "string"
+              },
+              "layoutMode": {
+                "enum": [
+                  "manual",
+                  "rank",
+                  "bands"
+                ]
+              },
+              "locks": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacementLock"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "schema": {
+                "const": "ds:diagram-placement/1"
+              },
+              "viewId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "documentId",
+              "layoutMode",
+              "locks",
+              "schema",
+              "viewId"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacementLock": {
+            "additionalProperties": false,
+            "properties": {
+              "h": {
+                "type": "number"
+              },
+              "occurrence": {
+                "type": "string"
+              },
+              "w": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "occurrence",
+              "x",
+              "y"
             ],
             "type": "object"
           },
@@ -9002,8 +9186,8 @@
               },
               "refKind": {
                 "enum": [
-                  "occurrence",
                   "document",
+                  "occurrence",
                   "entity",
                   "relation",
                   "port",
@@ -10763,8 +10947,8 @@
                         },
                         "refKind": {
                           "enum": [
-                            "occurrence",
                             "document",
+                            "occurrence",
                             "entity",
                             "relation",
                             "port",
@@ -11170,6 +11354,16 @@
               "null"
             ]
           },
+          "authoredGeometry": {
+            "anyOf": [
+              {
+                "const": true
+              },
+              {
+                "$ref": "#/$defs/DiagramPlacement"
+              }
+            ]
+          },
           "bindings": {
             "$ref": "#/$defs/ExecutorProfileBindings"
           },
@@ -11290,6 +11484,13 @@
             "properties": {},
             "type": "object"
           },
+          "linkBridges": {
+            "enum": [
+              "auto",
+              "off",
+              "on"
+            ]
+          },
           "measureLines": {
             "additionalProperties": false,
             "description": "Layout line measurer. Defaults to the bridge over `measure`.",
@@ -11405,6 +11606,18 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"},{\"const\":false},{\"const\":true}]}",
           "sourceType": "Readonly<Record<string, string | number | boolean>>"
+        },
+        {
+          "name": "DiagramPlacement.documentId",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "DocumentRef"
+        },
+        {
+          "name": "DiagramPlacement.locks",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPlacementLock\"}",
+          "sourceType": "Readonly<Record<string, DiagramPlacementLock>>"
         },
         {
           "name": "DiagramPresentation.entities",
@@ -11629,6 +11842,12 @@
           "sourceType": "Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[] | undefined; chip?: { header: string; groups: BundleLabelGroup[]; layout: LineLayout; } | undefined; }>>"
         },
         {
+          "name": "args.erdFoldTargets",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, OccurrenceRef>>"
+        },
+        {
           "name": "args.erdLabels",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
@@ -11765,6 +11984,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"chip\":{\"type\":\"object\",\"properties\":{\"groups\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/BundleLabelGroup\"}},\"header\":{\"type\":\"string\"},\"layout\":{\"$ref\":\"#/$defs/LineLayout\"}},\"additionalProperties\":false,\"required\":[\"groups\",\"header\",\"layout\"]},\"label\":{\"type\":\"string\"},\"members\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"relations\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"title\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"label\",\"members\",\"title\"]}",
           "sourceType": "Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[] | undefined; chip?: { header: string; groups: BundleLabelGroup[]; layout: LineLayout; } | undefined; }>>"
+        },
+        {
+          "name": "result.erdFoldTargets",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, OccurrenceRef>>"
         },
         {
           "name": "result.erdLabels",
