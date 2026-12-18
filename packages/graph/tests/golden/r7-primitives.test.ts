@@ -60,7 +60,8 @@ function connectorFixture(scale: number, fixedPixels?: "shaft" | "head") {
       + (head ? `<path d="${head.path}" fill="#0f172a"/><path d="${head.path}" fill="#0f172a" transform="translate(0 -40)"/>` : "");
   });
   const mask = cutouts.map(({ x, y, width, height }) => `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#000"/>`);
-  const theme = labSvg.match(/<style>(.*?)<\/style>/)![0];
+  const theme = labSvg.match(/<style>.*?<\/style>/s)?.[0];
+  if (!theme) throw new Error("r7 connector scene SVG has no stylesheet");
   return { edges, cutouts, markup: `${theme}<mask id="gap" maskUnits="userSpaceOnUse"><rect width="160" height="144" fill="#fff"/>${mask}</mask><g mask="url(#gap)">${paths.join("")}</g>` };
 }
 
