@@ -9,6 +9,7 @@ import { gzipSync as stableGzip } from "fflate";
 import { document, gaps } from "./explorer-example.mjs";
 import { document as cited, evidence } from "./explorer-citations.mjs";
 import { compiledExplorerTheme } from "./explorer-theme.mjs";
+import { verifyCompact } from "./check-explorer-compact.mjs";
 import { checkJS, checkHTML, sha } from "./explorer-policy.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -16,7 +17,7 @@ const read = file => readFileSync(file,"utf8");
 // Exact Node distribution. Only the controller string may execute in a preview.
 // The shell and citation modules render script-free pages in both modes.
 const modules = [
-  "citations.js","controller.js","evidence.js","evidenceShape.js",
+  "citations.js","compact.js","controller.js","delivery.js","evidence.js","evidenceShape.js",
   "html.js","index.js","read.js",
   "shell.js","shellRecords.js","shellStyle.js","style.js",
 ];
@@ -154,7 +155,8 @@ async function verify(dir) {
   assert(existsSync(join(dir,adapter.types)));
   const review = await import(pathToFileURL(join(dir,adapter.import)));
   assert.deepEqual(Object.keys(review).sort(),["captureCitationAnchor","resolveCitationAnchor"]);
-  const { prepareExplorer, prepareExplorerShell, renderExplorerPage } = await import(pathToFileURL(join(dist,"index.js")));
+  const { prepareExplorer, prepareExplorerShell, renderExplorerPage, renderExplorerDelivery } = await import(pathToFileURL(join(dist,"index.js")));
+  verifyCompact(renderExplorerDelivery,reverse);
   const previewScripts = '<script type="application/json">{"version":"1.0"}</script><script>'+source[1]+'</script>';
   for (const control of [false,true]) {
     const mode = control ? "control" : "static";
