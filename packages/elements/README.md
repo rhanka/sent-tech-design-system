@@ -51,6 +51,10 @@ the same CSS in the shadow root using `stylesheet-href`. Omitted, invalid
 or cross-origin URLs fall back to `/login.css` on the page's origin.
 Both paths work with `style-src 'self'` and `script-src 'self'`.
 
+Serve the CSS files before your SPA catch-all route. If the fallback URL
+returns `index.html` instead of `text/css`, the browser rejects the sheet
+and the login screen appears unstyled, even if the response status is 200.
+
 See the [standalone elements packaging contract](https://github.com/rhanka/sent-tech-design-system/blob/main/packages/elements/docs/packaging-contract.md)
 for the rules covering login and future entries such as `/chat-code`.
 

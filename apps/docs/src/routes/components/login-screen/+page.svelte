@@ -52,6 +52,9 @@ document.querySelector("main").append(login);`;
     <p>{fr
       ? "Servez les deux fichiers CSS depuis la même origine que la page. Le thème fournit les variables CSS. Si adoptedStyleSheets est indisponible, l’élément charge la feuille indiquée par stylesheet-href (par défaut /login.css) dans son DOM fantôme."
       : "Serve both CSS files from the page’s origin. The theme supplies the CSS variables. If adoptedStyleSheets is unavailable, the element links the sheet specified by stylesheet-href (default /login.css) inside its shadow root."}</p>
+    <p>{fr
+      ? "Servez les feuilles de style avec le type text/css avant d’appliquer la règle de repli de la SPA. Si cette règle renvoie index.html pour la feuille de secours, le navigateur la refuse et l’écran de connexion s’affiche sans style."
+      : "Serve the stylesheets as text/css before applying the SPA fallback. If that route returns index.html for the linked sheet, the browser rejects it and the login screen appears unstyled."}</p>
     <CodeSnippet code={vanilla} language="js" />
     <h2>{fr ? "Options communes" : "Shared options"}</h2>
     <ul>

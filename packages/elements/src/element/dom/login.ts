@@ -109,18 +109,25 @@ export class StLoginScreen extends Base {
       }
     }
 
-    const link = this.root.querySelector("link") ?? document.createElement("link");
-    link.rel = "stylesheet";
-    let url = new URL("/login.css", location.href);
+    // about:srcdoc inherits the host origin but its location is not a URL base.
+    let url: URL;
+    try {
+      url = new URL("/login.css", window.origin);
+    } catch {
+      // An opaque origin has no same-origin stylesheet. Keep rendering.
+      return;
+    }
     const href = this.getAttribute("stylesheet-href");
     if (href) {
       try {
         const candidate = new URL(href, this.baseURI);
-        if (candidate.origin === location.origin && candidate.protocol === location.protocol) url = candidate;
+        if (candidate.origin === url.origin && candidate.protocol === url.protocol) url = candidate;
       } catch {
         // Keep the same-origin default for malformed URLs.
       }
     }
+    const link = this.root.querySelector("link") ?? document.createElement("link");
+    link.rel = "stylesheet";
     link.href = url.href;
     this.root.prepend(link);
   }
