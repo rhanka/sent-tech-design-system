@@ -588,3 +588,66 @@ the prewarmed geometry within 100 ms. Svelte and Vue callers can pass
 In both hosts, the fold camera uses the theme duration capped at 100 ms.
 Set the `cameraTransitionMs` prop to override it, or to `0` for an instant
 transition. The system's reduced-motion preference also disables it.
+
+## ArchiMate slide shapes v1
+
+Use `@sentropic/diagram-canvas/diagram-shapes-v1` for expanded `archimate@2`
+views projected to `engram.diagram-pivot/0.2.0`. The three data exports are
+`./contracts/diagram-shapes.v1.json`, `./contracts/slide-16x9.v1.json` and
+`./contracts/slide-16x9.v1.sha256`. The frame on the wire is `slide-16:9`.
+
+1. Run `layoutScene` and `resolveScene` without a host viewport. Pass
+   `createDiagramShapesV1` the resolved scene, validated pivot, view ID,
+   exact Canvas and Core versions, target width, versioned measurer and
+   effective JSON options. Include hints, metrics, presentation, locale,
+   empty collapse state, legend setting and any other controls. Supply
+   separate projected zone rectangles and final dock directions when
+   available. A corner requires explicit side evidence. A successful
+   result contains `shapes`. A refusal contains only diagnostics and status.
+2. On read, project the envelope independently and use the requested frame.
+   Check the approved contract triple and use a trusted producer or a
+   separately verified instance digest. A hash alone authenticates no
+   producer. Pass raw JSON when duplicate keys have yet to be checked.
+   Supply approved Office theme pins in `policy.approvedThemes` for bound
+   scenes and independent original geometry in `policy.preserved` for
+   authored placements.
+3. Validate the resulting geometry on the projected pivot with
+   `validatePivotPlacements`. The deck adapter owns rank checks and theme
+   agreement. Folded views, ERD, unrepresented decorations, missing labels
+   and lost bundle members require refusal. Native presets can lose icons
+   and approximate bends. Keep the writer's loss report and strict checks.
+
+```ts
+import { validateDiagramShapesV1 } from "@sentropic/diagram-canvas/diagram-shapes-v1";
+
+const result = validateDiagramShapesV1(input.shapes, projected.pivot, input.frame, policy);
+if (result.status === "refused") return result;
+const { placement } = result;
+```
+
+All geometry remains in top-left, right/down scene units. The outer frame
+centres the outward-rounded bounds with at least 16 units of padding on
+each side. The writer fits the frame uniformly into the actual slot and
+rounds once to EMU. The layout aspect target and the outer frame are
+independent. The r7 reference still misses the ±2% target and reports
+`aspect-unreached`.
+
+### Replay and approval
+
+The pin hashes the canonical JSON of `{schema,rules}`. The instance hashes
+`{pin,body}`, and geometry hashes its fields excluding `digest`. Pin the
+fixture file's raw SHA-256 independently of the co-shipped receipt.
+The fixture is neutral and synthetic. Its source digest covers the reduced
+M1 document and its projection digest covers `{semanticSubgraph,viewDocument}`.
+The commit identifies the original M1 input. The fixture stores the peer's
+projection under `expected.pivot` for offline replay. Production readers
+must project `input.envelope` themselves.
+
+The two targeted suites `tests/diagram-shapes-v1.test.ts` and
+`tests/slide-16x9.test.ts` verify the schema, replay the synthetic scene and
+check semantic mutations with recomputed hashes. For a peer cross-check,
+pass the envelope from `measure()` in `tests/support/slideFixture.ts` through
+Engram's `toPivot`, pass the measurement and projected pivot to
+`buildFixture`, then compare Core's `canonicalBytes` of that result with the
+fixture file. Run `node scripts/check-shapes-pack.mjs` from the compiled
+Canvas workspace to check the npm inventory and exported reader.
