@@ -57,7 +57,8 @@ export function createStudio(props) {
     const graphView = project(state);
     const comparison = state.activeView === "reconciliation" ? review(state, metrics) : null;
     const decision = { stale, pending: !!decisionRequest, error: decisionError,
-      submit: canDecide() && comparison?.active ? verdict => decide(comparison.active, verdict) : null };
+      submit: canDecide() && comparison?.active && comparison.active.ambiguousGroup == null
+        ? verdict => decide(comparison.active, verdict) : null };
     model = { downloadControls: download.controls, decision, state, graphView, comparison, answer, playing: !!timer, tree, types, communities, index,
       graph, dataset, dispatch, onInspectFinding: props.onInspectFinding,
       canOpen: !!props.renderSource, labels: props.labels, locale: props.locale };
@@ -156,7 +157,7 @@ export function createStudio(props) {
     get model() { return model; },
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     update(next) {
-      if (next.review !== reviewHost || !next.review?.authorized) {
+      if (next.review?.authorized !== reviewHost?.authorized || typeof next.review?.decide !== "function") {
         decisionRequest?.abort();
         decisionRequest = decisionError = undefined;
       }

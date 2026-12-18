@@ -93,8 +93,8 @@ function gradeLabel(t, grade) {
     case "verified": return "✓ " + t("Verified", "Vérifié");
     case "supported": return "≈ " + t("Supported", "Étayé");
     case "tentative": return "? " + t("Tentative", "Provisoire");
-    case "unknown": return "— " + t("Unknown", "Inconnu");
-    default: return t("Grade · Not supplied", "Niveau · Non fourni");
+    case null: case undefined: return t("Grade · Not supplied", "Niveau · Non fourni");
+    default: return "— " + t("Unknown", "Inconnu");
   }
 }
 
@@ -141,13 +141,13 @@ export function compare(m) {
         text(nodeType(n), "muted"), text(n.description, "markdown"))
         : text(t("Missing entity ", "Entité manquante ") + id);
     }), r.shared_terms?.length && text(r.shared_terms.join(", ")),
-    r.ambiguousGroup == null && block("stack", text(t("Evidence", "Sources"), "heading"),
-      (r.evidence_refs ?? []).map(s => text(s, "muted"))));
+    r.ambiguousGroup == null && r.evidence_refs?.length > 0 &&
+      block("stack", text(t("Evidence", "Sources"), "heading"), r.evidence_refs.map(s => text(s, "muted"))));
 }
 
 export function gaps(m, ui) {
   const t = translate(m);
-  const { coverage, total, reason, items } = m.dataset.comparison;
+  const { coverage, reason, items, total = items.length } = m.dataset.comparisonSummary;
   const complete = coverage === "complete";
   const title = t("Gaps", "Écarts");
   const query = ui.gapQuery.trim().toLowerCase();
@@ -185,7 +185,7 @@ export function findingDetails(m, ui) {
   const t = translate(m);
   const item = ui.finding;
   if (!item) return null;
-  const { coverage, reason } = m.dataset.comparison;
+  const { coverage, reason } = m.dataset.comparisonSummary;
   return block("stack", text(item.findingId, "heading"),
     text(gradeLabel(t, coverage === "complete" ? item.grade : "unknown")),
     coverage !== "complete" && reason && text(reason),

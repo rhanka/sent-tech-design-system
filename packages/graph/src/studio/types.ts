@@ -31,10 +31,12 @@ export interface Candidate {
   score?: number | null
   /** Supplied only after calibration. Null when unavailable or withheld. */
   probability?: number | null
+  /** @experimental Host-supplied reliability grade. */
   grade?: Grade | null
+  /** @experimental Scores for individual observations. */
   observations?: { id: string; score: number | null }[]
   tier?: string
-  /** Ordered alternatives for parallel native links. Neither ID identifies a graph node. */
+  /** @experimental Ordered alternatives for parallel native links. Neither ID identifies a graph node. */
   ambiguousGroup?: string
   shared_terms?: string[]
   reasons?: string[]
@@ -73,8 +75,8 @@ export interface StudioDataset {
   }
   /** Absent when unavailable. A partial page has fewer items than total. */
   queue?: { items: Candidate[]; total: number; stale?: boolean }
-  /** Inventory coverage is independent of candidate queue pagination. */
-  comparison?: {
+  /** @experimental Inventory coverage is independent of candidate queue pagination. */
+  comparisonSummary?: {
     coverage: "complete" | "partial" | "unknown"
     reason?: string
     total?: number
@@ -114,12 +116,15 @@ export interface StudioProps {
   labels?: Record<string, string>
   locale?: 'en' | 'fr'
   onIntent?: (event: StudioIntent, next: StudioState) => void
+  /** @experimental Opens a finding supplied by the host. */
   onInspectFinding?: (findingId: string) => void
+  /** @experimental Host capability for reviewing entity matches. */
   review?: {
     authorized: boolean
     decide: (pair: { leftId: string; rightId: string; verdict: "accept" | "reject" },
       signal: AbortSignal) => Promise<{ stale: boolean; refusal?: string }>
   }
+  /** @experimental Host capability for exporting the ontology. */
   download?: {
     scope: string
     omissions?: string[]

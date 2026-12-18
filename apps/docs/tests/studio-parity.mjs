@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { openBrowser } from "./studio/browser.mjs";
-import { checkReview } from "./studio/review.mjs";
+import { checkFrenchTables, checkReview } from "./studio/review.mjs";
 import { checkHover } from "./studio/hover.mjs";
 import { compile } from "svelte/compiler";
 
@@ -126,6 +126,7 @@ try {
     assert.equal(await page.locator("canvas").count(), 0);
     assert.deepEqual(await page.evaluate(() => window.slots), ["mount a", "dispose a", "mount b", "dispose b"]);
     await checkReview(page, name);
+    await checkFrenchTables(page, name);
     assert.deepEqual(errors, []);
     baseline ??= structures;
     assert.deepEqual(structures, baseline);

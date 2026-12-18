@@ -40,15 +40,17 @@
       <Checkbox label={w.label} checked={w.checked} disabled={w.disabled}
         onchange={(event) => w.run(event.currentTarget.checked)} />
     {:else if w.kind === "table"}
-      <table class="st-studio__table">
-        <caption>{w.label}</caption>
-        <thead><tr>{#each w.headers as header}<th scope="col">{header}</th>{/each}</tr></thead>
-        <tbody>{#each w.rows as cells}
-          <tr>{#each cells as cell}
-            <td>{#if cell?.kind}{@render draw(cell)}{:else}{cell}{/if}</td>
-          {/each}</tr>
-        {/each}</tbody>
-      </table>
+      <div class="st-studio__table-scroll" role="region" aria-label={w.label} tabindex="0">
+        <table class="st-studio__table">
+          <caption>{w.label}</caption>
+          <thead><tr>{#each w.headers as header}<th scope="col">{header}</th>{/each}</tr></thead>
+          <tbody>{#each w.rows as cells}
+            <tr>{#each cells as cell}
+              <td>{#if cell?.kind}{@render draw(cell)}{:else}{cell}{/if}</td>
+            {/each}</tr>
+          {/each}</tbody>
+        </table>
+      </div>
     {:else if w.kind === "search"}
       <Search size="sm" fluid placeholder={w.label} aria-label={w.label}
         bind:value={() => w.value, (value) => w.run(value)}

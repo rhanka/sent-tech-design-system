@@ -72,9 +72,9 @@ export async function checkReview(page, name) {
   await page.evaluate(() => window.stopStudio());
   for (const coverage of ["partial", "complete"]) {
     await page.evaluate(({ name, coverage }) => {
-      const comparison = { coverage, items: [], total: 0, reason: coverage === "partial" ? "Inventory pending" : undefined };
+      const comparisonSummary = { coverage, items: [], total: 0, reason: coverage === "partial" ? "Inventory pending" : undefined };
       window.stopStudio = window.start(name, { state: { activeView: "reconciliation" },
-        dataset: { id: "demo", revision: "3", label: "Demo", comparison } });
+        dataset: { id: "demo", revision: "3", label: "Demo", comparisonSummary } });
     }, { name, coverage });
     const panel = page.locator(".st-studio__main");
     if (coverage === "partial") {
@@ -85,13 +85,13 @@ export async function checkReview(page, name) {
     await page.evaluate(() => window.stopStudio());
   }
   await page.evaluate(name => {
-    const comparison = { coverage: "complete", total: 2, items: [
+    const comparisonSummary = { coverage: "complete", total: 2, items: [
       { findingId: "f-2", change: "Retarget", before: "D1 —R2→ B0", after: "D1 —R2→ B1", grade: "verified" },
       { findingId: "f-9", change: "Difference", left: "Amber", right: "Gold", grade: "tentative", reason: "Shared alias", evidence_refs: ["Source C · 12"] },
     ] };
     window.finding = null;
     window.stopStudio = window.start(name, { state: { activeView: "reconciliation" },
-      dataset: { id: "demo", revision: "4", label: "Demo", comparison, queue: { items: [], total: 0 } },
+      dataset: { id: "demo", revision: "4", label: "Demo", comparisonSummary, queue: { items: [], total: 0 } },
       onInspectFinding: id => { window.finding = id; } });
   }, name);
   await page.getByRole("button", { name: "Gaps", exact: true }).press("Enter");
@@ -104,4 +104,58 @@ export async function checkReview(page, name) {
   assert.equal(await page.evaluate(() => window.finding), "f-9");
   await page.getByRole("complementary", { name: "Evidence" }).getByText("Source C · 12").waitFor();
   await page.evaluate(() => window.stopStudio());
+}
+
+export async function checkFrenchTables(page, name) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(name => {
+    const comparisonSummary = { coverage: "complete", items: [
+      { findingId: "C1", change: "Réorientation", before: "Source initiale", after: "Source révisée", grade: "verified" },
+      { findingId: "ConstatInventaireComparatif02", change: "Réorientation", left: "Inventaire de référence", right: "Inventaire actualisé", grade: "tentative" },
+    ] };
+    document.documentElement.lang = "fr";
+    window.stopStudio = window.start(name, { locale: "fr", state: { activeView: "reconciliation" },
+      dataset: { id: "atlas", revision: "1", label: "Atlas", comparisonSummary } });
+  }, name);
+  try {
+    for (const [caption, columns] of [
+      ["Modifications de révision", ["Avant", "Après"]],
+      ["Écarts entre pairs", ["Gauche", "Droite"]],
+    ]) {
+      const table = page.getByRole("table", { name: caption });
+      assert.deepEqual(await table.getByRole("columnheader").allTextContents(),
+        ["Constat", "Modification", ...columns, "Niveau"]);
+      await table.getByText("Réorientation", { exact: true }).waitFor();
+      const wrappedWords = await table.evaluate(el => {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        const broken = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (const word of node.data.matchAll(/\S+/gu)) {
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            if (range.getClientRects().length > 1) broken.push(word[0]);
+          }
+        }
+        return broken;
+      });
+      assert.deepEqual(wrappedWords, [], name + " split French text in " + caption);
+    }
+    const region = page.getByRole("region", { name: "Écarts entre pairs" });
+    const overflow = await region.evaluate(el => ({
+      table: el.scrollWidth > el.clientWidth,
+      page: document.documentElement.scrollWidth > 390,
+      pane: el.closest(".st-studio__main").scrollWidth > el.closest(".st-studio__main").clientWidth,
+    }));
+    assert.deepEqual(overflow, { table: true, page: false, pane: false }, name);
+    await region.focus();
+    await region.press("ArrowRight");
+    await page.waitForFunction(() => document.activeElement?.scrollLeft > 0);
+  } finally {
+    await page.evaluate(() => {
+      document.documentElement.removeAttribute("lang");
+      window.stopStudio();
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
 }
