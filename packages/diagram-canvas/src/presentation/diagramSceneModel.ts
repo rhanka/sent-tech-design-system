@@ -1396,7 +1396,10 @@ export function resolveSceneAtZoom(
     const parallelChannel = architecture && edges.length > 2 && nodes.length === 2;
     // In a zone-only overview, detours through frame interiors cannot cut
     // through a child card. Compositions retain their prescribed corridors.
-    const zoneOverview = architecture && !result.composition && nodes.every(node => node.kind === "zone");
+    // A bundled shaft carries a measured relation list with its own
+    // callout. Keep that callout and the neighbouring routes together.
+    const zoneOverview = architecture && !result.composition && bundledMembers.size === 0
+      && nodes.every(node => node.kind === "zone");
     const connectors = edges.map(edge => {
       const endpoints = view.relationOccurrences[edge.occurrence]!.endpoints.map(({ occurrence }) =>
         view.portOccurrences[occurrence]?.ownerOccurrence ?? occurrence);
