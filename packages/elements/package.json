@@ -71,6 +71,7 @@
       "types": "./dist/explorer-static/index.d.ts",
       "import": "./dist/explorer-static/index.js"
     },
+    "./login.css": "./dist/login.css",
     "./login": {
       "types": "./dist/login.d.ts",
       "import": "./dist/login.js"

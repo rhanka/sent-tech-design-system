@@ -4,14 +4,17 @@
   import { locale } from "$lib/locale.svelte";
 
   const fr = $derived(locale.value === "fr");
-  const vanilla = `import theme from "@sentropic/design-system-themes/css/sent-tech.css?raw";
+  const vanilla = `import themeUrl from "@sentropic/design-system-themes/css/sent-tech.css?url";
+import loginUrl from "@sentropic/design-system-elements/login.css?url";
 import "@sentropic/design-system-elements/login";
 
-const sheet = document.createElement("style");
-sheet.textContent = theme;
+const sheet = document.createElement("link");
+sheet.rel = "stylesheet";
+sheet.href = themeUrl;
 document.head.append(sheet);
 document.documentElement.dataset.stTheme = "sent-tech";
 const login = document.createElement("st-login-screen");
+login.setAttribute("stylesheet-href", loginUrl);
 login.locale = "fr";
 login.lostDeviceHref = "/recover";
 login.registerHref = "/register";
@@ -46,6 +49,9 @@ document.querySelector("main").append(login);`;
     <p>{fr
       ? "Exemple Vite. L’import enregistre <st-login-screen> dans le navigateur. Branchez vos fonctions startPasskey et startProvider. Pour gérer les liens côté application, interceptez st-lost-device et st-register avec preventDefault()."
       : "Vite example. The import registers <st-login-screen> in the browser. Supply your startPasskey and startProvider functions. To handle links in the app, call preventDefault() on st-lost-device and st-register."}</p>
+    <p>{fr
+      ? "Servez les deux fichiers CSS depuis la même origine que la page. Le thème fournit les variables CSS. Si adoptedStyleSheets est indisponible, l’élément charge la feuille indiquée par stylesheet-href (par défaut /login.css) dans son DOM fantôme."
+      : "Serve both CSS files from the page’s origin. The theme supplies the CSS variables. If adoptedStyleSheets is unavailable, the element links the sheet specified by stylesheet-href (default /login.css) inside its shadow root."}</p>
     <CodeSnippet code={vanilla} language="js" />
     <h2>{fr ? "Options communes" : "Shared options"}</h2>
     <ul>
