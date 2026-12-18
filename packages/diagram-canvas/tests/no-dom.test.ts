@@ -1,6 +1,6 @@
 /**
- * The package has no DOM, no framework, no renderer, and exactly ONE bare import
- * specifier: `@sentropic/diagram-core`, the edge the target DAG declares.
+ * The package has no DOM, no framework, no renderer, and exactly ONE external
+ * dependency: `@sentropic/diagram-core`, the edge the target DAG declares.
  *
  * Four guards, failing at four different moments:
  *   1. THE COMPILER. `tsconfig.json` gives src `lib: ["ES2022"]` and `types: []`,
@@ -10,7 +10,7 @@
  *   2. THE RUNTIME. This suite runs in vitest's `node` environment with no jsdom,
  *      and exercises the barrel with a throwing proxy installed under both names.
  *   3. THE SOURCE. Every module reachable from the barrel is read and its import
- *      specifiers checked against the one allowed bare name.
+ *      specifiers checked against the allowed Core entry points.
  *   4. THE MANIFEST. The promises the repository's layering guard and its
  *      licensing gate rely on: publishable (DC-2a BF-5), one dependency,
  *      that dependency pinned exact and public.
@@ -27,8 +27,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const packageDir = join(here, "..");
 const srcDir = join(packageDir, "src");
 
-/** The one bare specifier this package may name. Everything else must be relative. */
-const ALLOWED_BARE = "@sentropic/diagram-core";
+const ALLOWED_BARE = new Set(["@sentropic/diagram-core", "@sentropic/diagram-core/edit"]);
 
 function sourceFiles(dir: string): readonly string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -107,18 +106,18 @@ describe("no DOM, no framework, one declared dependency in the source", () => {
     for (const file of files) {
       for (const specifier of importSpecifiers(readFileSync(file, "utf8"))) {
         if (specifier.startsWith("./") || specifier.startsWith("../")) continue;
-        if (specifier === ALLOWED_BARE) continue;
+        if (ALLOWED_BARE.has(specifier)) continue;
         offenders.push(`${file.slice(packageDir.length + 1)} -> ${specifier}`);
       }
     }
     expect(offenders).toEqual([]);
   });
 
-  it("really does import the one allowed dependency, so the rule above is not vacuous", () => {
+  it("imports both allowed entry points of its only dependency", () => {
     const bare = files.flatMap((file) =>
       importSpecifiers(readFileSync(file, "utf8")).filter((specifier) => !specifier.startsWith(".")),
     );
-    expect(new Set(bare)).toEqual(new Set([ALLOWED_BARE]));
+    expect(new Set(bare)).toEqual(ALLOWED_BARE);
     expect(bare.length).toBeGreaterThanOrEqual(3);
   });
 
@@ -173,7 +172,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.32.0");
+    expect(manifest.version).toBe("0.33.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -186,7 +185,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
   });
 
   it("declares exactly one dependency, and no dependency of any other kind", () => {
-    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.21.0" });
+    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.22.0" });
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
@@ -242,21 +241,17 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       expect(onLinkChangelog).toContain(version);
       expect(onLinkGuide).toContain(`${tag}-v${version}`);
     }
-    // Each package is checked against the release that actually ships it: the
-    // canvas, the Svelte host, Elements, codecs and Dataviz move with the
-    // sequence + lifecycle lot, and Vue follows them because its exact Elements
-    // peer moved. Both families ship in one lot, so they share one CHANGELOG
-    // section and one release-guide section.
+    // Match each workspace version to its changelog and release guide sections.
     const sections = (file: string, level: string): readonly string[] =>
       readFileSync(join(root, file), "utf8").split(new RegExp(`^(?=${level} )`, "m"));
     const section = (file: string, level: string, title: string): string | undefined =>
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
-      ["packages/diagram-canvas", "0.32.0", "diagram-canvas", "Focus-bridge occurrenceRef re-export", "Focus-bridge occurrenceRef re-export"],
+      ["packages/diagram-canvas", "0.33.0", "diagram-canvas", "Studio D2 diagram editing", "Studio D2 diagram editing"],
       ["packages/elements", "0.22.0", "elements", "Narrow two-up in zones and nested subgraphs", "Narrow two-up in zones and nested subgraphs"],
       ["packages/components-svelte", "0.73.0", "svelte", "Icon-first buttons", "Icon-first buttons"],
       ["packages/components-vue", "0.67.0-next.0", "vue", "Icon-first buttons", "Icon-first buttons"],
-      ["packages/diagram-core", "0.21.0", "diagram-core", "Ontology Explorer M2", "Ontology Explorer M2"],
+      ["packages/diagram-core", "0.22.0", "diagram-core", "Studio D2 diagram editing", "Studio D2 diagram editing"],
       ["packages/diagram-codecs", "0.10.0", "diagram-codecs", "Namespace-aware Office SVG import security guard", "Namespace-aware Office SVG import security guard"],
       ["packages/dataviz-svelte", "0.8.0", "dataviz-svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
       ["packages/dataviz-vue", "0.11.0-next.0", "dataviz-vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],

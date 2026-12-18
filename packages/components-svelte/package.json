@@ -27,11 +27,6 @@
       "types": "./dist/presence-badge/index.d.ts",
       "import": "./dist/presence-badge/index.js"
     },
-    "./diagram-editor": {
-      "svelte": "./dist/diagram-editor/index.js",
-      "types": "./dist/diagram-editor/index.d.ts",
-      "import": "./dist/diagram-editor/index.js"
-    },
     "./diagram-icons": {
       "svelte": "./dist/diagram-icons/index.js",
       "types": "./dist/diagram-icons/index.d.ts",
@@ -75,7 +70,7 @@
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-rich-text": "0.1.1",
     "@sentropic/design-system-themes": "0.23.0",
-    "@sentropic/diagram-canvas": "0.32.0",
+    "@sentropic/diagram-canvas": "0.33.0",
     "@sentropic/graph": "0.3.1"
   },
   "peerDependencies": {

@@ -20,10 +20,12 @@
     "catalog.json",
     "envelope.json",
     "fixtures",
-    "schemas",
     "skill",
     "!dist/**/*.map",
-    "!dist/.srchash"
+    "!dist/.srchash",
+    "schemas/*.*",
+    "schemas/edit/fixtures/contract-v2.json",
+    "schemas/edit/sha256.json"
   ],
   "exports": {
     ".": {
@@ -69,7 +71,9 @@
     "./explorer-static": {
       "types": "./dist/explorer-static/index.d.ts",
       "import": "./dist/explorer-static/index.js"
-    }
+    },
+    "./schemas/edit/fixtures/contract-v2.json": "./schemas/edit/fixtures/contract-v2.json",
+    "./schemas/edit/sha256.json": "./schemas/edit/sha256.json"
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",
@@ -92,7 +96,7 @@
     "@sentropic/design-system-citation-core": "0.2.0",
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-svelte": "0.73.0",
-    "@sentropic/diagram-canvas": "0.32.0",
+    "@sentropic/diagram-canvas": "0.33.0",
     "@sentropic/focus": "0.6.0",
     "ajv": "8.20.0",
     "dompurify": "^3.5.1",

@@ -26,6 +26,10 @@ Sent Tech Design System publishes twenty-six public npm packages from this priva
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Studio D2 diagram editing
+
+Publish `diagram-core-v0.22.0` first for `./edit`, then `diagram-canvas-v0.33.0` for `./edit-bridge`. Wait for each post-publish check before tagging the next package. The Svelte editor needs both exports. Docs and the workspace consumers move their exact pins together. Each publishable consumer ships its updated pin at its next unused version.
+
 ### core-v0.23.0: tokens 0.23.0 then themes 0.23.0
 
 After merge, `npm-publish.yml` publishes the Explorer lineage, hover-card and ERD card tokens first. Themes pins tokens at `0.23.0` and ships the tenant theme validator and JSON schema from #442.

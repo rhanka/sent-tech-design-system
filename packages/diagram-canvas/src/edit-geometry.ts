@@ -1,42 +1,35 @@
-import { ARCHIMATE_GAP } from "../layout/archimateGeometry.js";
-import { routeEdges } from "../layout/route.js";
+import { routeEdges } from "./layout/route.js";
 import {
   archimateNodeFragment,
   archimateEdgeFragments,
   archimateHeadLayer,
-} from "../presentation/archimate-fragment.js";
-import { archimateRelationOf } from "../presentation/archimate-sparx.js";
-import { defaultCardMeasure, sceneCardMeasure } from "../presentation/diagramCardModel.js";
-import type { SceneEdgeModel } from "../presentation/diagramSceneModel.js";
-import { portAnchorPoint } from "../scene.js";
+} from "./presentation/archimate-fragment.js";
+import { archimateRelationOf } from "./presentation/archimate-sparx.js";
+import { defaultCardMeasure, sceneCardMeasure } from "./presentation/diagramCardModel.js";
+import type { SceneEdgeModel } from "./presentation/diagramSceneModel.js";
+import { portAnchorPoint } from "./scene.js";
+
 import {
   box,
-  cards,
-  courier,
-  delivery,
-  desk,
-  dispatch,
+  idsOf,
   dock,
   ensure,
-  ids,
-  library,
   nameOf,
   ports,
   sides,
   type Dock,
-  type Geometry,
-  type OccurrenceRef,
-  type Point,
-  type Project,
-} from "./project.js";
-
+  type Drawing as Project,
+} from "@sentropic/diagram-core/edit";
+import type { Geometry, OccurrenceRef, Point } from "@sentropic/diagram-core";
 export const snapDefaults = { grid: false, guides: true, magnets: true, adopt: true };
 export type Snap = typeof snapDefaults;
 export type Guides = { x?: number; y?: number };
-const inside = (p: Point, r: Geometry) => p.x >= r.x && p.y >= r.y && p.x <= r.x + r.width && p.y <= r.y + r.height;
+const inside = (p: Point, r: Geometry) =>
+  p.x >= r.x && p.y >= r.y && p.x <= r.x + r.width && p.y <= r.y + r.height;
 const quantize = (v: number) => Math.round(v * 64) / 64;
 
 export function snapMove(p: Project, id: OccurrenceRef, at: Point, zoom: number, snap: Snap, last: Guides = {}) {
+  const ids = idsOf(p);
   const guides: Guides = {};
   function axis(key: "x" | "y") {
     const value = at[key];
@@ -54,6 +47,7 @@ export function snapMove(p: Project, id: OccurrenceRef, at: Point, zoom: number,
 }
 
 export function membership(p: Project, id: OccurrenceRef, at: Point, pointer: Point, enabled: boolean) {
+  const desk = p.constraints.frame;
   const { width, height } = box(p, id);
   const centre = { x: at.x + width / 2, y: at.y + height / 2 };
   if (!enabled) return p.constraints.members.includes(id);
@@ -81,7 +75,7 @@ export function acquire(
     return Math.hypot(at.x - pt.x, at.y - pt.y);
   };
   if (enabled && last && distance(last) <= 1.5 * radius) return last;
-  const candidates = ids.flatMap((id) => {
+  const candidates = idsOf(p).flatMap((id) => {
     const r = box(p, id);
     return sides.flatMap((side) => {
       const vertical = side === "east" || side === "west";
@@ -103,61 +97,13 @@ export function acquire(
   return candidates.sort((a, b) => priority(a) - priority(b) || distance(a) - distance(b))[0];
 }
 
-export function overlaps(a: Geometry, b: Geometry, gap = 0) {
-  return (
-    a.x < b.x + b.width + gap && b.x < a.x + a.width + gap && a.y < b.y + b.height + gap && b.y < a.y + a.height + gap
-  );
-}
-
-export function reposition(p: Project, id: OccurrenceRef, at: Point) {
-  const nodes = p.view.entityOccurrences;
-  const geometry = { ...box(p, id), x: at.x, y: at.y };
-  p.view = { ...p.view, entityOccurrences: { ...nodes, [id]: { ...nodes[id]!, geometry } } };
-}
-
-/** Reserve the complement and pins before trying gaps in authored rank order. */
-export function reflow(p: Project, scope: OccurrenceRef[]) {
-  const movable = ids.filter((id) => scope.includes(id) && !p.placement.locks[id]);
-  const occupied = ids.filter((id) => !movable.includes(id)).map((id) => box(p, id));
-  for (const id of movable) {
-    const [, , , x, y] = cards[ids.indexOf(id)]!;
-    const preferred = { ...box(p, id), x: Number(x), y: Number(y) };
-    if (id === delivery) {
-      preferred.x = box(p, dispatch).x;
-      preferred.y = box(p, courier).y;
-    }
-    if (id === dispatch) preferred.y = box(p, library).y;
-    if (id === courier && scope.includes(library)) preferred.x = box(p, library).x;
-    const xs = [
-      preferred.x,
-      ...occupied.flatMap((r) => [r.x + r.width + ARCHIMATE_GAP, r.x - preferred.width - ARCHIMATE_GAP]),
-    ];
-    const ys = [
-      preferred.y,
-      ...occupied.flatMap((r) => [r.y + r.height + ARCHIMATE_GAP, r.y - preferred.height - ARCHIMATE_GAP]),
-    ];
-    const cost = (r: Point) => Math.abs(r.x - preferred.x) + Math.abs(r.y - preferred.y);
-    const found = xs
-      .flatMap((left) => ys.map((top) => ({ ...preferred, x: left, y: top })))
-      .sort((a, b) => cost(a) - cost(b))
-      .find(
-        (r) =>
-          !occupied.some((other) => overlaps(r, other, ARCHIMATE_GAP)) &&
-          (!p.constraints.members.includes(id) || inside({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, desk)),
-      );
-    ensure(found, "No free gap for " + nameOf(id) + ". Expand the selection or release a neighbouring pin.");
-    reposition(p, id, found);
-    occupied.push(found);
-  }
-}
-
 const normal = { north: { x: 0, y: -1 }, east: { x: 1, y: 0 }, south: { x: 0, y: 1 }, west: { x: -1, y: 0 } };
 
 export function routes(p: Project): SceneEdgeModel[] {
   const drawings = Object.values(p.view.relationOccurrences);
   const nodes = p.view.entityOccurrences;
   const result = routeEdges({
-    rects: new Map(ids.map((id) => [nodes[id]!.entity, box(p, id)])),
+    rects: new Map(idsOf(p).map((id) => [nodes[id]!.entity, box(p, id)])),
     clearance: 18,
     avoidFallbackInteriors: true,
     requests: drawings.map((edge) => {
@@ -190,15 +136,16 @@ export function drawing(p: Project) {
   const edges = routes(p);
   const paint = { ink: "var(--st-semantic-text-primary, #243345)", radius: 9 };
   const shafts = archimateEdgeFragments(edges, paint);
-  const nodes = ids.map((id, i) => {
+  const desk = p.constraints.frame;
+  const nodes = idsOf(p).map((id) => {
     const node = p.view.entityOccurrences[id]!;
-    const type = "Business " + cards[i]![2];
+    const type = "Business " + p.document.entities[node.entity]!.type.slice(9);
     const svg = archimateNodeFragment(
       p.document,
       {
         occurrence: id,
         entity: node.entity,
-        text: nameOf(id),
+        text: nameOf(p, id),
         kind: "card",
         collapsed: false,
         rect: node.geometry,

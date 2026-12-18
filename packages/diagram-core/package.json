@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/diagram-core",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "Typed semantic core for diagrams: versioned documents and profiles, views with occurrences, transactional commands with logical inverses. No runtime dependency, no DOM, no framework.",
   "publishConfig": {
     "access": "public"
@@ -9,8 +9,15 @@
     "dist",
     "!dist/**/*.map",
     "!dist/.srchash",
-    "schemas",
-    "fixtures/archimate-m1"
+    "fixtures/archimate-m1",
+    "schemas/*.*",
+    "schemas/edit/diagram-edit-1.json",
+    "schemas/edit/diagram-tools-1.json",
+    "fixtures/edit/e1.json",
+    "fixtures/edit/refused.json",
+    "fixtures/edit/replay.json",
+    "fixtures/edit/vectors.json",
+    "schemas/edit/sha256.json"
   ],
   "type": "module",
   "license": "MIT",
@@ -40,7 +47,18 @@
     "./schemas/ontology-explorer-1.json": "./schemas/ontology-explorer-1.json",
     "./schemas/ontology-explorer-1.sha256": "./schemas/ontology-explorer-1.sha256",
     "./schemas/ontology-gaps-1.json": "./schemas/ontology-gaps-1.json",
-    "./schemas/ontology-gaps-1.sha256": "./schemas/ontology-gaps-1.sha256"
+    "./schemas/ontology-gaps-1.sha256": "./schemas/ontology-gaps-1.sha256",
+    "./edit": {
+      "types": "./dist/edit/index.d.ts",
+      "import": "./dist/edit/index.js"
+    },
+    "./schemas/edit/diagram-edit-1.json": "./schemas/edit/diagram-edit-1.json",
+    "./schemas/edit/diagram-tools-1.json": "./schemas/edit/diagram-tools-1.json",
+    "./fixtures/edit/e1.json": "./fixtures/edit/e1.json",
+    "./fixtures/edit/refused.json": "./fixtures/edit/refused.json",
+    "./fixtures/edit/vectors.json": "./fixtures/edit/vectors.json",
+    "./schemas/edit/sha256.json": "./schemas/edit/sha256.json",
+    "./fixtures/edit/replay.json": "./fixtures/edit/replay.json"
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",

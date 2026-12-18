@@ -1,18 +1,18 @@
 <script lang="ts">
   import { cameraFit, clampZoom, zoomReadout, ARCHIMATE_MAX_DISPLAY_SCALE as max, ARCHIMATE_MIN_READABLE_SCALE as min } from "@sentropic/diagram-canvas";
   import {
-    acquire, anchor, box, desk, dock, drawing, membership, nameOf, sides, snapMove,
+    overlay, type Preview, acquire, anchor, box, dock, drawing, membership, nameOf, sides, snapMove,
     type Project, type OccurrenceRef, type Dock, type Gesture, type Guides, type Point, type Snap,
-  } from "@sentropic/diagram-canvas/editor";
+  } from "@sentropic/diagram-canvas/edit-bridge";
   import Icon from "../Icon.svelte";
 
-  let { project, candidate, selected, editable, connecting, source, snap, select, edit, attach, busy = $bindable(false) }: {
-    project: Project; candidate?: Project; selected: OccurrenceRef; editable: boolean; connecting: boolean;
-    source?: Dock; snap: Snap; select: (id: OccurrenceRef) => void; edit: (action: Gesture) => void;
+  let { project, review, selected, editable, connecting, source, snap, select, edit, attach, busy = $bindable(false) }: {
+    project: Project; review?: Preview; selected: OccurrenceRef; editable: boolean; connecting: boolean;
+    source?: Dock; snap: Snap; select: (id: OccurrenceRef) => void; edit: (action: Gesture,kind:'drop'|'nudge') => void;
     attach: (end: Dock) => void; busy?: boolean;
   } = $props();
   const gridId = $props.id();
-  const shown = $derived(candidate ?? project);
+  const shown = $derived(review ? overlay(project,review) : project);
   const scene = $derived(drawing(shown));
   let surface: HTMLDivElement;
   let width = $state(0), height = $state(0);
@@ -98,18 +98,18 @@
       }
     } else if (id && (!moved || point)) {
       select(id);
-      if (point) edit({ op:"move", target:id, point, member });
+      if (point) edit({ op:"move", target:id, point, member },'drop');
     }
   }
   function key(e: KeyboardEvent, id: OccurrenceRef) {
-    const step = e.shiftKey ? 8 : 1;
+    if(e.isComposing)return; const step = e.shiftKey ? 8 : 1;
     const r = box(project,id);
     if (editable && !busy && !connecting && ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) {
       e.preventDefault();
       select(id);
       const point = { x: r.x + (e.key==="ArrowRight"?step:e.key==="ArrowLeft"?-step:0),
         y: r.y + (e.key==="ArrowDown"?step:e.key==="ArrowUp"?-step:0) };
-      edit({ op:"move", target:id, point, member:membership(project,id,point,point,snap.adopt) });
+      edit({ op:"move", target:id, point, member:membership(project,id,point,point,snap.adopt) },'nudge');
     }
   }
 </script>
@@ -124,12 +124,12 @@
           <defs><pattern id={gridId} width="8" height="8" patternUnits="userSpaceOnUse"><circle r="1.1" fill="var(--muted)" opacity=".45"/></pattern></defs>
           <rect x={-origin.x/zoom} y={-origin.y/zoom} width={width/zoom} height={height/zoom} fill={`url(#${gridId})`}/>
         {/if}
-        <rect {...desk} rx="18" fill="var(--accent)" fill-opacity={drag?.member ? .12 : .035} stroke={drag?.member ? "var(--accent)" : "var(--border)"} stroke-width="2" stroke-dasharray="8 6"/>
+        <rect {...project.constraints.frame} rx="18" fill="var(--accent)" fill-opacity={drag?.member ? .12 : .035} stroke={drag?.member ? "var(--accent)" : "var(--border)"} stroke-width="2" stroke-dasharray="8 6"/>
         <text x="54" y="66" font-size="16" font-weight="600" fill="var(--muted)">Dispatch desk</text>
         {@html scene.links}
         {#each scene.nodes as node (node.id)}
           {@const before = box(project,node.id)}
-          {#if candidate && (before.x !== node.x || before.y !== node.y)}
+          {#if review && (before.x !== node.x || before.y !== node.y)}
             <rect {...before} stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
           {/if}
           <g transform={`translate(${node.x} ${node.y})`}>{@html node.svg}</g>
@@ -157,14 +157,14 @@
       </g>
     </svg>
     {#each scene.nodes as node (node.id)}
-      <button data-node={node.id} aria-label={nameOf(node.id)} aria-pressed={node.id===selected}
-        class:changed={candidate && (box(project,node.id).x !== node.x || box(project,node.id).y !== node.y)}
+      <button data-node={node.id} aria-label={nameOf(project,node.id)} aria-pressed={node.id===selected}
+        class:changed={review && (box(project,node.id).x !== node.x || box(project,node.id).y !== node.y)}
         style:left={screenX(node.x)+"px"} style:top={screenY(node.y)+"px"}
         style:width={node.width*zoom+"px"} style:height={node.height*zoom+"px"}
         onfocus={() => { if (!drag) reveal(node.id); }}
         onclick={(e) => { if (!e.detail) connecting ? attach(dock(node.id,source?"west":"east")) : select(node.id); }}
         onkeydown={e => key(e,node.id)}>
-        {#if project.placement.locks[node.id]}<span class="pinned"><Icon name="map-pin" size={13}/> Pinned</span>{/if}
+        {#if shown.placement.locks[node.id]}<span class="pinned"><Icon name="map-pin" size={13}/> Pinned</span>{/if}
       </button>
     {/each}
   </div>
