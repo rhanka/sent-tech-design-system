@@ -237,6 +237,9 @@ describe('ERD phone panels across the Vue and Svelte hosts (DESIGN-r2 §9)', () 
         expect(vuePills).toHaveLength(source.relations.length);
         expect(sveltePills.map(pill => pill.getAttribute('style'))).toEqual(vuePills.map(pill => pill.getAttribute('style')));
         for (const pill of vuePills) {
+          expect(pill.style.getPropertyValue("--st-component-diagramScene-labelBorderWidth")).toBe("var(--st-component-diagramZone-borderWidth, 1.5px)");
+          expect(pill.style.getPropertyValue("--st-component-diagramScene-labelBorder")).toBe("var(--st-component-diagramScene-edgeStroke, #64748b)");
+          expect(pill.style.getPropertyValue("--st-component-diagramScene-labelSurface")).toBe("var(--st-semantic-surface-default, #ffffff)");
           expect(pill.style.fontSize).toBe('12px');
           expect(pill.style.lineHeight).toBe('16px');
           expect(pill.style.paddingTop).toBe('4px');

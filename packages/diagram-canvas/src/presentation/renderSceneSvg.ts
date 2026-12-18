@@ -3,8 +3,9 @@ import { getProfilePainter } from './profilePainters.js';
 /** Standalone server-side SVG, consuming exactly the scene model used by the framework hosts. */
 import { diagramToneCssDefaults } from './categoryTone.js';
 import {
-  connectorStrokeWidth,
-  LINK_EMPHASIS_STROKE,
+  sceneConnectorPaint,
+  sceneStrokeMetrics,
+  EDGE_STROKE,
   LINK_EMPHASIS_STROKE_FALLBACK,
   LINK_STROKE,
   LINK_STROKE_FALLBACK,
@@ -89,8 +90,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   const worldStrokes=scene.r7Connectors&&!isProcess;
   const cornerRadius=input.metrics?.edgeCornerRadius??DEFAULT_EDGE_CORNER_RADIUS;
   const linkStrokeWidth=input.metrics?.linkStrokeWidth??(isProcess?2.5:DEFAULT_LINK_STROKE_WIDTH);
-  const processMetrics=isProcess&&input.metrics?.linkStrokeWidth===undefined?{...input.metrics,linkStrokeWidth:2.5,linkRelatedStrokeWidth:2.5,linkEmphasisStrokeWidth:2.5}:input.metrics;
-  const restingInk=isProcess?'var(--st-component-diagramScene-edgeStroke, #64748b)':LINK_STROKE;
+  const strokeMetrics=sceneStrokeMetrics(isProcess,input.metrics);
+  const restingInk=isProcess?EDGE_STROKE:LINK_STROKE;
   const edgeLabelSize=scene.overviewEdgeLabelSize??(scene.r7Connectors ? input.metrics?.edgeLabelSize : undefined)??(isProcess ? 12 : DEFAULT_EDGE_LABEL_SIZE);
   const markerIds=connectorMarkerIds('scene-arrow');
   const extraMarkers=extraConnectorMarkers(scene.edges,markerIds);
@@ -104,13 +105,11 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   const edges=scene.edges.map(edge=>{
     const archimateEdge=archimateShafts.get(edge.occurrence);
     if(archimateEdge!==undefined)return archimateEdge;
+    const {stroke,width:strokeWidth,nonScaling}=sceneConnectorPaint(edge,isProcess,strokeMetrics);
     if(!edge.r7){
       const markerAttr=edge.markers===undefined?' marker-end="url(#scene-arrow)"':'';
-      return `<polyline data-scene-edge="${escape(edge.occurrence)}" points="${edge.points.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="var(--st-component-diagramScene-edgeStroke, #64748b)" stroke-width="1.5" stroke-linejoin="round"${markerAttr}/>${edge.markers??''}`;
+      return `<polyline data-scene-edge="${escape(edge.occurrence)}" points="${edge.points.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round"${markerAttr}/>${edge.markers??''}`;
     }
-    const emphasized=edge.emphasis==='emphasis';
-    const stroke=emphasized?LINK_EMPHASIS_STROKE:restingInk;
-    const strokeWidth=connectorStrokeWidth(edge,processMetrics);
     const dash=connectorDashArray(edge.strokeStyle);
     const markerRef=edge.head===undefined?connectorMarkerRef(edge,markerIds):undefined;
     const endTrim=edge.head?.pullbackWorld??0;
@@ -125,7 +124,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
       'fill="none"',
       `stroke="${stroke}"`,
       `stroke-width="${strokeWidth}"`,
-      ...(worldStrokes?[]:['vector-effect="non-scaling-stroke"']),
+      ...(nonScaling?['vector-effect="non-scaling-stroke"']:[]),
       'stroke-linejoin="round"',
       ...(dash===undefined?[]:[`stroke-dasharray="${dash}"`,`style="${connectorDashPaint(edge.strokeStyle)}"`]),
       ...(markerRef===undefined?[]:[`marker-end="${markerRef}"`]),
@@ -206,14 +205,19 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   const boxes=sceneNodesOnPlane(scene.nodes,'box').map(drawNode).join('');
   const labels=scene.labels.map(label=>{
     const b=label.box;
+    const surface=label.pill?.surface ?? "var(--st-component-diagramScene-labelSurface, #ffffff)";
+    const ink=label.pill?.text ?? "var(--st-component-diagramScene-labelText, #172033)";
+    const border=label.pill === undefined
+      ? 'stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"'
+      : `stroke="${label.pill.stroke}" stroke-width="${label.pill.width}"${label.pill.nonScaling?' vector-effect="non-scaling-stroke"':''}`;
     // DESIGN-r2 §8.1: an ERD pill is planned, not measured here: 12-unit text on a 16-unit
     // line, 4-unit vertical padding, corner radius half the height, no leader.
     if(label.erdPill===true){
       const lines=label.lines.map((line,i)=>`<text x="${b.width/2}" y="${4+16*i+11.5}" text-anchor="middle">${escape(line)}</text>`).join('');
-      return `<g data-scene-label="${escape(label.occurrence)}" data-erd-pill="" transform="translate(${b.x} ${b.y})" font-size="12" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}" rx="${b.height/2}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${lines}</g>`;
+      return `<g data-scene-label="${escape(label.occurrence)}" data-erd-pill="" transform="translate(${b.x} ${b.y})" font-size="12" fill="${ink}"><rect width="${b.width}" height="${b.height}" rx="${b.height/2}" fill="${surface}" ${border}/>${lines}</g>`;
     }
     const labelLineHeight=Math.round(22*(edgeLabelSize/DEFAULT_EDGE_LABEL_SIZE));
-    const firstBaseline=Math.round(edgeLabelSize + (label.pill ? 2 * edgeLabelSize / DEFAULT_EDGE_LABEL_SIZE : 0));
+    const firstBaseline=Math.round(edgeLabelSize + (architecture && label.pill ? 2 * edgeLabelSize / DEFAULT_EDGE_LABEL_SIZE : 0));
     let text='';
     if(label.bundle){
       text=`<text x="${b.width/2}" y="${labelLineHeight}" text-anchor="middle">${escape(label.bundle.header)}</text>`;
@@ -225,15 +229,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     const leader=label.leader===undefined?'':(scene.r7Connectors&&!label.erd
       ?`<path data-scene-leader="${escape(label.occurrence)}" data-connector-mode="r7" d="${connectorPath(label.leader,cornerRadius)}" fill="none" stroke="${restingInk}" stroke-width="${linkStrokeWidth}"${worldStrokes?'':' vector-effect="non-scaling-stroke"'} stroke-linejoin="round"/>`
       :`<polyline points="${label.leader.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="var(--st-component-diagramScene-edgeStroke, #64748b)"/>`);
-    // RC5 (pill half): an ERD role label is an r7 pill like every other
-    // relationship label — one line box, half-height corner radius — instead of
-    // a bare rectangle that reads as a second card.
-    const isPill = (isProcess || scene.r7Connectors || label.erd === true) && !label.bundle;
-    const border = label.pill === undefined
-      ? 'stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"'
-      : `stroke="${label.pill.stroke}" stroke-width="${label.pill.width}"`;
-    const pillRx = isPill ? ` rx="${label.pill && label.lines.length > 1 ? 10 : b.height / 2}"` : "";
-    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}"${pillRx} fill="var(--st-component-diagramScene-labelSurface, #ffffff)" ${border}/>${text}</g>`;
+    const pillRx = label.pill ? ` rx="${architecture && label.lines.length > 1 ? 10 : b.height / 2}"` : "";
+    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="${ink}"><rect width="${b.width}" height="${b.height}"${pillRx} fill="${surface}" ${border}/>${text}</g>`;
   }).join('');
   const defaultMarker=scene.r7Connectors
     ?`<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${restingInk}"/></marker>`

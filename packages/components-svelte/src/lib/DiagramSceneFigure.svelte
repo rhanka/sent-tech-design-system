@@ -77,6 +77,7 @@
     sameRects,
     scaleEdgeLabelMeasurer,
     sceneConnectorMask,
+    sceneLabelPillStyle,
     sceneFit,
     sceneNodesOnPlane,
     sceneTextRows,
@@ -1709,7 +1710,7 @@
                 data-erd-label={edgeLabel.erd || undefined}
                 data-erd-pill={edgeLabel.erdPill ? "" : undefined}
                 data-process-pill={scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? "" : undefined}
-                style={`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? `;border-radius:${edgeLabel.pill && edgeLabel.lines.length > 1 ? 10 : 999}px` : ''}${edgeLabel.pill ? `;--st-component-diagramScene-labelBorderWidth:${edgeLabel.pill.width}px;--st-component-diagramScene-labelBorder:${edgeLabel.pill.stroke}` : ""}${edgeLabel.erdPill ? ";box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px;border-radius:999px" : ""}${animating ? `;opacity:${eased}` : ""}`}
+                style={`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${sceneLabelPillStyle(edgeLabel, architecture)}${animating ? `;opacity:${eased}` : ""}`}
               >
                 {#if edgeLabel.bundle !== undefined}
                   <strong class="st-diagramSceneFigure-bundleHeader">{edgeLabel.bundle.header}</strong>

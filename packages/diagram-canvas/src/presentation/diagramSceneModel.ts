@@ -140,7 +140,7 @@ import type { DiagramAnatomy } from "./diagramCardModel.js";
 import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, parseConnectorPath } from "./connectorPath.js";
 import { placeArchitectureLabels } from "./architectureLabels.js";
 import { architectureLinks } from "../r7Mode.js";
-import { connectorStrokeWidth, LINK_STROKE, LINK_EMPHASIS_STROKE } from "./connectorStyle.js";
+import { connectorStrokeWidth, sceneConnectorPaint, sceneStrokeMetrics } from "./connectorStyle.js";
 import {
   computeNeighborArrivalSpacing,
   extractEdgeArrivalSegment,
@@ -686,7 +686,13 @@ export interface SceneLabelModel {
   /** Preserve spaces between adjacent DOM spans, except within a split word. */
   readonly spaceBefore?: readonly boolean[];
   /** Resolved together with the linked shaft, before any host-specific paint. */
-  readonly pill?: { readonly stroke: string; readonly width: number };
+  readonly pill?: {
+    readonly stroke: string;
+    readonly width: number;
+    readonly nonScaling?: true;
+    readonly surface?: string;
+    readonly text?: string;
+  };
   readonly occurrence: SceneOccurrenceRef;
   readonly lines: readonly string[];
   readonly box: Rect;
@@ -697,6 +703,19 @@ export interface SceneLabelModel {
   /** A pill sized and placed by the ERD plan: painted at 12 world units on its own box (§8). */
   readonly erdPill?: true;
   readonly onRoute?: true;
+}
+
+/** The live hosts use an inset outline so the planned label box never grows. */
+export function sceneLabelPillStyle(label: SceneLabelModel, architecture: boolean): string {
+  const { pill } = label;
+  if (!pill) return "";
+  const radius = architecture && label.lines.length > 1 ? 10 : 999;
+  // These two live shafts take CSS widths, independent of the r7 camera metrics.
+  const width = label.erd ? `var(--st-component-diagramZone-borderWidth, ${pill.width}px)`
+    : pill.nonScaling ? "var(--st-component-diagramScene-processStrokeWidth, 2.5px)" : `${pill.width}px`;
+  return `;border-radius:${radius}px;--st-component-diagramScene-labelBorderWidth:${width};--st-component-diagramScene-labelBorder:${pill.stroke}`
+    + (pill.surface ? `;--st-component-diagramScene-labelSurface:${pill.surface};--st-component-diagramScene-labelText:${pill.text}` : "")
+    + (label.erdPill ? ";box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px" : "");
 }
 
 type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelModel>>;
@@ -1264,10 +1283,7 @@ export function resolveSceneAtZoom(
   }
   for (const arrows of Object.values(result.arrowBoxes ?? {})) for (const arrow of arrows) bounds = bounds === undefined ? arrow.box : rectUnion(bounds,arrow.box);
   const cornerRadius = r7Connectors ? (input.metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS) : 0;
-  const strokeMetrics =
-    isFlowDoc && input.metrics?.linkStrokeWidth === undefined
-      ? { ...input.metrics, linkStrokeWidth: 2.5, linkRelatedStrokeWidth: 2.5, linkEmphasisStrokeWidth: 2.5 }
-      : input.metrics;
+  const strokeMetrics = sceneStrokeMetrics(isFlowDoc, input.metrics);
   const r7Arrivals: { readonly edgeIdx: number; readonly arrival: EdgeArrivalSegment; readonly strokeWidthCss: number }[] = [];
   const headInputs = new Map<string, Omit<Parameters<typeof resolveConnectorHead>[0], "points">>();
   for (let idx = 0; idx < edges.length; idx += 1) {
@@ -1710,9 +1726,18 @@ export function resolveSceneAtZoom(
     bounds = { x, y, width: Math.ceil((bounds.x + bounds.width) * 64) / 64 - x, height: Math.ceil((bounds.y + bounds.height) * 64) / 64 - y };
   }
   const labelEdges = new Map(edges.map(edge => [edge.occurrence, edge]));
-  const paintedLabels = architecture && r7Connectors ? clearedLabels.map(label => {
+  const paintedLabels = clearedLabels.map(label => {
     const edge = labelEdges.get(label.occurrence);
-    if (!edge?.r7 || label.bundle || label.erd) return label;
+    if (!edge || label.bundle || !(r7Connectors || isFlowDoc || label.erd || edge.archimate)) return label;
+    const pill = {
+      ...sceneConnectorPaint(edge, isFlowDoc, strokeMetrics),
+      // The legacy label surface and text stay white and navy in both modes.
+      ...(label.erd || edge.archimate ? {
+        surface: "var(--st-semantic-surface-default, #ffffff)",
+        text: "var(--st-semantic-text-primary, #172033)",
+      } : {}),
+    };
+    if (!architecture || !edge.r7) return { ...label, pill };
     const text = labelText.get(label.occurrence) ?? "";
     let offset = 0;
     const spaceBefore = label.lines.map(line => {
@@ -1721,11 +1746,8 @@ export function resolveSceneAtZoom(
       if (start >= 0) offset = start + line.length;
       return space;
     });
-    return { ...label, spaceBefore, pill: {
-      stroke: edge.emphasis === "emphasis" ? LINK_EMPHASIS_STROKE : LINK_STROKE,
-      width: connectorStrokeWidth(edge, strokeMetrics),
-    } };
-  }) : clearedLabels;
+    return { ...label, spaceBefore, pill };
+  });
   const nodeTargets = finalNodes.filter((node) => Object.values(flowEnds).some((ends) => ends.some((id) => id === node.occurrence || (flowAncestors[id] ?? []).includes(node.occurrence)))).map((node) => ({ occurrence: node.occurrence, entity: node.entity, anchor: { x: node.rect.x, y: node.rect.y } }));
   return {
     badges, flows, flowTargets, nodeTargets, flowEnds, flowRepresentatives, flowAncestors,
