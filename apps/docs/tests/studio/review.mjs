@@ -6,7 +6,8 @@ export async function checkReview(page, name) {
       probability: null, reasons: ["Alias only"], observations: [{ id: "O1", score: null }, { id: "O2", score: null }] };
     const links = [["R8", "G9"], ["R3", "G7"], ["R8", "G7"], ["R3", "G9"]].map(([leftId, rightId], i) =>
       ({ rowId: String(i), leftId, rightId, ambiguousGroup: "Crossing", evidence_refs: ["ref-" + i] }));
-    const dataset = { id: "atlas", label: "Atlas", revision: "1", queue: { items: [pair, ...links], total: 5 } };
+    const graph = { nodes: [{ id: "A", label: "Amber", type: "Colour" }, { id: "B", label: "Gold", type: "Colour" }] };
+    const dataset = { id: "atlas", label: "Atlas", revision: "1", graph, queue: { items: [pair, ...links], total: 5 } };
     window.stopStudio = window.start(name, { dataset, state: { activeView: "reconciliation", active: "one" } });
   }, name);
   const inspector = page.getByRole("complementary", { name: "Compare" });
@@ -29,9 +30,10 @@ export async function checkReview(page, name) {
   for (const label of ["Accept", "Reject"]) {
     await page.evaluate(name => {
       window.decisions = [];
-      const pair = { rowId: "p", leftId: "X", rightId: "Y" };
+      const pair = { rowId: "p", leftId: "X", rightId: "Y", score: 0.73, grade: "tentative", reasons: ["Shared alias"] };
+      const graph = { nodes: [{ id: "X", label: "Lake", type: "Place" }, { id: "Y", label: "Pond", type: "Place" }] };
       window.stopStudio = window.start(name, { state: { activeView: "reconciliation" },
-        dataset: { id: "demo", revision: "2", label: "Demo", queue: { items: [pair], total: 1 } },
+        dataset: { id: "demo", revision: "2", label: "Demo", graph, queue: { items: [pair], total: 1 } },
         review: { authorized: true, async decide(request) {
           window.decisions.push(request);
           return { stale: true };
@@ -82,4 +84,24 @@ export async function checkReview(page, name) {
     } else await panel.getByRole("heading", { name: "Gaps · 0" }).waitFor();
     await page.evaluate(() => window.stopStudio());
   }
+  await page.evaluate(name => {
+    const comparison = { coverage: "complete", total: 2, items: [
+      { findingId: "f-2", change: "Retarget", before: "D1 —R2→ B0", after: "D1 —R2→ B1", grade: "verified" },
+      { findingId: "f-9", change: "Difference", left: "Amber", right: "Gold", grade: "tentative", reason: "Shared alias", evidence_refs: ["Source C · 12"] },
+    ] };
+    window.finding = null;
+    window.stopStudio = window.start(name, { state: { activeView: "reconciliation" },
+      dataset: { id: "demo", revision: "4", label: "Demo", comparison, queue: { items: [], total: 0 } },
+      onInspectFinding: id => { window.finding = id; } });
+  }, name);
+  await page.getByRole("button", { name: "Gaps", exact: true }).press("Enter");
+  const changes = page.getByRole("table", { name: "Revision changes" });
+  assert.equal(await changes.getByRole("row").count(), 2);
+  assert.match(await changes.innerText(), /D1 —R2→ B0.*D1 —R2→ B1.*✓ Verified/s);
+  const peers = page.getByRole("table", { name: "Peer differences" });
+  assert.doesNotMatch(await peers.innerText(), /→|before|after/i);
+  await peers.getByRole("button", { name: "Inspect f-9" }).press("Enter");
+  assert.equal(await page.evaluate(() => window.finding), "f-9");
+  await page.getByRole("complementary", { name: "Evidence" }).getByText("Source C · 12").waitFor();
+  await page.evaluate(() => window.stopStudio());
 }

@@ -59,7 +59,8 @@ export function createStudio(props) {
     const decision = { stale, pending: !!decisionRequest, error: decisionError,
       submit: canDecide() && comparison?.active ? verdict => decide(comparison.active, verdict) : null };
     model = { downloadControls: download.controls, decision, state, graphView, comparison, answer, playing: !!timer, tree, types, communities, index,
-      graph, dataset, dispatch, canOpen: !!props.renderSource, labels: props.labels, locale: props.locale };
+      graph, dataset, dispatch, onInspectFinding: props.onInspectFinding,
+      canOpen: !!props.renderSource, labels: props.labels, locale: props.locale };
     for (const listener of listeners) listener(model);
   }
   function stop() {

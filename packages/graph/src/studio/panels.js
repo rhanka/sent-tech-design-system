@@ -145,12 +145,49 @@ export function compare(m) {
       (r.evidence_refs ?? []).map(s => text(s, "muted"))));
 }
 
-export function gaps(m) {
+export function gaps(m, ui) {
   const t = translate(m);
-  const { coverage, total, reason } = m.dataset.comparison;
+  const { coverage, total, reason, items } = m.dataset.comparison;
   const complete = coverage === "complete";
   const title = t("Gaps", "Écarts");
+  const query = ui.gapQuery.trim().toLowerCase();
+  const grade = item => gradeLabel(t, complete ? item.grade : "unknown");
+  const change = item => complete ? item.change : t("Unknown", "Inconnu");
+  const visible = items.filter(item => [item.comparisonId, item.type, item.findingId, change(item), grade(item)]
+    .some(value => value?.toLowerCase().includes(query)));
+  function inspect(item) {
+    ui.finding = item;
+    ui.refresh();
+    m.onInspectFinding?.(item.findingId);
+  }
+  function table(revisions) {
+    const rows = visible.filter(item => ("before" in item) === revisions);
+    if (!rows.length) return null;
+    const columns = revisions ? [t("Before", "Avant"), t("After", "Après")] : [t("Left", "Gauche"), t("Right", "Droite")];
+    return { kind: "table",
+      label: revisions ? t("Revision changes", "Modifications de révision") : t("Peer differences", "Écarts entre pairs"),
+      headers: [t("Finding", "Constat"), t("Change", "Modification"), ...columns, t("Grade", "Niveau")],
+      rows: rows.map(item => [
+        action(item.findingId, () => inspect(item), ui.finding === item, t("Inspect ", "Examiner ") + item.findingId),
+        change(item), ...(revisions ? [item.before, item.after] : [item.left, item.right]), grade(item),
+      ]) };
+  }
   return block("stack",
     text(complete && Number.isFinite(total) ? title + " · " + total : title, "heading"),
-    !complete && text([gradeLabel(t, "unknown"), reason].filter(Boolean).join(" · "), "status"));
+    !complete && text([gradeLabel(t, "unknown"), reason].filter(Boolean).join(" · "), "status"),
+    items.length > 0 && field(t("Filter by comparison, type, change or grade", "Filtrer par comparaison, type, modification ou niveau"),
+      ui.gapQuery, value => { ui.gapQuery = value; ui.refresh(); }),
+    query && !visible.length && text(t("No matching loaded findings", "Aucun constat chargé correspondant"), "status"),
+    table(true), table(false));
+}
+
+export function findingDetails(m, ui) {
+  const t = translate(m);
+  const item = ui.finding;
+  if (!item) return null;
+  const { coverage, reason } = m.dataset.comparison;
+  return block("stack", text(item.findingId, "heading"),
+    text(gradeLabel(t, coverage === "complete" ? item.grade : "unknown")),
+    coverage !== "complete" && reason && text(reason),
+    item.reason && text(item.reason), (item.evidence_refs ?? []).map(ref => text(ref, "muted")));
 }

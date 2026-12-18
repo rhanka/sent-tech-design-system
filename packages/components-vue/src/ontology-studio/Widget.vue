@@ -42,7 +42,10 @@ onBeforeUnmount(() => dispose?.());
       <caption>{{ w.label }}</caption>
       <thead><tr><th v-for="(header,i) in w.headers" :key="i" scope="col">{{ header }}</th></tr></thead>
       <tbody><tr v-for="(cells,i) in w.rows" :key="i">
-        <td v-for="(cell,j) in cells" :key="j">{{ cell }}</td>
+        <td v-for="(cell,j) in cells" :key="j">
+          <Widget v-if="cell?.kind" :w="cell" :view="view" :host="host" />
+          <template v-else>{{ cell }}</template>
+        </td>
       </tr></tbody>
     </table>
     <Search v-else-if="w.kind === 'search'" size="sm" fluid :placeholder="w.label" :aria-label="w.label"
