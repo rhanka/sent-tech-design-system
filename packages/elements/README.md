@@ -69,12 +69,54 @@ labels and explicit search terms. `plan.matches.total` counts all matches
 before the 50-entry cap. `plan.tree` includes hidden and folded members.
 
 The build checks the used declarations from the compiled Sent-Tech theme.
-Its subtle outlines fall below 3:1, so the static workspace retains the
-verified fallback colors. Run `node --test scripts/explorer-theme.test.mjs`
+Shell outlines use the interactive border role. The compiled theme still
+fails the graphics threshold on SVG outlines, so the workspace retains
+the verified fallback colors. Run `node --test scripts/explorer-theme.test.mjs`
 and `node tests/browser/explorer-shell.mjs` from this package after building.
 The browser check accepts an existing output directory and uses Chromium
 and Poppler to compare the full and reduced styles, check keyboard order
 and Find, and extract printed records with the disclosures closed.
+
+### Citations and optional evidence
+
+The shell lists sources in each full record and ledger row. Archive numbers
+jump to the matching entry and back. In a control each number opens a native
+disclosure. Both forms keep addresses inert and print the evidence in Chromium.
+Pass the same optional `evidence` to `renderEntityCard` or render a single owner.
+
+```js
+import { prepareExplorerShell, renderCitationsBlock, validateExplorerEvidence }
+  from "@sentropic/design-system-elements/explorer-static";
+
+const owner = { view: "lineage", kind: "entity", id: entityId };
+const evidence = {
+  version: "1.0", sources, citations,
+  bindings: [{ owner, section: "provenance", index: 0, citationIds: [citationId] }],
+};
+const check = validateExplorerEvidence(document, evidence);
+if (!check.ok) throw new Error(check.path + " " + check.message);
+const shell = prepareExplorerShell(document, { evidence });
+const block = renderCitationsBlock(document, owner, { scope: "source-list", evidence });
+```
+
+Use citation-core's `SourceProvenance[]` and `ResolvedCitation[]` with opaque
+IDs. The zero-based index addresses the original array before recovery.
+Bind `provenance` on entities, lineage links and ERD relationships, then
+`slideRefs` and `workbookRefs` on entities. Use the ERD view ID as `view`
+for that view's members. The strict check covers the attachment. Check the
+document separately. Static export retains plain references and reports
+invalid enrichment in diagnostics. Blocked addresses never become opens.
+The attachment accepts up to 1,024 code points per identifier and 16,384
+per display string. The synthetic example lives in `scripts/explorer-citations.mjs`.
+
+In a DOM host import `captureCitationAnchor(root, target, version)` and
+`resolveCitationAnchor(root, key, version)` from
+`@sentropic/design-system-elements/explorer-review`. Pass a single instance
+as the root and its revision as the version. Capture returns an encoded key
+or null. Plain references have no durable anchor. A repeated citation ID on
+the same owner uses the source revision and original position to distinguish
+occurrences. Resolution requires a unique explicit anchor and returns
+`status: "orphan"` when it disappears. The static file ships no review code.
 
 ### Legacy exports and shared projection options
 
