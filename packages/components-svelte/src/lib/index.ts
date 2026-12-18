@@ -11,6 +11,9 @@ export type {
 } from "./AppChrome.svelte";
 export { default as LanguageToggle } from "./LanguageToggle.svelte";
 export type { LanguageToggleProps, LanguageToggleLocale } from "./LanguageToggle.svelte";
+export { default as LoginScreen } from "./LoginScreen.svelte";
+export type { LoginScreenProps } from "./LoginScreen.svelte";
+export type { LoginLabels, LoginLocale, LoginProvider } from "./login-screen.js";
 export { default as IdentityMenu, identityInitial } from "./IdentityMenu.svelte";
 export type { IdentityMenuProps, IdentityUser } from "./IdentityMenu.svelte";
 export { default as BulletChart } from "./BulletChart.svelte";

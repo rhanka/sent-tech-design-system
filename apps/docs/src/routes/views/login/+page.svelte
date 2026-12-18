@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LoginDemo from "$lib/LoginDemo.svelte";
   import TabbedExample from "$lib/framework/TabbedExample.svelte";
   import { Badge, Link } from "@sentropic/design-system-svelte";
   import { locale } from "$lib/locale.svelte";
@@ -86,6 +87,8 @@
 
   // ── Composants DS utilisés ────────────────────────────────────────────────
   const DS_COMPONENTS = [
+    { name: "LoginScreen", slug: "login-screen" },
+    { name: "Divider", slug: "divider" },
     { name: "Card", slug: "card" },
     { name: "Form", slug: "form" },
     { name: "Input", slug: "input" },
@@ -100,28 +103,17 @@
 <div class="docs-page">
   <section class="docs-hero">
     <p class="docs-hero-kicker">{fr ? "Vue · Authentification" : "View · Authentication"}</p>
-    <div class="docs-hero-title">
-      <h1>{fr ? "Connexion / Auth" : "Login / Auth"}</h1>
-      <Badge tone="success">{fr ? "Disponible" : "Available"}</Badge>
-    </div>
-    <p>
-      {#if fr}
-        Quick-win universel : <code>Card</code> centrée + <code>Form</code> avec
-        <code>Input</code> e-mail + <code>PasswordInput</code> + <code>Checkbox</code>
-        « se souvenir » + <code>Button</code> + <code>Alert</code> d'erreur + <code>Link</code>
-        (mot de passe oublié, inscription). Un seul <code>NodeSpec</code> → rendu identique
-        en Svelte, React, Vue et Angular.
-      {:else}
-        Universal quick-win: a centered <code>Card</code> + a <code>Form</code> with an email
-        <code>Input</code> + <code>PasswordInput</code> + a “remember me” <code>Checkbox</code>
-        + <code>Button</code> + an error <code>Alert</code> + <code>Link</code>s (forgot password,
-        sign up). One <code>NodeSpec</code> → identical render in Svelte, React, Vue, and Angular.
-      {/if}
-    </p>
+    <Badge tone="success">{fr ? "Disponible" : "Available"}</Badge>
+    <p>{fr
+      ? "LoginScreen propose une passkey en premier, puis les liens de récupération et d’inscription et les fournisseurs configurés."
+      : "LoginScreen offers a passkey first, followed by recovery and registration links and the configured providers."}</p>
+    <Link href="/components/login-screen">{fr ? "API et exemples" : "API and examples"}</Link>
   </section>
 
+  <LoginDemo />
+
   <section class="docs-section">
-    <h2>{fr ? "Rendu multi-framework" : "Multi-framework render"}</h2>
+    <h2>{fr ? "Variante par e-mail et mot de passe" : "Email and password variant"}</h2>
     <p class="section-desc">
       {fr
         ? "Utilisez les onglets pour basculer entre Svelte, React, Vue et Angular. Le rendu et le code copié reflètent le framework sélectionné."
