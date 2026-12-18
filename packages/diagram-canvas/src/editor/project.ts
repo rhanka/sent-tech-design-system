@@ -1,5 +1,6 @@
 import {
   ARCHIMATE2_PROFILE_ID,
+  DIAGRAM_PLACEMENT_SCHEMA,
   allProfilesRegistry,
   canonicalise,
   createDocument,
@@ -59,7 +60,7 @@ export interface Project {
   view: ViewDocument;
   placement: DiagramPlacement;
   constraints: {
-    schema: "ds:cooperation-constraints/1";
+    schema: "ds:cooperation-constraints/1" | "ds:cooperation-constraints/2";
     glue: Record<string, Glue>;
     /** One visual frame. Membership never creates an ArchiMate fact. */
     members: OccurrenceRef[];
@@ -119,10 +120,10 @@ export function fields(value: unknown, expected: string) {
   );
 }
 
-export function checkDock(end: Dock) {
+export function checkDock(p: Project, end: Dock) {
   fields(end, "occurrence side fraction" + (end.port === undefined ? "" : " port"));
   ensure(
-    ids.includes(end.occurrence) &&
+    Object.hasOwn(p.view.entityOccurrences, end.occurrence) &&
       sides.includes(end.side) &&
       Number.isFinite(end.fraction) &&
       end.fraction >= 0 &&
@@ -209,26 +210,18 @@ export function cooperation(): Project {
   };
 }
 
-export function validateProject(p: Project) {
-  const { document, view, placement, constraints } = p;
+export const legacy = (p: Project) => p.constraints.schema === "ds:cooperation-constraints/1";
+
+function validateCooperation({ document, view, placement }: Project) {
   const seed = cooperation();
   ensure(
     document.documentId === documentId &&
       view.viewId === viewId &&
       digest(document.entities) === digest(seed.document.entities) &&
-      digest(document.profileRefs) === digest([profile]) &&
       Object.keys(view.entityOccurrences).length === ids.length &&
-      constraints.schema === seed.constraints.schema &&
-      placement.schema === seed.placement.schema &&
       placement.layoutMode === "rank" &&
-      !verifyPlacementLocks(placement, view).length,
-    "Foreign drawing or placement",
-  );
-  ensure(
-    Object.keys(document.relations).length === Object.keys(view.relationOccurrences).length &&
-      !Object.keys(view.portOccurrences).length &&
-      !Object.keys(document.ports).length,
-    "Unsupported project contents",
+      Object.keys(document.relations).length === Object.keys(view.relationOccurrences).length,
+    "Foreign cooperation drawing",
   );
   for (const [id, relation] of Object.entries(seed.document.relations)) {
     ensure(digest(document.relations[relation.id]) === digest(relation), "Missing original relationship " + id);
@@ -242,11 +235,31 @@ export function validateProject(p: Project) {
       "Unexpected card " + id,
     );
   }
+}
+
+export function validateProject(p: Project) {
+  const { document, view, placement, constraints } = p;
+  if (legacy(p)) validateCooperation(p);
+  else ensure(constraints.schema === "ds:cooperation-constraints/2", "Unknown project version");
+  ensure(
+    document.documentId === view.semanticDocumentId &&
+      digest(document.profileRefs) === digest([profile]) &&
+      placement.schema === DIAGRAM_PLACEMENT_SCHEMA &&
+      (placement.layoutMode === "rank" || placement.layoutMode === "manual") &&
+      !verifyPlacementLocks(placement, view).length,
+    "Foreign drawing or placement",
+  );
+  ensure(!Object.keys(view.portOccurrences).length && !Object.keys(document.ports).length, "Unsupported ports");
+  for (const node of Object.values(view.entityOccurrences)) {
+    const { x, y, width, height } = node.geometry;
+    ensure([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0, "Invalid card " + node.id);
+  }
+  const active = new Set(occurrenceIds(p));
   for (const [key, lock] of Object.entries(placement.locks)) {
     fields(lock, "occurrence x y");
     ensure(
       lock.occurrence === key &&
-        ids.includes(lock.occurrence) &&
+        active.has(lock.occurrence) &&
         Number.isFinite(lock.x) &&
         Number.isFinite(lock.y) &&
         box(p, lock.occurrence).x === lock.x &&
@@ -255,7 +268,7 @@ export function validateProject(p: Project) {
     );
   }
   ensure(
-    constraints.members.every((id) => ids.includes(id)) &&
+    constraints.members.every((id) => active.has(id)) &&
       new Set(constraints.members).size === constraints.members.length,
     "Invalid desk membership",
   );
@@ -263,7 +276,7 @@ export function validateProject(p: Project) {
   for (const [id, ends] of Object.entries(constraints.glue)) {
     fields(ends, "source target");
     for (const role of ["source", "target"] as const) {
-      checkDock(ends[role]);
+      checkDock(p, ends[role]);
       ensure(
         view.relationOccurrences[id as OccurrenceRef]?.endpoints.find((e) => e.role === role)?.occurrence ===
           ends[role].occurrence,

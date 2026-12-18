@@ -19,7 +19,9 @@ import {
   delivery,
   digest,
   ensure,
-  ids,
+  legacy,
+  occurrenceIds,
+  type OccurrenceRef,
   validateProject,
   type Project,
 } from "./project.js";
@@ -52,7 +54,7 @@ export interface AuditEntry {
 }
 
 interface Journal {
-  schema: "ds:cooperation-journal/1";
+  schema: "ds:cooperation-journal/1" | "ds:cooperation-journal/2";
   project: Project;
   audit: AuditEntry[];
   undo: Project[];
@@ -71,7 +73,7 @@ export interface Preview {
   expiresAt: number;
   candidate: Project;
   added: string[];
-  moved: { id: (typeof ids)[number]; from: ReturnType<typeof box>; to: ReturnType<typeof box> }[];
+  moved: { id: OccurrenceRef; from: ReturnType<typeof box>; to: ReturnType<typeof box> }[];
   rerouted: string[];
 }
 
@@ -90,13 +92,18 @@ export interface ProposalPort {
   propose(request: Batch): Response;
 }
 
-function decode(raw: string | null): Journal {
-  if (raw === null)
-    return { schema: "ds:cooperation-journal/1", project: cooperation(), undo: [], redo: [], audit: [] };
+function decode(raw: string | null, initial: Project): Journal {
+  const schema = legacy(initial) ? "ds:cooperation-journal/1" : "ds:cooperation-journal/2";
+  if (raw === null) {
+    const project = clone(initial);
+    validateProject(project);
+    routes(project);
+    return { schema, project, undo: [], redo: [], audit: [] };
+  }
   const journal: Journal = JSON.parse(raw);
   const last = journal.audit.at(-1);
   ensure(
-    journal.schema === "ds:cooperation-journal/1" &&
+    journal.schema === schema && legacy(journal.project) === legacy(initial) &&
       last?.receipt.sequence === journal.audit.length &&
       last.receipt.candidateDigest === digest(journal.project) &&
       digest(last.after) === digest(head(journal.project, journal.audit.length)),
@@ -114,7 +121,8 @@ const refusal = (error: unknown) => ({
 });
 
 function movements(p: Project, candidate: Project) {
-  return ids
+  return occurrenceIds(p)
+    .filter((id) => candidate.view.entityOccurrences[id])
     .map((id) => ({ id, from: box(p, id), to: box(candidate, id) }))
     .filter(({ from, to }) => from.x !== to.x || from.y !== to.y);
 }
@@ -135,9 +143,9 @@ function preview(p: Project, candidate: Project, review: Review, expiresAt: numb
 }
 
 /** Hand only `agent` to the model. Acceptance, direct gestures and history belong to the host. */
-export async function openEditor(storage: EditorStorage, now = () => Date.now()) {
+export async function openEditor(storage: EditorStorage, now = () => Date.now(), initial = cooperation()) {
   let raw = await storage.load();
-  let journal = decode(raw);
+  let journal = decode(raw, initial);
   let saving = false;
   const pending = new Map<string, { preview: Preview; requestDigest: string; ops: ProposalOp[] }>();
   const rejected = new Set<string>();
@@ -208,7 +216,7 @@ export async function openEditor(storage: EditorStorage, now = () => Date.now())
       committedAt: now(),
       reviewer: "local-author",
       after: head(candidate, receipt.sequence),
-      pinChanges: ids.filter(
+      pinChanges: occurrenceIds(project).filter(
         (id) => digest(project.placement.locks[id] ?? null) !== digest(candidate.placement.locks[id] ?? null),
       ),
       moved: movements(project, candidate),
@@ -225,7 +233,7 @@ export async function openEditor(storage: EditorStorage, now = () => Date.now())
     try {
       if (!(await storage.compareAndSwap(raw, bytes))) {
         const latest = await storage.load();
-        journal = decode(latest);
+        journal = decode(latest, initial);
         raw = latest;
         pending.clear();
         const prior = receiptFor(opId);
