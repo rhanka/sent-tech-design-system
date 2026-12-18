@@ -118,7 +118,7 @@ import {
   type LayoutHints,
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
-import { ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, archimateEntityOf, isArchimateDocument } from "./archimateGeometry.js";
+import { ARCHIMATE_CHEVRON_DEPTH, ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, archimateEntityOf, isArchimateDocument } from "./archimateGeometry.js";
 
 /** Relation types of archimate@2 that share one head through a fan. */
 const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggregation", "specialization"]);
@@ -172,7 +172,7 @@ import {
   type CheckedRoute,
 } from "./routeSpacing.js";
 import { lintDiagramConventions, type ArrowDirectionEdgeInput, type ZoneTagLintEntry } from "./conventions.js";
-import { attachToShaft, archimateDock } from "./archimateAttachment.js";
+import { attachToShaft, archimateDock, archimateInset } from "./archimateAttachment.js";
 import { rectsIntersect } from "../geometry.js";
 import type { Rect, Vec2 } from "../transform.js";
 import { evaluateVisibility } from "../visibility.js";
@@ -1670,6 +1670,30 @@ function layoutMeasuredPass(
   // Edge labels, measured once: keyed by the projected relation occurrence id.
   // Scale measured boxes when `metrics.edgeLabelSize` overrides the default 18 px token.
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(measure, r7Routing ? metrics.edgeLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
+  // Reserve the width of an off-line pill and its two clear ends only at
+  // the stage boundary it crosses. A spanning stage already has side space.
+  const columnClearance = new Map<string, number>();
+  if (keepColumns && composition) {
+    const cells = Object.values(composition.grids).flatMap(grid => Object.entries(grid?.cells ?? {}));
+    const columns = composition.grids.root.stage_columns;
+    if (Array.isArray(columns)) for (const edge of drawnEdges) {
+      const caption = (presentation.relations?.[edge.occurrence] ?? presentation.relations?.[edge.relation])?.label;
+      if (!caption) continue;
+      const a = cells.find(([key]) => key === edge.source.entity)?.[1];
+      const b = cells.find(([key]) => key === edge.target.entity)?.[1];
+      if (!a?.column || !b?.column) continue;
+      const [left, right] = columns.indexOf(a.column) < columns.indexOf(b.column) ? [a, b] : [b, a];
+      if (columns.indexOf(right.column!) !== columns.indexOf(left.to_column ?? left.column!) + 1) continue;
+      const size = edgeLabelMeasure({ text: caption, role: "edge-label", availableWidth: EDGE_LABEL_WIDTH, allocatedLines: 1, folded: false });
+      const valueDrop = attachments.some(a => String(edge.occurrence) === a.shaft) && !placementParentOf(edge.target.entity);
+      // A transfer leaving the last stage needs a clear drop beside the
+      // frame icon. A spanning stage can reserve that space inside its span.
+      const single = !left.to_column || left.to_column === left.column;
+      if (!single && !valueDrop) continue;
+      const gap = Math.min(rowGaps.maxX, Math.max(Math.ceil(size.width) + 60, valueDrop && single ? ARCHIMATE_CARD.width : 0));
+      columnClearance.set(left.column!, Math.max(gap, columnClearance.get(left.column!) ?? 0));
+    }
+  }
   const labelSizes = new Map<RelationRef, { width: number; height: number }>();
   const edgeLayouts = new Map<RelationRef, LineLayout>();
   for (const edge of drawnEdges) {
@@ -2447,6 +2471,7 @@ function layoutMeasuredPass(
         scope: gridScope,
         runKey: gridRunKey,
         grid: hostGrid,
+        columnClearance,
         visibleChildren: visibleList,
         sizeOf: sizeForHost,
         isContainer: entityIsContainer,
@@ -3022,6 +3047,38 @@ function layoutMeasuredPass(
     const rootReserve = rootGridLayout?.columns.find((col) => col.id === "__aspect_reserve__")?.size ?? 0;
     if (rootGridLayout !== undefined) seatComposedGrid(rootGridLayout, rootReserve, 0);
     else seatRun(rootRun, 0, 0);
+
+    // A component spanning several service tracks is centred on the
+    // services, whose tracks can have unequal padding at the frame edges.
+    if (keepColumns) for (const [id, box] of rects) {
+      if (placementParentOf(id) || kinds.get(id) !== "leaf" || document.entities[id]?.type !== "application-component") continue;
+      const services = drawnEdges.filter(e => e.source.entity === id && document.relations[e.relation]?.type === "realization")
+        .map(e => rects.get(e.target.entity)!);
+      if (services.length < 2 || !services.every(s => s.y === services[0]!.y)) continue;
+      const centers = services.map(s => s.x + s.width / 2);
+      const x = (Math.min(...centers) + Math.max(...centers) - box.width) / 2;
+      if (Math.abs(x - box.x) <= ARCHIMATE_ZONE_PADDING.left &&
+          ![...rects].some(([key, other]) => key !== id && rectsIntersect({ ...box, x }, other))) rects.set(id, { ...box, x });
+    }
+
+    // Isolated values belong over their transfer. Move the rightmost first
+    // so the next one can use the vacated space. Never move a connected card
+    // or a child outside the grid of its own parent.
+    if (keepColumns) for (const { card, shaft } of [...attachments].sort((a, b) => rects.get(b.card)!.x - rects.get(a.card)!.x)) {
+      const transfer = drawnEdges.find(edge => String(edge.occurrence) === shaft);
+      const box = rects.get(card);
+      if (!transfer || !box || placementParentOf(card) || document.entities[card]?.type !== "value" ||
+          drawnEdges.some(e => e.source.entity === card || e.target.entity === card)) continue;
+      const a = rects.get(transfer.source.entity)!, b = rects.get(transfer.target.entity)!;
+      if (a.x + a.width >= b.x || Math.min(a.y + a.height, b.y + b.height) <= Math.max(a.y, b.y)) continue;
+      const notch = presentation.entities[representativeOf(transfer.target.entity)]?.stageShape === "chevron" ? ARCHIMATE_CHEVRON_DEPTH : 0;
+      const mid = (a.x + a.width + b.x + notch) / 2;
+      const x = Math.min(mid - box.width / 2, ...[...rects].flatMap(([id, other]) =>
+        id !== card && other.x >= mid && other.y === box.y ? [other.x - box.width - 32] : []));
+      if (x + box.width - mid < 24) continue;
+      const reserve = { ...box, x: x - borderClearance, width: box.width + 2 * borderClearance };
+      if (![...rects].some(([id, other]) => id !== card && rectsIntersect(reserve, other))) rects.set(card, { ...box, x });
+    }
 
     // Bodies and labels through the same measurer.
     const slots: SlotMeasurement[] = [];
@@ -3818,6 +3875,7 @@ function layoutMeasuredPass(
       // opposite the child, leaving the obstacle search and audit in charge.
       let start = pair.source.point, end = pair.target.point;
       let startExit = pair.source.exit, endExit = pair.target.exit;
+      let stubs;
       if (keepColumns && !edge.source.port && !edge.target.port) {
         const a = rects.get(edge.source.entity)!, b = rects.get(edge.target.entity)!;
         const from = presentation.entities[sourceRole.occurrence], to = presentation.entities[targetRole.occurrence];
@@ -3831,10 +3889,11 @@ function layoutMeasuredPass(
           startExit = { x: 0, y: -1 };
           endExit = { x: 0, y: 1 };
         } else if (titleBands.has(edge.target.entity) && a.x + a.width < b.x && a.y > b.y + b.height && titleBands.has(edge.source.entity)) {
-          // A diagonal frame-to-frame flow enters at the near corner, away
-          // from the vertical links serving children along the bottom edge.
-          end = { x: b.x, y: b.y + b.height - dockCornerInset };
-          endExit = { x: -1, y: 0 };
+          // Enter the bottom edge between the corner and the first child.
+          start = { x: a.x + a.width / 2, y: a.y };
+          startExit = { x: 0, y: -1 };
+          end = { x: b.x + 2 * ARCHIMATE_ZONE_PADDING.left, y: b.y + b.height };
+          endExit = { x: 0, y: 1 };
         } else if ((from?.stageShape || to?.stageShape) && a.x + a.width < b.x &&
             y > Math.max(a.y, b.y) + dockCornerInset && y < Math.min(a.y + a.height, b.y + b.height) - dockCornerInset) {
           start = { x: a.x + a.width, y };
@@ -3842,6 +3901,40 @@ function layoutMeasuredPass(
           startExit = { x: 1, y: 0 };
           endExit = { x: -1, y: 0 };
         }
+        // Intersect the usable straight portions of opposing faces, not
+        // their bounding boxes. Keep an existing common dock (e.g. a notch).
+        const sa = archimateInset(document.entities[edge.source.entity]!, !!from?.stageShape);
+        const sb = archimateInset(document.entities[edge.target.entity]!, !!to?.stageShape);
+        const clamp = (p: Vec2, exit: Vec2, box: Rect, inset: number) => exit.x
+          ? { ...p, y: Math.min(box.y + box.height - inset, Math.max(box.y + inset, p.y)) }
+          : { ...p, x: Math.min(box.x + box.width - inset, Math.max(box.x + inset, p.x)) };
+        start = clamp(start, startExit, a, sa);
+        end = clamp(end, endExit, b, sb);
+        if (startExit.x === -endExit.x && startExit.y === -endExit.y) {
+          const axis = startExit.x ? "y" : "x";
+          const size = startExit.x ? "height" : "width";
+          const low = Math.max(a[axis] + sa, b[axis] + sb);
+          const high = Math.min(a[axis] + a[size] - sa, b[axis] + b[size] - sb);
+          if (low <= high) {
+            const shared = start[axis] === end[axis] ? Math.min(high, Math.max(low, start[axis])) : (low + high) / 2;
+            start = { ...start, [axis]: shared };
+            end = { ...end, [axis]: shared };
+          }
+        }
+        // Protect both approaches in the obstacle search. A bend must
+        // clear every ancestor wall crossed by the corresponding stub.
+        const stub = (entity: EntityRef, point: Vec2, exit: Vec2) => {
+          let length = 24;
+          for (let parent = placementParentOf(entity); parent; parent = placementParentOf(parent)) {
+            const frame = rects.get(parent)!;
+            if (isAncestor(filteredGraph, parent, entity === edge.source.entity ? edge.target.entity : edge.source.entity)) break;
+            const distance = exit.x ? exit.x > 0 ? frame.x + frame.width - point.x : point.x - frame.x
+              : exit.y > 0 ? frame.y + frame.height - point.y : point.y - frame.y;
+            length = Math.max(length, distance + 24);
+          }
+          return length;
+        };
+        stubs = { startStubLength: stub(edge.source.entity, start, startExit), endStubLength: stub(edge.target.entity, end, endExit) };
       }
       const envelope = relaxedCorridors.has(occurrenceId) ? undefined : corridor;
       // A fixed grid has to fit the arrival plus the opposite wall's
@@ -3858,6 +3951,7 @@ function layoutMeasuredPass(
         // stubs are only needed once the composition has been selected.
         ...(options.architectureLinks && planCtx?.mode !== "nominal-plan" && (occurrence.arrowhead ?? style?.arrowhead) !== "none"
           ? { endStubLength } : {}),
+        ...stubs,
         passable,
         // BF-3: an edge whose two ends share an expanded container stays in its content box.
         ...(within === undefined ? {} : { within }),

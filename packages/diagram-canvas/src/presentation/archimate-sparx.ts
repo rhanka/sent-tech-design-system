@@ -90,6 +90,7 @@ export interface ArchimateSparxNodeInput {
   readonly height: number;
   readonly bandLayer?: ArchimateVisual["layer"];
   readonly columnCount?: number;
+  readonly columnRise?: number;
   readonly layerLegend?: boolean;
   readonly stageShape?: "chevron";
   readonly zone?: boolean;
@@ -343,7 +344,6 @@ function zoneIcon(visual: ArchimateVisual, type: string, width: number, height: 
 interface ZoneTextLayout {
   readonly icon: ReturnType<typeof zoneIcon>;
   readonly centered: boolean;
-  readonly callout: number;
   readonly kicker: string;
   readonly title: readonly string[];
   readonly tabWidth: number;
@@ -370,11 +370,7 @@ function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
   report("kicker", kicker, kickerFit, g.tabKicker, g.tabKicker);
   report("title", text.title, titleFit, g.tabTitleLineHeight, g.tabMaxTitleLines * g.tabTitleLineHeight);
   const icon = box && titleFit.lines.length > 1 ? { ...box, y: visual.shape === "box-3d" ? 17 : 2 } : box;
-  // The note and its leader share the grouping's header reserve.
-  const offset = visual.grouping && text.detail && !input.collapsed
-    ? Math.ceil(px("body", g.desc.size, false)(text.detail)) + 56 : 0;
-  const callout = offset + tabWidth <= w ? offset : 0;
-  return { icon, centered, callout, kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, tabWidth, tabHeight, overflow };
+  return { icon, centered, kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, tabWidth, tabHeight, overflow };
 }
 
 /**
@@ -392,27 +388,28 @@ function renderGroupingZone(input: ArchimateSparxNodeInput, entity: Entity, visu
   const sil = silhouette(two && visual.shape === "rect-split-band" ? { ...g, band: 28 } : g, visual, entity.type, w, h, paint.fill, paint.border);
   const icon = laid.icon ? cornerIcon(entity, visual, laid.icon.x, laid.icon.y, g.icon, paint.icon) : "";
   const fill = band ? band.fill : archimateToken("groupingFill", "#f8fafc");
-  const count = input.collapsed ? 1 : input.columnCount ?? 1;
+  const count = input.columnCount ?? 1;
   let rules = "";
-  for (let i = 1; i < count; i++) rules += `<path data-archimate-column="${i}" d="M${w * i / count} 0V${h}" stroke="${paint.border}"/>`;
+  for (let i = 1; i < count; i++) rules += `<path data-archimate-column="${i}" d="M${w * i / count} ${-(input.columnRise ?? 0)}V${h}" stroke="${paint.border}"/>`;
   if (input.layerLegend) {
     for (const [layer, name, y] of [["business", input.text.body, 65], ["application", input.text.subtitle, 102]] as const) {
       const ink = archimateLayerPaint(layer);
       rules += `<rect x="12" y="${y}" width="${w - 24}" height="32" fill="${ink.fill}" stroke="${ink.border}"/><text x="22" y="${y+22}" font-size="18" fill="${ink.ink}">${esc(name ?? layer)}</text>`;
     }
   }
-  const { callout } = laid;
-  if (callout && input.text.detail) {
-    rules += `<g data-archimate-note=""><rect width="${callout - 36}" height="36" fill="${fill}" stroke="${paint.border}"/><path d="M${callout - 36} 18l36 18" stroke="${paint.border}"/><text x="10" y="24" font-size="${g.desc.size}" fill="${paint.ink}">${esc(input.text.detail)}</text></g>`;
+  if (!nested && input.text.detail) {
+    const x = w / 2;
+    const noteWidth = Math.min(w, Math.ceil(pxOf(input.measure)("title", g.tabTitle, true)(input.text.detail)) + 36);
+    rules += `<g data-archimate-note="" transform="translate(${x} ${h + 48})"><path d="M0 -48V0" stroke="${paint.border}" stroke-width="2"/><rect x="${-noteWidth / 2}" width="${noteWidth}" height="52" fill="${fill}" stroke="${paint.border}"/><text text-anchor="middle" y="34" font-size="${g.tabTitle}" font-weight="700" fill="${paint.ink}">${esc(input.text.detail)}</text></g>`;
   }
   const frame = nested ? sil.d + icon : `<rect width="${w}" height="${h}" fill="${fill}" fill-opacity="${band ? 0.5 : 1}" stroke="${paint.border}" stroke-width="1.5" stroke-dasharray="7 5"/>` +
-    `<rect x="${callout}" width="${laid.tabWidth}" height="${laid.tabHeight}" fill="${tabFill}" stroke="${paint.border}" stroke-width="1.5"/>`;
+    `<rect width="${laid.tabWidth}" height="${laid.tabHeight}" fill="${tabFill}" stroke="${paint.border}" stroke-width="1.5"/>`;
   const kickerY = two && visual.shape === "box-3d" ? 29 : laid.icon ? laid.icon.y + g.icon / 2 + g.tabKicker * 0.35 : two ? 17 : 20;
   const titleY = (index: number) => (two ? (nested ? 47 : 41) : nested ? 60 : 45) + index * g.tabTitleLineHeight;
-  const anchor = laid.centered ? `x="${w / 2}" text-anchor="middle"` : `x="${callout + 12}"`;
+  const anchor = laid.centered ? `x="${w / 2}" text-anchor="middle"` : `x="12"`;
   const label = `<text data-archimate-role="kicker" ${anchor} y="${kickerY}" font-size="${g.tabKicker}" letter-spacing="0.5" fill="${paint.icon}">${esc(laid.kicker)}</text>` +
     laid.title.map((line, index) => `<text data-archimate-role="title" ${anchor} y="${titleY(index)}" font-size="${g.tabTitle}" font-weight="700" fill="${paint.ink}">${esc(line)}</text>`).join("");
-  return `<g class="st-diagramArchimateCard st-diagramArchimateZone" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-nested="${nested}" data-archimate-zone="${input.collapsed === true ? "collapsed" : "expanded"}" data-archimate-zone-padding="${ARCHIMATE_ZONE_PADDING.top} ${ARCHIMATE_ZONE_PADDING.right} ${ARCHIMATE_ZONE_PADDING.bottom} ${ARCHIMATE_ZONE_PADDING.left}" data-archimate-tab="${laid.tabWidth + callout}x${laid.tabHeight}"${truncationAttr(laid.overflow)}>${frame}<g font-family="${FONT}">${rules}${label}</g>${zoneToggle(input)}</g>`;
+  return `<g class="st-diagramArchimateCard st-diagramArchimateZone" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-nested="${nested}" data-archimate-zone="expanded" data-archimate-zone-padding="${ARCHIMATE_ZONE_PADDING.top} ${ARCHIMATE_ZONE_PADDING.right} ${ARCHIMATE_ZONE_PADDING.bottom} ${ARCHIMATE_ZONE_PADDING.left}" data-archimate-tab="${laid.tabWidth}x${laid.tabHeight}"${truncationAttr(laid.overflow)}>${frame}<g font-family="${FONT}">${rules}${label}</g>${zoneToggle(input)}</g>`;
 }
 
 /** The painted tab of a frame (zone) in its own box coordinates: reserved for its title and icon. */
@@ -421,8 +418,8 @@ export function archimateZoneTab(input: ArchimateSparxNodeInput): { readonly wid
   const visual = entity === undefined ? undefined : archimateVisualOf(input.document, entity);
   if (entity === undefined || visual === undefined || visual.operator !== undefined || !(visual.grouping || input.zone === true)) return undefined;
   if (input.collapsed) return undefined;
-  const { tabWidth, tabHeight, centered, icon, callout } = layoutZoneText(input, entity, visual);
-  return { width: tabWidth + callout, height: tabHeight, ...(centered ? { x: (input.width - tabWidth) / 2 } : {}), ...(icon ? { icon } : {}) };
+  const { tabWidth, tabHeight, centered, icon } = layoutZoneText(input, entity, visual);
+  return { width: tabWidth, height: tabHeight, ...(centered ? { x: (input.width - tabWidth) / 2 } : {}), ...(icon ? { icon } : {}) };
 }
 
 /**

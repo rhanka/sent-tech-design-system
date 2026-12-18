@@ -142,7 +142,10 @@ export function extractSerializedArchimateNotation(root: ParentNode, kind: "stat
     if (occurrence in nodes) {
       throw new Error(`Duplicate ArchiMate node fragment for ${occurrence}`);
     }
-    nodes[occurrence] = canonicalizeSvgElement(card);
+    // The live control is a native sibling. The SVG export embeds its glyph.
+    const notation = card.cloneNode(true) as Element;
+    notation.querySelector("[data-toggle]")?.remove();
+    nodes[occurrence] = canonicalizeSvgElement(notation);
     const tab = card.getAttribute("data-archimate-tab");
     if (tab !== null) tabs[occurrence] = tab;
 

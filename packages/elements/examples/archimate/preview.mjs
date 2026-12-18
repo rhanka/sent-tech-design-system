@@ -71,6 +71,7 @@ for (const view of views) {
     <details><summary>Captures</summary><div class="proofs">${proofs}</div></details></div>
     <figure><figcaption><strong>${title}</strong><span>${Object.keys(scene.entities).length} éléments · ${count} liens</span></figcaption>
     <div class="tools"><button class="zoom" aria-pressed="false">Taille de lecture</button><button class="fold" aria-pressed="false">Replier</button>
+    ${Object.keys(scene.relations).some(id => scene.relations[id].type !== "groupingContainment") && result.wide.expandedSvg.includes("data-scene-label=") ? '<button class="labels" aria-pressed="true">Libellés des liens</button>' : ""}
     <span class="scroll">Défilement horizontal ↔</span></div>
     <label class="jump">Colonne <select>${navigation}</select></label>
     <div class="pan" tabindex="0" role="region" aria-label="${esc(title)}">${variants}</div>
@@ -87,6 +88,33 @@ for(const a of document.querySelectorAll("article")){
   const phone = matchMedia("(max-width:899px)").matches;
   const pan = a.querySelector(".pan");
   const zoom = a.querySelector(".zoom"), fold = a.querySelector(".fold");
+  const labels = a.querySelector(".labels");
+  if (labels) labels.onclick = () => labels.setAttribute("aria-pressed", String(!a.classList.toggle("unlabelled")));
+  if (a.id === "vp-23") {
+    // Two crops of the same sheet, split in the gutter between capability
+    // groups. The overview retains the full stream and the shared frame.
+    const sheet = pan.querySelector(".wide.expanded svg");
+    const group = key => sheet.querySelector('[data-scene-occurrence="occurrence:e.' + key + '"]');
+    const origin = key => group(key).transform.baseVal.getItem(0).matrix;
+    const split = origin("desk").e - 24;
+    const bottom = origin("common").f + group("common").getBBox().height + 6;
+    const top = origin("strategy").f - 4;
+    const width = origin("closing").e + group("closing").getBBox().width + 6;
+    const detail = document.createElement("div");
+    detail.className = "details23";
+    detail.setAttribute("aria-hidden", "true");
+    for (const [name, start, end] of [["Pilotage et réservation", -6, split], ["Retrait et retour", split, width]]) {
+      const svg = sheet.cloneNode(true);
+      svg.setAttribute("viewBox", [start, top, end - start, bottom - top].join(" "));
+      svg.removeAttribute("width");
+      svg.removeAttribute("height");
+      svg.style.maxWidth = (end - start) + "px";
+      const heading = document.createElement("h3");
+      heading.textContent = name + " · capacités et socle partagé";
+      detail.append(heading, svg);
+    }
+    pan.after(detail);
+  }
   const menu = a.querySelector("select");
   menu.selectedIndex = a.id === "vp-39" ? 4 : menu.length === 2 ? 0 : 1;
   const text = a.querySelector("details");
@@ -143,6 +171,27 @@ try {
       const article = page.locator("#" + id);
       if (width === 1440 || width === 390) await article.screenshot({style: ".jump{position:static!important}", path: join(dir, id+"-"+width+"-"+colorScheme+".png")});
       const pan = article.locator(".pan");
+      if (number === 23 && width === 1440) {
+        const names = await article.locator(".details23 svg").evaluateAll(rows => rows.flatMap(svg => {
+          const frame = svg.getBoundingClientRect();
+          return [...svg.querySelectorAll('[data-archimate-type="capability"] [data-archimate-role="title"]')].flatMap(t => {
+            const b = t.getBoundingClientRect();
+            if (b.right < frame.left || b.left > frame.right) return [];
+            if (b.left < frame.left || b.right > frame.right || b.height < 14) throw Error("Unreadable detail " + t.textContent);
+            return [t.textContent];
+          });
+        }));
+        if (new Set(names).size < 25) throw Error("Missing capability in zoom rows");
+      }
+      const toggle = article.locator(".labels");
+      if (await toggle.count()) {
+        const labels = pan.locator("[data-scene-label]:visible");
+        const count = await labels.count();
+        await toggle.click();
+        if (!count || await labels.count()) throw Error(id+" label toggle");
+        await toggle.click();
+        if (await labels.count() !== count) throw Error(id+" missing labels");
+      }
       if (width < 900 && !await pan.evaluate(p => p.scrollWidth > p.clientWidth)) throw Error(id+" missing local scroll");
       if (width < 900) {
         const menu = article.locator("select");

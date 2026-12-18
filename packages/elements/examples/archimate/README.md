@@ -21,3 +21,11 @@ Open `index.html` for the comparisons, local column navigation, text tables and 
 - Repeated Notification and Portail placements in 39 have distinct scene IDs. Focus uses shared concept keys to highlight each pair. The comparison also highlights both Notifications.
 - The #457 sheet adapter is internal. The pilot grids specify every cell and preserve the authored order.
 - The preview writes each phone opening, a 390-all capture of its scrollable surface and one 390-cN capture for each column stop in both themes.
+
+## Reading the comparison
+
+Use **Libellés des liens** to hide or restore the relationship pills. Their placement uses the final routes, including the branches to transfer midpoints. The scene label layer supplies the outline and text in the static SVG and the live readers.
+
+On desktop, view 23 keeps the complete sheet above two enlarged rows. The rows use the same SVG and split the capabilities in the gap before Retrait. **Taille de lecture** switches to the scrollable sheet. On phones, **Colonne** takes the reader to each stop.
+
+The targeted test in `tests/archimate-vp.test.ts` checks all six projections at 1440 and 390. It checks segment lengths before the painter rounds bends and trims arrowheads. It also checks the positions of labels against cards, frames, shafts and arrowheads.

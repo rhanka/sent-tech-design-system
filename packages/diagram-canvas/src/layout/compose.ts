@@ -211,6 +211,8 @@ export interface FreeCellItemSpec {
 }
 
 export interface GridLayoutInput {
+  /** Space reserved beside a stage for relationship captions. */
+  readonly columnClearance?: ReadonlyMap<string, number> | undefined;
   readonly scope: string;
   readonly runKey: string;
   readonly grid: LayoutGrid;
@@ -591,6 +593,7 @@ export function layoutGridScope(input: GridLayoutInput): GridLayoutResult {
 
   if (staged) {
     return layoutStagedGrid({
+      columnClearance: input.columnClearance,
       scope,
       runKey,
       grid,
@@ -820,6 +823,7 @@ function lastActiveBandAtOrBefore(
 }
 
 function layoutStagedGrid(args: {
+  readonly columnClearance?: GridLayoutInput["columnClearance"];
   readonly scope: string;
   readonly runKey: string;
   readonly grid: LayoutGrid;
@@ -982,7 +986,8 @@ function layoutStagedGrid(args: {
     const right = allCols[i + 1]!;
     const z = left.hasContainer || right.hasContainer;
     const id = `${runKey}|along|${left.id}`;
-    const { gap, base } = resolveBoundaryGap(id, z, rowGaps.cardX, zoneGutter, rowGaps.maxX, widen);
+    const reserve = args.columnClearance?.get(left.id) ?? 0;
+    const { gap, base } = resolveBoundaryGap(id, z, Math.max(rowGaps.cardX, reserve), Math.max(zoneGutter, reserve), rowGaps.maxX, widen);
     colBoundaryInfo.push({ id, gap, base, zone: z });
   }
 

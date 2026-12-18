@@ -13,14 +13,72 @@ describe.each(views)("equipment loan $id", (view) => {
     const draw = drawDossierDiagram(id, title, { ...layout, targetWidth }, []);
     expect(draw.diagnostics).toEqual([]);
     const { nodes, edges } = draw.scene;
-    expect([nodes.length, edges.length, draw.svg.match(/data-archimate-label=/g)?.length ?? 0]).toEqual(expected.get(number));
+    expect([nodes.length, edges.length, draw.svg.match(/data-scene-label=/g)?.length ?? 0]).toEqual(expected.get(number));
     const ids = Object.values(layout.document.relations).filter(r => r.type !== "groupingContainment").map(r => r.id.slice(9));
     expect([...draw.svg.matchAll(/data-scene-edge="occurrence:r\.([^"]+)"/g)].map(m => m[1]).sort()).toEqual(ids.sort());
     expect(draw.svg).not.toContain("…");
     const rect = (name: string) => nodes.find(n => n.entity === "entity:" + name)!.rect;
+    // Enforce the stronger invariant on the whole pilot, including branches
+    // and routes without a straight alternative. Check both ends of every
+    // orthogonal segment before SVG rounding and arrowhead trimming.
+    const { labels } = draw.scene;
+    expect(labels).toHaveLength(expected.get(number)![2]!);
+    for (const { points, occurrence, archimate } of edges) {
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1]!, b = points[i]!;
+        expect(a.x === b.x || a.y === b.y, occurrence).toBe(true);
+        expect(Math.hypot(b.x - a.x, b.y - a.y), occurrence).toBeGreaterThanOrEqual(16);
+        for (const { box } of labels) {
+          expect(box.x + box.width + 6 <= Math.min(a.x, b.x) || box.x - 6 >= Math.max(a.x, b.x) ||
+            box.y + box.height + 6 <= Math.min(a.y, b.y) || box.y - 6 >= Math.max(a.y, b.y), occurrence).toBe(true);
+        }
+      }
+      const ends = scene.relations["relation:" + occurrence.slice("occurrence:r.".length)]!.endpoints;
+      const [source, target] = ends.map(({ target }) => nodes.find(n => n.entity === target));
+      if (source && target) {
+        const a = source.rect, b = target.rect;
+        if (Math.max(a.x, b.x) < Math.min(a.x + a.width, b.x + b.width) ||
+            Math.max(a.y, b.y) < Math.min(a.y + a.height, b.y + b.height)) {
+          expect(points, occurrence).toHaveLength(2);
+        }
+      }
+      for (const [index, node] of [source, target].entries()) {
+        const tip = index ? points.at(-1)! : points[0]!;
+        const next = index ? points.at(-2)! : points[1]!;
+        if (node) {
+          const box = node.rect;
+          const type = layout.document.entities[node.entity]!.type;
+          const radius = /-(service|event)$/.test(type) ? 32 : /-process$|^value-stream$/.test(type) ? 20 : 0;
+          const cross = tip.x === next.x ? Math.min(tip.x - box.x, box.x + box.width - tip.x)
+            : Math.min(tip.y - box.y, box.y + box.height - tip.y);
+          expect(cross, occurrence).toBeGreaterThanOrEqual(radius);
+        }
+        if (index ? archimate?.style.target : archimate?.style.source) for (const { box } of labels) {
+          expect(Math.max(box.x - tip.x, tip.x - box.x - box.width, box.y - tip.y, tip.y - box.y - box.height),
+            occurrence).toBeGreaterThanOrEqual(24);
+        }
+      }
+    }
+    for (const { occurrence, box, pill } of labels) {
+      const shaft = draw.svg.split('data-scene-edge="' + occurrence + '"')[1]!.split("/>")[0]!;
+      const tag = draw.svg.split('data-scene-label="' + occurrence + '"')[1]!.split("/>")[0]!;
+      expect(tag).toContain(' rx="');
+      for (const attr of ['stroke="' + pill!.stroke + '"', 'stroke-width="' + pill!.width + '"']) {
+        expect(shaft).toContain(attr);
+        expect(tag).toContain(attr);
+      }
+      for (const { kind, rect: b } of nodes) {
+        const outside = box.x + box.width + 6 <= b.x || box.x >= b.x + b.width + 6 ||
+          box.y + box.height + 6 <= b.y || box.y >= b.y + b.height + 6;
+        const inside = kind === "zone" && box.x >= b.x + 6 && box.y >= b.y + 72 &&
+          box.x + box.width + 6 <= b.x + b.width && box.y + box.height + 6 <= b.y + b.height;
+        expect(outside || inside, occurrence).toBe(true);
+      }
+    }
     if (number === 38) {
       const x = (name: string) => rect(name).x + rect(name).width / 2;
-      expect(draw.svg).toContain("data-archimate-note");
+      expect(draw.svg).toContain('data-archimate-note="" transform="translate(');
+      expect(draw.svg.match(/data-archimate-column="\d+" d="M[\d.]+ -72V/g)).toHaveLength(12);
       expect(draw.svg.match(/data-archimate-column=/g)).toHaveLength(12);
       const columns = [["request"], ["reserve", "find", "booked", "certainty", "stock"],
         ["collect", "wait", "fast", "counter", "packing"], ["use", "safe", "help"], ["back", "refund", "check"]];
@@ -36,17 +94,17 @@ describe.each(views)("equipment loan $id", (view) => {
       expect(path("demand")[1]!.x).toBe(rect("reserve").x + 24);
       expect(path("selection.reserve")[0]!.y).toBe(rect("selection").y);
       expect(Object.values(layout.document.entities).filter(e => e.type === "capability")).toHaveLength(number === 22 ? 6 : 25);
-      for (const [branch, transfer] of [["kit", "collect.back"], ["result", "back.outcome"]] as const) {
+      if (number === 23) {
+        const end = path("strategy.loan").at(-1)!;
+        expect(end.y).toBe(rect("loan").y + rect("loan").height);
+      }
+      for (const [branch, transfer] of [["benefit", "reserve.collect"], ["kit", "collect.back"], ["result", "back.outcome"]] as const) {
         const p = path(branch).at(-1)!;
         expect(p.y).toBe(path(transfer)[0]!.y);
-        expect(p.x).toBeGreaterThan(path(transfer)[0]!.x);
-        expect(p.x).toBeLessThan(path(transfer).at(-1)!.x);
+        expect(path(branch)).toHaveLength(2);
+        expect(p.x).toBeCloseTo((path(transfer)[0]!.x + path(transfer).at(-1)!.x) / 2);
       }
       const shaft = path("reserve.collect");
-      const end = path("benefit").at(-1)!;
-      expect(end.y).toBe(shaft[0]!.y);
-      expect(end.x).toBeGreaterThan(shaft[0]!.x);
-      expect(end.x).toBeLessThan(shaft.at(-1)!.x);
       expect(shaft.at(-1)!.x).toBe(rect("collect").x + 24);
     } else expect(draw.svg).not.toContain('data-archimate-shape="chevron"');
     if (number === 58) {
@@ -56,7 +114,10 @@ describe.each(views)("equipment loan $id", (view) => {
       const frame = draw.svg.split('data-scene-occurrence="occurrence:e.inventory"')[1]!.split("data-scene-connectors")[0]!;
       expect(frame).toContain("applicationFill");
       expect(frame).toContain("data-archimate-icon=");
-      expect(frame.match(/<rect /g)).toHaveLength(1);
+      expect(frame).toContain('data-toggle="true"');
+      for (const edge of edges.filter(e => e.archimate?.type === "triggering")) {
+        for (const bend of edge.points.slice(1, -1)) expect(bend.x).toBeGreaterThanOrEqual(parent.x + parent.width + 16);
+      }
     }
     if (number === 39) {
       for (const [a, b] of [["before", "during"], ["during", "after"]] as const) {
@@ -83,7 +144,7 @@ describe.each(views)("equipment loan $id", (view) => {
   it("folds typed parents and groupings without leaving children visible", () => {
     const folded = drawDossierDiagram(id, title, layout, layout.containers);
     expect(folded.diagnostics).toEqual([]);
-    const children = Object.values(layout.document.relations).filter(r => r.type === "groupingContainment")
+    const children: string[] = Object.values(layout.document.relations).filter(r => r.type === "groupingContainment")
       .map(r => r.endpoints.find(e => e.role === "child")!.target);
     expect(folded.scene.nodes.map(n => n.entity).sort()).toEqual(Object.keys(scene.entities).filter(k => !children.includes(k)).sort());
   });
@@ -99,8 +160,7 @@ it("moves the attachment with the transfer after adding a fourth stage", () => {
     const path = (key: string) => scene.edges.find(e => e.occurrence === "occurrence:r." + key)!.points;
     const p = path("benefit").at(-1)!;
     expect(p.y).toBe(path("reserve.collect")[0]!.y);
-    expect(p.x).toBeGreaterThan(path("reserve.collect")[0]!.x);
-    expect(p.x).toBeLessThan(path("reserve.collect")[1]!.x);
+    expect(p.x).toBeCloseTo((path("reserve.collect")[0]!.x + path("reserve.collect")[1]!.x) / 2);
   }
 });
 
@@ -114,18 +174,16 @@ it("restacks the same map on a phone without the comparison opt-in", () => {
 });
 
 it.each(["value", "data-object"])("keeps both shafts for a %s referring to a flow", type => {
-  const scene = structuredClone(views[0].scene);
-  scene.extensions = [];
-  for (const id of Object.keys(scene.entities)) {
-    if (!["reserve","collect","certainty"].includes(id.slice(7))) delete scene.entities[id];
-    else if (type === "data-object") {
-      const e = scene.entities[id];
-      e.type = e.type === "value" ? type : "application-component";
-      e.attributes.layer.value = "application";
-      delete e.attributes.aspect;
-    }
-  }
-  for (const id of Object.keys(scene.relations)) if (!["benefit","reserve.collect"].includes(id.slice(9))) delete scene.relations[id];
+  const source = views[0]!.scene;
+  const entities = Object.fromEntries(["reserve", "collect", "certainty"].map(name => {
+    const e = source.entities["entity:" + name]!;
+    if (type === "value") return [e.id, e];
+    const { aspect: _aspect, ...attributes } = e.attributes;
+    return [e.id, { ...e, type: e.type === "value" ? type : "application-component",
+      attributes: { ...attributes, layer: { kind: "enum", value: "application" } } }];
+  }));
+  const relations = Object.fromEntries(["relation:benefit", "relation:reserve.collect"].map(id => [id, source.relations[id]]));
+  const scene = { ...source, entities, relations, extensions: [] };
   const result = renderDossierDiagramSvg({ id: "attachment", scene });
   for (const variant of [result.wide, result.narrow]) {
     expect(variant.expandedSvg.match(/data-scene-edge=/g)).toHaveLength(2);
@@ -133,9 +191,16 @@ it.each(["value", "data-object"])("keeps both shafts for a %s referring to a flo
   }
 });
 
+function withBenefitSource(target: string) {
+  const { id, title, scene } = views[0]!;
+  const key = "relation:benefit";
+  const benefit = scene.relations[key]!;
+  const endpoints = benefit.endpoints.map(e => e.role === "source" ? { ...e, target } : e);
+  return { id, title, scene: { ...scene, relations: { ...scene.relations, [key]: { ...benefit, endpoints } } } };
+}
+
 it("reports an obstructed branch when the card overlaps the shaft's row", () => {
-  const { id, title, scene } = structuredClone(views[0]);
-  scene.relations["relation:benefit"].endpoints[0].target = "entity:demand";
+  const { id, title, scene } = withBenefitSource("entity:demand");
   const layout = dossierDiagramLayout(readDossierScene(id, scene));
   const { diagnostics } = drawDossierDiagram(id, title, layout, []);
   expect(diagnostics).toContainEqual(expect.objectContaining({
@@ -144,7 +209,6 @@ it("reports an obstructed branch when the card overlaps the shaft's row", () => 
 });
 
 it("rejects a branch between two shafts before drawing", () => {
-  const { id, scene } = structuredClone(views[0]);
-  scene.relations["relation:benefit"].endpoints[0].target = "relation:collect.back";
+  const { id, scene } = withBenefitSource("relation:collect.back");
   expect(() => readDossierScene(id, scene)).toThrow(/@relation to @relation/);
 });
