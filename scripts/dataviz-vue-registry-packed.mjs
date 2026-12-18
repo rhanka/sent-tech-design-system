@@ -30,7 +30,7 @@ export async function verifyRegistryPacked({ registry = 'https://registry.npmjs.
       assert(!entry.link && (entry.resolved?.startsWith('https://registry.npmjs.org/') || entry.resolved?.startsWith(registry + '/')), `${path} did not resolve from public npm`);
     }
     const ds = JSON.parse(readFileSync(join(root, 'packages/components-vue/package.json'), 'utf8'));
-    for (const [name, version] of [['@sentropic/design-system-vue', ds.version], ['@sentropic/graph', '0.3.1'], ['@sentropic/design-system-rich-text', '0.1.1']]) {
+    for (const [name, version] of [['@sentropic/design-system-vue', ds.version], ['@sentropic/graph', '0.5.0'], ['@sentropic/design-system-rich-text', '0.1.1']]) {
       assert.equal(lock.packages[`node_modules/${name}`]?.version, version, name);
       console.log(`Registry closure: ${name}@${version}`);
     }
@@ -52,7 +52,7 @@ export async function verifyRegistryPacked({ registry = 'https://registry.npmjs.
         assert.equal(typeof entry.useDashboard, 'function');
         assert(entry.CrossfilteredBarChart && entry.WebFrame);
       }
-      for (const suffix of ['', '/processing', '/presentation', '/engine', '/layout-client', '/worker']) {
+      for (const suffix of ['', '/processing', '/presentation', '/engine', '/layout-client', '/worker', '/scene', '/studio', '/studio/canvas']) {
         const specifier = '@sentropic/graph' + suffix;
         const module = await import(specifier);
         assert(Object.keys(module).length > 0, specifier);
