@@ -15,6 +15,7 @@ node examples/diagram-editor/build.mjs
 Open `examples/diagram-editor/dist/index.html` in a browser with IndexedDB enabled.
 An optional output directory can be passed to both scripts. With a matching Chromium available to
 `playwright-core`, run the single-browser scenario and capture the steps.
+The Verify workflow builds and runs this scenario in its diagram first paint job.
 
 ```sh
 RAYON_NUM_THREADS=2 nice -n 19 timeout 600 node examples/diagram-editor/scenario.mjs
@@ -58,8 +59,10 @@ After a competing write, the host reloads the winning snapshot and requires a ne
 For another single-view ArchiMate project, pass `binding={{ project, profile: "archimate@2" }}`
 to DiagramEditor at mount, or use `openEditor(storage, { project, profile: "archimate@2" })`.
 Use a separate storage record per document and view. Remount when changing projects.
-The host authorizes the initial document, active view and profile. The stored project must
-match those identities, including on conflict reload and undo. Construct proposals with
+The host chooses the authoritative seed and its storage record. A v2 journal must have started
+from that exact seed and must retain its entities, card identities and original relationships.
+This applies on open and on conflict reload, and undo and redo retain the host model.
+Use a fresh storage record when replacing the seed. Construct proposals with
 `batch(snapshot.base, opId, ops, snapshot.project)` to use the bound IDs.
 
 New projects use `constraints.schema = "ds:cooperation-constraints/2"` with a glue entry

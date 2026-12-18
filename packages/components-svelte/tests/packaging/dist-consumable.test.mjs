@@ -172,6 +172,15 @@ test("the component subpath maps runtime and types to dist", () => {
   });
 });
 
+test("the editor subpaths resolve to built runtime entries", () => {
+  const svelteEntry = fileURLToPath(import.meta.resolve(`${PACKAGE_NAME}/diagram-editor`));
+  assert.equal(svelteEntry, resolve(DIST_DIR, "diagram-editor/index.js"));
+  assert.ok(existsSync(svelteEntry));
+  const canvasEntry = fileURLToPath(import.meta.resolve("@sentropic/diagram-canvas/editor"));
+  assert.equal(canvasEntry, resolve(REPO_ROOT, "packages/diagram-canvas/dist/editor/index.js"));
+  assert.ok(existsSync(canvasEntry));
+});
+
 test("every previously published entry is still exported", () => {
   for (const entry of EXISTING_EXPORTS) {
     assert.ok(
@@ -205,7 +214,8 @@ test("a plain bundler bundles the deep import and the barrel", async () => {
         // so the bundle below must reach no `@lucide/svelte` file at all.
         `import Accordion from "${PACKAGE_NAME}/Accordion.svelte";`,
         `import { ObjectPage } from "${PACKAGE_NAME}";`,
-        "export { Accordion, Button, DataTable, ObjectPage };",
+        `import { DiagramEditor } from "${PACKAGE_NAME}/diagram-editor";`,
+        "export { Accordion, Button, DataTable, DiagramEditor, ObjectPage };",
         ""
       ].join("\n")
     );
@@ -248,7 +258,7 @@ test("a plain bundler bundles the deep import and the barrel", async () => {
     const inputs = Object.keys(result.metafile.inputs).map((input) =>
       input.replaceAll("\\", "/")
     );
-    for (const name of ["Button.svelte", "DataTable.svelte", "Accordion.svelte", "lucide/chevron-down.svelte"]) {
+    for (const name of ["Button.svelte", "DataTable.svelte", "Accordion.svelte", "lucide/chevron-down.svelte", "diagram-editor/DiagramEditor.svelte"]) {
       const wanted = `packages/components-svelte/dist/${name}`;
       assert.ok(
         inputs.some((input) => input.endsWith(wanted)),

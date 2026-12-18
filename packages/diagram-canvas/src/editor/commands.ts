@@ -24,6 +24,7 @@ import {
   documentId,
   ensure,
   fields,
+  geometryLimit,
   occurrenceIds,
   legacy,
   nameOf,
@@ -152,7 +153,7 @@ function move(p: Project, op: Extract<Gesture, { op: "move" }>) {
   const { target, point, member } = op;
   const ids = occurrenceIds(p);
   ensure(
-    ids.includes(target) && [point.x, point.y].every((v) => Number.isFinite(v) && Math.abs(v) <= 100000),
+    ids.includes(target) && [point.x, point.y].every((v) => Number.isFinite(v) && Math.abs(v) <= geometryLimit),
     "Invalid move",
   );
   reposition(p, target, point);

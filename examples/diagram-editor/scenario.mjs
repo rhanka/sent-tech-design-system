@@ -6,7 +6,7 @@ import { chromium } from "playwright-core";
 
 const out = resolve(process.argv[2] ?? resolve(import.meta.dirname, "dist"));
 const url = pathToFileURL(resolve(out, "index.html")).href;
-const { renderReader } = await import("../../node_modules/.vite/diagram-editor/reader.mjs");
+const { renderEditor, renderReader } = await import("../../node_modules/.vite/diagram-editor/reader.mjs");
 const sample = cooperation();
 const extra = { ...sample.view.entityOccurrences["occurrence:courier"], id: "occurrence:extra" };
 sample.view.entityOccurrences[extra.id] = extra;
@@ -27,7 +27,24 @@ sample.constraints.members = [];
 const reader = renderReader(sample);
 assert.match(reader, /view:partners/);
 assert.doesNotMatch(reader, /Dispatch desk|Loan exchange|Infinity|NaN/);
-const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
+assert.match(renderEditor({ project: sample, profile: "archimate@2" }), /view:partners/);
+const broken = cooperation();
+broken.constraints.schema = "ds:cooperation-constraints/2";
+delete broken.constraints.glue["occurrence:dispatch-assignment"];
+const refusal = renderEditor({ project: broken, profile: "archimate@2" });
+assert.match(refusal, /role="alert".*Missing glue/);
+assert.doesNotMatch(refusal, /<svg/);
+const obstructed = cooperation();
+obstructed.view.entityOccurrences["occurrence:dispatch"].geometry.x = 356;
+assert.match(renderEditor({ project: obstructed, profile: "archimate@2" }), /role="alert".*Leave more room/);
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_BIN,
+  args: ["--disable-dev-shm-usage"],
+});
+const saved = (page, sequence) => page.waitForFunction(
+  (sequence) => window.cooperation?.read().sequence === sequence && !document.querySelector("footer").innerText.includes("Saving"),
+  sequence,
+);
 const errors = [];
 try {
   for (const limit of ["Zoom out", "Zoom in"]) {
@@ -46,7 +63,7 @@ try {
       await trace.mouse.down();
       await trace.mouse.move(b.x + 2, b.y + b.height / 2, { steps: 9 });
       await trace.mouse.up();
-      await trace.waitForFunction(() => !document.querySelector("footer").innerText.includes("Saving"));
+      await saved(trace, 1);
       assert.deepEqual(await start.boundingBox(), a, limit + " pan at " + offset);
       const { project, sequence } = await trace.evaluate(() => window.cooperation.read());
       assert.equal(sequence, 1);
@@ -65,9 +82,27 @@ try {
   const tool = (name) => flow.getByRole("button", { name, exact: true });
   const status = () => flow.locator("footer").innerText();
   const state = () => flow.evaluate(() => window.cooperation.read());
-  const done = () => flow.waitForFunction(() => !document.querySelector("footer").innerText.includes("Saving"));
-  await tool("Assign").click();
+  const touch = await flow.context().newCDPSession(flow);
   const sourceBox = await node("courier").boundingBox();
+  const centre = { x: sourceBox.x + sourceBox.width / 2, y: sourceBox.y + sourceBox.height / 2 };
+  async function jitterTap() {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [centre] });
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove", touchPoints: [{ x: centre.x + 8, y: centre.y }],
+    });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+  await jitterTap();
+  assert.equal(await node("courier").getAttribute("aria-pressed"), "true");
+  await saved(flow, 0);
+  assert.deepEqual((await state()).project.placement.locks, {});
+  await flow.mouse.move(centre.x, centre.y);
+  await flow.mouse.down();
+  await flow.mouse.move(centre.x + 4, centre.y);
+  await flow.mouse.up();
+  await saved(flow, 0);
+  await tool("Select").click();
+  await tool("Assign").click();
   await flow.mouse.move(sourceBox.x + sourceBox.width + 2, sourceBox.y + sourceBox.height / 2);
   await flow.mouse.down();
   await flow.mouse.move(sourceBox.x + sourceBox.width + 60, sourceBox.y);
@@ -81,21 +116,28 @@ try {
   await flow.locator(".surface").click({ position: { x: 10, y: 10 } });
   assert.match(await status(), /Courier/);
   await node("delivery").click();
-  await done();
+  await saved(flow, 1);
   const expected = (await state()).project.constraints.glue;
   assert.equal(Object.keys(expected).length, 5);
   await tool("Undo").click();
-  await done();
+  await saved(flow, 2);
   await tool("Assign").tap();
-  await node("courier").tap();
+  await jitterTap();
+  assert.match(await status(), /Choose a target for Courier/);
   await node("delivery").tap();
-  await done();
+  await saved(flow, 3);
   assert.deepEqual((await state()).project.constraints.glue, expected);
   await tool("Undo").click();
-  await done();
+  await saved(flow, 4);
+  await node("courier").press("c");
+  await node("delivery").press("c");
+  await saved(flow, 5);
+  assert.deepEqual((await state()).project.constraints.glue, expected);
+  await tool("Undo").click();
+  await saved(flow, 6);
   await node("courier").press("c");
   await node("delivery").press("Enter");
-  await done();
+  await saved(flow, 7);
   assert.deepEqual((await state()).project.constraints.glue, expected);
   const beforeRefusal = await state();
   await tool("Assign").click();
@@ -120,10 +162,6 @@ try {
   const card = (name) => page.locator('[data-node="occurrence:' + name + '"]');
   const shot = (name) => page.screenshot({ path: resolve(out, name + ".png") });
   const read = () => page.evaluate(() => window.cooperation.read());
-  const saved = () =>
-    page.waitForFunction(
-      () => !!window.cooperation && !document.querySelector("footer").innerText.includes("Saving"),
-    );
   const waitForPin = () =>
     page.waitForFunction(() => window.cooperation?.read().project.placement.locks["occurrence:library"]);
   const count = async (n) => assert.equal(Object.keys((await read()).project.document.relations).length, n);
@@ -132,7 +170,7 @@ try {
     assert.deepEqual([lock.x, lock.y], [80, 112]);
   };
   await page.goto(url);
-  await saved();
+  await saved(page, 0);
   await count(4);
   await shot("01-open");
   await click("Add");
@@ -151,6 +189,9 @@ try {
   await layer.selectOption("technology");
   await search.fill("role");
   assert.equal(await rows.count(), 1);
+  await rows.first().press("c");
+  assert.equal(await search.inputValue(), "role");
+  assert.equal(await button("Assign").getAttribute("aria-pressed"), "false");
   await search.press("Enter");
   assert.match(await page.locator("footer").innerText(), /Business Role/);
   await search.fill("junction");
@@ -188,7 +229,7 @@ try {
   assert.match(await page.locator("footer").innerText(), /Courier/);
   await shot("connect");
   await page.mouse.up();
-  await saved();
+  await saved(page, 2);
   await count(5);
   const glue = (await read()).project.constraints.glue["occurrence:delivery-assignment"];
   assert.deepEqual(
@@ -197,10 +238,10 @@ try {
   );
   await shot("03-assignment");
   await card("courier").press("Shift+ArrowRight");
-  await saved();
+  await saved(page, 3);
   assert.equal((await read()).project.placement.locks["occurrence:courier"].x, 104);
   await click("Undo");
-  await saved();
+  await saved(page, 4);
   const before = await read();
   await click("Ask Astra");
   await button("Reject").waitFor();
@@ -209,7 +250,7 @@ try {
   assert.deepEqual(await read(), before);
   await click("Ask Astra");
   await click("Accept");
-  await saved();
+  await saved(page, 5);
   await checkPin();
   await shot("05-accepted");
   const after = await read();
@@ -220,10 +261,10 @@ try {
   await page.emulateMedia({ colorScheme: "dark" });
   await shot("06-reopened-dark");
   await click("Undo");
-  await saved();
+  await saved(page, 6);
   assert.deepEqual((await read()).project.view.entityOccurrences, before.project.view.entityOccurrences);
   await click("Redo");
-  await saved();
+  await saved(page, 7);
   await checkPin();
   await page.emulateMedia({ media: "print", colorScheme: "light" });
   assert.equal(await page.locator("button:visible").count(), 0);
@@ -234,16 +275,16 @@ try {
   assert.equal(await button("Ask Astra").count(), 0);
   await click("Edit");
   await click("Undo");
-  await saved();
+  await saved(page, 8);
   await click("Undo");
-  await saved();
+  await saved(page, 9);
   await count(4);
   // A failed reverse assignment leaves the head intact, including the view-only pin.
   const original = await read();
   await click("Assign");
   await card("delivery").click();
   await card("courier").click();
-  await saved();
+  await saved(page, 9);
   assert.match(await page.locator("footer").innerText(), /ArchiMate 3.2/);
   assert.deepEqual(await read(), original);
   const result = await page.evaluate(() => {
@@ -277,7 +318,7 @@ try {
   assert.equal(result, "preview");
   await shot("08-combined");
   await click("Accept");
-  await saved();
+  await saved(page, 10);
   await count(5);
   await checkPin();
 

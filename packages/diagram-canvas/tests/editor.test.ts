@@ -4,6 +4,7 @@ import {
   acquire,
   anchor,
   assignment,
+  assignmentIssue,
   batch,
   box,
   cooperation,
@@ -15,6 +16,7 @@ import {
   library,
   membership,
   openEditor,
+  palette,
   selectionFor,
   snapDefaults,
   snapMove,
@@ -26,6 +28,7 @@ import {
   type Project,
 } from "../src/editor/index.js";
 import { dispatch, validateProject } from "../src/editor/project.js";
+import { ARCHIMATE_CARD, ARCHIMATE_GAP, ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE } from "../src/layout/archimateGeometry.js";
 
 function memory(): EditorStorage & { fail: boolean } {
   let record: string | null = null;
@@ -112,11 +115,13 @@ describe("Co-operation editor", () => {
     expect(reopened.history()).toHaveLength(1);
     const foreign = occurrenceRef("foreign");
     expect(() => validateProject({ ...saved, placement: { ...saved.placement,
-      locks: { [foreign]: { occurrence: foreign, x: 0, y: 0 } } } })).toThrow();
+      locks: { [foreign]: { occurrence: foreign, x: 0, y: 0 } } } })).toThrow("Foreign drawing or placement");
     const bad = structuredClone(saved);
     bad.constraints.glue["occurrence:delivery-team"]!.source = dock(foreign, "east");
-    expect(() => validateProject(bad)).toThrow();
-    expect(() => validateProject({ ...project, constraints: { ...project.constraints, schema: "ds:cooperation-constraints/1" } })).toThrow();
+    expect(() => validateProject(bad)).toThrow("Invalid attachment");
+    bad.constraints.glue["occurrence:delivery-team"]!.source = dock(courier, "east");
+    expect(() => validateProject(bad)).toThrow("Attachment mismatch");
+    expect(() => validateProject({ ...project, constraints: { ...project.constraints, schema: "ds:cooperation-constraints/1" } })).toThrow("Foreign cooperation drawing");
   });
 
   it("binds proposals, writes, conflict recovery and history to the host project and profile", async () => {
@@ -161,10 +166,65 @@ describe("Co-operation editor", () => {
     const reopened = await openEditor(store, host);
     expect((await reopened.edit("restore", "undo")).status).toBe("accepted");
     expect(reopened.agent.read().project.view).toMatchObject({ viewId, relationOccurrences: {} });
-    await expect(openEditor(store, { ...host, profile: "generic@2" } as unknown as typeof host)).rejects.toThrow();
+    await expect(openEditor(store, { ...host, profile: "generic@2" } as unknown as typeof host)).rejects.toThrow("Unauthorized editor profile");
     const other = { ...project, view: { ...project.view, viewId: viewRef("different") },
       placement: { ...project.placement, viewId: viewRef("different") } };
-    await expect(openEditor(store, { ...host, project: other })).rejects.toThrow();
+    await expect(openEditor(store, { ...host, project: other })).rejects.toThrow("Saved drawing does not belong to this project");
+  });
+
+  it("refuses same-ID journals from another v2 seed on open and after a competing write", async () => {
+    const seed = cooperation();
+    seed.constraints.schema = "ds:cooperation-constraints/2";
+    const profile = "archimate@2" as const;
+    const store = memory();
+    const original = await openEditor(store, { project: seed, profile });
+    const changed = structuredClone(seed);
+    const actor = changed.view.entityOccurrences[library]!.entity;
+    const entity = changed.document.entities[actor]!;
+    changed.document = { ...changed.document, entities: {
+      ...changed.document.entities,
+      [actor]: { ...entity, attributes: { ...entity.attributes, name: text("Foreign Library") } },
+    } };
+    const foreign = await openEditor(store, { project: changed, profile });
+    expect((await foreign.edit("foreign", pin)).status).toBe("accepted");
+    const bytes = await store.load();
+    await expect(openEditor(store, { project: seed, profile })).rejects.toThrow("Saved drawing does not match the host model");
+    expect(await original.edit("stale", pin)).toMatchObject({
+      status: "refused", message: "Saved drawing does not match the host model",
+    });
+    expect(original.agent.read().sequence).toBe(0);
+    expect(await store.load()).toBe(bytes);
+
+    const shifted = structuredClone(changed);
+    const card = shifted.view.entityOccurrences[library]!;
+    shifted.view = { ...shifted.view, entityOccurrences: {
+      ...shifted.view.entityOccurrences,
+      [library]: { ...card, geometry: { ...card.geometry, x: card.geometry.x - 8 } },
+    } };
+    await expect(openEditor(store, { project: shifted, profile })).rejects.toThrow("Saved drawing started from a different host project");
+  });
+
+  it("rejects duplicate semantic assignments through another occurrence of the same entity", () => {
+    const p = cooperation();
+    p.constraints.schema = "ds:cooperation-constraints/2";
+    const extra = occurrenceRef("other-library");
+    const card = p.view.entityOccurrences[library]!;
+    p.view = { ...p.view, entityOccurrences: {
+      ...p.view.entityOccurrences,
+      [extra]: { ...card, id: extra, geometry: { ...card.geometry, x: 1600 } },
+    } };
+    validateProject(p);
+    expect(assignmentIssue(p, extra, dispatch)).toContain("already has a relationship");
+    const edge = occurrenceRef("dispatch-assignment");
+    expect(p.constraints.glue[edge]!.source.occurrence).toBe(library);
+    expect(p.view.relationOccurrences[edge]!.endpoints).toContainEqual({ role: "source", occurrence: library });
+  });
+
+  it.each([{ x: 1e9 }, { width: 1e308 }])("rejects extreme host geometry (%j)", (size) => {
+    const p = cooperation();
+    p.constraints.schema = "ds:cooperation-constraints/2";
+    Object.assign(p.view.entityOccurrences[library]!.geometry, size);
+    expect(() => validateProject(p)).toThrow("Invalid card " + library);
   });
 
   it("validates the seed and refuses reverse assignment, overlap and corrupt or foreign placement", async () => {
@@ -180,12 +240,12 @@ describe("Co-operation editor", () => {
     });
     expect((await e.edit("overlap", move(library, 465, 96))).status).toBe("refused");
     expect(await store.load()).toBeNull();
-    expect(() => validateProject({ ...p, placement: { ...p.placement, viewId: "view:other" } })).toThrow();
+    expect(() => validateProject({ ...p, placement: { ...p.placement, viewId: "view:other" } })).toThrow("Foreign drawing or placement");
     for (const lock of [
       { occurrence: courier, x: 96, y: 96 },
       { occurrence: library, x: 96, y: 97 },
     ]) {
-      expect(() => validateProject({ ...p, placement: { ...p.placement, locks: { [library]: lock } } })).toThrow();
+      expect(() => validateProject({ ...p, placement: { ...p.placement, locks: { [library]: lock } } })).toThrow("Inconsistent pin");
     }
   });
 
@@ -213,7 +273,7 @@ describe("Co-operation editor", () => {
     const p = (await openEditor(store)).agent.read().project;
     const scene = drawing(p);
     const points = scene.edges.find((edge) => edge.occurrence === op.occurrence)!.points;
-    expect(points[0]).toEqual({ x: 388, y: 464 + 146.25 / 4 });
+    expect(points[0]).toEqual({ x: 128 + ARCHIMATE_CARD.width, y: 464 + ARCHIMATE_CARD.height / 4 });
     expect(points.at(-1)).toEqual(anchor(p, op.target));
     expect(scene.links).toContain('data-archimate-head-end="source" data-archimate-head-relation="assignment"');
     expect(scene.links).toContain('data-archimate-head-end="target" data-archimate-head-relation="assignment"');
@@ -246,6 +306,29 @@ describe("Co-operation editor", () => {
     expect(acquire(p, { x: 363, y: 516 }, 1, false)).toBeUndefined();
     expect(acquire(p, { x: 544, y: 554 }, 1, true, true)).toEqual(dock(delivery, "west"));
     expect(p.document.ports).toEqual({});
+  });
+
+  it.each([ARCHIMATE_MIN_READABLE_SCALE, ARCHIMATE_MAX_DISPLAY_SCALE])(
+    "acquires both halves of the midpoint dock with mouse and touch at zoom %s",
+    (zoom) => {
+      const p = cooperation();
+      const end = dock(courier, "east");
+      const { x, y } = anchor(p, end);
+      for (const offset of [-2, 2]) {
+        for (const touch of [false, true]) {
+          expect(acquire(p, { x: x + offset / zoom, y }, zoom, true, touch)).toEqual(end);
+        }
+      }
+      expect(acquire(p, { x, y: y + 10 / zoom }, zoom, true, true)).toEqual(end);
+      const lower = { ...dock(courier, "east", 0.75), port: "lower" as const };
+      expect(acquire(p, anchor(p, lower), zoom, true, true)).toEqual(lower);
+    },
+  );
+
+  it("offers 61 unique ArchiMate concepts including Business Role", () => {
+    expect(palette).toHaveLength(61);
+    expect(new Set(palette.map(({ id }) => id)).size).toBe(61);
+    expect(palette.find(({ id }) => id === "business-role")?.name).toBe("Business Role");
   });
 
   it("rejects without writing, then accepts exactly one reviewed combined edit and reflows around the pin", async () => {
@@ -316,7 +399,8 @@ describe("Co-operation editor", () => {
     expect(first.review.candidateDigest).toBe(second.review.candidateDigest);
     expect(box(first.candidate, courier)).toEqual(box(p.project, courier));
     const moved = box(first.candidate, delivery);
-    expect(Math.abs(moved.y - 680) >= 146.25 + 72 || Math.abs(moved.x - 440) >= 260 + 72).toBe(true);
+    expect(Math.abs(moved.y - 680) >= ARCHIMATE_CARD.height + ARCHIMATE_GAP ||
+      Math.abs(moved.x - 440) >= ARCHIMATE_CARD.width + ARCHIMATE_GAP).toBe(true);
     await e.accept(first.review);
     expect(e.agent.propose(tidyRequest(e.agent.read(), "repeat"))).toMatchObject({
       status: "refused",

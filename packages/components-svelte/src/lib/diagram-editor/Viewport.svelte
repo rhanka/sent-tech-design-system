@@ -87,7 +87,8 @@
   function motion(e: PointerEvent) {
     if (!drag || drag.pointer !== e.pointerId) return;
     const dx = e.clientX - drag.start.x, dy = e.clientY - drag.start.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+    const slop = e.pointerType === "touch" ? 10 : 3;
+    if (!drag.moved && Math.hypot(dx, dy) < slop) return;
     drag.moved = true;
     drag.at = world(e);
     if (drag.from) {
@@ -115,7 +116,10 @@
       else miss();
     } else if (id && (!moved || point)) {
       select(id);
-      if (point) edit({ op:"move", target:id, point, member });
+      const current = box(project,id);
+      if (point && (point.x !== current.x || point.y !== current.y)) {
+        edit({ op:"move", target:id, point, member });
+      }
     }
   }
   function key(e: KeyboardEvent, id: OccurrenceRef) {
