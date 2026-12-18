@@ -1551,7 +1551,7 @@
                   </div>
                   {#if node.kind === "zone"}
                     {@const tab = getProfilePainter("archimate").archimateNodeTab(semanticDocument, node, measureForCard(node.collapsed))}
-                    <button class="st-diagramArchimate-toggle" type="button" style={tab === undefined ? undefined : `width:${tab.width}px;height:${tab.height}px`} aria-label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} aria-expanded={!node.collapsed} onclick={() => toggleFold(node)}></button>
+                    <button class="st-diagramArchimate-toggle" type="button" style={tab === undefined ? undefined : `left:${tab.x ?? 0}px;width:${tab.width}px;height:${tab.height}px`} aria-label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} aria-expanded={!node.collapsed} onclick={() => toggleFold(node)}></button>
                   {/if}
                 {:else if node.kind === "card"}
                   {@const cardProps = cardPropsOf(node)}

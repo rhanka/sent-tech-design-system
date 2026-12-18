@@ -226,12 +226,18 @@ export interface LayoutOptions {
    * absent pins keep the frozen behaviour.
    */
   readonly presentation?: DiagramPresentation & {
-    readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: "chevron" } & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>;
+    readonly entities: Readonly<Record<string, EntityPresentation & {
+      readonly stageShape?: "chevron";
+      readonly bandLayer?: "application" | "motivation" | "strategy" | "business";
+      readonly columnCount?: number;
+      readonly layerLegend?: boolean;
+      readonly concept?: string;
+    } & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>;
     /**
      * Word-addressed connector styles keyed by relation occurrence id or
      * semantic relation id (DE-2). Closed registry words only, never raw geometry.
      */
-    readonly relations?: Readonly<Record<string, RelationPresentation>>;
+    readonly relations?: Readonly<Record<string, RelationPresentation & { readonly label?: string }>>;
   };
   /** Injected shared line measurer for measured views (M3 §4.6.2/§5.6). */
   readonly measureLines?: LineMeasurer;

@@ -11,6 +11,9 @@
 import type { Entity, SemanticDocument } from "@sentropic/diagram-core";
 import type { LayoutMetrics } from "./types.js";
 
+export const ARCHIMATE_OUTLINE = Object.freeze({
+  round: 20, pill: 32, chamfer: 16, dogear: 22, bevel: 16, wave: 12, waveK: 34,
+});
 export const ARCHIMATE_CHEVRON_DEPTH = 24;
 export const ARCHIMATE_CARD = Object.freeze({ width: 260, height: 146.25 });
 /** A junction is a 20 unit dot, not a card. */
@@ -20,15 +23,15 @@ export const ARCHIMATE_ZONE_PADDING = Object.freeze({ top: 72, right: 24, bottom
 export const ARCHIMATE_HEADER_ROW = 44;
 /**
  * Painter metrics of a frame's label tab (see `ARCHIMATE_SPARX_GEOMETRY`): the kicker is painted
- * at 12 and the title at 21, the tab pads 26 around the widest of them, and it stands one line
+ * at 14 and the title at 22, the tab pads 26 around the widest of them, and it stands one line
  * (54) or two lines (66) tall inside the 72 zone padding. The painter, the router obstacle and
  * the spacing audit all read THESE numbers, so the box the drawing paints, the box a route goes
  * round and the box the audit checks against are one and the same.
  */
-export const ARCHIMATE_ZONE_TAB = Object.freeze({ kickerSize: 12, titleSize: 21, padding: 26, tab: 54, twoLines: 66 });
+export const ARCHIMATE_ZONE_TAB = Object.freeze({ kickerSize: 14, titleSize: 22, padding: 26, tab: 54, twoLines: 66 });
 /** Painted scale cap: the 0.8 px per world unit of the validated reference renders. */
 export const ARCHIMATE_MAX_DISPLAY_SCALE = 0.8;
-/** Readability floor: the 12 unit type label stays at 8 CSS px or more (12 x 2/3). */
+/** Readability floor: keep the 14 unit kicker above 9 CSS px. */
 export const ARCHIMATE_MIN_READABLE_SCALE = 2 / 3;
 
 /** Layout metrics applied to archimate@2 scenes; an explicit host metric still wins. */

@@ -1,19 +1,62 @@
 import type { Rect, Vec2 } from "../transform.js";
 import { polylineIntersectsRect } from "../geometry.js";
-import { ARCHIMATE_CHEVRON_DEPTH } from "./archimateGeometry.js";
+import { ARCHIMATE2_PROFILE_ID, notationForProfile, resolveNotationEntity, type Entity } from "@sentropic/diagram-core";
+import { ARCHIMATE_CHEVRON_DEPTH, ARCHIMATE_OUTLINE as g } from "./archimateGeometry.js";
 
-/** Intersect an orthogonal dock stub with the two sloping sides of the stage. */
-export function stageDock(box: Rect, point: Vec2): Vec2 {
-  const depth = ARCHIMATE_CHEVRON_DEPTH;
-  const t = Math.abs(2 * (point.y - box.y) / box.height - 1);
-  if (Math.abs(point.x - box.x) < 0.01) return { ...point, x: box.x + depth * (1 - t) };
-  if (Math.abs(point.x - box.x - box.width) < 0.01) return { ...point, x: point.x - depth * t };
+const notation = notationForProfile(ARCHIMATE2_PROFILE_ID);
+
+/** Intersect the final orthogonal approach with the painted edge, in local
+ * coordinates. The adjacent waypoint distinguishes the two faces at corners. */
+export function archimateDock(entity: Entity, box: Rect, point: Vec2, adjacent: Vec2, chevron: boolean): Vec2 {
+  const { width: w, height: h } = box;
+  const x = point.x - box.x, y = point.y - box.y;
+  const vertical = point.x === adjacent.x;
+  const far = vertical ? y > h / 2 : x > w / 2;
+  const across = vertical ? Math.min(x, w - x) : Math.min(y, h - y);
+  const inset = (d: number): Vec2 => vertical
+    ? { x: point.x, y: box.y + (far ? h - d : d) }
+    : { x: box.x + (far ? w - d : d), y: point.y };
+  if (chevron) {
+    const depth = ARCHIMATE_CHEVRON_DEPTH;
+    if (vertical) return inset(Math.max(0, x - w + depth) * h / (2 * depth));
+    const t = Math.abs(2 * y / h - 1);
+    const fromRight = adjacent.x > box.x + w || (adjacent.x >= box.x && far);
+    return { x: box.x + (fromRight ? w - depth * t : depth * (1 - t)), y: point.y };
+  }
+  const visual = resolveNotationEntity(notation, entity);
+  switch (visual?.shape) {
+    case "rect-wave": {
+      if (!vertical || !far || visual.icon === "gap") break;
+      // The painter's cubic runs right to left. Invert its monotone x(t)
+      // before evaluating y(t), including off-centre fan docks.
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 36; i++) {
+        const t = (lo + hi) / 2;
+        if (w * (1 - t * (0.75 + t * (0.75 - 0.5 * t))) > x) lo = t;
+        else hi = t;
+      }
+      return inset(g.wave - 3 * g.waveK * lo * (1 - lo) * (1 - 2 * lo));
+    }
+    case "rect-rounded":
+    case "circle-junction": {
+      const r = visual.shape === "circle-junction" ? w / 2
+        : Math.min(visual.icon === "service" || visual.icon === "event" ? g.pill : g.round, h / 2);
+      if (across < r) return inset(r - Math.sqrt(Math.max(0, across * (2 * r - across))));
+      break;
+    }
+    case "rect-chamfered": return inset(Math.max(0, g.chamfer - across));
+    case "rect-dogear":
+      if (vertical ? !far && x > w / 2 : far && y < h / 2) return inset(Math.max(0, g.dogear - across));
+      break;
+    case "box-3d":
+      if ((x < w / 2) === (y < h / 2)) return inset(Math.max(0, g.bevel - across));
+  }
   return point;
 }
 
 /** Approach the interior of a routed segment normal to its shaft. Keep the
  * last 24 units at either end free for heads and rounded bends. */
-export function attachToShaft(box: Rect, shaft: readonly Vec2[], obstacles: readonly Rect[]): Vec2[] | undefined {
+export function attachToShaft(box: Rect, shaft: readonly Vec2[], obstacles: readonly Rect[], joins: readonly Vec2[] = []): Vec2[] | undefined {
   let best: Vec2[] | undefined;
   let cost = Infinity;
   for (let i = 1; i < shaft.length; i++) {
@@ -28,7 +71,10 @@ export function attachToShaft(box: Rect, shaft: readonly Vec2[], obstacles: read
     const y = start.y < top.y ? top.y : bottom;
     const x = top.x + width / 2;
     const mid = (lo + hi) / 2;
-    for (const u of [mid, Math.max(lo, Math.min(x, hi)), lo, hi]) {
+    const used = joins.map(swap).filter(p => p.y === start.y);
+    const offsets = used.flatMap(p => [p.x - 24, p.x + 24]).filter(u => lo <= u && u <= hi);
+    for (const u of [mid, Math.max(lo, Math.min(x, hi)), lo, hi, ...offsets]) {
+      if (used.some(p => Math.abs(p.x - u) < 24)) continue;
       const dock = Math.abs(x - u) < width / 2 - 20 ? u : x;
       const turn = y + Math.sign(start.y - y) * Math.min(30, Math.abs(start.y - y) / 2);
       const path = [{ x: dock, y }, ...(dock === u ? [] : [{ x: dock, y: turn }, { x: u, y: turn }]), { x: u, y: start.y }].map(swap);

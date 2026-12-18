@@ -9,6 +9,7 @@
 import type { SemanticDocument } from "@sentropic/diagram-core";
 import type { CardLineMeasure } from "./diagramCardModel.js";
 import type { SceneEdgeModel, SceneNodeModel } from "./diagramSceneModel.js";
+import { escapeXml } from "./xmlEscape.js";
 import { isArchimateNode } from "../layout/archimateGeometry.js";
 import {
   archimateEdgeDiagnostics as sparxEdgeDiagnostics,
@@ -34,9 +35,12 @@ function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: Ca
     text: {
       title: text?.title ?? node.text,
       ...(text?.kicker === undefined ? {} : { kicker: text.kicker }),
+      ...(text?.detail === undefined ? {} : { detail: text.detail }),
       ...(text?.body === undefined ? {} : { body: text.body }),
       ...(text?.subtitle === undefined ? {} : { subtitle: text.subtitle }),
     },
+    ...(node.presentation?.bandLayer ? { bandLayer: node.presentation.bandLayer, columnCount: node.presentation.columnCount ?? 1 } : {}),
+    ...(node.presentation?.layerLegend ? { layerLegend: true } : {}),
     width: node.rect.width,
     height: node.rect.height,
     ...(node.presentation?.stageShape === "chevron" ? { stageShape: "chevron" as const } : {}),
@@ -59,7 +63,7 @@ const paintOf = (edge: SceneEdgeModel, options: ArchimateEdgeOptions): Archimate
     : { occurrence: edge.occurrence, points: edge.points, spec: edge.archimate, radius: options.radius, ink: options.ink };
 
 /** The painted tab of an archimate@2 zone: exactly the box the live reader makes clickable to fold it. */
-export function archimateNodeTab(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): { readonly width: number; readonly height: number } | undefined {
+export function archimateNodeTab(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): ReturnType<typeof archimateZoneTab> {
   return archimateZoneTab(nodeInput(document, node, measure));
 }
 
@@ -90,7 +94,10 @@ export function archimateEdgeFragments(edges: readonly SceneEdgeModel[], options
  * result does not depend on the order of `edges` or on which member carries that id.
  */
 export function archimateHeadLayer(edges: readonly SceneEdgeModel[], options: ArchimateEdgeOptions): string {
-  return renderArchimateHeadLayer(edges.flatMap((edge) => paintOf(edge, options) ?? []));
+  const heads = renderArchimateHeadLayer(edges.flatMap((edge) => paintOf(edge, options) ?? []));
+  return heads + edges.map(({ archimateLabel: label, occurrence }) => label
+    ? `<text data-archimate-label="${escapeXml(occurrence)}" x="${label.x}" y="${label.y + 5}" text-anchor="middle" font-family="var(--st-font-sans,system-ui)" font-size="16" fill="${options.ink}"${label.halo ? ' paint-order="stroke" stroke="var(--st-component-diagramArchimate-groupingFill, #f8fafc)" stroke-width="4" stroke-linejoin="round"' : ""}>${escapeXml(label.text)}</text>`
+    : "").join("");
 }
 
 /**

@@ -117,8 +117,12 @@ describe.each(IDS)("archimate@2 golden scene %s", (id) => {
       expect(Number(x) + 24 + 10).toBeLessThanOrEqual(260);
       expect(Number(x)).toBeGreaterThan(130);
     }
-    const kickers = [...svg.matchAll(/data-archimate-role="kicker"/g)];
-    expect(kickers).toHaveLength(leaves.length + Object.keys(scene.entities).length - leaves.length);
+    expect(parts).toHaveLength(Object.keys(scene.entities).length);
+    for (const part of parts) {
+      const kickers = [...part.matchAll(/data-archimate-role="kicker"[^>]* y="([\d.]+)" font-size="14"/g)];
+      expect([1, 2]).toContain(kickers.length);
+      for (const line of kickers) expect(Number(line[1])).toBeLessThan(44);
+    }
   });
 
   it("draws one head per fan and the head type of each relation", () => {

@@ -267,6 +267,10 @@ export interface FocusPresentationExtension {
   readonly anatomy?: "v1" | "v2";
   readonly align?: "left" | "center";
   readonly entities?: Readonly<Record<string, {
+    readonly bandLayer?: "application" | "motivation" | "strategy" | "business";
+    readonly columnCount?: number;
+    readonly layerLegend?: boolean;
+    readonly concept?: string;
     readonly stageShape?: "chevron";
     readonly form?: "card" | "container" | "legend" | "legend-key";
     readonly anatomy?: "v1" | "v2";
@@ -283,7 +287,7 @@ export interface FocusPresentationExtension {
       readonly footer?: string;
     };
   }>>;
-  readonly relations?: Readonly<Record<string, RelationPresentation>>;
+  readonly relations?: Readonly<Record<string, RelationPresentation & { readonly label?: string }>>;
   readonly legends?: Readonly<Record<string, LegendPresentation>>;
   readonly categoryTokens?: readonly CategoryTokenBinding[];
   readonly legend?: LinkLegendAnchor;
@@ -330,9 +334,13 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
     if (!isRecord(raw.entities)) refuse("Invalid diagram-presentation@2 entities");
     for (const [key, entry] of Object.entries(raw.entities)) {
       if ((!key.startsWith("occurrence:") && !key.startsWith("entity:")) ||
-          !closed(entry, ["stageShape", "form", "anatomy", "align", "icon", "categoryRef", "status", "text"])) {
+          !closed(entry, ["bandLayer", "columnCount", "concept", "layerLegend", "stageShape", "form", "anatomy", "align", "icon", "categoryRef", "status", "text"])) {
         refuse(`Invalid diagram-presentation@2 entity entry: ${key}`);
       }
+      if (entry.bandLayer !== undefined && (typeof entry.bandLayer !== "string" || !["motivation", "strategy", "business", "application"].includes(entry.bandLayer))) refuse("Invalid layer band");
+      if (entry.layerLegend !== undefined && typeof entry.layerLegend !== "boolean") refuse("Invalid layer legend");
+      if (entry.columnCount !== undefined && (typeof entry.columnCount !== "number" || !Number.isInteger(entry.columnCount) || entry.columnCount < 2 || entry.columnCount > 64 || !entry.bandLayer)) refuse("Invalid band columns");
+      if (entry.concept !== undefined && (typeof entry.concept !== "string" || !/^[a-zA-Z0-9._-]+$/.test(entry.concept))) refuse("Invalid shared concept");
       if (entry.stageShape !== undefined && entry.stageShape !== "chevron") refuse("Invalid stage shape");
       if (entry.form !== undefined && !["card", "container", "legend", "legend-key"].includes(String(entry.form))) {
         refuse(`Invalid diagram-presentation@2 form on ${key}`);
@@ -364,9 +372,10 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
     if (!isRecord(raw.relations)) refuse("Invalid diagram-presentation@2 relations");
     for (const [key, entry] of Object.entries(raw.relations)) {
       if ((!key.startsWith("relation:") && !key.startsWith("occurrence:")) ||
-          !closed(entry, ["strokeStyle", "arrowhead", "emphasis"])) {
+          !closed(entry, ["strokeStyle", "arrowhead", "emphasis", "label"])) {
         refuse(`Invalid diagram-presentation@2 relation entry: ${key}`);
       }
+      if (entry.label !== undefined && (typeof entry.label !== "string" || entry.label.length > 120)) refuse("Invalid relationship label");
       if (entry.strokeStyle !== undefined && (typeof entry.strokeStyle !== "string" || !STROKE_STYLES.has(entry.strokeStyle))) {
         refuse(`Invalid diagram-presentation@2 strokeStyle on ${key}`);
       }
@@ -575,9 +584,11 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
       if (ext.namespace === PRESENTATION_EXTENSION_NAMESPACE) {
         const presentation = checkPresentationExtensionPayload(parsed, refuse);
         for (const [key, entry] of Object.entries(presentation.entities ?? {})) {
-          if (entry.stageShape === undefined) continue;
           const stage = isRecord(entities) && entities[key.replace(/^occurrence:e\./, "entity:")];
-          if (!isRecord(stage) || stage.profile !== "archimate@2" || stage.type !== "value-stream") return fail("Chevrons require a value stream stage");
+          const archimate = isRecord(stage) && stage.profile === "archimate@2";
+          if ((entry.bandLayer || entry.layerLegend) && (!archimate || stage.type !== "grouping")) return fail("Bands and keys require an ArchiMate grouping");
+          if (entry.concept && !archimate) return fail("Shared concepts require ArchiMate");
+          if (entry.stageShape && (!archimate || stage.type !== "value-stream")) return fail("Chevrons require a value stream stage");
         }
       } else if (ext.namespace === LAYOUT_HINTS_EXTENSION_NAMESPACE) {
         if (!isRecord(parsed) || parsed.vocabulary !== "ds-layout-hints@2") {

@@ -21,9 +21,10 @@ import {
   validateDocument,
   viewRef,
 } from "@sentropic/diagram-core";
+import { fitText } from "../layout/archimateText.js";
 import { rectsIntersect } from "../geometry.js";
 import {
-  ARCHIMATE_CARD,
+  ARCHIMATE_CARD, ARCHIMATE_OUTLINE,
   ARCHIMATE_HEADER_ROW,
   ARCHIMATE_ZONE_PADDING,
   ARCHIMATE_CHEVRON_DEPTH,
@@ -68,8 +69,9 @@ export function createProfilePainterBridge() {
       validateDocument,
       viewRef,
     },
+    archimateText: { fitText },
     archimateGeometry: {
-      ARCHIMATE_CARD,
+      ARCHIMATE_CARD, ARCHIMATE_OUTLINE,
       ARCHIMATE_HEADER_ROW,
       ARCHIMATE_ZONE_PADDING,
       ARCHIMATE_CHEVRON_DEPTH,

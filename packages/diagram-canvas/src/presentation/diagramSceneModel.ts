@@ -648,10 +648,39 @@ export interface SceneEdgeModel {
   readonly arrowhead?: ArrowheadKind;
   /** archimate@2 relation: its notation line style and heads, painted by the Sparx-faithful painter. */
   readonly archimate?: ArchimateRelationSpec;
+  readonly archimateLabel?: { readonly halo?: boolean; readonly text: string; readonly x: number; readonly y: number };
   /** Closed link-emphasis word from the view/presentation (`default | emphasis`). */
   readonly emphasis?: LinkEmphasis;
   /** Single-source trimmed arrowhead geometry computed at `clearanceZoom` (DE3-L2b). */
   readonly head?: SceneEdgeHead;
+}
+
+/** Place an ArchiMate caption beside a shaft. A branch can be a label
+ * carrier too. Never cut a hole in the shaft that another value attaches to. */
+function relationshipCaption(text: string, route: readonly Vec2[], nodes: readonly SceneNodeModel[]) {
+  const width = 9 * text.length + 8;
+  // Prefer space outside frames. Nested connections may only have
+  // interior space, so keep that as a fallback.
+  const segments = route.slice(1).map((b, i) => {
+    const a = route[i]!;
+    return { a, b, vertical: a.x === b.x, length: Math.abs(a.x - b.x) + Math.abs(a.y - b.y) };
+  }).sort((a, b) => b.length - a.length);
+  const options = segments.flatMap(({ a, b, vertical }) =>
+    [0.5, 0.25, 0.75].flatMap(t => [1, -1].map(side => ({
+      text, x: a.x + t * (b.x - a.x) + (vertical ? side * (width / 2 + 7) : 0),
+      y: a.y + t * (b.y - a.y) + (vertical ? 0 : side * 18),
+    }))));
+  let inside;
+  for (const option of options) {
+    const { x, y } = option;
+    const box = { x: x - width / 2, y: y - 10, width, height: 20 };
+    const covered = nodes.filter(n => rectsIntersect(n.rect, box));
+    if (!covered.length) return option;
+    if (covered.every(({ kind, rect: r }) => kind === "zone" && box.x > r.x && box.y > r.y + 72 &&
+      box.x + width < r.x + r.width && box.y + 20 < r.y + r.height)) inside ??= option;
+  }
+  // In a short gap the caption can straddle the border of a parent.
+  return inside ?? (options[0] && { ...options[0], halo: true });
 }
 
 export interface SceneLabelModel {
@@ -1139,7 +1168,10 @@ export function resolveSceneAtZoom(
     const isR7Edge = r7Connectors && markers === undefined && flow === undefined;
     const combCarrier = combCarriers.get(id);
     const archimateSpec = semantic?.profile === "archimate@2" ? getProfilePainter("archimate").archimateRelationOf(semantic) : undefined;
+    const caption = archimateSpec && relStyle?.label;
+    const archimateLabel = caption ? relationshipCaption(caption, points, nodes) : undefined;
     edges.push({
+      ...(archimateLabel ? { archimateLabel } : {}),
       ...(markers === undefined ? {} : { markers }),
       ...(isR7Edge ? { r7: true as const } : {}),
       occurrence: occurrence.id,
