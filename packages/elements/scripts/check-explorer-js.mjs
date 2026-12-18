@@ -134,7 +134,7 @@ async function verify(dir) {
   const fixture = join(dir,"fixtures/ontology-explorer");
   const dist = join(dir,"dist/explorer-static");
   const modules = ["controller.js","html.js","index.js","read.js","style.js"];
-  const shellModules = ["shell.js","shellRecords.js","shellStyle.js"];
+  const shellModules = ["shell.js","shellRecords.js","shellStyle.js","evidence.js","evidenceShape.js"];
   const inventory = readdirSync(dist).filter(f => !/\.map$|\.d\.ts$/.test(f)).sort();
   assert.deepEqual(inventory,[...modules,...shellModules].sort());
   // TypeScript can infer a direct Core import in declarations even when the

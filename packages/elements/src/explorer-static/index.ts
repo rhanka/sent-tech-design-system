@@ -11,6 +11,8 @@ import { shell, type ShellOptions } from "./shell.js";
 export { renderExplorerPage, type ShellOptions } from "./shell.js";
 import { stylesheet } from "./style.js";
 export { renderHoverCard } from "./html.js";
+export { validateExplorerEvidence } from "./evidence.js";
+export type { CitationOwner, ExplorerEvidence } from "./evidenceShape.js";
 
 export interface ExplorerOptions extends LineageSelection {
   scope?: string;
