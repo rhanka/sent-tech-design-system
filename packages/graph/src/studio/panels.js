@@ -84,18 +84,42 @@ export function queue(m, ui) {
           r.rowId === active?.rowId))), true)));
 }
 
+function gradeLabel(t, grade) {
+  switch (grade) {
+    case "verified": return "✓ " + t("Verified", "Vérifié");
+    case "supported": return "≈ " + t("Supported", "Étayé");
+    case "tentative": return "? " + t("Tentative", "Provisoire");
+    case "unknown": return "— " + t("Unknown", "Inconnu");
+    default: return t("Grade · Not supplied", "Niveau · Non fourni");
+  }
+}
+
+function evidence(t, r, locale) {
+  const unscored = t("Unscored", "Sans score");
+  const p = r.probability;
+  const probability = Number.isFinite(p) && p >= 0 && p <= 1
+    ? p.toLocaleString(locale ?? "en", { style: "percent", maximumFractionDigits: 10 })
+    : t("Not available", "Non disponible");
+  return block("card", text(gradeLabel(t, r.grade)),
+    r.tier && text(r.tier, "muted"),
+    text(t("Linkage score · ", "Score de rapprochement · ") + (Number.isFinite(r.score) ? r.score : unscored)),
+    text(t("Probability · ", "Probabilité · ") + probability),
+    (r.reasons ?? []).map(reason => text(reason)),
+    (r.observations ?? []).map(o => text(o.id + " · " + (Number.isFinite(o.score) ? o.score : unscored), "muted")));
+}
+
 export function compare(m) {
   const r = m.comparison?.active;
   if (!r) return null;
   const t = translate(m);
   return block("stack", text(t("Comparison", "Comparaison"), "heading"),
     m.dataset.queue.stale && text(t("Stale candidates", "Candidats périmés"), "status"),
-    text([r.tier, Number.isFinite(r.score) && r.score.toFixed(3)].filter(Boolean).join(" · "), "muted"),
+    evidence(t, r, m.locale),
     [r.leftId, r.rightId].map(id => {
       const n = m.index.get(id);
       return n ? block("card", action(nodeLabel(n), () => m.dispatch({ type: "open", value: id })),
         text(nodeType(n), "muted"), text(n.description, "markdown"))
         : text(t("Missing entity ", "Entité manquante ") + id);
-    }), r.shared_terms?.length && text(r.shared_terms.join(", ")), text(t("Reasons", "Motifs"), "heading"), (r.reasons ?? []).map(s => text(s)),
+    }), r.shared_terms?.length && text(r.shared_terms.join(", ")),
     text(t("Evidence", "Sources"), "heading"), (r.evidence_refs ?? []).map(s => text(s, "muted")));
 }
