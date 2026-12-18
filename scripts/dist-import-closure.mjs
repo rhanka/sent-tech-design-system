@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getOrderedWorkspaces } from './run-workspaces.mjs';
+import { isPreactStudioPeer } from './preact-studio-peer.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const metadata = new Map();
@@ -58,6 +59,7 @@ export async function checkPackage(workspace, { workspaces = [], tarball, log = 
       seen.add(identity);
       for (const [name, range] of Object.entries({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies })) {
         if (/^(?:file:|link:|workspace:|\.\.?\/)/.test(range)) throw new Error(`Non-registry dependency ${identity}: ${name}@${range}`);
+        if (isPreactStudioPeer(manifest, name)) continue;
         const sibling = byName.get(name);
         if (sibling) {
           const published = registryManifest(name, range, temp);
@@ -83,7 +85,7 @@ export async function checkPackage(workspace, { workspaces = [], tarball, log = 
     // Use the same declared peers for each local/registry sibling in the graph.
     function peers(manifest) {
       for (const [name, range] of Object.entries(manifest.peerDependencies ?? {})) {
-        dependencies[name] ??= range;
+        if (!isPreactStudioPeer(manifest, name)) dependencies[name] ??= range;
       }
     }
     peers(workspace.manifest);
@@ -94,11 +96,29 @@ export async function checkPackage(workspace, { workspaces = [], tarball, log = 
     for (const name of packed.keys()) if (name !== workspace.manifest.name) peers(byName.get(name).manifest);
     dependencies[workspace.manifest.name] = `file:${candidate}`;
     const vue = workspace.manifest.peerDependencies?.vue;
+    const graph = '@sentropic/graph';
+    const studio = isPreactStudioPeer(workspace.manifest, graph);
     const lanes = vue ? ['node', 'vapor'] : ['node'];
+    if (studio) lanes.push('studio');
     for (const lane of lanes) {
       const project = join(temp, lane);
       mkdirSync(project);
       const deps = { ...dependencies };
+      // Exercise the main entry in isolation first. Only the Studio consumer
+      // supplies graph, preferring a compatible registry release when available.
+      if (lane === 'studio') {
+        const range = workspace.manifest.peerDependencies[graph];
+        if (registryManifest(graph, range, temp)) {
+          deps[graph] = range;
+        } else {
+          const sibling = byName.get(graph);
+          if (!sibling) throw new Error(`Missing Studio peer ${graph}@${range}`);
+          deps[graph] = `file:${packWorkspace(sibling, temp)}`;
+          const identity = `${graph}@${sibling.manifest.version}`;
+          siblings.push(identity);
+          log(`UNPUBLISHED SIBLING ${identity} (local npm pack for Studio only)`);
+        }
+      }
       if (vue) {
         // Stable classic exports and the compiler-matched Vapor runtime are
         // independent lanes; both runtimes are downloaded from the registry.
@@ -115,7 +135,7 @@ export async function checkPackage(workspace, { workspaces = [], tarball, log = 
         run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', `@angular/compiler@${core.version}`], project);
       }
       for (const file of ['dist-import-loader.mjs', 'dist-import-runner.mjs']) copyFileSync(join(root, 'scripts', file), join(project, file));
-      writeFileSync(join(project, 'target.json'), JSON.stringify({ name: workspace.manifest.name, lane, angular }));
+      writeFileSync(join(project, 'target.json'), JSON.stringify({ name: workspace.manifest.name, lane, angular, withoutStudio: studio && lane === 'node' }));
       const output = run(process.execPath, ['--no-warnings', '--experimental-loader', './dist-import-loader.mjs', './dist-import-runner.mjs'], project);
       log(output.trim());
     }

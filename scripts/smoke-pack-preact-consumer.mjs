@@ -4,7 +4,7 @@
 // smoke script, not a root-level install command), then run with that project
 // as cwd. Unlike the deep-verification install - which passes
 // --legacy-peer-deps - this project installs the Preact tarball, its declared
-// peers and its local closure tarballs (themes, tokens, graph) with strict peer
+// peers and its local closure tarballs (themes, tokens) with strict peer
 // resolution.
 //
 // It used to install the tarball ALONE and let npm resolve the themes pin from
@@ -39,6 +39,9 @@ function readJson(...segments) {
 
 // 1. The declared closure, at its pinned versions, one copy each.
 const installed = readJson("node_modules", packageName, "package.json");
+assert.equal(installed.peerDependenciesMeta?.["@sentropic/graph"]?.optional, true);
+assert.equal(installed.peerDependencies?.["@sentropic/graph"], ">=0.5.0");
+assert.equal(existsSync("node_modules/@sentropic/graph"), false, "main consumer pulled in Studio's peer");
 const themesPin = installed.dependencies?.["@sentropic/design-system-themes"];
 assert.equal(typeof themesPin, "string", `${packageName} declares no themes dependency`);
 const themes = readJson("node_modules", "@sentropic", "design-system-themes", "package.json");
@@ -68,7 +71,7 @@ for (const name of ["preact", "@preact/signals"]) {
 }
 console.log(
   `OK ${packageName}@${installed.version}: strict install, local closure at the declared pin ` +
-    `(themes ${themes.version}, peers preact + @preact/signals)`,
+    `(themes ${themes.version}, peers preact + @preact/signals, no graph)`,
 );
 
 // 2. The stylesheet subpath is part of the published contract.
