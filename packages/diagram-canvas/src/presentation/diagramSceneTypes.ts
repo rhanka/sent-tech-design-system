@@ -60,6 +60,7 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     registry: LayoutOptions["registry"];
     bindings?: LayoutOptions["bindings"];
     presentation: ScenePresentation;
+    linkBridges?: import("./linkBridges.js").LinkBridges;
     /** Declaration order (`rootOrder`, `ordering[parent]`) and the other layout hints. */
     hints?: LayoutHints;
     /** Runtime token numbers for the engine (gaps, caps). */

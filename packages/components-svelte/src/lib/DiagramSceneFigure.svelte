@@ -47,6 +47,8 @@
     type DiagramGlyphPaths,
   } from "./diagramCardModel.js";
   import {
+    sceneBridges,
+    type LinkBridges,
     collapsedOccurrencesOf,
     connectorDashArray, connectorDashPaint,
     connectorMarkerIds,
@@ -184,6 +186,7 @@
     registry: LayoutOptions["registry"];
     bindings?: LayoutOptions["bindings"];
     presentation: ScenePresentation;
+    linkBridges?: LinkBridges;
     /** Declaration order (`rootOrder`, `ordering[parent]`) and the other layout hints. */
     hints?: LayoutHints;
     /** Runtime token numbers for the engine (gaps, caps). */
@@ -248,6 +251,7 @@
     registry,
     bindings,
     presentation,
+    linkBridges = "off",
     hints,
     metrics,
     rowPack,
@@ -1395,6 +1399,7 @@
     `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramStateCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${getProfilePainter("state").renderStateBoxSvg(box)}</svg>`;
 
   const edgeCornerRadius = $derived(effectiveMetrics.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
+  const bridges = $derived(scene && (architecture || archimateScene) ? sceneBridges(scene, linkBridges, edgeCornerRadius) : undefined);
   const pathOf = (points: readonly { readonly x: number; readonly y: number }[], endTrim = 0): string =>
     connectorPath(points, edgeCornerRadius, endTrim);
   const pointsOf = (points: readonly { readonly x: number; readonly y: number }[]): string =>
@@ -1630,7 +1635,7 @@
               </div>
             {/snippet}
             {@const hasArchimateEdges = scene.edges.some((edge) => edge.archimate !== undefined)}
-            {@const archimateShafts = hasArchimateEdges ? getProfilePainter("archimate").archimateEdgeFragments(scene.edges, { radius: edgeCornerRadius, ink: "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" }) : new Map()}
+            {@const archimateShafts = hasArchimateEdges ? getProfilePainter("archimate").archimateEdgeFragments(scene.edges, { bridges: bridges?.options, radius: edgeCornerRadius, ink: "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" }) : new Map()}
             {@const connectorMask = sceneConnectorMask(scene)}
             {@const extraMarkers = extraConnectorMarkers(scene.edges, markerIds)}
             <!-- Paint order (diagram-canvas `scenePaintPlane`): expanded zone
@@ -1653,7 +1658,7 @@
                 {#if edge.archimate !== undefined}
                   <g data-archimate-live-edge={edge.occurrence}>{@html archimateShafts.get(edge.occurrence) ?? ""}</g>
                 {:else if edge.r7}
-                  <path marker-end={edge.head === undefined ? connectorMarkerRef(edge, markerIds) : undefined} stroke-dasharray={connectorDashArray(edge.strokeStyle)} style={connectorDashPaint(edge.strokeStyle)} class="st-diagramSceneFigure-edge" data-scene-edge={edge.occurrence} data-comb-carrier={edge.combCarrier} data-connector-mode="r7" data-edge-stroke={edge.strokeStyle} data-edge-arrowhead={edge.arrowhead} data-edge-emphasis={edge.emphasis} data-edge-tip={edge.head === undefined ? undefined : `${edge.head.tip.x},${edge.head.tip.y}`} data-edge-pullback={edge.head === undefined ? undefined : edge.head.pullbackWorld} data-flow-step={edge.flow?.relation} data-flow-bundle={edge.bundle?.id} data-flow-state={stateOf(edge.occurrence)} d={pathOf(edge.points, edge.head?.pullbackWorld ?? 0)} />
+                  <path marker-end={edge.head === undefined ? connectorMarkerRef(edge, markerIds) : undefined} stroke-dasharray={connectorDashArray(edge.strokeStyle)} style={connectorDashPaint(edge.strokeStyle)} class="st-diagramSceneFigure-edge" data-scene-edge={edge.occurrence} data-comb-carrier={edge.combCarrier} data-connector-mode="r7" data-edge-stroke={edge.strokeStyle} data-edge-arrowhead={edge.arrowhead} data-edge-emphasis={edge.emphasis} data-edge-tip={edge.head === undefined ? undefined : `${edge.head.tip.x},${edge.head.tip.y}`} data-edge-pullback={edge.head === undefined ? undefined : edge.head.pullbackWorld} data-flow-step={edge.flow?.relation} data-flow-bundle={edge.bundle?.id} data-flow-state={stateOf(edge.occurrence)} d={bridges?.paths.get(edge.occurrence) ?? pathOf(edge.points, edge.head?.pullbackWorld ?? 0)} />
                   {#if edge.head !== undefined}
                     <path class="st-diagramSceneFigure-edgeHead" data-connector-part="head" data-head-for={edge.occurrence} data-edge-emphasis={edge.emphasis} d={edge.head.path} fill={edge.emphasis === "emphasis" ? "var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive, #001f33))" : scene.processConnectors ? "var(--st-component-diagramScene-edgeStroke, #64748b)" : "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))"} />
                   {/if}

@@ -1,3 +1,4 @@
+import { entityVerdict } from "../visibility.js";
 import { withArchimateMetrics } from "../layout/archimateGeometry.js";
 import type { ArchimateRelationSpec } from "./archimate-sparx.js";
 import { getProfilePainter } from "./profilePainters.js";
@@ -148,6 +149,7 @@ import {
   type EdgeArrivalSegment,
   type SceneEdgeHead,
 } from "../layout/connectorHead.js";
+export { sceneBridges, type LinkBridges } from "./linkBridges.js";
 export { connectorPath, parseConnectorPath, simplifyElbowPoints, DEFAULT_EDGE_CORNER_RADIUS } from "./connectorPath.js";
 export {
   CONNECTOR_HEAD_SPECS,
@@ -283,7 +285,7 @@ export const ROLE_ICONS: Readonly<Record<string, string>> = { card: "base", zone
 
 export function resolveScenePresentation(document: SceneDocument, presentation: ScenePresentation,
   bindings: SceneIconBindings = {}, strict = true, view?: SceneView, resolveGlyph: (name: string) => import("./diagramCardModel.js").DiagramGlyphPaths | undefined = getDiagramGlyph,
-  options: { readonly depthParityStart?: 0 | 1 } = {}) {
+  options: { readonly depthParityStart?: 0 | 1; readonly collapsed?: readonly SceneOccurrenceRef[] } = {}) {
   const missing: string[] = [];
   /**
    * View-level anatomy default (DE-1): a view pins `diagram-anatomy/v1 | v2`
@@ -373,26 +375,50 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
    * attributes). Missing presentation slots inherit the semantic name,
    * kicker and description. Authored presentation text takes precedence.
    */
+  // Fill only the folded occurrence. Index direct members from the same
+  // containment source as depth, before hidden descendants leave the scene.
+  const folds = new Set<string>(options.collapsed);
+  const children = new Map<string, string[]>();
+  if (folds.size) {
+    for (const [id, child] of Object.entries(presentation.entities)) {
+      const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
+      const parent = hasViewGroups ? parentOccurrenceOf(view, id as SceneOccurrenceRef) : semanticParentOf.get(entityId);
+      if (!parent) continue;
+      const entity = document.entities[entityId];
+      if (!entity || (view && !entityVerdict(view, entity).visible)) continue;
+      const name = entity.attributes?.name;
+      const title = child.text.title?.trim() || (name?.kind === "text" ? name.value : "");
+      const members = children.get(parent) ?? [];
+      members.push(title);
+      children.set(parent, members);
+    }
+  }
   const withDomainText = (id: string, entry: SceneEntityPresentation): SceneEntityPresentation => {
     if (entry.form !== "container") return entry;
     const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
     const entity = document.entities[entityId];
-    if (entity?.profile !== "generic@2") return entry;
+    if (entity?.profile !== "generic@2" && entity?.profile !== "generic@1") return entry;
     const textOf = (name: string): string | undefined => {
       const value = entity.attributes?.[name];
       return value?.kind === "text" && typeof value.value === "string" && value.value.trim() !== "" ? value.value : undefined;
     };
-    const title = entry.text.title === undefined ? textOf("name") : undefined;
-    const kicker = entry.text.kicker === undefined ? textOf("kicker") : undefined;
-    const body = entry.text.body === undefined && entry.text.detail === undefined && entry.text.subtitle === undefined
-      ? textOf("description") : undefined;
-    if (title === undefined && kicker === undefined && body === undefined) return entry;
-    return { ...entry, text: {
-      ...entry.text,
-      ...(title === undefined ? {} : { title }),
-      ...(kicker === undefined ? {} : { kicker }),
-      ...(body === undefined ? {} : { body }),
-    } };
+    const text = { ...entry.text };
+    if (!text.title?.trim()) text.title = textOf("name") ?? "";
+    const kicker = textOf("kicker");
+    if (!text.kicker?.trim() && kicker) text.kicker = kicker;
+    const missingBody = () => ![text.subtitle, text.body, text.detail].some(value => value?.trim());
+    const description = textOf("description");
+    if (missingBody() && description) text.body = description;
+    if (folds.has(id)) {
+      const members = children.get(hasViewGroups ? id : entityId) ?? [];
+      if (!text.kicker?.trim()) text.kicker = entity.type;
+      if (missingBody()) {
+        const preview = members.filter(Boolean).slice(0, 2);
+        text.body = preview.join(" · ") || textOf("name") || entity.type;
+      }
+      if (!text.footer?.trim()) text.footer = members.length + (members.length === 1 ? " element" : " elements");
+    }
+    return { ...entry, text };
   };
   const stamped = Object.fromEntries(Object.entries(entities).map(([id, raw]) => {
     const entry = withDomainText(id, raw);
@@ -415,6 +441,8 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
 }
 
 export interface SceneLayoutInput {
+  /** Paint-only line jumps for architecture and ArchiMate. Defaults to off. */
+  readonly linkBridges?: import("./linkBridges.js").LinkBridges;
   /** Preserve the original DC-2a layout of full, unstyled diagrams.
    * Compact cards and explicit link styles still select R7. */
   readonly legacyConnectors?: boolean;
@@ -469,7 +497,7 @@ export interface SceneLayoutInput {
  */
 export function layoutScene(input: SceneLayoutInput): LayoutResult {
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, input.view, input.resolveGlyph,
-    input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
+    { collapsed: input.legacyConnectors ? [] : input.collapsed, ...(input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart }) });
   const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation, input.legacyConnectors);
   const hasAuthoredLegend =
     (architecture || isR7ConnectorPresentation(resolved.presentation, input.view, input.document)) &&
@@ -737,7 +765,7 @@ function edgeLabelOf(document: SceneDocument, relation: string): string | undefi
     : undefined;
 }
 
-type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "legendLabels" | "palette">;
+type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "legendLabels" | "palette">;
 
 /**
  * The drawable scene of one laid-out result: nodes at emitted geometry,
@@ -783,13 +811,14 @@ export function resolveSceneAtZoom(
   const archimateMetrics = withArchimateMetrics(rawInput.document, rawInput.metrics);
   const input: SceneResolveInput = archimateMetrics === undefined ? rawInput : { ...rawInput, metrics: archimateMetrics };
   const view = result.view;
+  const foldedOccurrences = collapsedOccurrencesOf(view);
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, view, input.resolveGlyph,
-    input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
+    { collapsed: input.legacyConnectors ? [] : foldedOccurrences, ...(input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart }) });
   const frame = buildScene({ document: input.document, views: { [view.viewId]: view } }, view.viewId);
   const bundledMembers = new Set(Object.values(result.edgeBundles ?? {}).flatMap(bundle => bundle.members.slice(1)));
   const items = frame.items.filter(item => item.kind !== "edge" || !bundledMembers.has(item.occurrence));
   const visibleEdges = new Set(items.filter(item => item.kind === "edge").map(item => item.occurrence as string));
-  const collapsed = new Set<string>(collapsedOccurrencesOf(view));
+  const collapsed = new Set<string>(foldedOccurrences);
   const rawNodes = sceneNodes(frame);
   const erdDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
   const r7Connectors = !erdDoc && (result.routeSpacing !== undefined || isR7ConnectorPresentation(input.presentation, input.view ?? view, input.document));
