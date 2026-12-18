@@ -13,6 +13,13 @@ import { checkJS, checkHTML, sha } from "./explorer-policy.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = file => readFileSync(file,"utf8");
+// Exact Node distribution. Only the controller string may execute in a preview.
+// The shell and citation modules render script-free pages in both modes.
+const modules = [
+  "citations.js","controller.js","evidence.js","evidenceShape.js",
+  "html.js","index.js","read.js",
+  "shell.js","shellRecords.js","shellStyle.js","style.js",
+];
 const source = read(join(root,"src/explorer-static/controller.ts")).split("`");
 assert.equal(source.length,3);
 checkJS(source[1],"controller.ts","script",false);
@@ -134,10 +141,8 @@ if (process.argv[2] === "--overlap") {
 async function verify(dir) {
   const fixture = join(dir,"fixtures/ontology-explorer");
   const dist = join(dir,"dist/explorer-static");
-  const modules = ["controller.js","html.js","index.js","read.js","style.js"];
-  const shellModules = ["shell.js","shellRecords.js","shellStyle.js","evidence.js","evidenceShape.js","citations.js"];
   const inventory = readdirSync(dist).filter(f => !/\.map$|\.d\.ts$/.test(f)).sort();
-  assert.deepEqual(inventory,[...modules,...shellModules].sort());
+  assert.deepEqual(inventory,modules);
   // TypeScript can infer a direct Core import in declarations even when the
   // runtime uses the Canvas bridge. Check both parts of the published entry.
   for (const file of readdirSync(dist).filter(name => /\.(?:js|d\.ts)$/.test(name))) {
@@ -150,26 +155,33 @@ async function verify(dir) {
   const review = await import(pathToFileURL(join(dir,adapter.import)));
   assert.deepEqual(Object.keys(review).sort(),["captureCitationAnchor","resolveCitationAnchor"]);
   const { prepareExplorer, prepareExplorerShell, renderExplorerPage } = await import(pathToFileURL(join(dist,"index.js")));
+  const previewScripts = '<script type="application/json">{"version":"1.0"}</script><script>'+source[1]+'</script>';
   for (const control of [false,true]) {
+    const mode = control ? "control" : "static";
     const shell = prepareExplorerShell(document,{control,gaps});
     assert.equal(shell.render().html,prepareExplorerShell(reverse(document),{control,gaps:reverse(gaps)}).render().html);
     if (!control && dir===root) compiledExplorerTheme(shell.render(),shell);
     const fr = prepareExplorerShell(document,{control,gaps,locale:"fr",slot:"second"});
-    for (const page of [shell.render(),renderExplorerPage([shell.part,fr.part])]) {
-      checkHTML(page.html,page.mode,"shell-"+page.mode);
-      assert.equal(page.js+page.data,"");
-      limit(Buffer.byteLength(page.css),"css");
-      if (control) assert(!page.html.includes("href="));
+    const citations = prepareExplorerShell(cited,{control,evidence});
+    const citedHTML = citations.render().html;
+    assert.equal(citedHTML,prepareExplorerShell(reverse(cited),{control,evidence:reverse(evidence)}).render().html);
+    assert.match(citedHTML,/Calibration began at sunrise/);
+    assert.doesNotMatch(citedHTML,/private\/|https?:\/\/(hidden|html)\.invalid|verbatim/);
+    for (const [name,plan] of [["shell",shell],["citations",citations]]) {
+      const single = plan.render();
+      limit(Buffer.byteLength(single.html),"html");
+      for (const page of [single,renderExplorerPage([plan.part,fr.part])]) {
+        assert.equal(page.mode,mode);
+        assert.equal(page.js,"");
+        assert.equal(page.data,"");
+        checkHTML(page.html,mode,name+"-"+mode);
+        // Even the reviewed preview controller is forbidden in shell pages.
+        const injected = page.html.replace("</main>",() => previewScripts+"</main>");
+        assert.throws(() => checkHTML(injected,mode,name+"-"+mode),/script count/);
+        limit(Buffer.byteLength(page.css),"css");
+        if (control) assert(!page.html.includes("href="));
+      }
     }
-    limit(Buffer.byteLength(shell.render().html),"html");
-    const page = prepareExplorerShell(cited,{control,evidence}).render();
-    assert.equal(page.html,prepareExplorerShell(reverse(cited),{control,evidence:reverse(evidence)}).render().html);
-    checkHTML(page.html,page.mode,"citations-"+page.mode);
-    assert.equal(page.js+page.data,"");
-    assert.match(page.html,/Calibration began at sunrise/);
-    assert.doesNotMatch(page.html,/private\/|https?:\/\/(hidden|html)\.invalid|verbatim/);
-    limit(Buffer.byteLength(page.css),"css");
-    limit(Buffer.byteLength(page.html),"html");
   }
   checkOrder(prepareExplorer);
   const clean = () => execFileSync(process.execPath, [fileURLToPath(import.meta.url),
@@ -301,7 +313,9 @@ const inventory = process.env.npm_lifecycle_event === "prepack" &&
 if (inventory) {
   const fixture = join(root,"fixtures/ontology-explorer");
   const html = read(join(fixture,"preview.html"));
-  const { preview } = JSON.parse(read(join(fixture,"manifest.json"))).variants;
+  const manifest = JSON.parse(read(join(fixture,"manifest.json")));
+  assert.deepEqual(manifest.modules,modules);
+  const { preview } = manifest.variants;
   checkHTML(html,"preview","preview.html");
   assert.deepEqual(bytes(html),preview.html);
   assert.deepEqual(bytes(source[1]),preview.js);

@@ -2,10 +2,16 @@
   "version": "m1",
   "policy": "preview script authorization inherited from host",
   "modules": [
+    "citations.js",
     "controller.js",
+    "evidence.js",
+    "evidenceShape.js",
     "html.js",
     "index.js",
     "read.js",
+    "shell.js",
+    "shellRecords.js",
+    "shellStyle.js",
     "style.js"
   ],
   "compression": "fflate 0.8.3, mtime 0",
