@@ -68,4 +68,18 @@ export async function checkReview(page, name) {
   await page.getByRole("status").filter({ hasText: "Scope changed" }).waitFor();
   assert.deepEqual(await page.evaluate(() => [window.exportsSeen, window.saves]), [[false, true, true], [true, true]]);
   await page.evaluate(() => window.stopStudio());
+  for (const coverage of ["partial", "complete"]) {
+    await page.evaluate(({ name, coverage }) => {
+      const comparison = { coverage, items: [], total: 0, reason: coverage === "partial" ? "Inventory pending" : undefined };
+      window.stopStudio = window.start(name, { state: { activeView: "reconciliation" },
+        dataset: { id: "demo", revision: "3", label: "Demo", comparison } });
+    }, { name, coverage });
+    const panel = page.locator(".st-studio__main");
+    if (coverage === "partial") {
+      await panel.getByRole("status").filter({ hasText: "Inventory pending" }).waitFor();
+      assert.match(await panel.innerText(), /— Unknown/);
+      assert.doesNotMatch(await panel.innerText(), /0/);
+    } else await panel.getByRole("heading", { name: "Gaps · 0" }).waitFor();
+    await page.evaluate(() => window.stopStudio());
+  }
 }
