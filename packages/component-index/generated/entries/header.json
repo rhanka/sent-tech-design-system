@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Header.svelte",
-      "version": "0.73.0"
+      "version": "0.74.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Application header with logo, navigation, and actions.",
     "fr": "En-tête applicatif avec logo, navigation et actions."
   },
-  "digest": "sha256:89ae98872fade6af80a981c3f9a11a7099971c69a583ab010a716ea5b53a6d73",
+  "digest": "sha256:178399ce2e263614f3301af008379a45eac0207a901eff78634d4e26ed798b36",
   "displayName": "Header",
   "format": "component-entry/v1",
   "frameworks": [

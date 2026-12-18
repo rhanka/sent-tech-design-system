@@ -254,7 +254,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const releases = [
       ["packages/diagram-canvas", "0.32.0", "diagram-canvas", "Focus-bridge occurrenceRef re-export", "Focus-bridge occurrenceRef re-export"],
       ["packages/elements", "0.23.0", "elements", "Elements 0.23.0", "Ontology Explorer M1–M3"],
-      ["packages/components-svelte", "0.73.0", "svelte", "Icon-first buttons", "Icon-first buttons"],
+      ["packages/components-svelte", "0.74.0", "svelte", "Design System Svelte 0.74.0", "svelte-v0.74.0"],
       ["packages/components-vue", "0.67.0-next.0", "vue", "Icon-first buttons", "Icon-first buttons"],
       ["packages/diagram-core", "0.21.0", "diagram-core", "Ontology Explorer M2", "Ontology Explorer M1–M3"],
       ["packages/diagram-codecs", "0.10.0", "diagram-codecs", "Namespace-aware Office SVG import security guard", "Namespace-aware Office SVG import security guard"],
@@ -282,6 +282,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["apps/docs", "dependencies", "@sentropic/design-system-vue", vue],
       ["packages/artifact-shell", "peerDependencies", "@sentropic/design-system-svelte", svelte],
       ["packages/artifact-shell", "devDependencies", "@sentropic/design-system-svelte", svelte],
+      ["packages/citation-svelte", "peerDependencies", "@sentropic/design-system-svelte", `^0.68.0 || ^0.72.0 || ^0.73.0 || ^${svelte}`],
       ["packages/components-svelte", "dependencies", manifest.name, canvas],
       ["packages/components-vue", "dependencies", manifest.name, canvas],
       ["packages/components-vue", "peerDependencies", "@sentropic/design-system-elements", elements],
