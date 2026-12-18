@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.32.0");
+    expect(manifest.version).toBe("0.33.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -252,11 +252,11 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const section = (file: string, level: string, title: string): string | undefined =>
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
-      ["packages/diagram-canvas", "0.32.0", "diagram-canvas", "Focus-bridge occurrenceRef re-export", "Focus-bridge occurrenceRef re-export"],
-      ["packages/elements", "0.22.0", "elements", "Narrow two-up in zones and nested subgraphs", "Narrow two-up in zones and nested subgraphs"],
+      ["packages/diagram-canvas", "0.33.0", "diagram-canvas", "Shared diagram fold controls", "Shared diagram fold controls"],
+      ["packages/elements", "0.23.0", "elements", "Elements 0.23.0", "Ontology Explorer M1–M3"],
       ["packages/components-svelte", "0.73.0", "svelte", "Icon-first buttons", "Icon-first buttons"],
       ["packages/components-vue", "0.67.0-next.0", "vue", "Icon-first buttons", "Icon-first buttons"],
-      ["packages/diagram-core", "0.21.0", "diagram-core", "Ontology Explorer M2", "Ontology Explorer M2"],
+      ["packages/diagram-core", "0.21.0", "diagram-core", "Ontology Explorer M2", "Ontology Explorer M1–M3"],
       ["packages/diagram-codecs", "0.10.0", "diagram-codecs", "Namespace-aware Office SVG import security guard", "Namespace-aware Office SVG import security guard"],
       ["packages/dataviz-svelte", "0.8.0", "dataviz-svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
       ["packages/dataviz-vue", "0.11.0-next.0", "dataviz-vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],

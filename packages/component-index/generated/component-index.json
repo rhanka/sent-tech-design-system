@@ -446,7 +446,7 @@
         "source",
         "element"
       ],
-      "digest": "sha256:4b9eed577f29bf55703f69a62c3d3d52d1a9e2635926e06adc54e96fae8723d3",
+      "digest": "sha256:0afaf538a29fa3297cf5f2b65225134379944bc96191ecd8e02da3884f88a5e5",
       "frameworks": [
         "svelte",
         "react",
@@ -1604,7 +1604,7 @@
       "deliveryChannels": [
         "tokens"
       ],
-      "digest": "sha256:92a69754aa72c0aa04d8f6e44923645c6b76cf88f3aca31378bce4140716f927",
+      "digest": "sha256:76e3172a9a5e491322b925507cca34fe1132f42a79bf9fa4a89184b0e84a6449",
       "frameworks": [],
       "parity": {
         "angular": "no-counterpart",
@@ -6016,6 +6016,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:028cd03bbd7a82bad0279b19eb020d1d19126ab0d80588dfbc7c49facefdeddf",
-  "sourceCommit": "85cb16d4c9e1056f075a6cf1c9b2be6d9671f921"
+  "registryRevision": "sha256:10fb503ed03f285b310a91279abee69fd5c9993fdf624ceb3a68ab65f2ccc143",
+  "sourceCommit": "501fef28f7322d7ff58b72d07890fcdc1bfc0c44"
 }

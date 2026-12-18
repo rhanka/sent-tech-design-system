@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { chromium } from "playwright-core";
 import axe from "axe-core";
+import { checkCitations } from "./explorer-citations.mjs";
 import { prepareExplorerShell, renderExplorerPage } from "../../dist/explorer-static/index.js";
 import { document as input, options } from "../../scripts/explorer-companion.mjs";
 import { compiledExplorerTheme } from "../../scripts/explorer-theme.mjs";
@@ -209,6 +210,7 @@ try {
     ["critical","serious"].includes(v.impact)).map(v=>[v.id,v.nodes.map(n=>n.target)]));
   assert.deepEqual(results.issues,[]);
   await audit.close();
+  results.citations=await checkCitations(open,save,checkWidth);
   assert.deepEqual(results.requests,[]);
   assert.deepEqual(results.errors,[]);
 } finally {
