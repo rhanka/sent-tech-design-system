@@ -1,8 +1,7 @@
 # Business Actor Co-operation
 
-This original six-card ArchiMate drawing models a library loan exchange. It uses the optional
-`@sentropic/diagram-canvas/editor` and `@sentropic/design-system-svelte/diagram-editor` entries.
-The ordinary reader and static renderers have no dependency on the editor.
+This original six-card ArchiMate drawing models a library loan exchange. The workspace Svelte editor uses the async @sentropic/diagram-canvas/edit-bridge adapter.
+The static output contains no controls.
 
 With dependencies already installed, build the diagram packages and create a local preview.
 
@@ -18,7 +17,7 @@ An optional output directory can be passed to both scripts. With a matching Chro
 
 ```sh
 RAYON_NUM_THREADS=2 nice -n 19 timeout 600 node examples/diagram-editor/scenario.mjs
-RAYON_NUM_THREADS=2 nice -n 19 timeout 600 npm run test -w packages/diagram-canvas -- --maxWorkers=2 tests/editor.test.ts
+RAYON_NUM_THREADS=2 nice -n 19 timeout 600 npm run test -w packages/diagram-canvas -- --maxWorkers=2 tests/edit/adapter.test.ts
 ```
 
 ## Try the drawing
@@ -40,15 +39,13 @@ Changing membership never creates a semantic relationship.
 
 ## Host contract
 
-The Svelte component mounts the editor only with an injected `storage` writer. Without it, in server output
-or during print, it displays the view and relationship table. The demo's initial HTML contains the original
+The Svelte editor requires an injected host. The reader displays the view and relationship table in server output and during print. The demo's initial HTML contains the original
 drawing for script-blocked browsers. Only the enhanced host reads browser storage.
 
-`openEditor(storage)` returns the trusted session. The writer compares the exact prior journal and
-replaces it in one transaction. The demo uses one IndexedDB record for the single local author.
-Its journal contains the current snapshot, up to 40 undo steps, redo history and the audit entries.
+`openEditor(storage)` returns the trusted session. The writer verifies all heads and writes the journal in one transaction. The demo uses one IndexedDB record for the single local author.
+Its journal contains the current snapshot, checked undo steps, redo history and the audit entries.
 Each entry holds the receipt, operations, timestamp, geometry changes and resulting head.
-`status(opId)` retrieves a receipt after a retry. Pending and rejected reviews stay in the session.
+`status(opId)` retrieves a receipt after a retry. Pending and rejected reviews persist across reloads.
 After a competing write, the host reloads the winning snapshot and requires a new review.
 
 Supply `ask(snapshot, opId)` to return a structured batch, or use `ready(port)` for an external
@@ -56,7 +53,7 @@ caller. The demo exposes this restricted port as `window.cooperation`. To reques
 the following in the demo browser.
 
 ```js
-const { base } = window.cooperation.read()
+const { base } = await window.cooperation.read()
 window.cooperation.propose({
   schema: "ds:diagram-edit/1",
   opId: crypto.randomUUID(),
@@ -68,7 +65,14 @@ window.cooperation.propose({
 })
 ```
 
+### Editor design §6 amendment
+
+The signed bridge and guard contract v2 and plan r2 govern this implementation.
+The batch requires exactly `schema`, `opId`, `documentId`, `viewId`, `profile`, `base` and `ops`.
+The only optional field is `extensions?: readonly Id[]`. Omit it on E1. A host must pin
+and advertise the exact extension before an extended operation can be reviewed.
+
 The caller gets read and propose only. The trusted UI accepts the stored candidate by review ID,
 base and digest or discards it. Reviews expire after five minutes. Supported operations are lock
-tests, assignments and one final view or selection layout. The local fixture in `main.ts` makes
+tests, assignments and one final view or selection layout. The local fixture in `fixture.ts` makes
 no network requests. A live Astra integration would supply the callback in its authenticated host.

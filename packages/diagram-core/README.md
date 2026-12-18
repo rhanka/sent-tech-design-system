@@ -8,6 +8,36 @@ This package is public as `@sentropic/diagram-core`, at version `0.3.0`.
 Pin the exact version — never a range, never `latest`. Publication is CI-only
 through `.github/workflows/diagram-core-publish.yml` on tags `diagram-core-v<version>`.
 
+## Edit protocol
+
+Import `@sentropic/diagram-core/edit` separately. The signed v2 bridge keeps the wire version
+`ds:diagram-edit/1`. The [E1 host](../../examples/diagram-editor/host.ts) demonstrates
+a retained drawing. The [scene tests](tests/edit/profiles.test.ts) use a development binding.
+
+- Build a project with `projectHead`. Supply a retained source, placement and constraints for
+  every retained view, or provide a scene seed and projection with empty Core views.
+- Bind authorized host identity, capabilities, validation, projection and storage through
+  `bindProject`. The transaction callback receives an isolated journal. Publish it on success
+  only and resolve after the durable write. Keep the store and gesture callback private.
+- Give draft authors a restricted port. Persist a preview before displaying it. The decision
+  UI supplies `acceptance(preview)`. Send original wire text through `proposeText` to retain
+  byte identity and detect duplicate keys. The object port uses canonical bytes.
+- Register any extension explicitly against its schema and build digests. Core handles native
+  operations and runs the injected validator on the complete candidate, including reversions.
+  The host owns authentication, reviewed pack verification and the source authority proof.
+
+After building Core and Canvas, `node scripts/diagram-edit-schemas.mjs --pack` from the workspace
+regenerates E1 in memory and checks the edit files in both tarballs. Use `--write` to refresh
+the committed artifacts. The base check can run before Studio qualification.
+
+Studio qualification also requires `--studio --input=<reviewed-directory>` and the independent
+`scripts/studio-edit-pins.json`. The pins include SHA-256 strings for `base`, `declaration` and
+`build`, the list of operation names in `handlers`, and a `cases` map from fixture filename to
+SHA-256. The directory provides `ontology-authoring-1.json`, `index.js` and `fixtures/`.
+The generator expects a declaration ID and an `operations` array of closed schemas keyed by
+`op` and optional `variant`. Confirm this adapter against the reviewed delivery before release.
+Only Elements receives the mirrored declaration, combined schema and Studio cases.
+
 ## Ontology explorer input
 
 The package exports the draft 2020-12 schemas

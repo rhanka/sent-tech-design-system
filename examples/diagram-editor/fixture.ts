@@ -1,7 +1,6 @@
 import {
   ARCHIMATE2_PROFILE_ID,
   allProfilesRegistry,
-  canonicalise,
   createDocument,
   createPlacement,
   createState,
@@ -9,16 +8,13 @@ import {
   documentRef,
   entityRef,
   enumeration,
-  expandArchimateTuples,
   occurrenceRef,
   relationRef,
-  sha256Hex,
   shippedExecutorBindings,
   text,
   validateState,
   verifyPlacementLocks,
   viewRef,
-  type DiagramPlacement,
   type Entity,
   type EntityOccurrence,
   type Geometry,
@@ -27,44 +23,24 @@ import {
   type PortSide,
   type Relation,
   type RelationOccurrence,
-  type SemanticDocument,
-  type ViewDocument,
 } from "@sentropic/diagram-core";
-import { ARCHIMATE_CARD } from "../layout/archimateGeometry.js";
+import { ARCHIMATE_CARD, ARCHIMATE_GAP } from "@sentropic/diagram-canvas/edit-bridge";
+import {
+  type Drawing as Project,
+  type Glue,
+  type Dock,
+  relationship,
+  ensure,
+  fields,
+  checkDock,
+  digest,
+} from "@sentropic/diagram-core/edit";
 
 export type { Geometry, Point, PortSide, OccurrenceRef };
 export const profile = ARCHIMATE2_PROFILE_ID;
 export const documentId = documentRef("loans");
 export const viewId = viewRef("cooperation");
 export const validation = { registry: allProfilesRegistry, bindings: shippedExecutorBindings };
-export const digest = (data: unknown) => sha256Hex(canonicalise(data));
-export const sides: PortSide[] = ["east", "west", "north", "south"];
-export const ports = { upper: 0.25, lower: 0.75 } as const;
-
-export interface Dock {
-  occurrence: OccurrenceRef;
-  side: PortSide;
-  fraction: number;
-  /** Named drawing anchors only. ArchiMate has no semantic ports. */
-  port?: keyof typeof ports;
-}
-
-export interface Glue {
-  source: Dock;
-  target: Dock;
-}
-export interface Project {
-  document: SemanticDocument;
-  view: ViewDocument;
-  placement: DiagramPlacement;
-  constraints: {
-    schema: "ds:cooperation-constraints/1";
-    glue: Record<string, Glue>;
-    /** One visual frame. Membership never creates an ArchiMate fact. */
-    members: OccurrenceRef[];
-  };
-}
-
 export const desk = { x: 32, y: 32, width: 768, height: 288 };
 export const cards = [
   ["library", "Library", "actor", 96, 96],
@@ -89,60 +65,6 @@ export const dock = (occurrence: OccurrenceRef, side: PortSide, fraction = 0.5):
 });
 export const box = (project: Project, id: OccurrenceRef) => project.view.entityOccurrences[id]!.geometry;
 export const nameOf = (id: OccurrenceRef) => cards[ids.indexOf(id)]![1];
-export function ensure(ok: unknown, message: string): asserts ok {
-  if (!ok) throw new Error(message);
-}
-
-export function fields(value: unknown, expected: string) {
-  const keys = expected.split(" ");
-  ensure(
-    value &&
-      typeof value === "object" &&
-      !Array.isArray(value) &&
-      Object.keys(value).length === keys.length &&
-      keys.every((key) => Object.hasOwn(value as object, key)),
-    "Unexpected or missing fields: " + expected,
-  );
-}
-
-export function checkDock(end: Dock) {
-  fields(end, "occurrence side fraction" + (end.port === undefined ? "" : " port"));
-  ensure(
-    ids.includes(end.occurrence) &&
-      sides.includes(end.side) &&
-      Number.isFinite(end.fraction) &&
-      end.fraction >= 0 &&
-      end.fraction <= 1 &&
-      (end.port === undefined || (Object.hasOwn(ports, end.port) && ports[end.port] === end.fraction)),
-    "Invalid attachment",
-  );
-}
-
-const assignments = expandArchimateTuples().filter((t) => t.relationType === "assignment");
-export function allowsAssignment(p: Project, source: OccurrenceRef, target: OccurrenceRef) {
-  const type = (id: OccurrenceRef) => p.document.entities[p.view.entityOccurrences[id]!.entity]!.type;
-  return assignments.some((t) => t.sourceType === type(source) && t.targetType === type(target));
-}
-
-export function relationship(
-  view: ViewDocument,
-  id: Relation["id"],
-  occurrence: OccurrenceRef,
-  type: string,
-  { source, target }: Glue,
-) {
-  const endpoints = [source, target].map((end, i) => ({ role: i ? "target" : "source", occurrence: end.occurrence }));
-  const relation: Relation = {
-    id,
-    type,
-    profile,
-    attributes: {},
-    endpoints: endpoints.map((e) => ({ role: e.role, target: view.entityOccurrences[e.occurrence]!.entity })),
-  };
-  const drawing: RelationOccurrence = { id: occurrence, relation: id, endpoints };
-  return { relation, drawing };
-}
-
 export function cooperation(): Project {
   const entities: Record<string, Entity> = {};
   const entityOccurrences: Record<string, EntityOccurrence> = {};
@@ -162,7 +84,11 @@ export function cooperation(): Project {
   }
   const relations: Record<string, Relation> = {};
   const relationOccurrences: Record<string, RelationOccurrence> = {};
-  const view = { ...createView({ viewId, semanticDocumentId: documentId }), entityOccurrences, relationOccurrences };
+  const view = {
+    ...createView({ viewId, semanticDocumentId: documentId }),
+    entityOccurrences,
+    relationOccurrences,
+  };
   const glue: Record<string, Glue> = {};
   for (const [key, type, source, target] of [
     ["dispatch-assignment", "assignment", dock(library, "east"), dock(dispatch, "west")],
@@ -181,7 +107,27 @@ export function cooperation(): Project {
     document: { ...createDocument({ documentId, profileRefs: [profile] }), entities, relations },
     view,
     placement: createPlacement({ documentId, viewId, layoutMode: "rank" }),
-    constraints: { schema: "ds:cooperation-constraints/1", glue, members: [library, dispatch] },
+    constraints: {
+      schema: "ds:cooperation-constraints/1",
+      glue,
+      members: [library, dispatch],
+      frame: desk,
+      recipe: {
+        gap: ARCHIMATE_GAP,
+        ranks: cards.map(([key, , , x, y]) => ({
+          id: occurrenceRef(key),
+          x,
+          y,
+          ...(key === "dispatch"
+            ? { alignY: library }
+            : key === "delivery"
+              ? { alignX: dispatch, alignY: courier }
+              : key === "courier"
+                ? { alignX: library, withinScope: true }
+                : {}),
+        })),
+      },
+    },
   };
 }
 
@@ -195,6 +141,8 @@ export function validateProject(p: Project) {
       digest(document.profileRefs) === digest([profile]) &&
       Object.keys(view.entityOccurrences).length === ids.length &&
       constraints.schema === seed.constraints.schema &&
+      digest(constraints.recipe) === digest(seed.constraints.recipe) &&
+      digest(constraints.frame) === digest(desk) &&
       placement.schema === seed.placement.schema &&
       placement.layoutMode === "rank" &&
       !verifyPlacementLocks(placement, view).length,
@@ -239,7 +187,7 @@ export function validateProject(p: Project) {
   for (const [id, ends] of Object.entries(constraints.glue)) {
     fields(ends, "source target");
     for (const role of ["source", "target"] as const) {
-      checkDock(ends[role]);
+      checkDock(ends[role], ids);
       ensure(
         view.relationOccurrences[id as OccurrenceRef]?.endpoints.find((e) => e.role === role)?.occurrence ===
           ends[role].occurrence,

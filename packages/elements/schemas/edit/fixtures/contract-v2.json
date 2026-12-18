@@ -1,0 +1,1 @@
+{"extensions":["engram.ontology-authoring@1"],"ops":[{"candidate":"entity:c17","canonical":"entity:k4","evidence":["e17","e42"],"op":"rejectMatch","reason":"Separate registered records","row":"pair-17"}]}
