@@ -4,6 +4,17 @@ import { drawDossierDiagram, dossierDiagramLayout } from "../src/focus-diagrams/
 import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
 import { renderDossierDiagramSvg } from "../src/focus-diagrams/diagram-svg.js";
 
+type Route = readonly { x: number; y: number }[];
+
+// Closed orthogonal segments intersect when their projections overlap on both axes.
+function intersects(left: Route, right: Route) {
+  return left.slice(1).some((b, i) => right.slice(1).some((d, j) => {
+    const a = left[i]!, c = right[j]!;
+    return (["x", "y"] as const).every(k =>
+      Math.max(a[k], b[k]) >= Math.min(c[k], d[k]) && Math.max(c[k], d[k]) >= Math.min(a[k], b[k]));
+  }));
+}
+
 const expected = new Map([
   [2, [10, 13, 0]], [3, [9, 4, 0]], [4, [25, 6, 0]], [5, [24, 22, 0]], [6, [18, 17, 0]], [7, [12, 9, 0]],
   [8, [9, 8, 0]], [9, [15, 0, 0]], [10, [34, 24, 0]], [11, [12, 7, 7]], [12, [20, 14, 14]], [13, [16, 12, 0]],
@@ -129,6 +140,11 @@ describe.each(views)("equipment loan $id", (view) => {
         expect(east).toEqual(west.map(({ x, y }) => ({ x: 2 * axis - x, y })));
         expect(west.every(p => p.x < axis)).toBe(true);
         expect(west[1]!.x).toBe(west[2]!.x);
+        // The spine and both realizations rising from the capabilities stay clear of each fork.
+        for (const name of ["preserve.viable", "intake.online", "stock.consolidate"]) {
+          const below = route(name);
+          expect(intersects(west, below) || intersects(east, below), parent + " fork vs " + name).toBe(false);
+        }
       }
     }
     if (number === 9) {
@@ -272,7 +288,7 @@ it("keeps the Inventaire toggle on the left when only its title is left-aligned"
       ...presentation.entities[key]!, align: "left" as const, ...(right ? { foldSide: "right" as const } : {}),
     } };
     const render = (collapsed: typeof layout.containers) =>
-      drawDossierDiagram(id, title, { ...layout, presentation: { ...presentation, entities } }, collapsed);
+      drawDossierDiagram(id, title, { ...layout, targetWidth: 1440, presentation: { ...presentation, entities } }, collapsed);
     const expanded = render([]);
     const frame = expanded.svg.split('data-scene-occurrence="' + key + '"')[1]!.split("data-scene-connectors")[0]!;
     const width = expanded.scene.nodes.find(n => n.occurrence === key)!.rect.width;

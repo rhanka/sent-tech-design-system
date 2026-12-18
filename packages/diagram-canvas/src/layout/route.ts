@@ -785,8 +785,7 @@ export function routeEdges(input: {
    * refuses that travel whatever the way round costs. The search still counts turns first, a
    * crowded stretch counting as the share of a turn its length is of `crowding`: a relation leaves
    * a full gap for a free one when the way round costs fewer turns than the crowd it avoids, and
-   * stays in it otherwise. Used to find the turns of a drawing before its trays allocate the
-   * tracks (`allocateTrays`).
+   * stays in it otherwise.
    */
   readonly crowding?: number;
   /** Inflation applied to `barriers` (title bands); defaults to `clearance`. */

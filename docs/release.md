@@ -28,7 +28,14 @@ The release model follows Graphify: GitHub Actions verifies the repo, packs the 
 
 ### Shared diagram fold controls
 
-Publish `diagram-canvas-v0.33.0` after Diagram Core 0.21.0. Wait for the registry check before releasing Svelte or Vue with the new fold controls. The docs app, Elements and Diagram Codecs also pin Canvas 0.33.0. Each publishable consumer picks up the pin at its next unused version.
+After #479 and #484 both merge, prepare the version bumps and exact dependency pins in a separate release PR. Publish in this order, waiting for each registry check before releasing dependants.
+
+1. Release a minor version of `@sentropic/diagram-core`. Allowing nested assessments changes the `archimate2` profile digest, so the published 0.21.0 cannot supply this profile.
+2. Release `@sentropic/diagram-canvas` 0.33.0 with an exact pin to the new Core.
+3. Release `@sentropic/design-system-elements` 0.24.0 and a minor version of `@sentropic/diagram-codecs` with the updated diagram pins.
+4. Release `@sentropic/design-system-svelte` with an exact pin to Canvas 0.33.0.
+
+The docs app and Vue also consume Canvas 0.33.0. Wait for Canvas to reach npm before publishing Vue. This sequence supersedes the earlier diagram pins and order below for this release.
 
 ### svelte-v0.74.0: Diagram Canvas 0.32.0 and Themes 0.23.0
 

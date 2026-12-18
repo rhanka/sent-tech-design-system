@@ -9,6 +9,10 @@
 
 ## Unreleased — Shared diagram fold controls
 
+- Diagram Core allows assessments to contain assessments. This changes the `archimate2` profile digest and requires a new Core minor before Canvas 0.33.0.
+- Folded generic and R7 containers show a kicker, child preview and member count (`labels.memberCount` and `memberCount`). Svelte and Vue use a small ghost IconButton. Static SVG includes the toggle stylesheet and allows visible overflow. ERD labels match their link strokes and ERD headers use the shared glyph.
+- Canvas adds optional `linkBridges`, the routing types `NoTravelStrips` and `RouteGate`, and the ArchiMate exports `archimateRelationHeadHalfWidths` and `ArchimateSparxType`.
+
 `@sentropic/diagram-canvas` 0.33.0 exports `foldToggleStyle`, `archimateFoldSide`, `headerToggleOffsets` and `FoldToggleProps` from `./diagramCardModel`. Svelte and Vue now pin this version so their packaged controls use the same geometry as the static renderer.
 
 ## Unreleased — Design System Svelte 0.74.0 (Diagram Canvas 0.32.0, Themes 0.23.0)

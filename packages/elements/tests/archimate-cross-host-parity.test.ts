@@ -16,6 +16,8 @@ import { renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "@sentropic/diagram-canvas/diagramCardModel";
 import { DEFAULT_SCENE_TARGET_WIDTH, shippedSceneBindings, shippedSceneRegistry, type SceneOccurrenceRef, type ScenePresentation } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { dossierDiagramLayout, drawDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
+import { renderPanel } from "../examples/archimate/panel.mjs";
+import { renderDossierDiagramSvg } from "../src/focus-diagrams/diagram-svg.js";
 import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
 import {
   ARCHIMATE_LIVE_HOSTS,
@@ -402,6 +404,12 @@ describe("archimate@2 focused notation parity (silhouettes, junctions, relations
     expect(tabHeights.has(54)).toBe(true);
     expect(tabHeights.has(66)).toBe(true);
     expect(live.target.querySelectorAll('[data-archimate-zone="collapsed"]')).toHaveLength(1);
+    const zone = '[data-scene-occurrence="occurrence:e.z3"]';
+    const plus = live.target.querySelector(zone + " button.st-iconButton--ghost .lucide-plus")!;
+    const glyph = staticDom.querySelector(zone + ' [data-toggle][data-collapsed="true"]')!;
+    for (const control of [plus, glyph]) {
+      expect([...control.querySelectorAll("path")].map(path => path.getAttribute("d"))).toEqual(["M5 12h14", "M12 5v14"]);
+    }
     expect(live.target.querySelector('[data-scene-occurrence="occurrence:e.c3"]')).toBeNull();
   });
 
@@ -454,10 +462,25 @@ describe("archimate@2 focused notation parity (silhouettes, junctions, relations
   });
 });
 
-async function phoneExport(number: number) {
+it("shows VP-23 once per reader state without an enlarged capability block below it", async () => {
+  const { views } = await import("../examples/archimate/loan.mjs");
+  const view = views.find(v => v.number === 23)!;
+  const reader = document.createElement("div");
+  reader.innerHTML = renderPanel(view, renderDossierDiagramSvg(view));
+  expect(reader.querySelectorAll("figure")).toHaveLength(1);
+  expect(reader.querySelectorAll("svg")).toHaveLength(4);
+  for (const size of ["wide", "narrow"]) {
+    const sheets = reader.querySelectorAll("#vp-23 .pan > ." + size + ".expanded > svg");
+    expect(sheets).toHaveLength(1);
+    expect(sheets[0]!.querySelectorAll('[data-archimate-type="capability"]')).toHaveLength(25);
+    expect(reader.querySelectorAll("#vp-23 .pan > ." + size + ".folded > svg")).toHaveLength(1);
+  }
+});
+
+async function pilotExport(number: number, targetWidth: number) {
   const { views } = await import("../examples/archimate/loan.mjs");
   const { id, title, scene } = views.find(v => v.number === number)!;
-  const layout = { ...dossierDiagramLayout(readDossierScene(id, scene)), targetWidth: 390 };
+  const layout = { ...dossierDiagramLayout(readDossierScene(id, scene)), targetWidth };
   const drawing = drawDossierDiagram(id, title, layout, []);
   const exported = parseStaticSvg(drawing.svg);
   const expected = extractSerializedArchimateNotation(exported, "static");
@@ -466,11 +489,15 @@ async function phoneExport(number: number) {
 }
 
 // The two live hosts compare against the same independently rendered SVG.
-describe.each([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 22, 23, 38, 39, 40, 58])("equipment loan VP %i", number => {
-  let reference: Awaited<ReturnType<typeof phoneExport>>;
-  beforeAll(async () => { reference = await phoneExport(number); });
+const pilotSizes = [
+  ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 22, 23, 38, 39, 40, 58].map(number => ({ number, targetWidth: 390 })),
+  ...[9, 23, 39, 40, 58].map(number => ({ number, targetWidth: 1440 })),
+];
+describe.each(pilotSizes)("equipment loan VP $number at $targetWidth", ({ number, targetWidth }) => {
+  let reference: Awaited<ReturnType<typeof pilotExport>>;
+  beforeAll(async () => { reference = await pilotExport(number, targetWidth); });
 
-  it.each(["svelte", "vue"] as const)("matches the phone export in %s", async host => {
+  it.each(["svelte", "vue"] as const)("matches the static export in %s", async host => {
     const { layout, drawing, exported, expected, props } = reference;
     const live = await mountArchimateHost(host, props);
     mounted.push(live);
@@ -481,7 +508,13 @@ describe.each([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 22, 23, 38, 39, 40, 58])(
     expect(actual.placements).toEqual(Object.fromEntries(drawing.scene.nodes.map(node => [node.occurrence, node.rect])));
     // Parcours (39), nested assessments (9), Inventaire (58) and Prêt (23)
     // share the same centred header. Front-stage (40) has a grouping tab.
-    for (const node of drawing.scene.nodes.filter(n => n.kind === "zone")) {
+    const zones = drawing.scene.nodes.filter(n => n.kind === "zone");
+    if (targetWidth === 1440) {
+      const types = zones.map(node => layout.document.entities[node.entity]!.type);
+      if (number === 40 || number === 23) expect(types).toContain("grouping");
+      if (number !== 40) expect(types.some(type => type !== "grouping")).toBe(true);
+    }
+    for (const node of zones) {
       const grouping = layout.document.entities[node.entity]!.type === "grouping";
       const selector = '[data-scene-occurrence="' + node.occurrence + '"]';
       const button = live.target.querySelector<HTMLButtonElement>(selector + " button.st-iconButton--sm.st-iconButton--ghost")!;
