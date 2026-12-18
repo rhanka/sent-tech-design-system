@@ -287,6 +287,8 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   /** Legacy sizing hints; component cards keep the fixed token geometry (A14). */
   readonly autoSize?: boolean;
   readonly height?: number;
+  /** Exact occurrence dimensions when the scene owns placement. */
+  readonly fixedSize?: { readonly width: number; readonly height: number };
   readonly entityId: string;
   readonly kicker?: string;
   readonly title: string;
@@ -1194,6 +1196,7 @@ function layoutCardAt(
   props = { ...props, autoSize: props.autoSize ?? true, icon: missing ? "unknown" : icon,
     iconGlyph: suppressed ? { face: "" } : props.iconGlyph ?? getDiagramGlyph(icon) ?? getDiagramGlyph("unknown")! };
   let base: CardGeometry = anatomyCardGeometry(anatomy);
+  if (props.fixedSize) base = { ...base, width: props.fixedSize.width, height: props.fixedSize.height };
   const diagnostics: CardDiagnostic[] = missing ? [{code:"card-icon-missing",slot:"icon",entityId:props.entityId,neededPx:1,allocatedPx:0}] : [];
   const bodyMode = props.bodyMode ?? "leaf";
   // The icon slot collapses when the glyph is missing (DIF-14): the header
@@ -1202,7 +1205,7 @@ function layoutCardAt(
   const toggle = props.toggle !== undefined;
   // Owner 02/12 — a complete box (folded container) sizes itself to hold its
   // full text; every other card keeps the frozen anatomy box.
-  const complete = props.complete !== undefined;
+  const complete = props.complete !== undefined && !props.fixedSize;
   const sized = () => complete ? { ...base, ...completeCardBox(props, measure, anatomy, hasIcon, toggle, bodyMode, base) } : base;
   let g = sized();
   // Prefer the atomic footprint when the full footer takes away a line.
@@ -1313,7 +1316,7 @@ function layoutCardAt(
     + (props.footer === undefined
       ? g.borderWidth + g.padding
       : footerReserve + extraFooterLines * footerHeight);
-  const height = props.completeText ? Math.max(g.height, props.height ?? 0, completeHeight) : g.height + extraFooterLines * footerHeight;
+  const height = props.fixedSize?.height ?? (props.completeText ? Math.max(g.height, props.height ?? 0, completeHeight) : g.height + extraFooterLines * footerHeight);
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin
@@ -1431,7 +1434,7 @@ function layoutCardAt(
 export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const primary = layoutCardAt(props, measure, props.anatomy, align);
-  if (props.completeText || props.anatomy !== "v2") return primary;
+  if (props.fixedSize || props.completeText || props.anatomy !== "v2") return primary;
   if (props.complete !== undefined) {
     // Owner 02/12: a complete (folded container) v2 box stays compact only
     // when its full text fits the compact box untouched; otherwise it falls
@@ -1702,6 +1705,8 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
     // card — kicker, full title (wrapped, never shortened) and description.
     complete: props.description === undefined ? "subtitle" : "description",
     ...(props.foldedWidth === undefined ? {} : { foldedWidth: props.foldedWidth }),
+    ...(props.autoSize === false && props.foldedWidth !== undefined && props.height !== undefined
+      ? { fixedSize: { width: props.foldedWidth, height: props.height } } : {}),
     bodyMode: "subtitle",
   };
 }

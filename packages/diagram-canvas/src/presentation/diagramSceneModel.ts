@@ -444,6 +444,7 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
 }
 
 export interface SceneLayoutInput {
+  readonly authoredGeometry?: LayoutOptions["authoredGeometry"];
   /** Paint-only line jumps for architecture and ArchiMate. Defaults to off. */
   readonly linkBridges?: import("./linkBridges.js").LinkBridges;
   /** Preserve the original DC-2a layout of full, unstyled diagrams.
@@ -495,8 +496,8 @@ export interface SceneLayoutInput {
 
 /**
  * One full layout pass (§6.5: fold → measure → place → route, never patched).
- * Row-pack is always selected: an absent `rowPack` resolves to the DS
- * defaults. `measureText` is the compatibility measurer the measured path
+ * Authored geometry skips packing. Otherwise an absent `rowPack` uses
+ * the DS defaults. `measureText` is the compatibility measurer the measured path
  * never calls; it is derived from the shared line measurer so the type's
  * required field carries no second metric source.
  */
@@ -511,6 +512,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
   const archimateLayoutMetrics = withArchimateMetrics(input.document, input.metrics);
   const options: LayoutOptions = {
     registry: input.registry,
+    ...(input.authoredGeometry === undefined ? {} : { authoredGeometry: input.authoredGeometry }),
     ...(architecture ? { architectureLinks: true } : {}),
     ...(input.flows === undefined ? {} : { flows: input.flows }),
     ...(input.flowTokens === undefined ? {} : { flowTokens: input.flowTokens }),

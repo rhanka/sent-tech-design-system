@@ -21,6 +21,7 @@ export * from "./camera.js";
 export * from "./geometry.js";
 export * from "./visibility.js";
 export * from "./r7Mode.js";
+export * from "./r7Scene.js";
 export * from "./scene.js";
 export * from "./hit.js";
 export * from "./layout/index.js";

@@ -11,6 +11,84 @@ primitives of §7; the layout engine (SPEC_EVOL_DS_JSON_RENDER_STANDARD §10.5,
 L8) was added after it. What it deliberately leaves out is listed
 under *What is not covered yet*, with the lot that owns each item.
 
+## Keep an authored drawing
+
+Both Svelte and Vue `DiagramSceneFigure`, `layoutScene` and `renderSceneSvg`
+accept the same optional `authoredGeometry` input. At the layout level use
+`layoutFolded(document, view, options)` with the same option. Keep the original
+expanded `view` as input on every fold and change only `collapsed`.
+
+- Omit the option for automatic placement, including when a view is present.
+- Set it to `true` for a retained single-profile `generic@2` or `archimate@2`
+  view. Every entity occurrence, including each frame, supplies an absolute
+  `geometry: { x, y, width, height }` in world units. Coordinates are finite,
+  dimensions are finite and positive. Nested positions are absolute too.
+- Pass a `DiagramPlacement` for the same document and view instead of `true`
+  to override individual rectangles. For example,
+  `pinOccurrence(placement, view, occurrenceRef("e.portal"), 920, 180, { w: 480, h: 220 })`
+  returns a new placement. Omit either dimension to inherit it from the view.
+  Only entity locks place boxes. Links are always routed. Foreign or invalid
+  locks refuse layout.
+- A composition grid and authored geometry are mutually exclusive. Layout
+  hints v2 still refuse positions, sizes and pins. A phone viewport changes
+  the camera without restacking the scene. Use the view-all control for an overview.
+
+The engine projects visible occurrences, measures text in their boxes and
+routes against those rectangles. Compatible fans can share a comb where a
+clear strip exists. Normal route and label warnings still apply when the
+drawing leaves insufficient clearance. `linkBridges` remains a paint option.
+A folded zone keeps its top left and takes the atomic dimensions for its
+anatomy (460 × 200, compact 352 × 154, ArchiMate 260 × 146.25). Text can
+truncate within the fixed box. If the replacement creates a new overlap,
+the colliding sibling and its descendants move together to the nearest
+clear position, preferring one inside the parent. Ties follow stable id
+and boundary order. Existing overlaps are left alone. Expansion reuses the
+source coordinates, including any active locks.
+
+### Convert a recorded r7 scene
+
+`convertR7Scene` takes a serializable `r7-scene/1` recording of the r7 kit's
+`zone(id, options)`, `card(id, options)` and `edge(id, options)` calls.
+This mapping is derived from those call inputs. The kit's final SVG and its
+summary of card ids alone omit the original slots and membership. Record
+each call as `{ id, ...options }` before rendering, with edges in `links`.
+The checked-in `tools/r7-contract/scenes.mjs` already uses DS documents.
+
+```ts
+import { convertR7Scene } from "@sentropic/diagram-canvas";
+import { cardLineMeasurer } from "@sentropic/diagram-canvas/diagramCardModel";
+import { renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
+import { shippedSceneBindings as bindings, shippedSceneRegistry as registry }
+  from "@sentropic/diagram-canvas/diagramSceneModel";
+
+const scene = convertR7Scene({
+  schema: "r7-scene/1", id: "delivery",
+  zones: [{ id: "desk", x: 20, y: 20, w: 540, h: 440, title: "Editing" }],
+  cards: [
+    { id: "draft", zone: "desk", x: 60, y: 200, title: "Draft", body: ["Review the copy"] },
+    { id: "portal", x: 920, y: 200, title: "Portal" },
+  ],
+  links: [{ id: "send", from: ["draft", "r"], to: ["portal", "l"], label: "publish" }],
+});
+const props = { ...scene, registry, bindings, measureLines: cardLineMeasurer() };
+const { svg } = renderSceneSvg({ ...props, collapsed: [], linkBridges: "on" });
+```
+
+Spread `props` into the Svelte figure or use Vue's `v-bind="props"`. The
+return value includes `document`, `view`, `presentation` and `authoredGeometry: true`.
+
+| Recorded input | Destination |
+| --- | --- |
+| `zones[]`, `cards[]` | `generic@2` containers and nodes. Titles become semantic names. Kicker, title, subtitle, body lines, footer and icon are presentation slots. |
+| `x, y, w, h` | Retained occurrence rectangle. Cards default to 460 × 200. Zones require both dimensions. |
+| `zone` on a card or nested zone | A semantic `contains` relation and membership in the parent's occurrence fold group. |
+| `links[].from`, `to`, `label` | Box ids or kit anchor tuples become source and target occurrences. Label lines join with a newline. The router recomputes docks, bends and pill placement. |
+| `style`, `heads` | Solid by default. `dashed` and `shadow` use dashes. `key`, `shadow` and `journal` use emphasis. The double journal stroke has no exact equivalent. Supported heads are `end` and `none`. |
+| Ids | The box `desk` draws as `occurrence:e.desk` and link `send` as `occurrence:r.send`. Ids with punctuation outside the simple local grammar, including colons, use a reversible `encoded.` prefix with dot-separated hexadecimal code points. |
+
+Free SVG decorations, panels and original waypoints are outside this mapping.
+Use the same recording for the kit replay and the foldable figure.
+
 ## Folds and link bridges
 
 In an R7 architecture scene, a collapsed container uses the atomic card and

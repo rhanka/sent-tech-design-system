@@ -4,6 +4,7 @@ import { relationVerdict } from "../visibility.js";
 import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { getProfilePainter } from "../presentation/profilePainters.js";
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
+import { authoredGutters, occurrenceGraph, placeAuthored, retainedRects } from "./authored.js";
 import { architectureRoutes, arrivalRun } from "./architectureRoutes.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
@@ -17,7 +18,7 @@ import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
  * fold→measure→place→route from the retained source through the M1-c
  * projection (`collapsedOf`); never incremental.
  *
- * Placement is row-pack for every measured view (AC-1): each level is packed
+ * Unless authoredGeometry fixes the rectangles, each level is packed
  * by `pack.ts` toward `rowPack.targetAspect` (16:9 by default), its
  * orientation derived from the fold state, its sibling gaps the DS token gaps
  * capped on both axes. A gutter is wider than its base gap only where a
@@ -832,6 +833,15 @@ export function layoutMeasured(
   if (relationStyleRefusals.length > 0) {
     return refusedLayout(relationStyleRefusals);
   }
+  if (options.authoredGeometry) {
+    if (!sourceView || sourceView.semanticDocumentId !== document.documentId ||
+        document.profileRefs.length !== 1 || !["generic@2", "archimate@2"].includes(document.profileRefs[0]!)) {
+      return refusedLayout([{ code: "document-invalid", path: "sourceView",
+        message: "authored geometry requires a retained view of this generic@2 or archimate@2 document" }]);
+    }
+    if (options.hints?.composition) return refusedLayout([{ code: "layout-hint-invalid", path: "hints.composition",
+      message: "a composition and authored geometry cannot both place a scene" }]);
+  }
   if (document.profileRefs.length === 1 && document.profileRefs[0] === "erd@1") return getProfilePainter("erd").layoutErd(document, options, sourceView);
   if (document.profileRefs.length === 1 && document.profileRefs[0] === "sequence@1") return getProfilePainter("sequence").layoutSequence(document, options);
   if (
@@ -916,7 +926,9 @@ function layoutMeasuredPass(
   }
   const measure = options.measureLines;
   // Architecture changes the packing and camera, never the card anatomy.
-  const narrowCards = isNarrowLayoutWidth(options.targetWidth);
+  const retained = options.authoredGeometry && sourceView ? retainedRects(sourceView, options.authoredGeometry) : undefined;
+  if (typeof retained === "string") return refusedLayout([{ code: "document-invalid", path: "authoredGeometry", message: retained }]);
+  const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
   const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean) => {
@@ -925,10 +937,10 @@ function layoutMeasuredPass(
     if (box === undefined) {
       const rawEntry = presentation.entities[id];
       const entry = rawEntry === undefined ? undefined : { ...rawEntry, anatomy: occurrenceAnatomy(id) };
-      const kind = kinds.get(projected.entityOccurrences[id]?.entity!);
+      const kind = kinds.get(keyOf(id)!);
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
-        id, width, collapsed, measure, metrics.containerPadding, narrowCards && !options.architectureLinks);
+        id, width, collapsed, measure, metrics.containerPadding, narrowCards && !options.architectureLinks, fixed?.get(keyOf(id)!)?.height);
       // archimate@2: every card is one 16:9 box and every expanded zone keeps exactly 72 above its first row (its tab is 54).
       const archimateEntity = document.entities[projected.entityOccurrences[id]?.entity!];
       if (archimateEntity?.profile === ARCHIMATE2_PROFILE_ID) {
@@ -948,8 +960,8 @@ function layoutMeasuredPass(
     }
     return box;
   };
-  let graph = planCtx?.shared?.graph;
-  if (graph === undefined) {
+  let semanticGraph = planCtx?.shared?.graph;
+  if (semanticGraph === undefined) {
     const validationOptions =
       options.bindings === undefined ? { registry: options.registry } : { registry: options.registry, bindings: options.bindings };
     const diagnostics = [...validateDocument(document, validationOptions), ...validateFlows(document)];
@@ -961,13 +973,13 @@ function layoutMeasuredPass(
     }
     const read = readMeasuredGraph(document, options.registry);
     if ("refusals" in read) return refusedLayout(read.refusals);
-    graph = read.graph;
-    if (planCtx?.shared !== undefined) planCtx.shared.graph = graph;
+    semanticGraph = read.graph;
+    if (planCtx?.shared !== undefined) planCtx.shared.graph = semanticGraph;
   }
-  // A fixed authored grid has its own route corridors and aspect plan.
+  // A fixed composition grid has its own route corridors and aspect plan.
   // Recompute faces only for automatic layouts and phone restacks.
   const chooseFaces = options.architectureLinks && (!options.hints?.composition || narrowCards);
-  const r7Routing = options.architectureLinks === true || isR7ConnectorPresentation(presentation, sourceView, document);
+  const r7Routing = retained !== undefined || options.architectureLinks === true || isR7ConnectorPresentation(presentation, sourceView, document);
   const routeSpacing = r7Routing ? (options.metrics?.routeSpacing ?? DEFAULT_ROUTE_SPACING) : 0;
   const borderClearance = r7Routing
     ? (options.metrics?.routeBorderClearance ?? DEFAULT_ROUTE_BORDER_CLEARANCE)
@@ -988,8 +1000,7 @@ function layoutMeasuredPass(
   const zoneRule = r7Routing || composition !== undefined;
   const gaps = resolveGaps(options.hints, metrics);
   const globalStretch = hints.stretch ?? false;
-  // DC-2a row-pack (SPEC_EVOL_DC2A §3–§4, AC-1): every measured view is
-  // packed; `options.rowPack` only tunes the objective.
+  // Row-pack tunes automatic placement. Authored rectangles bypass packing.
   const rowPack = resolveRowPack(options.rowPack);
   // The margin inside an expanded zone needs space for one full arrival
   // and its wall clearance. The gutter between two zones stays fixed.
@@ -1061,9 +1072,9 @@ function layoutMeasuredPass(
     };
     const entityOccurrences: Record<string, EntityOccurrence> = {};
     const synthesizedGroups: Record<string, { id: string; occurrence: OccurrenceRef; collapsed?: boolean }> = {};
-    for (const id of graph.nodes.keys()) {
+    for (const id of semanticGraph.nodes.keys()) {
       const occurrence = occurrenceOf(id);
-      const parent = graph.nodes.get(id)?.parent;
+      const parent = semanticGraph.nodes.get(id)?.parent;
       const group = parent === undefined || !bindsFoldGroup(parent) ? undefined : foldGroupId(occurrenceOf(parent));
       entityOccurrences[occurrence] = {
         id: occurrence,
@@ -1081,7 +1092,7 @@ function layoutMeasuredPass(
     for (const portId of Object.keys(document.ports ?? {}).sort(byString)) {
       const port = (document.ports as Record<string, { owner?: EntityRef }>)[portId];
       const owner = (port as { owner?: EntityRef })?.owner;
-      if (owner === undefined || !graph.nodes.has(owner)) continue;
+      if (owner === undefined || !semanticGraph.nodes.has(owner)) continue;
       const occurrence = occurrenceRef(`p.s.${coded(localIdOf(portId as PortRef))}`);
       portOccurrences[occurrence] = {
         id: occurrence,
@@ -1093,7 +1104,7 @@ function layoutMeasuredPass(
       };
     }
     const relationOccurrences: Record<string, RelationOccurrence> = {};
-    for (const edge of graph.edges) {
+    for (const edge of semanticGraph.edges) {
       const occurrence = occurrenceRef(`r.${localIdOf(edge.id)}`);
       const sourceOccurrence =
         edge.source.port === undefined
@@ -1154,11 +1165,18 @@ function layoutMeasuredPass(
   const flowPlan = planFlows(document, projected, options.registry, options, forced);
   const hasFlows = flowOccurrences.size > 0;
   const flowTokens = { ...DEFAULT_FLOW_TOKENS, ...options.flowTokens };
+  const visibleOccurrences = evaluateVisibility({ document, view: projected }).visible;
+  const indexed = retained && occurrenceGraph(semanticGraph, projected, visibleOccurrences);
+  if (typeof indexed === "string") return refusedLayout([{ code: "document-invalid", path: "sourceView.groups", message: indexed }]);
+  const graph = indexed?.graph ?? semanticGraph;
+  const keyOf = (id: OccurrenceRef) => indexed ? indexed.keys.get(id) : projected.entityOccurrences[id]?.entity;
   const entityToOccurrences = new Map<EntityRef, OccurrenceRef[]>();
   for (const occurrence of Object.values(projected.entityOccurrences)) {
-    const list = entityToOccurrences.get(occurrence.entity) ?? [];
+    const key = keyOf(occurrence.id);
+    if (key === undefined) continue;
+    const list = entityToOccurrences.get(key) ?? [];
     list.push(occurrence.id);
-    entityToOccurrences.set(occurrence.entity, list);
+    entityToOccurrences.set(key, list);
   }
   for (const list of entityToOccurrences.values()) list.sort(byString);
   // The projected occurrence visibility is the authority for geometry: an
@@ -1166,10 +1184,9 @@ function layoutMeasuredPass(
   // occurrences, never because its semantic ancestors stay visible. The
   // representative prefers a visible occurrence so headers, slots and
   // warnings name a drawing the scene actually contains.
-  const visibleOccurrences = evaluateVisibility({ document, view: projected }).visible;
   const visibleEntities = new Set<EntityRef>();
   for (const id of [...visibleOccurrences].sort(byString)) {
-    const entity = projected.entityOccurrences[id]?.entity;
+    const entity = keyOf(id as OccurrenceRef);
     if (entity !== undefined && graph.nodes.has(entity)) visibleEntities.add(entity);
   }
   const visible = (id: EntityRef): boolean => visibleEntities.has(id);
@@ -1184,14 +1201,8 @@ function layoutMeasuredPass(
     return anatomy === undefined || anatomy === (projected.presentation.anatomy ?? "v1") ? [] : [[id, anatomy]];
   }));
   const { entityAnatomy: _previousAnatomy, ...projectedPresentation } = projected.presentation;
-  const foldMetadata: {
-    groups: Record<string, { id: string; occurrence: OccurrenceRef; collapsed?: boolean }>;
-    filters: ViewDocument["filters"];
-    presentationState: ViewDocument["presentation"];
-    summaryLabels: ViewDocument["summaryLabels"];
-    projected: ViewDocument;
-    representativeOf: (entity: EntityRef) => OccurrenceRef;
-  } = {
+  const foldMetadata: MeasuredFoldMetadata = {
+    keyOf,
     groups: projected.groups as Record<string, { id: string; occurrence: OccurrenceRef; collapsed?: boolean }>,
     filters: [...projected.filters],
     presentationState: {
@@ -1270,6 +1281,14 @@ function layoutMeasuredPass(
     if (kind !== "container-expanded" && kind !== "legend-expanded") return [];
     return [...graph.nodes.keys()].filter((child) => visible(child) && placementParentOf(child) === id);
   };
+
+  const fixed = retained && placeAuthored(retained, [...visibleEntities].sort(byString), representativeOf, placementParentOf, id => {
+    const kind = kinds.get(id);
+    if (kind !== "container-collapsed" && kind !== "legend-collapsed") return undefined;
+    if (isArchimateDocument(document)) return ARCHIMATE_CARD;
+    const { width, height } = anatomyCardGeometry(occurrenceAnatomy(representativeOf(id)));
+    return { width, height };
+  });
 
   const groupEffectiveOf = (group: LayoutGroup, parentEffective: boolean): boolean =>
     effectiveStretch(group.stretch, parentEffective);
@@ -1528,13 +1547,13 @@ function layoutMeasuredPass(
   const resolveDrawnEnd = (occurrence: OccurrenceRef): DrawnEnd | undefined => {
     const entityOccurrence = projected.entityOccurrences[occurrence];
     if (entityOccurrence !== undefined && visibleOccurrences.has(occurrence)) {
-      return { entity: entityOccurrence.entity };
+      return { entity: keyOf(occurrence)! };
     }
     const portOccurrence = projected.portOccurrences[occurrence];
     if (portOccurrence !== undefined && visibleOccurrences.has(occurrence)) {
       const owner = projected.entityOccurrences[portOccurrence.ownerOccurrence];
       if (owner === undefined || !visibleOccurrences.has(portOccurrence.ownerOccurrence)) return undefined;
-      return { entity: owner.entity, port: portOccurrence.port };
+      return { entity: keyOf(owner.id)!, port: portOccurrence.port };
     }
     return undefined;
   };
@@ -1680,7 +1699,7 @@ function layoutMeasuredPass(
     let current: OccurrenceRef | undefined = parentOccurrenceOf(projected, start);
     while (current !== undefined && !seen.has(current)) {
       seen.add(current);
-      const entity = projected.entityOccurrences[current]?.entity;
+      const entity = keyOf(current);
       if (entity !== undefined && visible(entity)) found.push(entity);
       current = parentOccurrenceOf(projected, current);
     }
@@ -2702,8 +2721,14 @@ function layoutMeasuredPass(
         headerAt(id, folded ? innerWidthOf(packedSizes.get(id)?.width ?? cardWidthOf(representativeOf(id))) : innerWidthOf(outerWidths.get(id) ?? cardWidthOf(representativeOf(id))));
       }
     };
-    sizeAll();
-    for (let round = 0; round < HEADER_ROUNDS; round += 1) {
+    if (fixed) {
+      for (const [id, { width, height }] of fixed) {
+        outerWidths.set(id, width);
+        packedSizes.set(id, { width, height });
+      }
+      measureHeaders();
+    } else sizeAll();
+    for (let round = 0; !fixed && round < HEADER_ROUNDS; round += 1) {
       measureHeaders();
       const before = new Map(outerWidths);
       sizeAll();
@@ -2920,7 +2945,7 @@ function layoutMeasuredPass(
         return;
       }
       if (kind === "legend-key") {
-        rects.set(id, { x, y, width: innerWidthOf(legendKeyCardWidth(id)), height: LEGEND_KEY_HEIGHT });
+        rects.set(id, fixed?.get(id) ?? { x, y, width: innerWidthOf(legendKeyCardWidth(id)), height: LEGEND_KEY_HEIGHT });
         return;
       }
       const natural = packedSizes.get(id)!;
@@ -2938,6 +2963,7 @@ function layoutMeasuredPass(
         x, y: y + size.height - footerReserve - zoneGeo.borderWidth - ruleClearance,
         width: size.width, height: footerReserve + zoneGeo.borderWidth + ruleClearance,
       });
+      if (fixed) return;
       const baseContentX = x + sideInset(id);
       const contentY = y + zoneGeo.headerInset + header.height + contentInset;
       if (kind === "legend-expanded") {
@@ -2991,7 +3017,9 @@ function layoutMeasuredPass(
      * framed scene gains exactly the share and the drawing stays centred.
      */
     const rootReserve = rootGridLayout?.columns.find((col) => col.id === "__aspect_reserve__")?.size ?? 0;
-    if (rootGridLayout !== undefined) seatComposedGrid(rootGridLayout, rootReserve, 0);
+    if (fixed) {
+      for (const [id, rect] of fixed) seatBox(id, rect.x, rect.y);
+    } else if (rootGridLayout !== undefined) seatComposedGrid(rootGridLayout, rootReserve, 0);
     else seatRun(rootRun, 0, 0);
 
     // Bodies and labels through the same measurer.
@@ -3578,7 +3606,7 @@ function layoutMeasuredPass(
       ...(freeCellLegendRect === undefined ? [] : [{ rect: freeCellLegendRect }]),
     ];
     let combPlan: SolvedCombPlan | undefined;
-    if (composition !== undefined && (composition.fanIn === "comb" || composition.fanOut === "comb")) {
+    if (fixed || composition?.fanIn === "comb" || composition?.fanOut === "comb") {
       const combCandidates: CombEdgeCandidate[] = [];
       for (const edge of drawnEdges) {
         if (edge.source.entity === edge.target.entity) continue;
@@ -3618,13 +3646,13 @@ function layoutMeasuredPass(
       }
       combPlan = solveCombs({
         candidates: combCandidates,
-        fanIn: composition.fanIn,
-        fanOut: composition.fanOut,
+        fanIn: composition?.fanIn ?? "comb",
+        fanOut: composition?.fanOut ?? "comb",
         r7Routing,
         rects,
         placementParentOf,
         gridReports: composedGridReports,
-        gutters: [...composedEmittedGutters, ...collectShelfGutters()],
+        gutters: fixed ? authoredGutters(rects, placementParentOf) : [...composedEmittedGutters, ...collectShelfGutters()],
         barriers: earlyAuditBarriers,
         isNorthBlockedByTitle,
         routeSpacing,
@@ -3641,6 +3669,7 @@ function layoutMeasuredPass(
         });
       }
     }
+    if (fixed && !combPlan?.groups.length) combPlan = undefined;
     const combMemberSet = combPlan === undefined ? undefined : combPlan.memberCombId;
     const plainEdges =
       combMemberSet === undefined || combMemberSet.size === 0
@@ -5599,14 +5628,16 @@ function layoutMeasuredPass(
         legendResolved: true,
         ...(linkLegend === undefined ? {} : { linkLegend }),
         ...(compositionReport === undefined ? {} : { composition: compositionReport }),
-        ...(combPlan !== undefined && combPlan.groups.length > 0 ? { combGroups: combPlan.groups } : {}),
       }),
+      ...(combPlan !== undefined && combPlan.groups.length > 0 ? { combGroups: combPlan.groups } : {}),
     };
     return { result, chosen, requested, unused, unplaced: unplaced.length, southUDemand };
   };
 
   // Freeze the figure arrangement, then solve channel demand from actual routes and labels.
   const first = runPass(undefined);
+  // No shelf, gutter widening or orientation retries can move authored boxes.
+  if (fixed) return first.result;
   const frozen = first.chosen;
   const widen = new Map<string, number>();
   const external = new Set<string>();
@@ -5776,6 +5807,7 @@ function unionOf(
 }
 
 type MeasuredFoldMetadata = {
+  keyOf: (id: OccurrenceRef) => EntityRef | undefined;
   groups: Record<string, { id: string; occurrence: OccurrenceRef; collapsed?: boolean }>;
   filters: ViewDocument["filters"];
   presentationState: ViewDocument["presentation"];
@@ -5804,8 +5836,9 @@ function buildMeasuredView(
   for (const occurrence of Object.values(projected.entityOccurrences).sort((left, right) =>
     byString(left.id, right.id),
   )) {
-    const rect = rects.get(occurrence.entity);
-    const node = graph.nodes.get(occurrence.entity);
+    const key = foldMetadata.keyOf(occurrence.id);
+    const rect = key === undefined ? undefined : rects.get(key);
+    const node = key === undefined ? undefined : graph.nodes.get(key);
     if (rect !== undefined && node !== undefined) {
       entityOccurrences[occurrence.id] = {
         ...occurrence,
@@ -5899,7 +5932,7 @@ function buildMeasuredView(
           ),
         );
   return {
-    viewId: options.viewId ?? viewRef("layout"),
+    viewId: options.viewId ?? (options.authoredGeometry ? projected.viewId : viewRef("layout")),
     semanticDocumentId: document.documentId,
     revision: document.revision,
     entityOccurrences,

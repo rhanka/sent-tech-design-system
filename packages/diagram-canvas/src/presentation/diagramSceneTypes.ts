@@ -59,6 +59,7 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     document: SceneDocument;
     /** Retained source view (occurrences, fold groups). Optional: the engine synthesises one. */
     view?: SceneView;
+    authoredGeometry?: LayoutOptions["authoredGeometry"];
     registry: LayoutOptions["registry"];
     bindings?: LayoutOptions["bindings"];
     presentation: ScenePresentation;

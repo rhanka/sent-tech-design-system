@@ -13,7 +13,7 @@ const WHOLE = Number.MAX_SAFE_INTEGER;
 
 export function measureSceneBox(
   presentation: (EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned) | undefined, occurrence: OccurrenceRef,
-  width: number | undefined, collapsed: boolean, measure: LineMeasurer, containerPadding?: number, completeText = false,
+  width: number | undefined, collapsed: boolean, measure: LineMeasurer, containerPadding?: number, completeText = false, fixedHeight?: number,
 ) {
   const zone = presentation?.form === "container" || presentation?.form === "legend";
   const measured = new Map<string, LineLayout>();
@@ -41,9 +41,10 @@ export function measureSceneBox(
     ? projectZoneProps(presentation, { entityId: occurrence, collapsed, ...(width === undefined ? {} : { width }), ...(containerPadding === undefined ? {} : { containerPadding }), toggleLabel: "toggle", resolveGlyph })
     : projectCardProps(presentation, { entityId: occurrence, resolveGlyph });
   const props = projected.kind === "label" ? { entityId: occurrence, title: presentation?.text.title ?? "", body: [] } : projected.props;
+  const fixedSize = width !== undefined && fixedHeight !== undefined ? { width, height: fixedHeight } : undefined;
   const layout = projected.kind === "zone"
-    ? layoutZone({ ...projected.props, autoSize: true, completeText, preferAtomic: true }, cardMeasure)
-    : layoutCard({ ...props, autoSize: true, completeText } as Parameters<typeof layoutCard>[0], cardMeasure);
+    ? layoutZone({ ...projected.props, autoSize: !fixedSize, ...(fixedSize && { height: fixedSize.height }), completeText, preferAtomic: true }, cardMeasure)
+    : layoutCard({ ...props, autoSize: true, ...(fixedSize && { fixedSize }), completeText } as Parameters<typeof layoutCard>[0], cardMeasure);
   const card = "collapsed" in layout ? layout.card : layout;
   const effectiveCardGeometry = anatomyCardGeometry(card?.anatomyFallback ?? presentation?.anatomy);
   const zoneGeo = anatomyZoneGeometry(presentation?.anatomy);

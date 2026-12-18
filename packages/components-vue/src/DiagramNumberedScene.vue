@@ -61,6 +61,7 @@ const layoutKeys = computed(() => [
       props.document.revision,
       props.view,
       props.presentation,
+      JSON.stringify(props.authoredGeometry ?? null),
       JSON.stringify(props.hints ?? null),
       JSON.stringify(effectiveMetrics.value),
       JSON.stringify(props.rowPack ?? null),
@@ -92,6 +93,7 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
     resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
     measureLines: measureLines.value, collapsed: collapsedNow.value, flows: flowOptions.value, flowTokens: tokens.value,
     ...(props.view === undefined ? {} : { view: props.view }), ...(props.bindings === undefined ? {} : { bindings: props.bindings }),
+    ...(props.authoredGeometry === undefined ? {} : { authoredGeometry: props.authoredGeometry }),
     ...(props.hints === undefined ? {} : { hints: props.hints }),
     ...(props.legend === undefined ? {} : { legend: props.legend }),
     ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
@@ -395,7 +397,7 @@ const scenarioId = useId();
               <template v-else>
               <div v-for="node in layer.nodes" :key="node.occurrence" class="st-diagramSceneFigure-node" :data-scene-occurrence="node.occurrence" :data-scene-kind="node.kind" :data-authored-legend="scene.r7Connectors && node.presentation?.form === 'legend' ? '' : undefined" :data-flow-state="stateOf(node.occurrence)" :style="boxStyle(node.rect)">
                 <DiagramArchimateNode v-if="isArchimateNode(props.document, node)" :document="props.document" :node="node" :measure="measureForCard(node.collapsed)" :expand="strings.expand" :collapse="strings.collapse" :select="() => selectNode(node)" :toggle="() => toggle(node)" />
-                <SceneNode v-else :node="node" :measure="measureForNode(node)" :complete-text="(portrait && !architecture) || undefined" :container-padding="effectiveMetrics.containerPadding" :hide-toggle="scene.r7Connectors && node.presentation?.form === 'legend'" :link-widths="effectiveMetrics" :expand="strings.expand" :collapse="strings.collapse" :resolve-glyph="props.resolveGlyph ?? getDiagramGlyph" :select="() => selectNode(node)" :toggle="() => toggle(node)" />
+                <SceneNode v-else :fixed="!!authoredGeometry" :node="node" :measure="measureForNode(node)" :complete-text="(portrait && !architecture && !authoredGeometry) || undefined" :container-padding="effectiveMetrics.containerPadding" :hide-toggle="scene.r7Connectors && node.presentation?.form === 'legend'" :link-widths="effectiveMetrics" :expand="strings.expand" :collapse="strings.collapse" :resolve-glyph="props.resolveGlyph ?? getDiagramGlyph" :select="() => selectNode(node)" :toggle="() => toggle(node)" />
               </div>
               </template>
               </template>
