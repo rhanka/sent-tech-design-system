@@ -14,7 +14,7 @@
   },
   "sideEffects": [
     "**/*.css",
-    "./dist/login.js"
+    "dist/login.js"
   ],
   "files": [
     "dist",
@@ -72,7 +72,7 @@
       "import": "./dist/explorer-static/index.js"
     },
     "./login": {
-      "types": "./dist/login/elements/src/element/dom/login.d.ts",
+      "types": "./dist/login.d.ts",
       "import": "./dist/login.js"
     }
   },

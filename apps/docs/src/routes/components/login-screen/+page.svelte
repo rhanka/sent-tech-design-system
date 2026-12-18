@@ -32,12 +32,15 @@ document.querySelector("main").append(login);`;
   <section class="docs-hero">
     <p class="docs-hero-kicker">LoginScreen</p>
     <p>{fr
-      ? "L’application gère WebAuthn, la session et les redirections. Essayez les actions ci-dessous pour afficher leur nom sans lancer de connexion."
-      : "The app handles WebAuthn, sessions and redirects. Try the actions below to see their names without starting a sign-in."}</p>
+      ? "L’application gère WebAuthn, la session et les redirections. Le bouton WebAuthn simule une connexion en cours puis une erreur. Aucun identifiant n’est demandé."
+      : "The app handles WebAuthn, sessions and redirects. The passkey button simulates a pending sign-in followed by an error. No credentials are requested."}</p>
   </section>
   <LoginDemo />
   <section class="docs-section">
     <h2>Svelte</h2>
+    <p>{fr
+      ? "Les fonctions onLostDevice et onRegister remplacent la navigation. Sans elles, les liens suivent lostDeviceHref et registerHref."
+      : "Supplying onLostDevice or onRegister intercepts that link. Otherwise the links follow lostDeviceHref and registerHref."}</p>
     <CodeSnippet code={svelte} language="svelte" />
     <h2>{fr ? "Élément personnalisé" : "Custom element"}</h2>
     <p>{fr
@@ -48,7 +51,8 @@ document.querySelector("main").append(login);`;
     <ul>
       <li><code>locale</code> · fr / en. <code>labels</code> · title, subtitle, passkey, busy, lostDevice, register, divider, provider (<code>{"{label}"}</code>).</li>
       <li><code>busy</code>, <code>disabled</code> · {fr ? "verrouillent les actions" : "lock the actions"}. <code>error</code> · {fr ? "message annoncé" : "announced message"}.</li>
-      <li><code>providers</code> · {fr ? "Google par défaut, [] pour masquer la fédération. Les attributs providers et labels acceptent du JSON." : "Defaults to Google. Use [] to hide federation. The providers and labels attributes accept JSON."}</li>
+      <li><code>providers</code> · {fr ? "Google par défaut, [] pour masquer la fédération. Le premier fournisseur valide par identifiant est retenu. Un attribut providers au format JSON invalide équivaut à []." : "Defaults to Google. Use [] to hide federation. The first valid entry per ID wins. Invalid providers JSON is treated as []."}</li>
+      <li><code>--st-login-background</code> · {fr ? "utilisez transparent pour conserver le fond de la page" : "set to transparent to show the host background"}.</li>
       <li><code>brand</code>, <code>email</code> · {fr ? "emplacements facultatifs pour l’en-tête et le formulaire de lien magique" : "optional slots for a header and a magic-link form"}.</li>
       <li><code>providerGlyph(provider)</code> · {fr ? "snippet Svelte pour le logo. Dans l’élément, utilisez" : "Svelte logo snippet. In the element use"} <code>slot="glyph-google"</code>.</li>
     </ul>
