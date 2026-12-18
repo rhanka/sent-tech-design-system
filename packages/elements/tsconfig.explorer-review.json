@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.dom.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src/element/dom/explorer-review.ts"]
+}
