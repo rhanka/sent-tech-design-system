@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.dom.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "declaration": true,
+    "declarationMap": false,
+    "rootDir": "..",
+    "outDir": "dist/login"
+  },
+  "include": ["src/element/dom/login.ts"]
+}
