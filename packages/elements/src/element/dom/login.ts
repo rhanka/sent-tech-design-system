@@ -1,5 +1,5 @@
 import {
-  defaultProviders, googlePath, loginLabels, providerText,
+  defaultProviders, googleGlyph, loginLabels, loginProviders, providerText,
   type LoginLabels, type LoginLocale, type LoginProvider
 } from "../../../../components-svelte/src/lib/login-screen.js";
 
@@ -23,7 +23,10 @@ function json(value: string | null): unknown {
   try { return JSON.parse(value); } catch { return undefined; }
 }
 
-export class StLoginScreen extends HTMLElement {
+// Shared imports also run in SSR, where DOM constructors are unavailable.
+const Base = typeof HTMLElement === "undefined" ? class {} as typeof HTMLElement : HTMLElement;
+
+export class StLoginScreen extends Base {
   static observedAttributes = [
     "locale", "busy", "disabled", "error", "providers", "labels", "lost-device-href", "register-href"
   ];
@@ -42,10 +45,8 @@ export class StLoginScreen extends HTMLElement {
   set registerHref(value: string) { this.setAttribute("register-href", value); }
 
   get providers(): readonly LoginProvider[] {
-    const list = json(this.getAttribute("providers"));
-    return Array.isArray(list)
-      ? list.filter(item => typeof item?.id === "string" && typeof item.label === "string")
-      : defaultProviders;
+    const value = this.getAttribute("providers");
+    return loginProviders(value === null ? defaultProviders : json(value));
   }
   set providers(value: readonly LoginProvider[]) { this.setAttribute("providers", JSON.stringify(value)); }
 
@@ -65,6 +66,7 @@ export class StLoginScreen extends HTMLElement {
     this.root.innerHTML = `
       <style></style>
       <div class="st-login">
+        <div class="st-login__status" role="status"></div>
         <slot name="brand"></slot>
         <div class="st-login__panel">
           <div class="st-login__header"><h1></h1><p></p></div>
@@ -93,7 +95,19 @@ export class StLoginScreen extends HTMLElement {
     this.root.querySelector('slot[name="email"]')!.addEventListener("slotchange", () => this.update());
   }
 
-  connectedCallback() { this.update(); }
+  connectedCallback() {
+    // Replay assignments made before customElements.define through the accessors.
+    for (const key of [
+      "locale", "busy", "disabled", "error", "providers", "labels", "lostDeviceHref", "registerHref"
+    ] as const) {
+      if (Object.hasOwn(this, key)) {
+        const value = this[key];
+        Reflect.deleteProperty(this, key);
+        Reflect.set(this, key, value);
+      }
+    }
+    this.update();
+  }
   attributeChangedCallback() { if (this.isConnected) this.update(); }
 
   private emit(name: string, detail?: { id: string }) {
@@ -114,12 +128,27 @@ export class StLoginScreen extends HTMLElement {
     const slot = document.createElement("slot");
     slot.name = "glyph-" + provider.id;
     if (provider.id === "google") {
-      slot.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path/></svg>';
-      slot.querySelector("path")!.setAttribute("d", googlePath);
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 18 18");
+      svg.setAttribute("width", "18");
+      svg.setAttribute("height", "18");
+      for (const { fill, d } of googleGlyph) {
+        const path = document.createElementNS(svg.namespaceURI, "path");
+        path.setAttribute("fill", fill);
+        path.setAttribute("d", d);
+        svg.append(path);
+      }
+      slot.append(svg);
     }
     glyph.append(slot);
     button.append(glyph, document.createElement("span"));
     return button;
+  }
+
+  private updateButton(button: HTMLButtonElement) {
+    button.disabled = this.disabled;
+    if (this.busy) button.setAttribute("aria-disabled", "true");
+    else button.removeAttribute("aria-disabled");
   }
 
   private update() {
@@ -127,17 +156,28 @@ export class StLoginScreen extends HTMLElement {
     const locked = this.busy || this.disabled;
     const screen = this.root.querySelector<HTMLElement>(".st-login")!;
     screen.lang = this.locale;
-    screen.setAttribute("aria-busy", String(this.busy));
+    screen.querySelector(".st-login__panel")!.setAttribute("aria-busy", String(this.busy));
+    const status = screen.querySelector('[role="status"]')!;
+    const progress = this.busy ? copy.busy : "";
+    if (status.textContent !== progress) status.textContent = progress;
     screen.querySelector("h1")!.textContent = copy.title;
     screen.querySelector("p")!.textContent = copy.subtitle;
     const alert = screen.querySelector('[role="alert"]')!;
-    if (alert.textContent !== this.error) alert.textContent = this.error;
+    const error = this.error.trim();
+    if (alert.textContent !== error) alert.textContent = error;
     const passkey = screen.querySelector("button")!;
-    passkey.disabled = locked;
+    this.updateButton(passkey);
     passkey.textContent = this.busy ? copy.busy : copy.passkey;
     screen.querySelectorAll("a").forEach((link, index) => {
       link.textContent = index ? copy.register : copy.lostDevice;
       link.classList.toggle("st-link--disabled", locked);
+      if (this.busy && !this.disabled) {
+        link.tabIndex = 0;
+        link.setAttribute("role", "link");
+      } else {
+        link.removeAttribute("tabindex");
+        link.removeAttribute("role");
+      }
       if (locked) {
         link.removeAttribute("href");
         link.setAttribute("aria-disabled", "true");
@@ -167,11 +207,14 @@ export class StLoginScreen extends HTMLElement {
       if (provider.id !== "google") {
         button.querySelector("slot")!.textContent = provider.label.trim().charAt(0).toUpperCase();
       }
-      button.disabled = locked;
+      this.updateButton(button);
       button.lastElementChild!.textContent = providerText(copy.provider, provider);
     });
     for (const extra of Array.from(buttons).slice(providers.length)) extra.remove();
   }
 }
 
-if (!customElements.get("st-login-screen")) customElements.define("st-login-screen", StLoginScreen);
+if (typeof customElements !== "undefined" && typeof HTMLElement !== "undefined"
+  && !customElements.get("st-login-screen")) {
+  customElements.define("st-login-screen", StLoginScreen);
+}

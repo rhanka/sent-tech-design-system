@@ -1,8 +1,21 @@
 .st-login {
   color: var(--st-semantic-text-primary);
-  background: var(--st-semantic-surface-subtle);
+  background: var(--st-login-background, var(--st-semantic-surface-subtle));
   font-family: var(--st-font-sans, system-ui);
   overflow-wrap: anywhere;
+}
+
+.st-login__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.st-login__panel > button[aria-disabled="true"] {
+  cursor: progress;
 }
 
 .st-login__panel {

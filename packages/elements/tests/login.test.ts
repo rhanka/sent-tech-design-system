@@ -1,8 +1,24 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from "vitest";
-import { mount, unmount } from "svelte";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { createRawSnippet, mount, tick, unmount } from "svelte";
 import LoginScreen from "../../components-svelte/src/lib/LoginScreen.svelte";
-import "../src/element/dom/login.js";
+
+beforeAll(async () => {
+  // Exercise the shipped entry and an element configured before lazy registration.
+  const early = document.createElement("st-login-screen");
+  early.providers = [{ id: "acme", label: "Acme" }];
+  early.labels = { title: "Welcome" };
+  early.busy = true;
+  early.registerHref = "/join";
+  document.body.append(early);
+  await import("../dist/login.js");
+  expect(early.shadowRoot?.querySelector("h1")?.textContent).toBe("Welcome");
+  expect(early.shadowRoot?.querySelector("[data-provider]")?.getAttribute("data-provider")).toBe("acme");
+  expect(early.hasAttribute("busy")).toBe(true);
+  early.busy = false;
+  expect(early.shadowRoot?.querySelector('a[href="/join"]')).toBeTruthy();
+  early.remove();
+});
 
 afterEach(() => document.body.replaceChildren());
 
@@ -51,7 +67,7 @@ it("updates labels, states, providers and slots in place", async () => {
   for (const state of ["busy", "disabled"] as const) {
     element[state] = true;
     if (state === "busy") expect(root.querySelector("button")?.textContent).toBe("Signing in…");
-    expect(root.querySelectorAll("button:disabled")).toHaveLength(2);
+    expect(root.querySelectorAll(state === "busy" ? 'button[aria-disabled="true"]:enabled' : "button:disabled")).toHaveLength(2);
     expect(root.querySelectorAll('a[aria-disabled="true"]:not([href])')).toHaveLength(2);
     root.querySelector<HTMLButtonElement>("[data-provider]")!.click();
     element[state] = false;
@@ -65,27 +81,104 @@ it("updates labels, states, providers and slots in place", async () => {
   expect(root.querySelector<HTMLSlotElement>('slot[name="brand"]')!.assignedElements()).toHaveLength(1);
 });
 
-// Compare the rendered tree, ignoring compiler scope hashes and flattening
-// native slots. Preserve every DS class, nesting level, role and action order.
-function tree(el: Element): unknown[] {
-  if (el.hasAttribute("hidden")) return [];
-  const children = Array.from(el.children).flatMap(tree);
-  if (el.localName === "slot") return children;
+it("ships the primitive styles in the shadow root and the standard Google mark", () => {
+  const { root } = host();
+  const css = root.querySelector("style")!.textContent!;
+  for (const selector of [".st-button:focus-visible", ".st-button > .st-icon", ".st-link:focus-visible",
+    ".st-divider__line", ".st-login__panel", "--st-login-background"]) expect(css).toContain(selector);
+  expect(css).not.toContain(":global(");
+  expect([...root.querySelectorAll("svg path")].map(path => path.getAttribute("fill")))
+    .toEqual(["#4285F4", "#34A853", "#FBBC05", "#EA4335"]);
+});
+
+it("only defaults to Google when the providers attribute is absent", () => {
+  const { element, root } = host();
+  for (const value of ["", "[", "null", "{}", '[null,{},{"id":"","label":"Invalid"}]']) {
+    element.setAttribute("providers", value);
+    expect(element.providers).toEqual([]);
+    expect(root.querySelector("[data-provider]")).toBeNull();
+  }
+  element.removeAttribute("providers");
+  expect(element.providers).toEqual([{ id: "google", label: "Google" }]);
+});
+
+it("keeps keyboard focus and blocks activation throughout busy state", () => {
+  const { element, root } = host();
+  const action = vi.fn();
+  for (const name of ["st-passkey", "st-provider", "st-register", "st-lost-device"]) {
+    element.addEventListener(name, action);
+  }
+  for (const control of root.querySelectorAll<HTMLElement>("button,a")) {
+    control.focus();
+    element.busy = true;
+    expect(root.activeElement).toBe(control);
+    expect(control.getAttribute("aria-disabled")).toBe("true");
+    expect(root.querySelector('[role="status"]')?.textContent).toBe("Connexion…");
+    control.click();
+    element.busy = false;
+    expect(root.activeElement).toBe(control);
+  }
+  expect(action).not.toHaveBeenCalled();
+});
+
+it("follows an unhandled link and propagates cancellation to the native click", async () => {
+  const { element, root } = host();
+  const link = root.querySelector("a")!;
+  element.lostDeviceHref = "#recover";
+  link.click();
+  await vi.waitFor(() => expect(location.hash).toBe("#recover"));
+  element.lostDeviceHref = "#cancelled";
+  element.addEventListener("st-lost-device", event => event.preventDefault());
+  const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+  expect(link.dispatchEvent(click)).toBe(false);
+  expect(click.defaultPrevented).toBe(true);
+  expect(location.hash).toBe("#recover");
+  history.replaceState(null, "", "/");
+});
+
+// Compare the composed tree, including assigned content, text nodes, URL,
+// accessibility and SVG attributes. Ignore compiler hashes and hidden branches.
+function tree(node: Node): unknown[] {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent?.trim() ? [node.textContent.trim()] : [];
+  if (!(node instanceof Element) || node.hasAttribute("hidden")) return [];
+  if (node instanceof HTMLSlotElement) return node.assignedNodes({ flatten: true }).flatMap(tree);
   return [{
-    tag: el.localName, classes: [...el.classList].filter(c => !c.startsWith("svelte-")).sort(),
-    role: el.getAttribute("role"), text: children.length ? undefined : el.textContent?.replace(/\s+/g, " ").trim(), children
+    tag: node.localName,
+    classes: [...node.classList].filter(c => !c.startsWith("svelte-")).sort(),
+    attrs: Object.fromEntries([...node.attributes]
+      .filter(attr => !["class", "slot", "style"].includes(attr.name))
+      .map(attr => [attr.name, attr.value])),
+    children: [...node.childNodes].flatMap(tree)
   }];
 }
 
-it.each([{}, { locale: "en" as const, busy: true, error: "Retry",
-  providers: [{ id: "google", label: "Google" }, { id: "acme", label: "Acme" }] },
-  { providers: [], disabled: true }])("matches the Svelte DOM and classes for %j", async props => {
+it.each([
+  {},
+  { locale: "en" as const, busy: true, error: "  Retry  ",
+    providers: [{ id: "google", label: "Google" }, { id: "acme", label: "Acme" }] },
+  { providers: [], disabled: true },
+  { busy: true, disabled: true, labels: { busy: "Waiting…" }, slots: true },
+  { labels: { title: "Welcome", subtitle: "Hello", passkey: "Continue", provider: "Use {label}",
+    register: "Join", lostDevice: "Recover", divider: "OR" }, error: "   ",
+    lostDeviceHref: "/recover", registerHref: "/join", slots: true },
+  { providers: [], slots: true },
+  { providers: [{ id: "acme", label: "First" }, { id: "acme", label: "Second" }, { id: "blank", label: " " }] }
+])("matches Svelte for %j", async ({ slots, ...props }) => {
   const { element, root } = host();
   Object.assign(element, props);
   const target = document.createElement("div");
   document.body.append(target);
-  const instance = mount(LoginScreen, { target, props });
+  const snippet = (html: string) => createRawSnippet(() => ({ render: () => html }));
+  if (slots) {
+    element.innerHTML = '<strong slot="brand">Remote</strong><i slot="glyph-google">G</i>' +
+      '<input slot="email" type="email" aria-label="Email">';
+  }
+  const instance = mount(LoginScreen, { target, props: { ...props, ...(slots && {
+    brand: snippet("<strong>Remote</strong>"), providerGlyph: snippet("<i>G</i>"),
+    email: snippet('<input type="email" aria-label="Email">')
+  }) } });
   try {
+    await tick();
     expect(tree(root.querySelector(".st-login")!)).toEqual(tree(target.querySelector(".st-login")!));
   } finally {
     await unmount(instance);
