@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { desk, drawing, legacy, nameOf, type Project, type OccurrenceRef } from "@sentropic/diagram-canvas/editor";
+  import { desk, drawing, legacy, nameOf, type Project } from "@sentropic/diagram-canvas/editor";
   let { project }: { project: Project } = $props();
   const scene = $derived(drawing(project));
   const title = $derived(legacy(project) ? "Business Actor Co-operation" : project.view.viewId);
@@ -22,9 +22,9 @@
   <table>
     <thead><tr><th>Source</th><th>Relationship</th><th>Target</th></tr></thead>
     <tbody>
-      {#each Object.entries(project.constraints.glue) as [id, ends]}
-        {@const relation = project.view.relationOccurrences[id as OccurrenceRef]!}
-        <tr><td>{nameOf(ends.source.occurrence, project)}</td><td>{project.document.relations[relation.relation]!.type}</td><td>{nameOf(ends.target.occurrence, project)}</td></tr>
+      {#each Object.values(project.view.relationOccurrences) as relation}
+        {@const ends = project.constraints.glue[relation.id]}
+        <tr><td>{nameOf(ends.source.occurrence, project)}</td><td>{project.document.relations[relation.relation].type}</td><td>{nameOf(ends.target.occurrence, project)}</td></tr>
       {/each}
     </tbody>
   </table>

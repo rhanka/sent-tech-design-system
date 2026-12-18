@@ -2,6 +2,7 @@
   import { palette, miniature, type Concept } from "@sentropic/diagram-canvas/editor";
 
   let { announce }: { announce: (text: string) => void } = $props();
+  const junction = palette.find(row => row.id==="junction")!;
   const layers: Record<string,string> = {
     business:"Business", application:"Application", technology:"Technology", physical:"Physical",
     strategy:"Strategy", motivation:"Motivation", implementation:"Implementation & Migration", none:"Other",
@@ -43,8 +44,8 @@
     </select>
     {#if pending}
       <div class="recent">Operator
-        <button onclick={() => choose(palette.find(row=>row.id==="junction")!,"and")}>AND</button>
-        <button onclick={() => choose(palette.find(row=>row.id==="junction")!,"or")}>OR</button>
+        <button onclick={() => choose(junction,"and")}>AND</button>
+        <button onclick={() => choose(junction,"or")}>OR</button>
       </div>
     {:else if !filter && recent.length}
       <div class="recent">Recent
