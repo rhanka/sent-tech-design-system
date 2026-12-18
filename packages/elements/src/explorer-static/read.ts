@@ -52,7 +52,7 @@ function sources(v: Sources, warn: WarnAt, path: string, original: (path:string)
 }
 
 interface Field {
-  id: string; name: string; type: string; detail: string; badges: EntityCardBadge[];
+  id: string; name: string; type: string; detail: string; rawDetail:string; mandatory:boolean; badges: EntityCardBadge[];
   group: boolean; depth: number; count: number;
 }
 function fields(input: explorer.NormalizedExplorerAttribute[], warn: WarnAt, path: string, original: (path:string) => string) {
@@ -68,7 +68,7 @@ function fields(input: explorer.NormalizedExplorerAttribute[], warn: WarnAt, pat
       if (object(v.fk)) badges.push("FK");
       if (v.uk === true) badges.push("UK");
       if (v.nullable === false) badges.push("NN");
-      const field = { id: v.id, name: text(v.name), type: text(v.dataType), badges, group, depth,
+      const field = { id: v.id, rawDetail:text(v.detail), mandatory:v.mandatory === true, name: text(v.name), type: text(v.dataType), badges, group, depth,
         detail: [text(v.detail), v.mandatory === true ? "Mandatory" : ""].filter(Boolean).join(" · "), count: 0 };
       rows.push(field);
       const start = rows.length;
