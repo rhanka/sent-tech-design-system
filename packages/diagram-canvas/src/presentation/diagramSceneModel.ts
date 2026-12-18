@@ -847,14 +847,6 @@ export function resolveSceneAtZoom(
   const visibleEdges = new Set(items.filter(item => item.kind === "edge").map(item => item.occurrence as string));
   const collapsed = new Set<string>(foldedOccurrences);
   const rawNodes = sceneNodes(frame);
-  const erdFolds = new Map<string, SceneOccurrenceRef>();
-  if (result.fit.erdPhone) {
-    for (const group of Object.values(view.groups)) {
-      const id = group.occurrence;
-      const entity = id && view.entityOccurrences[id]?.entity;
-      if (entity && id) erdFolds.set(entity, id);
-    }
-  }
   const erdDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
   const r7Connectors = !erdDoc && (result.routeSpacing !== undefined || isR7ConnectorPresentation(input.presentation, input.view ?? view, input.document));
   const isProcessDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "process@1";
@@ -959,7 +951,7 @@ export function resolveSceneAtZoom(
     const titled = presentation?.text.title !== undefined && presentation.text.title !== "";
     const entity = input.document.entities[node.entity];
     const erd = entity?.profile === "erd@1";
-    const foldOccurrence = erdFolds.get(node.entity) ?? node.occurrence;
+    const foldOccurrence = result.erdFoldTargets?.[node.occurrence] ?? node.occurrence;
     const isCollapsed = collapsed.has(foldOccurrence);
     const isState = entity?.profile === "state@1";
     const isProcess = entity?.profile === "process@1" || entity?.profile === "dataflow@1";

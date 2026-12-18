@@ -430,6 +430,8 @@ export type LayoutResult =
       /** Built-in geometric route-spacing audit report (DE-2 ask 2). */
       readonly routeSpacing?: import("./routeSpacing.js").RouteSpacingReport;
       readonly labelBoxes?: Readonly<Record<string, { readonly x: number; readonly y: number; readonly width: number; readonly height: number }>>;
+      /** Repeated phone cards address the primary occurrence for folding. */
+      readonly erdFoldTargets?: Readonly<Record<string, OccurrenceRef>>;
       /** ERD pill lines (primary text, then endpoint identifiers), keyed by relation occurrence id (DESIGN-r2 §8.1). */
       readonly erdLabels?: Readonly<Record<string, readonly string[]>>;
       /** Lifted parallel relations share a route; semantic occurrences remain intact. */
