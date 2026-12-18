@@ -4,6 +4,7 @@
   "architectureCommit": "7c0483818cf0002373d845753028cc3d9ea92b36",
   "processPainterCommit": "ad2a59240d6551056b40739ef997ed5a6537e3dd",
   "erdNarrowCommit": "d11319b8232a7ae1414fb0b9dd3a8583c7947bfc",
+  "profileSvgRefreshCommit": "c2e78157cb94df98f18d49463ee442c2e19dea64",
   "dossiers": {
     "decision-v1": {
       "focusHtml": "sha256:cab5d17f0328a5b17828ee8529e2a6d26148d679bcffe2e128424eab65cb255e",
