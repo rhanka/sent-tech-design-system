@@ -9,7 +9,7 @@
   - **Review**: localized authorship and compact-panel controls, French sponsor elision, wrapped sponsor names, and a thread panel that shrinks for the French filter chips.
   - **Themes**: `ThemeProvider` consumes the tenant theme value validator of Themes `0.23.0`.
 - Dependency moves: `@sentropic/diagram-canvas` `0.30.0` → `0.32.0` (which pins `@sentropic/diagram-core` `0.21.0`), `@sentropic/design-system-themes` `0.22.0` → `0.23.0` (dependency and devDependency). The other exact pins are unchanged: `@sentropic/graph` `0.3.1`, `@sentropic/design-system-review-core` `0.2.1`, `@sentropic/design-system-rich-text` `0.1.1`, `@sentropic/design-system-theme-dsfr` `0.2.2` (dev). All of them are on npm.
-- Exact `0.74.0` pins move with it in `apps/docs`, `packages/artifact-shell` (dev and peer), `packages/dataviz-svelte`, `packages/elements`, and `package-lock.json`. Those consumers ship the new pin at their next version bump.
+- Exact `0.74.0` pins move with it in `apps/docs`, `packages/artifact-shell` (dev and peer), `packages/dataviz-svelte`, `packages/elements`, and `package-lock.json`. Those consumers ship the new pin at their next version bump. The `packages/citation-svelte` peer range now also accepts `^0.74.0`.
 - The component index (`packages/component-index/generated`) is regenerated for the Svelte source version `0.74.0`.
 
 ## Unreleased — Elements 0.23.0

@@ -30,7 +30,7 @@ The release model follows Graphify: GitHub Actions verifies the repo, packs the 
 
 Minor bump of `@sentropic/design-system-svelte` (`0.73.0` → `0.74.0`, tag `svelte-v0.74.0`). It replaces the planned `0.73.1` and `0.73.2` patches below, which were never published. It carries the dist-as-JavaScript and deep-import fixes, the Ontology Explorer lot 1 components, the ERD, Archify and ArchiMate diagram fixes, the review localization fixes, and the tenant theme validator in `ThemeProvider`. Its exact pins are `@sentropic/diagram-canvas` `0.32.0` (which pins `@sentropic/diagram-core` `0.21.0`), `@sentropic/design-system-themes` `0.23.0`, `@sentropic/graph` `0.3.1`, `@sentropic/design-system-review-core` `0.2.1`, `@sentropic/design-system-rich-text` `0.1.1` and, as a devDependency, `@sentropic/design-system-theme-dsfr` `0.2.2`. All of them are on npm.
 
-Exact pins move with it in `apps/docs`, `packages/artifact-shell` (dev and peer), `packages/dataviz-svelte`, `packages/elements`, and `package-lock.json`. Those consumers ship the `0.74.0` pin at their next version bump. No other tag is part of this release.
+Exact pins move with it in `apps/docs`, `packages/artifact-shell` (dev and peer), `packages/dataviz-svelte`, `packages/elements`, and `package-lock.json`. Those consumers ship the `0.74.0` pin at their next version bump. The `packages/citation-svelte` peer range now also accepts `^0.74.0`. No other tag is part of this release.
 
 Publish order after merge: `svelte-v0.74.0` (`svelte-publish.yml`). Its `verify-deps-published` step fails closed if a pin above is missing from npm.
 
