@@ -290,9 +290,15 @@ describe('ERD measured layout and SVG', () => {
     const { document } = convertEngramErdScene(scenes[0]!);
     const entity = Object.values(document.entities)[0]!.id;
     for (const collapsed of [false, true]) {
-      const svg = renderErdCardSvg(measureErdCard(document, entity, collapsed));
+      const card = measureErdCard(document, entity, collapsed);
+      const svg = renderErdCardSvg(card);
+      expect(svg).toContain(`data-collapsed="${collapsed}" transform="translate(${card.width - 40} 2)"`);
+      expect(svg.indexOf('data-toggle=')).toBeGreaterThan(svg.indexOf('data-erd-card-accent='));
       expect(svg).toContain(`class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${collapsed}"`);
-      expect(svg).toContain(`d="M 9 16 H 23${collapsed ? ' M 16 9 V 23' : ''}"`);
+      expect(svg).toContain(`<rect width="32" height="32" fill="transparent"/><g transform="translate(9 9) scale(${14 / 24})"`);
+      expect(svg).toContain('stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"');
+      expect(svg).toContain('<path d="M5 12h14"/>');
+      expect(svg.includes('<path d="M12 5v14"/>')).toBe(collapsed);
       expect(svg).not.toMatch(/role="button"|tabindex=|onclick=|>−<|>\+</);
     }
   });

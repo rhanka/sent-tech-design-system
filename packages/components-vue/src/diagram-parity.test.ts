@@ -221,7 +221,7 @@ describe('Svelte/Vue corpus DOM and ARIA parity', () => {
       vue.unmount(); svelte.unmount();
     });
   }
-  it('should pin v1 expanded zone header inset and toggle geometry to 0.41.5 / next.7 on both hosts without v2 leakage', async () => {
+  it('should account for asymmetric v1 header insets when placing the toggle on both hosts without v2 leakage', async () => {
     for (const anatomy of [undefined, 'v1'] as const) {
       const props = {
         entityId: 'v1-zone-padded',
@@ -253,7 +253,7 @@ describe('Svelte/Vue corpus DOM and ARIA parity', () => {
         expect(toggle.style.top).toBe(
           'calc(var(--st-component-diagramZone-toggleInset, 8px) - var(--st-component-diagramZone-headerInset, 16px) - var(--st-component-diagramZone-borderWidth, 1.5px))',
         );
-        expect(toggle.style.right).toBe(toggle.style.top);
+        expect(toggle.style.right).toBe('calc(var(--st-component-diagramZone-toggleInset, 8px) - 24px - var(--st-component-diagramZone-borderWidth, 1.5px))');
         expect(button.classList.contains('st-iconButton--sm')).toBe(true);
       }
       vue.unmount(); svelte.unmount();

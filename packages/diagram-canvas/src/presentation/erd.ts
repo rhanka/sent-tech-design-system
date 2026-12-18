@@ -448,8 +448,9 @@ export function renderErdCardSvg(card: ErdCard, options: { live?: boolean } = {}
   const head = rule(card.headerHeight, ' data-erd-header-rule=""')
     + text(card.titleLines[0] ?? '', t.padding, baseline(cy, card.titleFontSize), card.titleFontSize >= t.titleFontSize ? 'titleFontSize' : 'fontSize',
       ' data-erd-title=""' + (card.titleTruncated ? ' data-erd-truncated="title"' : ''))
-    + text(card.identifier, card.headerIdentifierX, baseline(cy, t.fontSize), 'fontSize', ' data-erd-identifier="" text-anchor="end"')
-    + (options.live ? '' : toggleGlyph({ collapsed: card.collapsed, label: card.title }, foldToggleBox(card.width, card.headerHeight), ink));
+    + text(card.identifier, card.headerIdentifierX, baseline(cy, t.fontSize), 'fontSize', ' data-erd-identifier="" text-anchor="end"');
+  // Anchor to the outer frame like the native button, outside the inset body.
+  const toggle = options.live ? '' : toggleGlyph({ collapsed: card.collapsed, label: card.title }, foldToggleBox(card.width, card.headerHeight), ink);
   const pkRows = card.rows.filter(row => row.keys.includes('PK')).length;
   let rows = '';
   card.rows.forEach((row, index) => {
@@ -500,7 +501,7 @@ export function renderErdCardSvg(card: ErdCard, options: { live?: boolean } = {}
   // same tokens and fallbacks, inherit into the card text and stay outside
   // `style-src-attr`.
   return '<g data-erd-card="" class="st-diagramErdCard" data-erd-card-width="' + card.width + '" data-erd-card-height="' + card.height + '" data-erd-detail="' + card.detail + '" font-family="' + fontFamily + '" fill="' + ink + '">'
-    + '<title>' + escapeErdXml(fullText) + '</title>' + surface + body + outline + accent + '</g>';
+    + '<title>' + escapeErdXml(fullText) + '</title>' + surface + body + outline + accent + toggle + '</g>';
 }
 export interface ErdMarker {
   readonly lines: readonly (readonly [
