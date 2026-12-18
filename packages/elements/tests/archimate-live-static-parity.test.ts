@@ -111,14 +111,26 @@ describe.each(["organization", "cross-layer-relationships"] as const)("archimate
         el.getAttribute("data-archimate-tab")!,
       ]),
     );
-    const togglesByOcc = Object.fromEntries(
-      [...mounted.target.querySelectorAll<HTMLElement>(".st-diagramArchimate-toggle")].map((el) => [
-        el.closest("[data-scene-occurrence]")!.getAttribute("data-scene-occurrence")!,
-        `${parseFloat(el.style.width)}x${parseFloat(el.style.height)}`,
-      ]),
-    );
+    const liveTabs = extractSerializedArchimateNotation(mounted.target, "live").tabs;
     expect(Object.keys(paintedByOcc).length).toBeGreaterThan(0);
-    expect(togglesByOcc).toEqual(paintedByOcc);
+    expect(liveTabs).toEqual(paintedByOcc);
+    // The ghost button sits opposite the tab. Compare each live control
+    // to the static glyph in that same frame, including its actual inset.
+    const toggles = [...mounted.target.querySelectorAll<HTMLElement>(".st-diagramArchimate-toggle")];
+    expect(toggles).toHaveLength(Object.keys(paintedByOcc).length);
+    for (const toggle of toggles) {
+      const owner = toggle.closest<HTMLElement>("[data-scene-occurrence]")!;
+      const occurrence = owner.dataset.sceneOccurrence!;
+      expect(paintedByOcc[occurrence]).toBeDefined();
+      const glyph = initialStatic.querySelector(`[data-scene-occurrence="${occurrence}"] > [data-toggle]`)!;
+      expect(glyph.getAttribute("data-collapsed")).toBe("false");
+      expect(toggle.matches("button.st-iconButton--sm.st-iconButton--ghost[aria-expanded=true]")).toBe(true);
+      expect(toggle.querySelector(".lucide-minus")).not.toBeNull();
+      const box = glyph.querySelector("rect")!;
+      expect([box.getAttribute("width"), box.getAttribute("height")]).toEqual(["32", "32"]);
+      const x = parseFloat(owner.style.width) - parseFloat(toggle.style.right) - 32;
+      expect(glyph.getAttribute("transform")).toBe(`translate(${x} ${parseFloat(toggle.style.top)})`);
+    }
     // Not the old fixed 54 x 54 square: a tab follows its label.
     expect(Object.values(paintedByOcc).some((tab) => tab !== "54x54")).toBe(true);
 
