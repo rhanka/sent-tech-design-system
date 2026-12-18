@@ -132,14 +132,27 @@ if (process.argv[2] === "--overlap") {
 async function verify(dir) {
   const fixture = join(dir,"fixtures/ontology-explorer");
   const dist = join(dir,"dist/explorer-static");
-  const modules = readdirSync(dist).filter(f => !/\.map$|\.d\.ts$/.test(f)).sort();
-  assert.deepEqual(modules,["controller.js","html.js","index.js","read.js","style.js"]);
+  const modules = ["controller.js","html.js","index.js","read.js","style.js"];
+  const shellModules = ["shell.js","shellRecords.js","shellStyle.js"];
+  const inventory = readdirSync(dist).filter(f => !/\.map$|\.d\.ts$/.test(f)).sort();
+  assert.deepEqual(inventory,[...modules,...shellModules].sort());
   // TypeScript can infer a direct Core import in declarations even when the
   // runtime uses the Canvas bridge. Check both parts of the published entry.
   for (const file of readdirSync(dist).filter(name => /\.(?:js|d\.ts)$/.test(name))) {
     assert.doesNotMatch(read(join(dist,file)), /@sentropic\/diagram-core\b/, file+" must use the Canvas bridge");
   }
-  const { prepareExplorer } = await import(pathToFileURL(join(dist,"index.js")));
+  const { prepareExplorer, prepareExplorerShell, renderExplorerPage } = await import(pathToFileURL(join(dist,"index.js")));
+  for (const control of [false,true]) {
+    const shell = prepareExplorerShell(document,{control,gaps});
+    const fr = prepareExplorerShell(document,{control,gaps,locale:"fr",slot:"second"});
+    for (const page of [shell.render(),renderExplorerPage([shell.part,fr.part])]) {
+      checkHTML(page.html,page.mode,"shell-"+page.mode);
+      assert.equal(page.js+page.data,"");
+      limit(Buffer.byteLength(page.css),"css");
+      if (control) assert(!page.html.includes("href="));
+    }
+    limit(Buffer.byteLength(shell.render().html),"html");
+  }
   checkOrder(prepareExplorer);
   const clean = () => execFileSync(process.execPath, [fileURLToPath(import.meta.url),
     "--overlap",pathToFileURL(join(dist,"index.js")).href]);
