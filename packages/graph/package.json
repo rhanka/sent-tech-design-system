@@ -40,6 +40,11 @@
       "types": "./dist/engine.d.ts",
       "import": "./dist/engine.js",
       "require": "./dist/engine.cjs"
+    },
+    "./scene": {
+      "types": "./dist/scene/index.d.ts",
+      "import": "./dist/scene/index.js",
+      "require": "./dist/scene/index.cjs"
     }
   },
   "files": [

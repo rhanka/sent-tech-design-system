@@ -22,7 +22,7 @@ import { defineConfig } from "tsup";
 // its DTS worker starts, which can erase the other config's completed output.
 export default defineConfig([
   {
-    entry: { index: "src/index.ts", presentation: "src/presentation.ts", engine: "src/engine.ts", "processing/index": "src/processing/index.ts" },
+    entry: { "scene/index": "src/scene/index.ts", index: "src/index.ts", presentation: "src/presentation.ts", engine: "src/engine.ts", "processing/index": "src/processing/index.ts" },
     format: ["esm", "cjs"],
     dts: true,
     sourcemap: true,
