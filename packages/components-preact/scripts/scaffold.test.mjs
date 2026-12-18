@@ -494,7 +494,7 @@ test("full manifest check passes against the tree", () => {
   assert.deepEqual(violations, []);
 });
 
-test("package stays private with a licence, one export and adapter side effects", () => {
+test("package ships the licensed barrel, Studio, stylesheet and adapter side effects", () => {
   const { violations } = checkPackaging();
   assert.deepEqual(violations, []);
 });

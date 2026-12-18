@@ -4,7 +4,7 @@
 // smoke script, not a root-level install command), then run with that project
 // as cwd. Unlike the deep-verification install - which passes
 // --legacy-peer-deps - this project installs the Preact tarball, its declared
-// peers and its local closure tarballs (themes, tokens) with strict peer
+// peers and its local closure tarballs (themes, tokens, graph) with strict peer
 // resolution.
 //
 // It used to install the tarball ALONE and let npm resolve the themes pin from

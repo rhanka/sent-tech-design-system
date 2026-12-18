@@ -1,4 +1,3 @@
-import { ontologyStudio } from "./studio/catalog";
 export type ComponentStatus = "documented" | "stub";
 
 export type ComponentCategory =
@@ -1186,7 +1185,6 @@ export const COMPONENTS: ComponentEntry[] = [
       en: "2×2 priority matrix (complexity/value) with tinted quadrants and overlap-free label placement."
     }
   },
-  ontologyStudio,
   {
     name: "ForceGraph",
     slug: "force-graph",

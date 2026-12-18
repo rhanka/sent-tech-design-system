@@ -112,6 +112,18 @@ export function main(argv = process.argv.slice(2)) {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   delete env.NODE_TEST_WORKER_ID;
+  // build:node removes dist/explorer-static before compiling. Complete that
+  // writer before the browser and tarball guards run npm pack on the same dist.
+  const catalog = resolve(repoRoot, "scripts/elements-catalog.test.mjs");
+  if (files.includes(catalog)) {
+    const status = runTests([catalog], env);
+    if (status !== 0) return status;
+  }
+  const remaining = files.filter(file => file !== catalog);
+  return remaining.length ? runTests(remaining, env) : 0;
+}
+
+function runTests(files, env) {
   const result = spawnSync(process.execPath, ["--test", ...files], { cwd: repoRoot, stdio: "inherit", env });
   if (result.error) {
     console.error(`run-script-guards: could not spawn node --test: ${result.error.message}`);
