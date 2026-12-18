@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-elements",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -62,6 +62,10 @@
     },
     "./focus-kit/manifest.json": "./dist/focus-kit-manifest.json",
     "./focus-kit/*": "./dist/focus-kit/*",
+    "./explorer-review": {
+      "types": "./dist/element/dom/explorer-review.d.ts",
+      "import": "./dist/element/dom/explorer-review.js"
+    },
     "./explorer-static": {
       "types": "./dist/explorer-static/index.d.ts",
       "import": "./dist/explorer-static/index.js"
@@ -72,7 +76,7 @@
   "scripts": {
     "build": "npm run build:node && npm run build:browser && npm run explorer:check",
     "prebuild:node": "node -e \"require('node:fs').rmSync('dist/explorer-static', { recursive: true, force: true })\"",
-    "build:node": "tsc -p tsconfig.json && tsc -p tsconfig.dossier.json",
+    "build:node": "tsc -p tsconfig.json && tsc -p tsconfig.dossier.json && tsc -p tsconfig.explorer-review.json",
     "build:browser": "node scripts/build-browser.mjs",
     "check": "tsc -p tsconfig.check.json && tsc -p tsconfig.dom.json",
     "test": "vitest run",
@@ -85,6 +89,7 @@
   "dependencies": {
     "@sentropic/bpmn-canvas": "0.3.0",
     "@sentropic/dataviz-core": "0.5.1",
+    "@sentropic/design-system-citation-core": "0.2.0",
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-svelte": "0.73.0",
     "@sentropic/diagram-canvas": "0.33.0",

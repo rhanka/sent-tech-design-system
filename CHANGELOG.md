@@ -4,6 +4,10 @@
 
 `@sentropic/diagram-canvas` 0.33.0 exports `foldToggleStyle`, `headerToggleOffsets` and `FoldToggleProps` from `./diagramCardModel`. Svelte and Vue now pin this version so their packaged controls use the same geometry as the static renderer.
 
+## Unreleased — Elements 0.23.0
+
+`@sentropic/design-system-elements` now exports `./explorer-static` for standalone ontology previews and scriptless lineage views. The export uses Diagram Canvas 0.32.0 and its bridge to Diagram Core 0.21.0. The optional Elements peer in Vue moves to 0.23.0.
+
 ## Unreleased — Ontology Explorer M2
 
 `@sentropic/diagram-core` 0.21.0 adds the explorer and gap schemas, their SHA-256 digests, and the conversion and gap-joining functions used by Elements’ `./explorer-static` entry. Diagram Canvas and the docs app pin this version. Elements reads explorer data through the new `@sentropic/diagram-canvas/explorer-bridge` entry.
