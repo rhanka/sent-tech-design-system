@@ -20,6 +20,8 @@ import {
   digest,
   ensure,
   legacy,
+  profile,
+  assignmentIssue,
   occurrenceIds,
   type OccurrenceRef,
   validateProject,
@@ -92,18 +94,33 @@ export interface ProposalPort {
   propose(request: Batch): Response;
 }
 
+export interface EditorBinding {
+  project: Project;
+  profile: typeof profile;
+  now?: () => number;
+}
+
+function checkBinding(project: Project, initial: Project) {
+  ensure(
+    project.document.documentId === initial.document.documentId &&
+      project.view.viewId === initial.view.viewId &&
+      project.constraints.schema === initial.constraints.schema,
+    "Saved drawing does not belong to this project",
+  );
+}
+
 function decode(raw: string | null, initial: Project): Journal {
   const schema = legacy(initial) ? "ds:cooperation-journal/1" : "ds:cooperation-journal/2";
   if (raw === null) {
     const project = clone(initial);
-    validateProject(project);
     routes(project);
     return { schema, project, undo: [], redo: [], audit: [] };
   }
   const journal: Journal = JSON.parse(raw);
+  checkBinding(journal.project, initial);
   const last = journal.audit.at(-1);
   ensure(
-    journal.schema === schema && legacy(journal.project) === legacy(initial) &&
+    journal.schema === schema &&
       last?.receipt.sequence === journal.audit.length &&
       last.receipt.candidateDigest === digest(journal.project) &&
       digest(last.after) === digest(head(journal.project, journal.audit.length)),
@@ -143,7 +160,12 @@ function preview(p: Project, candidate: Project, review: Review, expiresAt: numb
 }
 
 /** Hand only `agent` to the model. Acceptance, direct gestures and history belong to the host. */
-export async function openEditor(storage: EditorStorage, now = () => Date.now(), initial = cooperation()) {
+export async function openEditor(storage: EditorStorage, binding?: EditorBinding | (() => number)) {
+  const host = typeof binding === "function" ? undefined : binding;
+  const now = typeof binding === "function" ? binding : host?.now ?? Date.now;
+  ensure(!host || host.profile === profile, "Unauthorized editor profile");
+  const initial = host ? clone(host.project) : cooperation();
+  validateProject(initial);
   let raw = await storage.load();
   let journal = decode(raw, initial);
   let saving = false;
@@ -163,7 +185,7 @@ export async function openEditor(storage: EditorStorage, now = () => Date.now(),
 
   function propose(input: Batch): Response {
     try {
-      checkBatch(input);
+      checkBatch(input, initial);
       const request = clone(input);
       const { opId, base, ops } = request;
       const prior = receiptFor(opId);
@@ -289,6 +311,7 @@ export async function openEditor(storage: EditorStorage, now = () => Date.now(),
       }
       const snapshot = journal[action].at(-1);
       ensure(snapshot, "No edit to " + action);
+      checkBinding(snapshot, initial);
       const candidate = clone(snapshot);
       const { document, view } = journal.project;
       const semantic = digest(document.relations) !== digest(candidate.document.relations);
@@ -332,17 +355,13 @@ export function tidyRequest({ project, base }: Snapshot, opId: string, selection
     field: "lock",
     equals: { x, y },
   }));
-  if (
-    !Object.values(project.constraints.glue).some(
-      (g) => g.source.occurrence === courier && g.target.occurrence === delivery,
-    )
-  ) {
-    ops.push(assignment());
-  }
+  const nodes = project.view.entityOccurrences;
+  const demoPair = legacy(project) && nodes[courier] && nodes[delivery];
+  if (demoPair && !assignmentIssue(project, courier, delivery)) ops.push(assignment());
   ops.push(
-    selection
+    selection && demoPair
       ? { op: "layout", scope: "selection", occurrences: [delivery, courier], respectPins: true }
       : { op: "layout", scope: "view", respectPins: true },
   );
-  return batch(base, opId, ops);
+  return batch(base, opId, ops, project);
 }

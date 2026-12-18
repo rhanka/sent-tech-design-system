@@ -1,9 +1,10 @@
-import { occurrenceRef } from "@sentropic/diagram-core";
+import { documentRef, entityRef, occurrenceRef, viewRef, text } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 import {
   acquire,
   anchor,
   assignment,
+  batch,
   box,
   cooperation,
   courier,
@@ -97,9 +98,9 @@ describe("Co-operation editor", () => {
     };
     validateProject(project);
     const store = memory();
-    const e = await openEditor(store, undefined, project);
+    const e = await openEditor(store, { project, profile: "archimate@2" });
     expect((await e.edit("pin", pin)).status).toBe("accepted");
-    const reopened = await openEditor(store, undefined, project);
+    const reopened = await openEditor(store, { project, profile: "archimate@2" });
     const saved = reopened.agent.read().project;
     expect(saved).toEqual(e.agent.read().project);
     expect(box(saved, library).width).toBe(300);
@@ -116,6 +117,54 @@ describe("Co-operation editor", () => {
     bad.constraints.glue["occurrence:delivery-team"]!.source = dock(foreign, "east");
     expect(() => validateProject(bad)).toThrow();
     expect(() => validateProject({ ...project, constraints: { ...project.constraints, schema: "ds:cooperation-constraints/1" } })).toThrow();
+  });
+
+  it("binds proposals, writes, conflict recovery and history to the host project and profile", async () => {
+    const first = await openEditor(memory());
+    const seed = cooperation();
+    const documentId = documentRef("fulfilment"), viewId = viewRef("partners");
+    const actor = occurrenceRef("supplier"), role = occurrenceRef("vendor");
+    const nodes = [actor, role].map((id, index) => {
+      const template = seed.view.entityOccurrences[index ? delivery : courier]!;
+      const source = seed.document.entities[template.entity]!;
+      const entity = entityRef(index ? "supplier-role" : "supplier-company");
+      return {
+        card: { ...template, id, entity },
+        fact: { ...source, id: entity, attributes: { ...source.attributes, name: text(index ? "Vendor" : "Supplier") } },
+      };
+    });
+    const project: Project = {
+      document: { ...seed.document, documentId, entities: Object.fromEntries(nodes.map(n => [n.fact.id, n.fact])), relations: {} },
+      view: { ...seed.view, viewId, semanticDocumentId: documentId,
+        entityOccurrences: Object.fromEntries(nodes.map(n => [n.card.id, n.card])), relationOccurrences: {} },
+      placement: { ...seed.placement, documentId, viewId },
+      constraints: { schema: "ds:cooperation-constraints/2", members: [], glue: {} },
+    };
+    const store = memory();
+    const host = { project, profile: "archimate@2" } as const;
+    const second = await openEditor(store, host);
+    const stale = await openEditor(store, host);
+    const { base } = second.agent.read();
+    expect(Object.keys(base.viewHeads)).toEqual([viewId]);
+    const copied = tidyRequest(first.agent.read(), "copy");
+    expect(second.agent.propose(copied).status).toBe("refused");
+    expect(second.agent.propose({ ...copied, base }).status).toBe("refused");
+    expect(second.history()).toEqual([]);
+    expect(await store.load()).toBeNull();
+    const request = batch(base, "link", [assignment(dock(actor, "east"), dock(role, "west"))], project);
+    const proposal = preview(second, request);
+    expect((await second.accept(proposal.review)).status).toBe("accepted");
+    const winner = await store.load();
+    expect((await stale.edit("late", move(actor, 88, 480))).status).toBe("conflict");
+    expect(await store.load()).toEqual(winner);
+    expect(stale.agent.read()).toEqual(second.agent.read());
+    const reopened = await openEditor(store, host);
+    expect((await reopened.edit("restore", "undo")).status).toBe("accepted");
+    expect(reopened.agent.read().project.view).toMatchObject({ viewId, relationOccurrences: {} });
+    await expect(openEditor(store, { ...host, profile: "generic@2" } as unknown as typeof host)).rejects.toThrow();
+    const other = { ...project, view: { ...project.view, viewId: viewRef("different") },
+      placement: { ...project.placement, viewId: viewRef("different") } };
+    await expect(openEditor(store, { ...host, project: other })).rejects.toThrow();
   });
 
   it("validates the seed and refuses reverse assignment, overlap and corrupt or foreign placement", async () => {

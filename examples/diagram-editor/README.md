@@ -55,6 +55,18 @@ Each entry holds the receipt, operations, timestamp, geometry changes and result
 `status(opId)` retrieves a receipt after a retry. Pending and rejected reviews stay in the session.
 After a competing write, the host reloads the winning snapshot and requires a new review.
 
+For another single-view ArchiMate project, pass `binding={{ project, profile: "archimate@2" }}`
+to DiagramEditor at mount, or use `openEditor(storage, { project, profile: "archimate@2" })`.
+Use a separate storage record per document and view. Remount when changing projects.
+The host authorizes the initial document, active view and profile. The stored project must
+match those identities, including on conflict reload and undo. Construct proposals with
+`batch(snapshot.base, opId, ops, snapshot.project)` to use the bound IDs.
+
+New projects use `constraints.schema = "ds:cooperation-constraints/2"` with a glue entry
+for each drawn relationship and an empty `members` list when there is no desk.
+Undrawn facts and resized cards are supported. The original fixture keeps its v1 journal,
+receipt hashes and Dispatch desk. Multi-view transactions are outside this example.
+
 Supply `ask(snapshot, opId)` to return a structured batch, or use `ready(port)` for an external
 caller. The demo exposes this restricted port as `window.cooperation`. To request only layout, run
 the following in the demo browser.

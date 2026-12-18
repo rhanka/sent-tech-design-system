@@ -1,7 +1,7 @@
 <script lang="ts">
   import { cameraFit, clampZoom, zoomReadout, ARCHIMATE_MAX_DISPLAY_SCALE as max, ARCHIMATE_MIN_READABLE_SCALE as min } from "@sentropic/diagram-canvas";
   import {
-    acquire, anchor, assignmentIssue, box, desk, dock, drawing, membership, nameOf, sides, snapMove,
+    acquire, anchor, assignmentIssue, box, desk, dock, drawing, legacy, membership, nameOf, sides, snapMove,
     type Project, type OccurrenceRef, type Dock, type Gesture, type Guides, type Point, type Snap,
   } from "@sentropic/diagram-canvas/editor";
   import Icon from "../Icon.svelte";
@@ -29,7 +29,7 @@
   const screenX = (x: number) => origin.x + x * zoom;
   const screenY = (y: number) => origin.y + y * zoom;
   interface Drag {
-    pointer: number; panning: boolean; start: Point; pan: Point; id?: OccurrenceRef; from?: Dock; moved: boolean;
+    pointer: number; panning: boolean; startedSource: boolean; start: Point; pan: Point; id?: OccurrenceRef; from?: Dock; moved: boolean;
     at: Point; point?: Point; guides?: Guides; member?: boolean; end?: Dock;
   }
   let space = $state(false);
@@ -47,7 +47,6 @@
     }};
   }
   let drag = $state<Drag>();
-  const active = $derived(drag?.from ?? source);
 
   function interrupted(e: PointerEvent) {
     if (drag?.pointer === e.pointerId) abort();
@@ -79,7 +78,9 @@
     const panning = space || e.button === 1 || (!connecting && (!editable || !id));
     const from = connecting && !panning ? source ?? hit(e,"east") : undefined;
     surface.setPointerCapture(e.pointerId);
-    drag = { pointer: e.pointerId, panning, start: { x: e.clientX, y: e.clientY }, at,
+    const startedSource = !source && !!from;
+    if (from && !source) attach(from);
+    drag = { pointer: e.pointerId, panning, startedSource, start: { x: e.clientX, y: e.clientY }, at,
       pan: {...pan}, moved: false, id: e.button === 1 ? undefined : id, from };
     busy = true;
   }
@@ -105,12 +106,11 @@
   function release(e: PointerEvent) {
     if (!drag || drag.pointer !== e.pointerId) return;
     motion(e);
-    const { id, from, point, member, moved, end } = drag;
+    const { id, from, startedSource, point, member, moved, end } = drag;
     cancel();
     if (connecting) {
       if (!from) return miss();
-      const target = moved ? end : source ? hit(e,"west") : undefined;
-      if (!source) attach(from);
+      const target = moved ? end : startedSource ? undefined : hit(e,"west");
       if (target) attach(target);
       else miss();
     } else if (id && (!moved || point)) {
@@ -141,15 +141,17 @@
           <defs><pattern id={gridId} width="8" height="8" patternUnits="userSpaceOnUse"><circle r="1.1" fill="var(--muted)" opacity=".45"/></pattern></defs>
           <rect x={-origin.x/zoom} y={-origin.y/zoom} width={width/zoom} height={height/zoom} fill={`url(#${gridId})`}/>
         {/if}
+        {#if legacy(shown)}
         <rect {...desk} rx="18" fill="var(--accent)" fill-opacity={drag?.member ? .12 : .035} stroke={drag?.member ? "var(--accent)" : "var(--border)"} stroke-width="2" stroke-dasharray="8 6"/>
         <text x="54" y="66" font-size="16" font-weight="600" fill="var(--muted)">Dispatch desk</text>
+        {/if}
         {@html scene.links}
         {#each scene.nodes as node (node.id)}
           {@const before = project.view.entityOccurrences[node.id]?.geometry}
           {#if candidate && before && (before.x !== node.x || before.y !== node.y)}
             <rect {...before} stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
           {/if}
-          {#if active && !assignmentIssue(project,active.occurrence,node.id)}
+          {#if source && !assignmentIssue(project,source.occurrence,node.id)}
             <rect x={node.x-7} y={node.y-7} width={node.width+14} height={node.height+14} fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 4"/>
             <text x={node.x} y={node.y-18} fill="var(--accent)" font-size="17">Assign here</text>
           {/if}
@@ -163,8 +165,8 @@
             {/each}
           {/if}
         {/each}
-        {#if active}
-          {@const pt = anchor(project,active)}
+        {#if source}
+          {@const pt = anchor(project,source)}
           <circle cx={pt.x} cy={pt.y} r="10" fill="var(--accent)" stroke="var(--panel)" stroke-width="3"/>
         {/if}
         {#if drag?.point && drag.id}
