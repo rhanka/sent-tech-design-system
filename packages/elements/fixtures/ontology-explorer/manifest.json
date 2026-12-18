@@ -2,7 +2,10 @@
   "version": "m1",
   "policy": "preview script authorization inherited from host",
   "modules": [
+    "citations.js",
     "controller.js",
+    "evidence.js",
+    "evidenceShape.js",
     "html.js",
     "index.js",
     "read.js",

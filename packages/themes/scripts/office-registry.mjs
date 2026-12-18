@@ -9,7 +9,7 @@ const notationPin = {
   version: "2",
   contentDigest: "d8ea985f358cbbc74f8017af478a8c55310f3b9b3a737ecdcfde638b268b1483"
 };
-const version = "1.0.0";
+const version = "1.0.1";
 const themes = ["entropic", "forge", "sent-tech"];
 const modes = ["dark", "light"];
 const ids = themes.flatMap((theme) => modes.map((mode) => `${theme}.${mode}`)).sort();

@@ -12,7 +12,7 @@ const valid = (v: unknown): v is string => typeof v === "string" && !/[\p{Cs}\u0
 const text = (v: unknown) => valid(v) ? v : "";
 const closed = (v: Row, keys: string) => Object.keys(v).every(k => keys.split(" ").includes(k));
 
-export type ExplorerManifest = ReturnType<typeof explorer.readExplorerSource>["revision"] & { format: string };
+export type ExplorerManifest = ReturnType<typeof explorer.readExplorerSource>["revision"] & { format: string; evidenceSha256?:string };
 export type Warning = explorer.ExplorerDiagnostic;
 type Warn = (path: string, message: string) => void;
 
