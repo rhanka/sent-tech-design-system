@@ -114,12 +114,13 @@ export function checkHTML(html, mode, file) {
   const targets = new Set();
   const cards = new Set();
   function visit(n) {
+    const enclosingScope = scope;
     if (n.tagName) {
       const name = n.tagName;
       const at = file+":"+n.sourceCodeLocation?.startOffset+" "+name;
       assert(elements.has(name),at);
       if (n.namespaceURI.endsWith("/svg")) assert(["svg","a","g","rect","path","text","tspan","title"].includes(name),at);
-      if (name === "main") scope = attr(n,"id");
+      if (name === "main" || (name === "section" && attr(n,"class") === "oe")) scope = attr(n,"id");
       if (name === "h3" && n.parentNode.tagName === "article") targets.add(attr(n,"id"));
       const svgLink = name === "a" && n.namespaceURI.endsWith("/svg");
       if (svgLink) assert.equal(mode,"static",at+" SVG link");
@@ -149,6 +150,7 @@ export function checkHTML(html, mode, file) {
       }
     }
     for (const child of n.childNodes ?? []) visit(child);
+    scope = enclosingScope;
   }
   visit(tree);
   for (const id of cards) assert(targets.has(id),file+" missing card record "+id);

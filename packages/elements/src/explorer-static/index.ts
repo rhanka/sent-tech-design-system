@@ -7,6 +7,8 @@ import type * as explorer from "@sentropic/diagram-canvas/explorer-bridge";
 import { readLineage } from "./read.js";
 import { disclosure, esc, reading, record } from "./html.js";
 import { ZOOM_STEP_RATIO } from "@sentropic/diagram-canvas/diagramSceneModel";
+import { shell, type ShellOptions } from "./shell.js";
+export { renderExplorerPage, type ShellOptions } from "./shell.js";
 import { stylesheet } from "./style.js";
 export { renderHoverCard } from "./html.js";
 
@@ -61,6 +63,16 @@ function proof(plan:PreparedLineageFigure) {
 }
 
 export function prepareExplorer(document: unknown, options: ExplorerOptions = {}) {
+  const { plan } = prepare(document, options);
+  return plan;
+}
+
+export function prepareExplorerShell(document: unknown, options: ShellOptions = {}) {
+  const { plan, model, scope } = prepare(document, {...options,format:"m3"}, options);
+  return shell(model,scope,plan,options,displayPath);
+}
+
+function prepare(document: unknown, options: ExplorerOptions, page?: ShellOptions) {
   const requested = options.format ?? (options.collapsedBands || options.collapsedEntities || options.shownLevels ? "m3" : undefined);
   const model = readLineage(document,options.gaps,false,options.gapManifest,requested);
   const {source,joined} = model.inputSource;
@@ -78,8 +90,9 @@ export function prepareExplorer(document: unknown, options: ExplorerOptions = {}
       ...(collapsedEntities ? {collapsedEntities} : {}),
       ...(levels ? {shownLevels:levels} : {}),
       ...(joined ? {joined} : {}),
+      ...(page?.headerOnly ? {headerOnly:true} : {}),
       omissions:links.map(l=>l.direct.gaps),
-    },{scope,indexOnly});
+    },{scope,indexOnly: indexOnly || !!page?.control,locale:page?.locale === "fr" ? "fr" : "en"});
   }
   const figure = m3 ? prepare(shownLevels) : undefined;
   const alternate = figure && model.optional.length && shownLevels===undefined
@@ -100,7 +113,7 @@ export function prepareExplorer(document: unknown, options: ExplorerOptions = {}
 ` : "");
   const coverageLegend = model.manifest.contract ? Object.entries(coverageStyles).map(([status,{glyph,label}]) =>
     `<span class="${status}">${glyph} ${label}</span>`).join("") : "";
-  const revision = "layoutKey" in manifest ? manifest.layoutKey : hash(scope + geometry + JSON.stringify(records.map(r => r.label)));
+  const revision = "layoutKey" in manifest ? String(manifest.layoutKey) : hash(scope + geometry + JSON.stringify(records.map(r => r.label)));
   const policy = "connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; " +
     "worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src-attr 'none'; " +
     "style-src-attr 'none'; style-src 'sha256-" + createHash("sha256").update(css).digest("base64") + "'";
@@ -146,5 +159,5 @@ ${ledger}${full}${diagnostics}
 ${scripts}</main></body></html>`;
     return { html, svg: drawingSvg, css, ledger, js, data, mode, sha256: hash(html) };
   }
-  return { render, svg, geometry, warnings, diagnostics:warnings, manifest, figure, alternate, revision, svgSha256: hash(svg), geometrySha256: hash(geometry) };
+  return { model, scope, plan:{ render, svg, geometry, warnings, diagnostics:warnings, manifest, figure, alternate, revision, svgSha256: hash(svg), geometrySha256: hash(geometry) } };
 }
