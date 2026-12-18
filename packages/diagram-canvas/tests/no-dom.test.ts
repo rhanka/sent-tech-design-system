@@ -282,6 +282,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["apps/docs", "dependencies", "@sentropic/design-system-vue", vue],
       ["packages/artifact-shell", "peerDependencies", "@sentropic/design-system-svelte", svelte],
       ["packages/artifact-shell", "devDependencies", "@sentropic/design-system-svelte", svelte],
+      ["packages/citation-svelte", "peerDependencies", "@sentropic/design-system-svelte", `^0.68.0 || ^0.72.0 || ^0.73.0 || ^${svelte}`],
       ["packages/components-svelte", "dependencies", manifest.name, canvas],
       ["packages/components-vue", "dependencies", manifest.name, canvas],
       ["packages/components-vue", "peerDependencies", "@sentropic/design-system-elements", elements],
