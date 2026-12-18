@@ -2,7 +2,7 @@
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { describe, expect, it } from "vitest";
-import { convertR7Scene } from "@sentropic/diagram-canvas";
+import { convertR7Scene } from "@sentropic/diagram-canvas/r7-scene";
 import { shippedSceneRegistry, shippedSceneBindings } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { DEFAULT_MAX_DISPLAY_SCALE, FIT_ASPECT } from "@sentropic/diagram-canvas";
 import DiagramSceneFigure from "./DiagramSceneFigure.vue";

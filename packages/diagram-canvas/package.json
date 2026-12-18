@@ -23,6 +23,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./r7-scene": {
+      "types": "./dist/r7Scene.d.ts",
+      "import": "./dist/r7Scene.js"
+    },
     "./diagramCardModel": {
       "types": "./dist/presentation/diagramCardModel.d.ts",
       "import": "./dist/presentation/diagramCardModel.js"

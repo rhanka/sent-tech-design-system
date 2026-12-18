@@ -1,3 +1,4 @@
+import { supportsAuthoredGeometry } from "../layout/authoredSupport.js";
 import { architectureLinks } from '../r7Mode.js';
 import { getProfilePainter } from './profilePainters.js';
 /** Standalone server-side SVG, consuming exactly the scene model used by the framework hosts. */
@@ -185,7 +186,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
       return authoredLegendAttr?`<text data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`:`<text x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`;
     }
     const toneOverrides={...(result.fit.narrowCards && !architecture ? { completeText: true } : {}),...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
-    const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:!input.authoredGeometry},{measure,sceneStyles:true}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,...(input.authoredGeometry?{fixedSize:node.rect}:{}),height:node.rect.height},measure);
+    const fixed = supportsAuthoredGeometry && input.authoredGeometry;
+    const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:!fixed},{measure,sceneStyles:true}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,...(fixed?{fixedSize:node.rect}:{}),height:node.rect.height},measure);
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
     const cl=node.combinedLegend;
     const combinedSvg=cl===undefined?'':`<g transform="translate(0 ${cl.topOffset-cl.rowGap})"><path d="M${cl.padding} 0.5H${node.rect.width-cl.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/><g transform="translate(0 ${cl.rowGap})">${drawLegendRowsSvg(cl.entries,cl.entityMarks,{padding:cl.padding,swatchWidth:cl.swatchWidth,swatchHeight:cl.swatchHeight,swatchGap:cl.swatchGap,fontSize:cl.fontSize})}</g></g>`;

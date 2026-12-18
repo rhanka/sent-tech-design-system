@@ -3,7 +3,8 @@ import {
   createPlacement, createState, enumeration, occurrenceRef, pinOccurrence, validateState,
   type SemanticDocument,
 } from "@sentropic/diagram-core";
-import { convertR7Scene, createLayoutCache, type R7Scene } from "../../src/index.js";
+import { createLayoutCache } from "../../src/index.js";
+import { convertR7Scene, type R7Scene } from "../../src/r7Scene.js";
 import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
 import {
   layoutScene, shippedSceneBindings as bindings, shippedSceneRegistry as registry,
