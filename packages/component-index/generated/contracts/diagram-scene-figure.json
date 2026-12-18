@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:e8454c0e259f0c6cb6d687757f29664eddb9fd356b5ef9c0257534a79815be7c",
+  "digest": "sha256:16b1766ceb78c182548c2188596fe60b39f8e71bcd3cc33a86c214ff1d18c371",
   "entryDigest": "sha256:e1cf9dd1f469c37300f02ae8ba472163e8f68e0124755c23996f0ba744172cdb",
   "format": "component-contract/v1",
   "frameworks": {
@@ -277,6 +277,14 @@
                       "type": "object"
                     },
                     "description": "Lifted parallel relations share a route; semantic occurrences remain intact.",
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "erdFoldTargets": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Repeated phone cards address the primary occurrence for folding.",
                     "properties": {},
                     "type": "object"
                   },
@@ -5570,6 +5578,12 @@
           "sourceType": "Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[] | undefined; chip?: { header: string; groups: BundleLabelGroup[]; layout: LineLayout; } | undefined; }>>"
         },
         {
+          "name": "result.erdFoldTargets",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, OccurrenceRef>>"
+        },
+        {
           "name": "result.erdLabels",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
@@ -6055,6 +6069,14 @@
                     "properties": {},
                     "type": "object"
                   },
+                  "erdFoldTargets": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Repeated phone cards address the primary occurrence for folding.",
+                    "properties": {},
+                    "type": "object"
+                  },
                   "erdLabels": {
                     "additionalProperties": {
                       "items": {
@@ -6401,6 +6423,14 @@
                       "type": "object"
                     },
                     "description": "Lifted parallel relations share a route; semantic occurrences remain intact.",
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "erdFoldTargets": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Repeated phone cards address the primary occurrence for folding.",
                     "properties": {},
                     "type": "object"
                   },
@@ -11673,6 +11703,12 @@
           "sourceType": "Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[] | undefined; chip?: { header: string; groups: BundleLabelGroup[]; layout: LineLayout; } | undefined; }>>"
         },
         {
+          "name": "args.erdFoldTargets",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, OccurrenceRef>>"
+        },
+        {
           "name": "args.erdLabels",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
@@ -11809,6 +11845,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"chip\":{\"type\":\"object\",\"properties\":{\"groups\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/BundleLabelGroup\"}},\"header\":{\"type\":\"string\"},\"layout\":{\"$ref\":\"#/$defs/LineLayout\"}},\"additionalProperties\":false,\"required\":[\"groups\",\"header\",\"layout\"]},\"label\":{\"type\":\"string\"},\"members\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"relations\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"title\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"label\",\"members\",\"title\"]}",
           "sourceType": "Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[] | undefined; chip?: { header: string; groups: BundleLabelGroup[]; layout: LineLayout; } | undefined; }>>"
+        },
+        {
+          "name": "result.erdFoldTargets",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, OccurrenceRef>>"
         },
         {
           "name": "result.erdLabels",
