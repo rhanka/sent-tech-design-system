@@ -32,7 +32,7 @@
     "schema"
   ],
   "dependencies": {
-    "@sentropic/design-system-tokens": "0.22.0"
+    "@sentropic/design-system-tokens": "0.23.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && npm run build:css",
