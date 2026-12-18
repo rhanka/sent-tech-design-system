@@ -1,29 +1,29 @@
 {
-  "contractsRevision": "sha256:b0e7953818ba179306499f0a683e9d0ed7b14bbc6f27f2f6bcdf19f8ec18b681",
+  "contractsRevision": "sha256:bb29b74d4712e5dd64ee033eaef4a6dcd71cfcf44f70b7a3ba474105cd3e0ca9",
   "counts": {
     "byFramework": {
       "angular": {
         "complete": 109,
-        "none": 16,
+        "none": 17,
         "partial": 97
       },
       "react": {
         "complete": 115,
-        "none": 14,
+        "none": 15,
         "partial": 93
       },
       "svelte": {
         "complete": 167,
         "none": 1,
-        "partial": 54
+        "partial": 55
       },
       "vue": {
         "complete": 134,
-        "none": 4,
+        "none": 5,
         "partial": 84
       }
     },
-    "contracts": 222
+    "contracts": 223
   },
   "entries": [
     {
@@ -1471,6 +1471,19 @@
     },
     {
       "completeness": {
+        "angular": "none",
+        "react": "none",
+        "svelte": "partial",
+        "vue": "none"
+      },
+      "componentId": "login-screen",
+      "contractDigest": "sha256:7290f6d47542751d34eb1486e676a9aeca8dbbf9fb4e9dd6f3a97ab70d845f9d",
+      "entryDigest": "sha256:acc8412f0045adeb46238b1552e13499dcd0a1c2a4289d57fc4fa248b044f10d",
+      "path": "contracts/login-screen.json",
+      "producerId": "sentropic-ds"
+    },
+    {
+      "completeness": {
         "angular": "complete",
         "react": "complete",
         "svelte": "complete",
@@ -2608,7 +2621,7 @@
         "vue": "none"
       },
       "componentId": "time-series-line-chart",
-      "contractDigest": "sha256:515e24a8414e330076443fa1d1405f745daa68e8f006f36e17c28c2f876f7c4f",
+      "contractDigest": "sha256:dec88fd1f70834561e24d0fae13daed2259c564cea2b497f19012ef8cce77241",
       "entryDigest": "sha256:360c124ae6ea84d8ba8de60c28fc93d9fdb5e90331c944cacea5260d07003411",
       "path": "contracts/time-series-line-chart.json",
       "producerId": "sentropic-ds"
@@ -2941,5 +2954,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "f1901aa298fcb7841c4d80e09d00d477e1ce4ba0"
+  "sourceCommit": "0468fc606b1e6c208452cfc589e30f24c06a5b35"
 }
