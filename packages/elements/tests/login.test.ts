@@ -95,6 +95,18 @@ it("links only a same-origin sheet when adoption is unavailable", () => {
   expect(root.querySelector("style, [style]")).toBeNull();
 });
 
+it("still renders when an opaque origin cannot supply a same-origin sheet", () => {
+  vi.stubGlobal("origin", "null");
+  try {
+    const { root, element } = host();
+    element.setAttribute("stylesheet-href", "https://example.invalid/login.css");
+    expect(root.querySelector("link")).toBeNull();
+    expect(root.querySelector("h1")?.textContent).toBeTruthy();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("ships the standard Google mark", () => {
   const { root } = host();
   expect([...root.querySelectorAll("svg path")].map(path => path.getAttribute("fill")))

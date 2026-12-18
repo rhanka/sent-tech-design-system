@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import postcss from "postcss";
 import { parse } from "svelte/compiler";
 import { build } from "vite";
+import { assertNoInlineStyles } from "./assert-no-inline-styles.mjs";
 
 const lib = new URL("../../components-svelte/src/lib/", import.meta.url);
 const read = (file) => readFileSync(new URL(file, lib), "utf8");
@@ -41,6 +42,7 @@ const entry = exports["./login"];
 assert.equal(entry.import, "./dist/login.js");
 assert.equal(entry.types, "./dist/login.d.ts");
 assert(sideEffects.includes("dist/login.js"));
+assert(sideEffects.includes("**/*.css"));
 assert.equal(exports["./login.css"], "./dist/login.css");
 writeFileSync(new URL(exports["./login.css"], root), loginCss);
 const declaration = "./login/elements/src/element/dom/login.js";
@@ -59,7 +61,5 @@ for (const { output } of [result].flat()) {
 }
 const js = readFileSync(new URL(entry.import, root), "utf8");
 assert.doesNotMatch(js, /\b(?:import|fetch|XMLHttpRequest|PublicKeyCredential|credentials)\b|@(?:simple)?webauthn/i);
-// Reject inline styles at the source, including style nodes populated via
-// textContent. Other textContent writes are needed for labels and errors.
-assert.doesNotMatch(js, /<style|\bstyle\s*=|["'`]style["'`]|\.style\b/i);
+assertNoInlineStyles(js);
 assert(Buffer.byteLength(js) <= 19_600, "login.js exceeds 19.6 kB");
