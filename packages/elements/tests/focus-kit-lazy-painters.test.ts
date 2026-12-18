@@ -855,6 +855,9 @@ describe("Focus kit byte-identical parity against the main and R7 baselines", ()
     expect(parityBaseline.architectureCommit).toBe("7c0483818cf0002373d845753028cc3d9ea92b36");
     expect(parityBaseline.processPainterCommit).toBe("ad2a59240d6551056b40739ef997ed5a6537e3dd");
     expect(parityBaseline.erdNarrowCommit).toBe("d11319b8232a7ae1414fb0b9dd3a8583c7947bfc");
+    // This refresh changed the ArchiMate, ERD, process, dataflow and state SVGs.
+    // The original dossier and view digests still come from the commits above.
+    expect(parityBaseline.profileSvgRefreshCommit).toBe("c2e78157cb94df98f18d49463ee442c2e19dea64");
     const actual = computeParityDigests();
     expect(actual.dossiers).toEqual(parityBaseline.dossiers);
     expect(actual.profiles).toEqual(parityBaseline.profiles);

@@ -13,6 +13,7 @@ import { nestedZoneFixture } from "../../../diagram-canvas/test-support/nestedZo
 import { r7AuthoredLegendFixture } from "../../../diagram-canvas/test-support/r7AuthoredLegendFixture.js";
 import { r7CategoryToneFixture } from "../../../diagram-canvas/test-support/r7CategoryToneFixture.js";
 import { r7ConnectorsFixture } from "../../../diagram-canvas/test-support/r7ConnectorsFixture.js";
+import { ownerInput } from "../../../diagram-canvas/tests/layout/dc2a/owner-fixtures.js";
 import DiagramSceneFigure, { type DiagramSceneFigureProps } from "./DiagramSceneFigure.svelte";
 
 beforeEach(() => {
@@ -29,6 +30,20 @@ function propsOf(fixture: ReturnType<typeof nestedZoneFixture>): DiagramSceneFig
 }
 
 describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
+  it("switches link bridges without moving an architecture endpoint", async () => {
+    const props = ownerInput("readme-overview", false);
+    const view = render(DiagramSceneFigure, { ...props, linkBridges: "off" });
+    await tick();
+    const paths = () => Array.from(view.container.querySelectorAll("path[data-scene-edge]"), p => p.getAttribute("d"));
+    const plain = paths();
+    expect(plain.length).toBeGreaterThan(0);
+    expect(plain.join("")).not.toContain("A8 8");
+    await view.rerender({ linkBridges: "on" });
+    expect(paths().join("")).toContain("A8 8");
+    await view.rerender({ linkBridges: "off" });
+    expect(paths()).toEqual(plain);
+  });
+
   for (const outside of [false, true]) {
     it(`should paint every class relation above both zone frames${outside ? " when a route leaves the nested zone" : ""}`, async () => {
       const fixture = nestedZoneFixture({ outside });

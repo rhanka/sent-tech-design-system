@@ -3,6 +3,7 @@ import { gzipSync } from "node:zlib";
 import { copyFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { focusTheme } from "./focus-theme.mjs";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { build, normalizePath } from "vite";
 import { createProfilePainterBridge, profilePainterExportProblems } from "@sentropic/diagram-canvas/profile-painters";
@@ -76,9 +77,7 @@ function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = 
         enforce: "pre",
         transform(css, id) {
           if (id !== themeFile) return;
-          // Move the theme declaration into the selector before Lightning CSS parses it.
-          return css.replace(/(@media \(prefers-color-scheme: dark\) \{)\s*color-scheme: dark;\s*(:root:not\([^)]*\) \{)/,
-            "$1\n  $2\n    color-scheme: dark;").replace(/:root(?=\[data-color-mode=|:not\()/g, '[data-st-theme="sent-tech"]');
+          return focusTheme(css);
         },
       },
       svelte({ compilerOptions: { css: "external", customElement: false } }),
@@ -117,10 +116,10 @@ const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentComposer|CommentP
 const glyphClosure = /[\\/]components-svelte[\\/]dist[\\/]lucide[\\/][^\\/]+\.svelte$/;
 const inReviewClosure = (id) =>
   reviewClosure.test(id) || glyphClosure.test(id) || id.includes("dossier-review.svelte");
-const diagramClosure = /[\\/](?:DiagramSceneFigure|DiagramCard|DiagramCardHeader|DiagramZone|DiagramZoneHeader|Select)\.svelte$/;
+const diagramClosure = /[\\/](?:DiagramSceneFigure|DiagramCard|DiagramCardHeader|DiagramFoldToggle|DiagramZone|DiagramZoneHeader|Select)\.svelte$/;
 
 const lazyPainterModulePattern =
-  /[\\/]diagram-canvas[\\/]dist[\\/](?:(?:presentation[\\/](?:archimate-sparx|archimate-symbols|archimate-fragment|archimate|erd|process|sequence|lifecycle))|(?:layout[\\/](?:erd|erdPlan|erdRoute|process|processWrap|sequence|lifecycle)))\.js$/;
+  /[\\/]diagram-canvas[\\/]dist[\\/](?:(?:presentation[\\/](?:archimate-sparx|archimate-symbols|archimate-fragment|archimate|erd|process|sequence|lifecycle))|(?:layout[\\/](?:archimateLayers|erd|erdPlan|erdRoute|process|processWrap|sequence|lifecycle)))\.js$/;
 
 function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = false } = {}) {
   const renderedModules = Object.entries(chunk.modules).filter(([, module]) => module.renderedLength > 0);
@@ -186,8 +185,11 @@ const { renderedModules, svelteComponents } = verifyEmittedGraph(
 const bridgeSchema = createProfilePainterBridge();
 const bridgeModules = new Map([
   ["@sentropic/diagram-core", "core"],
+  [normalizePath(join(diagramCanvasDistDir, "layout", "archimateText.js")), "archimateText"],
   [normalizePath(join(diagramCanvasDistDir, "layout", "archimateGeometry.js")), "archimateGeometry"],
   [normalizePath(join(diagramCanvasDistDir, "presentation", "diagramCardModel.js")), "diagramCardModel"],
+  [normalizePath(join(diagramCanvasDistDir, "presentation", "linkBridges.js")), "linkBridges"],
+  [normalizePath(join(diagramCanvasDistDir, "presentation", "foldToggle.js")), "foldToggle"],
   [normalizePath(join(diagramCanvasDistDir, "geometry.js")), "geometry"],
   [normalizePath(join(diagramCanvasDistDir, "layout", "labels.js")), "labels"],
   [normalizePath(join(diagramCanvasDistDir, "layout", "measure.js")), "measure"],
@@ -200,10 +202,11 @@ const painterSpecs = [
   {
     key: "archimate",
     entryCode: `
+      import { archimateLayerStack } from ${JSON.stringify(join(diagramCanvasDistDir, "layout", "archimateLayers.js"))};
       import { archimateRelationOf, archimateZoneTab } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "archimate-sparx.js"))};
       import { archimateEdgeDiagnostics, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "archimate-fragment.js"))};
       import { getArchimateGlyph, isArchimateGlyphName } from ${JSON.stringify(join(diagramCanvasDistDir, "presentation", "archimate-symbols.js"))};
-      export { archimateZoneTab, archimateRelationOf, archimateNodeFragment, archimateNodeTab, archimateEdgeFragments, archimateHeadLayer, archimateEdgeDiagnostics, archimateNodeOverflow, getArchimateGlyph, isArchimateGlyphName };
+      export { archimateLayerStack, archimateZoneTab, archimateRelationOf, archimateNodeFragment, archimateNodeTab, archimateEdgeFragments, archimateHeadLayer, archimateEdgeDiagnostics, archimateNodeOverflow, getArchimateGlyph, isArchimateGlyphName };
     `,
   },
   {

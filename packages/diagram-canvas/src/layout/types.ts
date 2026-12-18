@@ -226,12 +226,24 @@ export interface LayoutOptions {
    * absent pins keep the frozen behaviour.
    */
   readonly presentation?: DiagramPresentation & {
-    readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>;
+    readonly entities: Readonly<Record<string, EntityPresentation & {
+      readonly stageShape?: "chevron";
+      readonly foldSide?: "left" | "right";
+      readonly groupingEdge?: "left" | "right";
+      readonly joinNext?: boolean;
+      readonly bandLayer?: "application" | "motivation" | "strategy" | "business";
+      readonly columnCount?: number;
+      readonly layerLegend?: boolean;
+      readonly concept?: string;
+    } & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>;
     /**
      * Word-addressed connector styles keyed by relation occurrence id or
      * semantic relation id (DE-2). Closed registry words only, never raw geometry.
      */
-    readonly relations?: Readonly<Record<string, RelationPresentation>>;
+    readonly relations?: Readonly<Record<string, RelationPresentation & {
+      readonly label?: string;
+      readonly labelPlacement?: "on-link" | "beside" | "offset";
+    }>>;
   };
   /** Injected shared line measurer for measured views (M3 §4.6.2/§5.6). */
   readonly measureLines?: LineMeasurer;
@@ -428,6 +440,8 @@ export type LayoutResult =
       /** Built-in geometric route-spacing audit report (DE-2 ask 2). */
       readonly routeSpacing?: import("./routeSpacing.js").RouteSpacingReport;
       readonly labelBoxes?: Readonly<Record<string, { readonly x: number; readonly y: number; readonly width: number; readonly height: number }>>;
+      /** Repeated phone cards address the primary occurrence for folding. */
+      readonly erdFoldTargets?: Readonly<Record<string, OccurrenceRef>>;
       /** ERD pill lines (primary text, then endpoint identifiers), keyed by relation occurrence id (DESIGN-r2 §8.1). */
       readonly erdLabels?: Readonly<Record<string, readonly string[]>>;
       /** Lifted parallel relations share a route; semantic occurrences remain intact. */

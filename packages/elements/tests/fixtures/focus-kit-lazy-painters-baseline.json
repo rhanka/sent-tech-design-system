@@ -4,6 +4,7 @@
   "architectureCommit": "7c0483818cf0002373d845753028cc3d9ea92b36",
   "processPainterCommit": "ad2a59240d6551056b40739ef997ed5a6537e3dd",
   "erdNarrowCommit": "d11319b8232a7ae1414fb0b9dd3a8583c7947bfc",
+  "profileSvgRefreshCommit": "c2e78157cb94df98f18d49463ee442c2e19dea64",
   "dossiers": {
     "decision-v1": {
       "focusHtml": "sha256:cab5d17f0328a5b17828ee8529e2a6d26148d679bcffe2e128424eab65cb255e",
@@ -31,31 +32,31 @@
       "views": "sha256:53fc8f10d150f988efa2c91c36b5e0b18cbc2d22cb3d5e02485fa625437e0867"
     },
     "archimate@2": {
-      "wideExpandedSvg": "sha256:eaf1846024f94a56470822e40b6b0b8ea234f465542d3f9ccb0f9b0b653ab425",
-      "wideFoldedSvg": "sha256:20342ed65dd9f17ab1c6ed0b8fd38e00f87e292e46ee7f779450b1cbe868ef62",
-      "narrowExpandedSvg": "sha256:0a3e46ec465f0829e3bc8e7958d8d92d7943e29adbae4b1faa1ec063b2208be8",
-      "narrowFoldedSvg": "sha256:8e0355ec78e6cf3ec9c817466ab2c370f6562bf31362aa98653c0a5bd2edc573",
-      "views": "sha256:a06709a1a14d14202796cd0f5e6c772293e49f0d5be4c3527c33597f2cc249d6"
+      "wideExpandedSvg": "sha256:ab3d039ca179a7e480c7344bd2419e454bb0a981501269de1604ef5295ee673f",
+      "wideFoldedSvg": "sha256:e6a4a29126621aa2feb1187b608755d65ea93d8bc836e8fbb8043ff5780f8bfb",
+      "narrowExpandedSvg": "sha256:de170fba0b17a0c674f25963496e2e81e2001c448327dec387d400a303cb12f4",
+      "narrowFoldedSvg": "sha256:b6d509190e846664f09db8bfee7e29c55877575ebe1486a6fbaba97e433f4c22",
+      "views": "sha256:7c9975f921142ca7f79549b4c6d945d1bddba7809b57a74b53539d7199c298e5"
     },
     "erd@1": {
-      "wideExpandedSvg": "sha256:c3d30672b93929ef54f3cbcbc993f766238fe7a4aea47f50eb76d9968e79c1f0",
-      "wideFoldedSvg": "sha256:c3d30672b93929ef54f3cbcbc993f766238fe7a4aea47f50eb76d9968e79c1f0",
-      "narrowExpandedSvg": "sha256:f7da589da8d7b81e9811fd22bc65d95e46346bec9c4131f5053f08a7f47a4a82",
-      "narrowFoldedSvg": "sha256:f7da589da8d7b81e9811fd22bc65d95e46346bec9c4131f5053f08a7f47a4a82",
+      "wideExpandedSvg": "sha256:bd8ddee65db99a70b05a6a21f3106ec56e4a21ae856cb80dd0c96384bfd7d8cb",
+      "wideFoldedSvg": "sha256:bd8ddee65db99a70b05a6a21f3106ec56e4a21ae856cb80dd0c96384bfd7d8cb",
+      "narrowExpandedSvg": "sha256:61cc75681715091549c53b4900d08f2a9aa44ca7d7cdef26799b8c2ef4814864",
+      "narrowFoldedSvg": "sha256:61cc75681715091549c53b4900d08f2a9aa44ca7d7cdef26799b8c2ef4814864",
       "views": "sha256:efe0b95b6f3b0b0b1b0d308760c06e3c90d6b08b5b3ee0da36cfb333dfbc34ef"
     },
     "process@1": {
-      "wideExpandedSvg": "sha256:1f1519b366b26dde7047598a8edb0a5e0870c3a7f595dca2b8006a7bd7eb3210",
-      "wideFoldedSvg": "sha256:1f1519b366b26dde7047598a8edb0a5e0870c3a7f595dca2b8006a7bd7eb3210",
-      "narrowExpandedSvg": "sha256:89a0e67e1af4a5c05591d00a20868ac910bb4591237e10dbdbc7686a3b2bb93a",
-      "narrowFoldedSvg": "sha256:89a0e67e1af4a5c05591d00a20868ac910bb4591237e10dbdbc7686a3b2bb93a",
+      "wideExpandedSvg": "sha256:30ed72cdcaf61026fb95aa28b0073b0fa806c25d455771aacfcc9682d0021018",
+      "wideFoldedSvg": "sha256:30ed72cdcaf61026fb95aa28b0073b0fa806c25d455771aacfcc9682d0021018",
+      "narrowExpandedSvg": "sha256:644563b86d72b7b3fccb6d2c6eb8947e11ba2c6cad22f0098f0cca62e6e96caf",
+      "narrowFoldedSvg": "sha256:644563b86d72b7b3fccb6d2c6eb8947e11ba2c6cad22f0098f0cca62e6e96caf",
       "views": "sha256:6288d823a99b17d196d069e1003eba8189d9803e194563ed4abf0a466e8d9265"
     },
     "dataflow@1": {
-      "wideExpandedSvg": "sha256:3ef57b6854e6a0a76320d6ab6cd21a984651b5d4d30c6f8db855a8a953f4b3c3",
-      "wideFoldedSvg": "sha256:3ef57b6854e6a0a76320d6ab6cd21a984651b5d4d30c6f8db855a8a953f4b3c3",
-      "narrowExpandedSvg": "sha256:dcadc17bc0f3a352dc0473e14099e16977dd780013190ec3c2dc2c9cf0513a4f",
-      "narrowFoldedSvg": "sha256:dcadc17bc0f3a352dc0473e14099e16977dd780013190ec3c2dc2c9cf0513a4f",
+      "wideExpandedSvg": "sha256:6781668984501d329bbf40793b67b57ed80a7b339d998ad657062a9a62235f92",
+      "wideFoldedSvg": "sha256:6781668984501d329bbf40793b67b57ed80a7b339d998ad657062a9a62235f92",
+      "narrowExpandedSvg": "sha256:abc95b187436c9d3c288b43b38eee21853d9f5945e9cd8230a8af210957e47c5",
+      "narrowFoldedSvg": "sha256:abc95b187436c9d3c288b43b38eee21853d9f5945e9cd8230a8af210957e47c5",
       "views": "sha256:f8942ab182252f7fd6e6426167d2ad938db83f1429ca863867834801598bfeaa"
     },
     "sequence@1": {
@@ -66,10 +67,10 @@
       "views": "sha256:1f5ace8cf912d6d15159cbb53dfd6e51fa83973633731037887afd2302632fc4"
     },
     "state@1": {
-      "wideExpandedSvg": "sha256:05c99be0a1c52816822689d60afbab3d1991cb55ac751aa25c35ba015285b944",
-      "wideFoldedSvg": "sha256:05c99be0a1c52816822689d60afbab3d1991cb55ac751aa25c35ba015285b944",
-      "narrowExpandedSvg": "sha256:6c476cff5d5434d502e31e25cb17b6dc90750dbe63b85595c3292bde02e4b86f",
-      "narrowFoldedSvg": "sha256:6c476cff5d5434d502e31e25cb17b6dc90750dbe63b85595c3292bde02e4b86f",
+      "wideExpandedSvg": "sha256:93231f0e43b91d515f17a10914eb8be71714fc52e5acb79bf58984a1e793ae87",
+      "wideFoldedSvg": "sha256:93231f0e43b91d515f17a10914eb8be71714fc52e5acb79bf58984a1e793ae87",
+      "narrowExpandedSvg": "sha256:8e16c3bf50c1603d6239994945ff123a0b0f112ff13d07014f19596482c4390f",
+      "narrowFoldedSvg": "sha256:8e16c3bf50c1603d6239994945ff123a0b0f112ff13d07014f19596482c4390f",
       "views": "sha256:f33021962aa786d1729b1ce2456b165fecdb315db9067de0bafd495e42434dd4"
     }
   }

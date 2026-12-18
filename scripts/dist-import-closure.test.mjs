@@ -51,6 +51,22 @@ test('should fail when a secondary public entry has an unresolved specifier', as
   } finally { rmSync(temp, { recursive: true, force: true }); }
 });
 
+test('Preact main cannot reach the optional Studio peer through a re-export', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sent-closure-preact-'));
+  try {
+    const { name, peerDependenciesMeta } = workspace('components-preact').manifest;
+    const manifest = {
+      name, version: '1.0.0', type: 'module',
+      exports: { '.': './index.js', './ontology-studio': './studio.js' },
+      peerDependencies: { '@sentropic/graph': '>=0.5.0' }, peerDependenciesMeta,
+    };
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest));
+    writeFileSync(join(dir, 'index.js'), 'export * from "./studio.js";');
+    writeFileSync(join(dir, 'studio.js'), 'import "@sentropic/graph/studio";');
+    await assert.rejects(checkPackage({ dir, manifest }, { log() {} }), /Cannot find package '@sentropic\/graph'/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('should follow Svelte source imports and reject missing named exports', async () => {
   const temp = mkdtempSync(join(tmpdir(), 'sent-closure-svelte-'));
   try {

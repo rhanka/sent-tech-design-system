@@ -277,6 +277,7 @@
             iconGlyph={layout.icon.glyph}
             iconSize={header.iconBox?.size}
             headerInset={zoneGeometry.headerInset}
+            {headerRightInset}
             headerTextWidth={header.headerTextWidth}
             headerBlockHeight={header.headerBlockHeight}
             subtitleWidth={header.subtitleWidth}
