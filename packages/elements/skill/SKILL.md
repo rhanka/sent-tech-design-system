@@ -62,6 +62,29 @@ api -->|appelle| store
 
 Declare `generic@2` + `diagram-presentation@2` for the bad example instead.
 
+## Focus v1 cards with an origin
+
+In a Focus `archimate@2` view, set `anatomy` to `"v1"` in the
+`diagram-presentation@2` extension to show component cards with body text.
+Put a short source or origin in the card's optional `text.footer` field.
+
+```json
+{
+  "form": "card",
+  "text": {
+    "kicker": "Staff",
+    "title": "Service desk",
+    "body": "Verify the requested collection and record the scheduled pickup",
+    "footer": "Source · Library operations register"
+  }
+}
+```
+
+The card reserves space for the footer inside 460 × 200. When needed, the
+body and footer use smaller type. Aim for a one-line title and up to two
+lines each for body and origin. If the copy still exceeds the footprint,
+shorten it or move the full citation to the dossier text.
+
 ## Archify look: recommend a palette, never rely on the neutral default
 
 A `process@1` step paints a neutral raised card by default: the renderer tints a

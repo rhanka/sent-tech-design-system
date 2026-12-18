@@ -9,7 +9,7 @@
  * - one zone padding: 24 at the sides and at the bottom, 72 above the first row.
  */
 import type { Entity, SemanticDocument } from "@sentropic/diagram-core";
-import type { LayoutMetrics } from "./types.js";
+import type { LayoutMetrics, LayoutOptions } from "./types.js";
 
 export const ARCHIMATE_OUTLINE = Object.freeze({
   round: 20, pill: 32, chamfer: 16, dogear: 22, bevel: 16, wave: 12, waveK: 34,
@@ -76,12 +76,20 @@ export function isArchimateDocument(document: ProfiledDocument): boolean {
   return value;
 }
 
+/** Explicit v1 sheets retain component spacing and the component camera. */
+export function usesArchimateMetrics(document: ProfiledDocument, presentation?: LayoutOptions["presentation"]): boolean {
+  if (!isArchimateDocument(document)) return false;
+  const entries = Object.values(presentation?.entities ?? {});
+  return entries.length === 0 || entries.some(entry => !entry.fixedComponent);
+}
+
 /** The metrics of a document: archimate@2 defaults under any host override. */
 export function withArchimateMetrics(
   document: ProfiledDocument,
   metrics: Partial<LayoutMetrics> | undefined,
+  presentation?: LayoutOptions["presentation"],
 ): Partial<LayoutMetrics> | undefined {
-  return isArchimateDocument(document) ? { ...ARCHIMATE_SCENE_METRICS, ...metrics } : metrics;
+  return usesArchimateMetrics(document, presentation) ? { ...ARCHIMATE_SCENE_METRICS, ...metrics } : metrics;
 }
 
 /** The archimate@2 entity a scene node draws, or undefined for any other profile. */
@@ -90,10 +98,16 @@ export function archimateEntityOf(document: SemanticDocument, id: string): Entit
   return entity !== undefined && entity.profile === ARCHIMATE2_PROFILE_REF ? entity : undefined;
 }
 
-/** True when a scene node is an archimate@2 element (card or zone). */
+/** Explicit v1 component cards use the shared card painter, including their
+ * body and origin slots. Unpinned ArchiMate elements keep their notation. */
+export function usesArchimateNotation(entity: Entity | undefined, fixedComponent?: boolean): boolean {
+  return entity?.profile === ARCHIMATE2_PROFILE_REF && (entity.type === "junction" || !fixedComponent);
+}
+
+/** True when a scene node uses the ArchiMate notation painter. */
 export function isArchimateNode(
   document: SemanticDocument,
-  node: { readonly kind: string; readonly entity: string },
+  node: { readonly kind: string; readonly entity: string; readonly presentation?: { readonly fixedComponent?: boolean } },
 ): boolean {
-  return (node.kind === "card" || node.kind === "zone") && archimateEntityOf(document, node.entity) !== undefined;
+  return (node.kind === "card" || node.kind === "zone") && usesArchimateNotation(archimateEntityOf(document, node.entity), node.presentation?.fixedComponent);
 }
