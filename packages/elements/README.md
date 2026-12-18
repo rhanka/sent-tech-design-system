@@ -37,6 +37,47 @@ const card = renderEntityCard(document, entityId, { rail: true });
 const description = renderHoverCard(payload);
 ```
 
+### Static workspace
+
+Use `prepareExplorerShell` for the M4 lineage workspace. The archive has
+local record links, a permanent index for browser Find and a complete
+ledger. The frame control has native level filters and no links. Both have
+zero script bytes. The two rails collapse independently. The inspector
+shows the initial selection. Following a record link keeps that selection
+and jumps to the article, even with both rails shut.
+
+```js
+import { prepareExplorerShell, renderExplorerPage }
+  from "@sentropic/design-system-elements/explorer-static";
+
+const a = prepareExplorerShell(document, {
+  slot: "first", locale: "en", selection: { entityId }, leftCollapsed: true,
+});
+const b = prepareExplorerShell(document, {
+  slot: "second", locale: "fr", rightCollapsed: true, headerOnly: true,
+});
+const two = renderExplorerPage([a.part, b.part]).html;
+const frame = prepareExplorerShell(document, { control: true }).render().html;
+```
+
+Combine only intact parts from the generator, with distinct slots or scopes
+and one delivery mode. The compositor writes one main landmark and one CSP
+style hash. Labels support English and French. Authored content keeps its
+original language. `headerOnly` omits drawing rows while retaining the full
+tables. Set `query` at build time to include a result list. The search uses
+labels and explicit search terms. `plan.matches.total` counts all matches
+before the 50-entry cap. `plan.tree` includes hidden and folded members.
+
+The build checks the used declarations from the compiled Sent-Tech theme.
+Its subtle outlines fall below 3:1, so the static workspace retains the
+verified fallback colors. Run `node --test scripts/explorer-theme.test.mjs`
+and `node tests/browser/explorer-shell.mjs` from this package after building.
+The browser check accepts an existing output directory and uses Chromium
+and Poppler to compare the full and reduced styles, check keyboard order
+and Find, and extract printed records with the disclosures closed.
+
+### Legacy exports and shared projection options
+
 Flat legacy documents keep the pinned `m1` writer. Declared level numbers,
 optional lanes, nested bands, default folds or refinement select M3
 automatically. Set `format` explicitly for reproducible exports. M3 derives
