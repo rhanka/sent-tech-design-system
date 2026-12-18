@@ -4,6 +4,7 @@ import { relationVerdict } from "../visibility.js";
 import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { getProfilePainter } from "../presentation/profilePainters.js";
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
+import { persistableDiagramPresentation } from "./persistablePresentation.js";
 import { authoredGutters, occurrenceGraph, placeAuthored, retainedRects } from "./authored.js";
 import { architectureRoutes, arrivalRun } from "./architectureRoutes.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
@@ -234,33 +235,6 @@ function semanticName(document: SemanticDocument, entity: EntityRef): string {
 
 function formOf(presentation: DiagramPresentation, occurrence: OccurrenceRef): DiagramForm | undefined {
   return (presentation.entities as Record<string, { form: DiagramForm }>)[occurrence]?.form;
-}
-
-/**
- * Strip transient canvas-only stamps (`anatomy`, `depth`, `depthParityStart`,
- * `legacyFooterCaption`, and `align` under `@1`) before persisting `presentation.diagram` on the
- * emitted `ViewDocument`, so every laid-out view passes `validateView`.
- */
-function persistableDiagramPresentation(
-  presentation: DiagramPresentation & { readonly relations?: Readonly<Record<string, RelationPresentation>> },
-): DiagramPresentation {
-  const allowsAlign =
-    presentation.contractPin !== undefined &&
-    isPresentationContractV2Pin(presentation.contractPin);
-  const entities: Record<string, DiagramPresentation["entities"][string]> = {};
-  for (const [key, entry] of Object.entries(presentation.entities)) {
-    const record = entry as unknown as Record<string, unknown>;
-    const cleanEntry: Record<string, unknown> = {};
-    for (const [field, value] of Object.entries(record)) {
-      if (field === "anatomy" || field === "depth" || field === "depthParityStart" || field === "legacyFooterCaption") continue;
-      if (field === "align" && !allowsAlign) continue;
-      cleanEntry[field] = value;
-    }
-    entities[key] = cleanEntry as unknown as DiagramPresentation["entities"][string];
-  }
-  const { relations: _transientRelations, ...base } = presentation;
-  void _transientRelations;
-  return { ...base, entities };
 }
 
 function relationPresentationFor(
@@ -1208,7 +1182,7 @@ function layoutMeasuredPass(
     presentationState: {
       ...projectedPresentation,
       ...(Object.keys(anatomyOverrides).length === 0 ? {} : { entityAnatomy: anatomyOverrides }),
-      diagram: persistableDiagramPresentation(presentation),
+      diagram: persistableDiagramPresentation(presentation, !!retained),
     },
     summaryLabels: projected.summaryLabels,
     projected,

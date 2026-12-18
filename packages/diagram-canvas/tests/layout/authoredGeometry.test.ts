@@ -48,6 +48,15 @@ describe("authored geometry", () => {
     expect(open.result.orientations).toEqual({});
   });
 
+  it("keeps proposed borders in the renderer while saving valid retained and projected views", () => {
+    const scene = input({ ...source, cards: source.cards.map(card => ({ ...card, proposed: true })) });
+    const { result, svg } = renderSceneSvg(scene);
+    expect(svg).toContain('data-proposed="true"');
+    for (const view of [scene.view, result.view]) {
+      expect(validateState(createState(scene.document, [view]), { registry, bindings })).toEqual([]);
+    }
+  });
+
   it("requires a retained drawing, validates rectangles and leaves automatic placement as the default", () => {
     const { view, authoredGeometry, ...rest } = input();
     expect(layoutScene({ ...rest, authoredGeometry }).status).toBe("refused");
