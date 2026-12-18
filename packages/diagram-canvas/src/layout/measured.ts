@@ -161,7 +161,7 @@ import {
 import { measureBundleLabel } from "./bundleLabel.js";
 import { channelCapacity, channelGap, channelMetrics, type LayoutChannel } from "./channels.js";
 import { chooseOrientation, narrowCardRows, packColumns, packRows, seatShelves, type PackBox } from "./pack.js";
-import { createRouteRepairMemo, labelDetour, routeEdges, routesConflict, subdivideChannelTracks, type LayerCorridor, type LayerStack, type LayerStackGroup } from "./route.js";
+import { createRouteRepairMemo, labelDetour, routeEdges, routesConflict, subdivideChannelTracks } from "./route.js";
 import {
   checkRouteSpacing,
   DEFAULT_ROUTE_BORDER_CLEARANCE,
@@ -3842,95 +3842,12 @@ function layoutMeasuredPass(
       if (tab === undefined) return undefined;
       return { x: rect.x, y: rect.y, width: Math.min(rect.width, tab.width), height: Math.min(rect.height, tab.height) };
     };
-    const corridorBetween = (a: Rect, b: Rect): LayerCorridor | undefined => {
-      const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
-      const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
-      const above = a.y + a.height <= b.y + 1e-6;
-      const below = b.y + b.height <= a.y + 1e-6;
-      if (above || below) {
-        const lo = above ? a.y + a.height : b.y + b.height;
-        const hi = above ? b.y : a.y;
-        if (!(hi > lo) || overlapX <= 0) return undefined;
-        return {
-          horizontal: true,
-          rect: { x: Math.max(a.x, b.x), y: lo, width: overlapX, height: hi - lo },
-          tracks: subdivideChannelTracks(lo + borderClearance, hi - borderClearance, routeSpacing),
-        };
-      }
-      const leftOf = a.x + a.width <= b.x + 1e-6;
-      const rightOf = b.x + b.width <= a.x + 1e-6;
-      if (!leftOf && !rightOf) return undefined;
-      const lo = leftOf ? a.x + a.width : b.x + b.width;
-      const hi = leftOf ? b.x : a.x;
-      if (!(hi > lo) || overlapY <= 0) return undefined;
-      return {
-        horizontal: false,
-        rect: { x: lo, y: Math.max(a.y, b.y), width: hi - lo, height: overlapY },
-        tracks: subdivideChannelTracks(lo + borderClearance, hi - borderClearance, routeSpacing),
-      };
-    };
-    const layerStack: LayerStack | undefined = (() => {
-      if (!isArchimateDocument(document)) return undefined;
-      const siblings = new Map<EntityRef | undefined, { readonly id: EntityRef; readonly rect: Rect }[]>();
-      for (const id of [...rects.keys()].sort(byString)) {
-        if (!isStretchedBox(id)) continue;
-        const parent = placementParentOf(id);
-        const group = siblings.get(parent);
-        if (group === undefined) siblings.set(parent, [{ id, rect: rects.get(id)! }]);
-        else group.push({ id, rect: rects.get(id)! });
-      }
-      // ONE group per set of sibling frames, and its corridors detected inside that group only: an
-      // ancestor frame (or a frame of an unrelated stack) can never invalidate the corridor a
-      // nested sibling group legitimately offers. Within a group, two frames share a corridor only
-      // when no third frame of the SAME group sits between them — the gap across a whole band is
-      // not a corridor, it is that band.
-      const groups: LayerStackGroup[] = [];
-      for (const [parent, members] of [...siblings.entries()].sort(([left], [right]) => byString(String(left), String(right)))) {
-        if (members.length < 2) continue;
-        members.sort((left, right) => byString(left.id, right.id));
-        const corridors: LayerCorridor[] = [];
-        for (let first = 0; first < members.length; first += 1) {
-          for (let second = first + 1; second < members.length; second += 1) {
-            const a = members[first]!, b = members[second]!;
-            const corridor = corridorBetween(a.rect, b.rect);
-            if (corridor === undefined || corridor.tracks.length === 0) continue;
-            if (members.some((frame) => frame.id !== a.id && frame.id !== b.id && rectsIntersect(frame.rect, corridor.rect))) continue;
-            corridors.push(corridor);
-          }
-        }
-        if (corridors.length === 0) continue;
-        const minX = Math.min(...members.map((frame) => frame.rect.x));
-        const minY = Math.min(...members.map((frame) => frame.rect.y));
-        groups.push({
-          frames: members.map((frame) => frame.id),
-          envelope: {
-            x: minX,
-            y: minY,
-            width: Math.max(...members.map((frame) => frame.rect.x + frame.rect.width)) - minX,
-            height: Math.max(...members.map((frame) => frame.rect.y + frame.rect.height)) - minY,
-          },
-          corridors,
-        });
-      }
-      if (groups.length === 0) return undefined;
-      const frames = groups.flatMap((group) => group.frames);
-      const minX = Math.min(...groups.map((group) => group.envelope.x));
-      const minY = Math.min(...groups.map((group) => group.envelope.y));
-      return {
-        frames,
-        groups,
-        labels: frames.flatMap((id) => {
-          const tab = tabBoxOf(id, rects.get(id)!);
-          return tab === undefined ? [] : [tab];
-        }),
-        envelope: {
-          x: minX,
-          y: minY,
-          width: Math.max(...groups.map((group) => group.envelope.x + group.envelope.width)) - minX,
-          height: Math.max(...groups.map((group) => group.envelope.y + group.envelope.height)) - minY,
-        },
-      };
-    })();
+    const layerStack = isArchimateDocument(document)
+      ? getProfilePainter("archimate").archimateLayerStack(
+          rects, isStretchedBox, placementParentOf, tabBoxOf,
+          (lo, hi) => subdivideChannelTracks(lo + borderClearance, hi - borderClearance, routeSpacing),
+        )
+      : undefined;
     /**
      * The member frame of a sibling group an end really sits in, if any: the innermost frame of that
      * group on the end's placement chain (a frame counts as its own member). A card placed directly

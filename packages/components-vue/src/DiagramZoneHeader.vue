@@ -22,6 +22,7 @@ interface DiagramZoneHeaderProps {
     iconSize?: number;
     /** Frame header inset; defaults to the v1 `16` (v2: `12`). */
     headerInset?: number;
+    headerRightInset?: number;
     headerTextWidth: number;
     /**
      * Header row height from the shared model (`headerSlotGeometry`, review
@@ -36,18 +37,18 @@ interface DiagramZoneHeaderProps {
         onToggle?: () => void;
     };
     /**
-     * Frame-top inset of the toggle (10 px in the frozen SVG) while the
+     * Frame-top inset of the toggle (8 px) while the
      * header band starts at the 16 px headerInset: forwarded as the toggle
      * slot's top offset.
      */
     toggleTopInset?: number;
 }
-const { kicker, title, subtitle, description = [], descriptionWidth, iconName, iconGlyph, iconSize, headerInset = 16, headerTextWidth, headerBlockHeight, subtitleWidth, toggle, toggleTopInset, } = defineProps<DiagramZoneHeaderProps>();
+const { kicker, title, subtitle, description = [], descriptionWidth, iconName, iconGlyph, iconSize, headerInset = 16, headerRightInset, headerTextWidth, headerBlockHeight, subtitleWidth, toggle, toggleTopInset, } = defineProps<DiagramZoneHeaderProps>();
 </script>
 
 <template>
 <div class="st-diagramZoneHeader">
-  <DiagramCardHeader :kicker="kicker" :title="title" :iconName="iconName" :iconGlyph="iconGlyph" :iconSize="iconSize" :headerInset="headerInset" :headerTextWidth="headerTextWidth" :headerBlockHeight="headerBlockHeight" :toggle="toggle" :toggleTopOffset="toggleTopInset === undefined
+  <DiagramCardHeader :kicker="kicker" :title="title" :iconName="iconName" :iconGlyph="iconGlyph" :iconSize="iconSize" :headerInset="headerInset" :headerRightInset="headerRightInset" :headerTextWidth="headerTextWidth" :headerBlockHeight="headerBlockHeight" :toggle="toggle" :toggleTopOffset="toggleTopInset === undefined
       ? undefined
       : toggleTopInset - headerInset"></DiagramCardHeader>
   <template v-if="subtitle.length > 0">
