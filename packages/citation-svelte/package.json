@@ -1,0 +1,45 @@
+{
+  "name": "@sentropic/design-system-citation-svelte",
+  "version": "0.1.0",
+  "description": "Svelte viewer for cited PDF, Markdown and text sources",
+  "license": "MIT",
+  "type": "module",
+  "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rhanka/sent-tech-design-system.git",
+    "directory": "packages/citation-svelte"
+  },
+  "sideEffects": false,
+  "svelte": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "svelte": "./dist/index.js", "import": "./dist/index.js" },
+    "./*.svelte": { "types": "./dist/*.svelte.d.ts", "svelte": "./dist/*.svelte", "default": "./dist/*.svelte" },
+    "./*": { "types": "./dist/*.d.ts", "import": "./dist/*.js" }
+  },
+  "files": ["dist", "!dist/**/*.map", "!dist/pdfjs-ambient.d.ts", "LICENSE", "TRANSPLANT.sha256"],
+  "scripts": {
+    "build": "node prepare-viewer.mjs && svelte-package -i .svelte-kit/viewer",
+    "check": "svelte-check --tsconfig tsconfig.json",
+    "pretest": "npm run build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sentropic/design-system-citation-core": "0.2.0",
+    "docx-preview": "0.3.7",
+    "dompurify": "^3.5.1",
+    "fflate": "0.8.3",
+    "jszip": "3.10.1"
+  },
+  "peerDependencies": {
+    "@sentropic/design-system-svelte": "^0.68.0 || ^0.73.0",
+    "pdfjs-dist": "^4.10.38 || ^5.0.0",
+    "svelte": "^5.53.2"
+  },
+  "peerDependenciesMeta": { "pdfjs-dist": { "optional": true } },
+  "devDependencies": {
+    "@sveltejs/package": "^2.5.8",
+    "pdfjs-dist": "^5.0.0"
+  }
+}
