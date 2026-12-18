@@ -102,6 +102,14 @@ export interface StudioProps {
     decide: (pair: { leftId: string; rightId: string; verdict: "accept" | "reject" },
       signal: AbortSignal) => Promise<{ stale: boolean; refusal?: string }>
   }
+  download?: {
+    scope: string
+    omissions?: string[]
+    evolutionEligible?: boolean
+    exportOntology: (includeEvolution: boolean, signal: AbortSignal) =>
+      Promise<{ bytes: Uint8Array } | { refusal: string }>
+    save: (bytes: Uint8Array) => void
+  }
   embedded?: boolean
   renderCitations?: StudioSlot
   renderSource?: StudioSlot

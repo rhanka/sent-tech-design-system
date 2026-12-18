@@ -4,6 +4,7 @@ import * as group from "./groups.js";
 import { normalizeViewerState } from "./state.js";
 import { setEntityState, resetVisibility } from "./visibility.js";
 import { graphProjection } from "./projection.js";
+import { createDownload } from "./download.js";
 import { reviewProjection } from "./review.js";
 
 /** @param {import('./types').StudioProps} props */
@@ -20,6 +21,7 @@ export function createStudio(props) {
   const initial = { question: "", reviewQuery: "", checked: [], active: null, source: null };
   let state = normalizeViewerState({ ...initial, ...props.state });
   let answer, request, timer, metrics, disposed = false;
+  const download = createDownload(props.download, publish);
   let model;
   let reviewHost = props.review;
   let decisionRequest, decisionError;
@@ -56,7 +58,7 @@ export function createStudio(props) {
     const comparison = state.activeView === "reconciliation" ? review(state, metrics) : null;
     const decision = { stale, pending: !!decisionRequest, error: decisionError,
       submit: canDecide() && comparison?.active ? verdict => decide(comparison.active, verdict) : null };
-    model = { decision, state, graphView, comparison, answer, playing: !!timer, tree, types, communities, index,
+    model = { downloadControls: download.controls, decision, state, graphView, comparison, answer, playing: !!timer, tree, types, communities, index,
       graph, dataset, dispatch, canOpen: !!props.renderSource, labels: props.labels, locale: props.locale };
     for (const listener of listeners) listener(model);
   }
@@ -157,12 +159,20 @@ export function createStudio(props) {
         decisionRequest?.abort();
         decisionRequest = decisionError = undefined;
       }
+      download.update(next.download);
       reviewHost = next.review;
       props = next;
       if (next.state && next.state !== state) state = normalizeViewerState({ ...state, ...next.state });
       publish();
     },
     measure(next) { metrics = next; publish(); },
-    destroy() { disposed = true; stop(); request?.abort(); decisionRequest?.abort(); listeners.clear(); },
+    destroy() {
+      disposed = true;
+      stop();
+      request?.abort();
+      decisionRequest?.abort();
+      download.update(undefined);
+      listeners.clear();
+    },
   };
 }
