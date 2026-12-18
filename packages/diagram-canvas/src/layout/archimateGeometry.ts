@@ -11,6 +11,7 @@
 import type { Entity, SemanticDocument } from "@sentropic/diagram-core";
 import type { LayoutMetrics } from "./types.js";
 
+export const ARCHIMATE_CHEVRON_DEPTH = 24;
 export const ARCHIMATE_CARD = Object.freeze({ width: 260, height: 146.25 });
 /** A junction is a 20 unit dot, not a card. */
 export const ARCHIMATE_JUNCTION_SIZE = 20;

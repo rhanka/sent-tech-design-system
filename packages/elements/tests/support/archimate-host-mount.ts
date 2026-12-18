@@ -150,8 +150,9 @@ export function extractSerializedArchimateNotation(root: ParentNode, kind: "stat
       const match = /^translate\(([-\d.]+)\s+([-\d.]+)\)$/.exec(owner.getAttribute("transform") ?? "");
       const rect = card.querySelector(":scope > rect, :scope > path");
       const svg = card.closest("svg");
-      const width = Number(rect?.getAttribute("width") ?? 0);
-      const height = Number(rect?.getAttribute("height") ?? 0);
+      const size = card.getAttribute("data-archimate-card")?.split("x");
+      const width = Number(rect?.getAttribute("width") ?? size?.[0] ?? 0);
+      const height = Number(rect?.getAttribute("height") ?? size?.[1] ?? 0);
       if (match) {
         placements[occurrence] = {
           x: Number(match[1]),
