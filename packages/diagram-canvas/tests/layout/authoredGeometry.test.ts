@@ -81,6 +81,22 @@ describe("authored geometry", () => {
     expect(() => input({ ...source, links: [{ id: "x", from: "missing", to: "c" }] })).toThrow(/endpoint/);
   });
 
+  it("rejects unsupported link styles from untyped scenes", () => {
+    for (const style of ["solid", "", null, 1]) {
+      const link = { ...source.links[0]!, style } as R7Scene["links"][number];
+      expect(() => convertR7Scene({ ...source, links: [link] })).toThrow(/unsupported style on ac/);
+    }
+  });
+
+  it("rejects blank and non-string ids for scenes, boxes and links", () => {
+    for (const id of [" \t\n", 42] as string[]) {
+      expect(() => convertR7Scene({ ...source, id })).toThrow(/missing id/);
+      expect(() => convertR7Scene({ ...source, zones: [{ ...source.zones[0]!, id }] })).toThrow(/missing id/);
+      expect(() => convertR7Scene({ ...source, cards: [{ ...source.cards[0]!, id }] })).toThrow(/missing id/);
+      expect(() => convertR7Scene({ ...source, links: [{ ...source.links[0]!, id }] })).toThrow(/missing id/);
+    }
+  });
+
   it("avoids the middle card and paints 16-unit bends, 3.5 strokes and a pill", () => {
     const { svg, scene } = renderSceneSvg(input());
     const points = scene.edges[0]!.points;
@@ -109,6 +125,21 @@ describe("authored geometry", () => {
     expect(rendered.edges[0]!.points[0]!.y).toBe(321);
   });
 
+  it("keeps an ungrouped copy at the root when its other occurrence belongs to a zone", () => {
+    const scene = input({ ...source, links: [], cards: [{ ...source.cards[0]!, x: 1150 }], zones: [
+      { id: "fold", title: "Fold", x: 0, y: 0, w: 400, h: 480 },
+      { ...source.zones[0]!, x: 1100 },
+    ] });
+    const a = occurrenceRef("e.a");
+    const copy = occurrenceRef("copy");
+    const view = { ...scene.view, entityOccurrences: { ...scene.view.entityOccurrences,
+      [copy]: { id: copy, entity: scene.view.entityOccurrences[a]!.entity, geometry: { x: 445, y: 0, width: 460, height: 200 } },
+    } };
+    const folded = renderSceneSvg({ ...scene, view, collapsed: [occurrenceRef("e.fold")] });
+    expect(folded.result.view.entityOccurrences[copy]!.geometry.x).toBe(460);
+    expect(folded.result.view.entityOccurrences[a]!.geometry).toEqual(view.entityOccurrences[a]!.geometry);
+  });
+
   it("honours lock overrides, including cache changes, and refuses foreign placements", () => {
     const scene = { ...input(), cache: createLayoutCache() };
     const placement = createPlacement({ documentId: scene.document.documentId, viewId: scene.view.viewId });
@@ -130,6 +161,21 @@ describe("authored geometry", () => {
     expect(folded.result.view.entityOccurrences[b]!.geometry.x).toBe(460);
     expect(folded.result.view.entityOccurrences["occurrence:e.c"]!.geometry.x).toBe(1440);
     expect(renderSceneSvg(scene).result.view.entityOccurrences[b]!.geometry.x).toBe(445);
+  });
+
+  it("preserves an existing sibling overlap when a fold moves their parent before they fold", () => {
+    const scene = input({ ...source, cards: [], links: [], zones: [
+      { id: "a", title: "A", x: 0, y: 0, w: 400, h: 480 },
+      { id: "b", title: "B", x: 440, y: 0, w: 1100, h: 600 },
+      { id: "c", title: "C", zone: "b", x: 500, y: 100, w: 400, h: 400 },
+      { id: "d", title: "D", zone: "b", x: 895, y: 100, w: 400, h: 400 },
+    ] });
+    const collapsed = [occurrenceRef("e.a"), occurrenceRef("e.c"), occurrenceRef("e.d")];
+    const { result } = renderSceneSvg({ ...scene, collapsed });
+    // A pushes B by 20. C and D already overlapped by 5 before either folded.
+    expect(result.view.entityOccurrences[b]!.geometry.x).toBe(460);
+    expect(result.view.entityOccurrences["occurrence:e.c"]!.geometry.x).toBe(520);
+    expect(result.view.entityOccurrences["occurrence:e.d"]!.geometry.x).toBe(915);
   });
 
   it("reserves a shared comb in a clear authored corridor", () => {

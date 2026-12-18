@@ -22,12 +22,13 @@ interface R7Box {
 
 type Lines = string | readonly string[];
 type Anchor = string | readonly [string, string, number?];
+const linkStyles = ["link", "dashed", "key", "shadow", "journal"] as const;
 interface R7Link {
   readonly id: string;
   readonly from: Anchor;
   readonly to: Anchor;
   readonly label?: Lines;
-  readonly style?: "link" | "dashed" | "key" | "shadow" | "journal";
+  readonly style?: typeof linkStyles[number];
   readonly heads?: "none" | "end";
 }
 
@@ -46,7 +47,7 @@ const endpoint = (anchor: Anchor) => typeof anchor === "string" ? anchor : ancho
 // Keep ordinary ids readable. Escape the prefix too, so a literal id and
 // the encoding of e.g. "zone:one" cannot collide.
 function local(id: string): string {
-  if (!id) throw new Error("r7-scene: missing id");
+  if (typeof id !== "string" || !id.trim()) throw new Error("r7-scene: missing id");
   if (/^[a-zA-Z_][a-zA-Z0-9_.-]*$/.test(id) && !id.startsWith("encoded.")) return id;
   return "encoded." + Array.from(id, ch => ch.codePointAt(0)!.toString(16)).join(".");
 }
@@ -101,6 +102,7 @@ export function convertR7Scene(scene: R7Scene) {
     add(card, "card", body ? { body } : {});
   }
   for (const { id, from, to, label, heads, style } of scene.links) {
+    if (style !== undefined && !linkStyles.includes(style)) throw new Error(`r7-scene: unsupported style on ${id}`);
     if (heads !== undefined && heads !== "none" && heads !== "end") throw new Error(`r7-scene: unsupported heads on ${id}`);
     const relation = relationRef("link." + local(id));
     if (relations[relation]) throw new Error(`r7-scene: duplicate link ${id}`);

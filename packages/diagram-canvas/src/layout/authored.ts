@@ -33,9 +33,11 @@ export function retainedRects(view: ViewDocument, input: true | DiagramPlacement
 export function occurrenceGraph(graph: LayoutGraph, view: ViewDocument, visible: ReadonlySet<string>) {
   const nodes = new Map(graph.nodes);
   const keys = new Map<OccurrenceRef, EntityRef>();
+  const counts = new Map<EntityRef, number>();
   const used = new Set<EntityRef>();
   for (const id of Object.keys(view.entityOccurrences).sort() as OccurrenceRef[]) {
     const entity = view.entityOccurrences[id]!.entity;
+    counts.set(entity, (counts.get(entity) ?? 0) + 1);
     if (!visible.has(id) || !nodes.has(entity)) continue;
     // Occurrence and entity namespaces are disjoint.
     keys.set(id, used.has(entity) ? id as unknown as EntityRef : entity);
@@ -44,7 +46,9 @@ export function occurrenceGraph(graph: LayoutGraph, view: ViewDocument, visible:
   for (const [id, key] of keys) {
     const node = graph.nodes.get(view.entityOccurrences[id]!.entity)!;
     const group = parentOccurrenceOf(view, id);
-    const parent = group === undefined ? node.parent : keys.get(group);
+    // A repeated entity can have a root drawing even when another drawing is hidden.
+    const fallback = counts.get(node.id) === 1 ? node.parent : undefined;
+    const parent = group === undefined ? fallback : keys.get(group);
     nodes.set(key, { ...node, id: key, parent });
   }
   // A visual group can disagree with the semantic hierarchy. Never hand
@@ -86,8 +90,9 @@ export function placeAuthored(
     for (const child of siblings.get(id) ?? []) move(child, dx, dy);
   };
   for (const anchor of folded) {
-    const before = source.get(occurrenceOf(anchor))!;
     const after = boxes.get(anchor)!;
+    // An earlier fold may already have translated this whole subtree.
+    const before = { ...source.get(occurrenceOf(anchor))!, x: after.x, y: after.y };
     if (after.width <= before.width && after.height <= before.height) continue;
     const parent = parentOf(anchor);
     const frame = parent === undefined ? undefined : boxes.get(parent);
