@@ -188,7 +188,7 @@ export function createLayoutCache(config: LayoutCacheOptions = {}, initialPlans:
     const { previousOrientation: _previous, ...baseOptions } = options;
     void _previous;
     const authored = authoredLayout && !!options.authoredGeometry;
-    const r7Routing = authored || options.architectureLinks === true || isR7ConnectorPresentation(options.presentation, sourceView, document);
+    const r7Routing = (authored && document.profileRefs[0] === "generic@2") || options.architectureLinks === true || isR7ConnectorPresentation(options.presentation, sourceView, document);
     const fingerprint = layoutFingerprint({ options: { ...baseOptions, collapsed }, tokens, r7Routing });
     // Camera is host state; measured layout overwrites it rather than reading it.
     const source = (): unknown => sourceView === undefined ? undefined : {
