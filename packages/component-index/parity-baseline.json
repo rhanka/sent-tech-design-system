@@ -1353,6 +1353,36 @@
       "react": "missing",
       "vue": "missing",
       "angular": "missing"
+    },
+    "chat-code": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "missing",
+      "angular": "missing"
+    },
+    "chat-tool-call": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "missing",
+      "angular": "missing"
+    },
+    "chat-permission-request": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "missing",
+      "angular": "missing"
+    },
+    "chat-terminal-output": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "missing",
+      "angular": "missing"
+    },
+    "chat-session-list": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "missing",
+      "angular": "missing"
     }
   },
   "gaps": [
@@ -1525,6 +1555,56 @@
         "angular": "missing"
       },
       "reason": "LoginScreen ships in Svelte and as a standalone custom element. Native React, Vue and Angular ports remain open."
+    },
+    {
+      "componentId": "chat-code",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "missing",
+        "angular": "missing"
+      },
+      "reason": "ChatCodeWorkspace (chat code mode) ships in Svelte first. The Elements wrapper and the React, Vue and Angular ports remain open."
+    },
+    {
+      "componentId": "chat-tool-call",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "missing",
+        "angular": "missing"
+      },
+      "reason": "ChatToolCall (chat code mode) ships in Svelte first. The Elements wrapper and the React, Vue and Angular ports remain open."
+    },
+    {
+      "componentId": "chat-permission-request",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "missing",
+        "angular": "missing"
+      },
+      "reason": "ChatPermissionRequest (chat code mode) ships in Svelte first. The Elements wrapper and the React, Vue and Angular ports remain open."
+    },
+    {
+      "componentId": "chat-terminal-output",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "missing",
+        "angular": "missing"
+      },
+      "reason": "ChatTerminalOutput (chat code mode) ships in Svelte first. The Elements wrapper and the React, Vue and Angular ports remain open."
+    },
+    {
+      "componentId": "chat-session-list",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "missing",
+        "angular": "missing"
+      },
+      "reason": "ChatSessionList (chat code mode) ships in Svelte first. The Elements wrapper and the React, Vue and Angular ports remain open."
     }
   ],
   "barrelOnly": {
@@ -1545,7 +1625,11 @@
       "DEFAULT_EXPLORER_TREE_LABELS",
       "DEFAULT_HOVER_CARD_LABELS",
       "DEFAULT_INSPECTOR_LABELS",
+      "DEFAULT_PERMISSION_CHOICES",
+      "DEFAULT_SESSION_STATUS_LABELS",
+      "DEFAULT_SESSION_STATUS_TONES",
       "DEFAULT_TIME_RANGE_PRESETS",
+      "DEFAULT_TOOL_CALL_STATUS_LABELS",
       "DIAGRAM_PRESENTATION_V2_CONTRACT_PIN",
       "Dashboard",
       "EntityCard",

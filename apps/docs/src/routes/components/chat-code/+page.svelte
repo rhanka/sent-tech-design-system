@@ -1,0 +1,604 @@
+<script lang="ts">
+  import {
+    Badge,
+    Button,
+    ChatCodeWorkspace,
+    ChatMessage,
+    ChatPermissionRequest,
+    ChatSessionList,
+    ChatTerminalOutput,
+    ChatToolCall,
+    EmptyState,
+    type ChatMessageBlock,
+    type ChatSessionGroup
+  } from "@sentropic/design-system-svelte";
+  import { locale } from "$lib/locale.svelte";
+
+  // ── Page chrome (bilingual). The demo content below is the Remote mockup
+  //    the owner validates, so its labels stay in French on purpose.
+  const copy = {
+    fr: {
+      kicker: "Composant · Chat",
+      status: "Expérimental",
+      intro:
+        "Mode code de la chat UI : appels d'outils, demandes d'autorisation, sorties terminal et sessions, composés dans le layout workspace du design system (AppShell). Même socle que le mode conversationnel de ChatThread.",
+      seeThread: "Voir le mode conversationnel (ChatThread)",
+      desktopTitle: "Bureau — sessions groupées par poste",
+      desktopDesc:
+        "ChatCodeWorkspace sur AppShell variant=\"workspace\" : ChatSessionList dans le panneau latéral, ChatThread au centre, ChatComposer en bas. La session sélectionnée affiche son agent, son statut et l'action « Prendre la main ».",
+      phoneTitle: "Téléphone — panneau latéral replié",
+      phoneDesc:
+        "Sous 768 px de large (mesurés sur le composant, pas sur la fenêtre), le panneau des sessions passe derrière un bouton dans la barre du haut. Echap ou la sélection d'une session le referme et rend le focus au bouton.",
+      emptyTitle: "État vide — aucun poste connecté",
+      emptyDesc: "Sans session, la zone principale affiche EmptyState et le composer est retiré.",
+      blocksTitle: "Briques",
+      toolTitle: "ChatToolCall — quatre statuts",
+      permissionTitle: "ChatPermissionRequest",
+      terminalTitle: "ChatTerminalOutput — troncature",
+      listTitle: "ChatSessionList",
+      apiTitle: "API",
+      prop: "Propriété",
+      type: "Type",
+      desc: "Description",
+      a11yTitle: "Accessibilité",
+      lastChoice: "Dernier choix émis",
+      none: "aucun"
+    },
+    en: {
+      kicker: "Component · Chat",
+      status: "Experimental",
+      intro:
+        "Code mode of the chat UI: tool calls, permission requests, terminal output and sessions, composed in the design-system workspace layout (AppShell). Same foundation as the conversational ChatThread mode.",
+      seeThread: "See the conversational mode (ChatThread)",
+      desktopTitle: "Desktop — sessions grouped by machine",
+      desktopDesc:
+        "ChatCodeWorkspace on AppShell variant=\"workspace\": ChatSessionList in the side pane, ChatThread in the main area, ChatComposer at the bottom. The selected session shows its agent, its status and the session action.",
+      phoneTitle: "Phone — side pane collapsed",
+      phoneDesc:
+        "Below 768 px wide (measured on the component, not the window), the session pane moves behind a top-bar toggle. Escape or selecting a session closes it and returns focus to the toggle.",
+      emptyTitle: "Empty state — no machine connected",
+      emptyDesc: "Without sessions, the main area renders EmptyState and the composer is removed.",
+      blocksTitle: "Building blocks",
+      toolTitle: "ChatToolCall — four statuses",
+      permissionTitle: "ChatPermissionRequest",
+      terminalTitle: "ChatTerminalOutput — truncation",
+      listTitle: "ChatSessionList",
+      apiTitle: "API",
+      prop: "Property",
+      type: "Type",
+      desc: "Description",
+      a11yTitle: "Accessibility",
+      lastChoice: "Last emitted choice",
+      none: "none"
+    }
+  } as const;
+  const text = () => copy[locale.value];
+
+  // ── Demo data (Remote mockup, French labels live here only) ──────────────
+  const statusLabels = { working: "au travail", blocked: "bloquée", waiting: "en attente" };
+  const agentLabels = { claude: "claude", codex: "codex", gemini: "gemini" };
+  const toolStatusLabels = { pending: "En attente", running: "En cours", completed: "Terminé", failed: "Échec" };
+  const permissionLabels = {
+    title: "Autorisation demandée",
+    toolLabel: "Outil",
+    resolvedLabel: "Décision",
+    choicesLabel: "Choix d'autorisation"
+  };
+  const terminalLabels = {
+    label: "Sortie du terminal",
+    runningLabel: "En cours",
+    exitLabel: "Code",
+    showMoreLabel: "Afficher plus",
+    showLessLabel: "Afficher moins",
+    copyLabel: "Copier la sortie",
+    copiedLabel: "Copié"
+  };
+  const permissionChoices = [
+    { value: "allow-once", label: "Autoriser une fois", variant: "primary" as const },
+    { value: "allow-always", label: "Toujours autoriser", variant: "secondary" as const },
+    { value: "deny", label: "Refuser", variant: "ghost" as const }
+  ];
+
+  const groups: ChatSessionGroup[] = [
+    {
+      id: "poste-atelier",
+      label: "atelier-linux",
+      description: "en ligne",
+      tone: "success",
+      sessions: [
+        { id: "s-login", title: "Corriger le test de connexion", agent: "claude", status: "blocked", relativeTime: "il y a 1 min" },
+        { id: "s-pg", title: "Migration Postgres 16", agent: "codex", status: "working", relativeTime: "il y a 3 min" },
+        { id: "s-notes", title: "Notes de version 0.75", agent: "gemini", status: "waiting", relativeTime: "il y a 25 min" }
+      ]
+    },
+    {
+      id: "poste-ci",
+      label: "ci-runner-02",
+      description: "en ligne",
+      tone: "success",
+      sessions: [
+        { id: "s-audit", title: "Audit des dépendances", agent: "claude", status: "working", relativeTime: "il y a 8 min" }
+      ]
+    },
+    {
+      id: "poste-mac",
+      label: "mac-studio",
+      description: "en veille",
+      tone: "neutral",
+      sessions: [
+        { id: "s-home", title: "Refonte de l'écran d'accueil", agent: "gemini", status: "waiting", relativeTime: "hier" }
+      ]
+    }
+  ];
+
+  const failingRun = [
+    "> app@0.75.0 test",
+    "> vitest run src/lib/auth",
+    "",
+    " RUN  v4.1.11 /srv/app",
+    "",
+    " ✓ src/lib/auth/token.test.ts (6 tests) 41ms",
+    " ✓ src/lib/auth/password.test.ts (4 tests) 18ms",
+    " ✗ src/lib/auth/login.test.ts (5 tests | 1 failed) 77ms",
+    "   × refreshes an expired session before redirecting",
+    "     AssertionError: expected 401 to be 200",
+    "      ❯ src/lib/auth/login.test.ts:48:31",
+    "     46|   const response = await login(expiredSession);",
+    "     47|",
+    "     48|   expect(response.status).toBe(200);",
+    "       |                           ^",
+    "     49| });",
+    "",
+    " Test Files  1 failed | 2 passed (3)",
+    "      Tests  1 failed | 14 passed (15)",
+    "   Duration  1.42s"
+  ].join("\n");
+
+  const patch = [
+    "export async function login(session: Session) {",
+    "  if (isExpired(session.token)) session = await refresh(session);",
+    "  return api.post(\"/login\", { token: session.token });",
+    "}"
+  ].join("\n");
+
+  // "Tool running then completed": the test run starts running and completes.
+  let runStatus = $state<"running" | "completed">("running");
+  let runDuration = $state<number | undefined>(undefined);
+  $effect(() => {
+    const timer = setTimeout(() => {
+      runStatus = "completed";
+      runDuration = 4200;
+    }, 2500);
+    return () => clearTimeout(timer);
+  });
+  function replayRun() {
+    runStatus = "running";
+    runDuration = undefined;
+    setTimeout(() => {
+      runStatus = "completed";
+      runDuration = 4200;
+    }, 2500);
+  }
+
+  type DemoMessage = {
+    id: string;
+    role: "user" | "assistant" | "system";
+    status?: "pending" | "processing" | "completed" | "failed";
+    blocks: ChatMessageBlock[];
+  };
+
+  let permissionValue = $state<string | undefined>(undefined);
+  let lastChoice = $state<string | undefined>(undefined);
+  let extraMessages = $state<DemoMessage[]>([]);
+
+  const loginConversation = $derived<DemoMessage[]>([
+    {
+      id: "m1",
+      role: "user",
+      blocks: [{ type: "text", text: "Le test de connexion échoue sur feat/login. Trouve la cause et corrige-la." }]
+    },
+    {
+      id: "m2",
+      role: "assistant",
+      blocks: [
+        { type: "text", text: "Je lis le test en échec puis je relance la suite d'authentification." },
+        {
+          type: "tool-call",
+          toolCallId: "t-read",
+          toolName: "Read",
+          status: "completed",
+          summary: "src/lib/auth/login.test.ts",
+          args: { path: "src/lib/auth/login.test.ts" },
+          result: "62 lignes lues",
+          duration: 120
+        },
+        {
+          type: "tool-call",
+          toolCallId: "t-test",
+          toolName: "Bash",
+          status: runStatus,
+          summary: "npm test -- src/lib/auth",
+          args: { command: "npm test -- src/lib/auth" },
+          duration: runDuration
+        },
+        { type: "terminal", command: "npm test -- src/lib/auth", output: failingRun, exitCode: 1, maxLines: 5 }
+      ]
+    },
+    {
+      id: "m3",
+      role: "assistant",
+      blocks: [
+        { type: "text", text: "Cause : le jeton expiré est renvoyé tel quel au lieu d'être rafraîchi. Correctif :" },
+        { type: "code", code: patch, language: "ts" }
+      ]
+    },
+    {
+      id: "m4",
+      role: "assistant",
+      status: "failed",
+      blocks: [
+        {
+          type: "tool-call",
+          toolCallId: "t-edit",
+          toolName: "Edit",
+          status: "failed",
+          summary: "src/lib/auth/session.ts",
+          args: { path: "src/lib/auth/session.ts", oldString: "return session;", newString: "return refresh(session);" },
+          result: "EACCES: permission denied, open 'src/lib/auth/session.ts'",
+          duration: 35,
+          expanded: false
+        },
+        { type: "text", text: "Le fichier est en lecture seule pour l'agent : il me faut l'autorisation d'en changer les droits." }
+      ]
+    },
+    {
+      id: "m5",
+      role: "assistant",
+      blocks: [
+        {
+          type: "permission",
+          toolCallId: "t-chmod",
+          toolName: "Bash",
+          reason: "Rendre le fichier modifiable pour appliquer le correctif.",
+          detail: "chmod u+w src/lib/auth/session.ts",
+          choices: permissionChoices,
+          value: permissionValue
+        }
+      ]
+    },
+    ...extraMessages
+  ]);
+
+  const otherConversation: DemoMessage[] = [
+    { id: "o1", role: "user", blocks: [{ type: "text", text: "Continue la tâche en cours." }] },
+    {
+      id: "o2",
+      role: "assistant",
+      blocks: [
+        { type: "text", text: "Je reprends là où je m'étais arrêté." },
+        { type: "tool-call", toolCallId: "o-t", toolName: "Bash", status: "running", summary: "npm run build", args: { command: "npm run build" } }
+      ]
+    }
+  ];
+
+  let activeId = $state<string | undefined>("s-login");
+  let phoneActiveId = $state<string | undefined>("s-login");
+  let composerValue = $state("");
+
+  const conversationFor = (id: string | undefined) => (id === "s-login" ? loginConversation : otherConversation);
+
+  function onPermission(_toolCallId: string, value: string) {
+    permissionValue = value;
+    lastChoice = value;
+    if (value !== "deny") {
+      extraMessages = [
+        ...extraMessages,
+        {
+          id: `x-${extraMessages.length}`,
+          role: "assistant",
+          blocks: [
+            { type: "terminal", command: "chmod u+w src/lib/auth/session.ts && npm test -- src/lib/auth", output: " Test Files  3 passed (3)\n      Tests  15 passed (15)", exitCode: 0 }
+          ]
+        }
+      ];
+    }
+  }
+
+  function onSubmit(payload: { message: string }) {
+    extraMessages = [
+      ...extraMessages,
+      { id: `u-${extraMessages.length}`, role: "user", blocks: [{ type: "text", text: payload.message }] }
+    ];
+  }
+
+  function onTakeOver() {
+    extraMessages = [
+      ...extraMessages,
+      { id: `s-${extraMessages.length}`, role: "system", blocks: [{ type: "text", text: "Vous avez pris la main sur cette session." }] }
+    ];
+  }
+
+  // ── Building-block demos ────────────────────────────────────────────────
+  let soloPermission = $state<string | undefined>(undefined);
+  let listActive = $state<string | undefined>("s-pg");
+  const longOutput = Array.from({ length: 40 }, (_, i) => `[build] étape ${i + 1}/40 terminée`).join("\n");
+</script>
+
+{#snippet conversation(id: string | undefined)}
+  {#each conversationFor(id) as message (message.id)}
+    <ChatMessage
+      role={message.role}
+      status={message.status}
+      variant="code"
+      blocks={message.blocks}
+      toolCallStatusLabels={toolStatusLabels}
+      {permissionLabels}
+      {terminalLabels}
+      copyLabels={{ copyLabel: "Copier", copiedLabel: "Copié" }}
+      onpermission={onPermission}
+    />
+  {/each}
+{/snippet}
+
+{#snippet desktopThread()}{@render conversation(activeId)}{/snippet}
+{#snippet phoneThread()}{@render conversation(phoneActiveId)}{/snippet}
+
+{#snippet noMachine()}
+  <EmptyState
+    title="Aucun poste connecté"
+    message="Lancez l'agent sur un poste pour voir ses sessions ici. Les sessions apparaissent dès que le poste est en ligne."
+  >
+    {#snippet action()}
+      <Button variant="secondary" size="sm">Connecter un poste</Button>
+    {/snippet}
+  </EmptyState>
+{/snippet}
+
+<div class="docs-page">
+  <section class="docs-hero">
+    <p class="docs-hero-kicker">{text().kicker}</p>
+    <div class="docs-hero-title">
+      <h1>Chat — code mode</h1>
+      <Badge tone="warning">{text().status}</Badge>
+    </div>
+    <p>{text().intro}</p>
+    <p><a href="/components/chat-thread">{text().seeThread}</a></p>
+  </section>
+
+  <section class="docs-section" id="desktop">
+    <h2>{text().desktopTitle}</h2>
+    <p class="chat-code-desc">{text().desktopDesc}</p>
+    <div class="chat-code-frame chat-code-frame--desktop" data-demo="desktop">
+      <ChatCodeWorkspace
+        title="Sessions"
+        {groups}
+        bind:activeId
+        bind:composerValue
+        {statusLabels}
+        {agentLabels}
+        sessionsLabel="Sessions"
+        threadLabel="Conversation de la session"
+        sessionActionLabel="Prendre la main"
+        openSessionsLabel="Afficher les sessions"
+        closeSessionsLabel="Masquer les sessions"
+        composerPlaceholder="Envoyer une instruction à l'agent…"
+        composerSendLabel="Envoyer"
+        composerInputLabel="Instruction pour l'agent"
+        onsessionaction={onTakeOver}
+        onsubmit={onSubmit}
+        children={desktopThread}
+      />
+    </div>
+    <p class="chat-code-meta">
+      {text().lastChoice} : <code>{lastChoice ?? text().none}</code>
+      <Button variant="ghost" size="sm" onclick={replayRun}>Rejouer l'appel d'outil</Button>
+    </p>
+  </section>
+
+  <section class="docs-section" id="phone">
+    <h2>{text().phoneTitle}</h2>
+    <p class="chat-code-desc">{text().phoneDesc}</p>
+    <div class="chat-code-frame chat-code-frame--phone" data-demo="phone">
+      <ChatCodeWorkspace
+        {groups}
+        bind:activeId={phoneActiveId}
+        {statusLabels}
+        {agentLabels}
+        sessionsLabel="Sessions (téléphone)"
+        threadLabel="Conversation de la session (téléphone)"
+        sessionActionLabel="Prendre la main"
+        openSessionsLabel="Afficher les sessions"
+        closeSessionsLabel="Masquer les sessions"
+        composerPlaceholder="Envoyer une instruction…"
+        composerSendLabel="Envoyer"
+        composerInputLabel="Instruction pour l'agent (téléphone)"
+        onsessionaction={onTakeOver}
+        onsubmit={onSubmit}
+        children={phoneThread}
+      />
+    </div>
+  </section>
+
+  <section class="docs-section" id="empty">
+    <h2>{text().emptyTitle}</h2>
+    <p class="chat-code-desc">{text().emptyDesc}</p>
+    <div class="chat-code-frame chat-code-frame--empty" data-demo="empty">
+      <ChatCodeWorkspace
+        title="Sessions"
+        groups={[]}
+        sessionsLabel="Sessions (vide)"
+        sessionListEmptyLabel="Aucun poste"
+        openSessionsLabel="Afficher les sessions"
+        closeSessionsLabel="Masquer les sessions"
+        empty={noMachine}
+      />
+    </div>
+  </section>
+
+  <section class="docs-section" id="blocks">
+    <h2>{text().blocksTitle}</h2>
+
+    <h3>{text().toolTitle}</h3>
+    <div class="chat-code-stack">
+      <ChatToolCall toolName="Glob" summary="src/**/*.test.ts" status="pending" statusLabels={toolStatusLabels} copyLabel="Copier" copiedLabel="Copié" />
+      <ChatToolCall toolName="Bash" summary="npm run build" status="running" statusLabels={toolStatusLabels} copyLabel="Copier" copiedLabel="Copié" args={{ command: "npm run build" }} />
+      <ChatToolCall toolName="Read" summary="package.json" status="completed" duration={95} statusLabels={toolStatusLabels} copyLabel="Copier" copiedLabel="Copié" args={{ path: "package.json" }} result={'{ "name": "app", "version": "0.75.0" }'} />
+      <ChatToolCall toolName="WebFetch" summary="https://example.invalid" status="failed" duration={30000} statusLabels={toolStatusLabels} copyLabel="Copier" copiedLabel="Copié" args={{ url: "https://example.invalid" }} result="getaddrinfo ENOTFOUND example.invalid" />
+    </div>
+
+    <h3>{text().permissionTitle}</h3>
+    <div class="chat-code-stack">
+      <ChatPermissionRequest
+        {...permissionLabels}
+        toolName="Write"
+        reason="Créer le fichier de migration."
+        detail="db/migrations/0042_add_sessions.sql"
+        choices={permissionChoices}
+        bind:value={soloPermission}
+      />
+      <Button variant="ghost" size="sm" onclick={() => (soloPermission = undefined)}>Réinitialiser</Button>
+    </div>
+
+    <h3>{text().terminalTitle}</h3>
+    <div class="chat-code-stack">
+      <ChatTerminalOutput {...terminalLabels} command="npm run build" output={longOutput} exitCode={0} maxLines={6} />
+    </div>
+
+    <h3>{text().listTitle}</h3>
+    <div class="chat-code-list">
+      <ChatSessionList {groups} bind:activeId={listActive} {statusLabels} {agentLabels} label="Sessions (exemple)" />
+    </div>
+  </section>
+
+  <section class="docs-section" id="api">
+    <h2>{text().apiTitle}</h2>
+
+    <h3>ChatToolCall</h3>
+    <table class="docs-table">
+      <thead><tr><th>{text().prop}</th><th>{text().type}</th><th>{text().desc}</th></tr></thead>
+      <tbody>
+        <tr><td><code>toolName</code></td><td><code>string</code></td><td>Tool name (required).</td></tr>
+        <tr><td><code>status</code></td><td><code>"pending" | "running" | "completed" | "failed" | "processing"</code></td><td>Status Tag. <code>processing</code> (contract) maps to running.</td></tr>
+        <tr><td><code>summary</code>, <code>duration</code></td><td><code>string</code>, <code>string | number</code></td><td>One-line context; duration in ms or preformatted.</td></tr>
+        <tr><td><code>args</code>, <code>result</code></td><td><code>unknown</code></td><td>Rendered in CodeSnippet (objects as JSON).</td></tr>
+        <tr><td><code>expanded</code></td><td><code>boolean</code> (bindable)</td><td>Defaults to collapsed once completed. <code>ontoggle(expanded)</code>.</td></tr>
+        <tr><td><code>statusLabels</code>, <code>argsLabel</code>, <code>resultLabel</code>…</td><td><code>string</code></td><td>Every visible string is a prop.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>ChatPermissionRequest</h3>
+    <table class="docs-table">
+      <thead><tr><th>{text().prop}</th><th>{text().type}</th><th>{text().desc}</th></tr></thead>
+      <tbody>
+        <tr><td><code>toolName</code>, <code>reason</code>, <code>detail</code></td><td><code>string</code></td><td>Tool, short reason, exact command.</td></tr>
+        <tr><td><code>choices</code></td><td><code>(string | {"{ value, label, variant? }"})[]</code></td><td>Defaults to allow-once / allow-always / deny.</td></tr>
+        <tr><td><code>value</code></td><td><code>string</code> (bindable)</td><td>Chosen value; the card resolves once set.</td></tr>
+        <tr><td><code>onchoose</code></td><td><code>(value, choice) =&gt; void</code></td><td>Emits the chosen value.</td></tr>
+        <tr><td><code>cancelValue</code>, <code>autofocus</code></td><td><code>string | null</code>, <code>boolean</code></td><td>Escape choice (deny by default); focus the first choice on mount.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>ChatTerminalOutput</h3>
+    <table class="docs-table">
+      <thead><tr><th>{text().prop}</th><th>{text().type}</th><th>{text().desc}</th></tr></thead>
+      <tbody>
+        <tr><td><code>output</code>, <code>command</code>, <code>prompt</code></td><td><code>string</code></td><td>Output, command line and prompt glyph.</td></tr>
+        <tr><td><code>exitCode</code></td><td><code>number | null | undefined</code></td><td>undefined = running, 0 = success, other = failure, null = hidden.</td></tr>
+        <tr><td><code>maxLines</code>, <code>expanded</code></td><td><code>number</code>, <code>boolean</code> (bindable)</td><td>Truncation with show more / show less.</td></tr>
+        <tr><td><code>copyable</code></td><td><code>boolean</code></td><td>Copy button (command + output).</td></tr>
+      </tbody>
+    </table>
+
+    <h3>ChatSessionList</h3>
+    <table class="docs-table">
+      <thead><tr><th>{text().prop}</th><th>{text().type}</th><th>{text().desc}</th></tr></thead>
+      <tbody>
+        <tr><td><code>groups</code> / <code>sessions</code></td><td><code>ChatSessionGroup[]</code> / <code>ChatSession[]</code></td><td>Sessions grouped (by machine) or flat.</td></tr>
+        <tr><td><code>activeId</code></td><td><code>string</code> (bindable)</td><td>Selected session; <code>onselect(id, session)</code>.</td></tr>
+        <tr><td><code>statusLabels</code>, <code>statusTones</code>, <code>agentLabels</code></td><td><code>Record&lt;string, …&gt;</code></td><td>Generic status and agent vocabulary.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>ChatCodeWorkspace</h3>
+    <table class="docs-table">
+      <thead><tr><th>{text().prop}</th><th>{text().type}</th><th>{text().desc}</th></tr></thead>
+      <tbody>
+        <tr><td><code>groups</code>, <code>activeId</code>, <code>onselect</code></td><td>—</td><td>Forwarded to ChatSessionList.</td></tr>
+        <tr><td><code>sessionActionLabel</code>, <code>onsessionaction</code></td><td><code>string</code>, <code>(session) =&gt; void</code></td><td>Primary action of the selected session.</td></tr>
+        <tr><td><code>compact</code>, <code>compactBreakpoint</code>, <code>sidePaneOpen</code></td><td><code>boolean</code>, <code>number</code>, <code>boolean</code> (bindable)</td><td>Side pane behind a toggle under the breakpoint (768 px).</td></tr>
+        <tr><td><code>children</code>, <code>composer</code>, <code>empty</code>, <code>headerActions</code>, <code>sidePane</code></td><td><code>Snippet</code></td><td>Conversation, composer override, empty state, extra actions, pane override.</td></tr>
+        <tr><td><code>composerValue</code>, <code>onsubmit</code>, <code>onstop</code>…</td><td>—</td><td>Built-in ChatComposer bindings.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>ChatMessage (code mode)</h3>
+    <table class="docs-table">
+      <thead><tr><th>{text().prop}</th><th>{text().type}</th><th>{text().desc}</th></tr></thead>
+      <tbody>
+        <tr><td><code>variant</code></td><td><code>"bubble" | "code"</code></td><td>Code drops the assistant bubble and goes full width.</td></tr>
+        <tr><td><code>blocks</code></td><td><code>ChatMessageBlock[]</code></td><td>text / code / tool-call / permission / terminal (contract shape).</td></tr>
+        <tr><td><code>onpermission</code></td><td><code>(toolCallId, value, choice) =&gt; void</code></td><td>Permission block decisions.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="docs-section" id="a11y">
+    <h2>{text().a11yTitle}</h2>
+    <ul class="docs-token-list">
+      <li>Tool calls are native disclosure buttons (<code>aria-expanded</code>, <code>aria-controls</code>); a running call sets <code>aria-busy</code>.</li>
+      <li>Permission choices are labelled by action and tool, move with the arrow keys, Escape picks deny, and focus lands on the decision once resolved.</li>
+      <li>The session list is a labelled navigation with one tab stop; arrows, Home and End move across machine groups.</li>
+      <li>In compact layout, the pane toggle carries <code>aria-expanded</code> / <code>aria-controls</code>; Escape closes the pane and returns focus.</li>
+      <li>Spinners and pulses stop under <code>prefers-reduced-motion</code>.</li>
+    </ul>
+  </section>
+</div>
+
+<style>
+  .chat-code-desc {
+    color: var(--st-semantic-text-secondary);
+    line-height: 1.5;
+    margin: 0 0 1rem;
+    max-width: 60rem;
+  }
+
+  .chat-code-frame {
+    min-width: 0;
+  }
+
+  .chat-code-frame--desktop {
+    --st-component-chatCodeWorkspace-height: 60rem;
+  }
+
+  .chat-code-frame--phone {
+    --st-component-chatCodeWorkspace-height: 44rem;
+    margin-inline: auto;
+    max-width: 390px;
+  }
+
+  .chat-code-frame--empty {
+    --st-component-chatCodeWorkspace-height: 26rem;
+  }
+
+  .chat-code-meta {
+    align-items: center;
+    color: var(--st-semantic-text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .chat-code-stack {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    max-width: 48rem;
+  }
+
+  .chat-code-list {
+    border: 1px solid var(--st-semantic-border-subtle);
+    border-radius: var(--st-radius-md, 0.5rem);
+    max-width: 22rem;
+  }
+</style>

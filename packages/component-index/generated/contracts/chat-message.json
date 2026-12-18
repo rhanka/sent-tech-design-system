@@ -1,8 +1,8 @@
 {
   "componentId": "chat-message",
   "contractSource": "derived",
-  "digest": "sha256:759fe7e35549b69751c9f9e5b3ebb8a79c85b675831528c5f932ef57dcce8e88",
-  "entryDigest": "sha256:c3adcae925c0d827d03500195c5b7014dff7110b7e7012f8b3b69d197b71ef68",
+  "digest": "sha256:e22f90dd578aaced069b496c65084150feffa35673080abe24bda0ff689521b8",
+  "entryDigest": "sha256:935b29ed06aafe1d6ca511be4717f80ec165f1a1194afbaa9406ea39de5842d9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -177,7 +177,26 @@
     "svelte": {
       "bindable": [],
       "dropped": [],
-      "events": [],
+      "events": [
+        {
+          "name": "onpermission",
+          "payload": {
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ChatPermissionChoice"
+              }
+            ],
+            "type": "array"
+          }
+        }
+      ],
       "limitations": [
         "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
       ],
@@ -189,13 +208,234 @@
         ]
       },
       "props": {
+        "$defs": {
+          "ChatPermissionChoice": {
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "description": "Visible, action-specific button label.",
+                "type": "string"
+              },
+              "value": {
+                "description": "Value emitted by `onchoose` (contract `choices: string[]` entries).",
+                "type": "string"
+              },
+              "variant": {
+                "enum": [
+                  "primary",
+                  "secondary",
+                  "ghost",
+                  "danger"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "type": "object"
+          }
+        },
         "additionalProperties": false,
         "properties": {
+          "blocks": {
+            "description": "Contract blocks (text / code / tool-call / permission / terminal).\nRendered when no children are supplied; `content` is rendered first\nwhen both are given.",
+            "items": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "text"
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "language": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "code"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "args": {},
+                    "duration": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "expanded": {
+                      "type": "boolean"
+                    },
+                    "result": {},
+                    "status": {
+                      "enum": [
+                        "completed",
+                        "failed",
+                        "pending",
+                        "running",
+                        "processing"
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "toolCallId": {
+                      "type": "string"
+                    },
+                    "toolName": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "tool-call"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "toolCallId",
+                    "toolName",
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "choices": {
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "$ref": "#/$defs/ChatPermissionChoice"
+                          }
+                        ]
+                      },
+                      "type": "array"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "toolCallId": {
+                      "type": "string"
+                    },
+                    "toolName": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "permission"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "choices",
+                    "toolCallId",
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    },
+                    "exitCode": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "maxLines": {
+                      "type": "number"
+                    },
+                    "output": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "terminal"
+                    }
+                  },
+                  "required": [
+                    "output",
+                    "type"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          },
           "class": {
             "type": "string"
           },
           "content": {
             "type": "string"
+          },
+          "copyLabels": {
+            "additionalProperties": false,
+            "description": "Copy-button labels for code blocks and tool-call payloads.",
+            "properties": {
+              "copiedLabel": {
+                "type": "string"
+              },
+              "copyLabel": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "permissionLabels": {
+            "additionalProperties": false,
+            "description": "Props forwarded to every permission block (title, toolLabel, resolvedLabel…).",
+            "properties": {
+              "choicesLabel": {
+                "type": "string"
+              },
+              "resolvedLabel": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "toolLabel": {
+                "type": "string"
+              }
+            },
+            "type": "object"
           },
           "role": {
             "enum": [
@@ -209,15 +449,52 @@
             "enum": [
               "error",
               "idle",
-              "pending",
-              "processing",
               "completed",
               "failed",
+              "pending",
+              "processing",
               "streaming"
             ]
           },
+          "terminalLabels": {
+            "additionalProperties": false,
+            "description": "Props forwarded to every terminal block.",
+            "properties": {
+              "copiedLabel": {
+                "type": "string"
+              },
+              "copyLabel": {
+                "type": "string"
+              },
+              "exitLabel": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "runningLabel": {
+                "type": "string"
+              },
+              "showLessLabel": {
+                "type": "string"
+              },
+              "showMoreLabel": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "timestamp": {
             "type": "string"
+          },
+          "toolCallStatusLabels": {
+            "description": "Labels forwarded to the tool-call blocks."
+          },
+          "variant": {
+            "enum": [
+              "code",
+              "bubble"
+            ]
           }
         },
         "required": [
@@ -225,7 +502,26 @@
         ],
         "type": "object"
       },
-      "replaced": [],
+      "replaced": [
+        {
+          "name": "blocks[].args",
+          "reason": "any JSON value, stated in the row",
+          "replacement": "{}",
+          "sourceType": "unknown"
+        },
+        {
+          "name": "blocks[].result",
+          "reason": "any JSON value, stated in the row",
+          "replacement": "{}",
+          "sourceType": "unknown"
+        },
+        {
+          "name": "toolCallStatusLabels",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "Partial<Record<ChatToolCallStatus, string>>"
+        }
+      ],
       "slots": [
         {
           "name": "actions"
@@ -241,13 +537,13 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:b2237201811996cfa85e6cd0f77eb7246803673a8883c31c6b7b1346eb8c33e7",
+        "declarationDigest": "sha256:fe16a5c0f2b418e0e0cb18da1de664fb7265614cbdb8b6c5cf3b59e2bdd726a3",
         "declarationPath": "packages/components-svelte/dist/ChatMessage.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatMessageProps",
         "version": "0.74.0"
       },
-      "status": "complete",
+      "status": "partial",
       "unresolved": [],
       "warnings": []
     },

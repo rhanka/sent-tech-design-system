@@ -1,7 +1,7 @@
 {
   "componentId": "message-status-badge",
   "contractSource": "derived",
-  "digest": "sha256:3ae0a31ca586d951870733f6819e30709b1e950ca56b9e3e3faf71bbab187606",
+  "digest": "sha256:d789cf59f9d67c20bf2339db9bbb5630528c1e82df8b03ed79e77988459dbe15",
   "entryDigest": "sha256:a8055e74666318e7ffd5c94c7aa28c31aa41a88630d399c051dc0035460c8b0f",
   "format": "component-contract/v1",
   "frameworks": {
@@ -152,10 +152,10 @@
           },
           "status": {
             "enum": [
-              "pending",
-              "processing",
               "completed",
-              "failed"
+              "failed",
+              "pending",
+              "processing"
             ]
           },
           "tone": {

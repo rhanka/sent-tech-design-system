@@ -42,7 +42,8 @@
       eventInjectionLabel: "Injection d'Événements",
       threadActionsLabel: "Actions sur le Fil",
       resetConversationBtn: "Réinitialiser la conversation",
-      typicalStructureLabel: "Structure de thread typique"
+      typicalStructureLabel: "Structure de thread typique",
+      codeModeLink: "Voir le mode code : appels d’outils, autorisations, terminal et sessions (chat-code)"
     },
     en: {
       kicker: "Component · Chat",
@@ -80,7 +81,8 @@
       eventInjectionLabel: "Event Injection",
       threadActionsLabel: "Thread Actions",
       resetConversationBtn: "Reset conversation",
-      typicalStructureLabel: "Typical thread structure"
+      typicalStructureLabel: "Typical thread structure",
+      codeModeLink: "See the code mode: tool calls, permissions, terminal and sessions (chat-code)"
     }
   } as const;
 
@@ -279,6 +281,7 @@
       <Badge tone="success">{text().status}</Badge>
     </div>
     <p>{text().intro}</p>
+    <p><a href="/components/chat-code">{text().codeModeLink}</a></p>
   </section>
   <TabbedExample nodes={getExample("chatthread")?.nodes ?? []} />
 

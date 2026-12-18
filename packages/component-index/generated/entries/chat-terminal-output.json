@@ -1,0 +1,37 @@
+{
+  "category": "chat",
+  "componentId": "chat-terminal-output",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:6b9f63184368fff7ab4cd0bd86bab57060c5dcc5c7df8178544ef771b7c37d6c",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/ChatTerminalOutput.svelte",
+      "version": "0.74.0"
+    }
+  ],
+  "description": {
+    "en": "Terminal output: command, exit status, copy and truncation.",
+    "fr": "Sortie terminal : commande, code de sortie, copie et troncature."
+  },
+  "digest": "sha256:827ae1eda1af8004648086fb9a3fb46df093e213e1c2435055c7266f2ad08742",
+  "displayName": "ChatTerminalOutput",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte"
+  ],
+  "groupSlug": "chat-code",
+  "parity": {
+    "angular": "missing",
+    "react": "missing",
+    "svelte": "source-of-truth",
+    "vue": "missing"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}

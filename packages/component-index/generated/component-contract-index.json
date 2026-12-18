@@ -1,29 +1,29 @@
 {
-  "contractsRevision": "sha256:bb29b74d4712e5dd64ee033eaef4a6dcd71cfcf44f70b7a3ba474105cd3e0ca9",
+  "contractsRevision": "sha256:a5ce32cf52f362a579d3cf7b1f136629f1b5bb0dde0ee6694c9e672f7575695c",
   "counts": {
     "byFramework": {
       "angular": {
         "complete": 109,
-        "none": 17,
+        "none": 22,
         "partial": 97
       },
       "react": {
         "complete": 115,
-        "none": 15,
+        "none": 20,
         "partial": 93
       },
       "svelte": {
-        "complete": 167,
+        "complete": 168,
         "none": 1,
-        "partial": 55
+        "partial": 59
       },
       "vue": {
         "complete": 134,
-        "none": 5,
+        "none": 10,
         "partial": 84
       }
     },
-    "contracts": 223
+    "contracts": 228
   },
   "entries": [
     {
@@ -379,6 +379,19 @@
     },
     {
       "completeness": {
+        "angular": "none",
+        "react": "none",
+        "svelte": "partial",
+        "vue": "none"
+      },
+      "componentId": "chat-code",
+      "contractDigest": "sha256:5c7c87f11c1b3ed095b84eaff5656f416e0be612332ac9a1d16fd61467b8da85",
+      "entryDigest": "sha256:7359b12627473cdc3f52a9ff85988c8b5391eb97bb02983294fd359fe9366e74",
+      "path": "contracts/chat-code.json",
+      "producerId": "sentropic-ds"
+    },
+    {
+      "completeness": {
         "angular": "partial",
         "react": "partial",
         "svelte": "partial",
@@ -394,13 +407,52 @@
       "completeness": {
         "angular": "partial",
         "react": "partial",
-        "svelte": "complete",
+        "svelte": "partial",
         "vue": "complete"
       },
       "componentId": "chat-message",
-      "contractDigest": "sha256:759fe7e35549b69751c9f9e5b3ebb8a79c85b675831528c5f932ef57dcce8e88",
-      "entryDigest": "sha256:c3adcae925c0d827d03500195c5b7014dff7110b7e7012f8b3b69d197b71ef68",
+      "contractDigest": "sha256:e22f90dd578aaced069b496c65084150feffa35673080abe24bda0ff689521b8",
+      "entryDigest": "sha256:935b29ed06aafe1d6ca511be4717f80ec165f1a1194afbaa9406ea39de5842d9",
       "path": "contracts/chat-message.json",
+      "producerId": "sentropic-ds"
+    },
+    {
+      "completeness": {
+        "angular": "none",
+        "react": "none",
+        "svelte": "complete",
+        "vue": "none"
+      },
+      "componentId": "chat-permission-request",
+      "contractDigest": "sha256:67a97af11e56a305ceda3c2bfe53bad0506acd8009d39de9e8f32dab18a54e7b",
+      "entryDigest": "sha256:c85c3c93c6b13a27cc4eb8cc185938b0102b9eb27b89fa2f5aedd7b5ac0a26ad",
+      "path": "contracts/chat-permission-request.json",
+      "producerId": "sentropic-ds"
+    },
+    {
+      "completeness": {
+        "angular": "none",
+        "react": "none",
+        "svelte": "partial",
+        "vue": "none"
+      },
+      "componentId": "chat-session-list",
+      "contractDigest": "sha256:ed2f7729ff68916ee4d6e03e606083b78591dcf8d410db7946add7e302fc5d20",
+      "entryDigest": "sha256:6f1240eb4e784e0dc7b174bcd277546eddbf4ebebd5c587bac1f098348e894e3",
+      "path": "contracts/chat-session-list.json",
+      "producerId": "sentropic-ds"
+    },
+    {
+      "completeness": {
+        "angular": "none",
+        "react": "none",
+        "svelte": "complete",
+        "vue": "none"
+      },
+      "componentId": "chat-terminal-output",
+      "contractDigest": "sha256:ad73126ff78087c9cd5082aab88ad3c3e2a4f54eef4aae39d3a646c8553c4c86",
+      "entryDigest": "sha256:827ae1eda1af8004648086fb9a3fb46df093e213e1c2435055c7266f2ad08742",
+      "path": "contracts/chat-terminal-output.json",
       "producerId": "sentropic-ds"
     },
     {
@@ -411,9 +463,22 @@
         "vue": "complete"
       },
       "componentId": "chat-thread",
-      "contractDigest": "sha256:6697de66ab4f6bbd31dff2c347f4198f25162bb6f614e9065bf1669035fcd619",
+      "contractDigest": "sha256:fac0b5cb67a11c1dfeb7dfe3028ae73b512b42b3072119146dff21a594d90fbb",
       "entryDigest": "sha256:6faab8ac0c24dcf22d3c6b04c451c431fef31bdbcb1d27b6bfcdafecc760cd4a",
       "path": "contracts/chat-thread.json",
+      "producerId": "sentropic-ds"
+    },
+    {
+      "completeness": {
+        "angular": "none",
+        "react": "none",
+        "svelte": "partial",
+        "vue": "none"
+      },
+      "componentId": "chat-tool-call",
+      "contractDigest": "sha256:bc084b4f08b0a655577bfcdb8b41beb63e73ca6a6449b30da69813b4e5fa1d2f",
+      "entryDigest": "sha256:4a91ec579b8ec0cd3698e4c4683c6617df56cd122e5019f2097950f8d40f7287",
+      "path": "contracts/chat-tool-call.json",
       "producerId": "sentropic-ds"
     },
     {
@@ -1581,7 +1646,7 @@
         "vue": "partial"
       },
       "componentId": "message-status-badge",
-      "contractDigest": "sha256:3ae0a31ca586d951870733f6819e30709b1e950ca56b9e3e3faf71bbab187606",
+      "contractDigest": "sha256:d789cf59f9d67c20bf2339db9bbb5630528c1e82df8b03ed79e77988459dbe15",
       "entryDigest": "sha256:a8055e74666318e7ffd5c94c7aa28c31aa41a88630d399c051dc0035460c8b0f",
       "path": "contracts/message-status-badge.json",
       "producerId": "sentropic-ds"
@@ -2426,7 +2491,7 @@
         "vue": "partial"
       },
       "componentId": "streaming-message",
-      "contractDigest": "sha256:f68035024175ee2984ac980c8084297cd31ebc9bac34a82443ed0dcae466dbe9",
+      "contractDigest": "sha256:172884f96aaca27b3c94b1e9850796b696f1930dfcedb1c7fcbe1354c809e92e",
       "entryDigest": "sha256:6f831e4d4c26d69929e0533c95c8a1b2ae6b240b7c8cd446cd22d8a7d9537eda",
       "path": "contracts/streaming-message.json",
       "producerId": "sentropic-ds"
@@ -2954,5 +3019,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "0468fc606b1e6c208452cfc589e30f24c06a5b35"
+  "sourceCommit": "69c50c13fe4e2df5ec9cc9a54f5f8350b34e1887"
 }

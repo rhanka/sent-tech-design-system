@@ -375,6 +375,61 @@ export const COMPONENTS: ComponentEntry[] = [
     }
   },
   {
+    name: "ChatCodeWorkspace",
+    slug: "chat-code",
+    status: "documented",
+    category: "chat",
+    groupSlug: "chat-code",
+    description: {
+      fr: "Layout du mode code : sessions par poste, fil et composer sur AppShell workspace, panneau replié sur mobile.",
+      en: "Code-mode layout: sessions by machine, thread and composer on AppShell workspace, side pane collapsed on phones."
+    }
+  },
+  {
+    name: "ChatToolCall",
+    slug: "chat-tool-call",
+    status: "documented",
+    category: "chat",
+    groupSlug: "chat-code",
+    description: {
+      fr: "Carte d’appel d’outil dépliable : statut, durée, arguments et résultat.",
+      en: "Expandable tool-call card: status, duration, arguments and result."
+    }
+  },
+  {
+    name: "ChatPermissionRequest",
+    slug: "chat-permission-request",
+    status: "documented",
+    category: "chat",
+    groupSlug: "chat-code",
+    description: {
+      fr: "Demande d’autorisation d’outil avec choix configurables, clavier et focus gérés.",
+      en: "Tool permission request with configurable choices, keyboard and focus managed."
+    }
+  },
+  {
+    name: "ChatTerminalOutput",
+    slug: "chat-terminal-output",
+    status: "documented",
+    category: "chat",
+    groupSlug: "chat-code",
+    description: {
+      fr: "Sortie terminal : commande, code de sortie, copie et troncature.",
+      en: "Terminal output: command, exit status, copy and truncation."
+    }
+  },
+  {
+    name: "ChatSessionList",
+    slug: "chat-session-list",
+    status: "documented",
+    category: "chat",
+    groupSlug: "chat-code",
+    description: {
+      fr: "Liste latérale de sessions groupées, avec agent, statut et navigation clavier.",
+      en: "Side list of grouped sessions with agent, status and keyboard navigation."
+    }
+  },
+  {
     name: "MessageStatusBadge",
     slug: "message-status-badge",
     status: "documented",

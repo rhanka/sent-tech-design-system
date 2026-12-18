@@ -1,0 +1,37 @@
+{
+  "category": "chat",
+  "componentId": "chat-code",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:6d579617da533d17074bc55044c0074c5873cd59eaf3d82538532c3c7f266bbe",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/ChatCodeWorkspace.svelte",
+      "version": "0.74.0"
+    }
+  ],
+  "description": {
+    "en": "Code-mode layout: sessions by machine, thread and composer on AppShell workspace, side pane collapsed on phones.",
+    "fr": "Layout du mode code : sessions par poste, fil et composer sur AppShell workspace, panneau replié sur mobile."
+  },
+  "digest": "sha256:7359b12627473cdc3f52a9ff85988c8b5391eb97bb02983294fd359fe9366e74",
+  "displayName": "ChatCodeWorkspace",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte"
+  ],
+  "groupSlug": "chat-code",
+  "parity": {
+    "angular": "missing",
+    "react": "missing",
+    "svelte": "source-of-truth",
+    "vue": "missing"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}
