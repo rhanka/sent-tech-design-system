@@ -21,7 +21,7 @@ Open `index.html` for the comparisons, local column navigation, text tables and 
 - Retain the diagram-presentation extension for replay. A stored ViewDocument alone omits stageShape. Focus re-derives it from the scene.
 - A relation's presentation label follows its routed shaft. For a Grouping, bandLayer selects a themed lane, columnCount adds separators and layerLegend draws the business and application key.
 - Repeated Notification and Portail placements in 39 have distinct scene IDs. Focus uses shared concept keys to highlight each pair. The comparison also highlights both Notifications.
-- The #457 sheet adapter is internal. The pilot grids specify the available cells. Independent principles of equal size are ordered by the mean horizontal position of their goals.
+- The pilot uses fixed grids to specify the available cells. The separate sheet adapter belongs to #457. Independent principles of equal size are ordered by the mean horizontal position of their goals.
 - The preview writes each phone opening, a 390-all capture of its scrollable surface and one 390-cN capture for each column stop in both themes.
 
 ### Reading size
