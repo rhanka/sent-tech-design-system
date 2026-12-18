@@ -408,6 +408,7 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
               text,
               ...(anatomy === undefined ? {} : { anatomy }),
               ...(align === undefined ? {} : { align }),
+              ...(override?.stageShape === undefined ? {} : { stageShape: override.stageShape }),
               ...(override?.icon === undefined ? {} : { icon: override.icon }),
               ...(override?.categoryRef === undefined ? {} : { categoryRef: override.categoryRef as SceneDocument["entities"][string]["id"] }),
               // `status: "proposed"` reaches the renderer as the neutral
@@ -460,7 +461,7 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
     presentation,
     measureLines: processScene ? processMeasureLines : measureLines,
     containers,
-    ...(hints === undefined ? {} : { hints }),
+    ...(hints === undefined ? {} : { hints: presExt?.keepStageColumns && isArchimateDocument(scene) ? { ...hints, keepStageColumns: true } : hints }),
     phoneKeepsWideCards: true,
     // Focus-only activation of the wrapped process layout: set here, on the
     // Focus dossier path, for process@1 scenes only. No other caller sets it;
@@ -1006,7 +1007,7 @@ export function prepareDossierDiagram(
     architectureLinks(scene, baseLayout.view, baseLayout.hints, baseLayout.presentation)
     ? Math.min(requested, 380) : requested;
   const targetLayout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth };
-  const layout: DossierDiagramLayout = narrow && targetLayout.hints !== undefined
+  const layout: DossierDiagramLayout = narrow && targetLayout.hints !== undefined && !targetLayout.hints.keepStageColumns
     ? { ...targetLayout, hints: narrowZoneStacks(scene, targetLayout, targetWidth) }
     : targetLayout;
   const expanded = drawDossierDiagram(sectionId, title, layout, []);

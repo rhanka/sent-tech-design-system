@@ -39,6 +39,7 @@ function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: Ca
     },
     width: node.rect.width,
     height: node.rect.height,
+    ...(node.presentation?.stageShape === "chevron" ? { stageShape: "chevron" as const } : {}),
     zone: node.kind === "zone",
     collapsed: node.collapsed,
     measure,

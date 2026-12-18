@@ -226,7 +226,7 @@ export interface LayoutOptions {
    * absent pins keep the frozen behaviour.
    */
   readonly presentation?: DiagramPresentation & {
-    readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>;
+    readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: "chevron" } & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>;
     /**
      * Word-addressed connector styles keyed by relation occurrence id or
      * semantic relation id (DE-2). Closed registry words only, never raw geometry.

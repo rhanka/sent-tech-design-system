@@ -12,7 +12,7 @@
  * - one line style and one head pair per relation type, one head per shared fan.
  */
 import { ARCHIMATE2_PROFILE_ID, type Entity, type Relation, type SemanticDocument } from "@sentropic/diagram-core";
-import { ARCHIMATE_CARD, ARCHIMATE_HEADER_ROW, ARCHIMATE_ZONE_PADDING, ARCHIMATE_ZONE_TAB, archimateEntityOf } from "../layout/archimateGeometry.js";
+import { ARCHIMATE_CHEVRON_DEPTH, ARCHIMATE_CARD, ARCHIMATE_HEADER_ROW, ARCHIMATE_ZONE_PADDING, ARCHIMATE_ZONE_TAB, archimateEntityOf } from "../layout/archimateGeometry.js";
 import { ARCHIMATE_MARK_VIEWBOX, archimateSparxIconPath } from "./archimate-symbols.js";
 import { archimateLayerPaint, archimateToken, archimateVisualOf, type ArchimateVisual } from "./archimate.js";
 import type { CardLineMeasure } from "./diagramCardModel.js";
@@ -84,6 +84,7 @@ export interface ArchimateSparxNodeInput {
   readonly text: ArchimateSparxText;
   readonly width: number;
   readonly height: number;
+  readonly stageShape?: "chevron";
   readonly zone?: boolean;
   readonly collapsed?: boolean;
   readonly measure: CardLineMeasure;
@@ -96,12 +97,16 @@ export { archimateEntityOf };
 type Face = readonly [number, number, number, number];
 interface Silhouette { readonly d: string; readonly face: Face; readonly ir: number }
 
-function silhouette(geo: Geometry, visual: ArchimateVisual, type: string, w: number, h: number, fill: string, border: string): Silhouette {
+function silhouette(geo: Geometry, visual: ArchimateVisual, type: string, w: number, h: number, fill: string, border: string, chevron = false): Silhouette {
   const st = `fill="${fill}" stroke="${border}" stroke-width="${geo.stroke}" stroke-linejoin="round"`;
   const ln = `fill="none" stroke="${border}" stroke-width="${geo.stroke}" stroke-linejoin="round"`;
   const rect = (extra = "") => `<rect width="${w}" height="${h}"${extra} ${st}/>`;
   const full: Face = [0, 0, w, h];
   const icon = visual.icon;
+  if (chevron && type === "value-stream") {
+    const d = ARCHIMATE_CHEVRON_DEPTH;
+    return { d: `<path d="M0 0H${w-d}L${w} ${h/2} ${w-d} ${h}H0L${d} ${h/2}Z" ${st}/>`, face: [d, 0, w-d, h], ir: 0 };
+  }
   switch (visual.shape) {
     case "rect-rounded": {
       const r = Math.min(icon === "service" || icon === "event" ? geo.pill : geo.round, h / 2);
@@ -344,8 +349,8 @@ function overflowReporter(code: ArchimateTextOverflow["code"], entityId: string)
 interface CardBox { readonly sil: Silhouette; readonly hdr: boolean; readonly kickY: number; readonly kickBottom: number; readonly iy: number }
 
 /** The header row of a card: the icon and the `lines` lines of the type label, both centred in it. */
-function cardBox(geo: Geometry, visual: ArchimateVisual, type: string, w: number, h: number, lines = 1): CardBox {
-  const sil = silhouette(geo, visual, type, w, h, "", "");
+function cardBox(geo: Geometry, visual: ArchimateVisual, type: string, w: number, h: number, lines = 1, chevron = false): CardBox {
+  const sil = silhouette(geo, visual, type, w, h, "", "", chevron);
   const hdr = hasHeaderBand(visual, type);
   const top = hdr ? geo.inset : sil.face[1] + geo.inset;
   const content = geo.band - 2 * geo.inset, label = lines * geo.kicker.lineHeight;
@@ -359,7 +364,7 @@ function cardBox(geo: Geometry, visual: ArchimateVisual, type: string, w: number
  */
 function cardHeader(input: ArchimateSparxNodeInput, entity: Entity, visual: ArchimateVisual) {
   const one = geometryOf(input.type);
-  const [x0, , x1] = silhouette(one, visual, entity.type, input.width, input.height, "", "").face;
+  const [x0, , x1] = silhouette(one, visual, entity.type, input.width, input.height, "", "", input.stageShape === "chevron").face;
   const kicker = kickerOf(entity, input.text).toUpperCase();
   const widthOf = withLetterSpacing(pxOf(input.measure)("kicker", one.kicker.size, false));
   const fit = fitText(widthOf, kicker, x1 - x0 - 3 * one.inset - one.icon, input.type?.kickerLines ?? 1);
@@ -371,7 +376,7 @@ function cardHeader(input: ArchimateSparxNodeInput, entity: Entity, visual: Arch
 function layoutCardText(input: ArchimateSparxNodeInput, entity: Entity, visual: ArchimateVisual): CardTextLayout {
   const { width: w, height: h, text, measure } = input;
   const { geo, kicker, fit: kickerFit, lines } = cardHeader(input, entity, visual);
-  const box = cardBox(geo, visual, entity.type, w, h, lines);
+  const box = cardBox(geo, visual, entity.type, w, h, lines, input.stageShape === "chevron");
   const { sil, hdr, kickBottom } = box;
   const [x0, y0, x1, y1] = sil.face;
   const width = x1 - x0 - 2 * geo.inset;
@@ -412,7 +417,8 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
   const laid = layoutCardText(input, entity, visual);
   const { geo, kicker, title, desc } = laid;
   const { iy, kickY } = laid.box;
-  const sil = silhouette(geo, visual, entity.type, w, h, paint.fill, paint.border);
+  const chevron = entity.type === "value-stream" && input.stageShape === "chevron";
+  const sil = silhouette(geo, visual, entity.type, w, h, paint.fill, paint.border, chevron);
   const [x0, , x1] = sil.face;
   const ix = x1 - geo.inset - geo.icon - sil.ir;
   const cx = (x0 + x1) / 2;
@@ -434,7 +440,7 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
     body += `<text data-archimate-role="body" x="${r1(cx)}" y="${base(y, geo.desc.lineHeight, geo.desc.size)}" font-size="${geo.desc.size}" fill="${paint.ink}" fill-opacity="0.85">${esc(line)}</text>`;
     y += geo.desc.lineHeight;
   }
-  return `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-card="${w}x${h}" data-archimate-header="${geo.band}"${truncationAttr(laid.overflow)}>${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g></g>`;
+  return `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${chevron ? "chevron" : visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-card="${w}x${h}" data-archimate-header="${geo.band}"${truncationAttr(laid.overflow)}>${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g></g>`;
 }
 
 const truncationAttr = (overflow: readonly ArchimateTextOverflow[]) =>
@@ -453,7 +459,7 @@ interface ZoneTextLayout {
 function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity): ZoneTextLayout {
   const { width: w, height: h, text, measure } = input;
   const px = pxOf(measure);
-  const inner = Math.max(0, w - g.tabPadding);
+  const inner = Math.max(0, w - g.tabPadding - (entity.type === "grouping" ? 0 : 48));
   const kicker = kickerOf(entity, text).toUpperCase();
   const kickerWidthOf = withLetterSpacing(px("kicker", g.tabKicker, false));
   const kickerFit = fitText(kickerWidthOf, kicker, inner, 1);
@@ -482,13 +488,18 @@ function renderGroupingZone(input: ArchimateSparxNodeInput, entity: Entity, visu
   const { width: w, height: h } = input;
   const paint = archimateLayerPaint(visual.layer);
   const nested = !visual.grouping;
-  const tabFill = nested ? paint.fill : archimateToken("groupingTabFill", "#e2e8f0");
+  const tabFill = archimateToken("groupingTabFill", "#e2e8f0");
   const laid = layoutZoneText(input, entity);
   const two = laid.title.length > 1;
-  const frame = `<rect width="${w}" height="${h}" fill="${archimateToken("groupingFill", "#f8fafc")}" stroke="${paint.border}" stroke-width="1.5"${nested ? "" : ' stroke-dasharray="7 5"'}/>` +
+  const sil = silhouette(g, visual, entity.type, w, h, paint.fill, paint.border);
+  const glyph = archimateSparxIconPath(visual.icon ?? "");
+  const ix = sil.face[2] - g.inset - g.icon - sil.ir;
+  const iy = sil.face[1] + g.inset;
+  const icon = glyph === undefined ? "" : `<g class="st-diagramArchimate-icon" data-archimate-icon="${esc(visual.icon ?? "")}" data-archimate-icon-x="${ix}" data-archimate-icon-y="${iy}" transform="translate(${ix} ${iy}) scale(${g.icon / 16})" aria-hidden="true"><path d="${glyph}" fill="none" stroke="${paint.icon}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  const frame = nested ? sil.d + icon : `<rect width="${w}" height="${h}" fill="${archimateToken("groupingFill", "#f8fafc")}" stroke="${paint.border}" stroke-width="1.5" stroke-dasharray="7 5"/>` +
     `<rect width="${laid.tabWidth}" height="${laid.tabHeight}" fill="${tabFill}" stroke="${paint.border}" stroke-width="1.5"/>`;
-  const kickerY = two ? 17 : 20;
-  const titleY = (index: number) => (two ? 38 : 43) + index * g.tabTitleLineHeight;
+  const kickerY = nested ? iy + g.icon / 2 + g.tabKicker * 0.35 : two ? 17 : 20;
+  const titleY = (index: number) => (nested ? kickerY + 21 : two ? 38 : 43) + index * g.tabTitleLineHeight;
   const label = `<text data-archimate-role="kicker" x="12" y="${kickerY}" font-size="${g.tabKicker}" letter-spacing="0.5" fill="${paint.icon}">${esc(laid.kicker)}</text>` +
     laid.title.map((line, index) => `<text data-archimate-role="title" x="12" y="${titleY(index)}" font-size="${g.tabTitle}" font-weight="700" fill="${paint.ink}">${esc(line)}</text>`).join("");
   const note = laid.note.map((line, index) =>

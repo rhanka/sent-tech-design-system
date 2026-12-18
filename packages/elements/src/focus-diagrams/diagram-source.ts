@@ -263,9 +263,11 @@ export function readRelationStrokeStyle(attributes: SceneDocument["relations"][s
 }
 
 export interface FocusPresentationExtension {
+  readonly keepStageColumns?: boolean;
   readonly anatomy?: "v1" | "v2";
   readonly align?: "left" | "center";
   readonly entities?: Readonly<Record<string, {
+    readonly stageShape?: "chevron";
     readonly form?: "card" | "container" | "legend" | "legend-key";
     readonly anatomy?: "v1" | "v2";
     readonly align?: "left" | "center";
@@ -292,9 +294,10 @@ export interface FocusPresentationExtension {
 }
 
 function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusPresentationExtension {
-  if (!closed(raw, ["anatomy", "align", "entities", "relations", "legends", "categoryTokens", "legend", "legendTitle", "legendLabels", "palette", "depthParityStart"])) {
+  if (!closed(raw, ["keepStageColumns", "anatomy", "align", "entities", "relations", "legends", "categoryTokens", "legend", "legendTitle", "legendLabels", "palette", "depthParityStart"])) {
     refuse("Unsupported diagram-presentation@2 extension payload");
   }
+  if (raw.keepStageColumns !== undefined && typeof raw.keepStageColumns !== "boolean") refuse("Invalid keepStageColumns");
   if (raw.anatomy !== undefined && raw.anatomy !== "v1" && raw.anatomy !== "v2") {
     refuse("Invalid diagram-presentation@2 anatomy");
   }
@@ -327,9 +330,10 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
     if (!isRecord(raw.entities)) refuse("Invalid diagram-presentation@2 entities");
     for (const [key, entry] of Object.entries(raw.entities)) {
       if ((!key.startsWith("occurrence:") && !key.startsWith("entity:")) ||
-          !closed(entry, ["form", "anatomy", "align", "icon", "categoryRef", "status", "text"])) {
+          !closed(entry, ["stageShape", "form", "anatomy", "align", "icon", "categoryRef", "status", "text"])) {
         refuse(`Invalid diagram-presentation@2 entity entry: ${key}`);
       }
+      if (entry.stageShape !== undefined && entry.stageShape !== "chevron") refuse("Invalid stage shape");
       if (entry.form !== undefined && !["card", "container", "legend", "legend-key"].includes(String(entry.form))) {
         refuse(`Invalid diagram-presentation@2 form on ${key}`);
       }
@@ -569,7 +573,12 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
         return fail(`Invalid JSON in extension ${ext.namespace}`);
       }
       if (ext.namespace === PRESENTATION_EXTENSION_NAMESPACE) {
-        checkPresentationExtensionPayload(parsed, refuse);
+        const presentation = checkPresentationExtensionPayload(parsed, refuse);
+        for (const [key, entry] of Object.entries(presentation.entities ?? {})) {
+          if (entry.stageShape === undefined) continue;
+          const stage = isRecord(entities) && entities[key.replace(/^occurrence:e\./, "entity:")];
+          if (!isRecord(stage) || stage.profile !== "archimate@2" || stage.type !== "value-stream") return fail("Chevrons require a value stream stage");
+        }
       } else if (ext.namespace === LAYOUT_HINTS_EXTENSION_NAMESPACE) {
         if (!isRecord(parsed) || parsed.vocabulary !== "ds-layout-hints@2") {
           return fail("Unsupported layout hints vocabulary: expected ds-layout-hints@2");

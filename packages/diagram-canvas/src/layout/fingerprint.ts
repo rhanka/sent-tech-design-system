@@ -115,6 +115,7 @@ export function layoutFingerprintInputs(input: LayoutFingerprintInput): Readonly
     },
     previousOrientation: Object.entries(options.previousOrientation ?? {}).sort(([left], [right]) => byString(left, right)),
     hints: {
+      ...(hints.keepStageColumns ? { keepStageColumns: true } : {}),
       ordering: hints.ordering,
       rootOrder: hints.rootOrder,
       grouping: (hints.grouping ?? []).map(groupOf),

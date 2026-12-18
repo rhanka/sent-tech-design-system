@@ -100,7 +100,16 @@ describe.each(IDS)("archimate@2 golden scene %s", (id) => {
 
   it("puts the type label and the corner icon in the 44 header row of every card", () => {
     const { svg } = draw(id, 992);
-    const icons = [...svg.matchAll(/data-archimate-icon="([^"]+)" data-archimate-icon-x="([\d.]+)" data-archimate-icon-y="([\d.]+)"/g)];
+    const parts = svg.split('data-scene-occurrence="occurrence:e.').slice(1);
+    for (const part of parts) {
+      const entity = "entity:" + part.split('"')[0];
+      if (!parents.has(entity) || scene.entities[entity]!.type === "grouping") continue;
+      const width = Number(/<rect width="([\d.]+)"/.exec(part)![1]);
+      expect(Number(/data-archimate-icon-x="([\d.]+)"/.exec(part)![1])).toBe(width - 34);
+      expect(part).toContain('data-archimate-icon-y="10"');
+    }
+    const cards = parts.filter(part => part.includes("data-archimate-card=")).join("");
+    const icons = [...cards.matchAll(/data-archimate-icon="([^"]+)" data-archimate-icon-x="([\d.]+)" data-archimate-icon-y="([\d.]+)"/g)];
     expect(icons).toHaveLength(leaves.length);
     for (const [, , x, y] of icons) {
       expect(Number(y)).toBeGreaterThanOrEqual(10);
