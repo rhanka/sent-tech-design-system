@@ -325,6 +325,19 @@ describe("P4c group 2 batch C (shells: signals at the edges, post-mount mutation
     expect(container.querySelector(".st-appChrome, .st-appShell--site")?.textContent).toContain("Top");
   });
 
+  it("renders site chrome before main, falling back to children only when main is absent", () => {
+    const chrome = <header>Top</header>;
+    const { container, rerender } = render(
+      <AppShell variant="site" topChrome={chrome} main={<main>Main</main>}>Fallback</AppShell>,
+    );
+    const site = container.querySelector(".st-appShell--site")!;
+    expect(site.textContent).toBe("TopMain");
+    rerender(<AppShell variant="site" topChrome={chrome}>Fallback</AppShell>);
+    expect(site.textContent).toBe("TopFallback");
+    rerender(<AppShell variant="site" main={<main>Main</main>} />);
+    expect(site.textContent).toBe("Main");
+  });
+
   it("keeps the AppShell accordion disclosure labelling and controlled widths", () => {
     const { container } = render(
       <AppShell

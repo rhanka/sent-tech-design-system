@@ -92,6 +92,15 @@
       "renderable": true
     },
     {
+      "module": "Hero",
+      "file": "src/Hero.tsx",
+      "reactSource": "components-svelte/src/lib/Hero.svelte",
+      "category": "layout",
+      "lot": "P1",
+      "hardSet": false,
+      "renderable": true
+    },
+    {
       "module": "Container",
       "file": "src/Container.tsx",
       "reactSource": "components-react/src/Container.tsx",
