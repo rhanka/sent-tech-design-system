@@ -114,12 +114,13 @@ export function checkHTML(html, mode, file) {
   const targets = new Set();
   const cards = new Set();
   function visit(n) {
+    const enclosingScope = scope;
     if (n.tagName) {
       const name = n.tagName;
       const at = file+":"+n.sourceCodeLocation?.startOffset+" "+name;
       assert(elements.has(name),at);
       if (n.namespaceURI.endsWith("/svg")) assert(["svg","a","g","rect","path","text","tspan","title"].includes(name),at);
-      if (name === "main") scope = attr(n,"id");
+      if (name === "main" || (name === "section" && attr(n,"class") === "oe")) scope = attr(n,"id");
       if (name === "h3" && n.parentNode.tagName === "article") targets.add(attr(n,"id"));
       const svgLink = name === "a" && n.namespaceURI.endsWith("/svg");
       if (svgLink) assert.equal(mode,"static",at+" SVG link");
@@ -149,6 +150,7 @@ export function checkHTML(html, mode, file) {
       }
     }
     for (const child of n.childNodes ?? []) visit(child);
+    scope = enclosingScope;
   }
   visit(tree);
   for (const id of cards) assert(targets.has(id),file+" missing card record "+id);
@@ -157,7 +159,7 @@ export function checkHTML(html, mode, file) {
   css.walkAtRules(rule => assert.equal(rule.name,"media"));
   css.walkDecls(d => assert(!/url\s*\(|image-set|expression|\\|\/\*/i.test(d.value),file+" "+d.prop));
   assert(html.includes("style-src 'sha256-"+createHash("sha256").update(styles[0]).digest("base64")+"'"));
-  assert.equal(scripts.length,mode === "preview" ? 2 : 0);
+  assert.equal(scripts.length,mode === "preview" ? 2 : 0,file+" script count");
   if (scripts.length) {
     assert.deepEqual(scripts[0].attrs,[{name:"type",value:"application/json"}]);
     assert.equal(JSON.parse(scripts[0].raw).version,"1.0");
