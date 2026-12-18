@@ -1,7 +1,7 @@
 # upstream-repo    rhanka/sentropic
 # upstream-dir     packages/cited-source-viewer
 # upstream-commit  97fe9f53e8079694e35771227c11544ce8658316
-# prepare-viewer.mjs adapts the copies for distribution.
+# In dist only, prepare-viewer.mjs adds prop types, applies DS classes and theme variables, and disables PDF.js XFA.
 00ab4f489baa7e10a8e1d243573bcdb3f4a581bdba262cb87deed27999b2598e  src/CitedSourceViewer.svelte
 87118f6eaab1a0f1a5b036297dabbbc51f68c2bc9f952eb3d1d7f9e5fcd568dc  src/bodies/MarkdownBody.svelte
 4f8c2bd1eeb2fa2a003bd34aa5cfb7197ff304257375c26855d17e700ed2e117  src/bodies/PdfBody.svelte

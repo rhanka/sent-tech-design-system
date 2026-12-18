@@ -22,24 +22,15 @@
   "scripts": {
     "build": "node prepare-viewer.mjs && svelte-package -i .svelte-kit/viewer",
     "check": "svelte-check --tsconfig tsconfig.json",
-    "pretest": "npm run build",
+    "pretest": "npm run build && tsc --noEmit --strict --types node --module preserve --target es2022 tests/package.spec.ts",
     "test": "vitest run"
   },
-  "dependencies": {
-    "@sentropic/design-system-citation-core": "0.2.0",
-    "docx-preview": "0.3.7",
-    "dompurify": "^3.5.1",
-    "fflate": "0.8.3",
-    "jszip": "3.10.1"
-  },
+  "dependencies": { "@sentropic/design-system-citation-core": "0.2.0" },
   "peerDependencies": {
-    "@sentropic/design-system-svelte": "^0.68.0 || ^0.73.0",
+    "@sentropic/design-system-svelte": "^0.68.0 || ^0.72.0 || ^0.73.0",
     "pdfjs-dist": "^4.10.38 || ^5.0.0",
     "svelte": "^5.53.2"
   },
   "peerDependenciesMeta": { "pdfjs-dist": { "optional": true } },
-  "devDependencies": {
-    "@sveltejs/package": "^2.5.8",
-    "pdfjs-dist": "^5.0.0"
-  }
+  "devDependencies": { "@sveltejs/package": "^2.5.8", "pdfjs-dist": "^5.0.0" }
 }
