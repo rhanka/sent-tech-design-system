@@ -76,17 +76,17 @@ const cssUrl = import.meta.resolve(`${packageName}/styles.css`);
 const cssPath = fileURLToPath(cssUrl);
 assert.ok(cssPath.startsWith(root), `stylesheet resolved outside the project: ${cssPath}`);
 const css = readFileSync(cssPath, "utf8");
-for (const selector of [".st-lrp__body", ".st-lrp__aside", ".st-op__kpi-row", ".st-sidenav", ".st-breadcrumb"]) {
+for (const selector of [".st-hero {", ".st-lrp__body", ".st-lrp__aside", ".st-op__kpi-row", ".st-sidenav", ".st-breadcrumb"]) {
   assert.ok(css.includes(selector), `dist/styles.css is missing ${selector}`);
 }
 console.log(`OK ${packageName}/styles.css: ${css.length} bytes, screens and their components styled`);
 
 // 3. The installed entry point imports and exposes the public components.
 const module = await import(packageName);
-for (const name of ["ListReportPage", "ObjectPage", "ThemeProvider", "SideNav", "Breadcrumb", "Button", "Badge", "Search", "DataTable"]) {
+for (const name of ["Hero", "ListReportPage", "ObjectPage", "ThemeProvider", "SideNav", "Breadcrumb", "Button", "Badge", "Search", "DataTable"]) {
   assert.equal(typeof module[name], "function", `${packageName} does not export ${name} as a component`);
 }
-for (const name of ["ListReportPage", "ObjectPage"]) {
+for (const name of ["Hero", "ListReportPage", "ObjectPage"]) {
   assert.equal(module[name].displayName, name, `${name} carries no displayName`);
 }
 console.log(`OK ${packageName}: ${Object.keys(module).length} named exports imported, screens included`);
