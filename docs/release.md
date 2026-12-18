@@ -36,9 +36,15 @@ After merge, `npm-publish.yml` publishes the Explorer lineage, hover-card and ER
 
 `core-v0.23.0` also ships the G-DS-4 Office theme registry for Engram PPTX export (#475). Themes exports six light and dark profiles (version `1.0.1`) at `@sentropic/design-system-themes/office/v1/registry.json`, with the [manifest and schema](../packages/themes/office/README.md) for verification.
 
-### Ontology Explorer M2
+### Ontology Explorer M1–M3
 
-Publish `diagram-core-v0.21.0` before `diagram-canvas-v0.32.0`, then release Elements under its next unused version. Elements uses `@sentropic/diagram-canvas/explorer-bridge` for its `./explorer-static` entry. Canvas pins Core 0.21.0 for the converter, gap join and schema digest.
+`@sentropic/design-system-elements` moves from `0.22.0` to `0.23.0` for the `./explorer-static` entry. The Vue package now pins its optional Elements peer to `0.23.0`, and the workspace lockfile records both changes. Elements uses `@sentropic/diagram-canvas/explorer-bridge` for the Core converter, gap join and schema digest.
+
+Publish in this order after merge. Wait for each workflow’s `post-publish-check` to pass before pushing the next tag.
+
+1. `diagram-core-v0.21.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.32.0` (`diagram-canvas-publish.yml`) requires Core `0.21.0` on npm through `verify-deps-published`.
+3. `elements-v0.23.0` (`elements-publish.yml`) requires Canvas `0.32.0` on npm. Run `node scripts/verify-deps-published.mjs --workspace packages/elements --runtime` before tagging. The workflow checks packed imports but can use a local tarball for an unpublished workspace dependency.
 
 ### Svelte dist as JavaScript, with per-component deep imports
 
@@ -54,7 +60,7 @@ Publish order after merge (each waiting for the previous `post-publish-check` to
 
 1. `diagram-canvas-v0.32.0` (`diagram-canvas-publish.yml`; its `verify-deps-published` step requires `@sentropic/diagram-core@0.21.0` for Ontology Explorer M2)
 2. `@sentropic/design-system-svelte` at its next version bump and tag (the consumer whose entry re-exports `occurrenceRef`; `svelte-publish.yml` fails closed until canvas `0.32.0` is on npm)
-3. The remaining pinning consumers, each at its own next version bump and tag (`vue`, `diagram-codecs`); `elements` joins this step only when its version is bumped past `0.22.0` — `elements-publish.yml` has no `verify-deps-published` step, so nothing fails closed there, but publishing `0.22.0` again would only answer `EPUBLISHCONFLICT`
+3. The remaining pinning consumers (`vue`, `diagram-codecs`) at their next version bumps. Elements ships its Canvas pin separately in the Ontology Explorer train above.
 
 ### Narrow two-up equal widths in canvas
 
