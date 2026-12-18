@@ -215,6 +215,10 @@ describe("React design system catalogue", () => {
 
     const wrapper = screen.getByRole("button", { name: "Inside" }).parentElement;
     expect(wrapper?.getAttribute("data-st-theme")).toBe(sentTechTheme.id);
+    const typography = getComputedStyle(wrapper!);
+    // jsdom can leave var() unresolved in computed font-family.
+    expect(typography.fontFamily.replace("var(--st-font-sans)", typography.getPropertyValue("--st-font-sans")))
+      .toMatch(/^"?Inter"?,.*sans-serif$/);
     // The sheet carries the theme id on the ownership attribute of the module
     // that wrote it: the hand-written provider tags `data-st-theme-provider`,
     // and the React build emitted from the Preact source — the module this
