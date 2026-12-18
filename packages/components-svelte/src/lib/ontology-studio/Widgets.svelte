@@ -1,0 +1,64 @@
+<script lang="ts">
+  import { untrack } from "svelte";
+  import { renderInlineMarkdown, type StudioProps, type StudioView } from "@sentropic/graph/studio";
+  import { attachPart } from "@sentropic/graph/studio/canvas";
+  import { shapeSvgPath } from "@sentropic/graph";
+  import Button from "../Button.svelte";
+  import Slider from "../Slider.svelte";
+  import Search from "../Search.svelte";
+
+  let { widget, view, props }: { widget: any; view: StudioView; props: StudioProps } = $props();
+  function attach(element: HTMLElement, kind: string) {
+    const destroy = untrack(() => attachPart(element, kind, view, props));
+    return { destroy };
+  }
+</script>
+
+{#snippet draw(w: any)}
+  {#if w}
+    {#if w.kind === "button"}
+      <Button size="sm" variant={w.pressed ? "primary" : "ghost"} onclick={w.run}
+        title={w.title} aria-label={w.title} aria-pressed={w.pressed}>
+        {#if w.shape || w.color}
+          <svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true">
+            <path d={shapeSvgPath(w.shape || "dot", 5)} fill={w.color || "currentColor"}/>
+          </svg>
+        {/if}
+        {w.label}
+      </Button>
+    {:else if w.kind === "section"}
+      <section class="st-studio__section">
+        <Button size="sm" variant="secondary" aria-expanded={w.expanded} onclick={w.run}>
+          {w.label}<span aria-hidden="true">{w.expanded ? "−" : "+"}</span>
+        </Button>
+        {#if w.expanded}
+          <div class="st-studio__stack">{#each w.children as child}{@render draw(child)}{/each}</div>
+        {/if}
+      </section>
+    {:else if w.kind === "search"}
+      <Search size="sm" fluid placeholder={w.label} aria-label={w.label}
+        bind:value={() => w.value, (value) => w.run(value)}
+        onkeydown={(event) => { if (event.key === "Enter") w.submit?.(); }} />
+    {:else if w.kind === "slider"}
+      <Slider size="sm" label={w.label} value={w.value} min={w.min} max={w.max} step={w.step} onchange={w.run} />
+    {:else if w.kind === "canvas"}
+      <div class="st-studio__host" role="group" tabindex="0" aria-label={view.snapshot.graphLabel}
+        use:attach={"canvas"}></div>
+    {:else if w.kind === "source" || (w.kind === "citations" && props.renderCitations)}
+      {#key view.snapshot.model.state.source?.id}
+        <div class={"st-studio__" + w.kind} role="region" aria-label="Citations" use:attach={w.kind}></div>
+      {/key}
+    {:else if w.kind === "heading"}
+      <h3 class="st-studio__heading">{w.label}</h3>
+    {:else if w.kind === "markdown"}
+      <div class="st-studio__markdown">{@html renderInlineMarkdown(w.label)}</div>
+    {:else}
+      <div class={"st-studio__" + w.kind} role={w.kind === "status" ? "status" : undefined}
+        style:padding-inline-start={w.indent ? w.indent + "rem" : undefined}>
+        {w.label ?? ""}{#each w.children ?? [] as child}{@render draw(child)}{/each}
+      </div>
+    {/if}
+  {/if}
+{/snippet}
+
+{@render draw(widget)}
