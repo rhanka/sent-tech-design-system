@@ -5,6 +5,7 @@ import {
   type CategoryTokenBinding,
   type DsLayoutHintsV2,
   type LegendPresentation,
+  type LayoutOptions,
   type LinkLegendAnchor,
   type RelationPresentation,
   type SceneDocument,
@@ -287,7 +288,7 @@ export interface FocusPresentationExtension {
       readonly footer?: string;
     };
   }>>;
-  readonly relations?: Readonly<Record<string, RelationPresentation & { readonly label?: string }>>;
+  readonly relations?: NonNullable<NonNullable<LayoutOptions["presentation"]>["relations"]>;
   readonly legends?: Readonly<Record<string, LegendPresentation>>;
   readonly categoryTokens?: readonly CategoryTokenBinding[];
   readonly legend?: LinkLegendAnchor;
@@ -372,10 +373,14 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
     if (!isRecord(raw.relations)) refuse("Invalid diagram-presentation@2 relations");
     for (const [key, entry] of Object.entries(raw.relations)) {
       if ((!key.startsWith("relation:") && !key.startsWith("occurrence:")) ||
-          !closed(entry, ["strokeStyle", "arrowhead", "emphasis", "label"])) {
+          !closed(entry, ["strokeStyle", "arrowhead", "emphasis", "label", "labelPlacement"])) {
         refuse(`Invalid diagram-presentation@2 relation entry: ${key}`);
       }
       if (entry.label !== undefined && (typeof entry.label !== "string" || entry.label.length > 120)) refuse("Invalid relationship label");
+      if (entry.labelPlacement !== undefined && (!entry.label ||
+          (entry.labelPlacement !== "on-link" && entry.labelPlacement !== "beside" && entry.labelPlacement !== "offset"))) {
+        refuse(`Invalid relationship label placement on ${key}`);
+      }
       if (entry.strokeStyle !== undefined && (typeof entry.strokeStyle !== "string" || !STROKE_STYLES.has(entry.strokeStyle))) {
         refuse(`Invalid diagram-presentation@2 strokeStyle on ${key}`);
       }

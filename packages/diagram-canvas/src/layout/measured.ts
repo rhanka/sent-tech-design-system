@@ -314,6 +314,8 @@ function validateRelationPresentations(
       }
       for (const field of Object.keys(entry).sort(byString)) {
         if (field === "label" && typeof entry[field] === "string" && entry[field].length <= 120) continue;
+        if (field === "labelPlacement" && typeof entry.label === "string" &&
+            (entry[field] === "on-link" || entry[field] === "beside" || entry[field] === "offset")) continue;
         if (field !== "strokeStyle" && field !== "arrowhead" && field !== "emphasis") {
           refusals.push({
             code: "document-invalid",
@@ -1670,30 +1672,6 @@ function layoutMeasuredPass(
   // Edge labels, measured once: keyed by the projected relation occurrence id.
   // Scale measured boxes when `metrics.edgeLabelSize` overrides the default 18 px token.
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(measure, r7Routing ? metrics.edgeLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
-  // Reserve the width of an off-line pill and its two clear ends only at
-  // the stage boundary it crosses. A spanning stage already has side space.
-  const columnClearance = new Map<string, number>();
-  if (keepColumns && composition) {
-    const cells = Object.values(composition.grids).flatMap(grid => Object.entries(grid?.cells ?? {}));
-    const columns = composition.grids.root.stage_columns;
-    if (Array.isArray(columns)) for (const edge of drawnEdges) {
-      const caption = (presentation.relations?.[edge.occurrence] ?? presentation.relations?.[edge.relation])?.label;
-      if (!caption) continue;
-      const a = cells.find(([key]) => key === edge.source.entity)?.[1];
-      const b = cells.find(([key]) => key === edge.target.entity)?.[1];
-      if (!a?.column || !b?.column) continue;
-      const [left, right] = columns.indexOf(a.column) < columns.indexOf(b.column) ? [a, b] : [b, a];
-      if (columns.indexOf(right.column!) !== columns.indexOf(left.to_column ?? left.column!) + 1) continue;
-      const size = edgeLabelMeasure({ text: caption, role: "edge-label", availableWidth: EDGE_LABEL_WIDTH, allocatedLines: 1, folded: false });
-      const valueDrop = attachments.some(a => String(edge.occurrence) === a.shaft) && !placementParentOf(edge.target.entity);
-      // A transfer leaving the last stage needs a clear drop beside the
-      // frame icon. A spanning stage can reserve that space inside its span.
-      const single = !left.to_column || left.to_column === left.column;
-      if (!single && !valueDrop) continue;
-      const gap = Math.min(rowGaps.maxX, Math.max(Math.ceil(size.width) + 60, valueDrop && single ? ARCHIMATE_CARD.width : 0));
-      columnClearance.set(left.column!, Math.max(gap, columnClearance.get(left.column!) ?? 0));
-    }
-  }
   const labelSizes = new Map<RelationRef, { width: number; height: number }>();
   const edgeLayouts = new Map<RelationRef, LineLayout>();
   for (const edge of drawnEdges) {
@@ -2471,7 +2449,7 @@ function layoutMeasuredPass(
         scope: gridScope,
         runKey: gridRunKey,
         grid: hostGrid,
-        columnClearance,
+        ...(keepColumns && isRootGrid ? { exteriorGutter: Math.min(rowGaps.maxX, 2 * zoneGutter) } : {}),
         visibleChildren: visibleList,
         sizeOf: sizeForHost,
         isContainer: entityIsContainer,
@@ -3581,7 +3559,13 @@ function layoutMeasuredPass(
       for (const edge of drawnEdges) {
         const source = edge.source.entity, target = edge.target.entity;
         const a = rects.get(source)!, b = rects.get(target)!;
-        if (document.relations[edge.relation]?.type === "triggering" &&
+        if (kinds.get(source) === "leaf" && kinds.get(target) === "leaf" && !edge.source.port && !edge.target.port &&
+            (a.y + a.height < b.y || b.y + b.height < a.y) && document.relations[edge.relation]?.type !== "triggering") {
+          const down = a.y < b.y;
+          sideOverrides.set(edge.occurrence as unknown as RelationRef, {
+            source: down ? "south" : "north", target: down ? "north" : "south", turn: false,
+          });
+        } else if (document.relations[edge.relation]?.type === "triggering" &&
             (a.x + a.width < b.x || b.x + b.width < a.x)) {
           const east = a.x < b.x;
           sideOverrides.set(edge.occurrence as unknown as RelationRef, {
@@ -3910,15 +3894,36 @@ function layoutMeasuredPass(
           : { ...p, x: Math.min(box.x + box.width - inset, Math.max(box.x + inset, p.x)) };
         start = clamp(start, startExit, a, sa);
         end = clamp(end, endExit, b, sb);
+        const clearTab = (entity: EntityRef, point: Vec2, exit: Vec2, box: Rect, inset: number) => {
+          const parent = placementParentOf(entity);
+          const other = entity === edge.source.entity ? edge.target.entity : edge.source.entity;
+          if (!parent || exit.y !== -1 || isAncestor(filteredGraph, parent, other)) return point;
+          const tab = tabBoxOf(parent, rects.get(parent)!);
+          if (!tab || point.x < tab.x - borderClearance || point.x >= tab.x + tab.width + borderClearance) return point;
+          const x = tab.x + tab.width + borderClearance;
+          return x <= box.x + box.width - inset ? { ...point, x } : point;
+        };
+        const clearStart = clearTab(edge.source.entity, start, startExit, a, sa);
+        const clearEnd = clearTab(edge.target.entity, end, endExit, b, sb);
         if (startExit.x === -endExit.x && startExit.y === -endExit.y) {
           const axis = startExit.x ? "y" : "x";
           const size = startExit.x ? "height" : "width";
           const low = Math.max(a[axis] + sa, b[axis] + sb);
           const high = Math.min(a[axis] + a[size] - sa, b[axis] + b[size] - sb);
           if (low <= high) {
-            const shared = start[axis] === end[axis] ? Math.min(high, Math.max(low, start[axis])) : (low + high) / 2;
+            let preferred = start[axis] === end[axis] ? start[axis] : (low + high) / 2;
+            if (axis === "x" && kinds.get(edge.source.entity) === "leaf" && kinds.get(edge.target.entity) === "leaf") {
+              const offset = (point: Vec2, box: Rect) => Math.abs(point.x - box.x - box.width / 2);
+              preferred = offset(start, a) > offset(end, b) ? start.x : end.x;
+              if (clearStart !== start) preferred = clearStart.x;
+              if (clearEnd !== end) preferred = clearEnd.x;
+            }
+            const shared = Math.min(high, Math.max(low, preferred));
             start = { ...start, [axis]: shared };
             end = { ...end, [axis]: shared };
+          } else {
+            start = clearStart;
+            end = clearEnd;
           }
         }
         // Protect both approaches in the obstacle search. A bend must
