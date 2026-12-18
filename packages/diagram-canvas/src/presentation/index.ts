@@ -224,6 +224,8 @@ export {
 export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab } from "./archimate-fragment.js";
 export * from "./lineage.js";
 export * from "./lineageModel.js";
+export * from "./lineageTree.js";
+export { coverageLabel } from "./lineageCoverage.js";
 export * from "./lineageLayout.js";
 export * from "./lineagePaint.js";
 export * from "./lineageFigure.js";
