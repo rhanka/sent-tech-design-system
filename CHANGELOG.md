@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Design System Preact 0.2.0 (Hero, Themes 0.23.0)
+
+- `@sentropic/design-system-preact` adds `Hero` with full and compact layouts, a decorative image and overlay, leading and action slots, and an optional accessible scroll link.
+- `AppShell variant="site"` now renders `topChrome` followed by `main`, falling back to children when `main` is absent.
+- The published `styles.css` grows from the 11 screen dependencies in 0.1.0 to 212 shared Svelte baselines, including the shell, typography, forms and Hero. Packaging tests check root selectors independently of child selectors.
+- Themes moves from 0.16.1 to 0.23.0 and brings Tokens 0.23.0. The private Dataviz Preact workspace pins the new Preact package at 0.2.0.
+
 ## Unreleased — Shared diagram fold controls
 
 `@sentropic/diagram-canvas` 0.33.0 exports `foldToggleStyle`, `archimateFoldSide` and `FoldToggleProps` from `./diagramCardModel`. Svelte and Vue now pin this version so their packaged controls use the same geometry as the static renderer.
