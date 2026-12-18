@@ -25,7 +25,7 @@ RAYON_NUM_THREADS=2 nice -n 19 timeout 600 npm run test -w packages/diagram-canv
 
 1. Move Library to X 80, Y 112 in Properties or drag it. Arrow keys nudge a focused card and Shift moves eight units.
    The pin belongs to this view. Unpin leaves the card where it is.
-2. Select **Connect**, then Courier and Delivery partner. The model list and card buttons both work.
+2. Select **Assign**, then Courier and Delivery partner. With Courier selected, press C and choose Delivery partner. The model list and card buttons both work.
    Dragging between highlighted docks also works. The centre of a card uses the default east or west side.
    The smaller marks are named visual ports. ArchiMate has no semantic ports.
 3. Select **Ask Astra**. The local callback proposes a tidy layout. When the assignment is missing,

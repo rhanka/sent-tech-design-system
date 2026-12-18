@@ -124,6 +124,16 @@ export function allowsAssignment(p: Project, source: OccurrenceRef, target: Occu
   return assignments.some((t) => t.sourceType === type(source) && t.targetType === type(target));
 }
 
+export function assignmentIssue(p: Project, from: OccurrenceRef, to: OccurrenceRef) {
+  if (!allowsAssignment(p, from, to)) return "ArchiMate 3.2 forbids assigning " + nameOf(from) + " to " + nameOf(to);
+  const entity = (id: OccurrenceRef) => p.view.entityOccurrences[id]!.entity;
+  const duplicate = Object.values(p.document.relations).some(({ endpoints }) =>
+    endpoints.some((e) => e.role === "source" && e.target === entity(from)) &&
+    endpoints.some((e) => e.role === "target" && e.target === entity(to)),
+  );
+  if (duplicate) return nameOf(from) + " already has a relationship to " + nameOf(to) + ".";
+}
+
 export function relationship(
   view: ViewDocument,
   id: Relation["id"],

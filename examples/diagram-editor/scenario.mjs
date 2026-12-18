@@ -11,12 +11,12 @@ try {
   for (const limit of ["Zoom out", "Zoom in"]) {
     for (const offset of [2, -2]) {
       const trace = await browser.newPage({ viewport: { width: 1600, height: 960 } });
-      trace.setDefaultTimeout(8000);
+      trace.setDefaultTimeout(3000);
       await trace.goto(url);
       const control = trace.getByRole("button", { name: limit });
       await control.waitFor();
       while (await control.isEnabled()) await control.click();
-      await trace.getByRole("button", { name: "Connect", exact: true }).click();
+      await trace.getByRole("button", { name: "Assign", exact: true }).click();
       const start = trace.locator('[data-node="occurrence:courier"]');
       const a = await start.boundingBox();
       const b = await trace.locator('[data-node="occurrence:delivery"]').boundingBox();
@@ -36,6 +36,60 @@ try {
       await trace.close();
     }
   }
+  const flow = await browser.newPage({ viewport: { width: 1440, height: 900 }, hasTouch: true });
+  flow.setDefaultTimeout(3000);
+  await flow.goto(url);
+  const node = (id) => flow.locator('[data-node="occurrence:' + id + '"]');
+  const tool = (name) => flow.getByRole("button", { name, exact: true });
+  const status = () => flow.locator("footer").innerText();
+  const state = () => flow.evaluate(() => window.cooperation.read());
+  const done = () => flow.waitForFunction(() => !document.querySelector("footer").innerText.includes("Saving"));
+  await tool("Assign").click();
+  const sourceBox = await node("courier").boundingBox();
+  await flow.mouse.move(sourceBox.x + sourceBox.width + 2, sourceBox.y + sourceBox.height / 2);
+  await flow.mouse.down();
+  await flow.mouse.move(sourceBox.x + sourceBox.width + 60, sourceBox.y);
+  await flow.mouse.up();
+  assert.match(await status(), /Courier/);
+  await flow.keyboard.press("Escape");
+  assert.equal((await state()).sequence, 0);
+  await node("courier").click();
+  await tool("Assign").click();
+  assert.match(await status(), /Courier/);
+  await flow.locator(".surface").click({ position: { x: 10, y: 10 } });
+  assert.match(await status(), /Courier/);
+  await node("delivery").click();
+  await done();
+  const expected = (await state()).project.constraints.glue;
+  assert.equal(Object.keys(expected).length, 5);
+  await tool("Undo").click();
+  await done();
+  await tool("Assign").tap();
+  await node("courier").tap();
+  await node("delivery").tap();
+  await done();
+  assert.deepEqual((await state()).project.constraints.glue, expected);
+  await tool("Undo").click();
+  await done();
+  await node("courier").press("c");
+  await node("delivery").press("Enter");
+  await done();
+  assert.deepEqual((await state()).project.constraints.glue, expected);
+  const beforeRefusal = await state();
+  await tool("Assign").click();
+  await node("library").click();
+  assert.equal(await tool("→ Dispatch coordinator").count(), 0);
+  await node("dispatch").click();
+  assert.match(await status(), /already|duplicate/i);
+  await flow.keyboard.press("Escape");
+  assert.equal(await tool("Assign").getAttribute("aria-pressed"), "false");
+  await tool("Assign").click();
+  await node("delivery").click();
+  await node("courier").click();
+  assert.match(await status(), /ArchiMate 3.2/);
+  assert.deepEqual(await state(), beforeRefusal);
+  await flow.close();
+
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => errors.push(e));
@@ -75,7 +129,7 @@ try {
   await page.reload();
   await waitForPin();
   await checkPin();
-  await click("Connect");
+  await click("Assign");
   const courier = await card("courier").boundingBox();
   const delivery = await card("delivery").boundingBox();
   await page.mouse.move(courier.x + courier.width - 2, courier.y + courier.height / 2);
@@ -134,7 +188,7 @@ try {
   await count(4);
   // A failed reverse assignment leaves the head intact, including the view-only pin.
   const original = await read();
-  await click("Connect");
+  await click("Assign");
   await card("delivery").click();
   await card("courier").click();
   await saved();
@@ -187,7 +241,7 @@ try {
   await tap("Snap");
   await phone.getByRole("switch", { name: "Grid" }).tap();
   await tap("Snap");
-  await tap("Connect");
+  await tap("Assign");
   await tap("Model");
   await phone.locator(".model").getByRole("button", { name: "Courier" }).tap();
   await tap("Model");
