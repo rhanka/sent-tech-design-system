@@ -14,3 +14,15 @@ The package is rendering-first: it accepts canonical node order, `Float32Array` 
 - Curved edge geometry is derived from positions and styling options, not from layout physics.
 
 Benchmarks live in `bench/` and track typed-buffer compilation, styling compilation, and edge geometry throughput before npm releases. See `FEATURES.md` for the current scope and roadmap.
+
+### Scene projections
+
+`@sentropic/graph/scene` ports the MIT Studio graph adapter, class and community
+folding, visibility, forest, time, presentation, picking and transition helpers
+from revision `faea9376ce8ab48c0be1ceefcefd297f82516df1`. The corresponding
+vectors live in `tests/scene`. Graph inputs are immutable snapshots. Replace
+the snapshot on change so memoized indices stay valid. Pass `profile` with
+`shapes`, `variants`, `dashes` and `hubTypes` to buildScene. Supply palette,
+edgeColor, focusColor, low and high to buildGraphRendererPayload. Measurement
+is injected into reconTwinPinOffset. The existing layout-client and worker
+remain the asynchronous entry points.

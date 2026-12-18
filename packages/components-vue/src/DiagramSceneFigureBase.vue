@@ -17,7 +17,7 @@ import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
 import DiagramControlGlyph from './DiagramControlGlyph.vue';
 import { projectCardProps, projectZoneProps } from './diagramCardModel.js';
-import { collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, displayedRects, extraConnectorMarkers, foldTransitionMs, linkLegendBoxStyle, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneConnectorMask, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
+import { collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, displayedRects, extraConnectorMarkers, foldTransitionMs, linkLegendBoxStyle, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneBridges, sceneLabelPillStyle, sceneConnectorMask, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
 import type { DiagramSceneFigureProps as SceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCamera, SceneCollapsedOccurrences } from './DiagramSceneFigure.types.js';
 export type DiagramSceneFigureProps = SceneFigureProps;
 const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true });
@@ -92,6 +92,8 @@ const layoutKeys = computed(() => [
         props.bindings,
         props.legend,
         strings.value.legend,
+        strings.value.memberCount?.one,
+        strings.value.memberCount?.other,
         props.legendLabels,
         JSON.stringify(props.palette ?? null),
 ]);
@@ -109,6 +111,7 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
         ...(props.hints === undefined ? {} : { hints: props.hints }),
         ...(props.legend === undefined ? {} : { legend: props.legend }),
         ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
+        ...(strings.value.memberCount === undefined ? {} : { memberCount: strings.value.memberCount }),
         ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
         ...(props.palette === undefined ? {} : { palette: props.palette }),
         metrics: effectiveMetrics.value,
@@ -150,6 +153,7 @@ const scene = computed(() => layoutResult.value.status === 'laid-out'
         ...(props.depthParityStart === undefined ? {} : { depthParityStart: props.depthParityStart }),
         ...(props.legend === undefined ? {} : { legend: props.legend }),
         ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
+        ...(strings.value.memberCount === undefined ? {} : { memberCount: strings.value.memberCount }),
         ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
         ...(props.palette === undefined ? {} : { palette: props.palette }),
         resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
@@ -221,6 +225,7 @@ let frameHandle: number | undefined;
 let shown = sceneRects.value;
 let shownDocument = props.document.documentId;
 let pendingFocus: {
+    foldOccurrence: SceneOccurrenceRef;
     occurrence: SceneOccurrenceRef;
     collapsed: boolean;
 } | undefined;
@@ -271,12 +276,13 @@ function nodeStyle(node: SceneNodeModel) {
     return `left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px${origin.value !== undefined && !origin.value.has(node.occurrence) ? `;opacity:${eased.value}` : ''}`;
 }
 function toggleFold(node: SceneNodeModel) {
-    const wasCollapsed = collapsedNow.value.includes(node.occurrence);
-    pendingFocus = { occurrence: node.occurrence, collapsed: !wasCollapsed };
-    const next = wasCollapsed ? collapsedNow.value.filter(id => id !== node.occurrence) : [...collapsedNow.value, node.occurrence];
+    const occurrence = node.foldOccurrence ?? node.occurrence;
+    const wasCollapsed = collapsedNow.value.includes(occurrence);
+    pendingFocus = { occurrence: node.occurrence, foldOccurrence: occurrence, collapsed: !wasCollapsed };
+    const next = wasCollapsed ? collapsedNow.value.filter(id => id !== occurrence) : [...collapsedNow.value, occurrence];
     if (props.collapsed === undefined)
         folds.value = next;
-    emit('foldChange', next, { occurrence: node.occurrence, collapsed: !wasCollapsed });
+    emit('foldChange', next, { occurrence, collapsed: !wasCollapsed });
     void nextTick(restoreToggleFocus);
 }
 function restoreToggleFocus() {
@@ -285,7 +291,7 @@ function restoreToggleFocus() {
     for (const candidate of viewportEl.value?.querySelectorAll<HTMLElement>('[data-scene-occurrence]') ?? []) {
         if (candidate.dataset['sceneOccurrence'] === pendingFocus.occurrence) {
             candidate.querySelector<HTMLElement>('button[aria-expanded]')?.focus({ preventScroll: true });
-            if (collapsedNow.value.includes(pendingFocus.occurrence) === pendingFocus.collapsed)
+            if (collapsedNow.value.includes(pendingFocus.foldOccurrence) === pendingFocus.collapsed)
                 pendingFocus = undefined;
             return;
         }
@@ -333,7 +339,9 @@ const legendEntries = computed(() => scene.value?.linkLegend?.entries.map(entry 
     swatch: linkLegendSwatchGeometry(entry, effectiveMetrics.value),
 })) ?? []);
 const edgeCornerRadius = computed(() => effectiveMetrics.value.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
-const { hasArchimateEdges, shafts: archimateShafts, heads: archimateHeads } = useArchimatePaint(scene, edgeCornerRadius);
+const bridges = computed(() => scene.value && (architecture.value || scene.value.edges.some(edge => edge.archimate))
+    ? sceneBridges(scene.value, props.linkBridges, edgeCornerRadius.value) : undefined);
+const { hasArchimateEdges, shafts: archimateShafts, heads: archimateHeads } = useArchimatePaint(scene, edgeCornerRadius, () => bridges.value?.options);
 // The shared ArchiMate head layer merges into the existing marker v-for
 // below: a standalone `v-if` would leave a Vue comment placeholder in the
 // desktop DOM of every non-ArchiMate scene, breaking byte identity with
@@ -392,7 +400,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                 <template v-for="edge in scene.edges" :key="edge.occurrence">
                   <g v-if="edge.archimate !== undefined" :data-archimate-live-edge="edge.occurrence" v-html="archimateShafts.get(edge.occurrence) ?? ''" />
                   <template v-else-if="edge.r7">
-                    <path :marker-end="edge.head === undefined ? connectorMarkerRef(edge, markerIds) : undefined" :stroke-dasharray="connectorDashArray(edge.strokeStyle)" :style="connectorDashPaint(edge.strokeStyle)" class="st-diagramSceneFigure-edge" :data-scene-edge="edge.occurrence" :data-comb-carrier="edge.combCarrier" data-connector-mode="r7" :data-edge-stroke="edge.strokeStyle" :data-edge-arrowhead="edge.arrowhead" :data-edge-emphasis="edge.emphasis" :data-edge-tip="edge.head === undefined ? undefined : `${edge.head.tip.x},${edge.head.tip.y}`" :data-edge-pullback="edge.head === undefined ? undefined : edge.head.pullbackWorld" :d="pathOf(edge.points, edge.head?.pullbackWorld ?? 0)" />
+                    <path :marker-end="edge.head === undefined ? connectorMarkerRef(edge, markerIds) : undefined" :stroke-dasharray="connectorDashArray(edge.strokeStyle)" :style="connectorDashPaint(edge.strokeStyle)" class="st-diagramSceneFigure-edge" :data-scene-edge="edge.occurrence" :data-comb-carrier="edge.combCarrier" data-connector-mode="r7" :data-edge-stroke="edge.strokeStyle" :data-edge-arrowhead="edge.arrowhead" :data-edge-emphasis="edge.emphasis" :data-edge-tip="edge.head === undefined ? undefined : `${edge.head.tip.x},${edge.head.tip.y}`" :data-edge-pullback="edge.head === undefined ? undefined : edge.head.pullbackWorld" :d="bridges?.paths.get(edge.occurrence) ?? pathOf(edge.points, edge.head?.pullbackWorld ?? 0)" />
                     <path v-if="edge.head !== undefined" class="st-diagramSceneFigure-edgeHead" data-connector-part="head" :data-head-for="edge.occurrence" :data-edge-emphasis="edge.emphasis" :d="edge.head.path" :fill="edge.emphasis === 'emphasis' ? 'var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive, #001f33))' : scene.processConnectors ? 'var(--st-component-diagramScene-edgeStroke, #64748b)' : 'var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))'" />
                   </template>
                   <polyline v-else :marker-end="edge.markers === undefined ? `url(#${arrowId})` : undefined" class="st-diagramSceneFigure-edge" :data-scene-edge="edge.occurrence" :points="pointsOf(edge.points)" />
@@ -441,7 +449,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                           <rect v-if="mark.kind === 'proposed'" x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
                           <template v-else>
                             <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
-                            <text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">+</text>
+                            <path d="M19 9h6m-3-3v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                           </template>
                         </svg>
                         <span class="st-diagramSceneFigure-legendLabel">{{ mark.label }}</span>
@@ -458,7 +466,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
               </template>
               </template>
               <div v-for="edgeLabel in scene.labels" :key="edgeLabel.occurrence" class="st-diagramSceneFigure-edgeLabel" :data-scene-label="edgeLabel.occurrence" :data-on-route="edgeLabel.onRoute ? '' : undefined" :data-connector-mode="scene.r7Connectors && !edgeLabel.erd ? 'r7' : undefined" :title="edgeLabel.title" :data-erd-label="edgeLabel.erd || undefined" :data-erd-pill="edgeLabel.erdPill ? '' : undefined" :data-process-pill="scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? '' : undefined"
-                :style="`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? `;border-radius:${edgeLabel.pill && edgeLabel.lines.length > 1 ? 10 : 999}px` : ''}${edgeLabel.pill ? `;--st-component-diagramScene-labelBorderWidth:${edgeLabel.pill.width}px;--st-component-diagramScene-labelBorder:${edgeLabel.pill.stroke}` : ''}${edgeLabel.erdPill ? ';box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px;border-radius:999px' : ''}${animating ? `;opacity:${eased}` : ''}`">
+                :style="`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${sceneLabelPillStyle(edgeLabel, architecture)}${animating ? `;opacity:${eased}` : ''}`">
                 <template v-if="edgeLabel.bundle !== undefined">
                   <strong class="st-diagramSceneFigure-bundleHeader">{{ edgeLabel.bundle.header }}</strong>{{ ' ' }}<div v-for="(group, index) in edgeLabel.bundle.groups" :key="index" class="st-diagramSceneFigure-bundleRelation" :data-bundle-relation="index">
                     <span aria-hidden="true">•</span><div><span v-for="(line, i) in group.lines" :key="i">{{ line }}</span></div>
@@ -488,7 +496,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                         <rect v-if="mark.kind === 'proposed'" x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
                         <template v-else>
                           <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
-                          <text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">+</text>
+                          <path d="M19 9h6m-3-3v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                         </template>
                       </svg>
                       <span class="st-diagramSceneFigure-legendLabel">{{ mark.label }}</span>
@@ -648,6 +656,8 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     outline: none;
   }
   .st-diagramSceneFigure-extent {
+    /* Invisible touch targets must not extend the camera scroll range. */
+    overflow: clip;
     min-height: 100%;
     min-width: 100%;
     position: relative;

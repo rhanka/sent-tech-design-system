@@ -1,8 +1,8 @@
 {
   "componentId": "dropdown",
   "contractSource": "derived",
-  "digest": "sha256:e63ae7cbe3c462dd52b8981acf12f23e2cb09a4ced0923cd954978f9842cfbc2",
-  "entryDigest": "sha256:d2ff04c52e1dff1770940c960853f17ddfe3f4888c81398438105bc719264df1",
+  "digest": "sha256:fb3a6faf5e9fafeb9effc7dd5624160fba16b44a2b6a672ae4fb06bd5a152598",
+  "entryDigest": "sha256:7289da3dd616139205f97d72636efc09cd4594dafd149a72e6f2db32d565c317",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -277,7 +277,7 @@
         "declarationPath": "packages/components-svelte/dist/Dropdown.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DropdownProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],

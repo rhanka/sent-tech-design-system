@@ -20,6 +20,7 @@
 // the real `npm view`.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { isPreactStudioPeer } from "./preact-studio-peer.mjs";
 
 const DEFAULT_WORKSPACE = "packages/components-svelte";
 const EXACT_VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
@@ -29,7 +30,7 @@ function usage() {
   return [
     "usage: node scripts/verify-deps-published.mjs [--workspace packages/components-svelte] [--runtime]",
     "example: node scripts/verify-deps-published.mjs --workspace packages/components-svelte",
-    "--runtime checks all runtime dependencies and peers, including optional peers and version ranges",
+    "--runtime checks runtime dependencies and peers except the separately tested Preact Studio peer",
   ].join("\n");
 }
 
@@ -64,11 +65,13 @@ export function collectSentropicDeps(manifest) {
   return deps.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// Publication guards check external packages and optional peers too. Exact pins
+// The Preact Studio peer has its own packed import lane. All other exact pins
 // must resolve byte-for-byte; npm resolves ranges to published exact versions.
 export function collectRuntimeDeps(manifest) {
   return [...new Map(['dependencies', 'peerDependencies', 'optionalDependencies'].flatMap(field =>
-    Object.entries(manifest[field] ?? {}).map(([name, version]) => [`${name}@${version}`, { name, version }]),
+    Object.entries(manifest[field] ?? {})
+      .filter(([name]) => field !== 'peerDependencies' || !isPreactStudioPeer(manifest, name))
+      .map(([name, version]) => [`${name}@${version}`, { name, version }]),
   )).values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 

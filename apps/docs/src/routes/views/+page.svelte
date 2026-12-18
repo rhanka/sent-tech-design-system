@@ -131,8 +131,8 @@
       domain: "Authentication",
       domainFr: "Authentification",
       status: "available",
-      description: "Centered card + form with email input, password input, remember-me checkbox, button, error alert and links : the universal quick-win.",
-      descriptionFr: "Carte centrée + formulaire avec e-mail, mot de passe, case « se souvenir », bouton, alerte d'erreur et liens : le quick-win universel."
+      description: "Passkey sign-in with identity providers and an email and password variant.",
+      descriptionFr: "Connexion par passkey ou fournisseur d’identité et variante par e-mail et mot de passe."
     },
     {
       slug: "viewtemplater",

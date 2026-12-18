@@ -40,13 +40,29 @@
       "types": "./dist/engine.d.ts",
       "import": "./dist/engine.js",
       "require": "./dist/engine.cjs"
-    }
+    },
+    "./scene": {
+      "types": "./dist/scene/index.d.ts",
+      "import": "./dist/scene/index.js",
+      "require": "./dist/scene/index.cjs"
+    },
+    "./studio": {
+      "types": "./dist/studio/index.d.ts",
+      "import": "./dist/studio/index.js",
+      "require": "./dist/studio/index.cjs"
+    },
+    "./studio/canvas": {
+      "types": "./dist/studio/canvas.d.ts",
+      "import": "./dist/studio/canvas.js"
+    },
+    "./studio.css": "./src/studio/studio.css"
   },
   "files": [
     "dist",
     "README.md",
     "FEATURES.md",
-    "LICENSE"
+    "LICENSE",
+    "src/studio/studio.css"
   ],
   "publishConfig": {
     "access": "public"
@@ -70,5 +86,7 @@
     "tsup": "^8.3.0",
     "typescript": "^5.9.3"
   },
-  "sideEffects": false
+  "sideEffects": [
+    "**/*.css"
+  ]
 }

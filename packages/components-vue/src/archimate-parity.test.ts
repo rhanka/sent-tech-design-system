@@ -102,7 +102,7 @@ function buildPureArchimateScene() {
 }
 
 describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
-  it('keeps ArchiMate CSS selectors and rules in DiagramArchimateNode.vue aligned with Svelte while respecting tokenized focus widths', () => {
+  it('keeps ArchiMate CSS selectors and rules in DiagramArchimateNode.vue aligned with Svelte without overriding the ghost button', () => {
     const styleOf = (path: string) => readFileSync(path, 'utf8').split('<style>')[1]!.split('</style>')[0]!;
     const rules = (css: string) =>
       css
@@ -117,15 +117,9 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
     const svelteArchimateRules = rules(svelteStyle).filter((rule) => rule.startsWith('.st-diagramArchimate-'));
     const vueArchimateRules = rules(styleOf('src/DiagramArchimateNode.vue'));
 
-    expect(svelteArchimateRules.length).toBeGreaterThanOrEqual(4);
-    expect(selectors(vueArchimateRules)).toEqual(selectors(svelteArchimateRules));
-    // Non-focus rules remain verbatim identical; focus-visible uses the tokenized border width with 2px fallback.
-    expect(vueArchimateRules.filter((r) => !r.includes(':focus-visible'))).toEqual(
-      svelteArchimateRules.filter((r) => !r.includes(':focus-visible')),
-    );
-    const focusRule = vueArchimateRules.find((r) => r.includes(':focus-visible'))!;
-    expect(focusRule).toContain('var(--st-semantic-border-interactive)');
-    expect(focusRule).toContain('var(--st-component-diagramCard-borderWidth, 2px)');
+    expect(selectors(vueArchimateRules)).toEqual(['.st-diagramArchimate-svg', '.st-diagramArchimate-svg svg']);
+    expect(vueArchimateRules).toEqual(svelteArchimateRules);
+    // The shared ghost button owns focus and hover in both hosts.
   });
 
   it('applies ArchiMate camera scale bounds to pure ArchiMate scenes in both Vue hosts, matching Svelte, and leaves mixed-profile camera defaults untouched', async () => {
@@ -243,9 +237,10 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
       const tabAttr = view.element.querySelector('[data-archimate-tab]')?.getAttribute('data-archimate-tab');
       const toggle = view.element.querySelector<HTMLElement>('.st-diagramArchimate-toggle')!;
       expect(tabAttr).toBeDefined();
-      expect(`${parseFloat(toggle.style.width)}x${parseFloat(toggle.style.height)}`).toBe(tabAttr);
+      expect(toggle.matches('button.st-iconButton--sm.st-iconButton--ghost')).toBe(true);
+      expect(toggle.querySelector('.lucide-minus')).not.toBeNull();
       // Wide 14px/char measurement widens the expanded zone tab beyond the default width.
-      expect(parseFloat(toggle.style.width)).toBeGreaterThan(220);
+      expect(parseFloat(tabAttr!)).toBeGreaterThan(220);
       expect(wideCalls.some((entry) => entry.includes('Application Layer'))).toBe(true);
     } finally {
       view.unmount();
@@ -377,6 +372,8 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
 
       const collapsedToggle = view.element.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
       expect(collapsedToggle.getAttribute('aria-expanded')).toBe('false');
+      expect(collapsedToggle.querySelector('.lucide-plus')).not.toBeNull();
+      expect(view.element.querySelector('[data-archimate-zone="collapsed"][data-archimate-card]')).not.toBeNull();
       collapsedToggle.click();
       await nextTick();
       expect(onFoldChange).toHaveBeenCalledTimes(2);

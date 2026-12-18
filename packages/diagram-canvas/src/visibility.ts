@@ -236,7 +236,7 @@ function collapsedAncestorGroupOf(view: ViewDocument, occurrenceId: OccurrenceRe
 /**
  * The three passes are ordered because the cascade needs them so: entity
  * occurrences first, then ports (whose owner is an entity occurrence), then
- * relations (whose endpoints are either of the two). A single pass would have to
+ * relations in dependency order (an association can target another relation). A single pass would have to
  * guess at an owner it has not decided about yet.
  */
 export function evaluateVisibility({ document, view }: VisibilityInput): Visibility {
@@ -297,7 +297,20 @@ export function evaluateVisibility({ document, view }: VisibilityInput): Visibil
     visible.add(occurrence.id);
   }
 
-  for (const key of Object.keys(view.relationOccurrences).sort()) {
+  // Resolve a transfer before the association that refers to it, independent of IDs.
+  const keys = Object.keys(view.relationOccurrences).sort();
+  const pending = new Set(keys);
+  const ordered: string[] = [];
+  while (pending.size) {
+    const before = pending.size;
+    for (const key of pending) {
+      if (view.relationOccurrences[key]!.endpoints.some(end => pending.has(end.occurrence))) continue;
+      ordered.push(key);
+      pending.delete(key);
+    }
+    if (pending.size === before) { ordered.push(...pending); break; }
+  }
+  for (const key of ordered) {
     const occurrence = view.relationOccurrences[key]!;
     const relation = document.relations[occurrence.relation];
     if (relation === undefined) {

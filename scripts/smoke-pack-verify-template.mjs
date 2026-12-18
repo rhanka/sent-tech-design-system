@@ -246,14 +246,14 @@ async function verifyReact() {
 async function verifyPreact() {
   const mod = await import("@sentropic/design-system-preact");
   assertModuleExports("@sentropic/design-system-preact", mod, minExportCounts["@sentropic/design-system-preact"] ?? 0);
-  for (const name of ["ListReportPage", "ObjectPage", "ThemeProvider", "SideNav", "Breadcrumb", "Button", "Badge", "Search", "DataTable"]) {
+  for (const name of ["Hero", "ListReportPage", "ObjectPage", "ThemeProvider", "SideNav", "Breadcrumb", "Button", "Badge", "Search", "DataTable"]) {
     if (typeof mod[name] !== "function") {
       fail("@sentropic/design-system-preact", "missing " + name + " export (or not a function)");
     }
   }
   const cssPath = fileURLToPath(import.meta.resolve("@sentropic/design-system-preact/styles.css"));
   const css = readFileSync(cssPath, "utf8");
-  for (const selector of [".st-lrp__body", ".st-op__kpi-row", ".st-sidenav", ".st-breadcrumb"]) {
+  for (const selector of [".st-hero {", ".st-lrp__body", ".st-op__kpi-row", ".st-sidenav", ".st-breadcrumb"]) {
     if (!css.includes(selector)) {
       fail("@sentropic/design-system-preact", "styles.css is missing " + selector);
     }
@@ -516,6 +516,19 @@ async function verifyReviewCore() {
     return;
   }
   console.log("OK @sentropic/design-system-review-core: DS-1 + DS-2 exports import verified");
+}
+
+async function verifyCitationSvelte() {
+  const name = "@sentropic/design-system-citation-svelte";
+  const { compile } = await import("svelte/compiler");
+  const viewer = await import(name);
+  for (const key of ["renderSourceHtml", "computeHighlightRects", "registerBodyRenderer"]) {
+    if (typeof viewer[key] !== "function") fail(name, "missing " + key);
+  }
+  for (const file of ["CitedSourceViewer", "bodies/MarkdownBody", "bodies/PdfBody"]) {
+    const filename = fileURLToPath(import.meta.resolve(name + "/" + file + ".svelte"));
+    compile(readFileSync(filename, "utf8"), { filename, generate: "client" });
+  }
 }
 
 // DESIGN cited-viewer lot 01a. The full clean-consumer run (tarball installed
@@ -903,6 +916,7 @@ const verifiers = {
   "@sentropic/design-system-rich-text": verifyRichText,
   "@sentropic/design-system-review-core": verifyReviewCore,
   "@sentropic/design-system-citation-core": verifyCitationCore,
+  "@sentropic/design-system-citation-svelte": verifyCitationSvelte,
   "@sentropic/design-system-elements": verifyElements,
   "@sentropic/dataviz-core": verifyDatavizCore,
   "@sentropic/dataviz-svelte": verifyDatavizSvelte,

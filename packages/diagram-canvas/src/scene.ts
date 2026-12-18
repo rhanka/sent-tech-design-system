@@ -267,6 +267,11 @@ export function buildScene(state: DiagramState, viewRef: ViewRef, options: Build
         planes.push(node.z);
         continue;
       }
+      // A relation end docks on the routed shaft, not the centre of either card.
+      if (view.relationOccurrences[end.occurrence] !== undefined && occurrence.waypoints?.length) {
+        anchors.push(occurrence.waypoints[end === ends[0] ? 0 : occurrence.waypoints.length - 1]!);
+        continue;
+      }
       missing = end.occurrence;
       break;
     }

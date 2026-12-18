@@ -1,16 +1,14 @@
 // @vitest-environment jsdom
 //
-// Non-régression : un thème privé ne s'affiche en compare que derrière
-// Ctrl+Shift+X, que ce soit par deep-link (triptyque du layout) ou sur le banc
-// /compare. Les deux fuites d'origine montraient la marque (bandeau, panneaux,
-// iframe officielle, écarts) à tout visiteur qui connaissait l'URL.
+// Les comparaisons privées restent dans la démo de l'onglet.
+// Un lien ne peut jamais activer un thème privé.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRawSnippet, flushSync, tick } from "svelte";
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import Layout from "../../routes/+layout.svelte";
 import ComparePage from "../../routes/compare/+page.svelte";
 import CompareInLayoutFixture from "./CompareInLayoutFixture.svelte";
-import { PRIVATE_THEME_ACCESS, compareThemeFor } from "./compare-store.svelte";
+import { PRIVATE_THEME_ACCESS } from "./compare-store.svelte";
 
 // Le layout lit l'URL par `page.url` (triptyque) et par `window.location`
 // (thème actif) : les deux pointent sur la même adresse.
@@ -25,6 +23,7 @@ vi.mock("$app/environment", () => ({ browser: true, dev: false, building: false,
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 async function openLayoutAt(path: string) {
@@ -64,13 +63,23 @@ describe("compare deep-link: private themes stay behind Ctrl+Shift+X", () => {
     expect(triptych()?.textContent).toContain(`Sentropic: ${id}`);
   });
 
-  it("opens the private compare after Ctrl+Shift+X, in the same page", async () => {
+  it("cannot activate a private link by revealing the picker", async () => {
     await openLayoutAt("/components/button?compare=1&theme=carbon&scenario=Button");
-    expect(triptych()).toBeNull();
     await pressDemoShortcut();
-    expect(triptych()?.textContent).toContain("Carbon Design System (IBM)");
+    expect(triptych()).toBeNull();
+  });
+
+  it("keeps private comparisons in the demo tab without including a theme in links", async () => {
+    localStorage.setItem("st-docs-demo-mode", "true");
+    sessionStorage.setItem("st-docs-theme", "carbon");
+    await openLayoutAt("/components/button?compare=1&scenario=Button");
     expect(triptych()?.textContent).toContain("Sentropic: carbon");
-    expect(document.querySelector("iframe.ctrip__frame")).not.toBeNull();
+    expect(document.querySelector(".compare-btn-link")?.getAttribute("href"))
+      .toBe("/components/button?compare=1&scenario=Button");
+    expect(triptych()?.querySelector('a[href*="theme="]')).toBeNull();
+    expect(localStorage.getItem("st-docs-theme")).toBeNull();
+    await pressDemoShortcut();
+    expect(triptych()).toBeNull();
   });
 });
 
@@ -110,16 +119,5 @@ describe("/compare bench: private themes stay behind Ctrl+Shift+X", () => {
 
     await pressDemoShortcut();
     expect(benchThemes()).toEqual(["dsfr", "carbon"]);
-  });
-});
-
-describe("compareThemeFor", () => {
-  it("keeps public systems, drops private and unknown ids unless masking is lifted", () => {
-    for (const id of ["dsfr", "canada", "quebec", "sent-tech"]) expect(compareThemeFor(id, false)).toBe(id);
-    for (const id of ["carbon", "airbus", "cossette", "marque-inconnue"]) {
-      expect(compareThemeFor(id, false)).toBeNull();
-      expect(compareThemeFor(id, true)).toBe(id);
-    }
-    expect(compareThemeFor(null, true)).toBeNull();
   });
 });

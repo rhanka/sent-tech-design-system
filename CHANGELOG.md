@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased — Design System Preact 0.2.0 (Hero, Themes 0.23.0)
+
+- `@sentropic/design-system-preact` adds `Hero` with full and compact layouts, a decorative image and overlay, leading and action slots, and an optional accessible scroll link.
+- `AppShell variant="site"` now renders `topChrome` followed by `main`, falling back to children when `main` is absent.
+- The published `styles.css` grows from the 11 screen dependencies in 0.1.0 to 212 shared Svelte baselines, including the shell, typography, forms and Hero. Packaging tests check root selectors independently of child selectors.
+- Themes moves from 0.16.1 to 0.23.0 and brings Tokens 0.23.0. The private Dataviz Preact workspace pins the new Preact package at 0.2.0.
+
+## Unreleased — Shared diagram fold controls
+
+- Diagram Core allows assessments to contain assessments. This changes the `archimate2` profile digest and requires a new Core minor before Canvas 0.33.0.
+- Folded generic and R7 containers show a kicker, child preview and member count (`labels.memberCount` and `memberCount`). Svelte and Vue use a small ghost IconButton. Static SVG includes the toggle stylesheet and allows visible overflow. ERD labels match their link strokes and ERD headers use the shared glyph.
+- Canvas adds optional `linkBridges`, the routing types `NoTravelStrips` and `RouteGate`, and the ArchiMate exports `archimateRelationHeadHalfWidths` and `ArchimateSparxType`.
+
+`@sentropic/diagram-canvas` 0.33.0 exports `foldToggleStyle`, `archimateFoldSide`, `headerToggleOffsets` and `FoldToggleProps` from `./diagramCardModel`. Svelte and Vue now pin this version so their packaged controls use the same geometry as the static renderer.
+
+## Unreleased — Design System Svelte 0.74.0 (Diagram Canvas 0.32.0, Themes 0.23.0)
+
+- `@sentropic/design-system-svelte` (`0.73.0` → `0.74.0`, tag `svelte-v0.74.0`). It is the first published version after `0.73.0`. The planned `0.73.1` and `0.73.2` patches were never published, and their changes ship here. Changes since `svelte-v0.73.0`:
+  - **Packaging**: `dist/*.svelte` ships JavaScript (`scripts/package-dist.mjs`), the exports map accepts per-component deep imports (`"./*.svelte"`), `Icon` ships its token rules as a stylesheet and renders the package's own Lucide icon bodies, so `@lucide/svelte` moves to `devDependencies`. New gates: `test:dist` and `test:dev-mount`.
+  - **Ontology Explorer (lot 1)**: `OntologyExplorerShell`, `ExplorerTree`, `EntityInspector`, `EntityCard` and the hover card, with the r1 review fixes and `HoverCard` contrast and text-size protection against host typography.
+  - **Diagrams**: ERD deterministic orthogonal routing with IE crow's feet, phone layouts and field-name typography; Archify process cards (16:9, tint, corner number); one ArchiMate painter for live Svelte and static paths with bounded card text; R7 container padding resolved as a CSS length, fixed H2 corridors, wrapped connector labels and corner legends; diagram scene symbols re-exported for the website and `occurrenceRef` through `./focus-bridge`.
+  - **Review**: localized authorship and compact-panel controls, French sponsor elision, wrapped sponsor names, and a thread panel that shrinks for the French filter chips.
+  - **Themes**: `ThemeProvider` consumes the tenant theme value validator of Themes `0.23.0`.
+- Dependency moves: `@sentropic/diagram-canvas` `0.30.0` → `0.32.0` (which pins `@sentropic/diagram-core` `0.21.0`), `@sentropic/design-system-themes` `0.22.0` → `0.23.0` (dependency and devDependency). The other exact pins are unchanged: `@sentropic/graph` `0.3.1`, `@sentropic/design-system-review-core` `0.2.1`, `@sentropic/design-system-rich-text` `0.1.1`, `@sentropic/design-system-theme-dsfr` `0.2.2` (dev). All of them are on npm.
+- Exact `0.74.0` pins move with it in `apps/docs`, `packages/artifact-shell` (dev and peer), `packages/dataviz-svelte`, `packages/elements`, and `package-lock.json`. Those consumers ship the new pin at their next version bump. The `packages/citation-svelte` peer range now also accepts `^0.74.0`.
+- The component index (`packages/component-index/generated`) is regenerated for the Svelte source version `0.74.0`.
+
+## Unreleased — Elements 0.23.0
+
+`@sentropic/design-system-elements` now exports `./explorer-static` for standalone ontology previews and scriptless lineage views. The export uses Diagram Canvas 0.32.0 and its bridge to Diagram Core 0.21.0. The optional Elements peer in Vue moves to 0.23.0.
+
 ## Unreleased — Ontology Explorer M2
 
 `@sentropic/diagram-core` 0.21.0 adds the explorer and gap schemas, their SHA-256 digests, and the conversion and gap-joining functions used by Elements’ `./explorer-static` entry. Diagram Canvas and the docs app pin this version. Elements reads explorer data through the new `@sentropic/diagram-canvas/explorer-bridge` entry.

@@ -98,6 +98,7 @@ test("coverage manifest owns the spike modules plus lots P1, P2, P3, P4a, P4b, P
     "Header",
     "HeatmapChart",
     "HeikinAshiChart",
+    "Hero",
     "Hidden",
     "Highlight",
     "HistogramChart",
@@ -234,6 +235,7 @@ test("coverage manifest lots are W3 conversion lots; hard set overlaps P5", () =
   const { manifest } = readManifest();
   const lots = new Map(manifest.modules.map((row) => [row.module, row.lot]));
   assert.deepEqual(lots.get("Button"), "P1");
+  assert.deepEqual(lots.get("Hero"), "P1");
   assert.deepEqual(lots.get("Input"), "P2");
   assert.deepEqual(lots.get("SelectableRow"), "P2");
   assert.deepEqual(lots.get("Modal"), "P3");
@@ -494,7 +496,7 @@ test("full manifest check passes against the tree", () => {
   assert.deepEqual(violations, []);
 });
 
-test("package stays private with a licence, one export and adapter side effects", () => {
+test("package ships the licensed barrel, Studio, stylesheet and adapter side effects", () => {
   const { violations } = checkPackaging();
   assert.deepEqual(violations, []);
 });

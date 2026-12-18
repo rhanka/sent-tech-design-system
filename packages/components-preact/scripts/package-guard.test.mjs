@@ -26,11 +26,13 @@ function fixture(overrides = {}) {
     exports: {
       ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
       "./styles.css": "./dist/styles.css",
+      "./ontology-studio": { types: "./dist/ontology-studio/index.d.ts", import: "./dist/ontology-studio/index.js" },
     },
     files: ["dist", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PARTY.md"],
     sideEffects: ["./dist/runtime.js", "./dist/signals.js", "./dist/styles.css"],
     dependencies: { "@sentropic/design-system-themes": "0.16.1", "lucide-preact": "0.562.0" },
-    peerDependencies: { preact: "^10.29.8", "@preact/signals": "^2.11.4" },
+    peerDependencies: { preact: "^10.29.8", "@preact/signals": "^2.11.4", "@sentropic/graph": ">=0.5.0" },
+    peerDependenciesMeta: { "@sentropic/graph": { optional: true } },
     devDependencies: { typescript: "5.9.3" },
     ...overrides,
   };
@@ -49,6 +51,37 @@ function violationsFor(overrides) {
 
 test("the manifest of the release passes every rule", () => {
   assert.deepEqual(violationsFor({}), []);
+});
+
+test("Studio must keep graph optional and require the Studio API", () => {
+  for (const overrides of [
+    { dependencies: { "@sentropic/graph": "0.5.0" } },
+    { optionalDependencies: { "@sentropic/graph": "0.5.0" } },
+    { peerDependenciesMeta: {} },
+    { peerDependencies: { "@sentropic/graph": ">=0.3.1" } },
+  ]) {
+    assert.match(violationsFor(overrides).join("\n"), /graph >=0.5.0 as an optional peer only/);
+  }
+});
+
+test("only Studio can import graph, including types and lazy imports", () => {
+  const work = fixture();
+  try {
+    const src = join(work, "src");
+    mkdirSync(join(src, "ontology-studio"), { recursive: true });
+    writeFileSync(join(src, "ontology-studio/index.ts"), 'export type * from "@sentropic/graph/studio";');
+    assert.deepEqual(checkPackaging(work).violations, []);
+    for (const line of [
+      'export type * from "@sentropic/graph";',
+      'const load = () => import("@sentropic/graph/studio");',
+      'export * from "./ontology-studio/index.js";',
+    ]) {
+      writeFileSync(join(src, "index.ts"), line);
+      assert.match(checkPackaging(work).violations.join("\n"), /must stay inside/, line);
+    }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 });
 
 test("malformed semantic versions are rejected, valid ones accepted", () => {
@@ -86,6 +119,7 @@ test("every public entry point is required and nothing else is exported", () => 
   const dotOnly = {
     ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
   };
+  assert.match(violationsFor({ exports: dotOnly }).join("\n"), /exports\["\.\/ontology-studio"\]\.import/);
   assert.match(violationsFor({ exports: dotOnly }).join("\n"), /exports\["\.\/styles\.css"\]/);
   assert.match(
     violationsFor({ exports: { ...dotOnly, "./runtime.js": "./dist/runtime.js" } }).join("\n"),

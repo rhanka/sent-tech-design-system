@@ -42,7 +42,7 @@ export function measureSceneBox(
     : projectCardProps(presentation, { entityId: occurrence, resolveGlyph });
   const props = projected.kind === "label" ? { entityId: occurrence, title: presentation?.text.title ?? "", body: [] } : projected.props;
   const layout = projected.kind === "zone"
-    ? layoutZone({ ...projected.props, autoSize: true, completeText }, cardMeasure)
+    ? layoutZone({ ...projected.props, autoSize: true, completeText, preferAtomic: true }, cardMeasure)
     : layoutCard({ ...props, autoSize: true, completeText } as Parameters<typeof layoutCard>[0], cardMeasure);
   const card = "collapsed" in layout ? layout.card : layout;
   const effectiveCardGeometry = anatomyCardGeometry(card?.anatomyFallback ?? presentation?.anatomy);

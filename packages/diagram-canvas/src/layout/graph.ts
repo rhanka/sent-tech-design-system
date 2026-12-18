@@ -63,6 +63,8 @@ export interface LayoutGraph {
   readonly roots: readonly EntityRef[];
   /** `link` relations, sorted by reference. */
   readonly edges: readonly LayoutEdge[];
+  /** ArchiMate relations that attach to routed shafts instead of a second card. */
+  readonly shaftRelations?: readonly RelationRef[];
 }
 
 const byString = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
