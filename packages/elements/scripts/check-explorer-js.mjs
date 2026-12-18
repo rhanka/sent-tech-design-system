@@ -7,15 +7,17 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { gzipSync as stableGzip } from "fflate";
 import { document, gaps } from "./explorer-example.mjs";
+import { document as cited, evidence } from "./explorer-citations.mjs";
 import { compiledExplorerTheme } from "./explorer-theme.mjs";
 import { checkJS, checkHTML, sha } from "./explorer-policy.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = file => readFileSync(file,"utf8");
 // Exact Node distribution. Only the controller string may execute in a preview.
-// The M4 shell, records and styles render script-free pages in both modes.
+// The shell and citation modules render script-free pages in both modes.
 const modules = [
-  "controller.js","html.js","index.js","read.js",
+  "citations.js","controller.js","evidence.js","evidenceShape.js",
+  "html.js","index.js","read.js",
   "shell.js","shellRecords.js","shellStyle.js","style.js",
 ];
 const source = read(join(root,"src/explorer-static/controller.ts")).split("`");
@@ -145,7 +147,13 @@ async function verify(dir) {
   // runtime uses the Canvas bridge. Check both parts of the published entry.
   for (const file of readdirSync(dist).filter(name => /\.(?:js|d\.ts)$/.test(name))) {
     assert.doesNotMatch(read(join(dist,file)), /@sentropic\/diagram-core\b/, file+" must use the Canvas bridge");
+    assert.doesNotMatch(read(join(dist,file)), /explorer-review|design-system-review-core/,file+" must stay host-independent");
   }
+  const pkg = JSON.parse(read(join(dir,"package.json")));
+  const adapter = pkg.exports["./explorer-review"];
+  assert(existsSync(join(dir,adapter.types)));
+  const review = await import(pathToFileURL(join(dir,adapter.import)));
+  assert.deepEqual(Object.keys(review).sort(),["captureCitationAnchor","resolveCitationAnchor"]);
   const { prepareExplorer, prepareExplorerShell, renderExplorerPage } = await import(pathToFileURL(join(dist,"index.js")));
   const previewScripts = '<script type="application/json">{"version":"1.0"}</script><script>'+source[1]+'</script>';
   for (const control of [false,true]) {
@@ -154,18 +162,26 @@ async function verify(dir) {
     assert.equal(shell.render().html,prepareExplorerShell(reverse(document),{control,gaps:reverse(gaps)}).render().html);
     if (!control && dir===root) compiledExplorerTheme(shell.render(),shell);
     const fr = prepareExplorerShell(document,{control,gaps,locale:"fr",slot:"second"});
-    for (const page of [shell.render(),renderExplorerPage([shell.part,fr.part])]) {
-      assert.equal(page.mode,mode);
-      assert.equal(page.js,"");
-      assert.equal(page.data,"");
-      checkHTML(page.html,mode,"shell-"+mode);
-      // Even the reviewed preview controller is forbidden in an M4 page.
-      const injected = page.html.replace("</main>",() => previewScripts+"</main>");
-      assert.throws(() => checkHTML(injected,mode,"shell-"+mode),/script count/);
-      limit(Buffer.byteLength(page.css),"css");
-      if (control) assert(!page.html.includes("href="));
+    const citations = prepareExplorerShell(cited,{control,evidence});
+    const citedHTML = citations.render().html;
+    assert.equal(citedHTML,prepareExplorerShell(reverse(cited),{control,evidence:reverse(evidence)}).render().html);
+    assert.match(citedHTML,/Calibration began at sunrise/);
+    assert.doesNotMatch(citedHTML,/private\/|https?:\/\/(hidden|html)\.invalid|verbatim/);
+    for (const [name,plan] of [["shell",shell],["citations",citations]]) {
+      const single = plan.render();
+      limit(Buffer.byteLength(single.html),"html");
+      for (const page of [single,renderExplorerPage([plan.part,fr.part])]) {
+        assert.equal(page.mode,mode);
+        assert.equal(page.js,"");
+        assert.equal(page.data,"");
+        checkHTML(page.html,mode,name+"-"+mode);
+        // Even the reviewed preview controller is forbidden in shell pages.
+        const injected = page.html.replace("</main>",() => previewScripts+"</main>");
+        assert.throws(() => checkHTML(injected,mode,name+"-"+mode),/script count/);
+        limit(Buffer.byteLength(page.css),"css");
+        if (control) assert(!page.html.includes("href="));
+      }
     }
-    limit(Buffer.byteLength(shell.render().html),"html");
   }
   checkOrder(prepareExplorer);
   const clean = () => execFileSync(process.execPath, [fileURLToPath(import.meta.url),

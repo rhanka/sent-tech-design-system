@@ -4,12 +4,12 @@ import { searchExplorerEntities, type ExplorerTreeNode } from "@sentropic/diagra
 import { buildLineageTree, coverageLabel, coverageStyles } from "@sentropic/diagram-canvas/diagram-render";
 import type { ExplorerOptions, prepareExplorer } from "./index.js";
 import { esc } from "./html.js";
-import type { Reader, Warning } from "./read.js";
+import type { ExplorerManifest, Reader, Warning } from "./read.js";
+import { citationViews, type CitationOptions } from "./citations.js";
 import { recordViews } from "./shellRecords.js";
 import { shellStyle, instanceStyle } from "./shellStyle.js";
 
-export interface ShellOptions extends Omit<ExplorerOptions,"operator"|"format"> {
-  locale?: "en"|"fr";
+export interface ShellOptions extends Omit<ExplorerOptions,"operator"|"format">, CitationOptions {
   /** Opaque frame baseline. No fragments or simulated card buttons. */
   control?: boolean;
   headerOnly?: boolean;
@@ -38,7 +38,8 @@ const warnings:Record<Warning["code"],string> = {
 export function shell(model:Reader,scope:string,plan:ReturnType<typeof prepareExplorer>,options:ShellOptions,
   displayPath:(path:string)=>string) {
   const {records,links,lanes,optional} = model;
-  const {figure,alternate,diagnostics} = plan;
+  const {figure,alternate} = plan;
+  const citations = citationViews(model,scope,options);
   const locale = options.locale==="fr" ? "fr" : "en";
   const t = (en:string,fr:string) => locale==="fr" ? fr : en;
   const title = model.inputSource.source.document?.title || t("Unreadable lineage","Lignage illisible");
@@ -50,7 +51,9 @@ export function shell(model:Reader,scope:string,plan:ReturnType<typeof prepareEx
     return options.control ? esc(label) : `<a href="#${prefix}${to}">${esc(label)}</a>`;
   };
   const heading = (id:string,label:string) => `<h2 id="${prefix}${id}" tabindex="-1">${esc(label)}</h2>`;
-  const { entry, name, inspector, ledger, full, back, bandNote } = recordViews(model,locale,jump,figure,alternate);
+  const { entry, name, inspector, ledger, full, back, bandNote } = recordViews(model,locale,jump,citations,figure,alternate);
+  const recordsHTML = full(prefix);
+  const diagnostics = [...plan.diagnostics,...citations.diagnostics];
   const tree = buildLineageTree(model.inputSource.source,t("Ungrouped","Sans groupe"));
   const byId = new Map(records.map(e=>[e.id,e]));
   const query = options.query?.trim() ?? "";
@@ -114,15 +117,17 @@ export function shell(model:Reader,scope:string,plan:ReturnType<typeof prepareEx
     Object.entries(labels).filter(([key])=>canDraw || key!=="index").map(([key,label])=>jump(key,label)).join("")+"</nav>";
   const workspace = canDraw ? levels+`<div class="workspace">${left}${right}${drawing}</div></fieldset>` :
     `<p>${t("No lineage drawing available.","Aucun diagramme de lignage disponible.")}</p>`;
-  const html = `<section class="oe" lang="${locale}" id="${scope}" aria-labelledby="${prefix}title" data-revision="${plan.revision}">`+
+  const revision = citations.sha256 ? createHash("sha256").update(plan.revision+citations.sha256).digest("hex") : plan.revision;
+  const html = `<section class="oe" lang="${locale}" id="${scope}" aria-labelledby="${prefix}title" data-revision="${revision}">`+
     `<header><h1 id="${prefix}title">${esc(title)}</h1><div role="status">${totals}</div>${jumps}${warningsBlock}</header>`+
     results+heading("draw",labels.draw)+toggle+workspace+
     `<section class="ledger">${heading("ledger",labels.ledger+" ("+links.length+")")}${ledger}</section>`+
-    `<section class="records">${heading("records",labels.records+" ("+records.length+")")}${full(prefix)}</section></section>`;
+    `<section class="records">${heading("records",labels.records+" ("+records.length+")")}${recordsHTML}</section></section>`;
   const part = {html,scope,locale,title,mode,ledger,svg:canDraw ? svg : "",
     css:instanceStyle(scope,tree.nodes.length,figure,alternate,!!options.control)};
   const issues:explorer.ExplorerDiagnostic[] = diagnostics;
-  return {...plan,diagnostics:issues,warnings:issues,tree,matches,part,render:()=>renderExplorerPage([part])};
+  const manifest:ExplorerManifest = citations.sha256 ? {...plan.manifest,evidenceSha256:citations.sha256} : plan.manifest;
+  return {...plan,manifest,revision,diagnostics:issues,warnings:issues,tree,matches,part,render:()=>renderExplorerPage([part])};
 }
 
 interface Part {

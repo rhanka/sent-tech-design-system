@@ -22,7 +22,7 @@
             ]
           },
           "version": {
-            "const": "1.0.0"
+            "const": "1.0.1"
           },
           "contentDigest": {
             "type": "string",
@@ -50,7 +50,7 @@
             ]
           },
           "version": {
-            "const": "1.0.0"
+            "const": "1.0.1"
           },
           "source": {
             "type": "object",
@@ -72,7 +72,7 @@
                 "const": "0.23.0"
               },
               "tokens": {
-                "const": "0.22.0"
+                "const": "0.23.0"
               }
             },
             "required": [

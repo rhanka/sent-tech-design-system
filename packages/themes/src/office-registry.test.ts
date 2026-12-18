@@ -3,12 +3,12 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const goldens = {
-  "entropic.dark": "0e0ba055a5c6f4362c78d8d0d1cc94e317c92249e165bb76d11b79ec66679d67",
-  "entropic.light": "acca0825c53765b4ccc8e4c8b91714eb0cc1efdd6f5029024d95efd4e112ed0c",
-  "forge.dark": "142b26fb6cdec24d725eb04ddb879aeda643cfbd6d8702ded17a98a8fa44934b",
-  "forge.light": "69bca0fefe599d5a45255b2e8667abf5ab2ffe506da235a15f9a5e8b82999681",
-  "sent-tech.dark": "582faf82e890a255eedcf3dc26b419245c67241774daf0a478717d833915b6ee",
-  "sent-tech.light": "86fe2fd87193730fb355d96d25f605f009c8b262107f0b17ba8807da8c65bfb7"
+  "entropic.dark": "d9ea34379b732e17a41158399e70c7e9ed4f6b6d267af372bb52a9461253952a",
+  "entropic.light": "b359c48d6dab9154eaacd4e46082971cc8f74383b4d1022ad60abedacf7d21c1",
+  "forge.dark": "1d88cbbcad347e0773f5616b511aa489baa990874995f518f0c52ebdc784feb4",
+  "forge.light": "070963602d63cc6d93d05ab3cbf340277b0d4acc1939524898eddda54992a2b1",
+  "sent-tech.dark": "e5864ef0cd73273f851e2ab757ab942a12e25eaf0338a84f1e5f3018d8db676e",
+  "sent-tech.light": "3313df86a0f55fd814b5727114c6054d7dc4c2c1354f8974361a0168754062e0"
 };
 
 type Pin = { id: string; version: string; contentDigest: string };
@@ -37,14 +37,14 @@ describe("Office registry v1", () => {
   it("ships exactly the six approved bodies in canonical order", () => {
     expect(bytes).toBe(JSON.stringify(entries));
     expect(entries.map(({ body }) => body.id)).toEqual(Object.keys(goldens));
-    expect(hash(bytes)).toBe("8f990eb8540265ab81b744852a4e43465b5478875e8edfc328242ade74cd78ce");
+    expect(hash(bytes)).toBe("aa23378d53b77cff46e1f28623e5705f52b87e89fca2f68602a5fb2af68a3848");
   });
 
   it.each(Object.entries(goldens))("resolves %s to the approved pin", (id, contentDigest) => {
     const { body, pin } = entries.find((entry) => entry.body.id === id)!;
     const [theme, mode] = id.split(".");
-    expect(body.source).toEqual({ theme, mode, themes: "0.23.0", tokens: "0.22.0" });
-    expect(body.version).toBe("1.0.0");
+    expect(body.source).toEqual({ theme, mode, themes: "0.23.0", tokens: "0.23.0" });
+    expect(body.version).toBe("1.0.1");
     expect(pin).toEqual({ id, version: body.version, contentDigest });
     expect(hash(JSON.stringify(body))).toBe(contentDigest);
     expect(Object.keys(body.colours)).toHaveLength(12);
@@ -61,14 +61,24 @@ describe("Office registry v1", () => {
     expect(body.rgb[body.layers.business]).toBe(mode === "dark" ? "3F3616" : "FEF4B9");
   });
 
-  it("reproduces Engram #972's Sent Tech light vector and the six reconstructed test entries", () => {
+  function replay(version: string) {
     const fixtures = structuredClone(entries);
     for (const { body, pin } of fixtures) {
-      body.version = pin.version = "0.1.0";
+      body.version = pin.version = version;
       body.source.themes = "0.23.0";
       body.source.tokens = "0.22.0";
       pin.contentDigest = hash(JSON.stringify(body));
     }
+    return fixtures;
+  }
+
+  it("replays the original G-DS-4 registry with Tokens 0.22.0", () => {
+    expect(hash(JSON.stringify(replay("1.0.0"))))
+      .toBe("8f990eb8540265ab81b744852a4e43465b5478875e8edfc328242ade74cd78ce");
+  });
+
+  it("reproduces Engram #972's Sent Tech light vector and the six reconstructed test entries", () => {
+    const fixtures = replay("0.1.0");
     expect(fixtures.find(({ body }) => body.id === "sent-tech.light")?.pin.contentDigest)
       .toBe("2763f4b3d25623cfbd4c3e7b597c5cbde9832d4f7c9b01b30340dcbfdab13f86");
     const json = JSON.stringify(fixtures);
