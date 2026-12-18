@@ -5,11 +5,8 @@ import { describe, expect, it } from "vitest";
 import { dossierDiagramLayout, drawDossierDiagram, prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
 import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
 
-// Standalone witness for PR #444 r6 (R1.1), kept short so it can be read in full: a
-// `card-overflow` diagnostic computed by the archimate@2 painter reaches the Focus
-// layout result (`drawDossierDiagram` diagnostics), counts exactly the source
-// characters the painted card does not show, and the wide Focus gate refuses the
-// drawing for it. The scene it edits is the `information-structure` golden fixture.
+// The information-structure golden fixture exercises the notation overflow
+// diagnostic and the Focus gate at both desktop and phone widths.
 
 const fixtureDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "diagram-canvas", "tests", "fixtures", "archimate-sparx");
 const long = "Enregistrement des sinistres de la région nord pour l'ensemble des agences et des partenaires courtiers du réseau";
@@ -37,7 +34,7 @@ function withLongTitle(title: string = long) {
   return { ...scene, extensions };
 }
 
-describe("archimate@2 card-overflow reaches the Focus layout result", () => {
+describe("archimate@2 card-overflow in Focus", () => {
   it("reports the cut title in drawDossierDiagram diagnostics, counts the hidden characters against the painted SVG, and refuses the wide drawing", () => {
     const scene = withLongTitle();
     const layout = { ...dossierDiagramLayout(readDossierScene("long", scene)), targetWidth: 992 };
@@ -58,5 +55,17 @@ describe("archimate@2 card-overflow reaches the Focus layout result", () => {
     expect(drawing.svg).toContain("…");
     // and the wide Focus gate refuses a drawing whose card text is cut, like any overflow
     expect(() => prepareDossierDiagram("long", "long", readDossierScene("long", scene), { targetWidth: 992 })).toThrow(/card-overflow/);
+  });
+
+  it("should ship an ellipsized notation card without fixedComponent at 390 px", () => {
+    const scene = readDossierScene("long", withLongTitle());
+    const { expanded } = prepareDossierDiagram("long", "long", scene, { targetWidth: 390 });
+    const overflow = expanded.diagnostics.find(diagnostic => diagnostic.code === "card-overflow");
+    expect(overflow).toMatchObject({ slot: "title", text: long, reason: "truncated" });
+    const card = expanded.scene.nodes.find(node => overflow && "entityId" in overflow && node.entity === overflow.entityId);
+    expect(card?.kind).toBe("card");
+    expect(card?.presentation?.fixedComponent).toBeUndefined();
+    expect(expanded.svg).toContain('data-archimate-truncated="title"');
+    expect(expanded.svg).toMatch(/data-archimate-role="title"[^>]*>[^<]*…</);
   });
 });

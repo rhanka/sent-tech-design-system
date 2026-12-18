@@ -90,10 +90,16 @@ export function archimateEntityOf(document: SemanticDocument, id: string): Entit
   return entity !== undefined && entity.profile === ARCHIMATE2_PROFILE_REF ? entity : undefined;
 }
 
-/** True when a scene node is an archimate@2 element (card or zone). */
+/** Explicit v1 component cards use the shared card painter, including their
+ * body and origin slots. Unpinned ArchiMate elements keep their notation. */
+export function usesArchimateNotation(entity: Entity | undefined, fixedComponent?: boolean): boolean {
+  return entity?.profile === ARCHIMATE2_PROFILE_REF && (entity.type === "junction" || !fixedComponent);
+}
+
+/** True when a scene node uses the ArchiMate notation painter. */
 export function isArchimateNode(
   document: SemanticDocument,
-  node: { readonly kind: string; readonly entity: string },
+  node: { readonly kind: string; readonly entity: string; readonly presentation?: { readonly fixedComponent?: boolean } },
 ): boolean {
-  return (node.kind === "card" || node.kind === "zone") && archimateEntityOf(document, node.entity) !== undefined;
+  return (node.kind === "card" || node.kind === "zone") && usesArchimateNotation(archimateEntityOf(document, node.entity), node.presentation?.fixedComponent);
 }

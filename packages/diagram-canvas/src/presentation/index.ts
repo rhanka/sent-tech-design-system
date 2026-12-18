@@ -1,3 +1,4 @@
+export { isNarrowLayoutWidth } from "../layout/types.js";
 export { renderSceneSvg } from "./renderSceneSvg.js";
 export {
   ARROW_DIRECTION_CONVENTION,
