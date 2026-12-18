@@ -1,0 +1,6 @@
+body {
+  margin: 0;
+  font-family: var(--st-font-sans, inherit);
+  line-height: 1.5;
+  color: var(--st-semantic-text-primary, inherit);
+}
