@@ -186,7 +186,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
   });
 
   it("declares exactly one dependency, and no dependency of any other kind", () => {
-    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.21.0" });
+    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.22.0" });
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
@@ -242,22 +242,18 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       expect(onLinkChangelog).toContain(version);
       expect(onLinkGuide).toContain(`${tag}-v${version}`);
     }
-    // Each package is checked against the release that actually ships it: the
-    // canvas, the Svelte host, Elements, codecs and Dataviz move with the
-    // sequence + lifecycle lot, and Vue follows them because its exact Elements
-    // peer moved. Both families ship in one lot, so they share one CHANGELOG
-    // section and one release-guide section.
+    // Check each package against the changelog and guide for its own release.
     const sections = (file: string, level: string): readonly string[] =>
       readFileSync(join(root, file), "utf8").split(new RegExp(`^(?=${level} )`, "m"));
     const section = (file: string, level: string, title: string): string | undefined =>
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
       ["packages/diagram-canvas", "0.33.0", "diagram-canvas", "Shared diagram fold controls", "Shared diagram fold controls"],
-      ["packages/elements", "0.23.0", "elements", "Elements 0.23.0", "Ontology Explorer M1–M3"],
+      ["packages/elements", "0.24.0", "elements", "Shared diagram fold controls", "Shared diagram fold controls"],
       ["packages/components-svelte", "0.74.0", "svelte", "Design System Svelte 0.74.0", "svelte-v0.74.0"],
       ["packages/components-vue", "0.67.0-next.0", "vue", "Icon-first buttons", "Icon-first buttons"],
-      ["packages/diagram-core", "0.21.0", "diagram-core", "Ontology Explorer M2", "Ontology Explorer M1–M3"],
-      ["packages/diagram-codecs", "0.10.0", "diagram-codecs", "Namespace-aware Office SVG import security guard", "Namespace-aware Office SVG import security guard"],
+      ["packages/diagram-core", "0.22.0", "diagram-core", "Shared diagram fold controls", "Shared diagram fold controls"],
+      ["packages/diagram-codecs", "0.11.0", "diagram-codecs", "Shared diagram fold controls", "Shared diagram fold controls"],
       ["packages/dataviz-svelte", "0.8.0", "dataviz-svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
       ["packages/dataviz-vue", "0.11.0-next.0", "dataviz-vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
     ] as const;
