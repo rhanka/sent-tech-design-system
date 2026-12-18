@@ -70,3 +70,44 @@ it.each(["accept", "reject"] as const)("gates %s and leaves both the verdict and
   expect(view.snapshot.model.comparison.active).toEqual({ rowId: "pair", leftId: "A", rightId: "B" });
   view.destroy();
 });
+
+it("downloads the full scope unchanged, opts into eligible evolution and never saves a refusal", async () => {
+  const bytes = new Uint8Array([0, 255, 17]);
+  const save = vi.fn();
+  const exportOntology = vi.fn().mockResolvedValue({ bytes });
+  const download = { scope: "All sources", omissions: ["Notes omitted"], evolutionEligible: true, exportOntology, save };
+  const view = createStudioView({ dataset, download });
+  const checkbox = () => widgets(view.snapshot.header).find(w => w.kind === "checkbox");
+  const run = () => button(view.snapshot.header, "Download ontology").run();
+  expect(checkbox()).toMatchObject({ label: "Include evolution graph", checked: false });
+  expect(labels(view.snapshot.header)).toEqual(expect.arrayContaining(["All sources", "Notes omitted"]));
+  await run();
+  checkbox().run(true);
+  await run();
+  expect(exportOntology.mock.calls.map(([flag]) => flag)).toEqual([false, true]);
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(save.mock.calls[0][0]).toBe(bytes);
+  expect(save.mock.calls[1][0]).toBe(bytes);
+  exportOntology.mockResolvedValueOnce({ refusal: "Scope changed" });
+  await run();
+  expect(labels(view.snapshot.header)).toContain("Scope changed");
+  expect(save).toHaveBeenCalledTimes(2);
+  view.controller.update({ dataset, download: { ...download, evolutionEligible: false } });
+  expect(checkbox()).toBeUndefined();
+  await run();
+  expect(exportOntology).toHaveBeenLastCalledWith(false, expect.any(AbortSignal));
+  view.destroy();
+});
+
+it("discards pending bytes after the download capability is revoked", async () => {
+  const save = vi.fn();
+  const exportOntology = vi.fn(async (_flag: boolean, _signal: AbortSignal) => ({ bytes: new Uint8Array([8]) }));
+  const view = createStudioView({ dataset, download: { scope: "Atlas", save, exportOntology } });
+  const request = button(view.snapshot.header, "Download ontology").run();
+  view.controller.update({ dataset });
+  await request;
+  expect(exportOntology.mock.calls[0][1].aborted).toBe(true);
+  expect(save).not.toHaveBeenCalled();
+  expect(button(view.snapshot.header, "Download ontology")).toBeUndefined();
+  view.destroy();
+});

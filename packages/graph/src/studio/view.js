@@ -27,6 +27,7 @@ function project(m, ui, part) {
   const rightLabel = review ? t("Compare", "Comparer") : t("Selection", "Sélection") + " · " + graphView.selectedIds.length;
   const header = block("header", row(Object.entries(views).map(([id, label]) =>
     action(label, () => select(id), state.activeView === id))),
+    m.downloadControls(m),
     block("mobile", action(leftLabel, () => drawer("left")), action(rightLabel, () => drawer("right"))));
   const parts = { GraphViewer: main, StudioRail: left, TimeScrub: timeScrub(m),
     StudioSearch: searchPanel(m), ReconciliationView: review && block("comparison", left, main, right),

@@ -44,4 +44,28 @@ export async function checkReview(page, name) {
     assert.equal(await inspector.getByRole("button", { name: /Accept|Reject/ }).count(), 0);
     await page.evaluate(() => window.stopStudio());
   }
+  await page.evaluate(name => {
+    const bytes = new Uint8Array([0, 255, 17]);
+    window.exportsSeen = [];
+    window.saves = [];
+    window.stopStudio = window.start(name, { download: {
+      scope: "All sources", evolutionEligible: true, omissions: ["Notes omitted"],
+      async exportOntology(include) {
+        window.exportsSeen.push(include);
+        return window.exportsSeen.length < 3 ? { bytes } : { refusal: "Scope changed" };
+      },
+      save(result) { window.saves.push(result === bytes); },
+    } });
+  }, name);
+  const checkbox = page.getByRole("checkbox", { name: "Include evolution graph" });
+  const download = page.getByRole("button", { name: "Download ontology", exact: true });
+  assert.equal(await checkbox.isChecked(), false);
+  await download.press("Enter");
+  await checkbox.press("Space");
+  assert.equal(await checkbox.isChecked(), true);
+  await download.press("Enter");
+  await download.press("Enter");
+  await page.getByRole("status").filter({ hasText: "Scope changed" }).waitFor();
+  assert.deepEqual(await page.evaluate(() => [window.exportsSeen, window.saves]), [[false, true, true], [true, true]]);
+  await page.evaluate(() => window.stopStudio());
 }

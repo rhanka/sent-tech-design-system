@@ -4,6 +4,7 @@
   import { attachPart } from "@sentropic/graph/studio/canvas";
   import { shapeSvgPath } from "@sentropic/graph";
   import Button from "../Button.svelte";
+  import Checkbox from "../Checkbox.svelte";
   import Slider from "../Slider.svelte";
   import Search from "../Search.svelte";
 
@@ -18,7 +19,7 @@
   {#if w}
     {#if w.kind === "button"}
       <Button size="sm" variant={w.pressed ? "primary" : "ghost"} onclick={w.run}
-        title={w.title} aria-label={w.title} aria-pressed={w.pressed}>
+        title={w.title} disabled={w.disabled} aria-label={w.title} aria-pressed={w.pressed}>
         {#if w.shape || w.color}
           <svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true">
             <path d={shapeSvgPath(w.shape || "dot", 5)} fill={w.color || "currentColor"}/>
@@ -35,6 +36,9 @@
           <div class="st-studio__stack">{#each w.children as child}{@render draw(child)}{/each}</div>
         {/if}
       </section>
+    {:else if w.kind === "checkbox"}
+      <Checkbox label={w.label} checked={w.checked} disabled={w.disabled}
+        onchange={(event) => w.run(event.currentTarget.checked)} />
     {:else if w.kind === "table"}
       <table class="st-studio__table">
         <caption>{w.label}</caption>
