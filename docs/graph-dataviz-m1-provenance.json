@@ -29,7 +29,7 @@
       "gitBlob": "e2491261c069841e4eb8e8e55192f7bd8588a8a6",
       "sha256": "5fbf13fc479d075155b6e2bb6b0d18fabf89498a3323c4e81380b5a37aed5017",
       "status": "adapted-studio",
-      "destinationSha256": "854a448c74813cad5c2033796333a534db0435d7fb795d855895c592e3a2ec04",
+      "destinationSha256": "5b9243292d63c25830150f4cf074a125175c2456f3a2565d4fc143009579668e",
       "note": "Studio S1. Describe the scene projections, profile inputs and Studio source revision."
     },
     {
@@ -10381,13 +10381,13 @@
     {
       "destination": "packages/graph/src/studio/controller.js",
       "status": "local-monorepo-authored",
-      "sha256": "b075add8fa44013078231b8716742592228f298f6e2fc68e56e9d34a6f592c08",
+      "sha256": "2a49aebb9445917352990a21c4639ec940aede569f1131b32f0079036bd14b1b",
       "note": "Studio S1. Framework-neutral controller and intent dispatch."
     },
     {
       "destination": "packages/graph/src/studio/download.js",
       "status": "local-monorepo-authored",
-      "sha256": "8ce1389d28dc801ca4e49d882470cc125b62a34344bba5ff251eb73a64da03dd",
+      "sha256": "ac91c2d2acb0936342d4d9532cf03b9559a5435a669483da1e4a773e8272019d",
       "note": "Studio D4. Optional host export and unchanged byte delivery."
     },
     {
@@ -10419,7 +10419,7 @@
     {
       "destination": "packages/graph/src/studio/panels.js",
       "status": "local-monorepo-authored",
-      "sha256": "667bdb2222fbf15c2fd6ed94f6e5d31e6e33f5e52294ff9a3ec2e8f6cb6f9641",
+      "sha256": "9ed973f4546c4690df312626e7382e013ff545bb1452c4f09fe677a0499d39ec",
       "note": "Studio S1. Inspector and queue projections for the shared widget model."
     },
     {
@@ -10497,19 +10497,19 @@
     {
       "destination": "packages/graph/src/studio/studio.css",
       "status": "local-monorepo-authored",
-      "sha256": "f7ca70191795ebdc1e1ff787ae8822f66e8392c18080cec764c50f260052700c",
+      "sha256": "dd9c86b12ee5f1be49ba2123dc273d4f809766a07e09d198d27e927fe08082b1",
       "note": "Studio S1. Shared Studio styles using design system variables."
     },
     {
       "destination": "packages/graph/src/studio/types.ts",
       "status": "local-monorepo-authored",
-      "sha256": "eb6984a082c4f03b62f8f7c16a2c74bdda24a03ed5d1185287662526002e9bf9",
+      "sha256": "785d64b8673262581fc35354e2cf72ffab31262c07aa5a000485a0213fb78847",
       "note": "Studio S1. Dataset, state and host API types."
     },
     {
       "destination": "packages/graph/src/studio/view.js",
       "status": "local-monorepo-authored",
-      "sha256": "998a4a88fc7147b0f5360db006cb86b961ac19219c23665eba328b0659b48424",
+      "sha256": "90bbd5878dd8afec05e6d19168d5ac0da058d116ec16a28458c560a04da89d44",
       "note": "Studio S1. Shared view projection and subscription lifecycle."
     },
     {
@@ -10995,7 +10995,7 @@
     {
       "destination": "packages/graph/tests/studio/review.test.ts",
       "status": "local-monorepo-authored",
-      "sha256": "6a161c2c01b9b4d9c67e59808f3d8285edb74d6ba6c1c91e8b1c9efe4203924a",
+      "sha256": "2eb1e1a2154b6a709e1d1053ca8aac3afe449ddf78997045840fa1bc5ee1fab9",
       "note": "Studio D1–D6. Controller tests for evidence, review, downloads and comparison findings."
     },
     {

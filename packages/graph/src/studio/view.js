@@ -6,7 +6,7 @@ import { action, block, row, text, translate } from "./widgets.js";
 
 function comparisonRail(m, ui, showGaps, switchPanel) {
   const t = translate(m);
-  const { coverage } = m.dataset.comparison;
+  const { coverage } = m.dataset.comparisonSummary;
   const status = coverage === "complete" ? t("Complete", "Complète")
     : coverage === "partial" ? t("Partial", "Partielle") : t("Unknown", "Inconnue");
   return block("stack", m.dataset.queue && row(
@@ -31,7 +31,7 @@ function project(m, ui, part) {
     answer: t("Search", "Recherche") };
   const select = value => { ui.drawer = null; ui.settings = false; dispatch({ type: "view", value }); };
   const drawer = side => { ui.drawer = side; ui.refresh(); };
-  const hasGaps = review && !!m.dataset.comparison;
+  const hasGaps = review && !!m.dataset.comparisonSummary;
   const showGaps = hasGaps && (!m.dataset.queue || ui.gaps);
   const switchPanel = value => { ui.gaps = value; drawer(null); };
   const left = hasGaps ? comparisonRail(m, ui, showGaps, switchPanel)

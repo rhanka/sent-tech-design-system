@@ -66,13 +66,15 @@ export function component(part: string) {
           return <Checkbox key={key} label={w.label} checked={w.checked} disabled={w.disabled}
             onChange={event => w.run(event.currentTarget.checked)} />;
         case "table":
-          return <table key={key} className="st-studio__table">
-            <caption>{w.label}</caption>
-            <thead><tr>{w.headers.map((header: string, j: number) => <th key={j} scope="col">{header}</th>)}</tr></thead>
-            <tbody>{w.rows.map((cells: any[], j: number) => <tr key={j}>
-              {cells.map((cell, k) => <td key={k}>{cell?.kind ? draw(cell) : cell}</td>)}
-            </tr>)}</tbody>
-          </table>;
+          return <div key={key} className="st-studio__table-scroll" role="region" aria-label={w.label} tabIndex={0}>
+            <table className="st-studio__table">
+              <caption>{w.label}</caption>
+              <thead><tr>{w.headers.map((header: string, j: number) => <th key={j} scope="col">{header}</th>)}</tr></thead>
+              <tbody>{w.rows.map((cells: any[], j: number) => <tr key={j}>
+                {cells.map((cell, k) => <td key={k}>{cell?.kind ? draw(cell) : cell}</td>)}
+              </tr>)}</tbody>
+            </table>
+          </div>;
         case "search":
           return <Search key={key} size="sm" fluid placeholder={w.label} aria-label={w.label} value={w.value}
             onInput={event => w.run(event.currentTarget.value)} onClear={() => w.run("")}
