@@ -20,7 +20,7 @@ import { hCondInput } from "../layout/dc2a/h-cond.js";
 import { ownerInput } from "../layout/dc2a/owner-fixtures.js";
 
 // Profile-specific SVGs catch changes leaking from another painter. The generic
-// references use R7 at 7870b8450 and process keeps #452's card anatomy.
+// references include the generic grid label detours from 1965df0e9.
 // Process pins include non-scaling pill outlines matched to each shaft.
 const digestFile = fileURLToPath(new URL("./profile-isolation.digests.json", import.meta.url));
 const sha = (svg: string) => createHash("sha256").update(svg).digest("hex");
