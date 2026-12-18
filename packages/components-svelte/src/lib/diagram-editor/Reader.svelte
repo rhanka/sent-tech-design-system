@@ -3,6 +3,10 @@
   let { project }: { project: Project } = $props();
   const scene = $derived(drawing(project));
   const bounds = $derived(scene.bounds);
+  function relationType(id: string) {
+    const occurrence = project.view.relationOccurrences[id as OccurrenceRef]!;
+    return project.document.relations[occurrence.relation]!.type;
+  }
 </script>
 
 <figure>
@@ -20,8 +24,7 @@
     <thead><tr><th>Source</th><th>Relationship</th><th>Target</th></tr></thead>
     <tbody>
       {#each Object.entries(project.constraints.glue) as [id, ends]}
-        {@const relation = project.view.relationOccurrences[id as OccurrenceRef]!}
-        <tr><td>{nameOf(project,ends.source.occurrence)}</td><td>{project.document.relations[relation.relation]!.type}</td><td>{nameOf(project,ends.target.occurrence)}</td></tr>
+        <tr><td>{nameOf(project,ends.source.occurrence)}</td><td>{relationType(id)}</td><td>{nameOf(project,ends.target.occurrence)}</td></tr>
       {/each}
     </tbody>
   </table>
