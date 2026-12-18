@@ -178,7 +178,11 @@
     "jose": "^6.2.3",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
-    "svelte": "^5.53.2"
+    "svelte": "^5.53.2",
+    "@sentropic/design-system-preact": "0.2.0",
+    "@sentropic/graph": "0.5.0",
+    "preact": "10.29.8",
+    "@preact/signals": "2.11.4"
   },
   "devDependencies": {
     "@angular/compiler": "21.2.24",
@@ -197,10 +201,14 @@
   "scripts": {
     "predev": "node ../../scripts/ensure-theme-dists.mjs",
     "dev": "vite dev",
-    "prebuild": "node ../../scripts/ensure-theme-dists.mjs",
+    "prebuild": "node scripts/studio-pack.mjs && node ../../scripts/ensure-theme-dists.mjs",
     "build": "vite build && node scripts/externalize-inline-scripts.mjs build",
     "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
     "test": "vitest run src --passWithNoTests",
+    "test:studio:pack": "node --test tests/studio-pack.mjs",
+    "test:studio:parity": "node tests/studio-parity.mjs",
+    "test:studio:showcase": "node tests/studio-showcase.mjs",
+    "test:studio:compare": "node tests/studio-compare.mjs && node tests/studio-preview.mjs",
     "csp:check": "node scripts/csp-check.mjs build"
   }
 }

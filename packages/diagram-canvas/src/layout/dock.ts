@@ -32,6 +32,19 @@ import { permuteFlowRuns } from "./flow-order.js";
  * L-R9 — parallel edges (same unordered entity pair) never share a slot, at
  * either end, including on a shared port; their slot order is the same at
  * both ends, so they do not cross each other.
+ *
+ * Semantic fans (`fans`) — the relations of one fan paint ONE head on their hub (archimate@2
+ * composition, aggregation, specialization). The fan is formed BEFORE the slots are allocated: its
+ * hub ends take one slot together, ordered by the mean position of the far ends, so the side is
+ * spread over the heads it really carries and no slot is taken and then left empty. An end on an
+ * authored port, and an end of a parallel relation (L-R9), keep a slot of their own.
+ * Capacity (`spill`, fixed boxes) — a side with more slots than it holds at full spacing gives
+ * its outermost slots to the neighbouring side they lean to, while that side has room: two
+ * independent heads are never drawn on one point as long as the box has a free port anywhere.
+ * What still does not fit is reported in `fixedOverflows`, as before.
+ * Head-aware pitch (`headHalfWidth`, fixed boxes) — two neighbouring slots are at least their two
+ * painted half-widths plus `HEAD_GAP` apart, when that exceeds the slot spacing; the occupied
+ * interval stays centred on the side.
  */
 
 import type { EntityRef, PortRef, PortSide, RelationRef } from "@sentropic/diagram-core";
@@ -79,6 +92,22 @@ export interface DockOutcome {
   readonly demands: readonly SideDemand[];
   readonly fixedOverflows: readonly FixedOverflow[];
 }
+
+/** A relation end that belongs to a semantic fan: the fan it shares its head with, and which end carries it. */
+export interface FanEnd {
+  /** Equal for the relations of one fan: the hub and the relation type. */
+  readonly key: string;
+  readonly end: "source" | "target";
+  /**
+   * True when the whole fan docks on ONE side — the side most of its members face — and so paints
+   * one head whatever the directions of its far ends. False or absent: one slot per side the
+   * members face, each with its own head.
+   */
+  readonly unify?: boolean;
+}
+
+/** Free space kept between two painted heads on one side, beside their half-widths. */
+export const HEAD_GAP = 4;
 
 export const SIDE_NORMAL: Readonly<Record<PortSide, Vec2>> = {
   north: { x: 0, y: -1 },
@@ -194,6 +223,16 @@ export function dockEdges(input: {
    * e.g. comb branch/hub docks, so ordinary edge slots stay spaced clear of them.
    */
   readonly reservedSlots?: ReadonlyMap<string, readonly number[]>;
+  /** The hub end of every relation of a semantic fan: one slot per fan, formed before allocation. */
+  readonly fans?: ReadonlyMap<RelationRef, FanEnd>;
+  /**
+   * Fixed boxes: move the outermost slots of a side that is over capacity to a neighbouring side
+   * with room. `avoid` names the sides no slot may be moved to (a side under a frame title, a
+   * side that faces the outside of the drawing).
+   */
+  readonly spill?: { readonly avoid?: (entity: EntityRef, side: PortSide) => boolean };
+  /** Fixed boxes: half the painted width of the head an end carries on its side (0 when it has none). */
+  readonly headHalfWidth?: (edge: RelationRef, role: "source" | "target") => number;
 }): DockOutcome {
   const { graph, rects, direction, metrics, labelSizes, fixed } = input;
   const leftToRight = direction === "left-to-right";
@@ -248,6 +287,94 @@ export function dockEdges(input: {
     end.side = portSide.get(end.port)!;
   }
 
+  // The fan an end shares its head with: never an end on an authored port, a parallel relation,
+  // an end inside its container or a self-loop — each of those keeps its own slot.
+  const fanOf = (end: PendingEnd): FanEnd | undefined => {
+    const fan = input.fans?.get(end.edge);
+    if (fan === undefined || fan.end !== end.role) return undefined;
+    if (end.port !== undefined || end.slot !== undefined || end.inner || end.entity === end.other || parallel.has(end.edge)) return undefined;
+    return fan;
+  };
+  if (input.fans !== undefined) {
+    // A unified fan docks on the side most of its members face (ties: the first side by name).
+    const votes = new Map<string, Map<PortSide, number>>();
+    for (const end of ends) {
+      const fan = fanOf(end);
+      if (fan?.unify !== true) continue;
+      const key = `${end.entity}|${fan.key}`;
+      const tally = votes.get(key) ?? votes.set(key, new Map()).get(key)!;
+      tally.set(end.side, (tally.get(end.side) ?? 0) + 1);
+    }
+    for (const end of ends) {
+      const fan = fanOf(end);
+      if (fan?.unify !== true) continue;
+      const tally = votes.get(`${end.entity}|${fan.key}`)!;
+      end.side = [...tally.entries()].sort((left, right) => right[1] - left[1] || byString(left[0], right[0]))[0]![0];
+    }
+  }
+  const slotKeyOf = (end: PendingEnd): string => {
+    if (end.slot !== undefined) return "~" + end.slot;
+    const fan = fanOf(end);
+    if (fan !== undefined) return `~fan:${fan.key}`;
+    return end.port !== undefined && !parallel.has(end.edge) ? `~${end.port}` : `${end.edge}#${end.role}`;
+  };
+  const lengthOf = (entity: EntityRef, side: PortSide): number => {
+    const rect = rects.get(entity)!;
+    return side === "east" || side === "west" ? rect.height : rect.width;
+  };
+  /** Slots a fixed side holds at the declared spacing, inside its corner insets. */
+  const fixedCapacity = (entity: EntityRef, side: PortSide): number => {
+    const length = lengthOf(entity, side);
+    const inset = input.cornerInset !== undefined && input.cornerInset > 0 ? Math.min(input.cornerInset, length / 2) : 0;
+    return Math.max(1, Math.floor(Math.max(0, length - 2 * inset) / metrics.slotSpacing) + 1);
+  };
+  if (fixed === true && input.spill !== undefined) {
+    const avoid = input.spill.avoid;
+    const alongOf = (end: PendingEnd, side: PortSide): number => {
+      const other = centreOf(rects.get(end.other)!);
+      return side === "east" || side === "west" ? other.y : other.x;
+    };
+    const stuck = new Set<string>();
+    for (let round = 0; round <= ends.length; round += 1) {
+      const sides = new Map<string, Map<string, PendingEnd[]>>();
+      for (const end of ends) {
+        const key = `${end.entity}|${end.side}`;
+        const slots = sides.get(key) ?? sides.set(key, new Map()).get(key)!;
+        (slots.get(slotKeyOf(end)) ?? slots.set(slotKeyOf(end), []).get(slotKeyOf(end))!).push(end);
+      }
+      const full = [...sides.keys()].sort(byString).find((key) => {
+        if (stuck.has(key)) return false;
+        const first = sides.get(key)!.values().next().value![0]!;
+        return sides.get(key)!.size > fixedCapacity(first.entity, first.side);
+      });
+      if (full === undefined) break;
+      const slots = sides.get(full)!;
+      const { entity, side } = slots.values().next().value![0]!;
+      const vertical = side === "east" || side === "west";
+      const centre = centreOf(rects.get(entity)!);
+      const mean = (members: readonly PendingEnd[]): number => members.reduce((sum, end) => sum + alongOf(end, side), 0) / members.length;
+      const ordered = [...slots.entries()].sort((left, right) => mean(left[1]) - mean(right[1]) || byString(left[0], right[0]));
+      const room = (to: PortSide): boolean =>
+        avoid?.(entity, to) !== true && (sides.get(`${entity}|${to}`)?.size ?? 0) < fixedCapacity(entity, to);
+      const movable = (members: readonly PendingEnd[]): boolean =>
+        members.every((end) => end.port === undefined && end.slot === undefined && !end.inner && end.entity !== end.other && input.sideOverrides?.get(end.edge)?.turn !== true);
+      // The outermost slot leans to the neighbouring side at its end of this one.
+      const low: PortSide = vertical ? "north" : "west";
+      const high: PortSide = vertical ? "south" : "east";
+      const reach = (members: readonly PendingEnd[]): number => Math.abs(mean(members) - (vertical ? centre.y : centre.x));
+      const candidates = [
+        { members: ordered[0]![1], to: low },
+        { members: ordered[ordered.length - 1]![1], to: high },
+      ].filter((candidate) => movable(candidate.members) && room(candidate.to));
+      if (candidates.length === 0) {
+        stuck.add(full);
+        continue;
+      }
+      const chosen = candidates.length === 2 && reach(candidates[1]!.members) > reach(candidates[0]!.members) ? candidates[1]! : candidates[0]!;
+      for (const end of chosen.members) end.side = chosen.to;
+    }
+  }
+
   const groups = new Map<string, PendingEnd[]>();
   for (const end of ends) {
     const key = `${end.entity}|${end.side}`;
@@ -265,8 +392,7 @@ export function dockEdges(input: {
     const vertical = side === "east" || side === "west";
     // L-R9 takes priority over port sharing: a parallel end never takes the
     // port key, even when it carries a port.
-    const slotKey = (end: PendingEnd) => end.slot !== undefined ? "~" + end.slot :
-      end.port !== undefined && !parallel.has(end.edge) ? `~${end.port}` : `${end.edge}#${end.role}`;
+    const slotKey = slotKeyOf;
     const representative = (members: readonly PendingEnd[]): PendingEnd =>
       [...members].sort(
         (left, right) => byString(left.edge, right.edge) || byString(left.role, right.role),
@@ -283,11 +409,16 @@ export function dockEdges(input: {
     };
     const slots = new Map<string, PendingEnd[]>();
     for (const end of group) (slots.get(slotKey(end)) ?? slots.set(slotKey(end), []).get(slotKey(end))!).push(end);
+    const meanPosition = (key: string): number | undefined => {
+      if (!key.startsWith("~fan:")) return undefined;
+      const members = slots.get(key)!;
+      return members.reduce((sum, end) => sum + position(end), 0) / members.length;
+    };
     const sortedKeys = [...slots.keys()].sort((left, right) => {
       const first = representative(slots.get(left)!);
       const second = representative(slots.get(right)!);
-      const a = position(first);
-      const b = position(second);
+      const a = meanPosition(left) ?? position(first);
+      const b = meanPosition(right) ?? position(second);
       if (a !== b) return a - b;
       // Same other end: U-channels of one pair nest, the smallest relation id
       // nearest to the other end (it is routed first and takes the shallowest lane).
@@ -364,8 +495,22 @@ export function dockEdges(input: {
           }
         });
       } else if (count <= capacity) {
+        // Head-aware pitch: two neighbouring heads keep their half-widths and a gap between them.
+        // The offsets stay the uniform ones whenever no pair asks for more than the slot spacing,
+        // or the wider pitch would not fit the side.
+        const halfOf = (slot: string): number =>
+          input.headHalfWidth === undefined ? 0 : Math.max(0, ...slots.get(slot)!.map((end) => input.headHalfWidth!(end.edge, end.role)));
+        const steps = orderedKeys.slice(1).map((slot, index) => Math.max(wanted, halfOf(orderedKeys[index]!) + halfOf(slot) + HEAD_GAP));
+        const span = steps.reduce((sum, step) => sum + step, 0);
+        const headAware = input.headHalfWidth !== undefined && steps.some((step) => step > wanted) && span <= usableLength + 1e-9;
+        const offsets: number[] = [];
+        if (headAware) {
+          let at = -span / 2;
+          offsets.push(at);
+          for (const step of steps) offsets.push((at += step));
+        }
         orderedKeys.forEach((slot, index) => {
-          const offset = (index - (count - 1) / 2) * wanted;
+          const offset = headAware ? offsets[index]! : (index - (count - 1) / 2) * wanted;
           const point = pointFor(offset);
           const anchor = anchorFor(point);
           for (const end of slots.get(slot)!) {

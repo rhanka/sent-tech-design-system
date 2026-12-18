@@ -31,14 +31,15 @@ function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: Ca
   return {
     document,
     entity: node.entity,
-    text: {
-      title: text?.title ?? node.text,
-      ...(text?.kicker === undefined ? {} : { kicker: text.kicker }),
-      ...(text?.body === undefined ? {} : { body: text.body }),
-      ...(text?.subtitle === undefined ? {} : { subtitle: text.subtitle }),
-    },
+    text: { ...text, title: text?.title ?? node.text },
+    ...(node.presentation?.bandLayer ? { bandLayer: node.presentation.bandLayer, columnCount: node.presentation.columnCount ?? 1 } : {}),
+    ...(node.columnRise ? { columnRise: node.columnRise } : {}),
+    ...(node.presentation?.layerLegend ? { layerLegend: true } : {}),
     width: node.rect.width,
     height: node.rect.height,
+    ...(node.presentation?.stageShape === "chevron" ? { stageShape: "chevron" as const } : {}),
+    ...(node.presentation?.align ? { align: node.presentation.align } : {}),
+    ...(node.presentation?.foldSide ? { foldSide: node.presentation.foldSide } : {}),
     zone: node.kind === "zone",
     collapsed: node.collapsed,
     measure,
@@ -57,8 +58,8 @@ const paintOf = (edge: SceneEdgeModel, options: ArchimateEdgeOptions): Archimate
     ? undefined
     : { occurrence: edge.occurrence, points: edge.points, spec: edge.archimate, radius: options.radius, ink: options.ink };
 
-/** Bounds of the painted tab on an expanded archimate@2 zone. */
-export function archimateNodeTab(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): { readonly width: number; readonly height: number } | undefined {
+/** Bounds of the painted header of an expanded archimate@2 zone. */
+export function archimateNodeTab(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): ReturnType<typeof archimateZoneTab> {
   return archimateZoneTab(nodeInput(document, node, measure));
 }
 

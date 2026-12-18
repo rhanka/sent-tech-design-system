@@ -128,6 +128,7 @@ const server = await createServer({
   root: repoRoot,
   cacheDir: join(tmpdir(), "vite-archimate-vapor-browser-test"),
   configFile: false,
+  envFile: false,
   logLevel: "error",
   optimizeDeps: { noDiscovery: true },
   server: { host: "127.0.0.1", port: 0, fs: { allow: [repoRoot, resolve(repoRoot, "../..")] } },
@@ -184,12 +185,12 @@ try {
     const owner = toggle?.closest("[data-scene-occurrence]");
     const occurrence = owner?.getAttribute("data-scene-occurrence");
     const tabGroup = owner?.querySelector("[data-archimate-tab]");
-    const tabRectEl = tabGroup?.querySelectorAll(":scope > rect")[1];
-    // A wide frame can pan past the viewport. Bring its right edge into view first.
+    const title = tabGroup?.querySelector('[data-archimate-role="title"]');
+    // A wide frame can pan past the viewport. Bring its left edge into view first.
     toggle?.scrollIntoView({ block: "nearest", inline: "nearest" });
     const frame = owner?.getBoundingClientRect();
     const toggleBox = toggle?.getBoundingClientRect();
-    const paintedTabBox = tabRectEl?.getBoundingClientRect();
+    const titleBox = title?.getBoundingClientRect();
     return {
       zoom,
       cam,
@@ -199,9 +200,9 @@ try {
       genericCount,
       occurrence,
       minus: !!toggle?.matches("button.st-iconButton--sm.st-iconButton--ghost:has(.lucide-minus)"),
-      frame: frame ? { right: frame.right, top: frame.top } : null,
+      frame: frame ? { left: frame.left, width: frame.width, top: frame.top } : null,
       toggleBox: toggleBox ? { x: toggleBox.x, y: toggleBox.y, width: toggleBox.width, height: toggleBox.height } : null,
-      paintedTabBox: paintedTabBox ? { x: paintedTabBox.x, y: paintedTabBox.y, width: paintedTabBox.width, height: paintedTabBox.height } : null,
+      titleBox: titleBox ? { x: titleBox.x, y: titleBox.y, width: titleBox.width, height: titleBox.height } : null,
       expandedCount: document.querySelectorAll('[data-archimate-zone="expanded"]').length,
     };
   });
@@ -212,15 +213,16 @@ try {
   assert.equal(initial.genericCount, 0, "no generic cards or icons may be painted");
   assert.ok(Math.abs(initial.cam.maxZoom - 0.8) < 1e-6, `expected maxZoom=0.8, got ${initial.cam.maxZoom}`);
   assert.ok(initial.zoom <= 0.8 + 1e-6, `expected zoom <= 0.8, got ${initial.zoom}`);
-  assert.ok(initial.minus && initial.frame && initial.toggleBox && initial.paintedTabBox);
-  const { frame, toggleBox, paintedTabBox, zoom } = initial;
-  assert.ok(paintedTabBox.width > 0 && paintedTabBox.x + paintedTabBox.width <= toggleBox.x);
+  assert.ok(initial.minus && initial.frame && initial.toggleBox && initial.titleBox);
+  const { frame, toggleBox, titleBox, zoom } = initial;
+  assert.ok(titleBox.width > 0 && toggleBox.x + toggleBox.width <= titleBox.x);
+  assert.ok(Math.abs(titleBox.x + titleBox.width / 2 - frame.left - frame.width / 2) <= 1.5);
   assert.ok(
-    Math.abs(frame.right - toggleBox.x - toggleBox.width - 8 * zoom) <= 1.5 &&
+    Math.abs(toggleBox.x - frame.left - 8 * zoom) <= 1.5 &&
       Math.abs(toggleBox.y - frame.top - 8 * zoom) <= 1.5 &&
       Math.abs(toggleBox.width - 32 * zoom) <= 1.5 &&
       Math.abs(toggleBox.height - 32 * zoom) <= 1.5,
-    `expected a 32px ghost button inset 8px from the top right at zoom ${zoom}, got ${JSON.stringify({ frame, toggleBox })}`,
+    `expected a 32px ghost button inset 8px from the top left at zoom ${zoom}, got ${JSON.stringify({ frame, toggleBox })}`,
   );
 
   // A real pointer click on the minus folds the zone.
@@ -295,7 +297,7 @@ try {
   assert.deepEqual(errors, [], `unexpected browser errors: ${errors.join("; ")}`);
 
   console.log(
-    `PASS archimate-vapor.browser.test: org(${initial.nodeCount} nodes, zoom=${initial.zoom}, ghost @${Math.round(initial.toggleBox.x)},${Math.round(initial.toggleBox.y)} ${Math.round(initial.toggleBox.width)}x${Math.round(initial.toggleBox.height)} vs painted @${Math.round(initial.paintedTabBox.x)},${Math.round(initial.paintedTabBox.y)} ${Math.round(initial.paintedTabBox.width)}x${Math.round(initial.paintedTabBox.height)}), fold/unfold ok, cross-layer(${afterSwitch.shaftCount} shafts, ${afterSwitch.headCount} heads, maxZoom=${afterSwitch.cam.maxZoom})`,
+    `PASS archimate-vapor.browser.test: org(${initial.nodeCount} nodes, zoom=${initial.zoom}, ghost @${Math.round(initial.toggleBox.x)},${Math.round(initial.toggleBox.y)} ${Math.round(initial.toggleBox.width)}x${Math.round(initial.toggleBox.height)} vs painted @${Math.round(initial.titleBox.x)},${Math.round(initial.titleBox.y)} ${Math.round(initial.titleBox.width)}x${Math.round(initial.titleBox.height)}), fold/unfold ok, cross-layer(${afterSwitch.shaftCount} shafts, ${afterSwitch.headCount} heads, maxZoom=${afterSwitch.cam.maxZoom})`,
   );
 } finally {
   if (page) await page.close().catch(() => {});

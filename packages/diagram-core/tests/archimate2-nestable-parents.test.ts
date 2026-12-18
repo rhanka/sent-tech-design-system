@@ -26,6 +26,9 @@ function nesting(parentType: string, childType = "business-actor"): SemanticDocu
 const refusedAsParent = (doc: SemanticDocument) => validateDocument(doc, options).some((d) => /role parent accepts entity types/.test(d.message));
 
 describe("archimate@2 groupingContainment parents", () => {
+  it("accepts a SWOT assessment decomposed into assessments", () => {
+    expect(refusedAsParent(nesting("assessment", "assessment"))).toBe(false);
+  });
   it.each(["grouping", "business-actor", "business-role", "node", "capability"])("accepts a %s as parent", (type) => {
     expect(refusedAsParent(nesting(type))).toBe(false);
   });

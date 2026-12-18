@@ -168,6 +168,16 @@ describe("Focus process@1 lowering and validation bridge (L1d)", () => {
     }
   });
 
+  it("previews a generic@1 child in the folded summary and paints its card only when expanded", () => {
+    const containerPrep = prepareDossierDiagram("diagram-container", "Container", containerScene as unknown as SceneDocument);
+    // A folded container previews its members without painting their cards.
+    const child = 'data-scene-occurrence="occurrence:e.child"';
+    expect(containerPrep.expanded.svg).toContain(child);
+    expect(containerPrep.folded.svg).not.toContain(child);
+    expect(containerPrep.folded.svg).toContain(">Child</text>");
+    expect(containerPrep.expanded.svg).toContain("Child");
+  });
+
   it("keeps generic@1 bound locally to foldableGenericProfile and replays frozen kit 0.5.0 generic@1 relation:0 views via mountDossier", () => {
     const legacyFlow = 'flowchart LR\ns1["Step 1"]\ns2["Step 2"]\ns1 -->|Next| s2';
     const doc = {
@@ -210,13 +220,6 @@ describe("Focus process@1 lowering and validation bridge (L1d)", () => {
     expect(() => prepareDossierDiagramFromViews(makeFlowchartSection("diagram-flowchart", legacyFlow), {
       ...frozen, views: { ...frozen.views, folded: altered },
     })).toThrow(expect.objectContaining({ code: "diagram-views-invalid" }));
-    const containerPrep = prepareDossierDiagram("diagram-container", "Container", containerScene as unknown as SceneDocument);
-    const child = 'data-scene-occurrence="occurrence:e.child"';
-    expect(containerPrep.expanded.svg).toContain(child);
-    expect(containerPrep.folded.svg).not.toContain(child);
-    expect(containerPrep.folded.svg).toContain(">Child</text>");
-    expect(containerPrep.expanded.svg).toContain("Child");
-
     const manifest = {
       contract: "focus-dossier/1",
       document: { digest: baseDigest(doc) },

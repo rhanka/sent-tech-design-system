@@ -363,3 +363,9 @@
   }
   .st-dossier__diagramDrawing[data-st-dataflow] .st-dossier__diagramControls { display: none; }
 }
+
+.st-dossier__diagramLive [data-archimate-concept] { cursor: pointer; }
+.st-dossier__diagramLive [data-archimate-concept]:is(:focus-visible,[aria-pressed="true"]) {
+  outline: 5px solid var(--st-component-diagramArchimate-applicationBorder, #2b7cb3);
+  outline-offset: 4px;
+}

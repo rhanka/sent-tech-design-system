@@ -15,7 +15,7 @@ import {
 
 // One painter: the static / print SVG and every live host (Svelte, Vue standard, Vue numbered)
 // draw archimate@2 through the same fragment builders. This pins that all DOMs agree on shapes,
-// icons, heads, typography, descriptions, tab hitboxes, folding, focus restoration, and selection.
+// icons, heads, typography, descriptions, fold controls, folding, focus restoration, and selection.
 const fixtureDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "diagram-canvas", "tests", "fixtures", "archimate-sparx");
 const IDS = ["information-structure", "cross-layer-relationships", "organization", "principles"] as const;
 const load = (id: string) => JSON.parse(readFileSync(join(fixtureDir, `${id}.scene.json`), "utf8")) as { title: string; scene: Record<string, unknown> };
@@ -47,6 +47,30 @@ const live: MountedHost[] = [];
 afterEach(() => {
   for (const instance of live.splice(0)) instance.unmount();
   document.body.replaceChildren();
+});
+
+it.each(ARCHIMATE_LIVE_HOSTS)("keeps a retained ArchiMate drawing by default and repacks on request in %s", async (host) => {
+  const id = "organization";
+  const { title, scene } = load(id);
+  const layout = dossierDiagramLayout(readDossierScene(id, scene));
+  const { result } = drawDossierDiagram(id, title, layout, []);
+  if (result.status !== "laid-out") throw new Error("Organization layout refused");
+  const { view } = result;
+  const entityOccurrences = Object.fromEntries(Object.entries(view.entityOccurrences).map(([key, entry]) =>
+    [key, { ...entry, geometry: { ...entry.geometry, x: entry.geometry.x + 125 } }]));
+  const { hints: _grid, containers: _containers, ...props } = layout;
+  for (const options of [{}, { authoredGeometry: false }]) {
+    const mounted = await mountArchimateHost(host, {
+      ...props, ...options, label: title, view: { ...view, entityOccurrences },
+    });
+    live.push(mounted);
+    const { placements } = extractSerializedArchimateNotation(mounted.target, "live");
+    const first = Object.keys(entityOccurrences)[0]!;
+    const rect = entityOccurrences[first]!.geometry;
+    expect(placements[first]).toBeDefined();
+    if ("authoredGeometry" in options) expect(placements[first]).not.toEqual(rect);
+    else expect(placements[first]).toEqual(rect);
+  }
 });
 
 describe.each(IDS)("archimate@2 %s: live DOM and static SVG", (id) => {
@@ -87,7 +111,7 @@ describe.each(IDS)("archimate@2 %s: live DOM and static SVG", (id) => {
 });
 
 describe.each(["organization", "cross-layer-relationships"] as const)("archimate@2 %s: fold controls, folding relayout, focus restoration, and selection", (id) => {
-  it.each(ARCHIMATE_LIVE_HOSTS)("matches painted tab dimensions by occurrence, folds/expands to match static oracle, restores focus, and emits selection once in %s", async (host) => {
+  it.each(ARCHIMATE_LIVE_HOSTS)("matches shared fold control positions by occurrence, folds/expands to match static oracle, restores focus, and emits selection once in %s", async (host) => {
     const { title, scene } = load(id);
     const layout = { ...dossierDiagramLayout(readDossierScene(id, scene)), targetWidth: DEFAULT_SCENE_TARGET_WIDTH };
     const initialStatic = parseStatic(drawDossierDiagram(id, title, layout, []).svg);
@@ -114,7 +138,7 @@ describe.each(["organization", "cross-layer-relationships"] as const)("archimate
     const liveTabs = extractSerializedArchimateNotation(mounted.target, "live").tabs;
     expect(Object.keys(paintedByOcc).length).toBeGreaterThan(0);
     expect(liveTabs).toEqual(paintedByOcc);
-    // The ghost button sits opposite the tab. Compare each live control
+    // Compare each left or right live control
     // to the static glyph in that same frame, including its actual inset.
     const toggles = [...mounted.target.querySelectorAll<HTMLElement>(".st-diagramArchimate-toggle")];
     expect(toggles).toHaveLength(Object.keys(paintedByOcc).length);
@@ -122,13 +146,13 @@ describe.each(["organization", "cross-layer-relationships"] as const)("archimate
       const owner = toggle.closest<HTMLElement>("[data-scene-occurrence]")!;
       const occurrence = owner.dataset.sceneOccurrence!;
       expect(paintedByOcc[occurrence]).toBeDefined();
-      const glyph = initialStatic.querySelector(`[data-scene-occurrence="${occurrence}"] > [data-toggle]`)!;
+      const glyph = initialStatic.querySelector(`[data-scene-occurrence="${occurrence}"] [data-toggle]`)!;
       expect(glyph.getAttribute("data-collapsed")).toBe("false");
       expect(toggle.matches("button.st-iconButton--sm.st-iconButton--ghost[aria-expanded=true]")).toBe(true);
       expect(toggle.querySelector(".lucide-minus")).not.toBeNull();
       const box = glyph.querySelector("rect")!;
       expect([box.getAttribute("width"), box.getAttribute("height")]).toEqual(["32", "32"]);
-      const x = parseFloat(owner.style.width) - parseFloat(toggle.style.right) - 32;
+      const x = toggle.style.left ? parseFloat(toggle.style.left) : parseFloat(owner.style.width) - parseFloat(toggle.style.right) - 32;
       expect(glyph.getAttribute("transform")).toBe(`translate(${x} ${parseFloat(toggle.style.top)})`);
     }
     // Not the old fixed 54 x 54 square: a tab follows its label.
@@ -141,7 +165,7 @@ describe.each(["organization", "cross-layer-relationships"] as const)("archimate
     await mounted.flush();
     expect(onSelect).toHaveBeenCalledTimes(1);
 
-    // Fold the first zone via its tab toggle -> relayout -> compare with collapsed static oracle.
+    // Fold the first zone via its fold button -> relayout -> compare with collapsed static oracle.
     const firstToggle = mounted.target.querySelector<HTMLButtonElement>(".st-diagramArchimate-toggle")!;
     const targetOccurrence = firstToggle.closest("[data-scene-occurrence]")!.getAttribute("data-scene-occurrence")!;
     firstToggle.focus();

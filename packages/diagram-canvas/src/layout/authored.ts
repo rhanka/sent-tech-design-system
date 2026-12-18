@@ -5,7 +5,20 @@ import {
 import { rectContainsRect, rectsIntersect } from "../geometry.js";
 import type { Rect } from "../transform.js";
 import type { ComposedGutter } from "./compose.js";
+import type { LayoutOptions } from "./types.js";
 import type { LayoutGraph } from "./graph.js";
+
+/** A supplied grid owns placement. Otherwise a retained ArchiMate drawing
+ * keeps its coordinates unless the caller explicitly requests repacking. */
+export function placementOptions(
+  profiles: readonly string[], options: LayoutOptions, view?: ViewDocument,
+): LayoutOptions {
+  if (options.authoredGeometry === undefined && view && !options.hints?.composition &&
+      profiles.length === 1 && profiles[0] === "archimate@2") {
+    return { ...options, authoredGeometry: true };
+  }
+  return options;
+}
 
 export function retainedRects(view: ViewDocument, input: true | DiagramPlacement): Map<OccurrenceRef, Rect> | string {
   if (input !== true) {

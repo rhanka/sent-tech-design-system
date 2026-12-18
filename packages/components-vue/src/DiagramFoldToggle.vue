@@ -11,7 +11,7 @@ defineProps<FoldToggleProps>();
     size="sm"
     variant="ghost"
     :class="profile && `st-diagram${profile}-toggle`"
-    :style="profile && foldToggleStyle(headerHeight)"
+    :style="profile && foldToggleStyle(headerHeight, side)"
     :aria-label="label"
     :aria-expanded="!collapsed"
     @click="onToggle"

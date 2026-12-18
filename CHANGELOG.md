@@ -1,8 +1,19 @@
 # Changelog
 
+## Unreleased — Design System Preact 0.2.0 (Hero, Themes 0.23.0)
+
+- `@sentropic/design-system-preact` adds `Hero` with full and compact layouts, a decorative image and overlay, leading and action slots, and an optional accessible scroll link.
+- `AppShell variant="site"` now renders `topChrome` followed by `main`, falling back to children when `main` is absent.
+- The published `styles.css` grows from the 11 screen dependencies in 0.1.0 to 212 shared Svelte baselines, including the shell, typography, forms and Hero. Packaging tests check root selectors independently of child selectors.
+- Themes moves from 0.16.1 to 0.23.0 and brings Tokens 0.23.0. The private Dataviz Preact workspace pins the new Preact package at 0.2.0.
+
 ## Unreleased — Shared diagram fold controls
 
-`@sentropic/diagram-canvas` 0.33.0 exports `foldToggleStyle`, `headerToggleOffsets` and `FoldToggleProps` from `./diagramCardModel`. Svelte and Vue now pin this version so their packaged controls use the same geometry as the static renderer.
+- Diagram Core allows assessments to contain assessments. This changes the `archimate2` profile digest and requires a new Core minor before Canvas 0.33.0.
+- Folded generic and R7 containers show a kicker, child preview and member count (`labels.memberCount` and `memberCount`). Svelte and Vue use a small ghost IconButton. Static SVG includes the toggle stylesheet and allows visible overflow. ERD labels match their link strokes and ERD headers use the shared glyph.
+- Canvas adds optional `linkBridges`, the routing types `NoTravelStrips` and `RouteGate`, and the ArchiMate exports `archimateRelationHeadHalfWidths` and `ArchimateSparxType`.
+
+`@sentropic/diagram-canvas` 0.33.0 exports `foldToggleStyle`, `archimateFoldSide`, `headerToggleOffsets` and `FoldToggleProps` from `./diagramCardModel`. Svelte and Vue now pin this version so their packaged controls use the same geometry as the static renderer.
 
 ## Unreleased — Design System Svelte 0.74.0 (Diagram Canvas 0.32.0, Themes 0.23.0)
 

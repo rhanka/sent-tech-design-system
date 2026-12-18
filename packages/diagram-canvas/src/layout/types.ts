@@ -214,8 +214,8 @@ export function isNarrowLayoutWidth(width: number, profileRefs?: readonly string
 export const MIN_ZOOM = 0.75;
 
 export interface LayoutOptions {
-  /** Keep retained view rectangles, optionally overriding them with occurrence locks. */
-  readonly authoredGeometry?: true | import("@sentropic/diagram-core").DiagramPlacement;
+  /** Retain view rectangles or apply locks. ArchiMate retains uncomposed views by default. Set false to repack. */
+  readonly authoredGeometry?: boolean | import("@sentropic/diagram-core").DiagramPlacement;
   /** The registry `validateDocument` reads. The engine itself only lays out `generic@1`. */
   readonly registry: ProfileRegistry;
   readonly measureText: TextMeasurer;
@@ -228,12 +228,24 @@ export interface LayoutOptions {
    * absent pins keep the frozen behaviour.
    */
   readonly presentation?: DiagramPresentation & {
-    readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>;
+    readonly entities: Readonly<Record<string, EntityPresentation & {
+      readonly stageShape?: "chevron";
+      readonly foldSide?: "left" | "right";
+      readonly groupingEdge?: "left" | "right";
+      readonly joinNext?: boolean;
+      readonly bandLayer?: "application" | "motivation" | "strategy" | "business";
+      readonly columnCount?: number;
+      readonly layerLegend?: boolean;
+      readonly concept?: string;
+    } & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>;
     /**
      * Word-addressed connector styles keyed by relation occurrence id or
      * semantic relation id (DE-2). Closed registry words only, never raw geometry.
      */
-    readonly relations?: Readonly<Record<string, RelationPresentation>>;
+    readonly relations?: Readonly<Record<string, RelationPresentation & {
+      readonly label?: string;
+      readonly labelPlacement?: "on-link" | "beside" | "offset";
+    }>>;
   };
   /** Injected shared line measurer for measured views (M3 §4.6.2/§5.6). */
   readonly measureLines?: LineMeasurer;

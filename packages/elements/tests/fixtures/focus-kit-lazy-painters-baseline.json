@@ -5,7 +5,6 @@
   "processPainterCommit": "ad2a59240d6551056b40739ef997ed5a6537e3dd",
   "erdNarrowCommit": "d11319b8232a7ae1414fb0b9dd3a8583c7947bfc",
   "profileSvgRefreshCommit": "c2e78157cb94df98f18d49463ee442c2e19dea64",
-  "archimateFoldControlCommit": "ed1c981b102313c09693572157d6adafd3b720b2",
   "dossiers": {
     "decision-v1": {
       "focusHtml": "sha256:cab5d17f0328a5b17828ee8529e2a6d26148d679bcffe2e128424eab65cb255e",
@@ -33,11 +32,11 @@
       "views": "sha256:53fc8f10d150f988efa2c91c36b5e0b18cbc2d22cb3d5e02485fa625437e0867"
     },
     "archimate@2": {
-      "wideExpandedSvg": "sha256:3fc1456a9b0e812f55e5e24a21fe58a878775e69405f65c3baa5c4ff40c37df6",
-      "wideFoldedSvg": "sha256:6931c33484b076b3e735d1ff7c328bc109ebf9c78dac356959d0b91e6c6cdd7e",
-      "narrowExpandedSvg": "sha256:1d3b14cdf59f5ca6de01e08090f2ae7e5bf70009ad1075996d5e544ab27dccde",
-      "narrowFoldedSvg": "sha256:388decbe5cea7cf28162c9793dec727699555e94b492500eb49a72ea07929ca4",
-      "views": "sha256:a06709a1a14d14202796cd0f5e6c772293e49f0d5be4c3527c33597f2cc249d6"
+      "wideExpandedSvg": "sha256:ab3d039ca179a7e480c7344bd2419e454bb0a981501269de1604ef5295ee673f",
+      "wideFoldedSvg": "sha256:e6a4a29126621aa2feb1187b608755d65ea93d8bc836e8fbb8043ff5780f8bfb",
+      "narrowExpandedSvg": "sha256:de170fba0b17a0c674f25963496e2e81e2001c448327dec387d400a303cb12f4",
+      "narrowFoldedSvg": "sha256:b6d509190e846664f09db8bfee7e29c55877575ebe1486a6fbaba97e433f4c22",
+      "views": "sha256:7c9975f921142ca7f79549b4c6d945d1bddba7809b57a74b53539d7199c298e5"
     },
     "erd@1": {
       "wideExpandedSvg": "sha256:bd8ddee65db99a70b05a6a21f3106ec56e4a21ae856cb80dd0c96384bfd7d8cb",

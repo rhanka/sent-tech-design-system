@@ -429,6 +429,16 @@ it('should render Sparx archimate@2 nodes, shared relation heads, reactive scene
   expect(root.querySelectorAll('[data-archimate-zone="collapsed"]').length).toBe(1);
   expect(root.querySelectorAll('[data-archimate-zone="expanded"]').length).toBeLessThan(expandedCount);
 
+  // Folding the sole parent hides every child. Reopen before selecting one.
+  expect(root.querySelector('[data-scene-kind="card"]')).toBeNull();
+  const collapsedToggle = root.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle[aria-expanded="false"]')!;
+  expect(collapsedToggle.querySelector('.lucide-plus')).not.toBeNull();
+  expect(collapsedToggle.style.left).toBe('8px');
+  collapsedToggle.click();
+  await nextTick();
+  expect(onFoldChange).toHaveBeenCalledTimes(2);
+  expect(root.querySelectorAll('[data-archimate-zone="collapsed"]').length).toBe(0);
+
   // Selection on a card emits once.
   root.querySelector<HTMLElement>('[data-scene-kind="card"] .st-diagramArchimate-svg')!.click();
   await nextTick();

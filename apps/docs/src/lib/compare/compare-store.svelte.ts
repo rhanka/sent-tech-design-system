@@ -83,7 +83,7 @@ export function listGaps(
 }
 
 /**
- * Construit le deep-link ?compare=1&theme=<id>&scenario=<id>.
+ * Seuls les thèmes publics figurent dans les liens de comparaison.
  */
 export function buildCompareUrl(
   pathname: string,
@@ -92,7 +92,7 @@ export function buildCompareUrl(
 ): string {
   const params = new URLSearchParams();
   params.set("compare", "1");
-  params.set("theme", themeId);
+  if (!isPrivateTheme(themeId)) params.set("theme", themeId);
   params.set("scenario", scenarioId);
   return `${pathname}?${params.toString()}`;
 }
@@ -106,14 +106,11 @@ export function isImportTheme(themeId: string): boolean {
 
 // ── Confidentialité ─────────────────────────────────────────────────────────
 
-/**
- * Thème à comparer pour un identifiant venu de l'URL (`?theme=`), ou `null`.
- * Un thème privé n'est comparé que si le masquage est levé (Ctrl+Shift+X) :
- * sinon pas de compare du tout, et son nom ne s'affiche nulle part.
- */
-export function compareThemeFor(themeId: string | null, allowPrivate: boolean): string | null {
-  if (!themeId) return null;
-  return allowPrivate || !isPrivateTheme(themeId) ? themeId : null;
+/** Un thème privé ne peut provenir que de la démo locale, sans paramètre. */
+export function compareThemeFor(params: URLSearchParams, demoTheme: string | null): string | null {
+  const themes = params.getAll("theme");
+  if (themes.length) return themes.some(isPrivateTheme) ? null : themes[0];
+  return demoTheme && isPrivateTheme(demoTheme) ? demoTheme : null;
 }
 
 /**

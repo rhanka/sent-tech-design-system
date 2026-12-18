@@ -28,7 +28,14 @@ The release model follows Graphify: GitHub Actions verifies the repo, packs the 
 
 ### Shared diagram fold controls
 
-Publish `diagram-canvas-v0.33.0` after Diagram Core 0.21.0. Wait for the registry check before releasing Svelte or Vue with the new fold controls. The docs app, Elements and Diagram Codecs also pin Canvas 0.33.0. Each publishable consumer picks up the pin at its next unused version.
+After #479 and #484 both merge, prepare the version bumps and exact dependency pins in a separate release PR. Publish in this order, waiting for each registry check before releasing dependants.
+
+1. Release a minor version of `@sentropic/diagram-core`. Allowing nested assessments changes the `archimate2` profile digest, so the published 0.21.0 cannot supply this profile.
+2. Release `@sentropic/diagram-canvas` with an exact pin to the new Core using the tag `diagram-canvas-v0.33.0`.
+3. Release `@sentropic/design-system-elements` 0.24.0 and a minor version of `@sentropic/diagram-codecs` with the updated diagram pins.
+4. Release `@sentropic/design-system-svelte` with an exact pin to Canvas 0.33.0.
+
+The docs app and Vue also consume Canvas 0.33.0. Wait for Canvas to reach npm before publishing Vue. This sequence supersedes the earlier diagram pins and order below for this release.
 
 ### svelte-v0.74.0: Diagram Canvas 0.32.0 and Themes 0.23.0
 
@@ -301,17 +308,22 @@ Measured on 2026-09-25 against the registry (`npm view <name> version` for each 
 | `@sentropic/design-system-review-core` | 0.1.0 | E404 (measured 2026-11-20) | bootstrap in `review-core-publish.yml`, tag `review-core-v<version>` |
 | `@sentropic/diagram-codecs` | 0.1.0 | unverified (new package, lot E2; `npm view @sentropic/diagram-codecs version` returns E404 until the first tag) | bootstrap in `diagram-codecs-publish.yml`, tag `diagram-codecs-v<version>` |
 | `@sentropic/design-system-citation-core` | 0.2.0 | E404 (measured 2026-12-05) | bootstrap in `citation-core-publish.yml`, tag `citation-core-v<version>` |
-| `@sentropic/design-system-preact` | 0.1.0 | unverified (never published; `private: true` in this repository until its first release lot, 2026-12-12, so no workflow here ever published it — run `npm view @sentropic/design-system-preact version` before the first tag) | bootstrap in `preact-publish.yml`, tag `preact-v<version>` |
 
 For the packages in the table (`@sentropic/diagram-canvas` and `@sentropic/diagram-codecs` pending their registry measurement), follow the bootstrap checklist above. The seven names whose registry version is behind the repository (`design-system-angular`, `dataviz-core`, `dataviz-react`, `dataviz-svelte`, `dataviz-vue`, `graph`, `design-system-skills`) exist on npm and need nothing but their tag, with the trusted publisher declared.
 
 ### The Preact publication gate
 
+The next release is `@sentropic/design-system-preact@0.2.0` (`preact-v0.2.0`). It adds Hero and fixes site content and stylesheet coverage. Themes 0.23.0 pins Tokens 0.23.0. Both are on npm, as is the other runtime dependency, `lucide-preact@0.562.0`. The private Dataviz Preact workspace follows the 0.2.0 pin.
+
+Build tokens, themes, graph, then Preact. Only the opt-in `./ontology-studio` entry requires `@sentropic/graph >= 0.5.0`. The packed main entry must load without graph. The Studio check uses a local graph tarball until a compatible version reaches npm. Graph retains its own release gates.
+
+Version 0.1.0 is already on npm. Before releasing 0.2.0, confirm that npm lists `rhanka/sent-tech-design-system` and `preact-publish.yml` as the trusted publisher. The publish job uses OIDC only. Run `npm run test:dist -w packages/components-preact` after building to check the shipped root selectors.
+
 `preact-publish.yml`'s `verify` job is a prerequisite of both `release-guard` and `publish`, and it now ends with the two browser checks, run against the built `dist` in a pinned Chrome for Testing (`browser-actions/setup-chrome`, `CHROME_BIN`): `npm --workspace @sentropic/design-system-preact run test:browser` renders the two screens from the package and from the Svelte baselines at 1440 and 412, compares the geometry and the computed styles (a stylesheet-less negative control must diverge), and writes the PNGs; `... run test:browser:a11y` reads the Search field's computed accessible name from Chromium before and after typing. Both are local `npm run` commands too, but the gate is the point: a screen that shipped unstyled, drifted, or a field whose accessible name absorbed the clear button can no longer reach a tag. `scripts/verify-workflow-invariants.test.mjs` fails if either step loses its pinned Chrome setup or its `CHROME_BIN`.
 
 ### Verifying the Preact provenance attestation
 
-`preact-publish.yml` publishes with an explicit `--provenance`, because this first publication authenticates with the temporary granular token rather than Trusted Publishing — the only flow npm signs automatically; the `publish` job's `id-token: write` permission supplies the OIDC token npm uses to sign, and the job installs npm 11.6.2, which supports the flag. Right after pushing the `preact-v<version>` tag, the release gate is the registry side:
+The publish job uses npm 11.6.2 with `--provenance` and `id-token: write`. Verify the registry attestation after publication.
 
 ```bash
 npm view @sentropic/design-system-preact@<version> dist.attestations

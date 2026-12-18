@@ -24,31 +24,26 @@ export function archimateLayerStack(
   tracksBetween: (lo: number, hi: number) => number[],
 ): LayerStack | undefined {
   const corridorBetween = (a: Rect, b: Rect): LayerCorridor | undefined => {
-    const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
-    const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
-    const above = a.y + a.height <= b.y + 1e-6;
-    const below = b.y + b.height <= a.y + 1e-6;
-    if (above || below) {
-      const lo = above ? a.y + a.height : b.y + b.height;
-      const hi = above ? b.y : a.y;
-      if (!(hi > lo) || overlapX <= 0) return undefined;
+    // The intersection is positive along the shared span and negative
+    // across the gap. Touching or diagonally separated frames have no corridor.
+    const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+    const right = Math.min(a.x + a.width, b.x + b.width);
+    const bottom = Math.min(a.y + a.height, b.y + b.height);
+    if (right > x && bottom < y) {
       return {
         horizontal: true,
-        rect: { x: Math.max(a.x, b.x), y: lo, width: overlapX, height: hi - lo },
-        tracks: tracksBetween(lo, hi),
+        rect: { x, y: bottom, width: right - x, height: y - bottom },
+        tracks: tracksBetween(bottom, y),
       };
     }
-    const leftOf = a.x + a.width <= b.x + 1e-6;
-    const rightOf = b.x + b.width <= a.x + 1e-6;
-    if (!leftOf && !rightOf) return undefined;
-    const lo = leftOf ? a.x + a.width : b.x + b.width;
-    const hi = leftOf ? b.x : a.x;
-    if (!(hi > lo) || overlapY <= 0) return undefined;
-    return {
-      horizontal: false,
-      rect: { x: lo, y: Math.max(a.y, b.y), width: hi - lo, height: overlapY },
-      tracks: tracksBetween(lo, hi),
-    };
+    if (bottom > y && right < x) {
+      return {
+        horizontal: false,
+        rect: { x: right, y, width: x - right, height: bottom - y },
+        tracks: tracksBetween(right, x),
+      };
+    }
+    return undefined;
   };
   const siblings = new Map<EntityRef | undefined, { readonly id: EntityRef; readonly rect: Rect }[]>();
   for (const id of [...rects.keys()].sort(byString)) {
@@ -66,7 +61,7 @@ export function archimateLayerStack(
   const groups: LayerStackGroup[] = [];
   for (const [, members] of [...siblings.entries()].sort(([left], [right]) => byString(String(left), String(right)))) {
     if (members.length < 2) continue;
-    members.sort((left, right) => byString(left.id, right.id));
+    // Members already follow the sorted entity ids above.
     const corridors: LayerCorridor[] = [];
     for (let first = 0; first < members.length; first += 1) {
       for (let second = first + 1; second < members.length; second += 1) {

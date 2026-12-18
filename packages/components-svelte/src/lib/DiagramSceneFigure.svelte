@@ -39,6 +39,7 @@
   import { INITIAL_FLOW_STATE, visibleOf, effectiveTarget, highlightOf, flowStateOf, reduce, describeTarget, announce, flowHitSize, stepChange, stepsOf, type FlowState, type FlowAction, type Visible, type StepChange, type EffectiveTarget, type FlowStrings } from "@sentropic/diagram-canvas/flowModel";
   import {
     supportsAuthoredGeometry,
+    archimateFoldSide,
     cardLineMeasurer,
     cardMeasureFromLines,
     sceneCardMeasure,
@@ -1625,6 +1626,7 @@
                   </div>
                   {#if node.kind === "zone"}
                     <DiagramFoldToggle profile="Archimate" collapsed={node.collapsed}
+                      side={archimateFoldSide(semanticDocument.entities[node.entity]?.type, node.presentation?.foldSide)}
                       label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} onToggle={() => toggleFold(node)} />
                   {/if}
                 {:else if node.kind === "card"}

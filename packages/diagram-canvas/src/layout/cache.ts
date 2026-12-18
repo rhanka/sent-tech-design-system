@@ -1,5 +1,5 @@
 /** Instance-owned, bounded memoisation around the complete layout/routing call. */
-import { supportsAuthoredGeometry } from "./authoredSupport.js";
+import { authoredLayout } from "./authoredSupport.js";
 import {
   canonicalise,
   collapsedOf,
@@ -182,11 +182,12 @@ export function createLayoutCache(config: LayoutCacheOptions = {}, initialPlans:
     options: LayoutOptions,
     sourceView?: ViewDocument,
   ): { base: string; exact: string; planKey?: string } | undefined {
+    if (authoredLayout) options = authoredLayout.placementOptions(document.profileRefs, options, sourceView);
     const collapsed = [...new Set(options.collapsed ?? (sourceView === undefined ? [] : [...collapsedOf(sourceView)] as OccurrenceRef[]))].sort();
     const tokens = Object.fromEntries(Object.entries(config.tokens ?? {}).filter(([name]) => !cameraTokens.has(name)));
     const { previousOrientation: _previous, ...baseOptions } = options;
     void _previous;
-    const authored = supportsAuthoredGeometry && !!options.authoredGeometry;
+    const authored = authoredLayout && !!options.authoredGeometry;
     const r7Routing = authored || options.architectureLinks === true || isR7ConnectorPresentation(options.presentation, sourceView, document);
     const fingerprint = layoutFingerprint({ options: { ...baseOptions, collapsed }, tokens, r7Routing });
     // Camera is host state; measured layout overwrites it rather than reading it.

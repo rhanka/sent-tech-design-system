@@ -3,14 +3,14 @@
   import { Minus, Plus } from "./lucide/index.js";
   import { foldToggleStyle, type FoldToggleProps } from "./diagramCardModel.js";
 
-  let { label, collapsed, onToggle, profile, headerHeight }: FoldToggleProps = $props();
+  let { label, collapsed, onToggle, profile, headerHeight, side }: FoldToggleProps = $props();
 </script>
 
 <IconButton
   size="sm"
   variant="ghost"
   class={profile && `st-diagram${profile}-toggle`}
-  style={profile && foldToggleStyle(headerHeight)}
+  style={profile && foldToggleStyle(headerHeight, side)}
   aria-label={label}
   aria-expanded={!collapsed}
   onclick={onToggle}

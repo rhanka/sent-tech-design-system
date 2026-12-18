@@ -1,0 +1,9 @@
+<script lang="ts">
+  import type { StudioProps } from "@sentropic/graph/studio";
+  import Root from "./Root.svelte";
+  let props: StudioProps = $props();
+</script>
+
+{#key props.dataset}
+  <Root {...props} part="GraphViewer" />
+{/key}

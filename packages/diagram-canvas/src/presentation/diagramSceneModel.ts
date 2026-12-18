@@ -1,5 +1,6 @@
 import { supportsAuthoredGeometry } from "../layout/authoredSupport.js";
 import { entityVerdict } from "../visibility.js";
+import { archimateCaptions } from "./archimateLabels.js";
 import { withArchimateMetrics } from "../layout/archimateGeometry.js";
 import type { ArchimateRelationSpec } from "./archimate-sparx.js";
 import { getProfilePainter } from "./profilePainters.js";
@@ -578,6 +579,8 @@ export interface SceneNodeModel {
   readonly rect: Rect;
   readonly z?: number;
   readonly presentation?: SceneEntityPresentation;
+  /** Distance up to the preceding band on this column grid. */
+  readonly columnRise?: number;
   /** Text of a node with no card form (L-R12 label) or of a legend key. */
   readonly text: string;
   /** Resolved category fill & stroke swatch for `r7` `legend-key` items. */
@@ -1023,10 +1026,15 @@ export function resolveSceneAtZoom(
     } else if (!r7Connectors && (kind === "card" || kind === "zone") && presentation?.categoryRef !== undefined) {
       resolvedTone = presentation.categoryRef;
     }
+    const previousBand = presentation?.columnCount && !isCollapsed ? rawNodes
+      .filter(other => resolved.presentation.entities[other.occurrence]?.bandLayer && !collapsed.has(other.occurrence) &&
+        other.rect.x === node.rect.x && other.rect.width === node.rect.width && other.rect.y < node.rect.y)
+      .sort((a, b) => b.rect.y - a.rect.y)[0] : undefined;
     return {
       occurrence: node.occurrence,
       entity: node.entity,
       kind,
+      ...(previousBand ? { columnRise: node.rect.y - previousBand.rect.y - previousBand.rect.height } : {}),
       ...(foldOccurrence === node.occurrence ? {} : { foldOccurrence }),
       collapsed: (kind === "zone" || kind === "erd") && isCollapsed,
       // The card is measured on the frame the layout gave it: the plan owns the
@@ -1153,6 +1161,7 @@ export function resolveSceneAtZoom(
   const edges: SceneEdgeModel[] = [];
   const entries: { id: string; route: readonly Vec2[]; size: { width: number; height: number } }[] = [];
   const labelLines = new Map<string, readonly string[]>();
+  const captions = new Map<string, NonNullable<typeof relationPresentation>[string]>();
   const labelText = new Map<string, string>();
   const combSuppressedArrowheads = new Set<string>();
   const combCarrierLabels = new Map<string, string>();
@@ -1199,6 +1208,8 @@ export function resolveSceneAtZoom(
     const isR7Edge = r7Connectors && markers === undefined && flow === undefined;
     const combCarrier = combCarriers.get(id);
     const archimateSpec = semantic?.profile === "archimate@2" ? getProfilePainter("archimate").archimateRelationOf(semantic) : undefined;
+    const caption = archimateSpec && relStyle?.label;
+    if (caption) captions.set(occurrence.id, relStyle!);
     edges.push({
       ...(markers === undefined ? {} : { markers }),
       ...(isR7Edge ? { r7: true as const } : {}),
@@ -1213,6 +1224,7 @@ export function resolveSceneAtZoom(
       ...(archimateSpec !== undefined ? { archimate: archimateSpec, arrowhead: "none" as const } : isR7Edge && effectiveArrowhead !== undefined && effectiveArrowhead !== "arrow" ? { arrowhead: effectiveArrowhead } : {}),
       ...(isR7Edge && resolvedEmphasis === "emphasis" ? { emphasis: resolvedEmphasis } : {}),
     });
+    if (caption) continue;
     if (result.labelBoxes !== undefined && result.labelBoxes[id] === undefined && !unplacedLabelIds.has(id)) continue;
     const label = result.edgeBundles?.[id]?.label ?? combCarrierLabels.get(id) ?? (semantic?.profile === 'erd@1'
       ? ['fromRole','toRole'].map(role => getProfilePainter("erd").erdText(semantic.attributes,role)).filter(Boolean).join(' / ') || edgeLabelOf(input.document, occurrence.relation)
@@ -1394,12 +1406,6 @@ export function resolveSceneAtZoom(
   if (placeLinkLabels && labels.length > 0) {
     // The shared parallel-channel solver can spread more than two lanes.
     const parallelChannel = architecture && edges.length > 2 && nodes.length === 2;
-    // In a zone-only overview, detours through frame interiors cannot cut
-    // through a child card. Compositions retain their prescribed corridors.
-    // A bundled shaft carries a measured relation list with its own
-    // callout. Keep that callout and the neighbouring routes together.
-    const zoneOverview = architecture && !result.composition && bundledMembers.size === 0
-      && nodes.every(node => node.kind === "zone");
     const connectors = edges.map(edge => {
       const endpoints = view.relationOccurrences[edge.occurrence]!.endpoints.map(({ occurrence }) =>
         view.portOccurrences[occurrence]?.ownerOccurrence ?? occurrence);
@@ -1415,7 +1421,7 @@ export function resolveSceneAtZoom(
         points: edge.points,
         strokeWidth: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) : 1.5,
         cornerRadius: edge.r7 ? cornerRadius : 0,
-        ...(edge.r7 && (!architecture || parallelChannel || zoneOverview) ? {} : { fixed: true as const }),
+        ...(edge.r7 && (!architecture || parallelChannel) ? {} : { fixed: true as const }),
         ...(edge.head === undefined ? {} : { head: edge.head, headInput: headInputs.get(edge.occurrence)! }),
         ...(zone === undefined || routeBounds === undefined || !rectContainsRect(zone.rect, routeBounds)
           ? {} : { within: zone.rect }),
@@ -1435,7 +1441,11 @@ export function resolveSceneAtZoom(
     // Both live hosts tag their canvas measurer with the loaded font.
     // A font load can change the advances even if the seed boxes match.
     const liveMeasure = input.measureLines.version?.startsWith("computed-font:") ? input.measureLines : undefined;
-    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version]);
+    // Only automatic grids can add lanes. Keep retained views on their
+    // layout routes so overview labels do not enlarge the fitted frame.
+    const allowDetours = architecture && input.document.profileRefs[0] === "generic@2"
+      && input.view === undefined && !result.composition && !parallelChannel;
+    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours]);
     let memo = labelPlacementByLayout.get(result);
     if (memo === undefined) {
       memo = new Map();
@@ -1451,17 +1461,19 @@ export function resolveSceneAtZoom(
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
-      // An automatic architecture can route through a callout when the
-      // original shaft is too short. Keep all seated pills as obstacles.
-      if (zoneOverview && linkLabels.labels.some(label => label.leader)) {
-        const pending = linkLabels.labels.filter(label => label.leader);
-        const occupied = linkLabels.labels.filter(label => !label.leader).map(label => label.box);
-        const trial = placeSceneLinkLabels(pending, connectors,
-          [...shapes, ...occupied], margin, 0, placementOptions);
-        if (trial.labels.length === pending.length) linkLabels = {
-          labels: linkLabels.labels.map(label => trial.labels.find(next => next.occurrence === label.occurrence) ?? label),
-          rerouted: trial.rerouted,
-        };
+      // On automatic generic@2 grids a crowded label can use a new lane. Keep
+      // the other pills and their routes fixed while trying that detour.
+      if (allowDetours) {
+        const seated = linkLabels.labels;
+        const pending = seated.filter(label => label.leader && !label.bundle);
+        if (pending.length) {
+          const ids = new Set(pending.map(label => label.occurrence));
+          const obstacles = [...shapes, ...seated.filter(label => !ids.has(label.occurrence)).map(label => label.box)];
+          const retry = placeSceneLinkLabels(pending, connectors.map(({ fixed: _fixed, ...link }) =>
+            ids.has(link.occurrence) ? link : { ...link, fixed: true as const }), obstacles, margin, 0, placementOptions);
+          const placed = new Map(retry.labels.map(label => [label.occurrence, label]));
+          linkLabels = { labels: seated.map(label => placed.get(label.occurrence) ?? label), rerouted: retry.rerouted };
+        }
       }
       if (memo.size >= 8) memo.delete(memo.keys().next().value!);
       memo.set(key, linkLabels);
@@ -1487,7 +1499,7 @@ export function resolveSceneAtZoom(
   // aside. The ERD plan wins over link placement; a process doc places none.
   const keepsPlannedPills = erd && result.erdLabels !== undefined;
   const keepsAnchoredPills = isProcessDoc && result.labelBoxes !== undefined;
-  const clearedLabels = keepsPlannedPills
+  const cleared = keepsPlannedPills
     ? labels
     : linkLabels?.labels ?? (keepsAnchoredPills ? labels : result.fit.narrowCards
     ? attachPortraitLabels(labels, edges.map(edge => ({
@@ -1510,6 +1522,9 @@ export function resolveSceneAtZoom(
       0,
       undefined,
       clearLimit));
+  const clearedLabels = captions.size
+    ? [...cleared, ...archimateCaptions(captions, edges, nodes, cleared, edgeLabelMeasure, labelScale, cornerRadius)]
+    : cleared;
   if (result.fit.narrowCards) {
     // On r7, opaque pills already paint above the SVG connector layer. Omit
     // the mask cutout when a zoomed pill covers enough of any painted edge

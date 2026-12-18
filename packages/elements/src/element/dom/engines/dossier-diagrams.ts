@@ -86,7 +86,31 @@ export function createDossierDiagram(
   root.append(target, fallback);
 
   let instance: ReturnType<typeof DiagramSceneFigure> | undefined;
+  // Scene ids identify placements. An authored concept joins occurrences,
+  // including nodes recreated by a fold or a change of reading width.
+  let selectedConcept: string | undefined;
   const markControls = () => {
+    for (const node of target.querySelectorAll<HTMLElement>("[data-scene-occurrence]")) {
+      const entry = layout.presentation.entities[node.dataset.sceneOccurrence!];
+      const concept = entry?.concept;
+      if (!concept) continue;
+      node.dataset.archimateConcept = concept;
+      node.tabIndex = 0;
+      node.setAttribute("role", "button");
+      node.setAttribute("aria-label", entry.text.title ?? concept);
+      node.setAttribute("aria-pressed", String(selectedConcept === concept));
+      const activate = () => {
+        selectedConcept = selectedConcept === concept ? undefined : concept;
+        markControls();
+      };
+      node.onclick = activate;
+      node.onkeydown = event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          activate();
+        }
+      };
+    }
     for (const control of target.querySelectorAll("button, summary")) {
       control.setAttribute("data-review-passthrough", "");
     }

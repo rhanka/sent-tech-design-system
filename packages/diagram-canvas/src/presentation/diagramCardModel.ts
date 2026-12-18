@@ -261,6 +261,7 @@ export interface DiagramCardToggle {
 
 export interface FoldToggleProps extends DiagramCardToggle {
   readonly profile?: "Erd" | "Archimate";
+  readonly side?: "left" | "right";
   readonly headerHeight?: number;
 }
 
@@ -285,16 +286,21 @@ export function headerToggleOffsets(offset?: number, top: number = CARD_GEOMETRY
   return { top: fromFrame(top), right: fromFrame(right) };
 }
 
-/** Position from the right edge so animated frame resizes keep the inset. */
-export function foldToggleStyle(headerHeight?: number): string {
+/** The notation, independent of title alignment or fold state, owns the default side. */
+export function archimateFoldSide(type: string | undefined, side?: FoldToggleProps["side"]) {
+  return side ?? (type === "grouping" ? "right" : "left");
+}
+
+/** Anchor to the selected edge through animated frame resizes. */
+export function foldToggleStyle(headerHeight?: number, side: FoldToggleProps["side"] = "right"): string {
   const y = foldToggleTop(headerHeight);
-  return `position:absolute;right:${CARD_GEOMETRY.toggleInset}px;top:${y}px`;
+  return `position:absolute;${side}:${CARD_GEOMETRY.toggleInset}px;top:${y}px`;
 }
 
 /** Profile headers share the card control. Centre it in shorter ERD bands. */
-export function foldToggleBox(width: number, headerHeight?: number) {
+export function foldToggleBox(width: number, headerHeight?: number, side: FoldToggleProps["side"] = "right") {
   const { toggleBoxSize: size, toggleInset: inset } = CARD_GEOMETRY;
-  return { x: width - inset - size, y: foldToggleTop(headerHeight), size };
+  return { x: side === "left" ? inset : width - inset - size, y: foldToggleTop(headerHeight), size };
 }
 
 export interface DiagramCardTonePaint {
