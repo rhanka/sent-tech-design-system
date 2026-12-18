@@ -10,7 +10,7 @@ export async function offline(dir, descriptions) {
   const kit = JSON.parse(await readFile(new URL("../../dist/focus-kit-manifest.json", import.meta.url), "utf8"));
   const ref = "report-equipment-loan";
   const cursor = "2026-12-17T00:00:00Z";
-  const sections = views.flatMap(({ number, id, title, alt, scene }) => {
+  const sections = [...views].sort((a,b) => a.number - b.number).flatMap(({ number, id, title, alt, scene }) => {
     const [reference, summary] = descriptions[number];
     // Focus requires an inline source alongside the authoritative scene.
     const source = "flowchart LR\nview[\"" + title + "\"]";

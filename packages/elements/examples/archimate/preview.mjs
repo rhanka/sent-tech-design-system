@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 import { renderDossierDiagramSvg } from "@sentropic/design-system-elements/diagram-svg";
 import { views, stages } from "./loan.mjs";
+import { fitCardText } from "./fit.mjs";
 import { offline } from "./offline.mjs";
 
 const dir = resolve(process.argv[2]);
@@ -70,7 +71,7 @@ const columns = {
   58: ["hold", "held"],
 };
 const panels = [];
-for (const view of views) {
+for (const view of [...views].sort((a,b) => a.number - b.number)) {
   const { id, number, title, scene } = view;
   const [reference, summary, cue] = descriptions[number];
   const result = renderDossierDiagramSvg(view);
@@ -159,6 +160,7 @@ for(const a of document.querySelectorAll("article")){
     }
     pan.after(detail);
   }
+  if (!phone) (${fitCardText})(pan.querySelector(".wide.expanded svg"));
   const menu = a.querySelector("select");
   menu.selectedIndex = a.id === "vp-39" ? 4 : menu.length === 2 ? 0 : 1;
   const text = a.querySelector("details");
@@ -215,6 +217,24 @@ try {
       const article = page.locator("#" + id);
       if (width === 1440 || width === 390) await article.screenshot({style: ".jump{position:static!important}", path: join(dir, id+"-"+width+"-"+colorScheme+".png")});
       const pan = article.locator(".pan");
+      if (width === 1440 || width === 390) {
+        // Compare the painted roles to r7 at fit in CSS pixels, after SVG scaling.
+        await pan.locator(".expanded:visible [data-archimate-card]").evaluateAll(cards => {
+          if (!cards.length) throw Error("Missing expanded cards");
+          for (const card of cards) {
+            const size = t => Number(t.getAttribute("font-size"));
+            const kicker = card.querySelector('[data-archimate-role="kicker"]');
+            const titles = [...card.querySelectorAll('[data-archimate-role="title"]')];
+            const scale = card.getScreenCTM().a;
+            const center = Number(card.dataset.archimateCard.split("x")[1]) / 2;
+            const middle = titles.reduce((sum, t) => sum + Number(t.getAttribute("y")) - .35 * size(t), 0) / titles.length;
+            if (size(kicker) * scale < 12.06 || size(titles[0]) * scale < 17.54 || Math.abs(middle - center) > .1 ||
+                kicker.getBoundingClientRect().right > card.querySelector("[data-archimate-icon]").getBoundingClientRect().left + .5) {
+              throw Error("Check card text for " + card.parentElement.dataset.sceneOccurrence);
+            }
+          }
+        });
+      }
       if (number === 23 && width === 1440) {
         const names = await article.locator(".details23 svg").evaluateAll(rows => rows.flatMap(svg => {
           const frame = svg.getBoundingClientRect();

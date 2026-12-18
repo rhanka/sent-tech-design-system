@@ -22,6 +22,10 @@ Open `index.html` for the comparisons, local column navigation, text tables and 
 - The #457 sheet adapter is internal. The pilot grids specify every cell and preserve the authored order.
 - The preview writes each phone opening, a 390-all capture of its scrollable surface and one 390-cN capture for each column stop in both themes.
 
+### Reading size
+
+The shared ArchiMate card uses an 18-unit type label, a 26-unit name and a 28-unit icon box. Dense views 5 and 23 set `archimateCardAspect: "4:3"` alongside `keepStageColumns` for taller cards. Other views use 16:9. At desktop fit the comparison reader reflows long names around the same vertical centre and scales the type to keep the r7 text sizes at 1440 px. Phone reading size uses the unmodified narrow export.
+
 ## Relationship labels
 
 Set `label` and optionally `labelPlacement` in the `relations` map of `sentropic:diagram-presentation` v2, keyed by relation or occurrence. For example, view 39 uses:

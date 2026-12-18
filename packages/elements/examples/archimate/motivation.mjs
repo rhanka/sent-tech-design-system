@@ -36,7 +36,7 @@ export function motivationViews(define, view) {
     solidarity: "Entraide", sobriety: "Sobriété", equity: "Équité", lasting: "Accès durable aux outils", efficiency: "Rendement du parc",
     growth: "Réseau élargi", lower: "Charges réduites", rotation: "Outils plus utilisés", revenue: "Recettes diversifiées",
     useful: "Prêts plus utiles", price: "Tarif abordable", working: "Outils fiables", available: "Disponibilité", quick: "Retrait express",
-    variety: "Choix de kits", guidance: "Accompagnement", reputation: "Confiance", turnaround: "Retour simplifié", bookingEase: "Réservation facile",
+    variety: "Choix de kits", guidance: "Aide au choix", reputation: "Confiance", turnaround: "Retour simplifié", bookingEase: "Réservation facile",
     waste: "Moins de déchets", responsive: "Souplesse", knowHow: "Savoir-faire", data: "Stock documenté", network: "Réseau solidaire",
   });
   define("course-of-action", "Plan d’action", {
