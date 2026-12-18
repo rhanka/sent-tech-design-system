@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { base } from "$app/paths";
   import {
     Badge,
     Button,
@@ -167,6 +168,9 @@
         `The document shown is synthetic: ${ENTITY_COUNT} entities, 3 lanes, 6 bands, 4 frames. No client content, no internal identifier on screen — the explorer only ever speaks in labels.`
       )}
     </p>
+    <a href={base + "/components/ontology-studio"}>
+      {fr("Explorer les graphes et les citations dans Ontology Studio", "Explore graphs and citations in Ontology Studio")}
+    </a>
   </section>
 
   <section class="docs-section">

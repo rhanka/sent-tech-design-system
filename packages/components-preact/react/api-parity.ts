@@ -827,15 +827,9 @@ export type PriorityLabelsParity = [
 // internal. Type-only exports are covered by `PropsParity`: a type the
 // hand-written package does not export fails to resolve there.
 //
-// Two names are named-exempt on purpose. `ListReportPage` and `ObjectPage`
-// ship from this package as of 0.1.0 (the first public release), while
-// `@sentropic/design-system-react` only carries their declarations inside
-// catalog.tsx and exports neither from its barrel: adding them there is an API
-// change to an already released package, which this lot does not make. The
-// exclusion keeps the invariant strict for every other name and still turns
-// red on either side moving — any third extra export fails here, and the day
-// components-react exports the two screens the left-hand side becomes `never`,
-// which fails too and says to drop the carve-out.
+// The screens (0.1.0) and Hero (0.2.0) follow the Svelte baselines and
+// ship only from the Preact package. Require the exact difference so a new
+// export on either side forces us to revisit this list.
 export type NoExtraExport = Expect<
-  Equal<Exclude<keyof typeof Emitted, keyof typeof HandWritten>, "ListReportPage" | "ObjectPage">
+  Equal<Exclude<keyof typeof Emitted, keyof typeof HandWritten>, "Hero" | "ListReportPage" | "ObjectPage">
 >;

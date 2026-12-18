@@ -100,7 +100,7 @@ export const ARCHIMATE_NESTABLE_TYPES: readonly string[] = [
   "business-actor", "business-role", "business-collaboration", "business-function", "business-process", "business-interaction",
   "application-component", "application-collaboration", "application-function", "application-process", "application-interaction",
   "node", "device", "system-software", "technology-collaboration", "technology-function", "technology-process", "technology-interaction",
-  "capability", "value-stream", "resource", "work-package", "facility", "equipment",
+  "capability", "value-stream", "resource", "work-package", "facility", "equipment", "assessment",
 ];
 
 const hierarchy = (

@@ -1,0 +1,101 @@
+// SelectionPanel, EntityPanel, AnswerPanel and the review queue.
+import { nodeLabel, nodeType, relationRowsFor } from "../scene/index.js";
+import { action, block, field, row, section, text, translate } from "./widgets.js";
+
+export function citations(m, entity) {
+  const owner = entity.id;
+  return block("stack", (entity.references ?? []).map(ref =>
+    block("card", text(ref.file, "muted"), text(ref.section, "muted"), text(ref.quote),
+      m.canOpen && action(translate(m)("View passage", "Voir le passage"), () =>
+        m.dispatch({ type: "source", value: { owner, id: ref.id, scope: "entity" } })))));
+}
+
+export function inspector(m, ui) {
+  const t = translate(m);
+  const { focusId, selection } = m.state;
+  const { dispatch, index, graph } = m;
+  const selected = m.graphView.selectedIds;
+  const entity = index.get(focusId);
+  const relations = entity ? relationRowsFor(focusId, graph) : [];
+  const chip = (type, value, title) => action(title + " ×", () => dispatch({ type, value }));
+  return block("stack", row(text(t("Selection", "Sélection"), "heading"), text(selected.length, "count"),
+    selected.length > 0 && action(t("Clear", "Effacer"), () => dispatch({ type: "clear" }))),
+    row(selection.types.map(id => chip("type", id, id)), selection.communities.map(id => chip("community", id, id))),
+    selection.entities.map(id => row(action(nodeLabel(index.get(id)), () => dispatch({ type: "open", value: id }),
+      id === focusId), action("×", () => dispatch({ type: "entity", value: id }), undefined,
+      t("Remove ", "Retirer ") + nodeLabel(index.get(id))))),
+    !entity && text(t("Select an entity to inspect it.", "Sélectionnez une entité pour afficher ses détails."), "muted"),
+    entity && block("stack", text(nodeLabel(entity), "heading"),
+      text([nodeType(entity), entity.community_name, entity.status].filter(Boolean).join(" · "), "muted"),
+      entity.source_file && text(entity.source_file, "muted"),
+      entity.description && text(entity.description, "markdown"),
+      section(ui, "references", t("Citations") + " · " + (entity.references?.length ?? 0),
+        () => [{ kind: "citations", owner: entity.id, children: [citations(m, entity)] }], true),
+      section(ui, "relations", t("Relations") + " · " + relations.length, () =>
+        relations.map(r => row(text(r.relation, "muted"), action(r.otherLabel, () =>
+          dispatch({ type: "open", value: r.otherId })))), true)));
+}
+
+export function searchPanel(m) {
+  const { dataset, state, answer, dispatch } = m;
+  const t = translate(m);
+  const run = () => dispatch({ type: "search" });
+  return block("stack", text(t("Search", "Recherche"), "heading"),
+    !dataset.search ? block("card", text(t("No search index available.", "Index indisponible."), "status"),
+      text(t("Use Filter entities to find a name in the graph.", "Filtrez les entités pour trouver un nom dans le graphe."))) :
+      block("stack", field(t("Ask a question", "Poser une question"), state.question,
+        value => dispatch({ type: "question", value }), run), action(t("Search", "Rechercher"), run)),
+    answer?.pending && text(t("Searching…", "Recherche…"), "status"),
+    answer?.error && text(t("Search failed.", "Échec de la recherche."), "status"),
+    answer?.refusal && text(answer.refusal, "status"),
+    answer?.prose && text(answer.prose, "markdown"),
+    answer?.details && text(answer.details, "muted"),
+    answer?.results?.length === 0 && !answer.refusal && text(t("No results", "Aucun résultat"), "status"),
+    (answer?.results ?? []).map((r, i) => block("card",
+      text((i + 1) + ". " + r.label, "heading"), r.excerpt && text(r.excerpt, "markdown"),
+      Number.isFinite(r.score) && text(t("Score ") + r.score.toFixed(3), "muted"),
+      action(t("Open in graph", "Voir le graphe"), () => dispatch({ type: "open", value: r.id })))));
+}
+
+export function queue(m, ui) {
+  if (!m.comparison) return null;
+  const { active, filtered, groups, label, picked } = m.comparison;
+  const { state, dispatch } = m;
+  const t = translate(m);
+  const page = m.dataset.queue;
+  const title = t("Candidates", "Candidats");
+  if (!page) return block("stack", text(title, "heading"),
+    text(t("Candidate queue unavailable", "Liste de candidats indisponible"), "status"));
+  const loaded = page.items.length;
+  return block("stack", text(title + " · " + page.total, "heading"),
+    loaded < page.total && text(t("Partial list · ", "Liste partielle · ") + loaded +
+      t(" of ", " sur ") + page.total, "status"),
+    field(t("Filter candidates", "Filtrer les candidats"), state.reviewQuery,
+      value => dispatch({ type: "reviewQuery", value })),
+    page.total === 0 && text(t("No candidates available", "Aucun candidat disponible"), "status"),
+    loaded > 0 && !filtered.length && text(t("No matching candidates", "Aucun candidat correspondant"), "status"),
+    filtered.length && action(t("Select visible", "Sélectionner les lignes visibles") + " · " + picked.length,
+      () => dispatch({ type: "selectAll" }), picked.length === filtered.length),
+    groups.map(([name, rows]) => section(ui, "review:" + name, name + " · " + rows.length, () =>
+      rows.map(r => row(action(state.checked.includes(r.rowId) ? "✓" : "○",
+        () => dispatch({ type: "check", value: r.rowId }), state.checked.includes(r.rowId),
+        t("Preview ", "Aperçu ") + label(r.leftId)),
+        action(label(r.leftId) + " ↔ " + label(r.rightId), () => dispatch({ type: "active", value: r.rowId }),
+          r.rowId === active?.rowId))), true)));
+}
+
+export function compare(m) {
+  const r = m.comparison?.active;
+  if (!r) return null;
+  const t = translate(m);
+  return block("stack", text(t("Comparison", "Comparaison"), "heading"),
+    m.dataset.queue.stale && text(t("Stale candidates", "Candidats périmés"), "status"),
+    text([r.tier, Number.isFinite(r.score) && r.score.toFixed(3)].filter(Boolean).join(" · "), "muted"),
+    [r.leftId, r.rightId].map(id => {
+      const n = m.index.get(id);
+      return n ? block("card", action(nodeLabel(n), () => m.dispatch({ type: "open", value: id })),
+        text(nodeType(n), "muted"), text(n.description, "markdown"))
+        : text(t("Missing entity ", "Entité manquante ") + id);
+    }), r.shared_terms?.length && text(r.shared_terms.join(", ")), text(t("Reasons", "Motifs"), "heading"), (r.reasons ?? []).map(s => text(s)),
+    text(t("Evidence", "Sources"), "heading"), (r.evidence_refs ?? []).map(s => text(s, "muted")));
+}

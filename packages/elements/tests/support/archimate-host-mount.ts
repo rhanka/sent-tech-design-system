@@ -142,7 +142,10 @@ export function extractSerializedArchimateNotation(root: ParentNode, kind: "stat
     if (occurrence in nodes) {
       throw new Error(`Duplicate ArchiMate node fragment for ${occurrence}`);
     }
-    nodes[occurrence] = canonicalizeSvgElement(card);
+    // The live control is a native sibling. The SVG export embeds its glyph.
+    const notation = card.cloneNode(true) as Element;
+    notation.querySelector("[data-toggle]")?.remove();
+    nodes[occurrence] = canonicalizeSvgElement(notation);
     const tab = card.getAttribute("data-archimate-tab");
     if (tab !== null) tabs[occurrence] = tab;
 
@@ -150,8 +153,9 @@ export function extractSerializedArchimateNotation(root: ParentNode, kind: "stat
       const match = /^translate\(([-\d.]+)\s+([-\d.]+)\)$/.exec(owner.getAttribute("transform") ?? "");
       const rect = card.querySelector(":scope > rect, :scope > path");
       const svg = card.closest("svg");
-      const width = Number(rect?.getAttribute("width") ?? 0);
-      const height = Number(rect?.getAttribute("height") ?? 0);
+      const size = card.getAttribute("data-archimate-card")?.split("x");
+      const width = Number(rect?.getAttribute("width") ?? size?.[0] ?? 0);
+      const height = Number(rect?.getAttribute("height") ?? size?.[1] ?? 0);
       if (match) {
         placements[occurrence] = {
           x: Number(match[1]),

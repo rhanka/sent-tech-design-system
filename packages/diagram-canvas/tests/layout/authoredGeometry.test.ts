@@ -196,8 +196,8 @@ describe("authored geometry", () => {
     expect(on.svg).toContain("A8 8 0 0");
   });
 
-  it("honours an archimate@2 grouping and restores its authored member", () => {
-    const scene = input();
+  it.each([1440, 390])("retains an ArchiMate grouping by default and repacks only on request at %i", targetWidth => {
+    const { authoredGeometry: _flag, ...scene } = input();
     const profile = "archimate@2";
     const document: SemanticDocument = { ...scene.document, profileRefs: [profile],
       entities: Object.fromEntries(Object.entries(scene.document.entities).map(([id, e]) =>
@@ -206,10 +206,18 @@ describe("authored geometry", () => {
       relations: Object.fromEntries(Object.entries(scene.document.relations).map(([id, r]) =>
         [id, { ...r, profile, attributes: {}, type: r.type === "contains" ? "groupingContainment" : "association" }])),
     };
-    const open = renderSceneSvg({ ...scene, document });
-    const folded = renderSceneSvg({ ...scene, document, collapsed: [z] });
+    const a = occurrenceRef("e.a");
+    const presentation = { ...scene.presentation, entities: { ...scene.presentation.entities,
+      [a]: { ...scene.presentation.entities[a]!, groupingEdge: "left" as const },
+    } };
+    const props = { ...scene, document, presentation, targetWidth, cache: createLayoutCache(), hints: { keepStageColumns: true } };
+    const open = renderSceneSvg(props);
+    const folded = renderSceneSvg({ ...props, collapsed: [z] });
     expect(folded.result.view.entityOccurrences[z]!.geometry).toEqual({ x: -30.5, y: 28, width: 260, height: 146.25 });
     for (const node of open.scene.nodes) expect(node.rect).toEqual(scene.view.entityOccurrences[node.occurrence]!.geometry);
-    expect(renderSceneSvg({ ...scene, document }).svg).toBe(open.svg);
+    expect(open.svg).toContain('data-collapsed="false" transform="translate(560 8)"');
+    expect(renderSceneSvg({ ...props, authoredGeometry: false }).result.view.entityOccurrences[z]!.geometry)
+      .not.toEqual(scene.view.entityOccurrences[z]!.geometry);
+    expect(renderSceneSvg(props).svg).toBe(open.svg);
   });
 });

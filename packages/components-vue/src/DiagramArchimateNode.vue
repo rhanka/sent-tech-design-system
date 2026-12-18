@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import DiagramFoldToggle from './DiagramFoldToggle.vue';
 import { archimateNodeFragment, type Rect } from '@sentropic/diagram-canvas';
-import type { CardLineMeasure } from '@sentropic/diagram-canvas/diagramCardModel';
+import { archimateFoldSide, type CardLineMeasure } from '@sentropic/diagram-canvas/diagramCardModel';
 import type { SceneDocument, SceneNodeModel } from '@sentropic/diagram-canvas/diagramSceneModel';
 
 const props = defineProps<{
@@ -26,6 +26,7 @@ const fragment = computed(() => archimateNodeFragment(props.document, props.node
     <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" :viewBox="`0 0 ${box.width} ${box.height}`" v-html="fragment" />
   </div>
   <DiagramFoldToggle v-if="node.kind === 'zone'" profile="Archimate" :collapsed="node.collapsed"
+    :side="archimateFoldSide(document.entities[node.entity]?.type, node.presentation?.foldSide)"
     :label="node.collapsed ? expand(node.text) : collapse(node.text)" :on-toggle="toggle" />
 </template>
 

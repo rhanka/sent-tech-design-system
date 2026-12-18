@@ -18,7 +18,10 @@ accept the same optional `authoredGeometry` input. At the layout level use
 `layoutFolded(document, view, options)` with the same option. Keep the original
 expanded `view` as input on every fold and change only `collapsed`.
 
-- Omit the option for automatic placement, including when a view is present.
+- A retained `archimate@2` view keeps its rectangles by default, including
+  when `keepStageColumns` is set. Pass `authoredGeometry: false` to repack it.
+  An explicit composition grid supplies placement when the option is omitted.
+  Other profiles use automatic placement when the option is omitted.
 - Set it to `true` for a retained single-profile `generic@2` or `archimate@2`
   view. Every entity occurrence, including each frame, supplies an absolute
   `geometry: { x, y, width, height }` in world units. Coordinates are finite,

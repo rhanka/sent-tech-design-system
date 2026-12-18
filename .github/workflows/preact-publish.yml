@@ -4,34 +4,14 @@ name: Preact Publish
 # propre ligne de version, indépendante des autres ports DS.
 # Déclenchée par un tag `preact-v<version>`.
 #
-# Publication via npm Trusted Publishing (OIDC), avec le chemin d'amorçage au
-# jeton temporaire pour la PREMIÈRE publication, comme diagram-codecs-publish.yml.
-# Le trusted publisher attendu côté npm est : rhanka/sent-tech-design-system +
-# preact-publish.yml.
-#
-# Pourquoi un amorçage : @sentropic/design-system-preact n'existe pas encore au
-# registre, et npm ne permet de déclarer un trusted publisher que sur un paquet
-# qui existe déjà — docs/release.md : « The first publication used a temporary
-# bootstrap token because npm Trusted Publishing can only be configured after
-# each package exists. »
+# Publication via npm Trusted Publishing (OIDC).
+# Éditeur npm attendu — rhanka/sent-tech-design-system, preact-publish.yml.
 #
 # Le paquet est la source JSX unique : son `build` compile le tree Preact dans
 # dist/ puis émet et compile le tree React (.react-emit/), et son `test` fait
 # tourner les tests écrits de components-react sur les modules émis. Il dépend
 # donc, à la compilation, de @sentropic/design-system-themes (et de son propre
-# paquet de tokens) : ils sont construits avant lui.
-#
-# ACTION PROPRIÉTAIRE, dans cet ordre (checklist docs/release.md) :
-#   1. créer un jeton npm granulaire temporaire, en écriture sur le scope @sentropic ;
-#   2. le stocker dans le secret de dépôt NPM_TOKEN ;
-#   3. poser le tag `preact-v<version>` — l'étape d'amorçage du job `publish`
-#      s'active seule quand le secret est présent et reste inerte quand il est
-#      absent, donc ce fichier ne change rien tant que l'étape 2 n'a pas eu lieu ;
-#   4. déclarer le trusted publisher (rhanka/sent-tech-design-system +
-#      preact-publish.yml) sur le paquet désormais créé ;
-#   5. supprimer le secret (seulement quand plus aucun workflow d'amorçage n'en a
-#      besoin), révoquer le jeton, puis retirer l'étape d'amorçage ici et son
-#      entrée dans scripts/verify-workflow-invariants.test.mjs.
+# paquet de tokens) et de @sentropic/graph pour le sous-chemin Studio.
 
 on:
   push:
@@ -62,6 +42,7 @@ jobs:
           npm --workspace @sentropic/design-system-preact run build
           npm --workspace @sentropic/design-system-preact run check
           npm --workspace @sentropic/design-system-preact test
+          npm --workspace @sentropic/design-system-preact run test:dist
       # Same pinned Chrome for Testing setup as verify.yml, elements-publish.yml
       # and graph-golden: a runner has no browser, and both Preact browser checks
       # need a real one (jsdom has no layout and no accessibility tree).
@@ -127,9 +108,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    env:
-      # Amorçage de la première publication uniquement (voir l'en-tête, étapes 1-5).
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -143,12 +121,15 @@ jobs:
           npm ci
           npm --workspace @sentropic/design-system-tokens run build
           npm --workspace @sentropic/design-system-themes run build
+          # Studio declarations need graph even though main-entry consumers do not.
+          npm --workspace @sentropic/graph run build
           npm --workspace @sentropic/design-system-preact run build
       - name: Dist import closure (packed package with registry dependencies)
         run: npm run dist:import-closure -- --workspaces=@sentropic/design-system-preact
-      - name: Bootstrap npm auth for first publish (inactive without secret)
-        if: ${{ env.NPM_TOKEN != '' }}
-        run: npm config set //registry.npmjs.org/:_authToken "${NPM_TOKEN}"
+      - name: Smoke packed Preact without graph
+        run: npm run pack:smoke -- --workspaces=@sentropic/design-system-preact
+      - name: Verify Preact runtime dependencies on npm
+        run: node scripts/verify-deps-published.mjs --workspace packages/components-preact --runtime
       - name: Publish Preact package
         env:
           TAG: ${{ github.ref_name }}
@@ -158,10 +139,6 @@ jobs:
           if npm view "@sentropic/design-system-preact@${VERSION}" version --silent > /dev/null 2>&1; then
             echo "@sentropic/design-system-preact@${VERSION} is already on npm: skipped."
           else
-            # `--provenance` explicite : cette première publication s'authentifie
-            # par le jeton granulaire et non par Trusted Publishing, donc npm ne
-            # signe pas l'attestation SLSA de lui-même. L'OIDC du job (id-token:
-            # write) suffit à la produire ; vérification dans docs/release.md.
             npm publish --workspace @sentropic/design-system-preact --access public --provenance
           fi
 

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:f4937cb5f478dec5360001db567c5768d8b5ede6302c0f955e46d3318e9fb305",
-  "entryDigest": "sha256:569c4a109289febc7087137d66f1fcd69aa9f588f061f0f201443ec96de32f67",
+  "digest": "sha256:2801de6d061b35449eb9fee71e0beb82ba9120ee5450ce21199e46fb7d618635",
+  "entryDigest": "sha256:e1d726ecd982c58d359a499f63f0e321b459577b8e707fa3c0e390ffc9343b66",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -2178,6 +2178,10 @@
           "LayoutHints": {
             "additionalProperties": false,
             "properties": {
+              "archimateCardAspect": {
+                "const": "4:3",
+                "description": "Taller cards for dense, fixed-column ArchiMate comparisons."
+              },
               "cardGapX": {
                 "type": "number"
               },
@@ -2193,6 +2197,10 @@
                   "$ref": "#/$defs/LayoutGroup"
                 },
                 "type": "array"
+              },
+              "keepStageColumns": {
+                "description": "Preserve authored ArchiMate comparisons at narrow widths.",
+                "type": "boolean"
               },
               "ordering": {},
               "rankGap": {
@@ -3370,51 +3378,6 @@
               "occurrence",
               "role"
             ],
-            "type": "object"
-          },
-          "RelationPresentation": {
-            "additionalProperties": false,
-            "properties": {
-              "arrowhead": {
-                "enum": [
-                  "none",
-                  "arrow",
-                  "arrow-open",
-                  "arrow-open-sm",
-                  "arrow-half-open",
-                  "triangle-hollow",
-                  "diamond-filled",
-                  "diamond-hollow",
-                  "dot-filled"
-                ]
-              },
-              "emphasis": {
-                "enum": [
-                  "default",
-                  "emphasis"
-                ]
-              },
-              "startArrowhead": {
-                "enum": [
-                  "none",
-                  "arrow",
-                  "arrow-open",
-                  "arrow-open-sm",
-                  "arrow-half-open",
-                  "triangle-hollow",
-                  "diamond-filled",
-                  "diamond-hollow",
-                  "dot-filled"
-                ]
-              },
-              "strokeStyle": {
-                "enum": [
-                  "solid",
-                  "dashed",
-                  "dotted"
-                ]
-              }
-            },
             "type": "object"
           },
           "ResourceDescriptor": {
@@ -5072,6 +5035,9 @@
           "authoredGeometry": {
             "anyOf": [
               {
+                "const": false
+              },
+              {
                 "const": true
               },
               {
@@ -5249,7 +5215,59 @@
               },
               "relations": {
                 "additionalProperties": {
-                  "$ref": "#/$defs/RelationPresentation"
+                  "additionalProperties": false,
+                  "properties": {
+                    "arrowhead": {
+                      "enum": [
+                        "none",
+                        "arrow",
+                        "arrow-open",
+                        "arrow-open-sm",
+                        "arrow-half-open",
+                        "triangle-hollow",
+                        "diamond-filled",
+                        "diamond-hollow",
+                        "dot-filled"
+                      ]
+                    },
+                    "emphasis": {
+                      "enum": [
+                        "default",
+                        "emphasis"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "labelPlacement": {
+                      "enum": [
+                        "on-link",
+                        "beside",
+                        "offset"
+                      ]
+                    },
+                    "startArrowhead": {
+                      "enum": [
+                        "none",
+                        "arrow",
+                        "arrow-open",
+                        "arrow-open-sm",
+                        "arrow-half-open",
+                        "triangle-hollow",
+                        "diamond-filled",
+                        "diamond-hollow",
+                        "dot-filled"
+                      ]
+                    },
+                    "strokeStyle": {
+                      "enum": [
+                        "solid",
+                        "dashed",
+                        "dotted"
+                      ]
+                    }
+                  },
+                  "type": "object"
                 },
                 "description": "Word-addressed connector styles keyed by relation occurrence id or\nsemantic relation id (DE-2). Closed registry words only, never raw geometry.",
                 "properties": {},
@@ -5614,8 +5632,8 @@
         {
           "name": "presentation.entities",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"card\",\"legend\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
-          "sourceType": "Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>"
+          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"card\",\"legend\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"bandLayer\":{\"enum\":[\"application\",\"motivation\",\"strategy\",\"business\"]},\"columnCount\":{\"type\":\"number\"},\"concept\":{\"type\":\"string\"},\"foldSide\":{\"enum\":[\"left\",\"right\"]},\"groupingEdge\":{\"enum\":[\"left\",\"right\"]},\"joinNext\":{\"type\":\"boolean\"},\"layerLegend\":{\"type\":\"boolean\"},\"stageShape\":{\"const\":\"chevron\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
+          "sourceType": "Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | \"right\" | undefined; ... 4 more ...; readonly concept?: string | undefined; } & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaptio..."
         },
         {
           "name": "presentation.legends",
@@ -5626,8 +5644,8 @@
         {
           "name": "presentation.relations",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/RelationPresentation\"}",
-          "sourceType": "Readonly<Record<string, RelationPresentation>>"
+          "replacement": "{\"type\":\"object\",\"properties\":{\"arrowhead\":{\"enum\":[\"none\",\"arrow\",\"arrow-open\",\"arrow-open-sm\",\"arrow-half-open\",\"triangle-hollow\",\"diamond-filled\",\"diamond-hollow\",\"dot-filled\"]},\"emphasis\":{\"enum\":[\"default\",\"emphasis\"]},\"startArrowhead\":{\"enum\":[\"none\",\"arrow\",\"arrow-open\",\"arrow-open-sm\",\"arrow-half-open\",\"triangle-hollow\",\"diamond-filled\",\"diamond-hollow\",\"dot-filled\"]},\"strokeStyle\":{\"enum\":[\"solid\",\"dashed\",\"dotted\"]},\"label\":{\"type\":\"string\"},\"labelPlacement\":{\"enum\":[\"on-link\",\"beside\",\"offset\"]}},\"additionalProperties\":false}",
+          "sourceType": "Readonly<Record<string, RelationPresentation & { readonly label?: string | undefined; readonly labelPlacement?: \"on-link\" | \"beside\" | \"offset\" | undefined; }>>"
         },
         {
           "name": "result.arrowBoxes",
@@ -5710,7 +5728,7 @@
           "kind": "other",
           "name": "entities",
           "reason": "intersection members disagree",
-          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>; readonly relations?: Readonly<...> | undefined; }"
+          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | ... 1 more ... | undefined; ... 4 more ...; readonly concept?: string | undefined; } & AnatomyPinned & AlignPinned & Dept..."
         }
       ],
       "warnings": []
@@ -8450,6 +8468,10 @@
           "LayoutHints": {
             "additionalProperties": false,
             "properties": {
+              "archimateCardAspect": {
+                "const": "4:3",
+                "description": "Taller cards for dense, fixed-column ArchiMate comparisons."
+              },
               "cardGapX": {
                 "type": "number"
               },
@@ -8465,6 +8487,10 @@
                   "$ref": "#/$defs/LayoutGroup"
                 },
                 "type": "array"
+              },
+              "keepStageColumns": {
+                "description": "Preserve authored ArchiMate comparisons at narrow widths.",
+                "type": "boolean"
               },
               "ordering": {},
               "rankGap": {
@@ -9642,51 +9668,6 @@
               "occurrence",
               "role"
             ],
-            "type": "object"
-          },
-          "RelationPresentation": {
-            "additionalProperties": false,
-            "properties": {
-              "arrowhead": {
-                "enum": [
-                  "none",
-                  "arrow",
-                  "arrow-open",
-                  "arrow-open-sm",
-                  "arrow-half-open",
-                  "triangle-hollow",
-                  "diamond-filled",
-                  "diamond-hollow",
-                  "dot-filled"
-                ]
-              },
-              "emphasis": {
-                "enum": [
-                  "default",
-                  "emphasis"
-                ]
-              },
-              "startArrowhead": {
-                "enum": [
-                  "none",
-                  "arrow",
-                  "arrow-open",
-                  "arrow-open-sm",
-                  "arrow-half-open",
-                  "triangle-hollow",
-                  "diamond-filled",
-                  "diamond-hollow",
-                  "dot-filled"
-                ]
-              },
-              "strokeStyle": {
-                "enum": [
-                  "solid",
-                  "dashed",
-                  "dotted"
-                ]
-              }
-            },
             "type": "object"
           },
           "ResourceDescriptor": {
@@ -11357,6 +11338,9 @@
           "authoredGeometry": {
             "anyOf": [
               {
+                "const": false
+              },
+              {
                 "const": true
               },
               {
@@ -11533,7 +11517,59 @@
               },
               "relations": {
                 "additionalProperties": {
-                  "$ref": "#/$defs/RelationPresentation"
+                  "additionalProperties": false,
+                  "properties": {
+                    "arrowhead": {
+                      "enum": [
+                        "none",
+                        "arrow",
+                        "arrow-open",
+                        "arrow-open-sm",
+                        "arrow-half-open",
+                        "triangle-hollow",
+                        "diamond-filled",
+                        "diamond-hollow",
+                        "dot-filled"
+                      ]
+                    },
+                    "emphasis": {
+                      "enum": [
+                        "default",
+                        "emphasis"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "labelPlacement": {
+                      "enum": [
+                        "offset",
+                        "on-link",
+                        "beside"
+                      ]
+                    },
+                    "startArrowhead": {
+                      "enum": [
+                        "none",
+                        "arrow",
+                        "arrow-open",
+                        "arrow-open-sm",
+                        "arrow-half-open",
+                        "triangle-hollow",
+                        "diamond-filled",
+                        "diamond-hollow",
+                        "dot-filled"
+                      ]
+                    },
+                    "strokeStyle": {
+                      "enum": [
+                        "solid",
+                        "dashed",
+                        "dotted"
+                      ]
+                    }
+                  },
+                  "type": "object"
                 },
                 "description": "Word-addressed connector styles keyed by relation occurrence id or\nsemantic relation id (DE-2). Closed registry words only, never raw geometry.",
                 "properties": {},
@@ -11952,8 +11988,8 @@
         {
           "name": "presentation.entities",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"legend\",\"card\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
-          "sourceType": "Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>"
+          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"legend\",\"card\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"bandLayer\":{\"enum\":[\"application\",\"motivation\",\"strategy\",\"business\"]},\"columnCount\":{\"type\":\"number\"},\"concept\":{\"type\":\"string\"},\"foldSide\":{\"enum\":[\"left\",\"right\"]},\"groupingEdge\":{\"enum\":[\"left\",\"right\"]},\"joinNext\":{\"type\":\"boolean\"},\"layerLegend\":{\"type\":\"boolean\"},\"stageShape\":{\"const\":\"chevron\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
+          "sourceType": "Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | \"right\" | undefined; ... 4 more ...; readonly concept?: string | undefined; } & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaptio..."
         },
         {
           "name": "presentation.legends",
@@ -11964,8 +12000,8 @@
         {
           "name": "presentation.relations",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/RelationPresentation\"}",
-          "sourceType": "Readonly<Record<string, RelationPresentation>>"
+          "replacement": "{\"type\":\"object\",\"properties\":{\"arrowhead\":{\"enum\":[\"none\",\"arrow\",\"arrow-open\",\"arrow-open-sm\",\"arrow-half-open\",\"triangle-hollow\",\"diamond-filled\",\"diamond-hollow\",\"dot-filled\"]},\"emphasis\":{\"enum\":[\"default\",\"emphasis\"]},\"startArrowhead\":{\"enum\":[\"none\",\"arrow\",\"arrow-open\",\"arrow-open-sm\",\"arrow-half-open\",\"triangle-hollow\",\"diamond-filled\",\"diamond-hollow\",\"dot-filled\"]},\"strokeStyle\":{\"enum\":[\"solid\",\"dashed\",\"dotted\"]},\"label\":{\"type\":\"string\"},\"labelPlacement\":{\"enum\":[\"offset\",\"on-link\",\"beside\"]}},\"additionalProperties\":false}",
+          "sourceType": "Readonly<Record<string, RelationPresentation & { readonly label?: string | undefined; readonly labelPlacement?: \"offset\" | \"on-link\" | \"beside\" | undefined; }>>"
         },
         {
           "name": "result.arrowBoxes",
@@ -12048,7 +12084,7 @@
           "kind": "other",
           "name": "entities",
           "reason": "intersection members disagree",
-          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>; readonly relations?: Readonly<...> | undefined; }"
+          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | ... 1 more ... | undefined; ... 4 more ...; readonly concept?: string | undefined; } & AnatomyPinned & AlignPinned & Dept..."
         }
       ],
       "warnings": [

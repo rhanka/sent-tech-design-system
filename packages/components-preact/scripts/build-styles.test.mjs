@@ -133,3 +133,16 @@ test("a stale or missing stylesheet fails the check with the line that differs",
     rmSync(work, { recursive: true, force: true });
   }
 });
+
+test("Hero uses theme fallbacks for the overlay and inherits the intro link colour", () => {
+  const css = readFileSync(resolve(packageDir, "src", "styles.css"), "utf8");
+  const hero = css.split("/* --- Hero:")[1].split("/* ---")[0];
+  assert.match(hero, /var\(\s*--st-component-hero-overlay,/);
+  assert.match(hero, /--st-semantic-gradient-hero/);
+  assert.match(hero, /--st-component-hero-overlayOpacity, 0\.9/);
+  assert.deepEqual(hero.split("\n").filter((line) => /#[0-9a-f]{3,8}\b/i.test(line) && !/var\(/.test(line)), []);
+
+  const intro = hero.split(".st-hero__intro {")[1].split("}")[0];
+  assert.match(intro, /--st-component-link-text: currentColor;/);
+  assert.match(intro, /--st-component-link-hoverText: currentColor;/);
+});

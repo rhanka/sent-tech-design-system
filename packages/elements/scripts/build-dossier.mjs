@@ -3,6 +3,7 @@ import { gzipSync } from "node:zlib";
 import { copyFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { focusTheme } from "./focus-theme.mjs";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { build, normalizePath } from "vite";
 import { createProfilePainterBridge, profilePainterExportProblems } from "@sentropic/diagram-canvas/profile-painters";
@@ -85,9 +86,7 @@ function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = 
         enforce: "pre",
         transform(css, id) {
           if (id !== themeFile) return;
-          // Move the theme declaration into the selector before Lightning CSS parses it.
-          return css.replace(/(@media \(prefers-color-scheme: dark\) \{)\s*color-scheme: dark;\s*(:root:not\([^)]*\) \{)/,
-            "$1\n  $2\n    color-scheme: dark;").replace(/:root(?=\[data-color-mode=|:not\()/g, '[data-st-theme="sent-tech"]');
+          return focusTheme(css);
         },
       },
       svelte({ compilerOptions: { css: "external", customElement: false } }),
@@ -203,6 +202,7 @@ const { renderedModules, svelteComponents } = verifyEmittedGraph(
 const bridgeSchema = createProfilePainterBridge();
 const bridgeModules = new Map([
   ["@sentropic/diagram-core", "core"],
+  [normalizePath(join(diagramCanvasDistDir, "layout", "archimateText.js")), "archimateText"],
   [normalizePath(join(diagramCanvasDistDir, "layout", "archimateGeometry.js")), "archimateGeometry"],
   [normalizePath(join(diagramCanvasDistDir, "presentation", "diagramCardModel.js")), "diagramCardModel"],
   [normalizePath(join(diagramCanvasDistDir, "presentation", "linkBridges.js")), "linkBridges"],
