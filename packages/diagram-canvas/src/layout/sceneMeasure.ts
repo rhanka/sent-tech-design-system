@@ -1,4 +1,5 @@
 /** The scene engine and both renderers share the same card/zone chrome. */
+import { supportsAuthoredGeometry } from "./authoredSupport.js";
 import type { EntityPresentation, OccurrenceRef } from "@sentropic/diagram-core";
 import {
   anatomyCardGeometry,
@@ -41,7 +42,7 @@ export function measureSceneBox(
     ? projectZoneProps(presentation, { entityId: occurrence, collapsed, ...(width === undefined ? {} : { width }), ...(containerPadding === undefined ? {} : { containerPadding }), toggleLabel: "toggle", resolveGlyph })
     : projectCardProps(presentation, { entityId: occurrence, resolveGlyph });
   const props = projected.kind === "label" ? { entityId: occurrence, title: presentation?.text.title ?? "", body: [] } : projected.props;
-  const fixedSize = width !== undefined && fixedHeight !== undefined ? { width, height: fixedHeight } : undefined;
+  const fixedSize = supportsAuthoredGeometry && width !== undefined && fixedHeight !== undefined ? { width, height: fixedHeight } : undefined;
   const layout = projected.kind === "zone"
     ? layoutZone({ ...projected.props, autoSize: !fixedSize, ...(fixedSize && { height: fixedSize.height }), completeText, preferAtomic: true }, cardMeasure)
     : layoutCard({ ...props, autoSize: true, ...(fixedSize && { fixedSize }), completeText } as Parameters<typeof layoutCard>[0], cardMeasure);

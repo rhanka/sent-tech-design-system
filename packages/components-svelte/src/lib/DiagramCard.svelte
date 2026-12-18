@@ -1,6 +1,6 @@
 <script lang="ts">
   import { resolveDirectDiagramTone } from "@sentropic/diagram-canvas/categoryTone";
-  import { anatomyCardGeometry, lineBoxHeight, resolveDiagramAlign } from "./diagramCardModel.js";
+  import { supportsAuthoredGeometry, anatomyCardGeometry, lineBoxHeight, resolveDiagramAlign } from "./diagramCardModel.js";
   const descriptionId = $props.id();
   import DiagramCardHeader from "./DiagramCardHeader.svelte";
   import { cardFullText, defaultCardMeasure, layoutCard } from "./diagramCardModel.js";
@@ -96,7 +96,7 @@
         ...(bodyMode === undefined ? {} : { bodyMode }),
         ...(anatomy === undefined ? {} : { anatomy }),
         ...(complete === undefined ? {} : { complete }),
-        ...(fixedSize === undefined ? {} : { fixedSize }),
+        ...(supportsAuthoredGeometry && fixedSize !== undefined ? { fixedSize } : {}),
         ...(foldedWidth === undefined ? {} : { foldedWidth }),
       },
       measure,

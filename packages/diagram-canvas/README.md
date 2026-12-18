@@ -55,7 +55,7 @@ each call as `{ id, ...options }` before rendering, with edges in `links`.
 The checked-in `tools/r7-contract/scenes.mjs` already uses DS documents.
 
 ```ts
-import { convertR7Scene } from "@sentropic/diagram-canvas";
+import { convertR7Scene } from "@sentropic/diagram-canvas/r7-scene";
 import { cardLineMeasurer } from "@sentropic/diagram-canvas/diagramCardModel";
 import { renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
 import { shippedSceneBindings as bindings, shippedSceneRegistry as registry }

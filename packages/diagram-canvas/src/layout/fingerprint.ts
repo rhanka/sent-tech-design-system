@@ -15,6 +15,7 @@
  * the engine as numbers (§6.2), so a token change changes the fingerprint in
  * the call that observes it, with no token-version export.
  */
+import { supportsAuthoredGeometry } from "./authoredSupport.js";
 import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
 import { isR7ConnectorPresentation } from "../r7Mode.js";
 import { isLayoutGroup, resolveRowGaps, type LayoutGroup, type LayoutHints } from "./hints.js";
@@ -75,7 +76,8 @@ const groupOf = (group: LayoutGroup): unknown => ({
 /** The resolved inputs behind the fingerprint, for a cache that wants to compare or log them. */
 export function layoutFingerprintInputs(input: LayoutFingerprintInput): Readonly<Record<string, unknown>> {
   const { options } = input;
-  const r7Routing = !!options.authoredGeometry || (input.r7Routing ?? isR7ConnectorPresentation(options.presentation));
+  const authoredGeometry = supportsAuthoredGeometry ? options.authoredGeometry : undefined;
+  const r7Routing = !!authoredGeometry || (input.r7Routing ?? isR7ConnectorPresentation(options.presentation));
   const metrics: LayoutMetrics = { ...DEFAULT_LAYOUT_METRICS, ...options.metrics };
   const hints: LayoutHints = options.hints ?? {};
   const zoneRule = r7Routing || hints.composition !== undefined;
@@ -96,7 +98,7 @@ export function layoutFingerprintInputs(input: LayoutFingerprintInput): Readonly
       : DEFAULT_EDGE_LABEL_SIZE;
   return {
     engine: LAYOUT_ENGINE_VERSION,
-    ...(options.authoredGeometry === undefined ? {} : { authoredGeometry: options.authoredGeometry }),
+    ...(authoredGeometry === undefined ? {} : { authoredGeometry }),
     ...(options.architectureLinks ? { architectureLinks: true } : {}),
     flows: options.flows,
     flowTokens: options.flowTokens,

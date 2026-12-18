@@ -1,3 +1,4 @@
+import { supportsAuthoredGeometry } from "../layout/authoredSupport.js";
 import { entityVerdict } from "../visibility.js";
 import { withArchimateMetrics } from "../layout/archimateGeometry.js";
 import type { ArchimateRelationSpec } from "./archimate-sparx.js";
@@ -512,7 +513,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
   const archimateLayoutMetrics = withArchimateMetrics(input.document, input.metrics);
   const options: LayoutOptions = {
     registry: input.registry,
-    ...(input.authoredGeometry === undefined ? {} : { authoredGeometry: input.authoredGeometry }),
+    ...(supportsAuthoredGeometry && input.authoredGeometry !== undefined ? { authoredGeometry: input.authoredGeometry } : {}),
     ...(architecture ? { architectureLinks: true } : {}),
     ...(input.flows === undefined ? {} : { flows: input.flows }),
     ...(input.flowTokens === undefined ? {} : { flowTokens: input.flowTokens }),

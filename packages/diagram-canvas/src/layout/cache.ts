@@ -1,4 +1,5 @@
 /** Instance-owned, bounded memoisation around the complete layout/routing call. */
+import { supportsAuthoredGeometry } from "./authoredSupport.js";
 import {
   canonicalise,
   collapsedOf,
@@ -185,7 +186,8 @@ export function createLayoutCache(config: LayoutCacheOptions = {}, initialPlans:
     const tokens = Object.fromEntries(Object.entries(config.tokens ?? {}).filter(([name]) => !cameraTokens.has(name)));
     const { previousOrientation: _previous, ...baseOptions } = options;
     void _previous;
-    const r7Routing = !!options.authoredGeometry || options.architectureLinks === true || isR7ConnectorPresentation(options.presentation, sourceView, document);
+    const authored = supportsAuthoredGeometry && !!options.authoredGeometry;
+    const r7Routing = authored || options.architectureLinks === true || isR7ConnectorPresentation(options.presentation, sourceView, document);
     const fingerprint = layoutFingerprint({ options: { ...baseOptions, collapsed }, tokens, r7Routing });
     // Camera is host state; measured layout overwrites it rather than reading it.
     const source = (): unknown => sourceView === undefined ? undefined : {
@@ -219,7 +221,7 @@ export function createLayoutCache(config: LayoutCacheOptions = {}, initialPlans:
     if (!input.ok) return undefined;
     const mDigest = measurerDigest(options, measured, Object.values(document.relations).some((r) => r.type === "flow-step"), r7Routing);
     const base = digestOf(input.text) + mDigest;
-    const composed = measured && !options.authoredGeometry && options.hints?.composition !== undefined;
+    const composed = measured && !authored && options.hints?.composition !== undefined;
     // Include previousOrientation in the exact result key for composed scenes too (F-4):
     // fixed-point aliasing still hits via find(), while genuinely different previousOrientation
     // misses the result cache and exercises the plan/memo path rather than short-circuiting.

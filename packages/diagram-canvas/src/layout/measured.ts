@@ -5,7 +5,7 @@ import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { getProfilePainter } from "../presentation/profilePainters.js";
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
 import { persistableDiagramPresentation } from "./persistablePresentation.js";
-import { authoredGutters, occurrenceGraph, placeAuthored, retainedRects } from "./authored.js";
+import { authoredLayout } from "./authoredSupport.js";
 import { architectureRoutes, arrivalRun } from "./architectureRoutes.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
@@ -807,7 +807,7 @@ export function layoutMeasured(
   if (relationStyleRefusals.length > 0) {
     return refusedLayout(relationStyleRefusals);
   }
-  if (options.authoredGeometry) {
+  if (authoredLayout && options.authoredGeometry) {
     if (!sourceView || sourceView.semanticDocumentId !== document.documentId ||
         document.profileRefs.length !== 1 || !["generic@2", "archimate@2"].includes(document.profileRefs[0]!)) {
       return refusedLayout([{ code: "document-invalid", path: "sourceView",
@@ -900,7 +900,8 @@ function layoutMeasuredPass(
   }
   const measure = options.measureLines;
   // Architecture changes the packing and camera, never the card anatomy.
-  const retained = options.authoredGeometry && sourceView ? retainedRects(sourceView, options.authoredGeometry) : undefined;
+  const retained = authoredLayout && options.authoredGeometry && sourceView
+    ? authoredLayout.retainedRects(sourceView, options.authoredGeometry) : undefined;
   if (typeof retained === "string") return refusedLayout([{ code: "document-invalid", path: "authoredGeometry", message: retained }]);
   const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
@@ -1140,7 +1141,7 @@ function layoutMeasuredPass(
   const hasFlows = flowOccurrences.size > 0;
   const flowTokens = { ...DEFAULT_FLOW_TOKENS, ...options.flowTokens };
   const visibleOccurrences = evaluateVisibility({ document, view: projected }).visible;
-  const indexed = retained && occurrenceGraph(semanticGraph, projected, visibleOccurrences);
+  const indexed = retained && authoredLayout.occurrenceGraph(semanticGraph, projected, visibleOccurrences);
   if (typeof indexed === "string") return refusedLayout([{ code: "document-invalid", path: "sourceView.groups", message: indexed }]);
   const graph = indexed?.graph ?? semanticGraph;
   const keyOf = (id: OccurrenceRef) => indexed ? indexed.keys.get(id) : projected.entityOccurrences[id]?.entity;
@@ -1256,7 +1257,7 @@ function layoutMeasuredPass(
     return [...graph.nodes.keys()].filter((child) => visible(child) && placementParentOf(child) === id);
   };
 
-  const fixed = retained && placeAuthored(retained, [...visibleEntities].sort(byString), representativeOf, placementParentOf, id => {
+  const fixed = retained && authoredLayout.placeAuthored(retained, [...visibleEntities].sort(byString), representativeOf, placementParentOf, id => {
     const kind = kinds.get(id);
     if (kind !== "container-collapsed" && kind !== "legend-collapsed") return undefined;
     if (isArchimateDocument(document)) return ARCHIMATE_CARD;
@@ -3626,7 +3627,8 @@ function layoutMeasuredPass(
         rects,
         placementParentOf,
         gridReports: composedGridReports,
-        gutters: fixed ? authoredGutters(rects, placementParentOf) : [...composedEmittedGutters, ...collectShelfGutters()],
+        gutters: fixed ? authoredLayout.authoredGutters(rects, placementParentOf)
+          : [...composedEmittedGutters, ...collectShelfGutters()],
         barriers: earlyAuditBarriers,
         isNorthBlockedByTitle,
         routeSpacing,
@@ -5823,7 +5825,7 @@ function buildMeasuredView(
           ),
         );
   return {
-    viewId: options.viewId ?? (options.authoredGeometry ? projected.viewId : viewRef("layout")),
+    viewId: options.viewId ?? (authoredLayout && options.authoredGeometry ? projected.viewId : viewRef("layout")),
     semanticDocumentId: document.documentId,
     revision: document.revision,
     entityOccurrences,
