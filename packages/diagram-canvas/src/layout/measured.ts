@@ -34,6 +34,7 @@ import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
  */
 import {
   ARCHIMATE2_PROFILE_ID,
+  ARCHIMATE_NESTABLE_TYPES,
   ARCHIMATE_RELATIONSHIP_IDS,
   collapsedOf,
   createTypeResolver,
@@ -171,7 +172,7 @@ import {
   type CheckedRoute,
 } from "./routeSpacing.js";
 import { lintDiagramConventions, type ArrowDirectionEdgeInput, type ZoneTagLintEntry } from "./conventions.js";
-import { attachToShaft, stageDock } from "./archimateAttachment.js";
+import { attachToShaft, archimateDock } from "./archimateAttachment.js";
 import { rectsIntersect } from "../geometry.js";
 import type { Rect, Vec2 } from "../transform.js";
 import { evaluateVisibility } from "../visibility.js";
@@ -252,7 +253,7 @@ function persistableDiagramPresentation(
     const record = entry as unknown as Record<string, unknown>;
     const cleanEntry: Record<string, unknown> = {};
     for (const [field, value] of Object.entries(record)) {
-      if (field === "stageShape" || field === "anatomy" || field === "depth" || field === "depthParityStart" || field === "legacyFooterCaption") continue;
+      if (["bandLayer", "columnCount", "layerLegend", "concept"].includes(field) || field === "stageShape" || field === "anatomy" || field === "depth" || field === "depthParityStart" || field === "legacyFooterCaption") continue;
       if (field === "align" && !allowsAlign) continue;
       cleanEntry[field] = value;
     }
@@ -312,6 +313,7 @@ function validateRelationPresentations(
         continue;
       }
       for (const field of Object.keys(entry).sort(byString)) {
+        if (field === "label" && typeof entry[field] === "string" && entry[field].length <= 120) continue;
         if (field !== "strokeStyle" && field !== "arrowhead" && field !== "emphasis") {
           refusals.push({
             code: "document-invalid",
@@ -1057,7 +1059,7 @@ function layoutMeasuredPass(
       const profile = entity === undefined ? undefined : options.registry.get(entity.profile as never);
       if (entity === undefined || profile === undefined) return false;
       const resolution = foldResolver.resolve(profile, entity.type);
-      return resolution.ok && (resolution.resolved.container || entity.profile === ARCHIMATE2_PROFILE_ID);
+      return resolution.ok && (entity.profile === ARCHIMATE2_PROFILE_ID ? ARCHIMATE_NESTABLE_TYPES.includes(entity.type) : resolution.resolved.container);
     };
     const entityOccurrences: Record<string, EntityOccurrence> = {};
     const synthesizedGroups: Record<string, { id: string; occurrence: OccurrenceRef; collapsed?: boolean }> = {};
@@ -1465,7 +1467,11 @@ function layoutMeasuredPass(
       const grid = (grids as Readonly<Record<string, LayoutGrid | undefined>>)[scopeKey];
       if (grid === undefined) continue;
       const children = scopeKey === "root" ? rootOrder : placedChildrenOf(scopeKey as EntityRef);
-      restacked[scopeKey] = narrowRestackGridForPhone(grid, adjacencyOrder(children));
+      // Inherited cells still name the wide tracks. Materialise the root
+      // tracks before collapsing them, or a child in column 2+ loses its box.
+      const tracks = hints.composition?.grids.root.stage_columns;
+      const local = grid.stage_columns === "inherit" && Array.isArray(tracks) ? { ...grid, stage_columns: tracks } : grid;
+      restacked[scopeKey] = narrowRestackGridForPhone(local, adjacencyOrder(children));
     }
     composition = { ...composition, grids: restacked as typeof composition.grids };
   }
@@ -1548,6 +1554,7 @@ function layoutMeasuredPass(
     }
     return undefined;
   };
+  const unsupportedAttachments: LayoutWarning[] = [];
   const attachments: { id: RelationRef; shaft: RelationRef; card: EntityRef; reverse: boolean; passable: Set<EntityRef> }[] = [];
   const drawnEdges: DrawnEdge[] = [];
   for (const occurrence of Object.values(projected.relationOccurrences).sort((left, right) =>
@@ -1564,6 +1571,7 @@ function layoutMeasuredPass(
     if (semantic.profile === ARCHIMATE2_PROFILE_ID && visibleOccurrences.has(occurrence.id)) {
       const shaft = projected.relationOccurrences[source === undefined ? sourceEnd.occurrence : targetEnd.occurrence];
       const card = source ?? target;
+      if (shaft && !card) unsupportedAttachments.push({ code: "route-obstructed", refs: [occurrence.id], message: "an attachment requires a card at one end" });
       if (shaft && card) attachments.push({
         id: occurrence.id as unknown as RelationRef, shaft: shaft.id as unknown as RelationRef,
         card: card.entity, reverse: source === undefined,
@@ -1931,7 +1939,7 @@ function layoutMeasuredPass(
     plan: PassPlan | undefined,
     orientationOverrides?: ReadonlyMap<string, LevelOrientation>,
   ): PassOutcome => {
-    const warnings: LayoutWarning[] = [];
+    const warnings: LayoutWarning[] = [...unsupportedAttachments];
     const overflows: MeasurementOverflow[] = [];
     const warnOverflow = (overflow: MeasurementOverflow, zone: boolean): void => {
       overflows.push(overflow);
@@ -3366,7 +3374,14 @@ function layoutMeasuredPass(
     // drawing really paints (P2-4). The frame's own box still caps it: a tab is never larger than
     // the frame it folds.
     const tabMeasure = cardMeasureFromLines(measure, false);
+    // Named lanes are backgrounds. Their tabs and all children remain obstacles.
+    const lanes = [...titleBands.keys()].filter(id => archimateEntityOf(document, id)?.type === "grouping" &&
+      presentation.entities[representativeOf(id)]?.bandLayer);
+    const tabs = new Map<EntityRef, Rect>();
+    const icons = new Map<EntityRef, Rect>();
     const tabBoxOf = (id: EntityRef, rect: Rect): Rect | undefined => {
+      const cached = tabs.get(id);
+      if (cached) return cached;
       if (archimateEntityOf(document, id) === undefined) return undefined;
       const slots = slotTexts(document, presentation, representativeOf(id), id);
       const tab = getProfilePainter("archimate").archimateZoneTab({
@@ -3376,6 +3391,7 @@ function layoutMeasuredPass(
           title: slots.title ?? "",
           ...(slots.kicker === undefined ? {} : { kicker: slots.kicker }),
           ...(slots.subtitle === undefined ? {} : { subtitle: slots.subtitle }),
+          ...(slots.detail === undefined ? {} : { detail: slots.detail }),
           ...(slots.body === undefined ? {} : { body: slots.body }),
         },
         width: rect.width,
@@ -3384,7 +3400,10 @@ function layoutMeasuredPass(
         measure: tabMeasure,
       });
       if (tab === undefined) return undefined;
-      return { x: rect.x, y: rect.y, width: Math.min(rect.width, tab.width), height: Math.min(rect.height, tab.height) };
+      if (tab.icon) icons.set(id, { ...tab.icon, x: rect.x + tab.icon.x, y: rect.y + tab.icon.y });
+      const box = { x: rect.x + (tab.x ?? 0), y: rect.y, width: Math.min(rect.width, tab.width), height: Math.min(rect.height, tab.height) };
+      tabs.set(id, box);
+      return box;
     };
     const isNorthBlockedByTitle = (entity: EntityRef): boolean => {
       const parent = placementParentOf(entity);
@@ -3397,7 +3416,9 @@ function layoutMeasuredPass(
       if (frame && tab) {
         const x = rect.x + rect.width / 2;
         // A straight north exit may cross unoccupied header space.
-        if (x > tab.x + tab.width + borderClearance && x < frame.x + frame.width - 48 - borderClearance) return false;
+        const clear = (box: Rect) => x < box.x - borderClearance || x > box.x + box.width + borderClearance;
+        const icon = icons.get(parent);
+        if (clear(tab) && (!icon || clear(icon))) return false;
       }
       return rect.y - (band.y + band.height) < 2 * borderClearance - 1e-4;
     };
@@ -3496,6 +3517,19 @@ function layoutMeasuredPass(
         const tSide = redirectSide(target, source, tDefault, within);
         if (sSide !== sDefault || tSide !== tDefault) {
           sideOverrides.set(id, { source: sSide, target: tSide, turn: false });
+        }
+      }
+    }
+    if (keepColumns) {
+      for (const edge of drawnEdges) {
+        const source = edge.source.entity, target = edge.target.entity;
+        const a = rects.get(source)!, b = rects.get(target)!;
+        if (document.relations[edge.relation]?.type === "triggering" &&
+            (a.x + a.width < b.x || b.x + b.width < a.x)) {
+          const east = a.x < b.x;
+          sideOverrides.set(edge.occurrence as unknown as RelationRef, {
+            source: east ? "east" : "west", target: east ? "west" : "east", turn: false,
+          });
         }
       }
     }
@@ -3769,6 +3803,7 @@ function layoutMeasuredPass(
       const emphasis = (occurrence.emphasis ?? style?.emphasis) === "emphasis";
       const stroke = emphasis ? metrics.linkEmphasisStrokeWidth ?? 5 : metrics.linkStrokeWidth ?? 3.5;
       const passable = new Set<EntityRef>([
+        ...lanes,
         ...projectedAncestorsOf(sourceRole.occurrence),
         ...projectedAncestorsOf(targetRole.occurrence),
       ]);
@@ -3779,6 +3814,35 @@ function layoutMeasuredPass(
       // keeps its corridor on record but routes without it (see the `route-corridor-escape`
       // diagnostic, derived from the final route).
       const corridor = corridorOf(pair, edge.source.entity, edge.target.entity);
+      // On a comparison grid a wide frame may serve several columns. Dock
+      // opposite the child, leaving the obstacle search and audit in charge.
+      let start = pair.source.point, end = pair.target.point;
+      let startExit = pair.source.exit, endExit = pair.target.exit;
+      if (keepColumns && !edge.source.port && !edge.target.port) {
+        const a = rects.get(edge.source.entity)!, b = rects.get(edge.target.entity)!;
+        const from = presentation.entities[sourceRole.occurrence], to = presentation.entities[targetRole.occurrence];
+        const x = b.x + b.width / 2;
+        const y = (to?.stageShape ? b : a).y + (to?.stageShape ? b : a).height / 2;
+        if (document.relations[edge.relation]?.type === "serving" && titleBands.has(edge.source.entity) &&
+            b.y + b.height < a.y && x > a.x + dockCornerInset && x < a.x + a.width - dockCornerInset &&
+            x > (tabBoxOf(edge.source.entity, a)?.width ?? 0) + a.x + borderClearance) {
+          start = { x, y: a.y };
+          end = { x, y: b.y + b.height };
+          startExit = { x: 0, y: -1 };
+          endExit = { x: 0, y: 1 };
+        } else if (titleBands.has(edge.target.entity) && a.x + a.width < b.x && a.y > b.y + b.height && titleBands.has(edge.source.entity)) {
+          // A diagonal frame-to-frame flow enters at the near corner, away
+          // from the vertical links serving children along the bottom edge.
+          end = { x: b.x, y: b.y + b.height - dockCornerInset };
+          endExit = { x: -1, y: 0 };
+        } else if ((from?.stageShape || to?.stageShape) && a.x + a.width < b.x &&
+            y > Math.max(a.y, b.y) + dockCornerInset && y < Math.min(a.y + a.height, b.y + b.height) - dockCornerInset) {
+          start = { x: a.x + a.width, y };
+          end = { x: b.x, y };
+          startExit = { x: 1, y: 0 };
+          endExit = { x: -1, y: 0 };
+        }
+      }
       const envelope = relaxedCorridors.has(occurrenceId) ? undefined : corridor;
       // A fixed grid has to fit the arrival plus the opposite wall's
       // clearance in one row gap. Reserve three heads before the bend.
@@ -3789,10 +3853,7 @@ function layoutMeasuredPass(
         ...(flowRunRanks.has(edge.occurrence) ? { flowRank: flowRunRanks.get(edge.occurrence)!, flowRun: [edge.source.entity, edge.target.entity].sort().join("|") + "|" + String(sideOverrides.get(occurrenceId)?.turn === true) } : {}),
         id: occurrenceId,
         pairKey: [edge.source.entity, edge.target.entity].sort().join("|"),
-        start: pair.source.point,
-        startExit: pair.source.exit,
-        end: pair.target.point,
-        endExit: pair.target.exit,
+        start, startExit, end, endExit,
         // The H2 aspect search probes many provisional grids. Long arrival
         // stubs are only needed once the composition has been selected.
         ...(options.architectureLinks && planCtx?.mode !== "nominal-plan" && (occurrence.arrowhead ?? style?.arrowhead) !== "none"
@@ -4109,9 +4170,8 @@ function layoutMeasuredPass(
     const layerTabs = [...layerFrames].flatMap((id) => {
       const tab = tabBoxOf(id, rects.get(id)!);
       if (tab === undefined) return [];
-      const rect = rects.get(id)!;
-      const icon = { x: rect.x + rect.width - 48, y: rect.y, width: 48, height: 48 };
-      return [{ entity: String(id), rect: tab }, ...(document.entities[id]?.type === "grouping" ? [] : [{ entity: String(id), rect: icon }])];
+      const icon = icons.get(id);
+      return [{ entity: String(id), rect: tab }, ...(icon ? [{ entity: String(id), rect: icon }] : [])];
     });
     const sortedBarriers = [
       ...sortedBarrierEntries.filter(([entity]) => layerFrames.has(entity) !== true).map(([, band]) => band),
@@ -4207,6 +4267,7 @@ function layoutMeasuredPass(
           const arrowhead = combPlan?.suppressedArrowheads.has(String(edge.occurrence)) ? "none" : rawArrow;
           const combGroupId = combPlan?.memberCombId.get(String(edge.occurrence));
           const passable = new Set<string>([
+            ...lanes,
             ...projectedAncestorsOf(sRole.occurrence),
             ...projectedAncestorsOf(tRole.occurrence),
           ]);
@@ -5341,11 +5402,12 @@ function layoutMeasuredPass(
       const occurrence = projected.relationOccurrences[edge.occurrence]!;
       for (const end of occurrence.endpoints) {
         const entity = projected.entityOccurrences[end.occurrence]?.entity;
-        if (!entity || presentation.entities[end.occurrence]?.stageShape !== "chevron" ||
-          archimateEntityOf(document, entity)?.type !== "value-stream" || kinds.get(entity) !== "leaf") continue;
+        const element = entity && archimateEntityOf(document, entity);
+        if (!entity || !element || points.length < 2) continue;
+        const chevron = element.type === "value-stream" && kinds.get(entity) === "leaf" && presentation.entities[end.occurrence]?.stageShape === "chevron";
         const index = end.role === "source" ? 0 : points.length - 1;
         const adjusted: Vec2[] = [...points];
-        adjusted[index] = stageDock(rects.get(entity)!, points[index]!);
+        adjusted[index] = archimateDock(element, rects.get(entity)!, points[index]!, points[index === 0 ? 1 : index - 1]!, chevron);
         retryRoutes.set(id, adjusted);
         points = adjusted;
       }
@@ -5354,6 +5416,7 @@ function layoutMeasuredPass(
       const style = relationPresentationFor(presentation.relations, occurrence.id, occurrence.relation);
       const arrowhead = resolveArrowhead(occurrence.arrowhead ?? style?.arrowhead)?.canonicalKind ?? "arrow";
       const passable = new Set<string>([
+        ...lanes,
         ...projectedAncestorsOf(sourceRole.occurrence),
         ...projectedAncestorsOf(targetRole.occurrence),
       ]);
@@ -5416,15 +5479,32 @@ function layoutMeasuredPass(
         }),
       );
     }
-    for (const { id, card, shaft, reverse, passable } of attachments) {
+    // Resolve the base route before a branch, even when ids sort in reverse.
+    const joins = new Map<RelationRef, Vec2[]>();
+    const pending = new Map(attachments.map(a => [a.id, a]));
+    while (pending.size) {
+      const next = [...pending.values()].find(a => !pending.has(a.shaft)) ?? [...pending.values()][0]!;
+      const { id, card, shaft, reverse, passable } = next;
+      pending.delete(id);
       const route = retryRoutes.get(shaft);
       const box = rects.get(card);
-      const obstacles = [...sortedBarriers, ...[...rects].flatMap(([key, rect]) => key === card || passable.has(key) ? [] : [rect])];
-      const branch = box && route && attachToShaft(box, route, obstacles);
+      // Avoid riding a passable frame wall on the way to the shaft.
+      const walls = [...passable].flatMap(key => {
+        const frame = rects.get(key);
+        if (!frame) return [];
+        return [frame.x, frame.x + frame.width].map(x => ({ ...frame, x, width: 0 }));
+      });
+      const obstacles = [...sortedBarriers, ...walls, ...[...rects].flatMap(([key, rect]) => key === card || passable.has(key) ? [] : [rect])];
+      const branch = box && route && attachToShaft(box, route, obstacles.map(r => ({
+        x: r.x - borderClearance, y: r.y - borderClearance,
+        width: r.width + 2 * borderClearance, height: r.height + 2 * borderClearance,
+      })), joins.get(shaft));
       if (!branch) {
         warnings.push({ code: "route-obstructed", refs: [id, shaft], message: `no clear shaft attachment for ${id}` });
         continue;
       }
+      joins.set(shaft, [...(joins.get(shaft) ?? []), branch.at(-1)!]);
+      branch[0] = archimateDock(document.entities[card]!, box!, branch[0]!, branch[1]!, presentation.entities[representativeOf(card)]?.stageShape === "chevron" && kinds.get(card) === "leaf");
       const points = reverse ? branch.reverse() : branch;
       retryRoutes.set(id, points);
       checkedRoutes.push({ id, source: reverse ? shaft : card, target: reverse ? card : shaft, points, passable, arrowhead: "none" });

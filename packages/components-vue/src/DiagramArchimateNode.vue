@@ -29,7 +29,7 @@ const tab = computed(() => props.node.kind === 'zone' ? archimateNodeTab(props.d
     v-if="node.kind === 'zone'"
     class="st-diagramArchimate-toggle"
     type="button"
-    :style="tab === undefined ? undefined : `width:${tab.width}px;height:${tab.height}px`"
+    :style="tab === undefined ? undefined : `left:${tab.x ?? 0}px;width:${tab.width}px;height:${tab.height}px`"
     :aria-label="node.collapsed ? expand(node.text) : collapse(node.text)"
     :aria-expanded="!node.collapsed"
     @click="toggle"

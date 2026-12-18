@@ -16,5 +16,8 @@ Open `index.html` for the comparisons, local column navigation, text tables and 
 - For comparisons set `keepStageColumns: true` on that presentation and use stage-columns grids in ds-layout-hints v2. A child grid with `stage_columns: "inherit"` follows its parent's tracks. A host must offer local overflow and a text equivalent. The comparison does both.
 - Set a semantic association's target to the transfer's relation ID. The route is derived from its current shaft. A blocked attachment produces a route diagnostic.
 - A typed parent uses `groupingContainment`. Only the actual Grouping concept carries a dashed frame and tab.
-- The two notification occurrences in 39 project one catalogue item to distinct scene entries. Their shared identity and selection belong to the example. Focus receives a separate entity ID per occurrence.
-- The reviewed sheet adapter is available to placed-sheet callers. The pilot grids already specify every row and column. They use the shared routing safeguards and keep automatic ordering and row compaction off.
+- Retain the diagram-presentation extension for replay. A stored ViewDocument alone omits stageShape. Focus re-derives it from the scene.
+- A relation's presentation label follows its routed shaft. For a Grouping, bandLayer selects a themed lane, columnCount adds separators and layerLegend draws the business and application key.
+- Repeated Notification and Portail placements in 39 have distinct scene IDs. Focus uses shared concept keys to highlight each pair. The comparison also highlights both Notifications.
+- The #457 sheet adapter is internal. The pilot grids specify every cell and preserve the authored order.
+- The preview writes each phone opening, a 390-all capture of its scrollable surface and one 390-cN capture for each column stop in both themes.

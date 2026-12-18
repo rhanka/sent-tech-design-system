@@ -16,10 +16,10 @@ const paint = css => [...css.matchAll(/--st-component-diagram(?:Archimate-\w+|Sc
 const css = await readFile(new URL("preview.css", import.meta.url), "utf8");
 const descriptions = {
   22: ["Flux de valeur", "La demande ouvre une chaîne de trois étapes. La valeur se rattache au transfert entre deux étapes. Les capacités qui les soutiennent se lisent de bas en haut.", "Suivre le trait de Stock garanti jusqu’au flux qui relie Réserver à Retirer."],
-  23: ["Correspondance entre flux et capacités", "Une couche de capacités propres aux étapes repose sur un socle partagé. La planification alimente le contrôle du stock.", "L’identification soutient la gestion du stock et le service au comptoir."],
-  38: ["Carte du parcours client", "Quatre bandes alignent les étapes, les objectifs, les bénéfices et les capacités. Le groupe de membres reste en marge. Les cases vides ont un sens.", "Sous Retirer, Camille veut attendre peu et recevoir un kit prêt à servir."],
+  23: ["Correspondance entre flux et capacités", "Une couche de capacités propres aux étapes repose sur un socle partagé. Le pilotage alimente le flux de prêt.", "Six capacités du socle soutiennent les quatre groupes au-dessus."],
+  38: ["Carte du parcours client", "Quatre bandes alignent les étapes, les objectifs, les bénéfices et les capacités. Le groupe de membres reste en marge. Les cases vides ont un sens.", "Sous Retirer, deux capacités contribuent à réduire l’attente."],
   39: ["Parcours client détaillé", "Un rôle relie le membre au service métier. Trois phases contiennent les actions. Les services applicatifs soutiennent ces actions depuis la rangée inférieure.", "Sélectionnez une notification pour retrouver les deux usages du même service."],
-  40: ["Plan de service", "Les six niveaux relient les documents, le parcours, les services, les activités en coulisses, le soutien et les applications.", "Descendre à gauche jusqu’à l’inventaire, puis remonter à droite depuis le registre."],
+  40: ["Plan de service", "Les six niveaux relient les documents, le parcours, les services, les activités en coulisses, le soutien et les applications.", "Suivre les deux flux qui convergent vers le registre et la réponse qui remonte à droite."],
   58: ["Processus applicatif imbriqué", "Le composant contient le processus qui réalise le service. Un événement le déclenche et un second signale son achèvement.", "Les trois liens traversent la limite du composant Inventaire sans toucher son nom ni son icône."],
 };
 const esc = s => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -39,11 +39,11 @@ function alternative(v) {
 
 const columns = {
   22: ["demand", "reserve", "collect", "back", "outcome"],
-  23: ["demand", "reserve", "collect", "back", "outcome"],
+  23: ["demand", "intake", "reserve", "advice", "counter", "collect", "packing", "returns", "back", "check", "outcome"],
   38: ["members", "request", "reserve", "collect", "use", "back"],
-  39: ["need", "before", "verify", "handover", "after"],
-  40: ["member", "apply", "receive", "clerk"],
-  58: ["accepted", "hold", "held"],
+  39: ["need", "confirm", "mail.before", "verify", "queue", "handover", "key", "receipt"],
+  40: ["member", "apply", "approve", "receive"],
+  58: ["hold", "held"],
 };
 const panels = [];
 for (const view of views) {
@@ -63,7 +63,7 @@ for (const view of views) {
     }).join("");
   }).join("");
   const navigation = columns[number].map(key => '<option value="' + key + '">' + esc(scene.entities['entity:' + key].attributes.name.value) + '</option>').join("");
-  const proofs = [1440,390].flatMap(w => ["light","dark"].map(mode => `<a href="${id}-${w}-${mode}.png">${w} · ${mode === "light" ? "clair" : "sombre"}</a>`)).join(" ");
+  const proofs = [1440,390,"390-all"].flatMap(w => ["light","dark"].map(mode => `<a href="${id}-${w}-${mode}.png">${w === "390-all" ? "Toutes les colonnes" : w} · ${mode === "light" ? "clair" : "sombre"}</a>`)).join(" ");
   panels.push(`<article id="${id}">
     <div class="notes"><a class="ref" href="https://blog.visual-paradigm.com/fr/archimate-examples/#thepasted-${number === 58 ? 59 : number - 1}">Visual Paradigm · ${number} ↗</a>
     <h2>${reference}</h2><p>${summary}</p><p class="cue">${cue}</p>
@@ -88,7 +88,11 @@ for(const a of document.querySelectorAll("article")){
   const pan = a.querySelector(".pan");
   const zoom = a.querySelector(".zoom"), fold = a.querySelector(".fold");
   const menu = a.querySelector("select");
-  menu.selectedIndex = 1;
+  menu.selectedIndex = a.id === "vp-39" ? 4 : menu.length === 2 ? 0 : 1;
+  const text = a.querySelector("details");
+  let open;
+  addEventListener("beforeprint", () => { open = text.open; text.open = true; });
+  addEventListener("afterprint", () => { text.open = open; });
   const visible = key => [...pan.querySelectorAll('[data-scene-occurrence="occurrence:e.'+key+'"]')].find(el=>el.getClientRects().length);
   function offset(key){
     const box = visible(key)?.getBoundingClientRect();
@@ -137,14 +141,26 @@ try {
     await page.goto(pathToFileURL(file).href);
     for (const { id, number } of views) {
       const article = page.locator("#" + id);
-      if (width === 1440 || width === 390) await article.screenshot({path: join(dir, id+"-"+width+"-"+colorScheme+".png")});
+      if (width === 1440 || width === 390) await article.screenshot({style: ".jump{position:static!important}", path: join(dir, id+"-"+width+"-"+colorScheme+".png")});
       const pan = article.locator(".pan");
       if (width < 900 && !await pan.evaluate(p => p.scrollWidth > p.clientWidth)) throw Error(id+" missing local scroll");
       if (width < 900) {
         const menu = article.locator("select");
-        await menu.selectOption({ index: 0 });
-        await menu.selectOption({ index: 2 });
+        const options = columns[number];
+        for (const [index, key] of options.entries()) {
+          await menu.selectOption(key);
+          const card = article.locator('[data-scene-occurrence="occurrence:e.' + key + '"]:visible');
+          const [frame, box] = await Promise.all([pan.boundingBox(), card.boundingBox()]);
+          if (!box || box.x < frame.x - 1 || box.x + box.width > frame.x + frame.width + 1) throw Error(id+" hidden column "+key);
+          if (width === 390) await article.screenshot({ style: ".jump{position:static!important}", path: join(dir, id+"-390-c"+(index+1)+"-"+colorScheme+".png") });
+        }
         if (!await pan.evaluate(p => p.scrollLeft > 0)) throw Error(id+" column navigation");
+        if (width === 390) {
+          // Capture the entire local scroll surface at the phone's reading scale.
+          await pan.evaluate(p => { p.scrollLeft = 0; p.style.maxWidth = "none"; p.style.width = p.scrollWidth+"px"; });
+          await pan.screenshot({ style: ".jump{visibility:hidden!important}", path: join(dir, id+"-390-all-"+colorScheme+".png") });
+          await pan.evaluate(p => { p.style.cssText = ""; });
+        }
       }
       const text = article.locator("details").first();
       await text.locator("summary").click();
@@ -159,6 +175,25 @@ try {
       if (await article.locator(".folded svg:visible").count() !== 1) throw Error(id+" fold");
     }
     console.log(width, colorScheme, "OK");
+    await page.close();
+  }
+  for (const width of [1440,390]) {
+    const page = await browser.newPage({ viewport: { width, height: 940 } });
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(join(dir, "focus.html")).href);
+    const live = page.locator("[data-st-diagram-live]");
+    const concept = live.locator('[data-archimate-concept="notify"]');
+    await concept.first().waitFor({ state: "attached" });
+    for (const index of [0,1]) {
+      await concept.nth(index).press("Enter");
+      if (await live.locator('[data-archimate-concept="notify"][aria-pressed="true"]').count() !== 2) throw Error("Focus identity");
+      await concept.nth(index).press("Space");
+    }
+    const total = views.reduce((n,v) => n + Object.keys(v.scene.entities).length, 0);
+    const cards = await live.locator("[data-archimate-type]").count();
+    if (cards !== total || errors.length) throw Error("Focus replay "+cards+"/"+total+" "+errors.join());
+    console.log("Focus",width,cards,"OK");
     await page.close();
   }
 } finally { await browser.close(); }

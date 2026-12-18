@@ -459,7 +459,8 @@ describe.each(["svelte", "vue"] as const)("equipment loan in %s", host => {
     const { views } = await import("../examples/archimate/loan.mjs");
     const { id, title, scene } = views.find(v => v.number === number)!;
     const layout = { ...dossierDiagramLayout(readDossierScene(id, scene)), targetWidth: 390 };
-    const expected = extractSerializedArchimateNotation(parseStaticSvg(drawDossierDiagram(id, title, layout, []).svg), "static");
+    const exported = parseStaticSvg(drawDossierDiagram(id, title, layout, []).svg);
+    const expected = extractSerializedArchimateNotation(exported, "static");
     const { containers: _containers, ...props } = layout;
     const live = await mountArchimateHost(host, { ...props, label: title });
     mounted.push(live);
@@ -468,5 +469,8 @@ describe.each(["svelte", "vue"] as const)("equipment loan in %s", host => {
     expect(actual.shafts).toEqual(expected.shafts);
     expect(actual.heads).toEqual(expected.heads);
     expect(actual.placements).toEqual(expected.placements);
+    const captions = (root: ParentNode) => [...root.querySelectorAll("[data-archimate-label]")].map(label =>
+      [label.getAttribute("data-archimate-label"), label.textContent, label.getAttribute("x"), label.getAttribute("y")]);
+    expect(captions(live.target)).toEqual(captions(exported));
   });
 });

@@ -76,6 +76,11 @@ function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = 
         enforce: "pre",
         transform(css, id) {
           if (id !== themeFile) return;
+          // The same element always matches the base theme. Leave unchanged
+          // custom properties there once, including their colour fallbacks.
+          const base = new Set(css.slice(0, css.indexOf("}")).split("\n").map(line => line.trim()));
+          css = css.replace(/}[\s\S]*$/, dark => dark.split("\n")
+            .filter(line => !line.trimStart().startsWith("--st-") || !base.has(line.trim())).join("\n"));
           // Move the theme declaration into the selector before Lightning CSS parses it.
           return css.replace(/(@media \(prefers-color-scheme: dark\) \{)\s*color-scheme: dark;\s*(:root:not\([^)]*\) \{)/,
             "$1\n  $2\n    color-scheme: dark;").replace(/:root(?=\[data-color-mode=|:not\()/g, '[data-st-theme="sent-tech"]');
@@ -186,6 +191,7 @@ const { renderedModules, svelteComponents } = verifyEmittedGraph(
 const bridgeSchema = createProfilePainterBridge();
 const bridgeModules = new Map([
   ["@sentropic/diagram-core", "core"],
+  [normalizePath(join(diagramCanvasDistDir, "layout", "archimateText.js")), "archimateText"],
   [normalizePath(join(diagramCanvasDistDir, "layout", "archimateGeometry.js")), "archimateGeometry"],
   [normalizePath(join(diagramCanvasDistDir, "presentation", "diagramCardModel.js")), "diagramCardModel"],
   [normalizePath(join(diagramCanvasDistDir, "geometry.js")), "geometry"],
