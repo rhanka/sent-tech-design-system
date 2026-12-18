@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import {
-  prepareExplorerShell, renderCitationsBlock, renderEntityCard, renderExplorerPage, type ExplorerEvidence,
+  prepareExplorerShell, validateExplorerEvidence, renderCitationsBlock, renderEntityCard, renderExplorerPage, type ExplorerEvidence,
 } from "../src/explorer-static/index.js";
 
 const owner = {kind:"entity",view:"lineage",id:"meter"} as const;
@@ -35,6 +35,7 @@ it("renders ordered source sections on cards, ledger and records without joining
   expect(html).toMatch(/Sources \(4\).*Register · R1 · Reading notes.*normalized · INFERRED.*Register · R2.*Ungrounded.*Deck · Slide 2.*Sheet · B2–B45/);
   expect(html).toContain("Measured &lt;script&gt; &amp; retained.");
   expect(html).not.toMatch(/verbatim|private|javascript|<script/);
+  expect(validateExplorerEvidence(doc,sample)).toMatchObject({ok:false,path:"/evidence/sources/0/chain/0/openHref"});
   expect(diagnostics).toContainEqual(expect.objectContaining({code:"link-blocked",path:"/evidence/sources/0/chain/0/openHref"}));
   expect(renderEntityCard(doc,"meter",{evidence:sample}).html).toContain("normalized");
   const shell = prepareExplorerShell(doc,{evidence:sample});
