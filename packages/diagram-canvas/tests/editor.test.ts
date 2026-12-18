@@ -1,0 +1,216 @@
+import { describe, expect, it } from "vitest";
+import {
+  acquire,
+  anchor,
+  assignment,
+  box,
+  cooperation,
+  courier,
+  delivery,
+  dock,
+  drawing,
+  ids,
+  library,
+  membership,
+  openEditor,
+  snapDefaults,
+  snapMove,
+  tidyRequest,
+  type Batch,
+  type Editor,
+  type EditorStorage,
+  type OccurrenceRef,
+} from "../src/editor/index.js";
+import { dispatch, validateProject } from "../src/editor/project.js";
+
+function memory(): EditorStorage & { fail: boolean } {
+  let record: string | null = null;
+  return {
+    fail: false,
+    async load() {
+      return record;
+    },
+    async compareAndSwap(old, next) {
+      if (this.fail) throw Error("quota");
+      if (record !== old) return false;
+      record = next;
+      return true;
+    },
+  } satisfies EditorStorage & { fail: boolean };
+}
+const move = (target: OccurrenceRef, x: number, y: number) => ({ op: "move" as const, target, point: { x, y } });
+const pin = move(library, 80, 112);
+function preview(e: Editor, request: Batch) {
+  const result = e.agent.propose(request);
+  if (result.status !== "preview") throw Error(JSON.stringify(result));
+  return result;
+}
+
+describe("Co-operation editor", () => {
+  it("validates the seed and refuses reverse assignment, overlap and corrupt or foreign placement", async () => {
+    const store = memory(),
+      e = await openEditor(store);
+    const p = e.agent.read().project;
+    validateProject(p);
+    expect(ids).toHaveLength(6);
+    expect(Object.keys(p.document.relations)).toHaveLength(4);
+    expect(await e.edit("bad", assignment(dock(delivery, "west"), dock(courier, "east")))).toMatchObject({
+      status: "refused",
+      message: expect.stringContaining("ArchiMate 3.2"),
+    });
+    expect((await e.edit("overlap", move(library, 465, 96))).status).toBe("refused");
+    expect(await store.load()).toBeNull();
+    expect(() => validateProject({ ...p, placement: { ...p.placement, viewId: "view:other" } })).toThrow();
+    for (const lock of [
+      { occurrence: courier, x: 96, y: 96 },
+      { occurrence: library, x: 96, y: 97 },
+    ]) {
+      expect(() => validateProject({ ...p, placement: { ...p.placement, locks: { [library]: lock } } })).toThrow();
+    }
+  });
+
+  it("persists position without a semantic change, glues both ends, paints heads and undoes single gestures", async () => {
+    const store = memory();
+    await (await openEditor(store)).edit("pin", pin);
+    const e = await openEditor(store);
+    expect(e.agent.read().base.revision).toBe(0);
+    expect(box(e.agent.read().project, library)).toMatchObject(pin.point);
+    const op = assignment({ ...dock(courier, "east", 0.25), port: "upper" });
+    expect((await e.edit("connect", op)).status).toBe("accepted");
+    expect((await e.edit("drag", move(courier, 128, 464))).status).toBe("accepted");
+    const p = (await openEditor(store)).agent.read().project;
+    const scene = drawing(p);
+    const points = scene.edges.find((edge) => edge.occurrence === op.occurrence)!.points;
+    expect(points[0]).toEqual({ x: 388, y: 464 + 146.25 / 4 });
+    expect(points.at(-1)).toEqual(anchor(p, op.target));
+    expect(scene.links).toContain('data-archimate-head-end="source" data-archimate-head-relation="assignment"');
+    expect(scene.links).toContain('data-archimate-head-end="target" data-archimate-head-relation="assignment"');
+    await e.edit("u1", "undo");
+    await e.edit("u2", "undo");
+    expect(e.agent.read().base.revision).toBe(2);
+    expect(Object.keys(e.agent.read().project.document.relations)).toHaveLength(4);
+    expect(e.agent.read().project.placement.locks[library]).toMatchObject(pin.point);
+    await e.edit("release", { op: "unpin", target: library });
+    expect(box(e.agent.read().project, library)).toMatchObject(pin.point);
+    expect(e.agent.read().project.placement.locks).toEqual({});
+    expect(e.agent.read().canRedo).toBe(false);
+  });
+
+  it("uses independent grid, guide hysteresis, visual adoption, side and named port acquisition", () => {
+    const p = cooperation();
+    const snap = { ...snapDefaults, grid: true };
+    const first = snapMove(p, library, { x: 101, y: 116 }, 1, snap);
+    expect(first.point).toEqual({ x: 96, y: 120 });
+    expect(snapMove(p, library, { x: 105, y: 116 }, 1, snap, first.guides).point.x).toBe(96);
+    expect(snapMove(p, library, { x: 107, y: 116 }, 1, snap, first.guides).point.x).toBe(104);
+    expect(membership(p, courier, pin.point, pin.point, true)).toBe(true);
+    expect(membership(p, courier, pin.point, pin.point, false)).toBe(false);
+    expect(membership(p, courier, pin.point, { x: 0, y: 0 }, true)).toBe(false);
+    expect(acquire(p, { x: 363, y: 516 }, 1, true)).toMatchObject({
+      occurrence: courier,
+      side: "east",
+      port: "upper",
+    });
+    expect(acquire(p, { x: 363, y: 516 }, 1, false)).toBeUndefined();
+    expect(acquire(p, { x: 544, y: 554 }, 1, true, true)).toEqual(dock(delivery, "west"));
+    expect(p.document.ports).toEqual({});
+  });
+
+  it("rejects without writing, then accepts exactly one reviewed combined edit and reflows around the pin", async () => {
+    const store = memory(),
+      e = await openEditor(store);
+    await e.edit("pin", pin);
+    const bytes = await store.load();
+    const first = preview(e, tidyRequest(e.agent.read(), "first", true));
+    e.reject(first.review.proposalId);
+    expect(e.status("first").status).toBe("rejected");
+    expect((await e.accept(first.review)).status).toBe("refused");
+    expect(await store.load()).toBe(bytes);
+    const req = tidyRequest(e.agent.read(), "second", true);
+    const next = preview(e, req);
+    expect(next.moved.map((m) => m.id)).toEqual([delivery]);
+    expect(next.added).toHaveLength(1);
+    expect((await e.accept({ ...next.review, candidateDigest: "swapped" })).status).toBe("refused");
+    next.candidate.constraints.glue = {};
+    const accepted = await e.accept(next.review);
+    expect(accepted.status).toBe("accepted");
+    expect(await e.accept(next.review)).toEqual(accepted);
+    expect(e.agent.propose(req)).toEqual(accepted);
+    expect(e.history()).toHaveLength(2);
+    expect(e.history()[1]).toMatchObject({
+      receipt: { sequence: 2, kind: "proposal", opId: "second" },
+      operations: req.ops,
+      pinChanges: [],
+      moved: next.moved,
+    });
+    expect((await openEditor(store)).status("second")).toEqual(accepted);
+    const layout = preview(e, tidyRequest(e.agent.read(), "full"));
+    expect(layout.moved.map((m) => m.id)).toContain(dispatch);
+    await e.accept(layout.review);
+    const reopened = await openEditor(store);
+    for (const [i, action] of (["undo", "undo", "redo", "redo"] as const).entries()) {
+      expect((await reopened.edit("history" + i, action)).status).toBe("accepted");
+      const p = reopened.agent.read().project;
+      expect(box(p, library)).toMatchObject(pin.point);
+      expect(box(p, dispatch).y).toBe(i === 3 ? 112 : 96);
+      expect(Object.keys(p.document.relations)).toHaveLength(i === 1 ? 4 : 5);
+    }
+  });
+
+  it("compares stored heads, restages with both pins and recovers from interrupted writes", async () => {
+    const store = memory(),
+      a = await openEditor(store);
+    await a.edit("pin", pin);
+    const b = await openEditor(store);
+    const old = preview(a, tidyRequest(a.agent.read(), "old"));
+    await b.edit("second-pin", move(delivery, 544, 490));
+    expect((await a.accept(old.review)).status).toBe("conflict");
+    const next = preview(a, tidyRequest(a.agent.read(), "retry"));
+    expect(box(next.candidate, delivery)).toMatchObject({ x: 544, y: 490 });
+    expect(box(next.candidate, library)).toMatchObject(pin.point);
+    store.fail = true;
+    expect((await a.accept(next.review)).status).toBe("refused");
+    expect((await openEditor(store)).agent.read()).toEqual(b.agent.read());
+    store.fail = false;
+    expect((await a.accept(next.review)).status).toBe("accepted");
+  });
+
+  it("searches for a legal gap when a pin occupies a preferred rank and never drifts on replay", async () => {
+    const e = await openEditor(memory());
+    await e.edit("block", move(courier, 440, 680));
+    const p = e.agent.read();
+    const first = preview(e, tidyRequest(p, "one"));
+    const second = preview(e, tidyRequest(p, "two"));
+    expect(first.review.candidateDigest).toBe(second.review.candidateDigest);
+    expect(box(first.candidate, courier)).toEqual(box(p.project, courier));
+    const moved = box(first.candidate, delivery);
+    expect(Math.abs(moved.y - 680) >= 146.25 + 72 || Math.abs(moved.x - 440) >= 260 + 72).toBe(true);
+    await e.accept(first.review);
+    expect(e.agent.propose(tidyRequest(e.agent.read(), "repeat"))).toMatchObject({
+      status: "refused",
+      message: "No changes needed",
+    });
+  });
+
+  it("closes the proposal vocabulary and rejects expired, forged, partial and stale requests", async () => {
+    let time = 0;
+    const e = await openEditor(memory(), () => time);
+    const req = tidyRequest(e.agent.read(), "test");
+    for (const change of [
+      { approved: true },
+      { ops: [pin] },
+      { ops: [{ op: "unpin", target: library }] },
+      { ops: [assignment(), assignment()] },
+      { ops: [assignment(), { op: "layout", scope: "view", respectPins: false }] },
+      { ops: [{ ...assignment(), source: { ...dock(courier, "east"), fraction: NaN } }] },
+    ]) {
+      expect(e.agent.propose({ ...req, ...change } as Batch).status).toBe("refused");
+    }
+    const result = preview(e, req);
+    time = result.expiresAt;
+    expect((await e.accept(result.review)).status).toBe("refused");
+    expect(e.history()).toEqual([]);
+    await e.edit("change", pin);
+    expect(e.agent.propose(req).status).toBe("conflict");
+  });
+});
