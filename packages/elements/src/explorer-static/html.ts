@@ -9,11 +9,11 @@ type Link = Reader["links"][number];
 export const esc = (s: string) => s.replaceAll("&","&amp;").replaceAll("<","&lt;")
   .replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
 
-function properties(rows: HoverPayload["properties"]) {
+export function properties(rows: HoverPayload["properties"]) {
   return rows.length ? `<dl>${rows.map(p => `<dt>${esc(p.label)}</dt><dd>${esc(p.value)}</dd>`).join("")}</dl>` : "";
 }
-function description(h: HoverPayload) {
-  const mark = h.truncated ? '…<span class="sr"> truncated</span>' : "";
+export function description(h: HoverPayload, truncated = "truncated") {
+  const mark = h.truncated ? '…<span class="sr"> '+esc(truncated)+'</span>' : "";
   return `<div class="hover"><strong>${esc(h.title)}${h.excerpt ? "" : mark}</strong>` +
     (h.excerpt ? `<p>${esc(h.excerpt)}${mark}</p>` : "") + properties(h.properties) +
     (h.provenance ? `<footer>${esc(h.provenance)}</footer>` : "") + "</div>";
