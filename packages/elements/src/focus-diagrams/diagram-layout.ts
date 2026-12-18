@@ -27,7 +27,6 @@ import {
   isArchimateNode,
   isNarrowLayoutWidth,
   renderSceneSvg,
-  usesArchimateMetrics,
 } from "@sentropic/diagram-canvas/diagram-render";
 import { getProfilePainter } from "@sentropic/diagram-canvas/profile-painters";
 import {
@@ -209,7 +208,8 @@ export function diagramGeometryDiagnostics(
     const layout = "collapsed" in component ? component.card : component;
     if (!layout) continue;
     // Check every painted line against the nested SVG and the root canvas.
-    // The slot may use smaller type to fit an origin line.
+    // As in the compact origin measurer, approximate widths by scaling
+    // linearly from the default role size to the painted size.
     for (const role of ["kicker", "title", "body", "footer"] as const) {
       const lines = role === "footer" ? layout.footerLines : layout[role];
       const clipped = lines.some(line => {
@@ -407,7 +407,7 @@ type DossierDiagramDrawing = SceneDrawing & {
   diagnostics: (CardDiagnostic | ZoneDiagnostic | SceneDrawing["result"]["warnings"][number])[];
 };
 
-export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout {
+export function dossierDiagramLayout(scene: SceneDocument, narrow = false): DossierDiagramLayout {
   const processScene = isFlowScene(scene);
   const presExt = processScene ? undefined : readFocusPresentationExtension(scene);
   const hintsExt = processScene ? undefined : readFocusHintsExtension(scene);
@@ -456,8 +456,11 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
               form,
               text,
               ...(anatomy === undefined ? {} : { anatomy }),
-              // The Focus kit checks explicitly authored v1 components at 460 × 200.
-              ...(anatomy === "v1" ? { fixedComponent: true } : {}),
+              // Only phone v1 leaf cards need the component body and origin slots.
+              // Desktop, grouping frames and junctions keep ArchiMate notation.
+              // Other profiles retain their normal footer growth.
+              ...(narrow && anatomy === "v1" && form === "card" && entity.profile === "archimate@2"
+                && entity.type !== "grouping" && entity.type !== "junction" ? { fixedComponent: true } : {}),
               ...(align === undefined ? {} : { align }),
               ...(override?.concept === undefined ? {} : { concept: override.concept }),
               ...(override?.bandLayer === undefined ? {} : { bandLayer: override.bandLayer }),
@@ -537,7 +540,7 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
       ? { targetWidth: isProcessScene(scene) ? FOCUS_PROCESS_WIDE_TARGET_WIDTH : FOCUS_PROCESS_TARGET_WIDTH }
       : {}),
     // archimate@2: the live figure lays out from these props, so they carry the 72 grid and the 24/24/72/24 zone padding.
-    ...(usesArchimateMetrics(scene, presentation) ? { metrics: { ...ARCHIMATE_SCENE_METRICS } } : {}),
+    ...(isArchimateDocument(scene) ? { metrics: { ...ARCHIMATE_SCENE_METRICS } } : {}),
   };
 }
 
@@ -568,7 +571,18 @@ export function drawDossierDiagram(
     if (node.kind === "process" || node.kind === "erd") return [];
     // archimate@2 paints its own fixed 16:9 card, wraps each slot inside it and ends a slot that does not fit with an ellipsis: report what it cuts.
     if (isArchimateNode(layout.document, node)) return [...getProfilePainter("archimate").archimateNodeOverflow(layout.document, node, measure)] as unknown as (CardDiagnostic | ZoneDiagnostic)[];
-    const overflow = components.get(node.occurrence)?.diagnostics ?? [];
+    const component = components.get(node.occurrence);
+    if (node.presentation?.fixedComponent && component) {
+      const { width, height } = component.box;
+      if (width !== CARD_GEOMETRY.width || height !== CARD_GEOMETRY.height) {
+        const message = `The v1 card for ${node.entity} measures ${width} × ${height} and must fit ${CARD_GEOMETRY.width} × ${CARD_GEOMETRY.height}. `
+          + "Shorten text.footer or text.body and move the full citation to the dossier text.";
+        throw new DossierDiagramError(sectionId, "diagram-layout-refused", message, [
+          { code: "fixed-card-size", entityId: node.entity, width, height, message },
+        ]);
+      }
+    }
+    const overflow = component?.diagnostics ?? [];
     return [...overflow].filter((item) => item.code === "card-overflow" || item.code === "zone-overflow");
   });
   // A layout slot can miss and still be seated on the final painted path.
@@ -1041,10 +1055,10 @@ export function prepareDossierDiagram(
   scene: SceneDocument,
   options?: { readonly targetWidth?: number },
 ): { layout: DossierDiagramLayout; expanded: DossierDiagramDrawing; folded: DossierDiagramDrawing } {
-  const baseLayout = dossierDiagramLayout(scene);
   // A 412 px host still uses the same phone column as the static variant.
   // Use the planner's breakpoint for validation and its phone width for restacking.
   const narrow = options?.targetWidth !== undefined && isNarrowLayoutWidth(options.targetWidth);
+  const baseLayout = dossierDiagramLayout(scene, narrow);
   const requested = options?.targetWidth ?? FOCUS_NARROW_TARGET_WIDTH;
   const columnWidth = narrow ? Math.min(requested, FOCUS_NARROW_TARGET_WIDTH) : requested;
   // The phone template gives a composed diagram a 380 px reading column.
@@ -1113,10 +1127,10 @@ export function prepareDossierDiagram(
     // The drawing as displayed (viewBox scaled by the SVG width attribute) must
     // fit the phone column: a card frame that grows past it is clipped by the page.
     // Flows and sequences size themselves (their own zoom and pan contract).
-    // archimate@2 does too: it keeps the 260 x 146.25 Sparx card and the 72 grid
+    // archimate@2 keeps the 72 grid for both notation and fixed v1 cards
     // at a scale bounded by ARCHIMATE_MIN_READABLE_SCALE/ARCHIMATE_MAX_DISPLAY_SCALE,
-    // so the phone column pans it instead of shrinking the labels below 8 CSS px.
-    const selfSizing = isFlowScene(scene) || isSequenceScene(scene) || usesArchimateMetrics(scene, layout.presentation);
+    // so the phone column can pan without shrinking the labels below the floor.
+    const selfSizing = isFlowScene(scene) || isSequenceScene(scene) || isArchimateDocument(scene);
     const architecture = architectureLinks(scene, layout.view, layout.hints, layout.presentation);
     const wide = selfSizing ? [] : [expanded, ...(folded === expanded ? [] : [folded])].flatMap((drawing) => {
       // Like ArchiMate, architecture scrolls within the figure. Only

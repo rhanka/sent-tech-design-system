@@ -64,8 +64,11 @@ Declare `generic@2` + `diagram-presentation@2` for the bad example instead.
 
 ## Focus v1 cards with an origin
 
-In a Focus `archimate@2` view, set `anatomy` to `"v1"` in the
-`diagram-presentation@2` extension to show component cards with body text.
+On phones, Focus uses component cards for `archimate@2` leaf cards with
+`anatomy` set to `"v1"` in the `diagram-presentation@2` extension. Groupings,
+containers and junctions keep their ArchiMate notation. Desktop uses that
+notation for the whole sheet and shows the type and name only. Include any
+essential source information in the dossier text so desktop readers see it too.
 Put a short source or origin in the card's optional `text.footer` field.
 
 ```json
@@ -80,10 +83,13 @@ Put a short source or origin in the card's optional `text.footer` field.
 }
 ```
 
-The card reserves space for the footer inside 460 × 200. When needed, the
-body and footer use smaller type. Aim for a one-line title and up to two
-lines each for body and origin. If the copy still exceeds the footprint,
-shorten it or move the full citation to the dossier text.
+A fixed v1 card must measure exactly 460 × 200 SVG units. Focus tries
+18-unit body and footer text if the normal type would overflow. Aim for a
+one-line title and at most two lines each for the body and origin. If the
+card still exceeds the limit, Focus refuses the drawing with `fixed-card-size`
+and reports the entity and measured size. For example, shorten the footer to
+`Source · Library register`, move the full citation into the dossier text
+and reduce the body to the main action.
 
 ## Archify look: recommend a palette, never rely on the neutral default
 

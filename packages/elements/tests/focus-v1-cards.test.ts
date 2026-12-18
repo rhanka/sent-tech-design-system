@@ -1,8 +1,15 @@
+import { createHash } from "node:crypto";
+import { CARD_GEOMETRY } from "@sentropic/diagram-canvas/diagramCardModel";
+import {
+  ARCHIMATE_MAX_DISPLAY_SCALE,
+  ARCHIMATE_MIN_READABLE_SCALE,
+  ARCHIMATE_SCENE_METRICS,
+} from "@sentropic/diagram-canvas/diagram-render";
 import { beforeAll, describe, expect, it } from "vitest";
 import { diagramGeometryDiagnostics, drawDossierDiagram, prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
 import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
 import { renderDossierDiagramSvg } from "../src/focus-diagrams/diagram-svg.js";
-import { body, libraryScene, origin } from "./fixtures/focus-v1-cards.js";
+import { body, genericDeskScene, libraryScene, origin, twoLineOrigin } from "./fixtures/focus-v1-cards.js";
 
 const readLibrary = () => readDossierScene("library", libraryScene());
 
@@ -13,9 +20,16 @@ describe.each([360, 390, 412])("Focus v1 cards at %i px", targetWidth => {
   });
 
   it("keeps the painted card and all body lines inside the phone column", () => {
-    const { expanded, folded } = phone;
+    const { expanded, folded, layout } = phone;
+    expect(layout.metrics).toEqual(ARCHIMATE_SCENE_METRICS);
+    const zones = expanded.scene.nodes.filter(node => node.kind === "zone");
+    expect(zones).toHaveLength(3);
+    for (const zone of zones) expect(zone.presentation?.fixedComponent).toBeUndefined();
     for (const drawing of [expanded, folded]) {
       expect(diagramGeometryDiagnostics(drawing)).toEqual([]);
+      const scale = Number(drawing.svg.match(/data-display-scale="([^"]+)"/)?.[1]);
+      expect(scale).toBeGreaterThanOrEqual(ARCHIMATE_MIN_READABLE_SCALE);
+      expect(scale).toBeLessThanOrEqual(ARCHIMATE_MAX_DISPLAY_SCALE);
       expect(Number(drawing.svg.match(/<svg[^>]* width="([^"]+)"/)?.[1])).toBeLessThanOrEqual(targetWidth);
     }
     const cards = expanded.scene.nodes.filter(node => node.kind === "card");
@@ -49,22 +63,55 @@ describe.each([360, 390, 412])("Focus v1 cards at %i px", targetWidth => {
   });
 });
 
-it("preserves the desktop v1 columns and card size", () => {
-  const { expanded } = prepareDossierDiagram("library", "Library", readLibrary());
-  const cards = expanded.scene.nodes.filter(node => node.kind === "card");
-  expect(cards.map(node => node.rect.x).sort((a, b) => a - b)).toEqual([16, 604, 1192]);
-  for (const card of cards) expect(card.rect).toMatchObject({ width: 460, height: 200 });
-  expect(expanded.svg).toContain('viewBox="-2 -2 1672 363.375"');
+// SHA-256 of the complete UTF-8 SVG from prepareDossierDiagram at 308536d39.
+// Both fixtures declare v1 with a wrapped footer. ArchiMate uses its notation
+// on desktop, while the generic component grows to show both footer lines.
+it.each([
+  {
+    profile: "archimate@2", scene: libraryScene(twoLineOrigin),
+    expanded: "f7e81b2bffa62b43559e7604a8873191e33dff38f850affb4975a81d990c96e5",
+    folded: "c9cd798896f9bdbf3b915085a3c4296d8d760493c4bab37222af719ef58588fb",
+  },
+  {
+    profile: "generic@2", scene: genericDeskScene(),
+    expanded: "4ea5f9369a326e4f711609d397632802354b71c9a5fb6d22d1faa2b8c6e48d0e",
+    folded: "4ea5f9369a326e4f711609d397632802354b71c9a5fb6d22d1faa2b8c6e48d0e",
+  },
+])("matches the base desktop SVG for $profile", fixture => {
+  const desktop = prepareDossierDiagram("library", "Library", readDossierScene("library", fixture.scene));
+  for (const state of ["expanded", "folded"] as const) {
+    expect(createHash("sha256").update(desktop[state].svg).digest("hex")).toBe(fixture[state]);
+  }
 });
 
-it.each([origin, "Source · Central library operations and circulation register"])(
-  "reserves space for %s inside wide and narrow v1 cards", source => {
-    const result = renderDossierDiagramSvg({ id: "library", scene: libraryScene(source) });
-    for (const { expandedSvg } of [result.wide, result.narrow]) {
-      expect(expandedSvg.match(/class="st-diagramCard"[^>]* width="460" height="200"/g)).toHaveLength(3);
-      const bodyLines = [...expandedSvg.matchAll(/class="st-diagramCard-body"[^>]*>([^<]*)</g)];
-      expect(bodyLines.map(m => m[1]).join(" ")).toBe([body, body, body].join(" "));
-      const lines = [...expandedSvg.matchAll(/class="st-diagramCard-footer"[^>]*>([^<]*)</g)];
-      expect(lines.map(m => m[1]).join(" ")).toBe([source, source, source].join(" "));
-    }
-  });
+it("keeps generic v1 footer type on phones", () => {
+  const scene = readDossierScene("library", genericDeskScene());
+  const { expanded } = prepareDossierDiagram("library", "Library", scene, { targetWidth: 412 });
+  expect(expanded.scene.nodes[0]?.presentation?.fixedComponent).toBeUndefined();
+  const card = expanded.components?.get(expanded.scene.nodes[0]!.occurrence);
+  if (!card || "collapsed" in card) throw new Error("Expected a generic card");
+  expect(card.footerLines.map(line => line.size)).toEqual([CARD_GEOMETRY.footer.size, CARD_GEOMETRY.footer.size]);
+  expect(card.footerLines.map(line => line.text).join("")).toBe(twoLineOrigin);
+});
+
+it.each([origin, twoLineOrigin])("reserves space for %s inside the fixed phone card", source => {
+  const { expandedSvg } = renderDossierDiagramSvg({ id: "library", scene: libraryScene(source) }).narrow;
+  // Mirror the Focus kit's component size check against the painted SVG.
+  const { width, height } = CARD_GEOMETRY;
+  expect({ width, height }).toEqual({ width: 460, height: 200 });
+  const cards = [...expandedSvg.matchAll(/class="st-diagramCard"[^>]* width="([^"]+)" height="([^"]+)"/g)];
+  expect(cards.map(([, w, h]) => [Number(w), Number(h)])).toEqual(Array(3).fill([width, height]));
+  const bodyLines = [...expandedSvg.matchAll(/class="st-diagramCard-body"[^>]*>([^<]*)</g)];
+  expect(bodyLines.map(m => m[1]).join(" ")).toBe([body, body, body].join(" "));
+  const lines = [...expandedSvg.matchAll(/class="st-diagramCard-footer"[^>]*>([^<]*)</g)];
+  expect(lines.map(m => m[1]).join(" ")).toBe([source, source, source].join(" "));
+});
+
+it("refuses a fixed v1 card when the complete origin cannot fit", () => {
+  const scene = libraryScene([twoLineOrigin, twoLineOrigin, twoLineOrigin].join(" "));
+  expect(() => renderDossierDiagramSvg({ id: "library", scene })).toThrowError(expect.objectContaining({
+    code: "diagram-layout-refused",
+    message: expect.stringMatching(/desk.*460 × 200.*shorten.*footer/i),
+    diagnostics: expect.arrayContaining([expect.objectContaining({ code: "fixed-card-size", entityId: expect.stringMatching(/\.desk$/) })]),
+  }));
+});
