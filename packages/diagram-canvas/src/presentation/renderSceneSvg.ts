@@ -1,3 +1,4 @@
+import { architectureLinks } from '../r7Mode.js';
 import { getProfilePainter } from './profilePainters.js';
 /** Standalone server-side SVG, consuming exactly the scene model used by the framework hosts. */
 import { diagramToneCssDefaults } from './categoryTone.js';
@@ -45,7 +46,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   const result=layoutScene(measuredInput);
   if(result.status!=='laid-out') throw new Error('Scene refused: '+JSON.stringify(result.refusals));
   const viewportWidth=input.targetWidth??1440;
-  const viewport={viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(isArchimateDocument(input.document)?{maxDisplayScale:ARCHIMATE_MAX_DISPLAY_SCALE,minReadableScale:ARCHIMATE_MIN_READABLE_SCALE}:{}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||isArchimateDocument(input.document)?{}:{minReadableScale:input.minReadableScale})}:{})};
+  const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation, input.legacyConnectors);
+  const viewport={architecture,viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(isArchimateDocument(input.document)?{maxDisplayScale:ARCHIMATE_MAX_DISPLAY_SCALE,minReadableScale:ARCHIMATE_MIN_READABLE_SCALE}:{}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||isArchimateDocument(input.document)?{}:{minReadableScale:input.minReadableScale})}:{})};
   // sequence@1 paints its own time-space matrix: lifelines, message rows,
   // activations and frames are geometry, not routed connectors.
   if(input.document.profileRefs.length===1&&input.document.profileRefs[0]==='sequence@1'){
@@ -181,7 +183,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
       }
       return authoredLegendAttr?`<text data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`:`<text x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`;
     }
-    const toneOverrides={...(result.fit.narrowCards ? { completeText: true } : {}),...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
+    const toneOverrides={...(result.fit.narrowCards && !architecture ? { completeText: true } : {}),...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
     const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:true},{measure}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,height:node.rect.height},measure);
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
     const cl=node.combinedLegend;
@@ -192,12 +194,11 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   // archimate@2 heads are one layer above every shaft: a shared fan paints its head once, over all its members.
   const archimateHeads=hasArchimateEdges?getProfilePainter('archimate').archimateHeadLayer(scene.edges,{radius:cornerRadius,ink:restingInk}):'';
   // The connector layer is masked over the footer text the frames paint themselves.
-  // The F3 west shift moves the mask with the paint (userSpaceOnUse follows
-  // the translated group below).
+  // The parent group translates the entire mask with the paint. Its
+  // cutouts stay in connector coordinates, including on a panned phone.
   const mask=sceneConnectorMask(scene);
-  const shiftedMask=mask===undefined||westShift===0?mask:{region:{...mask.region,x:mask.region.x+westShift},cutouts:mask.cutouts.map(cutout=>({...cutout,x:cutout.x+westShift}))};
   const box4=(r:{x:number;y:number;width:number;height:number})=>`x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}"`;
-  const maskDef=shiftedMask===undefined?'':`<mask id="scene-connector-mask" maskUnits="userSpaceOnUse" ${box4(shiftedMask.region)}><rect ${box4(shiftedMask.region)} fill="#fff"/>${shiftedMask.cutouts.map(cutout=>`<rect data-scene-cutout="" ${box4(cutout)} fill="#000"/>`).join('')}</mask>`;
+  const maskDef=mask===undefined?'':`<mask id="scene-connector-mask" maskUnits="userSpaceOnUse" ${box4(mask.region)}><rect ${box4(mask.region)} fill="#fff"/>${mask.cutouts.map(cutout=>`<rect data-scene-cutout="" ${box4(cutout)} fill="#000"/>`).join('')}</mask>`;
   const connectors=`<g data-scene-connectors=""${mask===undefined?'':' mask="url(#scene-connector-mask)"'}>${edges}${archimateHeads}</g>`;
   const frames=sceneNodesOnPlane(scene.nodes,'frame').map(drawNode).join('');
   const boxes=sceneNodesOnPlane(scene.nodes,'box').map(drawNode).join('');
@@ -210,7 +211,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
       return `<g data-scene-label="${escape(label.occurrence)}" data-erd-pill="" transform="translate(${b.x} ${b.y})" font-size="12" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}" rx="${b.height/2}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${lines}</g>`;
     }
     const labelLineHeight=Math.round(22*(edgeLabelSize/DEFAULT_EDGE_LABEL_SIZE));
-    const firstBaseline=Math.round(edgeLabelSize);
+    const firstBaseline=Math.round(edgeLabelSize + (label.pill ? 2 * edgeLabelSize / DEFAULT_EDGE_LABEL_SIZE : 0));
     let text='';
     if(label.bundle){
       text=`<text x="${b.width/2}" y="${labelLineHeight}" text-anchor="middle">${escape(label.bundle.header)}</text>`;
@@ -226,8 +227,11 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     // relationship label — one line box, half-height corner radius — instead of
     // a bare rectangle that reads as a second card.
     const isPill = (isProcess || scene.r7Connectors || label.erd === true) && !label.bundle;
-    const pillRx = isPill ? ` rx="${b.height / 2}"` : "";
-    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}"${pillRx} fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${text}</g>`;
+    const border = label.pill === undefined
+      ? 'stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"'
+      : `stroke="${label.pill.stroke}" stroke-width="${label.pill.width}"`;
+    const pillRx = isPill ? ` rx="${label.pill && label.lines.length > 1 ? 10 : b.height / 2}"` : "";
+    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}"${pillRx} fill="var(--st-component-diagramScene-labelSurface, #ffffff)" ${border}/>${text}</g>`;
   }).join('');
   const defaultMarker=scene.r7Connectors
     ?`<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${restingInk}"/></marker>`

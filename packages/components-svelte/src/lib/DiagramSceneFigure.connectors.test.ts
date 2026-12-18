@@ -52,9 +52,9 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     expect(folded.nodes.get(system)!).toBeLessThan(folded.connectors[0]!);
     expect(folded.nodes.get(ontology)!).toBeGreaterThan(folded.connectors[0]!);
     expect(folded.nodes.get(outsideCard)!).toBeGreaterThan(folded.connectors[0]!);
-    const foldedEdges = [...view.container.querySelectorAll("polyline[data-scene-edge]")];
+    const foldedEdges = [...view.container.querySelectorAll("path[data-scene-edge]")];
     expect(foldedEdges).toHaveLength(1);
-    expect(view.container.querySelectorAll("path[data-scene-edge]")).toHaveLength(0);
+    expect(view.container.querySelectorAll("polyline[data-scene-edge]")).toHaveLength(0);
     await fireEvent.click(toggle());
     await tick();
     expectConnectorPaint(view.container, { frames: fixture.zones, boxes: fixture.cards, relations: fixture.relations });
@@ -118,6 +118,20 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     const legendEl = () => view.container.querySelector<HTMLElement>("[data-scene-legend]");
     expect(legendEl()).not.toBeNull();
     expect(legendEl()!.getAttribute("data-legend-anchor")).toBe("right");
+    // The automatic right strip starts at the top, beyond the node layer.
+    const legend = legendEl()!;
+    const left = parseFloat(legend.style.left);
+    expect(parseFloat(legend.style.top)).toBe(0);
+    for (const node of view.container.querySelectorAll<HTMLElement>("[data-scene-occurrence]")) {
+      expect(left).toBeGreaterThanOrEqual(parseFloat(node.style.left) + parseFloat(node.style.width));
+    }
+    const summary = legend.querySelector("summary")!;
+    await fireEvent.click(summary);
+    expect(summary.parentElement!.hasAttribute("open")).toBe(false);
+    const icon = summary.querySelector("svg")!;
+    expect([icon.getAttribute("width"), icon.getAttribute("height")]).toEqual(["22", "22"]);
+    await fireEvent.click(summary);
+    expect(summary.parentElement!.hasAttribute("open")).toBe(true);
     expect([...view.container.querySelectorAll("[data-legend-style]")].map((el) => el.getAttribute("data-legend-style"))).toEqual([
       "solid:arrow:default",
       "solid:none:emphasis",
@@ -153,6 +167,26 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     expect(edgeEl(r0!).getAttribute("stroke-dasharray")).toBe("2 5");
     expect(edgeEl(r1!).getAttribute("marker-end")).toBeNull();
     expect(edgeEl(r1!).getAttribute("data-edge-emphasis")).toBe("emphasis");
+  });
+
+  it("keeps word boundaries when a folded architecture label wraps", async () => {
+    const { document, presentation, defaultFolds } = r7ConnectorsFixture(true);
+    const id = "relation:r-dashed";
+    const link = document.relations[id]!;
+    const text = "shares draft";
+    const scene = render(DiagramSceneFigure, {
+      document: { ...document, entities: Object.fromEntries(Object.entries(document.entities)
+        .filter(([id]) => ["entity:zone-core", "entity:alpha", "entity:gateway"].includes(id))), relations: {
+        "relation:c.alpha": document.relations["relation:c.alpha"]!,
+        [id]: { ...link, attributes: { label: { kind: "text", value: text } } },
+      } },
+      registry: m3ProfileRegistry, bindings: shippedExecutorBindings, presentation,
+      collapsed: defaultFolds, targetWidth: 390, measureLines: flowMeasure,
+    } as DiagramSceneFigureProps);
+    await tick();
+    const label = scene.container.querySelector('[data-scene-label="occurrence:r.r-dashed"]')!;
+    expect(label.querySelectorAll("span").length).toBeGreaterThan(1);
+    expect(label.textContent).toBe(text);
   });
 
   it("should omit the automatic link legend for single-style scenes and when legend='none'", async () => {
@@ -203,10 +237,10 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     await fireEvent.click(toggle());
     await tick();
     expect(figure.getAttribute("data-fit-to-window")).toBe("true");
-    expect(fittedView.container.querySelectorAll("polyline[data-scene-edge]")).toHaveLength(1);
+    expect(fittedView.container.querySelectorAll("path[data-scene-edge]")).toHaveLength(1);
     await fireEvent.click(toggle());
     await tick();
-    expect(fittedView.container.querySelectorAll("polyline[data-scene-edge]")).toHaveLength(fixture.relations.length);
+    expect(fittedView.container.querySelectorAll("path[data-scene-edge]")).toHaveLength(fixture.relations.length);
   });
 
   it("should recompute scaled edge label boxes when CSS overrides --st-component-diagramScene-edgeLabelSize on mount (REQ-R7-11)", async () => {
@@ -274,7 +308,7 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     }
   });
 
-  it("preserves v1 token geometry and resolves r7 CSS lengths and explicit paint metrics (REQ-R7-11 / REQ-R7-28)", async () => {
+  it("resolves r7 CSS lengths and explicit paint metrics on full and compact cards", async () => {
     const fixture = nestedZoneFixture({ outside: true });
     const compact = { ...fixture, view: { ...fixture.view, presentation: { ...fixture.view.presentation, anatomy: "v2" as const } } };
     const realGetComputedStyle = window.getComputedStyle.bind(window);
@@ -300,13 +334,13 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     await tick();
     await tick();
     const v1Viewport = v1Override.container.querySelector<HTMLElement>(".st-diagramSceneFigure-viewport")!;
-    expect(v1Viewport.style.getPropertyValue("--st-diagram-edge-label-size")).toBe("");
-    expect(v1Viewport.style.getPropertyValue("--st-diagram-label-line-height")).toBe("24px");
-    expect(v1Override.container.querySelector('polyline[data-scene-edge]')).not.toBeNull();
+    expect(v1Viewport.style.getPropertyValue("--st-diagram-edge-label-size")).toBe("14px");
+    expect(v1Viewport.style.getPropertyValue("--st-diagram-label-line-height")).toBe("18.666666666666668px");
+    expect(v1Override.container.querySelector('path[data-scene-edge]')).not.toBeNull();
     const geometry = (container: HTMLElement) => Array.from(container.querySelectorAll("[data-scene-occurrence], [data-scene-label]"), (el) => el.getAttribute("style"));
     const legacyGeometry = geometry(v1Override.container);
     vi.restoreAllMocks();
-    const legacy = render(DiagramSceneFigure, { ...propsOf(fixture), metrics: { containerPadding: 1.5 } });
+    const legacy = render(DiagramSceneFigure, { ...propsOf(fixture), metrics: { containerPadding: 24, edgeLabelSize: 14 } });
     await tick();
     expect(geometry(legacy.container)).toEqual(legacyGeometry);
 
@@ -405,7 +439,7 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     expect(seenSeeds.at(-1)).toEqual({ root: "columns" });
   });
 
-  it("DE3-L1a: renders exactly one legend on r7-authored-legend (unfolded and folded) and omits data-authored-legend on v1", async () => {
+  it("DE3-L1a: renders exactly one legend on r7-authored-legend (unfolded and folded) including on full-size cards", async () => {
     const r7 = r7AuthoredLegendFixture(false);
     const props = {
       document: r7.document,
@@ -442,11 +476,11 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
       },
     } as DiagramSceneFigureProps);
     await tick();
-    expect(v1View.container.querySelectorAll("[data-authored-legend]")).toHaveLength(0);
+    expect(v1View.container.querySelectorAll("[data-authored-legend]")).toHaveLength(1);
     expect(v1View.container.querySelectorAll("[data-scene-legend]")).toHaveLength(0);
   });
 
-  it("DE3-L2a: uses linkStroke for r7 default marker fill while preserving edgeStroke on v1", async () => {
+  it("DE3-L2a: uses linkStroke for r7 default marker fill on full-size cards too", async () => {
     const r7 = r7AuthoredLegendFixture(false);
     const r7View = render(DiagramSceneFigure, {
       document: r7.document,
@@ -465,7 +499,7 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     const v1View = render(DiagramSceneFigure, propsOf(v1));
     await tick();
     const v1MarkerPath = v1View.container.querySelector("defs marker path");
-    expect(v1MarkerPath?.getAttribute("fill")).toBe("var(--st-component-diagramScene-edgeStroke, #64748b)");
+    expect(v1MarkerPath?.getAttribute("fill")).toBe(r7MarkerPath?.getAttribute("fill"));
     v1View.unmount();
   });
 
@@ -490,7 +524,7 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     expect(view.container.querySelectorAll('[data-scene-occurrence="occurrence:e.zone-core"] button[aria-expanded]')).toHaveLength(1);
     view.unmount();
 
-    // v1 authored legend keeps old behavior: no swatches, no fold suppression regression.
+    // Full-size cards use the same category keys.
     const v1View = render(DiagramSceneFigure, {
       document: r7.document,
       registry: m3ProfileRegistry,
@@ -510,7 +544,7 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
       collapsed: [],
     } as DiagramSceneFigureProps);
     await tick();
-    expect(v1View.container.querySelectorAll("[data-legend-key-swatch]")).toHaveLength(0);
+    expect(v1View.container.querySelectorAll("[data-legend-key-swatch]")).toHaveLength(2);
     v1View.unmount();
 
     // Automatic r7 legend renders proposed and folded-zone marks when >= 2 connector styles exist.

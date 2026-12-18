@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ownerFixture, ownerInput } from './owner-fixtures.js';
+import { ownerFixture, legacyOwnerInput as ownerInput } from './owner-fixtures.js';
 import { layoutScene, resolveScene } from '../../../src/presentation/diagramSceneModel.js';
 import { renderSceneSvg } from '../../../src/presentation/renderSceneSvg.js';
 import { DIAGRAM_SCENE_SPACING as spacing } from './spacing-tokens.js';

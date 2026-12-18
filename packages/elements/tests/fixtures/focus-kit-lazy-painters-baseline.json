@@ -1,16 +1,17 @@
 {
   "baselineCommit": "73c9cef21b63f22cfcb0f57e3f5f5faf38df94e2",
   "baselineShortSha": "73c9cef21",
+  "architectureCommit": "7c0483818cf0002373d845753028cc3d9ea92b36",
   "processPainterCommit": "ad2a59240d6551056b40739ef997ed5a6537e3dd",
   "erdNarrowCommit": "d11319b8232a7ae1414fb0b9dd3a8583c7947bfc",
   "dossiers": {
     "decision-v1": {
       "focusHtml": "sha256:cab5d17f0328a5b17828ee8529e2a6d26148d679bcffe2e128424eab65cb255e",
-      "views": "sha256:40e4c36d63c063cf376a721e8a62cd8c0365c7424798c72321f56cab9d774076"
+      "views": "sha256:e26d32b7140f86f65d836137d26f4700738b7d5c11b85342bafb73c9edc85de6"
     },
     "decision-v2": {
       "focusHtml": "sha256:e7536262fd5fa501d7231938d3a4b608006c279a8d363baa7569aa1a3d9d9367",
-      "views": "sha256:b9d27c6447a095080400ca878538143dbde75c9a66aadd63e6295a3032e281a7"
+      "views": "sha256:8cf0618d55a4e3c0d8bc05e0424a438d8d832f6dfd2480029174921bf1ed696e"
     },
     "report": {
       "focusHtml": "sha256:cdc9910ca0edaafa0bec03b100683078d85478fe1f5e2947d5bc6463ace8b094",
@@ -23,11 +24,11 @@
   },
   "profiles": {
     "generic@1": {
-      "wideExpandedSvg": "sha256:7c165f1dca4d08ba53a21d13ce9d713c1716e4a81f73f567f464306011e105c9",
-      "wideFoldedSvg": "sha256:7c165f1dca4d08ba53a21d13ce9d713c1716e4a81f73f567f464306011e105c9",
-      "narrowExpandedSvg": "sha256:b0a235a4d2b60405a6e6072509f3d2f6ecd64db21940c66f90151c225f72db31",
-      "narrowFoldedSvg": "sha256:b0a235a4d2b60405a6e6072509f3d2f6ecd64db21940c66f90151c225f72db31",
-      "views": "sha256:b09fd5ffa64f36574098e1c63e639aaedcb49a51af1314d7723432ad1f31a166"
+      "wideExpandedSvg": "sha256:8bd4ea76bdd0da51fc15408770afe45dee63801e53c4fc506b00b47c386aabb4",
+      "wideFoldedSvg": "sha256:8bd4ea76bdd0da51fc15408770afe45dee63801e53c4fc506b00b47c386aabb4",
+      "narrowExpandedSvg": "sha256:1c5d0171208ef970db90d34222334cd8ac3ce9808f1dcc27b8a2c0a2737a7dd5",
+      "narrowFoldedSvg": "sha256:1c5d0171208ef970db90d34222334cd8ac3ce9808f1dcc27b8a2c0a2737a7dd5",
+      "views": "sha256:53fc8f10d150f988efa2c91c36b5e0b18cbc2d22cb3d5e02485fa625437e0867"
     },
     "archimate@2": {
       "wideExpandedSvg": "sha256:eaf1846024f94a56470822e40b6b0b8ea234f465542d3f9ccb0f9b0b653ab425",

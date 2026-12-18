@@ -54,7 +54,7 @@ function expectAttached(result: SceneLaidOut, scene: SceneModel): void {
 /** Position of every `data-scene-occurrence` group and of every connector in a standalone SVG. */
 function svgOrder(svg: string) {
   const nodes = new Map([...svg.matchAll(/<g data-scene-occurrence="([^"]+)"/g)].map((match) => [match[1]!, match.index]));
-  const edges = [...svg.matchAll(/<polyline data-scene-edge="/g)].map((match) => match.index);
+  const edges = [...svg.matchAll(/<(?:polyline|path) data-scene-edge="/g)].map((match) => match.index);
   return { nodes, firstEdge: Math.min(...edges), lastEdge: Math.max(...edges), edges: edges.length };
 }
 
@@ -124,6 +124,21 @@ function lengthInside(points: readonly Vec2[], rect: Rect): number {
 }
 
 describe("connector mask over zone footers", () => {
+  it("reserves the additional overview clearance only for compact footers before fit", () => {
+    const fixture = nestedZoneFixture();
+    const input = { ...fixture, measureLines, collapsed: [] };
+    const full = drawn(input).scene;
+    const compact = drawn({ ...input, view: { ...input.view, presentation: {
+      ...input.view.presentation, anatomy: "v2",
+    } } }).scene;
+    for (const [index, zone] of fixture.zones.entries()) {
+      const inset = (scene: SceneModel) => scene.nodes.find(node => node.occurrence === zone)!.rect.x
+        + 16 - scene.connectorCutouts[index]!.x;
+      expect(inset(full)).toBeLessThan(12);
+      expect(inset(compact)).toBeGreaterThanOrEqual(4 + 3.5 / 0.6 + 3.5 / 0.9);
+    }
+  });
+
   it("should cut the footer text of both nested zones out of the connector layer", () => {
     const fixture = nestedZoneFixture();
     const input = { ...fixture, measureLines, collapsed: [] };
