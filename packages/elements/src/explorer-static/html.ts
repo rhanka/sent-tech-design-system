@@ -40,12 +40,12 @@ function coverage(rows: ExplorerGap[]) {
     return `<li><strong class="${gap.status}">${glyph} ${label}</strong> · ${esc(detail.filter(Boolean).join(" · "))}</li>`;
   }).join("")+"</ol></div>";
 }
-function facts(e: RecordRow) {
+function facts(e: RecordRow, citations?:string) {
   return `<p>${esc([e.level,e.band?.label,e.kind,e.detail].filter(Boolean).join(" · "))}</p>` +
-    properties(e.properties) + coverage(e.declarations) + sources(e.sources);
+    properties(e.properties) + coverage(e.declarations) + (citations ?? sources(e.sources));
 }
 
-export function record(e: RecordRow, prefix: string, back: string, incidents: string) {
+export function record(e: RecordRow, prefix: string, back: string, incidents: string, citations?:string) {
   const fields = e.fields.filter(f => !f.group);
   const rows = e.fields.map(f => f.group
     ? `<tr><th class="group" colspan="3">${esc(f.name)} (${f.count})</th></tr>`
@@ -53,7 +53,7 @@ export function record(e: RecordRow, prefix: string, back: string, incidents: st
   const table = rows.length ? `<table><caption>${esc(e.label)} · ${fields.length} fields</caption>` +
     `<thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Keys</th></tr></thead><tbody>${rows.join("")}</tbody></table>`
     : "<p>No fields</p>";
-  return `<article><h3 id="${prefix}${e.key}" tabindex="-1">${esc(e.label)}</h3>${facts(e)}${incidents}${table}${back}</article>`;
+  return `<article><h3 id="${prefix}${e.key}" tabindex="-1">${esc(e.label)}</h3>${facts(e,citations)}${incidents}${table}${back}</article>`;
 }
 
 export function reading(model: Reader, scope: string, anchors: boolean, enhanced: boolean, operator = false, figure?:PreparedLineageFigure, alternate?:PreparedLineageFigure) {
