@@ -23,6 +23,13 @@
 </IconButton>
 
 <style>
+  /* The zone header already subtracts the frame border. Return that
+     inset to the toggle, including the fraction lost to border snapping. */
+  :global(.st-diagramZone-header .st-diagramCard-toggle) {
+    --frame-border: var(--st-component-diagramZone-borderWidth, 1.5px);
+    margin: calc(var(--frame-border) + mod(var(--frame-border), var(--st-border-width-thin, 1px)));
+  }
+
   /* Keep the DS hit target at camera zoom without enlarging the glyph. */
   :global(.st-diagramSceneFigure-node .st-iconButton[aria-expanded])::before {
     --hit-size: var(--st-component-iconButton-touchSize, 44px);

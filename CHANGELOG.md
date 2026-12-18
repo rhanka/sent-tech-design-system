@@ -9,7 +9,7 @@
 
 ## Unreleased — Shared diagram fold controls
 
-`@sentropic/diagram-canvas` 0.33.0 exports `foldToggleStyle`, `archimateFoldSide` and `FoldToggleProps` from `./diagramCardModel`. Svelte and Vue now pin this version so their packaged controls use the same geometry as the static renderer.
+`@sentropic/diagram-canvas` 0.33.0 exports `foldToggleStyle`, `archimateFoldSide`, `headerToggleOffsets` and `FoldToggleProps` from `./diagramCardModel`. Svelte and Vue now pin this version so their packaged controls use the same geometry as the static renderer.
 
 ## Unreleased — Design System Svelte 0.74.0 (Diagram Canvas 0.32.0, Themes 0.23.0)
 

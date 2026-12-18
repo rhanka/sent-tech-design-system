@@ -4,6 +4,7 @@
   "architectureCommit": "7c0483818cf0002373d845753028cc3d9ea92b36",
   "processPainterCommit": "ad2a59240d6551056b40739ef997ed5a6537e3dd",
   "erdNarrowCommit": "d11319b8232a7ae1414fb0b9dd3a8583c7947bfc",
+  "profileSvgRefreshCommit": "c2e78157cb94df98f18d49463ee442c2e19dea64",
   "dossiers": {
     "decision-v1": {
       "focusHtml": "sha256:cab5d17f0328a5b17828ee8529e2a6d26148d679bcffe2e128424eab65cb255e",
@@ -31,17 +32,17 @@
       "views": "sha256:53fc8f10d150f988efa2c91c36b5e0b18cbc2d22cb3d5e02485fa625437e0867"
     },
     "archimate@2": {
-      "wideExpandedSvg": "sha256:97ef675efaadada03aeda6ade44c1d587acff8574df75186a780544cc8ec7c9e",
-      "wideFoldedSvg": "sha256:f30e6e56767ea6d92e3802cad76f32fcb8b4c9221acab97c3fddfc71fa55cf70",
-      "narrowExpandedSvg": "sha256:6d2fa5345cf0030e11e2fc3c65a437b98a2a83b96ea584d8e1639d631374fc49",
-      "narrowFoldedSvg": "sha256:4d86caa98f70df812c49e0ab5825153df747d43ed6712205c6fe773cdb9b0257",
+      "wideExpandedSvg": "sha256:ab3d039ca179a7e480c7344bd2419e454bb0a981501269de1604ef5295ee673f",
+      "wideFoldedSvg": "sha256:e6a4a29126621aa2feb1187b608755d65ea93d8bc836e8fbb8043ff5780f8bfb",
+      "narrowExpandedSvg": "sha256:de170fba0b17a0c674f25963496e2e81e2001c448327dec387d400a303cb12f4",
+      "narrowFoldedSvg": "sha256:b6d509190e846664f09db8bfee7e29c55877575ebe1486a6fbaba97e433f4c22",
       "views": "sha256:7c9975f921142ca7f79549b4c6d945d1bddba7809b57a74b53539d7199c298e5"
     },
     "erd@1": {
-      "wideExpandedSvg": "sha256:394dde5c407cd7e285d54ad9e979d101a0dbc06a10f16f42efb4665e948de158",
-      "wideFoldedSvg": "sha256:394dde5c407cd7e285d54ad9e979d101a0dbc06a10f16f42efb4665e948de158",
-      "narrowExpandedSvg": "sha256:4cafc76db2ce4ecd5ec1f09b887bfd0b388ef253419a680c45d1afec45717503",
-      "narrowFoldedSvg": "sha256:4cafc76db2ce4ecd5ec1f09b887bfd0b388ef253419a680c45d1afec45717503",
+      "wideExpandedSvg": "sha256:bd8ddee65db99a70b05a6a21f3106ec56e4a21ae856cb80dd0c96384bfd7d8cb",
+      "wideFoldedSvg": "sha256:bd8ddee65db99a70b05a6a21f3106ec56e4a21ae856cb80dd0c96384bfd7d8cb",
+      "narrowExpandedSvg": "sha256:61cc75681715091549c53b4900d08f2a9aa44ca7d7cdef26799b8c2ef4814864",
+      "narrowFoldedSvg": "sha256:61cc75681715091549c53b4900d08f2a9aa44ca7d7cdef26799b8c2ef4814864",
       "views": "sha256:efe0b95b6f3b0b0b1b0d308760c06e3c90d6b08b5b3ee0da36cfb333dfbc34ef"
     },
     "process@1": {

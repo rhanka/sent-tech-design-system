@@ -553,20 +553,29 @@ const INK_FALLBACK = "var(--st-component-diagramScene-linkStroke, var(--st-seman
 const SURFACE = "var(--st-component-diagramScene-labelSurface, #ffffff)";
 
 function head(kind: ArchimateHeadKind, tip: Pt, d: Pt, ink: string, k = 1): string {
-  const nx = -d[1], ny = d[0];
-  const pt = (l: number, w: number) => `${r1(tip[0] - d[0] * l * k + nx * w * k)},${r1(tip[1] - d[1] * l * k + ny * w * k)}`;
-  const stroke = `stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
-  const length = HEAD_LENGTH[kind], half = HEAD_HALF_WIDTH[kind];
-  switch (kind) {
-    case "arrow": return `<polygon points="${pt(0, 0)} ${pt(length, half)} ${pt(length, -half)}" fill="${ink}"/>`;
-    case "triangle": return `<polygon points="${pt(0, 0)} ${pt(length, half)} ${pt(length, -half)}" fill="${SURFACE}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
-    case "open": return `<polyline points="${pt(length, half)} ${pt(0, 0)} ${pt(length, -half)}" fill="none" ${stroke}/>`;
-    case "open-sm": return `<polyline points="${pt(length, half)} ${pt(0, 0)} ${pt(length, -half)}" fill="none" ${stroke}/>`;
-    // ArchiMate 3.2 directed association: one barb of the open arrowhead, always on the left of the direction of travel.
-    case "half": return `<polyline points="${pt(length, half)} ${pt(0, 0)}" fill="none" ${stroke}/>`;
-    case "dot": return `<circle cx="${r1(tip[0] - d[0] * half * k)}" cy="${r1(tip[1] - d[1] * half * k)}" r="${r1(half * k)}" fill="${ink}"/>`;
-    default: return `<polygon points="${pt(0, 0)} ${pt(length / 2, half)} ${pt(length, 0)} ${pt(length / 2, -half)}" fill="${kind === "diamond-filled" ? ink : SURFACE}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
+  // Paint the very same rounded coordinates used for collision and shaft clipping.
+  const shape = headShape(kind, tip, d, k);
+  if (shape?.kind === "disc") {
+    return `<circle cx="${shape.centre[0]}" cy="${shape.centre[1]}" r="${shape.radius}" fill="${ink}"/>`;
   }
+  if (shape) {
+    const fill = kind === "arrow" || kind === "diamond-filled" ? ink : SURFACE;
+    const outline = kind === "arrow" ? "" : ` stroke="${ink}" stroke-width="2" stroke-linejoin="round"`;
+    return `<polygon points="${shape.points.join(" ")}" fill="${fill}"${outline}/>`;
+  }
+  // A directed association has only the left barb.
+  const at = headPoint(tip, d, k);
+  const length = HEAD_LENGTH[kind], half = HEAD_HALF_WIDTH[kind];
+  const points = [at(length, half), at(0, 0)];
+  if (kind !== "half") points.push(at(length, -half));
+  return `<polyline points="${points.join(" ")}" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+function headPoint(tip: Pt, d: Pt, scale: number) {
+  return (l: number, w: number): Pt => [
+    r1(tip[0] - d[0] * l * scale - d[1] * w * scale),
+    r1(tip[1] - d[1] * l * scale + d[0] * w * scale),
+  ];
 }
 
 /** A closed head silhouette in world units: a convex polygon, or the disc of the source dot. */
@@ -587,9 +596,7 @@ const SHAPE_EPS = 1e-6;
  * `clearCornerRadius`) is therefore taken on these numbers.
  */
 function headShape(kind: ArchimateHeadKind, tip: Pt, d: Pt, scale: number): HeadShape | undefined {
-  const nx = -d[1], ny = d[0];
-  const at = (l: number, w: number): Pt =>
-    [r1(tip[0] - d[0] * l * scale + nx * w * scale), r1(tip[1] - d[1] * l * scale + ny * w * scale)];
+  const at = headPoint(tip, d, scale);
   const length = HEAD_LENGTH[kind], half = HEAD_HALF_WIDTH[kind];
   switch (kind) {
     case "arrow":
