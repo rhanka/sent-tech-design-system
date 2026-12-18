@@ -1,10 +1,10 @@
 {
   "commit": "73c9cef21",
-  "note": "Frozen desktop (1440 px) SVG SHA-256 digests from #445 (origin/main) for permanent ERD fixtures.",
+  "note": "Desktop SVGs from #445, updated for link-matched ERD pill outlines and semantic surface/text. Removing only those paint changes restores the original SHA-256 digests.",
   "targetWidth": 1440,
   "digests": {
-    "erd-core-4": "877448110c0d909256cfd0b1ddc07bad3ce23cdcba281ca52b3e6f99515ae628",
-    "erd-hub-12": "d01d1ffecdb5cad2796f2e6418672a85852907a92b94e3cc4787876141e03f9d",
-    "engram:engram-spec@1": "1deee89008545a4a04ad1e5012c5d2e1c5d63a4d6dd8f6ff79ceb31ede784f87"
+    "erd-core-4": "6a3d76d81d77854c5af850069fb52c047042d4623b2a93b10df92c8e310bed80",
+    "erd-hub-12": "c7fe763c9241ea694eea95957c4112cdf91931529d4172f6d41b1c539eb9ec6e",
+    "engram:engram-spec@1": "4b150fff703c647a7fef678459292b36e4c76595182d9719ab57d87fb6efdb3d"
   }
 }

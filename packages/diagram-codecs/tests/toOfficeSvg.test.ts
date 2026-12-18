@@ -10,6 +10,8 @@ import {
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { createHash } from "node:crypto";
+import { convertEngramErdScene } from "@sentropic/diagram-core";
+import { loadErdFixture } from "../../diagram-canvas/test-support/erdFixtures.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -61,6 +63,20 @@ function elementGroups(svg: string): readonly string[] {
 }
 
 describe("toOfficeSvg", () => {
+  it("exports ERD pills with the shaft paint and the dark theme surface", () => {
+    const { registry, bindings, measureLines } = projectedChainFixture();
+    const input = { ...convertEngramErdScene(loadErdFixture("erd-core-4")), registry, bindings, measureLines, collapsed: [] };
+    const result = layoutScene(input);
+    if (result.status !== "laid-out") throw new Error(JSON.stringify(result.refusals));
+    const { svg } = toOfficeSvg(resolveScene(result, input), { tokens: {
+      "--st-component-diagramScene-edgeStroke": "#adcdef",
+      "--st-component-diagramScene-labelSurface": "#ffffff",
+      "--st-semantic-surface-default": "#101820",
+    } });
+    expect(svg.match(/<polyline [^>]*stroke="#adcdef" stroke-width="1.5"/g)).toHaveLength(3);
+    expect(svg.match(/<rect [^>]*rx="12" fill="#101820" stroke="#adcdef" stroke-width="1.5"/g)).toHaveLength(3);
+  });
+
   it("emits an SVG 1.1 document with no CSS, no var(), no marker and no foreignObject", () => {
     const { svg } = exported();
     expect(svg.startsWith('<?xml version="1.0" encoding="UTF-8" standalone="no"?>')).toBe(true);
