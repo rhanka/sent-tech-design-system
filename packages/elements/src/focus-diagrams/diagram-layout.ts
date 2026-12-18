@@ -85,10 +85,10 @@ interface DiagramGeometryDiagnostic {
   readonly entityId?: string;
 }
 
-const containsBox = (outer: DiagramBox, inner: DiagramBox, inset: number): boolean =>
-  inner.x >= outer.x + inset - 0.5
+const containsBox = (outer: DiagramBox, inner: DiagramBox, edge?: "left" | "right"): boolean =>
+  inner.x >= outer.x + (edge === "left" ? 0 : ZONE_CARD_INSET) - 0.5
   && inner.y >= outer.y - 0.5
-  && inner.x + inner.width <= outer.x + outer.width - inset + 0.5
+  && inner.x + inner.width <= outer.x + outer.width - (edge === "right" ? 0 : ZONE_CARD_INSET) + 0.5
   && inner.y + inner.height <= outer.y + outer.height + 0.5;
 
 /**
@@ -141,7 +141,7 @@ export function diagramGeometryDiagnostics(
           return parent === undefined ? undefined : homeOf(parent);
         })();
     if (zone === undefined) continue;
-    if (containsBox(zone.rect, node.rect, ZONE_CARD_INSET)) continue;
+    if (containsBox(zone.rect, node.rect, node.presentation?.groupingEdge)) continue;
     const code = node.kind === "card" ? "card-outside-zone" : "zone-outside-zone";
     diagnostics.push({
       code,
@@ -412,6 +412,9 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
               ...(override?.bandLayer === undefined ? {} : { bandLayer: override.bandLayer }),
               ...(override?.columnCount === undefined ? {} : { columnCount: override.columnCount }),
               ...(override?.layerLegend === undefined ? {} : { layerLegend: override.layerLegend }),
+              ...(override?.foldSide ? { foldSide: override.foldSide } : {}),
+              ...(override?.groupingEdge ? { groupingEdge: override.groupingEdge } : {}),
+              ...(override?.joinNext ? { joinNext: true } : {}),
               ...(override?.stageShape === undefined ? {} : { stageShape: override.stageShape }),
               ...(override?.icon === undefined ? {} : { icon: override.icon }),
               ...(override?.categoryRef === undefined ? {} : { categoryRef: override.categoryRef as SceneDocument["entities"][string]["id"] }),

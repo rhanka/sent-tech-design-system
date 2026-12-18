@@ -15,11 +15,13 @@ Open `index.html` for the comparisons, local column navigation, text tables and 
 - Use `stageShape: "chevron"` on individual value-stream stages in the document's diagram-presentation v2 entity map. Other stream cards keep their default silhouette. A stream containing stages retains its typed parent shape.
 - For comparisons set `keepStageColumns: true` on that presentation and use stage-columns grids in ds-layout-hints v2. A child grid with `stage_columns: "inherit"` follows its parent's tracks. Use local tracks for independent groups, as in 23: each group fits its own cards and gutters rather than inheriting padding from neighbouring stages. A host must offer local overflow and a text equivalent. The comparison does both.
 - Set a semantic association's target to the transfer's relation ID. The route is derived from its current shaft. A blocked attachment produces a route diagnostic.
+- A typed container centres its title and places the fold button on the left. Tabbed groupings keep the button on the right. Set `align: "left"` or `foldSide: "right"` on an element to override these choices independently.
+- In a grid with preserved columns, set `joinNext: true` on a grouping to meet its right neighbour halfway across the gutter, as in 10. Set `groupingEdge: "left"` or `"right"` on an outer card to make it flush with its grouping. Ordinary cards retain their padding.
 - A typed parent uses `groupingContainment`. Only the actual Grouping concept carries a dashed frame and tab.
 - Retain the diagram-presentation extension for replay. A stored ViewDocument alone omits stageShape. Focus re-derives it from the scene.
 - A relation's presentation label follows its routed shaft. For a Grouping, bandLayer selects a themed lane, columnCount adds separators and layerLegend draws the business and application key.
 - Repeated Notification and Portail placements in 39 have distinct scene IDs. Focus uses shared concept keys to highlight each pair. The comparison also highlights both Notifications.
-- The #457 sheet adapter is internal. The pilot grids specify every cell and preserve the authored order.
+- The #457 sheet adapter is internal. The pilot grids specify the available cells. Independent principles of equal size are ordered by the mean horizontal position of their goals.
 - The preview writes each phone opening, a 390-all capture of its scrollable surface and one 390-cN capture for each column stop in both themes.
 
 ### Reading size
@@ -49,6 +51,6 @@ Placement runs after routing; removing captions does not move boxes or links. Th
 
 Use **Libellés des liens** to hide or restore the relationship pills. Their placement uses the final routes, including the branches to transfer midpoints. The scene label layer supplies the outline and text in the static SVG and the live readers.
 
-On desktop, view 23 keeps the complete sheet above three details from the same SVG: Pilotage and Réservation, Retrait and Retour, then Socle. **Taille de lecture** switches to the scrollable sheet. On phones, **Colonne** takes the reader to each stop.
+View 23 shows its 25 capabilities once. **Taille de lecture** switches to the scrollable sheet. On phones, **Colonne** takes the reader to each stop.
 
 The targeted test in `tests/archimate-vp.test.ts` checks all 18 projections at 1440 and 390. It checks segment lengths before the painter rounds bends and trims arrowheads. It also checks the positions of labels against cards, frames, shafts and arrowheads.

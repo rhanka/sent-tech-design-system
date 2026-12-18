@@ -134,32 +134,6 @@ for(const a of document.querySelectorAll("article")){
       sheet.append(note);
     }
   }
-  if (a.id === "vp-23") {
-    const sheet = pan.querySelector(".wide.expanded svg");
-    const group = key => sheet.querySelector('[data-scene-occurrence="occurrence:e.' + key + '"]');
-    const origin = key => group(key).transform.baseVal.getItem(0).matrix;
-    const split = origin("desk").e - 24;
-    const bottom = origin("strategy").f + group("strategy").getBBox().height + 6;
-    const top = origin("strategy").f - 4;
-    const width = origin("closing").e + group("closing").getBBox().width + 6;
-    const detail = document.createElement("div");
-    detail.className = "details23";
-    detail.setAttribute("aria-hidden", "true");
-    const common = group("common").getBBox();
-    const left = origin("common").e - 6;
-    for (const [name, start, end, y, height] of [["Pilotage et réservation", -6, split, top, bottom - top], ["Retrait et retour", split, width, top, bottom - top],
-      ["Socle partagé", left, left + common.width + 12, origin("common").f - 6, common.height + 12]]) {
-      const svg = sheet.cloneNode(true);
-      svg.setAttribute("viewBox", [start, y, end - start, height].join(" "));
-      svg.removeAttribute("width");
-      svg.removeAttribute("height");
-      svg.style.maxWidth = (end - start) + "px";
-      const heading = document.createElement("h3");
-      heading.textContent = name + " · capacités";
-      detail.append(heading, svg);
-    }
-    pan.after(detail);
-  }
   if (!phone) (${fitCardText})(pan.querySelector(".wide.expanded svg"));
   const menu = a.querySelector("select");
   menu.selectedIndex = a.id === "vp-39" ? 4 : menu.length === 2 ? 0 : 1;
@@ -235,17 +209,11 @@ try {
           }
         });
       }
-      if (number === 23 && width === 1440) {
-        const names = await article.locator(".details23 svg").evaluateAll(rows => rows.flatMap(svg => {
-          const frame = svg.getBoundingClientRect();
-          return [...svg.querySelectorAll('[data-archimate-type="capability"] [data-archimate-role="title"]')].flatMap(t => {
-            const b = t.getBoundingClientRect();
-            if (b.right < frame.left || b.left > frame.right || b.top > frame.bottom || b.bottom < frame.top) return [];
-            if (b.left < frame.left || b.right > frame.right || b.top < frame.top || b.bottom > frame.bottom || b.height < 14) throw Error("Unreadable detail " + t.textContent);
-            return [t.textContent];
-          });
-        }));
-        if (new Set(names).size < 25) throw Error("Missing capability in zoom rows");
+      if (number === 23) {
+        const active = article.locator("svg:visible");
+        if (await active.count() !== 1 || await active.locator('[data-archimate-type="capability"]').count() !== 25) {
+          throw Error("VP-23 must show one sheet with 25 capabilities");
+        }
       }
       const toggle = article.locator(".labels");
       if (await toggle.count()) {

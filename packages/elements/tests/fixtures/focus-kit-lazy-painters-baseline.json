@@ -31,10 +31,10 @@
       "views": "sha256:53fc8f10d150f988efa2c91c36b5e0b18cbc2d22cb3d5e02485fa625437e0867"
     },
     "archimate@2": {
-      "wideExpandedSvg": "sha256:87db676732f3e0154bc6ff0a7b2aa61dcccb5f757109e1a7b47f4ad742d63023",
-      "wideFoldedSvg": "sha256:3e6a9076adcad7a3e90758ea70d70fc7d533e77ec6c921e2f3dcb060ea73dcdc",
-      "narrowExpandedSvg": "sha256:5233f16b0079a5956820c2cfbc348cfe90c80d2f116aa2115719924eb8eba225",
-      "narrowFoldedSvg": "sha256:7e3aa11cc511b6cde0995a15ae2aac1e2207b817a40374287504e6aeca7326a6",
+      "wideExpandedSvg": "sha256:97ef675efaadada03aeda6ade44c1d587acff8574df75186a780544cc8ec7c9e",
+      "wideFoldedSvg": "sha256:f30e6e56767ea6d92e3802cad76f32fcb8b4c9221acab97c3fddfc71fa55cf70",
+      "narrowExpandedSvg": "sha256:6d2fa5345cf0030e11e2fc3c65a437b98a2a83b96ea584d8e1639d631374fc49",
+      "narrowFoldedSvg": "sha256:4d86caa98f70df812c49e0ab5825153df747d43ed6712205c6fe773cdb9b0257",
       "views": "sha256:7c9975f921142ca7f79549b4c6d945d1bddba7809b57a74b53539d7199c298e5"
     },
     "erd@1": {

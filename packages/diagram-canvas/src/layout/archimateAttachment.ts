@@ -69,7 +69,10 @@ export function archimateDock(entity: Entity, box: Rect, point: Vec2, adjacent: 
 
 /** Approach the interior of a routed segment normal to its shaft. Keep the
  * last 24 units at either end free for heads and rounded bends. */
-export function attachToShaft(box: Rect, shaft: readonly Vec2[], obstacles: readonly Rect[], joins: readonly Vec2[] = []): Vec2[] | undefined {
+export function attachToShaft(
+  box: Rect, shaft: readonly Vec2[], obstacles: readonly Rect[], joins: readonly Vec2[] = [],
+  headers: readonly Rect[] = [], clearance = 0,
+): Vec2[] | undefined {
   let best: Vec2[] | undefined;
   let cost = Infinity;
   let deviation = Infinity;
@@ -91,8 +94,25 @@ export function attachToShaft(box: Rect, shaft: readonly Vec2[], obstacles: read
       if (used.some(p => Math.abs(p.x - u) < 24)) continue;
       const dock = Math.abs(x - u) < width / 2 - 20 ? u : x;
       const turn = (y + start.y) / 2;
-      const path = [{ x: dock, y }, ...(dock === u ? [] : [{ x: dock, y: turn }, { x: u, y: turn }]), { x: u, y: start.y }].map(swap);
-      const score = Math.abs(start.y - y) + Math.abs(dock - u);
+      let path = [{ x: dock, y }, ...(dock === u ? [] : [{ x: dock, y: turn }, { x: u, y: turn }]), { x: u, y: start.y }].map(swap);
+      // The card and shaft can straddle a centred frame heading. When
+      // their common vertical is blocked, turn just below the heading.
+      if (horizontal && dock === u && y < start.y) {
+        const header = headers.find(r => r.y > y && r.y + r.height < start.y &&
+          u >= r.x - clearance && u <= r.x + r.width + clearance);
+        if (header) {
+          const margin = clearance + 12, cross = header.y + header.height + margin;
+          if (start.y - cross < 24) continue;
+          const sides = [header.x - margin, header.x + header.width + margin];
+          const detour = sides.filter(side => Math.abs(side - x) <= width / 2 - 20)
+            .sort((a, b) => Math.abs(a - u) - Math.abs(b - u))
+            .map(side => [{ x: side, y }, { x: side, y: cross }, { x: u, y: cross }, { x: u, y: start.y }])
+            .find(candidate => !obstacles.some(rect => polylineIntersectsRect(candidate, rect)));
+          if (!detour) continue;
+          path = detour;
+        }
+      }
+      const score = Math.abs(start.y - y) + Math.abs(swap(path[0]!).x - u);
       const offset = Math.abs(u - mid);
       if (offset > deviation || (offset === deviation && score >= cost) || (start.y >= top.y && start.y <= bottom) || obstacles.some(rect => polylineIntersectsRect(path, rect))) continue;
       best = path;
