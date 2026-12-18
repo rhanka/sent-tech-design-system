@@ -225,7 +225,9 @@ export {
   type LabelPlacement,
   type PackedLabelEntry,
 } from "./labels.js";
-export { bendCount, routeEdges, simplifyRoute, subdivideChannelTracks, type LayerCorridor, type LayerStack, type LayerStackGroup, type RouteOutcome, type RouteRequest } from "./route.js";
+export { bendCount, routeEdges, simplifyRoute, subdivideChannelTracks, type LayerCorridor, type LayerStack, type LayerStackGroup, type NoTravelStrips, type RouteGate, type RouteOutcome, type RouteRequest } from "./route.js";
+export { orderSheetCells, type SheetCell, type SheetOrder, type SheetOrderInput, type SheetSpan } from "./sheetOrder.js";
+export { allocateTrays, discoverTrays, routeCrossings, type Tray, type TrayAllocation, type TrayCut, type TrayDemand, type TrayRoute } from "./trays.js";
 export * from "./types.js";
 
 export { FLOW_BADGE_FONT_SIZE, FLOW_BADGE_LINE_HEIGHT, DEFAULT_FLOW_TOKENS, type FlowTokens, type FlowArrow, type FlowBundle, type FlowVisibleTarget } from "./flows.js";
