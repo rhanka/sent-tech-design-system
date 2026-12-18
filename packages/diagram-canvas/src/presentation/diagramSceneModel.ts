@@ -509,7 +509,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     (architecture || isR7ConnectorPresentation(resolved.presentation, input.view, input.document)) &&
     Object.values(resolved.presentation.entities).some((entry) => entry.form === "legend");
   const forwardLegendMeta = input.hints?.composition !== undefined || hasAuthoredLegend;
-  const archimateLayoutMetrics = withArchimateMetrics(input.document, input.metrics, input.presentation);
+  const archimateLayoutMetrics = withArchimateMetrics(input.document, input.metrics);
   const options: LayoutOptions = {
     registry: input.registry,
     ...(architecture ? { architectureLinks: true } : {}),
@@ -836,7 +836,7 @@ export function resolveSceneAtZoom(
   rawInput: SceneResolveInput,
   paintZoom?: number,
 ): SceneModel {
-  const archimateMetrics = withArchimateMetrics(rawInput.document, rawInput.metrics, rawInput.presentation);
+  const archimateMetrics = withArchimateMetrics(rawInput.document, rawInput.metrics);
   const input: SceneResolveInput = archimateMetrics === undefined ? rawInput : { ...rawInput, metrics: archimateMetrics };
   const view = result.view;
   const foldedOccurrences = collapsedOccurrencesOf(view);

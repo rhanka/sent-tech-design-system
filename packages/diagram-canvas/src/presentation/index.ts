@@ -222,7 +222,6 @@ export {
   archimateEntityOf,
   isArchimateDocument,
   isArchimateNode,
-  usesArchimateMetrics,
   withArchimateMetrics,
 } from "../layout/archimateGeometry.js";
 export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab } from "./archimate-fragment.js";

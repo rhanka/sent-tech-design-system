@@ -55,3 +55,20 @@ export function libraryScene(footer?: string, description = body) {
     ],
   };
 }
+
+export const twoLineOrigin = "Source · Central library operations and circulation register";
+
+export function genericDeskScene() {
+  const id = "entity:desk";
+  return {
+    documentId: "document:desk", schemaVersion: { major: 1, minor: 1 }, revision: 0,
+    profileRefs: ["generic@2"], relations: {}, typeDefinitions: {}, ports: {}, resources: {},
+    entities: {
+      [id]: { id, profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Service desk" } } },
+    },
+    extensions: [extension("diagram-presentation", {
+      anatomy: "v1",
+      entities: { [id]: { form: "card", text: { kicker: "Staff", body: "Record pickup", footer: twoLineOrigin } } },
+    })],
+  };
+}
