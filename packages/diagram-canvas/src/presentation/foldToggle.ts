@@ -17,9 +17,11 @@ export function toggleGlyph(
   fallback = "var(--st-semantic-text-primary)",
 ): string {
   const center = box.size / 2;
-  const arm = 7;
-  const glyph = toggle.collapsed
-    ? `<path d="M ${center - arm} ${center} H ${center + arm} M ${center} ${center - arm} V ${center + arm}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
-    : `<path d="M ${center - arm} ${center} H ${center + arm}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`;
-  return `<g class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${toggle.collapsed ? "true" : "false"}" transform="translate(${box.x} ${box.y})" color="var(--st-component-iconButton-text, ${escapeXml(fallback)})" aria-hidden="true"><title>${escapeXml(toggle.label)}</title><rect width="${box.size}" height="${box.size}" fill="transparent"/>${glyph}<rect class="hit" x="${center}" y="${center}"/></g>`;
+  // Lucide Minus / Plus (the DS glyphs), 14px at small button density.
+  // Apply the 24×24 viewBox transform directly. ERD cards must remain
+  // plain groups inside the scene's single SVG viewport.
+  const size = 14;
+  const inset = center - size / 2;
+  const glyph = `<g transform="translate(${inset} ${inset}) scale(${size / 24})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/>${toggle.collapsed ? '<path d="M12 5v14"/>' : ""}</g>`;
+  return `<g class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${toggle.collapsed}" transform="translate(${box.x} ${box.y})" color="var(--st-component-iconButton-text, ${escapeXml(fallback)})" aria-hidden="true"><title>${escapeXml(toggle.label)}</title><rect width="${box.size}" height="${box.size}" fill="transparent"/>${glyph}<rect class="hit" x="${center}" y="${center}"/></g>`;
 }

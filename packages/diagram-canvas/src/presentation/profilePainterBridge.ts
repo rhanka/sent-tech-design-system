@@ -36,6 +36,7 @@ import { scaleEdgeLabelMeasurer } from "../layout/measure.js";
 import { ERD_VIEWPORT, PHONE_MAX_WIDTH, refusedLayout, resolveRowPack, validateRowPack } from "../layout/types.js";
 import { portAnchorPoint } from "../scene.js";
 import { CARD_GEOMETRY, EDGE_LABEL_GEOMETRY, cardLineMeasurer, foldToggleBox } from "./diagramCardModel.js";
+import { bridgePaths } from "./linkBridges.js";
 import { toggleGlyph } from "./foldToggle.js";
 import { escapeXml } from "./xmlEscape.js";
 
@@ -84,6 +85,7 @@ export function createProfilePainterBridge() {
       cardLineMeasurer,
       foldToggleBox,
     },
+    linkBridges: { bridgePaths },
     foldToggle: {
       toggleGlyph,
     },
