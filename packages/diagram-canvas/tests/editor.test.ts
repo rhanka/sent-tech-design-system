@@ -22,6 +22,7 @@ import {
   type Editor,
   type EditorStorage,
   type OccurrenceRef,
+  type Project,
 } from "../src/editor/index.js";
 import { dispatch, validateProject } from "../src/editor/project.js";
 
@@ -70,6 +71,51 @@ describe("Co-operation editor", () => {
     p.constraints.members = [];
     expect(selectionFor(p, seventh)).toBeUndefined();
     expect(Object.values(drawing(p).bounds).every(Number.isFinite)).toBe(true);
+  });
+
+  it("reopens the L1 receipt byte-for-byte and validates a resized v2 project with an undrawn fact", async () => {
+    const legacy = memory();
+    const result = await (await openEditor(legacy)).edit("pin", pin);
+    const bytes = await legacy.load();
+    expect(result).toMatchObject({ receipt: {
+      candidateDigest: "6295bb27eb45a6dd5d7a0f6b2241c53b10d403a4f2be684203da8751eb2dc824",
+      reviewedBase: "9d53e4f2e85560ee7102b96efc3c99b53ca40ef14657485386fc7e8fd2cde49f",
+    } });
+    expect((await openEditor(legacy)).status("pin")).toEqual(result);
+    expect(await legacy.load()).toBe(bytes);
+
+    const project: Project = cooperation();
+    project.constraints.schema = "ds:cooperation-constraints/2";
+    const hidden = occurrenceRef("dispatch-assignment");
+    const { [hidden]: omitted, ...relationOccurrences } = project.view.relationOccurrences;
+    delete project.constraints.glue[hidden];
+    const actor = project.view.entityOccurrences[library]!;
+    project.view = {
+      ...project.view, relationOccurrences, entityOccurrences: {
+        ...project.view.entityOccurrences, [library]: { ...actor, geometry: { ...actor.geometry, width: 300 } },
+      },
+    };
+    validateProject(project);
+    const store = memory();
+    const e = await openEditor(store, undefined, project);
+    expect((await e.edit("pin", pin)).status).toBe("accepted");
+    const reopened = await openEditor(store, undefined, project);
+    const saved = reopened.agent.read().project;
+    expect(saved).toEqual(e.agent.read().project);
+    expect(box(saved, library).width).toBe(300);
+    expect(saved.document.relations[omitted!.relation]).toBeDefined();
+    expect(saved.view.relationOccurrences[hidden]).toBeUndefined();
+    const winning = await store.load();
+    expect((await reopened.edit("hidden", assignment(dock(library,"east"), dock(dispatch,"west")))).status).toBe("refused");
+    expect(await store.load()).toEqual(winning);
+    expect(reopened.history()).toHaveLength(1);
+    const foreign = occurrenceRef("foreign");
+    expect(() => validateProject({ ...saved, placement: { ...saved.placement,
+      locks: { [foreign]: { occurrence: foreign, x: 0, y: 0 } } } })).toThrow();
+    const bad = structuredClone(saved);
+    bad.constraints.glue["occurrence:delivery-team"]!.source = dock(foreign, "east");
+    expect(() => validateProject(bad)).toThrow();
+    expect(() => validateProject({ ...project, constraints: { ...project.constraints, schema: "ds:cooperation-constraints/1" } })).toThrow();
   });
 
   it("validates the seed and refuses reverse assignment, overlap and corrupt or foreign placement", async () => {

@@ -24,11 +24,13 @@ import {
   documentId,
   ensure,
   fields,
-  ids,
+  occurrenceIds,
+  legacy,
   nameOf,
   profile,
   relationship,
   validation,
+  validateProject,
   viewId,
   type Glue,
   type OccurrenceRef,
@@ -65,7 +67,7 @@ export function head(p: Project, sequence: number) {
   return {
     revision: p.document.revision,
     projectDigest: digest({
-      schema: "ds:cooperation/1",
+      schema: legacy(p) ? "ds:cooperation/1" : "ds:cooperation/2",
       recipe: "rank/1",
       profile,
       notation,
@@ -117,8 +119,8 @@ export function checkBatch(b: Batch) {
 
 function connect(p: Project, op: Connect, commands: Command[]) {
   fields(op, "op relation occurrence type source target");
-  checkDock(op.source);
-  checkDock(op.target);
+  checkDock(p, op.source);
+  checkDock(p, op.target);
   const from = op.source.occurrence,
     to = op.target.occurrence;
   ensure(
@@ -130,7 +132,7 @@ function connect(p: Project, op: Connect, commands: Command[]) {
   const issue = assignmentIssue(p, from, to);
   if (issue) throw new Error(issue);
   ensure(
-    !ids.includes(op.occurrence) &&
+    !Object.hasOwn(p.view.entityOccurrences, op.occurrence) &&
       !p.constraints.glue[op.occurrence] &&
       !p.document.relations[op.relation] &&
       !Object.values(p.constraints.glue).some((g) => g.source.occurrence === from && g.target.occurrence === to),
@@ -144,13 +146,14 @@ function connect(p: Project, op: Connect, commands: Command[]) {
 
 function move(p: Project, op: Extract<Gesture, { op: "move" }>) {
   const { target, point, member } = op;
+  const ids = occurrenceIds(p);
   ensure(
     ids.includes(target) && [point.x, point.y].every((v) => Number.isFinite(v) && Math.abs(v) <= 100000),
     "Invalid move",
   );
   reposition(p, target, point);
   const hit = ids.find((id) => id !== target && overlaps(box(p, target), box(p, id)));
-  if (hit) throw new Error("Overlaps " + nameOf(hit) + ". Choose a free position.");
+  if (hit) throw new Error("Overlaps " + nameOf(hit, p) + ". Choose a free position.");
   p.placement = pinOccurrence(p.placement, p.view, target, point.x, point.y);
   if (member !== undefined && member !== p.constraints.members.includes(target)) {
     p.constraints.members = member
@@ -162,6 +165,7 @@ function move(p: Project, op: Extract<Gesture, { op: "move" }>) {
 /** Compile a private candidate from the original base. Never feed arbitrary Core commands to the writer. */
 export function stage(before: Project, opId: string, ops: (Gesture | ProposalOp)[], agent: boolean): Project {
   const p = clone(before);
+  const ids = occurrenceIds(p);
   const commands: Command[] = [];
   for (const [index, op] of ops.entries()) {
     switch (op.op) {
@@ -221,6 +225,7 @@ export function stage(before: Project, opId: string, ops: (Gesture | ProposalOp)
   if (result.status === "rejected") throw new Error(result.diagnostics.map((d) => d.message).join(" · "));
   p.document = result.state.document;
   p.view = result.state.views[viewId]!;
+  validateProject(p);
   routes(p);
   return p;
 }
