@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.24.0
+
+- Import `@sentropic/design-system-elements/login` to register `<st-login-screen>` for passkey sign-in.
+- Pin `@sentropic/diagram-canvas` to `0.33.0` for shared fold controls and the updated ArchiMate profile in Diagram Core 0.22.0.
+
 ## 0.23.0
 
 - Add `./explorer-static` to prepare ontology data, render standalone previews and export scriptless lineage views with a coverage ledger.

@@ -22,20 +22,20 @@ Sent Tech Design System publishes twenty-six public npm packages from this priva
 - `@sentropic/design-system-citation-core` (tag `citation-core-v<version>`, independent of the other DS packages)
 - `@sentropic/diagram-core` (tag `diagram-core-v<version>`)
 - `@sentropic/diagram-canvas` (tag `diagram-canvas-v<version>`, after `diagram-core`, before `svelte`)
-- `@sentropic/diagram-codecs` (tag `diagram-codecs-v<version>`, after `svelte`)
+- `@sentropic/diagram-codecs` (tag `diagram-codecs-v<version>`, after `diagram-canvas`)
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
 ### Shared diagram fold controls
 
-After #479 and #484 both merge, prepare the version bumps and exact dependency pins in a separate release PR. Publish in this order, waiting for each registry check before releasing dependants.
+Publish the ArchiMate and login packages in this order after merge. Wait for each workflow’s `post-publish-check` to pass before pushing the next tag.
 
-1. Release a minor version of `@sentropic/diagram-core`. Allowing nested assessments changes the `archimate2` profile digest, so the published 0.21.0 cannot supply this profile.
-2. Release `@sentropic/diagram-canvas` with an exact pin to the new Core using the tag `diagram-canvas-v0.33.0`.
-3. Release `@sentropic/design-system-elements` 0.24.0 and a minor version of `@sentropic/diagram-codecs` with the updated diagram pins.
-4. Release `@sentropic/design-system-svelte` with an exact pin to Canvas 0.33.0.
+1. `diagram-core-v0.22.0` (`diagram-core-publish.yml`) ships the new `archimate2` profile digest for nested assessments.
+2. `diagram-canvas-v0.33.0` (`diagram-canvas-publish.yml`) requires Core 0.22.0 on npm.
+3. `diagram-codecs-v0.11.0` (`diagram-codecs-publish.yml`) requires Canvas 0.33.0 on npm.
+4. `elements-v0.24.0` (`elements-publish.yml`) ships `<st-login-screen>` at `@sentropic/design-system-elements/login`. Run `node scripts/verify-deps-published.mjs --workspace packages/elements --runtime` before tagging to confirm Canvas 0.33.0 and the other runtime dependencies are on npm.
 
-The docs app and Vue also consume Canvas 0.33.0. Wait for Canvas to reach npm before publishing Vue. This sequence supersedes the earlier diagram pins and order below for this release.
+Defer Svelte until `@sentropic/graph@0.5.0` is published. Elements pins the published `@sentropic/design-system-svelte@0.74.0`, which uses Graph 0.3.1. Vue’s optional Elements peer moves to 0.24.0 for its next release. This sequence supersedes the earlier diagram release plans below.
 
 ### svelte-v0.74.0: Diagram Canvas 0.32.0 and Themes 0.23.0
 
