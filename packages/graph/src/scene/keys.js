@@ -68,6 +68,6 @@ export function splitGroupedKeys(grouped = []) {
   };
 }
 
-function uniqueStrings(values = []) {
+export function uniqueStrings(values = []) {
   return [...new Set(values.filter((v) => typeof v === "string" && v.length > 0))];
 }
