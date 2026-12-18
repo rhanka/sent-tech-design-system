@@ -12,6 +12,7 @@
  * - one line style and one head pair per relation type, one head per shared fan.
  */
 import { ARCHIMATE2_PROFILE_ID, type Entity, type Relation, type SemanticDocument } from "@sentropic/diagram-core";
+import { bridgePaths, type BridgeOptions } from "./linkBridges.js";
 import { ARCHIMATE_CARD, ARCHIMATE_HEADER_ROW, ARCHIMATE_ZONE_PADDING, ARCHIMATE_ZONE_TAB, archimateEntityOf } from "../layout/archimateGeometry.js";
 import { ARCHIMATE_MARK_VIEWBOX, archimateSparxIconPath } from "./archimate-symbols.js";
 import { archimateLayerPaint, archimateToken, archimateVisualOf, type ArchimateVisual } from "./archimate.js";
@@ -1211,20 +1212,25 @@ export function archimateEdgeDiagnostics(edges: readonly ArchimateEdgePaint[]): 
 
 const DOTTED = new Set(["access", "realization"]);
 
-function shaftSvg(edge: ArchimateEdgePaint, plan: EdgePlan): string {
+function shaftPath(edge: ArchimateEdgePaint, plan: EdgePlan): string {
   // Nothing of the shaft shows between the two heads (they meet on the route or the route turns
   // inside a shared head): the heads alone are painted.
   if (plan.path.length < 2) return "";
-  const ink = edge.ink ?? INK_FALLBACK;
-  const { line } = edge.spec.style;
-  const dash = line === undefined ? "" : ` stroke-dasharray="${ARCHIMATE_LINE_PATTERNS[line]}"${DOTTED.has(edge.spec.type) || line === "dotted" ? ' stroke-linecap="round"' : ""}`;
   // The silhouettes this shaft plugs into, at the scale actually painted: no rounded elbow may
   // sweep into them (see `archimatePolyPath`).
   const heads = plan.heads.flatMap((item) => {
     const shape = headShape(item.kind, item.tip, item.dir, item.scale);
     return shape === undefined ? [] : [shape];
   });
-  return `<path data-scene-edge="${esc(edge.occurrence)}" data-connector-mode="r7" data-archimate-relation="${esc(edge.spec.type)}" d="${archimatePolyPath(plan.path, edge.radius ?? 9, heads)}" fill="none" stroke="${ink}" stroke-width="2"${edge.worldStroke === false ? ' vector-effect="non-scaling-stroke"' : ""} stroke-linejoin="round"${dash}/>`;
+  return archimatePolyPath(plan.path, edge.radius ?? 9, heads);
+}
+
+function shaftSvg(edge: ArchimateEdgePaint, path: string): string {
+  if (!path) return "";
+  const ink = edge.ink ?? INK_FALLBACK;
+  const { line } = edge.spec.style;
+  const dash = line === undefined ? "" : ` stroke-dasharray="${ARCHIMATE_LINE_PATTERNS[line]}"${DOTTED.has(edge.spec.type) || line === "dotted" ? ' stroke-linecap="round"' : ""}`;
+  return `<path data-scene-edge="${esc(edge.occurrence)}" data-connector-mode="r7" data-archimate-relation="${esc(edge.spec.type)}" d="${path}" fill="none" stroke="${ink}" stroke-width="2"${edge.worldStroke === false ? ' vector-effect="non-scaling-stroke"' : ""} stroke-linejoin="round"${dash}/>`;
 }
 
 /**
@@ -1234,7 +1240,7 @@ function shaftSvg(edge: ArchimateEdgePaint, plan: EdgePlan): string {
  */
 export function renderArchimateShaftSvg(edge: ArchimateEdgePaint): string {
   const plan = planEdge(edge);
-  return plan === undefined ? "" : shaftSvg(edge, plan);
+  return plan === undefined ? "" : shaftSvg(edge, shaftPath(edge, plan));
 }
 
 /**
@@ -1242,13 +1248,15 @@ export function renderArchimateShaftSvg(edge: ArchimateEdgePaint): string {
  * each shared fan (see `canonicalHeadGeometry`), computed before any shaft is trimmed. Degenerate
  * routes map to an empty string, like the single-edge painter.
  */
-export function renderArchimateShaftsByOccurrence(edges: readonly ArchimateEdgePaint[]): ReadonlyMap<string, string> {
+export function renderArchimateShaftsByOccurrence(edges: readonly ArchimateEdgePaint[], bridges?: BridgeOptions): ReadonlyMap<string, string> {
   const canonical = canonicalHeadGeometry(edges);
   const shafts = new Map<string, string>();
   for (const edge of edges) {
     const plan = planEdge(edge, canonical);
-    shafts.set(edge.occurrence, plan === undefined ? "" : shaftSvg(edge, plan));
+    shafts.set(edge.occurrence, plan === undefined ? "" : shaftPath(edge, plan));
   }
+  const painted = bridgePaths(shafts, bridges);
+  for (const edge of edges) shafts.set(edge.occurrence, shaftSvg(edge, painted.get(edge.occurrence)!));
   return shafts;
 }
 

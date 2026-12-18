@@ -50,7 +50,7 @@ export function archimateNodeFragment(document: SemanticDocument, node: SceneNod
   return renderArchimateSparxCard(nodeInput(document, node, measure));
 }
 
-export interface ArchimateEdgeOptions { readonly radius: number; readonly ink: string }
+export interface ArchimateEdgeOptions { readonly radius: number; readonly ink: string; readonly bridges?: import("./linkBridges.js").BridgeOptions | undefined }
 
 const paintOf = (edge: SceneEdgeModel, options: ArchimateEdgeOptions): ArchimateEdgePaint | undefined =>
   edge.archimate === undefined
@@ -79,7 +79,7 @@ export function archimateEdgeFragment(edge: SceneEdgeModel, options: ArchimateEd
  * `archimateHeadLayer` paints. Non-archimate edges are absent from the map.
  */
 export function archimateEdgeFragments(edges: readonly SceneEdgeModel[], options: ArchimateEdgeOptions): ReadonlyMap<string, string> {
-  return renderArchimateShaftsByOccurrence(edges.flatMap((edge) => paintOf(edge, options) ?? []));
+  return renderArchimateShaftsByOccurrence(edges.flatMap((edge) => paintOf(edge, options) ?? []), options.bridges);
 }
 
 /**

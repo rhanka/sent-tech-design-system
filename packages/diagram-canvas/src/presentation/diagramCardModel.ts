@@ -913,8 +913,9 @@ export function headerSlotGeometry(opts: {
   readonly titleLines: number;
   /** Icon floor for the block height; defaults to the v1 `70`. */
   readonly iconSize?: number;
+  readonly geometry?: CardGeometry;
 }): HeaderSlotGeometry {
-  const g = CARD_GEOMETRY;
+  const g = opts.geometry ?? CARD_GEOMETRY;
   const kickerHeight = lineBoxHeight(g.kicker.size);
   const titleHeight = lineBoxHeight(g.title.size);
   const contentHeight = opts.kickerLines * kickerHeight + opts.titleLines * titleHeight;
@@ -1117,11 +1118,13 @@ function completeCardBox(
   hasIcon: boolean,
   toggle: boolean,
   bodyMode: "leaf" | "subtitle",
+  base: CardGeometry,
 ): { readonly width: number; readonly height: number } {
-  const base: CardGeometry = anatomyCardGeometry(anatomy);
   const c = COMPLETE_CARD_GEOMETRY;
+  const authoredLines = props.body.flatMap(part => part.split("\n")).length;
+  // Reuse the atomic card's two body lines before widening for a description.
   const targetBodyLines = props.complete === "subtitle" ? base.allocatedLines.body
-    : props.body.flatMap((part) => part.split("\n")).length;
+    : props.footer && !props.legacyFooterCaption ? Math.max(base.allocatedLines.body, authoredLines) : authoredLines;
   const linesOf = (text: string | undefined, role: "kicker" | "title" | "body", width: number): number =>
     text === undefined ? 0 : wrapSlot(text, role, width, measure).length;
   const countAt = (width: number) => {
@@ -1141,7 +1144,7 @@ function completeCardBox(
     width = Math.min(widthLimit(), width + c.widthStep);
     counts = countAt(width);
   }
-  const header = headerSlotGeometry({ hasIcon, kickerLines: counts.kicker, titleLines: counts.title, iconSize: base.iconSize });
+  const header = headerSlotGeometry({ hasIcon, kickerLines: counts.kicker, titleLines: counts.title, iconSize: base.iconSize, geometry: base });
   const bodyTop = base.borderWidth + base.padding + header.blockHeight + base.gap;
   const footerLines = props.footer === undefined ? 0 : Math.min(base.allocatedLines.footer, Math.max(1, wrapSlot(props.footer, "footer", width - base.borderWidth - base.padding - base.headerInset, measure).length));
   const bottom = props.footer === undefined
@@ -1167,7 +1170,7 @@ function layoutCardAt(
   const missing = !suppressed && props.iconGlyph === undefined && getDiagramGlyph(icon) === undefined;
   props = { ...props, autoSize: props.autoSize ?? true, icon: missing ? "unknown" : icon,
     iconGlyph: suppressed ? { face: "" } : props.iconGlyph ?? getDiagramGlyph(icon) ?? getDiagramGlyph("unknown")! };
-  const base: CardGeometry = anatomyCardGeometry(anatomy);
+  let base: CardGeometry = anatomyCardGeometry(anatomy);
   const diagnostics: CardDiagnostic[] = missing ? [{code:"card-icon-missing",slot:"icon",entityId:props.entityId,neededPx:1,allocatedPx:0}] : [];
   const bodyMode = props.bodyMode ?? "leaf";
   // The icon slot collapses when the glyph is missing (DIF-14): the header
@@ -1177,7 +1180,22 @@ function layoutCardAt(
   // Owner 02/12 — a complete box (folded container) sizes itself to hold its
   // full text; every other card keeps the frozen anatomy box.
   const complete = props.complete !== undefined;
-  const g: CardGeometry = complete ? { ...base, ...completeCardBox(props, measure, anatomy, hasIcon, toggle, bodyMode) } : base;
+  const sized = () => complete ? { ...base, ...completeCardBox(props, measure, anatomy, hasIcon, toggle, bodyMode, base) } : base;
+  let g = sized();
+  // Prefer the atomic footprint when the full footer takes away a line.
+  // Re-wrap at the smaller type scale before the normal long-copy growth
+  // or compact-to-full fallback. The icon, margins and toggle stay fixed.
+  if (complete && props.footer && !props.legacyFooterCaption && g.height > base.height) {
+    const normal = base;
+    base = {
+      ...base,
+      title: { ...base.title, size: 24 }, kicker: { ...base.kicker, size: 18 },
+      body: { ...base.body, size: anatomy === "v2" ? 18 : 20 }, footer: { ...base.footer, size: 18 },
+    };
+    const original = measure;
+    measure = (text, role, width, lines) => original(text, role, width * normal[role].size / base[role].size, lines);
+    g = sized();
+  }
   const contentTop = g.borderWidth + g.padding;
   const contentRight = g.width - g.borderWidth - g.padding;
   const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle, props.completeText);
@@ -1226,6 +1244,7 @@ function layoutCardAt(
     kickerLines: kickerTexts.length,
     titleLines: titleTexts.length,
     iconSize: g.iconSize,
+    geometry: g,
   });
   const kickerHeight = headerGeo.kickerHeight;
   const titleHeight = headerGeo.titleHeight;

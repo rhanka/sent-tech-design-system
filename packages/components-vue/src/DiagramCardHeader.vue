@@ -72,10 +72,10 @@ const toggleOffsetExpr = computed(() =>
   </template>
   <div class="st-diagramCardHeader-text" :style="`width:${headerTextWidth}px`">
     <template v-for="(line, kickerIndex) in kicker" :key="kickerIndex">
-      <span class="st-diagramCard-kicker" :style="`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
+      <span class="st-diagramCard-kicker" :style="`${line.size === 22 ? '' : `font-size:${line.size}px;`}line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
     </template>
     <template v-for="(line, titleIndex) in title" :key="titleIndex">
-      <span class="st-diagramCard-title" :style="`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
+      <span class="st-diagramCard-title" :style="`${line.size === 32 ? '' : `font-size:${line.size}px;`}line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
     </template>
   </div>
   <template v-if="toggle !== undefined">
@@ -135,6 +135,10 @@ const toggleOffsetExpr = computed(() =>
     color: var(--st-component-diagramCard-text, var(--st-semantic-text-primary));
     overflow-wrap: normal;
     word-break: normal;
+  }
+  .st-diagramCard-toggle .st-iconButton::before {
+    min-width: max(2.75rem, 44px / var(--st-diagram-zoom, 1));
+    min-height: max(2.75rem, 44px / var(--st-diagram-zoom, 1));
   }
   .st-diagramCard-toggle {
     position: absolute;
