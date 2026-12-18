@@ -7,10 +7,17 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { gzipSync as stableGzip } from "fflate";
 import { document, gaps } from "./explorer-example.mjs";
+import { compiledExplorerTheme } from "./explorer-theme.mjs";
 import { checkJS, checkHTML, sha } from "./explorer-policy.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = file => readFileSync(file,"utf8");
+// Exact Node distribution. Only the controller string may execute in a preview.
+// The M4 shell, records and styles render script-free pages in both modes.
+const modules = [
+  "controller.js","html.js","index.js","read.js",
+  "shell.js","shellRecords.js","shellStyle.js","style.js",
+];
 const source = read(join(root,"src/explorer-static/controller.ts")).split("`");
 assert.equal(source.length,3);
 checkJS(source[1],"controller.ts","script",false);
@@ -132,14 +139,34 @@ if (process.argv[2] === "--overlap") {
 async function verify(dir) {
   const fixture = join(dir,"fixtures/ontology-explorer");
   const dist = join(dir,"dist/explorer-static");
-  const modules = readdirSync(dist).filter(f => !/\.map$|\.d\.ts$/.test(f)).sort();
-  assert.deepEqual(modules,["controller.js","html.js","index.js","read.js","style.js"]);
+  const inventory = readdirSync(dist).filter(f => !/\.map$|\.d\.ts$/.test(f)).sort();
+  assert.deepEqual(inventory,modules);
   // TypeScript can infer a direct Core import in declarations even when the
   // runtime uses the Canvas bridge. Check both parts of the published entry.
   for (const file of readdirSync(dist).filter(name => /\.(?:js|d\.ts)$/.test(name))) {
     assert.doesNotMatch(read(join(dist,file)), /@sentropic\/diagram-core\b/, file+" must use the Canvas bridge");
   }
-  const { prepareExplorer } = await import(pathToFileURL(join(dist,"index.js")));
+  const { prepareExplorer, prepareExplorerShell, renderExplorerPage } = await import(pathToFileURL(join(dist,"index.js")));
+  const previewScripts = '<script type="application/json">{"version":"1.0"}</script><script>'+source[1]+'</script>';
+  for (const control of [false,true]) {
+    const mode = control ? "control" : "static";
+    const shell = prepareExplorerShell(document,{control,gaps});
+    assert.equal(shell.render().html,prepareExplorerShell(reverse(document),{control,gaps:reverse(gaps)}).render().html);
+    if (!control && dir===root) compiledExplorerTheme(shell.render(),shell);
+    const fr = prepareExplorerShell(document,{control,gaps,locale:"fr",slot:"second"});
+    for (const page of [shell.render(),renderExplorerPage([shell.part,fr.part])]) {
+      assert.equal(page.mode,mode);
+      assert.equal(page.js,"");
+      assert.equal(page.data,"");
+      checkHTML(page.html,mode,"shell-"+mode);
+      // Even the reviewed preview controller is forbidden in an M4 page.
+      const injected = page.html.replace("</main>",() => previewScripts+"</main>");
+      assert.throws(() => checkHTML(injected,mode,"shell-"+mode),/script count/);
+      limit(Buffer.byteLength(page.css),"css");
+      if (control) assert(!page.html.includes("href="));
+    }
+    limit(Buffer.byteLength(shell.render().html),"html");
+  }
   checkOrder(prepareExplorer);
   const clean = () => execFileSync(process.execPath, [fileURLToPath(import.meta.url),
     "--overlap",pathToFileURL(join(dist,"index.js")).href]);
@@ -270,7 +297,9 @@ const inventory = process.env.npm_lifecycle_event === "prepack" &&
 if (inventory) {
   const fixture = join(root,"fixtures/ontology-explorer");
   const html = read(join(fixture,"preview.html"));
-  const { preview } = JSON.parse(read(join(fixture,"manifest.json"))).variants;
+  const manifest = JSON.parse(read(join(fixture,"manifest.json")));
+  assert.deepEqual(manifest.modules,modules);
+  const { preview } = manifest.variants;
   checkHTML(html,"preview","preview.html");
   assert.deepEqual(bytes(html),preview.html);
   assert.deepEqual(bytes(source[1]),preview.js);

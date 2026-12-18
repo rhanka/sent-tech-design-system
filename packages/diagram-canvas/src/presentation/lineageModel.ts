@@ -15,6 +15,8 @@ export interface LineageSelection {
   shownLevels?: readonly number[];
 }
 export interface LineageInputs extends LineageSelection {
+  /** Bound the overview without folding membership or losing full records. */
+  headerOnly?: boolean;
   joined?: ExplorerGapJoin;
   /** Validated in-memory intermediate rank declarations in link order. */
   omissions?: readonly (readonly number[])[];
@@ -82,7 +84,7 @@ export function measureLineageCard(entity:NormalizedExplorerEntity,gaps:Explorer
 }
 
 /** Project from both retained views on each call. Original ranks remain immutable. */
-export function buildLineageModel(source: ExplorerConversion, options: LineageInputs = {}) {
+export function buildLineageModel(source: ExplorerConversion, options: LineageInputs = {}, locale = "en") {
   const retained = retainLineage(source);
   const doc = source.document;
   if (!retained || !doc?.lineage) throw new Error("A validated lineage is required");
@@ -158,12 +160,12 @@ export function buildLineageModel(source: ExplorerConversion, options: LineageIn
     let parent = nodes.get(entity.bandId ? key("band",entity.bandId) : key("lane",laneId))!;
     if (!entity.bandId) {
       const list = "list-"+rank;
-      if (!nodes.has(list)) parent.children.push(node(list,"list",rank,"Ungrouped"));
+      if (!nodes.has(list)) parent.children.push(node(list,"list",rank,locale==="fr" ? "Sans groupe" : "Ungrouped"));
       parent = nodes.get(list)!;
     }
     const n = node(k,"card",rank,entity.label,entityFolds.has(k));
     n.record = "e"+i;
-    n.card = measureLineageCard(entity,projected.get(k) ?? [],n.collapsed);
+    n.card = measureLineageCard(entity,projected.get(k) ?? [],n.collapsed || options.headerOnly);
     parent.children.push(n);
   });
   for (const [k,ids] of members) {
