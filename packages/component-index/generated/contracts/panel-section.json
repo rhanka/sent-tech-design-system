@@ -1,8 +1,8 @@
 {
   "componentId": "panel-section",
   "contractSource": "derived",
-  "digest": "sha256:887b32e04ae7ed3637ac0aee335fe002729774b25d9d51dcd00aba7ca16adf69",
-  "entryDigest": "sha256:1cbf5fcbcfc42c1fbce4a9769844d1992b2cfdb0af82c64ff230635c803e3b78",
+  "digest": "sha256:017cc030ee7c39623b753fd7e378f31991ef715b464ce94e8d3303174155e7ba",
+  "entryDigest": "sha256:29041a1ac3a9e9adab0d5ef8bee7fe05a12625cf5751482d3fb0a2feae8ac669",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -157,7 +157,7 @@
         "declarationPath": "packages/components-svelte/dist/PanelSection.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PanelSectionProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "chord-diagram",
   "contractSource": "derived",
-  "digest": "sha256:23be5fea29ab13059be960e5f42bbaf855db064a371ccd86dab72435dbe3e5cf",
-  "entryDigest": "sha256:06780dae33fa7da53af1704f93cf7b6c9f823e8caf65c0f0522e454dfe88f9f4",
+  "digest": "sha256:e19aa940dca3154a5cb169e37ac0bfef225ffccd32a9b2e7c7f1ec415a121c80",
+  "entryDigest": "sha256:410c11a70fbfeeccf3515f14e5ffe91f724e2d50b3169bdec5fc329446870799",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/ChordDiagram.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChordDiagramProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "partial",
       "unresolved": [],
