@@ -360,13 +360,14 @@ export function resolveBreadcrumb(pathname: string, locale: Locale = "fr"): Docs
     const component = COMPONENTS.find(
       (entry) => entry.slug === slug || entry.groupSlug === slug
     );
-    const familyLabel = slug === undefined ? undefined : DIAGRAM_FAMILY_LABELS[slug]?.[locale];
+    const pageLabel = slug === "ontology-studio" ? "Ontology Studio"
+      : slug === undefined ? undefined : DIAGRAM_FAMILY_LABELS[slug]?.[locale];
 
     return [
       { label: ROOT_LABEL[locale], href: "/" },
       { label: COMPONENTS_LABEL[locale], href: "/components" },
       {
-        label: component?.name ?? familyLabel ?? COMPONENT_FALLBACK_LABEL[locale],
+        label: component?.name ?? pageLabel ?? COMPONENT_FALLBACK_LABEL[locale],
         href: pathname
       }
     ];

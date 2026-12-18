@@ -45,3 +45,6 @@ packages/compile-kit/reports/worker-rows.json
 
 # Local scratch (Office/LibreOffice round-trip artefacts, debug dumps)
 /tmp/
+
+# Verified immutable Studio assets fetched during the docs build
+/apps/docs/static/studio-data/mystery/

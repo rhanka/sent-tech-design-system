@@ -24,7 +24,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./styles.css": "./dist/styles.css"
+    "./styles.css": "./dist/styles.css",
+    "./ontology-studio": {
+      "types": "./dist/ontology-studio/index.d.ts",
+      "import": "./dist/ontology-studio/index.js"
+    }
   },
   "files": [
     "dist",
@@ -53,7 +57,8 @@
   },
   "dependencies": {
     "@sentropic/design-system-themes": "0.23.0",
-    "lucide-preact": "0.562.0"
+    "lucide-preact": "0.562.0",
+    "@sentropic/graph": "0.5.0"
   },
   "peerDependencies": {
     "@preact/signals": "^2.11.4",

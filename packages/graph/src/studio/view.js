@@ -1,0 +1,57 @@
+import { createStudio } from "./controller.js";
+import { inspector, queue, compare, searchPanel } from "./panels.js";
+import { rail, timeScrub } from "./rail.js";
+import { settings } from "./settings.js";
+import { action, block, row, translate } from "./widgets.js";
+
+function project(m, ui, part) {
+  const original = m.dispatch;
+  m = { ...m, dispatch(intent) {
+    if (intent.type === "source" || intent.type === "open") ui.drawer = null;
+    if (intent.type === "entity" && ui.drawer === "left") ui.drawer = "right";
+    original(intent);
+  } };
+  const { state, dispatch, graphView, comparison } = m;
+  const t = translate(m);
+  const review = !!comparison;
+  const search = state.activeView === "answer";
+  const views = { workspace: t("Graph", "Graphe"), reconciliation: t("Reconciliation", "Rapprochement"),
+    answer: t("Search", "Recherche") };
+  const select = value => { ui.drawer = null; ui.settings = false; dispatch({ type: "view", value }); };
+  const drawer = side => { ui.drawer = side; ui.refresh(); };
+  const left = review ? queue(m, ui) : rail(m, ui);
+  const right = review ? compare(m) : inspector(m, ui);
+  const main = search ? searchPanel(m) : block("viewer", { kind: "canvas", model: comparison ?? graphView }, settings(m, ui));
+  const leftLabel = review ? t("Candidates", "Candidats") : t("Explore", "Explorer");
+  const rightLabel = review ? t("Compare", "Comparer") : t("Selection", "Sélection") + " · " + graphView.selectedIds.length;
+  const header = block("header", row(Object.entries(views).map(([id, label]) =>
+    action(label, () => select(id), state.activeView === id))),
+    block("mobile", action(leftLabel, () => drawer("left")), action(rightLabel, () => drawer("right"))));
+  const parts = { GraphViewer: main, StudioRail: left, TimeScrub: timeScrub(m),
+    StudioSearch: searchPanel(m), ReconciliationView: review && block("comparison", left, main, right),
+    SelectionPanel: right, StudioInspector: right };
+  return { left, main, right, header, part: parts[part], leftLabel, rightLabel, model: m, drawer: ui.drawer,
+    close: () => drawer(null), graphLabel: views.workspace, title: t("Ontology Studio", "Studio d’ontologie") };
+}
+
+/** @param {import('./types').StudioProps} props */
+export function createStudioView(props, part = "OntologyStudio") {
+  const controller = createStudio(part === "ReconciliationView"
+    ? { ...props, state: { ...props.state, activeView: "reconciliation" } } : props);
+  const listeners = new Set();
+  let snapshot;
+  const ui = {
+    sections: Object.create(null), palette: [], cameras: {}, drawer: null, canvas: null,
+    refresh() {
+      snapshot = project(controller.model, ui, part);
+      for (const fn of listeners) fn(snapshot);
+    },
+  };
+  controller.subscribe(ui.refresh);
+  ui.refresh();
+  return {
+    controller, ui, get snapshot() { return snapshot; },
+    subscribe(fn) { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    destroy() { listeners.clear(); controller.destroy(); },
+  };
+}
