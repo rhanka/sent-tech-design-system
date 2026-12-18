@@ -36,6 +36,16 @@ jobs:
       - name: Smoke packed packages
         run: npm run pack:smoke
 
+      # The workspace build emits CSS. Check it against Git before verifying the release receipt.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.22.1"
+
+      - name: Verify packed Office registry against Diagram Core
+        run: |
+          git diff --exit-code -- packages/themes/css/{sent-tech,forge,entropic}.css
+          npm run verify:office -w @sentropic/design-system-themes
+
   release-guard:
     needs: verify
     runs-on: ubuntu-latest
