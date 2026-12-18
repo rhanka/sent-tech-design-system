@@ -6,7 +6,13 @@ import {
 
 function uniqueCitation(root:Element,aid:string|undefined) {
   if (!aid || !/^cite-[a-f0-9]{64}$/.test(aid)) return false;
-  return root.querySelectorAll('[data-anchor-id="'+aid+'"]').length===1;
+  let found = false;
+  for (const record of root.querySelectorAll("[data-anchor-id]")) {
+    if (record.getAttribute("data-anchor-id")!==aid) continue;
+    if (found) return false;
+    found = true;
+  }
+  return found;
 }
 
 export function captureCitationAnchor(root:Element,target:Element,artifactVersion:string):string|null {
