@@ -1,11 +1,11 @@
 {
   "counts": {
     "byRenderable": {
-      "doc-only": 224,
+      "doc-only": 225,
       "https": 0,
       "mcp": 0
     },
-    "entries": 224
+    "entries": 225
   },
   "entries": [
     {
@@ -3037,6 +3037,30 @@
       "visibility": "public"
     },
     {
+      "category": "form",
+      "componentId": "login-screen",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:acc8412f0045adeb46238b1552e13499dcd0a1c2a4289d57fc4fa248b044f10d",
+      "frameworks": [
+        "svelte"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "missing",
+        "svelte": "source-of-truth",
+        "vue": "missing"
+      },
+      "path": "entries/login-screen.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
       "category": "data",
       "componentId": "lollipop-chart",
       "dataClass": "public-safe",
@@ -6016,6 +6040,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:925114822b00ea90016eb6adb6728422f3df26b47137d6ac048b86b80b27d776",
-  "sourceCommit": "f1901aa298fcb7841c4d80e09d00d477e1ce4ba0"
+  "registryRevision": "sha256:6b354afd2382ed46aefbcbab35e55500bb1b6127ee7d58e718bee4fa14388a1b",
+  "sourceCommit": "0468fc606b1e6c208452cfc589e30f24c06a5b35"
 }

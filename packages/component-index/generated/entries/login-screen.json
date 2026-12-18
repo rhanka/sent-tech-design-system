@@ -1,0 +1,37 @@
+{
+  "category": "form",
+  "componentId": "login-screen",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:a3098116624ae873ebea791322ef780baaa9c6d855a51c7c08883010d662ff24",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/LoginScreen.svelte",
+      "version": "0.74.0"
+    }
+  ],
+  "description": {
+    "en": "Passkey sign-in, recovery, registration and identity providers.",
+    "fr": "Connexion par passkey, récupération, inscription et fournisseurs d’identité."
+  },
+  "digest": "sha256:acc8412f0045adeb46238b1552e13499dcd0a1c2a4289d57fc4fa248b044f10d",
+  "displayName": "LoginScreen",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte"
+  ],
+  "groupSlug": "login-screen",
+  "parity": {
+    "angular": "missing",
+    "react": "missing",
+    "svelte": "source-of-truth",
+    "vue": "missing"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}
