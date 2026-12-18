@@ -1,5 +1,5 @@
-// Import the package consumers actually receive, with registry dependencies.
-// Workspace links and already-published sibling tarballs must never mask drift.
+// Import packed packages with registry dependencies by default.
+// Verify can exercise an explicitly selected pair of co-developed packages.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -44,7 +44,7 @@ export function packWorkspace(workspace, destination) {
   return join(destination, result[0].filename);
 }
 
-export async function checkPackage(workspace, { workspaces = [], tarball, log = console.log } = {}) {
+export async function checkPackage(workspace, { workspaces = [], tarball, localSibling, log = console.log } = {}) {
   const temp = mkdtempSync(join(tmpdir(), 'sent-dist-import-'));
   try {
     const byName = new Map(workspaces.map(w => [w.manifest.name, w]));
@@ -62,20 +62,24 @@ export async function checkPackage(workspace, { workspaces = [], tarball, log = 
         if (isPreactStudioPeer(manifest, name)) continue;
         const sibling = byName.get(name);
         if (sibling) {
-          const published = registryManifest(name, range, temp);
+          const useCheckout = manifest === workspace.manifest && name === localSibling;
+          const published = useCheckout ? null : registryManifest(name, range, temp);
           if (published) {
             visit(published);
             continue;
           }
-          // Internal release pins are exact. A different local version cannot
-          // stand in for the version the packed manifest actually promises.
-          if (sibling.manifest.version !== range) throw new Error(`No registry version or matching unpublished sibling for ${name}@${range}`);
-          if (!packed.has(name)) packed.set(name, packWorkspace(sibling, temp));
-          dependencies[name] = `file:${packed.get(name)}`;
-          if (!siblings.includes(`${name}@${range}`)) {
-            siblings.push(`${name}@${range}`);
-            log(`UNPUBLISHED SIBLING ${name}@${range} (local npm pack; registry lookup returned no matching version)`);
+          // A checkout tarball must match the exact release pin.
+          if (sibling.manifest.version !== range) throw new Error(`No matching local sibling for ${name}@${range}`);
+          if (!packed.has(name)) {
+            packed.set(name, packWorkspace(sibling, temp));
+            if (useCheckout) {
+              log(`CHECKOUT SIBLING ${name}@${range} (local npm pack for ${workspace.manifest.name})`);
+            } else {
+              siblings.push(`${name}@${range}`);
+              log(`UNPUBLISHED SIBLING ${name}@${range} (local npm pack; registry lookup returned no matching version)`);
+            }
           }
+          dependencies[name] = `file:${packed.get(name)}`;
           visit(sibling.manifest);
         }
       }
@@ -151,10 +155,16 @@ async function main() {
   const workspaces = getOrderedWorkspaces(root).filter(w => !w.manifest.private);
   const targets = workspaces.filter(w => !selected || selected.has(w.name));
   if (!targets.length || selected && targets.length !== selected.size) throw new Error('Select existing publishable workspaces; an empty gate is an error');
+  const localArg = process.argv.find(arg => arg.startsWith('--local-sibling='));
+  const [consumer, sibling, extra] = localArg?.slice('--local-sibling='.length).split(':') ?? [];
+  if (localArg && (extra !== undefined || !targets.some(w => w.name === consumer && w.manifest.dependencies?.[sibling]) ||
+    !workspaces.some(w => w.name === sibling))) {
+    throw new Error('--local-sibling requires a selected consumer and a direct workspace dependency (consumer:sibling)');
+  }
   const failures = [];
   for (const workspace of targets) {
     console.log(`DIST IMPORT CLOSURE ${workspace.name}@${workspace.manifest.version}`);
-    try { await checkPackage(workspace, { workspaces }); }
+    try { await checkPackage(workspace, { workspaces, localSibling: workspace.name === consumer ? sibling : undefined }); }
     catch (error) { failures.push(workspace.name); console.error(error.message); }
   }
   if (failures.length) throw new Error(`Dist import closure failed: ${failures.join(', ')}`);
