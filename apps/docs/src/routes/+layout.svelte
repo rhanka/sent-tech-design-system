@@ -273,7 +273,7 @@
 
   // La salle de lecture conserve les couleurs VOWL sans modifier le choix
   // du thème pour le reste de la documentation.
-  const readingRoom = $derived(page.route.id === "/components/ontology-graph");
+  const readingRoom = $derived(page.route?.id === "/components/ontology-graph");
   setContext("docs:openThemePicker", openThemePicker);
 
   function toggleThemePicker() {
