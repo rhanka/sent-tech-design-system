@@ -26,6 +26,7 @@ function fixture(overrides = {}) {
     exports: {
       ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
       "./styles.css": "./dist/styles.css",
+      "./ontology-studio": { types: "./dist/ontology-studio/index.d.ts", import: "./dist/ontology-studio/index.js" },
     },
     files: ["dist", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PARTY.md"],
     sideEffects: ["./dist/runtime.js", "./dist/signals.js", "./dist/styles.css"],
@@ -86,6 +87,7 @@ test("every public entry point is required and nothing else is exported", () => 
   const dotOnly = {
     ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
   };
+  assert.match(violationsFor({ exports: dotOnly }).join("\n"), /exports\["\.\/ontology-studio"\]\.import/);
   assert.match(violationsFor({ exports: dotOnly }).join("\n"), /exports\["\.\/styles\.css"\]/);
   assert.match(
     violationsFor({ exports: { ...dotOnly, "./runtime.js": "./dist/runtime.js" } }).join("\n"),
