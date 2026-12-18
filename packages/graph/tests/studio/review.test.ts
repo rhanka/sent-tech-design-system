@@ -32,3 +32,19 @@ it("shows supplied reliability with a symbol and preserves zero scores", () => {
     ["Linkage score · 0", "Probability · 72%", "? Tentative", "Two alternatives"]));
   view.destroy();
 });
+
+it("keeps ambiguous links in supplied order with no default selection and pair-specific citations", () => {
+  const pairs = [["R8", "G9"], ["R3", "G7"], ["R8", "G7"], ["R3", "G9"]];
+  const view = review(pairs.map(([leftId, rightId], i) => ({
+    leftId, rightId, rowId: String(i), ambiguousGroup: "Crossing", evidence_refs: ["ref-" + i],
+  })));
+  const choices = widgets(view.snapshot.left).filter(w => w.kind === "button" && w.label.includes("↔"));
+  expect(choices.map(w => w.label)).toEqual(pairs.map(ids => ids.join(" ↔ ")));
+  expect(choices.every(w => w.pressed === false)).toBe(true);
+  expect(view.snapshot.model.comparison.active).toBeUndefined();
+  choices[2].run();
+  const table = widgets(view.snapshot.main).find(w => w.kind === "table");
+  expect(table.rows).toEqual([["R8", "G7", "ref-2"]]);
+  expect(labels(view.snapshot.right).join(" ")).not.toContain("Missing entity");
+  view.destroy();
+});

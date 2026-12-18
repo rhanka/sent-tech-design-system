@@ -35,6 +35,14 @@
           <div class="st-studio__stack">{#each w.children as child}{@render draw(child)}{/each}</div>
         {/if}
       </section>
+    {:else if w.kind === "table"}
+      <table class="st-studio__table">
+        <caption>{w.label}</caption>
+        <thead><tr>{#each w.headers as header}<th scope="col">{header}</th>{/each}</tr></thead>
+        <tbody>{#each w.rows as cells}
+          <tr>{#each cells as cell}<td>{cell}</td>{/each}</tr>
+        {/each}</tbody>
+      </table>
     {:else if w.kind === "search"}
       <Search size="sm" fluid placeholder={w.label} aria-label={w.label}
         bind:value={() => w.value, (value) => w.run(value)}

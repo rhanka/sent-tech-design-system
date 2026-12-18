@@ -1,5 +1,5 @@
 import { createStudio } from "./controller.js";
-import { inspector, queue, compare, searchPanel } from "./panels.js";
+import { inspector, queue, compare, linkCitations, searchPanel } from "./panels.js";
 import { rail, timeScrub } from "./rail.js";
 import { settings } from "./settings.js";
 import { action, block, row, translate } from "./widgets.js";
@@ -21,7 +21,8 @@ function project(m, ui, part) {
   const drawer = side => { ui.drawer = side; ui.refresh(); };
   const left = review ? queue(m, ui) : rail(m, ui);
   const right = review ? compare(m) : inspector(m, ui);
-  const main = search ? searchPanel(m) : block("viewer", { kind: "canvas", model: comparison ?? graphView }, settings(m, ui));
+  const links = comparison?.active?.ambiguousGroup != null || (!comparison?.active && comparison?.alternatives.length);
+  const main = search ? searchPanel(m) : links ? linkCitations(m) : block("viewer", { kind: "canvas", model: comparison ?? graphView }, settings(m, ui));
   const leftLabel = review ? t("Candidates", "Candidats") : t("Explore", "Explorer");
   const rightLabel = review ? t("Compare", "Comparer") : t("Selection", "Sélection") + " · " + graphView.selectedIds.length;
   const header = block("header", row(Object.entries(views).map(([id, label]) =>
