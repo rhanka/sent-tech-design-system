@@ -7,6 +7,9 @@
   } from "@sentropic/diagram-canvas/editor";
   import Button from "../Button.svelte";
   import Icon from "../Icon.svelte";
+  import PanelStack from "../PanelStack.svelte";
+  import PanelSection from "../PanelSection.svelte";
+  import Palette from "./Palette.svelte";
   import Reader from "./Reader.svelte";
   import Viewport from "./Viewport.svelte";
 
@@ -27,7 +30,10 @@
   let snapOpen = $state(false);
   let connecting = $state(false), busy = $state(false), saving = $state(false), waiting = $state(false);
   let source = $state<Dock>(), message = $state(""), error = $state("");
-  let drawer = $state<"model" | "properties" | "">("");
+  const pane = $props.id();
+  let palette = $state<Palette>();
+  let addButton = $state<HTMLButtonElement>();
+  let drawer = $state<"model" | "palette" | "properties" | "">("");
   let snap = $state<Snap>({...snapDefaults});
   let surface = $state<Viewport>();
   const project = $derived(snapshot?.project ?? cooperation());
@@ -66,7 +72,19 @@
     return () => { disposed = true; editor = undefined; };
   });
 
+  async function add() {
+    if (drawer==="palette") return cancel();
+    cancel();
+    drawer="palette";
+    await tick();
+    palette?.focus();
+  }
   function cancel() {
+    if (drawer==="palette") {
+      palette?.reset();
+      drawer="";
+      addButton?.focus();
+    }
     snapOpen = false;
     surface?.cancel();
     if (connecting) explicit = false;
@@ -81,9 +99,15 @@
     selected = id;
     message = "";
   }
+  function showPane(next: "model" | "palette" | "properties" | "") {
+    if (drawer==="palette") palette?.reset();
+    if (next==="palette") cancel();
+    drawer=next;
+  }
   function assign(id?: OccurrenceRef) {
     if (!editable || busy) return;
     if (connecting) return cancel();
+    if (drawer==="palette") cancel();
     connecting = true;
     message = "";
     if (id) attach(dock(id,"east"));
@@ -151,7 +175,12 @@
     return { destroy: () => node.removeEventListener("keydown",shortcut) };
   }
   function shortcut(e: KeyboardEvent) {
+    if (e.key==="Escape" && !e.isComposing && drawer==="palette") {
+      e.preventDefault();
+      return cancel();
+    }
     if (e.isComposing || (e.target as Element).matches("input,select,textarea,[contenteditable]")) return;
+    if (e.key==="Insert" && editable && !busy) { e.preventDefault(); void add(); }
     if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && e.key.toLowerCase()==="c") {
       const focused = (e.target as HTMLElement).dataset.node as OccurrenceRef | undefined;
       assign(focused ?? (explicit ? selected : undefined));
@@ -186,11 +215,14 @@
       {/if}
     </header>
     <div class="tools">
-      <button class="compact" onclick={() => drawer=drawer==="model"?"":"model"}>Model</button>
+      <button aria-expanded={drawer==="model"} onclick={() => showPane(drawer==="model"?"":"model")}>Model</button>
       {#if mode==="Edit"}
-        <button aria-pressed={!connecting} disabled={!editable} onclick={cancel}>Select</button>
+        <button aria-pressed={!connecting && drawer!=="palette"} disabled={!editable} onclick={cancel}>Select</button>
         <button aria-pressed={connecting} disabled={!editable || busy} title="Assign (C)" onclick={() => assign(explicit ? selected : undefined)}>
           <Icon name="link" size={16}/> Assign
+        </button>
+        <button title="Add (Insert)" bind:this={addButton} aria-expanded={drawer==="palette"} disabled={!editable || busy} onclick={add}>
+          <span aria-hidden="true">＋</span> Add
         </button>
         <span class="divider"></span>
         {#each ["undo","redo"] as action}
@@ -211,11 +243,18 @@
           <Icon name="layout-grid" size={15}/> Auto-layout
         </button>
       {/if}
-      <button class="compact" onclick={() => drawer=drawer==="properties"?"":"properties"}>Properties</button>
+      <button class="compact" onclick={() => showPane(drawer==="properties"?"":"properties")}>Properties</button>
     </div>
-    <main>
-      <aside class="model" class:open={drawer==="model"}>
-        <h2><Icon name="layers" size={17}/> Model <small>{ids.length}</small></h2>
+    <main class:expanded={drawer==="model" || drawer==="palette"}>
+      <aside class="model" class:open={drawer==="model" || drawer==="palette"}>
+        <PanelStack label="Drawing tools" expanded={drawer==="model" || drawer==="palette" ? pane+drawer : null}
+          onExpandedChange={id => showPane(id===pane+"model"?"model":id?"palette":"")}>
+          {#if mode==="Edit" && !preview}
+            <PanelSection id={pane+"palette"} label="Palette">
+              <Palette bind:this={palette} announce={text => message=text}/>
+            </PanelSection>
+          {/if}
+          <PanelSection id={pane+"model"} label="In this model">
         {#each ["actor","role","collaboration","interaction"] as group}
           <h3>{group==="actor"?"Actors":group==="role"?"Roles":group}</h3>
           {#each ids.filter(id => kind(id)===group) as id}
@@ -226,6 +265,8 @@
             </button>
           {/each}
         {/each}
+          </PanelSection>
+        </PanelStack>
       </aside>
       <Viewport bind:this={surface} {project} candidate={preview?.candidate} {selected} {editable} {connecting} {source}
         {snap} {select} edit={save} {attach} {choose} abort={cancel} miss={() => message=""} bind:busy/>
@@ -355,7 +396,6 @@
   h1,h2,h3,p { margin: 0; }
   h1 { font-size: 17px; letter-spacing:-.03em; line-height:1.25; }
   h2 { font-size: 14px; }
-  h2 small { margin-left:auto; }
   h3 { font-size: 11px; text-transform: uppercase; letter-spacing:.08em; color:var(--muted); margin:22px 0 7px; }
   strong { font-size: 18px; line-height:1.25; }
   .modes { margin-left:auto; background:var(--sheet); padding:3px; border:1px solid var(--border); border-radius:9px; }
@@ -373,9 +413,11 @@
   .divider { width:1px; height:22px; background:var(--border); margin:0 6px; }
   .flip { transform:scaleX(-1); }
   .layout { margin-left:auto; }
-  main { display:grid; position:relative; grid-template-columns: 192px minmax(0,1fr) 220px; min-height:0; }
+  main { display:grid; position:relative; grid-template-columns:minmax(0,1fr) 220px; min-height:0; }
+  main.expanded { grid-template-columns:268px minmax(0,1fr) 220px; }
   aside { background:var(--panel); overflow:auto; padding:20px 14px; }
-  .model { border-right:1px solid var(--border); }
+  .model { display:none; border-right:1px solid var(--border); padding:0 8px; overflow:hidden; }
+  .model.open { display:block; }
   .model button,.change { width:100%; text-align:left; margin:2px 0; }
   .properties { border-left:1px solid var(--border); }
   .properties h3 { margin-top:20px; }
@@ -389,9 +431,9 @@
   footer span:first-child { margin-right:auto; color:var(--accent); }
   .compact { display:none; }
   @container (max-width: 1200px) {
-    main { grid-template-columns:minmax(0,1fr); }
+    main, main.expanded { grid-template-columns:minmax(0,1fr); }
     aside { display:none; }
-    aside.open { display:block; position:absolute; z-index:2; inset:0 auto 0 0; width:224px; }
+    aside.open { display:block; position:absolute; z-index:2; inset:0 auto 0 0; width:268px; }
     .properties.open { inset:0 0 0 auto; }
     .compact { display:flex; }
     .snap { display:none; }
