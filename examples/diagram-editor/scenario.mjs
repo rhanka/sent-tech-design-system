@@ -8,6 +8,34 @@ const url = pathToFileURL(resolve(out, "index.html")).href;
 const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
 const errors = [];
 try {
+  for (const limit of ["Zoom out", "Zoom in"]) {
+    for (const offset of [2, -2]) {
+      const trace = await browser.newPage({ viewport: { width: 1600, height: 960 } });
+      trace.setDefaultTimeout(8000);
+      await trace.goto(url);
+      const control = trace.getByRole("button", { name: limit });
+      await control.waitFor();
+      while (await control.isEnabled()) await control.click();
+      await trace.getByRole("button", { name: "Connect", exact: true }).click();
+      const start = trace.locator('[data-node="occurrence:courier"]');
+      const a = await start.boundingBox();
+      const b = await trace.locator('[data-node="occurrence:delivery"]').boundingBox();
+      await trace.mouse.move(a.x + a.width + offset, a.y + a.height / 2);
+      await trace.mouse.down();
+      await trace.mouse.move(b.x + 2, b.y + b.height / 2, { steps: 9 });
+      await trace.mouse.up();
+      await trace.waitForFunction(() => !document.querySelector("footer").innerText.includes("Saving"));
+      assert.deepEqual(await start.boundingBox(), a, limit + " pan at " + offset);
+      const { project, sequence } = await trace.evaluate(() => window.cooperation.read());
+      assert.equal(sequence, 1);
+      assert.equal(Object.keys(project.document.relations).length, 5);
+      assert.deepEqual(project.constraints.glue["occurrence:delivery-assignment"], {
+        source: { occurrence: "occurrence:courier", side: "east", fraction: 0.5 },
+        target: { occurrence: "occurrence:delivery", side: "west", fraction: 0.5 },
+      });
+      await trace.close();
+    }
+  }
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => errors.push(e));

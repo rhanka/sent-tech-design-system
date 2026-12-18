@@ -28,7 +28,7 @@
   const screenX = (x: number) => origin.x + x * zoom;
   const screenY = (y: number) => origin.y + y * zoom;
   interface Drag {
-    pointer: number; start: Point; pan: Point; id?: OccurrenceRef; from?: Dock; moved: boolean;
+    pointer: number; panning: boolean; start: Point; pan: Point; id?: OccurrenceRef; from?: Dock; moved: boolean;
     at: Point; point?: Point; guides?: Guides; member?: boolean; end?: Dock;
   }
   let drag = $state<Drag>();
@@ -43,21 +43,25 @@
     const rect = surface.getBoundingClientRect();
     return { x: (e.clientX - rect.left - origin.x) / zoom, y: (e.clientY - rect.top - origin.y) / zoom };
   }
+  function hit(e: PointerEvent, side: Dock["side"], last?: Dock) {
+    const at = world(e);
+    const end = acquire(project,at,zoom,snap.magnets && !e.altKey,e.pointerType==="touch",last);
+    if (!end) return;
+    const r = box(project,end.occurrence);
+    const middle = Math.abs(at.x-r.x-r.width/2) < r.width/3 && Math.abs(at.y-r.y-r.height/2) < r.height/3;
+    return middle ? dock(end.occurrence,side) : end;
+  }
   function down(e: PointerEvent) {
     if (drag) return cancel();
     if (!e.isPrimary || e.button > 1) return;
     surface.focus({ preventScroll: true });
     const id = (e.target as Element).closest<HTMLElement>("[data-node]")?.dataset.node as OccurrenceRef | undefined;
     const at = world(e);
-    let from = source;
-    if (connecting && id && !from) {
-      const r = box(project,id);
-      const onBody = Math.abs(at.x-r.x-r.width/2) < r.width/3 && Math.abs(at.y-r.y-r.height/2) < r.height/3;
-      from = onBody ? dock(id,"east") : acquire(project,at,zoom,snap.magnets && !e.altKey,e.pointerType==="touch");
-    }
+    const panning = e.button === 1 || (!connecting && (!editable || !id));
+    const from = connecting && !panning ? source ?? hit(e,"east") : undefined;
     surface.setPointerCapture(e.pointerId);
-    drag = { pointer: e.pointerId, start: { x: e.clientX, y: e.clientY }, at, pan: {...pan}, moved: false,
-      id: e.button === 1 ? undefined : id, from: e.button === 1 ? undefined : from };
+    drag = { pointer: e.pointerId, panning, start: { x: e.clientX, y: e.clientY }, at,
+      pan: {...pan}, moved: false, id: e.button === 1 ? undefined : id, from };
     busy = true;
   }
   function motion(e: PointerEvent) {
@@ -67,10 +71,10 @@
     drag.moved = true;
     drag.at = world(e);
     if (drag.from) {
-      drag.end = acquire(project,drag.at,zoom,snap.magnets && !e.altKey,e.pointerType==="touch",drag.end);
-    } else if (!editable || !drag.id || connecting) {
+      drag.end = hit(e,"west",drag.end);
+    } else if (drag.panning) {
       pan = { x: drag.pan.x + dx, y: drag.pan.y + dy };
-    } else {
+    } else if (drag.id && !connecting) {
       const r = box(project,drag.id);
       const result = snapMove(project,drag.id,{ x:r.x+dx/zoom, y:r.y+dy/zoom },zoom,
         e.altKey ? {...snap, grid:false, guides:false} : snap,drag.guides);
@@ -84,18 +88,11 @@
     motion(e);
     const { id, from, point, member, moved, end } = drag;
     cancel();
-    if (connecting && from) {
-      if (moved && end && end.occurrence !== from.occurrence) {
-        if (!source) attach(from);
-        attach(end);
-      } else if (!moved && id) {
-        if (!source) attach(from);
-        else {
-          const at = world(e), r = box(project,id);
-          const middle = Math.abs(at.x-r.x-r.width/2) < r.width/3 && Math.abs(at.y-r.y-r.height/2) < r.height/3;
-          attach(middle ? dock(id,"west") : acquire(project,at,zoom,snap.magnets && !e.altKey,e.pointerType==="touch") ?? dock(id,"west"));
-        }
-      }
+    if (connecting) {
+      if (!from) return;
+      const target = moved ? end : source ? hit(e,"west") : undefined;
+      if (!source) attach(from);
+      if (target && target.occurrence !== from.occurrence) attach(target);
     } else if (id && (!moved || point)) {
       select(id);
       if (point) edit({ op:"move", target:id, point, member });
