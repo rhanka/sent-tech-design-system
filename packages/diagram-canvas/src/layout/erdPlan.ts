@@ -650,9 +650,11 @@ export interface ErdPlanOptions {
   readonly measureLines?: LineMeasurer;
 }
 
+type ErdPlanFailure = { readonly status: 'infeasible'; readonly refusals: readonly ErdPlanRefusal[] };
+
 export type ErdPlanResult =
   | { readonly status: 'planned'; readonly plan: ErdRenderPlan }
-  | { readonly status: 'infeasible'; readonly refusals: readonly ErdPlanRefusal[] };
+  | ErdPlanFailure;
 
 interface Candidate {
   readonly rankedFields: number;
@@ -874,6 +876,24 @@ function planErdPhone(
   };
 }
 
+interface ErdGeometry {
+  readonly status: 'planned';
+  readonly mode: ErdRenderPlan['mode'];
+  readonly contentWidth: number;
+  readonly heightBudget: number;
+  readonly ranking: ErdRanking;
+  readonly chosen: Candidate;
+  readonly solved: Solved;
+  readonly measurements: readonly ReturnType<typeof measureErdCard>[];
+  readonly cards: readonly ErdCardFrame[];
+  readonly routes: readonly ErdPlanRoute[];
+  readonly relationCount: number;
+  readonly skeletons: number;
+  readonly rejected: number;
+  readonly remaining: number;
+  readonly lastRejection: string | undefined;
+}
+
 /**
  * Plan the drawing of one ERD document for one viewport width.
  *
@@ -889,7 +909,7 @@ function planErdPhone(
  * candidate evaluations and the rejection log are shared by every pass, so a
  * second pass at a lower scale can never re-advertise the budget of the first.
  */
-export function planErdGeometry(document: SemanticDocument, options: ErdPlanOptions): ErdPlanResult {
+export function solveErdGeometry(document: SemanticDocument, options: ErdPlanOptions): ErdGeometry | ErdPlanFailure {
   const G = ERD_PLAN_GEOMETRY;
   const targetWidth = options.targetWidth;
   const contentWidth = Math.max(1, targetWidth - 2 * G.hostPadding);
@@ -1075,7 +1095,6 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
   const { chosen, solved } = pass;
   const cardWidth = chosen.cardWidth;
   const grid = solved.grid;
-  const scale = solved.scale;
   const measurements = grid.frames.map(frame => frame.reference === undefined ? chosen.measured.get(frame.entity)!
     : measureErdCard(document, frame.entity, false, options.measureLines, cardWidth, { phone, sizing, reference: true }));
   const cards: ErdCardFrame[] = grid.frames.map((frame, index) => {
@@ -1087,11 +1106,8 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
       detail: card.detail, visibleFields: card.rows.filter(row => !row.overflow).length, hiddenFields: card.hiddenFields
     };
   });
-  const world: Rect = { x: 0, y: 0, width: grid.width, height: grid.height };
-  const css = { width: round(world.width * scale), height: round(world.height * scale) };
-  const reservations = erdLabelReservations(document, grid.frames.filter(frame => frame.reference === undefined), options.measureLines);
   const routes: ErdPlanRoute[] = relationIds.flatMap(id => {
-    const route = solved!.solution.routes.get(id);
+    const route = solved.solution.routes.get(id);
     if (route === undefined) return [];
     const pill = pillsFor(cardWidth).get(id);
     return [{
@@ -1102,6 +1118,27 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
       routeClass: route.routeClass, bends: route.bends, crossings: route.crossings
     }];
   });
+  return {
+    status: 'planned', mode, contentWidth, heightBudget, ranking, chosen, solved, measurements,
+    cards, routes, relationCount, skeletons, rejected, remaining: budget.remaining, lastRejection
+  };
+}
+
+/** Build the complete inspection report only for plan callers. The painter
+ * consumes the same solved frames and routes without computing the audit. */
+export function planErdGeometry(document: SemanticDocument, options: ErdPlanOptions): ErdPlanResult {
+  const result = solveErdGeometry(document, options);
+  if (result.status === 'infeasible') return result;
+  const { mode, contentWidth, heightBudget, ranking, chosen, solved, measurements,
+    cards, routes, relationCount, skeletons, rejected, remaining, lastRejection } = result;
+  const G = ERD_PLAN_GEOMETRY;
+  const { targetWidth, erdCardSizing: sizing = 'content' } = options;
+  const phone = mode === 'phone';
+  const { cardWidth } = chosen;
+  const { grid, scale } = solved;
+  const world: Rect = { x: 0, y: 0, width: grid.width, height: grid.height };
+  const css = { width: round(world.width * scale), height: round(world.height * scale) };
+  const reservations = erdLabelReservations(document, grid.frames.filter(frame => frame.reference === undefined), options.measureLines);
   const slots: ErdSlot[] = routes.flatMap(route => (['from', 'to'] as const).map(role => {
     const end = route[role], rect = cards[end.card ?? cards.find(card => card.entity === end.entity)!.card]!.frame;
     const length = end.side === 'north' || end.side === 'south' ? rect.width : rect.height;
@@ -1151,7 +1188,7 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
     withinHeightBudget: css.height <= heightBudget,
     phone,
     routing: {
-      relations: relationIds.length, routed: routes.length, straight: classes.straight, corridor: classes.corridor, detour: classes.detour,
+      relations: relationCount, routed: routes.length, straight: classes.straight, corridor: classes.corridor, detour: classes.detour,
       excursionOnly: phone ? 0 : routes.filter(route => route.routeClass === 'detour' && route.bends <= 2).length,
       bendDetours: routes.filter(route => route.bends > 2).length,
       crossings: solved.solution.crossings, pills: routes.filter(route => route.pill !== undefined).length
@@ -1182,7 +1219,7 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
         channelCount: solved.inline.length + solved.block.length + 4,
         skeletonsEvaluated: skeletons,
         skeletonsRejected: rejected,
-        candidateEvaluations: ERD_PLAN_GEOMETRY.maxCandidateEvaluations - budget.remaining,
+        candidateEvaluations: G.maxCandidateEvaluations - remaining,
         channelCommits: solved.commits,
         channelPotential: round(potential(solved.inline) + potential(solved.block) + potential(solved.outer)),
         ...(mode === 'grid-relaxed' ? { relaxedFloor: true as const } : {}),
