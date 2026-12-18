@@ -9,6 +9,7 @@
     "@angular/platform-browser": "21.2.24",
     "@lucide/svelte": "^0.562.0",
     "@sentropic/design-system-angular": "0.41.0",
+    "@sentropic/design-system-citation-svelte": "0.1.0",
     "@sentropic/design-system-react": "0.41.0",
     "@sentropic/design-system-skills": "0.4.0",
     "@sentropic/design-system-svelte": "0.74.0",
