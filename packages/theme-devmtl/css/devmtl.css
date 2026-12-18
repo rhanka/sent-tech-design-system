@@ -2,6 +2,9 @@
 /* Theme: /dev/mtl (devmtl) */
 /* Dark mode: none (light v0) */
 :root, [data-theme="devmtl"], [data-st-theme="devmtl"] {
+  font-family: var(--st-font-sans);
+  line-height: 1.5;
+  color: var(--st-semantic-text-primary);
   --st-foundation-color-blue-10: #f3f4fb;
   --st-color-blue-10: #f3f4fb;
   --st-foundation-color-blue-60: #01055e;

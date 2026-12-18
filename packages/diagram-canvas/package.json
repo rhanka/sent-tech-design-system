@@ -27,6 +27,10 @@
       "types": "./dist/r7Scene.d.ts",
       "import": "./dist/r7Scene.js"
     },
+    "./editor": {
+      "types": "./dist/editor/index.d.ts",
+      "import": "./dist/editor/index.js"
+    },
     "./diagramCardModel": {
       "types": "./dist/presentation/diagramCardModel.d.ts",
       "import": "./dist/presentation/diagramCardModel.js"
@@ -93,7 +97,7 @@
   "main": "./dist/index.js",
   "sideEffects": false,
   "dependencies": {
-    "@sentropic/diagram-core": "0.21.0"
+    "@sentropic/diagram-core": "0.22.0"
   },
   "scripts": {
     "build": "node ../../scripts/sync-diagram-spacing.mjs && tsc -p tsconfig.json",

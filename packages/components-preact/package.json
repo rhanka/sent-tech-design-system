@@ -53,6 +53,7 @@
     "styles:write": "node scripts/build-styles.mjs --write",
     "test:browser": "node tests/browser/screens.browser.test.mjs",
     "test:browser:a11y": "node tests/browser/search-a11y.browser.test.mjs",
+    "test:browser:typography": "node tests/browser/base-typography.browser.test.mjs",
     "probe:preact": "node scripts/probe-preact-major.mjs --write"
   },
   "dependencies": {
