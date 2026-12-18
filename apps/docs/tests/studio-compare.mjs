@@ -1,21 +1,20 @@
-// Run with an English /studio build, a CDP browser and an output directory outside the repository.
-import { chromium } from "playwright-core";
+// Run with a served /studio build and an output directory outside the repository.
+import { openBrowser, visitStudio } from "./studio/browser.mjs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 
-const [out, studio] = process.argv.slice(2);
+const [out = process.env.STUDIO_COMPARE_DIR, studio = process.env.STUDIO_URL] = process.argv.slice(2);
 assert(out && studio, "Pass output directory and local /studio URL");
 await mkdir(out, { recursive: true });
-const browser = await chromium.connectOverCDP(process.env.STUDIO_CDP || "http://127.0.0.1:9333");
-const page = await browser.contexts()[0].newPage();
+const { browser, page } = await openBrowser();
 page.setDefaultTimeout(14000);
 const errors = [];
 page.on("pageerror", error => { errors.push(error.message); console.error(error); });
 const desktop = { width: 1440, height: 960 };
 const mobile = { width: 390, height: 844 };
 const button = hasText => page.locator("button").filter({ hasText }).first();
-const ds = name => page.getByRole("button", { name, exact: true }).first();
+const ds = name => page.locator(".studio-demo").getByRole("button", { name, exact: true }).first();
 const settle = async () => {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(680);
@@ -24,8 +23,9 @@ async function compare(live, mode) {
   const side = live ? "live" : "ds";
   await page.setViewportSize(desktop);
   await page.emulateMedia({ colorScheme: mode, reducedMotion: "reduce" });
-  await page.goto(live ? "https://mystery-saga.sent-tech.ca/studio/index.html" : studio + "?view=graph",
+  if (live) await page.goto("https://mystery-saga.sent-tech.ca/studio/index.html",
     { waitUntil: "domcontentloaded", timeout: 60000 });
+  else await visitStudio(page, studio + "?view=graph");
   await page.locator("canvas").first().waitFor();
   if (!live) await page.evaluate(value => { document.documentElement.dataset.colorMode = value; }, mode);
   const graph = page.locator("canvas").first();

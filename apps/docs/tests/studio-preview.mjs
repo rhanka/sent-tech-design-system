@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import manifest from "../src/lib/studio/manifest.json" with { type: "json" };
 
-const dir = process.argv[2];
+const dir = process.argv[2] ?? process.env.STUDIO_COMPARE_DIR;
 assert(dir, "Pass the directory written by studio-compare.mjs");
 const views = {
   graph: "Graph", search: "Search", reconciliation: "Reconciliation", inspector: "Inspector", citations: "Citations",

@@ -205,6 +205,10 @@
     "build": "vite build && node scripts/externalize-inline-scripts.mjs build",
     "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
     "test": "vitest run src --passWithNoTests",
+    "test:studio:pack": "node --test tests/studio-pack.mjs",
+    "test:studio:parity": "node tests/studio-parity.mjs",
+    "test:studio:showcase": "node tests/studio-showcase.mjs",
+    "test:studio:compare": "node tests/studio-compare.mjs && node tests/studio-preview.mjs",
     "csp:check": "node scripts/csp-check.mjs build"
   }
 }
