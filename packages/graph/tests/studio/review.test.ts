@@ -126,3 +126,39 @@ it("distinguishes incomplete inventories from a proven empty comparison independ
     view.destroy();
   }
 });
+
+it("keeps a retarget on one row, peers side by side and opens the exact finding", () => {
+  const onInspectFinding = vi.fn();
+  const comparison = { coverage: "complete" as const, total: 2, items: [
+    { findingId: "f-2", change: "Retarget", before: "D1 —R2→ B0", after: "D1 —R2→ B1", grade: "verified" as const },
+    { findingId: "f-9", change: "Difference", left: "Amber", right: "Gold", grade: "tentative" as const },
+  ] };
+  const view = createStudioView({ dataset: { ...dataset, comparison }, onInspectFinding }, "ReconciliationView");
+  const tables = widgets(view.snapshot.main).filter(w => w.kind === "table");
+  expect(tables).toHaveLength(2);
+  const [revision, peers] = tables;
+  expect(revision.headers).toContain("Before");
+  expect(revision.rows).toEqual([[expect.anything(), "Retarget", "D1 —R2→ B0", "D1 —R2→ B1", "✓ Verified"]]);
+  expect(peers.headers).toEqual(["Finding", "Change", "Left", "Right", "Grade"]);
+  expect(peers.rows).toEqual([[expect.anything(), "Difference", "Amber", "Gold", "? Tentative"]]);
+  expect(JSON.stringify(peers)).not.toMatch(/→|before|after/i);
+  peers.rows[0][0].run();
+  expect(onInspectFinding).toHaveBeenCalledWith("f-9");
+  view.destroy();
+});
+
+it("keeps Gaps read-only and masks unsupported findings even when Matches has a review host", () => {
+  const comparison = { coverage: "partial" as const, reason: "Missing index", total: 89,
+    items: [{ findingId: "gap", change: "Removed", before: "Record", after: "", grade: "verified" as const }] };
+  const view = createStudioView({ dataset: { ...dataset, queue: { items: [pair], total: 1 }, comparison },
+    review: { authorized: true, decide: vi.fn() } }, "ReconciliationView");
+  button(view.snapshot.left, "Gaps").run();
+  const table = widgets(view.snapshot.main).find(w => w.kind === "table");
+  expect(table.rows[0].slice(1)).toEqual(["Unknown", "Record", "", "— Unknown"]);
+  table.rows[0][0].run();
+  expect(labels(view.snapshot.right)).toContain("Missing index");
+  expect(JSON.stringify(view.snapshot.part)).not.toMatch(/Removed|Verified|Accept|Reject|89/);
+  button(view.snapshot.left, "Matches").run();
+  expect(button(view.snapshot.right, "Accept")).toBeDefined();
+  view.destroy();
+});

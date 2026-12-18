@@ -41,7 +41,7 @@ export function component(part: string) {
     }, [view]);
     useLayoutEffect(() => {
       view.controller.update(props);
-    }, [view, state, input.locale, input.labels, input.onIntent, input.review, input.review?.authorized, input.download]);
+    }, [view, state, input.locale, input.labels, input.onIntent, input.review, input.review?.authorized, input.download, input.onInspectFinding]);
     const page = view.snapshot;
     function draw(w: any, i = 0): ComponentChildren {
       if (!w) return null;
@@ -69,8 +69,8 @@ export function component(part: string) {
           return <table key={key} className="st-studio__table">
             <caption>{w.label}</caption>
             <thead><tr>{w.headers.map((header: string, j: number) => <th key={j} scope="col">{header}</th>)}</tr></thead>
-            <tbody>{w.rows.map((cells: string[], j: number) => <tr key={j}>
-              {cells.map((cell, k) => <td key={k}>{cell}</td>)}
+            <tbody>{w.rows.map((cells: any[], j: number) => <tr key={j}>
+              {cells.map((cell, k) => <td key={k}>{cell?.kind ? draw(cell) : cell}</td>)}
             </tr>)}</tbody>
           </table>;
         case "search":

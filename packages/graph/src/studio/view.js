@@ -1,8 +1,20 @@
 import { createStudio } from "./controller.js";
-import { inspector, queue, compare, gaps, linkCitations, searchPanel } from "./panels.js";
+import { inspector, queue, compare, gaps, findingDetails, linkCitations, searchPanel } from "./panels.js";
 import { rail, timeScrub } from "./rail.js";
 import { settings } from "./settings.js";
-import { action, block, row, translate } from "./widgets.js";
+import { action, block, row, text, translate } from "./widgets.js";
+
+function comparisonRail(m, ui, showGaps, switchPanel) {
+  const t = translate(m);
+  const { coverage } = m.dataset.comparison;
+  const status = coverage === "complete" ? t("Complete", "Complète")
+    : coverage === "partial" ? t("Partial", "Partielle") : t("Unknown", "Inconnue");
+  return block("stack", m.dataset.queue && row(
+    action(t("Matches", "Correspondances"), () => switchPanel(false), !showGaps),
+    action(t("Gaps", "Écarts"), () => switchPanel(true), showGaps)),
+    showGaps ? block("stack", text(t("Inventory coverage", "Couverture de l’inventaire"), "heading"),
+      text(status)) : queue(m, ui));
+}
 
 function project(m, ui, part) {
   const original = m.dispatch;
@@ -22,16 +34,15 @@ function project(m, ui, part) {
   const hasGaps = review && !!m.dataset.comparison;
   const showGaps = hasGaps && (!m.dataset.queue || ui.gaps);
   const switchPanel = value => { ui.gaps = value; drawer(null); };
-  const left = hasGaps ? block("stack", row(
-    m.dataset.queue && action(t("Matches", "Correspondances"), () => switchPanel(false), !showGaps),
-    action(t("Gaps", "Écarts"), () => switchPanel(true), !!showGaps)),
-    !showGaps && queue(m, ui)) : review ? queue(m, ui) : rail(m, ui);
-  const right = showGaps ? null : review ? compare(m) : inspector(m, ui);
+  const left = hasGaps ? comparisonRail(m, ui, showGaps, switchPanel)
+    : review ? queue(m, ui) : rail(m, ui);
+  const right = showGaps ? findingDetails(m, ui) : review ? compare(m) : inspector(m, ui);
   const links = comparison?.active?.ambiguousGroup != null || (!comparison?.active && comparison?.alternatives.length);
-  const main = showGaps ? gaps(m) : search ? searchPanel(m) : links ? linkCitations(m)
+  const main = showGaps ? gaps(m, ui) : search ? searchPanel(m) : links ? linkCitations(m)
     : block("viewer", { kind: "canvas", model: comparison ?? graphView }, settings(m, ui));
-  const leftLabel = hasGaps ? views.reconciliation : review ? t("Candidates", "Candidats") : t("Explore", "Explorer");
-  const rightLabel = review ? t("Compare", "Comparer") : t("Selection", "Sélection") + " · " + graphView.selectedIds.length;
+  const leftLabel = hasGaps ? t("Comparison", "Comparaison") : review ? t("Candidates", "Candidats") : t("Explore", "Explorer");
+  const rightLabel = showGaps ? t("Evidence", "Sources")
+    : review ? t("Compare", "Comparer") : t("Selection", "Sélection") + " · " + graphView.selectedIds.length;
   const header = block("header", row(Object.entries(views).map(([id, label]) =>
     action(label, () => select(id), state.activeView === id))),
     m.downloadControls(m),
@@ -50,7 +61,7 @@ export function createStudioView(props, part = "OntologyStudio") {
   const listeners = new Set();
   let snapshot;
   const ui = {
-    sections: Object.create(null), gaps: false, palette: [], cameras: {}, drawer: null, canvas: null,
+    sections: Object.create(null), gaps: false, gapQuery: "", finding: null, palette: [], cameras: {}, drawer: null, canvas: null,
     refresh() {
       snapshot = project(controller.model, ui, part);
       for (const fn of listeners) fn(snapshot);

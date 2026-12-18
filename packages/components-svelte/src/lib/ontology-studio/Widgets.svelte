@@ -44,7 +44,9 @@
         <caption>{w.label}</caption>
         <thead><tr>{#each w.headers as header}<th scope="col">{header}</th>{/each}</tr></thead>
         <tbody>{#each w.rows as cells}
-          <tr>{#each cells as cell}<td>{cell}</td>{/each}</tr>
+          <tr>{#each cells as cell}
+            <td>{#if cell?.kind}{@render draw(cell)}{:else}{cell}{/if}</td>
+          {/each}</tr>
         {/each}</tbody>
       </table>
     {:else if w.kind === "search"}

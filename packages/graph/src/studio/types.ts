@@ -42,6 +42,16 @@ export interface Candidate {
 }
 export interface Result { id: string; label: string; score?: number; excerpt?: string }
 export interface Answer { results: Result[]; prose?: string; refusal?: string; details?: string }
+type Finding = {
+  findingId: string
+  comparisonId?: string
+  type?: string
+  change: string
+  grade?: Grade
+  reason?: string
+  evidence_refs?: string[]
+} & ({ before: string; after: string } | { left: string; right: string })
+
 export interface StudioDataset {
   id: string
   label: string
@@ -68,7 +78,7 @@ export interface StudioDataset {
     coverage: "complete" | "partial" | "unknown"
     reason?: string
     total?: number
-    items: { findingId: string }[]
+    items: Finding[]
   }
   search?: (query: string, signal: AbortSignal) => Promise<Answer>
 }
@@ -104,6 +114,7 @@ export interface StudioProps {
   labels?: Record<string, string>
   locale?: 'en' | 'fr'
   onIntent?: (event: StudioIntent, next: StudioState) => void
+  onInspectFinding?: (findingId: string) => void
   review?: {
     authorized: boolean
     decide: (pair: { leftId: string; rightId: string; verdict: "accept" | "reject" },
