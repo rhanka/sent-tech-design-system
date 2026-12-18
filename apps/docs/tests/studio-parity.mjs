@@ -1,9 +1,10 @@
-// Build the three packages, then run this single-page probe against a CDP browser.
+// Build the three view packages before running this single-page Chromium probe.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { chromium } from "playwright-core";
+import { openBrowser } from "./studio/browser.mjs";
+import { checkHover } from "./studio/hover.mjs";
 import { compile } from "svelte/compiler";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -20,10 +21,17 @@ const bundle = await build({
     const target = document.querySelector("#app");
     const dataset = { id: "test", label: "Atlas", revision: "1",
       graph: { nodes: [{ id: "a", label: "Alpha", type: "Point", x:0, y:0 },
-        { id: "b", label: "Beta", type: "Point", x:30, y:30 }], edges: [{source:"a",target:"b"}] },
+        { id: "b", label: "Beta", type: "Point", x:30, y:30 },
+        { id: "c", label: "Gamma", type: "Point", x:-30, y:-30 }], edges: [{source:"a",target:"b"}] },
       queue: { items: [{ rowId: "q", leftId: "a", rightId: "b", score: 1 }], total: 1 } };
     window.start = name => {
-      const props = { dataset, embedded: true };
+      window.slots = [];
+      const props = { dataset, embedded: true, renderCitations(element, { state }) {
+        const id = state.focusId;
+        window.slots.push("mount " + id);
+        element.textContent = "References for " + id;
+        return () => { window.slots.push("dispose " + id); };
+      } };
       if (name === "Svelte") {
         const instance = mount(S, { target, props });
         return () => unmount(instance);
@@ -45,13 +53,13 @@ const bundle = await build({
     }));
   } }],
 });
-const browser = await chromium.connectOverCDP(process.env.STUDIO_CDP || "http://127.0.0.1:9333");
-const page = await browser.contexts()[0].newPage();
+const { browser, page } = await openBrowser();
 const errors = [];
 page.on("pageerror", error => { errors.push(error.message); console.error(error); });
 page.setDefaultTimeout(7000);
 try {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.clock.install();
   await page.setContent('<html data-st-theme="sent-tech"><body><div id="app" style="height:800px"></div></body></html>');
   await page.evaluate(() => {
     const get = HTMLCanvasElement.prototype.getContext;
@@ -88,6 +96,7 @@ try {
       assert(await page.evaluate(() => !window.previousCanvas.isConnected), name + " stale canvas after " + step);
       assert(await ink(), name + " blank Canvas2D after " + step);
     }
+    await checkHover(page);
     const structures = [await controls()];
     for (const label of ["Reconciliation", "Search", "Graph"]) {
       await page.getByRole("button", { name: label, exact: true }).click();
@@ -98,6 +107,12 @@ try {
     await click("Alpha · Point");
     await page.getByText("Relations · 1", { exact: false }).first().waitFor();
     structures.push(await controls());
+    const slot = page.locator(".st-studio__citations");
+    assert.equal(await slot.innerText(), "References for a");
+    // Follow a relation so the same inspector stays open while focus changes.
+    await click("Beta");
+    await slot.getByText("References for b").waitFor();
+    assert.deepEqual(await page.evaluate(() => window.slots), ["mount a", "dispose a", "mount b"]);
     await click("Graph settings");
     for (const layout of ["Radial", "Grid", "Layers", "Metro", "Force"]) {
       await click(layout);
@@ -107,6 +122,7 @@ try {
     await click("Graph settings");
     await page.evaluate(() => window.stopStudio());
     assert.equal(await page.locator("canvas").count(), 0);
+    assert.deepEqual(await page.evaluate(() => window.slots), ["mount a", "dispose a", "mount b", "dispose b"]);
     assert.deepEqual(errors, []);
     baseline ??= structures;
     assert.deepEqual(structures, baseline);
