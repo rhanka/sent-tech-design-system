@@ -48,3 +48,25 @@ it("keeps ambiguous links in supplied order with no default selection and pair-s
   expect(labels(view.snapshot.right).join(" ")).not.toContain("Missing entity");
   view.destroy();
 });
+
+function button(root: any, label: string) {
+  return widgets(root).find(w => w.kind === "button" && w.label === label);
+}
+
+it.each(["accept", "reject"] as const)("gates %s and leaves both the verdict and refresh to the host", async verdict => {
+  const decide = vi.fn(async () => ({ stale: true }));
+  const offline = review([pair], { review: { authorized: false, decide } });
+  expect(labels(offline.snapshot.right).join(" ")).not.toMatch(/Accept|Reject/);
+  offline.destroy();
+  const view = review([pair], { review: { authorized: true, decide } });
+  const action = button(view.snapshot.right, verdict === "accept" ? "Accept" : "Reject");
+  action.run();
+  action.run();
+  expect(decide).toHaveBeenCalledTimes(1);
+  expect(decide).toHaveBeenCalledWith({ leftId: "A", rightId: "B", verdict }, expect.any(AbortSignal));
+  await Promise.resolve();
+  expect(labels(view.snapshot.right)).toContain("Stale candidates");
+  expect(labels(view.snapshot.right).join(" ")).not.toMatch(/Accept|Reject/);
+  expect(view.snapshot.model.comparison.active).toEqual({ rowId: "pair", leftId: "A", rightId: "B" });
+  view.destroy();
+});

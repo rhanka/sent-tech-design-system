@@ -21,11 +21,42 @@ export function createStudio(props) {
   let state = normalizeViewerState({ ...initial, ...props.state });
   let answer, request, timer, metrics, disposed = false;
   let model;
+  let reviewHost = props.review;
+  let decisionRequest, decisionError;
+  let stale = !!dataset.queue?.stale;
+
+  function canDecide() {
+    return reviewHost?.authorized && typeof reviewHost.decide === "function" && !stale && !decisionRequest;
+  }
+
+  async function decide(row, verdict) {
+    if (disposed || !canDecide() || !row || row !== model.comparison?.active) return;
+    const { leftId, rightId } = row;
+    decisionRequest = new AbortController();
+    const { signal } = decisionRequest;
+    decisionError = undefined;
+    const host = reviewHost;
+    publish();
+    try {
+      const result = await host.decide({ leftId, rightId, verdict }, signal);
+      if (signal.aborted) return;
+      stale = result.stale;
+      decisionError = result.refusal;
+    } catch {
+      if (signal.aborted) return;
+      decisionError = true;
+    }
+    decisionRequest = undefined;
+    publish();
+  }
+
   function publish() {
     if (disposed) return;
     const graphView = project(state);
     const comparison = state.activeView === "reconciliation" ? review(state, metrics) : null;
-    model = { state, graphView, comparison, answer, playing: !!timer, tree, types, communities, index,
+    const decision = { stale, pending: !!decisionRequest, error: decisionError,
+      submit: canDecide() && comparison?.active ? verdict => decide(comparison.active, verdict) : null };
+    model = { decision, state, graphView, comparison, answer, playing: !!timer, tree, types, communities, index,
       graph, dataset, dispatch, canOpen: !!props.renderSource, labels: props.labels, locale: props.locale };
     for (const listener of listeners) listener(model);
   }
@@ -122,11 +153,16 @@ export function createStudio(props) {
     get model() { return model; },
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     update(next) {
+      if (next.review !== reviewHost || !next.review?.authorized) {
+        decisionRequest?.abort();
+        decisionRequest = decisionError = undefined;
+      }
+      reviewHost = next.review;
       props = next;
       if (next.state && next.state !== state) state = normalizeViewerState({ ...state, ...next.state });
       publish();
     },
     measure(next) { metrics = next; publish(); },
-    destroy() { disposed = true; stop(); request?.abort(); listeners.clear(); },
+    destroy() { disposed = true; stop(); request?.abort(); decisionRequest?.abort(); listeners.clear(); },
   };
 }

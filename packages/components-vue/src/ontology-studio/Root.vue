@@ -15,7 +15,7 @@ const id = useId();
 const view = createStudioView(props, props.part);
 const page = shallowRef(view.snapshot);
 const remove = view.subscribe((next: typeof page.value) => { page.value = next; });
-watch(() => [props.state, props.labels, props.locale], () => view.controller.update(props));
+watch(() => [props.state, props.labels, props.locale, props.review, props.review?.authorized], () => view.controller.update(props));
 onUnmounted(() => { remove(); view.destroy(); });
 </script>
 

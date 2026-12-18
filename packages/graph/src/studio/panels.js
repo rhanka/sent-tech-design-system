@@ -129,7 +129,11 @@ export function compare(m) {
   if (!r) return null;
   const t = translate(m);
   return block("stack", text(t("Comparison", "Comparaison"), "heading"),
-    m.dataset.queue.stale && text(t("Stale candidates", "Candidats périmés"), "status"),
+    m.decision.stale && text(t("Stale candidates", "Candidats périmés"), "status"),
+    m.decision.pending && text(t("Submitting review…", "Envoi en cours…"), "status"),
+    m.decision.error && text(m.decision.error === true ? t("Review failed", "Échec de la décision") : m.decision.error, "status"),
+    m.decision.submit && row(action(t("Accept", "Accepter"), () => m.decision.submit("accept")),
+      action(t("Reject", "Rejeter"), () => m.decision.submit("reject"))),
     evidence(t, r, m.locale),
     r.ambiguousGroup != null ? text(r.leftId + " ↔ " + r.rightId) : [r.leftId, r.rightId].map(id => {
       const n = m.index.get(id);
