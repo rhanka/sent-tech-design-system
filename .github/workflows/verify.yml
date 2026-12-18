@@ -124,6 +124,14 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: npm run test:erd-browser -w @sentropic/diagram-canvas
+      - name: Diagram editor gestures, palette and host reader
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+          RAYON_NUM_THREADS: "2"
+          PLAYWRIGHT_WORKERS: "1"
+        run: |
+          node examples/diagram-editor/build.mjs "$RUNNER_TEMP/diagram-first-paint/editor"
+          nice -n 19 timeout 600 node examples/diagram-editor/scenario.mjs "$RUNNER_TEMP/diagram-first-paint/editor"
       # archimate@2 Sparx notation paints through the shared diagram-canvas
       # painter in the packed Vapor build (dist built above): jsdom cannot
       # measure painted boxes, so the tab x/y + size witness against the
@@ -254,7 +262,9 @@ jobs:
       # form exits 0 when the glob resolves to nothing; the runner asserts a floor
       # on the number of guard files first. See its header for the measurement.
       - name: Dist import closure (all publishable packages)
-        run: npm run dist:import-closure
+        # The editor entry and its canvas subpath develop together. Publish jobs
+        # still exercise the registry dependency without the checkout override.
+        run: npm run dist:import-closure -- --local-sibling=@sentropic/design-system-svelte:@sentropic/diagram-canvas
 
       - name: Repository guards (scripts/*.test.mjs)
         run: node scripts/run-script-guards.mjs
