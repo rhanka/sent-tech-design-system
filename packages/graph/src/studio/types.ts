@@ -23,18 +23,37 @@ export interface Graph {
   multigraph?: boolean
   stats?: { nodeCount?: number; edgeCount?: number; windowed?: boolean; windowLimit?: number }
 }
+type Grade = "verified" | "supported" | "tentative" | "unknown"
 export interface Candidate {
   rowId: string
   leftId: string
   rightId: string
-  score?: number
+  score?: number | null
+  /** Supplied only after calibration. Null when unavailable or withheld. */
+  probability?: number | null
+  /** @experimental Host-supplied reliability grade. */
+  grade?: Grade | null
+  /** @experimental Scores for individual observations. */
+  observations?: { id: string; score: number | null }[]
   tier?: string
+  /** @experimental Ordered alternatives for parallel native links. Neither ID identifies a graph node. */
+  ambiguousGroup?: string
   shared_terms?: string[]
   reasons?: string[]
   evidence_refs?: string[]
 }
 export interface Result { id: string; label: string; score?: number; excerpt?: string }
 export interface Answer { results: Result[]; prose?: string; refusal?: string; details?: string }
+type Finding = {
+  findingId: string
+  comparisonId?: string
+  type?: string
+  change: string
+  grade?: Grade
+  reason?: string
+  evidence_refs?: string[]
+} & ({ before: string; after: string } | { left: string; right: string })
+
 export interface StudioDataset {
   id: string
   label: string
@@ -56,6 +75,13 @@ export interface StudioDataset {
   }
   /** Absent when unavailable. A partial page has fewer items than total. */
   queue?: { items: Candidate[]; total: number; stale?: boolean }
+  /** @experimental Inventory coverage is independent of candidate queue pagination. */
+  comparisonSummary?: {
+    coverage: "complete" | "partial" | "unknown"
+    reason?: string
+    total?: number
+    items: Finding[]
+  }
   search?: (query: string, signal: AbortSignal) => Promise<Answer>
 }
 export interface StudioState {
@@ -90,6 +116,23 @@ export interface StudioProps {
   labels?: Record<string, string>
   locale?: 'en' | 'fr'
   onIntent?: (event: StudioIntent, next: StudioState) => void
+  /** @experimental Opens a finding supplied by the host. */
+  onInspectFinding?: (findingId: string) => void
+  /** @experimental Host capability for reviewing entity matches. */
+  review?: {
+    authorized: boolean
+    decide: (pair: { leftId: string; rightId: string; verdict: "accept" | "reject" },
+      signal: AbortSignal) => Promise<{ stale: boolean; refusal?: string }>
+  }
+  /** @experimental Host capability for exporting the ontology. */
+  download?: {
+    scope: string
+    omissions?: string[]
+    evolutionEligible?: boolean
+    exportOntology: (includeEvolution: boolean, signal: AbortSignal) =>
+      Promise<{ bytes: Uint8Array } | { refusal: string }>
+    save: (bytes: Uint8Array) => void
+  }
   embedded?: boolean
   renderCitations?: StudioSlot
   renderSource?: StudioSlot
