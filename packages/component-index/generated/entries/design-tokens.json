@@ -28,28 +28,28 @@
       "digest": "sha256:215f3c5480b0bdb5a6e97605fe5da644f1c7f66c5c22ca2e4b7f3d3739466f33",
       "package": "@sentropic/design-system-themes",
       "path": "packages/themes/css/sent-tech.css",
-      "version": "0.23.0"
+      "version": "0.23.1"
     },
     {
       "channel": "tokens",
       "digest": "sha256:ad31b013d7b1252281abeeff6d04e46265c134433dff894fa0a033d212aee1dd",
       "package": "@sentropic/design-system-themes",
       "path": "packages/themes/css/forge.css",
-      "version": "0.23.0"
+      "version": "0.23.1"
     },
     {
       "channel": "tokens",
       "digest": "sha256:6808f5be574495c7f6c5dea9b1e536aa1933510c446cdf7d5af7cfebe19f4721",
       "package": "@sentropic/design-system-themes",
       "path": "packages/themes/css/entropic.css",
-      "version": "0.23.0"
+      "version": "0.23.1"
     }
   ],
   "description": {
     "en": "The design system publishes foundation, semantic, and component tokens. Components never consume raw colors: they read semantic variables and component tokens.",
     "fr": "Le design system publie des tokens foundation, semantic et component. Les composants ne consomment pas les couleurs brutes : ils lisent les variables sémantiques et les component tokens."
   },
-  "digest": "sha256:673ccb3312b3687e3e5aed69950fc3bf72191831e71e664bad1a0d8cff932854",
+  "digest": "sha256:8e187d8c55c9fa2d3857021a6b1aaa190e2363a66ea8f7074a5fad705c1caf65",
   "displayName": "DesignTokens",
   "format": "component-entry/v1",
   "frameworks": [],

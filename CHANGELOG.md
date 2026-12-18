@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Design System Themes 0.23.1 and Preact 0.2.1
+
+- Themes applies base typography to each theme scope and exports `@sentropic/design-system-themes/styles/base.css` for hosts that want to apply the typography rules to the document. It uses Tokens 0.23.0.
+- Preact pins Themes 0.23.1 so its applications receive the scoped typography.
+- The Office registry profiles move to 1.0.2 to record their Themes 0.23.1 source.
+
 ## Unreleased — Design System Preact 0.2.0 (Hero, Themes 0.23.0)
 
 - `@sentropic/design-system-preact` adds `Hero` with full and compact layouts, a decorative image and overlay, leading and action slots, and an optional accessible scroll link.

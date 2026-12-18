@@ -3,12 +3,12 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const goldens = {
-  "entropic.dark": "d9ea34379b732e17a41158399e70c7e9ed4f6b6d267af372bb52a9461253952a",
-  "entropic.light": "b359c48d6dab9154eaacd4e46082971cc8f74383b4d1022ad60abedacf7d21c1",
-  "forge.dark": "1d88cbbcad347e0773f5616b511aa489baa990874995f518f0c52ebdc784feb4",
-  "forge.light": "070963602d63cc6d93d05ab3cbf340277b0d4acc1939524898eddda54992a2b1",
-  "sent-tech.dark": "e5864ef0cd73273f851e2ab757ab942a12e25eaf0338a84f1e5f3018d8db676e",
-  "sent-tech.light": "3313df86a0f55fd814b5727114c6054d7dc4c2c1354f8974361a0168754062e0"
+  "entropic.dark": "dea8ae2ec86df8213162cfe30b00d301d0534cb8fd1d7f1f993cb9423cd94c72",
+  "entropic.light": "e6eea52f726aae0acffb61dc7a2fb96133cac8f22947af08d34c2e4647c04ae1",
+  "forge.dark": "a92d1b5268ea099cbd074b829558e6ab33d0cb1c7d9ebb5976ff55c37d637329",
+  "forge.light": "4e23e1ef94cbc5ec19233fa76ec30e52cfea0ee0b5b44de25ee1449c1028783d",
+  "sent-tech.dark": "c15bda718ccf54a3ebdf45d400ef8066c7eedab8e97b8bd99ab8eef890f9ea3d",
+  "sent-tech.light": "70009377b380f4eb1eb64631ab7d5ff6752a1304031ff8eda38a055dc5ed93ac"
 };
 
 type Pin = { id: string; version: string; contentDigest: string };
@@ -37,14 +37,14 @@ describe("Office registry v1", () => {
   it("ships exactly the six approved bodies in canonical order", () => {
     expect(bytes).toBe(JSON.stringify(entries));
     expect(entries.map(({ body }) => body.id)).toEqual(Object.keys(goldens));
-    expect(hash(bytes)).toBe("aa23378d53b77cff46e1f28623e5705f52b87e89fca2f68602a5fb2af68a3848");
+    expect(hash(bytes)).toBe("5658e854cf6c04182f55fcdd72795c07b7288235c27760ca888a532dbf252da0");
   });
 
   it.each(Object.entries(goldens))("resolves %s to the approved pin", (id, contentDigest) => {
     const { body, pin } = entries.find((entry) => entry.body.id === id)!;
     const [theme, mode] = id.split(".");
-    expect(body.source).toEqual({ theme, mode, themes: "0.23.0", tokens: "0.23.0" });
-    expect(body.version).toBe("1.0.1");
+    expect(body.source).toEqual({ theme, mode, themes: "0.23.1", tokens: "0.23.0" });
+    expect(body.version).toBe("1.0.2");
     expect(pin).toEqual({ id, version: body.version, contentDigest });
     expect(hash(JSON.stringify(body))).toBe(contentDigest);
     expect(Object.keys(body.colours)).toHaveLength(12);
@@ -61,16 +61,21 @@ describe("Office registry v1", () => {
     expect(body.rgb[body.layers.business]).toBe(mode === "dark" ? "3F3616" : "FEF4B9");
   });
 
-  function replay(version: string) {
+  function replay(version: string, tokens = "0.22.0") {
     const fixtures = structuredClone(entries);
     for (const { body, pin } of fixtures) {
       body.version = pin.version = version;
       body.source.themes = "0.23.0";
-      body.source.tokens = "0.22.0";
+      body.source.tokens = tokens;
       pin.contentDigest = hash(JSON.stringify(body));
     }
     return fixtures;
   }
+
+  it("replays the approved Themes 0.23.0 registry", () => {
+    expect(hash(JSON.stringify(replay("1.0.1", "0.23.0"))))
+      .toBe("aa23378d53b77cff46e1f28623e5705f52b87e89fca2f68602a5fb2af68a3848");
+  });
 
   it("replays the original G-DS-4 registry with Tokens 0.22.0", () => {
     expect(hash(JSON.stringify(replay("1.0.0"))))
