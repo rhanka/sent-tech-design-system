@@ -490,6 +490,7 @@ export interface SceneLayoutInput {
   readonly phoneKeepsWideCards?: boolean;
   /** Opt-in wrapped `process@1` layout (Focus dossier path); default off. */
   readonly processRowWrap?: boolean;
+  readonly erdCardSizing?: LayoutOptions["erdCardSizing"];
   readonly previousOrientation?: SceneOrientations;
 }
 
@@ -530,6 +531,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     collapsed: input.collapsed,
     ...(input.hints === undefined ? {} : { hints: input.hints }),
     ...(archimateLayoutMetrics === undefined ? {} : { metrics: archimateLayoutMetrics }),
+    ...(input.erdCardSizing === undefined ? {} : { erdCardSizing: input.erdCardSizing }),
     rowPack: input.rowPack ?? {},
     targetWidth: input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
@@ -1035,8 +1037,11 @@ export function resolveSceneAtZoom(
       ...(foldOccurrence === node.occurrence ? {} : { foldOccurrence }),
       collapsed: (kind === "zone" || kind === "erd") && isCollapsed,
       // The card is measured on the frame the layout gave it: the plan owns the
-      // width and the height of any wrapped phone rows (DESIGN-r2 §4.1, §6.1).
-      ...(erd ? { erd: getProfilePainter("erd").measureErdCard(input.document, node.entity as EntityRef, isCollapsed, input.measureLines, node.rect.width, { grow: result.fit.erdPhone === true, scale: result.fit.zoom, frameHeight: node.rect.height }) } : {}),
+      // width and the planned height, even while folded.
+      ...(erd ? { erd: getProfilePainter("erd").measureErdCard(input.document, node.entity as EntityRef, isCollapsed, input.measureLines, node.rect.width, {
+        phone: result.fit.erdPhone === true, reference: foldOccurrence !== node.occurrence,
+        sizing: result.fit.erdCardSizing ?? "content", frameHeight: node.rect.height, limited: result.fit.erdLimited === true,
+      }) } : {}),
       ...(processBox === undefined ? {} : { processBox }),
       ...(stateBox === undefined ? {} : { stateBox }),
       rect: node.rect,

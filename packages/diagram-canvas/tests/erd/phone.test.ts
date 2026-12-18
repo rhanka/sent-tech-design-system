@@ -346,7 +346,7 @@ describe('ERD phone strips keep endpoint identity (§9.4)', () => {
     }
   });
 
-  it('should fail the body audit for an undersized name even with 18-unit body text', () => {
+  it('should fail the body audit for an undersized name even with 14-unit phone body text', () => {
     const original = erd.measureErdCard;
     const spy = vi.spyOn(erd, 'measureErdCard').mockImplementation((...args) => {
       const card = original(...args);
@@ -354,7 +354,7 @@ describe('ERD phone strips keep endpoint identity (§9.4)', () => {
     });
     try {
       const { audit } = planOf(document());
-      expect(audit.textCss.body).toBe(18);
+      expect(audit.textCss.body).toBe(14);
       expect(audit.textCss.fieldName).toBe(10);
       expect(audit.floors.body).toBe(false);
     } finally {
@@ -362,48 +362,42 @@ describe('ERD phone strips keep endpoint identity (§9.4)', () => {
     }
   });
 
-  it('should paint one name size per phone card, including wrapped lines and the overflow count', () => {
-    const { document } = convertEngramErdScene(spec);
-    const dossier = Object.values(document.entities).find(entity => erd.erdText(entity.attributes, 'name') === 'decisionDossier')!;
-    const card = erd.measureErdCard(document, dossier.id, false, measure, 256, { grow: true });
-    const svg = erd.renderErdCardSvg(card);
-    const sizes = Array.from(svg.matchAll(/font-size="([^"]+)" data-erd-name=/g), match => match[1]);
-    expect(sizes).toEqual(Array(6).fill('14px'));
-    expect(card.rows.map(row => row.name)).toEqual([
-      ['dossierId'], ['decisionId'], ['primary', 'Evidence', 'FactId'], ['+7 fields'],
-    ]);
-  });
-
-  it('should give names the width saved by capping the secondary type at 12 px across the five ontologies', () => {
-    const rows = ontologies.flatMap(scene => {
+  it('paints every data column and count at 14 and keeps full values accessible', () => {
+    for (const scene of ontologies) {
       const { document } = convertEngramErdScene(scene);
-      return Object.values(document.entities).flatMap(entity => {
-        const card = erd.measureErdCard(document, entity.id, false, measure, 256, { grow: true });
+      for (const entity of Object.values(document.entities)) {
+        const card = erd.measureErdCard(document, entity.id, false, measure, 256, { phone: true });
+        const svg = erd.renderErdCardSvg(card);
+        const sizes = Array.from(svg.matchAll(/font-size="([^"]+)" data-erd-(?:key|field-identifier|name|type|nullable)=/g), match => match[1]);
+        expect(new Set(sizes)).toEqual(new Set(['14px']));
         for (const row of card.rows) {
-          expect(row.nameFontSize, card.title).toBe(card.rows[0]!.nameFontSize);
-          expect(card.typeFontSize, card.title).toBe(Math.min(12, row.nameFontSize!));
+          expect(row.name).toHaveLength(1);
+          expect(row.height).toBe(24);
+          if (row.overflow) continue;
+          expect(row.name[0]).not.toBe('…');
+          expect(svg).toContain(erd.escapeErdXml(row.field.name));
+          if (row.truncated.includes('type')) expect(svg).toContain(erd.escapeErdXml(erd.erdText(row.field.attributes, 'dataType')));
+          const nameRight = row.nameX + erd.erdTextWidth(row.name[0]!, measure, 14);
+          const typeLeft = row.typeX - erd.erdTextWidth(row.type[0] ?? '', measure, 14);
+          if (card.typeColumn) expect(nameRight + 8).toBeLessThanOrEqual(typeLeft + 1e-6);
         }
-        return card.rows.filter(row => !row.overflow);
-      });
-    });
-    expect(rows).toHaveLength(67);
-    expect(rows.filter(row => row.name.length > 1).length).toBeLessThanOrEqual(11);
-    expect(rows.filter(row => row.truncated.includes('name')).map(row => row.field.name)).toEqual([]);
-    expect(Math.min(...rows.map(row => row.nameFontSize!))).toBeGreaterThanOrEqual(11);
+      }
+    }
   });
 
-  it('should preserve the longest role field when a wider font needs extra room for a whole segment', () => {
-    const scene = ontologies.find(item => item.id === 'h2a:h2a-mandate-roles@1')!;
-    const { document } = convertEngramErdScene(scene);
-    const role = Object.values(document.entities).find(entity => erd.erdText(entity.attributes, 'name') === 'role')!;
-    const wide: typeof measure = request => ({ ...measure(request), width: request.text.length * 18 * 0.65 });
-    const card = erd.measureErdCard(document, role.id, false, wide, 256, { grow: true });
-    const row = card.rows.find(row => row.field.name === 'escalationTargetRoleId')!;
-    expect(row.name.join('')).toBe(row.field.name);
-    expect(row.truncated).not.toContain('name');
-    expect(row.nameFontSize).toBe(11);
-    expect(card.typeFontSize).toBe(row.nameFontSize);
-    expect(row.type[0]).toBe('string');
+  it('fills the ten-row uniform preview without changing original field codes', () => {
+    const { document } = convertEngramErdScene(ontologies.find(scene => scene.id === 'engram:engram-session@1')!);
+    const entity = Object.values(document.entities).find(e => erd.erdText(e.attributes, 'name') === 'agent_turn')!;
+    const preview = erd.measureErdCard(document, entity.id, false, measure, 512, { sizing: 'uniform' });
+    const full = erd.measureErdCard(document, entity.id, false, measure, 512);
+    expect(preview.rows.map(row => row.identifier)).toEqual(['F3', 'F8', 'F5', 'F6', 'F1', 'F12', 'F7', 'F4', 'F11', '']);
+    expect(preview.rows.at(-1)?.name).toEqual(['+3 fields']);
+    expect(full.rows).toHaveLength(12);
+    for (const row of preview.rows) {
+      if (row.overflow) continue;
+      expect(row.truncated).not.toContain('name');
+      expect(full.rows.find(f => !f.overflow && f.field.id === row.field.id)?.identifier).toBe(row.identifier);
+    }
   });
 
   it.each([300, 320, 360, 390, 412, 430, 480, 560, 631])('should keep phone names at ≥11 CSS px and in their planned frames at %i px', width => {
@@ -414,31 +408,30 @@ describe('ERD phone strips keep endpoint identity (§9.4)', () => {
     expect(rendered.result.fit.zoom).toBe(Math.min(1, (width - 32) / 288));
     expect(new Set(rendered.scene.nodes.map(node => node.rect.x)).size).toBe(1);
     expect(rendered.scene.bounds!.width).toBeLessThanOrEqual(width);
-    expect(rendered.svg).not.toContain('>…<');
+    expect(rendered.svg).not.toContain('data-erd-name="">…<');
     const sizes: number[] = [];
     for (const node of rendered.scene.nodes) {
       expect(node.erd!.height).toBe(node.rect.height);
       for (const row of node.erd!.rows) {
         if (row.overflow) continue;
-        expect(row.truncated).not.toContain('name');
+        expect(row.name).toHaveLength(1);
         sizes.push(row.nameFontSize!);
       }
     }
     expect(Math.min(...sizes) * rendered.result.fit.zoom).toBeGreaterThanOrEqual(11);
-    expect(plan.audit.textWorld.body).toBe(18);
+    expect(plan.audit.textWorld.body).toBe(14);
     expect(plan.audit.textWorld.fieldName).toBe(Math.min(...sizes));
-    expect(plan.audit.textWorld.fieldName).toBeLessThan(18);
+    expect(plan.audit.textWorld.fieldName).toBe(14);
     expect(plan.audit.textCss.fieldName).toBeCloseTo(Math.min(...sizes) * plan.scale, 5);
     expect(plan.audit.floors.body).toBe(true);
     expect(plan.skeleton.cardHeight).toBe(Math.max(...plan.cards.map(card => card.frame.height)));
     const audit = auditErdScene(spec, width);
-    expect(audit.text.bodyWorld).toBe(18);
+    expect(audit.text.bodyWorld).toBe(14);
     expect(audit.text.minFieldNameWorld).toBe(Math.min(...sizes));
     expect(audit.text.minFieldNameCss).toBeGreaterThanOrEqual(11);
   });
 
-  it('should match the 1440 ERD SVG pins and #445 geometry', () => {
-    // Permanent fixtures at 1440 match the desktop digests with themed link pills, grid mode, and exact 16:9 card frames.
+  it('matches the 1440 SVG pins for content-fit cards, compact tracks and the shared toggle', () => {
     const desktopBaseline = JSON.parse(readFileSync(new URL('../fixtures/erd/desktop-baseline-445.json', import.meta.url), 'utf8')) as {
       readonly digests: Readonly<Record<string, string>>;
     };
@@ -450,7 +443,7 @@ describe('ERD phone strips keep endpoint identity (§9.4)', () => {
       expect(rendered.result.fit.phone).toBe(false);
       expect(rendered.result.fit.erdPhone).toBeUndefined();
       for (const node of rendered.scene.nodes) {
-        expect(node.erd?.height).toBeCloseTo(node.erd!.width * 9 / 16, 9);
+        expect(node.erd?.height).toBe(40 + node.erd!.rows.length * 24);
       }
     }
     const specDesktop = renderSceneSvg({ ...convertEngramErdScene(spec), collapsed: [], registry: m3ProfileRegistry, bindings: shippedExecutorBindings, measureLines: measure, targetWidth: 1440 });

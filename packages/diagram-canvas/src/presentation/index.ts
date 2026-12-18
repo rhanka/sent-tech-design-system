@@ -158,7 +158,7 @@ export type {
 };
 
 export { ERD_GEOMETRY, measureErdCard, renderErdCardSvg, erdMarkerGeometry, renderErdMarkerSvg, renderErdTable } from "./erd.js";
-export type { ErdCard, ErdRow, ErdMarker } from "./erd.js";
+export type { ErdCard, ErdCardSizing, ErdRow, ErdMarker } from "./erd.js";
 export {
   PROCESS_BOX_GEOMETRY,
   declaredProcessCategorySwatch,

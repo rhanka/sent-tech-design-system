@@ -1,10 +1,10 @@
 {
   "commit": "73c9cef21",
-  "note": "Desktop 16:9 frames from #445 with link-matched ERD pills and the shared ghost fold control in the header.",
+  "note": "The #445 reference now uses content-fit heights, filled previews, single-size rows, an inset outline, centred header runs and the shared fold control. Facing pill slots and compacted tracks change the grid and route coordinates.",
   "targetWidth": 1440,
   "digests": {
-    "erd-core-4": "ac2b0a4a38ed8bc9f8ca20846c936ac969c1c678059137a30252d523141e8471",
-    "erd-hub-12": "d5f9386aeb45b7cf8ac734c7f51c147928991708e13f66c0d0cf683254b3d875",
-    "engram:engram-spec@1": "5a8a1ce35fe1bb60db02dd029decca0ba7503b48896f6dd06b16bb4c72aad3bc"
+    "erd-core-4": "374084ed100014f73b68cbb56b038d76d51e8ebc1dc5e2afe7f7db9bfa496e46",
+    "erd-hub-12": "e6a1a8fb6f4259caed61ea7ad004f656c51114553ac257a96ee280b7a3ad1041",
+    "engram:engram-spec@1": "fc43c23c2c7263082a2b734039d2f14b587ae05b448148f45070c71121f7a54f"
   }
 }
