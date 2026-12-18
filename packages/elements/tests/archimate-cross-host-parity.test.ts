@@ -453,3 +453,20 @@ describe("archimate@2 focused notation parity (silhouettes, junctions, relations
     expect(live.target.querySelectorAll('[data-scene-occurrence="occurrence:e.app"] .st-diagramCard')).toHaveLength(0);
   });
 });
+
+describe.each(["svelte", "vue"] as const)("equipment loan in %s", host => {
+  it.each([22, 23, 38, 39, 40, 58])("matches the phone export of VP %i", async number => {
+    const { views } = await import("../examples/archimate/loan.mjs");
+    const { id, title, scene } = views.find(v => v.number === number)!;
+    const layout = { ...dossierDiagramLayout(readDossierScene(id, scene)), targetWidth: 390 };
+    const expected = extractSerializedArchimateNotation(parseStaticSvg(drawDossierDiagram(id, title, layout, []).svg), "static");
+    const { containers: _containers, ...props } = layout;
+    const live = await mountArchimateHost(host, { ...props, label: title });
+    mounted.push(live);
+    const actual = extractSerializedArchimateNotation(live.target, "live");
+    expect(actual.nodes).toEqual(expected.nodes);
+    expect(actual.shafts).toEqual(expected.shafts);
+    expect(actual.heads).toEqual(expected.heads);
+    expect(actual.placements).toEqual(expected.placements);
+  });
+});
