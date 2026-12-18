@@ -18,7 +18,7 @@ const french: Record<string,string> = {
 /** Use the same facts for the permanent record, reading index and inspector.
  * Only the canonical records and ledger carry these facts into print. */
 export function recordViews(model:Reader, locale:"en"|"fr", jump:(key:string,label:string)=>string,
-  citations:ReturnType<typeof citationViews>, figure?:PreparedLineageFigure, alternate?:PreparedLineageFigure) {
+  citations:ReturnType<typeof citationViews>, figure?:PreparedLineageFigure, alternate?:PreparedLineageFigure, compactScope?:string) {
   const { records, links, lanes, inputSource } = model;
   const t = (en:string,fr:string) => locale==="fr" ? fr : en;
   const extraNotes = new Map<string,string>();
@@ -73,15 +73,24 @@ export function recordViews(model:Reader, locale:"en"|"fr", jump:(key:string,lab
     }).join("");
   }
   const hover = (e:Entity) => e.hover ? description(e.hover,t("truncated","tronqué")) : "";
+  function trigger(e:Entity) {
+    if (!compactScope) return name(e);
+    const tip = e.hover ? `<div class="tip" id="${compactScope}-tip-${e.key}" hidden>${hover(e)}</div>` : "";
+    return `<span class="plain">${esc(e.label)}</span><button hidden class="inspect" data-key="${e.key}">${esc(e.label)}</button>`+tip;
+  }
   function entry(e:Entity) {
     const count = incident.get(e)?.length ?? 0;
-    return `<li><b>${name(e)}</b>${e.hover ? `<details><summary>Description · ${esc(e.label)}</summary>${hover(e)}</details>` : ""}`+
+    return `<li>${compactScope ? `<div class="entry">${trigger(e)}</div>` : `<b>${name(e)}</b>`}${e.hover ? `<details><summary>Description · ${esc(e.label)}</summary>${hover(e)}</details>` : ""}`+
       (count || e.sources.length || e.declarations.length ? `<details><summary>${t("Connections and sources","Liens et sources")} (${count})</summary>${neighbours(e,true)}${coverage(e.declarations)}${sources(e.sources)}</details>` : "")+"</li>";
   }
   const facts = (e:Entity,canonical=false) => `<p>${esc([level(e),e.rank!==undefined && e.band?.label,e.kind,e.detail].filter(Boolean).join(" · "))}</p>`+
     properties(e.properties)+coverage(e.declarations)+(canonical ?
       citations.block({view:"lineage",kind:"entity",id:e.id},e.key) : sources(e.sources));
-  function inspector(e:Entity) {
+  function inspector(e:Entity, panel=false) {
+    if(panel) return `<aside hidden data-panel="${e.key}" aria-label="${t("Entity details","Fiche de l’entité")}"><h3>${esc(e.label)}</h3>`+
+      `<button class="full">${t("Full record","Fiche complète")}</button> `+
+      (e.sources.length ? `<button class="cite">Sources (${e.sources.length})</button>` : "")+
+      `${facts(e)}${hover(e)}${neighbours(e,true)}</aside>`;
     return `<aside aria-label="${t("Entity details","Fiche de l’entité")}"><h3>${name(e)}</h3>${facts(e)}${hover(e)}${neighbours(e,true)}${back}</aside>`;
   }
   function table(e:Entity) {
@@ -113,7 +122,7 @@ export function recordViews(model:Reader, locale:"en"|"fr", jump:(key:string,lab
   const key = t("PK primary key · FK foreign key · UK unique key · NN not nullable",
     "PK clé primaire · FK clé étrangère · UK clé unique · NN non nul");
   const full = (prefix:string) => `<p>${key}</p>`+records.map(e=>
-    `<article><h3 id="${prefix}${e.key}" tabindex="-1">${esc(e.label)}</h3>${facts(e,true)}${hover(e)}<div class="incident">${neighbours(e)}</div>${table(e)}${back}</article>`
+    `<article><h3 id="${prefix}${e.key}" tabindex="-1">${esc(e.label)}</h3>${facts(e,true)}${hover(e)}<div class="incident">${neighbours(e)}</div>${table(e)}${compactScope ? `<button hidden class="resume">${t("Back to inspector","Retour à l’inspecteur")}</button>` : back}</article>`
   ).join("");
   return { entry, name, inspector, ledger, full, back, bandNote };
 }

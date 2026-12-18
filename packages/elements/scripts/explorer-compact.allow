@@ -1,0 +1,427 @@
+(key === "End" ? last : previous || last).focus()
+(key === "Home" ? first : next || first).focus()
+Array.isArray(index.records)
+JSON.parse(root.querySelector("script[type='application/json']").textContent)
+active
+active = row
+active = undefined
+active.trigger.classList.remove("anchor")
+active.trigger.removeAttribute("aria-describedby")
+active.trigger.setAttribute("aria-describedby",prior)
+all = root.querySelector("input[type=radio]")
+all.checked = true
+anchor = button.getBoundingClientRect()
+back = right && right.querySelector(".return")
+back.focus()
+back.hidden = false
+back.hidden = true
+bounds = document.documentElement
+box = tip.getBoundingClientRect()
+button
+button = entry.querySelector(".inspect")
+button = row.trigger
+button.classList.add("anchor")
+button.classList.remove("current")
+button.classList.toggle("current",button.dataset.key === current.key)
+button.closest(".hits")
+button.getAttribute("aria-describedby")
+button.getBoundingClientRect()
+button.getClientRects()
+button.hidden = false
+button.setAttribute("aria-describedby",(prior ? prior + " " : "") + row.tip.id)
+buttons = root.querySelectorAll("button[data-key]")
+card
+card = current.alternate && current.alternate.getClientRects().length ? current.alternate : current.card
+card.closest(".extra")
+card.getAttribute("aria-label")
+card.getBoundingClientRect()
+card.getClientRects()
+cards = root.querySelectorAll("g[data-key]")
+child = document.activeElement
+clearTimeout(timer)
+count += 1
+count = 0
+current
+current = records.get(target.dataset.key)
+current = undefined
+current.alternate.getClientRects()
+current.heading.focus()
+current.heading.parentElement.querySelector(".citations details")
+current.panel.hidden = true
+dismissed
+dismissed = active
+dismissed = undefined
+document.addEventListener("keydown",keyboard)
+document.querySelector("section.oe[data-revision]")
+document.querySelectorAll("section.oe[data-revision]")
+entry = event.target.closest(".entry")
+entry.contains(event.relatedTarget)
+entry.querySelector(".inspect")
+event.preventDefault()
+event.target.closest(".entry")
+event.target.closest(".tools,.index,.left")
+event.target.matches(".inspect")
+filter()
+first
+first = button
+fit = root.querySelector(".scale input:first-of-type")
+fit.checked = true
+frame = port.getBoundingClientRect()
+french = root.lang === "fr"
+function change()
+function click(event)
+function filter()
+function focus(event)
+function hide()
+function keyboard(event)
+function leave()
+function navigate(event)
+function pane(rail)
+function place(row)
+function pointer(event)
+function readout()
+function restore()
+function select(target)
+function show(button)
+function step(up)
+group = event.target.closest(".tools,.index,.left")
+group.querySelectorAll("button[data-key]")
+heading
+heading.id.slice(root.id.length + 1)
+height = port.scrollHeight
+hide()
+hit
+hit.hidden = !match || n > 50
+hits = root.querySelectorAll(".hits button")
+index = JSON.parse(root.querySelector("script[type='application/json']").textContent)
+initial = right && right.querySelector("aside:not([data-panel])")
+initial.hidden = false
+initial.hidden = true
+item = target.closest("button[data-key],g[data-key]")
+key = event.key
+last
+last = button
+leave()
+left = root.querySelector(".left")
+less = root.querySelector(".out")
+less.disabled = fit.checked
+list = root.querySelector(".hits")
+list.classList.toggle("live",shown > 0)
+match = needle && row.haystack.includes(needle)
+more = root.querySelector(".in")
+more.disabled = plus.checked
+n += 1
+n = 0
+navigate(event)
+needle = search.value.trim().normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase()
+new Error("Bindings")
+new Error("Button")
+new Error("Card")
+new Error("Duplicate")
+new Error("Heading")
+new Error("Hit")
+new Error("Occurrence")
+new Error("Panel")
+new Error("Record")
+new Error("Tooltip")
+new Error("Trigger")
+new Map()
+next
+next = button
+origin
+origin = target
+origin.closest(".index")
+origin.focus()
+origin.getClientRects()
+over
+over = entry
+over = undefined
+pane(key === "[" ? left : right)
+panel
+panel.hidden = panel !== current.panel
+panel.querySelector(".full")
+panel.querySelector("h3")
+panels = root.querySelectorAll("[data-panel]")
+place(row)
+plus = root.querySelector(".scale input:last-of-type")
+plus.checked = true
+port = root.querySelector(".port")
+port.getBoundingClientRect()
+port.scrollLeft = fit.checked ? 0 : x * port.scrollWidth / width - port.clientWidth / 2
+port.scrollLeft = port.scrollLeft + rect.left - frame.left - 12
+port.scrollTop = fit.checked ? 0 : y * port.scrollHeight / height - port.clientHeight / 2
+port.scrollTop = port.scrollTop + rect.top - frame.top - 12
+previous
+previous = last
+previous = saved.get(rail)
+previous.focus()
+previous.getClientRects()
+prior
+prior = button.getAttribute("aria-describedby")
+rail.contains(child)
+rail.open = false
+rail.open = true
+rail.querySelector("summary")
+read = root.querySelector(".scale input:nth-of-type(2)")
+read active.tip
+read active.trigger
+read active.trigger.classList
+read anchor.bottom
+read anchor.top
+read bounds.clientHeight
+read bounds.clientWidth
+read box.bottom
+read box.left
+read box.right
+read box.top
+read button.classList
+read button.dataset
+read button.dataset.key
+read button.getClientRects().length
+read button.offsetWidth
+read card.dataset
+read card.dataset.key
+read card.getClientRects().length
+read current.alternate
+read current.alternate.getClientRects().length
+read current.card
+read current.heading
+read current.heading.parentElement
+read current.key
+read current.label
+read current.panel
+read document.activeElement
+read document.body
+read document.documentElement
+read event.altKey
+read event.ctrlKey
+read event.defaultPrevented
+read event.isComposing
+read event.key
+read event.metaKey
+read event.pointerType
+read event.relatedTarget
+read event.target
+read event.type
+read fit.checked
+read frame.left
+read frame.top
+read heading.id
+read heading.textContent
+read hit.dataset
+read hit.dataset.key
+read hit.hidden
+read hit.textContent
+read hits.length
+read index.records
+read index.records.length
+read index.revision
+read index.scope
+read index.version
+read list.classList
+read origin.getClientRects().length
+read panel.dataset
+read panel.dataset.panel
+read panel.querySelector("h3").textContent
+read panels.length
+read plus.checked
+read port.clientHeight
+read port.clientWidth
+read port.scrollHeight
+read port.scrollLeft
+read port.scrollTop
+read port.scrollWidth
+read previous.getClientRects().length
+read rail.open
+read read.checked
+read records.size
+read rect.left
+read rect.top
+read root.dataset
+read root.dataset.bound
+read root.dataset.revision
+read root.id
+read root.id.length
+read root.lang
+read root.querySelector("script[type='application/json']").textContent
+read row.alternate
+read row.base
+read row.card
+read row.extra
+read row.haystack
+read row.heading
+read row.hit
+read row.key
+read row.label
+read row.panel
+read row.tip
+read row.tip.id
+read row.trigger
+read search.value
+read target.dataset
+read target.dataset.key
+read target.isContentEditable
+read tip.classList
+read tip.getBoundingClientRect().bottom
+read tip.hidePopover
+read tip.showPopover
+read total.textContent
+read trigger.dataset
+read trigger.dataset.key
+read trigger.parentElement
+read trigger.textContent
+read triggers.length
+read.checked = true
+readout()
+ready = false
+ready = true
+records = new Map()
+records.get(button.dataset.key)
+records.get(card.dataset.key)
+records.get(heading.id.slice(root.id.length + 1))
+records.get(hit.dataset.key)
+records.get(panel.dataset.panel)
+records.get(target.dataset.key)
+records.get(trigger.dataset.key)
+records.has(button.dataset.key)
+records.has(row.key)
+records.set(row.key,row)
+rect = card.getBoundingClientRect()
+restore()
+resume
+resume.hidden = false
+right = root.querySelector(".right")
+right.open = true
+right.querySelector(".return")
+right.querySelector("aside:not([data-panel])")
+right.querySelector("summary")
+right.querySelector("summary").focus()
+root
+root.addEventListener("change",change)
+root.addEventListener("click",click)
+root.addEventListener("focusin",focus)
+root.addEventListener("focusout",focus)
+root.addEventListener("pointerout",pointer)
+root.addEventListener("pointerover",pointer)
+root.contains(event.target)
+root.dataset.bound = "pending"
+root.dataset.bound = "true"
+root.querySelector(".hits")
+root.querySelector(".in")
+root.querySelector(".left")
+root.querySelector(".out")
+root.querySelector(".port")
+root.querySelector(".right")
+root.querySelector(".scale input:first-of-type")
+root.querySelector(".scale input:last-of-type")
+root.querySelector(".scale input:nth-of-type(2)")
+root.querySelector(".tools")
+root.querySelector(".total")
+root.querySelector(".zoom b")
+root.querySelector(".zoom")
+root.querySelector("[role=status]")
+root.querySelector("input[type=radio]")
+root.querySelector("input[type=search]")
+root.querySelector("script[type='application/json']")
+root.querySelectorAll(".hits button")
+root.querySelectorAll(".inspect")
+root.querySelectorAll(".records article h3")
+root.querySelectorAll(".resume")
+root.querySelectorAll("[data-panel]")
+root.querySelectorAll("button[data-key]")
+root.querySelectorAll("g[data-key]")
+row
+row = records.get(button.dataset.key)
+row = records.get(card.dataset.key)
+row = records.get(heading.id.slice(root.id.length + 1))
+row = records.get(hit.dataset.key)
+row = records.get(panel.dataset.panel)
+row = records.get(trigger.dataset.key)
+row.alternate = card
+row.alternate = null
+row.card = card
+row.card = null
+row.haystack.includes(needle)
+row.heading = heading
+row.heading = null
+row.hit = hit
+row.hit = null
+row.label.trim()
+row.panel = null
+row.panel = panel
+row.tip = tip
+row.tip.hidden = false
+row.tip.setAttribute("role","tooltip")
+row.trigger = null
+row.trigger = trigger
+saved = new Map()
+saved.get(rail)
+saved.set(rail,child)
+search = root.querySelector("input[type=search]")
+search.addEventListener("input",filter)
+search.focus()
+search.value = ""
+search.value.trim()
+search.value.trim().normalize("NFD")
+search.value.trim().normalize("NFD").replace(/\p{Diacritic}/gu,"")
+search.value.trim().normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase()
+select(first)
+select(item)
+select(target)
+setTimeout(hide,150)
+show(button)
+show(event.target)
+shown += 1
+shown = 0
+source = current.heading.parentElement.querySelector(".citations details")
+source.open = true
+source.querySelector("summary")
+source.querySelector("summary").focus()
+status = root.querySelector("[role=status]")
+status.textContent = "JS active " + count + " / " + current.label
+status.textContent = "JS ready " + records.size
+status.textContent = french ? "Lecture seule. Vérifier les données." : "Static only. Check the data."
+status.textContent = needle ? (french ? "Résultats " : "Results ") + total.textContent : "JS ready " + records.size
+step(target === more)
+summary = rail.querySelector("summary")
+summary.focus()
+target = event.target
+target.closest("[data-panel]")
+target.closest("button[data-key],g[data-key]")
+target.matches(".cite")
+target.matches(".full")
+target.matches(".resume")
+target.matches("button[data-key]")
+target.matches("g[data-key]")
+target.matches("textarea,input[type=text]")
+timer
+timer = setTimeout(hide,150)
+tip = active.tip
+tip = row.tip
+tip = trigger.parentElement.querySelector(".tip")
+tip.classList.add("above")
+tip.classList.remove("above")
+tip.getBoundingClientRect()
+tip.hidden = true
+tip.hidePopover()
+tip.matches(":popover-open")
+tip.removeAttribute("popover")
+tip.removeAttribute("role")
+tip.setAttribute("popover","manual")
+tip.showPopover()
+tools = root.querySelector(".tools")
+tools.hidden = false
+total = root.querySelector(".total")
+total.textContent = needle ? shown + " / " + n : ""
+touch = event.pointerType === "touch"
+touch = false
+trigger
+trigger.parentElement.querySelector(".tip")
+triggers = root.querySelectorAll(".inspect")
+value = root.querySelector(".zoom b")
+value.textContent = fit.checked ? (french ? "Ajusté" : "Fit") : read.checked ? "100%" : "120%"
+width = port.scrollWidth
+x = port.scrollLeft + port.clientWidth / 2
+y = port.scrollTop + port.clientHeight / 2
+zoom = root.querySelector(".zoom")
+zoom.hidden = false
