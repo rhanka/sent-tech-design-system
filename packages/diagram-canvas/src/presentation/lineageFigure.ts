@@ -25,10 +25,10 @@ export interface LineageDisplay {
 
 /** Prepare one immutable state. Camera and selection are outside this key. */
 export function prepareLineageFigure(source:ExplorerConversion,inputs:LineageInputs,display:LineageDisplay) {
-  const model = buildLineageModel(source,inputs);
-  const layout = layoutLineage(model);
+  const model = buildLineageModel(source,inputs,display.locale);
+  const layout = layoutLineage(model,display.locale);
   const {width,height,omitted,ledger} = layout;
-  const stream = lineageOperations(layout);
+  const stream = lineageOperations(layout,display.locale);
   const {hits,...paint} = stream;
   const {hiddenRanks,hiddenGaps,exclusions} = model;
   const geometry = lineageBytes({
@@ -48,7 +48,7 @@ export function prepareLineageFigure(source:ExplorerConversion,inputs:LineageInp
     semantic:digestOfPreimage(model.semantic),views:digestOfPreimage([model.membership,model.refinement]),
     gaps:digestOfPreimage([inputs.joined?.manifest ?? null,inputs.omissions ?? []]),
     folds:layout.boxes.filter(b=>b.node.collapsed).map(b=>b.node.key),hiddenRanks,
-    indexOnly:!!display.indexOnly,scope:display.scope,locale:display.locale ?? "en",mode:display.mode ?? "auto",
+    ...(inputs.headerOnly ? {headerOnly:true} : {}),indexOnly:!!display.indexOnly,scope:display.scope,locale:display.locale ?? "en",mode:display.mode ?? "auto",
     widthClass:display.widthClass ?? "wide",scale:1,metrics:{...ENTITY_CARD_GEOMETRY},
     palette:"explorer-fallback@1",font:"system-ui@0.6em",
   };
