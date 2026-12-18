@@ -52,6 +52,7 @@
   import {
     readUrlParams,
     resolveTheme,
+    persistTheme,
     resolveFramework,
     reconcileTheme,
     reconcileFramework,
@@ -226,16 +227,6 @@
   // (Construite dans le script pour éviter un littéral <style> dans le markup.)
   const baseThemeStyle = `<style data-st-base-theme>${compileThemeModes(sentTechTheme, { selector: ":root" })}</style>`;
 
-  // Amorce SYNCHRONE depuis l'URL (source de vérité) côté client. Le script
-  // anti-FOUC de app.html a déjà réécrit l'URL (?theme/?framework) depuis
-  // localStorage AVANT l'hydratation : readUrlParams() voit donc l'état réel dès
-  // l'init. En initialisant activeThemeId à cette valeur, le TOUT PREMIER rendu
-  // client choisit directement le bon chrome par-thème — plus de bascule de chrome
-  // post-hydratation (fin de la course : Airbus/DSFR/… ratait son chrome ~1 fois
-  // sur N). En SSR (prerender, pas de window) on retombe sur le thème par défaut.
-  const rawInitialTheme = browser
-    ? resolveTheme(readUrlParams().theme, THEME_STORAGE_KEY)
-    : sentTechTheme.id;
   if (browser) {
     framework.value = resolveFramework(readUrlParams().framework, FRAMEWORK_STORAGE_KEY);
   }
@@ -252,12 +243,11 @@
   const initialAccess = createThemeAccess(browser ? readDemoMode(localStorage) : false);
   let access = $state<ThemeAccess>(initialAccess);
 
-  // Anonymisation : un thème tiers deep-linké (?theme=cossette) ou enregistré
-  // est ignoré hors mode révélé — on retombe sur le thème par défaut.
-  // `initialAccess` (et non `access`) : on ne peut pas lire un $state dans
-  // l'init d'un autre.
-  let activeThemeId = $state(
-    enforceThemePrivacy(rawInitialTheme, allowsPrivateTheme(initialAccess))
+  // Même priorité que dans app.html avant la première peinture : lien public,
+  // thème de démo de cet onglet, préférence publique, puis thème maison.
+  let activeThemeId = $state(browser
+    ? resolveTheme(readUrlParams().theme, THEME_STORAGE_KEY, allowsPrivateTheme(initialAccess))
+    : sentTechTheme.id
   );
   const activeTheme = $derived(
     THEMES.find((theme) => theme.id === activeThemeId) ?? sentTechTheme
@@ -288,31 +278,15 @@
 
   function selectTheme(id: string) {
     access = closePicker(access);
-    activeThemeId = id;
+    activeThemeId = enforceThemePrivacy(id, allowsPrivateTheme(access));
   }
 
-  // ═══ URL = SOURCE DE VÉRITÉ pour thème + framework ═══════════════════════
-  // L'URL fait foi ; le store MIROIR l'URL (jamais l'inverse). localStorage ne
-  // sert qu'à AMORCER le tout premier chargement : le script anti-FOUC de
-  // app.html lit localStorage et RÉÉCRIT l'URL (?theme/?framework) AVANT
-  // l'hydratation, de sorte que page.url porte déjà l'état au montage. Le store
-  // est amorcé SYNCHRONEMENT ci-dessus (initialTheme / framework.value), donc le
-  // chrome par-thème est choisi dès le 1er rendu client — fin de la course
-  // d'hydratation (Airbus/DSFR/… ne « rate » plus son chrome).
-  //
-  // Sync ENTRANTE (URL -> store), réactive à page.url.search, pour le RUNTIME :
-  //  • deep-link / partage / back-forward : le param présent fait autorité ;
-  //  • nav interne « nue » (lien sans param) : on CONSERVE l'état courant le
-  //    temps que `afterNavigate` ré-inscrive le param dans l'URL (pas de flash).
-  // Amorcé à `browser` : le store est déjà initialisé depuis l'URL au montage,
-  // donc dès le 1er passage on emprunte la branche de réconciliation (jamais de
-  // ré-init au défaut).
-  let urlStateInitialized = $state(browser);
+  // L'URL ne transporte que les thèmes publics. Une navigation sans paramètre
+  // conserve le choix courant, y compris un thème de démo dans cet onglet.
   $effect(() => {
     if (!browser) return;
     // Dépendance réactive explicite : tout changement d'URL relit l'état.
-    void page.url.search;
-    const { theme: urlTheme, framework: urlFramework } = readUrlParams();
+    const { theme: urlTheme, framework: urlFramework } = readUrlParams(page.url.search);
 
     // Lecture/écriture de l'état dans untrack() : cet effet ne doit dépendre QUE de
     // page.url.search. Sans untrack, lire framework.value/activeThemeId ici les rend
@@ -365,7 +339,7 @@
     }
     el.textContent = compileThemeModes(activeTheme, { selector: ":root" });
     document.documentElement.setAttribute("data-st-theme", activeThemeId);
-    localStorage.setItem(THEME_STORAGE_KEY, activeThemeId);
+    persistTheme(activeThemeId, THEME_STORAGE_KEY, allowsPrivateTheme(access));
   });
 
   // Reflète le framework actif sur <html data-st-framework> et persiste le choix.
@@ -376,7 +350,7 @@
 
   // Sync SORTANTE (store -> URL) : après une nav interne « nue » (les liens de
   // nav sont des href STATIQUES sans param) et à chaque changement de thème ou
-  // de framework (un clic sur un onglet ne navigue pas), l'état est ré-inscrit
+  // de framework (un clic sur un onglet ne navigue pas), l'état public est ré-inscrit
   // dans l'URL via replaceState, sans entrée d'historique, pour qu'elle reste
   // la source de vérité, partageable et deep-linkable.
   //
@@ -490,12 +464,10 @@
   const compareActive = $derived(
     browser && page.url.searchParams.get("compare") === "1"
   );
-  // Un thème privé deep-linké (?compare=1&theme=carbon) n'ouvre le triptyque
-  // qu'après Ctrl+Shift+X : sans cela, bandeau, panneaux et écarts affichaient
-  // la marque sur un chargement masqué.
+  // Sans thème dans le lien, une comparaison privée reste locale à la démo.
   const compareThemeId = $derived(
     browser
-      ? compareThemeFor(page.url.searchParams.get("theme"), allowsPrivateTheme(access))
+      ? compareThemeFor(page.url.searchParams, allowsPrivateTheme(access) ? activeThemeId : null)
       : null
   );
   // Le banc /compare lit la même levée du masquage.
@@ -513,7 +485,7 @@
 
   // ── Chrome par thème ────────────────────────────────────────────────────
   // SSR rend toujours le chrome sent-tech (pas d'accès localStorage).
-  // Côté client, activeThemeId est restauré depuis localStorage et le chrome
+  // Côté client, activeThemeId est restauré au chargement et le chrome
   // bascule réactivement.
   // Les chromes Carbon/DSFR/Airbus encapsulent leur propre header + sidebar.
   // Le chrome sent-tech utilise le Header du composant DS + la sidebar existante.

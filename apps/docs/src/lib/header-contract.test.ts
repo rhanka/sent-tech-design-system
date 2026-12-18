@@ -50,34 +50,6 @@ function readBootAllowlist(source: string): string[] | null {
   return ids.every((id): id is string => id !== undefined) ? ids : null;
 }
 
-/**
- * Exécute le script pré-hydratation de app.html contre un navigateur réduit à
- * ce qu'il touche : localStorage, l'attribut de <html>, l'URL. Rend le thème
- * posé sur <html> et l'URL réécrite (`null` quand il n'y touche pas).
- */
-function runBootScript(storage: Record<string, string>, search = "") {
-  const script = preHydrationScript;
-  if (script.trim() === "") throw new Error("script pré-hydratation introuvable dans app.html");
-  const attributes: Record<string, string> = {};
-  let rewrittenUrl: string | null = null;
-  const browser = {
-    localStorage: { getItem: (key: string) => storage[key] ?? null },
-    document: {
-      documentElement: {
-        setAttribute: (name: string, value: string) => void (attributes[name] = value)
-      }
-    },
-    location: { pathname: "/components/button", search, hash: "" },
-    history: {
-      state: null,
-      replaceState: (_state: unknown, _title: string, url: string) => void (rewrittenUrl = url)
-    },
-    URLSearchParams
-  };
-  new Function(...Object.keys(browser), script)(...Object.values(browser));
-  return { theme: attributes["data-st-theme"] ?? null, url: rewrittenUrl };
-}
-
 function cssRule(source: string, selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return source.match(new RegExp(`${escaped}\\s*\\{([\\s\\S]*?)\\}`))?.[1] ?? "";
@@ -168,11 +140,7 @@ describe("docs header alignment contract", () => {
   });
 
   it("keeps the pre-hydration theme allowlist EQUAL to the public list", () => {
-    // app.html pose data-st-theme et amorce ?theme AVANT l'hydratation, à
-    // partir d'un localStorage qui peut très bien contenir une marque privée
-    // (choisie en mode révélé). Hors mode révélé, sa liste en dur est donc une
-    // frontière de confidentialité, pas une commodité.
-    //
+    // Seuls les thèmes publics peuvent entrer dans l'URL, même en démo.
     // ÉGALITÉ, pas inclusion : une liste trop LARGE laisserait fuiter une
     // marque privée, une liste trop ÉTROITE priverait d'amorce d'URL des
     // thèmes publics parfaitement légitimes — et déplacerait silencieusement
@@ -214,32 +182,6 @@ describe("docs header alignment contract", () => {
     expect(at).toBeLessThan(head.indexOf('rel="stylesheet"'));
     expect(at).toBeLessThan(head.indexOf("<style>"));
     expect(at).toBeLessThan(head.indexOf("%sveltekit.head%"));
-  });
-
-  it("boots a saved private theme before hydration only when the reveal is persisted", () => {
-    // Hors mode révélé : ni attribut sur <html>, ni amorce d'URL, pas même un
-    // instant. Le layout rejette ensuite l'identifiant (enforceThemePrivacy).
-    for (const reveal of [undefined, "false", "1"]) {
-      const storage: Record<string, string> = { "st-docs-theme": "cossette" };
-      if (reveal !== undefined) storage["st-docs-demo-mode"] = reveal;
-      expect(runBootScript(storage)).toEqual({ theme: null, url: null });
-    }
-
-    // Un thème public s'amorce toujours : attribut ET URL, même verdict.
-    expect(runBootScript({ "st-docs-theme": "dsfr" })).toEqual({
-      theme: "dsfr",
-      url: "/components/button?theme=dsfr"
-    });
-
-    // Mode révélé persisté (même clé et mêmes valeurs que le layout) : le thème
-    // privé enregistré peut être amorcé.
-    expect(runBootScript({ "st-docs-theme": "cossette", "st-docs-demo-mode": "true" })).toEqual({
-      theme: "cossette",
-      url: "/components/button?theme=cossette"
-    });
-
-    // Un ?theme= déjà présent fait foi : le script ne réécrit pas l'URL.
-    expect(runBootScript({}, "?theme=cossette")).toEqual({ theme: null, url: null });
   });
 
   it("does not render fake auth access in the public docs header", () => {

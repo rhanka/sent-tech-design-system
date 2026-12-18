@@ -8,7 +8,7 @@
   // CLIENT-ONLY : le thème actif est lu après hydratation (localStorage),
   // jamais au SSR. Utilise browser de $app/environment pour rester sûr.
   //
-  // Génère un deep-link ?compare=1&theme=<id>&scenario=<id>.
+  // Le lien omet le thème en cas de comparaison privée.
 
   import { browser } from "$app/environment";
   import { REFERENCE_THEMES } from "./reference-themes.mjs";

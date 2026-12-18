@@ -19,6 +19,7 @@ vi.mock("$app/environment", () => ({ browser: true, dev: false, building: false,
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
   document.documentElement.removeAttribute("data-st-theme");
 });
 
@@ -73,11 +74,14 @@ describe("layout: Ctrl+Shift+X reveals private themes, it does not open the pick
     await fireEvent.click(picker()!.querySelector('[role="menuitem"]')!);
     await settle();
     expect(activeTheme()).toBe("cossette");
+    expect(sessionStorage.getItem("st-docs-theme")).toBe("cossette");
+    expect(localStorage.getItem("st-docs-theme")).toBe("sent-tech");
     expect(picker()).toBeNull();
 
     // Quitter le mode révélé sur un thème privé ramène à sent-tech.
     await pressRevealShortcut();
     expect(storedReveal()).toBe("false");
+    expect(sessionStorage.getItem("st-docs-theme")).toBeNull();
     expect(activeTheme()).toBe("sent-tech");
     await clickThemeButton();
     expect(pickerLabels()).toEqual(labels(PUBLIC_THEMES));
@@ -138,19 +142,21 @@ describe("layout: Ctrl+Shift+X reveals private themes, it does not open the pick
     expect(mobileThemes).toHaveLength(THEMES.length);
   });
 
-  it("boots a private theme from the URL or storage only when the persisted reveal is on", async () => {
+  it("restores a demo from the tab only, and rejects a private link even then", async () => {
     localStorage.setItem("st-docs-demo-mode", "true");
-    await openLayoutAt("/?theme=cossette");
+    sessionStorage.setItem("st-docs-theme", "cossette");
+    await openLayoutAt("/");
     expect(activeTheme()).toBe("cossette");
     cleanup();
 
-    localStorage.clear();
-    await openLayoutAt("/?theme=cossette");
+    await openLayoutAt("/?theme=carbon");
     expect(activeTheme()).toBe("sent-tech");
+    expect(sessionStorage.getItem("st-docs-theme")).toBeNull();
     cleanup();
 
     localStorage.setItem("st-docs-theme", "cossette");
     await openLayoutAt("/");
     expect(activeTheme()).toBe("sent-tech");
+    expect(localStorage.getItem("st-docs-theme")).toBe("sent-tech");
   });
 });

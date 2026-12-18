@@ -60,8 +60,9 @@ const BOOT_CASES = [
   {
     label: "pré-hydratation : thème privé avec mode révélé persisté",
     path: "/components/button",
-    storage: { "st-docs-theme": "cossette", "st-docs-demo-mode": "true" },
-    atBody: { theme: "cossette", search: ["theme=cossette"] }
+    storage: { "st-docs-demo-mode": "true" },
+    sessionTheme: "cossette",
+    atBody: { theme: "cossette", search: [] }
   },
   {
     label: "pré-hydratation : thème privé sans mode révélé",
@@ -281,6 +282,9 @@ async function checkPage(browser, origin, entry) {
   });
   const page = await context.newPage();
   await page.addInitScript(instrument);
+  if (entry.sessionTheme) {
+    await page.addInitScript((id) => sessionStorage.setItem("st-docs-theme", id), entry.sessionTheme);
+  }
 
   const failures = [];
   const known = [];
@@ -376,7 +380,10 @@ async function checkPage(browser, origin, entry) {
     if (state.values["data-st-theme"].includes(neverTheme)) {
       failures.push(`thème privé posé sur <html>, même un instant : ${JSON.stringify(state.values["data-st-theme"])}`);
     }
-    const leaked = state.urls.filter((search) => new URLSearchParams(search).get("theme") === neverTheme);
+  }
+  const privateTheme = neverTheme ?? entry.sessionTheme;
+  if (privateTheme) {
+    const leaked = state.urls.filter((search) => new URLSearchParams(search).getAll("theme").includes(privateTheme));
     if (leaked.length) failures.push(`thème privé dans l'URL : ${leaked.join(" ")}`);
   }
 
