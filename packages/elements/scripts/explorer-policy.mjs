@@ -159,7 +159,7 @@ export function checkHTML(html, mode, file) {
   css.walkAtRules(rule => assert.equal(rule.name,"media"));
   css.walkDecls(d => assert(!/url\s*\(|image-set|expression|\\|\/\*/i.test(d.value),file+" "+d.prop));
   assert(html.includes("style-src 'sha256-"+createHash("sha256").update(styles[0]).digest("base64")+"'"));
-  assert.equal(scripts.length,mode === "preview" ? 2 : 0);
+  assert.equal(scripts.length,mode === "preview" ? 2 : 0,file+" script count");
   if (scripts.length) {
     assert.deepEqual(scripts[0].attrs,[{name:"type",value:"application/json"}]);
     assert.equal(JSON.parse(scripts[0].raw).version,"1.0");

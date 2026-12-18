@@ -75,6 +75,7 @@
   "main": "./dist/index.js",
   "scripts": {
     "build": "npm run build:node && npm run build:browser && npm run explorer:check",
+    "prebuild:node": "node -e \"require('node:fs').rmSync('dist/explorer-static', { recursive: true, force: true })\"",
     "build:node": "tsc -p tsconfig.json && tsc -p tsconfig.dossier.json && tsc -p tsconfig.explorer-review.json",
     "build:browser": "node scripts/build-browser.mjs",
     "check": "tsc -p tsconfig.check.json && tsc -p tsconfig.dom.json",
