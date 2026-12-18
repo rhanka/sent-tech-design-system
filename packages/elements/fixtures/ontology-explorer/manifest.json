@@ -6,6 +6,9 @@
     "html.js",
     "index.js",
     "read.js",
+    "shell.js",
+    "shellRecords.js",
+    "shellStyle.js",
     "style.js"
   ],
   "compression": "fflate 0.8.3, mtime 0",
