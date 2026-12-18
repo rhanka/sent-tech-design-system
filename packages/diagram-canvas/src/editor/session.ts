@@ -95,9 +95,19 @@ export interface ProposalPort {
 }
 
 export interface EditorBinding {
+  /** The trusted host supplies the authorised seed for the chosen storage record. */
   project: Project;
+  /** Selects the supported notation. Authority comes from the host's project and storage binding. */
   profile: typeof profile;
   now?: () => number;
+}
+
+export function editorProject(binding?: EditorBinding): Project {
+  ensure(!binding || binding.profile === profile, "Unauthorized editor profile");
+  const project = binding ? clone(binding.project) : cooperation();
+  validateProject(project);
+  routes(project);
+  return project;
 }
 
 function checkBinding(project: Project, initial: Project) {
@@ -107,15 +117,26 @@ function checkBinding(project: Project, initial: Project) {
       project.constraints.schema === initial.constraints.schema,
     "Saved drawing does not belong to this project",
   );
+  if (legacy(initial)) return;
+  // Gestures and proposals can move cards and add links, but cannot replace the seed model.
+  const cards = (p: Project) => Object.fromEntries(Object.entries(p.view.entityOccurrences).map(
+    ([id, { geometry: { x, y, ...size }, ...card }]) => [id, { ...card, size }],
+  ));
+  const retains = (seed: Record<string, unknown>, saved: Record<string, unknown>) =>
+    Object.entries(seed).every(([id, value]) => Object.hasOwn(saved, id) && digest(saved[id]) === digest(value));
+  ensure(
+    digest(project.document.entities) === digest(initial.document.entities) &&
+      digest(cards(project)) === digest(cards(initial)) &&
+      retains(initial.document.relations, project.document.relations) &&
+      retains(initial.view.relationOccurrences, project.view.relationOccurrences) &&
+      retains(initial.constraints.glue, project.constraints.glue),
+    "Saved drawing does not match the host model",
+  );
 }
 
 function decode(raw: string | null, initial: Project): Journal {
   const schema = legacy(initial) ? "ds:cooperation-journal/1" : "ds:cooperation-journal/2";
-  if (raw === null) {
-    const project = clone(initial);
-    routes(project);
-    return { schema, project, undo: [], redo: [], audit: [] };
-  }
+  if (raw === null) return { schema, project: clone(initial), undo: [], redo: [], audit: [] };
   const journal: Journal = JSON.parse(raw);
   checkBinding(journal.project, initial);
   const last = journal.audit.at(-1);
@@ -126,6 +147,12 @@ function decode(raw: string | null, initial: Project): Journal {
       digest(last.after) === digest(head(journal.project, journal.audit.length)),
     "Damaged project journal",
   );
+  if (!legacy(initial)) {
+    ensure(
+      journal.audit[0]?.receipt.reviewedBase === head(initial, 0).projectDigest,
+      "Saved drawing started from a different host project",
+    );
+  }
   validateProject(journal.project);
   routes(journal.project);
   return journal;
@@ -163,9 +190,7 @@ function preview(p: Project, candidate: Project, review: Review, expiresAt: numb
 export async function openEditor(storage: EditorStorage, binding?: EditorBinding | (() => number)) {
   const host = typeof binding === "function" ? undefined : binding;
   const now = typeof binding === "function" ? binding : host?.now ?? Date.now;
-  ensure(!host || host.profile === profile, "Unauthorized editor profile");
-  const initial = host ? clone(host.project) : cooperation();
-  validateProject(initial);
+  const initial = editorProject(host);
   let raw = await storage.load();
   let journal = decode(raw, initial);
   let saving = false;

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import {
-    assignmentIssue, ports, assignment, batch, box, cooperation, dock, library, legacy, occurrenceIds, selectionFor, typeOf, membership, nameOf as occurrenceName, openEditor, sides,
+    assignmentIssue, ports, assignment, batch, box, editorProject, dock, library, legacy, occurrenceIds, selectionFor, typeOf, membership, nameOf as occurrenceName, openEditor, sides,
     snapDefaults, type Batch, type Dock, type Editor, type EditorBinding, type EditorStorage, type Gesture, type OccurrenceRef,
     type Preview, type ProposalPort, type Snap,
   } from "@sentropic/diagram-canvas/editor";
@@ -37,7 +37,12 @@
   let drawer = $state<"model" | "palette" | "properties" | "">("");
   let snap = $state<Snap>({...snapDefaults});
   let surface = $state<Viewport>();
-  const project = $derived(snapshot?.project ?? binding?.project ?? cooperation());
+  const initial = $derived.by(() => {
+    try { return { project: editorProject(binding) }; }
+    catch (reason) { return { error: "Could not open host drawing. " + String(reason) }; }
+  });
+  const readable = $derived(snapshot?.project ?? initial.project);
+  const project = $derived(readable!);
   const documentTitle = $derived(legacy(project) ? "Loan exchange" : project.document.documentId);
   const viewTitle = $derived(legacy(project) ? "Business Actor Co-operation" : project.view.viewId);
   const editable = $derived(mode === "Edit" && !preview && !saving);
@@ -72,7 +77,7 @@
 
   onMount(() => {
     let disposed = false;
-    if (storage) openEditor(storage,binding).then(session => {
+    if (storage && initial.project) openEditor(storage,binding).then(session => {
       if (disposed) return;
       editor = session;
       snapshot = editor.agent.read();
@@ -199,8 +204,12 @@
     if (e.isComposing || (e.target as Element).matches("input,select,textarea,[contenteditable]")) return;
     if (e.key==="Insert" && editable && !busy) { e.preventDefault(); void add(); }
     if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && e.key.toLowerCase()==="c") {
-      const focused = (e.target as HTMLElement).dataset.node as OccurrenceRef | undefined;
-      assign(focused ?? (explicit ? selected : undefined));
+      const target = e.target as HTMLElement;
+      if (target.closest(".palette")) return;
+      const focused = target.dataset.node as OccurrenceRef | undefined;
+      if (connecting && focused) {
+        if (editable && !busy) choose(focused);
+      } else assign(focused ?? (explicit ? selected : undefined));
     }
     if (e.key==="Escape") {
       if (busy || connecting || snapOpen) cancel();
@@ -214,8 +223,8 @@
   }
 </script>
 
-{#if error}<p role="alert">{error}</p>{/if}
-<div class:printOnly={!!editor}><Reader {project}/></div>
+{#if initial.error || error}<p role="alert">{initial.error || error}</p>{/if}
+{#if readable}<div class:printOnly={!!editor}><Reader project={readable}/></div>{/if}
 {#if editor && snapshot}
   <section class="editor" aria-label="Diagram editor" use:shortcuts>
     <header>

@@ -42,6 +42,7 @@ export const validation = { registry: allProfilesRegistry, bindings: shippedExec
 export const digest = (data: unknown) => sha256Hex(canonicalise(data));
 export const sides: PortSide[] = ["east", "west", "north", "south"];
 export const ports = { upper: 0.25, lower: 0.75 } as const;
+export const geometryLimit = 100000;
 
 export interface Dock {
   occurrence: OccurrenceRef;
@@ -252,7 +253,11 @@ export function validateProject(p: Project) {
   ensure(!Object.keys(view.portOccurrences).length && !Object.keys(document.ports).length, "Unsupported ports");
   for (const node of Object.values(view.entityOccurrences)) {
     const { x, y, width, height } = node.geometry;
-    ensure([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0, "Invalid card " + node.id);
+    ensure(
+      [x, y, width, height].every((v) => Number.isFinite(v) && Math.abs(v) <= geometryLimit) &&
+        width > 0 && height > 0,
+      "Invalid card " + node.id,
+    );
   }
   const active = new Set(occurrenceIds(p));
   for (const [key, lock] of Object.entries(placement.locks)) {

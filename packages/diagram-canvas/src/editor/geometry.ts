@@ -69,7 +69,7 @@ export function anchor(p: Project, end: Dock) {
   return portAnchorPoint(box(p, end.occurrence), end.side, end.fraction);
 }
 
-/** Prefer nearby named ports, then midpoints, then the closest point on a side.
+/** Prefer the nearest named port or midpoint, then the closest point on a side.
  * With acquisition disabled only a direct card hit can connect. */
 export function acquire(
   p: Project,
@@ -103,7 +103,7 @@ export function acquire(
       return options;
     });
   });
-  const priority = (d: Dock) => (d.port ? 0 : d.fraction === 0.5 && distance(d) <= radius ? 1 : 2);
+  const priority = (d: Dock) => (d.port || (d.fraction === 0.5 && distance(d) <= radius) ? 0 : 1);
   return candidates.sort((a, b) => priority(a) - priority(b) || distance(a) - distance(b))[0];
 }
 
