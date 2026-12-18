@@ -7,6 +7,8 @@ import type * as explorer from "@sentropic/diagram-canvas/explorer-bridge";
 import { readLineage } from "./read.js";
 import { disclosure, esc, reading, record } from "./html.js";
 import { ZOOM_STEP_RATIO } from "@sentropic/diagram-canvas/diagramSceneModel";
+import { citationViews, type CitationOptions } from "./citations.js";
+import type { CitationOwner } from "./evidenceShape.js";
 import { shell, type ShellOptions } from "./shell.js";
 export { renderExplorerPage, type ShellOptions } from "./shell.js";
 import { stylesheet } from "./style.js";
@@ -27,7 +29,7 @@ function displayPath(path: string) {
   const parts = path.split("/");
   const safe = [""];
   for (const part of parts.slice(1)) {
-    if (!/^(?:entities|lineage|lanes|bands|links|attributes|provenance|slideRefs|workbookRefs|href|hover|erd|views|gaps|items|contract|\d+)$/.test(part)) break;
+    if (!/^(?:entities|lineage|lanes|bands|links|attributes|evidence|sources|bindings|citations|provenance|slideRefs|workbookRefs|href|hover|erd|views|gaps|items|contract|\d+)$/.test(part)) break;
     safe.push(part);
     if (part === "hover") break;
   }
@@ -39,7 +41,14 @@ function scopeOf(scope = "lineage") {
 }
 const hash = (data: string) => createHash("sha256").update(data).digest("hex");
 
-export function renderEntityCard(document: unknown, entityId: string, options: ExplorerOptions & { rail?: boolean } = {}) {
+export function renderCitationsBlock(document:unknown,owner:CitationOwner,options:CitationOptions={}) {
+  const model = readLineage(document,undefined,true);
+  const citations = citationViews(model,scopeOf(options.scope),options);
+  const html = citations.block(owner,"block");
+  return {html,diagnostics:[...model.warnings,...citations.diagnostics]};
+}
+
+export function renderEntityCard(document: unknown, entityId: string, options: ExplorerOptions & CitationOptions & { rail?: boolean } = {}) {
   const model = readLineage(document,options.gaps,true,options.gapManifest,options.format);
   const index = model.records.findIndex(e => e.id === entityId);
   const entity = model.records[index];
@@ -51,9 +60,11 @@ export function renderEntityCard(document: unknown, entityId: string, options: E
     { label: entity.band?.label ?? "Ungrouped", cards: [entity] },
   ] }], []);
   const { rail, incidents } = reading({ ...model, records: [entity] },scope,false,false);
-  const html = drawing.svg + record(entity,scope+"-","",disclosure(entity.hover)+incidents(entity,true)) +
+  const citations = citationViews(model,scope,options);
+  const sources = citations.block({view:"lineage",kind:"entity",id:entityId},entity.key);
+  const html = drawing.svg + record(entity,scope+"-","",disclosure(entity.hover)+incidents(entity,true),sources) +
     (options.rail ? rail : "");
-  return { html, diagnostics: model.warnings };
+  return { html, diagnostics: [...model.warnings,...citations.diagnostics] };
 }
 
 function proof(plan:PreparedLineageFigure) {

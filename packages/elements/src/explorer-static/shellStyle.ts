@@ -89,6 +89,10 @@ fieldset>nav ol,header nav,.legend{display:flex;flex-wrap:wrap;align-items:cente
 .near{border-color:var(--blue)}.dotted{border-top-style:dotted}.dashed{border-top-style:dashed}
 .error,.not-covered{color:var(--error)}.source-gap{color:var(--coverage-unknown)}.n-a{color:var(--grey)}
 .ledger>ol{column-gap:2.5rem}.ledger>ol>li::marker{font-weight:700}
+.citations{margin-block:.5rem}
+.citations>ol>li{margin-block:.5rem;padding:.25rem}
+.citations .evidence{border-inline-start:3px solid var(--line);padding-inline-start:.75rem}
+.citations .evidence p{margin-block:.2rem;white-space:pre-wrap}
 .ledger,.records{margin-top:1.5rem}
 article{margin-top:1rem}
 .hover{max-width:var(--st-component-hoverCard-maxWidth,22rem);font-size:.875rem;padding:var(--gap)}
@@ -118,6 +122,9 @@ caption,td,th{padding:.5rem;text-align:left;vertical-align:top}
  .port svg{inline-size:100%!important;block-size:auto!important;max-block-size:70vh}
  .levels h3{position:static;max-height:none;overflow:visible}
  input,label,legend,.rail,nav,.incident,.results,.index details,.oe a[href$="-levels"]{display:none!important}
+ .citations a{display:none!important}
+ .citations summary{list-style:none;color:inherit;padding:0}
+ .citations details::details-content{display:block!important;content-visibility:visible!important}
  .warnings::details-content{display:block!important;content-visibility:visible!important}
  a:not(svg a){color:inherit;text-decoration:none;padding:0}
  tr,h2,h3,.hover{break-inside:avoid}h2,h3,caption{break-after:avoid}

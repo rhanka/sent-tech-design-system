@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { gzipSync as stableGzip } from "fflate";
 import { document, gaps } from "./explorer-example.mjs";
+import { document as cited, evidence } from "./explorer-citations.mjs";
 import { compiledExplorerTheme } from "./explorer-theme.mjs";
 import { checkJS, checkHTML, sha } from "./explorer-policy.mjs";
 
@@ -134,7 +135,7 @@ async function verify(dir) {
   const fixture = join(dir,"fixtures/ontology-explorer");
   const dist = join(dir,"dist/explorer-static");
   const modules = ["controller.js","html.js","index.js","read.js","style.js"];
-  const shellModules = ["shell.js","shellRecords.js","shellStyle.js","evidence.js","evidenceShape.js"];
+  const shellModules = ["shell.js","shellRecords.js","shellStyle.js","evidence.js","evidenceShape.js","citations.js"];
   const inventory = readdirSync(dist).filter(f => !/\.map$|\.d\.ts$/.test(f)).sort();
   assert.deepEqual(inventory,[...modules,...shellModules].sort());
   // TypeScript can infer a direct Core import in declarations even when the
@@ -155,6 +156,14 @@ async function verify(dir) {
       if (control) assert(!page.html.includes("href="));
     }
     limit(Buffer.byteLength(shell.render().html),"html");
+    const page = prepareExplorerShell(cited,{control,evidence}).render();
+    assert.equal(page.html,prepareExplorerShell(reverse(cited),{control,evidence:reverse(evidence)}).render().html);
+    checkHTML(page.html,page.mode,"citations-"+page.mode);
+    assert.equal(page.js+page.data,"");
+    assert.match(page.html,/Calibration began at sunrise/);
+    assert.doesNotMatch(page.html,/private\/|https?:\/\/(hidden|html)\.invalid|verbatim/);
+    limit(Buffer.byteLength(page.css),"css");
+    limit(Buffer.byteLength(page.html),"html");
   }
   checkOrder(prepareExplorer);
   const clean = () => execFileSync(process.execPath, [fileURLToPath(import.meta.url),
