@@ -5,6 +5,7 @@ import {
   type CategoryTokenBinding,
   type DsLayoutHintsV2,
   type LegendPresentation,
+  type LayoutOptions,
   type LinkLegendAnchor,
   type RelationPresentation,
   type SceneDocument,
@@ -263,9 +264,19 @@ export function readRelationStrokeStyle(attributes: SceneDocument["relations"][s
 }
 
 export interface FocusPresentationExtension {
+  readonly keepStageColumns?: boolean;
+  readonly archimateCardAspect?: "4:3";
   readonly anatomy?: "v1" | "v2";
   readonly align?: "left" | "center";
   readonly entities?: Readonly<Record<string, {
+    readonly bandLayer?: "application" | "motivation" | "strategy" | "business";
+    readonly columnCount?: number;
+    readonly layerLegend?: boolean;
+    readonly concept?: string;
+    readonly stageShape?: "chevron";
+    readonly foldSide?: "left" | "right";
+    readonly groupingEdge?: "left" | "right";
+    readonly joinNext?: boolean;
     readonly form?: "card" | "container" | "legend" | "legend-key";
     readonly anatomy?: "v1" | "v2";
     readonly align?: "left" | "center";
@@ -281,7 +292,7 @@ export interface FocusPresentationExtension {
       readonly footer?: string;
     };
   }>>;
-  readonly relations?: Readonly<Record<string, RelationPresentation>>;
+  readonly relations?: NonNullable<NonNullable<LayoutOptions["presentation"]>["relations"]>;
   readonly legends?: Readonly<Record<string, LegendPresentation>>;
   readonly categoryTokens?: readonly CategoryTokenBinding[];
   readonly legend?: LinkLegendAnchor;
@@ -292,9 +303,11 @@ export interface FocusPresentationExtension {
 }
 
 function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusPresentationExtension {
-  if (!closed(raw, ["anatomy", "align", "entities", "relations", "legends", "categoryTokens", "legend", "legendTitle", "legendLabels", "palette", "depthParityStart"])) {
+  if (!closed(raw, ["keepStageColumns", "archimateCardAspect", "anatomy", "align", "entities", "relations", "legends", "categoryTokens", "legend", "legendTitle", "legendLabels", "palette", "depthParityStart"])) {
     refuse("Unsupported diagram-presentation@2 extension payload");
   }
+  if (raw.archimateCardAspect !== undefined && raw.archimateCardAspect !== "4:3") refuse("Invalid ArchiMate card aspect");
+  if (raw.keepStageColumns !== undefined && typeof raw.keepStageColumns !== "boolean") refuse("Invalid keepStageColumns");
   if (raw.anatomy !== undefined && raw.anatomy !== "v1" && raw.anatomy !== "v2") {
     refuse("Invalid diagram-presentation@2 anatomy");
   }
@@ -327,9 +340,17 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
     if (!isRecord(raw.entities)) refuse("Invalid diagram-presentation@2 entities");
     for (const [key, entry] of Object.entries(raw.entities)) {
       if ((!key.startsWith("occurrence:") && !key.startsWith("entity:")) ||
-          !closed(entry, ["form", "anatomy", "align", "icon", "categoryRef", "status", "text"])) {
+          !closed(entry, ["bandLayer", "columnCount", "concept", "layerLegend", "stageShape", "foldSide", "groupingEdge", "joinNext", "form", "anatomy", "align", "icon", "categoryRef", "status", "text"])) {
         refuse(`Invalid diagram-presentation@2 entity entry: ${key}`);
       }
+      if (entry.bandLayer !== undefined && (typeof entry.bandLayer !== "string" || !["motivation", "strategy", "business", "application"].includes(entry.bandLayer))) refuse("Invalid layer band");
+      if (entry.layerLegend !== undefined && typeof entry.layerLegend !== "boolean") refuse("Invalid layer legend");
+      if (entry.columnCount !== undefined && (typeof entry.columnCount !== "number" || !Number.isInteger(entry.columnCount) || entry.columnCount < 2 || entry.columnCount > 64 || !entry.bandLayer)) refuse("Invalid band columns");
+      if (entry.concept !== undefined && (typeof entry.concept !== "string" || !/^[a-zA-Z0-9._-]+$/.test(entry.concept))) refuse("Invalid shared concept");
+      if (entry.foldSide !== undefined && entry.foldSide !== "left" && entry.foldSide !== "right") refuse("Invalid fold side");
+      if (entry.groupingEdge !== undefined && entry.groupingEdge !== "left" && entry.groupingEdge !== "right") refuse("Invalid grouping edge");
+      if (entry.joinNext !== undefined && typeof entry.joinNext !== "boolean") refuse("Invalid grouping join");
+      if (entry.stageShape !== undefined && entry.stageShape !== "chevron") refuse("Invalid stage shape");
       if (entry.form !== undefined && !["card", "container", "legend", "legend-key"].includes(String(entry.form))) {
         refuse(`Invalid diagram-presentation@2 form on ${key}`);
       }
@@ -360,8 +381,13 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
     if (!isRecord(raw.relations)) refuse("Invalid diagram-presentation@2 relations");
     for (const [key, entry] of Object.entries(raw.relations)) {
       if ((!key.startsWith("relation:") && !key.startsWith("occurrence:")) ||
-          !closed(entry, ["strokeStyle", "arrowhead", "emphasis"])) {
+          !closed(entry, ["strokeStyle", "arrowhead", "emphasis", "label", "labelPlacement"])) {
         refuse(`Invalid diagram-presentation@2 relation entry: ${key}`);
+      }
+      if (entry.label !== undefined && (typeof entry.label !== "string" || entry.label.length > 120)) refuse("Invalid relationship label");
+      if (entry.labelPlacement !== undefined && (!entry.label ||
+          (entry.labelPlacement !== "on-link" && entry.labelPlacement !== "beside" && entry.labelPlacement !== "offset"))) {
+        refuse(`Invalid relationship label placement on ${key}`);
       }
       if (entry.strokeStyle !== undefined && (typeof entry.strokeStyle !== "string" || !STROKE_STYLES.has(entry.strokeStyle))) {
         refuse(`Invalid diagram-presentation@2 strokeStyle on ${key}`);
@@ -569,7 +595,16 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
         return fail(`Invalid JSON in extension ${ext.namespace}`);
       }
       if (ext.namespace === PRESENTATION_EXTENSION_NAMESPACE) {
-        checkPresentationExtensionPayload(parsed, refuse);
+        const presentation = checkPresentationExtensionPayload(parsed, refuse);
+        for (const [key, entry] of Object.entries(presentation.entities ?? {})) {
+          const stage = isRecord(entities) && entities[key.replace(/^occurrence:e\./, "entity:")];
+          const archimate = isRecord(stage) && stage.profile === "archimate@2";
+          if ((entry.bandLayer || entry.layerLegend) && (!archimate || stage.type !== "grouping")) return fail("Bands and keys require an ArchiMate grouping");
+          if (entry.joinNext && (!archimate || stage.type !== "grouping")) return fail("Joining requires an ArchiMate grouping");
+          if ((entry.foldSide || entry.groupingEdge) && !archimate) return fail("Fold side and grouping edge require ArchiMate");
+          if (entry.concept && !archimate) return fail("Shared concepts require ArchiMate");
+          if (entry.stageShape && (!archimate || stage.type !== "value-stream")) return fail("Chevrons require a value stream stage");
+        }
       } else if (ext.namespace === LAYOUT_HINTS_EXTENSION_NAMESPACE) {
         if (!isRecord(parsed) || parsed.vocabulary !== "ds-layout-hints@2") {
           return fail("Unsupported layout hints vocabulary: expected ds-layout-hints@2");

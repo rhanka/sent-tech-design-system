@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:50fcd0830f94c5d9982c726ed65ab2f5d41edefbb587e3b4cda63e88fec44c15",
-  "entryDigest": "sha256:957a4d9c3614a0023105ea7cba83e1da5e02266ead638b6e6176f3905b9a3538",
+  "digest": "sha256:46826ee1840f0aec287640d23298a32efc07c8d1a796ed13cae32ecfae770fd2",
+  "entryDigest": "sha256:61c8ddf33d312c333ae6ebcc3761e37130578d714bb54ad615aa165628c5a680",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -288,6 +288,10 @@
           },
           "legacyFooterCaption": {
             "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
+          },
+          "preferAtomic": {
+            "description": "Scene measurement can try compact type before allocating the folded box.",
             "type": "boolean"
           },
           "proposed": {
@@ -605,6 +609,10 @@
           },
           "legacyFooterCaption": {
             "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
+          },
+          "preferAtomic": {
+            "description": "Scene measurement can try compact type before allocating the folded box.",
             "type": "boolean"
           },
           "proposed": {

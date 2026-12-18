@@ -211,6 +211,7 @@ export interface FreeCellItemSpec {
 }
 
 export interface GridLayoutInput {
+  readonly exteriorGutter?: number | undefined;
   readonly scope: string;
   readonly runKey: string;
   readonly grid: LayoutGrid;
@@ -591,6 +592,7 @@ export function layoutGridScope(input: GridLayoutInput): GridLayoutResult {
 
   if (staged) {
     return layoutStagedGrid({
+      exteriorGutter: input.exteriorGutter,
       scope,
       runKey,
       grid,
@@ -820,6 +822,7 @@ function lastActiveBandAtOrBefore(
 }
 
 function layoutStagedGrid(args: {
+  readonly exteriorGutter: GridLayoutInput["exteriorGutter"];
   readonly scope: string;
   readonly runKey: string;
   readonly grid: LayoutGrid;
@@ -982,7 +985,8 @@ function layoutStagedGrid(args: {
     const right = allCols[i + 1]!;
     const z = left.hasContainer || right.hasContainer;
     const id = `${runKey}|along|${left.id}`;
-    const { gap, base } = resolveBoundaryGap(id, z, rowGaps.cardX, zoneGutter, rowGaps.maxX, widen);
+    const channel = left.hasContainer !== right.hasContainer ? args.exteriorGutter ?? zoneGutter : zoneGutter;
+    const { gap, base } = resolveBoundaryGap(id, z, rowGaps.cardX, channel, rowGaps.maxX, widen);
     colBoundaryInfo.push({ id, gap, base, zone: z });
   }
 

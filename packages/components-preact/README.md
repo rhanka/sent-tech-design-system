@@ -8,7 +8,7 @@ Status: **0.2.0**. The port covers the full component
 set, the two screen templates included, and the manifest is publishable: not
 private, `publishConfig.access: public`, `LICENSE` and
 `LICENSE.THIRD-PARTY.md` in the tarball, `preact` and `@preact/signals` as the
-only peers. `scripts/package-guard.mjs --check` pins those invariants.
+required peers. `scripts/package-guard.mjs --check` pins those invariants.
 Publication runs from `.github/workflows/preact-publish.yml` on a
 `preact-v<version>` tag, with the release checks documented in
 [`docs/release.md`](../../docs/release.md). Findings, measurements and the
@@ -33,6 +33,17 @@ export const page = (
     </Hero>
   </AppShell>
 );
+```
+
+## Optional Ontology Studio
+
+The main entry, including Hero, and the stylesheet work without graph.
+Only `@sentropic/design-system-preact/ontology-studio` requires the optional
+peer **`@sentropic/graph >= 0.5.0`**. Supply it explicitly before importing
+Studio. Graph 0.3.1 lacks the Studio exports.
+
+```tsx
+import { OntologyStudio } from "@sentropic/design-system-preact/ontology-studio";
 ```
 
 ## Screens

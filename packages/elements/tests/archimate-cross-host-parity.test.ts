@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   ARCHIMATE_CATALOGUE,
   CURRENT_SCHEMA_VERSION,
@@ -16,6 +16,8 @@ import { renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "@sentropic/diagram-canvas/diagramCardModel";
 import { DEFAULT_SCENE_TARGET_WIDTH, shippedSceneBindings, shippedSceneRegistry, type SceneOccurrenceRef, type ScenePresentation } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { dossierDiagramLayout, drawDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
+import { renderPanel } from "../examples/archimate/panel.mjs";
+import { renderDossierDiagramSvg } from "../src/focus-diagrams/diagram-svg.js";
 import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
 import {
   ARCHIMATE_LIVE_HOSTS,
@@ -402,6 +404,12 @@ describe("archimate@2 focused notation parity (silhouettes, junctions, relations
     expect(tabHeights.has(54)).toBe(true);
     expect(tabHeights.has(66)).toBe(true);
     expect(live.target.querySelectorAll('[data-archimate-zone="collapsed"]')).toHaveLength(1);
+    const zone = '[data-scene-occurrence="occurrence:e.z3"]';
+    const plus = live.target.querySelector(zone + " button.st-iconButton--ghost .lucide-plus")!;
+    const glyph = staticDom.querySelector(zone + ' [data-toggle][data-collapsed="true"]')!;
+    for (const control of [plus, glyph]) {
+      expect([...control.querySelectorAll("path")].map(path => path.getAttribute("d"))).toEqual(["M5 12h14", "M12 5v14"]);
+    }
     expect(live.target.querySelector('[data-scene-occurrence="occurrence:e.c3"]')).toBeNull();
   });
 
@@ -451,5 +459,83 @@ describe("archimate@2 focused notation parity (silhouettes, junctions, relations
     // Generic node still renders as a generic DiagramCard, while ArchiMate node renders as Sparx.
     expect(live.target.querySelectorAll('[data-scene-occurrence="occurrence:e.gen"] .st-diagramCard')).toHaveLength(1);
     expect(live.target.querySelectorAll('[data-scene-occurrence="occurrence:e.app"] .st-diagramCard')).toHaveLength(0);
+  });
+});
+
+it("shows VP-23 once per reader state without an enlarged capability block below it", async () => {
+  const { views } = await import("../examples/archimate/loan.mjs");
+  const view = views.find(v => v.number === 23)!;
+  const reader = document.createElement("div");
+  reader.innerHTML = renderPanel(view, renderDossierDiagramSvg(view));
+  expect(reader.querySelectorAll("figure")).toHaveLength(1);
+  expect(reader.querySelectorAll("svg")).toHaveLength(4);
+  for (const size of ["wide", "narrow"]) {
+    const sheets = reader.querySelectorAll("#vp-23 .pan > ." + size + ".expanded > svg");
+    expect(sheets).toHaveLength(1);
+    expect(sheets[0]!.querySelectorAll('[data-archimate-type="capability"]')).toHaveLength(25);
+    expect(reader.querySelectorAll("#vp-23 .pan > ." + size + ".folded > svg")).toHaveLength(1);
+  }
+});
+
+async function pilotExport(number: number, targetWidth: number) {
+  const { views } = await import("../examples/archimate/loan.mjs");
+  const { id, title, scene } = views.find(v => v.number === number)!;
+  const layout = { ...dossierDiagramLayout(readDossierScene(id, scene)), targetWidth };
+  const drawing = drawDossierDiagram(id, title, layout, []);
+  const exported = parseStaticSvg(drawing.svg);
+  const expected = extractSerializedArchimateNotation(exported, "static");
+  const { containers: _containers, ...props } = layout;
+  return { layout, drawing, exported, expected, props: { ...props, label: title } };
+}
+
+// The two live hosts compare against the same independently rendered SVG.
+const pilotSizes = [
+  ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 22, 23, 38, 39, 40, 58].map(number => ({ number, targetWidth: 390 })),
+  ...[9, 23, 39, 40, 58].map(number => ({ number, targetWidth: 1440 })),
+];
+describe.each(pilotSizes)("equipment loan VP $number at $targetWidth", ({ number, targetWidth }) => {
+  let reference: Awaited<ReturnType<typeof pilotExport>>;
+  beforeAll(async () => { reference = await pilotExport(number, targetWidth); });
+
+  it.each(["svelte", "vue"] as const)("matches the static export in %s", async host => {
+    const { layout, drawing, exported, expected, props } = reference;
+    const live = await mountArchimateHost(host, props);
+    mounted.push(live);
+    const actual = extractSerializedArchimateNotation(live.target, "live");
+    expect(actual.nodes).toEqual(expected.nodes);
+    expect(actual.shafts).toEqual(expected.shafts);
+    expect(actual.heads).toEqual(expected.heads);
+    expect(actual.placements).toEqual(Object.fromEntries(drawing.scene.nodes.map(node => [node.occurrence, node.rect])));
+    // Parcours (39), nested assessments (9), Inventaire (58) and Prêt (23)
+    // share the same centred header. Front-stage (40) has a grouping tab.
+    const zones = drawing.scene.nodes.filter(n => n.kind === "zone");
+    if (targetWidth === 1440) {
+      const types = zones.map(node => layout.document.entities[node.entity]!.type);
+      if (number === 40 || number === 23) expect(types).toContain("grouping");
+      if (number !== 40) expect(types.some(type => type !== "grouping")).toBe(true);
+    }
+    for (const node of zones) {
+      const grouping = layout.document.entities[node.entity]!.type === "grouping";
+      const selector = '[data-scene-occurrence="' + node.occurrence + '"]';
+      const button = live.target.querySelector<HTMLButtonElement>(selector + " button.st-iconButton--sm.st-iconButton--ghost")!;
+      expect(button.querySelector(".lucide-minus"), node.occurrence).not.toBeNull();
+      expect(button.style[grouping ? "right" : "left"], node.occurrence).toBe("8px");
+      const glyph = exported.querySelector(selector + " [data-toggle]")!;
+      for (const control of [button, glyph]) {
+        expect([...control.querySelectorAll("path")].map(path => path.getAttribute("d")), node.occurrence).toEqual(["M5 12h14"]);
+      }
+      expect(glyph.getAttribute("transform"), node.occurrence).toBe("translate(" + (grouping ? node.rect.width - 40 : 8) + " 8)");
+      if (!grouping) for (const root of [live.target, exported]) {
+        const title = root.querySelector(selector + ' [data-archimate-role="title"]')!;
+        expect(title.getAttribute("text-anchor"), node.occurrence).toBe("middle");
+        expect(Number(title.getAttribute("x")), node.occurrence).toBeCloseTo(node.rect.width / 2, 1);
+      }
+    }
+    const captions = (root: ParentNode) => [...root.querySelectorAll("[data-scene-label]")].map(label => {
+      const position = label instanceof HTMLElement ? [parseFloat(label.style.left), parseFloat(label.style.top)]
+        : label.getAttribute("transform")!.slice(10, -1).split(" ").map(Number);
+      return [label.getAttribute("data-scene-label"), label.textContent?.trim(), ...position.map(n => n.toFixed(3))];
+    });
+    expect(captions(live.target)).toEqual(captions(exported));
   });
 });

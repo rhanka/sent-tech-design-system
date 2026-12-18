@@ -26,6 +26,17 @@ Sent Tech Design System publishes twenty-six public npm packages from this priva
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Shared diagram fold controls
+
+After #479 and #484 both merge, prepare the version bumps and exact dependency pins in a separate release PR. Publish in this order, waiting for each registry check before releasing dependants.
+
+1. Release a minor version of `@sentropic/diagram-core`. Allowing nested assessments changes the `archimate2` profile digest, so the published 0.21.0 cannot supply this profile.
+2. Release `@sentropic/diagram-canvas` with an exact pin to the new Core using the tag `diagram-canvas-v0.33.0`.
+3. Release `@sentropic/design-system-elements` 0.24.0 and a minor version of `@sentropic/diagram-codecs` with the updated diagram pins.
+4. Release `@sentropic/design-system-svelte` with an exact pin to Canvas 0.33.0.
+
+The docs app and Vue also consume Canvas 0.33.0. Wait for Canvas to reach npm before publishing Vue. This sequence supersedes the earlier diagram pins and order below for this release.
+
 ### svelte-v0.74.0: Diagram Canvas 0.32.0 and Themes 0.23.0
 
 Minor bump of `@sentropic/design-system-svelte` (`0.73.0` → `0.74.0`, tag `svelte-v0.74.0`). It replaces the planned `0.73.1` and `0.73.2` patches below, which were never published. It carries the dist-as-JavaScript and deep-import fixes, the Ontology Explorer lot 1 components, the ERD, Archify and ArchiMate diagram fixes, the review localization fixes, and the tenant theme validator in `ThemeProvider`. Its exact pins are `@sentropic/diagram-canvas` `0.32.0` (which pins `@sentropic/diagram-core` `0.21.0`), `@sentropic/design-system-themes` `0.23.0`, `@sentropic/graph` `0.3.1`, `@sentropic/design-system-review-core` `0.2.1`, `@sentropic/design-system-rich-text` `0.1.1` and, as a devDependency, `@sentropic/design-system-theme-dsfr` `0.2.2`. All of them are on npm.
@@ -303,6 +314,8 @@ For the packages in the table (`@sentropic/diagram-canvas` and `@sentropic/diagr
 ### The Preact publication gate
 
 The next release is `@sentropic/design-system-preact@0.2.0` (`preact-v0.2.0`). It adds Hero and fixes site content and stylesheet coverage. Themes 0.23.0 pins Tokens 0.23.0. Both are on npm, as is the other runtime dependency, `lucide-preact@0.562.0`. The private Dataviz Preact workspace follows the 0.2.0 pin.
+
+Build tokens, themes, graph, then Preact. Only the opt-in `./ontology-studio` entry requires `@sentropic/graph >= 0.5.0`. The packed main entry must load without graph. The Studio check uses a local graph tarball until a compatible version reaches npm. Graph retains its own release gates.
 
 Version 0.1.0 is already on npm. Before releasing 0.2.0, confirm that npm lists `rhanka/sent-tech-design-system` and `preact-publish.yml` as the trusted publisher. The publish job uses OIDC only. Run `npm run test:dist -w packages/components-preact` after building to check the shipped root selectors.
 

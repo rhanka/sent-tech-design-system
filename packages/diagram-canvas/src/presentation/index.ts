@@ -186,6 +186,7 @@ export {
   ARCHIMATE_RELATION_STYLES,
   ARCHIMATE_SPARX_GEOMETRY,
   archimatePolyPath,
+  archimateRelationHeadHalfWidths,
   archimateRelationOf,
   archimateTextOverflow,
   archimateZoneTab,
@@ -204,6 +205,7 @@ export type {
   ArchimateRelationStyle,
   ArchimateSparxNodeInput,
   ArchimateSparxText,
+  ArchimateSparxType,
   ArchimateTextOverflow,
   ArchimateTextSlot,
 } from "./archimate-sparx.js";
