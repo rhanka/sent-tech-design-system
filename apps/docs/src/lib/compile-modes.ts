@@ -15,7 +15,8 @@ export function compileThemeModes(
   const light = `${compileTheme(theme, { selector })}\n${selector} { color-scheme: light; }`;
   const dark = (theme as TenantTheme & { tokensDark?: TenantTheme["tokens"] }).tokensDark;
   if (!dark) return light;
-  const darkTheme = { ...theme, tokens: dark } as TenantTheme;
+  // mode "dark" keeps the terminal on the dark surface (terminalDefaults).
+  const darkTheme = { ...theme, mode: "dark", tokens: dark } as TenantTheme;
   const autoSel = `${selector}:not([data-color-mode="light"])`;
   const toggleSel = `${selector}[data-color-mode="dark"]`;
   const auto = `@media (prefers-color-scheme: dark) {\n${compileTheme(darkTheme, { selector: autoSel })}\n${autoSel} { color-scheme: dark; }\n}`;
