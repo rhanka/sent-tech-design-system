@@ -208,3 +208,76 @@ it("never answers without questionId, when disabled, expired, detached or on Esc
   detached.click();
   expect(events).toEqual([]);
 });
+
+const withDefaults: ChatQuestionField[] = [
+  { ...fields[0]!, default: "o:e2e" }, { ...fields[1]!, default: "abc" }, { ...fields[2]!, default: ["b"] }
+];
+
+it("keeps the CLI defaults when a connected element receives its properties one by one", () => {
+  const element = document.createElement("st-chat-question");
+  document.body.append(element);
+  element.questionId = "q1";
+  element.fields = withDefaults;
+  element.actions = actions;
+  const root = element.shadowRoot!;
+  expect(root.querySelector("[data-fallback]")).toBeNull();
+  expect(root.querySelector<HTMLInputElement>('[data-field-id="2"] input[data-option-id="o:e2e"]')?.checked).toBe(true);
+  expect(root.querySelector<HTMLInputElement>('[data-field-id="f/multi"] input[data-option-id="b"]')?.checked).toBe(true);
+  expect(root.querySelector<HTMLInputElement>('[data-field-id="1"] input')?.value).toBe("abc");
+});
+
+it("restores the CLI defaults when the host clears unavailableReason on the same offer", () => {
+  const { element, option, text } = question({ fields: withDefaults, unavailableReason: "Not yet" });
+  element.unavailableReason = undefined;
+  expect(option("2", "o:e2e").checked).toBe(true);
+  expect(option("f/multi", "b").checked).toBe(true);
+  expect(text("1").value).toBe("abc");
+});
+
+it.each([
+  ["unsupported-field", [{ ...fields[1], prompt: " " }]],
+  ["invalid-constraints", [{ ...fields[1], maxSelected: 1 }]],
+  ["invalid-constraints", [{ ...fields[2], minLength: 1 }]]
+])("falls back on %s for a blank prompt or a constraint of the other field type", (code, badFields) => {
+  const { root } = question({ fields: badFields as ChatQuestionField[] });
+  expect(root.querySelector("[data-fallback]")?.getAttribute("data-fallback")).toBe(code);
+});
+
+it("treats null options on a text field as absent and renders a multiline textarea", () => {
+  const { root, events, action, text, type } = question({ fields: [
+    { fieldId: "t", type: "text", prompt: "Why?", multiline: true, minLength: 3, options: null }
+  ] as unknown as ChatQuestionField[] });
+  expect(root.querySelector("[data-fallback]")).toBeNull();
+  expect(text("t").tagName).toBe("TEXTAREA");
+  type("t", "ab");
+  action("act-ok").click();
+  expect(root.querySelector(".st-chatQuestion__error:not([hidden])")?.textContent).toBe("At least 3 characters.");
+  expect(events).toEqual([]);
+  type("t", "abc");
+  action("act-ok").click();
+  expect((events[0] as { answers: unknown }).answers).toEqual([{ fieldId: "t", type: "text", text: "abc" }]);
+});
+
+it.each(["decline", "skip"] as const)("emits %s without answers", (kind) => {
+  const { events, action, pick } = question({ actions: [...actions, { actionId: `act-${kind}`, kind, label: kind }] });
+  pick("2", "o:unit");
+  action(`act-${kind}`).click();
+  expect(events).toEqual([{ questionId: "q1", offerRevision: "r7", actionId: `act-${kind}`, kind }]);
+});
+
+it("exposes the same data-* hooks and aria-busy as the Svelte component", () => {
+  const { element, root, action, pick } = question();
+  const card = root.querySelector(".st-chatQuestion")!;
+  const bar = root.querySelector('[role="group"][aria-label="Actions"]')!;
+  expect([card.getAttribute("data-question-id"), card.getAttribute("data-blocking"), card.hasAttribute("data-outcome")])
+    .toEqual(["q1", "true", false]);
+  expect(root.querySelector('[data-field-id="2"]')?.getAttribute("data-field-type")).toBe("single-choice");
+  expect(root.querySelector('[data-field-id="1"]')?.hasAttribute("data-field-type")).toBe(false);
+  expect(action("act-cancel").dataset.actionKind).toBe("cancel");
+  expect(bar.getAttribute("aria-busy")).toBe("false");
+  pick("2", "o:unit");
+  action("act-cancel").click();
+  expect(bar.getAttribute("aria-busy")).toBe("true");
+  element.outcome = "applied";
+  expect(card.getAttribute("data-outcome")).toBe("applied");
+});

@@ -495,13 +495,18 @@ export function chatQuestionFallback(
     if (!isId(field?.fieldId)) return "missing-id";
     if (seen.has(field.fieldId)) return "duplicate-id";
     seen.add(field.fieldId);
-    const { type, options = [], default: preset, minSelected: lo, maxSelected: hi } = field;
-    if (!["single-choice", "multiple-choice", "text"].includes(type) || typeof field.prompt !== "string") {
+    const { type, options, default: preset, minSelected: lo, maxSelected: hi } = field;
+    // A blank prompt would leave the field without an accessible name.
+    if (!["single-choice", "multiple-choice", "text"].includes(type) || !isId(field.prompt)) {
       return "unsupported-field";
     }
     if (![lo, hi, field.minLength, field.maxLength].every(isCount)) return "invalid-constraints";
+    // Constraints the field type cannot honour are never silently ignored.
+    if ((lo ?? hi) !== undefined && type !== "multiple-choice" ||
+      (field.minLength ?? field.maxLength) !== undefined && type !== "text") return "invalid-constraints";
     if (type === "text") {
-      if (options.length) return "unsupported-field";
+      // Nullable options (Codex) count as absent.
+      if (options != null && (!Array.isArray(options) || options.length)) return "unsupported-field";
       if (preset !== undefined && typeof preset !== "string") return "invalid-default";
       if ((field.minLength ?? 0) > (field.maxLength ?? Infinity)) return "invalid-constraints";
       continue;
@@ -518,8 +523,7 @@ export function chatQuestionFallback(
     const presets = type !== "single-choice" ? preset : typeof preset === "string" ? [preset] : preset && null;
     if (presets !== undefined && (!Array.isArray(presets) || new Set(presets).size !== presets.length ||
         !presets.every((id) => ids.has(id)))) return "invalid-default";
-    if (type === "single-choice" ? lo !== undefined || hi !== undefined
-      : (lo ?? 0) > (hi ?? ids.size) || (lo ?? 0) > ids.size || hi === 0) return "invalid-constraints";
+    if ((lo ?? 0) > (hi ?? ids.size) || (lo ?? 0) > ids.size || hi === 0) return "invalid-constraints";
   }
   if (!Array.isArray(actions)) return "no-submit";
   const actionIds = new Set<string>();

@@ -28,22 +28,22 @@ interface FieldView { field: ChatQuestionField; inputs: Array<HTMLInputElement |
  * and "Answer on the device", with no input. Nothing is focused automatically.
  */
 export class StChatQuestion extends ChatCodeElement {
-  private values: Record<string, ChatQuestionValue> = {};
-  private attempted = false;
+  #values: Record<string, ChatQuestionValue> = {};
+  #attempted = false;
   /** Offer of the intent already sent, until the host answers or refuses. */
-  private sent: { key: string; error: string | undefined } | undefined;
-  private structure = "";
-  private target = "";
-  private timer: ReturnType<typeof setTimeout> | undefined;
-  private views: FieldView[] = [];
-  private buttons: HTMLButtonElement[] = [];
-  private status = h("p", Q + "meta");
-  private alert = h("p", Q + "error");
-  private actionBar = h("div", Q + "row");
-  private readonly view = (() => {
+  #sent: { key: string; error: string | undefined } | undefined;
+  #structure = "";
+  #target = "";
+  #timer: ReturnType<typeof setTimeout> | undefined;
+  #views: FieldView[] = [];
+  #buttons: HTMLButtonElement[] = [];
+  #status = h("p", Q + "meta");
+  #alert = h("p", Q + "error");
+  #actionBar = h("div", Q + "row");
+  readonly #view = (() => {
     const card = h("div", "st-chatQuestion");
-    card.setAttribute("role", "group");
-    card.setAttribute("aria-labelledby", "title");
+    attr(card, "role", "group");
+    attr(card, "aria-labelledby", "title");
     const header = h("div", Q + "row");
     const heading = h("div", Q + "stack");
     const title = h("p", Q + "title");
@@ -54,75 +54,77 @@ export class StChatQuestion extends ChatCodeElement {
     header.append(heading);
     const body = h("div");
     card.append(header, body);
-    this.status.setAttribute("role", "status");
-    this.alert.setAttribute("role", "alert");
-    this.actionBar.setAttribute("role", "group");
+    attr(this.#status, "role", "status");
+    attr(this.#alert, "role", "alert");
+    attr(this.#actionBar, "role", "group");
     this.root.append(card);
     return { card, title, blocking, body };
   })();
 
-  private texts(): ChatQuestionLabels { return { ...DEFAULT_CHAT_QUESTION_LABELS, ...this.labels }; }
+  #texts(): ChatQuestionLabels { return { ...DEFAULT_CHAT_QUESTION_LABELS, ...this.labels }; }
 
-  private deadline() { return typeof this.expiresAt === "string" ? Date.parse(this.expiresAt) : this.expiresAt; }
+  #deadline() { return typeof this.expiresAt === "string" ? Date.parse(this.expiresAt) : this.expiresAt; }
 
-  private expired() {
-    const at = this.deadline();
+  #expired() {
+    const at = this.#deadline();
     // Fails closed like ChatQuestion.svelte: an unparseable deadline is expired.
     return at !== undefined && !(Date.now() < at);
   }
 
-  private frozen() {
-    return Boolean(this.disabled || this.outcome !== undefined || !this.questionId?.trim() || this.expired());
+  #frozen() {
+    return Boolean(this.disabled || this.outcome !== undefined || !this.questionId?.trim() || this.#expired());
   }
 
-  private locked() { return this.frozen() || Boolean(this.pending || this.sent); }
+  #locked() { return this.#frozen() || Boolean(this.pending || this.#sent); }
 
-  private act(action: ChatQuestionAction) {
-    if (!this.isConnected || this.locked() || !this.questionId) return;
+  #act(action: ChatQuestionAction) {
+    // Frozen already covers a missing questionId.
+    if (!this.isConnected || this.#locked()) return;
     const kind = action.kind as ChatQuestionActionKind;
-    const intent: ChatQuestionIntent = { questionId: this.questionId, actionId: action.actionId, kind };
+    const intent: ChatQuestionIntent = { questionId: this.questionId!, actionId: action.actionId, kind };
     if (this.offerRevision !== undefined) intent.offerRevision = this.offerRevision;
     if (kind === "submit") {
-      this.attempted = true;
-      const labels = this.texts();
-      const invalid = this.views.find((v) => validateChatQuestionField(v.field, this.values[v.field.fieldId], labels));
+      this.#attempted = true;
+      const labels = this.#texts();
+      const invalid = this.#views.find((v) => validateChatQuestionField(v.field, this.#values[v.field.fieldId], labels));
       if (invalid) {
         this.render();
         // Focus moves only in answer to the user's own submit.
         invalid.inputs[0]?.focus();
         return;
       }
-      intent.answers = buildChatQuestionAnswers(this.fields ?? [], this.values);
+      intent.answers = buildChatQuestionAnswers(this.fields ?? [], this.#values);
     }
-    this.sent = { key: this.target, error: this.error };
+    this.#sent = { key: this.#target, error: this.error };
     this.render();
     this.emit("st-question-answer", intent);
   }
 
-  private edit(field: ChatQuestionField, input: HTMLInputElement | HTMLTextAreaElement) {
-    const current = this.values[field.fieldId];
+  #edit(field: ChatQuestionField, input: HTMLInputElement | HTMLTextAreaElement) {
+    const current = this.#values[field.fieldId];
     const id = input.dataset.optionId;
-    if (id === undefined) this.values[field.fieldId] = input.value;
+    if (id === undefined) this.#values[field.fieldId] = input.value;
     else {
       const others = Array.isArray(current) && field.type === "multiple-choice" ? current.filter((x) => x !== id) : [];
-      this.values[field.fieldId] = (input as HTMLInputElement).checked ? [...others, id] : others;
+      this.#values[field.fieldId] = (input as HTMLInputElement).checked ? [...others, id] : others;
     }
     this.render();
   }
 
-  private build(fields: readonly ChatQuestionField[], actions: readonly ChatQuestionAction[], labels: ChatQuestionLabels) {
+  #build(fields: readonly ChatQuestionField[], actions: readonly ChatQuestionAction[], labels: ChatQuestionLabels) {
     const form = h("form", Q + "stack");
     form.noValidate = true;
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const submit = actions.find((action) => action.kind === "submit");
-      if (submit) this.act(submit);
+      if (submit) this.#act(submit);
     });
-    this.views = fields.map((field, index) => {
+    this.#views = fields.map((field, index) => {
       const text = field.type === "text";
       const id = `f${index}`;
       const wrap = h(text ? "div" : "fieldset", Q + "stack");
       wrap.dataset.fieldId = field.fieldId;
+      if (!text) wrap.dataset.fieldType = field.type;
       const legend = h(text ? "label" : "legend", Q + "title");
       if (field.header) legend.append(h("span", Q + "meta", field.header));
       legend.append(h("span", "", field.prompt),
@@ -136,7 +138,7 @@ export class StChatQuestion extends ChatCodeElement {
         input.id = id + "-input";
         (legend as HTMLLabelElement).htmlFor = input.id;
         input.placeholder = field.placeholder ?? "";
-        input.value = (this.values[field.fieldId] as string | undefined) ?? "";
+        input.value = (this.#values[field.fieldId] as string | undefined) ?? "";
         // Native required maps to aria-required; noValidate keeps the browser UI out.
         input.required = !!field.required;
         view.inputs.push(input);
@@ -149,13 +151,13 @@ export class StChatQuestion extends ChatCodeElement {
           input.type = field.type === "single-choice" ? "radio" : "checkbox";
           input.name = id;
           input.dataset.optionId = option.optionId;
-          input.checked = (this.values[field.fieldId] as string[] | undefined)?.includes(option.optionId) ?? false;
+          input.checked = (this.#values[field.fieldId] as string[] | undefined)?.includes(option.optionId) ?? false;
           const label = h("span", Q + "stack");
           label.append(h("span", "", option.label));
           if (option.description) {
             const desc = label.appendChild(h("span", Q + "meta", option.description));
             desc.id = `${id}-o${optionIndex}`;
-            input.setAttribute("aria-describedby", desc.id);
+            attr(input, "aria-describedby", desc.id);
           }
           row.append(input, label);
           view.inputs.push(input);
@@ -163,69 +165,75 @@ export class StChatQuestion extends ChatCodeElement {
         });
       }
       for (const input of view.inputs) {
-        input.addEventListener(text ? "input" : "change", () => this.edit(field, input));
+        input.addEventListener(text ? "input" : "change", () => this.#edit(field, input));
       }
       wrap.append(view.error);
       form.append(wrap);
       return view;
     });
-    this.buttons = actions.map((action) => {
+    this.#buttons = actions.map((action) => {
       const button = h("button", "", action.label);
       button.type = action.kind === "submit" ? "submit" : "button";
       button.className = `st-button st-button--${action.variant ?? (action.kind === "submit" ? "primary" : "ghost")} st-button--sm`;
       button.dataset.actionId = action.actionId;
-      if (action.kind !== "submit") button.onclick = () => this.act(action);
+      button.dataset.actionKind = action.kind;
+      if (action.kind !== "submit") button.onclick = () => this.#act(action);
       return button;
     });
-    this.actionBar.replaceChildren(...this.buttons);
-    form.append(this.status, this.alert, this.actionBar);
+    this.#actionBar.replaceChildren(...this.#buttons);
+    form.append(this.#status, this.#alert, this.#actionBar);
     return form;
   }
 
   protected render() {
-    const v = this.view;
-    const labels = this.texts();
+    const v = this.#view;
+    const labels = this.#texts();
+    const open = this.outcome === undefined;
     const code = this.unavailableReason ? "unavailable" : chatQuestionFallback(this.fields, this.actions);
-    const target = JSON.stringify([this.questionId, this.offerRevision, this.fields]);
-    if (target !== this.target) {
-      // A new question, revision or field set starts again from the CLI defaults.
-      this.target = target;
-      this.values = code ? {} : initialChatQuestionValues(this.fields ?? []);
-      this.attempted = false;
+    const target = JSON.stringify([this.questionId, this.offerRevision, this.fields, !code]);
+    if (target !== this.#target) {
+      // A new question, revision or field set, or leaving the fallback, starts again from the CLI defaults.
+      this.#target = target;
+      this.#values = code ? {} : initialChatQuestionValues(this.fields ?? []);
+      this.#attempted = false;
     }
     // A host response (new target, refusal, pending or outcome) releases the local lock.
-    if (this.sent && (this.sent.key !== target || this.pending || this.outcome !== undefined ||
-        (this.error && this.error !== this.sent.error))) this.sent = undefined;
+    if (this.#sent && (this.#sent.key !== target || this.pending || !open ||
+        (this.error && this.error !== this.#sent.error))) this.#sent = undefined;
     const structure = JSON.stringify([target, this.actions, code, this.unavailableReason, labels]);
-    if (structure !== this.structure) {
-      this.structure = structure;
-      this.views = [];
+    if (structure !== this.#structure) {
+      this.#structure = structure;
+      this.#views = [];
       if (code) {
         const note = h("div", Q + "stack");
-        note.setAttribute("role", "note");
+        attr(note, "role", "note");
         const device = h("p");
         device.append(h("strong", "", labels.answerOnDevice));
         note.append(h("p", "", this.unavailableReason || labels.unsupported), device);
         v.body.replaceChildren(note);
       } else {
-        v.body.replaceChildren(this.build(this.fields ?? [], this.actions ?? [], labels));
+        v.body.replaceChildren(this.#build(this.fields ?? [], this.actions ?? [], labels));
       }
     }
+    // Same data-* hooks as ChatQuestion.svelte.
+    attr(v.card, "data-question-id", this.questionId);
+    v.card.dataset.blocking = String(!!this.isBlocking);
+    attr(v.card, "data-outcome", this.outcome);
     attr(v.card, "data-fallback", code);
     attr(v.card, "aria-describedby", this.isBlocking && "blocking");
     setText(v.title, labels.title);
     setText(v.blocking, labels.blocking);
     v.blocking.hidden = !this.isBlocking;
-    clearTimeout(this.timer);
+    clearTimeout(this.#timer);
     if (code) return;
 
-    const expired = this.outcome === undefined && this.expired();
-    const frozen = this.frozen();
-    const locked = this.locked();
+    const expired = open && this.#expired();
+    const frozen = this.#frozen();
+    const locked = this.#locked();
     const waiting = locked && !frozen;
-    for (const { field, inputs, error } of this.views) {
-      const value = this.values[field.fieldId];
-      const message = this.attempted ? validateChatQuestionField(field, value, labels) : undefined;
+    for (const { field, inputs, error } of this.#views) {
+      const value = this.#values[field.fieldId];
+      const message = this.#attempted ? validateChatQuestionField(field, value, labels) : undefined;
       setText(error, message ?? "");
       error.hidden = !message;
       const describedBy = [field.description && error.id.replace("error", "desc"), message && error.id]
@@ -239,24 +247,25 @@ export class StChatQuestion extends ChatCodeElement {
     }
     const status = this.outcome === "applied" ? labels.applied : this.outcome === "uncertain" ? labels.uncertain
       : expired ? labels.expired : waiting ? labels.pending : "";
-    setText(this.status, status);
-    this.status.hidden = !status;
-    setText(this.alert, status ? "" : this.error ?? "");
-    this.alert.hidden = !!status || !this.error;
-    this.actionBar.hidden = this.outcome !== undefined;
-    this.actionBar.setAttribute("aria-label", labels.actions);
-    for (const button of this.buttons) {
+    setText(this.#status, status);
+    this.#status.hidden = !status;
+    setText(this.#alert, status ? "" : this.error ?? "");
+    this.#alert.hidden = !!status || !this.error;
+    this.#actionBar.hidden = !open;
+    attr(this.#actionBar, "aria-label", labels.actions);
+    attr(this.#actionBar, "aria-busy", String(waiting));
+    for (const button of this.#buttons) {
       button.disabled = frozen;
       // aria-disabled keeps focus on the pressed button while the host decides.
       attr(button, "aria-disabled", waiting && "true");
     }
-    const at = this.deadline();
-    if (this.outcome === undefined && !expired && at !== undefined) {
-      this.timer = setTimeout(() => this.isConnected && this.render(), Math.min(at - Date.now() + 1, 2 ** 31 - 1));
+    const at = this.#deadline();
+    if (open && !expired && at !== undefined) {
+      this.#timer = setTimeout(() => this.isConnected && this.render(), Math.min(at - Date.now() + 1, 2 ** 31 - 1));
     }
   }
 
-  disconnectedCallback() { clearTimeout(this.timer); }
+  disconnectedCallback() { clearTimeout(this.#timer); }
 }
 properties(StChatQuestion, [
   "questionId", "offerRevision", "isBlocking", "actions", "fields", "expiresAt", "disabled", "pending", "outcome",
