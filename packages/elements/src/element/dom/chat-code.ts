@@ -3,6 +3,7 @@
 import type { ChatCodeIntentMap } from "../../../../components-svelte/src/lib/chat-code.js";
 import { StChatComposer } from "./chat-code/composer.js";
 import { StChatPermissionRequest } from "./chat-code/permission-request.js";
+import { StChatSessionList } from "./chat-code/session-list.js";
 import { StChatTerminalOutput } from "./chat-code/terminal-output.js";
 import { StChatToolCall } from "./chat-code/tool-call.js";
 
@@ -17,6 +18,7 @@ export type { ChatTerminalLabels } from "./chat-code/terminal-output.js";
 export type { ChatToolCallLabels } from "./chat-code/tool-call.js";
 export { StChatComposer };
 export { StChatPermissionRequest };
+export { StChatSessionList };
 export { StChatTerminalOutput };
 export { StChatToolCall };
 
@@ -33,6 +35,7 @@ declare global {
     "st-stop": ChatCodeEvent<"st-stop">;
   }
   interface HTMLElementTagNameMap {
+    "st-chat-session-list": StChatSessionList;
     "st-chat-tool-call": StChatToolCall;
     "st-chat-terminal-output": StChatTerminalOutput;
     "st-chat-permission-request": StChatPermissionRequest;
@@ -41,6 +44,7 @@ declare global {
 }
 
 export const chatCodeElements = {
+  "st-chat-session-list": StChatSessionList,
   "st-chat-tool-call": StChatToolCall,
   "st-chat-terminal-output": StChatTerminalOutput,
   "st-chat-permission-request": StChatPermissionRequest,
