@@ -3,6 +3,7 @@ import { compileThemeWithModes, entropicTheme, forgeTheme, sentTechTheme, xtermT
 
 it.each([sentTechTheme, forgeTheme, entropicTheme])("keeps $id terminals dark across modes", theme => {
   const css = compileThemeWithModes(theme, { namespace: "demo" });
+  expect(css).toContain(':root:not([data-color-mode="light"]) {\n    color-scheme: dark;');
   expect(css).toContain("--demo-terminal-background: var(--demo-semantic-surface-inverse)");
   expect(css).toContain("--demo-terminal-foreground: var(--demo-semantic-text-inverse)");
   expect(css.match(/--demo-terminal-background: var\(--demo-semantic-surface-default\)/g)).toHaveLength(2);

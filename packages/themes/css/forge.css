@@ -1113,8 +1113,8 @@
 
 
 @media (prefers-color-scheme: dark) {
-    color-scheme: dark;
   :root:not([data-color-mode="light"]) {
+    color-scheme: dark;
   --st-foundation-color-blue-10: oklch(97% 0.02 242);
   --st-color-blue-10: oklch(97% 0.02 242);
   --st-foundation-color-blue-60: oklch(50% 0.134 242.749);

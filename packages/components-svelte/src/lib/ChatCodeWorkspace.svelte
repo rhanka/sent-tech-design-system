@@ -76,6 +76,8 @@
     composer?: Snippet;
     /** Replaces the built-in empty state. */
     empty?: Snippet;
+    /** Application header above the session controls inside AppShell. */
+    appHeader?: Snippet;
     /** Extra actions at the end of the top bar. */
     headerActions?: Snippet;
     /** Replaces the session list in the side pane (keeps the toggle behaviour). */
@@ -122,6 +124,7 @@
     children,
     composer,
     empty,
+    appHeader,
     headerActions,
     sidePane,
     class: className,
@@ -197,6 +200,7 @@
 </script>
 
 {#snippet topBar()}
+  {@render appHeader?.()}
   <div class="st-chatCodeWorkspace__bar">
     {#if isCompact}
       <span class="st-chatCodeWorkspace__toggle" use:captureToggle>
@@ -451,7 +455,9 @@
   }
 
   .st-chatCodeWorkspace__empty {
-    align-items: center;
+    align-items: safe center;
+    min-block-size: 0;
+    overflow: auto;
     display: flex;
     flex: 1 1 auto;
     justify-content: center;

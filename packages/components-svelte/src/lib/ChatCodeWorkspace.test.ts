@@ -147,3 +147,11 @@ it("returns focus after a compact selection without changing controlled authorit
   await rerender({ activeId: "s2" });
   expect(container.querySelector(".st-chatCodeWorkspace__title")?.textContent).toBe("Refactor API");
 });
+
+it("mounts the supplied application header inside the shell above session controls", () => {
+  const appHeader = createRawSnippet(() => ({ render: () => "<header>Remote</header>" }));
+  const { container } = render(ChatCodeWorkspace, { props: { groups, appHeader } });
+  const chrome = container.querySelector(".st-appShell__topChrome")!;
+  expect(chrome.firstElementChild?.textContent).toBe("Remote");
+  expect(chrome.querySelector(".st-chatCodeWorkspace__bar")).toBeTruthy();
+});

@@ -1,8 +1,8 @@
 {
   "componentId": "chat-code",
   "contractSource": "derived",
-  "digest": "sha256:0d5f13a8108f8508ab40a1f2ac628a029033282451b8e46115c76b1fedd1cf5e",
-  "entryDigest": "sha256:dd85765090856ee0ee9e9b18a5e6fbcce763cb3d23ebbc1aeae71cd009186096",
+  "digest": "sha256:01e5a0c371b649f4dc0cc9420661666d91183f0c520b62fb57ffafb7c12001a3",
+  "entryDigest": "sha256:3446f8179b709082154dc8dacaf7ec1c5002f7a5b5089d675d71c11d3eb22cc6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -393,6 +393,9 @@
       ],
       "slots": [
         {
+          "name": "appHeader"
+        },
+        {
           "name": "children"
         },
         {
@@ -409,7 +412,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:810bdff53677ec8fc114d17d13ac5c58422bd59a34057e2b2b2ea503e9b08249",
+        "declarationDigest": "sha256:a49164ea759cfd3f3d216637add97ce3d0e0531c89acb5ffa073f155ca31a56c",
         "declarationPath": "packages/components-svelte/dist/ChatCodeWorkspace.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatCodeWorkspaceProps",

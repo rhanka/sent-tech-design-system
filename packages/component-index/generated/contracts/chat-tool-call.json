@@ -1,8 +1,8 @@
 {
   "componentId": "chat-tool-call",
   "contractSource": "derived",
-  "digest": "sha256:e8a337e4d8e7db8363373e4ada1f5febaadf65609b688641cc92f23c966b60db",
-  "entryDigest": "sha256:2eba97367781e7509b341d48dff49782ad1ec429ccec243dbaee738e39d77948",
+  "digest": "sha256:861c6dcfa084c4e564da10a3467c4e236a1c7e1e0e3553b40d89cb993aae2e21",
+  "entryDigest": "sha256:a2d9b758b5209cd7bdc0e0e6a2a674533e17e7d6ba0ad41d339469c83925a593",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
