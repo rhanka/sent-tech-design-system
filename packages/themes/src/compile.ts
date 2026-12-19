@@ -186,8 +186,7 @@ export function compileThemeWithModes(input: unknown, options: CompileThemeOptio
   const autoSelector = `@media (prefers-color-scheme: dark) {\n  :root:not([data-color-mode="light"])`;
   const darkTokens = withTerminal(theme.tokensDark, namespace, true);
   const darkVars = toCssVariables(darkTokens, ":root", namespace)
-    .replace(/^:root\s*\{/, `${autoSelector} {`)
-    .replace(/\{/, `{\n    color-scheme: dark;`);
+    .replace(/^:root\s*\{/, `${autoSelector} {\n    color-scheme: dark;`);
   // Re-close the @media wrapper
   const autoBlock = darkVars + "\n}";
 

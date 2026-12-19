@@ -248,6 +248,8 @@
   }
 
   .st-chatToolCall__name {
+    flex-shrink: 0;
+    max-width: 45%;
     overflow: hidden;
     text-overflow: ellipsis;
     font-family: var(--st-font-mono, monospace);
