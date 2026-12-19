@@ -35,6 +35,15 @@ Publish in this order after merge:
 1. Push `core-v0.23.1`. `npm-publish.yml` publishes Tokens 0.23.1, then Themes 0.23.1. Wait for its `post-publish-check` to pass.
 2. Push `preact-v0.2.1` to trigger `preact-publish.yml`. The Preact workflow checks that Themes 0.23.1 is available on npm.
 
+### Folded Focus diagram labels
+
+Publish in this order after merge. Wait for the Canvas post-publish check and registry propagation before tagging Elements.
+
+1. `diagram-canvas-v0.33.2` (`diagram-canvas-publish.yml`), with Diagram Core 0.22.0 already on npm.
+2. `elements-v0.24.2` (`elements-publish.yml`), which pins Canvas 0.33.2. Confirm its runtime dependencies with `node scripts/verify-deps-published.mjs --workspace packages/elements --runtime` before tagging.
+
+Exact pins move with it in `apps/docs` (Canvas 0.33.2), `packages/components-svelte` (Canvas 0.33.2), `packages/components-vue` (Canvas 0.33.2 and the optional Elements peer 0.24.2), `packages/diagram-codecs` (Canvas 0.33.2), and `package-lock.json`. Those consumers ship the new pins at their next version bump. No other tag is part of this release.
+
 ### CSP-safe login styles
 
 Tag `elements-v0.24.1` (`elements-publish.yml`) at the merge commit for #498, which pins Canvas 0.33.0 and Svelte 0.74.0. Both dependencies are already on npm.
@@ -52,9 +61,11 @@ Defer Svelte until `@sentropic/graph@0.5.0` is published. Elements pins the publ
 
 ### Diagram Canvas 0.34.0: legible ArchiMate sheets
 
-Publish `diagram-canvas-v0.34.0` through `diagram-canvas-publish.yml` after merge, Core 0.22.0 on npm, and the Canvas 0.33.0 and 0.33.1 releases. Before tagging, run `node scripts/verify-deps-published.mjs --workspace packages/diagram-canvas --runtime` to verify the exact Core pin.
+Publish `diagram-canvas-v0.34.0` through `diagram-canvas-publish.yml` after merge, Core 0.22.0 on npm, and the Canvas 0.33.0, 0.33.1 and 0.33.2 releases. Before tagging, run `node scripts/verify-deps-published.mjs --workspace packages/diagram-canvas --runtime` to verify the exact Core pin.
 
 The workspace pins in `apps/docs`, `packages/components-svelte`, `packages/components-vue`, `packages/diagram-codecs` and `packages/elements` move to Canvas 0.34.0 with the lockfile. Each publishable consumer ships the new pin at its next version bump, after the Canvas `post-publish-check` passes.
+
+Then tag `elements-v0.24.3` (`elements-publish.yml`), which pins Canvas 0.34.0, after Elements 0.24.2 and the Canvas 0.34.0 `post-publish-check`. Run `node scripts/verify-deps-published.mjs --workspace packages/elements --runtime` before tagging. Vue’s optional Elements peer moves to 0.24.3 for its next release.
 
 ### svelte-v0.74.0: Diagram Canvas 0.32.0 and Themes 0.23.0
 

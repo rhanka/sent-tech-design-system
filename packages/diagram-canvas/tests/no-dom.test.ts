@@ -249,7 +249,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
       ["packages/diagram-canvas", "0.34.0", "diagram-canvas", "Diagram Canvas 0.34.0: legible ArchiMate sheets", "Diagram Canvas 0.34.0: legible ArchiMate sheets"],
-      ["packages/elements", "0.24.1", "elements", "CSP-safe login styles", "CSP-safe login styles"],
+      ["packages/elements", "0.24.3", "elements", "Diagram Canvas 0.34.0: legible ArchiMate sheets", "Diagram Canvas 0.34.0: legible ArchiMate sheets"],
       ["packages/components-svelte", "0.74.0", "svelte", "Design System Svelte 0.74.0", "svelte-v0.74.0"],
       ["packages/components-vue", "0.67.0-next.0", "vue", "Icon-first buttons", "Icon-first buttons"],
       ["packages/diagram-core", "0.22.0", "diagram-core", "Shared diagram fold controls", "Shared diagram fold controls"],
@@ -267,6 +267,19 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       expect(changelog).toContain(version);
       const guide = section("docs/release.md", "###", guideTitle);
       expect(guide, `${path} has no release-guide section titled ${guideTitle}`).toBeDefined();
+      expect(guide).toContain(`${tag}-v${version}`);
+    }
+    // Earlier releases that the current versions supersede keep their own
+    // CHANGELOG and release-guide sections.
+    for (const [version, tag, title] of [
+      ["0.33.2", "diagram-canvas", "Folded Focus diagram labels"],
+      ["0.24.2", "elements", "Folded Focus diagram labels"],
+    ] as const) {
+      const changelog = section("CHANGELOG.md", "##", title);
+      expect(changelog, `no CHANGELOG section titled ${title}`).toBeDefined();
+      expect(changelog).toContain(version);
+      const guide = section("docs/release.md", "###", title);
+      expect(guide, `no release-guide section titled ${title}`).toBeDefined();
       expect(guide).toContain(`${tag}-v${version}`);
     }
     expect(entries["packages/elements"].dependencies).not.toHaveProperty("@sentropic/diagram-core");
