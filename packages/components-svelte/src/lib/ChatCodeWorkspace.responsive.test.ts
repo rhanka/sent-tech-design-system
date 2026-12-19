@@ -92,4 +92,31 @@ describe("ChatCodeWorkspace responsive grid (S6)", () => {
     expect(document.activeElement).toBe(container.querySelector(".st-chatCodeWorkspace__toggle button"));
   });
 
+  it("closes the drawer on Escape pressed right after the toggle opened it", async () => {
+    atWidth(390);
+    const { container } = render(ChatCodeWorkspace, { props: { groups, activeId: "s1", terminal } });
+    const toggle = container.querySelector(".st-chatCodeWorkspace__toggle button") as HTMLButtonElement;
+    toggle.focus();
+    await fireEvent.click(toggle);
+    expect(root(container).dataset.paneOpen).toBe("true");
+    await fireEvent.keyDown(toggle, { key: "Escape" });
+    expect(root(container).dataset.paneOpen).toBe("false");
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it("is compact at exactly 768 px, like the AppShell max-width 48rem stacking", () => {
+    atWidth(768);
+    const { container } = render(ChatCodeWorkspace, { props: { groups, activeId: "s1", terminal } });
+    expect(root(container).dataset.tier).toBe("compact");
+  });
+
+  it("keeps the scrim over the compact Terminal tab and closes the drawer on click", async () => {
+    atWidth(390);
+    const { container } = render(ChatCodeWorkspace, {
+      props: { groups, activeId: "s1", terminal, activePane: "terminal", sidePaneOpen: true }
+    });
+    expect(root(container).dataset.activePane).toBe("terminal");
+    await fireEvent.click(container.querySelector(".st-chatCodeWorkspace__scrim") as HTMLElement);
+    expect(root(container).dataset.paneOpen).toBe("false");
+  });
 });

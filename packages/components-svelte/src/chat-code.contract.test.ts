@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from "vitest";
 import type { ComponentProps } from "svelte";
+import type ChatCodeWorkspace from "./lib/ChatCodeWorkspace.svelte";
 import type ChatMessage from "./lib/ChatMessage.svelte";
 import type {
   ChatCodeIntentMap, ChatCodeWorkspaceProperties, ChatComposerProperties,
@@ -45,7 +46,8 @@ test("the shared public shapes accept contract messages and controlled code turn
   } satisfies ChatSessionListProperties;
   const fixture = {
     workspace: { ...list, layout: "embedded", mainId: "main-panel", activePane: "conversation",
-      terminalOpen: true, sessionActionDisabled: true, pendingCount: 1 },
+      terminalOpen: true, sessionActionKind: "release", sessionActionDisabled: true, pendingCount: 1,
+      wideBreakpoint: 1200 },
     thread: { label: "Conversation", autoScroll: true },
     messages: [legacy, message],
     composer: { clearOnSubmit: false, preserveWhitespace: true, stoppable: false },
@@ -57,6 +59,12 @@ test("the shared public shapes accept contract messages and controlled code turn
     composer: ChatComposerProperties;
     choice: ChatCodeIntentMap["st-permission-choice"];
   };
+  type WorkspaceProps = ComponentProps<typeof ChatCodeWorkspace>;
+  expectTypeOf(fixture.workspace).toMatchTypeOf<WorkspaceProps>();
+  // Every shared workspace field is a component prop (Pick fails on a missing key) of a compatible type.
+  expectTypeOf<ChatCodeWorkspaceProperties>().toMatchTypeOf<Pick<WorkspaceProps, keyof ChatCodeWorkspaceProperties>>();
+  expectTypeOf<ChatCodeWorkspaceProperties["sessionActionKind"]>().toEqualTypeOf<WorkspaceProps["sessionActionKind"]>();
+  expectTypeOf<ChatCodeWorkspaceProperties["wideBreakpoint"]>().toEqualTypeOf<WorkspaceProps["wideBreakpoint"]>();
   expectTypeOf(fixture.messages).toMatchTypeOf<ComponentProps<typeof ChatMessage>[]>();
   expectTypeOf<{ toolCallId: string; value: string }>().not.toMatchTypeOf<ChatCodeIntentMap["st-permission-choice"]>();
 });
