@@ -12,6 +12,12 @@
 - Preact pins Themes 0.23.1 so its applications receive the scoped typography.
 - The Office registry profiles move to 1.0.2 to record their Themes 0.23.1 and Tokens 0.23.1 sources.
 
+## Unreleased — Folded Focus diagram labels
+
+- Diagram Canvas 0.33.2 retries label placement between folded `generic@1` groups using obstacle-aware detours and available dock slots.
+- Elements 0.24.2 pins Diagram Canvas 0.33.2 for the Focus SVG renderer. Vue’s optional Elements peer moves to 0.24.2.
+- Exact pins move in `apps/docs`, Svelte, Vue, Diagram Codecs and `package-lock.json`. Those packages are not republished: they ship the new pins at their next version bump.
+
 ## Diagram Canvas 0.33.1
 
 - ArchiMate v1 cards now render at phone widths. The narrow breakpoint includes widths of 480 px or less. Desktop output is unchanged. ([#494](https://github.com/rhanka/sent-tech-design-system/pull/494))
