@@ -1,8 +1,8 @@
 {
   "componentId": "hlc-chart",
   "contractSource": "derived",
-  "digest": "sha256:ececa557927ebced5ad5cffbe587730650867304e349745728f5463fa08a0dc2",
-  "entryDigest": "sha256:279e2871883e3c736aba7f22786126755227456bbd4cdbe22e08171f9b05fc12",
+  "digest": "sha256:d8b8f567c53f92e298f15520ebf56afe8b2b54d6e03738d7c5ef9988c3de3d61",
+  "entryDigest": "sha256:df4e27680eddf9a38a654892e93ebc2001900ec56239cc3725c4824b173a09c6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -223,7 +223,7 @@
         "declarationPath": "packages/components-svelte/dist/HLCChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HLCChartProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -294,7 +294,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e3d4bb2de90aedf6103500e5c3b92b7a6d5dda6211fe8ce6c09f7d8a66d040b6",
+        "declarationDigest": "sha256:295a212a6f88119c67cc85cf7d9723d0ce78f7adc1aef9b475d75ec6a28e4d67",
         "declarationPath": "packages/components-vue/dist/HLCChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HLCChartProps",

@@ -9,9 +9,9 @@
 import type { SemanticDocument } from "@sentropic/diagram-core";
 import type { CardLineMeasure } from "./diagramCardModel.js";
 import type { SceneEdgeModel, SceneNodeModel } from "./diagramSceneModel.js";
+import { isArchimateNode } from "../layout/archimateGeometry.js";
 import {
   archimateEdgeDiagnostics as sparxEdgeDiagnostics,
-  archimateEntityOf,
   archimateTextOverflow,
   archimateZoneTab,
   renderArchimateHeadLayer,
@@ -24,24 +24,22 @@ import {
   type ArchimateTextOverflow,
 } from "./archimate-sparx.js";
 
-/** True when the scene node is an archimate@2 element (card or zone). */
-export function isArchimateNode(document: SemanticDocument, node: SceneNodeModel): boolean {
-  return (node.kind === "card" || node.kind === "zone") && archimateEntityOf(document, node.entity) !== undefined;
-}
+export { isArchimateNode };
 
 function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): ArchimateSparxNodeInput {
   const text = node.presentation?.text;
   return {
     document,
     entity: node.entity,
-    text: {
-      title: text?.title ?? node.text,
-      ...(text?.kicker === undefined ? {} : { kicker: text.kicker }),
-      ...(text?.body === undefined ? {} : { body: text.body }),
-      ...(text?.subtitle === undefined ? {} : { subtitle: text.subtitle }),
-    },
+    text: { ...text, title: text?.title ?? node.text },
+    ...(node.presentation?.bandLayer ? { bandLayer: node.presentation.bandLayer, columnCount: node.presentation.columnCount ?? 1 } : {}),
+    ...(node.columnRise ? { columnRise: node.columnRise } : {}),
+    ...(node.presentation?.layerLegend ? { layerLegend: true } : {}),
     width: node.rect.width,
     height: node.rect.height,
+    ...(node.presentation?.stageShape === "chevron" ? { stageShape: "chevron" as const } : {}),
+    ...(node.presentation?.align ? { align: node.presentation.align } : {}),
+    ...(node.presentation?.foldSide ? { foldSide: node.presentation.foldSide } : {}),
     zone: node.kind === "zone",
     collapsed: node.collapsed,
     measure,
@@ -49,19 +47,19 @@ function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: Ca
 }
 
 /** The node's drawing in its own box coordinates (origin = top left of the node). */
-export function archimateNodeFragment(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): string {
-  return renderArchimateSparxCard(nodeInput(document, node, measure));
+export function archimateNodeFragment(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure, options: { live?: boolean } = {}): string {
+  return renderArchimateSparxCard({ ...nodeInput(document, node, measure), ...options });
 }
 
-export interface ArchimateEdgeOptions { readonly radius: number; readonly ink: string }
+export interface ArchimateEdgeOptions { readonly radius: number; readonly ink: string; readonly bridges?: import("./linkBridges.js").BridgeOptions | undefined }
 
 const paintOf = (edge: SceneEdgeModel, options: ArchimateEdgeOptions): ArchimateEdgePaint | undefined =>
   edge.archimate === undefined
     ? undefined
     : { occurrence: edge.occurrence, points: edge.points, spec: edge.archimate, radius: options.radius, ink: options.ink };
 
-/** The painted tab of an archimate@2 zone: exactly the box the live reader makes clickable to fold it. */
-export function archimateNodeTab(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): { readonly width: number; readonly height: number } | undefined {
+/** Bounds of the painted header of an expanded archimate@2 zone. */
+export function archimateNodeTab(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): ReturnType<typeof archimateZoneTab> {
   return archimateZoneTab(nodeInput(document, node, measure));
 }
 
@@ -82,7 +80,7 @@ export function archimateEdgeFragment(edge: SceneEdgeModel, options: ArchimateEd
  * `archimateHeadLayer` paints. Non-archimate edges are absent from the map.
  */
 export function archimateEdgeFragments(edges: readonly SceneEdgeModel[], options: ArchimateEdgeOptions): ReadonlyMap<string, string> {
-  return renderArchimateShaftsByOccurrence(edges.flatMap((edge) => paintOf(edge, options) ?? []));
+  return renderArchimateShaftsByOccurrence(edges.flatMap((edge) => paintOf(edge, options) ?? []), options.bridges);
 }
 
 /**

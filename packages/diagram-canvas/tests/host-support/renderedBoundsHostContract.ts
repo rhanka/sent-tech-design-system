@@ -262,6 +262,8 @@ export async function runRenderedBoundsFoldCase(mount: HostMount, tick: () => Pr
   try {
     // Uncontrolled folds: the host owns them, a toggle folds at once.
     const { collapsed: _controlled, ...source } = hCondInput("architecture", false);
+    // The largest group changes the fit even when perimeter routes stay fixed.
+    const zone = "occurrence:zone-engram";
     const input = { ...source, measureLines: undefined } as unknown as Parameters<HostMount>[0];
     const flush = async (): Promise<void> => { await tick(); await tick(); paint.restyle(); };
     const open = async (folds: readonly string[]) => {
@@ -282,11 +284,6 @@ export async function runRenderedBoundsFoldCase(mount: HostMount, tick: () => Pr
         await fireEvent.click([...root.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Fit")!);
         await flush();
       };
-      // The zone this host folds and unfolds. A fold moves its node from the
-      // frame plane to the box plane, so it is found by occurrence, never by
-      // its position in the document.
-      const zone = root.querySelector<HTMLElement>("button[aria-expanded]")!
-        .closest<HTMLElement>("[data-scene-occurrence]")!.dataset["sceneOccurrence"]!;
       const toggle = async (): Promise<void> => {
         await fireEvent.click([...root.querySelectorAll<HTMLElement>("[data-scene-occurrence]")]
           .find((node) => node.dataset["sceneOccurrence"] === zone)!.querySelector<HTMLElement>("button[aria-expanded]")!);
@@ -299,11 +296,9 @@ export async function runRenderedBoundsFoldCase(mount: HostMount, tick: () => Pr
 
     // The references: a host mounted in each fold state, fitted.
     const unfoldedHost = await open([]);
-    const occurrence = unfoldedHost.root.querySelector<HTMLElement>("button[aria-expanded]")!
-      .closest<HTMLElement>("[data-scene-occurrence]")!.dataset["sceneOccurrence"]!;
     await unfoldedHost.fit();
     const unfolded = { state: unfoldedHost.state(), framing: unfoldedHost.framing() };
-    const foldedHost = await open([occurrence]);
+    const foldedHost = await open([zone]);
     await foldedHost.fit();
     const folded = { state: foldedHost.state(), framing: foldedHost.framing() };
     // The two fold states are framed apart by far more than a half-stroke.

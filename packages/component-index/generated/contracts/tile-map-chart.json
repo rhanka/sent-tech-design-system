@@ -1,8 +1,8 @@
 {
   "componentId": "tile-map-chart",
   "contractSource": "derived",
-  "digest": "sha256:220a691287ee3f454ce9a039cf818744f8d0c63352d4f05bb65cdbce0a26f33e",
-  "entryDigest": "sha256:19f53876bd519f1c49f1a73f54fc3057143c65d35e6ab5b6de6f55aeea0626ab",
+  "digest": "sha256:fb60c8ee891d0da88247c41574c67306d842220d19c3dc695fc18b86eff86721",
+  "entryDigest": "sha256:577daafe1af46275f7812c869faae59bbafb85f972ae64531ad9774cb1585a25",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -223,7 +223,7 @@
         "declarationPath": "packages/components-svelte/dist/TileMapChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TileMapChartProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -294,7 +294,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e3113dfd412b87704937dea5c4182eb04104c77a302ddc0031b3079a48ce75e5",
+        "declarationDigest": "sha256:7d86217e7f8f4bbea9547b0f51cb7ad692f4cbf6aaf952e795738bd8e30cf354",
         "declarationPath": "packages/components-vue/dist/TileMapChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TileMapChartProps",

@@ -405,6 +405,7 @@ export function buildLayoutKeyRecord(args: {
       : DEFAULT_EDGE_LABEL_SIZE;
   return {
     fingerprint: args.fingerprint,
+    ...(options.architectureLinks ? { architectureLinks: true } : {}),
     ...(args.includeTargetWidth ? { targetWidth: options.targetWidth } : {}),
     ...(args.includeTargetWidth && options.minReadableScale !== undefined
       ? { minReadableScale: options.minReadableScale }
@@ -466,7 +467,7 @@ export function computeCompositionPlanKey(
   );
   const { previousOrientation: _previous, ...baseOptions } = options;
   void _previous;
-  const r7Routing = isR7ConnectorPresentation(options.presentation, sourceView, document);
+  const r7Routing = options.architectureLinks === true || isR7ConnectorPresentation(options.presentation, sourceView, document);
   const planFingerprint = layoutFingerprint({
     options: { ...baseOptions, collapsed: [] },
     tokens,

@@ -3,6 +3,7 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": "src",
+    "resolveJsonModule": true,
     // NO "DOM" in lib and NO ambient types: the DOM-free rule of this package is
     // enforced by the compiler, not only by a test. `document`, `window`,
     // `navigator` and every node builtin are unresolvable identifiers here, so a

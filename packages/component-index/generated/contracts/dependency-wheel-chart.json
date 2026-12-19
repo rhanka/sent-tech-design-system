@@ -1,8 +1,8 @@
 {
   "componentId": "dependency-wheel-chart",
   "contractSource": "derived",
-  "digest": "sha256:bea4ca17f2caaba7cddcb8687181ffa4de3c90f9d95dad2293ab1b8c6b354a1f",
-  "entryDigest": "sha256:11b4a48f5010234a713e3c1ac5a9eb105c28939fa63071c9076e124d43b54ae9",
+  "digest": "sha256:e836df684b5949df3b2d8961dd17ab6ca84955f7ec276f55879dd233af638b5c",
+  "entryDigest": "sha256:0f9af0e6b8cc093bdc6ec5d0716b0672fc1d7161c51cc49293553ecae78d0bfc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/DependencyWheelChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DependencyWheelChartProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -337,7 +337,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:02c627f6c47a83b12d771259ea7e24f99a4f2ed9d3950c7296b578837bdaad30",
+        "declarationDigest": "sha256:530a7200e9a376c52693054516c5943401665ccd3cee919474e9f7c5da89e930",
         "declarationPath": "packages/components-vue/dist/DependencyWheelChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DependencyWheelChartProps",

@@ -75,11 +75,11 @@ describe("archimate@2 element card", () => {
     const cut = shape === "rect-dogear" ? ARCHIMATE_SPARX_GEOMETRY.dogear : shape === "box-3d" ? ARCHIMATE_SPARX_GEOMETRY.bevel : shape === "rect-rounded" && (_type.endsWith("service") || _type.endsWith("event")) ? 4 : 0;
     expect(Number(x) + size + inset + cut).toBeCloseTo(260, 0);
     // Band types carry the icon in the band; every icon sits above the header rule (44) plus the bevel of a 3D box.
-    expect(Number(y)).toBeGreaterThanOrEqual(inset);
+    expect(Number(y)).toBeGreaterThanOrEqual((ARCHIMATE_HEADER_ROW - size) / 2);
     expect(Number(y) + size).toBeLessThanOrEqual(ARCHIMATE_HEADER_ROW + (shape === "box-3d" ? ARCHIMATE_SPARX_GEOMETRY.bevel : 0));
     // The type label sits on the icon line, uppercase, centred on the card.
     // (the face of a 3D box ends at the bevel: 244 wide, centre 122)
-    expect(svg).toMatch(new RegExp(`data-archimate-role="kicker" x="${shape === "box-3d" ? 122 : 130}"[^>]*>TYPE LABEL<`));
+    expect(svg).toMatch(new RegExp(`data-archimate-role="kicker" x="${shape === "box-3d" ? 122 : shape === "rect-split-band" ? 65 : 130}"[^>]*>TYPE LABEL<`));
   });
 
   it("keeps font and icon sizes constant: the ratio to the card height does not depend on the type", () => {
@@ -87,8 +87,30 @@ describe("archimate@2 element card", () => {
       const svg = card(entity);
       return [/data-archimate-role="kicker"[^>]*font-size="(\d+)"/.exec(svg)![1], /data-archimate-role="title"[^>]*font-size="(\d+)"/.exec(svg)![1], /scale\(([\d.]+)\)/.exec(svg)![1]].join("/");
     }));
-    expect([...sizes]).toEqual(["12/20/1.5"]);
-    expect(ARCHIMATE_SPARX_GEOMETRY.kicker.size / ARCHIMATE_CARD.height).toBeCloseTo(0.082, 3);
+    expect([...sizes]).toEqual(["18/26/1.75"]);
+    expect(ARCHIMATE_SPARX_GEOMETRY.kicker.size / ARCHIMATE_CARD.height).toBeCloseTo(0.123, 3);
+  });
+
+  it.each(["product", "node"])("%s reserves the painted icon and two lines above the children", type => {
+    const entity = specimens.find(e => e.type === type)!;
+    const input = { document, entity: entity.id, text: { title: "Portail régional de prêt", kicker: type },
+      width: 280, height: 280, zone: true, measure };
+    const svg = renderArchimateSparxCard(input);
+    const tab = archimateZoneTab(input)!;
+    const x = Number(attr(svg, "data-archimate-icon-x")), y = Number(attr(svg, "data-archimate-icon-y"));
+    expect(tab.icon).toEqual({ x, y, width: 28, height: 28 });
+    const baselines = [...svg.matchAll(/data-archimate-role="title"[^>]* y="([\d.]+)"/g)].map(m => Number(m[1]));
+    expect(baselines).toHaveLength(2);
+    expect(Math.max(...baselines) + 5).toBeLessThan(ARCHIMATE_ZONE_PADDING.top);
+    expect(y + 28).toBeLessThan(ARCHIMATE_ZONE_PADDING.top);
+    const single = renderArchimateSparxCard({ ...input, text: { title: "Prêt", kicker: type } });
+    expect(Number(attr(single, "data-archimate-icon-y"))).toBe(type === "product" ? 8 : 24);
+  });
+
+  it.each(["stakeholder", "representation", "business-event"])("centres a short %s name on the whole card", type => {
+    const svg = card(specimens.find(e => e.type === type)!, { text: { title: "Prêt", kicker: "Type" } });
+    const baseline = Number(/data-archimate-role="title"[^>]* y="([\d.]+)"/.exec(svg)![1]);
+    expect(baseline - 26 * 0.35).toBeCloseTo(ARCHIMATE_CARD.height / 2, 1);
   });
 
   it("paints the layer colour of the type", () => {
@@ -102,7 +124,7 @@ describe("archimate@2 element card", () => {
     const object = specimens.find((entity) => entity.type === "business-object")!;
     const svg = card(object);
     expect(svg).toContain(`M0 ${ARCHIMATE_HEADER_ROW}H260`);
-    expect(attr(svg, "data-archimate-icon-y")).toBe("10");
+    expect(attr(svg, "data-archimate-icon-y")).toBe("8");
   });
 
   it("wraps a long name onto several lines and never shortens it", () => {
@@ -1075,9 +1097,9 @@ describe("archimate@2 text stays inside the fixed card", () => {
   it.each([[actor, "actor"], [object, "band object"]] as const)("bounds a %s name and description by the card width and height", (entity, _label) => {
     const svg = card(entity, { text: { title: long, kicker: "Type", body: description } });
     const titles = linesOf(svg, "title"), bodies = linesOf(svg, "body");
-    for (const line of titles) expect(widthOf(line, 20, "title", true)).toBeLessThanOrEqual(240 + 0.5);
+    for (const line of titles) expect(widthOf(line, 26, "title", true)).toBeLessThanOrEqual(240 + 0.5);
     for (const line of bodies) expect(widthOf(line, 15, "body")).toBeLessThanOrEqual(240 + 0.5);
-    expect(titles.length * 25 + (bodies.length ? 4 + bodies.length * 19 : 0)).toBeLessThanOrEqual(ARCHIMATE_CARD.height - 4);
+    expect(titles.length * 28 + (bodies.length ? 4 + bodies.length * 19 : 0)).toBeLessThanOrEqual(ARCHIMATE_CARD.height - 4);
     // every painted baseline is inside the card
     for (const m of svg.matchAll(/<text [^>]*? y="([\d.]+)"/g)) expect(Number(m[1])).toBeLessThanOrEqual(ARCHIMATE_CARD.height);
     expect(titles.at(-1)!.endsWith("…") || bodies.at(-1)!.endsWith("…")).toBe(true);
@@ -1108,7 +1130,7 @@ describe("archimate@2 text stays inside the fixed card", () => {
     const svg = card(actor, { text: { title: "ExtremelyLongUnbrokenIdentifierWithoutAnySeparatorAtAll", kicker: "Type" } });
     const [line] = linesOf(svg, "title");
     expect(line!.endsWith("…")).toBe(true);
-    expect(widthOf(line!, 20, "title", true)).toBeLessThanOrEqual(240 + 0.5);
+    expect(widthOf(line!, 26, "title", true)).toBeLessThanOrEqual(240 + 0.5);
   });
 
   it("keeps a meaningful overflow diagnostic for every slot it cuts", () => {
@@ -1135,7 +1157,7 @@ describe("archimate@2 text stays inside the fixed card", () => {
     expect(attr(wrapped, "data-archimate-tab")).toMatch(/^\d+x66$/);
     const titleLines = linesOf(wrapped, "title");
     expect(titleLines.length).toBe(2);
-    for (const line of titleLines) expect(widthOf(line, 21, "title", true)).toBeLessThanOrEqual(260 - 26 + 0.5);
+    for (const line of titleLines) expect(widthOf(line, 26, "title", true)).toBeLessThanOrEqual(260 - 26 + 0.5);
     expect(Number(attr(wrapped, "data-archimate-tab")!.split("x")[0])).toBeLessThanOrEqual(260);
     expect(66).toBeLessThan(ARCHIMATE_ZONE_PADDING.top);
     // a name that needs three lines ends with an ellipsis and is reported
@@ -1143,11 +1165,14 @@ describe("archimate@2 text stays inside the fixed card", () => {
     expect(linesOf(cut, "title").at(-1)!.endsWith("…")).toBe(true);
     expect(attr(cut, "data-archimate-truncated")).toContain("title");
     expect(archimateTextOverflow({ document: doc, entity: grouping.id, text: { title: "Gestion des relations clients et des partenaires de distribution sur tous les territoires et canaux", kicker: "Grouping" }, width: 260, height: 400, zone: true, measure }).map((item) => [item.code, item.slot])).toEqual([["zone-overflow", "title"]]);
-    // a folded frame wraps its note to the frame width and height
+    // The folded card uses its full face below the kicker instead of a frame tab.
     const folded = zone(true, 260, 146.25, "Domaine", description);
     const notes = linesOf(folded, "body");
     expect(notes.length).toBeGreaterThan(1);
-    expect(notes.length).toBeLessThanOrEqual(3);
+    expect(folded).toContain('data-archimate-card="260x146.25"');
+    expect(folded).toContain('data-toggle="true" data-collapsed="true"');
+    expect(folded).not.toMatch(/data-archimate-tab|role="button"|tabindex=|onclick=/);
+    expect(notes.length).toBe(3);
     for (const line of notes) expect(widthOf(line, 15, "body")).toBeLessThanOrEqual(260 - 24 + 0.5);
     expect(notes.at(-1)!.endsWith("…")).toBe(true);
     for (const m of folded.matchAll(/data-archimate-role="body"[^>]* y="([\d.]+)"/g)) expect(Number(m[1])).toBeLessThan(146.25);
@@ -1193,7 +1218,7 @@ describe("archimate@2 text stays inside the fixed card", () => {
     const unbreakable = "ExtremelyLongUnbrokenIdentifierWithoutAnySeparatorAtAll";
     const svg = card(actor, { text: { title: unbreakable, kicker: "Type" }, width: 28, height: ARCHIMATE_CARD.height });
     expect(svg).not.toContain("…");
-    for (const line of linesOf(svg, "title")) expect(widthOf(line, 20, "title", true)).toBeLessThanOrEqual(8 + 0.5);
+    for (const line of linesOf(svg, "title")) expect(widthOf(line, 26, "title", true)).toBeLessThanOrEqual(8 + 0.5);
     const overflow = archimateTextOverflow({ document, entity: actor.id, text: { title: unbreakable, kicker: "Type" }, width: 28, height: ARCHIMATE_CARD.height, measure });
     const title = overflow.find((item) => item.slot === "title")!;
     expect(title).toBeDefined();
@@ -1227,10 +1252,10 @@ describe("archimate@2 text stays inside the fixed card", () => {
     });
     const [kickerLine] = linesOf(zone, "kicker");
     expect(kickerLine!.endsWith("…")).toBe(true);
-    expect(spaced(kickerLine!, 12)).toBeLessThanOrEqual(120 - 26 + 0.5);
+    expect(spaced(kickerLine!, 18)).toBeLessThanOrEqual(120 - 26 + 0.5);
     const tabWidth = Number(attr(zone, "data-archimate-tab")!.split("x")[0]);
     expect(tabWidth).toBeLessThanOrEqual(120);
-    expect(spaced(kickerLine!, 12)).toBeLessThanOrEqual(tabWidth - 26 + 1);
+    expect(spaced(kickerLine!, 18)).toBeLessThanOrEqual(tabWidth - 26 + 1);
     const zoneOverflow = archimateTextOverflow({ document: doc, entity: grouping.id, text: { title: "Domaine", kicker: longKicker }, width: 120, height: 200, zone: true, measure });
     const kickerReport = zoneOverflow.find((item) => item.slot === "kicker")!;
     expect(kickerReport).toMatchObject({ code: "zone-overflow", text: longKicker.toUpperCase() });
@@ -1238,7 +1263,7 @@ describe("archimate@2 text stays inside the fixed card", () => {
     // the card painter carries the same letter-spacing on its kicker
     const narrowCard = card(actor, { text: { title: "Client", kicker: longKicker }, width: 120, height: ARCHIMATE_CARD.height });
     const [cardKicker] = linesOf(narrowCard, "kicker");
-    expect(spaced(cardKicker!, 12)).toBeLessThanOrEqual(120 - 20 - 24 - 10 + 0.5);
+    expect(spaced(cardKicker!, 18)).toBeLessThanOrEqual(120 - 20 - 28 - 10 + 0.5);
   });
 
   it("counts hidden characters as the original length minus the kept original prefix (spaces and literal ellipses included)", () => {
@@ -1313,13 +1338,13 @@ describe("archimate@2 text stays inside the fixed card", () => {
     const hidden = archimateTextOverflow({ document, entity: actor.id, text: { title: allHidden, kicker: "Type" }, width: 28, height: ARCHIMATE_CARD.height, measure }).find((item) => item.slot === "title")!;
     expect(hidden.text).toBe(allHidden);
     expect(hidden.hiddenLength).toBe(allHidden.length);
-    // two hidden lines then a shown one ("i" fits the 8-unit line): the hidden count runs to the
+    // two hidden lines then a shown one ("i" fits the 12-unit line): the hidden count runs to the
     // end of the second hidden token — its leading and separating whitespace is hidden with it,
     // the whitespace before the shown "i" is shown with it
     const thenShown = `  ${longW}    ${longW}   i`;
-    const svg2 = card(actor, { text: { title: thenShown, kicker: "Type" }, width: 28, height: ARCHIMATE_CARD.height });
+    const svg2 = card(actor, { text: { title: thenShown, kicker: "Type" }, width: 32, height: ARCHIMATE_CARD.height });
     expect(linesOf(svg2, "title")).toEqual(["", "", "i"]);
-    const shown = archimateTextOverflow({ document, entity: actor.id, text: { title: thenShown, kicker: "Type" }, width: 28, height: ARCHIMATE_CARD.height, measure }).find((item) => item.slot === "title")!;
+    const shown = archimateTextOverflow({ document, entity: actor.id, text: { title: thenShown, kicker: "Type" }, width: 32, height: ARCHIMATE_CARD.height, measure }).find((item) => item.slot === "title")!;
     expect(shown.hiddenLength).toBe(thenShown.lastIndexOf(longW) + longW.length);
   });
 
@@ -1330,8 +1355,8 @@ describe("archimate@2 text stays inside the fixed card", () => {
     const zone = renderArchimateSparxCard({
       document: doc, entity: grouping.id, text: { title: unbreakable, kicker: "GroupingLabelWithoutSpacesAtAll" }, width: 60, height: 80, zone: true, measure,
     });
-    for (const line of linesOf(zone, "title")) expect(widthOf(line, 21, "title", true)).toBeLessThanOrEqual(60 - 26 + 0.5);
-    for (const line of linesOf(zone, "kicker")) expect(widthOf(line, 12, "kicker") + 0.5 * [...line].length).toBeLessThanOrEqual(60 - 26 + 0.5);
+    for (const line of linesOf(zone, "title")) expect(widthOf(line, 26, "title", true)).toBeLessThanOrEqual(60 - 26 + 0.5);
+    for (const line of linesOf(zone, "kicker")) expect(widthOf(line, 18, "kicker") + 0.5 * [...line].length).toBeLessThanOrEqual(60 - 26 + 0.5);
     expect(Number(attr(zone, "data-archimate-tab")!.split("x")[0])).toBeLessThanOrEqual(60);
     expect(archimateTextOverflow({ document: doc, entity: grouping.id, text: { title: unbreakable, kicker: "GroupingLabelWithoutSpacesAtAll" }, width: 60, height: 80, zone: true, measure }).map((item) => item.slot).sort()).toEqual(["kicker", "title"]);
   });

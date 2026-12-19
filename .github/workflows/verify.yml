@@ -19,6 +19,8 @@ on:
       # The example's own build and checks run in apps-script-demo.yml.
       - "examples/**"
       - "docs/engines-coverage/**"
+      - "docs/decisions/r7-converge-final/**"
+      - "docs/decisions/r7-plan-converge/**"
       - "docs/eval-lineage/**"
       - "docs/graph-dataviz-*"
       - "package.json"
@@ -38,6 +40,8 @@ on:
       # The example's own build and checks run in apps-script-demo.yml.
       - "examples/**"
       - "docs/engines-coverage/**"
+      - "docs/decisions/r7-converge-final/**"
+      - "docs/decisions/r7-plan-converge/**"
       - "docs/eval-lineage/**"
       - "docs/graph-dataviz-*"
       - "package.json"
@@ -53,6 +57,34 @@ permissions:
   contents: read
 
 jobs:
+  r7-contract:
+    name: r7-contract
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    env:
+      RAYON_NUM_THREADS: "2"
+      PLAYWRIGHT_WORKERS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tools/r7-contract/package-lock.json
+      - name: Install pinned rendering tools for this checkout
+        run: |
+          npm ci --prefix tools/r7-contract --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          mv tools/r7-contract/node_modules ./node_modules
+          mkdir -p node_modules/@sentropic
+          for pkg in diagram-core diagram-canvas diagram-codecs; do
+            ln -s "$PWD/packages/$pkg" "node_modules/@sentropic/$pkg"
+          done
+          node_modules/.bin/playwright install chromium --only-shell
+      - name: Verify R7 metrics, live folding, both themes and requirement evidence
+        run: bash tools/r7-contract/run.sh
+
   # Required by the verify shards below. Always run so changes to shared tokens,
   # themes, fonts or build tooling cannot bypass the diagram browser gate.
   diagram-first-paint:
@@ -88,6 +120,27 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node packages/diagram-canvas/tests/browser/sequence-host.browser.test.mjs
+      - name: ERD paint and narrow frames (Svelte and Vue)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: npm run test:erd-browser -w @sentropic/diagram-canvas
+      - name: Diagram editor gestures, palette and host reader
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+          RAYON_NUM_THREADS: "2"
+          PLAYWRIGHT_WORKERS: "1"
+        run: |
+          node examples/diagram-editor/build.mjs "$RUNNER_TEMP/diagram-first-paint/editor"
+          nice -n 19 timeout 600 node examples/diagram-editor/scenario.mjs "$RUNNER_TEMP/diagram-first-paint/editor"
+      # archimate@2 Sparx notation paints through the shared diagram-canvas
+      # painter in the packed Vapor build (dist built above): jsdom cannot
+      # measure painted boxes, so the tab x/y + size witness against the
+      # toggle hitbox needs real Chromium. The witness launches CHROME_BIN
+      # itself, like sequence-host above.
+      - name: ArchiMate Vapor notation (packed build, real Chromium)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: node packages/components-vue/tests/browser/archimate-vapor.browser.test.mjs
       - name: Upload first paint failures
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -127,10 +180,28 @@ jobs:
         run: node scripts/ensure-theme-dists.mjs --workspaces=@sentropic/design-system-elements
       - name: Build elements browser bundle
         run: npm --workspace @sentropic/design-system-elements run build:browser
+      - name: Verify ontology explorer bytes, packed fixture and offline behavior
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+          RAYON_NUM_THREADS: "2"
+        run: |
+          npm --workspace @sentropic/design-system-elements run build:node
+          node packages/elements/scripts/check-explorer-js.mjs --pack
+          node packages/elements/tests/browser/explorer.mjs
       - name: Run Chromium suite (stable host)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node packages/elements/tests/browser/chromium-suite.mjs
+      # The eight lazy-painter scenarios: the built kit under a strict CSP in
+      # HTTP mode, then the standalone file:// artifact assembled from the
+      # same built chunks (healthy, missing painter chunk/factory, throwing
+      # factory, wrong-shape painter chunk/factory). jsdom runs neither the
+      # kit's dynamic import nor a real file:// page, so these were local
+      # checks only until now.
+      - name: Run lazy profile painter scenarios (HTTP and offline)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: node packages/elements/tests/browser/focus-kit-lazy-painters.browser.test.mjs
       - name: Set up Chrome for the evaluation lineage screenshots
         id: setup-lineage-chrome
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
@@ -191,7 +262,9 @@ jobs:
       # form exits 0 when the glob resolves to nothing; the runner asserts a floor
       # on the number of guard files first. See its header for the measurement.
       - name: Dist import closure (all publishable packages)
-        run: npm run dist:import-closure
+        # The editor entry and its canvas subpath develop together. Publish jobs
+        # still exercise the registry dependency without the checkout override.
+        run: npm run dist:import-closure -- --local-sibling=@sentropic/design-system-svelte:@sentropic/diagram-canvas
 
       - name: Repository guards (scripts/*.test.mjs)
         run: node scripts/run-script-guards.mjs
@@ -242,7 +315,7 @@ jobs:
           echo "$MATRIX"
 
   verify:
-    needs: [plan, diagram-first-paint]
+    needs: [plan, diagram-first-paint, r7-contract]
     if: ${{ needs.plan.outputs.matrix != '{"include":[]}' }}
     name: verify (${{ matrix.task }} / shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
@@ -319,9 +392,42 @@ jobs:
           git fetch --no-tags --depth=1 origin "$BASE_REF"
           git cat-file -e "$BASE_REF^{commit}"
 
+      # The same guarantee for the four compiled ports (PR #448 follow-up).
+      # They run before `test` on purpose: they read the built dist, and a test
+      # failure elsewhere in the shard would otherwise skip them and hide the
+      # packaging evidence (measured: one shard's diagram test timed out and its
+      # Preact gate never ran). Each one checks that the packed tarball carries
+      # no TypeScript or SFC source and that every shipped `.js` parses with a
+      # plain JavaScript loader, that the icon source the package names is
+      # consumable (or absent, for Vue and Angular, which inline the glyphs),
+      # that `dist/styles.css` carries the `@layer st-icon` token rules, and
+      # that an esbuild consumer witness bundles *and executes* with Accordion,
+      # Button+Icon and DataTable mounted. Angular adds the linker run its
+      # partial declarations need. Guarded per workspace so only the owning
+      # shard pays for it, exactly like the Svelte step below.
+      - name: Dist consumability (react)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-react')
+        run: npm --workspace @sentropic/design-system-react run test:dist
+
+      - name: Dist consumability (vue)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-vue')
+        run: npm --workspace @sentropic/design-system-vue run test:dist
+
+      - name: Dist consumability (angular)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-angular')
+        run: npm --workspace @sentropic/design-system-angular run test:dist
+
+      - name: Dist consumability (preact)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-preact')
+        run: npm --workspace @sentropic/design-system-preact run test:dist
+
       - name: test
         if: matrix.task == 'test'
         run: node scripts/run-workspaces.mjs test --workspaces="${{ matrix.workspaces }}"
+
+      - name: Packed Button and Studio isolation
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
+        run: npm run test:studio -w @sentropic/design-system-svelte
 
       # Consumability of the published Svelte dist: two defects a consumer
       # reported against 0.73.0 (TypeScript left in dist/*.svelte, and no
@@ -333,6 +439,41 @@ jobs:
       - name: Dist consumability (svelte)
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
         run: npm --workspace @sentropic/design-system-svelte run test:dist
+
+      # Browser consumer witnesses (PR #449 review r1, P2-5): the four compiled
+      # ports and Svelte assert, in a real Chromium, what jsdom cannot — the
+      # computed stroke the shipped stylesheet puts on the SVG — in the two
+      # shapes a consumer runs them: a Vite dev server (where the 0.73.0
+      # `?svelte&type=style` failure lived) and an esbuild production bundle.
+      # `scripts/consumer-witness/parity.mjs` runs the ports this shard owns and
+      # compares their chevrons against `chevron-parity.mjs`, so a port that
+      # pins the stroke on the SVG instead of letting the `@layer st-icon` token
+      # drive it fails here instead of passing unrecorded. The ports are
+      # resolved first so a shard that owns none of them pays nothing, Chrome
+      # included. Measured on this branch: 27 s for all ten runs (five ports ×
+      # two modes) against one attached Chromium, ~35 s when each run launches
+      # its own (0.6 s per launch) — a shard owning one port pays ~4 s, one
+      # owning two ~8 s.
+      - name: Resolve the consumer-witness ports of this shard
+        id: consumer-witness-ports
+        if: matrix.task == 'test'
+        run: node scripts/consumer-witness/parity.mjs --workspaces="${{ matrix.workspaces }}" --github-output "$GITHUB_OUTPUT"
+
+      - name: Set up Chrome for the consumer witnesses
+        if: matrix.task == 'test' && steps.consumer-witness-ports.outputs.ports != ''
+        id: setup-chrome-consumer-witness
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
+      - name: Browser consumer witnesses (vite and esbuild, computed styles)
+        if: matrix.task == 'test' && steps.consumer-witness-ports.outputs.ports != ''
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome-consumer-witness.outputs.chrome-path }}
+        run: |
+          node scripts/consumer-witness/parity.mjs --ports "${{ steps.consumer-witness-ports.outputs.ports }}" \
+            --json "$RUNNER_TEMP/consumer-witness-parity.json"
 
       # Browser witnesses B-1..B-3 (artifact-shell lot AS-1, spec §8.2): the
       # workspace `npm test` runs vitest only, which excludes
@@ -475,7 +616,7 @@ jobs:
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
         run: node --test scripts/verify-dataviz-docs-lot1.test.mjs
 
-      - name: Set up Chrome for the timeline documentation
+      - name: Set up Chrome for the timeline and Studio documentation
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
         id: setup-chrome-timeline
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
@@ -487,3 +628,31 @@ jobs:
         env:
           TIMELINE_CHROMIUM_PATH: ${{ steps.setup-chrome-timeline.outputs.chrome-path }}
         run: node --test --test-name-pattern='swimlane fills the preview' scripts/verify-dataviz-docs-lot1.test.mjs
+
+      # The docs prebuild has already staged and verified the pinned pack.
+      - name: Studio pack, three-framework parity and built showcase
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome-timeline.outputs.chrome-path }}
+          STUDIO_URL: http://127.0.0.1:4173/studio
+          STUDIO_COMPARE_DIR: ${{ runner.temp }}/studio-comparison
+          RAYON_NUM_THREADS: "2"
+        run: |
+          node scripts/serve-built-docs.mjs apps/docs/build 4173 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          npm run test:studio:pack -w @sentropic/design-system-docs
+          npm run test:studio:parity -w @sentropic/design-system-docs
+          npm run test:studio:showcase -w @sentropic/design-system-docs
+          # Only an explicit dispatch depends on the separate live deployment.
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            npm run test:studio:compare -w @sentropic/design-system-docs
+          fi
+
+      - name: Upload live Studio comparison
+        if: github.event_name == 'workflow_dispatch' && matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-comparison
+          path: ${{ runner.temp }}/studio-comparison
+          if-no-files-found: error

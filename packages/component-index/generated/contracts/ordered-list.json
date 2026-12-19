@@ -1,8 +1,8 @@
 {
   "componentId": "ordered-list",
   "contractSource": "derived",
-  "digest": "sha256:29d5b2a474873baca0c27189afa1ad1877ec950a2a03b8186952d7ec1c841d9b",
-  "entryDigest": "sha256:83885626097729b4a6d1a477c0d5047e1824c466eed11666090065f9d0e78e72",
+  "digest": "sha256:bb1816a82a29c3b4b7edafdd47a6458e745fef27df29f48aa1d0376805f91b92",
+  "entryDigest": "sha256:7b72255cda04dec3dd4562bd21e1cc9aaabdc150c09b546fc0b6275e25a2c07e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-svelte/dist/OrderedList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "OrderedListProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -328,7 +328,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:809222b2b3d6375c132f73735339a8ed21f28b1286ef33ffabf2dab01db6f565",
+        "declarationDigest": "sha256:d5ee065d6197314047c7f2401130e08b5d0583aa0741817cb22ecb4ddb70e900",
         "declarationPath": "packages/components-vue/dist/OrderedList.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "OrderedListProps",

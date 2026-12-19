@@ -17,6 +17,10 @@ const fitToWindow = params.has('fitToWindow')
 const props = { ...fixture(sceneName),
   fitToWindow,
   onCameraChange: camera => { window.__camera = camera; } };
+// Classify the authored input independently of the painter under test.
+window.__architecture = props.document.profileRefs.length === 1
+  && ['generic@1', 'generic@2'].includes(props.document.profileRefs[0])
+  && Object.values(props.document.relations).some(relation => relation.type === 'link');
 window.__relations = expectedRelations(sceneName);
 const target = document.querySelector('#app');
 if (params.get('framework') === 'svelte') mount(Harness, { target, props: { props } });

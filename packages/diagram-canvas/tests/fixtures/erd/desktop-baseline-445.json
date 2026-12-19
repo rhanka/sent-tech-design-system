@@ -1,0 +1,10 @@
+{
+  "commit": "73c9cef21",
+  "note": "Desktop 16:9 frames from #445 with link-matched ERD pills and the shared ghost fold control in the header.",
+  "targetWidth": 1440,
+  "digests": {
+    "erd-core-4": "6efadbbae1738c489398375d784d09c23a495d11736291a46a2cb2670476133a",
+    "erd-hub-12": "cdac6ae497ca26effdaa92fb6680fa23d4f03daa13e24dc025bbdb81eac1e465",
+    "engram:engram-spec@1": "3b652e792fcf39d50d028cb754ac86e58872bc87741ca64f51839b234285abb4"
+  }
+}

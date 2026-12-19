@@ -14,7 +14,6 @@ import { defineComponent, nextTick, reactive, shallowRef } from 'vue';
 import { render, cleanup } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { edgePointsOf } from "../../diagram-canvas/tests/host-support/edgePoints.js";
 import DiagramCard from './DiagramCard.vue';
 import DiagramCardHeader from './DiagramCardHeader.vue';
 import DiagramZone from './DiagramZone.vue';
@@ -222,7 +221,7 @@ describe('Svelte/Vue corpus DOM and ARIA parity', () => {
       vue.unmount(); svelte.unmount();
     });
   }
-  it('should pin v1 expanded zone header inset and toggle geometry to 0.41.5 / next.7 on both hosts without v2 leakage', async () => {
+  it('should account for asymmetric v1 header insets when placing the toggle on both hosts without v2 leakage', async () => {
     for (const anatomy of [undefined, 'v1'] as const) {
       const props = {
         entityId: 'v1-zone-padded',
@@ -254,7 +253,7 @@ describe('Svelte/Vue corpus DOM and ARIA parity', () => {
         expect(toggle.style.top).toBe(
           'calc(var(--st-component-diagramZone-toggleInset, 8px) - var(--st-component-diagramZone-headerInset, 16px) - var(--st-component-diagramZone-borderWidth, 1.5px))',
         );
-        expect(toggle.style.right).toBe(toggle.style.top);
+        expect(toggle.style.right).toBe('calc(var(--st-component-diagramZone-toggleInset, 8px) - 24px - var(--st-component-diagramZone-borderWidth, 1.5px))');
         expect(button.classList.contains('st-iconButton--sm')).toBe(true);
       }
       vue.unmount(); svelte.unmount();
@@ -1129,7 +1128,7 @@ describe('scene host DOM and camera/fold behavior', () => {
     expect(svelteDef.container.querySelector('.st-diagramCard')?.classList.contains('st-diagramCard--v2')).toBe(false);
     vueDef.unmount(); svelteDef.unmount();
 
-    // Wide v1 scene at phone width floors at 0.30 and caps at 0.62 identically on Svelte and Vue.
+    // Wide v1 scene at phone width floors at 0.45 and caps at 0.62 identically on Svelte and Vue.
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(390);
     vi.stubGlobal('innerHeight', 844);
     const wideProps = { ...host, ...WIDE, targetWidth: 1440, title: 'Wide zoom bounds' };
@@ -1137,16 +1136,16 @@ describe('scene host DOM and camera/fold behavior', () => {
     const svelteWide = render(SvelteScene, { props: wideProps });
     await nextTick(); await tick(); await nextTick();
     expect(dom(vueWide.element)).toEqual(dom(withControlIconTokens(svelteWide.container.firstElementChild!)));
-    expect(vueWide.vm.getCamera()).toMatchObject({ zoom: 0.30, minZoom: 0.30, maxZoom: 0.62, fitZoom: 0.30, pans: true, readout: 48 });
+    expect(vueWide.vm.getCamera()).toMatchObject({ zoom: 0.45, minZoom: 0.45, maxZoom: 0.62, fitZoom: 0.45, pans: true, readout: 73 });
     vueWide.vm.setZoom(10);
     await nextTick();
     expect(vueWide.vm.getCamera().zoom).toBe(0.62);
     vueWide.vm.setZoom(0.1);
     await nextTick();
-    expect(vueWide.vm.getCamera().zoom).toBe(0.30);
+    expect(vueWide.vm.getCamera().zoom).toBe(0.45);
     vueWide.vm.fitToFrame();
     await nextTick();
-    expect(vueWide.vm.getCamera().zoom).toBe(0.30);
+    expect(vueWide.vm.getCamera().zoom).toBe(0.45);
     vueWide.unmount(); svelteWide.unmount();
     vi.unstubAllGlobals();
   });
@@ -1181,7 +1180,7 @@ describe('scene host DOM and camera/fold behavior', () => {
       const [tx, ty, scale] = match.slice(1).map(Number) as [number, number, number];
       if (this === world) return new DOMRect(snap(tx), snap(ty), 0, 0);
       if (this.matches('[data-scene-edge]')) {
-        const pts = edgePointsOf(this).map(({ x, y }) => [x, y] as [number, number]);
+        const pts = (this.getAttribute('points') ?? '').trim().split(/\s+/).filter(Boolean).map(p => p.split(',').map(Number) as [number, number]);
         if (pts.length === 0) return new DOMRect();
         const xs = pts.map(([x]) => x), ys = pts.map(([, y]) => y);
         const left = snap(tx + Math.min(...xs) * scale), top = snap(ty + Math.min(...ys) * scale);
@@ -1220,7 +1219,8 @@ describe('scene host DOM and camera/fold behavior', () => {
         expect(ty + (y + h) * zoom).toBeLessThanOrEqual(height + 0.5);
       }
       for (const edge of root.querySelectorAll('[data-scene-edge]')) {
-        for (const { x: px, y: py } of edgePointsOf(edge)) {
+        for (const pt of (edge.getAttribute('points') ?? '').trim().split(/\s+/).filter(Boolean)) {
+          const [px, py] = pt.split(',').map(Number) as [number, number];
           expect(tx + px * zoom).toBeGreaterThanOrEqual(-0.5);
           expect(ty + py * zoom).toBeGreaterThanOrEqual(-0.5);
           expect(tx + px * zoom).toBeLessThanOrEqual(frameW + 0.5);
@@ -1475,10 +1475,10 @@ describe('scene host DOM and camera/fold behavior', () => {
     const svelte = render(SvelteScene, { props });
     try {
       await nextTick(); await tick(); await nextTick();
-      // 1. Resting default state (0.30 floor).
+      // 1. Resting default state (0.45 floor).
       expect(dom(vue.element)).toEqual(dom(withControlIconTokens(svelte.container.firstElementChild!)));
-      expect(vue.vm.getCamera().zoom).toBe(0.30);
-      expect(svelte.component.getCamera().zoom).toBe(0.30);
+      expect(vue.vm.getCamera().zoom).toBe(0.45);
+      expect(svelte.component.getCamera().zoom).toBe(0.45);
 
       // 2. Activate « Tout voir » on both hosts.
       await vue.find('.st-diagramSceneFigure-viewAll').trigger('click');
@@ -1497,12 +1497,12 @@ describe('scene host DOM and camera/fold behavior', () => {
       expect(vue.element.getAttribute('data-fullscreen')).toBe('fallback');
       expect(svelte.container.firstElementChild?.getAttribute('data-fullscreen')).toBe('fallback');
 
-      // 4. Exit « Tout voir » on both hosts -> restores default 0.30 floor identically.
+      // 4. Exit « Tout voir » on both hosts -> restores default 0.45 floor identically.
       await vue.find('.st-diagramSceneFigure-viewAll').trigger('click');
       svelte.container.querySelector<HTMLButtonElement>('.st-diagramSceneFigure-viewAll')!.click();
       await nextTick(); await tick(); await nextTick();
       expect(dom(vue.element)).toEqual(dom(withControlIconTokens(svelte.container.firstElementChild!)));
-      expect(vue.vm.getCamera().zoom).toBe(0.30);
+      expect(vue.vm.getCamera().zoom).toBe(0.45);
       expect(vue.vm.getCamera()).toEqual(svelte.component.getCamera());
     } finally {
       vue.unmount();

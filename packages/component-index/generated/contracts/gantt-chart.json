@@ -1,8 +1,8 @@
 {
   "componentId": "gantt-chart",
   "contractSource": "derived",
-  "digest": "sha256:a3260c6b109eff5add19cf0921ff98f834e2b4ed0a7d134e96c4be8f5896ef33",
-  "entryDigest": "sha256:149d49d3c4cd275214c436b56d6293d04afca6021af687ab426103ee75f35dca",
+  "digest": "sha256:54a815c5bc9bcbf468e0c7c89a29b0b244acf65478ceca267aef24de9a7eb4c7",
+  "entryDigest": "sha256:07dab703f131f50d6f717735d33542cbee07bb7268a9cc2e029edb03b1ec45f8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -229,7 +229,7 @@
         "declarationPath": "packages/components-svelte/dist/GanttChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "GanttChartProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -302,7 +302,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:58d1863204544d2b072df2784cafd1fb774a0eaf4fc775002bd0f5e91b665515",
+        "declarationDigest": "sha256:fa9523452af0e2c77e4d4b38a44a9445e75de4844d2327986f10e089f1268bf7",
         "declarationPath": "packages/components-vue/dist/GanttChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "GanttChartProps",

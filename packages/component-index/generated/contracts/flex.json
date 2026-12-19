@@ -1,8 +1,8 @@
 {
   "componentId": "flex",
   "contractSource": "derived",
-  "digest": "sha256:b969a317e6637779a2ca7f5847933719239dffa7169080723bb33b7593f5d54d",
-  "entryDigest": "sha256:1c8c6711112dadd545a3382d67db165a510b75db8753f045eaba0876c3e47229",
+  "digest": "sha256:05d58d8161f419fef63c565761ebd3a847188835c910da1b74b2ae407136c7ad",
+  "entryDigest": "sha256:939a26bacde4c6ec515db5658a6870f3349c1d1a2d8afe5367b517c4b0e7b84a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -225,7 +225,7 @@
         "declarationPath": "packages/components-svelte/dist/Flex.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FlexProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -294,7 +294,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ef1eab4e909ba9e15bae9357e4f1fa61f58705aa543c14fe062a3073ed5d9ea5",
+        "declarationDigest": "sha256:a8ebd1642a24e31bacb2ae67ccbc305057bb7db6522fa88ea6ec58c07c02ec67",
         "declarationPath": "packages/components-vue/dist/Flex.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FlexProps",

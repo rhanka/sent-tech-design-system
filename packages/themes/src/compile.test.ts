@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import postcss from "postcss";
 import { createComponent, foundation, semantic } from "@sentropic/design-system-tokens";
 import { compileTheme, compileThemeStyleTag, compileThemeWithModes, validateCompileOptions } from "./compile.js";
 import { sentTechTheme } from "./themes/sent-tech.js";
@@ -33,6 +34,29 @@ describe("compileTheme", () => {
     expect(css).toContain("--st-foundation-font-sans:");
     expect(css).toContain("--st-semantic-action-primary:");
     expect(css).toContain("--st-component-chat-composerSurface:");
+  });
+
+  it.each([
+    ['[data-st-theme="sent-tech"]', "st"],
+    ['[data-st-theme="sent-tech"][data-st-theme-namespace="st"]', "st"],
+    ['[data-st-theme="sent-tech"][data-st-theme-namespace="acme"]', "acme"],
+  ])("applies base typography on the provider scope %s", (selector, namespace) => {
+    const css = postcss.parse(compileTheme(sentTechTheme, { selector, namespace }));
+    const rule = css.first;
+    expect(rule?.type).toBe("rule");
+    if (rule?.type !== "rule") throw new Error("Expected a theme scope rule");
+    expect(rule.selector).toBe(selector);
+    const declarations = Object.fromEntries(
+      rule.nodes.filter((node) => node.type === "decl").map(({ prop, value }) => [prop, value])
+    );
+    expect(declarations).toMatchObject({
+      "font-family": `var(--${namespace}-font-sans)`,
+      "line-height": "1.5",
+      color: `var(--${namespace}-semantic-text-primary)`,
+    });
+    expect(declarations[`--${namespace}-font-sans`]).toContain("Inter");
+    expect(declarations[`--${namespace}-semantic-text-primary`]).toBeTruthy();
+    expect(declarations).not.toHaveProperty("margin");
   });
 
   it("emits the icon tokens with the default render, and a theme override", () => {
@@ -70,12 +94,20 @@ describe("compileTheme", () => {
     );
   });
 
+  it("keeps explorer-only properties out of all shared CSS, including the Focus kit theme", () => {
+    for (const id of ["sent-tech", "entropic", "forge"]) {
+      const css = readFileSync(join(process.cwd(), "css", `${id}.css`), "utf8");
+      expect(css, id).not.toMatch(/--st-(?:component-(?:lineage|hoverCard)-|semantic-text-inverseSecondary:)/);
+    }
+  });
+
   it("exports build-time CSS for Forge low-coupling integration", () => {
     const css = readFileSync(join(process.cwd(), "css", "forge.css"), "utf8");
     expect(css).toContain('[data-st-theme="forge"]');
     expect(css).toContain("--st-foundation-font-sans");
     expect(css).toContain("--st-semantic-action-primary");
     expect(css).toContain("--st-component-dataTable-headerBackground");
+    expect(css).toContain("font-family: var(--st-font-sans);");
   });
 
   it("emits DE-2/DE-3 link tokens and preserves v1 edgeStroke & DC-2c flow stroke widths on compiled themes", () => {

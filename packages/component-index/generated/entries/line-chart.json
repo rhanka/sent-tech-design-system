@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/LineChart.svelte",
-      "version": "0.73.0"
+      "version": "0.74.0"
     },
     {
       "channel": "source",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:ca09c48aeaa54c261a040e4865c693d440a830d5dc4e561b77bd924144ef78fe",
+      "digest": "sha256:65547804d3a5ec2674f30017e2993fd19fce372f04c31288be161be4444f4d24",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/LineChart.vue",
@@ -40,7 +40,7 @@
     "en": "Line chart for temporal or numeric series.",
     "fr": "Graphique en courbes pour séries temporelles ou numériques."
   },
-  "digest": "sha256:9973476691cacb2b2b37cc9d6e58595bb224621bb0ac30b908136e327b8d207c",
+  "digest": "sha256:58a9b19cd6768019b19ee4074a4e736dd6f2b0784bb1a17eb273f196100d86df",
   "displayName": "LineChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -19,10 +19,10 @@ import { processStageFixture14, processStageFixture6 } from "../../test-support/
 import { hCondInput } from "../layout/dc2a/h-cond.js";
 import { ownerInput } from "../layout/dc2a/owner-fixtures.js";
 
-// generic@2 and process@1 render byte for byte what `main` renders. The digests in
-// profile-isolation.digests.json were produced by running this very file against the
-// source of `main` (before the archimate@2 Sparx notation); a drift here means the
-// archimate@2 work leaked into another profile. Set PROFILE_ISOLATION_WRITE=1 to rewrite.
+// Profile-specific SVGs catch changes leaking from another painter. The generic
+// owner grids include the label detours from 1965df0e9. The retained
+// h-cond view keeps the original routes.
+// Process pins include non-scaling pill outlines matched to each shaft.
 const digestFile = fileURLToPath(new URL("./profile-isolation.digests.json", import.meta.url));
 const sha = (svg: string) => createHash("sha256").update(svg).digest("hex");
 const processInput = (document: SemanticDocument) => ({
@@ -34,15 +34,15 @@ const cases: Readonly<Record<string, () => string>> = {
   "generic@2 owner vue-globale": () => renderSceneSvg(ownerInput("vue-globale", false) as never, { title: "t" }).svg,
   "generic@2 owner vue-globale folded 390": () => renderSceneSvg({ ...ownerInput("vue-globale", true), targetWidth: 390 } as never, { title: "t" }).svg,
   "generic@2 h-cond architecture": () => renderSceneSvg(hCondInput("architecture", false) as never, { title: "t" }).svg,
-  "process@1 stage fixture 6": () => renderSceneSvg(processInput(processStageFixture6()) as never, { title: "t" }).svg,
-  "process@1 stage fixture 14": () => renderSceneSvg(processInput(processStageFixture14()) as never, { title: "t" }).svg,
+  "process@1 stage fixture 6 (process-card anatomy)": () => renderSceneSvg(processInput(processStageFixture6()) as never, { title: "t" }).svg,
+  "process@1 stage fixture 14 (process-card anatomy)": () => renderSceneSvg(processInput(processStageFixture14()) as never, { title: "t" }).svg,
 };
 
 describe("generic@2 and process@1 are unchanged by the archimate@2 notation", () => {
   const digests = Object.fromEntries(Object.entries(cases).map(([name, draw]) => [name, sha(draw())]));
   if (process.env.PROFILE_ISOLATION_WRITE === "1") writeFileSync(digestFile, JSON.stringify(digests, null, 1) + "\n");
   const expected = existsSync(digestFile) ? (JSON.parse(readFileSync(digestFile, "utf8")) as Record<string, string>) : {};
-  it.each(Object.keys(cases))("%s renders the SVG of main", (name) => {
+  it.each(Object.keys(cases))("%s matches its recorded profile digest", (name) => {
     expect(digests[name]).toBe(expected[name]);
   });
 });
@@ -83,7 +83,12 @@ describe("mixed-profile documents", () => {
   it("keep the generic cards, the generic connectors and the display scale of the other profiles", () => {
     const m = mixed();
     const drawnMixed = renderSceneSvg(m as never, { title: "t" });
-    const drawnBase = renderSceneSvg(ownerInput("vue-globale", false) as never, { title: "t" });
+    // A generic-only document uses R7. Hold the profile set constant to
+    // isolate the effect of adding the Sparx card on mixed-mode geometry.
+    const base = ownerInput("vue-globale", false);
+    const drawnBase = renderSceneSvg({
+      ...base, document: { ...base.document, profileRefs: m.document.profileRefs },
+    } as never, { title: "t" });
     expect(widthsOf(drawnMixed.scene.nodes)).toEqual(widthsOf(drawnBase.scene.nodes));
     const scale = (svg: string) => Number(/data-display-scale="([\d.]+)"/.exec(svg)![1]);
     // the archimate@2 display cap (0.8) and floor apply to an archimate view only

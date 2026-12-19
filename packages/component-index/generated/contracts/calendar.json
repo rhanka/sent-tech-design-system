@@ -1,8 +1,8 @@
 {
   "componentId": "calendar",
   "contractSource": "derived",
-  "digest": "sha256:64837224b6b4ba20fd47211b15f911caf8d61558881121430bea1d9fc5eb633d",
-  "entryDigest": "sha256:158cf635ff683fd9a61c98ea1da836eef5c255d7209cba26455f7de7dbf5210a",
+  "digest": "sha256:07aaaf37f9e29a57862156102adb85991980401877dbc72fafadc50191e826a3",
+  "entryDigest": "sha256:951b82b2f39621c948abc2e3598153f19cc0244d02dba175ae79ccb08f19f7ee",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -404,7 +404,7 @@
         "declarationPath": "packages/components-svelte/dist/Calendar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CalendarProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -641,7 +641,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:50f4f7f73b780fb62c7e2e5e11077cddc824a2b2acabb815aac662b46f5112cd",
+        "declarationDigest": "sha256:ad78162e357245b7e9259dda1794bead0840dc78c05b31da7f91cee57fae5118",
         "declarationPath": "packages/components-vue/dist/Calendar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CalendarProps",

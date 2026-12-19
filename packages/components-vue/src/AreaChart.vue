@@ -575,7 +575,10 @@ function handleDatapointKeyDown(event: KeyboardEvent, index: number) {
               class="st-areaChart__annotationText"
               :x="a.x"
               :y="a.y"
-              :text-anchor="a.anchor"
+              :text-anchor="
+                (a as { anchor?: string }).anchor ??
+                (a as { anchor: string }).anchor
+              "
             >
               {{ a.text }}
             </text>

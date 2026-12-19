@@ -1,8 +1,8 @@
 {
   "componentId": "scope-panel",
   "contractSource": "derived",
-  "digest": "sha256:719e150bac11237da2727ce66e1aa2f3b48113defc7216a650833bf974333e76",
-  "entryDigest": "sha256:1bc407945547c0dc56ea4b8a0f43590a3cd1f91556e94dee8fe8bcbb73129623",
+  "digest": "sha256:17f4d1269d4ae29e8876f918dc0607be2098fe9f30eb9e4cb515fd4df5af0d15",
+  "entryDigest": "sha256:c14f0c2ae4863a2a7fc5a7fab2e72d0a811e5e9ac9418e7189bb1300cc928748",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -201,7 +201,7 @@
         "declarationPath": "packages/components-svelte/dist/ScopePanel.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ScopePanelProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -394,7 +394,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d16dd34509b9a30a4d4f257ca4529de962447d9b67e3ec675df6f63a78e5cf04",
+        "declarationDigest": "sha256:9ea168a30b154a99ad6f4c3e123e86725148a7aa78c25233c5cb7674b600a898",
         "declarationPath": "packages/components-vue/dist/ScopePanel.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ScopePanelProps",

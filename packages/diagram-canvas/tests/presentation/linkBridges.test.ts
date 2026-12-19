@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { bridgePaths } from "../../src/presentation/linkBridges.js";
+import { renderArchimateShaftsByOccurrence } from "../../src/presentation/archimate-sparx.js";
+import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
+import { ownerInput } from "../layout/dc2a/owner-fixtures.js";
+
+const crossing = new Map([["h", "M0 60 L240 60"], ["v", "M60 0 L60 120"]]);
+
+describe("link bridges", () => {
+  it("jumps up regardless of direction, gaps the underpass and preserves endpoints", () => {
+    expect(bridgePaths(crossing, { mode: "on" })).toEqual(new Map([
+      ["h", "M0 60 L52 60 A8 8 0 0 1 68 60 L240 60"],
+      ["v", "M60 0 L60 46 M60 58 L60 120"],
+    ]));
+    const reverse = new Map([["h", "M240 60 L0 60"], ["v", "M60 120 L60 0"]]);
+    expect(bridgePaths(reverse, { mode: "on" }).get("h")).toContain("A8 8 0 0 0 52 60");
+    expect(bridgePaths(reverse, { mode: "on" }).get("v")).toContain("L60 58 M60 46");
+  });
+
+  it("counts three eligible crossings for auto and orders multiple jumps by shaft direction", () => {
+    const many = new Map([...crossing, ["v3", "M180 0 L180 120"], ["v2", "M120 0 L120 120"]] as const);
+    expect(bridgePaths(crossing, { mode: "auto" })).toEqual(crossing);
+    expect(bridgePaths(many, { mode: "off" })).toEqual(many);
+    const paths = bridgePaths(many, { mode: "auto" });
+    expect(paths.get("h")?.match(/A8/g)).toHaveLength(3);
+    expect(paths).toEqual(bridgePaths(new Map([...many].reverse()), { mode: "on" }));
+    expect(paths.get("h")).toMatch(/L52 .*L112 .*L172 /);
+  });
+
+  it("avoids bends, docks, coincident runs, labels, other shafts and frame borders", () => {
+    for (const extra of ["M60 0 L60 120", "M0 29 L240 29", "M72 0 L72 120", "M99 0 L99 120"]) {
+      const paths = new Map(crossing).set("other", extra);
+      expect(bridgePaths(paths, { mode: "on" })).toEqual(paths);
+    }
+    for (const v of ["M60 0 L60 60", "M60 30 L60 120", "M10 36 Q60 36 60 52 L60 120"]) {
+      const paths = new Map(crossing).set("v", v);
+      expect(bridgePaths(paths, { mode: "on" })).toEqual(paths);
+    }
+    const box = { x: 45, y: 10, width: 30, height: 28 };
+    expect(bridgePaths(crossing, { mode: "on", borders: [box] })).toEqual(crossing);
+    expect(bridgePaths(crossing, { mode: "on", obstacles: [{ ...box, y: 30 }] })).toEqual(crossing);
+  });
+
+  it("paints ArchiMate jumps on the trimmed shafts", () => {
+    const spec = { type: "flow", style: { line: "dashed", target: "arrow" } } as const;
+    const edges = [
+      { occurrence: "h", points: [{ x: 0, y: 60 }, { x: 240, y: 60 }], spec },
+      { occurrence: "v", points: [{ x: 60, y: 0 }, { x: 60, y: 120 }], spec },
+    ];
+    expect(renderArchimateShaftsByOccurrence(edges).get("h")).not.toContain("A8");
+    const painted = renderArchimateShaftsByOccurrence(edges, { mode: "on" }).get("h")!;
+    expect(painted).toContain("A8");
+    expect(painted).toContain('stroke-dasharray="7 5"');
+    const endpoint = (svg: string) => svg.match(/L([\d.]+) 60"/)?.[1];
+    expect(Number(endpoint(painted))).toBeLessThan(240);
+    expect(endpoint(painted)).toEqual(endpoint(renderArchimateShaftsByOccurrence(edges).get("h")!));
+  });
+
+  it("leaves architecture routing, bounds, labels and heads untouched", () => {
+    const input = ownerInput("readme-overview", false);
+    const before = renderSceneSvg(input);
+    expect(renderSceneSvg({ ...input, linkBridges: "off" }).svg).toBe(before.svg);
+    const after = renderSceneSvg({ ...input, linkBridges: "on" });
+    expect(after.scene).toEqual(before.scene);
+    expect(after.svg).toContain("A8 8 0 0");
+  });
+});

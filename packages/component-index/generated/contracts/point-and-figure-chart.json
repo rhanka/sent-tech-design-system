@@ -1,8 +1,8 @@
 {
   "componentId": "point-and-figure-chart",
   "contractSource": "derived",
-  "digest": "sha256:d5c863a738522ec2471f51040408ce1e30ab1254022b0b9fd5f1b4562311e94a",
-  "entryDigest": "sha256:bb22722466336f9303a03f93dddec63952e9de1987a54be522c69380815457dc",
+  "digest": "sha256:f2a306bf5690861da35ee78ccec7e34c7432cf42eb6153c3b0e7f56764251cf5",
+  "entryDigest": "sha256:630e13bd0e084b38ddd20a6c326a2f0242883ce1f79cf8ce790de1f55b6ec4d9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -228,7 +228,7 @@
         "declarationPath": "packages/components-svelte/dist/PointAndFigureChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PointAndFigureChartProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -301,7 +301,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ba0af2e2aa6a54dd6d420137744db96faaeadeaf17c44501512444e017e8a73d",
+        "declarationDigest": "sha256:6d9dcaa152a592fb538d55f268f14c6ff325896cbf4b4cf6c962c7da3ba93a88",
         "declarationPath": "packages/components-vue/dist/PointAndFigureChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PointAndFigureChartProps",

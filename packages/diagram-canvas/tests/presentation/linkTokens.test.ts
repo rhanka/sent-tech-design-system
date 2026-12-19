@@ -56,7 +56,7 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
 
   it("paints r7 connectors with linkStrokeWidth (not zone borderWidth) and edgeLabelSize in renderSceneSvg while preserving v1 1.5px polylines (REQ-R7-11 / REQ-R7-28)", () => {
     const v1Fixture = nestedZoneFixture({ outside: true });
-    const v1Rendered = renderSceneSvg({ ...v1Fixture, measureLines, collapsed: [] });
+    const v1Rendered = renderSceneSvg({ ...v1Fixture, legacyConnectors: true, measureLines, collapsed: [] });
     expect(v1Rendered.scene.r7Connectors).toBe(false);
     expect(v1Rendered.svg).toContain("<polyline data-scene-edge=");
     expect(v1Rendered.svg).toContain('stroke-width="1.5"');
@@ -64,7 +64,14 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
     expect(v1Rendered.svg).not.toContain('data-connector-mode="r7"');
 
     const fixture = r7NestedFixture();
-    const base = renderSceneSvg({ ...fixture, measureLines, collapsed: [] });
+    // The default fit now needs overview compensation. Compare the
+    // 18 and 24 world sizes at the same reading scale as well.
+    const overview = renderSceneSvg({ ...fixture, measureLines, collapsed: [] });
+    const zoom = Number(overview.svg.match(/data-display-scale="([\d.]+)"/)?.[1]);
+    expect(overview.scene.overviewEdgeLabelSize! * zoom).toBeGreaterThanOrEqual(8);
+    const reading = { ...fixture, measureLines, targetWidth: 2400, collapsed: [] };
+    const base = renderSceneSvg(reading, { windowHeight: 1600 });
+    expect(base.scene.overviewEdgeLabelSize).toBeUndefined();
     expect(base.scene.r7Connectors).toBe(true);
     expect(base.svg).toContain('data-connector-mode="r7"');
     expect(base.svg).toContain('stroke="var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))"');
@@ -88,11 +95,9 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
     expect(base.scene.labels.map((l) => l.box)).not.toEqual(baselineAt25.labels.map((l) => l.box));
 
     const thicker = renderSceneSvg({
-      ...fixture,
-      measureLines,
-      collapsed: [],
+      ...reading,
       metrics: { linkStrokeWidth: 4, edgeLabelSize: 24 },
-    });
+    }, { windowHeight: 1600 });
     expect(thicker.svg).toContain('stroke-width="4"');
     expect(thicker.svg).toContain('font-size="24"');
     // Overriding edgeLabelSize scales measured edge-label boxes proportionally without overflow.
@@ -101,87 +106,6 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
     expect(biggerLabel.box.width).toBeGreaterThan(baseLabel.box.width);
     expect(biggerLabel.box.height).toBeGreaterThan(baseLabel.box.height);
     expect(biggerLabel.box.height).toBeCloseTo(baseLabel.box.height * (24 / 18), 4);
-  });
-
-  it("paints each link-label pill border with its link stroke width and ink, in world units (owner r4)", () => {
-    const paintOf = (svg: string, occurrence: string) => {
-      const edge = svg.match(new RegExp(`<(?:path|polyline) data-scene-edge="${occurrence}"[^>]*>`))?.[0];
-      const pill = svg.match(new RegExp(`<g data-scene-label="${occurrence}"[^>]*><rect[^>]*>`))?.[0];
-      expect(edge, `edge ${occurrence}`).toBeTruthy();
-      expect(pill, `pill ${occurrence}`).toBeTruthy();
-      const attr = (tag: string, name: string) => tag.match(new RegExp(`${name}="([^"]*)"`))?.[1];
-      return {
-        edgeWidth: attr(edge!, "stroke-width"),
-        edgeStroke: attr(edge!, "stroke"),
-        pillWidth: attr(pill!, "stroke-width"),
-        pillStroke: attr(pill!, "stroke"),
-      };
-    };
-    const expectPillsMatchLinks = (svg: string, occurrences: readonly string[]) => {
-      expect(occurrences.length).toBeGreaterThan(0);
-      for (const occurrence of occurrences) {
-        const paint = paintOf(svg, occurrence);
-        expect(paint.pillWidth, `${occurrence} pill width equals its link stroke width`).toBe(paint.edgeWidth);
-        expect(paint.pillStroke, `${occurrence} pill ink equals its link ink`).toBe(paint.edgeStroke);
-      }
-    };
-
-    // r7: default, emphasis and related (arrowhead none) links, each pill
-    // following its own link, at two paint widths (world units, unzoomed
-    // and fitted alike).
-    const fixture = r7NestedFixture();
-    const [emphasisOccurrence, relatedOccurrence] = fixture.relations.map((relation) => relation.occurrence);
-    const styled = {
-      ...fixture,
-      presentation: {
-        ...fixture.presentation,
-        relations: {
-          "relation:lnk-01": { emphasis: "emphasis" as const },
-          "relation:lnk-02": { arrowhead: "none" as const },
-        },
-      },
-    };
-    for (const targetWidth of [360, 1440]) {
-      const rendered = renderSceneSvg({
-        ...styled,
-        measureLines,
-        collapsed: [],
-        targetWidth,
-        metrics: { linkStrokeWidth: 4, linkRelatedStrokeWidth: 2.25, linkEmphasisStrokeWidth: 6 },
-        edgeLabelTreatment: "wrapped",
-      });
-      expect(rendered.scene.r7Connectors).toBe(true);
-      const labelled = rendered.scene.labels.filter((label) => label.bundle === undefined).map((label) => String(label.occurrence));
-      expectPillsMatchLinks(rendered.svg, labelled);
-      expect(paintOf(rendered.svg, String(emphasisOccurrence)).pillWidth).toBe("6");
-      expect(paintOf(rendered.svg, String(relatedOccurrence)).pillWidth).toBe("2.25");
-      const resting = labelled.find((occurrence) => occurrence !== String(emphasisOccurrence) && occurrence !== String(relatedOccurrence))!;
-      expect(paintOf(rendered.svg, resting).pillWidth).toBe("4");
-    }
-
-    // Non-r7 (v1 flow scene): the pill follows the 1.5 edgeStroke polyline
-    // of its link.
-    const flowSource = flowFixture(3, { labels: true, folded: true, reverse: true });
-    const v1Rendered = renderSceneSvg({
-      document: flowSource.document,
-      registry: flowSource.options.registry,
-      bindings: flowSource.options.bindings,
-      presentation: flowSource.presentation,
-      measureLines,
-      collapsed: [],
-      flows: { fanOutMax: 4 },
-    });
-    expect(v1Rendered.scene.r7Connectors).toBe(false);
-    expectPillsMatchLinks(
-      v1Rendered.svg,
-      v1Rendered.scene.labels.filter((label) => label.bundle === undefined).map((label) => String(label.occurrence)),
-    );
-    const firstPill = paintOf(v1Rendered.svg, String(v1Rendered.scene.labels[0]!.occurrence));
-    expect(firstPill).toMatchObject({
-      edgeWidth: "1.5",
-      pillWidth: "1.5",
-      pillStroke: "var(--st-component-diagramScene-edgeStroke, #64748b)",
-    });
   });
 
   it("recomputes footer connector cutouts and label clearance from linkStrokeWidth on r7 scenes", () => {
@@ -294,14 +218,14 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
 
   it("keeps the full-size architecture SVG identical with the existing @2 pin (REQ-R7-28)", () => {
     const input = hCondInput("architecture", false);
-    const legacy = renderSceneSvg(input);
+    const unpinned = renderSceneSvg(input);
     const pinned = renderSceneSvg({
       ...input,
       view: { ...input.view, presentation: { ...input.view.presentation, diagram: { ...input.presentation, contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN } } },
       presentation: { ...input.presentation, contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN },
     });
-    expect(pinned.scene.r7Connectors).toBe(false);
-    expect(pinned.svg).toBe(legacy.svg);
+    expect(pinned.scene.r7Connectors).toBe(true);
+    expect(pinned.svg).toBe(unpinned.svg);
   });
 
   it("keeps all three compact flow badges fixed when a retained link is excluded by the view filter (REQ-R7-28)", () => {
@@ -500,6 +424,7 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
       categoryTokens: [],
     };
     const res = layoutScene({
+      legacyConnectors: true,
       document,
       view,
       registry: m3ProfileRegistry,

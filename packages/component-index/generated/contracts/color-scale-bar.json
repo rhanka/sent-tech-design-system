@@ -1,8 +1,8 @@
 {
   "componentId": "color-scale-bar",
   "contractSource": "derived",
-  "digest": "sha256:1eeb6a7644167353ab03170e973147aca2de3f874d520d398ff56ea48a31324e",
-  "entryDigest": "sha256:b719ddae6df09d89ab89f2af49e899f58718013991eeb28abb0541fac40c6adb",
+  "digest": "sha256:3012ee81b1b75d82cb1c694042b5b65b5dc36a9a739ca7ae3cf2d6d0ea1221f8",
+  "entryDigest": "sha256:140ee63f4019288e9a3b5a435d98c0572b810ae0e4ff8e79e2fe0464988288f1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -192,7 +192,7 @@
         "declarationPath": "packages/components-svelte/dist/ColorScaleBar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ColorScaleBarProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -248,7 +248,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9b4b91f381f3284d15f74cd1d8ce414301456cfe81bd36011c96f8d3e4635c4e",
+        "declarationDigest": "sha256:8c8def337c8a0aeda4ce6551564b6a2a75aaf5552e31ff83612d5e52a697ef01",
         "declarationPath": "packages/components-vue/dist/ColorScaleBar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColorScaleBarProps",

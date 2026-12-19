@@ -10,7 +10,7 @@
  * with a fixed allowance for exhaustive oracle work. The opt-in sweep compares
  * every call on all 45 states measured by the fold-click budget test.
  *
- * The engine is driven through `layoutScene`, with `labelDetour` wrapped by a
+ * The engine is driven through `layoutMeasured`, with `labelDetour` wrapped by a
  * module mock that forwards to the shipped implementation and to the reference
  * and records any difference. That is deliberate: the interesting calls are the
  * ones the engine actually makes (wide grids, `allowLoop`, `routeSpacing` > 0,
@@ -20,7 +20,9 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { labelDetourReference } from "./label-detour-reference.js";
-import { layoutSynthetic, medianOf, syntheticFoldStates } from "./synthetic-fold-scene.js";
+import { layoutMeasured } from "../../src/layout/measured.js";
+import { resolveScenePresentation } from "../../src/presentation/diagramSceneModel.js";
+import { syntheticSceneBase, medianOf, syntheticFoldStates } from "./synthetic-fold-scene.js";
 
 interface DetourCall {
   readonly allowLoop: boolean;
@@ -95,7 +97,20 @@ describe("labelDetour F1 pruning — equivalence with the pre-F1 enumeration", (
 
   it.each(states)("returns the reference routes in $label", (state) => {
     const started = performance.now();
-    const result = layoutSynthetic(state.collapsed);
+    // Exercise the channel solver directly. Automatic R7 routing fixes
+    // its paths before placing labels and never calls the detour oracle.
+    const base = syntheticSceneBase();
+    const { presentation } = resolveScenePresentation(base.document, base.presentation,
+      undefined, undefined, base.view, undefined, { depthParityStart: base.depthParityStart ?? 0 });
+    const result = layoutMeasured(base.document, {
+      registry: base.registry, measureLines: base.measureLines, presentation,
+      ...(base.bindings === undefined ? {} : { bindings: base.bindings }),
+      ...(base.hints === undefined ? {} : { hints: base.hints }),
+      collapsed: state.collapsed, rowPack: base.rowPack ?? {},
+      targetWidth: base.targetWidth ?? 1440,
+      measureText: text => base.measureLines({ text, role: "body", folded: false,
+        availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1 }),
+    }, base.view);
     budget.push(performance.now() - started);
     expect(result.status).toBe("laid-out");
     const first = calls.find((call) => !call.identical);

@@ -137,6 +137,22 @@ describe.each(["prod", "dev"] as const)("outbound URL sync (%s)", (mode) => {
     expect(kit.replaceState.mock.calls.map(([url]) => url).join(" ")).not.toContain("cossette");
   });
 
+  it("never writes a demo theme on selection, navigation or framework changes", async () => {
+    const { state } = await load("/?theme=dsfr#example");
+    state.theme = "cossette";
+    await tick();
+    expect(window.location.hash).toBe("#example");
+    expect(here()).toBe("/");
+    state.theme = "carbon";
+    await tick();
+    expect(kit.replaceState).toHaveBeenCalledTimes(1);
+    state.framework = "vue";
+    await tick();
+    kit.navigate("/components/button");
+    expect(here()).toBe("/components/button?framework=vue");
+    for (const [url] of kit.replaceState.mock.calls) expect(url).not.toContain("theme=");
+  });
+
   it("keeps the tabs live after a cleaned load: every framework change reaches the URL", async () => {
     const { state } = await load("/components/button?framework=svelte");
     for (const [fw, search] of [

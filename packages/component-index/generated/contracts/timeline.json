@@ -1,8 +1,8 @@
 {
   "componentId": "timeline",
   "contractSource": "derived",
-  "digest": "sha256:1592332f53122ee285e9e8210d14353cd1acb979de8d8e0d3ddde775b004b2ae",
-  "entryDigest": "sha256:645f15e08377d8b03432aad38dd44a2b39ec3d176a1ad5d9f4673a9e4e096b26",
+  "digest": "sha256:37bc44f5a5be4daade6cef88d4e3ca860c1a4fba5d3605bacb629baef81f51b4",
+  "entryDigest": "sha256:a7cbf053b29506e3e08e512c7efcec344dd8ffe6f625957c32c2f59ced7760ab",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -239,7 +239,7 @@
         "declarationPath": "packages/components-svelte/dist/Timeline.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimelineProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -309,7 +309,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:eac979f806e20c62c082c1bd34aa415e7cec8714248804a3eb6c026d1ba6e4cb",
+        "declarationDigest": "sha256:4e5f76d37d8b6b37263216a713a2eec7fea624195a432cd01284cd0b3a5865b5",
         "declarationPath": "packages/components-vue/dist/Timeline.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TimelineProps",

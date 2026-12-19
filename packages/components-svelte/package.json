@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-svelte",
-  "version": "0.73.0",
+  "version": "0.74.0",
   "license": "MIT",
   "type": "module",
   "publishConfig": {
@@ -27,6 +27,11 @@
       "types": "./dist/presence-badge/index.d.ts",
       "import": "./dist/presence-badge/index.js"
     },
+    "./diagram-editor": {
+      "svelte": "./dist/diagram-editor/index.js",
+      "types": "./dist/diagram-editor/index.d.ts",
+      "import": "./dist/diagram-editor/index.js"
+    },
     "./diagram-icons": {
       "svelte": "./dist/diagram-icons/index.js",
       "types": "./dist/diagram-icons/index.d.ts",
@@ -46,6 +51,11 @@
       "types": "./dist/*.svelte.d.ts",
       "svelte": "./dist/*.svelte",
       "default": "./dist/*.svelte"
+    },
+    "./ontology-studio": {
+      "types": "./dist/ontology-studio/index.d.ts",
+      "svelte": "./dist/ontology-studio/index.js",
+      "import": "./dist/ontology-studio/index.js"
     }
   },
   "files": [
@@ -70,8 +80,8 @@
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-rich-text": "0.1.1",
     "@sentropic/design-system-themes": "0.23.0",
-    "@sentropic/diagram-canvas": "0.32.0",
-    "@sentropic/graph": "0.3.1"
+    "@sentropic/diagram-canvas": "0.33.0",
+    "@sentropic/graph": "0.5.0"
   },
   "peerDependencies": {
     "svelte": "^5.53.2",
@@ -102,8 +112,11 @@
     "test": "vitest run src",
     "test:browser": "node tests/browser/frame-layer.browser.test.mjs",
     "test:browser:erd-docs": "node tests/browser/erd-docs.browser.test.mjs",
+    "test:browser:ontology-docs": "node tests/browser/ontology-docs.browser.test.mjs",
     "test:dist": "node --conditions=svelte --test \"tests/packaging/*.test.mjs\"",
-    "test:dev-mount": "node tests/packaging/dev-mount.mjs"
+    "test:studio": "node tests/packaging/studio-button.mjs",
+    "test:dev-mount": "node tests/packaging/dev-mount.mjs",
+    "test:dev-mount:esbuild": "node tests/packaging/dev-mount.mjs --mode esbuild"
   },
   "devDependencies": {
     "@lucide/svelte": "^0.562.0",

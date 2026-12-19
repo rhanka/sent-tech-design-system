@@ -107,7 +107,7 @@ const descriptionId = useId();
   <div class="st-diagramCard-gap" aria-hidden="true"></div>
   <div class="st-diagramCard-body" :style="`margin-left:${layout.bodyX - cardGeometry.headerInset}px;width:${layout.bodyWidth}px`">
     <template v-for="(line, bodyIndex) in layout.body" :key="bodyIndex">
-      <span :class="line.secondary ? 'st-diagramCard-detail' : 'st-diagramCard-line'" :style="`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
+      <span :class="line.secondary ? 'st-diagramCard-detail' : 'st-diagramCard-line'" :style="`${line.size === 24 ? '' : `font-size:${line.size}px;`}line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
     </template>
   </div>
 
@@ -118,7 +118,7 @@ const descriptionId = useId();
     <template v-if="layout.footerLines.length > 0">
       <div class="st-diagramCard-footer">
         <template v-for="(line, footerIndex) in layout.footerLines" :key="footerIndex">
-          <span class="st-diagramCard-footerLine" :style="`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
+          <span class="st-diagramCard-footerLine" :style="`${line.size === 24 ? '' : `font-size:${line.size}px;`}line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
         </template>
       </div>
     </template>

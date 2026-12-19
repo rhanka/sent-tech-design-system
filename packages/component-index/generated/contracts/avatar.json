@@ -1,8 +1,8 @@
 {
   "componentId": "avatar",
   "contractSource": "derived",
-  "digest": "sha256:393f43726b6b3b931ac92ad3683d28470b960be9c4569b12ebe914767e0be178",
-  "entryDigest": "sha256:6695bfab0f488cf478643d87c4a4baa04c72aafb23f4fb74d0b28915e3da243e",
+  "digest": "sha256:680d06b83585ddd4c4c82bd516f1d6f266029ca507a0f72c80c6d451e72bd868",
+  "entryDigest": "sha256:e794a4d2ba4bb9eaeb27d16d87297117022bc75cfd16e7bea58b34ed22c47548",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -217,7 +217,7 @@
         "declarationPath": "packages/components-svelte/dist/Avatar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AvatarProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -285,7 +285,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ef5dec1681c6dbfacd1f7d8326b3ec606efd714f2f2726c39ffafa6d6ca2b9ae",
+        "declarationDigest": "sha256:19b0972e4bb9a9acae0d7d11db5eb810109ce332999cd2eb2aa6da59d857b5c1",
         "declarationPath": "packages/components-vue/dist/Avatar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AvatarProps",

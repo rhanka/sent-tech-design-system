@@ -3,7 +3,8 @@
  * truncated r3 diff). Each test names the r3 finding it closes:
  *
  *  - P1-1 (generic half): `layoutMeasured` WITHOUT the Focus option leaves
- *    `processRowWrap` OFF and keeps the historical pinned geometry; WITH it,
+ *    `processRowWrap` OFF and keeps the pinned generic geometry (`processScopePins.json`,
+ *    re-pinned when the step card became 16:9); WITH it,
  *    label boxes appear. The Focus caller half is in elements
  *    `focus-r4-evidence.test.ts` (`dossierDiagramLayout` -> `drawDossierDiagram`).
  *  - P2-5: the grid node count is checked after the widening loop, immediately
@@ -46,7 +47,7 @@ describe("r4 P1-1: the generic measured path leaves processRowWrap OFF", () => {
     ...extra,
   });
 
-  it("layoutMeasured without the option matches the historical pin and places no labels itself", () => {
+  it("layoutMeasured without the option matches the pinned generic geometry and places no labels itself", () => {
     const off = layoutMeasured(branchingProcessDoc(), options());
     expect(off.status).toBe("laid-out");
     expect((off as { labelBoxes?: unknown }).labelBoxes).toBeUndefined();

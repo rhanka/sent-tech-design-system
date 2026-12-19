@@ -1,11 +1,12 @@
-// Import the package consumers actually receive, with registry dependencies.
-// Workspace links and already-published sibling tarballs must never mask drift.
+// Import packed packages with registry dependencies by default.
+// Verify can exercise an explicitly selected pair of co-developed packages.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getOrderedWorkspaces } from './run-workspaces.mjs';
+import { isPreactStudioPeer } from './preact-studio-peer.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const metadata = new Map();
@@ -43,7 +44,7 @@ export function packWorkspace(workspace, destination) {
   return join(destination, result[0].filename);
 }
 
-export async function checkPackage(workspace, { workspaces = [], tarball, log = console.log } = {}) {
+export async function checkPackage(workspace, { workspaces = [], tarball, localSibling, log = console.log } = {}) {
   const temp = mkdtempSync(join(tmpdir(), 'sent-dist-import-'));
   try {
     const byName = new Map(workspaces.map(w => [w.manifest.name, w]));
@@ -58,22 +59,27 @@ export async function checkPackage(workspace, { workspaces = [], tarball, log = 
       seen.add(identity);
       for (const [name, range] of Object.entries({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies })) {
         if (/^(?:file:|link:|workspace:|\.\.?\/)/.test(range)) throw new Error(`Non-registry dependency ${identity}: ${name}@${range}`);
+        if (isPreactStudioPeer(manifest, name)) continue;
         const sibling = byName.get(name);
         if (sibling) {
-          const published = registryManifest(name, range, temp);
+          const useCheckout = manifest === workspace.manifest && name === localSibling;
+          const published = useCheckout ? null : registryManifest(name, range, temp);
           if (published) {
             visit(published);
             continue;
           }
-          // Internal release pins are exact. A different local version cannot
-          // stand in for the version the packed manifest actually promises.
-          if (sibling.manifest.version !== range) throw new Error(`No registry version or matching unpublished sibling for ${name}@${range}`);
-          if (!packed.has(name)) packed.set(name, packWorkspace(sibling, temp));
-          dependencies[name] = `file:${packed.get(name)}`;
-          if (!siblings.includes(`${name}@${range}`)) {
-            siblings.push(`${name}@${range}`);
-            log(`UNPUBLISHED SIBLING ${name}@${range} (local npm pack; registry lookup returned no matching version)`);
+          // A checkout tarball must match the exact release pin.
+          if (sibling.manifest.version !== range) throw new Error(`No matching local sibling for ${name}@${range}`);
+          if (!packed.has(name)) {
+            packed.set(name, packWorkspace(sibling, temp));
+            if (useCheckout) {
+              log(`CHECKOUT SIBLING ${name}@${range} (local npm pack for ${workspace.manifest.name})`);
+            } else {
+              siblings.push(`${name}@${range}`);
+              log(`UNPUBLISHED SIBLING ${name}@${range} (local npm pack; registry lookup returned no matching version)`);
+            }
           }
+          dependencies[name] = `file:${packed.get(name)}`;
           visit(sibling.manifest);
         }
       }
@@ -83,7 +89,7 @@ export async function checkPackage(workspace, { workspaces = [], tarball, log = 
     // Use the same declared peers for each local/registry sibling in the graph.
     function peers(manifest) {
       for (const [name, range] of Object.entries(manifest.peerDependencies ?? {})) {
-        dependencies[name] ??= range;
+        if (!isPreactStudioPeer(manifest, name)) dependencies[name] ??= range;
       }
     }
     peers(workspace.manifest);
@@ -94,11 +100,29 @@ export async function checkPackage(workspace, { workspaces = [], tarball, log = 
     for (const name of packed.keys()) if (name !== workspace.manifest.name) peers(byName.get(name).manifest);
     dependencies[workspace.manifest.name] = `file:${candidate}`;
     const vue = workspace.manifest.peerDependencies?.vue;
+    const graph = '@sentropic/graph';
+    const studio = isPreactStudioPeer(workspace.manifest, graph);
     const lanes = vue ? ['node', 'vapor'] : ['node'];
+    if (studio) lanes.push('studio');
     for (const lane of lanes) {
       const project = join(temp, lane);
       mkdirSync(project);
       const deps = { ...dependencies };
+      // Exercise the main entry in isolation first. Only the Studio consumer
+      // supplies graph, preferring a compatible registry release when available.
+      if (lane === 'studio') {
+        const range = workspace.manifest.peerDependencies[graph];
+        if (registryManifest(graph, range, temp)) {
+          deps[graph] = range;
+        } else {
+          const sibling = byName.get(graph);
+          if (!sibling) throw new Error(`Missing Studio peer ${graph}@${range}`);
+          deps[graph] = `file:${packWorkspace(sibling, temp)}`;
+          const identity = `${graph}@${sibling.manifest.version}`;
+          siblings.push(identity);
+          log(`UNPUBLISHED SIBLING ${identity} (local npm pack for Studio only)`);
+        }
+      }
       if (vue) {
         // Stable classic exports and the compiler-matched Vapor runtime are
         // independent lanes; both runtimes are downloaded from the registry.
@@ -115,7 +139,7 @@ export async function checkPackage(workspace, { workspaces = [], tarball, log = 
         run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', `@angular/compiler@${core.version}`], project);
       }
       for (const file of ['dist-import-loader.mjs', 'dist-import-runner.mjs']) copyFileSync(join(root, 'scripts', file), join(project, file));
-      writeFileSync(join(project, 'target.json'), JSON.stringify({ name: workspace.manifest.name, lane, angular }));
+      writeFileSync(join(project, 'target.json'), JSON.stringify({ name: workspace.manifest.name, lane, angular, withoutStudio: studio && lane === 'node' }));
       const output = run(process.execPath, ['--no-warnings', '--experimental-loader', './dist-import-loader.mjs', './dist-import-runner.mjs'], project);
       log(output.trim());
     }
@@ -131,10 +155,16 @@ async function main() {
   const workspaces = getOrderedWorkspaces(root).filter(w => !w.manifest.private);
   const targets = workspaces.filter(w => !selected || selected.has(w.name));
   if (!targets.length || selected && targets.length !== selected.size) throw new Error('Select existing publishable workspaces; an empty gate is an error');
+  const localArg = process.argv.find(arg => arg.startsWith('--local-sibling='));
+  const [consumer, sibling, extra] = localArg?.slice('--local-sibling='.length).split(':') ?? [];
+  if (localArg && (extra !== undefined || !targets.some(w => w.name === consumer && w.manifest.dependencies?.[sibling]) ||
+    !workspaces.some(w => w.name === sibling))) {
+    throw new Error('--local-sibling requires a selected consumer and a direct workspace dependency (consumer:sibling)');
+  }
   const failures = [];
   for (const workspace of targets) {
     console.log(`DIST IMPORT CLOSURE ${workspace.name}@${workspace.manifest.version}`);
-    try { await checkPackage(workspace, { workspaces }); }
+    try { await checkPackage(workspace, { workspaces, localSibling: workspace.name === consumer ? sibling : undefined }); }
     catch (error) { failures.push(workspace.name); console.error(error.message); }
   }
   if (failures.length) throw new Error(`Dist import closure failed: ${failures.join(', ')}`);

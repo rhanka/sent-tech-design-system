@@ -1,0 +1,103 @@
+// MIT · Adapted from GraphCanvas.svelte at faea9376c
+import { COLOR_BY_FOLDER, defaultEdgeOpacityFor, EDGE_ALPHA_DENSE, LABEL_ZOOM_THRESHOLD, LAYOUT_MODE_FORCE, WEBGL2_BACKEND, createHoverIntent } from "../../scene/index.js";
+
+export function initialize(ctx) {
+  ctx.EMPTY_SCENE = {
+    nodes: [],
+    edges: [],
+    stats: { nodeCount: 0, edgeCount: 0, communityCount: 0 },
+  };
+  ctx.NODE_RADIUS = 3;
+  ctx.FIT_PADDING = 48;
+  ctx.PICK_RADIUS = 16;
+  ctx.EDGE_PICK_RADIUS = 12;
+  ctx.NODE_TIGHT_SLOP = 4;
+  ctx.LAYOUT_MORPH_DURATION_MS = 480;
+  ctx.FORCE_SPREAD_DEFAULT = 1;
+  ctx.FORCE_LINKS_DEFAULT = 0.6;
+  ctx.FORCE_SLIDER_ITERATIONS = 180;
+  ctx.EDGE_SKIP_THRESHOLD = 6000;
+  ctx.ZOOM_SETTLE_MS = 150;
+  ctx.LABEL_DEGREE_RATIO = 0.15;
+  ctx.LABEL_SKIP_THRESHOLD = 80;
+  ctx.DRAG_MOVE_THRESHOLD = 3;
+  ctx.scene = ctx.EMPTY_SCENE;
+  ctx.groupTransition = null;
+  ctx.selectedIds = [];
+  ctx.centerOnIds = [];
+  ctx.focusId = null;
+  ctx.onSelect = undefined;
+  ctx.onOpenEntity = undefined;
+  ctx.onEdgeHover = undefined;
+  ctx.edgeSkipThreshold = ctx.EDGE_SKIP_THRESHOLD;
+  ctx.labelDegreeRatio = ctx.LABEL_DEGREE_RATIO;
+  ctx.labelMode = "none";
+  ctx.labelMaxChars = undefined;
+  ctx.theme = undefined;
+  ctx.solveForce = undefined;
+  ctx.replaceCanvas = undefined;
+  ctx.container = undefined;
+  ctx.canvas = undefined;
+  ctx.overlayCanvas = undefined;
+  ctx.overlayCtx = null;
+  ctx.renderer = null;
+  ctx.payload = null;
+  ctx.camera = { x: 0, y: 0, zoom: 1 };
+  ctx.pixelRatio = 1;
+  ctx.mounted = false;
+  ctx.activeBackend = (WEBGL2_BACKEND);
+  ctx.backendUnavailable = (false);
+  ctx.resizeObserver = null;
+  ctx.resizeFrame = null;
+  ctx.layoutMode = (LAYOUT_MODE_FORCE);
+  ctx.layoutMorphFrame = null;
+  ctx.groupTweenFrame = null;
+  ctx.liveMorphBuffer = null;
+  ctx.activeLayoutBuffer = null;
+  ctx.forceBaseBuffer = null;
+  ctx.bakedPositionBuffer = null;
+  ctx.morphActive = (false);
+  ctx.lastConsumedGroupTransition = null;
+  ctx.groupSwapPending = (false);
+  ctx.pendingPostSwapRestyle = false;
+  ctx.pendingGroupSettle = null;
+  ctx.lastKnownPosById = new Map();
+  ctx.coordinateEpoch = 0;
+  ctx.lastSelectionKey = null;
+  ctx.forceSpread = (ctx.FORCE_SPREAD_DEFAULT);
+  ctx.forceLinks = (ctx.FORCE_LINKS_DEFAULT);
+  ctx.forceSolveToken = 0;
+  ctx.curvedLinks = (true);
+  ctx.colorMode = (COLOR_BY_FOLDER);
+  ctx.edgeAlphaMode = (EDGE_ALPHA_DENSE);
+  ctx.edgeOpacityOverride = (null);
+  Object.defineProperty(ctx, "edgeOpacity", { get: () => (ctx.edgeOpacityOverride ?? defaultEdgeOpacityFor(ctx.scene?.edges?.length ?? 0)) });
+  ctx.hoveredEdge = (null);
+  ctx.hoveredNode = (null);
+  ctx.hoveredNodeId = (null);
+  ctx.hoverIntent = createHoverIntent(() => ctx.applyConnectedDim());
+  ctx.lastScene = null;
+  Object.defineProperty(ctx, "skipEdgesOnInteract", { get: () => (ctx.activeBackend !== WEBGL2_BACKEND &&
+      (ctx.scene?.nodes?.length ?? 0) + (ctx.scene?.edges?.length ?? 0) > ctx.edgeSkipThreshold) });
+  ctx.zoomSettleTimer = null;
+  ctx.isPanning = false;
+  ctx.panStartX = 0;
+  ctx.panStartY = 0;
+  ctx.panStartCameraX = 0;
+  ctx.panStartCameraY = 0;
+  ctx.nodeDegrees = [];
+  ctx.maxNodeDegree = 1;
+  ctx.labelEligibleIds = [];
+  ctx.labels = ([]);
+  ctx.labelsHidden = (false);
+  ctx.lastLabelZoomBucket = null;
+  ctx.labelZoomBucket = (zoom) => (zoom > LABEL_ZOOM_THRESHOLD ? "in" : "out");
+  ctx.draggingNodeId = null;
+  ctx.dragNodeIndex = -1;
+  ctx.dragMoved = false;
+  ctx.dragStartX = 0;
+  ctx.dragStartY = 0;
+  ctx.draggedPositions = new Map();
+  ctx.suppressNextClick = false;
+  ctx.cameraTweenFrame = null;
+}

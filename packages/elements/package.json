@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-elements",
-  "version": "0.22.0",
+  "version": "0.24.0",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -13,7 +13,8 @@
     "directory": "packages/elements"
   },
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "dist/login.js"
   ],
   "files": [
     "dist",
@@ -61,26 +62,43 @@
       "import": "./dist/focus-kit.js"
     },
     "./focus-kit/manifest.json": "./dist/focus-kit-manifest.json",
-    "./focus-kit/*": "./dist/focus-kit/*"
+    "./focus-kit/*": "./dist/focus-kit/*",
+    "./explorer-review": {
+      "types": "./dist/element/dom/explorer-review.d.ts",
+      "import": "./dist/element/dom/explorer-review.js"
+    },
+    "./explorer-static": {
+      "types": "./dist/explorer-static/index.d.ts",
+      "import": "./dist/explorer-static/index.js"
+    },
+    "./login": {
+      "types": "./dist/login.d.ts",
+      "import": "./dist/login.js"
+    }
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",
   "scripts": {
-    "build": "npm run build:node && npm run build:browser",
-    "build:node": "tsc -p tsconfig.json && tsc -p tsconfig.dossier.json",
+    "build": "npm run build:node && npm run build:browser && npm run build:login && npm run explorer:check",
+    "prebuild:node": "node -e \"require('node:fs').rmSync('dist/explorer-static', { recursive: true, force: true })\"",
+    "build:node": "tsc -p tsconfig.json && tsc -p tsconfig.dossier.json && tsc -p tsconfig.explorer-review.json",
     "build:browser": "node scripts/build-browser.mjs",
     "check": "tsc -p tsconfig.check.json && tsc -p tsconfig.dom.json",
     "test": "vitest run",
     "test:browser": "node tests/browser/chromium-suite.mjs",
     "catalog:generate": "node dist/generator/main.js",
-    "catalog:check": "node dist/generator/main.js --check"
+    "catalog:check": "node dist/generator/main.js --check",
+    "explorer:check": "node scripts/check-explorer-js.mjs",
+    "prepack": "node scripts/check-explorer-js.mjs",
+    "build:login": "tsc -p tsconfig.login.json && node scripts/build-login.mjs"
   },
   "dependencies": {
     "@sentropic/bpmn-canvas": "0.3.0",
     "@sentropic/dataviz-core": "0.5.1",
+    "@sentropic/design-system-citation-core": "0.2.0",
     "@sentropic/design-system-review-core": "0.2.1",
-    "@sentropic/design-system-svelte": "0.73.0",
-    "@sentropic/diagram-canvas": "0.32.0",
+    "@sentropic/design-system-svelte": "0.74.0",
+    "@sentropic/diagram-canvas": "0.33.0",
     "@sentropic/focus": "0.6.0",
     "ajv": "8.20.0",
     "dompurify": "^3.5.1",
@@ -89,8 +107,13 @@
   "devDependencies": {
     "@a2ui/web_core": "0.14.0",
     "@json-render/svelte": "0.21.3",
+    "acorn": "8.18.0",
+    "axe-core": "4.10.3",
     "fflate": "0.8.3",
     "marked": "17.0.6",
+    "parse5": "8.0.1",
+    "playwright-core": "1.60.0",
+    "postcss": "8.5.32",
     "ts-json-schema-generator": "2.9.0"
   }
 }

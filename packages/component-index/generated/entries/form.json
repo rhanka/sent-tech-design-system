@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Form.svelte",
-      "version": "0.73.0"
+      "version": "0.74.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Form wrapper with submitting/error/success status.",
     "fr": "Wrapper formulaire avec statut submitting/error/success."
   },
-  "digest": "sha256:92f9a99437e2c8b34d644d296ff7c4fdb0cc10925caacda00c306019ddee9764",
+  "digest": "sha256:10ca13c4c975668637cce139fd11744398cab3386bc96281f897faeced815730",
   "displayName": "Form",
   "format": "component-entry/v1",
   "frameworks": [

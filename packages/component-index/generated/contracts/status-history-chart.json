@@ -1,8 +1,8 @@
 {
   "componentId": "status-history-chart",
   "contractSource": "derived",
-  "digest": "sha256:3f9a8fc8442da2d0d365aac7a3a814c2bd3856d5045760c6953165e95c81e442",
-  "entryDigest": "sha256:f9f9f3e54e260342571f2848d885a7efccc76440858991f1828baf8ac4af4172",
+  "digest": "sha256:b37f1f8e0b4c736e22f6be8364ee33192b2df9cf884555cf0e15e244ca04b8d4",
+  "entryDigest": "sha256:03bc823308240c41770753de2f247c4276f4e538e00ca511b863e6cbaf1b5a29",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -335,7 +335,7 @@
         "declarationPath": "packages/components-svelte/dist/StatusHistoryChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StatusHistoryChartProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -443,7 +443,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:28d3f951cdd6e28ed30228c5d5e110f748545e2c8047c6591543d8e9a0ba41cc",
+        "declarationDigest": "sha256:1facad93803ef2797f4f4f28cfb6cbd80c6fffac408557d72a928faeb70604fe",
         "declarationPath": "packages/components-vue/dist/StatusHistoryChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StatusHistoryChartProps",

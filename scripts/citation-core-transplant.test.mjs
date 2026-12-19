@@ -62,3 +62,18 @@ test("the register records the upstream commit it was transplanted from", () => 
   assert.ok(commit, "TRANSPLANT.sha256 must carry a `# upstream-commit <sha>` comment line");
   assert.match(commit[1], /^[0-9a-f]{40}$/, "the upstream commit must be a full 40-hex SHA");
 });
+
+test("citation-svelte registers the complete lot 01b inventory with upstream hashes", () => {
+  const dir = new URL("../packages/citation-svelte/", import.meta.url);
+  const manifest = readFileSync(new URL("TRANSPLANT.sha256", dir), "utf8");
+  assert.match(manifest, /^# upstream-commit  [0-9a-f]{40}$/m);
+  const files = readRegister(manifest);
+  assert.deepEqual(files.map(file => file.path).sort(), [
+    "src/CitedSourceViewer.svelte", "src/bodies/MarkdownBody.svelte", "src/bodies/PdfBody.svelte",
+    "src/bodies/registry.ts", "src/pdfEngine.ts", "src/pdfjs-ambient.d.ts",
+    "tests/body-registry.spec.ts", "tests/pdf-geometry.spec.ts", "tests/viewer-frame.dom.spec.ts",
+  ]);
+  for (const { path, sha256 } of files) {
+    assert.equal(createHash("sha256").update(readFileSync(new URL(path, dir))).digest("hex"), sha256, path);
+  }
+});

@@ -10,6 +10,8 @@ import {
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { createHash } from "node:crypto";
+import { convertEngramErdScene } from "@sentropic/diagram-core";
+import { loadErdFixture } from "../../diagram-canvas/test-support/erdFixtures.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -61,6 +63,20 @@ function elementGroups(svg: string): readonly string[] {
 }
 
 describe("toOfficeSvg", () => {
+  it("exports ERD pills with the shaft paint and the dark theme surface", () => {
+    const { registry, bindings, measureLines } = projectedChainFixture();
+    const input = { ...convertEngramErdScene(loadErdFixture("erd-core-4")), registry, bindings, measureLines, collapsed: [] };
+    const result = layoutScene(input);
+    if (result.status !== "laid-out") throw new Error(JSON.stringify(result.refusals));
+    const { svg } = toOfficeSvg(resolveScene(result, input), { tokens: {
+      "--st-component-diagramScene-edgeStroke": "#adcdef",
+      "--st-component-diagramScene-labelSurface": "#ffffff",
+      "--st-semantic-surface-default": "#101820",
+    } });
+    expect(svg.match(/<polyline [^>]*stroke="#adcdef" stroke-width="1.5"/g)).toHaveLength(3);
+    expect(svg.match(/<rect [^>]*rx="12" fill="#101820" stroke="#adcdef" stroke-width="1.5"/g)).toHaveLength(3);
+  });
+
   it("emits an SVG 1.1 document with no CSS, no var(), no marker and no foreignObject", () => {
     const { svg } = exported();
     expect(svg.startsWith('<?xml version="1.0" encoding="UTF-8" standalone="no"?>')).toBe(true);
@@ -104,13 +120,11 @@ describe("toOfficeSvg", () => {
     const feed = /<g id="engram-occurrence_r\.lnk-feed"[^>]*>([\s\S]*?)<\/g>/.exec(svg);
     expect(feed).not.toBeNull();
     expect(feed![1]).toMatch(/<polyline [^>]*fill="none" stroke="#0f172a"/);
-    // The shaft stops at the pullback, and the triangle starts on that same tip,
-    // pointing east: base 10.9 units behind, half-width 5.5 either side.
-    const loop = /<polyline points="384,355\.75 ([\d.]+),355\.75"/.exec(feed![1]!)!;
-    const tip = Number(loop[1]);
-    expect(tip).toBeGreaterThan(384);
-    expect(tip).toBeLessThan(492);
-    expect(feed![1]).toContain(`<path d="M${tip} 355.75L${Math.round((tip - 10.9) * 100) / 100} 361.25L`);
+    // R7 pulls the shaft back 13.5 from the dock. Office gets the same
+    // 14.8 × 12.4 world triangle as the scene, including the overlap.
+    expect(feed![1]).toContain('points="504,475.75 560,475.75 560,441.75 682.5,441.75"');
+    expect(feed![1]).toContain('stroke-width="3.5"');
+    expect(feed![1]).toContain('<path d="M696 441.75 L681.2 447.95 L681.2 435.55 Z"');
     expect(feed![1]).toMatch(/fill="#0f172a"\/>$/);
     // `arrowhead: "none"` carries no triangle.
     const handoff = /<g id="engram-occurrence_r\.lnk-handoff"[^>]*>([\s\S]*?)<\/g>/.exec(svg);

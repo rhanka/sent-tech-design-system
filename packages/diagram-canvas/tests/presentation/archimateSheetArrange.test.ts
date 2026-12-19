@@ -458,6 +458,13 @@ describe("routeArchimateSheet respects what the author wrote", () => {
       expect(cellsOf(routeArchimateSheet({ ...sheet, authored: { grouping: "written" as unknown as boolean }, arrange: { rows: false } }))).toBe(cellsOf(respected));
     });
 
+    it("requires an own override flag to move authored bands", () => {
+      const arrange = Object.assign(Object.create({ override: true }), { rows: false });
+      const { placed } = routeArchimateSheet({ ...sheet, authored: { grouping: true }, arrange });
+      expect(placed!.override).toBeUndefined();
+      expect(placed!.groups.map(span => span.row)).toEqual([0, 1, 2]);
+    });
+
     it("moves an authored grouping with the override only, and lists the frames it moved", () => {
       const overridden = routeArchimateSheet({ ...sheet, authored: { grouping: true }, arrange: { rows: false, override: true } });
       const placed = overridden.placed!;

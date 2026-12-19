@@ -2,8 +2,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { expect,it } from 'vitest';
 import { renderSceneSvg } from '../../../src/presentation/renderSceneSvg.js';
-import { hCondInput } from './h-cond.js';
-import { ownerInput } from './owner-fixtures.js';
+import { legacyHCondInput as hCondInput } from "./h-cond.js";
+import { legacyOwnerInput as ownerInput } from './owner-fixtures.js';
 const scenes=[
  ['appctx-architecture-unfolded',()=>hCondInput('architecture',false)],
  ['vue-globale-compact',()=>ownerInput('vue-globale',false)],
