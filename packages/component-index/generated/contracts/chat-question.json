@@ -1,8 +1,8 @@
 {
   "componentId": "chat-question",
   "contractSource": "derived",
-  "digest": "sha256:053a9163d09f4487d6b099a2da51afb6dc9a3a5849727119f904a7c3bab41a04",
-  "entryDigest": "sha256:95c1fbb8cb77961b6f94163e6e7c75329faf4579a725085695cce05c34403795",
+  "digest": "sha256:adffb5946618d1f95460d3903724bc13db3c9bfbc61b343aa465c222c56d6023",
+  "entryDigest": "sha256:1ab26ca95d4e41dc287c590cb12ab9d1543747ff02fc3976f9379ab7df1459b8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
