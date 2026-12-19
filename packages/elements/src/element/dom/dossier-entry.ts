@@ -3,6 +3,7 @@ import "./dossier-page.css";
 import { baseDigest, canonicalJson } from "@sentropic/focus/editing";
 import { dossierManifestViews } from "../../focus-diagrams/dossier-views.js";
 import { isRecord } from "../../focus-diagrams/diagram-source.js";
+import { ensureHttpProfilePainters, ensureOfflineProfilePainters } from "./dossier-painter-loader.js";
 import { mountDossier } from "./dossier-mount.js";
 import { mountDossierReview } from "./dossier-review-mount.js";
 
@@ -31,9 +32,12 @@ async function renderPage(host: HTMLElement, dossier: ReturnType<typeof mountDos
   if (embedded !== undefined) {
     const input: unknown = JSON.parse(embedded);
     const manifest = readEmbedded(host, "manifest");
+    const views = parseViews(readEmbedded(host, "views"));
+    const { failed } = ensureOfflineProfilePainters(input, views);
     dossier.render(input, {
       manifest: manifest === undefined ? undefined : JSON.parse(manifest),
-      views: parseViews(readEmbedded(host, "views")),
+      views,
+      failedPainters: failed,
     });
     return input;
   }
@@ -45,7 +49,12 @@ async function renderPage(host: HTMLElement, dossier: ReturnType<typeof mountDos
   }
   const manifest: unknown = JSON.parse(await readFile(host, "focus.manifest.json"));
   const views = dossierManifestViews(manifest) === undefined ? undefined : parseViews(await readFile(host, "views.json"));
-  dossier.render(input, { manifest, views });
+  const { failed } = await ensureHttpProfilePainters(input, views);
+  dossier.render(input, {
+    manifest,
+    views,
+    failedPainters: failed,
+  });
   return input;
 }
 

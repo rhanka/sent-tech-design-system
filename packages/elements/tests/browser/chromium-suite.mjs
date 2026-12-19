@@ -290,15 +290,24 @@ const diagramSection = {
   syntax: "mermaid", source: "The embedded scene is authoritative.",
   scene: {
     documentId: "document:review-process", schemaVersion: { major: 1, minor: 1 }, revision: 0,
-    profileRefs: ["generic@1"], typeDefinitions: {}, ports: {}, resources: {}, extensions: [],
+    profileRefs: ["generic@2"], typeDefinitions: {}, ports: {}, resources: {}, extensions: [
+      makeDocExt("sentropic:diagram-presentation", {
+        anatomy: "v1",
+        entities: {
+          "entity:group": { text: { kicker: "Team", subtitle: "Draft review" } },
+          "entity:child": { text: { kicker: "Author", body: "Shares the draft" } },
+          "entity:outside": { text: { kicker: "Reviewer", body: "Reads the draft" } },
+        },
+      }),
+    ],
     entities: Object.fromEntries([["group", "Review team", "container"], ["child", "Editor", "node"], ["outside", "Reader", "node"]]
-      .map(([id, value, type]) => [`entity:${id}`, { id: `entity:${id}`, profile: "generic@1", type,
+      .map(([id, value, type]) => [`entity:${id}`, { id: `entity:${id}`, profile: "generic@2", type,
         attributes: { name: { kind: "text", value } } }])),
     relations: Object.fromEntries([
       ["membership", "contains", "parent", "group", "child", "child", {}],
       ["delivery", "link", "source", "child", "target", "outside", { label: { kind: "text", value: "shares draft" } }],
     ].map(([id, type, fromRole, from, toRole, to, attributes]) => [`relation:${id}`, {
-      id: `relation:${id}`, profile: "generic@1", type, attributes,
+      id: `relation:${id}`, profile: "generic@2", type, attributes,
       endpoints: [{ role: fromRole, target: `entity:${from}` }, { role: toRole, target: `entity:${to}` }],
     }])),
   },
@@ -306,18 +315,26 @@ const diagramSection = {
 const foldDoc = JSON.parse(focusB5);
 foldDoc.sections.push(diagramSection);
 const foldPayload = diagramOptions(foldDoc);
+function sizingPresentation(ids) {
+  return makeDocExt("sentropic:diagram-presentation", {
+    anatomy: "v1",
+    entities: Object.fromEntries(ids.map((id, index) => [
+      `entity:${id}`, { text: { kicker: "Phase", body: `Step ${index + 1} of ${ids.length}` } },
+    ])),
+  });
+}
 const sizingDoc = JSON.parse(focusB5);
 sizingDoc.sections.push({
   id: "sizing-diagram", kind: "diagram", targetRef: "focus-test", alt: "Five box sizing scene",
   syntax: "mermaid", source: "The embedded scene is authoritative.",
   scene: {
     documentId: "document:sizing", schemaVersion: { major: 1, minor: 1 }, revision: 0,
-    profileRefs: ["generic@1"], typeDefinitions: {}, ports: {}, resources: {}, extensions: [],
+    profileRefs: ["generic@2"], typeDefinitions: {}, ports: {}, resources: {}, extensions: [sizingPresentation(["alpha", "bravo", "charlie", "delta", "echo"])],
     entities: Object.fromEntries(["alpha", "bravo", "charlie", "delta", "echo"]
-      .map((id) => [`entity:${id}`, { id: `entity:${id}`, profile: "generic@1", type: "node",
+      .map((id) => [`entity:${id}`, { id: `entity:${id}`, profile: "generic@2", type: "node",
         attributes: { name: { kind: "text", value: `Box ${id}` } } }])),
     relations: Object.fromEntries(["alpha", "bravo", "charlie", "delta"]
-      .map((id, index) => [`relation:${id}`, { id: `relation:${id}`, profile: "generic@1", type: "link", attributes: {},
+      .map((id, index) => [`relation:${id}`, { id: `relation:${id}`, profile: "generic@2", type: "link", attributes: {},
         endpoints: [{ role: "source", target: `entity:${id}` },
           { role: "target", target: `entity:${["bravo", "charlie", "delta", "echo"][index]}` }] }])),
   },
@@ -354,12 +371,12 @@ largeSizingDoc.sections.push({
   syntax: "mermaid", source: "The embedded scene is authoritative.",
   scene: {
     documentId: "document:sizing-large", schemaVersion: { major: 1, minor: 1 }, revision: 0,
-    profileRefs: ["generic@1"], typeDefinitions: {}, ports: {}, resources: {}, extensions: [],
+    profileRefs: ["generic@2"], typeDefinitions: {}, ports: {}, resources: {}, extensions: [sizingPresentation(largeIds)],
     entities: Object.fromEntries(largeIds
-      .map((id) => [`entity:${id}`, { id: `entity:${id}`, profile: "generic@1", type: "node",
+      .map((id) => [`entity:${id}`, { id: `entity:${id}`, profile: "generic@2", type: "node",
         attributes: { name: { kind: "text", value: `Phase ${id}` } } }])),
     relations: Object.fromEntries(largeIds.slice(0, -1)
-      .map((id, index) => [`relation:${id}`, { id: `relation:${id}`, profile: "generic@1", type: "link", attributes: {},
+      .map((id, index) => [`relation:${id}`, { id: `relation:${id}`, profile: "generic@2", type: "link", attributes: {},
         endpoints: [{ role: "source", target: `entity:${id}` },
           { role: "target", target: `entity:${largeIds[index + 1]}` }] }])),
   },

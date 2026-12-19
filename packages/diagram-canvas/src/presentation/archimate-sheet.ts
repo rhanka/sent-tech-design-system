@@ -2,7 +2,7 @@
  * An ArchiMate sheet: archimate@2 cards a host places on its own grid and shows fitted to a page.
  *
  * A host that draws the validated card larger than it needs and spaces it widely gets a sheet the
- * page shrinks a lot: at a fit scale of 0.15 the 20 unit name is 3 CSS px. This module sizes the
+ * page shrinks a lot: at a fit scale of 0.15 the 22 unit name is 3.3 CSS px. This module sizes the
  * sheet from what the reader sees:
  * - `archimateLegibleType` raises the type roles so the name stays at 12 CSS px and the type
  *   label at 10 CSS px at the scale the sheet is fitted to, and lets a raised type label take two
@@ -30,7 +30,7 @@ import { DEFAULT_LAYOUT_METRICS } from "../layout/types.js";
 import type { Rect, Vec2 } from "../transform.js";
 import { ARCHIMATE_SPARX_GEOMETRY, archimateRelationHeadHalfWidths, archimateTextOverflow, type ArchimateSparxNodeInput, type ArchimateSparxType } from "./archimate-sparx.js";
 
-/** The scale a sheet is designed at: the validated 20 unit name is then exactly 12 CSS px. */
+/** The scale a sheet is designed at: the 26 unit name then paints at 15.6 CSS px. */
 export const ARCHIMATE_SHEET_SCALE = 0.6;
 /** Smallest gap a sheet keeps between two cards: room for two route tracks between their borders. */
 export const ARCHIMATE_SHEET_MIN_GAP = 48;
@@ -47,7 +47,7 @@ const REFERENCE_TYPE: ArchimateSparxType = Object.freeze({
 const up = (value: number): number => Math.ceil(value * 10 - 1e-9) / 10;
 
 /**
- * The type roles that stay legible at `fitScale` CSS px per world unit: the validated 20 / 12 when
+ * The type roles that stay legible at `fitScale` CSS px per world unit: the shared 26 / 18 when
  * the scale shows them at 12 / 10 CSS px or more, larger roles otherwise. A scale that is not a
  * positive number keeps the validated roles.
  */
@@ -446,7 +446,7 @@ export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateS
   const grid = sheetGrid(input);
   const flags = arrange === true ? {} : arrange;
   // The override is the requester's word, and that word only.
-  const override = flags.override === true;
+  const override = Object.hasOwn(flags, "override") && flags.override === true;
   const still: ArchimateSheetPlacement = {
     moved: false, boxes: input.boxes, frames: input.frames ?? [], barriers: input.barriers ?? [],
     cells: grid?.cells ?? new Map(), groups: grid?.groups ?? [],

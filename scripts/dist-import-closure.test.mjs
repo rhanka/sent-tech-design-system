@@ -51,6 +51,50 @@ test('should fail when a secondary public entry has an unresolved specifier', as
   } finally { rmSync(temp, { recursive: true, force: true }); }
 });
 
+test('can test a consumer against an explicit checkout tarball with the same registry pin', async () => {
+  const temp = mkdtempSync(join(tmpdir(), 'sent-closure-checkout-'));
+  try {
+    const consumer = join(temp, 'consumer');
+    const sibling = join(temp, 'sibling');
+    mkdirSync(consumer);
+    mkdirSync(sibling);
+    const manifest = {
+      name: 'closure-checkout-fixture', version: '1.0.0', type: 'module',
+      exports: './index.js', dependencies: { 'is-number': '7.0.0' },
+    };
+    const local = { name: 'is-number', version: '7.0.0', type: 'module', exports: { './new-entry': './entry.js' } };
+    writeFileSync(join(consumer, 'package.json'), JSON.stringify(manifest));
+    writeFileSync(join(consumer, 'index.js'), 'export { value } from "is-number/new-entry";');
+    writeFileSync(join(sibling, 'package.json'), JSON.stringify(local));
+    writeFileSync(join(sibling, 'entry.js'), 'export const value = true;');
+    const workspaces = [{ dir: sibling, manifest: local }];
+    const target = { dir: consumer, manifest };
+    await assert.rejects(checkPackage(target, { workspaces, log() {} }), /ERR_PACKAGE_PATH_NOT_EXPORTED|Cannot find module/);
+    const logs = [];
+    await checkPackage(target, { workspaces, localSibling: local.name, log: line => logs.push(line) });
+    assert(logs.some(line => line.startsWith('CHECKOUT SIBLING is-number@7.0.0')));
+    await assert.rejects(checkPackage(target, {
+      workspaces: [{ dir: sibling, manifest: { ...local, version: '8.0.0' } }], localSibling: local.name, log() {},
+    }), /No matching local sibling for is-number@7.0.0/);
+  } finally { rmSync(temp, { recursive: true, force: true }); }
+});
+
+test('Preact main cannot reach the optional Studio peer through a re-export', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sent-closure-preact-'));
+  try {
+    const { name, peerDependenciesMeta } = workspace('components-preact').manifest;
+    const manifest = {
+      name, version: '1.0.0', type: 'module',
+      exports: { '.': './index.js', './ontology-studio': './studio.js' },
+      peerDependencies: { '@sentropic/graph': '>=0.5.0' }, peerDependenciesMeta,
+    };
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest));
+    writeFileSync(join(dir, 'index.js'), 'export * from "./studio.js";');
+    writeFileSync(join(dir, 'studio.js'), 'import "@sentropic/graph/studio";');
+    await assert.rejects(checkPackage({ dir, manifest }, { log() {} }), /Cannot find package '@sentropic\/graph'/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('should follow Svelte source imports and reject missing named exports', async () => {
   const temp = mkdtempSync(join(tmpdir(), 'sent-closure-svelte-'));
   try {

@@ -14,7 +14,8 @@
 // deleted with its only copy in a temp dir. The gate is importable
 // (`collectViolations(rootDir)`), so the defects are now injected into a
 // throwaway copy of the tree and the working tree is never written to.
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,12 +82,12 @@ function setLicenseField(absDir, value) {
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
-test("every publishable workspace is licensed, and the count is 26", () => {
+test("every publishable workspace is licensed, and the count is 27", () => {
   const publishable = publishableWorkspaces(root);
   assert.equal(
     publishable.length,
-    26,
-    "The repository publishes 26 packages. If that changed on purpose, change this number " +
+    27,
+    "The repository publishes 27 packages. If that changed on purpose, change this number " +
       "in the same commit - and make sure the new package is licensed.",
   );
   for (const { dir, manifest } of publishable) {
@@ -102,6 +103,33 @@ test("the gate passes on the tree as committed", () => {
 // broken, which would prove nothing about the defect it injects.
 test("the throwaway copy the defect tests mutate starts clean", () => {
   assert.deepEqual(collectViolations(copy).violations, []);
+});
+
+test("licensing checks the explorer fixture with a stale dist, but real packs require the build", () => {
+  const dir = join(copy, "packages/elements");
+  const dist = join(dir, "dist");
+  const fixture = join(dir, "fixtures/ontology-explorer/preview.html");
+  const html = readFileSync(fixture, "utf8");
+  try {
+    // A non-Elements shard restored a cache from before explorer-static existed.
+    mkdirSync(dist);
+    writeFileSync(join(dist, "index.js"), "");
+    assert.deepEqual(collectViolations(copy).violations, []);
+
+    const pack = spawnSync("npm", ["pack", "--pack-destination", box], {
+      cwd: dir,
+      encoding: "utf8",
+      env: { ...process.env, SENTROPIC_LICENSE_INVENTORY: "1" },
+    });
+    assert.notEqual(pack.status, 0);
+    assert.match(pack.stderr, /explorer-static/);
+
+    writeFileSync(fixture, html.replace('root.querySelector(".rail")', 'root.querySelector("body")'));
+    assert.throws(() => collectViolations(copy), /preview\.html:.*selector/);
+  } finally {
+    writeFileSync(fixture, html);
+    rmSync(dist, { recursive: true, force: true });
+  }
 });
 
 test("the gate fails when a publishable package loses its LICENSE", () => {

@@ -1,8 +1,8 @@
 {
   "componentId": "composer-editor",
   "contractSource": "derived",
-  "digest": "sha256:d355e94e0f3617802fa72aaca314a9187f46bc0f62c76a75fdf3b5e46672bd8e",
-  "entryDigest": "sha256:23d547f007c3463ea6a1fae6d9608bd1f690e21b0b4d3ab7f5cddf670a624682",
+  "digest": "sha256:a816cf9e9c641d52577959cd0d25f7e7ada6a5de61ae1c00137fea214136618c",
+  "entryDigest": "sha256:97f180a12010cade8ccfc1c79774c30085a10c21783d05e7ef33db854033647e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -270,7 +270,7 @@
         "declarationPath": "packages/components-svelte/dist/rich-text-editor/ComposerEditor.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ComposerEditorProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -546,7 +546,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ffd9d35eb20d904f5bf91e7eda03ff4fb98ce3b999571c725de8149764105b2e",
+        "declarationDigest": "sha256:ca1bac1c26cb05a1a19ebbe54cf8aa5f75adb2f0bb67f086ff6738bbc6b62b29",
         "declarationPath": "packages/components-vue/dist/rich-text-editor/ComposerEditor.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ComposerEditorProps",

@@ -1,0 +1,291 @@
+import type { EntityRef, PortSide, RelationRef } from "@sentropic/diagram-core";
+import type { Rect, Vec2 } from "../transform.js";
+import { simplifyElbowPoints, DEFAULT_EDGE_CORNER_RADIUS } from "../presentation/connectorPath.js";
+import { CONNECTOR_HEAD_SPECS } from "./connectorHead.js";
+import { SIDE_NORMAL, type Dock, type EdgeDocks } from "./dock.js";
+import { LexHeap, type RouteRequest } from "./route.js";
+
+const EPS = 1e-5;
+
+/** Leave two head lengths of straight shaft behind the triangle (H-5). */
+export function arrivalRun(stroke: number, radius = DEFAULT_EDGE_CORNER_RADIUS): number {
+  const head = CONNECTOR_HEAD_SPECS.default;
+  return Math.ceil(3 * stroke * head.lengthCss / head.strokeCss + radius);
+}
+
+interface Terminal {
+  readonly dock: Dock;
+  readonly stub: Vec2;
+  readonly cost: number;
+}
+interface Track {
+  readonly horizontal: boolean;
+  readonly coordinate: number;
+  readonly lo: number;
+  readonly hi: number;
+}
+interface Reservation {
+  readonly tracks: Track[];
+  readonly corners: Vec2[];
+  readonly ports: Vec2[];
+}
+
+function outside(p: Vec2, r: Rect): boolean {
+  return p.x < r.x - EPS || p.x > r.x + r.width + EPS || p.y < r.y - EPS || p.y > r.y + r.height + EPS;
+}
+
+function track(a: Vec2, b: Vec2): Track {
+  const horizontal = a.y === b.y;
+  const low = horizontal ? a.x : a.y, high = horizontal ? b.x : b.y;
+  return { horizontal, coordinate: horizontal ? a.y : a.x, lo: Math.min(low, high), hi: Math.max(low, high) };
+}
+
+/**
+ * Choose both faces and the path together. A single preassigned face can
+ * force a tour of a whole zone just to enter a neighbour below its title.
+ * Each search starts at all legal departure stubs and finishes at any
+ * full-length arrival stub. Geometry is independent of pill placement.
+ */
+function connect(
+  from: EntityRef, to: EntityRef, rects: ReadonlyMap<EntityRef, Rect>,
+  barriers: readonly Rect[], request: RouteRequest, used: Reservation, pitch: number, gap: number, bank: number, portPitch: number,
+) {
+  const xs = new Set<number>(), ys = new Set<number>();
+  const blocks: Rect[] = [...barriers], walls: Rect[] = [];
+  for (const [id, rect] of rects) {
+    if (request.passable.has(id)) walls.push(rect);
+    else blocks.push(rect);
+  }
+  for (const r of [...blocks, ...walls]) {
+    xs.add(r.x - gap).add(r.x + r.width + gap);
+    ys.add(r.y - gap).add(r.y + r.height + gap);
+  }
+  for (const t of used.tracks) {
+    (t.horizontal ? ys : xs).add(t.coordinate - pitch).add(t.coordinate + pitch);
+  }
+
+  // A solid box blocks either direction. A containing zone blocks only
+  // parallel travel near its wall, so a link can still leave it normally.
+  type Interval = { lo: number; hi: number; owner?: Rect };
+  const rows = new Map<number, Interval[]>(), columns = new Map<number, Interval[]>();
+  function obstacles(horizontal: boolean, coord: number) {
+    const cache = horizontal ? rows : columns;
+    const hit = cache.get(coord);
+    if (hit) return hit;
+    const spans: Interval[] = [];
+    const add = (r: Rect, wall: boolean) => {
+      const low = horizontal ? r.y : r.x;
+      const high = low + (horizontal ? r.height : r.width);
+      if (coord <= low - gap + EPS || coord >= high + gap - EPS) return;
+      if (wall && coord >= low + gap - EPS && coord <= high - gap + EPS) return;
+      const start = horizontal ? r.x : r.y;
+      spans.push({ lo: start - gap, hi: start + (horizontal ? r.width : r.height) + gap, owner: r });
+    };
+    for (const rect of blocks) add(rect, false);
+    for (const rect of walls) add(rect, true);
+    for (const t of used.tracks) {
+      if (horizontal === t.horizontal && Math.abs(coord - t.coordinate) < pitch - EPS) spans.push(t);
+    }
+    cache.set(coord, spans);
+    return spans;
+  }
+  function clear(a: Vec2, b: Vec2, endpoint?: Rect, opposite?: Rect) {
+    if (request.within && outside(b, request.within)) return false;
+    const t = track(a, b);
+    for (const span of obstacles(t.horizontal, t.coordinate)) {
+      if (span.owner && (span.owner === endpoint || span.owner === opposite)) continue;
+      if (span.lo < t.hi - EPS && span.hi > t.lo + EPS) return false;
+    }
+    return true;
+  }
+
+  function terminals(entity: EntityRef, run: number, sign: number) {
+    const r = rects.get(entity)!;
+    const result: Terminal[] = [];
+    for (const side of ["east", "south", "west", "north"] as const satisfies readonly PortSide[]) {
+      const exit = SIDE_NORMAL[side];
+      const span = exit.x ? r.height : r.width;
+      // Prefer the centre even when the facing edge is slightly offset.
+      // Additional slots are symmetric about that centre, one pitch apart.
+      const offset = Math.min(span / 2 - gap, Math.ceil(span / (4 * pitch)) * pitch);
+      const slots = from === to ? [sign * pitch / 2, sign * 1.5 * pitch]
+        : [0, -1, 1, -2, 2, -3, 3].map(delta => bank * offset + portPitch * delta);
+      for (const shift of slots) {
+        if (Math.abs(shift) + gap > span / 2) continue;
+        const point = {
+          x: r.x + (exit.x + 1) * r.width / 2 + (exit.y ? shift : 0),
+          y: r.y + (exit.y + 1) * r.height / 2 + (exit.x ? shift : 0),
+        };
+        if (used.ports.some(p => Math.hypot(p.x - point.x, p.y - point.y) < pitch - EPS)) continue;
+        const stub = { x: point.x + exit.x * run, y: point.y + exit.y * run };
+        if (!clear(point, stub, r)) continue;
+        xs.add(stub.x);
+        ys.add(stub.y);
+        // Prefer moving the departure when the two ends compete for a
+        // centre. Keep the symmetric pair slots as the preferred anchors.
+        const offsetCost = sign > 0 ? 6 : 3;
+        result.push({ dock: { entity, point, exit, side, order: result.length, anchor: 0.5 + shift / span },
+          stub, cost: run + Math.abs(shift - bank * offset) * offsetCost });
+        if (shift === bank * offset && !used.ports.length) break;
+      }
+    }
+    return result;
+  }
+  const starts = terminals(from, gap, -1);
+  // In a tight authored stack the two stubs can overlap. Facing ports
+  // can share that space on a straight route with a full arrival.
+  const arrival = request.endStubLength ?? gap;
+  const dest = rects.get(to)!;
+  let facing: Terminal[] | undefined;
+  for (const { dock: source } of request.within ? starts : []) {
+    const { exit, point } = source;
+    const distance = exit.x
+      ? (dest.x + (exit.x < 0 ? dest.width : 0) - point.x) * exit.x
+      : (dest.y + (exit.y < 0 ? dest.height : 0) - point.y) * exit.y;
+    if (distance < arrival || distance >= arrival + gap) continue;
+    facing ??= terminals(to, gap, 1);
+    const target = facing.find(({ dock }) =>
+      dock.exit.x === -exit.x && dock.exit.y === -exit.y &&
+      (exit.x ? dock.point.y === point.y : dock.point.x === point.x))?.dock;
+    if (target && clear(point, target.point, rects.get(from), dest)) {
+      return { points: [point, target.point], docks: { source, target } };
+    }
+  }
+  const ends = terminals(to, arrival, 1);
+  if (!starts.length || !ends.length) return;
+  const X = [...xs].sort((a, b) => a - b), Y = [...ys].sort((a, b) => a - b);
+  const cols = X.length, cells = cols * Y.length;
+  // Bound the working set. A larger graph stays with the general router.
+  if (cells > 160_000) return;
+  const cell = (p: Vec2) => X.indexOf(p.x) + cols * Y.indexOf(p.y);
+  const point = (i: number) => ({ x: X[i % cols]!, y: Y[Math.floor(i / cols)]! });
+  const state = (t: Terminal) => cell(t.stub) + (t.dock.exit.x ? 0 : cells);
+  const heap = new LexHeap();
+  const costs = new Float64Array(2 * cells).fill(Infinity);
+  const previous = new Int32Array(2 * cells);
+  const done = new Uint8Array(2 * cells);
+  const goals = new Map(ends.map(t => [cell(t.stub), t]));
+  let best = Infinity, last = -1, target: Terminal | undefined;
+  function visit(i: number, cost: number, parent: number) {
+    if (cost >= costs[i]!) return;
+    const p = point(i % cells);
+    const estimate = cost + Math.max(0, dest.x - p.x, p.x - dest.x - dest.width)
+      + Math.max(0, dest.y - p.y, p.y - dest.y - dest.height);
+    if (estimate >= best) return;
+    previous[i] = parent;
+    costs[i] = cost;
+    heap.push(estimate, cost, i);
+  }
+  starts.forEach((t, index) => visit(state(t), t.cost, -index - 1));
+  while (heap.size) {
+    const i = heap.pop();
+    if (done[i]) continue;
+    done[i] = 1;
+    const c = i % cells, p = point(c), cost = costs[i]!;
+    if (cost >= best) continue;
+    const canTurn = !used.corners.some(q => Math.abs(p.x - q.x) < pitch && Math.abs(p.y - q.y) < pitch &&
+      Math.hypot(p.x - q.x, p.y - q.y) < pitch - EPS);
+    const end = goals.get(c);
+    const before = previous[i]! < 0 ? starts[-1 - previous[i]!]!.dock.point : point(previous[i]! % cells);
+    if (end && (canTurn || state(end) === i) &&
+        (before.x - p.x) * end.dock.exit.x + (before.y - p.y) * end.dock.exit.y >= -EPS) {
+      const score = cost + end.cost + (state(end) === i ? 0 : pitch);
+      if (score < best) { best = score; last = i; target = end; }
+    }
+    for (const horizontal of [true, false]) {
+      const turn = horizontal !== (i < cells);
+      if (turn && !canTurn) continue;
+      const step = horizontal ? 1 : cols;
+      for (const next of [c - step, c + step]) {
+        if (next < 0 || next >= cells || (horizontal && Math.floor(c / cols) !== Math.floor(next / cols))) continue;
+        const j = next + (horizontal ? 0 : cells);
+        if (done[j]) continue;
+        const q = point(next);
+        const goal = goals.get(next);
+        if (goal && (p.x - q.x) * goal.dock.exit.x + (p.y - q.y) * goal.dock.exit.y < -EPS) continue;
+        const nextCost = cost + (turn ? pitch : 0) + (Math.abs(p.x - q.x) + Math.abs(p.y - q.y));
+        if (nextCost >= costs[j]! || nextCost >= best || !clear(p, q)) continue;
+        visit(j, nextCost, i);
+      }
+    }
+  }
+  if (!target) return;
+  const path = [target.dock.point];
+  while (last >= 0) {
+    path.push(point(last % cells));
+    last = previous[last]!;
+  }
+  const source = starts[-last - 1]!.dock;
+  path.push(source.point);
+  const points = simplifyElbowPoints(path.reverse());
+  // A short reversal around a reserved corner can also violate the pitch
+  // against this very route. Retry that link first in the next pass.
+  const legs = points.slice(1).map((p, i) => track(points[i]!, p));
+  if (legs.some((a, i) => legs.slice(i + 2).some(b => a.horizontal === b.horizontal &&
+    Math.abs(a.coordinate - b.coordinate) < pitch - EPS && a.lo < b.hi - EPS && b.lo < a.hi - EPS))) return;
+  return { points, docks: { source, target: target.dock } };
+}
+
+/** Transactional so an impossible or authored connection keeps the existing
+ * obstacle-aware router, its port semantics and its capacity diagnostics. */
+export function architectureRoutes(
+  rects: ReadonlyMap<EntityRef, Rect>, barriers: readonly Rect[], requests: readonly RouteRequest[],
+  docks: ReadonlyMap<RelationRef, EdgeDocks>, pitch: number, gap: number, preferredPitch: number,
+) {
+  if (requests.length === 0 || pitch <= 0 || gap <= 0) return;
+  const order = requests.slice();
+  // Opposite directions share a pair key. Give a pair two symmetric
+  // quarter-face docks so their pills have independent straight segments.
+  const pairs = new Map<string, RelationRef[]>();
+  for (const { pairKey, id } of order) {
+    const pair = pairs.get(pairKey) ?? [];
+    pair.push(id);
+    pairs.set(pairKey, pair);
+  }
+  // Reserve the paired slots before unrelated traffic can occupy one.
+  const priority = (request: RouteRequest) => pairs.get(request.pairKey)?.length === 2
+    ? Math.abs(request.start.x - request.end.x) + Math.abs(request.start.y - request.end.y)
+    : Number.MAX_VALUE;
+  // Reserve the least flexible arrivals first. An unheaded connection
+  // can turn after the border clearance and use a different departure.
+  order.sort((a, b) => priority(a) - priority(b) || (b.endStubLength ?? 0) - (a.endStubLength ?? 0));
+  // Try the preferred label space first. A crowded face may need its
+  // ports one track apart to avoid a much longer route on another side.
+  for (let pass = 0; pass < 4; pass++) {
+    const portPitch = pass < 2 ? preferredPitch : pitch;
+    const routes = new Map<RelationRef, readonly Vec2[]>(), chosen = new Map<RelationRef, EdgeDocks>();
+    const escaped: RelationRef[] = [];
+    const used: Reservation = { tracks: [], corners: [], ports: [] };
+    for (const request of order) {
+      const { source, target } = docks.get(request.id)!;
+      if (source.port || target.port || request.flowRank !== undefined ||
+          request.passable.has(source.entity) || request.passable.has(target.entity)) return;
+      const pair = pairs.get(request.pairKey)!;
+      const bank = pair.length === 2 ? (request.id === pair[0] ? -1 : 1) : 0;
+      let found = connect(source.entity, target.entity, rects, barriers, request, used, pitch, gap, bank, portPitch);
+      if (!found && request.within) {
+        const { within: _limit, ...relaxed } = request;
+        found = connect(source.entity, target.entity, rects, barriers, relaxed, used, pitch, gap, bank, portPitch);
+        escaped.push(request.id);
+      }
+      if (!found) {
+        if (order[0] === request) {
+          if (portPitch === pitch) return;
+          // The next search must change the pitch, not just the order.
+          pass = 1;
+          break;
+        }
+        order.splice(order.indexOf(request), 1);
+        order.unshift(request);
+        break;
+      }
+      const { points } = found;
+      routes.set(request.id, points);
+      chosen.set(request.id, found.docks);
+      used.ports.push(points[0]!, points.at(-1)!);
+      used.corners.push(...points.slice(1, -1));
+      for (let i = 1; i < points.length; i++) used.tracks.push(track(points[i - 1]!, points[i]!));
+    }
+    if (routes.size === requests.length) return { routes, docks: chosen, escaped, obstructed: [] };
+  }
+}

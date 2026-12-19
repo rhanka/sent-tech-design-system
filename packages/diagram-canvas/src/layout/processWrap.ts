@@ -27,6 +27,11 @@ export interface WrapStep {
   readonly height: number;
   /** Decision-like outlines dock left and right on the centre only. */
   readonly centreSidesOnly: boolean;
+  /**
+   * True for a `process@1` step card: its measured box is exactly 16:9, so only
+   * the width may be rounded and the height must keep following it.
+   */
+  readonly cardRatio?: boolean;
 }
 
 export interface WrapEdge {
@@ -321,12 +326,21 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
   const margin = input.labelMargin;
   const gutterX = narrow ? 96 : 48;
   const marginY = 40;
-  const rowGapY = 96;
   const siblingGap = 48;
   // Integer, even sizes: ports, grid lines and approach points are then exactly
-  // the same numbers, whatever fractional size the measurer returned.
-  const steps = input.steps.map((step) => ({ ...step, width: evenCeil(step.width), height: evenCeil(step.height) }));
+  // the same numbers, whatever fractional size the measurer returned. A 16:9
+  // card is the exception on its height: the measurement already follows the
+  // ratio (`144 × 81`), and rounding both axes independently turned it into
+  // `144 × 82`. Card widths are even by construction, so the ratio survives.
+  const steps = input.steps.map((step) => {
+    const width = evenCeil(step.width);
+    return { ...step, width, height: step.cardRatio === true ? step.height : evenCeil(step.height) };
+  });
   const stepById = new Map(steps.map((step) => [step.id, step] as const));
+  // The band between two rows carries the routing lanes and the edge labels, so
+  // it is measured from the step height: a taller step (the 16:9 process card)
+  // keeps the free band the shaped box used to leave, never squeezes it.
+  const rowGapY = Math.max(96, 96 + Math.max(0, Math.max(...steps.map((step) => step.height)) - 62));
 
   // ---- columns --------------------------------------------------------------
   const columns = input.ranks

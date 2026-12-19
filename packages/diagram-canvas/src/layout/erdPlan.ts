@@ -17,6 +17,7 @@
  */
 import type { EntityRef, SemanticDocument } from '@sentropic/diagram-core';
 import {
+  ERD_BODY_FLOOR,
   ERD_CARD_GEOMETRY as FRAME,
   ERD_GEOMETRY as T,
   ellipsizeErdText,
@@ -29,6 +30,7 @@ import {
   measureErdCard,
   type ErdDetailLevel
 } from '../presentation/erd.js';
+import { ERD_VIEWPORT } from './types.js';
 import type { LineMeasurer } from './measure.js';
 import { ERD_ROUTE_GEOMETRY, routeErd, type ErdPoint, type ErdRoute, type ErdRouteClass, type ErdRoutedEnd, type ErdRouteRequest, type ErdRouteSolution } from './erdRoute.js';
 import type { Rect } from '../transform.js';
@@ -54,7 +56,7 @@ export const ERD_PLAN_GEOMETRY = {
   slotPitch: 24,
   slotInset: 24,
   /** Host padding per side, so the content width is `V − 32` (§3). */
-  hostPadding: 16,
+  hostPadding: ERD_VIEWPORT.hostPadding,
   /** Grid height budget in CSS px; vertical scrolling is permitted (§3). */
   heightBudget: 3000,
   /**
@@ -63,10 +65,10 @@ export const ERD_PLAN_GEOMETRY = {
    * scrolled vertically, so its height budget is generous instead of a reason
    * to unzoom the text under its readable floor.
    */
-  phoneBreakpoint: 600,
+  phoneBreakpoint: ERD_VIEWPORT.phoneBreakpoint,
   phoneHeightBudget: 48000,
   /** Readable text floors in CSS px: body, title and pill (§3.1). */
-  textFloors: { body: 11, title: 12, pill: 8 },
+  textFloors: { body: ERD_BODY_FLOOR, title: 12, pill: 8 },
   /** Scale floor of a grid skeleton (§3.1). */
   minScale: 2 / 3,
   /** Slight-unzoom tiers, before a detour may be considered (§3.1). */
@@ -568,8 +570,8 @@ export interface ErdPlanAudit {
   readonly rowsOutsideFrame: number;
   readonly detailLevels: Readonly<Record<ErdDetailLevel, number>>;
   readonly keylessCards: number;
-  readonly textWorld: { readonly body: number; readonly title: number; readonly pill: number };
-  readonly textCss: { readonly body: number; readonly title: number; readonly pill: number };
+  readonly textWorld: { readonly body: number; readonly title: number; readonly pill: number; readonly fieldName: number };
+  readonly textCss: { readonly body: number; readonly title: number; readonly pill: number; readonly fieldName: number };
   readonly floors: { readonly body: boolean; readonly title: boolean; readonly pill: boolean };
   readonly cssWidth: number;
   readonly cssHeight: number;
@@ -620,6 +622,7 @@ export interface ErdRenderPlan {
     readonly columns: number;
     readonly bands: number;
     readonly visibleFields: number;
+    /** Maximum frame height including wrapped phone rows. */
     readonly cardHeight: number;
   };
   readonly channels: { readonly inline: readonly number[]; readonly block: readonly number[]; readonly outer: ErdOuter };
@@ -757,14 +760,26 @@ function planErdPhone(
 ): { chosen: Candidate; solved: Solved } | { reject: string } {
   const P = ERD_PHONE_GEOMETRY;
   const cardWidth = Math.max(...FRAME.phoneWidths);
-  const cardHeight = erdCardHeight(cardWidth);
   const width = P.inset + cardWidth + P.inset;
+  const scale = Math.min(1, contentWidth / width);
+  if (scale < Math.max(ERD_PLAN_GEOMETRY.minScale, ERD_PLAN_GEOMETRY.textFloors.pill / ERD_PLAN_GEOMETRY.pill.fontSize))
+    return { reject: 'the ' + width + '-unit phone stack does not fit ' + contentWidth };
+  const measuredCards = new Map<EntityRef, ReturnType<typeof measureErdCard>>();
+  const measuredCard = (entity: EntityRef) => {
+    let card = measuredCards.get(entity);
+    if (card === undefined) {
+      card = measureErdCard(document, entity, false, measure, cardWidth, { grow: true, scale });
+      measuredCards.set(entity, card);
+    }
+    return card;
+  };
   const portStart = P.portStart, portEnd = cardWidth - P.portStart;
   const panels = erdPhonePanels(document, relationIds);
   const frames: ErdFrame[] = [], bands: ErdBand[] = [], block: number[] = [], routes = new Map<string, ErdRoute>();
   const classes: Record<ErdRouteClass, number> = { straight: 0, corridor: 0, detour: 0 };
   const pushCard = (entity: EntityRef, y: number, reference?: EntityRef): number => {
     const index = frames.length, rank = ranking.rankOf[entity] ?? 0;
+    const cardHeight = measuredCard(entity).height;
     bands.push({ rank, index, entities: [entity] });
     frames.push({ entity, rank, band: index, column: 0, x: P.inset, y, width: cardWidth, height: cardHeight, ...(reference === undefined ? {} : { reference }) });
     return index;
@@ -781,12 +796,12 @@ function planErdPhone(
     // carry the fold group and the row ports of its west and east sides.
     let focus = pushCard(panel.entity, cursor);
     const first = focus;
-    visibleFields += measureErdCard(document, panel.entity, false, measure, cardWidth).rows.filter(row => !row.overflow).length;
-    let y = cursor + cardHeight;
+    visibleFields += measuredCard(panel.entity).rows.filter(row => !row.overflow).length;
+    let y = cursor + frames[focus]!.height;
     for (const [index, id] of panel.relations.entries()) {
       if (index > 0) {
         focus = pushCard(panel.entity, y + P.panelInset, panel.entity);
-        y = frames[focus]!.y + cardHeight;
+        y = frames[focus]!.y + frames[focus]!.height;
       }
       const pill = pills.get(id);
       // Focus card bottom to the next card of the strip: an unlabelled strip
@@ -822,7 +837,7 @@ function planErdPhone(
         ...(pill === undefined ? {} : { pill: { x: (x0 + x1) / 2 - pill.width / 2, y: runY - pill.height / 2, width: pill.width, height: pill.height } })
       });
       classes.corridor += 1;
-      y = selfLoop ? y + gap : neighbourTop + cardHeight;
+      y = selfLoop ? y + gap : neighbourTop + frames[neighbour]!.height;
     }
     block[first] = y - cursor;
     while (block.length < frames.length) block.push(0);
@@ -831,9 +846,6 @@ function planErdPhone(
   while (block.length < frames.length) block.push(0);
   const height = cursor + P.inset;
   const grid: ErdGrid = { frames, width, height, trackX: [], trackY: [] };
-  const scale = Math.min(1, contentWidth / width);
-  if (scale < Math.max(ERD_PLAN_GEOMETRY.minScale, ERD_PLAN_GEOMETRY.textFloors.pill / ERD_PLAN_GEOMETRY.pill.fontSize))
-    return { reject: 'the ' + width + '-unit phone stack does not fit ' + contentWidth };
   if (height * scale > heightBudget)
     return { reject: 'the phone stack is ' + round(height * scale) + ' CSS px tall, over the ' + heightBudget + ' budget' };
   return {
@@ -1011,8 +1023,9 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
   const { chosen, solved } = pass;
   const cardWidth = chosen.cardWidth;
   const grid = solved.grid;
+  const scale = solved.scale;
   const cards: ErdCardFrame[] = grid.frames.map((frame, index) => {
-    const card = measureErdCard(document, frame.entity, false, options.measureLines, cardWidth);
+    const card = measureErdCard(document, frame.entity, false, options.measureLines, cardWidth, { grow: phone, scale });
     return {
       card: index, entity: frame.entity, rank: frame.rank, band: frame.band, column: frame.column,
       ...(frame.reference === undefined ? {} : { reference: frame.reference }),
@@ -1021,7 +1034,6 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
     };
   });
   const world: Rect = { x: 0, y: 0, width: grid.width, height: grid.height };
-  const scale = solved.scale;
   const css = { width: round(world.width * scale), height: round(world.height * scale) };
   const reservations = erdLabelReservations(document, grid.frames.filter(frame => frame.reference === undefined), options.measureLines);
   const routes: ErdPlanRoute[] = relationIds.flatMap(id => {
@@ -1043,15 +1055,22 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
   }));
   const detailLevels: Record<ErdDetailLevel, number> = { full: 0, keys: 0, header: 0 };
   let aspectErrors = 0, rowsOutsideFrame = 0, keyless = 0;
+  let minFieldName: number = T.fontSize, minType: number = T.fontSize;
   for (const card of cards) {
     detailLevels[card.detail] += 1;
-    if (Math.abs(card.frame.width * 9 / 16 - card.frame.height) > 1e-6) aspectErrors += 1;
-    const measured = measureErdCard(document, card.entity, false, options.measureLines, cardWidth);
-    if (measured.headerHeight + measured.rows.length * FRAME.rowHeight + FRAME.bottomInset > measured.height + 1e-6) rowsOutsideFrame += 1;
+    const measured = measureErdCard(document, card.entity, false, options.measureLines, cardWidth, { grow: phone, scale });
+    if (measured.typeColumn) minType = Math.min(minType, measured.typeFontSize ?? T.fontSize);
+    for (const row of measured.rows)
+      if (!row.overflow) minFieldName = Math.min(minFieldName, row.nameFontSize ?? T.fontSize);
+    const rowsHeight = measured.rows.reduce((sum, row) => sum + row.height, 0);
+    const rowsBottom = measured.headerHeight + rowsHeight + FRAME.bottomInset;
+    const expectedHeight = Math.max(erdCardHeight(card.frame.width), phone ? rowsBottom : 0);
+    if (Math.abs(card.frame.height - expectedHeight) > 1e-6) aspectErrors += 1;
+    if (rowsBottom > card.frame.height + 1e-6) rowsOutsideFrame += 1;
     if (erdFields(document, card.entity).every(field => erdKeyBadges(field).length === 0)) keyless += 1;
   }
-  const textWorld = { body: T.fontSize, title: T.titleFontSize, pill: ERD_PLAN_GEOMETRY.pill.fontSize };
-  const textCss = { body: round(textWorld.body * scale), title: round(textWorld.title * scale), pill: round(textWorld.pill * scale) };
+  const textWorld = { body: T.fontSize, title: T.titleFontSize, pill: ERD_PLAN_GEOMETRY.pill.fontSize, fieldName: minFieldName };
+  const textCss = { body: round(textWorld.body * scale), title: round(textWorld.title * scale), pill: round(textWorld.pill * scale), fieldName: round(textWorld.fieldName * scale) };
   const classes = solved.solution.classes;
   const audit: ErdPlanAudit = {
     cards: cards.length,
@@ -1065,7 +1084,7 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
     textWorld,
     textCss,
     floors: {
-      body: textCss.body >= G.textFloors.body,
+      body: Math.min(textWorld.body, textWorld.fieldName, minType) * scale >= G.textFloors.body,
       title: textCss.title >= G.textFloors.title,
       pill: textCss.pill >= G.textFloors.pill
     },
@@ -1089,7 +1108,7 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
       ranking,
       skeleton: {
         cardWidth, columns: chosen.columns, bands: chosen.bands.length,
-        visibleFields: chosen.visibleFields, cardHeight: erdCardHeight(cardWidth)
+        visibleFields: chosen.visibleFields, cardHeight: Math.max(...cards.map(card => card.frame.height))
       },
       channels: { inline: solved.inline, block: solved.block, outer: solved.outer },
       cards,

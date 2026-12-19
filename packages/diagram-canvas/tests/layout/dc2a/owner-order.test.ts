@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ownerFixture, ownerInput } from './owner-fixtures.js';
+import { ownerFixture, legacyOwnerInput as ownerInput } from './owner-fixtures.js';
 import { entityRef } from '@sentropic/diagram-core';
 import { readFileSync } from 'node:fs';
 import { layoutScene, resolveScene } from '../../../src/presentation/diagramSceneModel.js';

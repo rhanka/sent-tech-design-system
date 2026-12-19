@@ -8,6 +8,71 @@ This package is public as `@sentropic/diagram-core`, at version `0.3.0`.
 Pin the exact version — never a range, never `latest`. Publication is CI-only
 through `.github/workflows/diagram-core-publish.yml` on tags `diagram-core-v<version>`.
 
+## Ontology explorer input
+
+The package exports the draft 2020-12 schemas
+[ontology-explorer-1](schemas/ontology-explorer-1.json) and
+[ontology-gaps-1](schemas/ontology-gaps-1.json) with sibling `.sha256` files.
+Both digests cover the actual canonical UTF-8 bytes. Edit a schema and run
+`npm run ontology:generate -w @sentropic/diagram-core` to regenerate canonical
+files, pins, wire types and normalized types. The test suite checks generation
+and exercises every definition with Ajv and the dependency-free core reader.
+
+`convertOntologyExplorer(input, { maxBytes })` checks plain JSON, the optional
+host byte limit and the closed contract before resolving references. The
+reader also limits schema traversal to 256 levels below the root and reports
+`limit-exceeded` for deeper input. Both schemas exclude XML-invalid controls
+and U+FFFE/U+FFFF from display text. Tabs and line breaks are allowed. A shape
+failure or unknown major leaves `document` absent. For an offline reading copy,
+`recover: true` retains readable rows and diagnoses omitted fields. A malformed
+root still fails. Input data stays untouched. The converter returns ordered
+entities and lineage, validated ERD data, an ordered inspector, original row
+pointers, the source digest before defaults and structured diagnostics.
+Normalized records and maps have null prototypes. Use `Object.hasOwn` for
+property checks. For lineage, pass the conversion to `retainLineage` to validate
+the `lineage@1` semantic document and its membership and refinement views.
+The shipped bindings use the scoped executor. `contains` describes display
+ownership, `refines` describes the independent parent forest, and
+`lineage-link` relates nodes. Keep the conversion for the full source rows.
+
+| Input | Normalization and ownership |
+| --- | --- |
+| Arrays and IDs | Keep authored order and the first valid row per kind and owner. Field IDs are unique across an entity's recursive tree. View-local references require membership. |
+| Entity | Default `abstract` to false and `attributes` to an empty array. An omitted lane inherits its band’s lane for display. Conflicts remain unranked. |
+| Field | Default kind to attribute, PK and UK to false, FK to null and nullable to true. Only a resolved FK produces its badge. Keep key group and ordinal. Mandatory and NN are independent. |
+| Band and link | Default collapse and review to false and match to unclassified. Leave family absent. A skipped level says nothing about coverage. |
+| ERD | Default model level to logical, relationship kind to association, identifying to false and end role to an empty string. Specialisations default to disjoint, incomplete and triangle. Prune invalid references, then omit specialisations with no subtype and arcs with fewer than two distinct incident relationships. |
+| Hover | Use `lineage` or the actual ERD view ID. Ambiguous view or field keys are omitted. The content cap is 2048 canonical UTF-8 bytes. |
+| Diagnostics | Use `code`, `severity`, `source`, an escaped source JSON Pointer and a safe remedy. Treat pointers as data because map keys may contain IDs. |
+
+For a stored companion, persist an independent `ExplorerGapManifest` with the
+source before delivery. Its `documentSha256` covers the exact canonical wire
+document, including inert metadata. Its `contract` copies the producer header.
+`joinExplorerGaps(conversion, companion, manifest)` checks the source revision,
+name, exact v1 semver and SHA-256 of the canonical ordered gaps array. Missing
+or stale bindings yield no declarations. Only unambiguous entity and link IDs
+can receive a gap. A gap ID is an opaque producer content hash. A changed
+status set or field meaning requires a new major.
+
+The join verifies the digest of the original array before using any recovered
+rows. A malformed header refuses the companion. An invalid row, ambiguous
+reference or level mismatch produces a diagnostic at the original gap pointer.
+The returned manifest signals an accepted join. An empty companion declares
+zero gaps. If a nonempty companion has no usable rows, the join omits its
+manifest so the export cannot imply verified zero coverage records. Keep the
+original binding and check diagnostics to distinguish rejection from absence.
+Unrelated source warnings leave valid declarations intact. Standalone cards
+can receive entity gaps without lineage at any positive integer level.
+With lineage, declare a unique numeric `levelId` per lane. An omitted number
+defaults to the one-based position for compatibility with earlier documents.
+The string `id` still identifies the lane for band and entity references.
+Both gap endpoints must be declared levels. An entity can own either end
+of a gap, including both ends of a same-level gap. For example, a 6→4 row
+can reference an entity at level 4 or 6. The join preserves the producer's
+endpoint order. A link gap must stay within the inclusive
+endpoint span in array order. For example, level 8 can come between 5 and 6.
+An `optional: true` lane keeps its rank while hidden.
+
 ## The five objects, and which two live here
 
 | Object | Where it lives |

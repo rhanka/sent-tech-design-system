@@ -1,8 +1,8 @@
 {
   "componentId": "config-item-card",
   "contractSource": "derived",
-  "digest": "sha256:6a6b9c9b421ddcc68f431bc950c69578accb00ece7f714450d7d32652db84b63",
-  "entryDigest": "sha256:c11829261aa6ee72e1fdb123e69d25ae6e3c75f3b2f08abe5a1b07e099b2cbe9",
+  "digest": "sha256:7f55858e93de4d21d71ad5ceab9d8df6e8186083ef7c318c6d9b2dbef7278c88",
+  "entryDigest": "sha256:5bb73775416c02e41537c22877ef0e995a3c6cc569111471544a98aacac1a162",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -358,7 +358,7 @@
         "declarationPath": "packages/components-svelte/dist/ConfigItemCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ConfigItemCardProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -495,7 +495,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:30edd06a66e50cc2ae8100d0906dba5f65ce705edd350ac77e5a26f092c344a7",
+        "declarationDigest": "sha256:e29404ac42b642097892934b90ced781fc6a501e5ee11c74ce0455b8e2d75004",
         "declarationPath": "packages/components-vue/dist/ConfigItemCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ConfigItemCardProps",

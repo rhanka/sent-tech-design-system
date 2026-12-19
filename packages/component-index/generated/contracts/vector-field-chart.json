@@ -1,8 +1,8 @@
 {
   "componentId": "vector-field-chart",
   "contractSource": "derived",
-  "digest": "sha256:37faed9812e050e695248bf748006daebde690031931af4134efa9f74b2d4da7",
-  "entryDigest": "sha256:9f7b82fbfceee617bdea4a1aa5316bd07e650c03e082ddc132f4af595ac7390e",
+  "digest": "sha256:351b21a6a35df9bc3a52434179cc481436682043c54fd8cdecd3dd419b8649f0",
+  "entryDigest": "sha256:581bf10b9e5b1b6b47990fa4f37a38904e305c34ce0c92044adc4fbe1810aade",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -234,7 +234,7 @@
         "declarationPath": "packages/components-svelte/dist/VectorFieldChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "VectorFieldChartProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -309,7 +309,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a7c58dbe20a370d531c55a325920c4c420bd4e85af553c52adb91fb58fb9b16d",
+        "declarationDigest": "sha256:2496d818123b80174f69f4841c8d2b19265fce695393f00542e23ed3661a040c",
         "declarationPath": "packages/components-vue/dist/VectorFieldChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "VectorFieldChartProps",

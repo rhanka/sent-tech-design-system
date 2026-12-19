@@ -1,8 +1,8 @@
 {
   "componentId": "date-picker",
   "contractSource": "derived",
-  "digest": "sha256:fba23662fe7525bece5a40402d75d3fac595194031617380084dd0dc77143b4f",
-  "entryDigest": "sha256:d8b90b6e6464621a1e8b62f0c429b73bd709b66aa0dd7a3502e0800d87a61a3c",
+  "digest": "sha256:442cfe3536e3400974c732d88de16d06d41a5cb4c826b1e6892bfb51f4e7c07a",
+  "entryDigest": "sha256:f06821998fc33055dab1af7e5e40dd827efa534e5c6d5c9683bd8906919d31bd",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -563,7 +563,7 @@
         "declarationPath": "packages/components-svelte/dist/DatePicker.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DatePickerProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -843,7 +843,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ea98a7a473d1a153461b84ab03bcc718762a04856a751b4d661b59554b38e0e9",
+        "declarationDigest": "sha256:7bc213f7c080c9f7d2f1de480587c2734457af1a0b4b97aea2e89f2a551ec50a",
         "declarationPath": "packages/components-vue/dist/DatePicker.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DatePickerProps",

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:849c12babd0a1e7a831b9e080aa2ffc679e85cb3054382b0c9a051d8e1d16d92",
-  "entryDigest": "sha256:a567c8508a9dac78b3c6b587730eb8df3d6e193d2b57344316850866856a5647",
+  "digest": "sha256:c68bef17b31a551b9b8d9c3d1f6c3299ec2c236d45168346c5d2679c5c2b442c",
+  "entryDigest": "sha256:61c8ddf33d312c333ae6ebcc3761e37130578d714bb54ad615aa165628c5a680",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -290,6 +290,10 @@
             "description": "Preserve the historical one-line allocation for this caption.",
             "type": "boolean"
           },
+          "preferAtomic": {
+            "description": "Try compact type before growing a folded box or a component with an origin.",
+            "type": "boolean"
+          },
           "proposed": {
             "description": "Neutral status prop: `true` draws the border dashed (owner criterion:\na proposed state is always dashed), independently of `tone` — the tint\nstays host-supplied legend meaning.",
             "type": "boolean"
@@ -328,7 +332,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramCardProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -607,6 +611,10 @@
             "description": "Preserve the historical one-line allocation for this caption.",
             "type": "boolean"
           },
+          "preferAtomic": {
+            "description": "Try compact type before growing a folded box or a component with an origin.",
+            "type": "boolean"
+          },
           "proposed": {
             "description": "Neutral status prop: `true` draws the border dashed (owner criterion:\na proposed state is always dashed), independently of `tone` — the tint\nstays host-supplied legend meaning.",
             "type": "boolean"
@@ -641,7 +649,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:189f373607f242a29590ad05c794266c88d1e0d35229cb7372006e81a11f73e2",
+        "declarationDigest": "sha256:2e95867d54e0162b687106b66be44b6291130772e99c8f19d8709efc72d2b1c7",
         "declarationPath": "packages/components-vue/dist/DiagramCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramCardProps",

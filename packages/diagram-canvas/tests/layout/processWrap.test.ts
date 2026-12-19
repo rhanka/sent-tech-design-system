@@ -631,3 +631,25 @@ describe("wrapped process layout: r3 regression guards", () => {
     expect(fixture.labelCandidatesChecked).toBeLessThanOrEqual(250_000);
   });
 });
+
+describe("wrapped 16:9 cards keep their ratio", () => {
+  it("rounds the card width only, so 144 × 81 stays 144 × 81 and a shaped box still rounds up", () => {
+    const out = solve(
+      {
+        steps: [
+          { id: "short", width: 144, height: 81, centreSidesOnly: false, cardRatio: true },
+          { id: "long", width: 160, height: 90, centreSidesOnly: false, cardRatio: true },
+          { id: "shaped", width: 217, height: 51, centreSidesOnly: false },
+        ],
+        ranks: [["short"], ["long"], ["shaped"]],
+        edges: [],
+      },
+      390,
+    );
+    // Both axes rounded independently turned the short card into 144 × 82.
+    expect(out.rects.get("short")).toMatchObject({ width: 144, height: 81 });
+    expect(out.rects.get("long")).toMatchObject({ width: 160, height: 90 });
+    // A lineage box keeps the old even-ceiling on its height.
+    expect(out.rects.get("shaped")).toMatchObject({ width: 218, height: 52 });
+  });
+});

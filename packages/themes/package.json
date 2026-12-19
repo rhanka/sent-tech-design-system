@@ -24,20 +24,31 @@
     "./css/sent-tech.css": "./css/sent-tech.css",
     "./css/forge.css": "./css/forge.css",
     "./css/entropic.css": "./css/entropic.css",
-    "./schema/tenant-theme.schema.json": "./schema/tenant-theme.schema.json"
+    "./styles/base.css": "./css/base.css",
+    "./schema/tenant-theme.schema.json": "./schema/tenant-theme.schema.json",
+    "./schema/office-registry-1.json": "./schema/office-registry-1.json",
+    "./office/v1/registry.json": "./office/v1/registry.json",
+    "./office/v1/manifest.json": "./office/v1/manifest.json"
   },
   "files": [
     "dist",
     "css",
-    "schema"
+    "schema",
+    "office",
+    "!dist/office-registry.test.*"
   ],
   "dependencies": {
-    "@sentropic/design-system-tokens": "0.22.0"
+    "@sentropic/design-system-tokens": "0.23.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && npm run build:css",
     "build:css": "node scripts/build-css.mjs",
     "check": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run src"
+    "test": "vitest run",
+    "build:office": "node scripts/build-office.mjs",
+    "verify:office": "node scripts/build-office.mjs --check && node scripts/verify-office.mjs"
+  },
+  "devDependencies": {
+    "postcss": "8.5.32"
   }
 }

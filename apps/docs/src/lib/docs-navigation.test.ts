@@ -71,7 +71,15 @@ describe("docs navigation model", () => {
           name !== "SurveyNav" &&
           name !== "SurveyPrivacyNotice" &&
           name !== "SurveyQuestionCard" &&
-          name !== "SurveyResults"
+          name !== "SurveyResults" &&
+          // Ontology Explorer (design §1) — page de démonstration livrée au lot 1,
+          // entrées catalogue et cartes de contrat livrées avec les adaptateurs :
+          // le générateur d'index exige une parité mesurée que le lot 1 n'a pas.
+          name !== "EntityCard" &&
+          name !== "EntityInspector" &&
+          name !== "ExplorerTree" &&
+          name !== "HoverCard" &&
+          name !== "OntologyExplorerShell"
       )
       .sort();
     const catalogComponents = COMPONENTS.map((component) => component.name).sort();
@@ -110,6 +118,13 @@ describe("docs navigation model", () => {
       "Vues"
     ]);
     expect(DOCS_TOP_NAV.map((item) => item.href)).toEqual(["/", "/components", "/layouts", "/views"]);
+  });
+
+  it("links the opt-in Studio page from Ontology Explorer outside the default barrel catalog", () => {
+    expect(COMPONENTS.some(entry => entry.slug === "ontology-studio")).toBe(false);
+    const explorer = readFileSync(new URL("../routes/components/ontology-explorer/+page.svelte", import.meta.url), "utf8");
+    expect(explorer).toContain("/components/ontology-studio");
+    expect(resolveBreadcrumb("/components/ontology-studio", "en").at(-1)?.label).toBe("Ontology Studio");
   });
 
   it("localizes top and side navigation labels", () => {

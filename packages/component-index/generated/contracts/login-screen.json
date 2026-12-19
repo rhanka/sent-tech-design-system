@@ -1,0 +1,188 @@
+{
+  "componentId": "login-screen",
+  "contractSource": "derived",
+  "digest": "sha256:7290f6d47542751d34eb1486e676a9aeca8dbbf9fb4e9dd6f3a97ab70d845f9d",
+  "entryDigest": "sha256:acc8412f0045adeb46238b1552e13499dcd0a1c2a4289d57fc4fa248b044f10d",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"LoginScreen\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationPath": "packages/components-angular/dist/LoginScreen.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "LoginScreenProps",
+        "version": "0.41.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-angular/src/index.ts), not a declaration"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"LoginScreen\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationPath": "packages/components-react/dist/LoginScreen.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "LoginScreenProps",
+        "version": "0.41.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-react/src/index.ts), not a declaration"
+      ]
+    },
+    "svelte": {
+      "bindable": [],
+      "dropped": [],
+      "events": [
+        {
+          "name": "onLostDevice"
+        },
+        {
+          "name": "onPasskey"
+        },
+        {
+          "name": "onProvider",
+          "payload": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "onRegister"
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "$defs": {
+          "LoginProvider": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "busy": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "labels": {},
+          "locale": {
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "lostDeviceHref": {
+            "type": "string"
+          },
+          "providers": {
+            "description": "Defaults to Google. Pass [] to omit federation.",
+            "items": {
+              "$ref": "#/$defs/LoginProvider"
+            },
+            "type": "array"
+          },
+          "registerHref": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "replaced": [
+        {
+          "name": "labels",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "Partial<LoginLabels>"
+        }
+      ],
+      "slots": [
+        {
+          "name": "brand"
+        },
+        {
+          "name": "email"
+        },
+        {
+          "name": "providerGlyph",
+          "params": {
+            "$ref": "#/$defs/LoginProvider"
+          }
+        }
+      ],
+      "source": {
+        "declarationDigest": "sha256:e7b0772af494ee52d620f586ee8e90a61de78fc9b400ca22bd3860f68bf7af0d",
+        "declarationPath": "packages/components-svelte/dist/LoginScreen.svelte.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "LoginScreenProps",
+        "version": "0.74.0"
+      },
+      "status": "partial",
+      "unresolved": [],
+      "warnings": []
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"LoginScreen\" is not exported from @sentropic/design-system-vue (packages/components-vue/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:6fce624800647d5d100f2a37d0901eebb188903b1b0afe5d15f75f16d82888a7",
+        "declarationPath": "packages/components-vue/dist/LoginScreen.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "LoginScreenProps",
+        "version": "0.67.0-next.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-vue/src/index.ts), not a declaration"
+      ]
+    }
+  },
+  "producerId": "sentropic-ds"
+}

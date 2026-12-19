@@ -1,8 +1,8 @@
 {
   "componentId": "rich-text-editor",
   "contractSource": "derived",
-  "digest": "sha256:035acaf1a2812b91fb3f8c983746e909f589be75d68931b3ec351fef41836b4c",
-  "entryDigest": "sha256:cb4067d651c4d08d2ee38322e338dc5564c81d34ac256e033fe57be604420f48",
+  "digest": "sha256:7fc7dec1b106fc494f295eb7f41c4c64440e79a11956d56c5b61c0e56535d7d3",
+  "entryDigest": "sha256:6f932f0568344de20a3818378332fe023efc8b1d81b6ec5e9b447705127db894",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1708,7 +1708,7 @@
         "declarationPath": "packages/components-svelte/dist/rich-text-editor/RichTextEditor.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RichTextEditorProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -3449,7 +3449,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:cd4b9d08096e52705c2a4996afe55106416a2204569b52e28dea0b45d5651627",
+        "declarationDigest": "sha256:695ee75b55421f71264e0115a06c13cfd5b1ea4ec5ad86703913d3d836a5a065",
         "declarationPath": "packages/components-vue/dist/rich-text-editor/RichTextEditor.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RichTextEditorProps",

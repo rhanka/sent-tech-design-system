@@ -156,28 +156,6 @@ export type LevelOrientation = "rows" | "columns";
 /** Level key of the root level in orientation records (§4.1). */
 export const ROOT_LEVEL_KEY = "root";
 
-/**
- * Owner r3 light-spacing budget (09/12, PR #440, option D), superseded by
- * RD-26 O-2 §4 (owner ruling): a straight labelled link now widens its gap
- * up to the label footprint, at most the absolute 240 cap. These constants
- * are retained for API compatibility and no longer bound the layout.
- */
-export const STRAIGHT_LABEL_MAX_EXTRA_GAP = 48;
-/** Parent-zone growth cap of the light-spacing budget, as a share of its extent along the gap axis. */
-export const STRAIGHT_LABEL_MAX_ZONE_GROWTH_RATIO = 0.12;
-/**
- * Responsive unzoom floor (owner r3): at narrow widths a light widening may
- * lower the fit scale, but never below this share of the unwidened fit —
- * a very slight unzoom is preferred over a detour, a larger one is not.
- */
-export const RESPONSIVE_UNZOOM_FLOOR_RATIO = 0.85;
-
-/** True when `widenedZoom` stays at or above the responsive unzoom floor of `unwidenedZoom`. */
-export function responsiveUnzoomAllowed(unwidenedZoom: number, widenedZoom: number): boolean {
-  if (!(unwidenedZoom > 0) || !(widenedZoom > 0)) return false;
-  return widenedZoom >= RESPONSIVE_UNZOOM_FLOOR_RATIO * unwidenedZoom - 1e-9;
-}
-
 /** One place where row-pack defaults resolve (§6.1), so cache keys see numbers only. */
 export function resolveRowPack(options: RowPackOptions | undefined): ResolvedRowPack {
   return {
@@ -223,8 +201,13 @@ export const DEFAULT_LAYOUT_METRICS: LayoutMetrics = {
 export const PHONE_MIN_WIDTH = 320;
 export const PHONE_MAX_WIDTH = 390;
 
-/** Select the portrait layout from a positive figure width through 480 CSS px. */
-export function isNarrowLayoutWidth(width: number): boolean {
+/** Section 9 uses content width after the host padding, in both hosts and the planner. */
+export const ERD_VIEWPORT = { hostPadding: 16, phoneBreakpoint: 600 } as const;
+
+/** Responsive layouts use the measured frame through 480 px, or below 632 px for an ERD. */
+export function isNarrowLayoutWidth(width: number, profileRefs?: readonly string[]): boolean {
+  if (profileRefs?.length === 1 && profileRefs[0] === "erd@1")
+    return width > 0 && width - 2 * ERD_VIEWPORT.hostPadding < ERD_VIEWPORT.phoneBreakpoint;
   return width > 0 && width <= 480;
 }
 /** L-R7: the drawing scales down to this at most, then pans inside the canvas. */
@@ -243,12 +226,24 @@ export interface LayoutOptions {
    * absent pins keep the frozen behaviour.
    */
   readonly presentation?: DiagramPresentation & {
-    readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>;
+    readonly entities: Readonly<Record<string, EntityPresentation & {
+      readonly stageShape?: "chevron";
+      readonly foldSide?: "left" | "right";
+      readonly groupingEdge?: "left" | "right";
+      readonly joinNext?: boolean;
+      readonly bandLayer?: "application" | "motivation" | "strategy" | "business";
+      readonly columnCount?: number;
+      readonly layerLegend?: boolean;
+      readonly concept?: string;
+    } & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>;
     /**
      * Word-addressed connector styles keyed by relation occurrence id or
      * semantic relation id (DE-2). Closed registry words only, never raw geometry.
      */
-    readonly relations?: Readonly<Record<string, RelationPresentation>>;
+    readonly relations?: Readonly<Record<string, RelationPresentation & {
+      readonly label?: string;
+      readonly labelPlacement?: "on-link" | "beside" | "offset";
+    }>>;
   };
   /** Injected shared line measurer for measured views (M3 §4.6.2/§5.6). */
   readonly measureLines?: LineMeasurer;
@@ -273,6 +268,9 @@ export interface LayoutOptions {
    * the column by the renderer. Default off (slot capped at the phone frame).
    */
   readonly phoneKeepsWideCards?: boolean;
+  /** The shared architecture reader requests r7 for full and compact cards alike.
+   * Low-level geometry consumers retain the pinned DC-2a layout by default. */
+  readonly architectureLinks?: boolean;
   /**
    * Opt-in (default off): an over-wide unlaned `process@1` flow wraps its ranks
    * onto rows and routes every edge from its own endpoints (phone and wide
@@ -321,13 +319,6 @@ export interface LayoutOptions {
   readonly legend?: import("../presentation/linkLegend.js").LinkLegendAnchor;
   readonly legendTitle?: string;
   readonly legendLabels?: Readonly<Record<string, string>>;
-  /**
-   * Presentation edge-label treatment forwarded by the scene host (owner r3):
-   * the layout light-spacing rule (option D) applies only under `wrapped`
-   * (the default A treatment); `leader` and `longer-segment` keep the
-   * detour their treatment exists for. Absent means `wrapped`.
-   */
-  readonly edgeLabelTreatment?: "wrapped" | "leader" | "longer-segment";
 }
 
 /** The outcome of the L-R5 / L-R7 decision for one call. Derived, never persisted. */
@@ -351,12 +342,13 @@ export interface LayoutFit {
    * drawing.
    */
   readonly erdScale?: number;
+  /** True when the ERD render plan chose the §9 one-column phone panel stack and portrait frame (target < 632 px). */
+  readonly erdPhone?: true;
 }
 
 /** A rule the engine could not fully satisfy on this input, reported instead of dropped. */
 export type LayoutWarningCode =
   | "channel-unresolved"
-  | "gutter-slack-exceeded"
   | "card-icon-missing"
   | "flow-bundled"
   | "badge-unplaced"
@@ -377,9 +369,7 @@ export type LayoutWarningCode =
   | "docking-overflow"
   | "composition-unplaced"
   | "aspect-unreached"
-  | "comb-fallback"
-  /** Owner r3 (option D): the light-spacing budget could not straighten this labelled link; its detour stands. */
-  | "label-spacing-budget-exhausted";
+  | "comb-fallback";
 
 export interface LayoutWarning {
   readonly severity?: "info";
@@ -450,6 +440,8 @@ export type LayoutResult =
       /** Built-in geometric route-spacing audit report (DE-2 ask 2). */
       readonly routeSpacing?: import("./routeSpacing.js").RouteSpacingReport;
       readonly labelBoxes?: Readonly<Record<string, { readonly x: number; readonly y: number; readonly width: number; readonly height: number }>>;
+      /** Repeated phone cards address the primary occurrence for folding. */
+      readonly erdFoldTargets?: Readonly<Record<string, OccurrenceRef>>;
       /** ERD pill lines (primary text, then endpoint identifiers), keyed by relation occurrence id (DESIGN-r2 §8.1). */
       readonly erdLabels?: Readonly<Record<string, readonly string[]>>;
       /** Lifted parallel relations share a route; semantic occurrences remain intact. */

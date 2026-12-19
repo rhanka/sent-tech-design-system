@@ -1,8 +1,8 @@
 {
   "componentId": "variable-pie-chart",
   "contractSource": "derived",
-  "digest": "sha256:9c572307c7b9bd212d9a5b7147bde8d262162cf50b6e271bdc2847662e3047aa",
-  "entryDigest": "sha256:d1bc148bfe29c6a6f63db32e5e0590bbda4dbf6c4c359e4200f34b555a7f7109",
+  "digest": "sha256:3477c193ab7e507380096258adabeff8586dac61e2ed636518106bc79c2bb480",
+  "entryDigest": "sha256:168910145bc522c7946fc6a4e4a000f0250764e2ef603edc8949da954d642b0b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -247,7 +247,7 @@
         "declarationPath": "packages/components-svelte/dist/VariablePieChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "VariablePieChartProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -326,7 +326,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:db76e44bbed102ba2077f1adfb82299041d9a6c18b485299537eb23f0e843714",
+        "declarationDigest": "sha256:913ceeb10735b2c9c7869e12ba3d88e8af8f92f8bd350f5f8358e495ad30ce5c",
         "declarationPath": "packages/components-vue/dist/VariablePieChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "VariablePieChartProps",

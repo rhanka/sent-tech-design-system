@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-preact",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "Preact + Signals components for the Sentropic design system. JSX source of truth for the Preact and the emitted React builds.",
   "type": "module",
@@ -24,7 +24,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./styles.css": "./dist/styles.css"
+    "./styles.css": "./dist/styles.css",
+    "./ontology-studio": {
+      "types": "./dist/ontology-studio/index.d.ts",
+      "import": "./dist/ontology-studio/index.js"
+    }
   },
   "files": [
     "dist",
@@ -36,6 +40,8 @@
     "build": "tsc -p tsconfig.json && node scripts/emit-react.mjs && tsc -p .react-emit/tsconfig.json && node scripts/build-styles.mjs --copy",
     "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json && node scripts/emit-react.mjs && tsc -p .react-emit/tsconfig.json --noEmit && tsc -p react/tsconfig.json && node scripts/build-styles.mjs --check",
     "test": "npm run test:emit && npm run test:scaffold && npm run test:preact && npm run test:react",
+    "test:dist": "node --test \"tests/packaging/*.test.mjs\"",
+    "test:dev-mount": "node ../../scripts/consumer-witness/dev-mount.mjs --framework preact",
     "test:emit": "node --test scripts/emit-react.test.mjs scripts/port-metrics.test.mjs && npm run measure:port:check",
     "test:scaffold": "node --test scripts/scaffold.test.mjs scripts/build-styles.test.mjs scripts/package-guard.test.mjs && node scripts/coverage-manifest.mjs --check && node scripts/package-guard.mjs --check",
     "test:preact": "vitest run",
@@ -47,6 +53,7 @@
     "styles:write": "node scripts/build-styles.mjs --write",
     "test:browser": "node tests/browser/screens.browser.test.mjs",
     "test:browser:a11y": "node tests/browser/search-a11y.browser.test.mjs",
+    "test:browser:typography": "node tests/browser/base-typography.browser.test.mjs",
     "probe:preact": "node scripts/probe-preact-major.mjs --write"
   },
   "dependencies": {
@@ -55,7 +62,13 @@
   },
   "peerDependencies": {
     "@preact/signals": "^2.11.4",
+    "@sentropic/graph": ">=0.5.0",
     "preact": "^10.29.8"
+  },
+  "peerDependenciesMeta": {
+    "@sentropic/graph": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@babel/core": "7.29.7",

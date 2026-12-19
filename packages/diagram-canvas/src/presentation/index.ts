@@ -1,3 +1,4 @@
+export { isNarrowLayoutWidth } from "../layout/types.js";
 export { renderSceneSvg } from "./renderSceneSvg.js";
 export {
   ARROW_DIRECTION_CONVENTION,
@@ -159,8 +160,18 @@ export type {
 
 export { ERD_GEOMETRY, measureErdCard, renderErdCardSvg, erdMarkerGeometry, renderErdMarkerSvg, renderErdTable } from "./erd.js";
 export type { ErdCard, ErdRow, ErdMarker } from "./erd.js";
-export { PROCESS_BOX_GEOMETRY, measureProcessBox, renderDataFlowTable, renderProcessBoxSvg, renderProcessTable } from "./process.js";
-export type { ProcessBoxModel, ProcessBoxVariant } from "./process.js";
+export {
+  PROCESS_BOX_GEOMETRY,
+  declaredProcessCategorySwatch,
+  measureProcessBox,
+  processCardTint,
+  processCategorySlotSwatch,
+  renderDataFlowTable,
+  renderProcessBoxSvg,
+  renderProcessCardSvg,
+  renderProcessTable,
+} from "./process.js";
+export type { ProcessBoxModel, ProcessBoxVariant, ProcessCategorySwatch } from "./process.js";
 export {
   measureState,
   renderStateBoxSvg,
@@ -175,7 +186,6 @@ export {
   ARCHIMATE_LINE_PATTERNS,
   ARCHIMATE_RELATION_STYLES,
   ARCHIMATE_SPARX_GEOMETRY,
-  archimateEntityOf,
   archimatePolyPath,
   archimateRelationHeadHalfWidths,
   archimateRelationOf,
@@ -188,25 +198,6 @@ export {
   renderArchimateShaftsByOccurrence,
   renderArchimateSparxCard,
 } from "./archimate-sparx.js";
-export { ARCHIMATE_LEGIBLE_PX, ARCHIMATE_SHEET_MIN_GAP, ARCHIMATE_SHEET_SCALE, archimateLegibleType, fitArchimateSheet, measureArchimateSheetFrames, orderArchimateSheet, routeArchimateSheet } from "./archimate-sheet.js";
-export type {
-  ArchimateSheetAuthored,
-  ArchimateSheetCard,
-  ArchimateSheetCrowdedSide,
-  ArchimateSheetFan,
-  ArchimateSheetFit,
-  ArchimateSheetFitInput,
-  ArchimateSheetFrame,
-  ArchimateSheetFrames,
-  ArchimateSheetFramesInput,
-  ArchimateSheetGroup,
-  ArchimateSheetOverridden,
-  ArchimateSheetPlacement,
-  ArchimateSheetRelation,
-  ArchimateSheetRouteInput,
-  ArchimateSheetRoutes,
-  ArchimateSheetTrayDemand,
-} from "./archimate-sheet.js";
 export type {
   ArchimateEdgeDiagnostic,
   ArchimateEdgePaint,
@@ -228,7 +219,16 @@ export {
   ARCHIMATE_MIN_READABLE_SCALE,
   ARCHIMATE_SCENE_METRICS,
   ARCHIMATE_ZONE_PADDING,
+  archimateEntityOf,
   isArchimateDocument,
+  isArchimateNode,
   withArchimateMetrics,
 } from "../layout/archimateGeometry.js";
-export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./archimate-fragment.js";
+export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab } from "./archimate-fragment.js";
+export * from "./lineage.js";
+export * from "./lineageModel.js";
+export * from "./lineageTree.js";
+export { coverageLabel } from "./lineageCoverage.js";
+export * from "./lineageLayout.js";
+export * from "./lineagePaint.js";
+export * from "./lineageFigure.js";

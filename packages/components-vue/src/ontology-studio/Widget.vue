@@ -1,0 +1,69 @@
+<script setup lang="ts">
+import { onMounted, onBeforeUnmount, ref } from "vue";
+import { renderInlineMarkdown, type StudioProps, type StudioView } from "@sentropic/graph/studio";
+import { attachPart } from "@sentropic/graph/studio/canvas";
+import { shapeSvgPath } from "@sentropic/graph";
+import Button from "../Button.vue";
+import Checkbox from "../Checkbox.vue";
+import Slider from "../Slider.vue";
+import Search from "../Search.vue";
+
+/** @attrs none Only the shared Studio props cross this boundary. */
+defineOptions({ inheritAttrs: false });
+const props = defineProps<{ w: any; view: StudioView; host: StudioProps }>();
+const target = ref<HTMLElement>();
+let dispose: (() => void) | undefined;
+onMounted(() => {
+  if (target.value) dispose = attachPart(target.value, props.w.kind, props.view, props.host);
+});
+onBeforeUnmount(() => dispose?.());
+</script>
+
+<template>
+  <template v-if="w">
+    <Button v-if="w.kind === 'button'" size="sm" :variant="w.pressed ? 'primary' : 'ghost'" @click="w.run"
+      :aria-label="w.title" :title="w.title" :disabled="w.disabled" :aria-pressed="w.pressed">
+      <svg v-if="w.shape || w.color" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true">
+        <path :d="shapeSvgPath(w.shape || 'dot', 5)" :fill="w.color || 'currentColor'" />
+      </svg>
+      {{ w.label }}
+    </Button>
+    <section v-else-if="w.kind === 'section'" class="st-studio__section">
+      <Button size="sm" variant="secondary" :aria-expanded="w.expanded" @click="w.run">
+        {{ w.label }}<span aria-hidden="true">{{ w.expanded ? "−" : "+" }}</span>
+      </Button>
+      <div v-if="w.expanded" class="st-studio__stack">
+        <Widget v-for="(child,i) in w.children" :key="child.kind + (child.owner ?? i)" :w="child" :view="view" :host="host" />
+      </div>
+    </section>
+    <Checkbox v-else-if="w.kind === 'checkbox'" :label="w.label" :model-value="w.checked"
+      :disabled="w.disabled" @update:model-value="w.run" />
+    <div v-else-if="w.kind === 'table'" class="st-studio__table-scroll" role="region" :aria-label="w.label" tabindex="0">
+      <table class="st-studio__table">
+        <caption>{{ w.label }}</caption>
+        <thead><tr><th v-for="(header,i) in w.headers" :key="i" scope="col">{{ header }}</th></tr></thead>
+        <tbody><tr v-for="(cells,i) in w.rows" :key="i">
+          <td v-for="(cell,j) in cells" :key="j">
+            <Widget v-if="cell?.kind" :w="cell" :view="view" :host="host" />
+            <template v-else>{{ cell }}</template>
+          </td>
+        </tr></tbody>
+      </table>
+    </div>
+    <Search v-else-if="w.kind === 'search'" size="sm" fluid :placeholder="w.label" :aria-label="w.label"
+      :model-value="w.value" @update:model-value="w.run" @keydown.enter="w.submit?.()" />
+    <Slider v-else-if="w.kind === 'slider'" size="sm" :label="w.label" :value="w.value" :min="w.min"
+      :max="w.max" :step="w.step" @change="w.run" />
+    <div v-else-if="w.kind === 'canvas'" ref="target" class="st-studio__host" role="group" tabindex="0"
+      :aria-label="view.snapshot.graphLabel" />
+    <div v-else-if="w.kind === 'source' || (w.kind === 'citations' && host.renderCitations)"
+      ref="target" :class="'st-studio__' + w.kind" role="region" aria-label="Citations" />
+    <h3 v-else-if="w.kind === 'heading'" class="st-studio__heading">{{ w.label }}</h3>
+    <div v-else-if="w.kind === 'markdown'" class="st-studio__markdown" v-html="renderInlineMarkdown(w.label)" />
+    <div v-else :class="'st-studio__' + w.kind" :role="w.kind === 'status' ? 'status' : undefined"
+      :style="{ paddingInlineStart: w.indent ? w.indent + 'rem' : undefined }">
+      {{ w.label ?? "" }}
+      <Widget v-for="(child,i) in w.children" :key="child.kind + (child.owner ?? i)" :w="child" :view="view" :host="host" />
+    </div>
+  </template>
+</template>

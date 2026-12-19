@@ -1,8 +1,8 @@
 {
   "componentId": "pagination",
   "contractSource": "derived",
-  "digest": "sha256:fd4447a5dc438d12ce342d2c9c409dcc4d82415315b29289c275c6cd9debafc5",
-  "entryDigest": "sha256:5650fcf31ee5926f811f77b73b30f6b6137549749eb3a04fa551db1f27e1c914",
+  "digest": "sha256:024ebf257aca1ddd626a68533b586c645b6c6173cafd00f97b3cb589aeb459b4",
+  "entryDigest": "sha256:20d352da63d64ce953dfcc0d8fc080069d548273d8d8f9cff27731cf787299ce",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -182,7 +182,7 @@
         "declarationPath": "packages/components-svelte/dist/Pagination.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PaginationProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -245,7 +245,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:98b09e7199867c0cfd082a9c2a0ef9ce6d52deb94b89f91cb6d59c625d5d05b7",
+        "declarationDigest": "sha256:32b72f21f21089d05e957bc0420ac8da79f2c09c69d297ae1ae3604a9928d04c",
         "declarationPath": "packages/components-vue/dist/Pagination.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PaginationProps",

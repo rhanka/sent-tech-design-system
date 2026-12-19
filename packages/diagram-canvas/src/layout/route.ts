@@ -260,10 +260,7 @@ export function labelDetour(input: {
   const allFixed = input.allFixed ?? [];
   const passableZones = input.passableZones ?? [];
   const s = { x: request.start.x + step * request.startExit.x, y: request.start.y + step * request.startExit.y };
-  // H-5: the arrival stub of the request is honoured, so a detour keeps its
-  // straight run before the target border.
-  const endStep = Math.max(step, request.endStubLength ?? 0);
-  const t = { x: request.end.x + endStep * request.endExit.x, y: request.end.y + endStep * request.endExit.y };
+  const t = { x: request.end.x + step * request.endExit.x, y: request.end.y + step * request.endExit.y };
   const clear = (points: readonly Vec2[]): boolean => {
     if (points.some(point => !inside(point))) return false;
     const lastIdx = points.length - 1;
@@ -650,7 +647,7 @@ export function bendCount(points: readonly Vec2[]): number {
  * of equal estimated pair. The backing arrays are kept across requests with
  * a logical count (never cleared, no `pop()`): only `count` resets.
  */
-class LexHeap {
+export class LexHeap {
   private readonly bends: number[] = [];
   private readonly lens: number[] = [];
   private readonly states: number[] = [];
@@ -788,8 +785,7 @@ export function routeEdges(input: {
    * refuses that travel whatever the way round costs. The search still counts turns first, a
    * crowded stretch counting as the share of a turn its length is of `crowding`: a relation leaves
    * a full gap for a free one when the way round costs fewer turns than the crowd it avoids, and
-   * stays in it otherwise. Used to find the turns of a drawing before its trays allocate the
-   * tracks (`allocateTrays`).
+   * stays in it otherwise.
    */
   readonly crowding?: number;
   /** Inflation applied to `barriers` (title bands); defaults to `clearance`. */

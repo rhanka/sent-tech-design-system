@@ -1,8 +1,8 @@
 {
   "componentId": "table",
   "contractSource": "derived",
-  "digest": "sha256:7f6ef3de712b0fb7a66fe64c8cb92115c47f7496bb3e44adf36c886fd4925749",
-  "entryDigest": "sha256:f8d5c2fde7e9bacccde4a768f35bd5e0950a8cac9d23cac4d6a63745169e7c28",
+  "digest": "sha256:531c89c3c3e8ac4d5138169d0ef66be686bc3bb99d44866eeb5aa1cdcb548a85",
+  "entryDigest": "sha256:146208ab0d56e395e4775d696ff50ca52f4108378e22fc4bafc17bf884fed6c3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -273,7 +273,7 @@
         "declarationPath": "packages/components-svelte/dist/Table.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TableProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -388,7 +388,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:69075b73a16ea12f34d98671e3c36ca07b771f367c76b0866dc3df9302160696",
+        "declarationDigest": "sha256:40d7d010c1a384270070c3b396f981e50a784fb68c1ca39d6db9d29911161b21",
         "declarationPath": "packages/components-vue/dist/Table.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TableProps",

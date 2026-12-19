@@ -154,6 +154,22 @@
   display: none;
 }
 
+.st-dossier__diagramError {
+  padding: var(--st-spacing-4, 1rem);
+  border: 1px solid var(--st-semantic-border-danger, #b91c1c);
+  border-radius: var(--st-radius-md, 0.375rem);
+  background: var(--st-semantic-surface-subtle, #fef2f2);
+}
+
+.st-dossier__diagramErrorTitle {
+  margin: 0 0 var(--st-spacing-1, 0.25rem);
+  font-weight: 600;
+}
+
+.st-dossier__diagramErrorMessage {
+  margin: 0;
+}
+
 .st-dossier__diagramNoScript img,
 .st-dossier__diagramFallback {
   max-width: 100%;
@@ -301,6 +317,12 @@
   outline: 2px solid var(--st-semantic-border-interactive, #2563eb);
   outline-offset: 2px;
 }
+/* Lineage labels keep a subtle outline so the active route stands out. */
+.st-dossier__diagramDrawing[data-st-dataflow] [data-scene-label] > rect {
+  stroke: var(--st-component-diagramScene-labelBorder);
+  stroke-width: 1;
+  vector-effect: none;
+}
 .st-dossier__diagramDrawing [data-lineage-node] { cursor: pointer; }
 .st-dossier__diagramDrawing [data-lineage-node][data-lineage-active] {
   outline: 3px solid var(--st-semantic-border-interactive, #2563eb);
@@ -340,4 +362,10 @@
     max-width: 100%;
   }
   .st-dossier__diagramDrawing[data-st-dataflow] .st-dossier__diagramControls { display: none; }
+}
+
+.st-dossier__diagramLive [data-archimate-concept] { cursor: pointer; }
+.st-dossier__diagramLive [data-archimate-concept]:is(:focus-visible,[aria-pressed="true"]) {
+  outline: 5px solid var(--st-component-diagramArchimate-applicationBorder, #2b7cb3);
+  outline-offset: 4px;
 }

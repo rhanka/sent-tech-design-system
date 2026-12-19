@@ -11,6 +11,9 @@ export type {
 } from "./AppChrome.svelte";
 export { default as LanguageToggle } from "./LanguageToggle.svelte";
 export type { LanguageToggleProps, LanguageToggleLocale } from "./LanguageToggle.svelte";
+export { default as LoginScreen } from "./LoginScreen.svelte";
+export type { LoginScreenProps } from "./LoginScreen.svelte";
+export type { LoginLabels, LoginLocale, LoginProvider } from "./login-screen.js";
 export { default as IdentityMenu, identityInitial } from "./IdentityMenu.svelte";
 export type { IdentityMenuProps, IdentityUser } from "./IdentityMenu.svelte";
 export { default as BulletChart } from "./BulletChart.svelte";
@@ -367,6 +370,19 @@ export { default as WordCloudChart } from "./WordCloudChart.svelte";
 export { default as OrganizationChart } from "./OrganizationChart.svelte";
 export { default as TreegraphChart } from "./TreegraphChart.svelte";
 export { default as TreeView } from "./TreeView.svelte";
+
+// Ontology Explorer (design §1.A, §1.C, §1.E) — Lot 1: shell, tree, inspector,
+// entity card and hover card. The framework-free halves live in diagram-canvas.
+export { default as OntologyExplorerShell } from "./OntologyExplorerShell.svelte";
+export { DEFAULT_EXPLORER_LABELS } from "./OntologyExplorerShell.svelte";
+export { default as ExplorerTree } from "./ExplorerTree.svelte";
+export { DEFAULT_EXPLORER_TREE_LABELS } from "./ExplorerTree.svelte";
+export { default as EntityInspector } from "./EntityInspector.svelte";
+export { DEFAULT_INSPECTOR_LABELS } from "./EntityInspector.svelte";
+export { default as EntityCard } from "./EntityCard.svelte";
+export { DEFAULT_ENTITY_CARD_LABELS } from "./EntityCard.svelte";
+export { default as HoverCard } from "./HoverCard.svelte";
+export { DEFAULT_HOVER_CARD_LABELS } from "./HoverCard.svelte";
 export { default as UnorderedList } from "./UnorderedList.svelte";
 export { default as ViolinChart } from "./ViolinChart.svelte";
 export { default as WaterfallChart } from "./WaterfallChart.svelte";
@@ -630,6 +646,11 @@ export type { OrderedListInput, OrderedListItem } from "./OrderedList.svelte";
 export type { TileVariant } from "./Tile.svelte";
 export type { TileGroupItem } from "./TileGroup.svelte";
 export type { TreeNode } from "./TreeView.svelte";
+export type { OntologyExplorerLabels } from "./OntologyExplorerShell.svelte";
+export type { ExplorerTreeLabels } from "./ExplorerTree.svelte";
+export type { InspectorLabels } from "./EntityInspector.svelte";
+export type { EntityCardLabels } from "./EntityCard.svelte";
+export type { HoverCardLabels, HoverCardProps, HoverCardPlacement } from "./HoverCard.svelte";
 export type { UnorderedListInput, UnorderedListItem } from "./UnorderedList.svelte";
 export type { FlexProps, FlexDirection, FlexAlign, FlexJustify } from "./Flex.svelte";
 export type { StackProps } from "./Stack.svelte";

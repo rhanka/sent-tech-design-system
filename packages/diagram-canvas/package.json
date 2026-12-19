@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/diagram-canvas",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "description": "Headless diagram scenes, layout, hit testing and pure presentation models/SVG helpers. No DOM or framework.",
   "publishConfig": {
     "access": "public"
@@ -22,6 +22,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./editor": {
+      "types": "./dist/editor/index.d.ts",
+      "import": "./dist/editor/index.js"
     },
     "./diagramCardModel": {
       "types": "./dist/presentation/diagramCardModel.d.ts",
@@ -57,6 +61,10 @@
       "types": "./dist/presentation/flowModel.d.ts",
       "import": "./dist/presentation/flowModel.js"
     },
+    "./explorer-bridge": {
+      "types": "./dist/explorer-bridge.d.ts",
+      "import": "./dist/explorer-bridge.js"
+    },
     "./focus-bridge": {
       "types": "./dist/focus-bridge.d.ts",
       "import": "./dist/focus-bridge.js"
@@ -68,18 +76,29 @@
     "./sceneLayoutWorker": {
       "types": "./dist/presentation/sceneLayoutWorker.d.ts",
       "import": "./dist/presentation/sceneLayoutWorker.js"
-    }
+    },
+    "./profile-painters": {
+      "types": "./dist/presentation/profilePainters.d.ts",
+      "import": "./dist/presentation/profilePainters.js"
+    },
+    "./diagram-shapes-v1": {
+      "types": "./dist/diagram-shapes-v1.d.ts",
+      "import": "./dist/diagram-shapes-v1.js"
+    },
+    "./contracts/diagram-shapes.v1.json": "./contracts/diagram-shapes.v1.json",
+    "./contracts/slide-16x9.v1.json": "./contracts/slide-16x9.v1.json",
+    "./contracts/slide-16x9.v1.sha256": "./contracts/slide-16x9.v1.sha256"
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",
   "sideEffects": false,
   "dependencies": {
-    "@sentropic/diagram-core": "0.20.0"
+    "@sentropic/diagram-core": "0.22.0"
   },
   "scripts": {
     "build": "node ../../scripts/sync-diagram-spacing.mjs && tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.check.json",
     "test": "vitest run",
-    "test:erd-browser": "node tests/browser/erd-paint.browser.test.mjs"
+    "test:erd-browser": "node tests/browser/erd-paint.browser.test.mjs && node tests/browser/erd-narrow-safety-floor.browser.test.mjs"
   }
 }

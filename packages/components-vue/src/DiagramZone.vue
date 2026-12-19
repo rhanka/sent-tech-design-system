@@ -180,7 +180,7 @@ defineSlots<{ "default"?: () => unknown }>();
     <template v-if="header !== undefined">
 
         <div class="st-diagramZone-header" :style="headerStyle">
-          <DiagramZoneHeader :kicker="header.kicker" :title="header.title" :subtitle="header.subtitle" :description="header.description" :iconName="layout.icon.name" :iconGlyph="layout.icon.glyph" :iconSize="header.iconBox?.size" :headerInset="zoneGeometry.headerInset" :headerTextWidth="header.headerTextWidth" :headerBlockHeight="header.headerBlockHeight" :subtitleWidth="header.subtitleWidth" :descriptionWidth="header.descriptionWidth" :toggle="toggleLabel === undefined
+          <DiagramZoneHeader :kicker="header.kicker" :title="header.title" :subtitle="header.subtitle" :description="header.description" :iconName="layout.icon.name" :iconGlyph="layout.icon.glyph" :iconSize="header.iconBox?.size" :headerInset="zoneGeometry.headerInset" :headerRightInset="headerRightInset" :headerTextWidth="header.headerTextWidth" :headerBlockHeight="header.headerBlockHeight" :subtitleWidth="header.subtitleWidth" :descriptionWidth="header.descriptionWidth" :toggle="toggleLabel === undefined
               ? undefined
               : {
                   collapsed: false,

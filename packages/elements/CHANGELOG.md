@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.24.0
+
+- Import `@sentropic/design-system-elements/login` to register `<st-login-screen>` for passkey sign-in.
+- Pin `@sentropic/diagram-canvas` to `0.33.0` for shared fold controls and the updated ArchiMate profile in Diagram Core 0.22.0.
+
+## 0.23.0
+
+- Add `./explorer-static` to prepare ontology data, render standalone previews and export scriptless lineage views with a coverage ledger.
+- Pin `@sentropic/diagram-canvas` to `0.32.0` for the explorer bridge to Diagram Core `0.21.0`.
+
 ## 0.22.0
 
 - Restored two-up sibling cards inside narrow zones and subgraphs (`narrowZoneStacks`) whenever two cards fit inside the zone frame at the `0.30` readability threshold, stacking single-column otherwise and never overriding authored `stacks` or `grids`.

@@ -5,7 +5,7 @@ import { shippedSceneBindings, shippedSceneRegistry, validateSceneDocument, type
 import { mountDossier } from "../src/element/dom/dossier-mount.js";
 import { FOCUS_PROCESS_TARGET_WIDTH, prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
 import { DossierDiagramError, readDossierScene, resolveDossierScene } from "../src/focus-diagrams/diagram-source.js";
-import { buildDossierViews, validateDossierViews } from "../src/focus-diagrams/dossier-views.js";
+import { buildDossierViews, prepareDossierDiagramFromViews, validateDossierViews } from "../src/focus-diagrams/dossier-views.js";
 import decision from "./fixtures/focus-artifact/decision-v1.json";
 
 const kit = { name: "test-kit", files: [{ path: "index.html", size: 10 }] };
@@ -168,6 +168,16 @@ describe("Focus process@1 lowering and validation bridge (L1d)", () => {
     }
   });
 
+  it("previews a generic@1 child in the folded summary and paints its card only when expanded", () => {
+    const containerPrep = prepareDossierDiagram("diagram-container", "Container", containerScene as unknown as SceneDocument);
+    // A folded container previews its members without painting their cards.
+    const child = 'data-scene-occurrence="occurrence:e.child"';
+    expect(containerPrep.expanded.svg).toContain(child);
+    expect(containerPrep.folded.svg).not.toContain(child);
+    expect(containerPrep.folded.svg).toContain("Child");
+    expect(containerPrep.expanded.svg).toContain("Child");
+  });
+
   it("keeps generic@1 bound locally to foldableGenericProfile and replays frozen kit 0.5.0 generic@1 relation:0 views via mountDossier", () => {
     const legacyFlow = 'flowchart LR\ns1["Step 1"]\ns2["Step 2"]\ns1 -->|Next| s2';
     const doc = {
@@ -202,10 +212,14 @@ describe("Focus process@1 lowering and validation bridge (L1d)", () => {
         },
       },
     };
-    const containerPrep = prepareDossierDiagram("diagram-container", "Container", containerScene as unknown as SceneDocument);
-    expect(containerPrep.folded.svg).not.toContain("Child");
-    expect(containerPrep.expanded.svg).toContain("Child");
-
+    // A single stale coordinate must fail even when the other state
+    // exactly matches the frozen kit.
+    const frozen = frozenViews.diagrams["diagram-flowchart"];
+    const altered = structuredClone(frozenGenericView);
+    altered.entityOccurrences["occurrence:e.s1"].geometry.x += 1;
+    expect(() => prepareDossierDiagramFromViews(makeFlowchartSection("diagram-flowchart", legacyFlow), {
+      ...frozen, views: { ...frozen.views, folded: altered },
+    })).toThrow(expect.objectContaining({ code: "diagram-views-invalid" }));
     const manifest = {
       contract: "focus-dossier/1",
       document: { digest: baseDigest(doc) },

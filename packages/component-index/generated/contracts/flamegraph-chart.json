@@ -1,8 +1,8 @@
 {
   "componentId": "flamegraph-chart",
   "contractSource": "derived",
-  "digest": "sha256:263d38ddcbc5dbb723886af841f037429e75e9e77eab94898de197a70093b107",
-  "entryDigest": "sha256:0e09b75d656c93db00df251931868a46c3c9ddfdfd7bee9db391779ca081b69b",
+  "digest": "sha256:8ea9c8efbecf15db037d59c4e14271768d206c4fd47f3477f41fb8bc05164a36",
+  "entryDigest": "sha256:371faf649339737cae1f6e5980adb41c6850d3bdc1c4c7d4fc8015bf9aa6cbdc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -215,7 +215,7 @@
         "declarationPath": "packages/components-svelte/dist/FlamegraphChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FlamegraphChartProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -283,7 +283,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2ec7a2278de08cb398d9a5b3e56b21ba0a33358f2a93a4d3db8593bde0466074",
+        "declarationDigest": "sha256:6d4270f6e6eb4e5eb3121757c197d4eb1fcadf22e7154f75fbb2e4350d88aae4",
         "declarationPath": "packages/components-vue/dist/FlamegraphChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FlamegraphChartProps",

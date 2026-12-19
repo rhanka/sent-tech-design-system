@@ -1,8 +1,8 @@
 {
   "componentId": "filter-bar",
   "contractSource": "derived",
-  "digest": "sha256:4188124c88f24f9eb20f4506115eb9fb1047394949cd06837474104e9f5b9a15",
-  "entryDigest": "sha256:a63fefc1d1e20571aa9e680f234125f3b769d68742853cee0e22627854d84059",
+  "digest": "sha256:d705c7c445a418745c741d3b7e0a8496a6385dea7acf36fa37a273619b051140",
+  "entryDigest": "sha256:d41e9dc101884e8edb26fb44526dadf17632749152410782c85861c628600ecc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -141,7 +141,7 @@
         "declarationPath": "packages/components-svelte/dist/FilterBar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FilterBarProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -192,7 +192,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:0739e713a0b5747d7187f31ba1e0e499ecaf92eae5c7ce62774ea1d3b9379413",
+        "declarationDigest": "sha256:fe077088c0d3e01289996479045feff1d43d9bbac852c572f7bcd49ac123003e",
         "declarationPath": "packages/components-vue/dist/FilterBar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FilterBarProps",

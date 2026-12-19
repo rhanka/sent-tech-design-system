@@ -3,13 +3,13 @@ import { cleanup, render } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
-import { createLayoutCache } from '@sentropic/diagram-canvas';
+import { connectorPoints } from './test-support/connector-points.js';
+import { createLayoutCache, isNarrowLayoutWidth } from '@sentropic/diagram-canvas';
 import { cardLineMeasurer, defaultCardMeasure, lineBoxHeight, CARD_GEOMETRY } from '@sentropic/diagram-canvas/diagramCardModel';
 import { ZOOM_STEP_RATIO } from '@sentropic/diagram-canvas/diagramSceneModel';
 import SvelteScene from '../../components-svelte/src/lib/DiagramSceneFigure.svelte';
 import VueScene from './DiagramSceneFigure.vue';
 import { erdFixture } from '../../diagram-canvas/tests/host-support/erdFixture.js';
-import { edgePointsOf } from "../../diagram-canvas/tests/host-support/edgePoints.js";
 import { hCondInput } from '../../diagram-canvas/tests/layout/dc2a/h-cond.js';
 import { flowFixture } from '../../diagram-canvas/test-support/flowFixture.js';
 
@@ -72,7 +72,7 @@ function geometry(element: Element) {
   const zoom = Number(figure.dataset.zoom);
   const [tx, ty] = /translate\(([-\d.e+]+)px,\s*([-\d.e+]+)px\)/.exec(world.style.transform)!.slice(1).map(Number);
   const boxes = [...element.querySelectorAll<HTMLElement>('[data-scene-occurrence],[data-scene-label]')].map(rect);
-  const paths = [...element.querySelectorAll('[data-scene-edge]')].map(edge => edgePointsOf(edge));
+  const paths = [...element.querySelectorAll('[data-scene-edge]')].map(connectorPoints);
   const all = [...boxes, ...paths.flat().map(point => ({ ...point, width: 0, height: 0 }))];
   const left = Math.min(...all.map(box => box.x)), top = Math.min(...all.map(box => box.y));
   const right = Math.max(...all.map(box => box.x + box.width)), bottom = Math.max(...all.map(box => box.y + box.height));
@@ -307,7 +307,7 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       }
     });
   }
-  it.each([[390, 844], [414, 736], [432, 768]])('should pair siblings and show their full text on a %i × %i phone', async (phoneWidth, phoneHeight) => {
+  it.each([[390, 844], [414, 736], [432, 768]])('should pair siblings, keep full descriptions accessible and preserve card proportions on a %i × %i phone', async (phoneWidth, phoneHeight) => {
     const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
     vi.stubGlobal('innerHeight', phoneHeight);
     const input = smallInput();
@@ -327,10 +327,13 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       expect([...rows.values()].sort()).toEqual([1, 2]);
       const lines = [...view.element.querySelectorAll('[data-scene-occurrence="occurrence:e.control"] .st-diagramCard-line')];
       expect(lines.length).toBeGreaterThan(1);
-      expect(lines.map(line => line.textContent).join(' ')).toBe(body);
+      const card = view.element.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.control"]')!;
+      expect([rect(card).width, rect(card).height]).toEqual([460, 200]);
+      expect(card.querySelector('[role="group"]')?.getAttribute('aria-label')).toContain(body);
+      expect(body.startsWith(lines.map(line => line.textContent).join(' ').replace(/…$/, ''))).toBe(true);
       const fitted = geometry(view.element);
-      expect(fitted.zoom).toBeGreaterThanOrEqual(.30);
-      expect(fitted.viewport.style.overflowX).toBe('hidden');
+      expect(fitted.zoom).toBe(.45);
+      expect(fitted.viewport.style.overflowX).toBe('auto');
     } finally {
       view.dispose();
     }
@@ -386,14 +389,15 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       const initial = geometry(view.element);
       const rawFit = Math.min(.62, (width - 2) / (initial.right - initial.left),
         (Math.min(width * 9 / 16, 900 * .85) - 2) / (initial.bottom - initial.top));
-      expect(initial.zoom).toBeGreaterThanOrEqual(.30);
+      const floor = isNarrowLayoutWidth(width) && !scene.name.startsWith('numbered flows') ? .45 : .30;
+      expect(initial.zoom).toBeGreaterThanOrEqual(floor);
       expect(initial.zoom).toBeLessThanOrEqual(.62);
       const overX = (initial.right - initial.left) * initial.zoom > width + .5;
       const overY = (initial.bottom - initial.top) * initial.zoom > initial.height + .5;
-      if (rawFit >= .30) {
+      if (rawFit >= floor) {
         expect([overX, overY]).toEqual([false, false]);
         expect(initial.viewport.dataset.pans).toBe('false');
-      } else expect(initial.zoom).toBe(.30);
+      } else expect(initial.zoom).toBe(floor);
       expect(initial.viewport.style.overflowX).toBe(overX ? 'auto' : 'hidden');
       expect(initial.viewport.style.overflowY).toBe(overY ? 'auto' : 'hidden');
       expect(initial.height - (initial.bottom - initial.top) * initial.zoom).toBeLessThanOrEqual(2.1 + 8 * initial.zoom);
@@ -661,23 +665,32 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       }
     });
   }
-  for (const scene of cases) it(`should initially clear every connector from every ${scene.name} label`, async () => {
+  for (const scene of cases) it(`should initially clear foreign connectors and attach each ${scene.name} label`, async () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1440);
     const view = await host.mount(scene.input());
-    const edges = [...view.element.querySelectorAll('[data-scene-edge]')].map(edge => ({ occurrence: edge.getAttribute('data-scene-edge'), path: edgePointsOf(edge) }));
+    const { paths } = geometry(view.element);
+    const edges = [...view.element.querySelectorAll('[data-scene-edge]')];
     const labels = [...view.element.querySelectorAll<HTMLElement>('[data-scene-label]')];
     if (scene.name.startsWith('numbered flows')) expect(view.element.querySelectorAll('[data-flow-badge]').length).toBeGreaterThan(0);
     else expect(labels.length).toBeGreaterThan(0);
     for (const label of labels) {
       const box = rect(label);
-      for (const { occurrence, path } of edges) for (let i = 1; i < path.length; i++) {
-        // An r7 pill sits on its own link by design (lot R2): only the other links are held clear of it.
-        if (label.dataset.connectorMode === 'r7' && label.hasAttribute('data-on-route') && occurrence === label.dataset.sceneLabel) continue;
-        const a = path[i - 1]!, b = path[i]!;
-        // All layout routes are orthogonal; include token clearance and stroke.
-        const dx = Math.max(box.x - Math.max(a.x, b.x), Math.min(a.x, b.x) - box.x - box.width, 0);
-        const dy = Math.max(box.y - Math.max(a.y, b.y), Math.min(a.y, b.y) - box.y - box.height, 0);
-        expect(Math.hypot(dx, dy), `${label.dataset.sceneLabel} / segment ${i}`).toBeGreaterThanOrEqual(4);
+      for (const [index, path] of paths.entries()) {
+        if (label.hasAttribute('data-on-route') && label.dataset.sceneLabel === edges[index]!.getAttribute('data-scene-edge')) {
+          const x = box.x + box.width / 2, y = box.y + box.height / 2;
+          expect(path.slice(1).some((b, j) => {
+            const a = path[j]!;
+            return Math.abs(Math.hypot(a.x - x, a.y - y) + Math.hypot(b.x - x, b.y - y) - Math.hypot(a.x - b.x, a.y - b.y)) < .001;
+          })).toBe(true);
+          continue;
+        }
+        for (let i = 1; i < path.length; i++) {
+          const a = path[i - 1]!, b = path[i]!;
+          // All layout routes are orthogonal; include token clearance and stroke.
+          const dx = Math.max(box.x - Math.max(a.x, b.x), Math.min(a.x, b.x) - box.x - box.width, 0);
+          const dy = Math.max(box.y - Math.max(a.y, b.y), Math.min(a.y, b.y) - box.y - box.height, 0);
+          expect(Math.hypot(dx, dy), `${label.dataset.sceneLabel} / ${edges[index]!.getAttribute('data-scene-edge')} segment ${i}`).toBeGreaterThanOrEqual(4);
+        }
       }
     }
     view.dispose();
@@ -703,9 +716,9 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
         const zoomInBtn = button('Zoom in');
         const zoomOutBtn = button('Zoom out');
 
-        // Default behaviour stays floored at 0.30 with scrolling (REQ-R7-28).
+        // Phone architecture stays floored at 0.45 with scrolling.
         const initial = geometry(view.element);
-        expect(initial.zoom).toBe(0.30);
+        expect(initial.zoom).toBe(0.45);
         expect(initial.viewport.dataset.pans).toBe('true');
         expect(initial.viewport.style.overflowX).toBe('auto');
         expect(viewAllBtn.getAttribute('aria-pressed')).toBe('false');
@@ -791,7 +804,7 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
         expect(figure.dataset.fullscreen).toBe('native');
         expect(fullscreenBtn.getAttribute('aria-pressed')).toBe('true');
 
-        // Leaving « Tout voir » exits fullscreen and restores default 0.30 fit identically.
+        // Leaving « Tout voir » exits fullscreen and restores default 0.45 fit identically.
         viewAllBtn.click();
         await Promise.resolve();
         await view.flush();
@@ -816,7 +829,7 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
   }
 
   for (const targetScale of [0.23, 0.12] as const) {
-    it(`should keep painted-bounds fixed point and exact 0.30 exit-restore at « Tout voir » scale ${targetScale}`, async () => {
+    it(`should keep painted-bounds fixed point and exact exit-restore at « Tout voir » scale ${targetScale}`, async () => {
       const snap = (px: number) => Math.round(px * 64) / 64;
       const originalRect = Element.prototype.getBoundingClientRect;
       const sheet = document.createElement('style');
@@ -830,7 +843,7 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
         const [tx, ty, scale] = match.slice(1).map(Number) as [number, number, number];
         if (this === world) return new DOMRect(snap(tx), snap(ty), 0, 0);
         if (this.matches('[data-scene-edge]')) {
-          const pts = edgePointsOf(this).map(({ x, y }) => [x, y] as [number, number]);
+          const pts = connectorPoints(this).map(({ x, y }) => [x, y] as const);
           if (pts.length === 0) return new DOMRect();
           const xs = pts.map(([x]) => x), ys = pts.map(([, y]) => y);
           const left = snap(tx + Math.min(...xs) * scale), top = snap(ty + Math.min(...ys) * scale);
@@ -850,6 +863,8 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
         targetWidth: 1440,
         labels: { fit: 'Ajuster', viewAll: 'Tout voir', fullscreen: 'Plein écran' },
       };
+      // At overview zoom the 8 CSS px minimum can rewrap a label.
+      // Measure at the requested scale before choosing the frame dimensions.
       const probe = await host.mount(props);
       await probe.flush();
       const probeGeo = geometry(probe.element);
@@ -857,9 +872,19 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       const sceneHeight = probeGeo.bottom - probeGeo.top;
       probe.dispose();
 
-      const frameWidth = Math.round(Math.max(sceneWidth * targetScale + 2, (sceneHeight * targetScale + 2) * (16 / 9)));
+      const frameFor = (width: number, height: number) => Math.round(Math.max(width * targetScale + 2, (height * targetScale + 2) * (16 / 9)));
+      const measureWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(frameFor(sceneWidth, sceneHeight));
+      const overview = await host.mount(props);
+      [...overview.element.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === 'Tout voir' || button.textContent?.trim() === 'Tout voir')!.click();
+      await overview.flush();
+      await overview.flush();
+      const fit = geometry(overview.element);
+      // Damp the correction because the floor makes text wider in world
+      // units as the frame shrinks.
+      const frameWidth = Math.round(frameFor(sceneWidth, sceneHeight) * Math.sqrt(targetScale / fit.zoom));
+      overview.dispose();
       const winHeight = Math.max(900, Math.ceil((frameWidth * 9 / 16) / 0.85) + 100);
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(frameWidth);
+      measureWidth.mockReturnValue(frameWidth);
       vi.stubGlobal('innerHeight', winHeight);
       vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
       const view = await host.mount(props);
@@ -885,7 +910,7 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
         };
 
         const initial = snapshot();
-        expect(initial.zoom).toBe(0.30);
+        expect(initial.zoom).toBe(isNarrowLayoutWidth(frameWidth) ? 0.45 : 0.30);
         expect(initial.pans).toBe('true');
 
         // Enter « Tout voir » at sub-0.30 scale (0.23 or 0.12) and settle.
@@ -919,11 +944,11 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
         await view.flush();
         expect(snapshot(), `${host.name} Ajuster after zoom-in at ${targetScale}`).toEqual(settled);
 
-        // Exiting « Tout voir » re-reads at 0.30 and restores exact initial height and transform.
+        // Exiting « Tout voir » re-reads at the default scale and restores exact initial height and transform.
         viewAllBtn.click();
         await view.flush();
         await view.flush();
-        expect(snapshot(), `${host.name} exact 0.30 exit-restore from ${targetScale}`).toEqual(initial);
+        expect(snapshot(), `${host.name} exact exit-restore from ${targetScale}`).toEqual(initial);
       } finally {
         sheet.remove();
         view.dispose();

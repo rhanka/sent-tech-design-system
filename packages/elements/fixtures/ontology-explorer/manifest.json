@@ -1,0 +1,144 @@
+{
+  "version": "m1",
+  "policy": "preview script authorization inherited from host",
+  "modules": [
+    "citations.js",
+    "controller.js",
+    "evidence.js",
+    "evidenceShape.js",
+    "html.js",
+    "index.js",
+    "read.js",
+    "shell.js",
+    "shellRecords.js",
+    "shellStyle.js",
+    "style.js"
+  ],
+  "compression": "fflate 0.8.3, mtime 0",
+  "geometry": {
+    "raw": 4455,
+    "gzip9": 1027,
+    "sha256": "a5aff8e94035c7ade361b44b96b81889db3b297d1e35d3000a7631e05ff8e158"
+  },
+  "svg": {
+    "raw": 13524,
+    "gzip9": 1947,
+    "sha256": "a7101f1f894dccc23aed12042cf75f90a499ce786f9261244d376806ecfbeaab"
+  },
+  "variants": {
+    "static": {
+      "js": {
+        "raw": 0,
+        "gzip9": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "css": {
+        "raw": 6223,
+        "gzip9": 2173,
+        "sha256": "6ce928266ddcd5e0e6b3f4735c272c0dd26046c38ebaf0439730c38a251ae92c"
+      },
+      "data": {
+        "raw": 0,
+        "gzip9": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "ledger": {
+        "raw": 1037,
+        "gzip9": 389,
+        "sha256": "26f44d752787cb52a10ff850f2393747193abc9d16649f70cffb68b2537941b0"
+      },
+      "svg": {
+        "raw": 13524,
+        "gzip9": 1947,
+        "sha256": "a7101f1f894dccc23aed12042cf75f90a499ce786f9261244d376806ecfbeaab"
+      },
+      "outer": {
+        "raw": 12700,
+        "gzip9": 2474,
+        "sha256": "3a2bec005fc13572bd6ad2ceb0286bccf46dc9d41e49b4921704614f5a0b184e"
+      },
+      "html": {
+        "raw": 33484,
+        "gzip9": 6429,
+        "sha256": "265f5b6e15e25d9098d3695d39073b6088b70e21548e68c8bb8fd42e3ab7a372"
+      },
+      "gzip6": 6434
+    },
+    "control": {
+      "js": {
+        "raw": 0,
+        "gzip9": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "css": {
+        "raw": 6223,
+        "gzip9": 2173,
+        "sha256": "6ce928266ddcd5e0e6b3f4735c272c0dd26046c38ebaf0439730c38a251ae92c"
+      },
+      "data": {
+        "raw": 0,
+        "gzip9": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "ledger": {
+        "raw": 829,
+        "gzip9": 357,
+        "sha256": "a2765e7d044cd8045fb5a3fafdf463fd9e4216b03d6cb50c8dd5c8a728b45ba6"
+      },
+      "svg": {
+        "raw": 13509,
+        "gzip9": 1935,
+        "sha256": "bae4dbd5cbae78820c4932d134ba3fe849f82a89d1ccf688ba13c3941a546471"
+      },
+      "outer": {
+        "raw": 12117,
+        "gzip9": 2509,
+        "sha256": "c4aa95b40affa1ffba4a824e0b3335ef8e4e915065fc12454ac3c965684f9c66"
+      },
+      "html": {
+        "raw": 32678,
+        "gzip9": 6456,
+        "sha256": "9151275d488de3ae34d175a8f2c9f7d12d8ee709842768f6700b2dd4529c21f0"
+      },
+      "gzip6": 6460
+    },
+    "preview": {
+      "js": {
+        "raw": 5360,
+        "gzip9": 1529,
+        "sha256": "eda3be79388c0d5c049676c24f376e0bd65943efed848b14bedfd26e835f5417"
+      },
+      "css": {
+        "raw": 6223,
+        "gzip9": 2173,
+        "sha256": "6ce928266ddcd5e0e6b3f4735c272c0dd26046c38ebaf0439730c38a251ae92c"
+      },
+      "data": {
+        "raw": 197,
+        "gzip9": 152,
+        "sha256": "a5adbe2bc037c48bf110614a63db5c0f3d91079ccdb6d6f27bb2bfede7579f25"
+      },
+      "ledger": {
+        "raw": 829,
+        "gzip9": 357,
+        "sha256": "a2765e7d044cd8045fb5a3fafdf463fd9e4216b03d6cb50c8dd5c8a728b45ba6"
+      },
+      "svg": {
+        "raw": 13509,
+        "gzip9": 1935,
+        "sha256": "bae4dbd5cbae78820c4932d134ba3fe849f82a89d1ccf688ba13c3941a546471"
+      },
+      "outer": {
+        "raw": 13160,
+        "gzip9": 2759,
+        "sha256": "88d304e26472cdf22ef118cde1aa9cafafd89c06af0a74e3c7294d00e78d500c"
+      },
+      "html": {
+        "raw": 39278,
+        "gzip9": 8201,
+        "sha256": "dcf1ccb96734aa35b201752edd8fe76a2b38cfa5697c78ee80eaf19d3580695e"
+      },
+      "gzip6": 8205
+    }
+  }
+}

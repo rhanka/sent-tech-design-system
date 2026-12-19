@@ -2,7 +2,6 @@ export interface PaintBox { readonly left: number; readonly top: number; readonl
 export interface PaintDisk { readonly x: number; readonly y: number; readonly radius: number }
 export interface PaintPoint { readonly x: number; readonly y: number }
 export function segmentInterval(box: PaintBox | PaintDisk, a: PaintPoint, b: PaintPoint): [number, number] | undefined;
-export function surfaceOccluders(rect: PaintBox, radius?: number): (PaintBox | PaintDisk)[];
 export function exposedSegments(a: PaintPoint, b: PaintPoint, occluders: readonly (PaintBox | PaintDisk)[], stroke: number): [PaintPoint, PaintPoint][];
 export function sharedTrackCovers(box: PaintBox, a: PaintPoint, b: PaintPoint, segments: readonly (readonly [PaintPoint, PaintPoint])[], tolerance: number): boolean;
 export function borderDistance(point: PaintPoint, box: PaintBox): number;

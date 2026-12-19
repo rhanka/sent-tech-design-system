@@ -236,6 +236,7 @@ async function measure() {
   });
 
   const texts = [...svg.querySelectorAll("[data-erd-card] text, [data-scene-label] text")].map(text => ({
+    category: text.closest("[data-scene-label]") ? "pill" : text.hasAttribute("data-erd-title") ? "title" : "body",
     content: text.textContent ?? "",
     fontSize: parseFloat(getComputedStyle(text).fontSize),
     cssPx: round(parseFloat(getComputedStyle(text).fontSize) * cssPerWorld, 3),
@@ -277,12 +278,12 @@ async function measure() {
   const outsideViewBox = painted.filter(box => box.x < viewBox.x - 1e-6 || box.y < viewBox.y - 1e-6 || box.x + box.width > viewBox.x + viewBox.width + 1e-6 || box.y + box.height > viewBox.y + viewBox.height + 1e-6).length;
   const occurrences = [...new Set(markers.map(marker => marker.occurrence))];
   // Readability floors of §3.1 in CSS px, per text category: the smallest size
-  // painted in any card row (18 world units), card title (24) and pill (12),
+  // painted in any card row, card title and pill, including reduced sizes,
   // scaled by the paint zoom the reader actually gets. A category missing from
   // the picture reports null, which fails the driver's floor instead of passing
   // on a positive size.
-  const floorOf = (worldUnits: number): number | null => {
-    const painted = texts.filter(text => text.fontSize === worldUnits).map(text => text.cssPx);
+  const floorOf = (category: "body" | "title" | "pill"): number | null => {
+    const painted = texts.filter(text => text.category === category).map(text => text.cssPx);
     return painted.length === 0 ? null : round(Math.min(...painted), 3);
   };
   const second = render();
@@ -313,7 +314,7 @@ async function measure() {
     midWordBreaks: midWord,
     labels: { total: labels.length, pills: labels.filter(pill).length },
     textSizes: { card: sizes(cards.flatMap(card => card.texts)), labels: sizes(texts.slice(cards.reduce((total, card) => total + card.texts.length, 0))) },
-    cssFloors: { body: floorOf(18), title: floorOf(24), pill: floorOf(12) },
+    cssFloors: { body: floorOf("body"), title: floorOf("title"), pill: floorOf("pill") },
     minTextCss: round(Math.min(...texts.map(text => text.cssPx)), 3),
     maxTextCss: round(Math.max(...texts.map(text => text.cssPx)), 3),
     unresolvedTokens: unresolvedTokens(pass.svg),

@@ -111,7 +111,7 @@ describe("theme access — l'interrupteur Ctrl+Shift+X", () => {
     }
   });
 
-  it("accepts a private theme from the URL or storage only while revealed", () => {
+  it("accepts a private selection in this tab only while revealed", () => {
     const masked = createThemeAccess(false);
     expect(enforceThemePrivacy(PRIVATE_BRAND, allowsPrivateTheme(masked))).toBe("sent-tech");
     expect(enforceThemePrivacy("dsfr", allowsPrivateTheme(masked))).toBe("dsfr");

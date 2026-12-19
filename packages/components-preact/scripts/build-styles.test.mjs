@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BASELINE, checkStyles, composeStyles, styleBlocks } from "./build-styles.mjs";
+import { checkStyles, composeStyles, coverage, styleBlocks } from "./build-styles.mjs";
 
 const packageDir = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 
@@ -15,8 +15,13 @@ test("the committed src/styles.css is the composition of the Svelte baselines", 
   assert.deepEqual(checkStyles().violations, []);
 });
 
-test("every baseline component is a Svelte baseline with a style block or an imported stylesheet", () => {
-  for (const name of BASELINE) {
+test("every composed component is a Svelte baseline with a style block or an imported stylesheet", () => {
+  const composed = coverage();
+  // The port's own surface, not a subset of it: a component that ships without
+  // its rules is what an unstyled Accordion looks like in a consumer's browser.
+  assert.ok(composed.includes("Accordion"), "the coverage drops Accordion, which the port exports");
+  assert.ok(composed.includes("DataTable"), "the coverage drops DataTable, which the port exports");
+  for (const name of composed) {
     const source = readFileSync(
       resolve(packageDir, "..", "components-svelte", "src", "lib", `${name}.svelte`),
       "utf8",
@@ -127,4 +132,17 @@ test("a stale or missing stylesheet fails the check with the line that differs",
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+});
+
+test("Hero uses theme fallbacks for the overlay and inherits the intro link colour", () => {
+  const css = readFileSync(resolve(packageDir, "src", "styles.css"), "utf8");
+  const hero = css.split("/* --- Hero:")[1].split("/* ---")[0];
+  assert.match(hero, /var\(\s*--st-component-hero-overlay,/);
+  assert.match(hero, /--st-semantic-gradient-hero/);
+  assert.match(hero, /--st-component-hero-overlayOpacity, 0\.9/);
+  assert.deepEqual(hero.split("\n").filter((line) => /#[0-9a-f]{3,8}\b/i.test(line) && !/var\(/.test(line)), []);
+
+  const intro = hero.split(".st-hero__intro {")[1].split("}")[0];
+  assert.match(intro, /--st-component-link-text: currentColor;/);
+  assert.match(intro, /--st-component-link-hoverText: currentColor;/);
 });

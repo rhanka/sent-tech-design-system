@@ -38,7 +38,7 @@ import {
   type DiagramTonePaint,
 } from "./categoryTone.js";
 import { getDiagramGlyph } from "./registry.js";
-import { iconGroupFor, renderCardContent, toggleGlyph } from "./renderCardSvg.js";
+import { iconGroupFor, renderCardContent, toggleGlyph, toggleStyle } from "./renderCardSvg.js";
 
 export type {
   CardDiagnostic,
@@ -267,7 +267,7 @@ export type ZoneSvgResult =
  */
 export function renderZoneSvg(
   props: DiagramZoneProps,
-  opts: { children?: readonly ZoneChildSpec[]; measure?: CardLineMeasure } = {},
+  opts: { children?: readonly ZoneChildSpec[]; measure?: CardLineMeasure; sceneStyles?: boolean } = {},
 ): ZoneSvgResult {
   const measure = opts.measure ?? defaultCardMeasure;
   const children = opts.children ?? [];
@@ -279,9 +279,9 @@ export function renderZoneSvg(
   const unknownIcon = diagnostics.some((diagnostic) => diagnostic.code === "zone-icon-unknown");
   const firstOverflow = overflowSlots.length === 0 ? undefined : overflowSlots[0];
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramZoneSvg" width="${x + width}" height="${y + height}" viewBox="0 0 ${x + width} ${y + height}" role="img" aria-label="${escapeXml(props.title)}" aria-description="${escapeXml(zoneFullText(props))}" style="font-family:${FONT_STACK}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramZoneSvg" width="${x + width}" height="${y + height}" viewBox="0 0 ${x + width} ${y + height}" role="img" aria-label="${escapeXml(props.title)}" aria-description="${escapeXml(zoneFullText(props))}" style="font-family:${FONT_STACK}${props.toggleLabel === undefined ? "" : ";overflow:visible"}">` +
     `<g class="st-diagramZone${layout.collapsed ? " st-diagramZone--collapsed" : " st-diagramZone--expanded"}" data-entity="${escapeXml(props.entityId)}" data-collapsed="${layout.collapsed ? "true" : "false"}"${props.tone === undefined ? "" : ` data-tone="${escapeXml(props.tone)}"`}${props.proposed === true ? ' data-proposed="true"' : ""}${firstOverflow === undefined ? "" : ` data-zone-overflow="${firstOverflow}"`}${unknownIcon ? ` data-zone-icon-unknown=""` : ""} transform="translate(${x} ${y})">` +
-    content +
+    (!opts.sceneStyles && content.includes('data-toggle="true"') ? `<style>${toggleStyle}</style>` : "") + content +
     `</g>` +
     `</svg>`;
   return { kind: "rendered", svg, diagnostics, layout };

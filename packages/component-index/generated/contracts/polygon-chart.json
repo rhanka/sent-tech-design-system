@@ -1,8 +1,8 @@
 {
   "componentId": "polygon-chart",
   "contractSource": "derived",
-  "digest": "sha256:bcab7f9a23c4eea4a6323dff11aedc46630e9bf268cffe6e33fdc71c02001420",
-  "entryDigest": "sha256:bcf0b81c37a6aba474964c8cf07660ddc605f89fc4383e830109d2eec58a4330",
+  "digest": "sha256:dfed72d1534b474bc5e6cb86c0370dcfc7b9989c607a1427973b1bbed74b9727",
+  "entryDigest": "sha256:3697931ea7bca6459186d85e653063a88bbb272c71744e8cf91167d366034022",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -235,7 +235,7 @@
         "declarationPath": "packages/components-svelte/dist/PolygonChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PolygonChartProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -310,7 +310,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a68ac180773506c4e442d022ffb6193ae26a8aeb3a769ad76bd16ab608033b82",
+        "declarationDigest": "sha256:bd88a7264b9688b79c47cbe9fcd6108ba47a6a88b6b9ebfe1f898f8098b8cbc7",
         "declarationPath": "packages/components-vue/dist/PolygonChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PolygonChartProps",

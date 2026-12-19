@@ -18,6 +18,182 @@ mapping to the underlying component, and component callbacks translated to
 §4.6 `st-intent` events. Every component in the bundle is compiled with
 `css: "injected"` (§6.2 known risk: styles ship inside the chunk).
 
+## Offline ontology explorer
+
+The Node-only `./explorer-static` entry reads `ontology-explorer@1`.
+Use `format: "m3"` for the validated lineage profile, nested bands,
+refinement, field docks and grouped routes. The index and ledger retain
+records outside the drawing window. ERD views are separate from this drawing.
+
+```js
+import { prepareExplorer, renderEntityCard, renderHoverCard }
+  from "@sentropic/design-system-elements/explorer-static";
+
+const plan = prepareExplorer(document, { scope: "catalogue", gaps });
+const archive = plan.render().html;
+const control = plan.render("control").html;
+const preview = plan.render("preview").html;
+const card = renderEntityCard(document, entityId, { rail: true });
+const description = renderHoverCard(payload);
+```
+
+### Static workspace
+
+Use `prepareExplorerShell` for the M4 lineage workspace. The archive has
+local record links, a permanent index for browser Find and a complete
+ledger. The frame control has native level filters and no links. Both have
+zero script bytes. The two rails collapse independently. The inspector
+shows the initial selection. Following a record link keeps that selection
+and jumps to the article, even with both rails shut.
+
+```js
+import { prepareExplorerShell, renderExplorerPage }
+  from "@sentropic/design-system-elements/explorer-static";
+
+const a = prepareExplorerShell(document, {
+  slot: "first", locale: "en", selection: { entityId }, leftCollapsed: true,
+});
+const b = prepareExplorerShell(document, {
+  slot: "second", locale: "fr", rightCollapsed: true, headerOnly: true,
+});
+const two = renderExplorerPage([a.part, b.part]).html;
+const frame = prepareExplorerShell(document, { control: true }).render().html;
+```
+
+Combine only intact parts from the generator, with distinct slots or scopes
+and one delivery mode. The compositor writes one main landmark and one CSP
+style hash. Labels support English and French. Authored content keeps its
+original language. `headerOnly` omits drawing rows while retaining the full
+tables. Set `query` at build time to include a result list. The search uses
+labels and explicit search terms. `plan.matches.total` counts all matches
+before the 50-entry cap. `plan.tree` includes hidden and folded members.
+
+The build checks the used declarations from the compiled Sent-Tech theme.
+Shell outlines use the interactive border role. The compiled theme still
+fails the graphics threshold on SVG outlines, so the workspace retains
+the verified fallback colors. Run `node --test scripts/explorer-theme.test.mjs`
+and `node tests/browser/explorer-shell.mjs` from this package after building.
+The browser check accepts an existing output directory and uses Chromium
+and Poppler to compare the full and reduced styles, check keyboard order
+and Find, and extract printed records with the disclosures closed.
+
+### Citations and optional evidence
+
+The shell lists sources in each full record and ledger row. Archive numbers
+jump to the matching entry and back. In a control each number opens a native
+disclosure. Both forms keep addresses inert and print the evidence in Chromium.
+Pass the same optional `evidence` to `renderEntityCard` or render a single owner.
+
+```js
+import { prepareExplorerShell, renderCitationsBlock, validateExplorerEvidence }
+  from "@sentropic/design-system-elements/explorer-static";
+
+const owner = { view: "lineage", kind: "entity", id: entityId };
+const evidence = {
+  version: "1.0", sources, citations,
+  bindings: [{ owner, section: "provenance", index: 0, citationIds: [citationId] }],
+};
+const check = validateExplorerEvidence(document, evidence);
+if (!check.ok) throw new Error(check.path + " " + check.message);
+const shell = prepareExplorerShell(document, { evidence });
+const block = renderCitationsBlock(document, owner, { scope: "source-list", evidence });
+```
+
+Use citation-core's `SourceProvenance[]` and `ResolvedCitation[]` with opaque
+IDs. The zero-based index addresses the original array before recovery.
+Bind `provenance` on entities, lineage links and ERD relationships, then
+`slideRefs` and `workbookRefs` on entities. Use the ERD view ID as `view`
+for that view's members. The strict check covers the attachment. Check the
+document separately. Static export retains plain references and reports
+invalid enrichment in diagnostics. Blocked addresses never become opens.
+The attachment accepts up to 1,024 code points per identifier and 16,384
+per display string. The synthetic example lives in `scripts/explorer-citations.mjs`.
+
+In a DOM host import `captureCitationAnchor(root, target, version)` and
+`resolveCitationAnchor(root, key, version)` from
+`@sentropic/design-system-elements/explorer-review`. Pass a single instance
+as the root and its revision as the version. Capture returns an encoded key
+or null. Plain references have no durable anchor. A repeated citation ID on
+the same owner uses the source revision and original position to distinguish
+occurrences. Resolution requires a unique explicit anchor and returns
+`status: "orphan"` when it disappears. The static file ships no review code.
+
+### Legacy exports and shared projection options
+
+Flat legacy documents keep the pinned `m1` writer. Declared level numbers,
+optional lanes, nested bands, default folds or refinement select M3
+automatically. Set `format` explicitly for reproducible exports. M3 derives
+a scope from the document and host `slot` (default `"0"`). Supply distinct
+slots or explicit scopes for repeated instances.
+
+Pass `collapsedBands` and `collapsedEntities` as arrays of source IDs.
+Omitting the band selection inherits `defaultCollapsed`. A lane with
+`optional: true` starts hidden. The native checkbox switches between the
+two prepared drawings and their ledger entries without scripts or CSS
+`:has()`. The alternate drawing has no focusable cards or card links.
+Use the shared index to reach its records. An explicit `shownLevels` list
+selects a single projection without a checkbox. Use `[]` to hide all optional
+levels or `[8]` to show level 8 with its own static card links.
+The ledger gives link dispositions and
+counts in each state. The immutable `plan.figure` exposes geometry, ordered
+paint and hit bytes. The M3 manifest pins their sizes and SHA-256 digests.
+
+For a stored companion, pass both `gaps: { contract, gaps }` and the
+independent `gapManifest: { documentSha256, contract }` saved with the source.
+Keep the header outside the closed document. See the
+[synthetic producer](scripts/explorer-companion.mjs) and
+[validation rules](../diagram-core/README.md#ontology-explorer-input).
+The returned `plan.manifest` records the source and schema digests and accepted
+contract. Inspect `plan.diagnostics` for the original source pointers.
+
+Cards group declarations by status. The pane lists every scope, level,
+basis and source. Red breaks indicate uncovered targets, dots indicate
+partial coverage, amber hatching and a question mark identify missing
+evidence, and a neutral dash indicates inapplicability. Same-level gaps stay
+on their owner. The route and ledger swatch preserve the link’s match pattern.
+M3 reserves space for coverage labels at the dock. M1 places numbered rows below the tracks,
+including separate within-level and cross-level omissions. Accepted companions
+also add a coverage key to the legend.
+Trusted, in-memory examples can also use the older
+`{version:"1.0", items:[{linkId, laneIds, label}]}` option.
+
+Open the static archive
+as a direct document. Its cards link to full records. The script-free
+control and enhanced preview use native level radios and contain no
+hrefs. In both frame variants each card is a focusable SVG button.
+With scripts withheld, activating a card leaves the document in place.
+Read the index, ledger and full records using native disclosures.
+
+All modes start at Read size. Pan inside the drawing or choose Fit for
+an overview. The modes share geometry and painted content. `plan.svg`
+is the archive drawing and `plan.render(mode).svg` includes the wrappers
+for that mode. Control and preview have byte-identical drawings.
+
+Preview inherits script authorization from its host. When ready, click,
+tap or press Enter or Space on a card or Inspect button to open its
+record in the rail. Keyboard activation focuses Return. Return restores
+focus to the initiating control. Source addresses remain inert.
+
+Open [the synthetic operator file](fixtures/ontology-explorer/preview.html)
+directly through the intended preview route. Follow **Preview check** and
+compare the file against `fixtures/ontology-explorer/manifest.json`.
+Record the observed status sequence and any errors locally. Host
+compatibility requires a positive selection in that host.
+
+After building Canvas and the Elements Node and browser entries, run
+`node scripts/check-explorer-js.mjs --pack` and
+`node tests/browser/explorer.mjs` from this workspace. Set `CHROME_BIN`
+to a Chrome executable if Playwright's Chromium is unavailable. Pass an
+existing directory as the browser script's first argument to save evidence.
+Evidence runs require Poppler's `pdftotext` to verify the generated Chromium
+PDFs. All browser runs check the rendered text in print mode.
+For an intentional fixture change, review the controller independently,
+update its pinned digest only if needed, run
+`node scripts/check-explorer-js.mjs --write`, and review the regenerated
+fixture and manifest before checking the packed copy. The manifest uses
+pinned fflate for reproducible gzip sizes across Node builds. The native
+zlib controller and core budget checks also run independently.
+
 ## Focus artifact kit
 
 The `./focus-kit/manifest.json` export lists the fixed payload by relative
@@ -64,10 +240,16 @@ directive automatically.
 style-src-attr 'unsafe-hashes' 'sha256-wXq2cG6OxHVpXnhG+zCYsNqgC7yckFuExFIqRbuuMLI='
 ```
 
-The build caps the three Focus kit files (HTML shell, JS and CSS) at
-1,437 KiB raw and 385 KiB gzip combined. It measures each file at gzip level 9.
-Dossier JSON, optional companions and their per-dossier fallback images add
-to the assembled file size.
+The build caps the three base Focus kit files (HTML shell, base JS and CSS) at
+1,268 KiB raw and 331 KiB gzip combined, measured at gzip level 9. Profile
+painters (`archimate@2`, `erd@1`, `process@1`/`dataflow@1`, `sequence@1`,
+`state@1`) split into on-demand chunks under `./focus-kit/renderer/painters/`
+with per-profile budgets; standalone offline dossiers embed only the profile
+chunks required by their diagrams. A chunk that loads but does not expose the
+exports its profile painter declares (a stale cache entry, a half-deployed
+update) is treated as failed, so only the diagrams that need it degrade.
+Dossier JSON, optional companions and their per-dossier fallback images add to
+the assembled file size.
 
 ### SVG export
 
@@ -325,5 +507,9 @@ Further reading:
   `@json-render` (not adopted).
 - `tests/browser/chromium-suite.mjs` — the offline Chromium suite: CSP rows,
   P-DATA parity, computed-style parity, lazy-chunk boundary.
+- `tests/browser/focus-kit-lazy-painters.browser.test.mjs` — the eight
+  mixed-profile lazy-painter scenarios: the built kit in HTTP mode and the
+  standalone `file://` artifact, healthy and with a missing, throwing or
+  wrong-shape painter.
 - `catalog.json` / `envelope.json` — the L1 catalogue and envelope schemas
   the validator runs (A2UI v0.9.1).

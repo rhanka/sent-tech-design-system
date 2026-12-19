@@ -1,8 +1,8 @@
 {
   "componentId": "tree-view",
   "contractSource": "derived",
-  "digest": "sha256:bd86844fd5562d1232bfc82ebcdfcbf2df6285ee7e5631a5c66bcff69d001918",
-  "entryDigest": "sha256:dbd993d2b23049768aea3cb9624cd785938fc881c672c692d3821cb61fb47b92",
+  "digest": "sha256:d1a2d2e268a50cb9193e4e402a0a0cd89fe4cb136cb938aeafb1efc5133ec407",
+  "entryDigest": "sha256:cfdff9f7482d84c56eab6714d7cf29f2287a331515fc78f1b14300a151f205b8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -253,10 +253,30 @@
                 },
                 "type": "array"
               },
+              "count": {
+                "additionalProperties": false,
+                "description": "Trailing count chip, painted as a DS `Badge`. `label` is the text (\"14\");\n`ariaLabel` describes what is counted (\"14 entities\") because a bare\nnumber is ambiguous to a screen reader. Additive: with `count` unset the\nrow renders exactly as before.",
+                "properties": {
+                  "ariaLabel": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label"
+                ],
+                "type": "object"
+              },
               "disabled": {
                 "type": "boolean"
               },
               "id": {
+                "type": "string"
+              },
+              "kindLabel": {
+                "description": "Leading category chip (\"lane\", \"band\", \"domain\"), muted and small.\nAdditive; purely informative, never focusable.",
                 "type": "string"
               },
               "label": {
@@ -304,11 +324,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:978aca586c816e89214a5b9fe5a8c8dfd042824e5e9d576570d4a2861599e702",
+        "declarationDigest": "sha256:80ef56af9e37f7184e5b6c4e2c0c458d3e4dc9263953d4747c709a35339add91",
         "declarationPath": "packages/components-svelte/dist/TreeView.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TreeViewProps",
-        "version": "0.73.0"
+        "version": "0.74.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -469,7 +489,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:c0929c5a7af935d27002beec8cc61e7c2fe4f861b21e352e93828a78407f3e6b",
+        "declarationDigest": "sha256:c4e582e905c57267fd0272eb15e4aeda8424ccb7423e5e8c7c6648b0c5136f78",
         "declarationPath": "packages/components-vue/dist/TreeView.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TreeViewProps",

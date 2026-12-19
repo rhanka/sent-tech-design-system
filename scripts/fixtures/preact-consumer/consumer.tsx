@@ -5,7 +5,10 @@
 // any file resolved outside this directory: the only code this file may see is
 // what npm installed from the registry.
 import {
+  AppShell,
   Button,
+  Hero,
+  type HeroProps,
   ListReportPage,
   ObjectPage,
   SideNav,
@@ -19,6 +22,13 @@ import {
   type ObjectPageKpi,
 } from "@sentropic/design-system-preact";
 import "@sentropic/design-system-preact/styles.css";
+
+const hero: HeroProps = { size: "compact", title: "Factures", actions: <Button>Créer</Button> };
+export const site = (
+  <AppShell variant="site" topChrome={<header>Sentropic</header>}>
+    <Hero {...hero}>Vue d'ensemble</Hero>
+  </AppShell>
+);
 
 const columns: ListReportPageColumn[] = [
   { key: "id", label: "Référence", sortable: true },

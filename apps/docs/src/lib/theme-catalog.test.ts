@@ -12,13 +12,14 @@ describe("docs theme catalogue", () => {
     expect(THEMES.map((theme) => theme.id).sort()).toEqual(["sent-tech", ...packages].sort());
   });
 
-  it("accepts every selectable theme in URLs and saved preferences", () => {
+  it("accepts only public themes in URLs and local preferences", () => {
     try {
       for (const theme of THEMES) {
         vi.stubGlobal("window", { location: { search: `?theme=${theme.id}` } });
         vi.stubGlobal("localStorage", { getItem: () => theme.id });
-        expect(readUrlParams().theme).toBe(theme.id);
-        expect(resolveTheme(null, "st-docs-theme")).toBe(theme.id);
+        const expected = isPrivateTheme(theme.id) ? "sent-tech" : theme.id;
+        expect(readUrlParams().theme).toBe(expected);
+        expect(resolveTheme(null, "st-docs-theme")).toBe(expected);
       }
     } finally {
       vi.unstubAllGlobals();
@@ -74,7 +75,7 @@ describe("docs theme catalogue", () => {
     expect(rest).toEqual([...rest].sort((a, b) => a.localeCompare(b, "fr")));
   });
 
-  it("drops a private theme coming from outside unless masking is lifted", () => {
+  it("allows a private selection in the current tab only while revealed", () => {
     expect(enforceThemePrivacy("cossette", false)).toBe("sent-tech");
     expect(enforceThemePrivacy("cossette", true)).toBe("cossette");
     expect(enforceThemePrivacy("dsfr", false)).toBe("dsfr");

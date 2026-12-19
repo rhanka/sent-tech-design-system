@@ -54,7 +54,7 @@ test("collectSentropicDeps reads every exact @sentropic/* pin of the svelte mani
   const byName = new Map(deps.map((d) => [d.name, d.version]));
   assert.equal(byName.get("@sentropic/design-system-themes"), themesManifest.version);
   assert.equal(byName.get("@sentropic/design-system-rich-text"), "0.1.1");
-  assert.equal(byName.get("@sentropic/graph"), "0.3.1");
+  assert.equal(byName.get("@sentropic/graph"), "0.5.0");
   assert.equal(byName.get("@sentropic/design-system-theme-dsfr"), "0.2.2");
   // DC-2a L4: the scene host makes diagram-canvas a runtime dependency. It
   // must stay an exact pin — a range would drop out of the gate in silence.
@@ -128,6 +128,41 @@ test("the diagram-canvas gate fails closed while @sentropic/diagram-core is not 
 test("main passes when every pinned @sentropic/* version is on npm", () => {
   const view = (name, version) => version;
   assert.equal(main(["--workspace", "packages/components-svelte"], view), 0);
+});
+
+test('Preact checks every required dependency and leaves only Studio to the separate graph consumer', () => {
+  const preact = JSON.parse(readFileSync(new URL('../packages/components-preact/package.json', import.meta.url), 'utf8'));
+  assert.deepEqual(collectRuntimeDeps(preact).map(dep => dep.name).sort(),
+    ['@preact/signals', '@sentropic/design-system-themes', 'lucide-preact', 'preact']);
+  for (const manifest of [
+    { ...preact, peerDependenciesMeta: {} },
+    { ...preact, dependencies: { ...preact.dependencies, '@sentropic/graph': '0.5.0' } },
+    { ...preact, exports: { '.': './index.js' } },
+    svelteManifest,
+    JSON.parse(readFileSync(new URL('../packages/components-vue/package.json', import.meta.url), 'utf8')),
+  ]) {
+    assert.ok(collectRuntimeDeps(manifest).some(dep => dep.name === '@sentropic/graph'));
+  }
+});
+
+test('Preact publish builds graph before Preact and checks packed imports and registry availability before publishing', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/preact-publish.yml', import.meta.url), 'utf8');
+  const job = publishJobLines(workflow, 'preact-publish.yml').map(line => line.trim());
+  let previous = -1;
+  for (const command of [
+    'npm --workspace @sentropic/design-system-tokens run build',
+    'npm --workspace @sentropic/design-system-themes run build',
+    'npm --workspace @sentropic/graph run build',
+    'npm --workspace @sentropic/design-system-preact run build',
+    'run: npm run dist:import-closure -- --workspaces=@sentropic/design-system-preact',
+    'run: npm run pack:smoke -- --workspaces=@sentropic/design-system-preact',
+    'run: node scripts/verify-deps-published.mjs --workspace packages/components-preact --runtime',
+    'npm publish --workspace @sentropic/design-system-preact --access public --provenance',
+  ]) {
+    const index = job.indexOf(command);
+    assert.ok(index > previous, `missing or out of order: ${command}`);
+    previous = index;
+  }
 });
 
 test('Vue publication requires the new rich-text release before Vue, even when 0.1.0 exists', () => {

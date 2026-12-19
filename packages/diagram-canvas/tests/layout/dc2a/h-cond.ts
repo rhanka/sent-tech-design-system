@@ -16,3 +16,9 @@ export function hCondInput(name: "architecture" | "ontology", folded: boolean) {
     bindings: shippedExecutorBindings, measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)),
     collapsed: folded ? Object.values(view.groups).flatMap(group => group.occurrence === undefined ? [] : [group.occurrence]) : [] };
 }
+
+// DC-2a snapshots require the original channel sizing and off-line labels.
+// Default architecture callers still use hCondInput and get R7.
+export function legacyHCondInput(...args: Parameters<typeof hCondInput>) {
+  return { ...hCondInput(...args), legacyConnectors: true };
+}

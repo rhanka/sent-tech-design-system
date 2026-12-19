@@ -12,6 +12,7 @@
  * measured ellipses (owner A14); title/description retain the complete text
  * and informational diagnostics report the hidden length.
  */
+import { toggleGlyph, toggleStyle } from "@sentropic/diagram-canvas/renderCardSvg";
 import {
   anatomyCardGeometry,
   cardFullText,
@@ -201,18 +202,7 @@ export function renderCardContent(
   return { content: parts.join(""), layout };
 }
 
-/** The +/- toggle glyph in its slot box (card-local coordinates). */
-export function toggleGlyph(
-  toggle: { collapsed: boolean; label: string },
-  box: { x: number; y: number; size: number },
-): string {
-  const center = box.size / 2;
-  const arm = 7;
-  const glyph = toggle.collapsed
-    ? `<path d="M ${center - arm} ${center} H ${center + arm} M ${center} ${center - arm} V ${center + arm}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
-    : `<path d="M ${center - arm} ${center} H ${center + arm}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`;
-  return `<g class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${toggle.collapsed ? "true" : "false"}" transform="translate(${box.x} ${box.y})" color="var(--st-semantic-text-primary)" aria-hidden="true"><title>${escapeXml(toggle.label)}</title><rect width="${box.size}" height="${box.size}" fill="transparent"/>${glyph}</g>`;
-}
+export { toggleGlyph };
 
 /** Content is always rendered (owner A11). The legacy refused variant remains for source compatibility. */
 export type CardSvgResult =
@@ -248,7 +238,7 @@ export function renderCardSvg(
   const firstOverflow = overflowSlots.length === 0 ? undefined : overflowSlots[0];
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramCard" data-entity="${escapeXml(props.entityId)}"${props.tone === undefined ? "" : ` data-tone="${escapeXml(props.tone)}"`}${props.proposed === true ? ' data-proposed="true"' : ""}${firstOverflow === undefined ? "" : ` data-card-overflow="${firstOverflow}"`}${unknownIcon ? ` data-card-icon-unknown=""` : ""} width="${g.width}" height="${g.height}" viewBox="0 0 ${g.width} ${g.height}" role="img" aria-label="${escapeXml(props.title)}" aria-description="${escapeXml(cardFullText(props))}" style="font-family:${FONT_STACK}">` +
-    content +
+    (props.toggle ? `<style>${toggleStyle}</style>` : "") + content +
     `</svg>`;
   return {
     kind: "rendered",

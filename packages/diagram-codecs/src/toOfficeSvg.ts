@@ -515,8 +515,8 @@ function arrowPath(
 }
 
 /** One edge: an explicit shaft `<polyline>` and an explicit filled arrowhead. */
-function paintEdge(edge: SceneEdgeModel, tokens: Readonly<Record<string, string>>): string {
-  const ink = edgeInk(edge, tokens);
+function paintEdge(edge: SceneEdgeModel, tokens: Readonly<Record<string, string>>, pill: SceneLabelModel["pill"]): string {
+  const ink = pill ? paint(pill.stroke, tokens) ?? INK_FALLBACK : edgeInk(edge, tokens);
   const end = trimmedEnd(edge.points, edge.head?.pullbackWorld ?? 0);
   const points = [...edge.points.slice(0, -1), end];
   const dash = connectorDashArray(edge.strokeStyle);
@@ -524,14 +524,15 @@ function paintEdge(edge: SceneEdgeModel, tokens: Readonly<Record<string, string>
     points: points.map((point) => `${num(point.x)},${num(point.y)}`).join(" "),
     fill: "none",
     stroke: ink,
-    "stroke-width": edgeWidth(edge),
+    "stroke-width": pill?.width ?? edgeWidth(edge),
     "stroke-linejoin": "round",
     "stroke-linecap": "round",
     ...(dash === undefined ? {} : { "stroke-dasharray": dash }),
   })}/>`;
   const previous = points[points.length - 2];
   const showArrow = edge.markers === undefined && edge.directed !== true && edge.arrowhead !== "none";
-  const arrow = showArrow && previous !== undefined ? arrowPath(end, previous, ink) : "";
+  const arrow = showArrow && edge.head ? `<path${attrs({ d: edge.head.path, fill: ink })}/>`
+    : showArrow && previous !== undefined ? arrowPath(end, previous, ink) : "";
   return shaft + arrow;
 }
 
@@ -627,7 +628,7 @@ export function toOfficeSvg(scene: SceneModel, options: ToOfficeSvgOptions = {})
       "edge",
       paintedEdge(edge),
       label === undefined ? edge.occurrence : label.lines.join(" "),
-      paintEdge(edge, tokens),
+      paintEdge(edge, tokens, label?.pill),
     );
   }
   for (const node of scene.nodes.filter((candidate) => !(candidate.kind === "zone" && !candidate.collapsed))) renderNode(node);
@@ -635,23 +636,19 @@ export function toOfficeSvg(scene: SceneModel, options: ToOfficeSvgOptions = {})
   const labelInk = paint("var(--st-component-diagramScene-labelText, #172033)", tokens) ?? INK_FALLBACK;
   const labelSurface = paint("var(--st-component-diagramScene-labelSurface, #ffffff)", tokens) ?? "#ffffff";
   const labelBorder = paint("var(--st-component-diagramScene-labelBorder, #cbd5e1)", tokens) ?? "#cbd5e1";
-  const edgeByOccurrence = new Map(scene.edges.map((edge) => [edge.occurrence, edge]));
   for (const label of scene.labels) {
     const size = scene.overviewEdgeLabelSize ?? 18;
-    // Owner r4: a link label's pill border takes the stroke width and ink of
-    // its own link, as painted above. Bundle and ERD role labels keep the
-    // neutral label border.
-    const linkedEdge = label.bundle === undefined && label.erd !== true ? edgeByOccurrence.get(label.occurrence) : undefined;
+    const ink = label.pill?.text ? paint(label.pill.text, tokens) ?? labelInk : labelInk;
     const body =
       `<rect${attrs({
         x: label.box.x,
         y: label.box.y,
         width: label.box.width,
         height: label.box.height,
-        rx: scene.r7Connectors ? label.box.height / 2 : undefined,
-        fill: labelSurface,
-        stroke: linkedEdge === undefined ? labelBorder : edgeInk(linkedEdge, tokens),
-        ...(linkedEdge === undefined ? {} : { "stroke-width": edgeWidth(linkedEdge) }),
+        rx: label.pill || scene.r7Connectors ? label.box.height / 2 : undefined,
+        fill: label.pill?.surface ? paint(label.pill.surface, tokens) ?? labelSurface : labelSurface,
+        stroke: label.pill ? paint(label.pill.stroke, tokens) ?? INK_FALLBACK : labelBorder,
+        "stroke-width": label.pill?.width,
       })}/>` +
       label.lines
         .map(
@@ -662,7 +659,7 @@ export function toOfficeSvg(scene: SceneModel, options: ToOfficeSvgOptions = {})
               "text-anchor": "middle",
               "font-size": size,
               "font-family": fontFamily,
-              fill: labelInk,
+              fill: ink,
             })}>${escapeText(line)}</text>`,
         )
         .join("");

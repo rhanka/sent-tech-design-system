@@ -1,5 +1,17 @@
-import { layoutCard, layoutZone, defaultCardMeasure, sceneCardMeasure, type CardDiagnostic, type ZoneDiagnostic } from "@sentropic/diagram-canvas/diagramCardModel";
+import { isNarrowLayoutWidth } from "@sentropic/diagram-canvas";
 import {
+  baselineOf,
+  CARD_GEOMETRY,
+  defaultCardMeasure,
+  lineBoxHeight,
+  sceneCardMeasure,
+  type CardDiagnostic,
+  type CardLayout,
+  type ZoneDiagnostic,
+  type ZoneLayout,
+} from "@sentropic/diagram-canvas/diagramCardModel";
+import {
+  architectureLinks,
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   layoutScene,
   lowerLayoutHintsV2,
@@ -9,7 +21,14 @@ import {
   type SceneLayoutInput,
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/focus-bridge";
-import { ARCHIMATE_SCENE_METRICS, archimateEdgeDiagnostics, archimateEntityOf, archimateNodeOverflow, cardLineMeasurer, isArchimateDocument, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
+import {
+  ARCHIMATE_SCENE_METRICS,
+  cardLineMeasurer,
+  isArchimateDocument,
+  isArchimateNode,
+  renderSceneSvg,
+} from "@sentropic/diagram-canvas/diagram-render";
+import { getProfilePainter } from "@sentropic/diagram-canvas/profile-painters";
 import {
   DossierDiagramError,
   readEntityProposed,
@@ -77,16 +96,16 @@ interface DiagramBox {
 }
 
 interface DiagramGeometryDiagnostic {
-  readonly code: "card-outside-zone" | "zone-outside-zone" | "zone-outside-viewbox" | "label-outside-viewbox";
+  readonly code: "card-outside-viewbox" | "card-text-clipped" | "card-outside-zone" | "zone-outside-zone" | "zone-outside-viewbox" | "label-outside-viewbox";
   readonly path: string;
   readonly message: string;
   readonly entityId?: string;
 }
 
-const containsBox = (outer: DiagramBox, inner: DiagramBox, inset: number): boolean =>
-  inner.x >= outer.x + inset - 0.5
+const containsBox = (outer: DiagramBox, inner: DiagramBox, edge?: "left" | "right"): boolean =>
+  inner.x >= outer.x + (edge === "left" ? 0 : ZONE_CARD_INSET) - 0.5
   && inner.y >= outer.y - 0.5
-  && inner.x + inner.width <= outer.x + outer.width - inset + 0.5
+  && inner.x + inner.width <= outer.x + outer.width - (edge === "right" ? 0 : ZONE_CARD_INSET) + 0.5
   && inner.y + inner.height <= outer.y + outer.height + 0.5;
 
 /**
@@ -109,6 +128,11 @@ export function diagramGeometryDiagnostics(
   const view = drawing.result.status === "laid-out" ? drawing.result.view : undefined;
   if (bounds === undefined || view === undefined) return [];
   const diagnostics: DiagramGeometryDiagnostic[] = [];
+  // A nested SVG paints at its own size even when placement capped the node.
+  const paintedBox = (node: (typeof scene.nodes)[number]) => {
+    const box = drawing.components?.get(node.occurrence)?.box;
+    return box ? { ...node.rect, width: Math.max(node.rect.width, box.width), height: Math.max(node.rect.height, box.height) } : node.rect;
+  };
   const zones = scene.nodes.filter((node) => node.kind === "zone" && !node.collapsed);
   const zoneByOccurrence = new Map(zones.map((zone) => [zone.occurrence, zone] as const));
   const zoneByEntity = new Map(zones.map((zone) => [zone.entity, zone] as const));
@@ -139,14 +163,15 @@ export function diagramGeometryDiagnostics(
           return parent === undefined ? undefined : homeOf(parent);
         })();
     if (zone === undefined) continue;
-    if (containsBox(zone.rect, node.rect, ZONE_CARD_INSET)) continue;
+    const rect = paintedBox(node);
+    if (containsBox(zone.rect, rect, node.presentation?.groupingEdge)) continue;
     const code = node.kind === "card" ? "card-outside-zone" : "zone-outside-zone";
     diagnostics.push({
       code,
       path: `nodes.${node.occurrence}`,
       entityId: node.entity,
       message: `${node.kind} ${node.occurrence} leaves the frame of ${zone.occurrence} `
-        + `(${node.rect.x}..${node.rect.x + node.rect.width} vs ${zone.rect.x}..${zone.rect.x + zone.rect.width})`,
+        + `(${rect.x}..${rect.x + rect.width} vs ${zone.rect.x}..${zone.rect.x + zone.rect.width})`,
     });
   }
   // A frame or a label painted outside the declared viewport is missing on the
@@ -167,13 +192,37 @@ export function diagramGeometryDiagnostics(
       const past = lower ? low < start - 0.5 : high > start + 0.5;
       return past ? [{ edge, low, high, start }] : [];
     });
-  for (const zone of zones) {
-    for (const { edge, low, high, start } of crossings(zone.rect)) {
+  for (const node of scene.nodes) {
+    if (node.kind !== "zone" && node.kind !== "card") continue;
+    const card = node.kind === "card" || node.collapsed;
+    const path = `nodes.${node.occurrence}`;
+    for (const { edge, low, high, start } of crossings(paintedBox(node))) {
       diagnostics.push({
-        code: "zone-outside-viewbox",
-        path: `nodes.${zone.occurrence}`,
-        entityId: zone.entity,
-        message: `zone ${zone.occurrence} crosses the viewBox ${edge} edge (${low}..${high} vs ${start})`,
+        code: card ? "card-outside-viewbox" : "zone-outside-viewbox",
+        path, entityId: node.entity,
+        message: `${node.kind} ${node.occurrence} crosses the viewBox ${edge} edge (${low}..${high} vs ${start})`,
+      });
+    }
+    const component = drawing.components?.get(node.occurrence);
+    if (!component) continue;
+    const layout = "collapsed" in component ? component.card : component;
+    if (!layout) continue;
+    // Check every painted line against the nested SVG and the root canvas.
+    // As in the compact origin measurer, approximate widths by scaling
+    // linearly from the default role size to the painted size.
+    for (const role of ["kicker", "title", "body", "footer"] as const) {
+      const lines = role === "footer" ? layout.footerLines : layout[role];
+      const clipped = lines.some(line => {
+        const width = (measure(line.text, role, Infinity, 1).lineWidths?.[0] ?? 0) * line.size / CARD_GEOMETRY[role].size;
+        const x = line.x - (line.anchor === "middle" ? width / 2 : 0);
+        const y = line.baseline - baselineOf(0, line.size);
+        const height = lineBoxHeight(line.size);
+        return x < -0.5 || y < -0.5 || x + width > layout.box.width + 0.5 || y + height > layout.box.height + 0.5 ||
+          crossings({ x: node.rect.x + x, y: node.rect.y + y, width, height }).length > 0;
+      });
+      if (clipped) diagnostics.push({
+        code: "card-text-clipped", path, entityId: node.entity,
+        message: `card ${node.occurrence} clips its ${role} text`,
       });
     }
   }
@@ -351,12 +400,14 @@ const defaultTitleForEntity = (entity: SceneDocument["entities"][string]): strin
 
 type DossierDiagramLayout = Omit<SceneLayoutInput, "collapsed"> & { containers: SceneOccurrenceRef[] };
 
-type SceneDrawing = ReturnType<typeof renderSceneSvg>;
+type SceneDrawing = ReturnType<typeof renderSceneSvg> & {
+  readonly components?: ReadonlyMap<SceneOccurrenceRef, CardLayout | ZoneLayout>;
+};
 type DossierDiagramDrawing = SceneDrawing & {
   diagnostics: (CardDiagnostic | ZoneDiagnostic | SceneDrawing["result"]["warnings"][number])[];
 };
 
-export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout {
+export function dossierDiagramLayout(scene: SceneDocument, narrow = false): DossierDiagramLayout {
   const processScene = isFlowScene(scene);
   const presExt = processScene ? undefined : readFocusPresentationExtension(scene);
   const hintsExt = processScene ? undefined : readFocusHintsExtension(scene);
@@ -405,7 +456,20 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
               form,
               text,
               ...(anatomy === undefined ? {} : { anatomy }),
+              // Only phone v1 leaf cards need the component body and origin slots.
+              // Desktop, grouping frames and junctions keep ArchiMate notation.
+              // Other profiles retain their normal footer growth.
+              ...(narrow && anatomy === "v1" && form === "card" && entity.profile === "archimate@2"
+                && entity.type !== "grouping" && entity.type !== "junction" ? { fixedComponent: true } : {}),
               ...(align === undefined ? {} : { align }),
+              ...(override?.concept === undefined ? {} : { concept: override.concept }),
+              ...(override?.bandLayer === undefined ? {} : { bandLayer: override.bandLayer }),
+              ...(override?.columnCount === undefined ? {} : { columnCount: override.columnCount }),
+              ...(override?.layerLegend === undefined ? {} : { layerLegend: override.layerLegend }),
+              ...(override?.foldSide ? { foldSide: override.foldSide } : {}),
+              ...(override?.groupingEdge ? { groupingEdge: override.groupingEdge } : {}),
+              ...(override?.joinNext ? { joinNext: true } : {}),
+              ...(override?.stageShape === undefined ? {} : { stageShape: override.stageShape }),
               ...(override?.icon === undefined ? {} : { icon: override.icon }),
               ...(override?.categoryRef === undefined ? {} : { categoryRef: override.categoryRef as SceneDocument["entities"][string]["id"] }),
               // `status: "proposed"` reaches the renderer as the neutral
@@ -458,7 +522,10 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
     presentation,
     measureLines: processScene ? processMeasureLines : measureLines,
     containers,
-    ...(hints === undefined ? {} : { hints }),
+    ...(hints === undefined ? {} : { hints: presExt?.keepStageColumns && isArchimateDocument(scene) ? {
+      ...hints, keepStageColumns: true,
+      ...(presExt.archimateCardAspect ? { archimateCardAspect: presExt.archimateCardAspect } : {}),
+    } : hints }),
     phoneKeepsWideCards: true,
     // Focus-only activation of the wrapped process layout: set here, on the
     // Focus dossier path, for process@1 scenes only. No other caller sets it;
@@ -481,10 +548,13 @@ export function drawDossierDiagram(
   sectionId: string, title: string, layout: DossierDiagramLayout, collapsed: readonly SceneOccurrenceRef[],
 ): DossierDiagramDrawing {
   const input = { ...layout, collapsed };
+  const components = new Map<SceneOccurrenceRef, CardLayout | ZoneLayout>();
   let drawing: SceneDrawing;
   try {
     // renderSceneSvg uses layoutScene and resolveScene for the drawing.
-    drawing = renderSceneSvg(input, isFlowScene(layout.document) ? { title } : { title, measure });
+    drawing = renderSceneSvg(input, isFlowScene(layout.document) ? { title } : {
+      title, measure, onComponentLayout: (node, component) => components.set(node.occurrence, component),
+    });
   } catch (error) {
     const result = layoutScene(input);
     if (result.status === "laid-out") throw error;
@@ -497,38 +567,36 @@ export function drawDossierDiagram(
     const warnings = drawing.result.warnings.filter(({ code }) => layoutFailures.has(code) || code.endsWith("-overflow"));
     return { ...withNarrowPansFalse(drawing, layout), diagnostics: warnings };
   }
-  const narrowVariant = (layout.targetWidth ?? 0) > 0 && (layout.targetWidth ?? 0) <= FOCUS_NARROW_TARGET_WIDTH;
-  const completeText = drawing.result.status === "laid-out"
-    && (drawing.result.fit.narrowCards === true || narrowVariant);
   const diagnostics = drawing.scene.nodes.flatMap((node) => {
     if (node.kind === "process" || node.kind === "erd") return [];
     // archimate@2 paints its own fixed 16:9 card, wraps each slot inside it and ends a slot that does not fit with an ellipsis: report what it cuts.
-    if (archimateEntityOf(layout.document, node.entity) !== undefined) return [...archimateNodeOverflow(layout.document, node, measure)] as unknown as (CardDiagnostic | ZoneDiagnostic)[];
-    const options = { entityId: node.entity };
-    const projected = node.kind === "zone"
-      ? projectZoneProps(node.presentation, {
-        ...options, collapsed: node.collapsed, width: node.rect.width, height: node.rect.height,
-      })
-      : projectCardProps(node.presentation, options);
-    if (projected.kind === "label") return [];
-    // P1a: in the narrow variant the sweep matches the renderer, which paints
-    // zones with completeText. Collapsed state already selects the folded card
-    // (foldedWidth) via projectZoneProps, so the same measure applies.
-    const overflow = projected.kind === "zone"
-      ? layoutZone({ ...projected.props, autoSize: true, ...(completeText ? { completeText: true } : {}) }, measure).diagnostics
-      : layoutCard({
-          ...projected.props,
-          height: node.rect.height,
-          autoSize: true,
-          ...(completeText ? { completeText: true } : {}),
-        }, measure).diagnostics;
+    if (isArchimateNode(layout.document, node)) return [...getProfilePainter("archimate").archimateNodeOverflow(layout.document, node, measure)] as unknown as (CardDiagnostic | ZoneDiagnostic)[];
+    const component = components.get(node.occurrence);
+    if (node.presentation?.fixedComponent && component) {
+      const { width, height } = component.box;
+      if (width !== CARD_GEOMETRY.width || height !== CARD_GEOMETRY.height) {
+        const message = `The v1 card for ${node.entity} measures ${width} × ${height} and must fit ${CARD_GEOMETRY.width} × ${CARD_GEOMETRY.height}. `
+          + "Shorten text.footer or text.body and move the full citation to the dossier text.";
+        throw new DossierDiagramError(sectionId, "diagram-layout-refused", message, [
+          { code: "fixed-card-size", entityId: node.entity, width, height, message },
+        ]);
+      }
+    }
+    const overflow = component?.diagnostics ?? [];
     return [...overflow].filter((item) => item.code === "card-overflow" || item.code === "zone-overflow");
   });
-  const warnings = drawing.result.warnings.filter(({ code }) => layoutFailures.has(code) || code.endsWith("-overflow"));
+  // A layout slot can miss and still be seated on the final painted path.
+  const painted = new Set<string>(drawing.scene.labels.filter(label => label.onRoute).map(label => label.occurrence));
+  const warnings = drawing.result.warnings.filter(warning => {
+    if (warning.code === "label-unplaced" && warning.refs.length && warning.refs.every(id => painted.has(id))) return false;
+    return layoutFailures.has(warning.code) || warning.code.endsWith("-overflow");
+  });
   // archimate@2 two-headed relations whose heads had to shrink below the recognisable minimum
   // to fit their route are reported the same way, through this draw result.
-  const edgeDiagnostics = archimateEdgeDiagnostics(drawing.scene.edges) as unknown as (CardDiagnostic | ZoneDiagnostic)[];
-  return { ...withNarrowPansFalse(drawing, layout), diagnostics: [...diagnostics, ...edgeDiagnostics, ...warnings] };
+  const edgeDiagnostics = drawing.scene.edges.some((edge) => edge.archimate !== undefined)
+    ? getProfilePainter("archimate").archimateEdgeDiagnostics(drawing.scene.edges) as unknown as (CardDiagnostic | ZoneDiagnostic)[]
+    : [];
+  return { ...withNarrowPansFalse(drawing, layout), components, diagnostics: [...diagnostics, ...edgeDiagnostics, ...warnings] };
 }
 
 /**
@@ -987,53 +1055,45 @@ export function prepareDossierDiagram(
   scene: SceneDocument,
   options?: { readonly targetWidth?: number },
 ): { layout: DossierDiagramLayout; expanded: DossierDiagramDrawing; folded: DossierDiagramDrawing } {
-  const baseLayout = dossierDiagramLayout(scene);
-  const narrow = options?.targetWidth !== undefined && options.targetWidth <= FOCUS_NARROW_TARGET_WIDTH;
-  const targetWidth = options?.targetWidth ?? FOCUS_NARROW_TARGET_WIDTH;
-  const targetLayout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
-  const layout: DossierDiagramLayout = narrow && targetLayout.hints !== undefined
+  // A 412 px host still uses the same phone column as the static variant.
+  // Use the planner's breakpoint for validation and its phone width for restacking.
+  const narrow = options?.targetWidth !== undefined && isNarrowLayoutWidth(options.targetWidth);
+  const baseLayout = dossierDiagramLayout(scene, narrow);
+  const requested = options?.targetWidth ?? FOCUS_NARROW_TARGET_WIDTH;
+  const columnWidth = narrow ? Math.min(requested, FOCUS_NARROW_TARGET_WIDTH) : requested;
+  // The phone template gives a composed diagram a 380 px reading column.
+  const targetWidth = narrow && baseLayout.hints?.composition &&
+    architectureLinks(scene, baseLayout.view, baseLayout.hints, baseLayout.presentation)
+    ? Math.min(columnWidth, 380) : columnWidth;
+  const targetLayout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth };
+  const layout: DossierDiagramLayout = narrow && targetLayout.hints !== undefined && !targetLayout.hints.keepStageColumns
     ? { ...targetLayout, hints: narrowZoneStacks(scene, targetLayout, targetWidth) }
     : targetLayout;
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
-  // The r7 text contract belongs to the scenes that asked for r7 — compact
-  // anatomy or an authored link style — as before lot R2. A full-card scene
-  // takes the r7 route by default (RD-26) and keeps its own card texts.
-  const r7TextContract = expanded.scene.r7Connectors && (
-    Object.values(layout.presentation.entities).some((entity) => entity.anatomy === "v2")
-    || Object.keys(layout.presentation.relations ?? {}).length > 0
-  );
   if (expanded.scene.r7Connectors) {
-    // archimate@2 has no description slot (per element, so a mixed-profile
-    // document keeps its other slots): the type label (kicker) and the name
-    // (title) are the whole text of a card or a zone.
+    const incomplete: string[] = [];
+    // generic@1 cannot encode a presentation extension (checkScene). Its
+    // title-only input still gets R7 links, including the pinned ecosystem.
+    const titleOnly = scene.profileRefs.length === 1 && scene.profileRefs[0] === "generic@1";
     const archimateOccurrences = new Set(Object.values(layout.document.entities)
       .filter((entity) => entity.profile === "archimate@2").map((entity) => occurrenceRef(`e.${localIdOf(entity.id)}`)));
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
       if (form !== "card" && form !== "container") continue;
-      // The archimate@2 rule holds wherever r7 connectors paint; the rest of the
-      // r7 text contract belongs to the scenes that asked for it.
-      const archimate = archimateOccurrences.has(occurrence as SceneOccurrenceRef);
-      if (!archimate && !r7TextContract) continue;
+      // archimate@2 has no description slot (per element, so a mixed-profile document keeps its other slots): the type label (kicker) and the
+      // name (title) are the whole text of a card or a zone.
       const description = form === "container" ? "subtitle" : "body";
-      const required = archimate ? (["kicker", "title"] as const) : (["kicker", "title", description] as const);
+      const required = titleOnly ? (["title"] as const)
+        : archimateOccurrences.has(occurrence as SceneOccurrenceRef) ? (["kicker", "title"] as const)
+        : (["kicker", "title", description] as const);
       const missing = required.filter((field) => !text[field]?.trim());
       if (missing.length > 0) {
-        throw new DossierDiagramError(sectionId, "diagram-layout-refused",
-          `R7 ${form} ${occurrence} requires non-empty ${missing.join(" and ")} text`);
+        incomplete.push(`R7 ${form} ${occurrence} requires non-empty ${missing.join(" and ")} text`);
       }
     }
+    if (incomplete.length) throw new DossierDiagramError(sectionId, "diagram-layout-refused", incomplete.join("\n"));
   }
   const folded = layout.containers.length === 0 ? expanded : drawDossierDiagram(sectionId, title, layout, layout.containers);
   const diagnostics = folded === expanded ? expanded.diagnostics : [...expanded.diagnostics, ...folded.diagnostics];
-  // Narrow phone column (defect A F1/F4): 380 px zones keep two-line titles,
-  // span-2/3 folded bypasses share the 15 px gutter (380..395) to stay in
-  // budget (0..395, viewBox 399). Labels that still find no segment stay
-  // unplaced rather than widening past 430 px; the viewBox governs.
-  // P1a/P1b (owner 9:16): the narrow variant wraps every slot (completeText),
-  // so `card-overflow`/`zone-overflow` (truncated or fallback-v1, info) keep
-  // every character by growing the box and never refuse narrow. Only real
-  // layout failures refuse; containment is enforced by the geometry guard
-  // below. Wide keeps the exact refusal contract (byte-identical).
   const blocking = narrow
     ? diagnostics.filter((d) => {
         const code = (d as { code?: string }).code ?? "";
@@ -1041,6 +1101,12 @@ export function prepareDossierDiagram(
         // label: the reader cannot tell which branch carries which condition.
         // Process layout now places every label or reports it, so it blocks.
         if (code === "label-unplaced" && !isProcessScene(scene)) return false;
+        // Only fixed components require every text slot to fit. Notation
+        // cards can ellipsize a slot while keeping its full accessible text.
+        if (code === "card-overflow" || code === "zone-overflow") {
+          return "reason" in d && d.reason === "truncated" && "entityId" in d
+            && expanded.scene.nodes.some(node => node.entity === d.entityId && node.presentation?.fixedComponent);
+        }
         return layoutFailures.has(code);
       })
     : diagnostics;
@@ -1065,11 +1131,17 @@ export function prepareDossierDiagram(
     // The drawing as displayed (viewBox scaled by the SVG width attribute) must
     // fit the phone column: a card frame that grows past it is clipped by the page.
     // Flows and sequences size themselves (their own zoom and pan contract).
-    // archimate@2 does too: it keeps the 260 x 146.25 Sparx card and the 72 grid
+    // archimate@2 keeps the 72 grid for both notation and fixed v1 cards
     // at a scale bounded by ARCHIMATE_MIN_READABLE_SCALE/ARCHIMATE_MAX_DISPLAY_SCALE,
-    // so the phone column pans it instead of shrinking the labels below 8 CSS px.
+    // so the phone column can pan without shrinking the labels below the floor.
     const selfSizing = isFlowScene(scene) || isSequenceScene(scene) || isArchimateDocument(scene);
+    const architecture = architectureLinks(scene, layout.view, layout.hints, layout.presentation);
     const wide = selfSizing ? [] : [expanded, ...(folded === expanded ? [] : [folded])].flatMap((drawing) => {
+      // Like ArchiMate, architecture scrolls within the figure. Only
+      // accept the extra width when the renderer actually declared panning
+      // at or above the phone reading scale.
+      if (architecture && drawing.svg.includes('data-pans="true"') &&
+          Number(drawing.svg.match(/data-display-scale="([\d.]+)"/)?.[1]) >= 0.45) return [];
       const shown = Number(drawing.svg.match(/<svg[^>]* width="([\d.]+)"/)?.[1] ?? Number.NaN);
       return Number.isFinite(shown) && shown > targetWidth + NARROW_DISPLAY_SLACK ? [shown] : [];
     });
