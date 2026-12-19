@@ -1,0 +1,14 @@
+/* The DS global reset the workspace relies on (border-box sizing), and a
+   full-viewport host, as in the Remote page. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  block-size: 100%;
+  margin: 0;
+}
