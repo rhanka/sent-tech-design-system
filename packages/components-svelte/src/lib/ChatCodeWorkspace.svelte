@@ -30,6 +30,8 @@
     layout?: "standalone" | "embedded";
     /** Id of the `<main>` landmark (for example `main-panel`). Generated when unset. */
     mainId?: string;
+    /** Extra visible strings: `terminal`, `showTerminal`, `hideTerminal`. */
+    labels?: Record<string, string>;
     /** Workspace title shown in the top bar when no session is selected. */
     title?: string;
     groups?: ChatSessionGroup[];
@@ -52,6 +54,10 @@
     sessionActionDisabled?: boolean;
     sessionActionBusy?: boolean;
     onsessionaction?: (session: ChatSession, intent: ChatCodeIntentMap["st-session-action"]) => void;
+    /** Terminal context panel shown (bindable). `undefined` = layout default. */
+    terminalOpen?: boolean;
+    /** Layout-only panel change; the host may mirror it, never authorizes with it. */
+    onpanechange?: (intent: ChatCodeIntentMap["st-pane-change"]) => void;
     onselect?: (id: string, session: ChatSession) => void;
     /** Compact layout (side pane behind a toggle). `undefined` = automatic under `compactBreakpoint`. */
     compact?: boolean;
@@ -89,12 +95,15 @@
     headerActions?: Snippet;
     /** Replaces the session list in the side pane (keeps the toggle behaviour). */
     sidePane?: Snippet;
+    /** Interactive terminal, mounted once in the context panel and never re-created. */
+    terminal?: Snippet;
     class?: string;
   };
 
   let {
     layout = "standalone",
     mainId: mainIdProp,
+    labels,
     title = "Sessions",
     groups,
     sessions,
@@ -111,6 +120,8 @@
     sessionActionDisabled = false,
     sessionActionBusy = false,
     onsessionaction,
+    terminalOpen = $bindable(),
+    onpanechange,
     onselect,
     compact,
     compactBreakpoint = 768,
@@ -138,6 +149,7 @@
     empty,
     headerActions,
     sidePane,
+    terminal,
     class: className,
     ...rest
   }: ChatCodeWorkspaceProps = $props();
@@ -145,6 +157,8 @@
   const uid = $props.id();
   const paneId = `st-chatCodeWorkspace-${uid}-pane`;
   const mainId = $derived(mainIdProp ?? `st-chatCodeWorkspace-${uid}-main`);
+  const terminalId = `st-chatCodeWorkspace-${uid}-terminal`;
+  const label = (key: string, fallback: string) => labels?.[key] ?? fallback;
 
   let rootEl: HTMLDivElement | undefined = $state();
   let toggleEl: HTMLElement | undefined = $state();
@@ -154,6 +168,12 @@
     compact ?? (measuredWidth !== undefined ? measuredWidth < compactBreakpoint : false)
   );
   const paneVisible = $derived(!isCompact || sidePaneOpen);
+  const terminalVisible = $derived(Boolean(terminal) && (terminalOpen ?? true));
+
+  function setTerminal(open: boolean) {
+    terminalOpen = open;
+    onpanechange?.({ pane: "terminal", open });
+  }
 
   function runSessionAction(session: ChatSession) {
     if (sessionActionDisabled || sessionActionBusy) return;
@@ -256,6 +276,18 @@
           onclick={() => runSessionAction(activeSession)}>{sessionActionLabel}</Button
         >
       {/if}
+      {#if terminal}
+        <Button
+          size="sm"
+          variant="ghost"
+          class="st-chatCodeWorkspace__terminalToggle"
+          aria-expanded={terminalVisible}
+          aria-controls={terminalId}
+          onclick={() => setTerminal(!terminalVisible)}
+        >
+          {terminalVisible ? label("hideTerminal", "Hide terminal") : label("showTerminal", "Show terminal")}
+        </Button>
+      {/if}
       {@render headerActions?.()}
     </div>
   </div>
@@ -324,6 +356,12 @@
   </div>
 {/snippet}
 
+{#snippet contextArea()}
+  <div class="st-chatCodeWorkspace__terminal" id={terminalId}>
+    {@render terminal?.()}
+  </div>
+{/snippet}
+
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   {...rest}
@@ -332,6 +370,7 @@
   data-compact={isCompact ? "true" : "false"}
   data-layout={layout}
   data-pane-open={paneVisible ? "true" : "false"}
+  data-terminal-open={terminalVisible ? "true" : "false"}
   onkeydown={onKeydown}
 >
   <AppShell
@@ -339,9 +378,11 @@
     class="st-chatCodeWorkspace__shell"
     {mainId}
     navigationLabel={sessionsLabel}
+    contextLabel={label("terminal", "Terminal")}
     topChrome={topBar}
     navigationPanel={pane}
     main={mainArea}
+    contextPanel={terminal ? contextArea : undefined}
   />
 </div>
 
@@ -360,6 +401,18 @@
   .st-chatCodeWorkspace[data-layout="embedded"] {
     border: 0;
     border-radius: 0;
+  }
+
+  /* Hidden, never unmounted: the host terminal keeps its node and subscription. */
+  .st-chatCodeWorkspace[data-terminal-open="false"] :global(.st-appShell__contextPanel) {
+    display: none;
+  }
+
+  .st-chatCodeWorkspace__terminal {
+    block-size: 100%;
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
   }
 
   .st-chatCodeWorkspace :global(.st-chatCodeWorkspace__shell) {
