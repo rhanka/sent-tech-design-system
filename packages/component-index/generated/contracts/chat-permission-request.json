@@ -1,8 +1,8 @@
 {
   "componentId": "chat-permission-request",
   "contractSource": "derived",
-  "digest": "sha256:ae8a116f0e19104db732afdf7faaa38aef6103d44566558b000d1ede5041bdbf",
-  "entryDigest": "sha256:5ab8d9c1dec645394d736cbf805895d0a0766e0c89d1544460a038a3605a36e7",
+  "digest": "sha256:515446f98941a63cc388adfa8fc86a0dc211d369f4ae685fdb33cff8364ecde6",
+  "entryDigest": "sha256:59614ac6245b460e25cea5515d632d8738d72790645fd68d438456875154a8e6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -52,9 +52,7 @@
       ]
     },
     "svelte": {
-      "bindable": [
-        "value"
-      ],
+      "bindable": [],
       "dropped": [],
       "events": [
         {
@@ -67,6 +65,26 @@
               },
               {
                 "$ref": "#/$defs/ChatPermissionChoice"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "approvalId": {
+                    "type": "string"
+                  },
+                  "toolCallId": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "approvalId",
+                  "toolCallId",
+                  "value"
+                ],
+                "type": "object"
               }
             ],
             "type": "array"
@@ -79,6 +97,7 @@
       "passthrough": {
         "base": "HTMLAttributes<HTMLElement>",
         "omitted": [
+          "autofocus",
           "class"
         ]
       },
@@ -113,19 +132,17 @@
         },
         "additionalProperties": false,
         "properties": {
+          "approvalId": {
+            "type": "string"
+          },
           "autofocus": {
-            "description": "Move focus to the first choice on mount (for a request that blocks the session).",
-            "type": "boolean"
+            "const": false
           },
           "cancelValue": {
-            "description": "Value chosen by Escape. Defaults to `deny` when that choice exists; `null` disables Escape.",
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "null"
           },
           "choices": {
-            "description": "Contract `choices: string[]` or rich choices; defaults to allow-once / allow-always / deny.",
+            "description": "Supplied by the host. Omission never grants an action.",
             "items": {
               "anyOf": [
                 {
@@ -144,6 +161,9 @@
           "class": {
             "type": "string"
           },
+          "controlled": {
+            "type": "boolean"
+          },
           "detail": {
             "description": "Exact command / path the tool wants to run, rendered as inline code.",
             "type": "string"
@@ -151,12 +171,37 @@
           "disabled": {
             "type": "boolean"
           },
+          "error": {
+            "type": "string"
+          },
+          "expiredLabel": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "pending": {
+            "type": "boolean"
+          },
+          "pendingLabel": {
+            "type": "string"
+          },
           "reason": {
             "description": "Short human reason (\"Run the test suite\").",
             "type": "string"
           },
           "resolvedLabel": {
             "description": "Text before the chosen label once resolved. Defaults to \"Decision\".",
+            "type": "string"
+          },
+          "scope": {
             "type": "string"
           },
           "title": {
@@ -173,7 +218,7 @@
             "type": "string"
           },
           "value": {
-            "description": "Chosen value (bindable). Once set, the card is resolved and the buttons are disabled.",
+            "description": "Only the host resolves a request.",
             "type": "string"
           }
         },
@@ -189,7 +234,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:714a54890aca3b5add9412c20e03605f3f30b483e8eff4c8902afd5988ccf8bb",
+        "declarationDigest": "sha256:ef0829a9f562ce1822758aeb49ec2dcfaf48f5b1da96b4c4bd72bbbebf48b9fc",
         "declarationPath": "packages/components-svelte/dist/ChatPermissionRequest.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatPermissionRequestProps",

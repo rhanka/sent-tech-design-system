@@ -1,8 +1,8 @@
 {
   "componentId": "chat-message",
   "contractSource": "derived",
-  "digest": "sha256:96d77711c50bb768f2f8cd231d7843dbe8e696c615ef969312715c42ed40f4cb",
-  "entryDigest": "sha256:06d1a81fce86a2a9cdb15933a6492b8cd9a9c3e9f3a5f089d0be2f7b8d5743cc",
+  "digest": "sha256:b06fd2f79e7d383b81f8fe5269d7ea05ec6cb666279000e84467a386368f67cb",
+  "entryDigest": "sha256:41ba58df603afa1b4c048ef384ac2ea768b4f92f0789cde43cbdeda59769c176",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -191,6 +191,26 @@
               },
               {
                 "$ref": "#/$defs/ChatPermissionChoice"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "approvalId": {
+                    "type": "string"
+                  },
+                  "toolCallId": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "approvalId",
+                  "toolCallId",
+                  "value"
+                ],
+                "type": "object"
               }
             ],
             "type": "array"
@@ -488,6 +508,12 @@
               "choicesLabel": {
                 "type": "string"
               },
+              "expiredLabel": {
+                "type": "string"
+              },
+              "pendingLabel": {
+                "type": "string"
+              },
               "resolvedLabel": {
                 "type": "string"
               },
@@ -602,7 +628,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:17dad2429d371f20446ddc747c66a1b986a2f2889c0ff5f722a3471f76ecde32",
+        "declarationDigest": "sha256:f1ab43e227893e34c765c12c262ecabde5468302fd7ee9fcf046ee3e311cd526",
         "declarationPath": "packages/components-svelte/dist/ChatMessage.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatMessageProps",

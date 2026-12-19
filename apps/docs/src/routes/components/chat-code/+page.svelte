@@ -82,7 +82,9 @@
     title: "Autorisation demandée",
     toolLabel: "Outil",
     resolvedLabel: "Décision",
-    choicesLabel: "Choix d'autorisation"
+    choicesLabel: "Choix d'autorisation",
+    pendingLabel: "En attente de confirmation",
+    expiredLabel: "Demande expirée"
   };
   const terminalLabels = {
     label: "Sortie du terminal",
@@ -187,6 +189,7 @@
     blocks: ChatMessageBlock[];
   };
 
+  let permissionPending = $state(false);
   let permissionValue = $state<string | undefined>(undefined);
   let lastChoice = $state<string | undefined>(undefined);
   let extraMessages = $state<DemoMessage[]>([]);
@@ -258,6 +261,9 @@
         {
           type: "permission",
           toolCallId: "t-chmod",
+          approvalId: "approve-chmod",
+          controlled: true,
+          pending: permissionPending,
           toolName: "Bash",
           reason: "Rendre le fichier modifiable pour appliquer le correctif.",
           detail: "chmod u+w src/lib/auth/session.ts",
@@ -287,9 +293,13 @@
 
   const conversationFor = (id: string | undefined) => (id === "s-login" ? loginConversation : otherConversation);
 
-  function onPermission(_toolCallId: string, value: string) {
-    permissionValue = value;
+  async function onPermission(toolCallId: string, value: string) {
+    if (toolCallId !== "t-chmod" || permissionPending || permissionValue) return;
     lastChoice = value;
+    permissionPending = true;
+    await new Promise(resolve => setTimeout(resolve, 650));
+    permissionValue = value;
+    permissionPending = false;
     if (value !== "deny") {
       extraMessages = [
         ...extraMessages,
@@ -454,7 +464,11 @@
         reason="Créer le fichier de migration."
         detail="db/migrations/0042_add_sessions.sql"
         choices={permissionChoices}
-        bind:value={soloPermission}
+        toolCallId="t-migration"
+        approvalId="approve-migration"
+        controlled
+        value={soloPermission}
+        onchoose={(value) => (soloPermission = value)}
       />
       <Button variant="ghost" size="sm" onclick={() => (soloPermission = undefined)}>Réinitialiser</Button>
     </div>
@@ -491,10 +505,11 @@
       <thead><tr><th>{text().prop}</th><th>{text().type}</th><th>{text().desc}</th></tr></thead>
       <tbody>
         <tr><td><code>toolName</code>, <code>reason</code>, <code>detail</code></td><td><code>string</code></td><td>Tool, short reason, exact command.</td></tr>
-        <tr><td><code>choices</code></td><td><code>(string | {"{ value, label, variant? }"})[]</code></td><td>Defaults to allow-once / allow-always / deny.</td></tr>
-        <tr><td><code>value</code></td><td><code>string</code> (bindable)</td><td>Chosen value; the card resolves once set.</td></tr>
-        <tr><td><code>onchoose</code></td><td><code>(value, choice) =&gt; void</code></td><td>Emits the chosen value.</td></tr>
-        <tr><td><code>cancelValue</code>, <code>autofocus</code></td><td><code>string | null</code>, <code>boolean</code></td><td>Escape choice (deny by default); focus the first choice on mount.</td></tr>
+        <tr><td><code>choices</code></td><td><code>(string | {"{ value, label, variant? }"})[]</code></td><td>Supply Allow once, Always allow and Deny through props.</td></tr>
+        <tr><td><code>value</code></td><td><code>string</code></td><td>Only set after host confirmation.</td></tr>
+        <tr><td><code>onchoose</code></td><td><code>(value, choice, intent) =&gt; void</code></td><td>Intent carries approvalId, toolCallId and value.</td></tr>
+        <tr><td><code>approvalId</code>, <code>toolCallId</code>, <code>scope</code></td><td><code>string</code></td><td>Both IDs are required to answer. Scope is optional.</td></tr>
+        <tr><td><code>pending</code>, <code>disabled</code>, <code>error</code>, <code>expiresAt</code></td><td>boolean flags, message, ISO time or epoch ms</td><td>Keep the request locked while pending. Report a refusal through error.</td></tr>
       </tbody>
     </table>
 
@@ -537,7 +552,7 @@
       <tbody>
         <tr><td><code>variant</code></td><td><code>"bubble" | "code"</code></td><td>Code drops the assistant bubble and goes full width.</td></tr>
         <tr><td><code>blocks</code></td><td><code>ChatMessageBlock[]</code></td><td>text / code / tool-call / permission / terminal (contract shape).</td></tr>
-        <tr><td><code>onpermission</code></td><td><code>(toolCallId, value, choice) =&gt; void</code></td><td>Permission block decisions.</td></tr>
+        <tr><td><code>onpermission</code></td><td><code>(toolCallId, value, choice, intent) =&gt; void</code></td><td>Permission block decisions.</td></tr>
       </tbody>
     </table>
   </section>
@@ -546,7 +561,7 @@
     <h2>{text().a11yTitle}</h2>
     <ul class="docs-token-list">
       <li>Tool calls are native disclosure buttons (<code>aria-expanded</code>, <code>aria-controls</code>); a running call sets <code>aria-busy</code>.</li>
-      <li>Permission choices are labelled by action and tool, move with the arrow keys, Escape picks deny, and focus lands on the decision once resolved.</li>
+      <li>Permission choices are labelled by action and tool, and support arrow keys. Escape never decides. The card never takes focus automatically.</li>
       <li>The session list is a labelled navigation with one tab stop; arrows, Home and End move across machine groups.</li>
       <li>In compact layout, the pane toggle carries <code>aria-expanded</code> / <code>aria-controls</code>; Escape closes the pane and returns focus.</li>
       <li>Spinners and pulses stop under <code>prefers-reduced-motion</code>.</li>

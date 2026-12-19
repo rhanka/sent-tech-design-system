@@ -4,9 +4,10 @@
   import Button from "./Button.svelte";
   import CodeSnippet from "./CodeSnippet.svelte";
   import { Shield, ShieldCheck } from "./lucide/index.js";
-  import { normalizePermissionChoices, type ChatPermissionChoice } from "./chat-code.js";
+  import { normalizePermissionChoices, type ChatCodeIntentMap, type ChatPermissionChoice } from "./chat-code.js";
 
-  type ChatPermissionRequestProps = Omit<HTMLAttributes<HTMLElement>, "class"> & {
+  type PermissionIntent = ChatCodeIntentMap["st-permission-choice"];
+  type ChatPermissionRequestProps = Omit<HTMLAttributes<HTMLElement>, "class" | "autofocus"> & {
     toolName: string;
     toolCallId?: string;
     /** Heading. Defaults to "Permission requested". */
@@ -15,20 +16,26 @@
     reason?: string;
     /** Exact command / path the tool wants to run, rendered as inline code. */
     detail?: string;
-    /** Contract `choices: string[]` or rich choices; defaults to allow-once / allow-always / deny. */
+    /** Supplied by the host. Omission never grants an action. */
     choices?: Array<string | ChatPermissionChoice>;
-    /** Chosen value (bindable). Once set, the card is resolved and the buttons are disabled. */
+    approvalId?: string;
+    scope?: string;
+    expiresAt?: string | number;
+    /** Only the host resolves a request. */
     value?: string;
-    /** Value chosen by Escape. Defaults to `deny` when that choice exists; `null` disables Escape. */
-    cancelValue?: string | null;
-    /** Move focus to the first choice on mount (for a request that blocks the session). */
-    autofocus?: boolean;
+    controlled?: boolean;
+    cancelValue?: null;
+    autofocus?: false;
     disabled?: boolean;
+    pending?: boolean;
+    error?: string;
+    pendingLabel?: string;
+    expiredLabel?: string;
     toolLabel?: string;
     /** Text before the chosen label once resolved. Defaults to "Decision". */
     resolvedLabel?: string;
     choicesLabel?: string;
-    onchoose?: (value: string, choice: ChatPermissionChoice) => void;
+    onchoose?: (value: string, choice: ChatPermissionChoice, intent: PermissionIntent) => void;
     children?: Snippet;
     class?: string;
   };
@@ -40,9 +47,17 @@
     reason,
     detail,
     choices,
-    value = $bindable(),
-    cancelValue,
-    autofocus = false,
+    value,
+    approvalId,
+    scope,
+    expiresAt,
+    controlled = true,
+    cancelValue: _cancelValue,
+    autofocus: _autofocus,
+    pending = false,
+    error,
+    pendingLabel = "Waiting for confirmation",
+    expiredLabel = "Request expired",
     disabled = false,
     toolLabel = "Tool",
     resolvedLabel = "Decision",
@@ -60,31 +75,47 @@
   const resolvedChoices = $derived(normalizePermissionChoices(choices));
   const chosen = $derived(value === undefined ? undefined : resolvedChoices.find((c) => c.value === value));
   const isResolved = $derived(value !== undefined);
-  const escapeValue = $derived(
-    cancelValue === null
-      ? undefined
-      : cancelValue ?? resolvedChoices.find((c) => c.value === "deny")?.value
-  );
-
+  const deadline = $derived(typeof expiresAt === "string" ? Date.parse(expiresAt) : expiresAt);
+  let expired = $state(false);
+  let submitted = $state<{ approvalId: string; toolCallId: string; error?: string }>();
   let actionsEl: HTMLDivElement | undefined = $state();
-  let statusEl: HTMLParagraphElement | undefined = $state();
+  const waiting = $derived(pending || !!submitted);
+  const blocked = $derived(disabled || waiting || expired || isResolved || !controlled ||
+    !approvalId?.trim() || !toolCallId?.trim() || !onchoose);
 
   const classes = () =>
     ["st-chatPermission", isResolved ? "st-chatPermission--resolved" : null, className]
       .filter(Boolean)
       .join(" ");
 
+  // Lock synchronously on click. Only a new target or a host response
+  // (pending, refusal, resolution) can release the local lock.
   $effect(() => {
-    if (!autofocus || isResolved || disabled) return;
-    actionsEl?.querySelector<HTMLButtonElement>("button")?.focus();
+    if (!submitted) return;
+    if (approvalId !== submitted.approvalId || toolCallId !== submitted.toolCallId ||
+        pending || isResolved || (error && error !== submitted.error)) {
+      submitted = undefined;
+    }
+  });
+
+  $effect(() => {
+    const end = deadline;
+    let timer: ReturnType<typeof setTimeout>;
+    function update() {
+      const remaining = end === undefined ? Infinity : end - Date.now();
+      expired = end !== undefined && (!Number.isFinite(end) || remaining <= 0);
+      if (end !== undefined && !expired) timer = setTimeout(update, Math.min(remaining, 2147483647));
+    }
+    update();
+    return () => clearTimeout(timer);
   });
 
   function choose(choice: ChatPermissionChoice) {
-    if (isResolved || disabled) return;
-    value = choice.value;
-    onchoose?.(choice.value, choice);
-    // The buttons become disabled: keep focus inside the card on the status line.
-    queueMicrotask(() => statusEl?.focus());
+    if (blocked || !approvalId || !toolCallId || !actionsEl?.isConnected) return;
+    // A background tab can resume before its expiry timer fires.
+    if (deadline !== undefined && !(Date.now() < deadline)) return;
+    submitted = { approvalId, toolCallId, error };
+    onchoose?.(choice.value, choice, { approvalId, toolCallId, value: choice.value });
   }
 
   function buttons(): HTMLButtonElement[] {
@@ -92,15 +123,7 @@
   }
 
   function onKeydown(event: KeyboardEvent) {
-    if (isResolved || disabled) return;
-    if (event.key === "Escape" && escapeValue !== undefined) {
-      const choice = resolvedChoices.find((c) => c.value === escapeValue);
-      if (choice) {
-        event.preventDefault();
-        choose(choice);
-      }
-      return;
-    }
+    if (blocked) return;
     const keys = ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"];
     if (!keys.includes(event.key)) return;
     const list = buttons();
@@ -122,7 +145,8 @@
   class={classes()}
   role="group"
   aria-labelledby={titleId}
-  aria-describedby={reason || detail ? descId : undefined}
+  aria-describedby={reason || detail || scope ? descId : undefined}
+  data-approval-id={approvalId}
   data-tool-call-id={toolCallId}
   data-resolved={isResolved ? "true" : undefined}
   onkeydown={onKeydown}
@@ -139,24 +163,32 @@
       </p>
     </div>
   </div>
-  {#if reason || detail}
+  {#if reason || detail || scope}
     <div class="st-chatPermission__desc" id={descId}>
       {#if reason}<p class="st-chatPermission__reason">{reason}</p>{/if}
+      {#if scope}<p class="st-chatPermission__reason">{scope}</p>{/if}
       {#if detail}<CodeSnippet code={detail} copyable={false} />{/if}
     </div>
   {/if}
   {@render children?.()}
   {#if isResolved}
-    <p class="st-chatPermission__status" tabindex="-1" bind:this={statusEl} role="status">
+    <p class="st-chatPermission__status" role="status">
       {resolvedLabel}: <strong>{chosen?.label ?? value}</strong>
     </p>
   {:else}
-    <div class="st-chatPermission__actions" role="group" aria-label={choicesLabel} bind:this={actionsEl}>
+    {#if expired}
+      <p class="st-chatPermission__status" role="status">{expiredLabel}</p>
+    {:else if waiting}
+      <p class="st-chatPermission__status" role="status">{pendingLabel}</p>
+    {:else if error}
+      <p class="st-chatPermission__status" role="alert">{error}</p>
+    {/if}
+    <div class="st-chatPermission__actions" aria-busy={waiting && !expired} role="group" aria-label={choicesLabel} bind:this={actionsEl}>
       {#each resolvedChoices as choice (choice.value)}
         <Button
           size="sm"
           variant={choice.variant ?? "secondary"}
-          {disabled}
+          disabled={blocked}
           data-choice={choice.value}
           aria-label={`${choice.label}: ${toolName}`}
           onclick={() => choose(choice)}
@@ -170,6 +202,8 @@
 
 <style>
   .st-chatPermission {
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr);
     background: var(--st-component-chatPermission-background, var(--st-semantic-surface-default));
     border: 1px solid var(--st-component-chatPermission-border, var(--st-semantic-status-pending, var(--st-semantic-feedback-warning)));
     border-radius: var(--st-component-chatPermission-radius, var(--st-radius-md, 0.5rem));
@@ -232,6 +266,7 @@
   }
 
   .st-chatPermission__desc {
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     gap: var(--st-spacing-2, 0.5rem);
     min-width: 0;
@@ -251,11 +286,6 @@
   .st-chatPermission__status {
     color: var(--st-semantic-text-secondary);
     margin: 0;
-  }
-
-  .st-chatPermission__status:focus-visible {
-    outline: var(--st-focus-width, 2px) solid var(--st-focus-color, var(--st-semantic-border-interactive));
-    outline-offset: var(--st-focus-offset, 2px);
   }
 
   .st-chatPermission__status strong {
