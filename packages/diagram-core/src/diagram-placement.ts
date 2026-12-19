@@ -19,6 +19,8 @@ export interface DiagramPlacementLock {
   readonly occurrence: OccurrenceRef;
   readonly x: number;
   readonly y: number;
+  readonly w?: number;
+  readonly h?: number;
 }
 
 export interface DiagramPlacement {
@@ -43,6 +45,10 @@ export function createPlacement(input: {
   };
 }
 
+function validSize(value: number | undefined): boolean {
+  return value === undefined || (Number.isFinite(value) && value > 0);
+}
+
 /** Pin one occurrence of this exact view: missing occurrences and foreign views refuse. */
 export function pinOccurrence(
   placement: DiagramPlacement,
@@ -50,6 +56,7 @@ export function pinOccurrence(
   occurrence: OccurrenceRef,
   x: number,
   y: number,
+  size: Pick<DiagramPlacementLock, "w" | "h"> = {},
 ): DiagramPlacement {
   if (view.viewId !== placement.viewId || view.semanticDocumentId !== placement.documentId) {
     throw new Error("diagram-placement: lock names another view");
@@ -64,9 +71,10 @@ export function pinOccurrence(
   if (Number.isFinite(x) === false || Number.isFinite(y) === false) {
     throw new Error("diagram-placement: lock coordinates must be finite");
   }
+  if (!validSize(size.w) || !validSize(size.h)) throw new Error("diagram-placement: dimensions must be finite and positive");
   return {
     ...placement,
-    locks: { ...placement.locks, [occurrence]: { occurrence, x, y } },
+    locks: { ...placement.locks, [occurrence]: { ...size, occurrence, x, y } },
   };
 }
 
@@ -89,6 +97,10 @@ export function verifyPlacementLocks(placement: DiagramPlacement, view: ViewDocu
       view.entityOccurrences[id as OccurrenceRef] !== undefined ||
       view.relationOccurrences[id as OccurrenceRef] !== undefined ||
       view.portOccurrences[id as OccurrenceRef] !== undefined;
+    const lock = placement.locks[id]!;
+    if (!lock || lock.occurrence !== id || !Number.isFinite(lock.x) || !Number.isFinite(lock.y) || !validSize(lock.w) || !validSize(lock.h)) {
+      problems.push(`invalid lock ${id}`);
+    }
     if (known === false) problems.push(`unknown occurrence ${id}`);
   }
   return problems;

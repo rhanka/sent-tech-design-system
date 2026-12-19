@@ -1,3 +1,4 @@
+import { supportsAuthoredGeometry } from "../layout/authoredSupport.js";
 import { architectureLinks } from '../r7Mode.js';
 import { getProfilePainter } from './profilePainters.js';
 /** Standalone server-side SVG, consuming exactly the scene model used by the framework hosts. */
@@ -196,7 +197,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
       return authoredLegendAttr?`<text data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`:`<text x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`;
     }
     const toneOverrides={...(result.fit.narrowCards && !architecture ? { completeText: true } : {}),...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
-    const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:true},{measure,sceneStyles:true}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,height:node.rect.height},measure);
+    const fixed = supportsAuthoredGeometry && input.authoredGeometry;
+    const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:!fixed},{measure,sceneStyles:true}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,...(fixed?{fixedSize:node.rect}:{}),height:node.rect.height},measure);
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
     options.onComponentLayout?.(node,rendered.layout);
     const cl=node.combinedLegend;

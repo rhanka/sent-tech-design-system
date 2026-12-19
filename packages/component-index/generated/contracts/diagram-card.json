@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:c68bef17b31a551b9b8d9c3d1f6c3299ec2c236d45168346c5d2679c5c2b442c",
-  "entryDigest": "sha256:61c8ddf33d312c333ae6ebcc3761e37130578d714bb54ad615aa165628c5a680",
+  "digest": "sha256:1da343b524997d43dbb53de00266abb49c9ca3c22800d15530a00815009b4f85",
+  "entryDigest": "sha256:1e823aeae26ed4e9b7f0359e17f95f135d34d2ef78b37f892e43d86d4a99b1ef",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -266,6 +266,23 @@
           },
           "entityId": {
             "type": "string"
+          },
+          "fixedSize": {
+            "additionalProperties": false,
+            "description": "Exact occurrence dimensions when the scene owns placement.",
+            "properties": {
+              "height": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "height",
+              "width"
+            ],
+            "type": "object"
           },
           "foldedWidth": {
             "description": "Width already reserved by scene placement for a complete folded card.",
@@ -587,6 +604,23 @@
           },
           "entityId": {
             "type": "string"
+          },
+          "fixedSize": {
+            "additionalProperties": false,
+            "description": "Exact occurrence dimensions when the scene owns placement.",
+            "properties": {
+              "height": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "height",
+              "width"
+            ],
+            "type": "object"
           },
           "foldedWidth": {
             "description": "Width already reserved by scene placement for a complete folded card.",
