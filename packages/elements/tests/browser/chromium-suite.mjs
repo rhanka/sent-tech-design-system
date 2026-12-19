@@ -63,6 +63,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { renderHtml } from "@sentropic/focus";
 import { verifyLoginCsp } from "./login-csp.mjs";
 import { compareFocusMount } from "./focus-parity.mjs";
+import { verifyChatCodeCsp } from "./chat-code-csp.mjs";
 
 const { join } = path;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -201,6 +202,16 @@ if (builtEntries.some((entry) => !existsSync(entry))) {
   }
 }
 ok("bundle exists: dist/browser/elements.js");
+// The vanilla chat-code entry is built on its own when only build:browser ran.
+if (!["chat-code.js", "chat-code.css"].every((name) => existsSync(join(PACKAGE_DIR, "dist", name)))) {
+  const build = spawnSync("npm", ["run", "build:chat-code", "-w", "@sentropic/design-system-elements"],
+    { cwd: WORKTREE_ROOT, encoding: "utf8" });
+  if (build.status !== 0) {
+    console.error(`The chat-code build failed (${build.status}).`);
+    console.error((build.stdout ?? "") + (build.stderr ?? ""));
+    process.exit(1);
+  }
+}
 
 const { assembleStandaloneDossier } = await import(FOCUS_KIT_MODULE);
 const kitManifestBytes = readFileSync(kitManifestUrl, "utf8");
@@ -3110,6 +3121,14 @@ for (const width of [390, 820, 1280]) {
       label + " loads cleanly", JSON.stringify({ errors: observed.consoleErrors, violations }));
     await observed.close();
   }
+}
+
+// Strict CSP for the vanilla chat-code entry: adopted sheet, then the <link> fallback.
+try {
+  await verifyChatCodeCsp(browser);
+  ok("chat-code: adopted and linked styles under strict CSP");
+} catch (error) {
+  fail("chat-code: adopted and linked styles under strict CSP", error?.message ?? String(error));
 }
 
 console.log("");

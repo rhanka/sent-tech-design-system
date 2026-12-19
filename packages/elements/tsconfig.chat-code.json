@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.dom.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "declaration": true,
+    "declarationMap": false,
+    "rootDir": "..",
+    "outDir": "dist/chat-code"
+  },
+  "include": ["src/element/dom/chat-code.ts"]
+}

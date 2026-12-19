@@ -6,22 +6,26 @@
   // StatusDot — pastille de statut (les points colorés des « COMMUNITIES », la
   // pastille « EN DIRECT » live, les indicateurs verts des docs). Par défaut un
   // simple point coloré via `tone` (mappé sur --st-semantic-feedback-*) ; `color`
-  // accepte une couleur arbitraire rendue en `background-color` inline (même logique
-  // que ColorSwatch) et prime sur `tone`. Avec `label`, rend point + texte = un
+  // accepte une couleur arbitraire (même logique que ColorSwatch) qui prime sur
+  // `tone`. Avec `label`, rend point + texte = un
   // « StatusIndicator ». Style PROPRE token-only, AUCUN hex en dur.
   //
   // a11y : sans label le point est purement décoratif → on expose tout de même un
   // `role="img"` + `aria-label` (le tone, ou la couleur) pour que la sémantique de
   // statut ne soit pas perdue pour les lecteurs d'écran. Avec label, le texte porte
   // l'info → le point passe `aria-hidden` (évite la redondance vocale).
+  //
+  // CSP stricte (`style-src 'self'`) : aucun attribut `style` dans le balisage.
+  // La taille par défaut vient de la classe (token --st-component-statusDot-size) ;
+  // une taille explicite ou une `color` passent par le CSSOM côté client.
   import type { HTMLAttributes } from "svelte/elements";
 
   type StatusDotProps = Omit<HTMLAttributes<HTMLSpanElement>, "class" | "color"> & {
     /** Ton sémantique, mappé sur --st-semantic-feedback-*. Ignoré si `color` est fourni. */
     tone?: StatusDotTone;
-    /** Couleur arbitraire (hex, rgb(), var(--token)…), rendue en background inline. Prime sur `tone`. */
+    /** Couleur arbitraire (hex, rgb(), var(--token)…), appliquée via le CSSOM. Prime sur `tone`. */
     color?: string;
-    /** Diamètre du point en px (défaut 8). */
+    /** Diamètre du point en px (défaut 8, via le token --st-component-statusDot-size). */
     size?: number;
     /** Halo animé pour un état « live ». Désactivé sous prefers-reduced-motion. */
     pulse?: boolean;
@@ -42,15 +46,21 @@
 
   const safeSize = $derived(Math.max(Number(size) || 0, 1));
   const accessibleLabel = $derived(label ?? color ?? tone);
-  const dotStyle = $derived(
-    [
-      color ? `background-color:${color};` : null,
-      `width:${safeSize}px;`,
-      `height:${safeSize}px;`
-    ]
-      .filter(Boolean)
-      .join(" ")
-  );
+  const DEFAULT_SIZE = 8;
+
+  /** CSSOM writes are allowed under `style-src 'self'`; markup attributes are not. */
+  function dotStyle(node: HTMLElement, params: { color?: string; size: number }) {
+    const apply = ({ color: fill, size: diameter }: { color?: string; size: number }) => {
+      if (fill) node.style.setProperty("background-color", fill);
+      else node.style.removeProperty("background-color");
+      for (const property of ["width", "height"]) {
+        if (diameter === DEFAULT_SIZE) node.style.removeProperty(property);
+        else node.style.setProperty(property, `${diameter}px`);
+      }
+    };
+    apply(params);
+    return { update: apply };
+  }
   const dotClasses = $derived(
     [
       "st-statusDot__dot",
@@ -65,10 +75,10 @@
 
 <span {...rest} class={classes}>
   {#if label}
-    <span class={dotClasses} style={dotStyle} aria-hidden="true"></span>
+    <span class={dotClasses} use:dotStyle={{ color, size: safeSize }} aria-hidden="true"></span>
     <span class="st-statusDot__label">{label}</span>
   {:else}
-    <span class={dotClasses} style={dotStyle} role="img" aria-label={accessibleLabel}></span>
+    <span class={dotClasses} use:dotStyle={{ color, size: safeSize }} role="img" aria-label={accessibleLabel}></span>
   {/if}
 </span>
 
@@ -88,8 +98,10 @@
   .st-statusDot__dot {
     border-radius: var(--st-radius-full, 50%);
     box-sizing: border-box;
+    block-size: var(--st-component-statusDot-size, 8px);
     display: inline-block;
     flex: none;
+    inline-size: var(--st-component-statusDot-size, 8px);
   }
 
   .st-statusDot__dot--neutral {
