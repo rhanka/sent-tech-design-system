@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:1da343b524997d43dbb53de00266abb49c9ca3c22800d15530a00815009b4f85",
-  "entryDigest": "sha256:1e823aeae26ed4e9b7f0359e17f95f135d34d2ef78b37f892e43d86d4a99b1ef",
+  "digest": "sha256:920b981a2fbcc17122cf8c574fbcd7eba1bba22a41e3ea9262db9fd1f49c4d7b",
+  "entryDigest": "sha256:c89f2ddeb779d59d0a4d6e472a84ea31176c71f8f71ef4f7ada9e98545475382",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -321,6 +321,10 @@
               "surface1",
               "surface2"
             ]
+          },
+          "surfaceTint": {
+            "description": "Opt-in pale tone surface fill for a card with a declared category tone.\nWhen `true` and a tone paint is resolved (and no folded-zone `surface` is\nset), the card uses `tonePaint.zoneSurface` as its surface fill.\nAbsent or `false` keeps the resting card surface unchanged.",
+            "type": "boolean"
           },
           "title": {
             "type": "string"
@@ -659,6 +663,10 @@
               "surface1",
               "surface2"
             ]
+          },
+          "surfaceTint": {
+            "description": "Opt-in pale tone surface fill for a card with a declared category tone.\nWhen `true` and a tone paint is resolved (and no folded-zone `surface` is\nset), the card uses `tonePaint.zoneSurface` as its surface fill.\nAbsent or `false` keeps the resting card surface unchanged.",
+            "type": "boolean"
           },
           "title": {
             "type": "string"
