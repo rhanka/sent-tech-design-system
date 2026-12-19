@@ -291,6 +291,32 @@ function paintFromColorExpr(accentExpr: string, hexFallback: string): DiagramTon
   };
 }
 
+const NEUTRAL_SURFACE_TOKENS: Readonly<Record<string, { readonly cssVar: string; readonly hex: string }>> = {
+  "semantic.surface.raised": { cssVar: "--st-semantic-surface-raised", hex: "#ffffff" },
+  "st-semantic-surface-raised": { cssVar: "--st-semantic-surface-raised", hex: "#ffffff" },
+  "--st-semantic-surface-raised": { cssVar: "--st-semantic-surface-raised", hex: "#ffffff" },
+  "semantic.surface.default": { cssVar: "--st-semantic-surface-default", hex: "#ffffff" },
+  "st-semantic-surface-default": { cssVar: "--st-semantic-surface-default", hex: "#ffffff" },
+  "--st-semantic-surface-default": { cssVar: "--st-semantic-surface-default", hex: "#ffffff" },
+  "semantic.surface.subtle": { cssVar: "--st-semantic-surface-subtle", hex: "#f8fafc" },
+  "st-semantic-surface-subtle": { cssVar: "--st-semantic-surface-subtle", hex: "#f8fafc" },
+  "--st-semantic-surface-subtle": { cssVar: "--st-semantic-surface-subtle", hex: "#f8fafc" },
+};
+
+function paintFromNeutralSurface(cssVar: string, hex: string): DiagramTonePaint {
+  const cardBorder = "var(--st-component-diagramCard-border, var(--st-semantic-border-strong, #64748b))";
+  const zoneBorder = "var(--st-component-diagramZone-border, var(--st-semantic-border-strong, #64748b))";
+  const surfaceExpr = `var(${cssVar}, ${hex})`;
+  return {
+    accent: cardBorder,
+    border: cardBorder,
+    zoneSurface: surfaceExpr,
+    zoneBorder,
+    swatchFill: surfaceExpr,
+    hex,
+  };
+}
+
 /**
  * Resolve an authored category token (from `categoryTokens` or `palette`) to a
  * unified `DiagramTonePaint` shared across cards, zones, and legend swatches.
@@ -306,6 +332,10 @@ export function resolveCategoryTokenToPaint(
   const slot = resolveSlotFromToken(trimmed);
   if (slot !== undefined) {
     return paintFromSlot(slot);
+  }
+  const neutral = NEUTRAL_SURFACE_TOKENS[trimmed] ?? NEUTRAL_SURFACE_TOKENS[trimmed.toLowerCase()];
+  if (neutral !== undefined) {
+    return paintFromNeutralSurface(neutral.cssVar, neutral.hex);
   }
   if (isDirectCssColor(trimmed)) {
     return paintFromColorExpr(trimmed, trimmed);
