@@ -243,3 +243,75 @@ describe("ChatQuestion text fields", () => {
       answers: [{ fieldId: "t", type: "text", text: "abc" }] });
   });
 });
+
+describe("ChatQuestion review round 3", () => {
+  const withDefaults: ChatQuestionField[] = [
+    { ...fields[0], default: "o:e2e" },
+    { ...fields[1], default: "abc" },
+    { ...fields[2], default: ["b"] }
+  ];
+
+  it("restores the CLI defaults when leaving the fallback on the same offer", async () => {
+    const { option, textInput, rerender } = setup({ fields: withDefaults, unavailableReason: "Not yet" });
+    await rerender({ unavailableReason: undefined });
+    expect(option("2", "o:e2e").checked).toBe(true);
+    expect(option("f/multi", "b").checked).toBe(true);
+    expect(textInput("1").value).toBe("abc");
+  });
+
+  it.each([
+    ["unsupported-field", [{ ...fields[1], prompt: "   " }]],
+    ["invalid-constraints", [{ ...fields[1], minSelected: 1 }]],
+    ["invalid-constraints", [{ ...fields[2], maxLength: 4 }]],
+    ["invalid-constraints", [{ ...fields[0], minLength: 1 }]]
+  ])("falls back on %s for a blank prompt or a constraint of the other field type", (code, badFields) => {
+    const { container } = setup({ fields: badFields });
+    expect(container.querySelector("[data-fallback]")?.getAttribute("data-fallback")).toBe(code);
+  });
+
+  it("treats null options on a text field as absent", () => {
+    const { container, textInput } = setup({
+      fields: [{ fieldId: "t", type: "text", prompt: "Why?", options: null } as unknown as ChatQuestionField]
+    });
+    expect(container.querySelector("[data-fallback]")).toBeNull();
+    expect(textInput("t")).toBeTruthy();
+  });
+
+  it.each(["decline", "skip"] as const)("emits %s without answers", async (kind) => {
+    const { onanswer, action, option } = setup({ actions: [...actions, { actionId: `act-${kind}`, kind, label: kind }] });
+    await fireEvent.click(option("2", "o:unit"));
+    expect(action(`act-${kind}`).dataset.actionKind).toBe(kind);
+    await fireEvent.click(action(`act-${kind}`));
+    expect(onanswer).toHaveBeenCalledWith({ questionId: "q1", offerRevision: "r7", actionId: `act-${kind}`, kind });
+  });
+
+  it("validates minLength on a text field", async () => {
+    const { container, onanswer, action, textInput } = setup({
+      fields: [{ fieldId: "t", type: "text", prompt: "Name", minLength: 3 }]
+    });
+    await fireEvent.input(textInput("t"), { target: { value: "ab" } });
+    await fireEvent.click(action("act-ok"));
+    expect(onanswer).not.toHaveBeenCalled();
+    expect(container.querySelector(".st-chatQuestion__error")?.textContent).toBe("At least 3 characters.");
+    await fireEvent.input(textInput("t"), { target: { value: "abc" } });
+    await fireEvent.click(action("act-ok"));
+    expect(onanswer.mock.calls[0][0].answers).toEqual([{ fieldId: "t", type: "text", text: "abc" }]);
+  });
+
+  it("expires when the timer reaches expiresAt and then refuses to answer", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(1_000);
+      const { container, onanswer, action } = setup({ expiresAt: 5_000 });
+      expect(container.querySelector('[role="status"]')).toBeNull();
+      expect(action("act-cancel").disabled).toBe(false);
+      await vi.advanceTimersByTimeAsync(4_001);
+      expect(container.querySelector('[role="status"]')?.textContent).toBe("Expired");
+      expect(action("act-cancel").disabled).toBe(true);
+      await fireEvent.click(action("act-cancel"));
+      expect(onanswer).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

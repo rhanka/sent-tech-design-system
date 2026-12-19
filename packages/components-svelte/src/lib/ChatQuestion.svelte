@@ -80,9 +80,9 @@
   let values = $state<Record<string, ChatQuestionValue>>({});
   let attempted = $state(false);
   let seenKey = "";
-  // A new question, revision or field set starts again from the CLI defaults.
+  // A new question, revision or field set, or leaving the fallback, starts again from the CLI defaults.
   $effect.pre(() => {
-    const key = JSON.stringify([questionId, offerRevision, fields]);
+    const key = JSON.stringify([questionId, offerRevision, fields, !fallback]);
     if (key === seenKey) return;
     seenKey = key;
     values = fallback ? {} : initialChatQuestionValues(fields ?? []);
@@ -336,12 +336,18 @@
   }
 
   .st-chatQuestion__input {
+    background: var(--st-component-control-background, var(--st-semantic-surface-default));
     border: 1px solid var(--st-semantic-border-subtle);
     border-radius: var(--st-radius-sm, 0.375rem);
     box-sizing: border-box;
+    color: var(--st-component-control-text, var(--st-semantic-text-primary));
     font: inherit;
     padding: var(--st-spacing-1, 0.25rem) var(--st-spacing-2, 0.5rem);
     width: 100%;
+  }
+
+  .st-chatQuestion__input:focus-visible {
+    outline: 2px solid var(--st-component-control-focusRing, var(--st-semantic-border-interactive));
   }
 
   .st-chatQuestion__error {
