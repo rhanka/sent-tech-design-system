@@ -161,10 +161,12 @@ export interface ChatCodeWorkspaceProperties extends ChatSessionListProperties {
   title?: string;
   labels?: Record<string, string>;
   compactBreakpoint?: number;
+  wideBreakpoint?: number;
   sidePaneOpen?: boolean;
   activePane?: ChatCodePane;
   terminalOpen?: boolean;
   sessionActionLabel?: string;
+  sessionActionKind?: ChatCodeIntentMap["st-session-action"]["action"];
   sessionActionDisabled?: boolean;
   sessionActionBusy?: boolean;
   pendingCount?: number;

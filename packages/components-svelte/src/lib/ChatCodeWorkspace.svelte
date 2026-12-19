@@ -52,7 +52,7 @@
     /** Primary action for the selected session (for example "Take over"). Hidden when unset. */
     sessionActionLabel?: string;
     /** Intent kind carried by the session action. */
-    sessionActionKind?: "take" | "release";
+    sessionActionKind?: ChatCodeIntentMap["st-session-action"]["action"];
     sessionActionDisabled?: boolean;
     sessionActionBusy?: boolean;
     onsessionaction?: (session: ChatSession, intent: ChatCodeIntentMap["st-session-action"]) => void;
@@ -69,7 +69,7 @@
     onselect?: (id: string, session: ChatSession) => void;
     /** Compact layout (side pane behind a toggle). `undefined` = automatic under `compactBreakpoint`. */
     compact?: boolean;
-    /** Width in px under which the workspace switches to compact. */
+    /** Width in px at or under which the workspace switches to compact (AppShell stacks at max-width 48rem). */
     compactBreakpoint?: number;
     /** Side pane open in compact mode (bindable). Ignored on wide layouts. */
     sidePaneOpen?: boolean;
@@ -79,6 +79,8 @@
     emptyTitle?: string;
     emptyMessage?: string;
     sessionListEmptyLabel?: string;
+    /** Shared-contract name (ChatSessionListProperties) of `sessionListEmptyLabel`. */
+    emptyLabel?: string;
     /** Built-in composer bindings (ignored when `composer` is provided). */
     composerValue?: string;
     composerPlaceholder?: string;
@@ -142,6 +144,7 @@
     emptyTitle = "No session",
     emptyMessage,
     sessionListEmptyLabel,
+    emptyLabel,
     composerValue = $bindable(""),
     composerPlaceholder,
     composerDisabled = false,
@@ -178,7 +181,7 @@
   let measuredWidth = $state<number | undefined>(undefined);
 
   const isCompact = $derived(
-    compact ?? (measuredWidth !== undefined ? measuredWidth < compactBreakpoint : false)
+    compact ?? (measuredWidth !== undefined ? measuredWidth <= compactBreakpoint : false)
   );
   const paneVisible = $derived(!isCompact || sidePaneOpen);
   const tier = $derived(
@@ -263,7 +266,8 @@
     if (event.key !== "Escape" || !isCompact || !sidePaneOpen) return;
     const target = event.target as Node | null;
     const pane = rootEl?.querySelector(`#${paneId}`);
-    if (!pane || !target || !pane.contains(target)) return;
+    // From inside the drawer or from its toggle (focus stays there after a click).
+    if (!target || !(pane?.contains(target) || toggleEl?.contains(target))) return;
     event.preventDefault();
     setSidePane(false);
     toggleEl?.focus();
@@ -369,7 +373,7 @@
         {agentLabels}
         {locale}
         landmark={false}
-        emptyLabel={sessionListEmptyLabel}
+        emptyLabel={sessionListEmptyLabel ?? emptyLabel}
         onselect={handleSelect}
       />
     {/if}
@@ -511,6 +515,32 @@
     visibility: hidden;
   }
 
+  /* Same 48rem edge as AppShell: when a host keeps the medium or wide layout
+     under it (compact={false} or a lower compactBreakpoint), the AppShell
+     column stacking is undone so the terminal overlay geometry still holds. */
+  @media (max-width: 48rem) {
+    .st-chatCodeWorkspace:not(.st-chatCodeWorkspace--compact) :global(.st-appShell__body) {
+      flex-flow: row nowrap;
+    }
+
+    .st-chatCodeWorkspace:not(.st-chatCodeWorkspace--compact) :global(.st-appShell__navigationPanel) {
+      border-block-end: 0;
+      border-inline-end: 1px solid var(--st-component-appShell-border, var(--st-semantic-border-subtle));
+      inline-size: var(--st-appShell-navigation-width);
+      max-block-size: none;
+    }
+
+    .st-chatCodeWorkspace:not(.st-chatCodeWorkspace--compact) :global(.st-appShell__contextPanel) {
+      border-block-end: 0;
+      border-inline-start: 1px solid var(--st-component-appShell-border, var(--st-semantic-border-subtle));
+      max-block-size: none;
+    }
+
+    .st-chatCodeWorkspace[data-tier="wide"] :global(.st-appShell__contextPanel) {
+      inline-size: var(--st-appShell-context-width);
+    }
+  }
+
   .st-chatCodeWorkspace__tabs {
     border-block-start: 1px solid var(--st-semantic-border-subtle);
     display: flex;
@@ -624,12 +654,16 @@
     display: none;
   }
 
-  /* Rendered inside <main>, positioned against the AppShell body (the
-     nearest positioned ancestor): it dims the body, never the top bar. */
+  /* Rendered inside <main>, positioned against the AppShell body: it dims the
+     body, never the top bar. On the compact Terminal tab <main> is hidden and
+     inert to the pointer, so the scrim opts back in to stay visible and close
+     the drawer on click over the terminal. */
   .st-chatCodeWorkspace__scrim {
     background: var(--st-component-chatCodeWorkspace-scrim, var(--st-semantic-surface-overlay));
     inset: 0;
+    pointer-events: auto;
     position: absolute;
+    visibility: visible;
     z-index: calc(var(--st-component-chatCodeWorkspace-drawer-zIndex, 20) - 1);
   }
 
