@@ -13,6 +13,7 @@
   import {
     DEFAULT_SESSION_STATUS_LABELS,
     DEFAULT_SESSION_STATUS_TONES,
+    type ChatCodeIntentMap,
     type ChatCodeTone,
     type ChatSession,
     type ChatSessionGroup
@@ -25,6 +26,10 @@
   }) => void | Promise<void>;
 
   type ChatCodeWorkspaceProps = Omit<HTMLAttributes<HTMLDivElement>, "class" | "onselect" | "onsubmit"> & {
+    /** `embedded` drops the outer frame so a host chrome (AppChrome) wraps the workspace. */
+    layout?: "standalone" | "embedded";
+    /** Id of the `<main>` landmark (for example `main-panel`). Generated when unset. */
+    mainId?: string;
     /** Workspace title shown in the top bar when no session is selected. */
     title?: string;
     groups?: ChatSessionGroup[];
@@ -42,7 +47,11 @@
     threadLabel?: string;
     /** Primary action for the selected session (for example "Take over"). Hidden when unset. */
     sessionActionLabel?: string;
-    onsessionaction?: (session: ChatSession) => void;
+    /** Intent kind carried by the session action. */
+    sessionActionKind?: "take" | "release";
+    sessionActionDisabled?: boolean;
+    sessionActionBusy?: boolean;
+    onsessionaction?: (session: ChatSession, intent: ChatCodeIntentMap["st-session-action"]) => void;
     onselect?: (id: string, session: ChatSession) => void;
     /** Compact layout (side pane behind a toggle). `undefined` = automatic under `compactBreakpoint`. */
     compact?: boolean;
@@ -84,6 +93,8 @@
   };
 
   let {
+    layout = "standalone",
+    mainId: mainIdProp,
     title = "Sessions",
     groups,
     sessions,
@@ -96,6 +107,9 @@
     sessionsLabel = "Sessions",
     threadLabel = "Conversation",
     sessionActionLabel,
+    sessionActionKind = "take",
+    sessionActionDisabled = false,
+    sessionActionBusy = false,
     onsessionaction,
     onselect,
     compact,
@@ -130,7 +144,7 @@
 
   const uid = $props.id();
   const paneId = `st-chatCodeWorkspace-${uid}-pane`;
-  const mainId = `st-chatCodeWorkspace-${uid}-main`;
+  const mainId = $derived(mainIdProp ?? `st-chatCodeWorkspace-${uid}-main`);
 
   let rootEl: HTMLDivElement | undefined = $state();
   let toggleEl: HTMLElement | undefined = $state();
@@ -140,6 +154,11 @@
     compact ?? (measuredWidth !== undefined ? measuredWidth < compactBreakpoint : false)
   );
   const paneVisible = $derived(!isCompact || sidePaneOpen);
+
+  function runSessionAction(session: ChatSession) {
+    if (sessionActionDisabled || sessionActionBusy) return;
+    onsessionaction?.(session, { id: session.id, action: sessionActionKind });
+  }
 
   const allSessions = $derived<ChatSession[]>(
     groups ? groups.flatMap((group) => group.sessions) : (sessions ?? [])
@@ -228,7 +247,14 @@
     </div>
     <div class="st-chatCodeWorkspace__barActions">
       {#if activeSession && sessionActionLabel}
-        <Button size="sm" variant="primary" onclick={() => onsessionaction?.(activeSession)}>{sessionActionLabel}</Button>
+        <Button
+          size="sm"
+          variant={sessionActionKind === "release" ? "secondary" : "primary"}
+          disabled={sessionActionDisabled || sessionActionBusy || activeSession.disabled}
+          aria-busy={sessionActionBusy || undefined}
+          data-session-action={sessionActionKind}
+          onclick={() => runSessionAction(activeSession)}>{sessionActionLabel}</Button
+        >
       {/if}
       {@render headerActions?.()}
     </div>
@@ -304,6 +330,7 @@
   bind:this={rootEl}
   class={classes()}
   data-compact={isCompact ? "true" : "false"}
+  data-layout={layout}
   data-pane-open={paneVisible ? "true" : "false"}
   onkeydown={onKeydown}
 >
@@ -328,6 +355,11 @@
     min-block-size: 0;
     overflow: hidden;
     position: relative;
+  }
+
+  .st-chatCodeWorkspace[data-layout="embedded"] {
+    border: 0;
+    border-radius: 0;
   }
 
   .st-chatCodeWorkspace :global(.st-chatCodeWorkspace__shell) {
