@@ -4889,7 +4889,12 @@ function layoutMeasuredPass(
       if (combCarrierPlaced.has(String(entry.id))) continue;
       const edge = drawnEdges.find((candidate) => (candidate.occurrence as string) === entry.id)!;
       let choice = placePackedLabel(entry, fixedShapes, taken, metrics.labelMargin);
-      if ((options.architectureLinks && !parallelChannel) || flowPlan.ranks.has(entry.id)) {
+      // Folding can put several labelled links between generic@1 groups. If
+      // a link has no slot on its initial route, let the existing detour and
+      // redock search find one while keeping the other routes reserved.
+      const retryAcrossGroups = choice === undefined && document.profileRefs[0] === "generic@1"
+        && collapsedOccurrences.size > 0 && entry.within === undefined;
+      if ((options.architectureLinks && !parallelChannel && !retryAcrossGroups) || flowPlan.ranks.has(entry.id)) {
         if (choice === undefined) unplaced.push(entry);
         else { labelBoxes.set(entry.id, choice.box); taken.push(choice.box); }
         continue;
@@ -5128,7 +5133,7 @@ function layoutMeasuredPass(
               labelSizes: new Map(), fixed: true, cornerInset: dockCornerInset, sideOverrides: overrides }).docks.get(entry.id)!;
             const candidatePairs: EdgeDocks[] = docksClear(basePair)
               ? [basePair]
-              : composition !== undefined && routeSpacing > 0
+              : (composition !== undefined || retryAcrossGroups) && routeSpacing > 0
                 ? dockCandidatesFor(basePair.source, "source").flatMap((sDock) =>
                     dockCandidatesFor(basePair.target, "target").map((tDock) => ({ source: sDock, target: tDock })),
                   )

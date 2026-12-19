@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Folded Focus diagram labels
+
+- Diagram Canvas 0.33.2 retries label placement between folded `generic@1` groups using obstacle-aware detours and available dock slots.
+- Elements 0.24.2 pins Diagram Canvas 0.33.2 for the Focus SVG renderer. Vue’s optional Elements peer moves to 0.24.2.
+
 ## Diagram Canvas 0.33.1
 
 - ArchiMate v1 cards now render at phone widths. The narrow breakpoint includes widths of 480 px or less. Desktop output is unchanged. ([#494](https://github.com/rhanka/sent-tech-design-system/pull/494))
