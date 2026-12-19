@@ -1,0 +1,485 @@
+{
+  "componentId": "chat-question",
+  "contractSource": "derived",
+  "digest": "sha256:053a9163d09f4487d6b099a2da51afb6dc9a3a5849727119f904a7c3bab41a04",
+  "entryDigest": "sha256:95c1fbb8cb77961b6f94163e6e7c75329faf4579a725085695cce05c34403795",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"ChatQuestion\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationPath": "packages/components-angular/dist/ChatQuestion.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "ChatQuestionProps",
+        "version": "0.41.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-angular/src/index.ts), not a declaration"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"ChatQuestion\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationPath": "packages/components-react/dist/ChatQuestion.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "ChatQuestionProps",
+        "version": "0.41.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-react/src/index.ts), not a declaration"
+      ]
+    },
+    "svelte": {
+      "bindable": [],
+      "dropped": [],
+      "events": [
+        {
+          "name": "onanswer",
+          "payload": {
+            "$ref": "#/$defs/ChatQuestionIntent"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "passthrough": {
+        "base": "HTMLAttributes<HTMLElement>",
+        "omitted": [
+          "autofocus",
+          "class",
+          "title"
+        ]
+      },
+      "props": {
+        "$defs": {
+          "ChatQuestionAction": {
+            "additionalProperties": false,
+            "properties": {
+              "actionId": {
+                "description": "Opaque id, emitted unchanged.",
+                "type": "string"
+              },
+              "kind": {
+                "anyOf": [
+                  {
+                    "const": "submit"
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "const": "cancel"
+                  },
+                  {
+                    "const": "decline"
+                  },
+                  {
+                    "const": "skip"
+                  }
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "variant": {
+                "enum": [
+                  "primary",
+                  "secondary",
+                  "ghost",
+                  "danger"
+                ]
+              }
+            },
+            "required": [
+              "actionId",
+              "kind",
+              "label"
+            ],
+            "type": "object"
+          },
+          "ChatQuestionField": {
+            "additionalProperties": false,
+            "properties": {
+              "default": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                ],
+                "description": "Native default supplied by the CLI: an optionId (single), optionIds\n(multiple) or text. Shown as the initial value, never submitted on the\nuser's behalf. Without it nothing is preset."
+              },
+              "description": {
+                "type": "string"
+              },
+              "fieldId": {
+                "description": "Opaque id, emitted unchanged.",
+                "type": "string"
+              },
+              "header": {
+                "description": "Short context shown before the prompt (for example a Claude `header`).",
+                "type": "string"
+              },
+              "maxLength": {
+                "type": "number"
+              },
+              "maxSelected": {
+                "type": "number"
+              },
+              "minLength": {
+                "description": "Text only: length limits, in characters.",
+                "type": "number"
+              },
+              "minSelected": {
+                "description": "Multiple choice only: selection limits.",
+                "type": "number"
+              },
+              "multiline": {
+                "type": "boolean"
+              },
+              "options": {
+                "description": "Ordered options. Required and non-empty for choice fields, absent for text.",
+                "items": {
+                  "$ref": "#/$defs/ChatQuestionOption"
+                },
+                "type": "array"
+              },
+              "placeholder": {
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "const": "text"
+                  },
+                  {
+                    "const": "single-choice"
+                  },
+                  {
+                    "const": "multiple-choice"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "fieldId",
+              "prompt",
+              "type"
+            ],
+            "type": "object"
+          },
+          "ChatQuestionIntent": {
+            "additionalProperties": false,
+            "properties": {
+              "actionId": {
+                "type": "string"
+              },
+              "answers": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "fieldId": {
+                          "type": "string"
+                        },
+                        "optionIds": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "type": {
+                          "const": "selection"
+                        }
+                      },
+                      "required": [
+                        "fieldId",
+                        "optionIds",
+                        "type"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "fieldId": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "const": "text"
+                        }
+                      },
+                      "required": [
+                        "fieldId",
+                        "text",
+                        "type"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "kind": {
+                "enum": [
+                  "submit",
+                  "cancel",
+                  "decline",
+                  "skip"
+                ]
+              },
+              "offerRevision": {
+                "type": "string"
+              },
+              "questionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "actionId",
+              "kind",
+              "questionId"
+            ],
+            "type": "object"
+          },
+          "ChatQuestionLabelOverrides": {
+            "additionalProperties": false,
+            "properties": {
+              "actions": {
+                "type": "string"
+              },
+              "answerOnDevice": {
+                "type": "string"
+              },
+              "applied": {
+                "type": "string"
+              },
+              "blocking": {
+                "description": "Shown only when the CLI is blocked on the answer.",
+                "type": "string"
+              },
+              "errorMaxLength": {
+                "type": "string"
+              },
+              "errorMaxSelected": {
+                "type": "string"
+              },
+              "errorMinLength": {
+                "type": "string"
+              },
+              "errorMinSelected": {
+                "type": "string"
+              },
+              "errorRequired": {
+                "description": "Validation messages; `{n}` is the limit.",
+                "type": "string"
+              },
+              "expired": {
+                "type": "string"
+              },
+              "optional": {
+                "type": "string"
+              },
+              "pending": {
+                "type": "string"
+              },
+              "required": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "uncertain": {
+                "type": "string"
+              },
+              "unsupported": {
+                "description": "Read-only fallback reason when the form cannot be reproduced exactly (see `data-fallback` for the code).",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "ChatQuestionOption": {
+            "additionalProperties": false,
+            "properties": {
+              "description": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "optionId": {
+                "description": "Opaque id, emitted unchanged.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "optionId"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "description": "Ordered actions authorized by the CLI: exactly one `submit`, optional cancel, decline or skip.",
+            "items": {
+              "$ref": "#/$defs/ChatQuestionAction"
+            },
+            "type": "array"
+          },
+          "class": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "error": {
+            "description": "Host refusal. Re-enables the form.",
+            "type": "string"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "fields": {
+            "description": "Ordered fields of the single form.",
+            "items": {
+              "$ref": "#/$defs/ChatQuestionField"
+            },
+            "type": "array"
+          },
+          "isBlocking": {
+            "type": "boolean"
+          },
+          "labels": {
+            "$ref": "#/$defs/ChatQuestionLabelOverrides"
+          },
+          "locale": {
+            "description": "Selects the default labels (English or French).",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "offerRevision": {
+            "description": "Echoed unchanged in the intent.",
+            "type": "string"
+          },
+          "outcome": {
+            "description": "Host: delivery outcome. Locks the form.",
+            "enum": [
+              "applied",
+              "uncertain"
+            ]
+          },
+          "pending": {
+            "description": "Host: the answer is in flight.",
+            "type": "boolean"
+          },
+          "questionId": {
+            "description": "Browser alias of the form. Required to answer.",
+            "type": "string"
+          },
+          "title": {
+            "description": "Heading. Defaults to the locale title.",
+            "type": "string"
+          },
+          "unavailableReason": {
+            "description": "Host reason to keep the request on the device. Forces the fallback.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [
+        {
+          "name": "children"
+        }
+      ],
+      "source": {
+        "declarationDigest": "sha256:c938709d5e2db47f0065301f1da71988f997271144f7a0424cfa98a148af9c8a",
+        "declarationPath": "packages/components-svelte/dist/ChatQuestion.svelte.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "ChatQuestionProps",
+        "version": "0.74.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"ChatQuestion\" is not exported from @sentropic/design-system-vue (packages/components-vue/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:6fce624800647d5d100f2a37d0901eebb188903b1b0afe5d15f75f16d82888a7",
+        "declarationPath": "packages/components-vue/dist/ChatQuestion.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "ChatQuestionProps",
+        "version": "0.67.0-next.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-vue/src/index.ts), not a declaration"
+      ]
+    }
+  },
+  "producerId": "sentropic-ds"
+}

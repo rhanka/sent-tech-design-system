@@ -1,0 +1,37 @@
+{
+  "category": "chat",
+  "componentId": "chat-question",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:cb00a6fbf9e07b8b4026368af13e49fe0d997f8d4b41a8a79a6a7d62a60a71b8",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/ChatQuestion.svelte",
+      "version": "0.74.0"
+    }
+  ],
+  "description": {
+    "en": "CLI question form: single or multiple choice, free text, cancel, and an \"Answer on the device\" fallback.",
+    "fr": "Formulaire de question de la CLI : choix simple ou multiple, texte libre, annulation, repli « Réponds sur le poste »."
+  },
+  "digest": "sha256:95c1fbb8cb77961b6f94163e6e7c75329faf4579a725085695cce05c34403795",
+  "displayName": "ChatQuestion",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte"
+  ],
+  "groupSlug": "chat-code",
+  "parity": {
+    "angular": "missing",
+    "react": "missing",
+    "svelte": "source-of-truth",
+    "vue": "missing"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}

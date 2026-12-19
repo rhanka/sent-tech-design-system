@@ -1372,6 +1372,12 @@
       "vue": "missing",
       "angular": "missing"
     },
+    "chat-question": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "missing",
+      "angular": "missing"
+    },
     "chat-terminal-output": {
       "svelte": "source-of-truth",
       "react": "missing",
@@ -1587,6 +1593,16 @@
       "reason": "ChatPermissionRequest (chat code mode) ships in Svelte first. The Elements wrapper and the React, Vue and Angular ports remain open."
     },
     {
+      "componentId": "chat-question",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "missing",
+        "angular": "missing"
+      },
+      "reason": "ChatQuestion (chat code mode) ships in Svelte and as the st-chat-question element of the chat-code entry. The React, Vue and Angular ports remain open."
+    },
+    {
       "componentId": "chat-terminal-output",
       "parity": {
         "svelte": "source-of-truth",
@@ -1610,6 +1626,7 @@
   "barrelOnly": {
     "svelte": [
       "AppShell",
+      "CHAT_QUESTION_LABELS_FR",
       "CommentAuthorship",
       "CommentComposer",
       "CommentLayer",
@@ -1619,6 +1636,7 @@
       "DEFAULT_AI_EFFECT_NEUTRAL_ID",
       "DEFAULT_AI_EFFECT_NON_SUBSTANTIVE",
       "DEFAULT_AI_EFFECT_OPTIONS",
+      "DEFAULT_CHAT_QUESTION_LABELS",
       "DEFAULT_DRAFT_TTL_MS",
       "DEFAULT_ENTITY_CARD_LABELS",
       "DEFAULT_EXPLORER_LABELS",
@@ -1666,7 +1684,9 @@
       "UtilityPanel",
       "Wizard",
       "actorColorTone",
+      "buildChatQuestionAnswers",
       "buildSubmitPayload",
+      "chatQuestionFallback",
       "clearAllSurveyStorage",
       "clearPendingSubmission",
       "clearSurveyDraft",
@@ -1696,6 +1716,7 @@
       "hasSurveyPasskey",
       "hashSurveyEmail",
       "identityInitial",
+      "initialChatQuestionValues",
       "isResolutionReply",
       "isSafeMarkdownHref",
       "isScopedAnswerValue",
@@ -1713,6 +1734,7 @@
       "pickLabel",
       "pointInSafeTriangle",
       "resolveAiEffectOptions",
+      "resolveChatQuestionLabels",
       "resolveExclusiveMultiChange",
       "resolveLocalizedText",
       "resolveRelative",
@@ -1726,6 +1748,7 @@
       "shuffleSurveyOptions",
       "splitAbsolute",
       "toContainingBlockPosition",
+      "validateChatQuestionField",
       "validateSubmission"
     ],
     "react": [

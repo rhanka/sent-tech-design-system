@@ -1,11 +1,11 @@
 {
   "counts": {
     "byRenderable": {
-      "doc-only": 230,
+      "doc-only": 231,
       "https": 0,
       "mcp": 0
     },
-    "entries": 230
+    "entries": 231
   },
   "entries": [
     {
@@ -859,6 +859,30 @@
         "vue": "missing"
       },
       "path": "entries/chat-permission-request.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "chat",
+      "componentId": "chat-question",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:95c1fbb8cb77961b6f94163e6e7c75329faf4579a725085695cce05c34403795",
+      "frameworks": [
+        "svelte"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "missing",
+        "svelte": "source-of-truth",
+        "vue": "missing"
+      },
+      "path": "entries/chat-question.json",
       "producerId": "sentropic-ds",
       "renderable": "doc-only",
       "scope": "generic",
@@ -6160,6 +6184,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:6f5adca947b9868f8c485bf4c37f076608c71389aff555216ae08329e957a5d6",
-  "sourceCommit": "446f234942d4e7e50643b089cc414064026e2ff5"
+  "registryRevision": "sha256:150563815e1456480d25d8168a3b8b33488b3735f4e90b6bc3eeaa7e1ba88380",
+  "sourceCommit": "0c7f800f7f3a02eb14b36d92719f224df8b8d037"
 }
