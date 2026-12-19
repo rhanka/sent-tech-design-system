@@ -29,7 +29,7 @@
       "gitBlob": "e2491261c069841e4eb8e8e55192f7bd8588a8a6",
       "sha256": "5fbf13fc479d075155b6e2bb6b0d18fabf89498a3323c4e81380b5a37aed5017",
       "status": "adapted-studio",
-      "destinationSha256": "854a448c74813cad5c2033796333a534db0435d7fb795d855895c592e3a2ec04",
+      "destinationSha256": "5b9243292d63c25830150f4cf074a125175c2456f3a2565d4fc143009579668e",
       "note": "Studio S1. Describe the scene projections, profile inputs and Studio source revision."
     },
     {
@@ -10381,8 +10381,14 @@
     {
       "destination": "packages/graph/src/studio/controller.js",
       "status": "local-monorepo-authored",
-      "sha256": "30a6e65d35849497c987ba4e406f79b6053fa0a39b73101e4e5a0fd512ef3d4c",
+      "sha256": "2a49aebb9445917352990a21c4639ec940aede569f1131b32f0079036bd14b1b",
       "note": "Studio S1. Framework-neutral controller and intent dispatch."
+    },
+    {
+      "destination": "packages/graph/src/studio/download.js",
+      "status": "local-monorepo-authored",
+      "sha256": "ac91c2d2acb0936342d4d9532cf03b9559a5435a669483da1e4a773e8272019d",
+      "note": "Studio D4. Optional host export and unchanged byte delivery."
     },
     {
       "repository": "graphify",
@@ -10413,7 +10419,7 @@
     {
       "destination": "packages/graph/src/studio/panels.js",
       "status": "local-monorepo-authored",
-      "sha256": "99d90826e4ce6bdd8e854b913ad5a1d12e88c7f87051dbb76f18c17e046131fa",
+      "sha256": "9ed973f4546c4690df312626e7382e013ff545bb1452c4f09fe677a0499d39ec",
       "note": "Studio S1. Inspector and queue projections for the shared widget model."
     },
     {
@@ -10450,7 +10456,7 @@
       "gitBlob": "1d1bac203f9f864ef119448d6c79752732318e7f",
       "sha256": "4b4dfde9203b21a0fbd570616eca49dd256518737d26ff4897fbf1b4281c91a1",
       "status": "adapted-studio",
-      "destinationSha256": "6cd11d735cba9944392ed293bca919636357dac21bb8e12d1467b52c0cda5165"
+      "destinationSha256": "f6a77a6c1566a811e9d25f10195e3e279c3e9983bab7caf03873888e13280e84"
     },
     {
       "repository": "graphify",
@@ -10491,19 +10497,19 @@
     {
       "destination": "packages/graph/src/studio/studio.css",
       "status": "local-monorepo-authored",
-      "sha256": "1a0f92ca859c7b6d665aed45a0c32d509cf8dc01fbc9df3d9a32f388ccd20c45",
+      "sha256": "dd9c86b12ee5f1be49ba2123dc273d4f809766a07e09d198d27e927fe08082b1",
       "note": "Studio S1. Shared Studio styles using design system variables."
     },
     {
       "destination": "packages/graph/src/studio/types.ts",
       "status": "local-monorepo-authored",
-      "sha256": "a44e4cc77651ad422fda2a37126994af95cb7f3e933594d01b131e5c2842a8d9",
+      "sha256": "785d64b8673262581fc35354e2cf72ffab31262c07aa5a000485a0213fb78847",
       "note": "Studio S1. Dataset, state and host API types."
     },
     {
       "destination": "packages/graph/src/studio/view.js",
       "status": "local-monorepo-authored",
-      "sha256": "bfb8225febedac812d02bb99422ce69da2513b3278fd8c355988da900a660f3b",
+      "sha256": "90bbd5878dd8afec05e6d19168d5ac0da058d116ec16a28458c560a04da89d44",
       "note": "Studio S1. Shared view projection and subscription lifecycle."
     },
     {
@@ -10985,6 +10991,12 @@
       "sha256": "babeba42981ab0b27b0a5d185aa142926d2da1cc6ef35f471efeebe52af7c454",
       "status": "adapted-studio",
       "destinationSha256": "dce05a40bfc7d5b7b7c80376cbbdf7e9e042637f49c6e9ec86a04db674e40e47"
+    },
+    {
+      "destination": "packages/graph/tests/studio/review.test.ts",
+      "status": "local-monorepo-authored",
+      "sha256": "2eb1e1a2154b6a709e1d1053ca8aac3afe449ddf78997045840fa1bc5ee1fab9",
+      "note": "Studio D1–D6. Controller tests for evidence, review, downloads and comparison findings."
     },
     {
       "repository": "graphify",

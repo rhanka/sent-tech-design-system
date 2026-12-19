@@ -7,6 +7,10 @@
 - Preact pins Themes 0.23.1 so its applications receive the scoped typography.
 - The Office registry profiles move to 1.0.2 to record their Themes 0.23.1 and Tokens 0.23.1 sources.
 
+## Unreleased — CSP-safe login styles
+
+- Elements 0.24.1 styles `<st-login-screen>` through `adoptedStyleSheets`, with a same-origin `login.css` fallback set by `stylesheet-href`. No `<style>` element is filled at runtime, so the element works under a strict `style-src 'self'` policy. Vue’s optional Elements peer moves to 0.24.1.
+
 ## Unreleased — Design System Preact 0.2.0 (Hero, Themes 0.23.0)
 
 - `@sentropic/design-system-preact` adds `Hero` with full and compact layouts, a decorative image and overlay, leading and action slots, and an optional accessible scroll link.

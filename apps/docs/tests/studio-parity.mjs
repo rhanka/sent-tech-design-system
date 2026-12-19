@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { openBrowser } from "./studio/browser.mjs";
+import { checkFrenchTables, checkReview } from "./studio/review.mjs";
 import { checkHover } from "./studio/hover.mjs";
 import { compile } from "svelte/compiler";
 
@@ -24,7 +25,7 @@ const bundle = await build({
         { id: "b", label: "Beta", type: "Point", x:30, y:30 },
         { id: "c", label: "Gamma", type: "Point", x:-30, y:-30 }], edges: [{source:"a",target:"b"}] },
       queue: { items: [{ rowId: "q", leftId: "a", rightId: "b", score: 1 }], total: 1 } };
-    window.start = name => {
+    window.start = (name, extra = {}) => {
       window.slots = [];
       const props = { dataset, embedded: true, renderCitations(element, { state }) {
         const id = state.focusId;
@@ -32,6 +33,7 @@ const bundle = await build({
         element.textContent = "References for " + id;
         return () => { window.slots.push("dispose " + id); };
       } };
+      Object.assign(props, extra);
       if (name === "Svelte") {
         const instance = mount(S, { target, props });
         return () => unmount(instance);
@@ -41,7 +43,7 @@ const bundle = await build({
         app.mount(target);
         return () => app.unmount();
       }
-      render(h(P, { ...props, dataset: signal(dataset) }), target);
+      render(h(P, { ...props, dataset: signal(props.dataset) }), target);
       return () => render(null, target);
     };
   ` },
@@ -123,6 +125,8 @@ try {
     await page.evaluate(() => window.stopStudio());
     assert.equal(await page.locator("canvas").count(), 0);
     assert.deepEqual(await page.evaluate(() => window.slots), ["mount a", "dispose a", "mount b", "dispose b"]);
+    await checkReview(page, name);
+    await checkFrenchTables(page, name);
     assert.deepEqual(errors, []);
     baseline ??= structures;
     assert.deepEqual(structures, baseline);
