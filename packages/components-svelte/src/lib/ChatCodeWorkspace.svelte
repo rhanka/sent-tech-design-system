@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import AppShell from "./AppShell.svelte";
+  import Badge from "./Badge.svelte";
   import Button from "./Button.svelte";
   import ChatComposer from "./ChatComposer.svelte";
   import ChatSessionList from "./ChatSessionList.svelte";
@@ -30,7 +31,7 @@
     layout?: "standalone" | "embedded";
     /** Id of the `<main>` landmark (for example `main-panel`). Generated when unset. */
     mainId?: string;
-    /** Extra visible strings: `terminal`, `showTerminal`, `hideTerminal`. */
+    /** Extra visible strings: `terminal`, `showTerminal`, `hideTerminal`, `pending` (`{count}`). */
     labels?: Record<string, string>;
     /** Workspace title shown in the top bar when no session is selected. */
     title?: string;
@@ -58,6 +59,8 @@
     terminalOpen?: boolean;
     /** Width in px under which the terminal folds behind its toggle by default. */
     wideBreakpoint?: number;
+    /** Requests awaiting a decision, shown next to the session title. */
+    pendingCount?: number;
     /** Layout-only panel change; the host may mirror it, never authorizes with it. */
     onpanechange?: (intent: ChatCodeIntentMap["st-pane-change"]) => void;
     onselect?: (id: string, session: ChatSession) => void;
@@ -124,6 +127,7 @@
     onsessionaction,
     terminalOpen = $bindable(),
     wideBreakpoint = 1200,
+    pendingCount = 0,
     onpanechange,
     onselect,
     compact,
@@ -179,6 +183,12 @@
   );
 
 
+  function setSidePane(open: boolean) {
+    sidePaneOpen = open;
+    onpanechange?.({ pane: "sessions", open });
+  }
+
+
   function setTerminal(open: boolean) {
     terminalOpen = open;
     onpanechange?.({ pane: "terminal", open });
@@ -224,7 +234,7 @@
   function handleSelect(id: string, session: ChatSession) {
     onselect?.(id, session);
     if (isCompact && sidePaneOpen) {
-      sidePaneOpen = false;
+      setSidePane(false);
       queueMicrotask(() => toggleEl?.focus());
     }
   }
@@ -235,7 +245,7 @@
     const pane = rootEl?.querySelector(`#${paneId}`);
     if (!pane || !target || !pane.contains(target)) return;
     event.preventDefault();
-    sidePaneOpen = false;
+    setSidePane(false);
     toggleEl?.focus();
   }
 
@@ -254,7 +264,7 @@
           aria-label={sidePaneOpen ? closeSessionsLabel : openSessionsLabel}
           aria-expanded={sidePaneOpen}
           aria-controls={paneId}
-          onclick={() => (sidePaneOpen = !sidePaneOpen)}
+          onclick={() => setSidePane(!sidePaneOpen)}
         >
           {#if sidePaneOpen}<X size={18} aria-hidden="true" />{:else}<Menu size={18} aria-hidden="true" />{/if}
         </IconButton>
@@ -268,6 +278,9 @@
           {#if activeSession.agent}<span class="st-chatCodeWorkspace__agent">{agentLabel(activeSession.agent)}</span>{/if}
           {#if activeSession.status}
             <StatusDot tone={statusTone(activeSession.status)} label={statusLabel(activeSession.status)} />
+          {/if}
+          {#if pendingCount > 0}
+            <Badge tone="warning">{label("pending", "{count} pending").replace("{count}", String(pendingCount))}</Badge>
           {/if}
         </p>
       {:else}
@@ -330,7 +343,7 @@
     {#if isCompact && sidePaneOpen}
       <!-- Pointer-only scrim: keyboard users close with Escape or the toggle. -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <div class="st-chatCodeWorkspace__scrim" aria-hidden="true" onclick={() => (sidePaneOpen = false)}></div>
+      <div class="st-chatCodeWorkspace__scrim" aria-hidden="true" onclick={() => setSidePane(false)}></div>
     {/if}
     {#if !hasSessions && !sidePane}
       <div class="st-chatCodeWorkspace__empty">

@@ -37,5 +37,31 @@ describe("ChatCodeWorkspace responsive grid (S6)", () => {
     expect(root(container).dataset.terminalOpen).toBe("true");
   });
 
+  it("shows the pending count beside the session title", () => {
+    atWidth(390);
+    const { container } = render(ChatCodeWorkspace, {
+      props: { groups, activeId: "s1", pendingCount: 2, labels: { pending: "{count} en attente" } }
+    });
+    expect(container.querySelector(".st-chatCodeWorkspace__heading")?.textContent).toContain("2 en attente");
+  });
+
+  it("closes the drawer on Escape without touching a pending permission", async () => {
+    atWidth(390);
+    const choices: string[] = [];
+    const changes: unknown[] = [];
+    const thread = createRawSnippet(() => ({ render: () => "<button class='decide'>Allow once</button>" }));
+    const { container } = render(ChatCodeWorkspace, {
+      props: { groups, activeId: "s1", terminal, children: thread, sidePaneOpen: true, onpanechange: (d: unknown) => changes.push(d) }
+    });
+    container.querySelector(".decide")?.addEventListener("click", () => choices.push("allow"));
+    const row = container.querySelector("[data-session-id='s1']") as HTMLElement;
+    row.focus();
+    await fireEvent.keyDown(row, { key: "Escape" });
+    expect(root(container).dataset.paneOpen).toBe("false");
+    expect(changes).toEqual([{ pane: "sessions", open: false }]);
+    await fireEvent.keyDown(container.querySelector(".decide") as HTMLElement, { key: "Escape" });
+    expect(choices).toEqual([]);
+    expect(document.activeElement).toBe(container.querySelector(".st-chatCodeWorkspace__toggle button"));
+  });
 
 });
