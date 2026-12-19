@@ -8,7 +8,9 @@
  * optional presentation fields the code-mode surfaces render. Every extra
  * field is optional, so a contract-only payload stays valid.
  */
-import type { ChatMessageStatus } from "./ChatMessage.svelte";
+export type ChatMessageStatus = "pending" | "processing" | "completed" | "failed";
+export type ChatMessageRole = "user" | "assistant" | "system" | "tool";
+export type ChatMessageVariant = "bubble" | "code";
 
 /** Tool-call lifecycle shown by ChatToolCall. */
 export type ChatToolCallStatus = "pending" | "running" | "completed" | "failed";
@@ -71,37 +73,127 @@ export interface ChatSessionGroup {
   sessions: ChatSession[];
 }
 
-/** Blocks rendered by `ChatMessage` when `blocks` is provided. */
-export type ChatMessageBlock =
+/** Host-owned resolution. A choice is only an intent until value arrives. */
+export interface ChatApprovalState {
+  /** Required for an actionable controlled request. Omitted on legacy display blocks. */
+  approvalId?: string;
+  scope?: string;
+  /** ISO timestamp or milliseconds since the epoch. */
+  expiresAt?: string | number;
+  disabled?: boolean;
+  pending?: boolean;
+  error?: string;
+  value?: string;
+  controlled?: boolean;
+  cancelValue?: null;
+}
+
+export interface ChatPermissionProperties extends ChatApprovalState {
+  toolCallId: string;
+  toolName?: string;
+  reason?: string;
+  detail?: string;
+  choices: Array<string | ChatPermissionChoice>;
+}
+
+export interface ChatToolCallProperties {
+  toolCallId: string;
+  toolName: string;
+  status: ChatToolCallStatusInput;
+  summary?: string;
+  args?: unknown;
+  result?: unknown;
+  duration?: string | number;
+  expanded?: boolean;
+  truncated?: boolean;
+}
+
+export interface ChatTerminalProperties {
+  command?: string;
+  output: string;
+  exitCode?: number | null;
+  maxLines?: number;
+  expanded?: boolean;
+  truncated?: boolean;
+  copyable?: boolean;
+  locale?: string;
+}
+
+/** Supply a stable id for blocks that can move within a turn. */
+export type ChatMessageBlock = { id?: string } & (
   | { type: "text"; text: string }
   | { type: "code"; code: string; language?: string }
-  | {
-      type: "tool-call";
-      toolCallId: string;
-      toolName: string;
-      status: ChatToolCallStatusInput;
-      summary?: string;
-      args?: unknown;
-      result?: unknown;
-      duration?: string | number;
-      expanded?: boolean;
-    }
-  | {
-      type: "permission";
-      toolCallId: string;
-      choices: Array<string | ChatPermissionChoice>;
-      toolName?: string;
-      reason?: string;
-      detail?: string;
-      value?: string;
-    }
-  | {
-      type: "terminal";
-      command?: string;
-      output: string;
-      exitCode?: number | null;
-      maxLines?: number;
-    };
+  | ({ type: "tool-call" } & ChatToolCallProperties)
+  | ({ type: "permission" } & ChatPermissionProperties)
+  | ({ type: "terminal" } & ChatTerminalProperties)
+);
+
+export interface ChatMessageProperties {
+  id: string;
+  role: ChatMessageRole;
+  status?: ChatMessageStatus;
+  variant?: ChatMessageVariant;
+  content?: string;
+  blocks?: ChatMessageBlock[];
+}
+
+export interface ChatThreadProperties {
+  label: string;
+  autoScroll?: boolean;
+}
+
+export interface ChatSessionListProperties {
+  groups?: ChatSessionGroup[];
+  sessions?: ChatSession[];
+  activeId?: string;
+  controlled?: boolean;
+  statusLabels?: Record<string, string>;
+  statusTones?: Record<string, ChatCodeTone>;
+  agentLabels?: Record<string, string>;
+  locale?: string;
+  emptyLabel?: string;
+}
+
+export type ChatCodePane = "conversation" | "terminal";
+export interface ChatCodeWorkspaceProperties extends ChatSessionListProperties {
+  layout?: "standalone" | "embedded";
+  mainId?: string;
+  title?: string;
+  labels?: Record<string, string>;
+  compactBreakpoint?: number;
+  sidePaneOpen?: boolean;
+  activePane?: ChatCodePane;
+  terminalOpen?: boolean;
+  sessionActionLabel?: string;
+  sessionActionDisabled?: boolean;
+  sessionActionBusy?: boolean;
+  pendingCount?: number;
+}
+
+export interface ChatComposerProperties {
+  value?: string;
+  disabled?: boolean;
+  busy?: boolean;
+  placeholder?: string;
+  inputAriaLabel?: string;
+  sendLabel?: string;
+  stoppable?: boolean;
+  clearOnSubmit?: boolean;
+  preserveWhitespace?: boolean;
+  error?: string;
+}
+
+/** Detail payloads only. Hosts own dispatch, authorization and effects. */
+export interface ChatCodeIntentMap {
+  "st-session-select": { id: string };
+  "st-session-action": { id: string; action: "take" | "release" };
+  "st-pane-change": { pane: ChatCodePane | "sessions"; open: boolean };
+  "st-tool-toggle": { toolCallId: string; expanded: boolean };
+  "st-permission-choice": { approvalId: string; toolCallId: string; value: string };
+  "st-draft-change": { value: string };
+  "st-submit": { message: string; source: "submit" | "keyboard" };
+  "st-stop": void;
+}
 
 export const DEFAULT_TOOL_CALL_STATUS_LABELS: Record<ChatToolCallStatus, string> = {
   pending: "Pending",
