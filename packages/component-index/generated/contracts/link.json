@@ -1,7 +1,7 @@
 {
   "componentId": "link",
   "contractSource": "derived",
-  "digest": "sha256:55168d3e0ff98922625f4a600b74fe3e72b306418ebb3f7f578f1964f6f9e07b",
+  "digest": "sha256:6e3944a64f1604c85e6b345f2aac6ed3a36ee870dc59cc21edebf61c98b84d66",
   "entryDigest": "sha256:241ba1dab87cd2ab4c32515c705119380d173fd9293b4e18e615e5369fc95760",
   "format": "component-contract/v1",
   "frameworks": {
@@ -171,8 +171,8 @@
           },
           "variant": {
             "enum": [
-              "inline",
               "standalone",
+              "inline",
               "muted"
             ]
           }

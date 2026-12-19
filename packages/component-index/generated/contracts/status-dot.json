@@ -1,8 +1,8 @@
 {
   "componentId": "status-dot",
   "contractSource": "derived",
-  "digest": "sha256:14b8a76ace91184242b58fa92219e1c73f7bf65218db71735b7a8a5b7af78c90",
-  "entryDigest": "sha256:11cd07627d9f1bcb034f3e2c21433cebfb352672e42fdb84cd477a1bd8d6c58e",
+  "digest": "sha256:4973e0fa44921dda28c10a7f7171d1e958f97a3718219fdff96c751579376411",
+  "entryDigest": "sha256:3c157eee4361c15071c1d273c1f31325479053392a5cc015ee21ab7f811ee2dd",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -138,7 +138,7 @@
             "type": "string"
           },
           "color": {
-            "description": "Couleur arbitraire (hex, rgb(), var(--token)…), rendue en background inline. Prime sur `tone`.",
+            "description": "Couleur arbitraire (hex, rgb(), var(--token)…), appliquée via le CSSOM. Prime sur `tone`.",
             "type": "string"
           },
           "label": {
@@ -150,7 +150,7 @@
             "type": "boolean"
           },
           "size": {
-            "description": "Diamètre du point en px (défaut 8).",
+            "description": "Diamètre du point en px (défaut 8, via le token --st-component-statusDot-size).",
             "type": "number"
           },
           "tone": {
@@ -169,7 +169,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:fb864eacad96fc188bd0e8063421922c0e6a6233d07bf56a04e0a169c5198323",
+        "declarationDigest": "sha256:ec1154d1f69b7c6ffd4d36bdad2dd9cdf55e235e1bf59a725b1361cd96f1a5d6",
         "declarationPath": "packages/components-svelte/dist/StatusDot.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StatusDotProps",

@@ -1,8 +1,8 @@
 {
   "componentId": "chat-composer",
   "contractSource": "derived",
-  "digest": "sha256:a30a38b7074da08b0e6d7c76f030a2b56cd76cf450462f891eba6e893832e8cd",
-  "entryDigest": "sha256:9e09a1025ce5930c42348360e5a7a1ae4395a882fd3474e5e573f1aac96a3f88",
+  "digest": "sha256:e045a70b5e07404d48100eddfdf89128f656f94486a958971b4e8b7b36ec18ef",
+  "entryDigest": "sha256:142068ea7a2c286170fbc95d1a128835c050caf78facc75b38ed0f7a26ba564e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -145,6 +145,12 @@
       "dropped": [],
       "events": [
         {
+          "name": "ondraftchange",
+          "payload": {
+            "type": "string"
+          }
+        },
+        {
           "name": "onstop"
         },
         {
@@ -199,6 +205,9 @@
           "disabled": {
             "type": "boolean"
           },
+          "error": {
+            "type": "string"
+          },
           "inputAriaLabel": {
             "type": "string"
           },
@@ -207,6 +216,10 @@
           },
           "placeholder": {
             "type": "string"
+          },
+          "preserveWhitespace": {
+            "description": "Send the exact draft, including leading spaces and trailing newlines.",
+            "type": "boolean"
           },
           "sendAriaLabel": {
             "type": "string"
@@ -245,7 +258,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:b7070b6c2905633371c5d82fbf4dca5f139bdb2509a99af66aebfe44b3e9675e",
+        "declarationDigest": "sha256:954d5d724300c7cebec31b388491ad744fcabbb85e2db34b17112792837fc928",
         "declarationPath": "packages/components-svelte/dist/ChatComposer.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatComposerProps",
