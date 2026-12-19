@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    AppChrome,
     Badge,
     Button,
     ChatCodeWorkspace,
@@ -9,6 +10,7 @@
     ChatTerminalOutput,
     ChatToolCall,
     EmptyState,
+    IdentityMenu,
     type ChatMessageBlock,
     type ChatSessionGroup
   } from "@sentropic/design-system-svelte";
@@ -23,9 +25,9 @@
       intro:
         "Mode code de la chat UI : appels d'outils, demandes d'autorisation, sorties terminal et sessions, composés dans le layout workspace du design system (AppShell). Même socle que le mode conversationnel de ChatThread.",
       seeThread: "Voir le mode conversationnel (ChatThread)",
-      desktopTitle: "Bureau — sessions groupées par poste",
+      desktopTitle: "Bureau — sessions, conversation et terminal",
       desktopDesc:
-        "ChatCodeWorkspace sur AppShell variant=\"workspace\" : ChatSessionList dans le panneau latéral, ChatThread au centre, ChatComposer en bas. La session sélectionnée affiche son agent, son statut et l'action « Prendre la main ».",
+        "Démo simulée. ChatCodeWorkspace en layout=\"embedded\" sous l'en-tête standard AppChrome (nom de l'application, langue, compte, arrêt d'urgence) : sessions, conversation et terminal. Sous 1200 px le terminal passe derrière son bouton ; sous 768 px, onglets Conversation / Terminal.",
       phoneTitle: "Téléphone — panneau latéral replié",
       phoneDesc:
         "Sous 768 px de large (mesurés sur le composant, pas sur la fenêtre), le panneau des sessions passe derrière un bouton dans la barre du haut. Echap ou la sélection d'une session le referme et rend le focus au bouton.",
@@ -50,9 +52,9 @@
       intro:
         "Code mode of the chat UI: tool calls, permission requests, terminal output and sessions, composed in the design-system workspace layout (AppShell). Same foundation as the conversational ChatThread mode.",
       seeThread: "See the conversational mode (ChatThread)",
-      desktopTitle: "Desktop — sessions grouped by machine",
+      desktopTitle: "Desktop — sessions, conversation and terminal",
       desktopDesc:
-        "ChatCodeWorkspace on AppShell variant=\"workspace\": ChatSessionList in the side pane, ChatThread in the main area, ChatComposer at the bottom. The selected session shows its agent, its status and the session action.",
+        "Simulated demo. ChatCodeWorkspace with layout=\"embedded\" under the standard AppChrome header (app name, language, account, emergency stop): sessions, conversation and terminal. Below 1200 px the terminal folds behind its toggle; below 768 px, Conversation / Terminal tabs.",
       phoneTitle: "Phone — side pane collapsed",
       phoneDesc:
         "Below 768 px wide (measured on the component, not the window), the session pane moves behind a top-bar toggle. Escape or selecting a session closes it and returns focus to the toggle.",
@@ -321,12 +323,30 @@
     ];
   }
 
-  function onTakeOver() {
-    extraMessages = [
-      ...extraMessages,
-      { id: `s-${extraMessages.length}`, role: "system", blocks: [{ type: "text", text: "Vous avez pris la main sur cette session." }] }
-    ];
+  function systemNote(text: string) {
+    extraMessages = [...extraMessages, { id: `s-${extraMessages.length}`, role: "system", blocks: [{ type: "text", text }] }];
   }
+
+  // Simulated control lease: the host flips the action only after its reply.
+  let controlling = $state(false);
+  let controlBusy = $state(false);
+  async function onTakeOver(_session: unknown, intent?: { action: "take" | "release" }) {
+    controlBusy = true;
+    await new Promise(resolve => setTimeout(resolve, 600));
+    controlBusy = false;
+    controlling = intent?.action !== "release";
+    systemNote(controlling ? "Vous avez pris la main sur cette session." : "Vous avez rendu la main.");
+  }
+
+  // Owner header: app name, language, account and the emergency stop.
+  let appLocale = $state<"fr" | "en">("fr");
+  const stopAllLabel = $derived(appLocale === "fr" ? "Arrêter tout le contrôle à distance" : "Stop all remote control");
+  function stopAllRemote() {
+    controlling = false;
+    systemNote("Contrôle à distance arrêté sur tous les postes (démo).");
+  }
+  const pendingCount = $derived(permissionValue || permissionPending ? 0 : 1);
+  const xtermLines = "$ npm test -- src/lib/auth\n ✗ src/lib/auth/login.test.ts (5 tests | 1 failed)\n$ ▌";
 
   // ── Building-block demos ────────────────────────────────────────────────
   let soloPermission = $state<string | undefined>(undefined);
@@ -353,6 +373,18 @@
 {#snippet desktopThread()}{@render conversation(activeId)}{/snippet}
 {#snippet phoneThread()}{@render conversation(phoneActiveId)}{/snippet}
 
+{#snippet xterm()}
+  <pre class="chat-code-xterm">{xtermLines}</pre>
+{/snippet}
+
+{#snippet ownerIdentity()}
+  <IdentityMenu user={{ displayName: "Propriétaire (démo)" }} isAuthenticated compact />
+{/snippet}
+
+{#snippet ownerActions()}
+  <Button variant="danger" size="sm" onclick={stopAllRemote}>{stopAllLabel}</Button>
+{/snippet}
+
 {#snippet noMachine()}
   <EmptyState
     title="Aucun poste connecté"
@@ -378,8 +410,26 @@
   <section class="docs-section" id="desktop">
     <h2>{text().desktopTitle}</h2>
     <p class="chat-code-desc">{text().desktopDesc}</p>
-    <div class="chat-code-frame chat-code-frame--desktop" data-demo="desktop">
+    <div class="chat-code-frame chat-code-frame--desktop chat-code-app" data-demo="desktop">
+      <AppChrome
+        brandName="Sentropic"
+        productName="Remote"
+        brandHref="#desktop"
+        locale={appLocale}
+        onLocaleChange={(next) => (appLocale = next)}
+        localeLabel="Langue"
+        identity={ownerIdentity}
+        extraSelectors={ownerActions}
+      />
       <ChatCodeWorkspace
+        layout="embedded"
+        mainId="main-panel"
+        class="chat-code-app__workspace"
+        terminal={xterm}
+        {pendingCount}
+        sessionActionKind={controlling ? "release" : "take"}
+        sessionActionBusy={controlBusy}
+        labels={{ terminal: "Terminal", showTerminal: "Afficher le terminal", hideTerminal: "Masquer le terminal", conversation: "Conversation", panes: "Vues de la session", pending: "{count} en attente" }}
         title="Sessions"
         {groups}
         bind:activeId
@@ -388,7 +438,7 @@
         {agentLabels}
         sessionsLabel="Sessions"
         threadLabel="Conversation de la session"
-        sessionActionLabel="Prendre la main"
+        sessionActionLabel={controlling ? "Rendre la main" : "Prendre la main"}
         openSessionsLabel="Afficher les sessions"
         closeSessionsLabel="Masquer les sessions"
         composerPlaceholder="Envoyer une instruction à l'agent…"
@@ -414,6 +464,9 @@
         bind:activeId={phoneActiveId}
         {statusLabels}
         {agentLabels}
+        terminal={xterm}
+        {pendingCount}
+        labels={{ terminal: "Terminal", conversation: "Conversation", panes: "Vues de la session (téléphone)", pending: "{count} en attente" }}
         sessionsLabel="Sessions (téléphone)"
         threadLabel="Conversation de la session (téléphone)"
         sessionActionLabel="Prendre la main"
@@ -539,7 +592,10 @@
       <thead><tr><th>{text().prop}</th><th>{text().type}</th><th>{text().desc}</th></tr></thead>
       <tbody>
         <tr><td><code>groups</code>, <code>activeId</code>, <code>onselect</code></td><td>—</td><td>Forwarded to ChatSessionList.</td></tr>
-        <tr><td><code>sessionActionLabel</code>, <code>onsessionaction</code></td><td><code>string</code>, <code>(session) =&gt; void</code></td><td>Primary action of the selected session.</td></tr>
+        <tr><td><code>layout</code>, <code>mainId</code></td><td><code>"standalone" | "embedded"</code>, <code>string</code></td><td>Embedded drops the frame under a host AppChrome; one navigation, one named main.</td></tr>
+        <tr><td><code>sessionActionLabel</code>, <code>sessionActionKind</code>, <code>sessionActionDisabled</code>, <code>sessionActionBusy</code></td><td><code>string</code>, <code>"take" | "release"</code>, <code>boolean</code></td><td><code>onsessionaction(session, {"{ id, action }"})</code>. The host flips the kind after its reply.</td></tr>
+        <tr><td><code>terminal</code>, <code>terminalOpen</code>, <code>activePane</code></td><td><code>Snippet</code>, <code>boolean</code>, <code>"conversation" | "terminal"</code> (bindable)</td><td>Terminal mounted once in the context panel; hidden, never re-created. <code>onpanechange({"{ pane, open }"})</code> is layout-only.</td></tr>
+        <tr><td><code>wideBreakpoint</code>, <code>pendingCount</code>, <code>labels</code></td><td><code>number</code>, <code>number</code>, <code>Record&lt;string, string&gt;</code></td><td>Terminal folds under 1200 px; pending count beside the title.</td></tr>
         <tr><td><code>compact</code>, <code>compactBreakpoint</code>, <code>sidePaneOpen</code></td><td><code>boolean</code>, <code>number</code>, <code>boolean</code> (bindable)</td><td>Side pane behind a toggle under the breakpoint (768 px).</td></tr>
         <tr><td><code>children</code>, <code>composer</code>, <code>empty</code>, <code>headerActions</code>, <code>sidePane</code></td><td><code>Snippet</code></td><td>Conversation, composer override, empty state, extra actions, pane override.</td></tr>
         <tr><td><code>composerValue</code>, <code>onsubmit</code>, <code>onstop</code>…</td><td>—</td><td>Built-in ChatComposer bindings.</td></tr>
@@ -563,7 +619,8 @@
       <li>Tool calls are native disclosure buttons (<code>aria-expanded</code>, <code>aria-controls</code>); a running call sets <code>aria-busy</code>.</li>
       <li>Permission choices are labelled by action and tool, and support arrow keys. Escape never decides. The card never takes focus automatically.</li>
       <li>The session list is a labelled navigation with one tab stop; arrows, Home and End move across machine groups.</li>
-      <li>In compact layout, the pane toggle carries <code>aria-expanded</code> / <code>aria-controls</code>; Escape closes the pane and returns focus.</li>
+      <li>In compact layout, the pane toggle carries <code>aria-expanded</code> / <code>aria-controls</code>; Escape closes the pane and returns focus. Escape never approves or denies.</li>
+      <li>Below the compact breakpoint, Conversation / Terminal are tabs (arrows, Home, End). The hidden pane keeps its scroll and draft but leaves focus.</li>
       <li>Spinners and pulses stop under <code>prefers-reduced-motion</code>.</li>
     </ul>
   </section>
@@ -583,6 +640,32 @@
 
   .chat-code-frame--desktop {
     --st-component-chatCodeWorkspace-height: 60rem;
+  }
+
+  .chat-code-app {
+    border: 1px solid var(--st-semantic-border-subtle);
+    border-radius: var(--st-radius-md, 0.5rem);
+    display: flex;
+    flex-direction: column;
+    height: 60rem;
+    overflow: hidden;
+  }
+
+  .chat-code-app :global(.chat-code-app__workspace) {
+    --st-component-chatCodeWorkspace-height: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .chat-code-xterm {
+    background: var(--st-semantic-surface-inverse);
+    color: var(--st-semantic-text-inverse);
+    flex: 1 1 auto;
+    font-family: var(--st-font-mono, monospace);
+    font-size: 0.8125rem;
+    margin: 0;
+    overflow: auto;
+    padding: var(--st-spacing-3, 0.75rem);
   }
 
   .chat-code-frame--phone {
