@@ -27,7 +27,7 @@
   "main": "./dist/index.js",
   "sideEffects": false,
   "dependencies": {
-    "@sentropic/diagram-canvas": "0.33.1"
+    "@sentropic/diagram-canvas": "0.34.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Diagram Canvas 0.34.0: legible ArchiMate sheets
+
+- `@sentropic/diagram-canvas/archimate-sheet` exports `routeArchimateSheet`, `fitArchimateSheet`, `archimateLegibleType` and `measureArchimateSheetFrames` for fitting and routing grids. Optional arrangement respects authored placement unless the caller requests an override.
+- The subpath also exports `orderArchimateSheet`, `orderSheetCells`, `discoverTrays`, `allocateTrays` and `routeCrossings` for standalone ordering and routing analysis.
+- `metrics: "legacy"` preserves the 0.32.0 card geometry and typography when passed to the card renderer and supplies the legacy base roles for sheet fitting. The subpath exports `ArchimateSparxMetrics` and `ArchimateSparxNodeInput`. The API additions preserve existing defaults.
+
 ## Diagram Canvas 0.33.1
 
 - ArchiMate v1 cards now render at phone widths. The narrow breakpoint includes widths of 480 px or less. Desktop output is unchanged. ([#494](https://github.com/rhanka/sent-tech-design-system/pull/494))
