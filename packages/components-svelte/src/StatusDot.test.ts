@@ -49,13 +49,14 @@ describe("StatusDot", () => {
     );
   });
 
-  it("applies the size as inline width/height in px (default 8)", () => {
+  it("applies an explicit size through the CSSOM; the default 8 px comes from the class", () => {
     const { container: sized } = render(StatusDot, { props: { tone: "info", size: 12 } });
     expect(dot(sized)?.style.width).toBe("12px");
     expect(dot(sized)?.style.height).toBe("12px");
 
-    const { container: dflt } = render(StatusDot, { props: { tone: "info" } });
-    expect(dot(dflt)?.style.width).toBe("8px");
+    const { container: dflt } = render(StatusDot, { props: { tone: "info", label: "Live" } });
+    expect(dot(dflt)?.style.width).toBe("");
+    expect(dot(dflt)?.hasAttribute("style")).toBe(false);
   });
 
   it("renders the label and hides the dot from SR when a label is given", () => {
