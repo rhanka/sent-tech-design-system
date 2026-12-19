@@ -81,6 +81,7 @@ export class StChatTerminalOutput extends ChatCodeElement {
     setText(v.toggle, this.expanded ? labels.showLess : `${labels.showMore} (+${hidden})`);
   }
 }
+StChatTerminalOutput.localState = ["expanded"];
 properties(StChatTerminalOutput, [
   "command", "output", "exitCode", "maxLines", "expanded", "truncated", "copyable", "locale", "labels"
 ]);

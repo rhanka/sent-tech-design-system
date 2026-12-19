@@ -89,3 +89,48 @@ it("follows the tail only at the bottom and otherwise offers New messages", () =
   expect(log.scrollTop).toBe(1400);
   expect(jump.hidden).toBe(true);
 });
+
+it("scrolls on New messages even when autoScroll is false", () => {
+  const { element, root } = thread();
+  element.autoScroll = false;
+  const log = root.querySelector<HTMLElement>('[role="log"]')!;
+  const jump = root.querySelector<HTMLButtonElement>(".st-chatThread__newMessages")!;
+  Object.defineProperty(log, "scrollHeight", { get: () => 1000 });
+  Object.defineProperty(log, "clientHeight", { get: () => 200 });
+  element.messages = turn("2");
+  expect(log.scrollTop).toBe(0);
+  expect(jump.hidden).toBe(false);
+  jump.click();
+  expect(log.scrollTop).toBe(1000);
+  expect(jump.hidden).toBe(true);
+});
+
+it("resets optional properties omitted from a later snapshot but keeps local expansion", () => {
+  const { element, message } = thread();
+  const failing = turn("1", "failed");
+  const assistant = failing[1]!;
+  assistant.blocks = assistant.blocks!.map((block) =>
+    block.type === "permission" ? { ...block, error: "Refused", pending: true }
+      : block.type === "tool-call" ? { ...block, summary: "npm test", truncated: true }
+      : block);
+  element.messages = [failing[0]!, { ...assistant, content: "Done" }];
+  const shadow = message("a1").shadowRoot!;
+  const children = () => [...shadow.querySelector(".st-chatMessage__blocks")!.children] as HTMLElement[];
+  const [, tool, , permission, code] = children();
+  const toggle = tool!.shadowRoot!.querySelector<HTMLButtonElement>(".st-chatToolCall__toggle")!;
+  toggle.click();
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  expect(permission!.shadowRoot!.querySelector('[role="alert"]')?.textContent).toBe("Refused");
+  expect(code!.dataset.language).toBe("html");
+  const plain = turn("1", "completed");
+  plain[1]!.blocks = plain[1]!.blocks!.map((block) => block.type === "code" ? { type: "code", code: "x" } : block);
+  element.messages = plain;
+  expect(children()).toEqual([children()[0], tool, children()[2], permission, code]);
+  expect(shadow.querySelector<HTMLElement>(".st-chatMessage__text")?.hidden).toBe(true);
+  expect((permission as unknown as { pending?: boolean }).pending).toBeUndefined();
+  expect(permission!.shadowRoot!.querySelector<HTMLElement>('[role="alert"]')?.hidden).toBe(true);
+  expect(tool!.shadowRoot!.querySelector<HTMLElement>(".st-chatToolCall__summary")?.hidden).toBe(true);
+  expect(tool!.shadowRoot!.querySelector<HTMLElement>(".st-chatToolCall__notice")?.hidden).toBe(true);
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  expect(code!.dataset.language).toBeUndefined();
+});

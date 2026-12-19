@@ -43,9 +43,10 @@ export class StChatPermissionRequest extends ChatCodeElement {
     const desc = h("div", "st-chatPermission__desc");
     desc.id = "desc";
     const reason = h("p", "st-chatPermission__reason");
+    const scope = h("p", "st-chatPermission__reason st-chatPermission__scope");
     const detail = h("pre", "st-chatCode");
     detail.append(h("code"));
-    desc.append(reason, detail);
+    desc.append(reason, scope, detail);
     const error = h("p", "st-chatPermission__error");
     error.setAttribute("role", "alert");
     const status = h("p", "st-chatPermission__status");
@@ -54,13 +55,14 @@ export class StChatPermissionRequest extends ChatCodeElement {
     actions.setAttribute("role", "group");
     card.append(header, desc, error, status, actions);
     this.root.append(card);
-    return { card, title, toolLabel, toolName, desc, reason, detail, error, status, actions };
+    return { card, title, toolLabel, toolName, desc, reason, scope, detail, error, status, actions };
   })();
 
   private expired() {
     if (this.expiresAt === undefined) return false;
     const at = typeof this.expiresAt === "number" ? this.expiresAt : Date.parse(this.expiresAt);
-    return Number.isFinite(at) && Date.now() >= at;
+    // Fails closed like ChatPermissionRequest.svelte: an unparseable deadline is expired.
+    return !Number.isFinite(at) || Date.now() >= at;
   }
 
   private choose(choice: ChatPermissionChoice) {
@@ -79,24 +81,29 @@ export class StChatPermissionRequest extends ChatCodeElement {
     const v = this.view;
     const labels = { ...LABELS, ...this.labels };
     const seen = JSON.stringify([this.approvalId, this.error]);
-    if (seen !== this.seen) { this.seen = seen; this.sent = undefined; }
     const resolved = this.value !== undefined;
+    // A host response (new target, refusal, pending or resolution) releases the local lock.
+    if (seen !== this.seen || this.pending || resolved) { this.seen = seen; this.sent = undefined; }
     const expired = !resolved && this.expired();
     const choices = normalizePermissionChoices(this.choices);
     const toolName = this.toolName ?? this.toolCallId ?? "";
     v.card.className = "st-chatPermission" + (resolved ? " st-chatPermission--resolved" : "");
     if (this.toolCallId) v.card.dataset.toolCallId = this.toolCallId;
+    else delete v.card.dataset.toolCallId;
     if (this.approvalId) v.card.dataset.approvalId = this.approvalId;
+    else delete v.card.dataset.approvalId;
     v.card.toggleAttribute("data-resolved", resolved);
     v.card.setAttribute("aria-busy", String(Boolean(this.pending || this.sent)));
     setText(v.title, labels.title);
     setText(v.toolLabel, labels.tool);
     setText(v.toolName, toolName);
-    v.desc.hidden = !this.reason && !this.detail;
+    v.desc.hidden = !this.reason && !this.scope && !this.detail;
     if (v.desc.hidden) v.card.removeAttribute("aria-describedby");
     else v.card.setAttribute("aria-describedby", "desc");
     v.reason.hidden = !this.reason;
     setText(v.reason, this.reason ?? "");
+    v.scope.hidden = !this.scope;
+    setText(v.scope, this.scope ?? "");
     v.detail.hidden = !this.detail;
     setText(v.detail.firstElementChild!, this.detail ?? "");
     v.error.hidden = !this.error;

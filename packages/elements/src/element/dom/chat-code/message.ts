@@ -3,9 +3,12 @@ import type {
 } from "../../../../../components-svelte/src/lib/chat-code.js";
 import { ChatCodeElement, h, properties, reconcile, setText } from "./base.js";
 
-// `role` shadows the ARIA reflection of HTMLElement at runtime (no role attribute is written);
-// its DOM typing stays `string | null`, so it is read through ChatMessageRole below.
+// `role` shadows the ARIA reflection of HTMLElement once upgraded (no role attribute is written);
+// its DOM typing stays `string | null`, so it is read through ChatMessageRole below. Before
+// upgrade, `el.role = "user"` hits ARIAMixin and writes an attribute: connectedCallback adopts it.
 export interface StChatMessage extends Omit<ChatMessageProperties, "id" | "role"> {}
+
+const ROLES: readonly ChatMessageRole[] = ["user", "assistant", "system", "tool"];
 
 const TAGS: Record<ChatMessageBlock["type"], string> = {
   text: "p", code: "pre", "tool-call": "st-chat-tool-call", permission: "st-chat-permission-request",
@@ -39,6 +42,17 @@ export class StChatMessage extends ChatCodeElement {
     return { article, text, blocks, pulse };
   })();
 
+  override connectedCallback() {
+    // A pre-upgrade `role` assignment went through ARIAMixin as an attribute, not an own
+    // property: adopt a chat role as the property and drop the invalid ARIA role.
+    const attr = this.getAttribute("role");
+    if (!Object.hasOwn(this, "role") && attr !== null && (ROLES as readonly string[]).includes(attr)) {
+      this.removeAttribute("role");
+      this.props.role = attr;
+    }
+    super.connectedCallback();
+  }
+
   protected render() {
     const v = this.view;
     const role = (this.props.role as ChatMessageRole | undefined) ?? "assistant";
@@ -66,10 +80,11 @@ export class StChatMessage extends ChatCodeElement {
       if (block.type === "text") setText(node, block.text);
       else if (block.type === "code") {
         if (block.language) node.dataset.language = block.language;
+        else delete node.dataset.language;
         setText(node.firstElementChild!, block.code);
       } else {
         const { type: _type, id: _id, ...props } = block;
-        (node as ChatCodeElement).assign(props);
+        (node as ChatCodeElement).replace(props);
       }
     });
   }

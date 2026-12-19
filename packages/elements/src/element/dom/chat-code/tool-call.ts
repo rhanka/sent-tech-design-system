@@ -49,9 +49,10 @@ export class StChatToolCall extends ChatCodeElement {
     };
     const args = section();
     const result = section();
-    const truncated = h("p", "st-chatToolCall__truncated");
-    body.append(args, result, truncated);
-    card.append(header, body);
+    // Outside the body, as in ChatToolCall.svelte: visible while collapsed.
+    const truncated = h("p", "st-chatToolCall__notice");
+    body.append(args, result);
+    card.append(header, truncated, body);
     this.root.append(card);
     toggle.onclick = () => {
       if (!this.hasBody()) return;
@@ -75,7 +76,9 @@ export class StChatToolCall extends ChatCodeElement {
     v.card.className = `st-chatToolCall st-chatToolCall--${status}`;
     v.card.dataset.status = status;
     if (this.toolCallId) v.card.dataset.toolCallId = this.toolCallId;
-    v.card.toggleAttribute("aria-busy", status === "running");
+    else delete v.card.dataset.toolCallId;
+    if (status === "running") v.card.setAttribute("aria-busy", "true");
+    else v.card.removeAttribute("aria-busy");
     v.toggle.disabled = !this.hasBody();
     v.toggle.setAttribute("aria-expanded", String(open));
     v.chevron.hidden = !this.hasBody();
@@ -100,6 +103,7 @@ export class StChatToolCall extends ChatCodeElement {
     setText(v.truncated, labels.truncated);
   }
 }
+StChatToolCall.localState = ["expanded"];
 properties(StChatToolCall, [
   "toolCallId", "toolName", "status", "summary", "args", "result", "duration", "expanded", "truncated",
   "statusLabels", "labels"

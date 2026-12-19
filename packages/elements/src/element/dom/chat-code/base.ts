@@ -85,6 +85,8 @@ export function reconcile<T>(
 export abstract class ChatCodeElement extends Base {
   static observedAttributes = ["stylesheet-href"];
   static properties: readonly string[] = [];
+  /** Declared keys the element also writes itself (user expansion): `replace` keeps them when omitted. */
+  static localState: readonly string[] = [];
   protected readonly root = this.attachShadow({ mode: "open" });
   protected props: Record<string, unknown> = {};
 
@@ -105,6 +107,18 @@ export abstract class ChatCodeElement extends Base {
   assign(values: object) {
     Object.assign(this.props, values);
     if (this.isConnected) this.render();
+  }
+
+  /**
+   * Applies a complete declarative snapshot with a single render: a declared
+   * key absent from `values` resets to its default (local state excepted).
+   */
+  replace(values: object) {
+    const { properties: keys, localState } = this.constructor as typeof ChatCodeElement;
+    for (const key of keys) {
+      if (!(key in values) && !localState.includes(key)) delete this.props[key];
+    }
+    this.assign(values);
   }
 
   attributeChangedCallback() { if (this.isConnected) applyStyles(this.root, this); }

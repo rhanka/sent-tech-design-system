@@ -292,7 +292,10 @@ source of truth.
 
 - **Properties.** Arrays and objects are JS properties only, never attributes.
   Assignments made before the module loads are replayed on upgrade.
-  `element.assign({...})` sets several properties with one render. Types come
+  `element.assign({...})` sets several properties with one render;
+  `element.replace({...})` applies a full snapshot, so an omitted key resets to
+  its default (the thread and message use it for messages and blocks; a local
+  tool or terminal expansion is kept). Types come
   from the shared `chat-code` module of the Svelte package and are re-exported.
 - **Events.** `st-session-select {id}`, `st-tool-toggle {toolCallId, expanded}`,
   `st-permission-choice {approvalId, toolCallId, value}`, `st-draft-change {value}`,
@@ -300,8 +303,9 @@ source of truth.
   message shadow roots unchanged.
 - **Permission requests.** Choices come from `choices`. A click emits one intent
   and locks the card. Only the host sets `value`. Escape never decides and
-  nothing is focused automatically. A new `approvalId` or `error` re-enables the
-  choices.
+  nothing is focused automatically. A new `approvalId` or `error`, `pending` or
+  `value` from the host releases the local lock. An unparseable `expiresAt`
+  counts as expired. `scope` is shown under the reason.
 - **Composer.** Enter sends, Shift+Enter inserts a newline and IME composition
   never sends. Set `clearOnSubmit = false` and `preserveWhitespace = true` for a
   literal draft. Stop is enabled only while `busy`.
@@ -311,7 +315,10 @@ source of truth.
   `@sentropic/design-system-elements/chat-code.css` there as `text/css`, next
   to your theme CSS. No `<style>` node or `style` attribute is emitted.
   `npm run test:chat-code-csp` checks both paths under
-  `default-src 'self'; style-src 'self'; script-src 'self'`.
+  `default-src 'self'; style-src 'self'; script-src 'self'`; the Chromium suite
+  (`test:browser`, CI elements browser suite) runs the same check.
+- **Thread.** It follows the tail only while the reader is at the bottom (and
+  `autoScroll` is not `false`); "New messages" always scrolls to the tail.
 
 ## Using the elements
 
