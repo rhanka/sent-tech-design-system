@@ -1604,7 +1604,7 @@
       "deliveryChannels": [
         "tokens"
       ],
-      "digest": "sha256:673ccb3312b3687e3e5aed69950fc3bf72191831e71e664bad1a0d8cff932854",
+      "digest": "sha256:2a1e43265eb7fdee0d71bd938852e4ea5f7a2449e18d3a90026819123706226b",
       "frameworks": [],
       "parity": {
         "angular": "no-counterpart",
@@ -6040,6 +6040,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:bb5d0a79f446f0ad39bfed5d572b5f87d142385edaa2a244acb31829fdc8bd73",
-  "sourceCommit": "ef7b641da0253351354e8a819400fd531463d5dc"
+  "registryRevision": "sha256:e5433036898cf0008fb432da89101731de56e619b456005b5b885140731f3160",
+  "sourceCommit": "eba1b38c19fcbba97f7d171ecd70a0370bab6035"
 }
