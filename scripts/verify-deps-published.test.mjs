@@ -1,8 +1,8 @@
 // Guards for scripts/verify-deps-published.mjs (lot DC-1, review item 7).
 //
 // The release case: packages/components-svelte/package.json pins
-// @sentropic/design-system-themes 0.14.0, which is not on the npm registry
-// yet, so publishing svelte before the core packages would ship a dependency
+// the current @sentropic/design-system-themes workspace version, so publishing
+// svelte before that version reaches the registry would ship a dependency
 // npm cannot resolve. The gate must fail closed on that exact pin, and pass
 // only when every exact @sentropic/* pin of the manifest resolves on the
 // registry to the same version. The registry probe is stubbed in-process; the
@@ -52,7 +52,7 @@ const PINNED_SHA = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*@[0-9
 test("collectSentropicDeps reads every exact @sentropic/* pin of the svelte manifest", () => {
   const deps = collectSentropicDeps(svelteManifest);
   const byName = new Map(deps.map((d) => [d.name, d.version]));
-  assert.equal(byName.get("@sentropic/design-system-themes"), themesManifest.version);
+  assert.equal(byName.get(themesManifest.name), themesManifest.version);
   assert.equal(byName.get("@sentropic/design-system-rich-text"), "0.1.1");
   assert.equal(byName.get("@sentropic/graph"), "0.5.0");
   assert.equal(byName.get("@sentropic/design-system-theme-dsfr"), "0.2.2");
@@ -85,17 +85,10 @@ test("verifyDeps reports pins the registry does not resolve to the exact version
   assert.deepEqual(drifted, [{ name: "@sentropic/graph", version: "0.3.0", seen: "0.2.0" }]);
 });
 
-test("main fails closed on the release case: themes 0.14.0 not yet on npm", () => {
-  // Simulated registry state before the core release: rich-text 0.1.1, graph 0.3.0 and
-  // theme-dsfr 0.2.2 exist; tokens 0.14.0 and themes 0.14.0 do not (E404).
-  const registry = new Map([
-    ["@sentropic/design-system-rich-text@0.1.1", "0.1.1"],
-    ["@sentropic/graph@0.3.0", "0.3.0"],
-    ["@sentropic/design-system-theme-dsfr@0.2.2", "0.2.2"],
-  ]);
-  const view = (name, version) => registry.get(`${name}@${version}`) ?? null;
+test("main fails closed while the pinned themes version is not yet on npm", () => {
+  const view = (name, version) => (name === themesManifest.name ? null : version);
   const code = main(["--workspace", "packages/components-svelte"], view);
-  assert.equal(code, 1, "the gate must refuse to publish while themes@0.14.0 is missing");
+  assert.equal(code, 1, "the gate must refuse to publish svelte while its pinned themes version is missing");
 });
 
 // DC-2a L4 release order: diagram-canvas → tokens (if changed) → svelte. With
