@@ -31,6 +31,7 @@
     sessions?: ChatSession[];
     /** Selected session id (bindable). */
     activeId?: string;
+    controlled?: boolean;
     statusLabels?: Record<string, string>;
     statusTones?: Record<string, ChatCodeTone>;
     agentLabels?: Record<string, string>;
@@ -61,6 +62,9 @@
     composerDisabled?: boolean;
     composerBusy?: boolean;
     composerStoppable?: boolean;
+    composerClearOnSubmit?: boolean;
+    composerPreserveWhitespace?: boolean;
+    composerError?: string;
     composerSendLabel?: string;
     composerStopLabel?: string;
     composerInputLabel?: string;
@@ -84,6 +88,7 @@
     groups,
     sessions,
     activeId = $bindable(),
+    controlled = false,
     statusLabels,
     statusTones,
     agentLabels,
@@ -106,6 +111,9 @@
     composerDisabled = false,
     composerBusy = false,
     composerStoppable = false,
+    composerClearOnSubmit = true,
+    composerPreserveWhitespace = false,
+    composerError,
     composerSendLabel,
     composerStopLabel,
     composerInputLabel,
@@ -235,6 +243,7 @@
       <ChatSessionList
         {groups}
         {sessions}
+        {controlled}
         bind:activeId
         label={sessionsLabel}
         {statusLabels}
@@ -271,9 +280,12 @@
           <ChatComposer
             bind:value={composerValue}
             placeholder={composerPlaceholder}
-            disabled={composerDisabled || !activeSession}
+            disabled={composerDisabled || !activeSession || activeSession.disabled}
             busy={composerBusy}
             stoppable={composerStoppable}
+            clearOnSubmit={composerClearOnSubmit}
+            preserveWhitespace={composerPreserveWhitespace}
+            error={composerError}
             sendLabel={composerSendLabel}
             stopLabel={composerStopLabel}
             inputAriaLabel={composerInputLabel}
