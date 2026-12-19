@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:53baf0129d29d140bcb615a585f8e837b7e1bdabf593c021a4c048324026c078",
+      "digest": "sha256:671202491a25d26e0aa37ee9269a184e4b80063a71f44a1a5c1f4d2fe1a6771f",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ChatToolCall.svelte",
@@ -16,7 +16,7 @@
     "en": "Expandable tool-call card: status, duration, arguments and result.",
     "fr": "Carte d’appel d’outil dépliable : statut, durée, arguments et résultat."
   },
-  "digest": "sha256:3d2caac729a3c8df5afa6442560cc44d0cd79901d1b842041515e6625994d4a2",
+  "digest": "sha256:2eba97367781e7509b341d48dff49782ad1ec429ccec243dbaee738e39d77948",
   "displayName": "ChatToolCall",
   "format": "component-entry/v1",
   "frameworks": [

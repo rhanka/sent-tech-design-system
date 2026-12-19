@@ -29,6 +29,9 @@
     resultLanguage?: string;
     /** Open state. When left undefined it follows the status: collapsed once completed. */
     expanded?: boolean;
+    /** The host omitted output. Local expansion cannot recover it. */
+    truncated?: boolean;
+    truncatedLabel?: string;
     statusLabels?: Partial<Record<ChatToolCallStatus, string>>;
     argsLabel?: string;
     resultLabel?: string;
@@ -51,6 +54,8 @@
     result,
     argsLanguage = "json",
     resultLanguage,
+    truncated = false,
+    truncatedLabel = "Output truncated",
     expanded = $bindable(),
     statusLabels,
     argsLabel = "Arguments",
@@ -128,6 +133,7 @@
       <Tag size="sm" tone={TOOL_CALL_STATUS_TONES[normalized]} class="st-chatToolCall__status">{statusText}</Tag>
     </span>
   </header>
+  {#if truncated}<p class="st-chatToolCall__notice">{truncatedLabel}</p>{/if}
   {#if hasBody}
     <div class="st-chatToolCall__body" id={bodyId} hidden={!isOpen}>
       {#if argsText}
@@ -149,6 +155,7 @@
 
 <style>
   .st-chatToolCall {
+    box-sizing: border-box;
     background: var(--st-component-chatToolCall-background, var(--st-component-chat-toolCallSurface, var(--st-semantic-surface-subtle)));
     border: 1px solid var(--st-component-chatToolCall-border, var(--st-semantic-border-subtle));
     border-radius: var(--st-component-chatToolCall-radius, var(--st-radius-md, 0.5rem));
@@ -241,6 +248,8 @@
   }
 
   .st-chatToolCall__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-family: var(--st-font-mono, monospace);
     font-weight: 600;
     white-space: nowrap;
@@ -292,9 +301,17 @@
   }
 
   .st-chatToolCall__section {
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     gap: var(--st-spacing-1, 0.25rem);
     min-width: 0;
+  }
+
+  .st-chatToolCall__notice {
+    color: var(--st-semantic-text-secondary);
+    font-size: 0.8125rem;
+    margin: 0;
+    padding: var(--st-spacing-2, 0.5rem);
   }
 
   .st-chatToolCall__sectionLabel {

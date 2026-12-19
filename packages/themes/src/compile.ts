@@ -1,3 +1,4 @@
+import { terminalDefaults } from "./terminal.js";
 import { toCssVariables } from "@sentropic/design-system-tokens";
 import { assertTenantTheme, type TenantTheme } from "./schema.js";
 import { normalizeTenantTheme } from "./values.js";
@@ -124,8 +125,13 @@ function readTheme(input: unknown): TenantTheme {
   return normalizeTenantTheme(input);
 }
 
-function compileThemeScope(tokens: TenantTheme["tokens"], selector: string, namespace: string): string {
-  return toCssVariables(tokens, selector, namespace).replace(
+function withTerminal(tokens: TenantTheme["tokens"], namespace: string, dark: boolean) {
+  const overrides = typeof tokens.terminal === "object" ? tokens.terminal : {};
+  return { ...tokens, terminal: { ...terminalDefaults(namespace, dark), ...overrides } };
+}
+
+function compileThemeScope(tokens: TenantTheme["tokens"], selector: string, namespace: string, dark: boolean): string {
+  return toCssVariables(withTerminal(tokens, namespace, dark), selector, namespace).replace(
     "{\n",
     `{\n  font-family: var(--${namespace}-font-sans);\n  line-height: 1.5;\n  color: var(--${namespace}-semantic-text-primary);\n`
   );
@@ -136,7 +142,7 @@ export function compileTheme(input: unknown, options: CompileThemeOptions = {}):
   const safeOptions = assertSafeOptions(options);
   const selector = safeOptions.selector ?? `[data-st-theme="${theme.id}"]`;
   const namespace = safeOptions.namespace ?? "st";
-  const css = compileThemeScope(theme.tokens, selector, namespace);
+  const css = compileThemeScope(theme.tokens, selector, namespace, theme.mode === "dark");
   assertNoStyleBreakout(css);
   return css;
 }
@@ -173,12 +179,13 @@ export function compileThemeWithModes(input: unknown, options: CompileThemeOptio
   const selector = safeOptions.selector ?? `[data-st-theme="${theme.id}"]`;
 
   // Block 1: light mode (explicit selector, e.g. :root or [data-st-theme="…"])
-  const lightBlock = compileThemeScope(theme.tokens, selector, namespace)
+  const lightBlock = compileThemeScope(theme.tokens, selector, namespace, theme.mode === "dark")
     .replace(/\{/, `{\n  color-scheme: light;`);
 
   // Block 2: auto dark (prefers-color-scheme, overrideable by data-color-mode)
   const autoSelector = `@media (prefers-color-scheme: dark) {\n  :root:not([data-color-mode="light"])`;
-  const darkVars = toCssVariables(theme.tokensDark, ":root", namespace)
+  const darkTokens = withTerminal(theme.tokensDark, namespace, true);
+  const darkVars = toCssVariables(darkTokens, ":root", namespace)
     .replace(/^:root\s*\{/, `${autoSelector} {`)
     .replace(/\{/, `{\n    color-scheme: dark;`);
   // Re-close the @media wrapper
@@ -186,7 +193,7 @@ export function compileThemeWithModes(input: unknown, options: CompileThemeOptio
 
   // Block 3: explicit dark (data-color-mode=dark, always wins)
   const explicitSelector = `:root[data-color-mode="dark"]`;
-  const explicitBlock = toCssVariables(theme.tokensDark, explicitSelector, namespace)
+  const explicitBlock = toCssVariables(darkTokens, explicitSelector, namespace)
     .replace(/\{/, `{\n  color-scheme: dark;`);
 
   const css = [lightBlock, autoBlock, explicitBlock].join("\n\n");
