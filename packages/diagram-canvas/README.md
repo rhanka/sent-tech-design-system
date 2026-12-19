@@ -658,6 +658,10 @@ projected model  →  layoutMeasured (auto-pack @1)  →  resolveScene  →  Sce
   and Vue hosts (classic and `/vapor`) wrap the same pair and paint it live,
   including inner and outer zone fold/unfold with relayout, link re-routing,
   depth restamping, and legend updates.
+  The optional `onComponentLayout(node, layout)` callback exposes the exact
+  nested card or zone geometry used for SVG output. The same entry point
+  exports `isNarrowLayoutWidth(width, profileRefs?)` so hosts can apply the
+  planner’s breakpoint when validating narrow drawings.
 - Verification gates over the fixture:
   - Headless schema, `ds-layout-hints@1` validation/`layered-flow` refusal,
     engine + `renderSceneSvg` geometry/paint/legend contract, and fold/route-spacing

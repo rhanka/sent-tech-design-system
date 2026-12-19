@@ -150,6 +150,8 @@ export const COMPLETE_CARD_GEOMETRY = {
  * `diagram-anatomy/v1 | v2` for this box. Absent means `"v1"`.
  */
 export interface AnatomyPinned {
+  /** Host requests the fixed component footprint, including any origin text. */
+  readonly fixedComponent?: boolean;
   readonly anatomy?: DiagramAnatomy;
 }
 
@@ -210,7 +212,7 @@ export interface LegacyFooterCaption {
 
 /** Presentation-shaped input (structural subset of `EntityPresentation`,
  *  `diagram-presentation@1` — no import so this module stays dependency-free). */
-export interface CardPresentationInput extends LegacyFooterCaption {
+export interface CardPresentationInput extends LegacyFooterCaption, AnatomyPinned {
   readonly form: "card" | "container" | "legend" | "legend-key";
   readonly text: {
     readonly title?: string;
@@ -224,11 +226,6 @@ export interface CardPresentationInput extends LegacyFooterCaption {
   readonly categoryRef?: string;
   /** Neutral status prop: drawn as a dashed border, independent of tint. */
   readonly proposed?: boolean;
-  /**
-   * Pinned card anatomy (`diagram-anatomy/v1 | v2`). Absent means `"v1"`;
-   * a view pins `"v2"` for the compact box.
-   */
-  readonly anatomy?: DiagramAnatomy;
   /**
    * Additive alignment pin (DE-1 step 2, `AnatomyPinned` pattern):
    * `"center"` centres title and body on both axes. Absent means `"left"`.
@@ -370,7 +367,7 @@ export interface DiagramCardProps extends LegacyFooterCaption {
    * the frozen box and the frozen slot allocations.
    */
   readonly complete?: "description" | "subtitle";
-  /** Scene measurement can try compact type before allocating the folded box. */
+  /** Try compact type before growing a folded box or a component with an origin. */
   readonly preferAtomic?: boolean;
   /** Width already reserved by scene placement for a complete folded card. */
   readonly foldedWidth?: number;
@@ -430,6 +427,7 @@ export function projectCardProps(
         : { kicker: presentation.text.kicker }),
       title,
       body: bodyLines,
+      ...(presentation.fixedComponent ? { preferAtomic: true } : {}),
       ...(detailCount === 0 ? {} : { detailCount }),
       ...(presentation.text.footer === undefined || presentation.text.footer === ""
         ? {}
@@ -1218,6 +1216,7 @@ function layoutCardAt(
   measure: CardLineMeasure,
   anatomy: DiagramAnatomy | undefined,
   align: "left" | "center",
+  originSlot = false,
 ): CardLayout {
   const icon = props.icon ?? "base";
   const suppressed = icon === "none";
@@ -1227,6 +1226,18 @@ function layoutCardAt(
   let base: CardGeometry = anatomyCardGeometry(anatomy);
   const fixedSize = supportsAuthoredGeometry ? props.fixedSize : undefined;
   if (fixedSize) base = { ...base, width: fixedSize.width, height: fixedSize.height };
+  if (originSlot) {
+    // Two body lines and two origin lines fit beneath the 70-unit header.
+    const normal = base;
+    base = { ...base, body: { ...base.body, size: 18 }, footer: { ...base.footer, size: 18 } };
+    const original = measure;
+    measure = (text, role, width, lines) => {
+      const scale = base[role].size / normal[role].size;
+      const measured = original(text, role, width / scale, lines);
+      return measured.lineWidths === undefined ? measured
+        : { ...measured, lineWidths: measured.lineWidths.map(value => value * scale) };
+    };
+  }
   const diagnostics: CardDiagnostic[] = missing ? [{code:"card-icon-missing",slot:"icon",entityId:props.entityId,neededPx:1,allocatedPx:0}] : [];
   const bodyMode = props.bodyMode ?? "leaf";
   // The icon slot collapses when the glyph is missing (DIF-14): the header
@@ -1285,6 +1296,7 @@ function layoutCardAt(
   const footerTexts = props.footer === undefined ? []
     : props.legacyFooterCaption === true && !props.completeText
       ? fitSlot(props.footer, "footer", footerWidth, g.allocatedLines.footer)
+      : originSlot ? wrapCompleteSlot(props.footer, "footer", footerWidth, measure)
       : wrapCardFooter(props.footer, footerWidth, measure);
   const footerHeight = lineBoxHeight(g.footer.size);
   // Grow by the additional line boxes while keeping the rule in place.
@@ -1453,7 +1465,15 @@ function layoutCardAt(
 export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const primary = layoutCardAt(props, measure, props.anatomy, align);
-  if ((supportsAuthoredGeometry && props.fixedSize) || props.completeText || props.anatomy !== "v2") return primary;
+  if (supportsAuthoredGeometry && props.fixedSize) return primary;
+  // The Focus component gate identifies v1 by its exact 460 × 200 footprint.
+  // Retry only when the original type would grow the box or lose copy.
+  if (props.preferAtomic && props.anatomy === "v1" && props.footer && !props.complete && !props.legacyFooterCaption
+    && (primary.box.height > CARD_GEOMETRY.height || primary.diagnostics.some(d => d.code === "card-overflow"))) {
+    const compact = layoutCardAt({ ...props, completeText: true }, measure, "v1", align, true);
+    if (compact.box.height === CARD_GEOMETRY.height && !compact.diagnostics.some(d => d.code === "card-overflow")) return compact;
+  }
+  if (props.completeText || props.anatomy !== "v2") return primary;
   if (props.complete !== undefined) {
     // Owner 02/12: a complete (folded container) v2 box stays compact only
     // when its full text fits the compact box untouched; otherwise it falls
