@@ -26,6 +26,10 @@
     busy?: boolean;
     stoppable?: boolean;
     clearOnSubmit?: boolean;
+    /** Send the exact draft, including leading spaces and trailing newlines. */
+    preserveWhitespace?: boolean;
+    error?: string;
+    ondraftchange?: (value: string) => void;
     onsubmit?: ChatComposerSubmitEvent;
     onstop?: () => void;
     attachments?: Snippet;
@@ -49,6 +53,9 @@
     busy = false,
     stoppable = false,
     clearOnSubmit = true,
+    preserveWhitespace = false,
+    error,
+    ondraftchange,
     onsubmit,
     onstop,
     attachments,
@@ -57,6 +64,9 @@
     ...rest
   }: ChatComposerProps = $props();
 
+  const uid = $props.id();
+  const errorId = `st-chatComposer-${uid}-error`;
+  let composing = false;
   let textarea: HTMLTextAreaElement | undefined = $state();
   let isSubmitting = $state(false);
 
@@ -87,14 +97,14 @@
   }
 
   async function submitComposer(event?: SubmitEvent | KeyboardEvent, source: "submit" | "keyboard" = "submit") {
-    const trimmed = value.trim();
-    if (!isSendable() || !onsubmit || !trimmed) return;
+    if (composing || !isSendable() || !onsubmit) return;
+    const draft = value;
 
     event?.preventDefault();
     isSubmitting = true;
     try {
-      await onsubmit({ event, message: trimmed, source });
-      if (clearOnSubmit) value = "";
+      await onsubmit({ event, message: preserveWhitespace ? draft : draft.trim(), source });
+      if (clearOnSubmit && value === draft) value = "";
     } finally {
       isSubmitting = false;
       resizeTextarea();
@@ -102,16 +112,17 @@
   }
 
   async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
     await submitComposer(event, "submit");
   }
 
   async function handleTextareaKeydown(event: KeyboardEvent) {
-    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229 || composing) return;
     await submitComposer(event, "keyboard");
   }
 
   function handleStop() {
-    onstop?.();
+    if (!disabled && hasActivity() && stoppable) onstop?.();
   }
 </script>
 
@@ -132,10 +143,18 @@
         aria-label={inputAriaLabel}
         aria-disabled={disabled ? "true" : undefined}
         disabled={disabled}
-        oninput={resizeTextarea}
+        aria-invalid={error ? "true" : undefined}
+        aria-describedby={error ? errorId : undefined}
+        oncompositionstart={() => (composing = true)}
+        oncompositionend={() => (composing = false)}
+        oninput={(event) => {
+          resizeTextarea();
+          ondraftchange?.(event.currentTarget.value);
+        }}
         onkeydown={handleTextareaKeydown}
       ></textarea>
     </div>
+    {#if error}<p id={errorId} role="alert" class="st-chatComposer__error">{error}</p>{/if}
     {#if attachments}
       {@render attachments()}
     {/if}
@@ -152,7 +171,7 @@
         {@render actionsRight()}
       {/if}
       {#if hasActivity() && stoppable && onstop}
-        <Button type="button" variant="danger" onclick={handleStop} aria-label={stopAriaLabel}>
+        <Button type="button" variant="danger" {disabled} onclick={handleStop} aria-label={stopAriaLabel}>
           <Square size={16} strokeWidth={2} aria-hidden="true" />
           <span>{stopLabel}</span>
         </Button>
@@ -171,6 +190,8 @@
 
 <style>
   .st-chatComposer {
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr);
     background: var(--st-component-chat-composerSurface, var(--st-semantic-surface-raised, #ffffff));
     border: 1px solid var(--st-component-control-border, var(--st-semantic-border-subtle));
     border-radius: var(--st-component-control-radius, 0.375rem);
@@ -190,7 +211,15 @@
     gap: 0.25rem;
   }
 
+  .st-chatComposer__error {
+    color: var(--st-semantic-feedback-error);
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
   .st-chatComposer__textarea {
+    box-sizing: border-box;
+    min-width: 0;
     background: var(--st-component-control-background, var(--st-semantic-surface-default));
     border: 1px solid var(--st-component-control-border, var(--st-semantic-border-subtle));
     border-radius: var(--st-component-control-radius, 0.375rem);
