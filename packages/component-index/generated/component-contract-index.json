@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:a1d8d489264ca5909f84317788c53408f0e880f91f1a3ab17ad08f892ceadf9a",
+  "contractsRevision": "sha256:d916dabab4918711145473718fdd0f684cdcbf4aafe6e8bb754be18be2441d12",
   "counts": {
     "byFramework": {
       "angular": {
@@ -385,7 +385,7 @@
         "vue": "none"
       },
       "componentId": "chat-code",
-      "contractDigest": "sha256:7484d421de13fe56abfb1f2e2e08a0e1435fd5f646a193f32456ddb64666e826",
+      "contractDigest": "sha256:05c5a8c55f85e4710847211f62922ee6508d430f6a4dd97e898a515396a3b9d5",
       "entryDigest": "sha256:491cbf322d1cb74a397db7a0b701f5e47dea524b8e1ca1a876792fe4bcea0a2d",
       "path": "contracts/chat-code.json",
       "producerId": "sentropic-ds"
@@ -411,8 +411,8 @@
         "vue": "complete"
       },
       "componentId": "chat-message",
-      "contractDigest": "sha256:0521320b64f4a0c874e62f1d8255ef83119b1601e7e45f20e8cc41097dc2de7b",
-      "entryDigest": "sha256:7b1047ffb22d743491e0a23e628f8b18154ad7cc4e9f515f6eab22584cbdc6e7",
+      "contractDigest": "sha256:96d77711c50bb768f2f8cd231d7843dbe8e696c615ef969312715c42ed40f4cb",
+      "entryDigest": "sha256:06d1a81fce86a2a9cdb15933a6492b8cd9a9c3e9f3a5f089d0be2f7b8d5743cc",
       "path": "contracts/chat-message.json",
       "producerId": "sentropic-ds"
     },
@@ -450,8 +450,8 @@
         "vue": "none"
       },
       "componentId": "chat-terminal-output",
-      "contractDigest": "sha256:ad73126ff78087c9cd5082aab88ad3c3e2a4f54eef4aae39d3a646c8553c4c86",
-      "entryDigest": "sha256:827ae1eda1af8004648086fb9a3fb46df093e213e1c2435055c7266f2ad08742",
+      "contractDigest": "sha256:f5da124d77acd1370712ce9dc1f338d2e92a0da08d4e15c411e27cdda2cc08e7",
+      "entryDigest": "sha256:ce9f1dbd850b32fbb8436e199e61fb58c09908eeb0f4217af2de9e093e3167dc",
       "path": "contracts/chat-terminal-output.json",
       "producerId": "sentropic-ds"
     },
@@ -476,8 +476,8 @@
         "vue": "none"
       },
       "componentId": "chat-tool-call",
-      "contractDigest": "sha256:d75355ded3471934c949bc81b25df59d6c089be792e410cb664e150ea3b9ddaf",
-      "entryDigest": "sha256:3d2caac729a3c8df5afa6442560cc44d0cd79901d1b842041515e6625994d4a2",
+      "contractDigest": "sha256:e8a337e4d8e7db8363373e4ada1f5febaadf65609b688641cc92f23c966b60db",
+      "entryDigest": "sha256:2eba97367781e7509b341d48dff49782ad1ec429ccec243dbaee738e39d77948",
       "path": "contracts/chat-tool-call.json",
       "producerId": "sentropic-ds"
     },
@@ -3019,5 +3019,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "9829d8b3806fa06247236bf658b6c365354e1aa5"
+  "sourceCommit": "0ef20b683690095548d50e6337f918eaab74ccb2"
 }
