@@ -22,8 +22,8 @@
     </p>
     <p>
       {fr(
-        "Dans Preact 0.2.0, passez leading et actions comme propriétés JSX et placez le contenu entre les balises Hero. Les ports React, Vue et Angular sont des écarts de parité inscrits (packages/component-index/parity-baseline.json).",
-        "In Preact 0.2.0, pass leading and actions as JSX props and place content between the Hero tags. React, Vue and Angular ports are recorded parity gaps (packages/component-index/parity-baseline.json)."
+        "À partir de Preact 0.2.0, passez leading et actions comme propriétés JSX et placez le contenu entre les balises Hero. Les ports React, Vue et Angular sont des écarts de parité inscrits (packages/component-index/parity-baseline.json).",
+        "Starting with Preact 0.2.0, pass leading and actions as JSX props and place content between the Hero tags. React, Vue and Angular ports are recorded parity gaps (packages/component-index/parity-baseline.json)."
       )}
     </p>
   </section>
