@@ -26,6 +26,15 @@ Sent Tech Design System publishes twenty-six public npm packages from this priva
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Themes and Preact base typography
+
+Tokens moves to 0.23.1 with no content change, so Tokens and Themes share the version that the `core-v` tag requires. Themes pins Tokens 0.23.1.
+
+Publish in this order after merge:
+
+1. Push `core-v0.23.1`. `npm-publish.yml` publishes Tokens 0.23.1, then Themes 0.23.1. Wait for its `post-publish-check` to pass.
+2. Push `preact-v0.2.1` to trigger `preact-publish.yml`. The Preact workflow checks that Themes 0.23.1 is available on npm.
+
 ### Folded Focus diagram labels
 
 Publish in this order after merge. Wait for the Canvas post-publish check and registry propagation before tagging Elements.
@@ -324,11 +333,11 @@ For the packages in the table (`@sentropic/diagram-canvas` and `@sentropic/diagr
 
 ### The Preact publication gate
 
-The next release is `@sentropic/design-system-preact@0.2.0` (`preact-v0.2.0`). It adds Hero and fixes site content and stylesheet coverage. Themes 0.23.0 pins Tokens 0.23.0. Both are on npm, as is the other runtime dependency, `lucide-preact@0.562.0`. The private Dataviz Preact workspace follows the 0.2.0 pin.
+Preact 0.2.0 shipped Hero and fixes to site content and stylesheet coverage. Preact 0.2.1 updates its Themes pin to 0.23.1 for base typography. The Themes package pins Tokens 0.23.1. Preact also depends on `lucide-preact@0.562.0`.
 
 Build tokens, themes, graph, then Preact. Only the opt-in `./ontology-studio` entry requires `@sentropic/graph >= 0.5.0`. The packed main entry must load without graph. The Studio check uses a local graph tarball until a compatible version reaches npm. Graph retains its own release gates.
 
-Version 0.1.0 is already on npm. Before releasing 0.2.0, confirm that npm lists `rhanka/sent-tech-design-system` and `preact-publish.yml` as the trusted publisher. The publish job uses OIDC only. Run `npm run test:dist -w packages/components-preact` after building to check the shipped root selectors.
+The trusted publisher for Preact is `rhanka/sent-tech-design-system` and `preact-publish.yml`. The publish job uses OIDC only. Run `npm run test:dist -w packages/components-preact` after building to check the shipped root selectors.
 
 `preact-publish.yml`'s `verify` job is a prerequisite of both `release-guard` and `publish`, and it now ends with the two browser checks, run against the built `dist` in a pinned Chrome for Testing (`browser-actions/setup-chrome`, `CHROME_BIN`): `npm --workspace @sentropic/design-system-preact run test:browser` renders the two screens from the package and from the Svelte baselines at 1440 and 412, compares the geometry and the computed styles (a stylesheet-less negative control must diverge), and writes the PNGs; `... run test:browser:a11y` reads the Search field's computed accessible name from Chromium before and after typing. Both are local `npm run` commands too, but the gate is the point: a screen that shipped unstyled, drifted, or a field whose accessible name absorbed the clear button can no longer reach a tag. `scripts/verify-workflow-invariants.test.mjs` fails if either step loses its pinned Chrome setup or its `CHROME_BIN`.
 
