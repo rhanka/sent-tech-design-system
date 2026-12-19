@@ -1,7 +1,7 @@
 {
   "componentId": "chat-thread",
   "contractSource": "derived",
-  "digest": "sha256:6697de66ab4f6bbd31dff2c347f4198f25162bb6f614e9065bf1669035fcd619",
+  "digest": "sha256:fac0b5cb67a11c1dfeb7dfe3028ae73b512b42b3072119146dff21a594d90fbb",
   "entryDigest": "sha256:6faab8ac0c24dcf22d3c6b04c451c431fef31bdbcb1d27b6bfcdafecc760cd4a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -216,10 +216,10 @@
               },
               "status": {
                 "enum": [
-                  "pending",
-                  "processing",
                   "completed",
-                  "failed"
+                  "failed",
+                  "pending",
+                  "processing"
                 ]
               }
             },
