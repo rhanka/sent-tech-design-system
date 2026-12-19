@@ -1,8 +1,8 @@
 {
   "componentId": "chat-code",
   "contractSource": "derived",
-  "digest": "sha256:01e5a0c371b649f4dc0cc9420661666d91183f0c520b62fb57ffafb7c12001a3",
-  "entryDigest": "sha256:3446f8179b709082154dc8dacaf7ec1c5002f7a5b5089d675d71c11d3eb22cc6",
+  "digest": "sha256:7b2c7acdab06e6edb49870730021b57a10f6dbb814fa466d88e36bbfe228d9b7",
+  "entryDigest": "sha256:b1cc8a749b2a19cd4cc52ced2db0e8dd1140502fe72f75244fdb2f4c027824ea",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -54,11 +54,36 @@
     "svelte": {
       "bindable": [
         "activeId",
+        "activePane",
         "composerValue",
-        "sidePaneOpen"
+        "sidePaneOpen",
+        "terminalOpen"
       ],
       "dropped": [],
       "events": [
+        {
+          "name": "onpanechange",
+          "payload": {
+            "additionalProperties": false,
+            "properties": {
+              "open": {
+                "type": "boolean"
+              },
+              "pane": {
+                "enum": [
+                  "terminal",
+                  "conversation",
+                  "sessions"
+                ]
+              }
+            },
+            "required": [
+              "open",
+              "pane"
+            ],
+            "type": "object"
+          }
+        },
         {
           "name": "onselect",
           "payload": {
@@ -77,7 +102,32 @@
         {
           "name": "onsessionaction",
           "payload": {
-            "$ref": "#/$defs/ChatSession"
+            "items": false,
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/ChatSession"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "take",
+                      "release"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action",
+                  "id"
+                ],
+                "type": "object"
+              }
+            ],
+            "type": "array"
           }
         },
         {
@@ -236,6 +286,13 @@
             "description": "Selected session id (bindable).",
             "type": "string"
           },
+          "activePane": {
+            "description": "Visible pane on compact layouts (bindable); both panes stay mounted.",
+            "enum": [
+              "terminal",
+              "conversation"
+            ]
+          },
           "agentLabels": {
             "additionalProperties": {
               "type": "string"
@@ -254,7 +311,7 @@
             "type": "boolean"
           },
           "compactBreakpoint": {
-            "description": "Width in px under which the workspace switches to compact.",
+            "description": "Width in px at or under which the workspace switches to compact (AppShell stacks at max-width 48rem).",
             "type": "number"
           },
           "composerBusy": {
@@ -294,6 +351,10 @@
           "controlled": {
             "type": "boolean"
           },
+          "emptyLabel": {
+            "description": "Shared-contract name (ChatSessionListProperties) of `sessionListEmptyLabel`.",
+            "type": "string"
+          },
           "emptyMessage": {
             "type": "string"
           },
@@ -307,11 +368,47 @@
             },
             "type": "array"
           },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Extra visible strings: `terminal`, `showTerminal`, `hideTerminal`, `conversation`, `panes`, `pending` (`{count}`).",
+            "properties": {},
+            "type": "object"
+          },
+          "layout": {
+            "description": "`embedded` drops the outer frame so a host chrome (AppChrome) wraps the workspace.",
+            "enum": [
+              "standalone",
+              "embedded"
+            ]
+          },
           "locale": {
+            "type": "string"
+          },
+          "mainId": {
+            "description": "Id of the `<main>` landmark (for example `main-panel`). Generated when unset.",
             "type": "string"
           },
           "openSessionsLabel": {
             "type": "string"
+          },
+          "pendingCount": {
+            "description": "Requests awaiting a decision, shown next to the session title.",
+            "type": "number"
+          },
+          "sessionActionBusy": {
+            "type": "boolean"
+          },
+          "sessionActionDisabled": {
+            "type": "boolean"
+          },
+          "sessionActionKind": {
+            "description": "Intent kind carried by the session action.",
+            "enum": [
+              "take",
+              "release"
+            ]
           },
           "sessionActionLabel": {
             "description": "Primary action for the selected session (for example \"Take over\"). Hidden when unset.",
@@ -354,6 +451,10 @@
             "properties": {},
             "type": "object"
           },
+          "terminalOpen": {
+            "description": "Terminal context panel shown (bindable). `undefined` = layout default.",
+            "type": "boolean"
+          },
           "threadLabel": {
             "description": "Accessible name of the conversation log.",
             "type": "string"
@@ -361,6 +462,10 @@
           "title": {
             "description": "Workspace title shown in the top bar when no session is selected.",
             "type": "string"
+          },
+          "wideBreakpoint": {
+            "description": "Width in px under which the terminal folds behind its toggle by default.",
+            "type": "number"
           }
         },
         "type": "object"
@@ -374,6 +479,12 @@
         },
         {
           "name": "agentLabels",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Record<string, string>"
+        },
+        {
+          "name": "labels",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "Record<string, string>"
@@ -409,10 +520,13 @@
         },
         {
           "name": "sidePane"
+        },
+        {
+          "name": "terminal"
         }
       ],
       "source": {
-        "declarationDigest": "sha256:a49164ea759cfd3f3d216637add97ce3d0e0531c89acb5ffa073f155ca31a56c",
+        "declarationDigest": "sha256:5e49dfa0bf9116cbdd852301f556c6ab091056cb4312c2ebd6ed21a4e1a7a2c8",
         "declarationPath": "packages/components-svelte/dist/ChatCodeWorkspace.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatCodeWorkspaceProps",
