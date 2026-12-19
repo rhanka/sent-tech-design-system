@@ -2,9 +2,11 @@
 // framework-independent module; no Svelte runtime is bundled.
 import type { ChatCodeIntentMap } from "../../../../components-svelte/src/lib/chat-code.js";
 import { StChatComposer } from "./chat-code/composer.js";
+import { StChatMessage } from "./chat-code/message.js";
 import { StChatPermissionRequest } from "./chat-code/permission-request.js";
 import { StChatSessionList } from "./chat-code/session-list.js";
 import { StChatTerminalOutput } from "./chat-code/terminal-output.js";
+import { StChatThread } from "./chat-code/thread.js";
 import { StChatToolCall } from "./chat-code/tool-call.js";
 
 export type {
@@ -17,9 +19,11 @@ export type { ChatPermissionLabels } from "./chat-code/permission-request.js";
 export type { ChatTerminalLabels } from "./chat-code/terminal-output.js";
 export type { ChatToolCallLabels } from "./chat-code/tool-call.js";
 export { StChatComposer };
+export { StChatMessage };
 export { StChatPermissionRequest };
 export { StChatSessionList };
 export { StChatTerminalOutput };
+export { StChatThread };
 export { StChatToolCall };
 
 /** Typed DOM event for one intent: `CustomEvent<ChatCodeIntentMap[K]>`. */
@@ -36,6 +40,8 @@ declare global {
   }
   interface HTMLElementTagNameMap {
     "st-chat-session-list": StChatSessionList;
+    "st-chat-thread": StChatThread;
+    "st-chat-message": StChatMessage;
     "st-chat-tool-call": StChatToolCall;
     "st-chat-terminal-output": StChatTerminalOutput;
     "st-chat-permission-request": StChatPermissionRequest;
@@ -45,6 +51,8 @@ declare global {
 
 export const chatCodeElements = {
   "st-chat-session-list": StChatSessionList,
+  "st-chat-thread": StChatThread,
+  "st-chat-message": StChatMessage,
   "st-chat-tool-call": StChatToolCall,
   "st-chat-terminal-output": StChatTerminalOutput,
   "st-chat-permission-request": StChatPermissionRequest,
