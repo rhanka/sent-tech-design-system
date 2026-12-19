@@ -37,12 +37,40 @@ describe("ChatCodeWorkspace responsive grid (S6)", () => {
     expect(root(container).dataset.terminalOpen).toBe("true");
   });
 
-  it("shows the pending count beside the session title", () => {
+  it("at 390 px swaps the conversation and terminal tabs with the keyboard, keeping both mounted", async () => {
     atWidth(390);
-    const { container } = render(ChatCodeWorkspace, {
-      props: { groups, activeId: "s1", pendingCount: 2, labels: { pending: "{count} en attente" } }
+    const changes: unknown[] = [];
+    const { container, getByRole } = render(ChatCodeWorkspace, {
+      props: { groups, activeId: "s1", terminal, pendingCount: 2, onpanechange: (d: unknown) => changes.push(d) }
     });
-    expect(container.querySelector(".st-chatCodeWorkspace__heading")?.textContent).toContain("2 en attente");
+    expect(root(container).dataset.tier).toBe("compact");
+    expect(container.querySelector(".st-chatCodeWorkspace__terminalToggle")).toBeNull();
+    expect(container.querySelector(".st-chatCodeWorkspace__heading")?.textContent).toContain("2 pending");
+    const tabs = getByRole("tablist").querySelectorAll<HTMLButtonElement>("[role='tab']");
+    expect([...tabs].map((tab) => tab.getAttribute("aria-selected"))).toEqual(["true", "false"]);
+    expect([...tabs].map((tab) => tab.tabIndex)).toEqual([0, -1]);
+    const panel = container.querySelector(`#${tabs[0].getAttribute("aria-controls")}`) as HTMLElement;
+    expect(panel.getAttribute("role")).toBe("tabpanel");
+    const textarea = container.querySelector("textarea") as HTMLTextAreaElement;
+    await fireEvent.input(textarea, { target: { value: "draft" } });
+    const node = container.querySelector("#terminal-panel");
+
+    tabs[0].focus();
+    await fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
+    expect(root(container).dataset.activePane).toBe("terminal");
+    expect(root(container).dataset.terminalOpen).toBe("true");
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(container.querySelector(`#${tabs[1].getAttribute("aria-controls")} #terminal-panel`)).toBe(node);
+
+    await fireEvent.keyDown(tabs[1], { key: "Home" });
+    expect(root(container).dataset.activePane).toBe("conversation");
+    expect(container.querySelector("textarea")).toBe(textarea);
+    expect(textarea.value).toBe("draft");
+    expect(container.querySelector("#terminal-panel")).toBe(node);
+    expect(changes).toEqual([
+      { pane: "terminal", open: true },
+      { pane: "conversation", open: true }
+    ]);
   });
 
   it("closes the drawer on Escape without touching a pending permission", async () => {
