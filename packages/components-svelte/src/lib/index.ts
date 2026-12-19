@@ -75,6 +75,16 @@ export { default as ChatPermissionRequest } from "./ChatPermissionRequest.svelte
 export { default as ChatTerminalOutput } from "./ChatTerminalOutput.svelte";
 export { default as ChatSessionList } from "./ChatSessionList.svelte";
 export { default as ChatCodeWorkspace } from "./ChatCodeWorkspace.svelte";
+export { default as ChatQuestion } from "./ChatQuestion.svelte";
+export {
+  CHAT_QUESTION_LABELS_FR,
+  DEFAULT_CHAT_QUESTION_LABELS,
+  buildChatQuestionAnswers,
+  chatQuestionFallback,
+  initialChatQuestionValues,
+  resolveChatQuestionLabels,
+  validateChatQuestionField
+} from "./chat-code.js";
 export {
   DEFAULT_PERMISSION_CHOICES,
   DEFAULT_SESSION_STATUS_LABELS,
@@ -574,6 +584,21 @@ export type {
 } from "./KpiCard.svelte";
 export type { BreadcrumbItem } from "./Breadcrumb.svelte";
 export type { ChatMessageRole, ChatMessageStatus, ChatMessageVariant } from "./ChatMessage.svelte";
+export type {
+  ChatQuestionAction,
+  ChatQuestionActionKind,
+  ChatQuestionAnswer,
+  ChatQuestionFallbackReason,
+  ChatQuestionField,
+  ChatQuestionFieldType,
+  ChatQuestionIntent,
+  ChatQuestionLabelOverrides,
+  ChatQuestionLabels,
+  ChatQuestionOption,
+  ChatQuestionOutcome,
+  ChatQuestionProperties,
+  ChatQuestionValue
+} from "./chat-code.js";
 export type {
   ChatApprovalState,
   ChatCodeIntentMap,

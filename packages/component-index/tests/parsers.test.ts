@@ -16,15 +16,15 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..")
 const cataloguePath = join(repoRoot, "apps", "docs", "src", "lib", "components-catalog.ts");
 
 describe("catalogue parsing via the TypeScript compiler API", () => {
-  it("parses all 229 documented rows from the real catalogue file", () => {
+  it("parses all 230 documented rows from the real catalogue file", () => {
     // V8 adds RichTextEditor, ComposerEditor and LockPresenceBadge.
     // The portfolio pane lane adds AgentRow and ScopePanel.
     // The timeline components add StatusMatrixTimeline and SwimlaneTimeline.
     // The site marketing primitives add hero and section (Svelte-first).
     const rows = parseCatalogueFile(cataloguePath);
-    expect(rows).toHaveLength(229);
+    expect(rows).toHaveLength(230);
     expect(rows.filter(row => row.groupSlug === "chat-code").map(row => row.name).sort()).toEqual([
-      "ChatCodeWorkspace", "ChatPermissionRequest", "ChatSessionList", "ChatTerminalOutput", "ChatToolCall",
+      "ChatCodeWorkspace", "ChatPermissionRequest", "ChatQuestion", "ChatSessionList", "ChatTerminalOutput", "ChatToolCall",
     ]);
     expect(rows).toContainEqual(expect.objectContaining({ slug: "login-screen", name: "LoginScreen" }));
     expect(new Set(rows.map((r) => r.slug)).size).toBe(rows.length);

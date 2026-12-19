@@ -23,6 +23,20 @@ thread.messages = [{ id: "a1", role: "assistant", variant: "code", status: "proc
 ] }];
 document.querySelector("st-chat-session-list").sessions = [{ id: "s1", title: "One", status: "working" }];
 document.querySelector("st-chat-composer").sendLabel = "Send";
+const [form, fallback] = document.querySelectorAll("st-chat-question");
+// Plain properties before registration: the element replays them on upgrade.
+Object.assign(form, { questionId: "q1", offerRevision: "r1", isBlocking: true,
+  fields: [
+    { fieldId: "f1", type: "single-choice", prompt: "Suite", required: true,
+      options: [{ optionId: "o1", label: "Unit" }, { optionId: "o2", label: "Always" }] },
+    { fieldId: "f2", type: "text", prompt: "Other <b>raw</b>", maxLength: 40 },
+    { fieldId: "f3", type: "multiple-choice", prompt: "Targets", options: [{ optionId: "a", label: "A" }, { optionId: "b", label: "B" }] }
+  ],
+  actions: [{ actionId: "c", kind: "cancel", label: "Cancel" }, { actionId: "s", kind: "submit", label: "Send" }] });
+Object.assign(fallback, { questionId: "q2", fields: [{ fieldId: "x", type: "date", prompt: "When?" }],
+  actions: [{ actionId: "s", kind: "submit", label: "Send" }] });
+window.answers = [];
+document.addEventListener("st-question-answer", (event) => window.answers.push(event.detail));
 await import("/chat-code.js");
 await import("/chat-code.js?again");
 window.ready = true;`;
@@ -35,6 +49,8 @@ export async function verifyChatCodeCsp(browser) {
       <st-chat-session-list stylesheet-href="/assets/chat-code.css"></st-chat-session-list>
       <st-chat-thread stylesheet-href="/assets/chat-code.css"></st-chat-thread>
       <st-chat-composer></st-chat-composer>
+      <st-chat-question></st-chat-question>
+      <st-chat-question></st-chat-question>
       <script type="module" src="/setup.js"></script>`]],
     ["/theme.css", ["text/css", ":root { --st-component-button-primaryBackground: rgb(12, 34, 56) }"]],
     ["/setup.js", ["text/javascript", setup]],
@@ -93,7 +109,27 @@ export async function verifyChatCodeCsp(browser) {
           links: fallback ? [origin + "/assets/chat-code.css", origin + "/chat-code.css"] : [null],
           background: "rgb(12, 34, 56)", defined: true, replayed: "OneWorking"
         });
-        assert(result.roots >= 7, "expected every element and nested block to render");
+        assert(result.roots >= 9, "expected every element and nested block to render");
+
+        // The question form answers under the same policy; the fallback renders no input.
+        const answer = await page.evaluate(() => {
+          const [form, fallback] = document.querySelectorAll("st-chat-question");
+          const root = form.shadowRoot;
+          root.querySelector('input[data-option-id="o2"]').click();
+          root.querySelector('[data-action-id="s"]').click();
+          return { answers: window.answers, prompt: root.querySelector("label[for]").textContent,
+            fallbackInputs: fallback.shadowRoot.querySelectorAll("input, button").length,
+            fallbackText: fallback.shadowRoot.querySelector('[role="note"]').textContent,
+            display: getComputedStyle(root.querySelector(".st-chatQuestion")).display,
+            inline: root.querySelectorAll("style, [style]").length };
+        });
+        assert.deepEqual(answer, {
+          answers: [{ questionId: "q1", offerRevision: "r1", actionId: "s", kind: "submit",
+            answers: [{ fieldId: "f1", type: "selection", optionIds: ["o2"] }] }],
+          prompt: "Other <b>raw</b>optional", fallbackInputs: 0,
+          fallbackText: "This form cannot be answered here.Answer on the device", display: "grid", inline: 0
+        });
+        assert.deepEqual(await page.evaluate(() => window.violations), []);
 
         // Negative control: a <style> filled through textContent trips the same policy and listener.
         await page.evaluate(() => {

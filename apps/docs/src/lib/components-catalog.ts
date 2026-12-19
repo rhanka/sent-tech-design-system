@@ -408,6 +408,17 @@ export const COMPONENTS: ComponentEntry[] = [
     }
   },
   {
+    name: "ChatQuestion",
+    slug: "chat-question",
+    status: "documented",
+    category: "chat",
+    groupSlug: "chat-code",
+    description: {
+      fr: "Formulaire de question de la CLI : choix simple ou multiple, texte libre, annulation, repli « Réponds sur le poste ».",
+      en: "CLI question form: single or multiple choice, free text, cancel, and an \"Answer on the device\" fallback."
+    }
+  },
+  {
     name: "ChatTerminalOutput",
     slug: "chat-terminal-output",
     status: "documented",
