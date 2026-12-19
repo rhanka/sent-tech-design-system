@@ -11,11 +11,13 @@ import { StChatToolCall } from "./chat-code/tool-call.js";
 
 export type {
   ChatApprovalState, ChatCodeIntentMap, ChatCodeTone, ChatComposerProperties, ChatMessageBlock,
-  ChatMessageProperties, ChatMessageRole, ChatMessageStatus, ChatMessageVariant, ChatPermissionChoice,
-  ChatPermissionProperties, ChatSession, ChatSessionGroup, ChatSessionListProperties, ChatSessionStatus,
+  ChatMessageProperties, ChatMessageRole, ChatMessageStatus, ChatMessageVariant, ChatPermissionChoice, ChatPermissionChoiceLabels,
+  ChatPermissionEffect, ChatPermissionFallbackReason, ChatPermissionLabelOverrides, ChatPermissionLabels, ChatPermissionLifetime,
+  ChatPermissionOutcome, ChatPermissionPersistence, ChatPermissionProperties, ChatPermissionResolvedChoice,
+  ChatPermissionReviewCancel, ChatSession, ChatSessionGroup, ChatSessionListProperties, ChatSessionStatus,
   ChatTerminalProperties, ChatThreadProperties, ChatToolCallProperties, ChatToolCallStatus
 } from "../../../../components-svelte/src/lib/chat-code.js";
-export type { ChatPermissionLabels } from "./chat-code/permission-request.js";
+
 export type { ChatTerminalLabels } from "./chat-code/terminal-output.js";
 export type { ChatToolCallLabels } from "./chat-code/tool-call.js";
 export { StChatComposer };
@@ -34,6 +36,7 @@ declare global {
     "st-session-select": ChatCodeEvent<"st-session-select">;
     "st-tool-toggle": ChatCodeEvent<"st-tool-toggle">;
     "st-permission-choice": ChatCodeEvent<"st-permission-choice">;
+    "st-permission-review": ChatCodeEvent<"st-permission-review">;
     "st-draft-change": ChatCodeEvent<"st-draft-change">;
     "st-submit": ChatCodeEvent<"st-submit">;
     "st-stop": ChatCodeEvent<"st-stop">;

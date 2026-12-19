@@ -21,12 +21,147 @@ export type ChatToolCallStatusInput = ChatToolCallStatus | ChatMessageStatus;
 /** Visual weight of a permission choice button. */
 export type ChatPermissionChoiceVariant = "primary" | "secondary" | "ghost" | "danger";
 
+/**
+ * Native consequence of a choice. `deny` lets the turn continue; `interrupt`
+ * refuses and stops the turn (Codex `cancel`). Any other value is unsupported.
+ */
+export type ChatPermissionEffect = "allow" | "deny" | "interrupt";
+
+/**
+ * How long a choice applies. `once` covers this call only; every other
+ * lifetime is reusable and goes through the terms review step.
+ * `persistent` covers future sessions (a durable rule or a recorded denial).
+ */
+export type ChatPermissionLifetime = "once" | "turn" | "session" | "persistent";
+
+/**
+ * Delivery of the emitted answer. `pending` follows HTTP 202. `applied` means
+ * the device delivered the answer (a delivered denial is `applied`), `denied`
+ * means the broker or device refused the delivery, `uncertain` means the
+ * result is unknown and must be reconciled on the device.
+ */
+export type ChatPermissionOutcome = "pending" | "applied" | "denied" | "uncertain";
+
+/** What the CLI actually saved, reported separately from delivery. Only a verified readback is `saved`. */
+export type ChatPermissionPersistence = "saved" | "not_saved" | "uncertain" | "not_applicable";
+
+/**
+ * One entry of `approval_required.choices[]`, in CLI order. A structured entry
+ * carries an opaque `choiceId`; legacy entries carry `value` (contract
+ * `choices: string[]`).
+ */
 export interface ChatPermissionChoice {
-  /** Value emitted by `onchoose` (contract `choices: string[]` entries). */
-  value: string;
-  /** Visible, action-specific button label. */
-  label: string;
+  /** Opaque request-local id. Emitted unchanged; never interpreted. */
+  choiceId?: string;
+  /** Legacy value, used only when `choiceId` is absent. */
+  value?: string;
+  /** CLI label. Always displayed when present; the DS label table only fills a missing label. */
+  label?: string;
+  effect?: ChatPermissionEffect;
+  lifetime?: ChatPermissionLifetime;
+  /** Scope summary from the CLI ("this command", "all tools of server x"). */
+  scope?: string;
+  /** Exact commands, prefixes, paths, tools or patterns a reusable choice covers. */
+  subjects?: string[];
+  /** Account, workspace or space the rule applies to. */
+  account?: string;
+  /** Where the rule lives (session memory, project settings, user policy file…). */
+  destination?: string;
+  /** Effect on other pending requests, as reported by the adapter. */
+  affects?: string;
   variant?: ChatPermissionChoiceVariant;
+}
+
+/** A choice ready to render: `value` is the emitted id, `label` the displayed text. */
+export interface ChatPermissionResolvedChoice extends ChatPermissionChoice {
+  value: string;
+  label: string;
+  /** Any lifetime other than `once`: opens the terms review first. */
+  reusable: boolean;
+}
+
+/** Why a request is left to the device. `host` is a host-supplied reason. */
+export type ChatPermissionFallbackReason =
+  | "host" | "no-choices" | "invalid-choice" | "missing-detail" | "missing-scope" | "no-responder";
+
+/** FR or EN copy for ChatPermissionRequest / st-chat-permission-request. */
+export interface ChatPermissionLabels {
+  title: string;
+  tool: string;
+  decision: string;
+  choices: string;
+  pending: string;
+  expired: string;
+  /** Read-only action shown when the request cannot be answered here. */
+  fallbackAction: string;
+  fallbackReasons: {
+    "no-choices": string; "invalid-choice": string; "missing-detail": string; "missing-scope": string; "no-responder": string;
+  };
+  reviewTitle: string;
+  confirm: string;
+  back: string;
+  device: string;
+  session: string;
+  operation: string;
+  target: string;
+  subjects: string;
+  account: string;
+  destination: string;
+  lifetime: string;
+  affects: string;
+  notReported: string;
+  lifetimes: { once: string; turn: string; session: string; persistent: string };
+  outcomes: { applied: string; denied: string; uncertain: string };
+  persistence: { saved: string; not_saved: string; uncertain: string };
+  /** Fallback labels keyed `effect:lifetime`, used only when the CLI sent no label. */
+  choiceLabels: ChatPermissionChoiceLabels;
+}
+
+/** DS fallback label per `effect:lifetime`. A missing pair leaves an unlabelled choice unsupported. */
+export interface ChatPermissionChoiceLabels {
+  "allow:once"?: string;
+  "allow:turn"?: string;
+  "allow:session"?: string;
+  "allow:persistent"?: string;
+  "deny:once"?: string;
+  "deny:turn"?: string;
+  "deny:session"?: string;
+  "deny:persistent"?: string;
+  "interrupt:once"?: string;
+  "interrupt:turn"?: string;
+  "interrupt:session"?: string;
+  "interrupt:persistent"?: string;
+}
+
+/** Partial copy (for example `PERMISSION_LABELS_FR`). Nested tables merge key by key. */
+export interface ChatPermissionLabelOverrides {
+  title?: string;
+  tool?: string;
+  decision?: string;
+  choices?: string;
+  pending?: string;
+  expired?: string;
+  fallbackAction?: string;
+  fallbackReasons?: {
+    "no-choices"?: string; "invalid-choice"?: string; "missing-detail"?: string; "missing-scope"?: string; "no-responder"?: string;
+  };
+  reviewTitle?: string;
+  confirm?: string;
+  back?: string;
+  device?: string;
+  session?: string;
+  operation?: string;
+  target?: string;
+  subjects?: string;
+  account?: string;
+  destination?: string;
+  lifetime?: string;
+  affects?: string;
+  notReported?: string;
+  lifetimes?: { once?: string; turn?: string; session?: string; persistent?: string };
+  outcomes?: { applied?: string; denied?: string; uncertain?: string };
+  persistence?: { saved?: string; not_saved?: string; uncertain?: string };
+  choiceLabels?: ChatPermissionChoiceLabels;
 }
 
 /** Tone vocabulary shared with Tag / StatusDot. */
@@ -94,6 +229,19 @@ export interface ChatPermissionProperties extends ChatApprovalState {
   reason?: string;
   detail?: string;
   choices: Array<string | ChatPermissionChoice>;
+  /** Operation the CLI asks for ("Run a shell command"). Defaults to the tool name. */
+  operation?: string;
+  /** Exact target of this call (path, host, server). */
+  target?: string;
+  /** Workstation and session shown in the terms review. */
+  device?: string;
+  session?: string;
+  /** Opaque revision of the exact offer. A change cancels an open review. */
+  offerRevision?: string;
+  /** Host reason to leave the whole request on the device (capability, responder…). */
+  fallbackReason?: string;
+  outcome?: ChatPermissionOutcome;
+  persistence?: ChatPermissionPersistence;
 }
 
 export interface ChatToolCallProperties {
@@ -185,13 +333,24 @@ export interface ChatComposerProperties {
   error?: string;
 }
 
+/** Why an open review closed without an answer. */
+export type ChatPermissionReviewCancel = "back" | "escape" | "expired" | "control" | "changed";
+
 /** Detail payloads only. Hosts own dispatch, authorization and effects. */
 export interface ChatCodeIntentMap {
   "st-session-select": { id: string };
   "st-session-action": { id: string; action: "take" | "release" };
   "st-pane-change": { pane: ChatCodePane | "sessions"; open: boolean };
   "st-tool-toggle": { toolCallId: string; expanded: boolean };
-  "st-permission-choice": { approvalId: string; toolCallId: string; value: string };
+  /** `value` is the choiceId, unchanged. `reviewed` is true after an explicit terms confirmation. */
+  "st-permission-choice": {
+    approvalId: string; toolCallId: string; value: string; choiceId?: string; offerRevision?: string; reviewed?: true;
+  };
+  /** Terms review opened or cancelled. Never an answer: the CLI receives nothing. */
+  "st-permission-review": {
+    approvalId: string; toolCallId: string; choiceId: string; offerRevision?: string; open: boolean;
+    reason?: ChatPermissionReviewCancel;
+  };
   "st-draft-change": { value: string };
   "st-submit": { message: string; source: "submit" | "keyboard" };
   "st-stop": void;
@@ -211,11 +370,101 @@ export const TOOL_CALL_STATUS_TONES: Record<ChatToolCallStatus, ChatCodeTone> = 
   failed: "error"
 };
 
-export const DEFAULT_PERMISSION_CHOICES: ChatPermissionChoice[] = [
+/** Legacy string ids (contract `choices: string[]`). Used only for an entry with no label. */
+export const DEFAULT_PERMISSION_CHOICES: Array<ChatPermissionChoice & { value: string; label: string }> = [
   { value: "allow-once", label: "Allow once", variant: "primary" },
   { value: "allow-always", label: "Always allow", variant: "secondary" },
   { value: "deny", label: "Deny", variant: "ghost" }
 ];
+
+export const DEFAULT_PERMISSION_LABELS: ChatPermissionLabels = {
+  title: "Permission requested",
+  tool: "Tool",
+  decision: "Decision",
+  choices: "Permission choices",
+  pending: "Waiting for the agent",
+  expired: "Request expired",
+  fallbackAction: "Answer on the device",
+  fallbackReasons: {
+    "no-choices": "The CLI sent no choice for this request.",
+    "invalid-choice": "A choice from the CLI is missing or not supported here.",
+    "missing-detail": "The request detail is missing.",
+    "missing-scope": "The scope, destination or device of a reusable choice is missing.",
+    "no-responder": "No responder can deliver an answer for this request."
+  },
+  reviewTitle: "Review the terms before confirming",
+  confirm: "Confirm",
+  back: "Back",
+  device: "Device",
+  session: "Session",
+  operation: "Operation",
+  target: "Target",
+  subjects: "Covers",
+  account: "Account or space",
+  destination: "Rule destination",
+  lifetime: "Lifetime",
+  affects: "Other pending requests",
+  notReported: "Not reported",
+  lifetimes: { once: "This call only", turn: "This turn", session: "This session", persistent: "Future sessions" },
+  outcomes: { applied: "Applied", denied: "Delivery refused", uncertain: "Result unknown" },
+  persistence: { saved: "Rule saved", not_saved: "Rule not saved", uncertain: "Rule save unverified" },
+  choiceLabels: {
+    "allow:once": "Allow once",
+    "allow:turn": "Allow for this turn",
+    "allow:session": "Allow for this session",
+    "allow:persistent": "Allow in future sessions",
+    "deny:once": "Deny",
+    "deny:turn": "Deny for this turn",
+    "deny:session": "Deny for this session",
+    "deny:persistent": "Always deny",
+    "interrupt:once": "Deny and stop the turn"
+  }
+};
+
+export const PERMISSION_LABELS_FR: ChatPermissionLabels = {
+  title: "Autorisation demandée",
+  tool: "Outil",
+  decision: "Décision",
+  choices: "Choix d’autorisation",
+  pending: "En attente de l’agent",
+  expired: "Demande expirée",
+  fallbackAction: "Réponds sur le poste",
+  fallbackReasons: {
+    "no-choices": "La CLI n’a envoyé aucun choix pour cette demande.",
+    "invalid-choice": "Un choix de la CLI manque ou n’est pas pris en charge ici.",
+    "missing-detail": "Le détail de la demande manque.",
+    "missing-scope": "La portée, la destination ou le poste d’un choix réutilisable manque.",
+    "no-responder": "Aucun répondeur ne peut transmettre de réponse pour cette demande."
+  },
+  reviewTitle: "Vérifie les conditions avant de confirmer",
+  confirm: "Confirmer",
+  back: "Retour",
+  device: "Poste",
+  session: "Session",
+  operation: "Opération",
+  target: "Cible",
+  subjects: "Couvre",
+  account: "Compte ou espace",
+  destination: "Destination de la règle",
+  lifetime: "Durée",
+  affects: "Autres demandes en attente",
+  notReported: "Non communiqué",
+  lifetimes: { once: "Cet appel seulement", turn: "Ce tour", session: "Cette session", persistent: "Prochaines sessions" },
+  outcomes: { applied: "Appliqué", denied: "Envoi refusé", uncertain: "Résultat inconnu" },
+  persistence: { saved: "Règle enregistrée", not_saved: "Règle non enregistrée", uncertain: "Enregistrement non vérifié" },
+  choiceLabels: {
+    "allow:once": "Autoriser une fois",
+    "allow:turn": "Autoriser pour ce tour",
+    "allow:session": "Autoriser pour cette session",
+    "allow:persistent": "Autoriser pour les prochaines sessions",
+    "deny:once": "Refuser",
+    "deny:turn": "Refuser pour ce tour",
+    "deny:session": "Refuser pour cette session",
+    "deny:persistent": "Toujours refuser",
+    "interrupt:once": "Refuser et interrompre le tour"
+  }
+};
+
 
 export const DEFAULT_SESSION_STATUS_LABELS: Record<string, string> = {
   working: "Working",
@@ -268,17 +517,132 @@ export function stringifyChatPayload(value: unknown): string | undefined {
   }
 }
 
-/** Normalizes contract `choices: string[]` and rich choices into one shape. */
-export function normalizePermissionChoices(
-  choices: Array<string | ChatPermissionChoice> | undefined
-): ChatPermissionChoice[] {
-  if (!choices?.length) return [];
-  return choices.map((choice) => {
-    if (typeof choice !== "string") return choice;
-    const known = DEFAULT_PERMISSION_CHOICES.find((entry) => entry.value === choice);
-    return known ?? { value: choice, label: choice, variant: "secondary" };
-  });
+const PERMISSION_EFFECTS: readonly string[] = ["allow", "deny", "interrupt"];
+const PERMISSION_LIFETIMES: readonly string[] = ["once", "turn", "session", "persistent"];
+const filled = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
+
+/** Merges partial labels over a base (EN by default), one level deep for the keyed tables. */
+export function resolvePermissionLabels(
+  partial?: ChatPermissionLabelOverrides, base: ChatPermissionLabels = DEFAULT_PERMISSION_LABELS
+): ChatPermissionLabels {
+  if (!partial) return base;
+  return {
+    ...base, ...partial,
+    fallbackReasons: { ...base.fallbackReasons, ...partial.fallbackReasons } as ChatPermissionLabels["fallbackReasons"],
+    lifetimes: { ...base.lifetimes, ...partial.lifetimes } as ChatPermissionLabels["lifetimes"],
+    outcomes: { ...base.outcomes, ...partial.outcomes } as ChatPermissionLabels["outcomes"],
+    persistence: { ...base.persistence, ...partial.persistence } as ChatPermissionLabels["persistence"],
+    choiceLabels: { ...base.choiceLabels, ...partial.choiceLabels }
+  };
 }
+
+function structuredChoice(entry: unknown, labels: ChatPermissionLabels): ChatPermissionResolvedChoice | undefined {
+  if (!entry || typeof entry !== "object") return undefined;
+  const choice = entry as ChatPermissionChoice;
+  if (!filled(choice.choiceId) || !PERMISSION_EFFECTS.includes(choice.effect as string)
+    || !PERMISSION_LIFETIMES.includes(choice.lifetime as string)) return undefined;
+  if (choice.label !== undefined && typeof choice.label !== "string") return undefined;
+  // The CLI label always wins; the table only fills a missing one.
+  const label = filled(choice.label) ? choice.label
+    : labels.choiceLabels[`${choice.effect}:${choice.lifetime}` as keyof ChatPermissionChoiceLabels];
+  if (!filled(label)) return undefined;
+  const variant = choice.variant
+    ?? (choice.effect === "interrupt" ? "danger" : choice.effect === "deny" ? "ghost" : "secondary");
+  return { ...choice, value: choice.choiceId, label, variant, reusable: choice.lifetime !== "once" };
+}
+
+function legacyChoice(entry: unknown): ChatPermissionResolvedChoice | undefined {
+  if (typeof entry === "string") {
+    if (!filled(entry)) return undefined;
+    const known = DEFAULT_PERMISSION_CHOICES.find((item) => item.value === entry);
+    return { ...(known ?? { value: entry, label: entry, variant: "secondary" }), reusable: false };
+  }
+  if (!entry || typeof entry !== "object") return undefined;
+  const choice = entry as ChatPermissionChoice;
+  if (!filled(choice.value)) return undefined;
+  const label = filled(choice.label) ? choice.label
+    : DEFAULT_PERMISSION_CHOICES.find((item) => item.value === choice.value)?.label ?? choice.value;
+  return { ...choice, value: choice.value, label, reusable: false };
+}
+
+function resolveChoices(raw: unknown, labels: ChatPermissionLabels) {
+  const list: unknown[] = Array.isArray(raw) ? raw : [];
+  const structured = list.some((entry) => !!entry && typeof entry === "object"
+    && (entry as ChatPermissionChoice).choiceId !== undefined);
+  const choices: ChatPermissionResolvedChoice[] = [];
+  const seen = new Set<string>();
+  for (const entry of list) {
+    const choice = structured ? structuredChoice(entry, labels) : legacyChoice(entry);
+    if (!choice || seen.has(choice.value)) return { structured, choices: undefined };
+    seen.add(choice.value);
+    choices.push(choice);
+  }
+  return { structured, choices };
+}
+
+/** Normalizes contract `choices: string[]` and rich choices, in order. Any invalid entry yields `[]`. */
+export function normalizePermissionChoices(
+  choices: Array<string | ChatPermissionChoice> | undefined, labels: ChatPermissionLabels = DEFAULT_PERMISSION_LABELS
+): ChatPermissionResolvedChoice[] {
+  return resolveChoices(choices, labels).choices ?? [];
+}
+
+export interface ChatPermissionRequestInput {
+  choices?: Array<string | ChatPermissionChoice> | undefined;
+  detail?: string | undefined;
+  device?: string | undefined;
+  approvalId?: string | undefined;
+  toolCallId?: string | undefined;
+  fallbackReason?: string | undefined;
+  /** `false` when nothing can receive the answer. */
+  responder?: boolean | undefined;
+}
+
+export interface ChatPermissionAnalysis {
+  /** True for an `approval_required` request (entries carry `choiceId`). */
+  structured: boolean;
+  /** CLI order and count, unchanged. Empty whenever `fallback` is set. */
+  choices: ChatPermissionResolvedChoice[];
+  fallback?: ChatPermissionFallbackReason;
+}
+
+/**
+ * Decides whether a request can be answered here. Fallback covers the whole
+ * request: no subset, no default choice. Legacy string choices keep their
+ * historical rendering; structured requests also need a detail, a verified
+ * scope and destination for every reusable choice, and a live responder.
+ */
+export function analyzePermissionRequest(
+  input: ChatPermissionRequestInput, labels: ChatPermissionLabels = DEFAULT_PERMISSION_LABELS
+): ChatPermissionAnalysis {
+  const { structured, choices } = resolveChoices(input.choices, labels);
+  const fail = (fallback: ChatPermissionFallbackReason): ChatPermissionAnalysis => ({ structured, choices: [], fallback });
+  if (filled(input.fallbackReason)) return fail("host");
+  if (!Array.isArray(input.choices) || input.choices.length === 0) return fail("no-choices");
+  if (!choices) return fail("invalid-choice");
+  if (structured) {
+    if (!filled(input.detail)) return fail("missing-detail");
+    const reusable = choices.filter((choice) => choice.reusable);
+    if (reusable.length && !filled(input.device)) return fail("missing-scope");
+    if (reusable.some((choice) => !Array.isArray(choice.subjects) || choice.subjects.length === 0
+      || !choice.subjects.every(filled) || !filled(choice.destination))) return fail("missing-scope");
+    if (!filled(input.approvalId) || !filled(input.toolCallId) || input.responder === false) return fail("no-responder");
+  }
+  return { structured, choices };
+}
+
+/** Delivery and persistence lines. `saved` is shown only for a verified saved state. */
+export function permissionOutcomeText(
+  outcome: ChatPermissionOutcome | undefined, persistence: ChatPermissionPersistence | undefined,
+  labels: ChatPermissionLabels
+) {
+  const delivery = outcome === "applied" || outcome === "denied" || outcome === "uncertain"
+    ? labels.outcomes[outcome] : undefined;
+  const saved = persistence === "saved" || persistence === "not_saved" || persistence === "uncertain"
+    ? labels.persistence[persistence] : undefined;
+  return { delivery, saved, final: delivery !== undefined };
+}
+
 
 const RELATIVE_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ["year", 365 * 24 * 3600],

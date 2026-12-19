@@ -13,7 +13,11 @@
     IdentityButton,
     IdentityMenu,
     LanguageToggle,
+    PERMISSION_LABELS_FR,
     type ChatMessageBlock,
+    type ChatPermissionChoice,
+    type ChatPermissionOutcome,
+    type ChatPermissionPersistence,
     type ChatSessionGroup
   } from "@sentropic/design-system-svelte";
   import Enrolment from "./Enrolment.svelte";
@@ -53,6 +57,13 @@
       blocksTitle: "Briques",
       toolTitle: "ChatToolCall — quatre statuts",
       permissionTitle: "ChatPermissionRequest",
+      cliTitle: "Autorisations — choix fidèles à la CLI",
+      cliDesc: "Chaque CLI fixe les choix de la demande en cours : le composant en garde l'ordre, le nombre, le libellé et l'effet, et renvoie le choiceId tel quel. Un choix réutilisable (tour, session, prochaines sessions, refus enregistré) ouvre d'abord un récapitulatif des conditions ; seule la confirmation explicite envoie la réponse.",
+      geminiTitle: "Gemini CLI — quatre choix, deux durées pour le même type",
+      codexTitle: "Codex — le troisième choix interrompt le tour",
+      fallbackTitle: "Liste vide — réponse sur le poste, aucun bouton",
+      outcomesTitle: "États après l'envoi — livraison et enregistrement séparés",
+      reset: "Réinitialiser",
       terminalTitle: "ChatTerminalOutput — troncature",
       listTitle: "ChatSessionList",
       apiTitle: "API",
@@ -94,6 +105,13 @@
       blocksTitle: "Building blocks",
       toolTitle: "ChatToolCall — four statuses",
       permissionTitle: "ChatPermissionRequest",
+      cliTitle: "Permissions — CLI-faithful choices",
+      cliDesc: "Each CLI sets the choices of the current request: the component keeps their order, count, label and effect, and emits the choiceId unchanged. A reusable choice (turn, session, future sessions, recorded denial) first opens a terms review; only an explicit confirm sends the answer.",
+      geminiTitle: "Gemini CLI — four choices, two lifetimes for the same kind",
+      codexTitle: "Codex — the third choice interrupts the turn",
+      fallbackTitle: "Empty list — answer on the device, no button",
+      outcomesTitle: "After sending — delivery and persistence kept apart",
+      reset: "Reset",
       terminalTitle: "ChatTerminalOutput — truncation",
       listTitle: "ChatSessionList",
       apiTitle: "API",
@@ -383,6 +401,35 @@
 
   // ── Building-block demos ────────────────────────────────────────────────
   let soloPermission = $state<string | undefined>(undefined);
+
+  // CLI-faithful permission demos. Labels are the CLI's own (French Remote mockup).
+  const cliLabels = $derived(locale.value === "fr" ? PERMISSION_LABELS_FR : undefined);
+  const geminiChoices: ChatPermissionChoice[] = [
+    { choiceId: "c1", label: "Autoriser pour cette session", effect: "allow", lifetime: "session",
+      scope: "Cette commande", subjects: ["git status"], destination: "Mémoire de la session Gemini" },
+    { choiceId: "c2", label: "Autoriser pour les prochaines sessions", effect: "allow", lifetime: "persistent",
+      scope: "Préfixe de commande", subjects: ["git"], destination: "~/.gemini/policies/auto-saved.toml",
+      account: "atelier · utilisateur alex", affects: "Aucune autre demande en attente" },
+    { choiceId: "c3", label: "Autoriser une fois", effect: "allow", lifetime: "once" },
+    { choiceId: "c4", label: "Refuser", effect: "deny", lifetime: "once" }
+  ];
+  const codexChoices: ChatPermissionChoice[] = [
+    { choiceId: "accept", label: "Autoriser une fois", effect: "allow", lifetime: "once" },
+    { choiceId: "decline", label: "Refuser et continuer", effect: "deny", lifetime: "once" },
+    { choiceId: "cancel", label: "Refuser et interrompre le tour", effect: "interrupt", lifetime: "once" }
+  ];
+  type CliDemo = { value?: string; outcome?: ChatPermissionOutcome; persistence?: ChatPermissionPersistence };
+  let gemini = $state<CliDemo>({});
+  let codex = $state<CliDemo>({});
+  function answer(target: "gemini" | "codex", choice: ChatPermissionChoice & { value: string }) {
+    const set = (next: CliDemo) => (target === "gemini" ? (gemini = next) : (codex = next));
+    // Simulated host: HTTP 202 first, then the delivery and, separately, the verified save.
+    set({ outcome: "pending" });
+    setTimeout(() => set({
+      value: choice.value, outcome: "applied",
+      persistence: choice.lifetime === "persistent" ? "saved" : "not_applicable"
+    }), 900);
+  }
   let listActive = $state<string | undefined>("s-pg");
   const longOutput = Array.from({ length: 40 }, (_, i) => `[build] étape ${i + 1}/40 terminée`).join("\n");
 </script>
@@ -593,6 +640,73 @@
       <Button variant="ghost" size="sm" onclick={() => (soloPermission = undefined)}>Réinitialiser</Button>
     </div>
 
+    <h3>{text().cliTitle}</h3>
+    <p class="chat-code-desc">{text().cliDesc}</p>
+    <h4>{text().geminiTitle}</h4>
+    <div class="chat-code-stack">
+      <ChatPermissionRequest
+        labels={cliLabels}
+        toolName="run_shell_command"
+        operation="Exécuter une commande shell"
+        detail="git status"
+        target="~/src/sentropic"
+        device="atelier"
+        session="gemini · sentropic"
+        choices={geminiChoices}
+        toolCallId="t-gemini"
+        approvalId="approve-gemini"
+        offerRevision="rev-1"
+        value={gemini.value}
+        outcome={gemini.outcome}
+        persistence={gemini.persistence}
+        onchoose={(_value, choice) => answer("gemini", choice)}
+      />
+      <Button variant="ghost" size="sm" onclick={() => (gemini = {})}>{text().reset}</Button>
+    </div>
+    <h4>{text().codexTitle}</h4>
+    <div class="chat-code-stack">
+      <ChatPermissionRequest
+        labels={cliLabels}
+        toolName="shell"
+        operation="Exécuter une commande"
+        detail="npm publish --dry-run"
+        choices={codexChoices}
+        toolCallId="t-codex"
+        approvalId="approve-codex"
+        offerRevision="rev-1"
+        value={codex.value}
+        outcome={codex.outcome}
+        persistence={codex.persistence}
+        onchoose={(_value, choice) => answer("codex", choice)}
+      />
+      <Button variant="ghost" size="sm" onclick={() => (codex = {})}>{text().reset}</Button>
+    </div>
+    <h4>{text().fallbackTitle}</h4>
+    <div class="chat-code-stack">
+      <ChatPermissionRequest
+        labels={cliLabels}
+        toolName="edit"
+        detail="src/lib/auth/session.ts"
+        choices={[]}
+        toolCallId="t-empty"
+        approvalId="approve-empty"
+        onchoose={() => {}}
+      />
+    </div>
+    <h4>{text().outcomesTitle}</h4>
+    <div class="chat-code-stack">
+      <ChatPermissionRequest labels={cliLabels} toolName="run_shell_command" detail="git status" choices={geminiChoices}
+        device="atelier" toolCallId="t-o1" approvalId="o1" outcome="pending" onchoose={() => {}} />
+      <ChatPermissionRequest labels={cliLabels} toolName="run_shell_command" detail="git status" choices={geminiChoices}
+        device="atelier" toolCallId="t-o2" approvalId="o2" value="c2" outcome="applied" persistence="saved" />
+      <ChatPermissionRequest labels={cliLabels} toolName="run_shell_command" detail="git status" choices={geminiChoices}
+        device="atelier" toolCallId="t-o3" approvalId="o3" value="c2" outcome="applied" persistence="uncertain" />
+      <ChatPermissionRequest labels={cliLabels} toolName="shell" detail="npm publish --dry-run" choices={codexChoices}
+        toolCallId="t-o4" approvalId="o4" outcome="denied" />
+      <ChatPermissionRequest labels={cliLabels} toolName="shell" detail="npm publish --dry-run" choices={codexChoices}
+        toolCallId="t-o5" approvalId="o5" outcome="uncertain" />
+    </div>
+
     <h3>{text().terminalTitle}</h3>
     <div class="chat-code-stack">
       <ChatTerminalOutput {...terminalLabels} command="npm run build" output={longOutput} exitCode={0} maxLines={6} />
@@ -627,9 +741,13 @@
       <thead><tr><th>{text().prop}</th><th>{text().type}</th><th>{text().desc}</th></tr></thead>
       <tbody>
         <tr><td><code>toolName</code>, <code>reason</code>, <code>detail</code></td><td><code>string</code></td><td>Tool, short reason, exact command.</td></tr>
-        <tr><td><code>choices</code></td><td><code>(string | {"{ value, label, variant? }"})[]</code></td><td>Supply Allow once, Always allow and Deny through props.</td></tr>
+        <tr><td><code>choices</code></td><td><code>ChatPermissionChoice[]</code> or legacy <code>string[]</code></td><td>Ordered <code>approval_required.choices[]</code>: <code>{"{ choiceId, label, effect, lifetime, scope?, subjects?, account?, destination?, affects? }"}</code>. Order, count, CLI label and effect are kept; the DS label table only fills a missing label.</td></tr>
+        <tr><td><code>device</code>, <code>session</code>, <code>operation</code>, <code>target</code>, <code>offerRevision</code></td><td><code>string</code></td><td>Shown in the terms review of a reusable choice. A new revision cancels an open review.</td></tr>
+        <tr><td><code>fallbackReason</code></td><td><code>string</code></td><td>Leaves the whole request on the device. Missing choices, detail, scope, destination or responder do the same: read-only reason, "Answer on the device", no button.</td></tr>
+        <tr><td><code>outcome</code>, <code>persistence</code></td><td><code>"pending" | "applied" | "denied" | "uncertain"</code>, <code>"saved" | "not_saved" | "uncertain" | "not_applicable"</code></td><td>Delivery after HTTP 202, and what the CLI actually saved. "Rule saved" only for <code>saved</code>.</td></tr>
+        <tr><td><code>labels</code>, <code>onreview</code></td><td><code>Partial&lt;ChatPermissionLabels&gt;</code>, <code>(intent) =&gt; void</code></td><td>English by default; <code>PERMISSION_LABELS_FR</code> is exported. <code>onreview</code> reports review open or cancel, never an answer.</td></tr>
         <tr><td><code>value</code></td><td><code>string</code></td><td>Only set after host confirmation.</td></tr>
-        <tr><td><code>onchoose</code></td><td><code>(value, choice, intent) =&gt; void</code></td><td>Intent carries approvalId, toolCallId and value.</td></tr>
+        <tr><td><code>onchoose</code></td><td><code>(value, choice, intent) =&gt; void</code></td><td>Intent carries approvalId, toolCallId, value (= choiceId), offerRevision and <code>reviewed</code> after a confirmed review.</td></tr>
         <tr><td><code>approvalId</code>, <code>toolCallId</code>, <code>scope</code></td><td><code>string</code></td><td>Both IDs are required to answer. Scope is optional.</td></tr>
         <tr><td><code>pending</code>, <code>disabled</code>, <code>error</code>, <code>expiresAt</code></td><td>boolean flags, message, ISO time or epoch ms</td><td>Keep the request locked while pending. Report a refusal through error.</td></tr>
       </tbody>
@@ -687,6 +805,7 @@
     <ul class="docs-token-list">
       <li>Tool calls are native disclosure buttons (<code>aria-expanded</code>, <code>aria-controls</code>); a running call sets <code>aria-busy</code>.</li>
       <li>Permission choices are labelled by action and tool, and support arrow keys. Escape never decides. The card never takes focus automatically.</li>
+      <li>Opening a terms review moves focus to its heading; Back or Escape closes it without answering and returns focus to the choice. Expiry or loss of control closes it the same way.</li>
       <li>The session list is a labelled navigation with one tab stop; arrows, Home and End move across machine groups.</li>
       <li>In compact layout, the pane toggle carries <code>aria-expanded</code> / <code>aria-controls</code>; Escape closes the pane and returns focus. Escape never approves or denies.</li>
       <li>Below the compact breakpoint, Conversation / Terminal are tabs (arrows, Home, End). The hidden pane keeps its scroll and draft but leaves focus.</li>

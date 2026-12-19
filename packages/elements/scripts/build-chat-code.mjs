@@ -19,7 +19,15 @@ const css = ["Button", "Tag", "StatusDot", "ChatSessionList", "ChatThread", "Cha
 css.push(readFileSync(new URL("src/element/dom/chat-code/chat-code.css", root), "utf8"));
 const styles = postcss.parse(css.join("\n"));
 styles.walkComments((comment) => comment.remove());
-const sheet = styles.toString().replace(/\n\s+/g, "\n");
+// Compact formatting only (no rule is rewritten): the sheet is embedded in the module budget below.
+styles.walk((node) => {
+  node.raws.before = "";
+  node.raws.after = "";
+  if (node.type === "decl") node.raws.between = ":";
+  if (node.type === "rule") { node.raws.between = ""; node.raws.semicolon = false; node.selector = node.selector.replace(/\s*,\s*/g, ","); }
+  if (node.type === "atrule") { node.raws.between = ""; node.raws.afterName = " "; node.raws.semicolon = false; }
+});
+const sheet = styles.toString() + "\n";
 
 const result = await build({
   root: fileURLToPath(root),

@@ -19,7 +19,11 @@ thread.messages = [{ id: "a1", role: "assistant", variant: "code", status: "proc
   { type: "tool-call", toolCallId: "t1", toolName: "bash", status: "running", args: { cmd: "npm test" } },
   { type: "terminal", command: "npm test", output: "ok", exitCode: 0 },
   { type: "permission", approvalId: "p1", toolCallId: "t2", toolName: "write",
-    choices: [{ value: "allow-once", label: "Allow once", variant: "primary" }, "deny"] }
+    choices: [{ value: "allow-once", label: "Allow once", variant: "primary" }, "deny"] },
+  { type: "permission", approvalId: "p2", toolCallId: "t3", toolName: "bash", detail: "git push", device: "atelier",
+    choices: [{ choiceId: "c-session", label: "Allow for this session", effect: "allow", lifetime: "session",
+      subjects: ["git push"], destination: "Session memory" }, { choiceId: "c-deny", label: "Deny", effect: "deny", lifetime: "once" }] },
+  { type: "permission", approvalId: "p3", toolCallId: "t4", toolName: "bash", detail: "rm -rf build", choices: [] }
 ] }];
 document.querySelector("st-chat-session-list").sessions = [{ id: "s1", title: "One", status: "working" }];
 document.querySelector("st-chat-composer").sendLabel = "Send";
@@ -94,6 +98,20 @@ export async function verifyChatCodeCsp(browser) {
           background: "rgb(12, 34, 56)", defined: true, replayed: "OneWorking"
         });
         assert(result.roots >= 7, "expected every element and nested block to render");
+
+        // Terms review and whole-request fallback render under the same policy, without inline style.
+        const reviewed = await page.evaluate(`(() => {
+          const before = (${probe})().all;
+          before.find((n) => n.dataset?.choice === "c-session").click();
+          const after = (${probe})().all;
+          return {
+            review: after.filter((n) => n.matches(".st-chatPermission__review")).length,
+            fallback: after.filter((n) => n.matches(".st-chatPermission__fallback[data-fallback=no-choices]:not([hidden])")).length,
+            inline: after.filter((n) => n.matches("style, [style]")).length,
+            violations: window.violations
+          };
+        })()`);
+        assert.deepEqual(reviewed, { review: 1, fallback: 1, inline: 0, violations: [] });
 
         // Negative control: a <style> filled through textContent trips the same policy and listener.
         await page.evaluate(() => {
