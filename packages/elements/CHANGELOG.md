@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.24.1
+
+- `<st-login-screen>` now works under `style-src 'self'` by adopting the bundled CSS in its shadow root.
+- **Hosts supporting browsers without constructable stylesheets** must now serve the new `@sentropic/design-system-elements/login.css` export as `text/css` at `/login.css` or set `stylesheet-href` to its same-origin URL. These browsers previously used embedded styles and will render the element unstyled if the file is missing.
+
 ## 0.24.0
 
 - Import `@sentropic/design-system-elements/login` to register `<st-login-screen>` for passkey sign-in.
