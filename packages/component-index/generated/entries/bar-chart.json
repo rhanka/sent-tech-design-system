@@ -47,7 +47,7 @@
       "element": "st-bar-chart",
       "package": "@sentropic/design-system-elements",
       "path": "packages/elements/schemas/BarChart.v1.json",
-      "version": "0.24.1"
+      "version": "0.24.2"
     }
   ],
   "description": {

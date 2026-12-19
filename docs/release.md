@@ -26,6 +26,13 @@ Sent Tech Design System publishes twenty-six public npm packages from this priva
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Folded Focus diagram labels
+
+Publish in this order after merge. Wait for the Canvas post-publish check and registry propagation before tagging Elements.
+
+1. `diagram-canvas-v0.33.2` (`diagram-canvas-publish.yml`), with Diagram Core 0.22.0 already on npm.
+2. `elements-v0.24.2` (`elements-publish.yml`), which pins Canvas 0.33.2. Confirm its runtime dependencies with `node scripts/verify-deps-published.mjs --workspace packages/elements --runtime` before tagging.
+
 ### CSP-safe login styles
 
 Publish `elements-v0.24.1` (`elements-publish.yml`) after merge. It needs no other package release: Canvas 0.33.0 and Svelte 0.74.0 are already on npm.
