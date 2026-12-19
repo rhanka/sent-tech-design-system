@@ -61,6 +61,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { renderHtml } from "@sentropic/focus";
+import { verifyLoginCsp } from "./login-csp.mjs";
 import { compareFocusMount } from "./focus-parity.mjs";
 
 const { join } = path;
@@ -182,7 +183,10 @@ function record(label, value) {
 // Step 1 — the browser bundles and Node assembler under test.
 // ---------------------------------------------------------------------------
 
-const builtEntries = [ELEMENTS_ENTRY, DOSSIER_MOUNT_ENTRY, MARKDOWN_MODULE, new URL(import.meta.resolve(FOCUS_KIT_MODULE)),
+const builtEntries = [
+  new URL(import.meta.resolve("@sentropic/design-system-elements/login")),
+  new URL(import.meta.resolve("@sentropic/design-system-elements/login.css")),
+  ELEMENTS_ENTRY, DOSSIER_MOUNT_ENTRY, MARKDOWN_MODULE, new URL(import.meta.resolve(FOCUS_KIT_MODULE)),
   new URL(import.meta.resolve(DOSSIER_VIEWS_MODULE)), kitManifestUrl];
 if (builtEntries.some((entry) => !existsSync(entry))) {
   const build = spawnSync(
@@ -1051,6 +1055,9 @@ browser = await puppeteer.default.launch({
   env: { ...process.env, TMPDIR: chromiumTmp, XDG_RUNTIME_DIR: chromiumRuntime },
   args: ["--no-sandbox", "--disable-dev-shm-usage", "--font-render-hinting=none"],
 });
+
+await verifyLoginCsp(browser);
+ok("login: adopted and linked styles under strict CSP");
 
 /**
  * One observed page: console + CSP partitioning with the U-12 offline rule.
