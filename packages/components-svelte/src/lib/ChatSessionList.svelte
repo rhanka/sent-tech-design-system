@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import StatusDot from "./StatusDot.svelte";
   import {
@@ -18,6 +18,8 @@
     sessions?: ChatSession[];
     /** Selected session id (bindable). */
     activeId?: string;
+    /** Emit selection intents without changing the current row. */
+    controlled?: boolean;
     /** Accessible name (navigation landmark, or group when `landmark` is false). */
     label?: string;
     /** Render a `<nav>` landmark (default). Set false when a parent landmark (an AppShell aside) already wraps the list. */
@@ -39,6 +41,7 @@
     groups,
     sessions,
     activeId = $bindable(),
+    controlled = false,
     label = "Sessions",
     landmark = true,
     statusLabels,
@@ -80,7 +83,8 @@
       event?.preventDefault();
       return;
     }
-    activeId = session.id;
+    if (controlled) event?.preventDefault();
+    else activeId = session.id;
     onselect?.(session.id, session);
   }
 
@@ -91,6 +95,23 @@
       listEl?.querySelectorAll<HTMLElement>(".st-chatSessionList__item:not([aria-disabled='true'])") ?? []
     );
   }
+
+  // Only recover focus if a live catalogue update removes or disables the
+  // focused row. Updates while the owner is typing must leave focus alone.
+  $effect.pre(() => {
+    const next = flat;
+    const focused = document.activeElement;
+    if (!(focused instanceof HTMLElement) || !listEl?.contains(focused)) return;
+    const id = focused.dataset.sessionId;
+    if (!id || next.some(row => row.id === id && !row.disabled)) return;
+    const index = rows().indexOf(focused);
+    void tick().then(() => {
+      if (!listEl?.isConnected || (document.activeElement !== document.body && document.activeElement !== focused)) return;
+      const available = rows();
+      const selected = available.find(row => row.dataset.sessionId === activeId);
+      (selected ?? available[Math.min(index, available.length - 1)])?.focus();
+    });
+  });
 
   function onKeydown(event: KeyboardEvent) {
     const keys = ["ArrowDown", "ArrowUp", "Home", "End"];

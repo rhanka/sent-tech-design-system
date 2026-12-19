@@ -1,8 +1,8 @@
 {
   "componentId": "chat-code",
   "contractSource": "derived",
-  "digest": "sha256:7484d421de13fe56abfb1f2e2e08a0e1435fd5f646a193f32456ddb64666e826",
-  "entryDigest": "sha256:491cbf322d1cb74a397db7a0b701f5e47dea524b8e1ca1a876792fe4bcea0a2d",
+  "digest": "sha256:01e5a0c371b649f4dc0cc9420661666d91183f0c520b62fb57ffafb7c12001a3",
+  "entryDigest": "sha256:3446f8179b709082154dc8dacaf7ec1c5002f7a5b5089d675d71c11d3eb22cc6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -260,14 +260,23 @@
           "composerBusy": {
             "type": "boolean"
           },
+          "composerClearOnSubmit": {
+            "type": "boolean"
+          },
           "composerDisabled": {
             "type": "boolean"
+          },
+          "composerError": {
+            "type": "string"
           },
           "composerInputLabel": {
             "type": "string"
           },
           "composerPlaceholder": {
             "type": "string"
+          },
+          "composerPreserveWhitespace": {
+            "type": "boolean"
           },
           "composerSendLabel": {
             "type": "string"
@@ -281,6 +290,9 @@
           "composerValue": {
             "description": "Built-in composer bindings (ignored when `composer` is provided).",
             "type": "string"
+          },
+          "controlled": {
+            "type": "boolean"
           },
           "emptyMessage": {
             "type": "string"
@@ -381,6 +393,9 @@
       ],
       "slots": [
         {
+          "name": "appHeader"
+        },
+        {
           "name": "children"
         },
         {
@@ -397,7 +412,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:83157760d6b81d1b69cf1b3f1341e59dc93d96a76582a5f5bf319f39d4b0be93",
+        "declarationDigest": "sha256:a49164ea759cfd3f3d216637add97ce3d0e0531c89acb5ffa073f155ca31a56c",
         "declarationPath": "packages/components-svelte/dist/ChatCodeWorkspace.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatCodeWorkspaceProps",

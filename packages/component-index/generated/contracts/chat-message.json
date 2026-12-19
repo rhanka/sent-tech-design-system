@@ -1,8 +1,8 @@
 {
   "componentId": "chat-message",
   "contractSource": "derived",
-  "digest": "sha256:0521320b64f4a0c874e62f1d8255ef83119b1601e7e45f20e8cc41097dc2de7b",
-  "entryDigest": "sha256:7b1047ffb22d743491e0a23e628f8b18154ad7cc4e9f515f6eab22584cbdc6e7",
+  "digest": "sha256:b06fd2f79e7d383b81f8fe5269d7ea05ec6cb666279000e84467a386368f67cb",
+  "entryDigest": "sha256:41ba58df603afa1b4c048ef384ac2ea768b4f92f0789cde43cbdeda59769c176",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -191,6 +191,26 @@
               },
               {
                 "$ref": "#/$defs/ChatPermissionChoice"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "approvalId": {
+                    "type": "string"
+                  },
+                  "toolCallId": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "approvalId",
+                  "toolCallId",
+                  "value"
+                ],
+                "type": "object"
               }
             ],
             "type": "array"
@@ -245,6 +265,9 @@
                 {
                   "additionalProperties": false,
                   "properties": {
+                    "id": {
+                      "type": "string"
+                    },
                     "text": {
                       "type": "string"
                     },
@@ -262,6 +285,9 @@
                   "additionalProperties": false,
                   "properties": {
                     "code": {
+                      "type": "string"
+                    },
+                    "id": {
                       "type": "string"
                     },
                     "language": {
@@ -294,6 +320,9 @@
                     "expanded": {
                       "type": "boolean"
                     },
+                    "id": {
+                      "type": "string"
+                    },
                     "result": {},
                     "status": {
                       "enum": [
@@ -313,6 +342,9 @@
                     "toolName": {
                       "type": "string"
                     },
+                    "truncated": {
+                      "type": "boolean"
+                    },
                     "type": {
                       "const": "tool-call"
                     }
@@ -328,6 +360,13 @@
                 {
                   "additionalProperties": false,
                   "properties": {
+                    "approvalId": {
+                      "description": "Required for an actionable controlled request. Omitted on legacy display blocks.",
+                      "type": "string"
+                    },
+                    "cancelValue": {
+                      "type": "null"
+                    },
                     "choices": {
                       "items": {
                         "anyOf": [
@@ -341,10 +380,39 @@
                       },
                       "type": "array"
                     },
+                    "controlled": {
+                      "type": "boolean"
+                    },
                     "detail": {
                       "type": "string"
                     },
+                    "disabled": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ],
+                      "description": "ISO timestamp or milliseconds since the epoch."
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "pending": {
+                      "type": "boolean"
+                    },
                     "reason": {
+                      "type": "string"
+                    },
+                    "scope": {
                       "type": "string"
                     },
                     "toolCallId": {
@@ -373,17 +441,32 @@
                     "command": {
                       "type": "string"
                     },
+                    "copyable": {
+                      "type": "boolean"
+                    },
                     "exitCode": {
                       "type": [
                         "number",
                         "null"
                       ]
                     },
+                    "expanded": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
                     "maxLines": {
                       "type": "number"
                     },
                     "output": {
                       "type": "string"
+                    },
+                    "truncated": {
+                      "type": "boolean"
                     },
                     "type": {
                       "const": "terminal"
@@ -423,6 +506,12 @@
             "description": "Props forwarded to every permission block (title, toolLabel, resolvedLabel…).",
             "properties": {
               "choicesLabel": {
+                "type": "string"
+              },
+              "expiredLabel": {
+                "type": "string"
+              },
+              "pendingLabel": {
                 "type": "string"
               },
               "resolvedLabel": {
@@ -487,8 +576,10 @@
           "timestamp": {
             "type": "string"
           },
-          "toolCallStatusLabels": {
-            "description": "Labels forwarded to the tool-call blocks."
+          "toolCallStatusLabels": {},
+          "truncatedLabel": {
+            "description": "Labels forwarded to the tool-call blocks.",
+            "type": "string"
           },
           "variant": {
             "enum": [
@@ -537,7 +628,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:d5b07163b5bed2a794493693ab30e5b6da82bd8f4b12e6f69c88652d1a371038",
+        "declarationDigest": "sha256:f1ab43e227893e34c765c12c262ecabde5468302fd7ee9fcf046ee3e311cd526",
         "declarationPath": "packages/components-svelte/dist/ChatMessage.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatMessageProps",

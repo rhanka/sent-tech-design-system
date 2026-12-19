@@ -1,8 +1,8 @@
 {
   "componentId": "chat-tool-call",
   "contractSource": "derived",
-  "digest": "sha256:d75355ded3471934c949bc81b25df59d6c089be792e410cb664e150ea3b9ddaf",
-  "entryDigest": "sha256:3d2caac729a3c8df5afa6442560cc44d0cd79901d1b842041515e6625994d4a2",
+  "digest": "sha256:861c6dcfa084c4e564da10a3467c4e236a1c7e1e0e3553b40d89cb993aae2e21",
+  "entryDigest": "sha256:a2d9b758b5209cd7bdc0e0e6a2a674533e17e7d6ba0ad41d339469c83925a593",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -139,6 +139,13 @@
           },
           "toolName": {
             "type": "string"
+          },
+          "truncated": {
+            "description": "The host omitted output. Local expansion cannot recover it.",
+            "type": "boolean"
+          },
+          "truncatedLabel": {
+            "type": "string"
           }
         },
         "required": [
@@ -172,7 +179,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:2e1e4a63cbb7ab13d5d142ac8f699baf9da7192cde3dbdef03e89d1e28a17c5f",
+        "declarationDigest": "sha256:560f54565913997c18bc41f5ff7b372b7e22b651a9c176cba17dc6ccecef9e92",
         "declarationPath": "packages/components-svelte/dist/ChatToolCall.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatToolCallProps",

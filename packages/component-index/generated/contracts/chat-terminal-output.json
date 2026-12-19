@@ -1,8 +1,8 @@
 {
   "componentId": "chat-terminal-output",
   "contractSource": "derived",
-  "digest": "sha256:ad73126ff78087c9cd5082aab88ad3c3e2a4f54eef4aae39d3a646c8553c4c86",
-  "entryDigest": "sha256:827ae1eda1af8004648086fb9a3fb46df093e213e1c2435055c7266f2ad08742",
+  "digest": "sha256:f5da124d77acd1370712ce9dc1f338d2e92a0da08d4e15c411e27cdda2cc08e7",
+  "entryDigest": "sha256:ce9f1dbd850b32fbb8436e199e61fb58c09908eeb0f4217af2de9e093e3167dc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -126,6 +126,13 @@
           },
           "showMoreLabel": {
             "type": "string"
+          },
+          "truncated": {
+            "description": "The host omitted output. Local expansion cannot recover it.",
+            "type": "boolean"
+          },
+          "truncatedLabel": {
+            "type": "string"
           }
         },
         "required": [
@@ -136,7 +143,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:bf6ff77a44da1f499b9599c3437157a74784bc6d135a666d046ab0b224d1ca03",
+        "declarationDigest": "sha256:192b8c0a7f4edc374bc4afa7921e2e69b5b7039c1f3c3135583c36255784f4cc",
         "declarationPath": "packages/components-svelte/dist/ChatTerminalOutput.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatTerminalOutputProps",

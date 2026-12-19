@@ -15,6 +15,9 @@
     maxLines?: number;
     /** Full output visible (bindable). */
     expanded?: boolean;
+    /** The host omitted output. Local expansion cannot recover it. */
+    truncated?: boolean;
+    truncatedLabel?: string;
     copyable?: boolean;
     /** Accessible name of the block. */
     label?: string;
@@ -36,6 +39,8 @@
     exitCode,
     prompt = "$",
     maxLines = 12,
+    truncated = false,
+    truncatedLabel = "Output truncated",
     expanded = $bindable(false),
     copyable = true,
     label = "Terminal output",
@@ -88,6 +93,7 @@
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <!-- Focusable so keyboard users can scroll long output (axe scrollable-region-focusable). -->
   <pre class="st-chatTerminal__output" id={outputId} tabindex="0"><code>{visibleOutput}</code></pre>
+  {#if truncated}<p class="st-chatTerminal__notice">{truncatedLabel}</p>{/if}
   {#if hiddenCount > 0}
     <div class="st-chatTerminal__more">
       <button
@@ -105,10 +111,11 @@
 
 <style>
   .st-chatTerminal {
-    background: var(--st-component-chatTerminal-background, var(--st-component-codeSnippet-background, var(--st-semantic-surface-subtle)));
+    box-sizing: border-box;
+    background: var(--st-component-chatTerminal-background, var(--st-terminal-background, var(--st-semantic-surface-inverse)));
     border: 1px solid var(--st-component-chatTerminal-border, var(--st-semantic-border-subtle));
     border-radius: var(--st-component-chatTerminal-radius, var(--st-radius-md, 0.5rem));
-    color: var(--st-component-chatTerminal-text, var(--st-semantic-text-primary));
+    color: var(--st-component-chatTerminal-text, var(--st-terminal-foreground, var(--st-semantic-text-inverse)));
     margin: 0;
     min-width: 0;
     overflow: hidden;
@@ -129,7 +136,7 @@
   }
 
   .st-chatTerminal__icon {
-    color: var(--st-semantic-text-secondary);
+    color: var(--st-terminal-muted, currentColor);
     display: inline-flex;
   }
 
@@ -144,12 +151,12 @@
   }
 
   .st-chatTerminal__command--empty {
-    color: var(--st-semantic-text-secondary);
+    color: var(--st-terminal-muted, currentColor);
     font-family: inherit;
   }
 
   .st-chatTerminal__prompt {
-    color: var(--st-semantic-text-secondary);
+    color: var(--st-terminal-muted, currentColor);
     user-select: none;
   }
 
@@ -181,6 +188,17 @@
     font: inherit;
   }
 
+  .st-chatTerminal__output code::selection {
+    background: var(--st-terminal-selection);
+  }
+
+  .st-chatTerminal__notice {
+    color: var(--st-terminal-muted, currentColor);
+    font-size: 0.8125rem;
+    margin: 0;
+    padding: var(--st-spacing-2, 0.5rem) var(--st-spacing-3, 0.75rem);
+  }
+
   .st-chatTerminal__more {
     border-top: 1px solid var(--st-component-chatTerminal-border, var(--st-semantic-border-subtle));
   }
@@ -188,7 +206,7 @@
   .st-chatTerminal__moreButton {
     background: transparent;
     border: 0;
-    color: var(--st-semantic-text-link, var(--st-semantic-action-primary));
+    color: inherit;
     cursor: pointer;
     font: inherit;
     font-size: 0.8125rem;
@@ -199,6 +217,6 @@
   }
 
   .st-chatTerminal__moreButton:hover {
-    background: var(--st-component-control-hoverBackground, var(--st-semantic-surface-default));
+    background: var(--st-terminal-selection);
   }
 </style>

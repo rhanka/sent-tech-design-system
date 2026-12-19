@@ -1,21 +1,31 @@
 import { fireEvent, render } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import ChatPermissionRequest from "./ChatPermissionRequest.svelte";
 
 const choiceButtons = (container: HTMLElement) =>
   Array.from(container.querySelectorAll<HTMLButtonElement>(".st-chatPermission__actions button"));
 
+const request = {
+  toolName: "Bash", toolCallId: "t1", approvalId: "request-1", controlled: true,
+  choices: [
+    { value: "once", label: "Allow once" },
+    { value: "always", label: "Always allow" },
+    { value: "deny", label: "Deny" }
+  ],
+  onchoose: vi.fn()
+};
+
 describe("ChatPermissionRequest", () => {
-  it("renders the tool, reason, detail and the default three choices", () => {
+  it("renders the tool, reason, detail and the three host choices", () => {
     const { container, getByText } = render(ChatPermissionRequest, {
-      props: { toolName: "Bash", reason: "Run the test suite", detail: "npm test" }
+      props: { ...request, reason: "Run the test suite", detail: "npm test" }
     });
     expect(getByText("Bash")).toBeTruthy();
     expect(getByText("Run the test suite")).toBeTruthy();
     expect(container.querySelector(".st-codeSnippet")?.textContent).toContain("npm test");
     expect(choiceButtons(container).map((b) => b.textContent?.trim())).toEqual([
       "Allow once",
-      "Allow always",
+      "Always allow",
       "Deny"
     ]);
   });
@@ -31,22 +41,78 @@ describe("ChatPermissionRequest", () => {
     expect(choiceButtons(container)[2].textContent?.trim()).toBe("Run in sandbox");
   });
 
-  it("emits the chosen value, then resolves and shows the decision", async () => {
-    const chosen: string[] = [];
-    const { container } = render(ChatPermissionRequest, {
-      props: { toolName: "Bash", onchoose: (value: string) => chosen.push(value) }
+  it("locks immediately and only displays a decision supplied by the host", async () => {
+    const onchoose = vi.fn();
+    const { container, rerender, getByRole } = render(ChatPermissionRequest, {
+      props: { ...request, onchoose, scope: "project" }
     });
-    await fireEvent.click(choiceButtons(container)[1]);
-    expect(chosen).toEqual(["allow-always"]);
+    expect(container.textContent).toContain("project");
+    const [once, always] = choiceButtons(container);
+    always.click();
+    once.click();
+    expect(onchoose).toHaveBeenCalledTimes(1);
+    expect(onchoose).toHaveBeenCalledWith("always", request.choices[1], {
+      approvalId: "request-1", toolCallId: "t1", value: "always"
+    });
+    await rerender({ detail: "Updated explanation" });
+    expect(choiceButtons(container).every(button => button.disabled)).toBe(true);
+    expect(getByRole("status").textContent).toContain("Waiting");
+    expect(container.querySelector("[data-resolved]")).toBeNull();
+    await rerender({ pending: true });
+    await fireEvent.click(once);
+    expect(onchoose).toHaveBeenCalledTimes(1);
+    await rerender({ pending: false, error: "Refused" });
+    expect(getByRole("alert").textContent).toBe("Refused");
+    expect(once.disabled).toBe(false);
+    await fireEvent.click(once);
+    expect(onchoose).toHaveBeenCalledTimes(2);
+    await rerender({ value: "deny", error: undefined });
     expect(choiceButtons(container)).toHaveLength(0);
-    const status = container.querySelector(".st-chatPermission__status") as HTMLElement;
-    expect(status.textContent).toContain("Allow always");
-    expect((container.querySelector(".st-chatPermission") as HTMLElement).dataset.resolved).toBe("true");
+    expect(getByRole("status").textContent).toContain("Deny");
+    expect(document.activeElement).not.toBe(getByRole("status"));
+  });
+
+  it("does not infer choices or act on incomplete, disabled or detached requests", async () => {
+    const onchoose = vi.fn();
+    const { container, rerender, unmount } = render(ChatPermissionRequest, {
+      props: { ...request, choices: [], onchoose }
+    });
+    expect(choiceButtons(container)).toHaveLength(0);
+    await rerender({ choices: request.choices, approvalId: undefined });
+    const button = choiceButtons(container)[0];
+    expect(button.disabled).toBe(true);
+    await rerender({ approvalId: "request-2", disabled: true });
+    await fireEvent.click(button);
+    await rerender({ disabled: false });
+    unmount();
+    await fireEvent.click(button);
+    expect(onchoose).not.toHaveBeenCalled();
+  });
+
+  it("expires in place and checks the deadline again before dispatch", async () => {
+    vi.useFakeTimers();
+    try {
+      const onchoose = vi.fn();
+      const { container, getByRole, rerender } = render(ChatPermissionRequest, {
+        props: { ...request, expiresAt: new Date(Date.now() + 100).toISOString(), onchoose }
+      });
+      await vi.advanceTimersByTimeAsync(100);
+      expect(getByRole("status").textContent).toContain("expired");
+      expect(choiceButtons(container)[0].disabled).toBe(true);
+      await rerender({ expiresAt: Date.now() + 500 });
+      vi.setSystemTime(Date.now() + 600);
+      choiceButtons(container)[0].click();
+      expect(onchoose).not.toHaveBeenCalled();
+      await rerender({ expiresAt: "invalid" });
+      expect(choiceButtons(container)[0].disabled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("renders resolved when `value` is provided", () => {
     const { container } = render(ChatPermissionRequest, {
-      props: { toolName: "Bash", value: "deny", resolvedLabel: "Décision" }
+      props: { ...request, value: "deny", resolvedLabel: "Décision" }
     });
     expect(container.querySelector(".st-chatPermission__status")?.textContent).toContain("Décision");
     expect(container.querySelector(".st-chatPermission__status")?.textContent).toContain("Deny");
@@ -55,7 +121,7 @@ describe("ChatPermissionRequest", () => {
   describe("a11y & keyboard", () => {
     it("is a labelled group with a labelled group of action-specific buttons", () => {
       const { container } = render(ChatPermissionRequest, {
-        props: { toolName: "Bash", reason: "Run tests", title: "Autorisation" }
+        props: { ...request, reason: "Run tests", title: "Autorisation" }
       });
       const region = container.querySelector(".st-chatPermission") as HTMLElement;
       // A group, not a landmark: a log can hold many requests without landmark noise.
@@ -71,7 +137,7 @@ describe("ChatPermissionRequest", () => {
     });
 
     it("moves focus between choices with arrow keys, Home and End", async () => {
-      const { container } = render(ChatPermissionRequest, { props: { toolName: "Bash" } });
+      const { container } = render(ChatPermissionRequest, { props: { ...request } });
       const [first, second, third] = choiceButtons(container);
       first.focus();
       await fireEvent.keyDown(first, { key: "ArrowRight" });
@@ -86,30 +152,16 @@ describe("ChatPermissionRequest", () => {
       expect(document.activeElement).toBe(first);
     });
 
-    it("Escape picks the deny choice; cancelValue=null disables it", async () => {
-      const chosen: string[] = [];
-      const a = render(ChatPermissionRequest, { props: { toolName: "Bash", onchoose: (v: string) => chosen.push(v) } });
-      const button = choiceButtons(a.container)[0];
+    it("leaves focus alone and lets Escape bubble without deciding", async () => {
+      const onchoose = vi.fn();
+      const before = document.activeElement;
+      const { container } = render(ChatPermissionRequest, { props: { ...request, onchoose } });
+      expect(document.activeElement).toBe(before);
+      const button = choiceButtons(container)[0];
       button.focus();
-      await fireEvent.keyDown(button, { key: "Escape" });
-      expect(chosen).toEqual(["deny"]);
-      a.unmount();
-
-      const b = render(ChatPermissionRequest, {
-        props: { toolName: "Bash", cancelValue: null, onchoose: (v: string) => chosen.push(v) }
-      });
-      const other = choiceButtons(b.container)[0];
-      await fireEvent.keyDown(other, { key: "Escape" });
-      expect(chosen).toEqual(["deny"]);
-    });
-
-    it("autofocus focuses the first choice and focus moves to the status after a decision", async () => {
-      const { container } = render(ChatPermissionRequest, { props: { toolName: "Bash", autofocus: true } });
-      const first = choiceButtons(container)[0];
-      expect(document.activeElement).toBe(first);
-      await fireEvent.click(first);
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(document.activeElement).toBe(container.querySelector(".st-chatPermission__status"));
+      expect(await fireEvent.keyDown(button, { key: "Escape" })).toBe(true);
+      expect(document.activeElement).toBe(button);
+      expect(onchoose).not.toHaveBeenCalled();
     });
   });
 });

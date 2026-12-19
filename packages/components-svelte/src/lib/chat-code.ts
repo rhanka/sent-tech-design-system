@@ -211,7 +211,7 @@ export const TOOL_CALL_STATUS_TONES: Record<ChatToolCallStatus, ChatCodeTone> = 
 
 export const DEFAULT_PERMISSION_CHOICES: ChatPermissionChoice[] = [
   { value: "allow-once", label: "Allow once", variant: "primary" },
-  { value: "allow-always", label: "Allow always", variant: "secondary" },
+  { value: "allow-always", label: "Always allow", variant: "secondary" },
   { value: "deny", label: "Deny", variant: "ghost" }
 ];
 
@@ -270,7 +270,7 @@ export function stringifyChatPayload(value: unknown): string | undefined {
 export function normalizePermissionChoices(
   choices: Array<string | ChatPermissionChoice> | undefined
 ): ChatPermissionChoice[] {
-  if (!choices || choices.length === 0) return DEFAULT_PERMISSION_CHOICES;
+  if (!choices?.length) return [];
   return choices.map((choice) => {
     if (typeof choice !== "string") return choice;
     const known = DEFAULT_PERMISSION_CHOICES.find((entry) => entry.value === choice);

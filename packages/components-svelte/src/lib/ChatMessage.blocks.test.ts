@@ -6,7 +6,7 @@ import type { ChatMessageBlock } from "./chat-code.js";
 const blocks: ChatMessageBlock[] = [
   { type: "text", text: "Running the tests." },
   { type: "tool-call", toolCallId: "t1", toolName: "Bash", status: "processing", args: { cmd: "npm test" } },
-  { type: "permission", toolCallId: "t2", toolName: "Write", choices: ["allow-once", "deny"], reason: "Edit a file" },
+  { type: "permission", approvalId: "approval-2", toolCallId: "t2", toolName: "Write", choices: ["allow-once", "deny"], reason: "Edit a file" },
   { type: "terminal", command: "npm test", output: "ok", exitCode: 0 },
   { type: "code", code: "const a = 1;", language: "ts" }
 ];
@@ -33,18 +33,18 @@ describe("ChatMessage — blocks / code variant", () => {
   });
 
   it("forwards permission decisions through onpermission", async () => {
-    const decisions: Array<[string, string]> = [];
+    const decisions: Array<[string, string, string]> = [];
     const { container } = render(ChatMessage, {
       props: {
         role: "assistant",
         variant: "code",
         blocks,
-        onpermission: (id: string, value: string) => decisions.push([id, value])
+        onpermission: (id, value, _choice, intent) => decisions.push([id, value, intent.approvalId])
       }
     });
     const deny = container.querySelector(".st-chatPermission button[data-choice='deny']") as HTMLButtonElement;
     await fireEvent.click(deny);
-    expect(decisions).toEqual([["t2", "deny"]]);
+    expect(decisions).toEqual([["t2", "deny", "approval-2"]]);
   });
 
   it("honours block-level expanded and maxLines", () => {
@@ -77,4 +77,38 @@ describe("ChatMessage — blocks / code variant", () => {
     expect(container.querySelector(".st-chatPermission__title")?.textContent).toBe("Autorisation demandée");
     expect(container.querySelector(".st-chatTerminal .st-tag")?.textContent).toContain("Code 0");
   });
+});
+
+it("updates ordered output in place, escaping payloads and retaining disclosure state", async () => {
+  const tool = { type: "tool-call", toolCallId: "edit", toolName: "Write", status: "completed",
+    args: { path: "<img src=x>" }, result: "first" } as const;
+  const terminal = { type: "terminal", id: "log", output: "a\nb", maxLines: 1, copyable: false } as const;
+  const { container, rerender } = render(ChatMessage, {
+    props: { role: "assistant", variant: "code", blocks: [tool, terminal], truncatedLabel: "Truncated" }
+  });
+  const toggle = container.querySelector<HTMLButtonElement>(".st-chatToolCall__toggle")!;
+  const more = container.querySelector<HTMLButtonElement>(".st-chatTerminal__moreButton")!;
+  await fireEvent.click(toggle);
+  await fireEvent.click(more);
+  await rerender({ blocks: [
+    { type: "text", text: "Before" },
+    { ...terminal, output: "a\nb\n<script>bad()</script>", truncated: true, exitCode: 1 },
+    { ...tool, result: "<img src=y>", truncated: true },
+    { type: "code", code: "<img src=z>" }
+  ] });
+  expect(container.querySelector(".st-chatToolCall__toggle")).toBe(toggle);
+  expect(container.querySelector(".st-chatTerminal__moreButton")).toBe(more);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  expect(more.getAttribute("aria-expanded")).toBe("true");
+  const children = container.querySelector(".st-chatMessage__blocks")!.children;
+  expect(children[0].textContent).toBe("Before");
+  expect(children[1].getAttribute("data-state")).toBe("failed");
+  expect(children[1].querySelector(".st-copyButton")).toBeNull();
+  expect(children[1].textContent).toContain("<script>bad()</script>");
+  expect(children[2].textContent).toContain("<img src=x>");
+  expect(children[2].textContent).toContain("<img src=y>");
+  expect(children[2].textContent).not.toContain("first");
+  expect(children[3].textContent).toContain("<img src=z>");
+  expect(container.querySelector("script,img")).toBeNull();
+  expect(container.textContent?.match(/Truncated/g)).toHaveLength(2);
 });
