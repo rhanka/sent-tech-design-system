@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Import `@sentropic/design-system-elements/chat-code` to register the vanilla chat code-mode elements, with `./chat-code.css` for strict-CSP hosts.
+
 ## 0.24.0
 
 - Import `@sentropic/design-system-elements/login` to register `<st-login-screen>` for passkey sign-in.
