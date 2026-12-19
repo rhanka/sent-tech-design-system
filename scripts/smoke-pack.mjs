@@ -292,6 +292,9 @@ const packages = [
       "dist/browser/elements.js",
       "dist/browser/sri.json",
       "dist/shells/manifest.json",
+      "dist/chat-code.js",
+      "dist/chat-code.d.ts",
+      "dist/chat-code.css",
     ],
     // The tarball-shape half of the no-map assertion (the guard owns it).
     absentPatterns: ["\\.map$"],

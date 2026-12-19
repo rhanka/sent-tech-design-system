@@ -1,0 +1,42 @@
+/* Element-local rules; component rules are extracted from the Svelte sources. */
+:host { display: block; min-width: 0 }
+[hidden] { display: none !important }
+.st-chatCode {
+  background: var(--st-component-codeSnippet-background, var(--st-semantic-surface-subtle));
+  border: 1px solid var(--st-semantic-border-subtle);
+  border-radius: var(--st-radius-small, 0.375rem);
+  color: var(--st-semantic-text-primary);
+  font-family: var(--st-font-mono, monospace);
+  font-size: 0.8125rem;
+  margin: 0;
+  max-height: var(--st-component-chatCode-maxHeight, 24rem);
+  overflow: auto;
+  padding: var(--st-spacing-2, 0.5rem) var(--st-spacing-3, 0.75rem);
+  white-space: pre;
+}
+.st-chatCode:focus-visible {
+  outline: var(--st-focus-width, 2px) solid var(--st-focus-color, var(--st-semantic-border-interactive));
+  outline-offset: var(--st-focus-offset, 2px);
+}
+.st-chatMessage__text { white-space: pre-wrap }
+.st-statusDot__dot { flex: 0 0 auto; height: 8px; width: 8px }
+.st-chatToolCall__truncated, .st-chatTerminal__truncated {
+  color: var(--st-semantic-text-secondary);
+  font-size: 0.75rem;
+  margin: 0;
+}
+.st-chatTerminal__truncated { padding: var(--st-spacing-1, 0.25rem) var(--st-spacing-3, 0.75rem) 0 }
+.st-chatPermission__error, .st-chatComposer__error {
+  color: var(--st-semantic-feedback-error);
+  margin: 0;
+}
+.st-chatComposer__textarea { field-sizing: content; overflow-y: auto }
+.st-chatSessionList__item { width: 100% }
+.st-chatThread__newMessages {
+  align-self: center;
+  bottom: var(--st-spacing-3, 0.75rem);
+  left: 50%;
+  position: absolute;
+  transform: translateX(-50%);
+}
+:host(st-chat-thread) { position: relative }
