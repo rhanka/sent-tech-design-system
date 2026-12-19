@@ -56,6 +56,8 @@
     onsessionaction?: (session: ChatSession, intent: ChatCodeIntentMap["st-session-action"]) => void;
     /** Terminal context panel shown (bindable). `undefined` = layout default. */
     terminalOpen?: boolean;
+    /** Width in px under which the terminal folds behind its toggle by default. */
+    wideBreakpoint?: number;
     /** Layout-only panel change; the host may mirror it, never authorizes with it. */
     onpanechange?: (intent: ChatCodeIntentMap["st-pane-change"]) => void;
     onselect?: (id: string, session: ChatSession) => void;
@@ -121,6 +123,7 @@
     sessionActionBusy = false,
     onsessionaction,
     terminalOpen = $bindable(),
+    wideBreakpoint = 1200,
     onpanechange,
     onselect,
     compact,
@@ -168,7 +171,13 @@
     compact ?? (measuredWidth !== undefined ? measuredWidth < compactBreakpoint : false)
   );
   const paneVisible = $derived(!isCompact || sidePaneOpen);
-  const terminalVisible = $derived(Boolean(terminal) && (terminalOpen ?? true));
+  const tier = $derived(
+    isCompact ? "compact" : measuredWidth !== undefined && measuredWidth < wideBreakpoint ? "medium" : "wide"
+  );
+  const terminalVisible = $derived(
+    Boolean(terminal) && (terminalOpen ?? tier !== "medium")
+  );
+
 
   function setTerminal(open: boolean) {
     terminalOpen = open;
@@ -369,6 +378,7 @@
   class={classes()}
   data-compact={isCompact ? "true" : "false"}
   data-layout={layout}
+  data-tier={tier}
   data-pane-open={paneVisible ? "true" : "false"}
   data-terminal-open={terminalVisible ? "true" : "false"}
   onkeydown={onKeydown}
@@ -408,6 +418,17 @@
     display: none;
   }
 
+  /* Intermediate width: list and thread keep their columns, the terminal
+     opens over the thread from the inline end. */
+  .st-chatCodeWorkspace[data-tier="medium"] :global(.st-appShell__contextPanel) {
+    box-shadow: var(--st-component-chatCodeWorkspace-drawerShadow, var(--st-shadow-floating, none));
+    inline-size: min(var(--st-appShell-context-width), 70%);
+    inset-block: 0;
+    inset-inline-end: 0;
+    position: absolute;
+    z-index: calc(var(--st-component-chatCodeWorkspace-drawer-zIndex, 20) - 2);
+  }
+
   .st-chatCodeWorkspace__terminal {
     block-size: 100%;
     display: flex;
@@ -429,7 +450,8 @@
   }
 
   .st-chatCodeWorkspace--compact .st-chatCodeWorkspace__bar {
-    padding-inline: var(--st-spacing-2, 0.5rem) var(--st-spacing-3, 0.75rem);
+    padding-inline: max(var(--st-spacing-2, 0.5rem), env(safe-area-inset-left))
+      max(var(--st-spacing-3, 0.75rem), env(safe-area-inset-right));
   }
 
   .st-chatCodeWorkspace__toggle {
@@ -533,6 +555,24 @@
     border-block-start: 1px solid var(--st-semantic-border-subtle);
     flex: 0 0 auto;
     padding: var(--st-spacing-3, 0.75rem) var(--st-spacing-4, 1rem);
+    padding-block-end: max(var(--st-spacing-3, 0.75rem), env(safe-area-inset-bottom));
+  }
+
+  .st-chatCodeWorkspace--compact .st-chatCodeWorkspace__composer {
+    padding-inline: max(var(--st-spacing-3, 0.75rem), env(safe-area-inset-left))
+      max(var(--st-spacing-3, 0.75rem), env(safe-area-inset-right));
+  }
+
+  /* Narrow code and long output scroll inside their block, never the page. */
+  .st-chatCodeWorkspace__main {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .st-chatCodeWorkspace__main :global(pre) {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    overflow-wrap: normal;
   }
 
   .st-chatCodeWorkspace__empty {
