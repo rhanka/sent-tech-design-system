@@ -18,6 +18,46 @@ mapping to the underlying component, and component callbacks translated to
 §4.6 `st-intent` events. Every component in the bundle is compiled with
 `css: "injected"` (§6.2 known risk: styles ship inside the chunk).
 
+## Login screen
+
+Import `@sentropic/design-system-elements/login` in your external JavaScript
+entry to register `<st-login-screen>`. Serve these two files from the page's
+origin with the `text/css` content type.
+
+| Package export | Example public URL |
+| --- | --- |
+| `@sentropic/design-system-themes/css/sent-tech.css` | `/assets/sent-tech.css` |
+| `@sentropic/design-system-elements/login.css` | `/assets/login.css` |
+
+```html
+<link rel="stylesheet" href="/assets/sent-tech.css">
+<script type="module" src="/assets/app.js"></script>
+<st-login-screen data-st-theme="sent-tech" locale="en"
+  stylesheet-href="/assets/login.css"></st-login-screen>
+```
+
+```js
+// app.js
+import "@sentropic/design-system-elements/login";
+
+const login = document.querySelector("st-login-screen");
+login.addEventListener("st-passkey", () => startPasskey());
+login.addEventListener("st-provider", event => startProvider(event.detail.id));
+```
+
+The document theme supplies the tokens. The element adopts the bundled CSS
+inside its shadow root. Where constructable sheets are unavailable, it links
+the same CSS in the shadow root using `stylesheet-href`. Omitted, invalid
+or cross-origin URLs fall back to `/login.css` on the page's origin.
+Both paths work with `style-src 'self'` and `script-src 'self'`.
+
+Serve the CSS files before your SPA catch-all route. If the fallback URL
+returns `index.html` instead of `text/css`, the browser rejects the sheet
+and the login screen appears unstyled, even if the response status is 200.
+
+See the [standalone elements packaging contract](https://github.com/rhanka/sent-tech-design-system/blob/main/packages/elements/docs/packaging-contract.md)
+for the rules covering login and future entries such as `/chat-code`.
+
 ## Offline ontology explorer
 
 The Node-only `./explorer-static` entry reads `ontology-explorer@1`.
