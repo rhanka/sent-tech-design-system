@@ -1,5 +1,11 @@
 import { DIAGRAM_SCENE_SPACING as spacing } from '../layout/spacing.generated.js';
 import { getDiagramGlyph } from "./registry.js";
+
+// Keep the standalone card model independent of the scene layout graph.
+// Only the automatic-layout Focus reader defines this build constant.
+declare const __ST_FOCUS_AUTO_LAYOUT_ONLY__: boolean;
+export const supportsAuthoredGeometry = typeof __ST_FOCUS_AUTO_LAYOUT_ONLY__ === "undefined" || !__ST_FOCUS_AUTO_LAYOUT_ONLY__;
+
 /**
  * DiagramCard shared model — geometry, projection and line layout (DC-1).
  *
@@ -307,6 +313,8 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   /** Legacy sizing hints; component cards keep the fixed token geometry (A14). */
   readonly autoSize?: boolean;
   readonly height?: number;
+  /** Exact occurrence dimensions when the scene owns placement. */
+  readonly fixedSize?: { readonly width: number; readonly height: number };
   readonly entityId: string;
   readonly kicker?: string;
   readonly title: string;
@@ -1216,6 +1224,8 @@ function layoutCardAt(
   props = { ...props, autoSize: props.autoSize ?? true, icon: missing ? "unknown" : icon,
     iconGlyph: suppressed ? { face: "" } : props.iconGlyph ?? getDiagramGlyph(icon) ?? getDiagramGlyph("unknown")! };
   let base: CardGeometry = anatomyCardGeometry(anatomy);
+  const fixedSize = supportsAuthoredGeometry ? props.fixedSize : undefined;
+  if (fixedSize) base = { ...base, width: fixedSize.width, height: fixedSize.height };
   if (originSlot) {
     // Two body lines and two origin lines fit beneath the 70-unit header.
     const normal = base;
@@ -1236,7 +1246,7 @@ function layoutCardAt(
   const toggle = props.toggle !== undefined;
   // Owner 02/12 — a complete box (folded container) sizes itself to hold its
   // full text; every other card keeps the frozen anatomy box.
-  const complete = props.complete !== undefined;
+  const complete = props.complete !== undefined && !fixedSize;
   const sized = () => complete ? { ...base, ...completeCardBox(props, measure, anatomy, hasIcon, toggle, bodyMode, base) } : base;
   let g = sized();
   // Prefer the atomic footprint when the full footer takes away a line.
@@ -1348,7 +1358,7 @@ function layoutCardAt(
     + (props.footer === undefined
       ? g.borderWidth + g.padding
       : footerReserve + extraFooterLines * footerHeight);
-  const height = props.completeText ? Math.max(g.height, props.height ?? 0, completeHeight) : g.height + extraFooterLines * footerHeight;
+  const height = fixedSize?.height ?? (props.completeText ? Math.max(g.height, props.height ?? 0, completeHeight) : g.height + extraFooterLines * footerHeight);
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin
@@ -1455,6 +1465,7 @@ function layoutCardAt(
 export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const primary = layoutCardAt(props, measure, props.anatomy, align);
+  if (supportsAuthoredGeometry && props.fixedSize) return primary;
   // The Focus component gate identifies v1 by its exact 460 × 200 footprint.
   // Retry only when the original type would grow the box or lose copy.
   if (props.preferAtomic && props.anatomy === "v1" && props.footer && !props.complete && !props.legacyFooterCaption
@@ -1729,6 +1740,8 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
     // card — kicker, full title (wrapped, never shortened) and description.
     complete: props.description === undefined ? "subtitle" : "description",
     ...(props.foldedWidth === undefined ? {} : { foldedWidth: props.foldedWidth }),
+    ...(supportsAuthoredGeometry && props.autoSize === false && props.foldedWidth !== undefined && props.height !== undefined
+      ? { fixedSize: { width: props.foldedWidth, height: props.height } } : {}),
     bodyMode: "subtitle",
   };
 }
