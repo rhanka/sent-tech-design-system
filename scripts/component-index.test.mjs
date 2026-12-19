@@ -385,7 +385,9 @@ test("K1b: every contract and the contract index validate their v1 schemas", () 
   // The timeline components add StatusMatrixTimeline and SwimlaneTimeline.
   // The site marketing primitives add hero and section.
   // LoginScreen adds a Svelte contract for passkey sign-in.
-  assert.equal(paths.length, 223, `the reviewed population is 223 contracts, found ${paths.length}`);
+  // The chat code mode adds ChatCodeWorkspace, ChatToolCall, ChatPermissionRequest,
+  // ChatTerminalOutput and ChatSessionList.
+  assert.equal(paths.length, 228, `the reviewed population is 228 contracts, found ${paths.length}`);
   for (const path of paths) {
     const document = JSON.parse(readFileSync(path, "utf8"));
     assert.equal(

@@ -70,6 +70,17 @@ export { default as Card } from "./Card.svelte";
 export { default as ChatMessage } from "./ChatMessage.svelte";
 export { default as ChatComposer } from "./ChatComposer.svelte";
 export { default as ChatThread } from "./ChatThread.svelte";
+export { default as ChatToolCall } from "./ChatToolCall.svelte";
+export { default as ChatPermissionRequest } from "./ChatPermissionRequest.svelte";
+export { default as ChatTerminalOutput } from "./ChatTerminalOutput.svelte";
+export { default as ChatSessionList } from "./ChatSessionList.svelte";
+export { default as ChatCodeWorkspace } from "./ChatCodeWorkspace.svelte";
+export {
+  DEFAULT_PERMISSION_CHOICES,
+  DEFAULT_SESSION_STATUS_LABELS,
+  DEFAULT_SESSION_STATUS_TONES,
+  DEFAULT_TOOL_CALL_STATUS_LABELS
+} from "./chat-code.js";
 export { default as MessageActions } from "./MessageActions.svelte";
 export { default as StreamingMessage } from "./StreamingMessage.svelte";
 export { default as MessageStatusBadge } from "./MessageStatusBadge.svelte";
@@ -562,7 +573,29 @@ export type {
   KpiCardTone
 } from "./KpiCard.svelte";
 export type { BreadcrumbItem } from "./Breadcrumb.svelte";
-export type { ChatMessageRole, ChatMessageStatus } from "./ChatMessage.svelte";
+export type { ChatMessageRole, ChatMessageStatus, ChatMessageVariant } from "./ChatMessage.svelte";
+export type {
+  ChatApprovalState,
+  ChatCodeIntentMap,
+  ChatCodePane,
+  ChatCodeWorkspaceProperties,
+  ChatComposerProperties,
+  ChatMessageProperties,
+  ChatPermissionProperties,
+  ChatSessionListProperties,
+  ChatTerminalProperties,
+  ChatThreadProperties,
+  ChatToolCallProperties,
+  ChatCodeTone,
+  ChatMessageBlock,
+  ChatPermissionChoice,
+  ChatPermissionChoiceVariant,
+  ChatSession,
+  ChatSessionGroup,
+  ChatSessionStatus,
+  ChatToolCallStatus,
+  ChatToolCallStatusInput
+} from "./chat-code.js";
 export type { MessageAction, MessageActionVariant } from "./MessageActions.svelte";
 export type { StreamingMessageEvent, StreamingMessageMode } from "./StreamingMessage.svelte";
 export type { ComboboxOption } from "./Combobox.svelte";

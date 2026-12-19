@@ -1079,12 +1079,33 @@
   --st-component-diagramArchimate-locationIcon: #77451c;
   --st-component-diagramArchimate-junctionFill: #ffffff;
   --st-component-diagramArchimate-junctionBorder: #0f172a;
+  --st-terminal-background: var(--st-semantic-surface-inverse);
+  --st-terminal-foreground: var(--st-semantic-text-inverse);
+  --st-terminal-muted: #94a3b8;
+  --st-terminal-cursor: var(--st-terminal-foreground);
+  --st-terminal-selection: #334f73;
+  --st-terminal-black: #0f172a;
+  --st-terminal-red: #f87171;
+  --st-terminal-green: #4ade80;
+  --st-terminal-yellow: #facc15;
+  --st-terminal-blue: #60a5fa;
+  --st-terminal-magenta: #c084fc;
+  --st-terminal-cyan: #22d3ee;
+  --st-terminal-white: #e2e8f0;
+  --st-terminal-brightBlack: #94a3b8;
+  --st-terminal-brightRed: #fca5a5;
+  --st-terminal-brightGreen: #86efac;
+  --st-terminal-brightYellow: #fde047;
+  --st-terminal-brightBlue: #93c5fd;
+  --st-terminal-brightMagenta: #d8b4fe;
+  --st-terminal-brightCyan: #67e8f9;
+  --st-terminal-brightWhite: #ffffff;
 }
 
 
 @media (prefers-color-scheme: dark) {
-    color-scheme: dark;
   :root:not([data-color-mode="light"]) {
+    color-scheme: dark;
   --st-foundation-color-blue-10: oklch(97% 0.02 242);
   --st-color-blue-10: oklch(97% 0.02 242);
   --st-foundation-color-blue-60: oklch(50% 0.134 242.749);
@@ -2158,6 +2179,27 @@
   --st-component-diagramArchimate-locationIcon: #ebb686;
   --st-component-diagramArchimate-junctionFill: #080c10;
   --st-component-diagramArchimate-junctionBorder: #eff2f5;
+  --st-terminal-background: var(--st-semantic-surface-default);
+  --st-terminal-foreground: var(--st-semantic-text-primary);
+  --st-terminal-muted: #94a3b8;
+  --st-terminal-cursor: var(--st-terminal-foreground);
+  --st-terminal-selection: #334f73;
+  --st-terminal-black: #0f172a;
+  --st-terminal-red: #f87171;
+  --st-terminal-green: #4ade80;
+  --st-terminal-yellow: #facc15;
+  --st-terminal-blue: #60a5fa;
+  --st-terminal-magenta: #c084fc;
+  --st-terminal-cyan: #22d3ee;
+  --st-terminal-white: #e2e8f0;
+  --st-terminal-brightBlack: #94a3b8;
+  --st-terminal-brightRed: #fca5a5;
+  --st-terminal-brightGreen: #86efac;
+  --st-terminal-brightYellow: #fde047;
+  --st-terminal-brightBlue: #93c5fd;
+  --st-terminal-brightMagenta: #d8b4fe;
+  --st-terminal-brightCyan: #67e8f9;
+  --st-terminal-brightWhite: #ffffff;
 }
 
 }
@@ -3237,4 +3279,25 @@
   --st-component-diagramArchimate-locationIcon: #ebb686;
   --st-component-diagramArchimate-junctionFill: #080c10;
   --st-component-diagramArchimate-junctionBorder: #eff2f5;
+  --st-terminal-background: var(--st-semantic-surface-default);
+  --st-terminal-foreground: var(--st-semantic-text-primary);
+  --st-terminal-muted: #94a3b8;
+  --st-terminal-cursor: var(--st-terminal-foreground);
+  --st-terminal-selection: #334f73;
+  --st-terminal-black: #0f172a;
+  --st-terminal-red: #f87171;
+  --st-terminal-green: #4ade80;
+  --st-terminal-yellow: #facc15;
+  --st-terminal-blue: #60a5fa;
+  --st-terminal-magenta: #c084fc;
+  --st-terminal-cyan: #22d3ee;
+  --st-terminal-white: #e2e8f0;
+  --st-terminal-brightBlack: #94a3b8;
+  --st-terminal-brightRed: #fca5a5;
+  --st-terminal-brightGreen: #86efac;
+  --st-terminal-brightYellow: #fde047;
+  --st-terminal-brightBlue: #93c5fd;
+  --st-terminal-brightMagenta: #d8b4fe;
+  --st-terminal-brightCyan: #67e8f9;
+  --st-terminal-brightWhite: #ffffff;
 }
