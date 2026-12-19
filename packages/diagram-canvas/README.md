@@ -85,18 +85,23 @@ return value includes `document`, `view`, `presentation` and `authoredGeometry: 
 | `zones[]`, `cards[]` | `generic@2` containers and nodes. Titles become semantic names. Kicker, title, subtitle, body lines, footer and icon are presentation slots. Pass the returned presentation to preserve the transient `proposed` dashed border. |
 | `x, y, w, h` | Retained occurrence rectangle. Cards default to 460 × 200. Zones require both dimensions. |
 | `zone` on a card or nested zone | A semantic `contains` relation and membership in the parent's occurrence fold group. |
-| `palette.tints`, `cards[].tint`, `legend.keys` | Optional `diagram-presentation@2` categories (`legend`, `legend-key`, `legends`, `categoryTokens`, and `categoryRef` on cards). Up to 12 tints; invalid hexes and unknown tint names throw. Each tint becomes a category labelled with its matching legend key lines (case-insensitive hex match) or its tint name. A legend key matching no tint (e.g. `#ffffff`) creates an untinted category applied to cards without `tint`. One legend lists keys in legend-key order (unmatched tints follow). Each hex maps deterministically to the nearest DS token in `R7_TINT_TOKEN_CANDIDATES` via OKLab perceptual distance; raw hex values are never emitted into the presentation. |
+| `palette.tints`, `cards[].tint`, `legend.keys` | Optional `diagram-presentation@2` categories (`legend`, `legend-key`, `legends`, `categoryTokens`, and `categoryRef` on cards). Tinted cards render with a pale DS tone **card fill** (`DiagramTonePaint.zoneSurface` for the nearest DS token — not the exact input hex), plus matching DS **border** and **left accent bar**. The card-surface fill is opt-in (`surfaceTint: true` on card presentation), enabled by `convertR7Scene` only for scenes that declare `palette.tints` so existing `generic@2` cards with `categoryRef` remain byte-identical when off. Up to 12 tints; invalid hexes, unknown tint names, duplicate legend key hexes, and multiple untinted legend keys throw. Each legend key's `lines` join with a space (whitespace collapsed) and match tints case-insensitively; tints sharing one legend key's hex share that legend category. A single legend key matching no tint (e.g. `#ffffff`) creates an untinted category applied to cards without `tint` (keeping a white/raised surface fill). Legend keys appear in legend-key order; used tints without a matching legend key follow using their tint name, while unused palette tints with no matching legend key are omitted from the legend. Raw hex values are never emitted into the presentation. |
 | `links[].from`, `to`, `label` | Box ids or kit anchor tuples become source and target occurrences. Label lines join with a newline. The router recomputes docks, bends and pill placement. |
 | `links[].color`, `labelAt`, `via` | Ignored. Links keep DS connector tokens, automatic label placement and freshly routed orthogonal paths. |
 | `style`, `heads` | Solid by default. `dashed` and `shadow` use dashes. `key`, `shadow` and `journal` use emphasis. The double journal stroke has no exact equivalent. Supported heads are `end` and `none`. |
 | Ids | The box `desk` draws as `occurrence:e.desk` and link `send` as `occurrence:r.send`. Ids with punctuation outside the simple local grammar, including colons, use a reversible `encoded.` prefix with dot-separated hexadecimal code points. |
 
-#### Tint token candidate list (`R7_TINT_TOKEN_CANDIDATES`)
+#### Tint token mapping (`nearestTintToken` and `R7_TINT_TOKEN_CANDIDATES`)
 
-Each palette or legend hex is mapped deterministically in OKLab space against
-this fixed list (neutral surface/border tokens by point distance; chromatic DS
-slots by distance to their `#ffffff → accent` tint segment; earlier entry wins
-exact ties):
+`nearestTintToken(hex)` (exported from `@sentropic/diagram-canvas/r7-scene`;
+throws on invalid hex input) maps each palette or legend hex deterministically
+in OKLab perceptual space against the fixed `R7_TINT_TOKEN_CANDIDATES` list:
+low-chroma greys (OKLab chroma `< 0.01`, e.g. `#f4f4f4`, `#eeeeee`) match only
+the neutral surface/border candidates by point distance; chromatic inputs
+compare neutral point distances against each chromatic slot's `#ffffff → accent`
+tint segment; earlier entries win exact ties. Two distinct tints of similar hue
+can map to the same DS token and render with the same surface, border and accent
+while keeping distinct legend entries.
 
 | DS token | Reference hex | Role |
 | --- | --- | --- |
