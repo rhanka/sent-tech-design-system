@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Import `@sentropic/design-system-elements/chat-code` to register the vanilla chat code-mode elements, with `./chat-code.css` for strict-CSP hosts.
+
 ## 0.24.1
 
 - `<st-login-screen>` now works under `style-src 'self'` by adopting the bundled CSS in its shadow root.
