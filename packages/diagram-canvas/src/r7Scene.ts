@@ -7,6 +7,12 @@ import {
 } from "@sentropic/diagram-core";
 import { persistableDiagramPresentation } from "./layout/persistablePresentation.js";
 import { LEGEND_KEY_HEIGHT } from "./layout/measure.js";
+import {
+  LINK_LEGEND_GAP,
+  LINK_LEGEND_PADDING,
+  LINK_LEGEND_ROW_GAP,
+  LINK_LEGEND_ROW_HEIGHT,
+} from "./presentation/linkLegend.js";
 
 interface R7Box {
   readonly id: string;
@@ -90,11 +96,17 @@ export const R7_TINT_TOKEN_CANDIDATES: readonly R7TintTokenCandidate[] = Object.
 
 const MAX_TINTS = 12;
 const CATEGORY_KEY_RE = /^[a-z][a-z0-9-]*$/;
-const LEGEND_GAP = 48;
+/** OKLab chroma floor below which near-neutral greys restrict matching to neutral DS tokens. */
+const NEUTRAL_CHROMA_THRESHOLD = 0.01;
+// Authored legend frame heuristics aligned with `linkLegend.ts` (`LINK_LEGEND_*`),
+// `measure.ts` (`LEGEND_KEY_HEIGHT`), and `renderSceneSvg.ts` (24 px swatch + 8 px gap).
+const LEGEND_GAP = LINK_LEGEND_GAP;
 const LEGEND_HEADER_RESERVE = 120;
 const LEGEND_KEY_GAP = 16;
 const LEGEND_INSET = 28;
 const LEGEND_MIN_WIDTH = 460;
+const LEGEND_SWATCH_RESERVE = 32;
+const LEGEND_CHAR_WIDTH_HEURISTIC = 12;
 
 const textOf = (lines?: Lines) => typeof lines === "string" ? lines : lines?.join("\n");
 const legendLabelOf = (lines: Lines | undefined): string =>
@@ -144,6 +156,7 @@ const CANDIDATE_OKLAB = R7_TINT_TOKEN_CANDIDATES.map((candidate) => ({
   ...candidate,
   lab: hexToOklab(candidate.hex),
 }));
+const NEUTRAL_CANDIDATE_OKLAB = CANDIDATE_OKLAB.filter((candidate) => candidate.neutral === true);
 
 function oklabDistance(a: Oklab, b: Oklab): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -166,13 +179,21 @@ function oklabTintSegmentDistance(p: Oklab, accent: Oklab): number {
   );
 }
 
-/** Map a validated hex colour to the nearest DS token in `R7_TINT_TOKEN_CANDIDATES`. */
+/**
+ * Map a validated hex colour to the nearest DS token in `R7_TINT_TOKEN_CANDIDATES`.
+ * Low-chroma greys (OKLab chroma < 0.01) match only the neutral surface/border
+ * candidates; chromatic inputs compare against both neutral point distances and
+ * chromatic `#ffffff → accent` tint segments. Throws on invalid hex input.
+ * Distinct inputs of similar hue can map to the same token.
+ */
 export function nearestTintToken(hex: string): string {
   const normalized = normalizeHex(hex, "token lookup");
   const lab = hexToOklab(normalized);
-  let best = CANDIDATE_OKLAB[0]!.token;
+  const chroma = Math.hypot(lab[1], lab[2]);
+  const candidates = chroma < NEUTRAL_CHROMA_THRESHOLD ? NEUTRAL_CANDIDATE_OKLAB : CANDIDATE_OKLAB;
+  let best = candidates[0]!.token;
   let bestDistance = Number.POSITIVE_INFINITY;
-  for (const candidate of CANDIDATE_OKLAB) {
+  for (const candidate of candidates) {
     const distance = candidate.neutral
       ? oklabDistance(lab, candidate.lab)
       : oklabTintSegmentDistance(lab, candidate.lab);
@@ -220,7 +241,7 @@ export function convertR7Scene(scene: R7Scene) {
   const entityOccurrences: Record<string, EntityOccurrence> = {};
   const relationOccurrences: Record<string, RelationOccurrence> = {};
   const groups: Record<string, VisualGroup> = {};
-  const entries: Record<string, EntityPresentation & { proposed?: boolean }> = {};
+  const entries: Record<string, EntityPresentation & { proposed?: boolean; surfaceTint?: boolean }> = {};
   const legends: Record<string, LegendPresentation> = {};
   const categoryTokens: CategoryTokenBinding[] = [];
 
@@ -233,11 +254,23 @@ export function convertR7Scene(scene: R7Scene) {
     if (!name.trim()) throw new Error("r7-scene: invalid tint name");
     tints.set(name, normalizeHex(hex, `tint ${name}`));
   }
+  const hasDeclaredTints = tints.size > 0;
+
+  const usedTints = new Set<string>();
+  for (const card of scene.cards) {
+    if (card.tint !== undefined) {
+      if (!tints.has(card.tint)) {
+        throw new Error(`r7-scene: unknown tint ${JSON.stringify(card.tint)} on card ${card.id}`);
+      }
+      usedTints.add(card.tint);
+    }
+  }
 
   const rawLegendKeys = scene.legend?.keys ?? [];
   const usedCategories = new Set<string>();
   const categories: ResolvedCategory[] = [];
   const tintCategoryEntity = new Map<string, EntityRef>();
+  const seenLegendKeyHexes = new Set<string>();
   let untintedEntity: EntityRef | undefined;
 
   const addCategory = (seed: string, label: string, hex: string): ResolvedCategory => {
@@ -254,21 +287,27 @@ export function convertR7Scene(scene: R7Scene) {
   for (let i = 0; i < rawLegendKeys.length; i += 1) {
     const key = rawLegendKeys[i]!;
     const keyHex = normalizeHex(key.color, `legend key ${i}`);
+    if (seenLegendKeyHexes.has(keyHex)) {
+      throw new Error(`r7-scene: duplicate legend key color ${keyHex}`);
+    }
+    seenLegendKeyHexes.add(keyHex);
     const label = legendLabelOf(key.lines);
     const matchingTints = [...tints.entries()].filter(([, hex]) => hex === keyHex);
     if (matchingTints.length > 0) {
+      const resolved = addCategory(matchingTints[0]![0], label, keyHex);
       for (const [tintName] of matchingTints) {
-        if (tintCategoryEntity.has(tintName)) continue;
-        const resolved = addCategory(tintName, label, keyHex);
         tintCategoryEntity.set(tintName, resolved.entity);
       }
     } else {
+      if (untintedEntity !== undefined) {
+        throw new Error(`r7-scene: multiple legend keys match no palette tint (${keyHex})`);
+      }
       const resolved = addCategory("untinted", label, keyHex);
-      if (untintedEntity === undefined) untintedEntity = resolved.entity;
+      untintedEntity = resolved.entity;
     }
   }
   for (const [tintName, tintHex] of tints) {
-    if (tintCategoryEntity.has(tintName)) continue;
+    if (tintCategoryEntity.has(tintName) || !usedTints.has(tintName)) continue;
     const resolved = addCategory(tintName, tintName.trim(), tintHex);
     tintCategoryEntity.set(tintName, resolved.entity);
   }
@@ -285,6 +324,7 @@ export function convertR7Scene(scene: R7Scene) {
     form: "card" | "container",
     content: { body?: string } | { subtitle?: string },
     categoryRef?: EntityRef,
+    surfaceTint?: boolean,
   ) {
     const { id, x, y, title, kicker, footer, icon, proposed } = box;
     const w = box.w ?? (form === "card" ? 460 : NaN);
@@ -302,7 +342,7 @@ export function convertR7Scene(scene: R7Scene) {
     entities[entity] = { id: entity, profile, type: form === "container" ? "container" : "node",
       attributes: { name: { kind: "text", value: title } } };
     entries[occurrence] = { form, text: { title, ...(kicker && { kicker }), ...(footer && { footer }), ...content },
-      ...(icon && { icon }), ...(categoryRef && { categoryRef }), ...(proposed && { proposed }) };
+      ...(icon && { icon }), ...(categoryRef && { categoryRef }), ...(surfaceTint && { surfaceTint }), ...(proposed && { proposed }) };
     if (form === "container") {
       const group = foldGroupId(occurrence);
       groups[group] = { id: group, occurrence };
@@ -333,7 +373,9 @@ export function convertR7Scene(scene: R7Scene) {
       categoryRef = untintedEntity;
     }
     const body = textOf(card.body);
-    add(card, "card", body ? { body } : {}, categoryRef);
+    // Opt into pale DS card-surface tint only when the scene declares palette.tints.
+    const surfaceTint = hasDeclaredTints && categoryRef !== undefined ? true : undefined;
+    add(card, "card", body ? { body } : {}, categoryRef, surfaceTint);
   }
   const linkStyleKeys = new Set<string>();
   for (const { id, from, to, label, heads, style } of scene.links) {
@@ -366,11 +408,17 @@ export function convertR7Scene(scene: R7Scene) {
     const legendX = Number.isFinite(maxX) ? maxX + LEGEND_GAP : 0;
     const legendY = Number.isFinite(minY) ? minY : 0;
     const maxLabelChars = Math.max(...categories.map(c => [...c.label].length));
-    const legendWidth = Math.max(LEGEND_MIN_WIDTH, Math.ceil(maxLabelChars * 12 + 32 + 2 * LEGEND_INSET));
+    const legendWidth = Math.max(
+      LEGEND_MIN_WIDTH,
+      Math.ceil(maxLabelChars * LEGEND_CHAR_WIDTH_HEURISTIC + LEGEND_SWATCH_RESERVE + 2 * LEGEND_INSET),
+    );
     const keysHeight = categories.length * LEGEND_KEY_HEIGHT + Math.max(0, categories.length - 1) * LEGEND_KEY_GAP;
-    // Reserve space for combined link-style rows when >= 2 connector styles appear.
+    // Reserve space for combined link-style rows rendered below category keys
+    // when >= 2 connector styles appear (matching `diagramSceneModel.ts` + `linkLegend.ts`).
     const combinedRowCount = linkStyleKeys.size >= 2 ? linkStyleKeys.size + (hasProposed ? 1 : 0) : 0;
-    const combinedExtra = combinedRowCount > 0 ? 12 + combinedRowCount * 24 + Math.max(0, combinedRowCount - 1) * 6 : 0;
+    const combinedExtra = combinedRowCount > 0
+      ? LINK_LEGEND_PADDING + combinedRowCount * LINK_LEGEND_ROW_HEIGHT + Math.max(0, combinedRowCount - 1) * LINK_LEGEND_ROW_GAP
+      : 0;
     const legendHeight = LEGEND_HEADER_RESERVE + keysHeight + combinedExtra + LEGEND_INSET;
 
     entities[legendEntity] = {
