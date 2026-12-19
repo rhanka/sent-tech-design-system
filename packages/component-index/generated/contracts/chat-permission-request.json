@@ -1,8 +1,8 @@
 {
   "componentId": "chat-permission-request",
   "contractSource": "derived",
-  "digest": "sha256:409d05107ce65a3bd15dad5d2d4f1c9040c618e58750e47c594e80ea6f31e666",
-  "entryDigest": "sha256:2106f012fe7f25cb30acd6ac6497af0d015106d0741cf6d6aff06ed4126ff1d2",
+  "digest": "sha256:7d5a4c5442e17390714fe5a671e313c0a00bb7c5823f5e358864e2df364d4fb3",
+  "entryDigest": "sha256:5eead80b8557198baec31f7d06ffa3de5d0fe12e5c8ba16610ce71e00f40a1e8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
