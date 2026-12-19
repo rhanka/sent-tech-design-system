@@ -45,8 +45,8 @@ export interface SheetOrderInput {
   /** The cell of every card, by id. */
   readonly cells: ReadonlyMap<string, SheetCell>;
   /**
-   * The groups the host frames. A card belongs to the first group that is inside no other group
-   * and spans its cell; a card in no group stands alone. Without any group the whole grid is one
+   * The groups the host frames. A card belongs to the first outer group in reading order that
+   * spans its cell; a card in no group stands alone. Without any group the whole grid is one
    * group: every card may take the cell of any other.
    */
   readonly groups?: readonly SheetSpan[];
@@ -82,6 +82,8 @@ export interface SheetOrder {
 
 /** Cost evaluations one sheet may spend: the descent stops there, on the best placement found. */
 const ORDER_BUDGET = 400_000;
+/** Pair comparisons available to score crossings. Dense sheets can afford fewer candidates. */
+const CROSSING_PAIR_BUDGET = 4_000_000;
 /** Full rounds of band, group and card moves. */
 const ORDER_ROUNDS = 12;
 
@@ -128,15 +130,26 @@ export function orderSheetCells(input: SheetOrderInput): SheetOrder {
   const holds = (outer: SheetSpan, inner: SheetSpan): boolean =>
     inner.col >= outer.col && inner.row >= outer.row && inner.col + inner.cols <= outer.col + outer.cols && inner.row + inner.rows <= outer.row + outer.rows;
   const sameSpan = (left: SheetSpan, right: SheetSpan): boolean => left.col === right.col && left.row === right.row && left.cols === right.cols && left.rows === right.rows;
-  const parentOf = spans.map((span, index) => spans.findIndex((other, at) => at !== index && holds(other, span) && (!sameSpan(other, span) || at < index)));
+  const orderedSpans = spans.map((_, index) => index).sort((left, right) => {
+    const a = spans[left]!, b = spans[right]!;
+    return a.row - b.row || a.col - b.col || b.rows - a.rows || b.cols - a.cols || Number(b.fixed === true) - Number(a.fixed === true) || left - right;
+  });
+  const rank = new Map(orderedSpans.map((index, position) => [index, position]));
+  const parentOf = spans.map((span, index) => orderedSpans.find((at) => {
+    const other = spans[at]!;
+    return at !== index && holds(other, span) && (!sameSpan(other, span) || rank.get(at)! < rank.get(index)!);
+  }) ?? -1);
   const outer = spans.map((_, index) => parentOf[index] === -1);
   const rootOf = (index: number): number => {
     let current = index;
     for (let guard = 0; guard < spans.length && parentOf[current]! >= 0; guard += 1) current = parentOf[current]!;
     return current;
   };
-  const owner = ids.map((_, card) => spans.findIndex((span, index) => outer[index] === true
-    && col0[card]! >= span.col && col0[card]! < span.col + span.cols && row0[card]! >= span.row && row0[card]! < span.row + span.rows));
+  const owner = ids.map((_, card) => orderedSpans.find((index) => {
+    const span = spans[index]!;
+    return outer[index] === true
+      && col0[card]! >= span.col && col0[card]! < span.col + span.cols && row0[card]! >= span.row && row0[card]! < span.row + span.rows;
+  }) ?? -1);
   const reading = (left: number, right: number): number => row0[left]! - row0[right]! || col0[left]! - col0[right]! || left - right;
   const model: ModelGroup[] = [];
   const build = (source: number, span: SheetSpan, cards: number[], free: boolean): void => {
@@ -149,11 +162,12 @@ export function orderSheetCells(input: SheetOrderInput): SheetOrder {
     const left = Math.min(...col0), top = Math.min(...row0);
     build(-1, { col: left, row: top, cols: Math.max(...col0) - left + 1, rows: Math.max(...row0) - top + 1 }, ids.map((_, card) => card), input.keep?.cards !== true);
   } else {
-    spans.forEach((span, index) => {
+    orderedSpans.forEach((index) => {
       if (outer[index] !== true) return;
       const cards = ids.map((_, card) => card).filter((card) => owner[card] === index);
       // A group that frames other groups moves as one block: its cards keep their cells in it.
       const nests = parentOf.some((parent) => parent === index);
+      const span = spans[index]!;
       build(index, span, cards, input.keep?.cards !== true && !nests && span.fixed !== true);
     });
     ids.forEach((_, card) => {
@@ -221,6 +235,10 @@ export function orderSheetCells(input: SheetOrderInput): SheetOrder {
   const levels = bottom - top + 2;
   const passing = new Int32Array(levels + 1);
   const weight = Math.max(0, input.crossings ?? 0);
+  const pairs = ends.length * (ends.length - 1) / 2;
+  const budget = weight > 0 && pairs > 0
+    ? Math.max(1, Math.min(ORDER_BUDGET, Math.floor(CROSSING_PAIR_BUDGET / pairs)))
+    : ORDER_BUDGET;
   const side = (a: number, b: number, c: number): number => Math.sign((col[b]! - col[a]!) * (row[c]! - row[a]!) - (row[b]! - row[a]!) * (col[c]! - col[a]!));
   let spent = 0;
   const demand = (state: State): number => {
@@ -264,7 +282,7 @@ export function orderSheetCells(input: SheetOrderInput): SheetOrder {
   const before = demand(state);
   let best = before;
   const attempt = (next: State): boolean => {
-    if (spent >= ORDER_BUDGET) return false;
+    if (spent >= budget) return false;
     const value = demand(next);
     if (value >= best - 1e-9) return false;
     best = value;
@@ -274,10 +292,10 @@ export function orderSheetCells(input: SheetOrderInput): SheetOrder {
   /** Every list one element of `list` moved to another place gives; a kept move restarts the scan. */
   const reinsert = (read: () => readonly number[], write: (list: number[]) => State): boolean => {
     let any = false;
-    for (let again = true; again && spent < ORDER_BUDGET;) {
+    for (let again = true; again && spent < budget;) {
       again = false;
       const list = read();
-      for (let from = 0; from < list.length && !again; from += 1) for (let to = 0; to < list.length && !again; to += 1) {
+      for (let from = 0; from < list.length && !again && spent < budget; from += 1) for (let to = 0; to < list.length && !again && spent < budget; to += 1) {
         if (from === to) continue;
         const next = [...list];
         const [moved] = next.splice(from, 1);
@@ -287,7 +305,7 @@ export function orderSheetCells(input: SheetOrderInput): SheetOrder {
     }
     return any;
   };
-  for (let round = 0, improved = true; improved && round < ORDER_ROUNDS && spent < ORDER_BUDGET; round += 1) {
+  for (let round = 0, improved = true; improved && round < ORDER_ROUNDS && spent < budget; round += 1) {
     improved = false;
     if (input.keep?.bands !== true && bands.length > 1) {
       if (reinsert(() => state.bands, (list) => ({ ...state, bands: list }))) improved = true;
@@ -301,9 +319,9 @@ export function orderSheetCells(input: SheetOrderInput): SheetOrder {
     model.forEach((group, member) => {
       if (!group.free || group.cards.length < 2) return;
       // Two cards trade cells; the scan goes on from a kept trade and is run again until none is kept.
-      for (let again = true; again && spent < ORDER_BUDGET;) {
+      for (let again = true; again && spent < budget;) {
         again = false;
-        for (let first = 0; first < group.cards.length; first += 1) for (let second = first + 1; second < group.cards.length; second += 1) {
+        for (let first = 0; first < group.cards.length && spent < budget; first += 1) for (let second = first + 1; second < group.cards.length && spent < budget; second += 1) {
           if (pinned[state.cards[member]![first]!] === true || pinned[state.cards[member]![second]!] === true) continue;
           const list = [...state.cards[member]!];
           [list[first], list[second]] = [list[second]!, list[first]!];

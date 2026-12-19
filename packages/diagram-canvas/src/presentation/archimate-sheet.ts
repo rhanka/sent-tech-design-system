@@ -2,7 +2,7 @@
  * An ArchiMate sheet: archimate@2 cards a host places on its own grid and shows fitted to a page.
  *
  * A host that draws the validated card larger than it needs and spaces it widely gets a sheet the
- * page shrinks a lot: at a fit scale of 0.15 the 22 unit name is 3.3 CSS px. This module sizes the
+ * page shrinks a lot: at a fit scale of 0.15 the 26 unit name is 3.9 CSS px. This module sizes the
  * sheet from what the reader sees:
  * - `archimateLegibleType` raises the type roles so the name stays at 12 CSS px and the type
  *   label at 10 CSS px at the scale the sheet is fitted to, and lets a raised type label take two
@@ -28,7 +28,7 @@ import { orderSheetCells, type SheetCell, type SheetOrder, type SheetOrderInput,
 import { allocateTrays, discoverTrays, routeCrossings } from "../layout/trays.js";
 import { DEFAULT_LAYOUT_METRICS } from "../layout/types.js";
 import type { Rect, Vec2 } from "../transform.js";
-import { ARCHIMATE_SPARX_GEOMETRY, archimateRelationHeadHalfWidths, archimateTextOverflow, type ArchimateSparxNodeInput, type ArchimateSparxType } from "./archimate-sparx.js";
+import { archimateRelationHeadHalfWidths, archimateSparxBaseType, archimateTextOverflow, type ArchimateSparxMetrics, type ArchimateSparxNodeInput, type ArchimateSparxType } from "./archimate-sparx.js";
 
 /** The scale a sheet is designed at: the 26 unit name then paints at 15.6 CSS px. */
 export const ARCHIMATE_SHEET_SCALE = 0.6;
@@ -38,10 +38,8 @@ export const ARCHIMATE_SHEET_MIN_GAP = 48;
 /** Smallest on-screen size of the two card roles, in CSS px. */
 export const ARCHIMATE_LEGIBLE_PX = Object.freeze({ title: 12, kicker: 10 });
 
-const REFERENCE_TYPE: ArchimateSparxType = Object.freeze({
-  title: ARCHIMATE_SPARX_GEOMETRY.title.size,
-  kicker: ARCHIMATE_SPARX_GEOMETRY.kicker.size,
-});
+const REFERENCE_TYPE = Object.freeze(archimateSparxBaseType());
+const LEGACY_TYPE = Object.freeze(archimateSparxBaseType("legacy"));
 
 /** Rounds a world size up to a tenth: the on-screen size never lands under its floor. */
 const up = (value: number): number => Math.ceil(value * 10 - 1e-9) / 10;
@@ -51,18 +49,21 @@ const up = (value: number): number => Math.ceil(value * 10 - 1e-9) / 10;
  * the scale shows them at 12 / 10 CSS px or more, larger roles otherwise. A scale that is not a
  * positive number keeps the validated roles.
  */
-export function archimateLegibleType(fitScale: number): ArchimateSparxType {
-  if (!(fitScale > 0) || !Number.isFinite(fitScale)) return REFERENCE_TYPE;
-  const title = Math.max(REFERENCE_TYPE.title, up(ARCHIMATE_LEGIBLE_PX.title / fitScale));
-  const kicker = Math.max(REFERENCE_TYPE.kicker, up(ARCHIMATE_LEGIBLE_PX.kicker / fitScale));
-  return title === REFERENCE_TYPE.title && kicker === REFERENCE_TYPE.kicker ? REFERENCE_TYPE : { title, kicker, kickerLines: 2 };
+export function archimateLegibleType(fitScale: number, metrics?: ArchimateSparxMetrics): ArchimateSparxType {
+  const base = metrics === "legacy" ? LEGACY_TYPE : REFERENCE_TYPE;
+  if (!(fitScale > 0) || !Number.isFinite(fitScale)) return base;
+  const title = Math.max(base.title, up(ARCHIMATE_LEGIBLE_PX.title / fitScale));
+  const kicker = Math.max(base.kicker, up(ARCHIMATE_LEGIBLE_PX.kicker / fitScale));
+  return title === base.title && kicker === base.kicker ? base : { title, kicker, kickerLines: 2 };
 }
 
 /** One card of a sheet: what the painter needs, without the box and the roles the fit chooses. */
-export type ArchimateSheetCard = Omit<ArchimateSparxNodeInput, "width" | "height" | "type">;
+export type ArchimateSheetCard = Omit<ArchimateSparxNodeInput, "width" | "height" | "type" | "metrics">;
 
 export interface ArchimateSheetFitInput {
   readonly cards: readonly ArchimateSheetCard[];
+  /** Base card metrics to use when fitting. The selected type may grow to meet the screen floors. */
+  readonly metrics?: ArchimateSparxMetrics;
   /** Cards across the widest row of the grid. */
   readonly columns: number;
   /** Width the page offers the sheet, in CSS px: the sheet is shown fitted to it. */
@@ -77,6 +78,8 @@ export interface ArchimateSheetFitInput {
 }
 
 export interface ArchimateSheetFit {
+  /** The explicit metrics preset, forwarded to the painter and router. */
+  readonly metrics?: ArchimateSparxMetrics;
   /** Box of every card, in world units (16:9). */
   readonly width: number;
   readonly height: number;
@@ -115,6 +118,8 @@ const round2 = (value: number): number => Math.round(value * 100) / 100;
  * steps down to `minGap` and the largest scale found wins.
  */
 export function fitArchimateSheet(input: ArchimateSheetFitInput): ArchimateSheetFit {
+  const metrics = input.metrics === "legacy" ? { metrics: input.metrics } : {};
+  const base = metrics.metrics === "legacy" ? LEGACY_TYPE : REFERENCE_TYPE;
   const columns = Math.max(1, Math.floor(input.columns));
   const preferred = input.gap ?? ARCHIMATE_GAP;
   const smallest = Math.min(preferred, input.minGap ?? ARCHIMATE_SHEET_MIN_GAP);
@@ -124,9 +129,9 @@ export function fitArchimateSheet(input: ArchimateSheetFitInput): ArchimateSheet
     const height = round2(width * ratio);
     const sheetWidth = columns * width + (columns + 1) * gap;
     const fitScale = input.displayWidth / sheetWidth;
-    const type = legible ? archimateLegibleType(fitScale) : REFERENCE_TYPE;
-    const whole = input.cards.every((card) => archimateTextOverflow({ ...card, width, height, type }).length === 0);
-    return { width, height, gap, sheetWidth, fitScale, type, titlePx: round2(type.title * fitScale), kickerPx: round2(type.kicker * fitScale), legible, whole };
+    const type = legible ? archimateLegibleType(fitScale, metrics.metrics) : base;
+    const whole = input.cards.every((card) => archimateTextOverflow({ ...card, ...metrics, width, height, type }).length === 0);
+    return { ...metrics, width, height, gap, sheetWidth, fitScale, type, titlePx: round2(type.title * fitScale), kickerPx: round2(type.kicker * fitScale), legible, whole };
   };
   const search = (gap: number, legible: boolean): ArchimateSheetFit | undefined => {
     for (let width = ARCHIMATE_CARD.width; width <= widest; width += CARD_STEP) {
@@ -215,6 +220,8 @@ export interface ArchimateSheetAuthored {
 }
 
 export interface ArchimateSheetRouteInput {
+  /** Card metrics to forward with the routed sheet to its painter. Routing uses the supplied boxes. */
+  readonly metrics?: ArchimateSparxMetrics;
   /** The boxes of the placed cards, by id, in world units. */
   readonly boxes: ReadonlyMap<string, Rect>;
   readonly relations: readonly ArchimateSheetRelation[];
@@ -350,6 +357,8 @@ export interface ArchimateSheetTrayDemand {
 }
 
 export interface ArchimateSheetRoutes {
+  /** The explicit metrics preset to pass to the card painter. */
+  readonly metrics?: ArchimateSparxMetrics;
   /** One orthogonal route per relation, from its source port to its target port. */
   readonly routes: ReadonlyMap<string, readonly Vec2[]>;
   /** Relations no admissible route was found for: they keep the router's elbow. */
@@ -440,6 +449,11 @@ const OPPOSITE: Readonly<Record<PortSide, PortSide>> = { north: "south", south: 
  * too is asked for by the requester, and reported in `placed`.
  */
 export function routeArchimateSheet(input: ArchimateSheetRouteInput): ArchimateSheetRoutes {
+  const result = routeSheet(input);
+  return input.metrics === "legacy" ? { ...result, metrics: input.metrics } : result;
+}
+
+function routeSheet(input: ArchimateSheetRouteInput): ArchimateSheetRoutes {
   const arrange = input.arrange;
   if (arrange === undefined || arrange === false || input.trays === false) return routePlacedSheet(input);
   const given = routePlacedSheet(input);

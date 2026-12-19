@@ -55,6 +55,10 @@
       "types": "./dist/presentation/index.d.ts",
       "import": "./dist/presentation/index.js"
     },
+    "./archimate-sheet": {
+      "types": "./dist/archimate-sheet.d.ts",
+      "import": "./dist/archimate-sheet.js"
+    },
     "./diagram-anatomy": "./contracts/diagram-anatomy.v1.json",
     "./diagram-anatomy-v2": "./contracts/diagram-anatomy.v2.json",
     "./flowModel": {

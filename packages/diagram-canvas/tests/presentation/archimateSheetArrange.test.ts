@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import * as routing from "../../src/layout/route.js";
 import {
   orderArchimateSheet,
   routeArchimateSheet,
@@ -78,6 +79,20 @@ describe("routeArchimateSheet arrange", () => {
     rel("a", "n00", "n12"), rel("b", "n00", "n13"), rel("c", "n01", "n12"), rel("d", "n01", "n14"), rel("e", "n02", "n13"),
     rel("f", "n02", "n09"), rel("g", "n03", "n10"), rel("h", "n04", "n11"), rel("i", "n05", "n14"), rel("j", "n06", "n00"),
   ];
+
+  it("bounds the routing work for an arranged client grid", () => {
+    const routeEdges = vi.spyOn(routing, "routeEdges");
+    try {
+      const result = routeArchimateSheet({ boxes, relations, arrange: true });
+      expect(result.routes.size).toBe(relations.length);
+      // One given placement, two orders and four compaction attempts. Each can
+      // make two searches for trays, then retry once outside the envelope.
+      expect(routeEdges.mock.calls.length).toBeGreaterThan(2);
+      expect(routeEdges.mock.calls.length).toBeLessThanOrEqual(28);
+    } finally {
+      routeEdges.mockRestore();
+    }
+  });
 
   it("leaves the cards where the host put them without the option", () => {
     const plain = routeArchimateSheet({ boxes, relations });

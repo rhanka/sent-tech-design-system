@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import { ARCHIMATE2_PROFILE_ID, createDocument, documentRef, entityRef, enumeration, text, type Entity } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 import { ARCHIMATE_CARD, ARCHIMATE_GAP } from "../../src/layout/archimateGeometry.js";
-import { ARCHIMATE_LEGIBLE_PX, ARCHIMATE_SHEET_MIN_GAP, ARCHIMATE_SHEET_SCALE, archimateLegibleType, fitArchimateSheet } from "../../src/presentation/archimate-sheet.js";
+import { ARCHIMATE_LEGIBLE_PX, ARCHIMATE_SHEET_MIN_GAP, ARCHIMATE_SHEET_SCALE, archimateLegibleType, fitArchimateSheet, routeArchimateSheet } from "../../src/archimate-sheet.js";
 import { ARCHIMATE_SPARX_GEOMETRY, archimateTextOverflow, renderArchimateSparxCard } from "../../src/presentation/archimate-sparx.js";
 import { defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 
@@ -24,6 +25,17 @@ const attr = (svg: string, role: string, name: string) => new RegExp(`data-archi
 
 describe("archimate@2 card type roles", () => {
   const first = cards[0]!;
+  it("matches the 0.32.0 card SVG byte for byte with legacy metrics", () => {
+    const expected = readFileSync(new URL("../fixtures/archimate-card-v0.32.0.svg", import.meta.url), "utf8");
+    const card = { ...first, width: 260, height: 146.25, text: { ...first.text, body: "Open a new customer record." } };
+    const fit = fitArchimateSheet({ cards: [card], columns: 1, displayWidth: 1200, metrics: "legacy" });
+    const routed = routeArchimateSheet({ boxes: new Map(), relations: [], ...fit });
+    expect(fit.type).toEqual({ title: 20, kicker: 12 });
+    expect(routed.metrics).toBe("legacy");
+    expect(renderArchimateSparxCard({ ...card, metrics: "legacy" })).toBe(expected);
+    expect(renderArchimateSparxCard({ ...card, ...fit })).toBe(expected);
+    expect(renderArchimateSparxCard(card)).not.toBe(expected);
+  });
   it("paints the validated card when no roles are given", () => {
     const plain = renderArchimateSparxCard({ ...first, width: ARCHIMATE_CARD.width, height: ARCHIMATE_CARD.height });
     const same = renderArchimateSparxCard({ ...first, width: ARCHIMATE_CARD.width, height: ARCHIMATE_CARD.height, type: { title: 26, kicker: 18 } });
