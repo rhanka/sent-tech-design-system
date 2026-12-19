@@ -411,7 +411,7 @@
 {/snippet}
 
 {#snippet ownerIdentity()}
-  <IdentityMenu user={{ displayName: "Propriétaire (démo)" }} isAuthenticated compact />
+  <IdentityMenu user={{ displayName: "Alex Martin" }} isAuthenticated compact />
 {/snippet}
 
 {#snippet ownerActions()}
@@ -473,8 +473,8 @@
     <p class="chat-code-desc">{text().desktopDesc}</p>
     <div class="chat-code-frame chat-code-frame--desktop chat-code-app" data-demo="desktop">
       <AppChrome
-        brandName="Sentropic"
-        productName="Remote"
+        brandName="H2A Remote"
+        productName={text().demo}
         brandHref="#desktop"
         locale={locale.value}
         onLocaleChange={(next) => (locale.value = next)}
