@@ -1,6 +1,7 @@
 // Vanilla entry for the chat code mode. Shared types come from the frozen
 // framework-independent module; no Svelte runtime is bundled.
 import type { ChatCodeIntentMap } from "../../../../components-svelte/src/lib/chat-code.js";
+import { StChatComposer } from "./chat-code/composer.js";
 import { StChatPermissionRequest } from "./chat-code/permission-request.js";
 import { StChatTerminalOutput } from "./chat-code/terminal-output.js";
 import { StChatToolCall } from "./chat-code/tool-call.js";
@@ -14,6 +15,7 @@ export type {
 export type { ChatPermissionLabels } from "./chat-code/permission-request.js";
 export type { ChatTerminalLabels } from "./chat-code/terminal-output.js";
 export type { ChatToolCallLabels } from "./chat-code/tool-call.js";
+export { StChatComposer };
 export { StChatPermissionRequest };
 export { StChatTerminalOutput };
 export { StChatToolCall };
@@ -34,6 +36,7 @@ declare global {
     "st-chat-tool-call": StChatToolCall;
     "st-chat-terminal-output": StChatTerminalOutput;
     "st-chat-permission-request": StChatPermissionRequest;
+    "st-chat-composer": StChatComposer;
   }
 }
 
@@ -41,6 +44,7 @@ export const chatCodeElements = {
   "st-chat-tool-call": StChatToolCall,
   "st-chat-terminal-output": StChatTerminalOutput,
   "st-chat-permission-request": StChatPermissionRequest,
+  "st-chat-composer": StChatComposer
 } as const;
 
 // Leaf blocks first so a message renders upgraded children on its first pass.
