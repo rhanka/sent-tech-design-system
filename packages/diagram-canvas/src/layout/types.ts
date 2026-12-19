@@ -214,6 +214,8 @@ export function isNarrowLayoutWidth(width: number, profileRefs?: readonly string
 export const MIN_ZOOM = 0.75;
 
 export interface LayoutOptions {
+  /** Retain view rectangles or apply locks. ArchiMate retains uncomposed views by default. Set false to repack. */
+  readonly authoredGeometry?: boolean | import("@sentropic/diagram-core").DiagramPlacement;
   /** The registry `validateDocument` reads. The engine itself only lays out `generic@1`. */
   readonly registry: ProfileRegistry;
   readonly measureText: TextMeasurer;

@@ -17,7 +17,6 @@ import {
   shippedExecutorBindings,
   text,
   validateState,
-  verifyPlacementLocks,
   viewRef,
   type DiagramPlacement,
   type Entity,
@@ -247,7 +246,8 @@ export function validateProject(p: Project) {
       digest(document.profileRefs) === digest([profile]) &&
       placement.schema === DIAGRAM_PLACEMENT_SCHEMA &&
       (placement.layoutMode === "rank" || placement.layoutMode === "manual") &&
-      !verifyPlacementLocks(placement, view).length,
+      placement.documentId === document.documentId &&
+      placement.viewId === view.viewId,
     "Foreign drawing or placement",
   );
   ensure(!Object.keys(view.portOccurrences).length && !Object.keys(document.ports).length, "Unsupported ports");
@@ -261,6 +261,10 @@ export function validateProject(p: Project) {
   }
   const active = new Set(occurrenceIds(p));
   for (const [key, lock] of Object.entries(placement.locks)) {
+    ensure(
+      Object.hasOwn(view.entityOccurrences, key) || Object.hasOwn(view.relationOccurrences, key),
+      "Foreign drawing or placement",
+    );
     fields(lock, "occurrence x y");
     ensure(
       lock.occurrence === key &&
