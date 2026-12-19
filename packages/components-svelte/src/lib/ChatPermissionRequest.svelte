@@ -267,6 +267,10 @@
     if (event.key === "End") next = list.length - 1;
     list[next]?.focus();
   }
+
+  function lifetimeLabel(choice: ChatPermissionResolvedChoice): string {
+    return choice.lifetime ? labels.lifetimes[choice.lifetime] : "";
+  }
 </script>
 
 <div
@@ -345,7 +349,7 @@
           </div>
           <div><dt>{labels.account}</dt><dd>{choice.account ?? labels.notReported}</dd></div>
           <div><dt>{labels.destination}</dt><dd>{choice.destination}</dd></div>
-          <div><dt>{labels.lifetime}</dt><dd>{labels.lifetimes[choice.lifetime!]}</dd></div>
+          <div><dt>{labels.lifetime}</dt><dd>{lifetimeLabel(choice)}</dd></div>
           <div><dt>{labels.affects}</dt><dd>{choice.affects ?? labels.notReported}</dd></div>
         </dl>
         <div class="st-chatPermission__actions" role="group" aria-label={labels.reviewTitle}>
