@@ -14,11 +14,20 @@ beforeAll(async () => {
   early.status = "running";
   early.args = { command: "ls" };
   document.body.append(early);
+  // Browsers route a pre-upgrade `el.role = "user"` to ARIAMixin, i.e. a role attribute.
+  const message = document.createElement("st-chat-message");
+  message.setAttribute("role", "user");
+  message.content = "Hi";
+  document.body.append(message);
   TAGS = Object.keys((await import("../dist/chat-code.js")).chatCodeElements);
   expect(Object.hasOwn(early, "toolName")).toBe(false);
   expect(early.shadowRoot?.querySelector(".st-chatToolCall__name")?.textContent).toBe("bash");
   expect(early.shadowRoot?.querySelector("code")?.textContent).toContain('"command": "ls"');
   early.remove();
+  expect(message.hasAttribute("role")).toBe(false);
+  expect(message.shadowRoot?.querySelector("article")?.dataset.role).toBe("user");
+  expect(message.shadowRoot?.querySelector("article")?.className).toContain("st-chatMessage--user");
+  message.remove();
 });
 
 afterEach(() => document.body.replaceChildren());

@@ -20,7 +20,7 @@ it("escapes arguments and results and exposes an accessible toggle", () => {
   expect(root.querySelector("code")?.textContent).toContain("<script>alert(1)</script>");
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
   expect(toggle.getAttribute("aria-controls")).toBe(root.querySelector(".st-chatToolCall__body")?.id);
-  expect(root.querySelector("section")?.getAttribute("aria-busy")).toBe("");
+  expect(root.querySelector("section")?.getAttribute("aria-busy")).toBe("true");
   expect(root.querySelector(".st-chatToolCall__duration")?.textContent).toBe("Duration: 1.5 s");
   expect(root.querySelector(".st-tag")?.className).toContain("st-tag--info");
 });
@@ -38,9 +38,12 @@ it("replaces the result in place, keeps a local expansion and shows truncation",
   expect(code.textContent).toBe("partial <output>");
   expect(toggle.getAttribute("aria-expanded")).toBe("false");
   expect(root.querySelector("section")?.className).toContain("st-chatToolCall--failed");
-  toggle.click();
-  expect(root.querySelector<HTMLElement>(".st-chatToolCall__truncated")?.hidden).toBe(false);
-  expect(root.querySelector(".st-chatToolCall__truncated")?.textContent).toBe("Output truncated");
+  expect(root.querySelector("section")?.hasAttribute("aria-busy")).toBe(false);
+  // The notice sits outside the collapsed body, so it stays visible.
+  const notice = root.querySelector<HTMLElement>(".st-chatToolCall__notice")!;
+  expect(notice.closest(".st-chatToolCall__body")).toBeNull();
+  expect(notice.hidden).toBe(false);
+  expect(notice.textContent).toBe("Output truncated");
 });
 
 it("disables the toggle when there is nothing to expand", () => {

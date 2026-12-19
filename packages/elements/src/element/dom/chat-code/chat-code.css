@@ -20,7 +20,7 @@
 }
 .st-chatMessage__text { white-space: pre-wrap }
 .st-statusDot__dot { flex: 0 0 auto; height: 8px; width: 8px }
-.st-chatToolCall__truncated, .st-chatTerminal__truncated {
+.st-chatTerminal__truncated {
   color: var(--st-semantic-text-secondary);
   font-size: 0.75rem;
   margin: 0;
@@ -40,3 +40,14 @@
   transform: translateX(-50%);
 }
 :host(st-chat-thread) { position: relative }
+/* Locked permission choices keep focus (aria-disabled) but read as disabled. */
+.st-button[aria-disabled="true"] {
+  cursor: var(--st-cursor-disabled, not-allowed);
+  opacity: var(--st-component-button-anatomy-states-disabled-opacity, 0.55);
+}
+.st-button.st-button--primary[aria-disabled="true"]:hover {
+  background: var(--st-component-button-primaryBackground, var(--st-semantic-action-primary));
+}
+.st-button.st-button--secondary[aria-disabled="true"]:hover {
+  background: var(--st-component-button-secondaryBackground, var(--st-semantic-action-secondary));
+}

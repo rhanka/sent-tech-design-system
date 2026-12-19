@@ -34,7 +34,12 @@ export class StChatThread extends ChatCodeElement {
       this.atTail = log.scrollHeight - log.scrollTop - log.clientHeight <= TAIL;
       if (this.atTail) jump.hidden = true;
     }, { passive: true });
-    jump.onclick = () => { this.atTail = true; this.follow(); };
+    // An explicit request: it scrolls to the tail even when autoScroll is false.
+    jump.onclick = () => {
+      this.atTail = true;
+      log.scrollTop = log.scrollHeight;
+      jump.hidden = true;
+    };
     return { log, list, jump };
   })();
 
@@ -68,7 +73,7 @@ export class StChatThread extends ChatCodeElement {
       () => document.createElement("st-chat-message"), (node, message) => {
         const { id, ...props } = message;
         node.id = id;
-        (node as ChatCodeElement).assign(props);
+        (node as ChatCodeElement).replace(props);
       });
     this.follow();
   }

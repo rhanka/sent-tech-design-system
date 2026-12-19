@@ -87,6 +87,24 @@ it("never decides on Escape and ignores pending, disabled, incomplete and detach
   expect(element.value).toBeUndefined();
 });
 
+it("renders the scope and fails closed on an unparseable deadline", () => {
+  const { root, events, button } = request({ scope: "Workspace: repo", expiresAt: "not a date" });
+  expect(root.querySelector(".st-chatPermission__scope")?.textContent).toBe("Workspace: repo");
+  expect(root.querySelector('[role="status"]')?.textContent).toBe("Request expired");
+  button("deny").click();
+  expect(events).toEqual([]);
+});
+
+it("releases the local lock once the host reports pending, even with the same error", () => {
+  const { element, events, button } = request({ error: "Busy" });
+  button("deny").click();
+  element.pending = true;
+  element.pending = false;
+  expect(button("deny").hasAttribute("aria-disabled")).toBe(false);
+  button("deny").click();
+  expect(events).toHaveLength(2);
+});
+
 it("expires without a decision", () => {
   vi.useFakeTimers();
   vi.setSystemTime(1_000);
