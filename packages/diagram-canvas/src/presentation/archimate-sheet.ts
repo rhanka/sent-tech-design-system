@@ -109,6 +109,12 @@ const GAP_STEP = 12;
 const CARD_MAX_FACTOR = 6;
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
+function sheetGap(value: number | undefined, fallback: number): number {
+  // The gap search needs a finite, nonnegative value that can decrease by GAP_STEP.
+  if (value === undefined || !Number.isFinite(value) || value < 0 || value - GAP_STEP === value) return fallback;
+  return value;
+}
+
 /**
  * The smallest 16:9 card, the gap and the roles that show every card of a sheet whole and legible
  * when the sheet is fitted to `displayWidth`. A wider card makes the sheet wider, the fit scale
@@ -121,8 +127,8 @@ export function fitArchimateSheet(input: ArchimateSheetFitInput): ArchimateSheet
   const metrics = input.metrics === "legacy" ? { metrics: input.metrics } : {};
   const base = metrics.metrics === "legacy" ? LEGACY_TYPE : REFERENCE_TYPE;
   const columns = Math.max(1, Math.floor(input.columns));
-  const preferred = input.gap ?? ARCHIMATE_GAP;
-  const smallest = Math.min(preferred, input.minGap ?? ARCHIMATE_SHEET_MIN_GAP);
+  const preferred = sheetGap(input.gap, ARCHIMATE_GAP);
+  const smallest = Math.min(preferred, sheetGap(input.minGap, ARCHIMATE_SHEET_MIN_GAP));
   const ratio = ARCHIMATE_CARD.height / ARCHIMATE_CARD.width;
   const widest = ARCHIMATE_CARD.width * CARD_MAX_FACTOR;
   const at = (width: number, gap: number, legible: boolean): ArchimateSheetFit => {

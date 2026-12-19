@@ -26,6 +26,12 @@ Sent Tech Design System publishes twenty-six public npm packages from this priva
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Diagram Canvas 0.34.0: legible ArchiMate sheets
+
+Publish `diagram-canvas-v0.34.0` through `diagram-canvas-publish.yml` after merge, Core 0.22.0 on npm, and the Canvas 0.33.0 and 0.33.1 releases. Before tagging, run `node scripts/verify-deps-published.mjs --workspace packages/diagram-canvas --runtime` to verify the exact Core pin.
+
+The workspace pins in `apps/docs`, `packages/components-svelte`, `packages/components-vue`, `packages/diagram-codecs` and `packages/elements` move to Canvas 0.34.0 with the lockfile. Each publishable consumer ships the new pin at its next version bump, after the Canvas `post-publish-check` passes.
+
 ### Shared diagram fold controls
 
 Publish the ArchiMate and login packages in this order after merge. Wait for each workflow’s `post-publish-check` to pass before pushing the next tag.

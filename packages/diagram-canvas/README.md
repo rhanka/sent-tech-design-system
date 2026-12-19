@@ -60,8 +60,9 @@ standalone grid ordering, and `discoverTrays`, `allocateTrays` and
 Cards default to an 18-unit kicker, 26-unit title and 28-unit icon. Pass
 `metrics: "legacy"` to `renderArchimateSparxCard` (from `./diagram-render`)
 for the 0.32.0 card placement and its 12-unit kicker, 20-unit title and 24-unit
-icon. Pass the same option to `fitArchimateSheet` to fit using those base
-metrics. Spread the fit result into the card input to forward its dimensions,
+icon. Grouping frames use the current frame painter. Pass the same option to
+`fitArchimateSheet` to fit using those base metrics. Spread the fit result
+into the card input to forward its dimensions,
 metrics and type roles. The fit can still raise those roles at small scales.
 `archimateLegibleType(scale, "legacy")` uses the same base. When routing boxes
 already placed by the host, `routeArchimateSheet({ boxes, relations, metrics:

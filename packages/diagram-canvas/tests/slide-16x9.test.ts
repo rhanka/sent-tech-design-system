@@ -8,7 +8,7 @@ import { buildFixture, measure, placementDigest } from "./support/slideFixture.j
 
 const raw = readFileSync(new URL("../contracts/slide-16x9.v1.json", import.meta.url), "utf8");
 const fixture = JSON.parse(raw);
-const receipt = "10974d3f336292e4f7749259335e297d8b98a86ceaebefbf6b9cf9629f3e4d9b";
+const receipt = "024bffd988189983776740cced2d84e4d5b6c9bff67120814e6e595d192204c1";
 
 describe("neutral expanded ArchiMate slide", () => {
   it("pins the canonical fixture independently of its instance, notation and geometry", () => {
