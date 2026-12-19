@@ -15,21 +15,6 @@ import {
 import { renderDossierDiagramSvg } from "../src/ports/diagram-svg.js";
 import densePackageDependencies from "./fixtures/dense-package-dependencies.json";
 
-it("places the labels that compete for space between folded package groups", () => {
-  const scene = readDossierScene("packages", densePackageDependencies);
-  for (const targetWidth of [undefined, 412]) {
-    const { folded } = prepareDossierDiagram(
-      "packages", "Package dependencies", scene,
-      targetWidth === undefined ? undefined : { targetWidth },
-    );
-    expect(folded.result.warnings).toEqual([]);
-    for (const id of ["occurrence:r.r25", "occurrence:r.r37", "occurrence:r.r39"]) {
-      expect(folded.result.labelBoxes).toHaveProperty([id]);
-      expect(folded.scene.labels.some(label => label.occurrence === id)).toBe(true);
-    }
-  }
-});
-
 const here = dirname(fileURLToPath(import.meta.url));
 const ecosystem = JSON.parse(
   readFileSync(join(here, "..", "src", "focus-diagrams", "ecosystem.json"), "utf8"),
@@ -403,6 +388,23 @@ const erdScene = lowerErDiagram(
   ].join("\n"),
   "erd-1",
 );
+
+describe("folded package groups", () => {
+  it("places the labels that compete for space between folded package groups", () => {
+    const scene = readDossierScene("packages", densePackageDependencies);
+    for (const targetWidth of [undefined, 412]) {
+      const { folded } = prepareDossierDiagram(
+        "packages", "Package dependencies", scene,
+        targetWidth === undefined ? undefined : { targetWidth },
+      );
+      expect(folded.result.warnings).toEqual([]);
+      for (const id of ["occurrence:r.r25", "occurrence:r.r37", "occurrence:r.r39"]) {
+        expect(folded.result.labelBoxes).toHaveProperty([id]);
+        expect(folded.scene.labels.some(label => label.occurrence === id)).toBe(true);
+      }
+    }
+  });
+});
 
 describe("renderDossierDiagramSvg (pure DOM-free Focus diagram SVG export)", () => {
   it("runs in pure Node without a DOM global", () => {

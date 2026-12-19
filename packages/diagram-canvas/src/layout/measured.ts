@@ -4892,7 +4892,7 @@ function layoutMeasuredPass(
       // Folding can put several labelled links between generic@1 groups. If
       // a link has no slot on its initial route, let the existing detour and
       // redock search find one while keeping the other routes reserved.
-      const retryAcrossGroups = choice === undefined && document.profileRefs[0] === "generic@1"
+      const retryAcrossGroups = choice === undefined && document.profileRefs.length === 1 && document.profileRefs[0] === "generic@1"
         && collapsedOccurrences.size > 0 && entry.within === undefined;
       if ((options.architectureLinks && !parallelChannel && !retryAcrossGroups) || flowPlan.ranks.has(entry.id)) {
         if (choice === undefined) unplaced.push(entry);

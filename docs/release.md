@@ -42,6 +42,8 @@ Publish in this order after merge. Wait for the Canvas post-publish check and re
 1. `diagram-canvas-v0.33.2` (`diagram-canvas-publish.yml`), with Diagram Core 0.22.0 already on npm.
 2. `elements-v0.24.2` (`elements-publish.yml`), which pins Canvas 0.33.2. Confirm its runtime dependencies with `node scripts/verify-deps-published.mjs --workspace packages/elements --runtime` before tagging.
 
+Exact pins move with it in `apps/docs` (Canvas 0.33.2), `packages/components-svelte` (Canvas 0.33.2), `packages/components-vue` (Canvas 0.33.2 and the optional Elements peer 0.24.2), `packages/diagram-codecs` (Canvas 0.33.2), and `package-lock.json`. Those consumers ship the new pins at their next version bump. No other tag is part of this release.
+
 ### CSP-safe login styles
 
 Publish `elements-v0.24.1` (`elements-publish.yml`) after merge. It needs no other package release: Canvas 0.33.0 and Svelte 0.74.0 are already on npm.

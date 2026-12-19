@@ -11,6 +11,7 @@
 
 - Diagram Canvas 0.33.2 retries label placement between folded `generic@1` groups using obstacle-aware detours and available dock slots.
 - Elements 0.24.2 pins Diagram Canvas 0.33.2 for the Focus SVG renderer. Vue’s optional Elements peer moves to 0.24.2.
+- Exact pins move in `apps/docs`, Svelte, Vue, Diagram Codecs and `package-lock.json`. Those packages are not republished: they ship the new pins at their next version bump.
 
 ## Diagram Canvas 0.33.1
 
