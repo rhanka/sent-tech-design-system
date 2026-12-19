@@ -33,13 +33,20 @@ import {
   type SceneNodeModel,
 } from './diagramSceneModel.js';
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
-import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
+import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure, type CardLayout, type ZoneLayout } from './diagramCardModel.js';
 import { renderCardSvg, toggleStyle } from './renderCardSvg.js';
 import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument, isArchimateNode, withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
 const escape = (text:string) => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: CardLineMeasure; title?: string; fitToWindow?: boolean; windowHeight?: number } = {}) {
+export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
+  measure?: CardLineMeasure;
+  title?: string;
+  fitToWindow?: boolean;
+  windowHeight?: number;
+  /** Inspect the exact component geometry used for the nested SVG. */
+  onComponentLayout?: (node: SceneNodeModel, layout: CardLayout | ZoneLayout) => void;
+} = {}) {
   const archimateMetrics=withArchimateMetrics(rawInput.document,rawInput.metrics);
   const input:SceneLayoutInput=archimateMetrics===undefined?rawInput:{...rawInput,metrics:archimateMetrics};
   const fallback=sceneCardMeasure(defaultCardMeasure);
@@ -79,7 +86,11 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   // live hosts), so the 3.5/2 and 5/2 ratios hold in every state.
   const scene=resolveSceneAtPaintZoom(result,measuredInput,resolvedViewport,isProcess);
   const box=scene.bounds??{x:0,y:0,width:1,height:1};
-  const fit=sceneFit({bounds:box,...resolvedViewport,...(isProcess&&!viewport.fitToWindow?{viewHeight:Math.max(1,box.height+16)}:{})});
+  // Include the SVG's two-unit inset on each side when fitting fixed phone
+  // cards. Fitting the unpadded frame can put the SVG past the column edge.
+  const svgBox = { ...box, width: box.width + 4, height: box.height + 4 };
+  const bounds = scene.nodes.some(node => node.presentation?.fixedComponent) ? svgBox : box;
+  const fit=sceneFit({bounds,...resolvedViewport,...(isProcess&&!viewport.fitToWindow?{viewHeight:Math.max(1,box.height+16)}:{})});
   // Defect A F3: below the phone width, shift the painted scene so its
   // western edge sits at x=0 (viewBox xmin = -2) instead of dragging the
   // viewBox origin negative. Wide keeps the authored coordinates.
@@ -189,6 +200,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     const fixed = supportsAuthoredGeometry && input.authoredGeometry;
     const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:!fixed},{measure,sceneStyles:true}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,...(fixed?{fixedSize:node.rect}:{}),height:node.rect.height},measure);
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
+    options.onComponentLayout?.(node,rendered.layout);
     const cl=node.combinedLegend;
     const combinedSvg=cl===undefined?'':`<g transform="translate(0 ${cl.topOffset-cl.rowGap})"><path d="M${cl.padding} 0.5H${node.rect.width-cl.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/><g transform="translate(0 ${cl.rowGap})">${drawLegendRowsSvg(cl.entries,cl.entityMarks,{padding:cl.padding,swatchWidth:cl.swatchWidth,swatchHeight:cl.swatchHeight,swatchGap:cl.swatchGap,fontSize:cl.fontSize})}</g></g>`;
     return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${rendered.svg}${combinedSvg}</g>`;
@@ -270,6 +282,6 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   const erdStyleTokens="--st-semantic-surface-default:#ffffff;--st-semantic-border-interactive:currentColor;--st-component-diagramErd-fontFamily:var(--st-font-sans,Inter,system-ui,sans-serif);--st-component-diagramErd-fontSize:18px;--st-component-diagramErd-titleFontSize:24px;--st-component-diagramErd-lineHeight:24px;--st-component-diagramErd-strokeWidth:1.5px";
   const paint=westShift>0?`<g transform="translate(${westShift} 0)">${paintInner}</g>`:paintInner;
   const toggleCss=scene.nodes.some(node=>node.kind==='zone'||node.kind==='erd')?`svg[data-display-scale="${fit.zoom}"]{--st-diagram-fit:${fit.zoom}}${toggleStyle}`:'';
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${box.y-2} ${box.width+4} ${box.height+4}" width="${(box.width+4)*fit.zoom}" height="${(box.height+4)*fit.zoom}" data-viewport-width="${viewportWidth}" data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;${scene.r7Connectors ? `--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}${toggleCss}</style><defs>${defaultMarker}${extraMarkerDefs}${maskDef}</defs>${paint}</svg>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${box.y-2} ${svgBox.width} ${svgBox.height}" width="${svgBox.width*fit.zoom}" height="${svgBox.height*fit.zoom}" data-viewport-width="${viewportWidth}" data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;${scene.r7Connectors ? `--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}${toggleCss}</style><defs>${defaultMarker}${extraMarkerDefs}${maskDef}</defs>${paint}</svg>`;
   return {svg,result,scene};
 }

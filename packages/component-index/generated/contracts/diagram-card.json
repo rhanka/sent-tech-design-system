@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:d6550f5f8729378c0bdaafa0895c521c171207de9a7646f2113c11eef7ae8333",
+  "digest": "sha256:1da343b524997d43dbb53de00266abb49c9ca3c22800d15530a00815009b4f85",
   "entryDigest": "sha256:1e823aeae26ed4e9b7f0359e17f95f135d34d2ef78b37f892e43d86d4a99b1ef",
   "format": "component-contract/v1",
   "frameworks": {
@@ -308,7 +308,7 @@
             "type": "boolean"
           },
           "preferAtomic": {
-            "description": "Scene measurement can try compact type before allocating the folded box.",
+            "description": "Try compact type before growing a folded box or a component with an origin.",
             "type": "boolean"
           },
           "proposed": {
@@ -646,7 +646,7 @@
             "type": "boolean"
           },
           "preferAtomic": {
-            "description": "Scene measurement can try compact type before allocating the folded box.",
+            "description": "Try compact type before growing a folded box or a component with an origin.",
             "type": "boolean"
           },
           "proposed": {

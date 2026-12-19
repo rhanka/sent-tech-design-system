@@ -120,7 +120,7 @@ import {
   type LayoutHints,
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
-import { ARCHIMATE_CHEVRON_DEPTH, ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, archimateEntityOf, isArchimateDocument } from "./archimateGeometry.js";
+import { ARCHIMATE_CHEVRON_DEPTH, ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, archimateEntityOf, isArchimateDocument, usesArchimateNotation } from "./archimateGeometry.js";
 
 /** Relation types of archimate@2 that share one head through a fan. */
 const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggregation", "specialization"]);
@@ -925,7 +925,7 @@ function layoutMeasuredPass(
         id, width, collapsed, measure, metrics.containerPadding, narrowCards && !options.architectureLinks, fixed?.get(keyOf(id)!)?.height);
       // ArchiMate keeps one card size per sheet and 72 above the first row.
       const archimateEntity = document.entities[projected.entityOccurrences[id]?.entity!];
-      if (archimateEntity?.profile === ARCHIMATE2_PROFILE_ID) {
+      if (archimateEntity && usesArchimateNotation(archimateEntity, rawEntry?.fixedComponent)) {
         if (kind === "leaf" || collapsed) {
           const side = archimateEntity.type === "junction" ? ARCHIMATE_JUNCTION_SIZE : undefined;
           const height = options.hints?.archimateCardAspect === "4:3" ? ARCHIMATE_CARD.width * 3 / 4 : ARCHIMATE_CARD.height;
@@ -3464,7 +3464,7 @@ function layoutMeasuredPass(
     const tabBoxOf = (id: EntityRef, rect: Rect): Rect | undefined => {
       const cached = tabs.get(id);
       if (cached) return cached;
-      if (archimateEntityOf(document, id) === undefined) return undefined;
+      if (!usesArchimateNotation(archimateEntityOf(document, id), presentation.entities[representativeOf(id)]?.fixedComponent)) return undefined;
       const slots = slotTexts(document, presentation, representativeOf(id), id);
       const header = presentation.entities[representativeOf(id)];
       const tab = getProfilePainter("archimate").archimateZoneTab({
@@ -5491,7 +5491,7 @@ function layoutMeasuredPass(
       for (const end of occurrence.endpoints) {
         const entity = projected.entityOccurrences[end.occurrence]?.entity;
         const element = entity && archimateEntityOf(document, entity);
-        if (!entity || !element || points.length < 2) continue;
+        if (!entity || !element || !usesArchimateNotation(element, presentation.entities[end.occurrence]?.fixedComponent) || points.length < 2) continue;
         const chevron = element.type === "value-stream" && kinds.get(entity) === "leaf" && presentation.entities[end.occurrence]?.stageShape === "chevron";
         const index = end.role === "source" ? 0 : points.length - 1;
         const adjusted: Vec2[] = [...points];
@@ -5595,7 +5595,10 @@ function layoutMeasuredPass(
         continue;
       }
       joins.set(shaft, [...(joins.get(shaft) ?? []), branch.at(-1)!]);
-      branch[0] = archimateDock(document.entities[card]!, box!, branch[0]!, branch[1]!, presentation.entities[representativeOf(card)]?.stageShape === "chevron" && kinds.get(card) === "leaf");
+      const entry = presentation.entities[representativeOf(card)];
+      if (usesArchimateNotation(document.entities[card], entry?.fixedComponent)) {
+        branch[0] = archimateDock(document.entities[card]!, box!, branch[0]!, branch[1]!, entry?.stageShape === "chevron" && kinds.get(card) === "leaf");
+      }
       const points = reverse ? branch.reverse() : branch;
       retryRoutes.set(id, points);
       checkedRoutes.push({ id, source: reverse ? shaft : card, target: reverse ? card : shaft, points, passable, arrowhead: "none" });
