@@ -15,6 +15,7 @@
     DEFAULT_SESSION_STATUS_LABELS,
     DEFAULT_SESSION_STATUS_TONES,
     type ChatCodeIntentMap,
+    type ChatCodePane,
     type ChatCodeTone,
     type ChatSession,
     type ChatSessionGroup
@@ -31,7 +32,7 @@
     layout?: "standalone" | "embedded";
     /** Id of the `<main>` landmark (for example `main-panel`). Generated when unset. */
     mainId?: string;
-    /** Extra visible strings: `terminal`, `showTerminal`, `hideTerminal`, `pending` (`{count}`). */
+    /** Extra visible strings: `terminal`, `showTerminal`, `hideTerminal`, `conversation`, `panes`, `pending` (`{count}`). */
     labels?: Record<string, string>;
     /** Workspace title shown in the top bar when no session is selected. */
     title?: string;
@@ -57,6 +58,8 @@
     onsessionaction?: (session: ChatSession, intent: ChatCodeIntentMap["st-session-action"]) => void;
     /** Terminal context panel shown (bindable). `undefined` = layout default. */
     terminalOpen?: boolean;
+    /** Visible pane on compact layouts (bindable); both panes stay mounted. */
+    activePane?: ChatCodePane;
     /** Width in px under which the terminal folds behind its toggle by default. */
     wideBreakpoint?: number;
     /** Requests awaiting a decision, shown next to the session title. */
@@ -126,6 +129,7 @@
     sessionActionBusy = false,
     onsessionaction,
     terminalOpen = $bindable(),
+    activePane = $bindable("conversation"),
     wideBreakpoint = 1200,
     pendingCount = 0,
     onpanechange,
@@ -165,6 +169,8 @@
   const paneId = `st-chatCodeWorkspace-${uid}-pane`;
   const mainId = $derived(mainIdProp ?? `st-chatCodeWorkspace-${uid}-main`);
   const terminalId = `st-chatCodeWorkspace-${uid}-terminal`;
+  const conversationId = `st-chatCodeWorkspace-${uid}-conversation`;
+  const tabId = (pane: ChatCodePane) => `st-chatCodeWorkspace-${uid}-tab-${pane}`;
   const label = (key: string, fallback: string) => labels?.[key] ?? fallback;
 
   let rootEl: HTMLDivElement | undefined = $state();
@@ -178,16 +184,30 @@
   const tier = $derived(
     isCompact ? "compact" : measuredWidth !== undefined && measuredWidth < wideBreakpoint ? "medium" : "wide"
   );
+  const tabbed = $derived(isCompact && Boolean(terminal));
   const terminalVisible = $derived(
-    Boolean(terminal) && (terminalOpen ?? tier !== "medium")
+    Boolean(terminal) && (isCompact ? activePane === "terminal" : (terminalOpen ?? tier === "wide"))
   );
 
+  function setPane(pane: ChatCodePane) {
+    activePane = pane;
+    onpanechange?.({ pane, open: true });
+  }
 
   function setSidePane(open: boolean) {
     sidePaneOpen = open;
     onpanechange?.({ pane: "sessions", open });
   }
 
+  function onTabKeydown(event: KeyboardEvent) {
+    const next: ChatCodePane | undefined = ({
+      ArrowLeft: "conversation", Home: "conversation", ArrowRight: "terminal", End: "terminal"
+    } as Record<string, ChatCodePane>)[event.key];
+    if (!next) return;
+    event.preventDefault();
+    setPane(next);
+    rootEl?.querySelector<HTMLElement>(`#${tabId(next)}`)?.focus();
+  }
 
   function setTerminal(open: boolean) {
     terminalOpen = open;
@@ -298,7 +318,7 @@
           onclick={() => runSessionAction(activeSession)}>{sessionActionLabel}</Button
         >
       {/if}
-      {#if terminal}
+      {#if terminal && !isCompact}
         <Button
           size="sm"
           variant="ghost"
@@ -313,6 +333,24 @@
       {@render headerActions?.()}
     </div>
   </div>
+  {#if tabbed}
+    <!-- svelte-ignore a11y_interactive_supports_focus -->
+    <div class="st-chatCodeWorkspace__tabs" role="tablist" aria-label={label("panes", "Session panes")} onkeydown={onTabKeydown}>
+      {#each [["conversation", label("conversation", "Conversation"), conversationId], ["terminal", label("terminal", "Terminal"), terminalId]] as [pane, text, controls] (pane)}
+        <Button
+          size="sm"
+          variant={activePane === pane ? "secondary" : "ghost"}
+          role="tab"
+          id={tabId(pane as ChatCodePane)}
+          class="st-chatCodeWorkspace__tab"
+          aria-selected={activePane === pane}
+          aria-controls={controls}
+          tabindex={activePane === pane ? 0 : -1}
+          onclick={() => setPane(pane as ChatCodePane)}>{text}</Button
+        >
+      {/each}
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet pane()}
@@ -339,7 +377,12 @@
 {/snippet}
 
 {#snippet mainArea()}
-  <div class="st-chatCodeWorkspace__main">
+  <div
+    class="st-chatCodeWorkspace__main"
+    id={conversationId}
+    role={tabbed ? "tabpanel" : undefined}
+    aria-labelledby={tabbed ? tabId("conversation") : undefined}
+  >
     {#if isCompact && sidePaneOpen}
       <!-- Pointer-only scrim: keyboard users close with Escape or the toggle. -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -379,7 +422,12 @@
 {/snippet}
 
 {#snippet contextArea()}
-  <div class="st-chatCodeWorkspace__terminal" id={terminalId}>
+  <div
+    class="st-chatCodeWorkspace__terminal"
+    id={terminalId}
+    role={tabbed ? "tabpanel" : undefined}
+    aria-labelledby={tabbed ? tabId("terminal") : undefined}
+  >
     {@render terminal?.()}
   </div>
 {/snippet}
@@ -392,6 +440,7 @@
   data-compact={isCompact ? "true" : "false"}
   data-layout={layout}
   data-tier={tier}
+  data-active-pane={tabbed ? activePane : undefined}
   data-pane-open={paneVisible ? "true" : "false"}
   data-terminal-open={terminalVisible ? "true" : "false"}
   onkeydown={onKeydown}
@@ -440,6 +489,42 @@
     inset-inline-end: 0;
     position: absolute;
     z-index: calc(var(--st-component-chatCodeWorkspace-drawer-zIndex, 20) - 2);
+  }
+
+  /* Compact: one pane at a time. The hidden thread keeps its box (scroll,
+     draft) but leaves focus and the accessibility tree. */
+  .st-chatCodeWorkspace--compact :global(.st-appShell__body) {
+    flex-direction: row;
+  }
+
+  .st-chatCodeWorkspace--compact :global(.st-appShell__contextPanel) {
+    border: 0;
+    flex: 1 1 0;
+    inline-size: auto;
+    max-block-size: none;
+  }
+
+  .st-chatCodeWorkspace[data-active-pane="terminal"] :global(.st-appShell__main) {
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+    visibility: hidden;
+  }
+
+  .st-chatCodeWorkspace__tabs {
+    border-block-start: 1px solid var(--st-semantic-border-subtle);
+    display: flex;
+    gap: var(--st-spacing-2, 0.5rem);
+    padding: var(--st-spacing-2, 0.5rem) max(var(--st-spacing-3, 0.75rem), env(safe-area-inset-right))
+      var(--st-spacing-2, 0.5rem) max(var(--st-spacing-3, 0.75rem), env(safe-area-inset-left));
+  }
+
+  .st-chatCodeWorkspace__tabs :global(.st-chatCodeWorkspace__tab) {
+    flex: 1 1 0;
+  }
+
+  .st-chatCodeWorkspace--compact .st-chatCodeWorkspace__terminal {
+    padding-block-end: env(safe-area-inset-bottom);
   }
 
   .st-chatCodeWorkspace__terminal {
