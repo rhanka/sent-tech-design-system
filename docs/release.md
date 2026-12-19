@@ -26,6 +26,10 @@ Sent Tech Design System publishes twenty-six public npm packages from this priva
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### CSP-safe login styles
+
+Publish `elements-v0.24.1` (`elements-publish.yml`) after merge. It needs no other package release: Canvas 0.33.0 and Svelte 0.74.0 are already on npm.
+
 ### Shared diagram fold controls
 
 Publish the ArchiMate and login packages in this order after merge. Wait for each workflow’s `post-publish-check` to pass before pushing the next tag.
