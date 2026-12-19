@@ -6,18 +6,14 @@ name: NPM Publish
 # - tag `v<version>` : lockstep, tokens + themes + svelte partagent la version ;
 # - tag `core-v<version>` : uniquement les paquets coeur (tokens puis themes)
 #   sur leur propre ligne de version, indépendante de design-system-svelte.
-# - tag `design-system-themes-v<version>` : themes seul, avec les tokens déjà publiés.
 
 on:
   push:
-    tags: ["v[0-9]*", "core-v*", "design-system-themes-v*"]
+    tags: ["v[0-9]*", "core-v*"]
   workflow_dispatch:
 
 permissions:
   contents: read
-
-env:
-  THEMES_ONLY: ${{ startsWith(github.ref, 'refs/tags/design-system-themes-v') }}
 
 jobs:
   verify:
@@ -53,7 +49,7 @@ jobs:
   release-guard:
     needs: verify
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/core-v') || startsWith(github.ref, 'refs/tags/design-system-themes-v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/core-v')
     env:
       RELEASE_BRANCH: ${{ github.event.repository.default_branch }}
       TAG_VERSION: ${{ github.ref_name }}
@@ -82,15 +78,21 @@ jobs:
           // `v<version>` publishes tokens+themes+svelte in lockstep;
           // `core-v<version>` publishes only the core pair, at their own
           // version, without requiring design-system-svelte to share it.
-          const themesOnly = tag.startsWith("design-system-themes-v");
           const core = tag.startsWith("core-v");
-          const expected = tag.replace(/^(design-system-themes-v|core-v|v)/, "");
+          const expected = core ? tag.slice("core-v".length) : tag.slice(1);
           // Publishable design-system packages only. The design-audit engine
           // (packages/skills) is intentionally excluded from npm releases;
           // it will be productized under an on-brand name after WP8.
-          const publishable = ["packages/themes/package.json"];
-          if (!themesOnly) publishable.unshift("packages/tokens/package.json");
-          if (!themesOnly && !core) publishable.push("packages/components-svelte/package.json");
+          const publishable = core
+            ? [
+                "packages/tokens/package.json",
+                "packages/themes/package.json",
+              ]
+            : [
+                "packages/tokens/package.json",
+                "packages/themes/package.json",
+                "packages/components-svelte/package.json",
+              ];
           const failures = [];
 
           for (const manifestPath of publishable) {
@@ -106,13 +108,13 @@ jobs:
             process.exit(1);
           }
 
-          console.log(`Package versions match ${expected} for ${tag}`);
+          console.log(`Package versions match ${expected} (${core ? "core-v tag: tokens+themes only" : "v lockstep tag"})`);
           NODE
 
   publish:
     needs: release-guard
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/core-v') || startsWith(github.ref, 'refs/tags/design-system-themes-v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/core-v')
     env:
       # `v<version>` lockstep: svelte shares the tag version. `core-v<version>`:
       # only the core pair publishes, at its own version.
@@ -141,21 +143,14 @@ jobs:
           npm run build
 
       - name: Dist import closure (packed package with registry dependencies)
-        env:
-          RELEASE_WORKSPACES: ${{ startsWith(github.ref, 'refs/tags/design-system-themes-v') && '@sentropic/design-system-themes' || '@sentropic/design-system-tokens,@sentropic/design-system-themes,@sentropic/design-system-svelte' }}
-        run: npm run dist:import-closure -- --workspaces="$RELEASE_WORKSPACES"
-      - name: Verify Themes runtime dependencies on npm
-        if: env.THEMES_ONLY == 'true'
-        run: node scripts/verify-deps-published.mjs --workspace packages/themes --runtime
+        run: npm run dist:import-closure -- --workspaces=@sentropic/design-system-tokens,@sentropic/design-system-themes,@sentropic/design-system-svelte
       - name: Publish packages
         run: |
           # Design-system packages only, in dependency order.
           # The design-audit engine (packages/skills) is intentionally NOT
           # published here; it is parked pending a post-WP8 productization and
           # an on-brand rename. Do not add it back without an explicit decision.
-          if [ "$THEMES_ONLY" != "true" ]; then
-            npm publish --workspace @sentropic/design-system-tokens --access public
-          fi
+          npm publish --workspace @sentropic/design-system-tokens --access public
           npm publish --workspace @sentropic/design-system-themes --access public
           # design-system-svelte shares only the `v<version>` lockstep line;
           # on a `core-v<version>` tag the core pair publishes alone.
@@ -166,7 +161,7 @@ jobs:
   post-publish-check:
     needs: publish
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/core-v') || startsWith(github.ref, 'refs/tags/design-system-themes-v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/core-v')
     env:
       TAG_VERSION: ${{ github.ref_name }}
       IS_LOCKSTEP: ${{ startsWith(github.ref, 'refs/tags/v') }}
@@ -180,11 +175,10 @@ jobs:
         run: |
           VERSION="${TAG_VERSION#v}"
           VERSION="${VERSION#core-v}"
-          VERSION="${VERSION#design-system-themes-v}"
-          PACKAGES=("@sentropic/design-system-themes")
-          if [ "$THEMES_ONLY" != "true" ]; then
-            PACKAGES+=("@sentropic/design-system-tokens")
-          fi
+          PACKAGES=(
+            "@sentropic/design-system-tokens"
+            "@sentropic/design-system-themes"
+          )
           if [ "$IS_LOCKSTEP" = "true" ]; then
             PACKAGES+=("@sentropic/design-system-svelte")
           fi
@@ -214,14 +208,13 @@ jobs:
         run: |
           VERSION="${TAG_VERSION#v}"
           VERSION="${VERSION#core-v}"
-          VERSION="${VERSION#design-system-themes-v}"
           mkdir /tmp/sent-tech-post-publish
           cd /tmp/sent-tech-post-publish
           npm init -y --silent
-          INSTALL_ARGS=("@sentropic/design-system-themes@${VERSION}")
-          if [ "$THEMES_ONLY" != "true" ]; then
-            INSTALL_ARGS+=("@sentropic/design-system-tokens@${VERSION}")
-          fi
+          INSTALL_ARGS=(
+            "@sentropic/design-system-tokens@${VERSION}"
+            "@sentropic/design-system-themes@${VERSION}"
+          )
           if [ "$IS_LOCKSTEP" = "true" ]; then
             INSTALL_ARGS+=(
               "@sentropic/design-system-svelte@${VERSION}"

@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased — Design System Themes 0.23.1 and Preact 0.2.1
+## Unreleased — Design System Tokens 0.23.1, Themes 0.23.1 and Preact 0.2.1
 
-- Themes applies base typography to each theme scope and exports `@sentropic/design-system-themes/styles/base.css` for hosts that want to apply the typography rules to the document. It uses Tokens 0.23.0.
+- Themes applies base typography to each theme scope and exports `@sentropic/design-system-themes/styles/base.css` for hosts that want to apply the typography rules to the document. It pins Tokens 0.23.1.
+- Tokens 0.23.1 has no content change. It is republished in lockstep with Themes 0.23.1, because the `core-v0.23.1` tag publishes both packages at the same version.
 - Preact pins Themes 0.23.1 so its applications receive the scoped typography.
-- The Office registry profiles move to 1.0.2 to record their Themes 0.23.1 source.
+- The Office registry profiles move to 1.0.2 to record their Themes 0.23.1 and Tokens 0.23.1 sources.
 
 ## Unreleased — Design System Preact 0.2.0 (Hero, Themes 0.23.0)
 

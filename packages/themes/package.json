@@ -38,7 +38,7 @@
     "!dist/office-registry.test.*"
   ],
   "dependencies": {
-    "@sentropic/design-system-tokens": "0.23.0"
+    "@sentropic/design-system-tokens": "0.23.1"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && npm run build:css",

@@ -166,7 +166,7 @@ test("npm-publish.yml publishes tokens then themes on the core-v tag (and the v 
   // The core-v* tag is handled by the SAME workflow that is bound to tokens
   // and themes as npm trusted publisher (docs/release.md) — no second
   // publishing workflow with a different OIDC identity.
-  assert.match(npmWorkflow, /tags:\s*\["v\[0-9\]\*",\s*"core-v\*",\s*"design-system-themes-v\*"\]/, "trigger must cover lockstep, core and Themes-only tags");
+  assert.match(npmWorkflow, /tags:\s*\["v\[0-9\]\*",\s*"core-v\*"\]/, "trigger must be the v* lockstep and core-v* tags");
   assert.match(npmWorkflow, /id-token:\s*write/, "publish job must keep OIDC id-token: write");
   assert.match(npmWorkflow, /merge-base --is-ancestor/, "release-guard must keep the tag-is-ancestor guard");
   assert.match(npmWorkflow, /^permissions:\n {2}contents: read$/m, "least-privilege top-level permissions");
@@ -188,8 +188,6 @@ test("npm-publish.yml publishes tokens then themes on the core-v tag (and the v 
   assert.match(npmWorkflow, /packages\/tokens\/package\.json/);
   assert.match(npmWorkflow, /packages\/themes\/package\.json/);
   assert.match(npmWorkflow, /core-v/, "the core-v prefix must be handled (version extraction)");
-  assert.match(npmWorkflow, /if \[ "\$THEMES_ONLY" != "true" \]; then\s+npm publish --workspace @sentropic\/design-system-tokens/, "Themes-only tags must skip Tokens publication");
-  assert.match(npmWorkflow, /verify-deps-published\.mjs --workspace packages\/themes --runtime/, "Themes-only publication requires its Tokens pin on npm");
 });
 
 test("svelte-publish.yml runs the fail-closed dep gate after checkout and before npm publish", () => {
