@@ -16,9 +16,10 @@ import { renderDossierDiagramSvg } from "../src/ports/diagram-svg.js";
 import densePackageDependencies from "./fixtures/dense-package-dependencies.json";
 
 it("places the labels that compete for space between folded package groups", () => {
+  const scene = readDossierScene("packages", densePackageDependencies);
   for (const targetWidth of [undefined, 412]) {
     const { folded } = prepareDossierDiagram(
-      "packages", "Package dependencies", densePackageDependencies as SceneDocument,
+      "packages", "Package dependencies", scene,
       targetWidth === undefined ? undefined : { targetWidth },
     );
     expect(folded.result.warnings).toEqual([]);
