@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:3865e0193a277e352efa8c8d6a132a0517c9f3d4e5844d08e535998a6140fcc9",
-  "entryDigest": "sha256:e1cf9dd1f469c37300f02ae8ba472163e8f68e0124755c23996f0ba744172cdb",
+  "digest": "sha256:1d223b7aae6e21e087abb39f35b2b3c7ba1ea28d88385ec37797cd651b56f581",
+  "entryDigest": "sha256:e1d726ecd982c58d359a499f63f0e321b459577b8e707fa3c0e390ffc9343b66",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -946,6 +946,68 @@
               "message",
               "path",
               "severity"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacement": {
+            "additionalProperties": false,
+            "properties": {
+              "documentId": {
+                "type": "string"
+              },
+              "layoutMode": {
+                "enum": [
+                  "manual",
+                  "rank",
+                  "bands"
+                ]
+              },
+              "locks": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacementLock"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "schema": {
+                "const": "ds:diagram-placement/1"
+              },
+              "viewId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "documentId",
+              "layoutMode",
+              "locks",
+              "schema",
+              "viewId"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacementLock": {
+            "additionalProperties": false,
+            "properties": {
+              "h": {
+                "type": "number"
+              },
+              "occurrence": {
+                "type": "string"
+              },
+              "w": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "occurrence",
+              "x",
+              "y"
             ],
             "type": "object"
           },
@@ -2861,8 +2923,8 @@
               "refKind": {
                 "enum": [
                   "resource",
-                  "occurrence",
                   "document",
+                  "occurrence",
                   "entity",
                   "relation",
                   "port",
@@ -4564,8 +4626,8 @@
                         "refKind": {
                           "enum": [
                             "resource",
-                            "occurrence",
                             "document",
+                            "occurrence",
                             "entity",
                             "relation",
                             "port",
@@ -4970,6 +5032,20 @@
               "null"
             ]
           },
+          "authoredGeometry": {
+            "anyOf": [
+              {
+                "const": false
+              },
+              {
+                "const": true
+              },
+              {
+                "$ref": "#/$defs/DiagramPlacement"
+              }
+            ],
+            "description": "Retain the authored rectangles, optionally with placement locks."
+          },
           "bindings": {
             "$ref": "#/$defs/ExecutorProfileBindings"
           },
@@ -5264,6 +5340,18 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"},{\"const\":false},{\"const\":true}]}",
           "sourceType": "Readonly<Record<string, string | number | boolean>>"
+        },
+        {
+          "name": "DiagramPlacement.documentId",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "DocumentRef"
+        },
+        {
+          "name": "DiagramPlacement.locks",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPlacementLock\"}",
+          "sourceType": "Readonly<Record<string, DiagramPlacementLock>>"
         },
         {
           "name": "DiagramPresentation.entities",
@@ -5628,7 +5716,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:bada04b850a22ca60001f5d87fab314b854a5c5490a3be6d3fd6171679b9956e",
+        "declarationDigest": "sha256:9f36b79e39e958a45b784b251c05939c22cc3676721740b5aba9bd9e0b89cd71",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
@@ -7148,6 +7236,68 @@
               "message",
               "path",
               "severity"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacement": {
+            "additionalProperties": false,
+            "properties": {
+              "documentId": {
+                "type": "string"
+              },
+              "layoutMode": {
+                "enum": [
+                  "manual",
+                  "rank",
+                  "bands"
+                ]
+              },
+              "locks": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacementLock"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "schema": {
+                "const": "ds:diagram-placement/1"
+              },
+              "viewId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "documentId",
+              "layoutMode",
+              "locks",
+              "schema",
+              "viewId"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacementLock": {
+            "additionalProperties": false,
+            "properties": {
+              "h": {
+                "type": "number"
+              },
+              "occurrence": {
+                "type": "string"
+              },
+              "w": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "occurrence",
+              "x",
+              "y"
             ],
             "type": "object"
           },
@@ -9062,8 +9212,8 @@
               },
               "refKind": {
                 "enum": [
-                  "occurrence",
                   "document",
+                  "occurrence",
                   "entity",
                   "relation",
                   "port",
@@ -10778,8 +10928,8 @@
                         },
                         "refKind": {
                           "enum": [
-                            "occurrence",
                             "document",
+                            "occurrence",
                             "entity",
                             "relation",
                             "port",
@@ -11185,6 +11335,19 @@
               "null"
             ]
           },
+          "authoredGeometry": {
+            "anyOf": [
+              {
+                "const": false
+              },
+              {
+                "const": true
+              },
+              {
+                "$ref": "#/$defs/DiagramPlacement"
+              }
+            ]
+          },
           "bindings": {
             "$ref": "#/$defs/ExecutorProfileBindings"
           },
@@ -11479,6 +11642,18 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"},{\"const\":false},{\"const\":true}]}",
           "sourceType": "Readonly<Record<string, string | number | boolean>>"
+        },
+        {
+          "name": "DiagramPlacement.documentId",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "DocumentRef"
+        },
+        {
+          "name": "DiagramPlacement.locks",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPlacementLock\"}",
+          "sourceType": "Readonly<Record<string, DiagramPlacementLock>>"
         },
         {
           "name": "DiagramPresentation.entities",
