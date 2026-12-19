@@ -130,3 +130,26 @@ describe("ChatSessionList", () => {
     });
   });
 });
+
+it("keeps controlled selection on the host and restores focus when a row disappears", async () => {
+  const selected: string[] = [];
+  const sessions = [
+    { id: "a", title: "A" }, { id: "b", title: "B", href: "/b" },
+    { id: "c", title: "C", disabled: true }, { id: "d", title: "D" }
+  ];
+  const { container, rerender } = render(ChatSessionList, {
+    props: { sessions, controlled: true, activeId: "a", onselect: id => selected.push(id) }
+  });
+  const [a, b, c, d] = items(container);
+  b.focus();
+  expect(await fireEvent.click(b)).toBe(false);
+  await fireEvent.click(c);
+  expect(selected).toEqual(["b"]);
+  expect(a.getAttribute("aria-current")).toBe("true");
+  await rerender({ activeId: "b" });
+  expect(b.getAttribute("aria-current")).toBe("page");
+  await rerender({ sessions: sessions.filter(row => row.id !== "b") });
+  expect(document.activeElement).toBe(d);
+  await rerender({ activeId: "a", sessions: [sessions[0], { ...sessions[3], disabled: true }] });
+  expect(document.activeElement).toBe(a);
+});

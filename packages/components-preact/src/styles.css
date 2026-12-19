@@ -4381,6 +4381,8 @@
 
 /* --- ChatComposer: packages/components-svelte/src/lib/ChatComposer.svelte --- */
 .st-chatComposer {
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
   background: var(--st-component-chat-composerSurface, var(--st-semantic-surface-raised, #ffffff));
   border: 1px solid var(--st-component-control-border, var(--st-semantic-border-subtle));
   border-radius: var(--st-component-control-radius, 0.375rem);
@@ -4400,7 +4402,15 @@
   gap: 0.25rem;
 }
 
+.st-chatComposer__error {
+  color: var(--st-semantic-feedback-error);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .st-chatComposer__textarea {
+  box-sizing: border-box;
+  min-width: 0;
   background: var(--st-component-control-background, var(--st-semantic-surface-default));
   border: 1px solid var(--st-component-control-border, var(--st-semantic-border-subtle));
   border-radius: var(--st-component-control-radius, 0.375rem);

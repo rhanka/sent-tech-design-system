@@ -1,8 +1,8 @@
 {
   "componentId": "chat-code",
   "contractSource": "derived",
-  "digest": "sha256:05c5a8c55f85e4710847211f62922ee6508d430f6a4dd97e898a515396a3b9d5",
-  "entryDigest": "sha256:491cbf322d1cb74a397db7a0b701f5e47dea524b8e1ca1a876792fe4bcea0a2d",
+  "digest": "sha256:0d5f13a8108f8508ab40a1f2ac628a029033282451b8e46115c76b1fedd1cf5e",
+  "entryDigest": "sha256:dd85765090856ee0ee9e9b18a5e6fbcce763cb3d23ebbc1aeae71cd009186096",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -260,14 +260,23 @@
           "composerBusy": {
             "type": "boolean"
           },
+          "composerClearOnSubmit": {
+            "type": "boolean"
+          },
           "composerDisabled": {
             "type": "boolean"
+          },
+          "composerError": {
+            "type": "string"
           },
           "composerInputLabel": {
             "type": "string"
           },
           "composerPlaceholder": {
             "type": "string"
+          },
+          "composerPreserveWhitespace": {
+            "type": "boolean"
           },
           "composerSendLabel": {
             "type": "string"
@@ -281,6 +290,9 @@
           "composerValue": {
             "description": "Built-in composer bindings (ignored when `composer` is provided).",
             "type": "string"
+          },
+          "controlled": {
+            "type": "boolean"
           },
           "emptyMessage": {
             "type": "string"
@@ -397,7 +409,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:7791a82c816df05aac5a2b54f0ea67fc3fc175831436bbf95a7873b69e74bd35",
+        "declarationDigest": "sha256:810bdff53677ec8fc114d17d13ac5c58422bd59a34057e2b2b2ea503e9b08249",
         "declarationPath": "packages/components-svelte/dist/ChatCodeWorkspace.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatCodeWorkspaceProps",

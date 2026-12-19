@@ -136,3 +136,14 @@ describe("ChatCodeWorkspace", () => {
     });
   });
 });
+
+it("returns focus after a compact selection without changing controlled authority", async () => {
+  const { container, rerender } = render(ChatCodeWorkspace, {
+    props: { groups, activeId: "s1", controlled: true, compact: true, sidePaneOpen: true }
+  });
+  await fireEvent.click(container.querySelector<HTMLElement>("[data-session-id='s2']")!);
+  expect(document.activeElement).toBe(container.querySelector(".st-chatCodeWorkspace__toggle button"));
+  expect(container.querySelector(".st-chatCodeWorkspace__title")?.textContent).toBe("Fix login");
+  await rerender({ activeId: "s2" });
+  expect(container.querySelector(".st-chatCodeWorkspace__title")?.textContent).toBe("Refactor API");
+});

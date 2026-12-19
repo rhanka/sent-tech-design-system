@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:417a8e902c459a747f6bd8cb795704681ad627fa79fdb303f6e9f86fc68f8d01",
+      "digest": "sha256:6ec06c2a15af2d97f875d4e60d3ced7d591862c6fdac2c06c101aff3df005abe",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ChatSessionList.svelte",
@@ -16,7 +16,7 @@
     "en": "Side list of grouped sessions with agent, status and keyboard navigation.",
     "fr": "Liste latérale de sessions groupées, avec agent, statut et navigation clavier."
   },
-  "digest": "sha256:b9d363e754566eb916019f6f018701bb79be5aed9ec2fe28e9bb6cba837a07a8",
+  "digest": "sha256:a2f9dfd726de9d59409c65cca95b10c9cfa2bc11d16ae29e3b1ba9ec63575020",
   "displayName": "ChatSessionList",
   "format": "component-entry/v1",
   "frameworks": [
