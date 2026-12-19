@@ -6,6 +6,10 @@
 - The subpath also exports `orderArchimateSheet`, `orderSheetCells`, `discoverTrays`, `allocateTrays` and `routeCrossings` for standalone ordering and routing analysis.
 - `metrics: "legacy"` preserves the 0.32.0 card geometry and typography when passed to the card renderer and supplies the legacy base roles for sheet fitting. The subpath exports `ArchimateSparxMetrics` and `ArchimateSparxNodeInput`. The API additions preserve existing defaults.
 
+## Unreleased — CSP-safe login styles
+
+- Elements 0.24.1 styles `<st-login-screen>` through `adoptedStyleSheets`, with a same-origin `login.css` fallback set by `stylesheet-href`. No `<style>` element is filled at runtime, so the element works under a strict `style-src 'self'` policy. Vue’s optional Elements peer moves to 0.24.1.
+
 ## Unreleased — Design System Preact 0.2.0 (Hero, Themes 0.23.0)
 
 - `@sentropic/design-system-preact` adds `Hero` with full and compact layouts, a decorative image and overlay, leading and action slots, and an optional accessible scroll link.

@@ -32,6 +32,10 @@ Publish `diagram-canvas-v0.34.0` through `diagram-canvas-publish.yml` after merg
 
 The workspace pins in `apps/docs`, `packages/components-svelte`, `packages/components-vue`, `packages/diagram-codecs` and `packages/elements` move to Canvas 0.34.0 with the lockfile. Each publishable consumer ships the new pin at its next version bump, after the Canvas `post-publish-check` passes.
 
+### CSP-safe login styles
+
+Tag `elements-v0.24.1` (`elements-publish.yml`) at the merge commit for #498, which pins Canvas 0.33.0 and Svelte 0.74.0. Both dependencies are already on npm.
+
 ### Shared diagram fold controls
 
 Publish the ArchiMate and login packages in this order after merge. Wait for each workflow’s `post-publish-check` to pass before pushing the next tag.
