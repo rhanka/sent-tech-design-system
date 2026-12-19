@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { ARCHIMATE2_PROFILE_ID, createDocument, documentRef, entityRef, enumeration, text, type Entity } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 import { ARCHIMATE_CARD, ARCHIMATE_GAP } from "../../src/layout/archimateGeometry.js";
-import { ARCHIMATE_LEGIBLE_PX, ARCHIMATE_SHEET_MIN_GAP, ARCHIMATE_SHEET_SCALE, archimateLegibleType, fitArchimateSheet, routeArchimateSheet } from "../../src/archimate-sheet.js";
+import { ARCHIMATE_LEGIBLE_PX, ARCHIMATE_SHEET_MIN_GAP, ARCHIMATE_SHEET_SCALE, archimateLegibleType, fitArchimateSheet, routeArchimateSheet, type ArchimateSparxNodeInput } from "../../src/archimate-sheet.js";
 import { ARCHIMATE_SPARX_GEOMETRY, archimateTextOverflow, renderArchimateSparxCard } from "../../src/presentation/archimate-sparx.js";
 import { defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 
@@ -36,6 +36,33 @@ describe("archimate@2 card type roles", () => {
     expect(renderArchimateSparxCard({ ...card, ...fit })).toBe(expected);
     expect(renderArchimateSparxCard(card)).not.toBe(expected);
   });
+
+  // The expected SVGs come from the painter at diagram-canvas-v0.32.0.
+  it.each([
+    {
+      name: "a dogear card without body text",
+      fixture: "archimate-dogear-no-body-v0.32.0.svg",
+      card: {
+        ...first,
+        document: {
+          ...document,
+          entities: { ...document.entities, [first.entity]: { ...entities[0]!, type: "artifact", attributes: { name: text("Customer record"), layer: enumeration("technology") } } },
+        },
+        text: { title: "Customer record", kicker: "Artifact" },
+        width: 260,
+        height: 146.25,
+      },
+    },
+    {
+      name: "a narrow card with a long type label",
+      fixture: "archimate-narrow-card-v0.32.0.svg",
+      card: { ...cards[1]!, width: 124, height: 90, text: { ...cards[1]!.text, title: "Party registry" } },
+    },
+  ] satisfies readonly { name: string; fixture: string; card: ArchimateSparxNodeInput }[])("matches the 0.32.0 SVG for $name", ({ fixture, card }) => {
+    const expected = readFileSync(new URL(`../fixtures/${fixture}`, import.meta.url), "utf8");
+    expect(renderArchimateSparxCard({ ...card, metrics: "legacy" })).toBe(expected);
+  });
+
   it("paints the validated card when no roles are given", () => {
     const plain = renderArchimateSparxCard({ ...first, width: ARCHIMATE_CARD.width, height: ARCHIMATE_CARD.height });
     const same = renderArchimateSparxCard({ ...first, width: ARCHIMATE_CARD.width, height: ARCHIMATE_CARD.height, type: { title: 26, kicker: 18 } });
@@ -100,6 +127,16 @@ describe("archimateLegibleType", () => {
 });
 
 describe("fitArchimateSheet", () => {
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -1, Number.MAX_VALUE])(
+    "uses the default for an invalid gap of %s",
+    (invalid) => {
+      const input = { cards, columns: 5, displayWidth: 996 };
+      const fit = fitArchimateSheet(input);
+      expect(fitArchimateSheet({ ...input, gap: invalid })).toEqual(fit);
+      expect(fitArchimateSheet({ ...input, minGap: invalid })).toEqual(fit);
+    },
+  );
+
   it("shows every name whole at 12 CSS px and every type label at 10 CSS px on the fitted sheet", () => {
     for (const [columns, displayWidth] of [[3, 996], [4, 996], [5, 996], [5, 1288], [4, 640]] as const) {
       const fit = fitArchimateSheet({ cards, columns, displayWidth });
