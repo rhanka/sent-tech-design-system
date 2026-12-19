@@ -80,7 +80,7 @@
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-rich-text": "0.1.1",
     "@sentropic/design-system-themes": "0.23.0",
-    "@sentropic/diagram-canvas": "0.33.0",
+    "@sentropic/diagram-canvas": "0.33.1",
     "@sentropic/graph": "0.5.0"
   },
   "peerDependencies": {

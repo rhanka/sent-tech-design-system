@@ -1,5 +1,9 @@
 # Changelog
 
+## Diagram Canvas 0.33.1
+
+- ArchiMate v1 cards now render at phone widths. The narrow breakpoint includes widths of 480 px or less. Desktop output is unchanged. ([#494](https://github.com/rhanka/sent-tech-design-system/pull/494))
+
 ## Unreleased — Design System Preact 0.2.0 (Hero, Themes 0.23.0)
 
 - `@sentropic/design-system-preact` adds `Hero` with full and compact layouts, a decorative image and overlay, leading and action slots, and an optional accessible scroll link.
