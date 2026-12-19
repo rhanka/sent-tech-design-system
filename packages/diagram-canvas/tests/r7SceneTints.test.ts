@@ -322,7 +322,23 @@ describe("convertR7Scene card tints and legend", () => {
     ]);
     expect(converted.presentation.entities["occurrence:key.untinted"]?.text.title).toBe("Standard component");
     expect(converted.presentation.entities["occurrence:e.api"]?.categoryRef).toBe(entityRef("key.untinted"));
-    expect(converted.presentation.entities["occurrence:e.api"]?.surfaceTint).toBe(true);
+    // The untinted key resolves to the plain raised surface: the card keeps the
+    // default fill so a theme override of --st-component-diagramCard-surface applies.
+    expect(converted.presentation.entities["occurrence:e.api"]?.surfaceTint).toBeUndefined();
+    const untintedCard = renderCardSvg({
+      entityId: "entity:box.api",
+      kicker: "Service",
+      title: "Gateway",
+      body: [],
+      tonePaint: resolveCategoryTokenToPaint("semantic.surface.raised"),
+      ...(converted.presentation.entities["occurrence:e.api"]?.surfaceTint === true && { surfaceTint: true }),
+    });
+    expect(untintedCard.kind).toBe("rendered");
+    if (untintedCard.kind === "rendered") {
+      expect(extractCardRectFill(untintedCard.svg)).toBe(
+        "var(--st-component-diagramCard-surface, var(--st-semantic-surface-raised))",
+      );
+    }
     expect(converted.presentation.entities["occurrence:e.worker"]?.categoryRef).toBe(entityRef("key.custom"));
     expect(converted.presentation.entities["occurrence:e.worker"]?.surfaceTint).toBe(true);
     expect(converted.presentation.entities["occurrence:e.core"]?.categoryRef).toBeUndefined();
@@ -533,10 +549,10 @@ describe("convertR7Scene card tints and legend", () => {
     expect(extractCardRectFill(mutedCard)).toBe("var(--st-semantic-border-subtle, #e2e8f0)");
     expect(mutedCard).toContain("var(--st-component-diagramCard-border");
 
-    // Untinted card carries white/raised surface fill and visible neutral chrome.
+    // Untinted card on the plain raised key keeps the default card fill (theme override applies) and visible neutral chrome.
     const standardCard = extractByOccurrence(rendered.svg, "occurrence:e.standard-card");
     expect(standardCard).toContain('data-tone="untinted"');
-    expect(extractCardRectFill(standardCard)).toBe("var(--st-semantic-surface-raised, #ffffff)");
+    expect(extractCardRectFill(standardCard)).toBe("var(--st-component-diagramCard-surface, var(--st-semantic-surface-raised))");
     expect(standardCard).toContain("var(--st-component-diagramCard-border");
 
     // Untinted card in a tinted scene WITHOUT an untinted legend key keeps resting card surface fill.
