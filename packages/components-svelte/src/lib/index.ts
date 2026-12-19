@@ -575,6 +575,17 @@ export type {
 export type { BreadcrumbItem } from "./Breadcrumb.svelte";
 export type { ChatMessageRole, ChatMessageStatus, ChatMessageVariant } from "./ChatMessage.svelte";
 export type {
+  ChatApprovalState,
+  ChatCodeIntentMap,
+  ChatCodePane,
+  ChatCodeWorkspaceProperties,
+  ChatComposerProperties,
+  ChatMessageProperties,
+  ChatPermissionProperties,
+  ChatSessionListProperties,
+  ChatTerminalProperties,
+  ChatThreadProperties,
+  ChatToolCallProperties,
   ChatCodeTone,
   ChatMessageBlock,
   ChatPermissionChoice,
