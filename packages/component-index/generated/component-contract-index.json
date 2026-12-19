@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:0a7d1e5ce7d110469a848a1fa3ac1b4efe9f9c00fb7aef4a72247d763e756e70",
+  "contractsRevision": "sha256:6e1761f178ea56f79cabe0589994300aeaed6f78a3e8b929ffaacd3c528ff94b",
   "counts": {
     "byFramework": {
       "angular": {
@@ -424,8 +424,8 @@
         "vue": "none"
       },
       "componentId": "chat-permission-request",
-      "contractDigest": "sha256:7d5a4c5442e17390714fe5a671e313c0a00bb7c5823f5e358864e2df364d4fb3",
-      "entryDigest": "sha256:5eead80b8557198baec31f7d06ffa3de5d0fe12e5c8ba16610ce71e00f40a1e8",
+      "contractDigest": "sha256:e8f9172adee6c17cc916197c9a42cef4b8ab3014c34760e2edd5a15c8b4d2f84",
+      "entryDigest": "sha256:4e0dd558b2579d09abd3258894f4505edfbd0de724f0dc6df84cedfa1cbfcc0e",
       "path": "contracts/chat-permission-request.json",
       "producerId": "sentropic-ds"
     },
@@ -3019,5 +3019,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "09c432c7a978fc561b44a5570f9c80fe1d0f3d2b"
+  "sourceCommit": "a5d57d3db12851d47922a0bc48990f4686d69782"
 }

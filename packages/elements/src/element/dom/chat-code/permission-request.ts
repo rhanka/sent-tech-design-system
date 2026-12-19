@@ -7,7 +7,13 @@ import { ChatCodeElement, h, icon, properties, reconcile, setText } from "./base
 
 export interface StChatPermissionRequest extends ChatPermissionProperties { labels?: ChatPermissionLabelOverrides }
 
-interface OpenReview { choice: ChatPermissionResolvedChoice; approvalId: string; toolCallId: string; offerRevision?: string | undefined }
+interface OpenReview {
+  choice: ChatPermissionResolvedChoice; approvalId: string; toolCallId: string; offerRevision?: string | undefined;
+  /** Card terms shown in the review; compared only when the host sends no offerRevision. */
+  terms: string;
+}
+
+const NAV_KEYS = ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"];
 
 /**
  * Controlled approval card. Choices keep the CLI order, count and labels. A
@@ -93,11 +99,26 @@ export class StChatPermissionRequest extends ChatCodeElement {
     // The review section is attached only while open: a fallback card holds no button at all.
     card.append(header, desc, status, error, fallback, actions);
     card.addEventListener("keydown", (event) => {
-      if (!this.review || event.key !== "Escape") return;
-      // Escape backs out of the review; it never answers.
+      if (this.review && event.key === "Escape") {
+        // Escape backs out of the review; it never answers.
+        event.preventDefault();
+        event.stopPropagation();
+        this.closeReview("escape", true);
+        return;
+      }
+      if (!NAV_KEYS.includes(event.key) || this.locked()) return;
+      // Arrows, Home and End move between the visible buttons, like ChatPermissionRequest.svelte.
+      const list = Array.from((this.review ? reviewActions : actions).children as HTMLCollectionOf<HTMLButtonElement>)
+        .filter((button) => !button.disabled && !button.hidden);
+      const index = list.indexOf(this.root.activeElement as HTMLButtonElement);
+      if (index === -1) return;
       event.preventDefault();
-      event.stopPropagation();
-      this.closeReview("escape", true);
+      let next = index;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % list.length;
+      if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index - 1 + list.length) % list.length;
+      if (event.key === "Home") next = 0;
+      if (event.key === "End") next = list.length - 1;
+      list[next]?.focus();
     });
     this.root.append(card);
     return {
@@ -127,8 +148,14 @@ export class StChatPermissionRequest extends ChatCodeElement {
     return this.value !== undefined || permissionOutcomeText(this.outcome, undefined, this.labelSet()).final;
   }
 
+  /** Card terms an open review depends on, beyond the choice itself. */
+  private terms() {
+    return JSON.stringify([this.device, this.session, this.operation, this.target, this.detail]);
+  }
+
   private locked() {
-    return Boolean(this.disabled || this.pending || this.outcome === "pending" || this.sent !== undefined
+    // controlled === false is loss of control (observer); undefined keeps the default true.
+    return Boolean(this.disabled || this.controlled === false || this.pending || this.outcome === "pending" || this.sent !== undefined
       || this.final() || this.expired());
   }
 
@@ -149,7 +176,10 @@ export class StChatPermissionRequest extends ChatCodeElement {
     if (analysis.fallback || !choice) return;
     if (choice.reusable) {
       // First press only opens the terms review.
-      this.review = { choice, approvalId: this.approvalId, toolCallId: this.toolCallId, offerRevision: this.offerRevision };
+      this.review = {
+        choice, approvalId: this.approvalId, toolCallId: this.toolCallId, offerRevision: this.offerRevision,
+        terms: this.terms()
+      };
       this.render();
       this.emit("st-permission-review", {
         approvalId: this.approvalId, toolCallId: this.toolCallId, choiceId: choice.value,
@@ -200,7 +230,7 @@ export class StChatPermissionRequest extends ChatCodeElement {
   protected render() {
     const v = this.view;
     const labels = this.labelSet();
-    const seen = JSON.stringify([this.approvalId, this.error]);
+    const seen = JSON.stringify([this.approvalId, this.toolCallId, this.error]);
     const resolved = this.value !== undefined;
     // A host response (new target, refusal, pending, outcome or resolution) releases the local lock.
     if (seen !== this.seen || this.pending || this.outcome !== undefined || resolved) {
@@ -220,7 +250,9 @@ export class StChatPermissionRequest extends ChatCodeElement {
       const cause: ChatPermissionReviewCancel | undefined = expired ? "expired"
         : open.approvalId !== this.approvalId || open.toolCallId !== this.toolCallId
           || open.offerRevision !== this.offerRevision || !current
-          || JSON.stringify(current) !== JSON.stringify(open.choice) ? "changed"
+          || JSON.stringify(current) !== JSON.stringify(open.choice)
+          // Without an offerRevision, any change to the reviewed card terms is material.
+          || (open.offerRevision === undefined && open.terms !== this.terms()) ? "changed"
           : this.locked() ? "control" : undefined;
       if (cause) {
         closed = { open, cause, focus: v.review.contains(this.root.activeElement) };
@@ -283,19 +315,21 @@ export class StChatPermissionRequest extends ChatCodeElement {
     else {
       if (!v.review.isConnected) v.card.append(v.review);
       const choice = review.choice;
+      // A blank optional term reads as not reported, never as an empty cell.
+      const reported = (text: string | undefined) => text?.trim() ? text : labels.notReported;
       v.review.dataset.choice = choice.value;
       setText(v.reviewText, `${labels.reviewTitle}: `);
       setText(v.reviewChoice, choice.label);
       const rows: Array<[string, string, string | string[]]> = [
         ["device", labels.device, this.device ?? ""],
-        ["session", labels.session, this.session ?? labels.notReported],
+        ["session", labels.session, reported(this.session)],
         ["operation", labels.operation, this.operation ?? toolName],
         ...(this.target ? [["target", labels.target, [this.target]] as [string, string, string[]]] : []),
         ["subjects", labels.subjects, choice.subjects ?? []],
-        ["account", labels.account, choice.account ?? labels.notReported],
+        ["account", labels.account, reported(choice.account)],
         ["destination", labels.destination, choice.destination ?? ""],
         ["lifetime", labels.lifetime, labels.lifetimes[choice.lifetime!] ?? ""],
-        ["affects", labels.affects, choice.affects ?? labels.notReported]
+        ["affects", labels.affects, reported(choice.affects)]
       ];
       reconcile(v.terms, rows, (row) => row[0], () => "div", () => {
         const row = h("div");

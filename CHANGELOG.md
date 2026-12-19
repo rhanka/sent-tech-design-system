@@ -3,7 +3,7 @@
 ## Unreleased — Elements chat-code permission flow
 
 - `<st-chat-permission-request>` in `@sentropic/design-system-elements/chat-code` renders the CLI’s ordered permission choices, with a review step, a read-only fallback and outcome states. See `packages/elements/CHANGELOG.md`.
-- `chat-code.js` now ships minified, and its build budget rises from 64 kB to 96 kB (owner decision, 2026-12-19). The build measures 66,039 bytes. The checks for bundled Svelte, network calls, `innerHTML` and inline styles are unchanged.
+- `chat-code.js` now ships minified, and its build budget rises from 64 kB to 96 kB (owner decision, 2026-12-19). The build measures 66,714 bytes. The checks for bundled Svelte, network calls, `innerHTML` and inline styles are unchanged.
 
 ## Unreleased — Design System Tokens 0.23.1, Themes 0.23.1 and Preact 0.2.1
 

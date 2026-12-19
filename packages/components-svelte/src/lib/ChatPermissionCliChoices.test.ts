@@ -223,6 +223,78 @@ describe("ChatPermissionRequest · terms review", () => {
   });
 });
 
+describe("ChatPermissionRequest · review focus, card changes and blank terms", () => {
+  it.each([
+    ["a resolution", { value: "c3" }],
+    ["a terminal outcome", { outcome: "uncertain" }],
+    ["a host fallback", { fallbackReason: "Capacité non négociée" }]
+  ])("restores focus to the title when %s unmounts a focused review", async (_name, change) => {
+    const onreview = vi.fn();
+    const { container, rerender } = render(ChatPermissionRequest, {
+      props: { ...base, choices: gemini, onchoose: vi.fn(), onreview }
+    });
+    await fireEvent.click(buttons(container)[1]);
+    container.querySelector<HTMLButtonElement>("[data-review='confirm']")!.focus();
+    await rerender(change as never);
+    await tick();
+    await tick();
+    expect(container.querySelector(".st-chatPermission__review")).toBeNull();
+    expect(onreview).toHaveBeenLastCalledWith(expect.objectContaining({ open: false }));
+    expect(document.activeElement).toBe(container.querySelector(".st-chatPermission__title"));
+  });
+
+  it("controlled = false closes the review without answering", async () => {
+    const onchoose = vi.fn();
+    const onreview = vi.fn();
+    const { container, rerender } = render(ChatPermissionRequest, {
+      props: { ...base, choices: gemini, onchoose, onreview }
+    });
+    await fireEvent.click(buttons(container)[1]);
+    await rerender({ controlled: false });
+    expect(container.querySelector(".st-chatPermission__review")).toBeNull();
+    expect(onreview).toHaveBeenLastCalledWith(expect.objectContaining({ open: false, reason: "control" }));
+    expect(onchoose).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["device", { device: "atelier-02" }], ["session", { session: "autre" }], ["operation", { operation: "Écrire" }],
+    ["target", { target: "/tmp/x" }], ["detail", { detail: "git push" }]
+  ])("without offerRevision, a %s change closes the review with reason changed", async (_name, change) => {
+    const onchoose = vi.fn();
+    const onreview = vi.fn();
+    const { container, rerender } = render(ChatPermissionRequest, {
+      props: { ...base, offerRevision: undefined, choices: gemini, onchoose, onreview }
+    });
+    await fireEvent.click(buttons(container)[1]);
+    await rerender(change as never);
+    expect(container.querySelector(".st-chatPermission__review")).toBeNull();
+    expect(onreview).toHaveBeenLastCalledWith(expect.objectContaining({ open: false, reason: "changed" }));
+    expect(onchoose).not.toHaveBeenCalled();
+  });
+
+  it("with an offerRevision, a card term change keeps the review open", async () => {
+    const { container, rerender } = render(ChatPermissionRequest, {
+      props: { ...base, choices: gemini, onchoose: vi.fn() }
+    });
+    await fireEvent.click(buttons(container)[1]);
+    await rerender({ session: "autre" });
+    expect(container.querySelector(".st-chatPermission__review")).not.toBeNull();
+  });
+
+  it("shows « Non communiqué » for blank optional review terms", async () => {
+    const { container } = render(ChatPermissionRequest, {
+      props: { ...base, session: "  ", labels: PERMISSION_LABELS_FR, onchoose: vi.fn(),
+        choices: [{ ...gemini[0], account: "", affects: " " }, gemini[3]] }
+    });
+    await fireEvent.click(buttons(container)[0]);
+    const term = (name: string) => Array.from(container.querySelectorAll(".st-chatPermission__terms > div"))
+      .find((row) => row.querySelector("dt")?.textContent === name)?.querySelector("dd")?.textContent;
+    expect(term(PERMISSION_LABELS_FR.session!)).toBe(PERMISSION_LABELS_FR.notReported);
+    expect(term(PERMISSION_LABELS_FR.account!)).toBe(PERMISSION_LABELS_FR.notReported);
+    expect(term(PERMISSION_LABELS_FR.affects!)).toBe(PERMISSION_LABELS_FR.notReported);
+  });
+});
+
 describe("ChatPermissionRequest · whole-request fallback", () => {
   const fallbackOf = (container: HTMLElement) => container.querySelector<HTMLElement>(".st-chatPermission__fallback");
 
