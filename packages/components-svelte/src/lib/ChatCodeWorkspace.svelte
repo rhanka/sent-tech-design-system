@@ -178,6 +178,12 @@
   const conversationId = `st-chatCodeWorkspace-${uid}-conversation`;
   const tabId = (pane: ChatCodePane) => `st-chatCodeWorkspace-${uid}-tab-${pane}`;
   const label = (key: string, fallback: string) => labels?.[key] ?? fallback;
+  // Typed here, not cast in markup: svelte-package keeps markup verbatim, so a
+  // TS `as` in a template expression ships unparseable plain-JS Svelte.
+  const paneTabs = $derived<{ pane: ChatCodePane; text: string; controls: string }[]>([
+    { pane: "conversation", text: label("conversation", "Conversation"), controls: conversationId },
+    { pane: "terminal", text: label("terminal", "Terminal"), controls: terminalId }
+  ]);
 
   let rootEl: HTMLDivElement | undefined = $state();
   let toggleEl: HTMLElement | undefined = $state();
@@ -344,17 +350,17 @@
   {#if tabbed}
     <!-- svelte-ignore a11y_interactive_supports_focus -->
     <div class="st-chatCodeWorkspace__tabs" role="tablist" aria-label={label("panes", "Session panes")} onkeydown={onTabKeydown}>
-      {#each [["conversation", label("conversation", "Conversation"), conversationId], ["terminal", label("terminal", "Terminal"), terminalId]] as [pane, text, controls] (pane)}
+      {#each paneTabs as { pane, text, controls } (pane)}
         <Button
           size="sm"
           variant={activePane === pane ? "secondary" : "ghost"}
           role="tab"
-          id={tabId(pane as ChatCodePane)}
+          id={tabId(pane)}
           class="st-chatCodeWorkspace__tab"
           aria-selected={activePane === pane}
           aria-controls={controls}
           tabindex={activePane === pane ? 0 : -1}
-          onclick={() => setPane(pane as ChatCodePane)}>{text}</Button
+          onclick={() => setPane(pane)}>{text}</Button
         >
       {/each}
     </div>

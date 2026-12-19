@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:0f3b61bb24b20227ab00aa3280239def245936f57437ea6594b4a843ca615ce0",
+  "contractsRevision": "sha256:81f801915fc57343d8948ac882c19dc605e6e12f57a285f75f49ae982824f1be",
   "counts": {
     "byFramework": {
       "angular": {
@@ -385,8 +385,8 @@
         "vue": "none"
       },
       "componentId": "chat-code",
-      "contractDigest": "sha256:01e5a0c371b649f4dc0cc9420661666d91183f0c520b62fb57ffafb7c12001a3",
-      "entryDigest": "sha256:3446f8179b709082154dc8dacaf7ec1c5002f7a5b5089d675d71c11d3eb22cc6",
+      "contractDigest": "sha256:7b2c7acdab06e6edb49870730021b57a10f6dbb814fa466d88e36bbfe228d9b7",
+      "entryDigest": "sha256:b1cc8a749b2a19cd4cc52ced2db0e8dd1140502fe72f75244fdb2f4c027824ea",
       "path": "contracts/chat-code.json",
       "producerId": "sentropic-ds"
     },
@@ -1503,7 +1503,7 @@
         "vue": "complete"
       },
       "componentId": "link",
-      "contractDigest": "sha256:55168d3e0ff98922625f4a600b74fe3e72b306418ebb3f7f578f1964f6f9e07b",
+      "contractDigest": "sha256:6e3944a64f1604c85e6b345f2aac6ed3a36ee870dc59cc21edebf61c98b84d66",
       "entryDigest": "sha256:241ba1dab87cd2ab4c32515c705119380d173fd9293b4e18e615e5369fc95760",
       "path": "contracts/link.json",
       "producerId": "sentropic-ds"
@@ -2413,8 +2413,8 @@
         "vue": "complete"
       },
       "componentId": "status-dot",
-      "contractDigest": "sha256:14b8a76ace91184242b58fa92219e1c73f7bf65218db71735b7a8a5b7af78c90",
-      "entryDigest": "sha256:11cd07627d9f1bcb034f3e2c21433cebfb352672e42fdb84cd477a1bd8d6c58e",
+      "contractDigest": "sha256:4973e0fa44921dda28c10a7f7171d1e958f97a3718219fdff96c751579376411",
+      "entryDigest": "sha256:3c157eee4361c15071c1d273c1f31325479053392a5cc015ee21ab7f811ee2dd",
       "path": "contracts/status-dot.json",
       "producerId": "sentropic-ds"
     },
@@ -3019,5 +3019,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "9610fc7c7b1bf17a3431b11e1d3967653da48b1a"
+  "sourceCommit": "9ac4f148821844bf50d0d57aec9ad2c066a1fd22"
 }
