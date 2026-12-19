@@ -96,6 +96,9 @@ export const R7_TINT_TOKEN_CANDIDATES: readonly R7TintTokenCandidate[] = Object.
 
 const MAX_TINTS = 12;
 const CATEGORY_KEY_RE = /^[a-z][a-z0-9-]*$/;
+/** Neutral tokens equal to the resting card surface; cards on them keep the default card fill. */
+const PLAIN_CARD_SURFACE_TOKENS: ReadonlySet<string> = new Set(["semantic.surface.raised", "semantic.surface.default"]);
+
 /** OKLab chroma floor below which near-neutral greys restrict matching to neutral DS tokens. */
 const NEUTRAL_CHROMA_THRESHOLD = 0.01;
 // Authored legend frame heuristics aligned with `linkLegend.ts` (`LINK_LEGEND_*`),
@@ -272,6 +275,9 @@ export function convertR7Scene(scene: R7Scene) {
   const tintCategoryEntity = new Map<string, EntityRef>();
   const seenLegendKeyHexes = new Set<string>();
   let untintedEntity: EntityRef | undefined;
+  // Categories whose token is the plain card surface: those cards keep the
+  // default fill so a theme override of --st-component-diagramCard-surface applies.
+  const plainSurfaceEntities = new Set<EntityRef>();
 
   const addCategory = (seed: string, label: string, hex: string): ResolvedCategory => {
     if (!label || [...label].length > 120) {
@@ -281,6 +287,7 @@ export function convertR7Scene(scene: R7Scene) {
     const entity = entityRef("key." + category);
     const resolved: ResolvedCategory = { category, entity, label, token: nearestTintToken(hex) };
     categories.push(resolved);
+    if (PLAIN_CARD_SURFACE_TOKENS.has(resolved.token)) plainSurfaceEntities.add(entity);
     return resolved;
   };
 
@@ -374,7 +381,9 @@ export function convertR7Scene(scene: R7Scene) {
     }
     const body = textOf(card.body);
     // Opt into pale DS card-surface tint only when the scene declares palette.tints.
-    const surfaceTint = hasDeclaredTints && categoryRef !== undefined ? true : undefined;
+    // A category on the plain raised surface keeps the default card fill.
+    const surfaceTint =
+      hasDeclaredTints && categoryRef !== undefined && !plainSurfaceEntities.has(categoryRef) ? true : undefined;
     add(card, "card", body ? { body } : {}, categoryRef, surfaceTint);
   }
   const linkStyleKeys = new Set<string>();
