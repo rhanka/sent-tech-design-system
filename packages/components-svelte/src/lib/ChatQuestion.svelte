@@ -157,6 +157,16 @@
     values[field.fieldId] = checked ? [...others, optionId] : others;
   }
 
+  function isChecked(field: ChatQuestionField, optionId: string): boolean {
+    const current = values[field.fieldId];
+    return Array.isArray(current) && current.includes(optionId);
+  }
+
+  const textInput = (field: ChatQuestionField) => (event: Event) => {
+    if (frozen || waiting) return;
+    values[field.fieldId] = (event.currentTarget as HTMLInputElement | HTMLTextAreaElement).value;
+  };
+
   const describedBy = (index: number, field: ChatQuestionField) =>
     [field.description && `${base}-f${index}-desc`, attempted && errors[index] && `${base}-f${index}-error`]
       .filter(Boolean)
@@ -212,9 +222,7 @@
               required={field.required}
               aria-invalid={message ? "true" : undefined}
               aria-describedby={describedBy(index, field)}
-              oninput={(event: Event & { currentTarget: HTMLInputElement }) => {
-                if (!frozen && !waiting) values[field.fieldId] = event.currentTarget.value;
-              }}
+              oninput={textInput(field)}
             />
             {#if message}<p class="st-chatQuestion__error" id={`${id}-error`}>{message}</p>{/if}
           </div>
@@ -233,7 +241,7 @@
                 <input
                   type={field.type === "single-choice" ? "radio" : "checkbox"}
                   name={id}
-                  checked={(values[field.fieldId] as string[] | undefined)?.includes(option.optionId) ?? false}
+                  checked={isChecked(field, option.optionId)}
                   disabled={frozen || waiting}
                   aria-invalid={message ? "true" : undefined}
                   aria-describedby={option.description ? `${id}-o${optionIndex}` : undefined}
