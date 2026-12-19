@@ -15,6 +15,7 @@
  * the engine as numbers (§6.2), so a token change changes the fingerprint in
  * the call that observes it, with no token-version export.
  */
+import { supportsAuthoredGeometry } from "./authoredSupport.js";
 import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
 import { isR7ConnectorPresentation } from "../r7Mode.js";
 import { isLayoutGroup, resolveRowGaps, type LayoutGroup, type LayoutHints } from "./hints.js";
@@ -27,7 +28,7 @@ import { DEFAULT_LAYOUT_METRICS, resolveRowPack, type LayoutMetrics, type Layout
 export const LAYOUT_ENGINE_VERSION = "de2.gutter.2";
 
 export interface LayoutFingerprintInput {
-  readonly options: Pick<LayoutOptions, "collapsed" | "hints" | "metrics" | "presentation" | "rowPack" | "previousOrientation" | "viewId" | "flows" | "flowTokens" | "architectureLinks">;
+  readonly options: Pick<LayoutOptions, "collapsed" | "hints" | "metrics" | "presentation" | "rowPack" | "previousOrientation" | "viewId" | "flows" | "flowTokens" | "architectureLinks" | "authoredGeometry">;
   /** Measured sizes of a previous call on the same document and measurer, when a cache has them. */
   readonly measurements?: LayoutMeasurements;
   /** Resolved token numbers the host read (gaps, caps, target aspect, display scales, …), by token name. */
@@ -75,7 +76,8 @@ const groupOf = (group: LayoutGroup): unknown => ({
 /** The resolved inputs behind the fingerprint, for a cache that wants to compare or log them. */
 export function layoutFingerprintInputs(input: LayoutFingerprintInput): Readonly<Record<string, unknown>> {
   const { options } = input;
-  const r7Routing = input.r7Routing ?? isR7ConnectorPresentation(options.presentation);
+  const authoredGeometry = supportsAuthoredGeometry ? options.authoredGeometry : undefined;
+  const r7Routing = input.r7Routing ?? (!!authoredGeometry || isR7ConnectorPresentation(options.presentation));
   const metrics: LayoutMetrics = { ...DEFAULT_LAYOUT_METRICS, ...options.metrics };
   const hints: LayoutHints = options.hints ?? {};
   const zoneRule = r7Routing || hints.composition !== undefined;
@@ -96,6 +98,7 @@ export function layoutFingerprintInputs(input: LayoutFingerprintInput): Readonly
       : DEFAULT_EDGE_LABEL_SIZE;
   return {
     engine: LAYOUT_ENGINE_VERSION,
+    ...(authoredGeometry === undefined ? {} : { authoredGeometry }),
     ...(options.architectureLinks ? { architectureLinks: true } : {}),
     flows: options.flows,
     flowTokens: options.flowTokens,

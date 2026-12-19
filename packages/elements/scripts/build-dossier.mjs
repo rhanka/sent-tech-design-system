@@ -24,6 +24,7 @@ if (installedReviewCore.version !== packageManifest.dependencies[reviewCore]) {
 
 const diagramCanvasEntry = realpathSync(fileURLToPath(import.meta.resolve("@sentropic/diagram-canvas")));
 const diagramCanvasDistDir = normalizePath(dirname(diagramCanvasEntry));
+const authoredSupportFile = normalizePath(join(diagramCanvasDistDir, "layout", "authoredSupport.js"));
 const defaultProfilePaintersFile = normalizePath(join(diagramCanvasDistDir, "presentation", "defaultProfilePainters.js"));
 
 const dossierConfig = {
@@ -44,6 +45,7 @@ const dossierConfig = {
 function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = {}) {
   return build({
     ...dossierConfig,
+    define: lazyPainters ? { __ST_FOCUS_AUTO_LAYOUT_ONLY__: "true" } : {},
     plugins: [
       ...(lazyPainters
         ? [
@@ -61,6 +63,13 @@ function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = 
       {
         name: "focus-kit-layout",
         enforce: "pre",
+        load(id) {
+          // The standalone reader only accepts automatic layout. Keep the
+          // regular dossier mount and other canvas consumers fully featured.
+          if (lazyPainters && normalizePath(id) === authoredSupportFile) {
+            return 'export { supportsAuthoredGeometry } from "../presentation/diagramCardModel.js"; export const authoredLayout = undefined;\n';
+          }
+        },
         transform(source, id) {
           if (!id.endsWith("/DiagramSceneFigure.svelte")) return;
           // Keep the kit on the synchronous layout path without a separate worker asset.
@@ -143,6 +152,11 @@ function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = fa
     if (renderedModules.some(([id]) => normalizePath(id).endsWith("/presentation-pinned-adapter.js"))) {
       throw new Error("The dossier kit includes the unused presentation adapter source");
     }
+    const authoredModules = renderedModules.filter(([id]) =>
+      /\/diagram-canvas\/dist\/(?:r7Scene|layout\/authored)\.js$/.test(normalizePath(id)));
+    if (authoredModules.length > 0) {
+      throw new Error(`${label} includes authored geometry: ${authoredModules.map(([id]) => id).join(", ")}`);
+    }
     const leakedPainters = renderedModules.filter(([id]) => lazyPainterModulePattern.test(id));
     if (leakedPainters.length > 0) {
       throw new Error(
@@ -165,6 +179,9 @@ function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = fa
   // "not-found" orphan returns (0.1.0 emits two and falls through to the
   // selector slot on a missing aid).
   const emittedJs = readFileSync(emittedPath, "utf8");
+  if (forbidLazyPainters && /\b(?:authoredGeometry|fixedSize)\b/.test(emittedJs)) {
+    throw new Error(`${label} includes authored layout options`);
+  }
   if ((emittedJs.match(/not-found/g) ?? []).length < 3) {
     throw new Error(`${label} is missing the 0.1.1 explicit-aid orphan path`);
   }

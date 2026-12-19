@@ -22,7 +22,7 @@
  *    their parent frames at narrow width, and the Mermaid lowering keeps the
  *    workflow-family guard, the dashed proposed links, the labelled-edge rule
  *    and the TB/TD direction while carrying the subgraphs.
- * 6. Wide output must stay byte-identical to the origin/main rendering.
+ * 6. Wide output must stay byte-identical to the pinned R7 rendering.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -649,8 +649,8 @@ describe("narrow two-up inside zones and nested subgraphs", () => {
 
   // P2 (r3): the origin/main comparison needed git history, which shallow CI
   // checkouts do not have. The wide variant is byte-identical when it matches
-  // the committed golden (`tests/fixtures/wide-grants-golden/`, rendered from
-  // origin/main before the narrow-only changes of this fix).
+  // the committed golden in `tests/fixtures/wide-grants-golden/`. The R7
+  // refresh preserves the original node placements and connector paths.
   describe("wide variant against the committed golden", () => {
     it("keeps grants wide byte-identical to the committed golden (five-zones wide widened by P1e, out of golden scope)", () => {
       // P2 + P1e: five-zones is the P1e geometry change (zones widened to
