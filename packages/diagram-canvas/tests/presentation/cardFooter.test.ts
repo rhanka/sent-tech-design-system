@@ -168,3 +168,43 @@ describe("card package footer", () => {
     expect(after.svg).toMatch(/class="st-diagramCard-footer"[^>]*>memory-substrate<\/text>/u);
   });
 });
+
+describe("v1 component origin", () => {
+  const desk = {
+    anatomy: "v1" as const, entityId: "desk", kicker: "Staff", title: "Service desk",
+    body: ["Record pickup"],
+  };
+  const origin = "Source · Central library operations and circulation register";
+
+  it.each([true, false])("keeps normal type for one line with preferAtomic=%s", preferAtomic => {
+    const footer = "Source · Library";
+    const layout = layoutCard({ ...desk, footer, preferAtomic }, measure);
+    expect(layout.box).toEqual({ width: CARD_GEOMETRY.width, height: CARD_GEOMETRY.height });
+    expect(layout.footerLines).toMatchObject([{ text: footer, size: CARD_GEOMETRY.footer.size }]);
+    expect(layout.body[0]?.size).toBe(CARD_GEOMETRY.body.size);
+    expect(layout.diagnostics).toEqual([]);
+  });
+
+  it.each([true, false])("wraps a two-line origin with preferAtomic=%s", preferAtomic => {
+    const layout = layoutCard({ ...desk, footer: origin, preferAtomic }, measure);
+    expect(layout.box).toEqual({
+      width: CARD_GEOMETRY.width,
+      height: CARD_GEOMETRY.height + (preferAtomic ? 0 : lineHeight),
+    });
+    expect(layout.footerLines).toHaveLength(2);
+    expect(layout.footerLines.map(line => line.text).join(preferAtomic ? " " : "")).toBe(origin);
+    expect(layout.body[0]?.size).toBe(preferAtomic ? 18 : CARD_GEOMETRY.body.size);
+    const size = preferAtomic ? 18 : CARD_GEOMETRY.footer.size;
+    expect(layout.footerLines.map(line => line.size)).toEqual([size, size]);
+    expect(layout.footerLines[1]!.baseline - layout.footerLines[0]!.baseline).toBe(lineBoxHeight(size));
+    expect(layout.diagnostics).toEqual([]);
+  });
+
+  it("keeps the full growing layout when the compact retry cannot fit", () => {
+    const footer = [origin, origin, origin].join(" ");
+    const layout = layoutCard({ ...desk, footer, preferAtomic: true }, measure);
+    expect(layout).toEqual(layoutCard({ ...desk, footer, preferAtomic: false }, measure));
+    expect(layout.box.height).toBeGreaterThan(CARD_GEOMETRY.height);
+    expect(layout.footerLines.map(line => line.text).join(" ")).toBe(footer);
+  });
+});

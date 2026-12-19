@@ -280,6 +280,7 @@ const packages = [
       "dist/index.d.ts",
       "dist/ports/diagram-svg.js",
       "dist/ports/diagram-svg.d.ts",
+      "dist/login.css",
       "catalog.json",
       "envelope.json",
       "schemas/AcceptanceRateChart.v1.json",

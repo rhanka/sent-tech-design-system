@@ -26,3 +26,16 @@ the snapshot on change so memoized indices stay valid. Pass `profile` with
 edgeColor, focusColor, low and high to buildGraphRendererPayload. Measurement
 is injected into reconTwinPinOffset. The existing layout-client and worker
 remain the asynchronous entry points.
+
+### Experimental Studio review
+
+`@sentropic/graph/studio` exposes provisional options for the reconciliation view.
+`Candidate.grade` and `Candidate.observations` show evidence supplied by the host.
+`Candidate.ambiguousGroup` groups ordered link alternatives for inspection.
+The `review` capability submits verdicts for entity matches.
+
+The `download` capability supplies the export scope, optional evolution data and
+download bytes. `StudioDataset.comparisonSummary` carries inventory coverage and
+findings for the Gaps panel. The `dataset.comparison` name is reserved for the
+future cancellable comparison reader. `onInspectFinding` receives the selected
+finding ID.

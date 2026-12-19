@@ -7,6 +7,7 @@ import "@sentropic/graph/studio.css";
 import { AppChrome } from "../AppChrome.js";
 import { AppShell } from "../AppShell.js";
 import { Button } from "../Button.js";
+import { Checkbox } from "../Checkbox.js";
 import { Drawer } from "../Drawer.js";
 import { Search } from "../Search.js";
 import { Slider } from "../Slider.js";
@@ -40,14 +41,14 @@ export function component(part: string) {
     }, [view]);
     useLayoutEffect(() => {
       view.controller.update(props);
-    }, [view, state, input.locale, input.labels, input.onIntent]);
+    }, [view, state, input.locale, input.labels, input.onIntent, input.review, input.review?.authorized, input.download, input.onInspectFinding]);
     const page = view.snapshot;
     function draw(w: any, i = 0): ComponentChildren {
       if (!w) return null;
       const key = w.kind + i;
       switch (w.kind) {
         case "button":
-          return <Button key={key} size="sm" variant={w.pressed ? "primary" : "ghost"} onClick={w.run}
+          return <Button key={key} size="sm" variant={w.pressed ? "primary" : "ghost"} onClick={w.run} disabled={w.disabled}
             title={w.title} aria-label={w.title} aria-pressed={w.pressed}>
             {(w.shape || w.color) && <svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true">
               <path d={shapeSvgPath(w.shape || "dot", 5)} fill={w.color || "currentColor"} />
@@ -61,6 +62,19 @@ export function component(part: string) {
             </Button>
             {w.expanded && <div className="st-studio__stack">{w.children.map(draw)}</div>}
           </section>;
+        case "checkbox":
+          return <Checkbox key={key} label={w.label} checked={w.checked} disabled={w.disabled}
+            onChange={event => w.run(event.currentTarget.checked)} />;
+        case "table":
+          return <div key={key} className="st-studio__table-scroll" role="region" aria-label={w.label} tabIndex={0}>
+            <table className="st-studio__table">
+              <caption>{w.label}</caption>
+              <thead><tr>{w.headers.map((header: string, j: number) => <th key={j} scope="col">{header}</th>)}</tr></thead>
+              <tbody>{w.rows.map((cells: any[], j: number) => <tr key={j}>
+                {cells.map((cell, k) => <td key={k}>{cell?.kind ? draw(cell) : cell}</td>)}
+              </tr>)}</tbody>
+            </table>
+          </div>;
         case "search":
           return <Search key={key} size="sm" fluid placeholder={w.label} aria-label={w.label} value={w.value}
             onInput={event => w.run(event.currentTarget.value)} onClear={() => w.run("")}

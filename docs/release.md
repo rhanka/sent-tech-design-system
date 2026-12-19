@@ -35,6 +35,10 @@ Publish in this order after merge:
 1. Push `core-v0.23.1`. `npm-publish.yml` publishes Tokens 0.23.1, then Themes 0.23.1. Wait for its `post-publish-check` to pass.
 2. Push `preact-v0.2.1` to trigger `preact-publish.yml`. The Preact workflow checks that Themes 0.23.1 is available on npm.
 
+### CSP-safe login styles
+
+Publish `elements-v0.24.1` (`elements-publish.yml`) after merge. It needs no other package release: Canvas 0.33.0 and Svelte 0.74.0 are already on npm.
+
 ### Shared diagram fold controls
 
 Publish the ArchiMate and login packages in this order after merge. Wait for each workflow’s `post-publish-check` to pass before pushing the next tag.
