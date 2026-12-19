@@ -6,13 +6,13 @@ import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
 import { projectCardProps, projectZoneProps, type DiagramGlyphPaths, type CardLineMeasure } from '@sentropic/diagram-canvas/diagramCardModel';
 import { connectorDashPaint, linkLegendSwatchGeometry, type SceneNodeModel } from '@sentropic/diagram-canvas/diagramSceneModel';
-const props = defineProps<{ node: SceneNodeModel; measure: CardLineMeasure; containerPadding?: number; completeText?: boolean; hideToggle?: boolean; linkWidths?: { linkStrokeWidth?: number; linkRelatedStrokeWidth?: number; linkEmphasisStrokeWidth?: number }; expand: (title: string) => string; collapse: (title: string) => string; resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined; select: () => void; toggle: () => void }>();
+const props = defineProps<{ fixed?: boolean; node: SceneNodeModel; measure: CardLineMeasure; containerPadding?: number; completeText?: boolean; hideToggle?: boolean; linkWidths?: { linkStrokeWidth?: number; linkRelatedStrokeWidth?: number; linkEmphasisStrokeWidth?: number }; expand: (title: string) => string; collapse: (title: string) => string; resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined; select: () => void; toggle: () => void }>();
 const context = computed(() => ({ entityId: props.node.entity, ...(props.resolveGlyph === undefined ? {} : { resolveGlyph: props.resolveGlyph }) }));
 const card = computed(() => {
   if (props.node.kind !== 'card') return undefined;
   const projected = projectCardProps(props.node.presentation, context.value);
   return projected.kind === 'card'
-    ? { ...projected, props: { ...projected.props, ...(props.node.tone === undefined ? {} : { tone: props.node.tone }), ...(props.node.tonePaint === undefined ? {} : { tonePaint: props.node.tonePaint }) } }
+    ? { ...projected, props: { ...projected.props, ...(props.fixed ? { fixedSize: props.node.rect } : {}), ...(props.node.tone === undefined ? {} : { tone: props.node.tone }), ...(props.node.tonePaint === undefined ? {} : { tonePaint: props.node.tonePaint }) } }
     : projected;
 });
 const zone = computed(() => {
@@ -23,7 +23,7 @@ const zone = computed(() => {
     ...(props.hideToggle ? {} : { toggleLabel: node.collapsed ? props.expand(title) : props.collapse(title) }),
     width: node.rect.width, height: node.rect.height });
   return projected.kind === 'zone'
-    ? { ...projected, props: { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }) } }
+    ? { ...projected, props: { ...projected.props, autoSize: !props.fixed, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }) } }
     : projected;
 });
 </script>

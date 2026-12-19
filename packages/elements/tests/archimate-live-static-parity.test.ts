@@ -49,6 +49,30 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+it.each(ARCHIMATE_LIVE_HOSTS)("keeps a retained ArchiMate drawing by default and repacks on request in %s", async (host) => {
+  const id = "organization";
+  const { title, scene } = load(id);
+  const layout = dossierDiagramLayout(readDossierScene(id, scene));
+  const { result } = drawDossierDiagram(id, title, layout, []);
+  if (result.status !== "laid-out") throw new Error("Organization layout refused");
+  const { view } = result;
+  const entityOccurrences = Object.fromEntries(Object.entries(view.entityOccurrences).map(([key, entry]) =>
+    [key, { ...entry, geometry: { ...entry.geometry, x: entry.geometry.x + 125 } }]));
+  const { hints: _grid, containers: _containers, ...props } = layout;
+  for (const options of [{}, { authoredGeometry: false }]) {
+    const mounted = await mountArchimateHost(host, {
+      ...props, ...options, label: title, view: { ...view, entityOccurrences },
+    });
+    live.push(mounted);
+    const { placements } = extractSerializedArchimateNotation(mounted.target, "live");
+    const first = Object.keys(entityOccurrences)[0]!;
+    const rect = entityOccurrences[first]!.geometry;
+    expect(placements[first]).toBeDefined();
+    if ("authoredGeometry" in options) expect(placements[first]).not.toEqual(rect);
+    else expect(placements[first]).toEqual(rect);
+  }
+});
+
 describe.each(IDS)("archimate@2 %s: live DOM and static SVG", (id) => {
   it.each(ARCHIMATE_LIVE_HOSTS)("draw the same node shapes, icons, edge heads, descriptions and typography in %s", async (host) => {
     const { title, scene } = load(id);
@@ -104,19 +128,35 @@ describe.each(["organization", "cross-layer-relationships"] as const)("archimate
     });
     live.push(mounted);
 
-    // A static glyph and the native DS button share the same fold slot.
-    const toggles = mounted.target.querySelectorAll<HTMLElement>(".st-diagramArchimate-toggle");
-    expect(toggles.length).toBeGreaterThan(0);
-    expect(toggles.length).toBe(initialStatic.querySelectorAll("[data-archimate-tab]").length);
-    for (const button of toggles) {
-      const frame = button.closest<HTMLElement>("[data-scene-occurrence]")!;
-      const id = frame.getAttribute("data-scene-occurrence");
-      const glyph = initialStatic.querySelector('[data-scene-occurrence="' + id + '"] [data-toggle]')!;
-      const size = Number(glyph.querySelector("rect")!.getAttribute("width"));
-      const x = button.style.left ? parseFloat(button.style.left) : parseFloat(frame.style.width) - parseFloat(button.style.right) - size;
-      expect(button.matches("button.st-iconButton[aria-expanded=true]")).toBe(true);
-      expect(glyph.getAttribute("transform")).toBe(`translate(${x} ${parseFloat(button.style.top)})`);
+    // Match painted tab dimensions per occurrence id (not just a sorted multiset).
+    const paintedByOcc = Object.fromEntries(
+      [...initialStatic.querySelectorAll("[data-archimate-tab]")].map((el) => [
+        el.closest("[data-scene-occurrence]")!.getAttribute("data-scene-occurrence")!,
+        el.getAttribute("data-archimate-tab")!,
+      ]),
+    );
+    const liveTabs = extractSerializedArchimateNotation(mounted.target, "live").tabs;
+    expect(Object.keys(paintedByOcc).length).toBeGreaterThan(0);
+    expect(liveTabs).toEqual(paintedByOcc);
+    // Compare each left or right live control
+    // to the static glyph in that same frame, including its actual inset.
+    const toggles = [...mounted.target.querySelectorAll<HTMLElement>(".st-diagramArchimate-toggle")];
+    expect(toggles).toHaveLength(Object.keys(paintedByOcc).length);
+    for (const toggle of toggles) {
+      const owner = toggle.closest<HTMLElement>("[data-scene-occurrence]")!;
+      const occurrence = owner.dataset.sceneOccurrence!;
+      expect(paintedByOcc[occurrence]).toBeDefined();
+      const glyph = initialStatic.querySelector(`[data-scene-occurrence="${occurrence}"] [data-toggle]`)!;
+      expect(glyph.getAttribute("data-collapsed")).toBe("false");
+      expect(toggle.matches("button.st-iconButton--sm.st-iconButton--ghost[aria-expanded=true]")).toBe(true);
+      expect(toggle.querySelector(".lucide-minus")).not.toBeNull();
+      const box = glyph.querySelector("rect")!;
+      expect([box.getAttribute("width"), box.getAttribute("height")]).toEqual(["32", "32"]);
+      const x = toggle.style.left ? parseFloat(toggle.style.left) : parseFloat(owner.style.width) - parseFloat(toggle.style.right) - 32;
+      expect(glyph.getAttribute("transform")).toBe(`translate(${x} ${parseFloat(toggle.style.top)})`);
     }
+    // Not the old fixed 54 x 54 square: a tab follows its label.
+    expect(Object.values(paintedByOcc).some((tab) => tab !== "54x54")).toBe(true);
 
     // Selection emitted exactly once when clicking a card surface.
     const firstCard = mounted.target.querySelector<HTMLElement>('[data-scene-kind="card"] .st-diagramArchimate-svg')!;
