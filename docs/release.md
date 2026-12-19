@@ -2,7 +2,7 @@
 
 Sent Tech Design System publishes twenty-six public npm packages from this private workspace root:
 
-- `@sentropic/design-system-tokens`, `@sentropic/design-system-themes` (tag `core-v<version>` publishes tokens followed by themes. Tag `design-system-themes-v<version>` publishes themes against its existing tokens pin. Both use `npm-publish.yml`.)
+- `@sentropic/design-system-tokens`, `@sentropic/design-system-themes` (tag `core-v<version>`, published tokens first, then themes, via the `core-v` run of `npm-publish.yml`)
 - `@sentropic/design-system-svelte`
 - `@sentropic/design-system-skills`
 - `@sentropic/design-system-react`
@@ -28,7 +28,12 @@ The release model follows Graphify: GitHub Actions verifies the repo, packs the 
 
 ### Themes and Preact base typography
 
-After merge, push `design-system-themes-v0.23.1` to trigger `npm-publish.yml`. It publishes Themes with its existing Tokens 0.23.0 dependency. Once its `post-publish-check` passes, push `preact-v0.2.1` to trigger `preact-publish.yml`. The Preact workflow checks that Themes 0.23.1 is available on npm.
+Tokens moves to 0.23.1 with no content change, so Tokens and Themes share the version that the `core-v` tag requires. Themes pins Tokens 0.23.1.
+
+Publish in this order after merge:
+
+1. Push `core-v0.23.1`. `npm-publish.yml` publishes Tokens 0.23.1, then Themes 0.23.1. Wait for its `post-publish-check` to pass.
+2. Push `preact-v0.2.1` to trigger `preact-publish.yml`. The Preact workflow checks that Themes 0.23.1 is available on npm.
 
 ### Shared diagram fold controls
 
@@ -317,7 +322,7 @@ For the packages in the table (`@sentropic/diagram-canvas` and `@sentropic/diagr
 
 ### The Preact publication gate
 
-Preact 0.2.0 shipped Hero and fixes to site content and stylesheet coverage. Preact 0.2.1 updates its Themes pin to 0.23.1 for base typography. The Themes package pins Tokens 0.23.0. Preact also depends on `lucide-preact@0.562.0`.
+Preact 0.2.0 shipped Hero and fixes to site content and stylesheet coverage. Preact 0.2.1 updates its Themes pin to 0.23.1 for base typography. The Themes package pins Tokens 0.23.1. Preact also depends on `lucide-preact@0.562.0`.
 
 Build tokens, themes, graph, then Preact. Only the opt-in `./ontology-studio` entry requires `@sentropic/graph >= 0.5.0`. The packed main entry must load without graph. The Studio check uses a local graph tarball until a compatible version reaches npm. Graph retains its own release gates.
 
