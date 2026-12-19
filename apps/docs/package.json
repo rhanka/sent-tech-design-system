@@ -166,7 +166,7 @@
     "@sentropic/design-system-theme-writer": "0.1.0",
     "@sentropic/design-system-theme-xai": "0.1.0",
     "@sentropic/design-system-theme-you": "0.1.0",
-    "@sentropic/design-system-themes": "0.23.0",
+    "@sentropic/design-system-themes": "0.23.1",
     "@sentropic/design-system-vue": "0.67.0-next.0",
     "@sentropic/dataviz-angular": "0.5.1",
     "@sentropic/dataviz-core": "0.5.1",
@@ -179,7 +179,7 @@
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
     "svelte": "^5.53.2",
-    "@sentropic/design-system-preact": "0.2.0",
+    "@sentropic/design-system-preact": "0.2.1",
     "@sentropic/graph": "0.5.0",
     "preact": "10.29.8",
     "@preact/signals": "2.11.4"
