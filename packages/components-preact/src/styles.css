@@ -16627,8 +16627,10 @@ a.st-hero__scrollCue:focus-visible {
 .st-statusDot__dot {
   border-radius: var(--st-radius-full, 50%);
   box-sizing: border-box;
+  block-size: var(--st-component-statusDot-size, 8px);
   display: inline-block;
   flex: none;
+  inline-size: var(--st-component-statusDot-size, 8px);
 }
 
 .st-statusDot__dot--neutral {
