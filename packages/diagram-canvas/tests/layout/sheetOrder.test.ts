@@ -60,6 +60,17 @@ describe("orderSheetCells", () => {
   ];
   const across: Relation[] = [{ source: "t1", target: "b1" }, { source: "t2", target: "b2" }, { source: "t1", target: "b2" }, { source: "m1", target: "m3" }];
 
+  it("chooses the same card swaps when the frames are listed in reverse order", () => {
+    const cells = cellsOf([["0", 0, 0], ["1", 1, 0], ["2", 2, 0], ["3", 0, 1], ["4", 1, 1], ["5", 2, 1]]);
+    const groups = [{ col: 0, row: 0, cols: 3, rows: 1 }, { col: 0, row: 1, cols: 3, rows: 1 }];
+    const input = { cells, relations: [{ source: "1", target: "3" }], keep: { bands: true } };
+    const forward = orderSheetCells({ ...input, groups });
+    const reverse = orderSheetCells({ ...input, groups: [...groups].reverse() });
+    expect(forward.moved).toBe(true);
+    expect(reverse.cells).toEqual(forward.cells);
+    expect(reverse.groups).toEqual([...forward.groups].reverse());
+  });
+
   it("moves a band next to the band it talks to, and every card with its group", () => {
     const order = orderSheetCells({ cells: banded, groups, relations: across });
     expect(order.moved).toBe(true);

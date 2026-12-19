@@ -204,6 +204,7 @@ export type {
   ArchimateHeadKind,
   ArchimateRelationSpec,
   ArchimateRelationStyle,
+  ArchimateSparxMetrics,
   ArchimateSparxNodeInput,
   ArchimateSparxText,
   ArchimateSparxType,
