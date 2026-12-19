@@ -349,14 +349,17 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
   const base = (top: number, lh: number, size: number) => r1(top + lh / 2 + size * 0.35);
   let svg = sil.d;
   svg += cornerIcon(entity, visual, ix, iy, geo.icon, paint.icon);
-  let body = kicker.map((line, index) => `<text data-archimate-role="kicker" x="${r1(kx)}" y="${base(kickY + index * geo.kicker.lineHeight, geo.kicker.lineHeight, geo.kicker.size)}" font-size="${geo.kicker.size}" letter-spacing="0.5" fill="${paint.icon}">${esc(line)}</text>`).join("");
+  const textLine = (role: ArchimateTextSlot, line: string, x: number, top: number, font: Geometry["kicker"], attributes: string) =>
+    `<text data-archimate-role="${role}" x="${r1(x)}" y="${base(top, font.lineHeight, font.size)}" font-size="${font.size}" ${attributes}>${esc(line)}</text>`;
+  let body = kicker.map((line, index) =>
+    textLine("kicker", line, kx, kickY + index * geo.kicker.lineHeight, geo.kicker, `letter-spacing="0.5" fill="${paint.icon}"`)).join("");
   for (const line of title) {
-    body += `<text data-archimate-role="title" x="${r1(cx)}" y="${base(y, geo.title.lineHeight, geo.title.size)}" font-size="${geo.title.size}" font-weight="650" fill="${paint.ink}">${esc(line)}</text>`;
+    body += textLine("title", line, cx, y, geo.title, `font-weight="650" fill="${paint.ink}"`);
     y += geo.title.lineHeight;
   }
   if (desc.length > 0) y += 4;
   for (const line of desc) {
-    body += `<text data-archimate-role="body" x="${r1(cx)}" y="${base(y, geo.desc.lineHeight, geo.desc.size)}" font-size="${geo.desc.size}" fill="${paint.ink}" fill-opacity="0.85">${esc(line)}</text>`;
+    body += textLine("body", line, cx, y, geo.desc, `fill="${paint.ink}" fill-opacity="0.85"`);
     y += geo.desc.lineHeight;
   }
   return `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${chevron ? "chevron" : visual.shape}" data-archimate-layer="${visual.layer}" ${input.collapsed ? 'data-archimate-zone="collapsed" ' : ""}data-archimate-card="${w}x${h}" data-archimate-header="${geo.band}"${truncationAttr(laid.overflow)}>${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g>${zoneToggle(input)}</g>`;
