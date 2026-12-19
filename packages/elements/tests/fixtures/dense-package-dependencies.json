@@ -10,77 +10,1122 @@
   ],
   "typeDefinitions": {},
   "entities": {
-    "entity:module-16": {"id":"entity:module-16","profile":"generic@1","type":"container","attributes":{"name":{"kind":"text","value":"Group 16"}}},
-    "entity:module-18": {"id":"entity:module-18","profile":"generic@1","type":"container","attributes":{"name":{"kind":"text","value":"Group 18"}}},
-    "entity:module-20": {"id":"entity:module-20","profile":"generic@1","type":"container","attributes":{"name":{"kind":"text","value":"Group 20"}}},
-    "entity:module-17": {"id":"entity:module-17","profile":"generic@1","type":"container","attributes":{"name":{"kind":"text","value":"Group 17"}}},
-    "entity:module-19": {"id":"entity:module-19","profile":"generic@1","type":"container","attributes":{"name":{"kind":"text","value":"Group 19"}}},
-    "entity:module-05": {"id":"entity:module-05","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 05"}}},
-    "entity:module-04": {"id":"entity:module-04","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 04"}}},
-    "entity:module-06": {"id":"entity:module-06","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 06"}}},
-    "entity:module-21": {"id":"entity:module-21","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 21"}}},
-    "entity:module-07": {"id":"entity:module-07","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 07"}}},
-    "entity:module-10": {"id":"entity:module-10","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 10"}}},
-    "entity:module-24": {"id":"entity:module-24","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 24"}}},
-    "entity:module-01": {"id":"entity:module-01","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 01"}}},
-    "entity:module-09": {"id":"entity:module-09","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 09"}}},
-    "entity:module-11": {"id":"entity:module-11","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 11"}}},
-    "entity:module-23": {"id":"entity:module-23","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 23"}}},
-    "entity:module-03": {"id":"entity:module-03","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 03"}}},
-    "entity:module-02": {"id":"entity:module-02","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 02"}}},
-    "entity:module-22": {"id":"entity:module-22","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 22"}}},
-    "entity:module-15": {"id":"entity:module-15","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 15"}}},
-    "entity:module-08": {"id":"entity:module-08","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 08"}}},
-    "entity:module-14": {"id":"entity:module-14","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 14"}}},
-    "entity:module-12": {"id":"entity:module-12","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 12"}}},
-    "entity:module-13": {"id":"entity:module-13","profile":"generic@1","type":"node","attributes":{"name":{"kind":"text","value":"Module 13"}}}
+    "entity:module-16": {
+      "id": "entity:module-16",
+      "profile": "generic@1",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Group 16"
+        }
+      }
+    },
+    "entity:module-18": {
+      "id": "entity:module-18",
+      "profile": "generic@1",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Group 18"
+        }
+      }
+    },
+    "entity:module-20": {
+      "id": "entity:module-20",
+      "profile": "generic@1",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Group 20"
+        }
+      }
+    },
+    "entity:module-17": {
+      "id": "entity:module-17",
+      "profile": "generic@1",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Group 17"
+        }
+      }
+    },
+    "entity:module-19": {
+      "id": "entity:module-19",
+      "profile": "generic@1",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Group 19"
+        }
+      }
+    },
+    "entity:module-05": {
+      "id": "entity:module-05",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 05"
+        }
+      }
+    },
+    "entity:module-04": {
+      "id": "entity:module-04",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 04"
+        }
+      }
+    },
+    "entity:module-06": {
+      "id": "entity:module-06",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 06"
+        }
+      }
+    },
+    "entity:module-21": {
+      "id": "entity:module-21",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 21"
+        }
+      }
+    },
+    "entity:module-07": {
+      "id": "entity:module-07",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 07"
+        }
+      }
+    },
+    "entity:module-10": {
+      "id": "entity:module-10",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 10"
+        }
+      }
+    },
+    "entity:module-24": {
+      "id": "entity:module-24",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 24"
+        }
+      }
+    },
+    "entity:module-01": {
+      "id": "entity:module-01",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 01"
+        }
+      }
+    },
+    "entity:module-09": {
+      "id": "entity:module-09",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 09"
+        }
+      }
+    },
+    "entity:module-11": {
+      "id": "entity:module-11",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 11"
+        }
+      }
+    },
+    "entity:module-23": {
+      "id": "entity:module-23",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 23"
+        }
+      }
+    },
+    "entity:module-03": {
+      "id": "entity:module-03",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 03"
+        }
+      }
+    },
+    "entity:module-02": {
+      "id": "entity:module-02",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 02"
+        }
+      }
+    },
+    "entity:module-22": {
+      "id": "entity:module-22",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 22"
+        }
+      }
+    },
+    "entity:module-15": {
+      "id": "entity:module-15",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 15"
+        }
+      }
+    },
+    "entity:module-08": {
+      "id": "entity:module-08",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 08"
+        }
+      }
+    },
+    "entity:module-14": {
+      "id": "entity:module-14",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 14"
+        }
+      }
+    },
+    "entity:module-12": {
+      "id": "entity:module-12",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 12"
+        }
+      }
+    },
+    "entity:module-13": {
+      "id": "entity:module-13",
+      "profile": "generic@1",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Module 13"
+        }
+      }
+    }
   },
   "relations": {
-    "relation:r0": {"id":"relation:r0","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-16"},{"role":"child","target":"entity:module-05"}],"attributes":{}},
-    "relation:r1": {"id":"relation:r1","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-16"},{"role":"child","target":"entity:module-04"}],"attributes":{}},
-    "relation:r2": {"id":"relation:r2","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-16"},{"role":"child","target":"entity:module-06"}],"attributes":{}},
-    "relation:r3": {"id":"relation:r3","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-16"},{"role":"child","target":"entity:module-21"}],"attributes":{}},
-    "relation:r4": {"id":"relation:r4","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-16"},{"role":"child","target":"entity:module-07"}],"attributes":{}},
-    "relation:r5": {"id":"relation:r5","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-16"},{"role":"child","target":"entity:module-10"}],"attributes":{}},
-    "relation:r6": {"id":"relation:r6","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-16"},{"role":"child","target":"entity:module-24"}],"attributes":{}},
-    "relation:r7": {"id":"relation:r7","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-16"},{"role":"child","target":"entity:module-01"}],"attributes":{}},
-    "relation:r8": {"id":"relation:r8","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-18"},{"role":"child","target":"entity:module-09"}],"attributes":{}},
-    "relation:r9": {"id":"relation:r9","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-18"},{"role":"child","target":"entity:module-11"}],"attributes":{}},
-    "relation:r10": {"id":"relation:r10","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-20"},{"role":"child","target":"entity:module-23"}],"attributes":{}},
-    "relation:r11": {"id":"relation:r11","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-20"},{"role":"child","target":"entity:module-03"}],"attributes":{}},
-    "relation:r12": {"id":"relation:r12","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-20"},{"role":"child","target":"entity:module-02"}],"attributes":{}},
-    "relation:r13": {"id":"relation:r13","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-20"},{"role":"child","target":"entity:module-22"}],"attributes":{}},
-    "relation:r14": {"id":"relation:r14","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-20"},{"role":"child","target":"entity:module-15"}],"attributes":{}},
-    "relation:r15": {"id":"relation:r15","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-17"},{"role":"child","target":"entity:module-08"}],"attributes":{}},
-    "relation:r16": {"id":"relation:r16","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-19"},{"role":"child","target":"entity:module-14"}],"attributes":{}},
-    "relation:r17": {"id":"relation:r17","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-19"},{"role":"child","target":"entity:module-12"}],"attributes":{}},
-    "relation:r18": {"id":"relation:r18","profile":"generic@1","type":"contains","endpoints":[{"role":"parent","target":"entity:module-19"},{"role":"child","target":"entity:module-13"}],"attributes":{}},
-    "relation:r19": {"id":"relation:r19","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-04"},{"role":"target","target":"entity:module-05"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r20": {"id":"relation:r20","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-06"},{"role":"target","target":"entity:module-04"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r21": {"id":"relation:r21","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-06"},{"role":"target","target":"entity:module-21"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r22": {"id":"relation:r22","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-06"},{"role":"target","target":"entity:module-10"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r23": {"id":"relation:r23","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-07"},{"role":"target","target":"entity:module-09"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r24": {"id":"relation:r24","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-11"},{"role":"target","target":"entity:module-09"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r25": {"id":"relation:r25","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-11"},{"role":"target","target":"entity:module-07"}],"attributes":{"label":{"kind":"text","value":"copie embarquée"}}},
-    "relation:r26": {"id":"relation:r26","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-11"},{"role":"target","target":"entity:module-06"}],"attributes":{"label":{"kind":"text","value":"kit de rendu"}}},
-    "relation:r27": {"id":"relation:r27","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-11"},{"role":"target","target":"entity:module-15"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r28": {"id":"relation:r28","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-11"},{"role":"target","target":"entity:module-08"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r29": {"id":"relation:r29","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-03"},{"role":"target","target":"entity:module-02"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r30": {"id":"relation:r30","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-03"},{"role":"target","target":"entity:module-06"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r31": {"id":"relation:r31","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-23"},{"role":"target","target":"entity:module-03"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r32": {"id":"relation:r32","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-23"},{"role":"target","target":"entity:module-15"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r33": {"id":"relation:r33","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-23"},{"role":"target","target":"entity:module-06"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r34": {"id":"relation:r34","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-22"},{"role":"target","target":"entity:module-15"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r35": {"id":"relation:r35","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-15"},{"role":"target","target":"entity:module-08"}],"attributes":{"label":{"kind":"text","value":"pair facultatif"}}},
-    "relation:r36": {"id":"relation:r36","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-08"},{"role":"target","target":"entity:module-10"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r37": {"id":"relation:r37","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-14"},{"role":"target","target":"entity:module-06"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r38": {"id":"relation:r38","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-14"},{"role":"target","target":"entity:module-03"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r39": {"id":"relation:r39","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-12"},{"role":"target","target":"entity:module-11"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r40": {"id":"relation:r40","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-13"},{"role":"target","target":"entity:module-15"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}},
-    "relation:r41": {"id":"relation:r41","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-01"},{"role":"target","target":"entity:module-24"}],"attributes":{"label":{"kind":"text","value":"proposé"}}},
-    "relation:r42": {"id":"relation:r42","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-14"},{"role":"target","target":"entity:module-01"}],"attributes":{"label":{"kind":"text","value":"proposé"}}},
-    "relation:r43": {"id":"relation:r43","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-23"},{"role":"target","target":"entity:module-01"}],"attributes":{"label":{"kind":"text","value":"proposé"}}},
-    "relation:r44": {"id":"relation:r44","profile":"generic@1","type":"link","endpoints":[{"role":"source","target":"entity:module-07"},{"role":"target","target":"entity:module-04"}],"attributes":{"label":{"kind":"text","value":"dépend de"}}}
+    "relation:r0": {
+      "id": "relation:r0",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-16"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-05"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r1": {
+      "id": "relation:r1",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-16"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-04"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r2": {
+      "id": "relation:r2",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-16"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-06"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r3": {
+      "id": "relation:r3",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-16"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-21"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r4": {
+      "id": "relation:r4",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-16"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-07"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r5": {
+      "id": "relation:r5",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-16"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-10"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r6": {
+      "id": "relation:r6",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-16"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-24"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r7": {
+      "id": "relation:r7",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-16"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-01"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r8": {
+      "id": "relation:r8",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-18"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-09"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r9": {
+      "id": "relation:r9",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-18"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-11"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r10": {
+      "id": "relation:r10",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-20"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-23"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r11": {
+      "id": "relation:r11",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-20"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-03"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r12": {
+      "id": "relation:r12",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-20"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-02"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r13": {
+      "id": "relation:r13",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-20"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-22"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r14": {
+      "id": "relation:r14",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-20"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-15"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r15": {
+      "id": "relation:r15",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-17"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-08"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r16": {
+      "id": "relation:r16",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-19"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-14"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r17": {
+      "id": "relation:r17",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-19"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-12"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r18": {
+      "id": "relation:r18",
+      "profile": "generic@1",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:module-19"
+        },
+        {
+          "role": "child",
+          "target": "entity:module-13"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:r19": {
+      "id": "relation:r19",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-04"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-05"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r20": {
+      "id": "relation:r20",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-06"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-04"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r21": {
+      "id": "relation:r21",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-06"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-21"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r22": {
+      "id": "relation:r22",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-06"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-10"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r23": {
+      "id": "relation:r23",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-07"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-09"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r24": {
+      "id": "relation:r24",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-11"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-09"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r25": {
+      "id": "relation:r25",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-11"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-07"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "copie embarquée"
+        }
+      }
+    },
+    "relation:r26": {
+      "id": "relation:r26",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-11"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-06"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "kit de rendu"
+        }
+      }
+    },
+    "relation:r27": {
+      "id": "relation:r27",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-11"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-15"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r28": {
+      "id": "relation:r28",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-11"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-08"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r29": {
+      "id": "relation:r29",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-03"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-02"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r30": {
+      "id": "relation:r30",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-03"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-06"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r31": {
+      "id": "relation:r31",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-23"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-03"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r32": {
+      "id": "relation:r32",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-23"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-15"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r33": {
+      "id": "relation:r33",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-23"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-06"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r34": {
+      "id": "relation:r34",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-22"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-15"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r35": {
+      "id": "relation:r35",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-15"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-08"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "pair facultatif"
+        }
+      }
+    },
+    "relation:r36": {
+      "id": "relation:r36",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-08"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-10"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r37": {
+      "id": "relation:r37",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-14"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-06"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r38": {
+      "id": "relation:r38",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-14"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-03"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r39": {
+      "id": "relation:r39",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-12"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-11"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r40": {
+      "id": "relation:r40",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-13"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-15"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    },
+    "relation:r41": {
+      "id": "relation:r41",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-01"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-24"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "proposé"
+        }
+      }
+    },
+    "relation:r42": {
+      "id": "relation:r42",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-14"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-01"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "proposé"
+        }
+      }
+    },
+    "relation:r43": {
+      "id": "relation:r43",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-23"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-01"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "proposé"
+        }
+      }
+    },
+    "relation:r44": {
+      "id": "relation:r44",
+      "profile": "generic@1",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:module-07"
+        },
+        {
+          "role": "target",
+          "target": "entity:module-04"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dépend de"
+        }
+      }
+    }
   },
   "ports": {},
   "resources": {},
