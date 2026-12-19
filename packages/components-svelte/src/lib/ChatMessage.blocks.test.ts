@@ -6,7 +6,7 @@ import type { ChatMessageBlock } from "./chat-code.js";
 const blocks: ChatMessageBlock[] = [
   { type: "text", text: "Running the tests." },
   { type: "tool-call", toolCallId: "t1", toolName: "Bash", status: "processing", args: { cmd: "npm test" } },
-  { type: "permission", toolCallId: "t2", toolName: "Write", choices: ["allow-once", "deny"], reason: "Edit a file" },
+  { type: "permission", approvalId: "approval-2", toolCallId: "t2", toolName: "Write", choices: ["allow-once", "deny"], reason: "Edit a file" },
   { type: "terminal", command: "npm test", output: "ok", exitCode: 0 },
   { type: "code", code: "const a = 1;", language: "ts" }
 ];
@@ -33,18 +33,18 @@ describe("ChatMessage — blocks / code variant", () => {
   });
 
   it("forwards permission decisions through onpermission", async () => {
-    const decisions: Array<[string, string]> = [];
+    const decisions: Array<[string, string, string]> = [];
     const { container } = render(ChatMessage, {
       props: {
         role: "assistant",
         variant: "code",
         blocks,
-        onpermission: (id: string, value: string) => decisions.push([id, value])
+        onpermission: (id, value, _choice, intent) => decisions.push([id, value, intent.approvalId])
       }
     });
     const deny = container.querySelector(".st-chatPermission button[data-choice='deny']") as HTMLButtonElement;
     await fireEvent.click(deny);
-    expect(decisions).toEqual([["t2", "deny"]]);
+    expect(decisions).toEqual([["t2", "deny", "approval-2"]]);
   });
 
   it("honours block-level expanded and maxLines", () => {
