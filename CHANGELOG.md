@@ -1,5 +1,9 @@
 # Changelog
 
+## Diagram Canvas 0.33.1
+
+- ArchiMate v1 cards now render at phone widths. The narrow breakpoint includes widths of 480 px or less. Desktop output is unchanged. ([#494](https://github.com/rhanka/sent-tech-design-system/pull/494))
+
 ## Unreleased — CSP-safe login styles
 
 - Elements 0.24.1 styles `<st-login-screen>` through `adoptedStyleSheets`, with a same-origin `login.css` fallback set by `stylesheet-href`. No `<style>` element is filled at runtime, so the element works under a strict `style-src 'self'` policy. Vue’s optional Elements peer moves to 0.24.1.
