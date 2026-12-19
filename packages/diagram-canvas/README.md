@@ -85,9 +85,42 @@ return value includes `document`, `view`, `presentation` and `authoredGeometry: 
 | `zones[]`, `cards[]` | `generic@2` containers and nodes. Titles become semantic names. Kicker, title, subtitle, body lines, footer and icon are presentation slots. Pass the returned presentation to preserve the transient `proposed` dashed border. |
 | `x, y, w, h` | Retained occurrence rectangle. Cards default to 460 × 200. Zones require both dimensions. |
 | `zone` on a card or nested zone | A semantic `contains` relation and membership in the parent's occurrence fold group. |
+| `palette.tints`, `cards[].tint`, `legend.keys` | Optional `diagram-presentation@2` categories (`legend`, `legend-key`, `legends`, `categoryTokens`, and `categoryRef` on cards). Tinted cards render with a pale DS tone **card fill** (`DiagramTonePaint.zoneSurface` for the nearest DS token — not the exact input hex), plus matching DS **border** and **left accent bar**. The card-surface fill is opt-in (`surfaceTint: true` on card presentation), enabled by `convertR7Scene` only for scenes that declare `palette.tints` so existing `generic@2` cards with `categoryRef` remain byte-identical when off. Up to 12 tints; invalid hexes, unknown tint names, duplicate legend key hexes, and multiple untinted legend keys throw. Each legend key's `lines` join with a space (whitespace collapsed) and match tints case-insensitively; tints sharing one legend key's hex share that legend category. A single legend key matching no tint (e.g. `#ffffff`) creates an untinted category applied to cards without `tint` (keeping a white/raised surface fill). Legend keys appear in legend-key order; used tints without a matching legend key follow using their tint name, while unused palette tints with no matching legend key are omitted from the legend. Raw hex values are never emitted into the presentation. |
 | `links[].from`, `to`, `label` | Box ids or kit anchor tuples become source and target occurrences. Label lines join with a newline. The router recomputes docks, bends and pill placement. |
+| `links[].color`, `labelAt`, `via` | Ignored. Links keep DS connector tokens, automatic label placement and freshly routed orthogonal paths. |
 | `style`, `heads` | Solid by default. `dashed` and `shadow` use dashes. `key`, `shadow` and `journal` use emphasis. The double journal stroke has no exact equivalent. Supported heads are `end` and `none`. |
 | Ids | The box `desk` draws as `occurrence:e.desk` and link `send` as `occurrence:r.send`. Ids with punctuation outside the simple local grammar, including colons, use a reversible `encoded.` prefix with dot-separated hexadecimal code points. |
+
+#### Tint token mapping (`nearestTintToken` and `R7_TINT_TOKEN_CANDIDATES`)
+
+`nearestTintToken(hex)` (exported from `@sentropic/diagram-canvas/r7-scene`;
+throws on invalid hex input) maps each palette or legend hex deterministically
+in OKLab perceptual space against the fixed `R7_TINT_TOKEN_CANDIDATES` list:
+low-chroma greys (OKLab chroma `< 0.01`, e.g. `#f4f4f4`, `#eeeeee`) match only
+the neutral surface/border candidates by point distance; chromatic inputs
+compare neutral point distances against each chromatic slot's `#ffffff → accent`
+tint segment; earlier entries win exact ties. Two distinct tints of similar hue
+can map to the same DS token and render with the same surface, border and accent
+while keeping distinct legend entries.
+
+| DS token | Reference hex | Role |
+| --- | --- | --- |
+| `semantic.surface.raised` | `#ffffff` | Neutral / untinted surface |
+| `semantic.surface.subtle` | `#f8fafc` | Subtle neutral surface |
+| `semantic.border.subtle` | `#e2e8f0` | Light neutral |
+| `semantic.border.strong` | `#94a3b8` | Mid neutral |
+| `semantic.action.primary` | `#2563eb` | Primary blue |
+| `semantic.feedback.success` | `#16a34a` | Success green |
+| `semantic.feedback.warning` | `#d97706` | Warning amber |
+| `semantic.feedback.error` | `#dc2626` | Error red |
+| `semantic.data.category1` | `#4e79a7` | Categorical steel blue |
+| `semantic.data.category2` | `#f28e2b` | Categorical orange |
+| `semantic.data.category3` | `#e15759` | Categorical coral |
+| `semantic.data.category4` | `#76b7b2` | Categorical teal |
+| `semantic.data.category5` | `#59a14f` | Categorical leaf green |
+| `semantic.data.category6` | `#edc948` | Categorical gold |
+| `semantic.data.category7` | `#b07aa1` | Categorical plum |
+| `semantic.data.category8` | `#ff9da7` | Categorical rose |
 
 Free SVG decorations, panels and original waypoints are outside this mapping.
 Use the same recording for the kit replay and the foldable figure.
