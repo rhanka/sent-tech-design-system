@@ -9,7 +9,8 @@ import type { SceneCollapsedOccurrences } from './DiagramSceneFigure.types.js';
 import type { DiagramSceneSize, SceneOccurrenceRef } from '@sentropic/diagram-canvas/diagramSceneModel';
 
 export type DiagramSceneFigureProps = SceneFigureProps;
-const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true });
+// Keep omission distinct from the explicit false that requests automatic placement.
+const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true, authoredGeometry: undefined });
 const emit = defineEmits<{
   'update:contentSize': [size: DiagramSceneSize];
   foldChange: [collapsed: SceneCollapsedOccurrences, change: { occurrence: SceneOccurrenceRef; collapsed: boolean }];

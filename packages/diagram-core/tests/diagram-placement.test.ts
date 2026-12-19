@@ -77,6 +77,16 @@ function retainedView(): ViewDocument {
 }
 
 describe("diagram placement and view head (M1.2)", () => {
+  it("round trips optional positive dimensions and rejects invalid sizes", () => {
+    const view = retainedView();
+    const placement = createPlacement({ documentId: document.documentId, viewId: view.viewId });
+    const id = "occurrence:scope" as OccurrenceRef;
+    const pinned = pinOccurrence(placement, view, id, 20, -30, { w: 460, h: 204.5 });
+    expect(parsePlacement(JSON.stringify(pinned)).locks[id]).toEqual({ occurrence: id, x: 20, y: -30, w: 460, h: 204.5 });
+    expect(() => pinOccurrence(pinned, view, id, 0, 0, { h: -1 })).toThrow(/positive/);
+    expect(() => pinOccurrence(pinned, view, id, 0, 0, { w: Infinity })).toThrow(/finite/);
+  });
+
   it("retains lock coordinates in the view and round-trips through JSON", () => {
     const view = retainedView();
     const pinned = pinOccurrence(

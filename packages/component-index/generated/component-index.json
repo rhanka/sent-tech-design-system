@@ -1625,7 +1625,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:61c8ddf33d312c333ae6ebcc3761e37130578d714bb54ad615aa165628c5a680",
+      "digest": "sha256:1e823aeae26ed4e9b7f0359e17f95f135d34d2ef78b37f892e43d86d4a99b1ef",
       "frameworks": [
         "svelte",
         "vue"
@@ -1650,7 +1650,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:e1cf9dd1f469c37300f02ae8ba472163e8f68e0124755c23996f0ba744172cdb",
+      "digest": "sha256:e1d726ecd982c58d359a499f63f0e321b459577b8e707fa3c0e390ffc9343b66",
       "frameworks": [
         "svelte",
         "vue"
@@ -6040,6 +6040,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:8c74674fe9c743ece954616d358ed22a23117a1f79be4269723aede5ebf3f8bc",
-  "sourceCommit": "c6f48ab0470b356a55b194447e5eea8633ca55bd"
+  "registryRevision": "sha256:e5433036898cf0008fb432da89101731de56e619b456005b5b885140731f3160",
+  "sourceCommit": "d7733e0415a839099acb7fb393e87d4cd15f4923"
 }

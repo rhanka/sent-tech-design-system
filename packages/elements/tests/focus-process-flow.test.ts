@@ -174,7 +174,7 @@ describe("Focus process@1 lowering and validation bridge (L1d)", () => {
     const child = 'data-scene-occurrence="occurrence:e.child"';
     expect(containerPrep.expanded.svg).toContain(child);
     expect(containerPrep.folded.svg).not.toContain(child);
-    expect(containerPrep.folded.svg).toContain("Child");
+    expect(containerPrep.folded.svg).toContain(">Child</text>");
     expect(containerPrep.expanded.svg).toContain("Child");
   });
 

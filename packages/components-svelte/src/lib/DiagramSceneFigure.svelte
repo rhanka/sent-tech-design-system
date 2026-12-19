@@ -38,6 +38,7 @@
   import { DEFAULT_FLOW_TOKENS, type FlowTokens } from "@sentropic/diagram-canvas";
   import { INITIAL_FLOW_STATE, visibleOf, effectiveTarget, highlightOf, flowStateOf, reduce, describeTarget, announce, flowHitSize, stepChange, stepsOf, type FlowState, type FlowAction, type Visible, type StepChange, type EffectiveTarget, type FlowStrings } from "@sentropic/diagram-canvas/flowModel";
   import {
+    supportsAuthoredGeometry,
     archimateFoldSide,
     cardLineMeasurer,
     cardMeasureFromLines,
@@ -194,6 +195,8 @@
     bindings?: LayoutOptions["bindings"];
     presentation: ScenePresentation;
     linkBridges?: LinkBridges;
+    /** Retain the authored rectangles, optionally with placement locks. */
+    authoredGeometry?: SceneLayoutInput["authoredGeometry"];
     /** Declaration order (`rootOrder`, `ordering[parent]`) and the other layout hints. */
     hints?: LayoutHints;
     /** Runtime token numbers for the engine (gaps, caps). */
@@ -259,6 +262,7 @@
     bindings,
     presentation,
     linkBridges = "off",
+    authoredGeometry,
     hints,
     metrics,
     rowPack,
@@ -353,6 +357,7 @@
     semanticDocument.revision,
     view,
     presentation,
+    supportsAuthoredGeometry && JSON.stringify(authoredGeometry ?? null),
     JSON.stringify(hints ?? null),
     JSON.stringify(effectiveMetrics),
     JSON.stringify(rowPack ?? null),
@@ -391,6 +396,7 @@
     resolveGlyph: resolveGlyph as typeof getDiagramGlyph,
     measureLines: lineMeasurer,
     collapsed: collapsedNow,
+    ...(supportsAuthoredGeometry && authoredGeometry !== undefined ? { authoredGeometry } : {}),
     ...(hints === undefined ? {} : { hints }),
     ...(legend === undefined ? {} : { legend }),
     ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
@@ -1354,6 +1360,7 @@
   }
 
   const cardPropsOf = (node: SceneNodeModel) => {
+    const fixed = supportsAuthoredGeometry && authoredGeometry;
     const projected = projectCardProps(node.presentation, {
       entityId: node.entity,
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
@@ -1364,13 +1371,15 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
-          ...(portrait && !architecture ? { completeText: true } : {}),
+          ...(portrait && !architecture && !fixed ? { completeText: true } : {}),
+          ...(fixed ? { fixedSize: node.rect } : {}),
           height: node.rect.height,
         }
       : undefined;
   };
 
   const zonePropsOf = (node: SceneNodeModel, rect: Rect) => {
+    const fixed = supportsAuthoredGeometry && authoredGeometry;
     const zoneTitle = node.presentation?.text.title ?? "";
     const hideToggle = scene?.r7Connectors === true && node.presentation?.form === "legend";
     const projected = projectZoneProps(node.presentation, {
@@ -1386,8 +1395,8 @@
           ...projected.props,
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
-          autoSize: true,
-          ...(portrait && !architecture ? { completeText: true } : {}),
+          autoSize: !fixed,
+          ...(portrait && !architecture && !fixed ? { completeText: true } : {}),
           height: rect.height,
         }
       : undefined;
