@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:2fc274f63cb3dd67c28a11e079fa8b83832ffee407a9ab2d883d286f4665c93b",
+  "contractsRevision": "sha256:e85d5fd677e463252eff1548c1d630147caea1adc182d0164f8e7c754262552f",
   "counts": {
     "byFramework": {
       "angular": {
@@ -437,8 +437,8 @@
         "vue": "none"
       },
       "componentId": "chat-question",
-      "contractDigest": "sha256:adffb5946618d1f95460d3903724bc13db3c9bfbc61b343aa465c222c56d6023",
-      "entryDigest": "sha256:1ab26ca95d4e41dc287c590cb12ab9d1543747ff02fc3976f9379ab7df1459b8",
+      "contractDigest": "sha256:5087e5d5181add5677eadfe497086b69d02cee15d47e3f34c7843f6be5531a8c",
+      "entryDigest": "sha256:6edbb3378293b0f2cfd02448f0464234f2e1b8ed430fd91d694c8b543ca60090",
       "path": "contracts/chat-question.json",
       "producerId": "sentropic-ds"
     },
@@ -3032,5 +3032,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "81f2438d6ef01cee285ea350798f4b4c304d6d15"
+  "sourceCommit": "10fbcf561bd0f9e09d004eb6d0b2681be1c83f2a"
 }
