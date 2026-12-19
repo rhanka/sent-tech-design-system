@@ -5,6 +5,8 @@
 - `@sentropic/diagram-canvas/archimate-sheet` exports `routeArchimateSheet`, `fitArchimateSheet`, `archimateLegibleType` and `measureArchimateSheetFrames` for fitting and routing grids. Optional arrangement respects authored placement unless the caller requests an override.
 - The subpath also exports `orderArchimateSheet`, `orderSheetCells`, `discoverTrays`, `allocateTrays` and `routeCrossings` for standalone ordering and routing analysis.
 - `metrics: "legacy"` preserves the 0.32.0 card geometry and typography when passed to the card renderer and supplies the legacy base roles for sheet fitting. The subpath exports `ArchimateSparxMetrics` and `ArchimateSparxNodeInput`. The API additions preserve existing defaults.
+- Elements 0.24.3 pins Diagram Canvas 0.34.0. Vue’s optional Elements peer moves to 0.24.3.
+- Exact Canvas pins move from 0.33.2 to 0.34.0 in `apps/docs`, Svelte, Vue, Diagram Codecs, Elements and `package-lock.json`.
 
 ## Unreleased — Design System Tokens 0.23.1, Themes 0.23.1 and Preact 0.2.1
 
@@ -12,6 +14,12 @@
 - Tokens 0.23.1 has no content change. It is republished in lockstep with Themes 0.23.1, because the `core-v0.23.1` tag publishes both packages at the same version.
 - Preact pins Themes 0.23.1 so its applications receive the scoped typography.
 - The Office registry profiles move to 1.0.2 to record their Themes 0.23.1 and Tokens 0.23.1 sources.
+
+## Unreleased — Folded Focus diagram labels
+
+- Diagram Canvas 0.33.2 retries label placement between folded `generic@1` groups using obstacle-aware detours and available dock slots.
+- Elements 0.24.2 pins Diagram Canvas 0.33.2 for the Focus SVG renderer. Vue’s optional Elements peer moves to 0.24.2.
+- Exact pins move in `apps/docs`, Svelte, Vue, Diagram Codecs and `package-lock.json`. Those packages are not republished: they ship the new pins at their next version bump.
 
 ## Diagram Canvas 0.33.1
 

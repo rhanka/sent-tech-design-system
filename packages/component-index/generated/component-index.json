@@ -1,11 +1,11 @@
 {
   "counts": {
     "byRenderable": {
-      "doc-only": 225,
+      "doc-only": 230,
       "https": 0,
       "mcp": 0
     },
-    "entries": 225
+    "entries": 230
   },
   "entries": [
     {
@@ -446,7 +446,7 @@
         "source",
         "element"
       ],
-      "digest": "sha256:20ed68b450d233be53e8ed76e6ac6d48560bd375904d5ac742a49e917df314b1",
+      "digest": "sha256:205ae79f69b33d9bb447da0d5a964e689c73c60eab9217fb15915f9bff379813",
       "frameworks": [
         "svelte",
         "react",
@@ -765,12 +765,36 @@
     },
     {
       "category": "chat",
+      "componentId": "chat-code",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:b1cc8a749b2a19cd4cc52ced2db0e8dd1140502fe72f75244fdb2f4c027824ea",
+      "frameworks": [
+        "svelte"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "missing",
+        "svelte": "source-of-truth",
+        "vue": "missing"
+      },
+      "path": "entries/chat-code.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "chat",
       "componentId": "chat-composer",
       "dataClass": "public-safe",
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:9e09a1025ce5930c42348360e5a7a1ae4395a882fd3474e5e573f1aac96a3f88",
+      "digest": "sha256:142068ea7a2c286170fbc95d1a128835c050caf78facc75b38ed0f7a26ba564e",
       "frameworks": [
         "svelte",
         "react",
@@ -797,7 +821,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:c3adcae925c0d827d03500195c5b7014dff7110b7e7012f8b3b69d197b71ef68",
+      "digest": "sha256:41ba58df603afa1b4c048ef384ac2ea768b4f92f0789cde43cbdeda59769c176",
       "frameworks": [
         "svelte",
         "react",
@@ -811,6 +835,78 @@
         "vue": "match"
       },
       "path": "entries/chat-message.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "chat",
+      "componentId": "chat-permission-request",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:59614ac6245b460e25cea5515d632d8738d72790645fd68d438456875154a8e6",
+      "frameworks": [
+        "svelte"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "missing",
+        "svelte": "source-of-truth",
+        "vue": "missing"
+      },
+      "path": "entries/chat-permission-request.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "chat",
+      "componentId": "chat-session-list",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:a2f9dfd726de9d59409c65cca95b10c9cfa2bc11d16ae29e3b1ba9ec63575020",
+      "frameworks": [
+        "svelte"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "missing",
+        "svelte": "source-of-truth",
+        "vue": "missing"
+      },
+      "path": "entries/chat-session-list.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "chat",
+      "componentId": "chat-terminal-output",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:ce9f1dbd850b32fbb8436e199e61fb58c09908eeb0f4217af2de9e093e3167dc",
+      "frameworks": [
+        "svelte"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "missing",
+        "svelte": "source-of-truth",
+        "vue": "missing"
+      },
+      "path": "entries/chat-terminal-output.json",
       "producerId": "sentropic-ds",
       "renderable": "doc-only",
       "scope": "generic",
@@ -838,6 +934,30 @@
         "vue": "match"
       },
       "path": "entries/chat-thread.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "chat",
+      "componentId": "chat-tool-call",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:a2d9b758b5209cd7bdc0e0e6a2a674533e17e7d6ba0ad41d339469c83925a593",
+      "frameworks": [
+        "svelte"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "missing",
+        "svelte": "source-of-truth",
+        "vue": "missing"
+      },
+      "path": "entries/chat-tool-call.json",
       "producerId": "sentropic-ds",
       "renderable": "doc-only",
       "scope": "generic",
@@ -1604,7 +1724,7 @@
       "deliveryChannels": [
         "tokens"
       ],
-      "digest": "sha256:2a1e43265eb7fdee0d71bd938852e4ea5f7a2449e18d3a90026819123706226b",
+      "digest": "sha256:b51f83fc22ad7422f947f8be03cf5eb639844f5da1fcfa096b19b105c2c078f7",
       "frameworks": [],
       "parity": {
         "angular": "no-counterpart",
@@ -4842,7 +4962,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:11cd07627d9f1bcb034f3e2c21433cebfb352672e42fdb84cd477a1bd8d6c58e",
+      "digest": "sha256:3c157eee4361c15071c1d273c1f31325479053392a5cc015ee21ab7f811ee2dd",
       "frameworks": [
         "svelte",
         "react",
@@ -6040,6 +6160,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:e5433036898cf0008fb432da89101731de56e619b456005b5b885140731f3160",
-  "sourceCommit": "eba1b38c19fcbba97f7d171ecd70a0370bab6035"
+  "registryRevision": "sha256:a89ce9abfe11410c647867e06eef4045f5892aa1c6bebfa7dfc34b7dc2fedd9e",
+  "sourceCommit": "988572c3a710d3a6f342e5da2aecb808e1a2cdf6"
 }

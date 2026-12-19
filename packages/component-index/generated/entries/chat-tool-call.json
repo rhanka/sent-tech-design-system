@@ -1,0 +1,37 @@
+{
+  "category": "chat",
+  "componentId": "chat-tool-call",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:cae8fa5cab63ac490407981f2a9833dd9e7bfdc358d4709115c8ec3374a1c1b3",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/ChatToolCall.svelte",
+      "version": "0.74.0"
+    }
+  ],
+  "description": {
+    "en": "Expandable tool-call card: status, duration, arguments and result.",
+    "fr": "Carte d’appel d’outil dépliable : statut, durée, arguments et résultat."
+  },
+  "digest": "sha256:a2d9b758b5209cd7bdc0e0e6a2a674533e17e7d6ba0ad41d339469c83925a593",
+  "displayName": "ChatToolCall",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte"
+  ],
+  "groupSlug": "chat-code",
+  "parity": {
+    "angular": "missing",
+    "react": "missing",
+    "svelte": "source-of-truth",
+    "vue": "missing"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}

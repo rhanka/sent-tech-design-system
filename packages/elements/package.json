@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-elements",
-  "version": "0.24.1",
+  "version": "0.24.3",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -14,7 +14,8 @@
   },
   "sideEffects": [
     "**/*.css",
-    "dist/login.js"
+    "dist/login.js",
+    "dist/chat-code.js"
   ],
   "files": [
     "dist",
@@ -75,12 +76,17 @@
     "./login": {
       "types": "./dist/login.d.ts",
       "import": "./dist/login.js"
-    }
+    },
+    "./chat-code": {
+      "types": "./dist/chat-code.d.ts",
+      "import": "./dist/chat-code.js"
+    },
+    "./chat-code.css": "./dist/chat-code.css"
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",
   "scripts": {
-    "build": "npm run build:node && npm run build:browser && npm run build:login && npm run explorer:check",
+    "build": "npm run build:node && npm run build:browser && npm run build:login && npm run build:chat-code && npm run explorer:check",
     "prebuild:node": "node -e \"require('node:fs').rmSync('dist/explorer-static', { recursive: true, force: true })\"",
     "build:node": "tsc -p tsconfig.json && tsc -p tsconfig.dossier.json && tsc -p tsconfig.explorer-review.json",
     "build:browser": "node scripts/build-browser.mjs",
@@ -91,7 +97,10 @@
     "catalog:check": "node dist/generator/main.js --check",
     "explorer:check": "node scripts/check-explorer-js.mjs",
     "prepack": "node scripts/check-explorer-js.mjs",
-    "build:login": "tsc -p tsconfig.login.json && node scripts/build-login.mjs"
+    "build:login": "tsc -p tsconfig.login.json && node scripts/build-login.mjs",
+    "build:chat-code": "tsc -p tsconfig.chat-code.json && node scripts/build-chat-code.mjs",
+    "test:chat-code-csp": "node tests/browser/chat-code-csp.mjs",
+    "smoke:chat-code-pack": "node scripts/smoke-chat-code-pack.mjs"
   },
   "dependencies": {
     "@sentropic/bpmn-canvas": "0.3.0",

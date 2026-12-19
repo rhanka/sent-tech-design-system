@@ -21,4 +21,10 @@ describe("compileThemeModes", () => {
   it("refuse un sélecteur que la grammaire n'admet pas", () => {
     expect(() => compileThemeModes(sentTechTheme, { selector: "body" })).toThrow(/selector/);
   });
+
+  it("garde le terminal sombre dans les deux blocs dark", () => {
+    const css = compileThemeModes(sentTechTheme, { selector: ":root" });
+    expect(css.match(/--st-terminal-background: var\(--st-semantic-surface-inverse\)/g)).toHaveLength(1);
+    expect(css.match(/--st-terminal-background: var\(--st-semantic-surface-default\)/g)).toHaveLength(2);
+  });
 });
