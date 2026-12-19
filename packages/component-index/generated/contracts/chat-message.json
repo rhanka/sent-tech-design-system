@@ -1,8 +1,8 @@
 {
   "componentId": "chat-message",
   "contractSource": "derived",
-  "digest": "sha256:759fe7e35549b69751c9f9e5b3ebb8a79c85b675831528c5f932ef57dcce8e88",
-  "entryDigest": "sha256:c3adcae925c0d827d03500195c5b7014dff7110b7e7012f8b3b69d197b71ef68",
+  "digest": "sha256:b06fd2f79e7d383b81f8fe5269d7ea05ec6cb666279000e84467a386368f67cb",
+  "entryDigest": "sha256:41ba58df603afa1b4c048ef384ac2ea768b4f92f0789cde43cbdeda59769c176",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -177,7 +177,46 @@
     "svelte": {
       "bindable": [],
       "dropped": [],
-      "events": [],
+      "events": [
+        {
+          "name": "onpermission",
+          "payload": {
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ChatPermissionChoice"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "approvalId": {
+                    "type": "string"
+                  },
+                  "toolCallId": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "approvalId",
+                  "toolCallId",
+                  "value"
+                ],
+                "type": "object"
+              }
+            ],
+            "type": "array"
+          }
+        }
+      ],
       "limitations": [
         "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
       ],
@@ -189,13 +228,303 @@
         ]
       },
       "props": {
+        "$defs": {
+          "ChatPermissionChoice": {
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "description": "Visible, action-specific button label.",
+                "type": "string"
+              },
+              "value": {
+                "description": "Value emitted by `onchoose` (contract `choices: string[]` entries).",
+                "type": "string"
+              },
+              "variant": {
+                "enum": [
+                  "primary",
+                  "secondary",
+                  "ghost",
+                  "danger"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "type": "object"
+          }
+        },
         "additionalProperties": false,
         "properties": {
+          "blocks": {
+            "description": "Contract blocks (text / code / tool-call / permission / terminal).\nRendered when no children are supplied; `content` is rendered first\nwhen both are given.",
+            "items": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "text"
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "language": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "code"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "args": {},
+                    "duration": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "expanded": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "result": {},
+                    "status": {
+                      "enum": [
+                        "completed",
+                        "failed",
+                        "pending",
+                        "running",
+                        "processing"
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "toolCallId": {
+                      "type": "string"
+                    },
+                    "toolName": {
+                      "type": "string"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "const": "tool-call"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "toolCallId",
+                    "toolName",
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "approvalId": {
+                      "description": "Required for an actionable controlled request. Omitted on legacy display blocks.",
+                      "type": "string"
+                    },
+                    "cancelValue": {
+                      "type": "null"
+                    },
+                    "choices": {
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "$ref": "#/$defs/ChatPermissionChoice"
+                          }
+                        ]
+                      },
+                      "type": "array"
+                    },
+                    "controlled": {
+                      "type": "boolean"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "disabled": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ],
+                      "description": "ISO timestamp or milliseconds since the epoch."
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "pending": {
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "type": "string"
+                    },
+                    "toolCallId": {
+                      "type": "string"
+                    },
+                    "toolName": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "permission"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "choices",
+                    "toolCallId",
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    },
+                    "copyable": {
+                      "type": "boolean"
+                    },
+                    "exitCode": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "expanded": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "maxLines": {
+                      "type": "number"
+                    },
+                    "output": {
+                      "type": "string"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "const": "terminal"
+                    }
+                  },
+                  "required": [
+                    "output",
+                    "type"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          },
           "class": {
             "type": "string"
           },
           "content": {
             "type": "string"
+          },
+          "copyLabels": {
+            "additionalProperties": false,
+            "description": "Copy-button labels for code blocks and tool-call payloads.",
+            "properties": {
+              "copiedLabel": {
+                "type": "string"
+              },
+              "copyLabel": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "permissionLabels": {
+            "additionalProperties": false,
+            "description": "Props forwarded to every permission block (title, toolLabel, resolvedLabel…).",
+            "properties": {
+              "choicesLabel": {
+                "type": "string"
+              },
+              "expiredLabel": {
+                "type": "string"
+              },
+              "pendingLabel": {
+                "type": "string"
+              },
+              "resolvedLabel": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "toolLabel": {
+                "type": "string"
+              }
+            },
+            "type": "object"
           },
           "role": {
             "enum": [
@@ -209,15 +538,54 @@
             "enum": [
               "error",
               "idle",
-              "pending",
-              "processing",
               "completed",
               "failed",
+              "pending",
+              "processing",
               "streaming"
             ]
           },
+          "terminalLabels": {
+            "additionalProperties": false,
+            "description": "Props forwarded to every terminal block.",
+            "properties": {
+              "copiedLabel": {
+                "type": "string"
+              },
+              "copyLabel": {
+                "type": "string"
+              },
+              "exitLabel": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "runningLabel": {
+                "type": "string"
+              },
+              "showLessLabel": {
+                "type": "string"
+              },
+              "showMoreLabel": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "timestamp": {
             "type": "string"
+          },
+          "toolCallStatusLabels": {},
+          "truncatedLabel": {
+            "description": "Labels forwarded to the tool-call blocks.",
+            "type": "string"
+          },
+          "variant": {
+            "enum": [
+              "code",
+              "bubble"
+            ]
           }
         },
         "required": [
@@ -225,7 +593,26 @@
         ],
         "type": "object"
       },
-      "replaced": [],
+      "replaced": [
+        {
+          "name": "blocks[].args",
+          "reason": "any JSON value, stated in the row",
+          "replacement": "{}",
+          "sourceType": "unknown"
+        },
+        {
+          "name": "blocks[].result",
+          "reason": "any JSON value, stated in the row",
+          "replacement": "{}",
+          "sourceType": "unknown"
+        },
+        {
+          "name": "toolCallStatusLabels",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "Partial<Record<ChatToolCallStatus, string>>"
+        }
+      ],
       "slots": [
         {
           "name": "actions"
@@ -241,13 +628,13 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:b2237201811996cfa85e6cd0f77eb7246803673a8883c31c6b7b1346eb8c33e7",
+        "declarationDigest": "sha256:f1ab43e227893e34c765c12c262ecabde5468302fd7ee9fcf046ee3e311cd526",
         "declarationPath": "packages/components-svelte/dist/ChatMessage.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatMessageProps",
         "version": "0.74.0"
       },
-      "status": "complete",
+      "status": "partial",
       "unresolved": [],
       "warnings": []
     },
