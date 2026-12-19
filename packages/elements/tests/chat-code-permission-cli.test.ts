@@ -153,6 +153,98 @@ describe("st-chat-permission-request · terms review", () => {
   });
 });
 
+describe("st-chat-permission-request · control, change and keyboard", () => {
+  it("controlled = false locks the choices and closes an open review without answering", () => {
+    const { element, button, review, reviewButton, choices, reviews } = mount();
+    button("c2").click();
+    const stale = reviewButton("confirm");
+    element.controlled = false;
+    expect(review().hidden).toBe(true);
+    stale.click();
+    expect(button("c3").getAttribute("aria-disabled")).toBe("true");
+    button("c3").click();
+    button("c1").click();
+    expect(review().hidden).toBe(true);
+    expect(choices).toEqual([]);
+    expect(reviews.filter((r) => !(r as { open: boolean }).open)).toEqual([
+      { approvalId: "ap-1", toolCallId: "t1", choiceId: "c2", offerRevision: "rev-1", open: false, reason: "control" }
+    ]);
+    // undefined keeps the default (controlled).
+    element.controlled = undefined;
+    expect(button("c3").hasAttribute("aria-disabled")).toBe(false);
+    button("c3").click();
+    expect(choices).toHaveLength(1);
+  });
+
+  it.each([
+    ["device", { device: "atelier-02" }], ["session", { session: "autre" }], ["operation", { operation: "Écrire" }],
+    ["target", { target: "/tmp/x" }], ["detail", { detail: "git push" }]
+  ])("without offerRevision, a %s change closes the review with reason changed", (_name, change) => {
+    const { element, button, review, choices, reviews } = mount({ offerRevision: undefined });
+    button("c2").click();
+    element.assign(change as Partial<StChatPermissionRequest>);
+    expect(review().hidden).toBe(true);
+    expect(choices).toEqual([]);
+    expect(reviews.filter((r) => !(r as { open: boolean }).open)).toEqual([
+      { approvalId: "ap-1", toolCallId: "t1", choiceId: "c2", open: false, reason: "changed" }
+    ]);
+  });
+
+  it("with an offerRevision, a card term change keeps the review open", () => {
+    const { element, button, review } = mount();
+    button("c2").click();
+    element.session = "autre";
+    expect(review().hidden).toBe(false);
+  });
+
+  it("shows « Non communiqué » for blank optional review terms", () => {
+    const { root, button } = mount({ session: "  ", choices: [{ ...gemini[1], account: "", affects: " " }, gemini[3]] });
+    button("c2").click();
+    const term = (name: string) => [...root.querySelectorAll(".st-chatPermission__terms > div")]
+      .find((row) => row.firstElementChild?.textContent === name)?.lastElementChild?.textContent;
+    expect(term(PERMISSION_LABELS_FR.session!)).toBe(PERMISSION_LABELS_FR.notReported);
+    expect(term(PERMISSION_LABELS_FR.account!)).toBe(PERMISSION_LABELS_FR.notReported);
+    expect(term(PERMISSION_LABELS_FR.affects!)).toBe(PERMISSION_LABELS_FR.notReported);
+  });
+
+  it("a new toolCallId on the same approvalId releases the local lock", () => {
+    const { element, button, choices } = mount();
+    button("c3").click();
+    expect(button("c4").getAttribute("aria-disabled")).toBe("true");
+    element.toolCallId = "t2";
+    expect(button("c4").hasAttribute("aria-disabled")).toBe(false);
+    button("c4").click();
+    expect(choices).toHaveLength(2);
+  });
+
+  it("arrows, Home and End move between choices and between review buttons", () => {
+    const { root, button, reviewButton } = mount();
+    const key = (k: string) => (root.activeElement as HTMLElement)
+      .dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
+    button("c1").focus();
+    key("ArrowRight");
+    expect(root.activeElement).toBe(button("c2"));
+    key("ArrowDown");
+    expect(root.activeElement).toBe(button("c3"));
+    key("End");
+    expect(root.activeElement).toBe(button("c4"));
+    key("ArrowRight");
+    expect(root.activeElement).toBe(button("c1"));
+    key("ArrowLeft");
+    expect(root.activeElement).toBe(button("c4"));
+    key("Home");
+    expect(root.activeElement).toBe(button("c1"));
+    key("ArrowUp");
+    expect(root.activeElement).toBe(button("c4"));
+    button("c2").click();
+    reviewButton("back").focus();
+    key("ArrowRight");
+    expect(root.activeElement).toBe(reviewButton("confirm"));
+    key("Home");
+    expect(root.activeElement).toBe(reviewButton("back"));
+  });
+});
+
 describe("st-chat-permission-request · fallback", () => {
   it.each([
     ["empty list", { choices: [] }, "no-choices"],

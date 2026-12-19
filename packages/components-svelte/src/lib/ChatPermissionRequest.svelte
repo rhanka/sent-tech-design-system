@@ -123,7 +123,13 @@
   const deadline = $derived(typeof expiresAt === "string" ? Date.parse(expiresAt) : expiresAt);
   let expired = $state(false);
   let submitted = $state<{ approvalId: string; toolCallId: string; error?: string }>();
-  let review = $state.raw<{ choice: ChatPermissionResolvedChoice; approvalId: string; toolCallId: string; offerRevision?: string }>();
+  let review = $state.raw<{
+    choice: ChatPermissionResolvedChoice; approvalId: string; toolCallId: string; offerRevision?: string;
+    /** Card terms shown in the review; compared only when the host sends no offerRevision. */
+    terms: string;
+  }>();
+  /** Focus inside the review right before the last DOM update that may unmount it. */
+  let reviewFocusBeforeUpdate = false;
   let actionsEl: HTMLDivElement | undefined = $state();
   let reviewEl: HTMLElement | undefined = $state();
   let reviewTitleEl: HTMLElement | undefined = $state();
@@ -164,6 +170,15 @@
     return () => clearTimeout(timer);
   });
 
+  const cardTerms = $derived(JSON.stringify([device, session, operation, target, detail]));
+
+  // A resolution, a terminal outcome or a fallback unmounts the review before the
+  // closing effect runs: record whether it held focus while it is still in the DOM.
+  $effect.pre(() => {
+    void [review, final, analysis.fallback];
+    reviewFocusBeforeUpdate = !!reviewEl?.isConnected && reviewEl.contains(document.activeElement);
+  });
+
   // Expiry, loss of control or any material change closes the review without an answer.
   $effect(() => {
     if (!review) return;
@@ -171,7 +186,9 @@
     let cause: ChatPermissionReviewCancel | undefined;
     if (expired) cause = "expired";
     else if (review.approvalId !== approvalId || review.toolCallId !== toolCallId ||
-      review.offerRevision !== offerRevision || !current || JSON.stringify(current) !== JSON.stringify(review.choice)) cause = "changed";
+      review.offerRevision !== offerRevision || !current || JSON.stringify(current) !== JSON.stringify(review.choice) ||
+      // Without an offerRevision, any change to the reviewed card terms is material.
+      (review.offerRevision === undefined && review.terms !== cardTerms)) cause = "changed";
     else if (blocked) cause = "control";
     if (cause) closeReview(cause, false);
   });
@@ -195,7 +212,7 @@
     if (!live(actionsEl) || review) return;
     if (choice.reusable) {
       // First press only opens the terms review.
-      review = { choice, approvalId: approvalId!, toolCallId: toolCallId!, offerRevision };
+      review = { choice, approvalId: approvalId!, toolCallId: toolCallId!, offerRevision, terms: cardTerms };
       onreview?.({ approvalId: approvalId!, toolCallId: toolCallId!, choiceId: choice.value,
         ...(offerRevision !== undefined ? { offerRevision } : {}), open: true });
       void tick().then(() => reviewTitleEl?.focus());
@@ -218,7 +235,8 @@
   function closeReview(cause: ChatPermissionReviewCancel, user: boolean) {
     const open = review;
     if (!open) return;
-    const hadFocus = !!reviewEl?.contains(document.activeElement);
+    const hadFocus = (!!reviewEl?.isConnected && reviewEl.contains(document.activeElement)) || reviewFocusBeforeUpdate;
+    reviewFocusBeforeUpdate = false;
     review = undefined;
     onreview?.({ approvalId: open.approvalId, toolCallId: open.toolCallId, choiceId: open.choice.value,
       ...(open.offerRevision !== undefined ? { offerRevision: open.offerRevision } : {}), open: false, reason: cause });
@@ -266,6 +284,11 @@
     if (event.key === "Home") next = 0;
     if (event.key === "End") next = list.length - 1;
     list[next]?.focus();
+  }
+
+  /** A blank optional term reads as not reported, never as an empty cell. */
+  function reported(text: string | undefined): string {
+    return text?.trim() ? text : labels.notReported;
   }
 
   function lifetimeLabel(choice: ChatPermissionResolvedChoice): string {
@@ -335,7 +358,7 @@
         </p>
         <dl class="st-chatPermission__terms">
           <div><dt>{labels.device}</dt><dd>{device}</dd></div>
-          <div><dt>{labels.session}</dt><dd>{session ?? labels.notReported}</dd></div>
+          <div><dt>{labels.session}</dt><dd>{reported(session)}</dd></div>
           <div><dt>{labels.operation}</dt><dd>{operation ?? toolName}</dd></div>
           {#if target}<div><dt>{labels.target}</dt><dd><code>{target}</code></dd></div>{/if}
           <div>
@@ -347,10 +370,10 @@
               </ul>
             </dd>
           </div>
-          <div><dt>{labels.account}</dt><dd>{choice.account ?? labels.notReported}</dd></div>
+          <div><dt>{labels.account}</dt><dd>{reported(choice.account)}</dd></div>
           <div><dt>{labels.destination}</dt><dd>{choice.destination}</dd></div>
           <div><dt>{labels.lifetime}</dt><dd>{lifetimeLabel(choice)}</dd></div>
-          <div><dt>{labels.affects}</dt><dd>{choice.affects ?? labels.notReported}</dd></div>
+          <div><dt>{labels.affects}</dt><dd>{reported(choice.affects)}</dd></div>
         </dl>
         <div class="st-chatPermission__actions" role="group" aria-label={labels.reviewTitle}>
           <Button size="sm" variant="secondary" data-review="back" onclick={() => closeReview("back", true)}>{labels.back}</Button>
