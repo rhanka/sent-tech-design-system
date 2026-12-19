@@ -249,7 +249,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
       ["packages/diagram-canvas", "0.33.1", "diagram-canvas", "Diagram Canvas 0.33.1", "Shared diagram fold controls"],
-      ["packages/elements", "0.24.0", "elements", "Shared diagram fold controls", "Shared diagram fold controls"],
+      ["packages/elements", "0.24.1", "elements", "CSP-safe login styles", "CSP-safe login styles"],
       ["packages/components-svelte", "0.74.0", "svelte", "Design System Svelte 0.74.0", "svelte-v0.74.0"],
       ["packages/components-vue", "0.67.0-next.0", "vue", "Icon-first buttons", "Icon-first buttons"],
       ["packages/diagram-core", "0.22.0", "diagram-core", "Shared diagram fold controls", "Shared diagram fold controls"],
