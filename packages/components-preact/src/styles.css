@@ -4381,6 +4381,8 @@
 
 /* --- ChatComposer: packages/components-svelte/src/lib/ChatComposer.svelte --- */
 .st-chatComposer {
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
   background: var(--st-component-chat-composerSurface, var(--st-semantic-surface-raised, #ffffff));
   border: 1px solid var(--st-component-control-border, var(--st-semantic-border-subtle));
   border-radius: var(--st-component-control-radius, 0.375rem);
@@ -4400,7 +4402,15 @@
   gap: 0.25rem;
 }
 
+.st-chatComposer__error {
+  color: var(--st-semantic-feedback-error);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .st-chatComposer__textarea {
+  box-sizing: border-box;
+  min-width: 0;
   background: var(--st-component-control-background, var(--st-semantic-surface-default));
   border: 1px solid var(--st-component-control-border, var(--st-semantic-border-subtle));
   border-radius: var(--st-component-control-radius, 0.375rem);
@@ -4636,6 +4646,61 @@
 
 .st-chatMessage__timestamp {
   font-variant-numeric: tabular-nums;
+}
+
+.st-chatMessage__blocks {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: var(--st-component-chatMessage-blockGap, 0.5rem);
+  min-width: 0;
+}
+
+.st-chatMessage__content > .st-chatMessage__blocks:not(:first-child) {
+  margin-top: 0.5rem;
+}
+
+.st-chatMessage__text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* Code mode: assistant / tool turns drop the bubble and take the full
+   width so tool cards, terminals and code read like a coding-agent log.
+   User turns keep their bubble. */
+.st-chatMessage--code:not(.st-chatMessage--user) .st-chatMessage__body {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+
+.st-chatMessage--code:not(.st-chatMessage--user) .st-chatMessage__bubble {
+  background: transparent;
+  font-style: normal;
+  padding-inline: 0;
+}
+
+.st-chatMessage--code:not(.st-chatMessage--user):not(.st-chatMessage--failed):not(.st-chatMessage--pending):not(.st-chatMessage--processing) .st-chatMessage__bubble {
+  border-color: transparent;
+}
+
+.st-chatMessage--code.st-chatMessage--failed .st-chatMessage__bubble,
+.st-chatMessage--code.st-chatMessage--pending .st-chatMessage__bubble,
+.st-chatMessage--code.st-chatMessage--processing .st-chatMessage__bubble {
+  border-color: transparent;
+  border-inline-start-width: 2px;
+  border-radius: 0;
+  padding-inline-start: 0.75rem;
+}
+
+.st-chatMessage--code.st-chatMessage--failed .st-chatMessage__bubble {
+  border-inline-start-color: var(--st-component-chatMessage-errorBorder, var(--st-semantic-feedback-danger, var(--st-semantic-feedback-error)));
+}
+
+.st-chatMessage--code.st-chatMessage--pending .st-chatMessage__bubble {
+  border-inline-start-color: var(--st-component-chatMessage-pendingBorder, var(--st-semantic-status-pending));
+}
+
+.st-chatMessage--code.st-chatMessage--processing .st-chatMessage__bubble {
+  border-inline-start-color: var(--st-component-chatMessage-processingBorder, var(--st-semantic-status-processing));
 }
 
 .st-chatMessage__actions {

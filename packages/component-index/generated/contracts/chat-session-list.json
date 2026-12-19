@@ -1,8 +1,8 @@
 {
   "componentId": "chat-session-list",
   "contractSource": "derived",
-  "digest": "sha256:fd16ee115e549df32c5c75beb216d3c78c1aa8d88f2d649025e5e575fb3e7c01",
-  "entryDigest": "sha256:b9d363e754566eb916019f6f018701bb79be5aed9ec2fe28e9bb6cba837a07a8",
+  "digest": "sha256:55e56e32b3775b6d471cec6e4d2f9799c9179d1f4b725a01a45a0745de7f5f0e",
+  "entryDigest": "sha256:a2f9dfd726de9d59409c65cca95b10c9cfa2bc11d16ae29e3b1ba9ec63575020",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -211,6 +211,10 @@
           "class": {
             "type": "string"
           },
+          "controlled": {
+            "description": "Emit selection intents without changing the current row.",
+            "type": "boolean"
+          },
           "emptyLabel": {
             "description": "Text when there is no session at all.",
             "type": "string"
@@ -296,7 +300,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:06e695948a1f4fd4d8fa9fd93c76c4bf537af31f2733bddd0eeaed8f0e0a0327",
+        "declarationDigest": "sha256:cf6d3b1cf246938682822cdd64e585d784c4024b4cfae1102fbbdf2186d4e068",
         "declarationPath": "packages/components-svelte/dist/ChatSessionList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatSessionListProps",

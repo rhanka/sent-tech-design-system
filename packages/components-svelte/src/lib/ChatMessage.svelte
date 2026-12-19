@@ -5,7 +5,7 @@
   import ChatPermissionRequest from "./ChatPermissionRequest.svelte";
   import ChatTerminalOutput from "./ChatTerminalOutput.svelte";
   import CodeSnippet from "./CodeSnippet.svelte";
-  import type { ChatMessageBlock, ChatPermissionChoice, ChatToolCallStatus } from "./chat-code.js";
+  import type { ChatCodeIntentMap, ChatMessageBlock, ChatPermissionChoice, ChatToolCallStatus } from "./chat-code.js";
 
   export type ChatMessageRole = "user" | "assistant" | "system" | "tool";
   export type ChatMessageStatus = "pending" | "processing" | "completed" | "failed";
@@ -34,11 +34,12 @@
     blocks?: ChatMessageBlock[];
     variant?: ChatMessageVariant;
     /** Emitted when a permission block is answered. */
-    onpermission?: (toolCallId: string, value: string, choice: ChatPermissionChoice) => void;
+    onpermission?: (toolCallId: string, value: string, choice: ChatPermissionChoice, intent: ChatCodeIntentMap["st-permission-choice"]) => void;
     /** Labels forwarded to the tool-call blocks. */
+    truncatedLabel?: string;
     toolCallStatusLabels?: Partial<Record<ChatToolCallStatus, string>>;
     /** Props forwarded to every permission block (title, toolLabel, resolvedLabel…). */
-    permissionLabels?: { title?: string; toolLabel?: string; resolvedLabel?: string; choicesLabel?: string };
+    permissionLabels?: { title?: string; toolLabel?: string; resolvedLabel?: string; choicesLabel?: string; pendingLabel?: string; expiredLabel?: string };
     /** Copy-button labels for code blocks and tool-call payloads. */
     copyLabels?: { copyLabel?: string; copiedLabel?: string };
     /** Props forwarded to every terminal block. */
@@ -58,6 +59,7 @@
     blocks,
     variant = "bubble",
     onpermission,
+    truncatedLabel,
     toolCallStatusLabels,
     permissionLabels,
     terminalLabels,
@@ -66,6 +68,12 @@
     actions,
     ...rest
   }: ChatMessageProps = $props();
+
+  function blockKey(block: ChatMessageBlock, index: number) {
+    if (block.type === "permission") return JSON.stringify([block.type, block.toolCallId, block.approvalId ?? block.id ?? index]);
+    if (block.type === "tool-call") return JSON.stringify([block.type, block.toolCallId, block.id]);
+    return JSON.stringify([block.type, block.id ?? index]);
+  }
 
   const normalizedStatus = () => {
     if (status === "idle" || status === "streaming") return "processing";
@@ -107,12 +115,13 @@
     <div class="st-chatMessage__bubble">
       <div class="st-chatMessage__content">
         {#if children}{@render children()}{:else}{#if content}{content}{/if}{#if blocks && blocks.length > 0}<div class="st-chatMessage__blocks">
-          {#each blocks as block, index (index)}
+          {#each blocks as block, index (blockKey(block, index))}
             {#if block.type === "text"}
               <p class="st-chatMessage__text">{block.text}</p>
             {:else if block.type === "code"}
               <CodeSnippet {...copyLabels} code={block.code} language={block.language} />
             {:else if block.type === "tool-call"}
+              {@const expanded = block.expanded}
               <ChatToolCall
                 {...copyLabels}
                 toolCallId={block.toolCallId}
@@ -122,7 +131,9 @@
                 args={block.args}
                 result={block.result}
                 duration={block.duration}
-                expanded={block.expanded}
+                {expanded}
+                truncated={block.truncated}
+                {truncatedLabel}
                 statusLabels={toolCallStatusLabels}
               />
             {:else if block.type === "permission"}
@@ -132,12 +143,32 @@
                 toolName={block.toolName ?? block.toolCallId}
                 reason={block.reason}
                 detail={block.detail}
+                approvalId={block.approvalId}
+                scope={block.scope}
+                expiresAt={block.expiresAt}
+                controlled={block.controlled}
+                cancelValue={block.cancelValue}
+                pending={block.pending}
+                error={block.error}
+                disabled={block.disabled || !onpermission}
                 choices={block.choices}
                 value={block.value}
-                onchoose={(value, choice) => onpermission?.(block.toolCallId, value, choice)}
+                onchoose={(value, choice, intent) => onpermission?.(intent.toolCallId, value, choice, intent)}
               />
             {:else if block.type === "terminal"}
-              <ChatTerminalOutput {...terminalLabels} command={block.command} output={block.output} exitCode={block.exitCode} maxLines={block.maxLines} />
+              {@const expanded = block.expanded}
+              <ChatTerminalOutput
+                {...terminalLabels}
+                command={block.command}
+                output={block.output}
+                exitCode={block.exitCode}
+                maxLines={block.maxLines}
+                {expanded}
+                truncated={block.truncated}
+                {truncatedLabel}
+                copyable={block.copyable}
+                locale={block.locale}
+              />
             {/if}
           {/each}
         </div>{/if}{/if}
@@ -335,6 +366,7 @@
   }
 
   .st-chatMessage__blocks {
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     gap: var(--st-component-chatMessage-blockGap, 0.5rem);
     min-width: 0;

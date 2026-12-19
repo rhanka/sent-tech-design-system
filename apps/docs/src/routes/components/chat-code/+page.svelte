@@ -8,16 +8,33 @@
     ChatSessionList,
     ChatTerminalOutput,
     ChatToolCall,
-    EmptyState,
+    AppHeader,
+    IdentityButton,
+    LanguageToggle,
     type ChatMessageBlock,
     type ChatSessionGroup
   } from "@sentropic/design-system-svelte";
+  import Enrolment from "./Enrolment.svelte";
   import { locale } from "$lib/locale.svelte";
 
   // ── Page chrome (bilingual). The demo content below is the Remote mockup
   //    the owner validates, so its labels stay in French on purpose.
   const copy = {
     fr: {
+      stop: "Arrêter tout le contrôle à distance",
+      stopped: "Contrôle à distance arrêté",
+      demo: "Démo",
+      account: "Compte",
+      language: "Langue",
+      setup: {
+        title: "Aucun poste connecté",
+        message: "Sur le poste à connecter, ouvrez un terminal interactif. Activez le contrôle à distance avec H2A_REMOTE_CONTROL=1, puis exécutez chaque commande séparément.",
+        enrol: "1. Inscrire le poste",
+        up: "2. Démarrer la connexion",
+        warning: "Si le poste reste absent, demandez à votre administrateur de vérifier l’activation de votre accès. Vérifiez l’état avec",
+        copyLabel: "Copier",
+        copiedLabel: "Copié"
+      },
       kicker: "Composant · Chat",
       status: "Expérimental",
       intro:
@@ -45,6 +62,20 @@
       none: "aucun"
     },
     en: {
+      stop: "Stop all remote control",
+      stopped: "Remote control stopped",
+      demo: "Demo",
+      account: "Account",
+      language: "Language",
+      setup: {
+        title: "No workstation connected",
+        message: "Open an interactive terminal on the workstation. Enable remote control with H2A_REMOTE_CONTROL=1, then run each command separately.",
+        enrol: "1. Enrol the workstation",
+        up: "2. Start the connection",
+        warning: "If the workstation is still missing, ask your administrator to confirm that access is provisioned. Check the status with",
+        copyLabel: "Copy",
+        copiedLabel: "Copied"
+      },
       kicker: "Component · Chat",
       status: "Experimental",
       intro:
@@ -82,7 +113,9 @@
     title: "Autorisation demandée",
     toolLabel: "Outil",
     resolvedLabel: "Décision",
-    choicesLabel: "Choix d'autorisation"
+    choicesLabel: "Choix d'autorisation",
+    pendingLabel: "En attente de confirmation",
+    expiredLabel: "Demande expirée"
   };
   const terminalLabels = {
     label: "Sortie du terminal",
@@ -93,11 +126,12 @@
     copyLabel: "Copier la sortie",
     copiedLabel: "Copié"
   };
-  const permissionChoices = [
-    { value: "allow-once", label: "Autoriser une fois", variant: "primary" as const },
-    { value: "allow-always", label: "Toujours autoriser", variant: "secondary" as const },
-    { value: "deny", label: "Refuser", variant: "ghost" as const }
-  ];
+  const permissionChoices = $derived([
+    { value: "allow-once", label: locale.value === "fr" ? "Autoriser une fois" : "Allow once", variant: "primary" as const },
+    { value: "allow-always", label: locale.value === "fr" ? "Toujours autoriser" : "Always allow", variant: "secondary" as const },
+    { value: "deny", label: locale.value === "fr" ? "Refuser" : "Deny", variant: "ghost" as const }
+  ]);
+  let stopped = $state(false);
 
   const groups: ChatSessionGroup[] = [
     {
@@ -187,6 +221,7 @@
     blocks: ChatMessageBlock[];
   };
 
+  let permissionPending = $state(false);
   let permissionValue = $state<string | undefined>(undefined);
   let lastChoice = $state<string | undefined>(undefined);
   let extraMessages = $state<DemoMessage[]>([]);
@@ -258,6 +293,10 @@
         {
           type: "permission",
           toolCallId: "t-chmod",
+          approvalId: "approve-chmod",
+          controlled: true,
+          pending: permissionPending,
+          disabled: stopped,
           toolName: "Bash",
           reason: "Rendre le fichier modifiable pour appliquer le correctif.",
           detail: "chmod u+w src/lib/auth/session.ts",
@@ -287,9 +326,14 @@
 
   const conversationFor = (id: string | undefined) => (id === "s-login" ? loginConversation : otherConversation);
 
-  function onPermission(_toolCallId: string, value: string) {
-    permissionValue = value;
+  async function onPermission(toolCallId: string, value: string) {
+    if (toolCallId !== "t-chmod" || permissionPending || permissionValue) return;
     lastChoice = value;
+    permissionPending = true;
+    await new Promise(resolve => setTimeout(resolve, 650));
+    permissionPending = false;
+    if (stopped) return;
+    permissionValue = value;
     if (value !== "deny") {
       extraMessages = [
         ...extraMessages,
@@ -343,15 +387,39 @@
 {#snippet desktopThread()}{@render conversation(activeId)}{/snippet}
 {#snippet phoneThread()}{@render conversation(phoneActiveId)}{/snippet}
 
-{#snippet noMachine()}
-  <EmptyState
-    title="Aucun poste connecté"
-    message="Lancez l'agent sur un poste pour voir ses sessions ici. Les sessions apparaissent dès que le poste est en ligne."
-  >
-    {#snippet action()}
-      <Button variant="secondary" size="sm">Connecter un poste</Button>
+{#snippet appHeader()}
+  <AppHeader layout="reader" readerProfile="medium" brandName="H2A Remote" productName={text().demo} brandHref="#desktop">
+    {#snippet readerContent()}
+      <div class="remote-stop">
+        {#if stopped}
+          <span role="status">{text().stopped}</span>
+        {:else}
+          <Button variant="danger" size="sm" onclick={() => (stopped = true)}>{text().stop}</Button>
+        {/if}
+      </div>
     {/snippet}
-  </EmptyState>
+    {#snippet actions()}
+      <LanguageToggle locale={locale.value} label={text().language} onLocaleChange={(next) => (locale.value = next)} />
+      <IdentityButton mode="menu" authState="authenticated" user={{ name: "Alex Martin" }}
+        accountLabel={text().account} menu={[{ label: "Alex Martin · " + text().demo, href: "#desktop" }]} />
+    {/snippet}
+  </AppHeader>
+{/snippet}
+
+{#snippet noMachine()}
+  {@const setup = text().setup}
+  <Enrolment
+    title={setup.title}
+    message={setup.message}
+    commands={[
+      { label: setup.enrol, code: "h2a remote enrol --confirm enrol" },
+      { label: setup.up, code: "h2a remote up --confirm up" }
+    ]}
+    warning={setup.warning}
+    status="h2a remote status"
+    copyLabel={setup.copyLabel}
+    copiedLabel={setup.copiedLabel}
+  />
 {/snippet}
 
 <div class="docs-page">
@@ -368,8 +436,9 @@
   <section class="docs-section" id="desktop">
     <h2>{text().desktopTitle}</h2>
     <p class="chat-code-desc">{text().desktopDesc}</p>
-    <div class="chat-code-frame chat-code-frame--desktop" data-demo="desktop">
+    <div class="docs-example chat-code-frame chat-code-frame--desktop" data-demo="desktop">
       <ChatCodeWorkspace
+        {appHeader}
         title="Sessions"
         {groups}
         bind:activeId
@@ -378,7 +447,9 @@
         {agentLabels}
         sessionsLabel="Sessions"
         threadLabel="Conversation de la session"
-        sessionActionLabel="Prendre la main"
+        sessionActionLabel={stopped ? undefined : "Prendre la main"}
+        composerDisabled={stopped}
+        composerPreserveWhitespace
         openSessionsLabel="Afficher les sessions"
         closeSessionsLabel="Masquer les sessions"
         composerPlaceholder="Envoyer une instruction à l'agent…"
@@ -398,15 +469,18 @@
   <section class="docs-section" id="phone">
     <h2>{text().phoneTitle}</h2>
     <p class="chat-code-desc">{text().phoneDesc}</p>
-    <div class="chat-code-frame chat-code-frame--phone" data-demo="phone">
+    <div class="docs-example chat-code-frame chat-code-frame--phone" data-demo="phone">
       <ChatCodeWorkspace
+        {appHeader}
         {groups}
         bind:activeId={phoneActiveId}
         {statusLabels}
         {agentLabels}
         sessionsLabel="Sessions (téléphone)"
         threadLabel="Conversation de la session (téléphone)"
-        sessionActionLabel="Prendre la main"
+        sessionActionLabel={stopped ? undefined : "Prendre la main"}
+        composerDisabled={stopped}
+        composerPreserveWhitespace
         openSessionsLabel="Afficher les sessions"
         closeSessionsLabel="Masquer les sessions"
         composerPlaceholder="Envoyer une instruction…"
@@ -422,8 +496,9 @@
   <section class="docs-section" id="empty">
     <h2>{text().emptyTitle}</h2>
     <p class="chat-code-desc">{text().emptyDesc}</p>
-    <div class="chat-code-frame chat-code-frame--empty" data-demo="empty">
+    <div class="docs-example chat-code-frame chat-code-frame--empty" data-demo="empty">
       <ChatCodeWorkspace
+        {appHeader}
         title="Sessions"
         groups={[]}
         sessionsLabel="Sessions (vide)"
@@ -454,7 +529,11 @@
         reason="Créer le fichier de migration."
         detail="db/migrations/0042_add_sessions.sql"
         choices={permissionChoices}
-        bind:value={soloPermission}
+        toolCallId="t-migration"
+        approvalId="approve-migration"
+        controlled
+        value={soloPermission}
+        onchoose={(value) => (soloPermission = value)}
       />
       <Button variant="ghost" size="sm" onclick={() => (soloPermission = undefined)}>Réinitialiser</Button>
     </div>
@@ -486,15 +565,18 @@
       </tbody>
     </table>
 
+    <p><code>truncated</code> flags missing tool or terminal output even after expansion.</p>
+
     <h3>ChatPermissionRequest</h3>
     <table class="docs-table">
       <thead><tr><th>{text().prop}</th><th>{text().type}</th><th>{text().desc}</th></tr></thead>
       <tbody>
         <tr><td><code>toolName</code>, <code>reason</code>, <code>detail</code></td><td><code>string</code></td><td>Tool, short reason, exact command.</td></tr>
-        <tr><td><code>choices</code></td><td><code>(string | {"{ value, label, variant? }"})[]</code></td><td>Defaults to allow-once / allow-always / deny.</td></tr>
-        <tr><td><code>value</code></td><td><code>string</code> (bindable)</td><td>Chosen value; the card resolves once set.</td></tr>
-        <tr><td><code>onchoose</code></td><td><code>(value, choice) =&gt; void</code></td><td>Emits the chosen value.</td></tr>
-        <tr><td><code>cancelValue</code>, <code>autofocus</code></td><td><code>string | null</code>, <code>boolean</code></td><td>Escape choice (deny by default); focus the first choice on mount.</td></tr>
+        <tr><td><code>choices</code></td><td><code>(string | {"{ value, label, variant? }"})[]</code></td><td>Supply Allow once, Always allow and Deny through props.</td></tr>
+        <tr><td><code>value</code></td><td><code>string</code></td><td>Only set after host confirmation.</td></tr>
+        <tr><td><code>onchoose</code></td><td><code>(value, choice, intent) =&gt; void</code></td><td>Intent carries approvalId, toolCallId and value.</td></tr>
+        <tr><td><code>approvalId</code>, <code>toolCallId</code>, <code>scope</code></td><td><code>string</code></td><td>Both IDs are required to answer. Scope is optional.</td></tr>
+        <tr><td><code>pending</code>, <code>disabled</code>, <code>error</code>, <code>expiresAt</code></td><td>boolean flags, message, ISO time or epoch ms</td><td>Keep the request locked while pending. Report a refusal through error.</td></tr>
       </tbody>
     </table>
 
@@ -514,7 +596,7 @@
       <thead><tr><th>{text().prop}</th><th>{text().type}</th><th>{text().desc}</th></tr></thead>
       <tbody>
         <tr><td><code>groups</code> / <code>sessions</code></td><td><code>ChatSessionGroup[]</code> / <code>ChatSession[]</code></td><td>Sessions grouped (by machine) or flat.</td></tr>
-        <tr><td><code>activeId</code></td><td><code>string</code> (bindable)</td><td>Selected session; <code>onselect(id, session)</code>.</td></tr>
+        <tr><td><code>activeId</code></td><td><code>string</code> (bindable)</td><td>With <code>controlled</code>, <code>onselect(id, session)</code> requests a change and the host sets the selected session.</td></tr>
         <tr><td><code>statusLabels</code>, <code>statusTones</code>, <code>agentLabels</code></td><td><code>Record&lt;string, …&gt;</code></td><td>Generic status and agent vocabulary.</td></tr>
       </tbody>
     </table>
@@ -526,8 +608,8 @@
         <tr><td><code>groups</code>, <code>activeId</code>, <code>onselect</code></td><td>—</td><td>Forwarded to ChatSessionList.</td></tr>
         <tr><td><code>sessionActionLabel</code>, <code>onsessionaction</code></td><td><code>string</code>, <code>(session) =&gt; void</code></td><td>Primary action of the selected session.</td></tr>
         <tr><td><code>compact</code>, <code>compactBreakpoint</code>, <code>sidePaneOpen</code></td><td><code>boolean</code>, <code>number</code>, <code>boolean</code> (bindable)</td><td>Side pane behind a toggle under the breakpoint (768 px).</td></tr>
-        <tr><td><code>children</code>, <code>composer</code>, <code>empty</code>, <code>headerActions</code>, <code>sidePane</code></td><td><code>Snippet</code></td><td>Conversation, composer override, empty state, extra actions, pane override.</td></tr>
-        <tr><td><code>composerValue</code>, <code>onsubmit</code>, <code>onstop</code>…</td><td>—</td><td>Built-in ChatComposer bindings.</td></tr>
+        <tr><td><code>appHeader</code>, <code>children</code>, <code>composer</code>, <code>empty</code>, <code>headerActions</code>, <code>sidePane</code></td><td><code>Snippet</code></td><td>App header, conversation, composer override, empty state, extra actions, pane override.</td></tr>
+        <tr><td><code>composerValue</code>, <code>onsubmit</code>, <code>onstop</code>…</td><td>—</td><td>Set <code>composerPreserveWhitespace</code> and disable <code>composerClearOnSubmit</code> to retain literal drafts.</td></tr>
       </tbody>
     </table>
 
@@ -537,7 +619,7 @@
       <tbody>
         <tr><td><code>variant</code></td><td><code>"bubble" | "code"</code></td><td>Code drops the assistant bubble and goes full width.</td></tr>
         <tr><td><code>blocks</code></td><td><code>ChatMessageBlock[]</code></td><td>text / code / tool-call / permission / terminal (contract shape).</td></tr>
-        <tr><td><code>onpermission</code></td><td><code>(toolCallId, value, choice) =&gt; void</code></td><td>Permission block decisions.</td></tr>
+        <tr><td><code>onpermission</code></td><td><code>(toolCallId, value, choice, intent) =&gt; void</code></td><td>Permission block decisions.</td></tr>
       </tbody>
     </table>
   </section>
@@ -546,7 +628,7 @@
     <h2>{text().a11yTitle}</h2>
     <ul class="docs-token-list">
       <li>Tool calls are native disclosure buttons (<code>aria-expanded</code>, <code>aria-controls</code>); a running call sets <code>aria-busy</code>.</li>
-      <li>Permission choices are labelled by action and tool, move with the arrow keys, Escape picks deny, and focus lands on the decision once resolved.</li>
+      <li>Permission choices are labelled by action and tool, and support arrow keys. Escape never decides. The card never takes focus automatically.</li>
       <li>The session list is a labelled navigation with one tab stop; arrows, Home and End move across machine groups.</li>
       <li>In compact layout, the pane toggle carries <code>aria-expanded</code> / <code>aria-controls</code>; Escape closes the pane and returns focus.</li>
       <li>Spinners and pulses stop under <code>prefers-reduced-motion</code>.</li>
@@ -562,22 +644,67 @@
     max-width: 60rem;
   }
 
-  .chat-code-frame {
+  .docs-page,
+  .docs-section,
+  .chat-code-stack {
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
   }
 
+  .chat-code-frame.docs-example {
+    container-type: inline-size;
+    width: 100%;
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .remote-stop {
+    display: flex;
+    justify-content: end;
+  }
+
+  @container (max-width: 38rem) {
+    .chat-code-frame :global(.st-appHeader__bar) {
+      grid-template-columns: 1fr auto;
+      height: auto;
+      gap: 0.5rem;
+      padding: 0.5rem;
+    }
+
+    .chat-code-frame :global(.st-appHeader__bar .st-appHeader__actions) {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .chat-code-frame :global(.st-appHeader__readerContent) {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .remote-stop :global(button) {
+      width: 100%;
+      white-space: normal;
+    }
+
+    .chat-code-frame :global(.st-chatCodeWorkspace__empty) {
+      padding: 0.5rem;
+    }
+  }
+
   .chat-code-frame--desktop {
-    --st-component-chatCodeWorkspace-height: 60rem;
+    --st-component-chatCodeWorkspace-height: 68rem;
   }
 
   .chat-code-frame--phone {
-    --st-component-chatCodeWorkspace-height: 44rem;
+    --st-component-chatCodeWorkspace-height: 50rem;
     margin-inline: auto;
     max-width: 390px;
   }
 
   .chat-code-frame--empty {
-    --st-component-chatCodeWorkspace-height: 26rem;
+    --st-component-chatCodeWorkspace-height: 45rem;
   }
 
   .chat-code-meta {

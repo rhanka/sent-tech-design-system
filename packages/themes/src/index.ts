@@ -33,3 +33,4 @@ export {
 export { sentTechTheme } from "./themes/sent-tech.js";
 export { forgeTheme } from "./themes/forge.js";
 export { entropicTheme } from "./themes/entropic.js";
+export { xtermTheme } from "./terminal.js";
