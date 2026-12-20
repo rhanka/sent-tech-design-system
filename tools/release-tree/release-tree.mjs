@@ -27,7 +27,7 @@ import {
   readdirSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
@@ -70,28 +70,443 @@ export function readManifest(versionDir) {
 }
 
 /**
- * The static and lazy import edges of one built ES module, read from its
- * source text. A tripwire, not a parser: it covers the forms the DS builds
- * emit (`import "…"`, `import … from "…"`, `export … from "…"`,
- * `import("…")`); anything else is a build defect the loader tests catch.
- * Only relative specifiers are edges inside the tree; bare specifiers are
- * recorded under `external` so a chunk that still needs a bare import is
- * visible in the manifest instead of silently unresolved.
+ * Resolve one import specifier against the importing chunk's tree-relative
+ * path. Only relative specifiers (`./`, `../`) are edges inside the tree;
+ * bare specifiers are recorded under `external` so a chunk that still needs
+ * a bare import is visible in the manifest instead of silently unresolved.
+ * A relative specifier that escapes the tree root is a build defect: it
+ * throws (fail closed) instead of being silently dropped.
  */
-export function chunkEdges(code) {
+function resolveSpecifier(spec, importerRel) {
+  if (!spec.startsWith(".")) return { external: spec };
+  const resolved = posix.normalize(posix.join(posix.dirname(importerRel), spec));
+  if (resolved === ".." || resolved.startsWith("../") || posix.isAbsolute(resolved)) {
+    throw new Error(
+      `release tree: ${importerRel} imports ${JSON.stringify(spec)}, which escapes the package tree — a published file must resolve inside the tree`,
+    );
+  }
+  return { rel: resolved };
+}
+
+/**
+ * The static and lazy import edges of one built ES module, read from its
+ * source text by a small lexer (not a regex over raw text): comments,
+ * string/template/regex literals are skipped so an "import" inside them is
+ * never read as an edge, and the statement forms the DS builds emit are all
+ * covered — `import "…"`, `import … from "…"`, `export … from "…"`,
+ * `export{…}from"…"`, `export*from"…"` and `import("…")`, with any quote
+ * style (`'`, `"`, backtick) and zero whitespace (minified output).
+ *
+ * `importerRel` is the chunk's path relative to the package root; relative
+ * specifiers resolve against the IMPORTER's directory (`chunks/a.js`
+ * importing `./b.js` yields `chunks/b.js`), which is what a browser does.
+ *
+ * A dynamic `import()` whose argument is not a single string literal is not
+ * statically resolvable: it throws (fail closed) rather than silently
+ * dropping the edge — a published bundle must not hide a chunk from the
+ * manifest.
+ */
+export function chunkEdges(code, importerRel = "") {
   const imports = new Set();
   const lazy = new Set();
   const external = new Set();
+  const where = importerRel || "<entry>";
   const record = (spec, bucket) => {
-    if (spec.startsWith(".")) bucket.add(spec.replace(/^\.\//, ""));
-    else external.add(spec);
+    const resolved = resolveSpecifier(spec, importerRel);
+    if (resolved.external !== undefined) external.add(resolved.external);
+    else bucket.add(resolved.rel);
   };
-  for (const match of code.matchAll(/(?:import|export)\s+(?:[^"';]*?\s+from\s+)?["']([^"']+)["']/g)) {
-    record(match[1], imports);
+
+  const isIdStart = (ch) => ch !== undefined && /[A-Za-z_$]/.test(ch);
+  const isIdPart = (ch) => ch !== undefined && /[A-Za-z0-9_$]/.test(ch);
+  const isWhitespace = (ch) =>
+    ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\f" || ch === "\v" || ch === "\u00a0" || ch === "\ufeff";
+  const isQuote = (ch) => ch === '"' || ch === "'" || ch === "`";
+
+  // Scanner state shared by every scanning function below: `prev` is the last
+  // significant token consumed ANYWHERE (main loop or nested skip), so the
+  // regex-vs-division heuristic always sees the immediately preceding token.
+  // A stale `prev` inside a nested scan is what once made a division inside a
+  // `${…}` substitution read as a regex and swallow real import() calls.
+  const st = { prev: "" };
+
+  const regexAllowed = () => {
+    const p = st.prev;
+    if (p === "") return true;
+    if (p.length === 1) return /[({[,;:=!&|?+*~<>%\-]$/.test(p);
+    return /^(return|typeof|case|in|of|new|delete|void|instanceof|do|else|yield|await)$/.test(p);
+  };
+
+  // --- low-level skippers (all return the index to continue from) ---
+
+  const skipLineComment = (i) => {
+    const end = code.indexOf("\n", i + 2);
+    return end === -1 ? code.length : end + 1;
+  };
+
+  const skipBlockComment = (i) => {
+    const end = code.indexOf("*/", i + 2);
+    return end === -1 ? code.length : end + 2;
+  };
+
+  // Skip a regex literal starting at i (code[i] === "/"). Returns i + 1 when
+  // the "/" turns out not to open a regex (newline before any closing "/").
+  const skipRegex = (i) => {
+    let j = i + 1;
+    let inClass = false;
+    while (j < code.length) {
+      const ch = code[j];
+      if (ch === "\\") {
+        j += 2;
+        continue;
+      }
+      if (ch === "[") inClass = true;
+      else if (ch === "]") inClass = false;
+      else if (ch === "/" && !inClass) {
+        j += 1;
+        while (j < code.length && /[a-z]/.test(code[j])) j += 1; // flags
+        st.prev = "x";
+        return j;
+      } else if (ch === "\n") return i + 1;
+      j += 1;
+    }
+    st.prev = "x";
+    return code.length;
+  };
+
+  // Skip a string or template literal starting at i (code[i] is the quote).
+  // ${…} substitutions inside a template are skipped over balanced. On return
+  // st.prev is "x" (a value was consumed).
+  const skipString = (i) => {
+    const quote = code[i];
+    let j = i + 1;
+    while (j < code.length) {
+      const ch = code[j];
+      if (ch === "\\") {
+        j += 2;
+        continue;
+      }
+      if (ch === quote) {
+        st.prev = "x";
+        return j + 1;
+      }
+      if (quote === "`" && ch === "$" && code[j + 1] === "{") {
+        j = skipBalanced(j + 1, "{", "}");
+        continue;
+      }
+      j += 1;
+    }
+    st.prev = "x";
+    return code.length;
+  };
+
+  // Skip a balanced bracket pair starting at i (code[i] === open). Strings,
+  // templates, comments and regexes inside are skipped so a bracket inside
+  // them never closes the pair early; st.prev tracks the tokens inside so the
+  // regex heuristic stays correct at any depth. On return st.prev is the
+  // closing bracket.
+  const skipBalanced = (i, open, close) => {
+    let depth = 0;
+    let j = i;
+    while (j < code.length) {
+      const ch = code[j];
+      if (isWhitespace(ch)) {
+        j += 1;
+        continue;
+      }
+      if (isQuote(ch)) {
+        j = skipString(j);
+        continue;
+      }
+      if (ch === "/" && code[j + 1] === "/") {
+        j = skipLineComment(j);
+        continue;
+      }
+      if (ch === "/" && code[j + 1] === "*") {
+        j = skipBlockComment(j);
+        continue;
+      }
+      if (ch === "/" && regexAllowed()) {
+        j = skipRegex(j);
+        continue;
+      }
+      if (isIdStart(ch)) {
+        let k = j + 1;
+        while (k < code.length && isIdPart(code[k])) k += 1;
+        st.prev = code.slice(j, k);
+        j = k;
+        continue;
+      }
+      if (/[0-9]/.test(ch)) {
+        let k = j + 1;
+        while (k < code.length && /[0-9A-Za-z_.]/.test(code[k])) k += 1;
+        st.prev = "0";
+        j = k;
+        continue;
+      }
+      if (ch === open) depth += 1;
+      else if (ch === close) {
+        depth -= 1;
+        if (depth === 0) {
+          st.prev = close;
+          return j + 1;
+        }
+      }
+      st.prev = ch;
+      j += 1;
+    }
+    st.prev = close;
+    return code.length;
+  };
+
+  // Read a string literal at i (code[i] is the quote), decoding escapes.
+  // Returns { value, end } (end = index just past the closing quote), or
+  // null when the literal is unterminated, carries a ${…} substitution, or
+  // an escape this lexer cannot decode — the caller throws rather than
+  // recording a wrong specifier.
+  const readString = (i) => {
+    const quote = code[i];
+    let value = "";
+    let j = i + 1;
+    while (j < code.length) {
+      const ch = code[j];
+      if (ch === "\\") {
+        const esc = code[j + 1];
+        if (esc === undefined) return null;
+        if (esc === "x" || esc === "u") {
+          const len = esc === "x" ? 2 : 4;
+          const hex = code.slice(j + 2, j + 2 + len);
+          if (hex.length !== len || !/^[0-9A-Fa-f]+$/.test(hex)) return null;
+          value += String.fromCharCode(parseInt(hex, 16));
+          j += 2 + len;
+          continue;
+        }
+        if (esc === "\n") {
+          j += 2;
+          continue;
+        }
+        const simple = { n: "\n", t: "\t", r: "\r", b: "\b", f: "\f", v: "\v", "0": "\0" };
+        if (esc in simple) {
+          value += simple[esc];
+          j += 2;
+          continue;
+        }
+        // \' \" \\ \` and any other identity escape
+        value += esc;
+        j += 2;
+        continue;
+      }
+      if (ch === quote) return { value, end: j + 1 };
+      if (quote === "`" && ch === "$" && code[j + 1] === "{") return null;
+      if (quote !== "`" && (ch === "\n" || ch === "\r")) return null;
+      value += ch;
+      j += 1;
+    }
+    return null;
+  };
+
+  // --- statement readers (operate on a shared cursor `j`) ---
+
+  let j = 0;
+  const skipWsAndComments = () => {
+    while (j < code.length) {
+      const c = code[j];
+      if (isWhitespace(c)) {
+        j += 1;
+        continue;
+      }
+      if (c === "/" && code[j + 1] === "/") {
+        j = skipLineComment(j);
+        continue;
+      }
+      if (c === "/" && code[j + 1] === "*") {
+        j = skipBlockComment(j);
+        continue;
+      }
+      break;
+    }
+  };
+
+  // Read an identifier/keyword at the cursor. Returns "" when none.
+  const readWord = () => {
+    skipWsAndComments();
+    if (!isIdStart(code[j])) return "";
+    let k = j + 1;
+    while (k < code.length && isIdPart(code[k])) k += 1;
+    const w = code.slice(j, k);
+    j = k;
+    return w;
+  };
+
+  // Read the module specifier string at the cursor and record it in `bucket`.
+  const readSpecifier = (bucket) => {
+    skipWsAndComments();
+    if (!isQuote(code[j])) {
+      throw new Error(`release tree: ${where} has an import/export whose specifier is not a string literal — the chunk graph cannot be computed, fix the build`);
+    }
+    const lit = readString(j);
+    if (lit === null) {
+      throw new Error(`release tree: ${where} has an undecodable import/export specifier — the chunk graph cannot be computed, fix the build`);
+    }
+    j = lit.end;
+    record(lit.value, bucket);
+  };
+
+  // Handle the statement that follows an `import` keyword (cursor just past
+  // the keyword). Leaves the cursor where lexing resumes.
+  const readImportStatement = () => {
+    skipWsAndComments();
+    // import("…") — dynamic import, a lazy edge
+    if (code[j] === "(") {
+      j += 1;
+      skipWsAndComments();
+      if (!isQuote(code[j])) {
+        throw new Error(`release tree: ${where} has an import() whose specifier is not a string literal — the chunk graph cannot be computed, fix the build`);
+      }
+      const lit = readString(j);
+      if (lit === null) {
+        throw new Error(`release tree: ${where} has an import() whose specifier is not a plain string literal — the chunk graph cannot be computed, fix the build`);
+      }
+      j = lit.end;
+      skipWsAndComments();
+      if (code[j] !== ")") {
+        throw new Error(`release tree: ${where} has an import() with a non-literal argument — the chunk graph cannot be computed, fix the build`);
+      }
+      j += 1;
+      record(lit.value, lazy);
+      st.prev = ")";
+      return;
+    }
+    // import.meta — not an edge
+    if (code[j] === ".") {
+      st.prev = "x";
+      return;
+    }
+    // import "…" — side-effect import
+    if (isQuote(code[j])) {
+      readSpecifier(imports);
+      st.prev = "x";
+      return;
+    }
+    // import <clause> from "…" — skip the clause up to `from`, then read
+    // the specifier. The clause is: default binding, * as ns, { … }, or
+    // combinations; commas separate them.
+    for (;;) {
+      skipWsAndComments();
+      const c = code[j];
+      if (c === "{") {
+        j = skipBalanced(j, "{", "}");
+      } else if (c === "*") {
+        j += 1;
+        if (readWord() !== "as") {
+          throw new Error(`release tree: ${where} has a malformed import clause — the chunk graph cannot be computed, fix the build`);
+        }
+        readWord(); // the namespace binding
+      } else if (isIdStart(c)) {
+        readWord(); // default binding
+      } else if (c === ",") {
+        j += 1;
+      } else {
+        break;
+      }
+      skipWsAndComments();
+      if (code[j] === ",") continue;
+      break;
+    }
+    const fromWord = readWord();
+    if (fromWord !== "from") {
+      // Not a from-clause after all (defensive: the forms above always are).
+      // Record nothing rather than guessing.
+      st.prev = "x";
+      return;
+    }
+    readSpecifier(imports);
+    st.prev = "x";
+  };
+
+  // Handle the statement that follows an `export` keyword.
+  const readExportStatement = () => {
+    skipWsAndComments();
+    const c = code[j];
+    if (c === "{" || c === "*") {
+      // export {…} from "…" / export * from "…" / export * as ns from "…"
+      if (c === "{") {
+        j = skipBalanced(j, "{", "}");
+      } else {
+        j += 1;
+        skipWsAndComments();
+        if (code.startsWith("as", j) && !isIdPart(code[j + 2])) {
+          j += 2;
+          readWord(); // the namespace identifier
+        }
+      }
+      const fromWord = readWord();
+      if (fromWord !== "from") {
+        // export { a, b } — a local export list, no edge
+        st.prev = "x";
+        return;
+      }
+      readSpecifier(imports);
+      st.prev = "x";
+      return;
+    }
+    // export default / const / let / var / function / class / async …: the
+    // declaration may itself contain import() edges, so resume lexing right
+    // after the keyword.
+    st.prev = "x";
+  };
+
+  // --- main lexing loop ---
+
+  let i = 0;
+  while (i < code.length) {
+    const ch = code[i];
+    if (isWhitespace(ch)) {
+      i += 1;
+      continue;
+    }
+    if (isQuote(ch)) {
+      i = skipString(i);
+      continue;
+    }
+    if (ch === "/" && code[i + 1] === "/") {
+      i = skipLineComment(i);
+      continue;
+    }
+    if (ch === "/" && code[i + 1] === "*") {
+      i = skipBlockComment(i);
+      continue;
+    }
+    if (ch === "/" && regexAllowed()) {
+      i = skipRegex(i);
+      continue;
+    }
+    if (isIdStart(ch)) {
+      let k = i + 1;
+      while (k < code.length && isIdPart(code[k])) k += 1;
+      const word = code.slice(i, k);
+      st.prev = word;
+      if (word === "import" || word === "export") {
+        j = k;
+        if (word === "import") readImportStatement();
+        else readExportStatement();
+        i = j;
+        continue;
+      }
+      i = k;
+      continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let k = i + 1;
+      while (k < code.length && /[0-9A-Za-z_.]/.test(code[k])) k += 1;
+      i = k;
+      st.prev = "0";
+      continue;
+    }
+    st.prev = ch;
+    i += 1;
   }
-  for (const match of code.matchAll(/import\(\s*["']([^"']+)["']\s*\)/g)) {
-    record(match[1], lazy);
-  }
+
   return {
     imports: [...imports].sort(),
     lazy: [...lazy].sort(),
@@ -99,8 +514,13 @@ export function chunkEdges(code) {
   };
 }
 
-/** The transitive closure of `start` over `edges`, following `field`. */
-function closure(start, chunks, field) {
+/**
+ * The transitive closure of `start` over `edges`, following every field in
+ * `fields` (a chunk's static imports and its lazy imports are both edges of
+ * the graph: a static helper a LAZY chunk imports belongs to the lazy
+ * closure, not to eager and not to nowhere — §13.3 rule 3a).
+ */
+function closure(start, chunks, fields) {
   const seen = new Set();
   const queue = [...start];
   while (queue.length > 0) {
@@ -108,7 +528,9 @@ function closure(start, chunks, field) {
     if (seen.has(name)) continue;
     seen.add(name);
     const chunk = chunks[name];
-    if (chunk !== undefined) queue.push(...chunk[field]);
+    if (chunk !== undefined) {
+      for (const field of fields) queue.push(...chunk[field]);
+    }
   }
   return [...seen].sort();
 }
@@ -168,23 +590,36 @@ export function buildReleaseTree(specs, { outDir }) {
         sha256: sha256Integrity(bytes),
       };
       if (rel.endsWith(".js") || rel.endsWith(".mjs")) {
-        chunks[rel] = chunkEdges(bytes.toString("utf8"));
+        chunks[rel] = chunkEdges(bytes.toString("utf8"), rel);
       }
     }
 
     // The chunk graph over the tree's own files: the eager closure is what a
     // page pays at start, the lazy closure is what only the import map's
-    // integrity section lists (§13.3 rule 3a).
+    // integrity section lists (§13.3 rule 3a). An edge whose target is not a
+    // file of the package is a build defect — the bundle references a chunk
+    // the tree does not carry — so it throws (fail closed) instead of being
+    // silently dropped from the graph.
     const treeChunks = {};
     for (const [rel, edges] of Object.entries(chunks)) {
+      const missing = [...edges.imports, ...edges.lazy].filter((spec2) => manifestFiles[spec2] === undefined);
+      if (missing.length > 0) {
+        throw new Error(
+          `release tree: ${spec.name}@${spec.version} chunk ${rel} imports ${missing.map((m) => JSON.stringify(m)).join(", ")}, which is not a file of the package — the bundle references a chunk the tree does not carry`,
+        );
+      }
       treeChunks[rel] = {
-        imports: edges.imports.filter((spec2) => manifestFiles[spec2] !== undefined),
-        lazy: edges.lazy.filter((spec2) => manifestFiles[spec2] !== undefined),
+        imports: edges.imports,
+        lazy: edges.lazy,
         external: edges.external,
       };
     }
-    const eager = closure([entry], treeChunks, "imports");
-    const lazy = closure(eager, treeChunks, "lazy").filter((rel) => !eager.includes(rel));
+    // eager: the entry's static (imports) closure — what a page pays at start.
+    // lazy: everything reachable from the eager set over imports ∪ lazy,
+    // minus eager — a lazy chunk's own static helpers ride in the import
+    // map's integrity section with it (§13.3 rule 3a), never in eager.
+    const eager = closure([entry], treeChunks, ["imports"]);
+    const lazy = closure(eager, treeChunks, ["imports", "lazy"]).filter((rel) => !eager.includes(rel));
 
     const manifest = {
       name: spec.name,
