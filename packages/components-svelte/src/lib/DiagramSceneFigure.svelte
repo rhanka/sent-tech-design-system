@@ -338,9 +338,12 @@
   /** DS-1: the phone column width the Portrait 9:16 mode lays the scene out at. */
   const PORTRAIT_LAYOUT_WIDTH = 390;
   // DS-1: the portrait mode defaults on for a narrow frame (<= 480 px) only
-  // when the host has not pinned a targetWidth; an explicit targetWidth means
-  // the host chose the layout width. The toolbar toggle writes the prop.
+  // when the host has not pinned a targetWidth and has not authored a
+  // composition (an explicit wide-layout contract); an explicit targetWidth
+  // or composition means the host chose the layout. The toolbar toggle
+  // writes the prop and overrides either way.
   const portraitActive = $derived(portrait ?? (targetWidth === undefined && !selfSizedScene
+    && hints?.composition === undefined
     && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs)));
   // DS-1: the portrait mode lays the scene out on the owner-reference compact
   // path (tools/r7-contract/scenes.mjs render('compact', 390)): compact (v2)
