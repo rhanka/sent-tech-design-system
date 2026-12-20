@@ -1,0 +1,3 @@
+# Local third-party witness models (never committed)
+.witness/
+dist/
