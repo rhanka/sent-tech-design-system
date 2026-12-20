@@ -9,3 +9,4 @@ export type {
   EditorSceneSubpart,
   EditorSceneSubpartKind,
 } from "../core/contracts.js";
+export * from "./authored-layout.js";
