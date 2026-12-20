@@ -51,7 +51,7 @@ describe("ChatPermissionRequest", () => {
     always.click();
     once.click();
     expect(onchoose).toHaveBeenCalledTimes(1);
-    expect(onchoose).toHaveBeenCalledWith("always", request.choices[1], {
+    expect(onchoose).toHaveBeenCalledWith("always", { ...request.choices[1], reusable: false }, {
       approvalId: "request-1", toolCallId: "t1", value: "always"
     });
     await rerender({ detail: "Updated explanation" });

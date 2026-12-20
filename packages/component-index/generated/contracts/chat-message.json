@@ -1,8 +1,8 @@
 {
   "componentId": "chat-message",
   "contractSource": "derived",
-  "digest": "sha256:b06fd2f79e7d383b81f8fe5269d7ea05ec6cb666279000e84467a386368f67cb",
-  "entryDigest": "sha256:41ba58df603afa1b4c048ef384ac2ea768b4f92f0789cde43cbdeda59769c176",
+  "digest": "sha256:3c4e83ed2c99bf0143a6732d63217651971453b7c410be324c0aa7d63179f198",
+  "entryDigest": "sha256:05cbd247f09becaea15a4b6bf3bf049154db01a99085e79461ce2d23a955f1b2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -190,13 +190,22 @@
                 "type": "string"
               },
               {
-                "$ref": "#/$defs/ChatPermissionChoice"
+                "$ref": "#/$defs/ChatPermissionResolvedChoice"
               },
               {
                 "additionalProperties": false,
                 "properties": {
                   "approvalId": {
                     "type": "string"
+                  },
+                  "choiceId": {
+                    "type": "string"
+                  },
+                  "offerRevision": {
+                    "type": "string"
+                  },
+                  "reviewed": {
+                    "const": true
                   },
                   "toolCallId": {
                     "type": "string"
@@ -215,6 +224,45 @@
             ],
             "type": "array"
           }
+        },
+        {
+          "name": "onpermissionreview",
+          "payload": {
+            "additionalProperties": false,
+            "properties": {
+              "approvalId": {
+                "type": "string"
+              },
+              "choiceId": {
+                "type": "string"
+              },
+              "offerRevision": {
+                "type": "string"
+              },
+              "open": {
+                "type": "boolean"
+              },
+              "reason": {
+                "enum": [
+                  "back",
+                  "escape",
+                  "expired",
+                  "control",
+                  "changed"
+                ]
+              },
+              "toolCallId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approvalId",
+              "choiceId",
+              "open",
+              "toolCallId"
+            ],
+            "type": "object"
+          }
         }
       ],
       "limitations": [
@@ -232,12 +280,302 @@
           "ChatPermissionChoice": {
             "additionalProperties": false,
             "properties": {
-              "label": {
-                "description": "Visible, action-specific button label.",
+              "account": {
+                "description": "Account, workspace or space the rule applies to.",
                 "type": "string"
               },
+              "affects": {
+                "description": "Effect on other pending requests, as reported by the adapter.",
+                "type": "string"
+              },
+              "choiceId": {
+                "description": "Opaque request-local id. Emitted unchanged; never interpreted.",
+                "type": "string"
+              },
+              "destination": {
+                "description": "Where the rule lives (session memory, project settings, user policy file…).",
+                "type": "string"
+              },
+              "effect": {
+                "enum": [
+                  "allow",
+                  "deny",
+                  "interrupt"
+                ]
+              },
+              "label": {
+                "description": "CLI label. Always displayed when present; the DS label table only fills a missing label.",
+                "type": "string"
+              },
+              "lifetime": {
+                "enum": [
+                  "once",
+                  "turn",
+                  "session",
+                  "persistent"
+                ]
+              },
+              "scope": {
+                "description": "Scope summary from the CLI (\"this command\", \"all tools of server x\").",
+                "type": "string"
+              },
+              "subjects": {
+                "description": "Exact commands, prefixes, paths, tools or patterns a reusable choice covers.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "value": {
-                "description": "Value emitted by `onchoose` (contract `choices: string[]` entries).",
+                "description": "Legacy value, used only when `choiceId` is absent.",
+                "type": "string"
+              },
+              "variant": {
+                "enum": [
+                  "primary",
+                  "secondary",
+                  "ghost",
+                  "danger"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "ChatPermissionChoiceLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "allow:once": {
+                "type": "string"
+              },
+              "allow:persistent": {
+                "type": "string"
+              },
+              "allow:session": {
+                "type": "string"
+              },
+              "allow:turn": {
+                "type": "string"
+              },
+              "deny:once": {
+                "type": "string"
+              },
+              "deny:persistent": {
+                "type": "string"
+              },
+              "deny:session": {
+                "type": "string"
+              },
+              "deny:turn": {
+                "type": "string"
+              },
+              "interrupt:once": {
+                "type": "string"
+              },
+              "interrupt:persistent": {
+                "type": "string"
+              },
+              "interrupt:session": {
+                "type": "string"
+              },
+              "interrupt:turn": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "ChatPermissionLabelOverrides": {
+            "additionalProperties": false,
+            "properties": {
+              "account": {
+                "type": "string"
+              },
+              "affects": {
+                "type": "string"
+              },
+              "back": {
+                "type": "string"
+              },
+              "choiceLabels": {
+                "$ref": "#/$defs/ChatPermissionChoiceLabels"
+              },
+              "choices": {
+                "type": "string"
+              },
+              "confirm": {
+                "type": "string"
+              },
+              "decision": {
+                "type": "string"
+              },
+              "destination": {
+                "type": "string"
+              },
+              "device": {
+                "type": "string"
+              },
+              "expired": {
+                "type": "string"
+              },
+              "fallbackAction": {
+                "type": "string"
+              },
+              "fallbackReasons": {
+                "additionalProperties": false,
+                "properties": {
+                  "invalid-choice": {
+                    "type": "string"
+                  },
+                  "missing-detail": {
+                    "type": "string"
+                  },
+                  "missing-scope": {
+                    "type": "string"
+                  },
+                  "no-choices": {
+                    "type": "string"
+                  },
+                  "no-responder": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "lifetime": {
+                "type": "string"
+              },
+              "lifetimes": {
+                "additionalProperties": false,
+                "properties": {
+                  "once": {
+                    "type": "string"
+                  },
+                  "persistent": {
+                    "type": "string"
+                  },
+                  "session": {
+                    "type": "string"
+                  },
+                  "turn": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "notReported": {
+                "type": "string"
+              },
+              "operation": {
+                "type": "string"
+              },
+              "outcomes": {
+                "additionalProperties": false,
+                "properties": {
+                  "applied": {
+                    "type": "string"
+                  },
+                  "denied": {
+                    "type": "string"
+                  },
+                  "uncertain": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "pending": {
+                "type": "string"
+              },
+              "persistence": {
+                "additionalProperties": false,
+                "properties": {
+                  "not_saved": {
+                    "type": "string"
+                  },
+                  "saved": {
+                    "type": "string"
+                  },
+                  "uncertain": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "reviewTitle": {
+                "type": "string"
+              },
+              "session": {
+                "type": "string"
+              },
+              "subjects": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "ChatPermissionResolvedChoice": {
+            "additionalProperties": false,
+            "properties": {
+              "account": {
+                "description": "Account, workspace or space the rule applies to.",
+                "type": "string"
+              },
+              "affects": {
+                "description": "Effect on other pending requests, as reported by the adapter.",
+                "type": "string"
+              },
+              "choiceId": {
+                "description": "Opaque request-local id. Emitted unchanged; never interpreted.",
+                "type": "string"
+              },
+              "destination": {
+                "description": "Where the rule lives (session memory, project settings, user policy file…).",
+                "type": "string"
+              },
+              "effect": {
+                "enum": [
+                  "allow",
+                  "deny",
+                  "interrupt"
+                ]
+              },
+              "label": {
+                "description": "CLI label. Always displayed when present; the DS label table only fills a missing label.",
+                "type": "string"
+              },
+              "lifetime": {
+                "enum": [
+                  "once",
+                  "turn",
+                  "session",
+                  "persistent"
+                ]
+              },
+              "reusable": {
+                "description": "Any lifetime other than `once`: opens the terms review first.",
+                "type": "boolean"
+              },
+              "scope": {
+                "description": "Scope summary from the CLI (\"this command\", \"all tools of server x\").",
+                "type": "string"
+              },
+              "subjects": {
+                "description": "Exact commands, prefixes, paths, tools or patterns a reusable choice covers.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "value": {
+                "description": "Legacy value, used only when `choiceId` is absent.",
                 "type": "string"
               },
               "variant": {
@@ -251,6 +589,7 @@
             },
             "required": [
               "label",
+              "reusable",
               "value"
             ],
             "type": "object"
@@ -386,6 +725,10 @@
                     "detail": {
                       "type": "string"
                     },
+                    "device": {
+                      "description": "Workstation and session shown in the terms review.",
+                      "type": "string"
+                    },
                     "disabled": {
                       "type": "boolean"
                     },
@@ -403,16 +746,51 @@
                       ],
                       "description": "ISO timestamp or milliseconds since the epoch."
                     },
+                    "fallbackReason": {
+                      "description": "Host reason to leave the whole request on the device (capability, responder…).",
+                      "type": "string"
+                    },
                     "id": {
                       "type": "string"
                     },
+                    "offerRevision": {
+                      "description": "Opaque revision of the exact offer. A change cancels an open review.",
+                      "type": "string"
+                    },
+                    "operation": {
+                      "description": "Operation the CLI asks for (\"Run a shell command\"). Defaults to the tool name.",
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "enum": [
+                        "pending",
+                        "applied",
+                        "denied",
+                        "uncertain"
+                      ]
+                    },
                     "pending": {
                       "type": "boolean"
+                    },
+                    "persistence": {
+                      "enum": [
+                        "saved",
+                        "uncertain",
+                        "not_saved",
+                        "not_applicable"
+                      ]
                     },
                     "reason": {
                       "type": "string"
                     },
                     "scope": {
+                      "type": "string"
+                    },
+                    "session": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "description": "Exact target of this call (path, host, server).",
                       "type": "string"
                     },
                     "toolCallId": {
@@ -510,6 +888,9 @@
               },
               "expiredLabel": {
                 "type": "string"
+              },
+              "labels": {
+                "$ref": "#/$defs/ChatPermissionLabelOverrides"
               },
               "pendingLabel": {
                 "type": "string"
@@ -628,7 +1009,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:f1ab43e227893e34c765c12c262ecabde5468302fd7ee9fcf046ee3e311cd526",
+        "declarationDigest": "sha256:e85cb46fab4d5af0b244ffd9bad204da9722c7c066c0b96ce01fbccca022277b",
         "declarationPath": "packages/components-svelte/dist/ChatMessage.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatMessageProps",

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Elements chat-code permission flow
+
+- `<st-chat-permission-request>` in `@sentropic/design-system-elements/chat-code` renders the CLI’s ordered permission choices, with a review step, a read-only fallback and outcome states. See `packages/elements/CHANGELOG.md`.
+- `chat-code.js` now ships minified, and its build budget rises from 64 kB to 96 kB (owner decision, 2026-12-19). The build measures 66,714 bytes. The checks for bundled Svelte, network calls, `innerHTML` and inline styles are unchanged.
+
 ## Unreleased — Diagram Canvas 0.34.0: legible ArchiMate sheets
 
 - `@sentropic/diagram-canvas/archimate-sheet` exports `routeArchimateSheet`, `fitArchimateSheet`, `archimateLegibleType` and `measureArchimateSheetFrames` for fitting and routing grids. Optional arrangement respects authored placement unless the caller requests an override.

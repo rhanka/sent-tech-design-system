@@ -325,7 +325,7 @@ scene has no container, `foldedSvg === expandedSvg`.
 Import `@sentropic/design-system-elements/chat-code` from your external
 JavaScript entry to register `st-chat-session-list`, `st-chat-thread`,
 `st-chat-message`, `st-chat-tool-call`, `st-chat-terminal-output`,
-`st-chat-permission-request` and `st-chat-composer`. The module bundles no
+`st-chat-permission-request`, `st-chat-question` and `st-chat-composer`. The module bundles no
 Svelte runtime, opens no network connection and holds no authority: every user
 action is a typed `CustomEvent` (bubbling, composed) and the host stays the
 source of truth.
@@ -338,7 +338,8 @@ source of truth.
   tool or terminal expansion is kept). Types come
   from the shared `chat-code` module of the Svelte package and are re-exported.
 - **Events.** `st-session-select {id}`, `st-tool-toggle {toolCallId, expanded}`,
-  `st-permission-choice {approvalId, toolCallId, value}`, `st-draft-change {value}`,
+  `st-permission-choice {approvalId, toolCallId, value}`,
+  `st-question-answer {questionId, offerRevision?, actionId, kind, answers?}`, `st-draft-change {value}`,
   `st-submit {message, source}` and `st-stop`. Child events cross the thread and
   message shadow roots unchanged.
 - **Permission requests.** Choices come from `choices`. A click emits one intent
@@ -346,6 +347,24 @@ source of truth.
   nothing is focused automatically. A new `approvalId` or `error`, `pending` or
   `value` from the host releases the local lock. An unparseable `expiresAt`
   counts as expired. `scope` is shown under the reason.
+- **Questions.** `st-chat-question` renders one CLI form: ordered `fields`
+  (`single-choice`, `multiple-choice`, `text`) with opaque `fieldId` and
+  `optionId`, and the authorized `actions` (exactly one `submit`, optional
+  `cancel`, `decline`, `skip`). Submit emits ordered entries
+  `{fieldId, type: "selection", optionIds}` or `{fieldId, type: "text", text}`
+  with the ids unchanged; an unanswered optional field is omitted, and other
+  actions carry no answers. Nothing is preset unless the field has a CLI
+  `default`. Constraints (`required`, `minSelected`/`maxSelected`,
+  `minLength`/`maxLength`) show inline errors after a submit attempt, which
+  also focuses the first invalid field. Any unsupported field type or action,
+  missing option, repeated id or default outside the options keeps the whole
+  request read-only with a reason and "Answer on the device" (`data-fallback`
+  carries the code), as does `unavailableReason`. After the intent the form
+  locks until the host reports `pending`, `outcome` (`applied` or
+  `uncertain`) or a refusal through `error`. A form option labelled "Always"
+  is an ordinary answer, never a permission. Defaults are English; pass
+  `labels` (for example `CHAT_QUESTION_LABELS_FR` from the Svelte package)
+  to localize.
 - **Composer.** Enter sends, Shift+Enter inserts a newline and IME composition
   never sends. Set `clearOnSubmit = false` and `preserveWhitespace = true` for a
   literal draft. Stop is enabled only while `busy`.

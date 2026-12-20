@@ -5,7 +5,9 @@
   import ChatPermissionRequest from "./ChatPermissionRequest.svelte";
   import ChatTerminalOutput from "./ChatTerminalOutput.svelte";
   import CodeSnippet from "./CodeSnippet.svelte";
-  import type { ChatCodeIntentMap, ChatMessageBlock, ChatPermissionChoice, ChatToolCallStatus } from "./chat-code.js";
+  import type {
+    ChatCodeIntentMap, ChatMessageBlock, ChatPermissionLabelOverrides, ChatPermissionResolvedChoice, ChatToolCallStatus
+  } from "./chat-code.js";
 
   export type ChatMessageRole = "user" | "assistant" | "system" | "tool";
   export type ChatMessageStatus = "pending" | "processing" | "completed" | "failed";
@@ -34,12 +36,14 @@
     blocks?: ChatMessageBlock[];
     variant?: ChatMessageVariant;
     /** Emitted when a permission block is answered. */
-    onpermission?: (toolCallId: string, value: string, choice: ChatPermissionChoice, intent: ChatCodeIntentMap["st-permission-choice"]) => void;
+    onpermission?: (toolCallId: string, value: string, choice: ChatPermissionResolvedChoice, intent: ChatCodeIntentMap["st-permission-choice"]) => void;
+    /** Emitted when a permission terms review opens or is cancelled (never an answer). */
+    onpermissionreview?: (intent: ChatCodeIntentMap["st-permission-review"]) => void;
     /** Labels forwarded to the tool-call blocks. */
     truncatedLabel?: string;
     toolCallStatusLabels?: Partial<Record<ChatToolCallStatus, string>>;
     /** Props forwarded to every permission block (title, toolLabel, resolvedLabel…). */
-    permissionLabels?: { title?: string; toolLabel?: string; resolvedLabel?: string; choicesLabel?: string; pendingLabel?: string; expiredLabel?: string };
+    permissionLabels?: { labels?: ChatPermissionLabelOverrides; title?: string; toolLabel?: string; resolvedLabel?: string; choicesLabel?: string; pendingLabel?: string; expiredLabel?: string };
     /** Copy-button labels for code blocks and tool-call payloads. */
     copyLabels?: { copyLabel?: string; copiedLabel?: string };
     /** Props forwarded to every terminal block. */
@@ -59,6 +63,7 @@
     blocks,
     variant = "bubble",
     onpermission,
+    onpermissionreview,
     truncatedLabel,
     toolCallStatusLabels,
     permissionLabels,
@@ -146,6 +151,14 @@
                 approvalId={block.approvalId}
                 scope={block.scope}
                 expiresAt={block.expiresAt}
+                operation={block.operation}
+                target={block.target}
+                device={block.device}
+                session={block.session}
+                offerRevision={block.offerRevision}
+                fallbackReason={block.fallbackReason}
+                outcome={block.outcome}
+                persistence={block.persistence}
                 controlled={block.controlled}
                 cancelValue={block.cancelValue}
                 pending={block.pending}
@@ -153,7 +166,8 @@
                 disabled={block.disabled || !onpermission}
                 choices={block.choices}
                 value={block.value}
-                onchoose={(value, choice, intent) => onpermission?.(intent.toolCallId, value, choice, intent)}
+                onchoose={onpermission ? (value, choice, intent) => onpermission(intent.toolCallId, value, choice, intent) : undefined}
+                onreview={onpermissionreview}
               />
             {:else if block.type === "terminal"}
               {@const expanded = block.expanded}
