@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **3D framing lot R0a (§13.2): the linked browser build no longer injects `<style>` elements at run time.** Every component — custom-element wrappers and the regular components they render — now delivers its scoped CSS through constructable style sheets adopted into the render root (`adoptedStyleSheets`), constructed synchronously from the CSS text the build inlines at each former injection site. No `<style>` element is ever created and no runtime fetch is made, so the bundle is legal under the linked policies of §13.6 (`style-src` without `'unsafe-inline'`, `connect-src 'none'`). The build emits the collected component CSS as `dist/browser/elements.css`, listed in `sri.json` with its sha384 integrity value; a linked page may also carry it as a `<link rel="stylesheet">` with that integrity value. **Consumer action: none required.** The inlined offline packaging (the standalone Focus kit, `dist/shells`) is unchanged and keeps its hashed inline styles. Hosts that mount the bundle under a subpath are unaffected: the CSS rides inside the JS payloads, so no root-absolute asset URL is fetched.
+
 ## 0.25.0
 
 - Import `@sentropic/design-system-elements/chat-code` to register the vanilla chat code-mode elements, with `./chat-code.css` for strict-CSP hosts.
