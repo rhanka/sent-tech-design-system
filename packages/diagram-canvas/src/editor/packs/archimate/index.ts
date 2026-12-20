@@ -12,6 +12,7 @@
 import {
   ARCHIMATE2_PROFILE_ID,
   ARCHIMATE_CATALOGUE,
+  DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   allProfilesRegistry,
   shippedExecutorBindings,
   validateDocument,
@@ -244,7 +245,7 @@ function projectScene(input: {
   const collapsed = input.collapsed ?? context.collapsed;
   const placement = context.placements[viewId];
   const presentation = {
-    contractPin: undefined as never,
+    contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
     entities: Object.fromEntries(
       Object.values(view.entityOccurrences).map((occurrence) => {
         const entity = context.document.entities[occurrence.entity];
