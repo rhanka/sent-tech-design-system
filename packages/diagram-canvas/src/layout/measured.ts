@@ -3490,57 +3490,39 @@ function layoutMeasuredPass(
       tabs.set(id, box);
       return box;
     };
-    /**
-     * Find an x coordinate on `entity`'s north face that clears its parent frame's
-     * painted label tab and corner icon by `borderClearance`, keeping `dockCornerInset`
-     * from both card corners. Returns `preferredX` if it is already clear, otherwise
-     * the midpoint of the widest remaining open span, or `undefined` if none exists.
-     */
     const clearNorthDockX = (entity: EntityRef, preferredX?: number): number | undefined => {
-      const parent = placementParentOf(entity);
-      if (parent === undefined) return preferredX;
-      const rect = rects.get(entity);
-      const frame = rects.get(parent);
-      const tab = frame && tabBoxOf(parent, frame);
+      const parent = placementParentOf(entity), rect = rects.get(entity), frame = parent && rects.get(parent), tab = frame && tabBoxOf(parent, frame);
       if (!rect || !frame || !tab) return preferredX;
-      const lo = rect.x + dockCornerInset;
-      const hi = rect.x + rect.width - dockCornerInset;
+      const lo = rect.x + dockCornerInset, hi = rect.x + rect.width - dockCornerInset;
       if (hi < lo - 1e-4) return undefined;
+      const icon = icons.get(parent!);
       const blocked: [number, number][] = [[tab.x - borderClearance, tab.x + tab.width + borderClearance]];
-      const icon = icons.get(parent);
       if (icon) blocked.push([icon.x - borderClearance, icon.x + icon.width + borderClearance]);
       blocked.sort((a, b) => a[0] - b[0]);
       const open: [number, number][] = [];
-      let cursor = lo;
-      for (const [bLo, bHi] of blocked) {
-        if (bHi <= cursor) continue;
-        if (bLo > cursor) open.push([cursor, Math.min(hi, bLo)]);
-        cursor = Math.max(cursor, bHi);
-        if (cursor > hi) break;
+      let c = lo;
+      for (const [b0, b1] of blocked) {
+        if (b1 <= c) continue;
+        if (b0 > c) open.push([c, Math.min(hi, b0)]);
+        c = Math.max(c, b1);
+        if (c > hi) break;
       }
-      if (cursor <= hi) open.push([cursor, hi]);
-      if (open.length === 0) return undefined;
-      const target = preferredX ?? (rect.x + rect.width / 2);
-      for (const [oLo, oHi] of open) {
-        if (target >= oLo - 1e-4 && target <= oHi + 1e-4) return target;
-      }
-      const widest = open.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0]!;
-      return (widest[0] + widest[1]) / 2;
+      if (c <= hi) open.push([c, hi]);
+      if (!open.length) return undefined;
+      const t = preferredX ?? rect.x + rect.width / 2;
+      const hit = open.find(([a, b]) => t >= a - 1e-4 && t <= b + 1e-4);
+      if (hit) return t;
+      const [w0, w1] = open.sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0]!;
+      return (w0 + w1) / 2;
     };
-    /** True when two vertically stacked archimate cards have no other card between them on the clear north column. */
     const hasDirectNorthClearance = (selfId: EntityRef, otherId: EntityRef): boolean => {
       if (!isArchimateDocument(document)) return false;
-      const self = rects.get(selfId);
-      const other = rects.get(otherId);
-      if (!self || !other || other.y + other.height > self.y + 1e-4) return false;
-      const x = clearNorthDockX(selfId);
-      if (x === undefined) return false;
+      const self = rects.get(selfId), other = rects.get(otherId), x = clearNorthDockX(selfId);
+      if (!self || !other || x === undefined || other.y + other.height > self.y + 1e-4) return false;
       if (x < other.x + dockCornerInset - 1e-4 || x > other.x + other.width - dockCornerInset + 1e-4) return false;
       for (const [id, r] of rects) {
-        if (id === selfId || id === otherId) continue;
-        if (isAncestor(filteredGraph, id, selfId) || isAncestor(filteredGraph, id, otherId)) continue;
-        if (r.y + r.height <= other.y + other.height + 1e-4 || r.y >= self.y - 1e-4) continue;
-        if (x >= r.x - borderClearance + 1e-4 && x <= r.x + r.width + borderClearance - 1e-4) return false;
+        if (id === selfId || id === otherId || isAncestor(filteredGraph, id, selfId) || isAncestor(filteredGraph, id, otherId)) continue;
+        if (r.y + r.height > other.y + other.height + 1e-4 && r.y < self.y - 1e-4 && x >= r.x - borderClearance + 1e-4 && x <= r.x + r.width + borderClearance - 1e-4) return false;
       }
       return true;
     };
@@ -4158,12 +4140,13 @@ function layoutMeasuredPass(
     // one envelope and one corridor set per sibling group, the tab boxes the
     // painter draws and the tracks the gaps between the frames offer.
     //
-    let layerStack = isArchimateDocument(document)
+    const buildLayerStack = () => isArchimateDocument(document)
       ? getProfilePainter("archimate").archimateLayerStack(
           rects, isStretchedBox, placementParentOf, tabBoxOf,
           (lo, hi) => subdivideChannelTracks(lo + borderClearance, hi - borderClearance, routeSpacing),
         )
       : undefined;
+    let layerStack = buildLayerStack();
     /**
      * The member frame of a sibling group an end really sits in, if any: the innermost frame of that
      * group on the end's placement chain (a frame counts as its own member). A card placed directly
@@ -4187,39 +4170,17 @@ function layoutMeasuredPass(
     const inStack = (point: Vec2, box: Rect): boolean =>
       point.x >= box.x - 1e-6 && point.x <= box.x + box.width + 1e-6
       && point.y >= box.y - 1e-6 && point.y <= box.y + box.height + 1e-6;
-    const corridorOf = (docks: EdgeDocks, source: EntityRef, target: EntityRef): Rect | undefined => {
-      if (layerStack === undefined) return undefined;
-      const holding: Rect[] = [];
-      for (const group of layerStack.groups) {
-        const sourceMember = memberFrameOf(source, group.frames), targetMember = memberFrameOf(target, group.frames);
-        if (sourceMember === undefined || targetMember === undefined || sourceMember === targetMember) continue;
-        const box = group.envelope;
-        if (!inStack(docks.source.point, box) || !inStack(docks.target.point, box)) continue;
-        holding.push(box);
-      }
-      return holding.sort((left, right) => left.width * left.height - right.width * right.height)[0];
-    };
-    // P1-3: the corridor a stack offers its inter-layer links is a PREFERENCE, so a relation may be
-    // routed without it — but the constraint itself is never lost: `corridorOf` derives it from
-    // whatever docks are committed, and `relaxedCorridors` only records which relations the layout
-    // had to release. The escape diagnostic is read back from the FINAL route geometry, so a route
-    // that ends outside its corridor is always reported, and a redock that brings it back inside
-    // never leaves an obsolete warning behind.
-    const relaxedCorridors = new Set<RelationRef>();
-    /** Sibling layer frames whose empty background an obstructed inter-layer route may cross while staying inside its envelope. */
-    const relaxedSiblingFrames = new Map<RelationRef, Set<EntityRef>>();
-    /** The sibling group whose envelope matches a relation's corridor. */
     const corridorGroupOf = (docks: EdgeDocks, source: EntityRef, target: EntityRef) => {
-      if (layerStack === undefined) return undefined;
-      const holding: (typeof layerStack.groups)[number][] = [];
-      for (const group of layerStack.groups) {
-        const sourceMember = memberFrameOf(source, group.frames), targetMember = memberFrameOf(target, group.frames);
-        if (sourceMember === undefined || targetMember === undefined || sourceMember === targetMember) continue;
-        if (!inStack(docks.source.point, group.envelope) || !inStack(docks.target.point, group.envelope)) continue;
-        holding.push(group);
-      }
-      return holding.sort((left, right) => left.envelope.width * left.envelope.height - right.envelope.width * right.envelope.height)[0];
+      if (!layerStack) return undefined;
+      return layerStack.groups.filter((g) => {
+        const s = memberFrameOf(source, g.frames), t = memberFrameOf(target, g.frames);
+        return s !== undefined && t !== undefined && s !== t && inStack(docks.source.point, g.envelope) && inStack(docks.target.point, g.envelope);
+      }).sort((a, b) => a.envelope.width * a.envelope.height - b.envelope.width * b.envelope.height)[0];
     };
+    const corridorOf = (docks: EdgeDocks, source: EntityRef, target: EntityRef): Rect | undefined =>
+      corridorGroupOf(docks, source, target)?.envelope;
+    const relaxedCorridors = new Set<RelationRef>();
+    const relaxedSiblingFrames = new Map<RelationRef, Set<EntityRef>>();
     /** The corridor every relation's own stack offers it, derived from the docks committed now. */
     const corridorsOf = (docksMap: ReadonlyMap<RelationRef, EdgeDocks>): Map<RelationRef, Rect> => {
       const out = new Map<RelationRef, Rect>();
@@ -4247,44 +4208,28 @@ function layoutMeasuredPass(
       finalDocks.clear();
       for (const [id, docks] of next) finalDocks.set(id, docks);
     };
-    // Shift north docks that were kept for a direct vertical archimate link clear of their parent's
-    // painted label tab (and align the facing south dock so the link stays ruler-straight).
     const alignNorthDocks = (docksMap: Map<RelationRef, EdgeDocks>): void => {
       if (!isArchimateDocument(document)) return;
-      const sideUses = new Map<string, number[]>();
-      for (const docks of docksMap.values()) {
-        for (const end of [docks.source, docks.target]) {
-          if (end.side !== "north" && end.side !== "south") continue;
-          const key = `${String(end.entity)}|${end.side}`;
-          sideUses.set(key, [...(sideUses.get(key) ?? []), end.point.x]);
-        }
-      }
+      const uses = new Map<string, number[]>();
+      const pushUse = (k: string, x: number) => uses.set(k, [...(uses.get(k) ?? []), x]);
+      for (const d of docksMap.values()) for (const e of [d.source, d.target]) if (e.side === "north" || e.side === "south") pushUse(`${e.entity}|${e.side}`, e.point.x);
       for (const edge of plainEdges) {
-        if (edge.source.port !== undefined || edge.target.port !== undefined) continue;
-        const id = edge.occurrence as unknown as RelationRef;
-        const docks = docksMap.get(id);
-        if (!docks) continue;
-        const isUp = docks.source.side === "north" && docks.target.side === "south";
-        const isDown = docks.source.side === "south" && docks.target.side === "north";
-        if (!isUp && !isDown) continue;
-        const northEnd = isUp ? docks.source : docks.target;
-        const southEnd = isUp ? docks.target : docks.source;
-        if (!isNorthBlockedByTitle(northEnd.entity)) continue;
-        if (!hasDirectNorthClearance(northEnd.entity, southEnd.entity)) continue;
-        const x = clearNorthDockX(northEnd.entity, northEnd.point.x);
-        if (x === undefined || Math.abs(x - northEnd.point.x) < 1e-4) continue;
-        const southRect = rects.get(southEnd.entity);
-        if (!southRect) continue;
-        const canAlignSouth = x >= southRect.x + dockCornerInset - 1e-4 && x <= southRect.x + southRect.width - dockCornerInset + 1e-4;
-        const northPeers = (sideUses.get(`${String(northEnd.entity)}|north`) ?? []).filter((px) => Math.abs(px - northEnd.point.x) > 1e-4);
-        const southPeers = (sideUses.get(`${String(southEnd.entity)}|south`) ?? []).filter((px) => Math.abs(px - southEnd.point.x) > 1e-4);
-        if (northPeers.some((px) => Math.abs(px - x) < routeSpacing - 1e-4)) continue;
-        if (canAlignSouth && southPeers.some((px) => Math.abs(px - x) < routeSpacing - 1e-4)) continue;
-        const nextNorth = { ...northEnd, point: { x, y: northEnd.point.y } };
-        const nextSouth = canAlignSouth ? { ...southEnd, point: { x, y: southEnd.point.y } } : southEnd;
-        docksMap.set(id, isUp ? { source: nextNorth, target: nextSouth } : { source: nextSouth, target: nextNorth });
-        sideUses.set(`${String(northEnd.entity)}|north`, [...northPeers, x]);
-        if (canAlignSouth) sideUses.set(`${String(southEnd.entity)}|south`, [...southPeers, x]);
+        if (edge.source.port || edge.target.port) continue;
+        const id = edge.occurrence as unknown as RelationRef, d = docksMap.get(id);
+        if (!d) continue;
+        const up = d.source.side === "north" && d.target.side === "south", down = d.source.side === "south" && d.target.side === "north";
+        if (!up && !down) continue;
+        const n = up ? d.source : d.target, s = up ? d.target : d.source;
+        if (!isNorthBlockedByTitle(n.entity) || !hasDirectNorthClearance(n.entity, s.entity)) continue;
+        const x = clearNorthDockX(n.entity, n.point.x), sr = rects.get(s.entity);
+        if (x === undefined || !sr || Math.abs(x - n.point.x) < 1e-4) continue;
+        const alignS = x >= sr.x + dockCornerInset - 1e-4 && x <= sr.x + sr.width - dockCornerInset + 1e-4;
+        const busy = (k: string, prev: number) => (uses.get(k) ?? []).some((p) => Math.abs(p - prev) > 1e-4 && Math.abs(p - x) < routeSpacing - 1e-4);
+        if (busy(`${n.entity}|north`, n.point.x) || (alignS && busy(`${s.entity}|south`, s.point.x))) continue;
+        const nn = { ...n, point: { x, y: n.point.y } }, ns = alignS ? { ...s, point: { x, y: s.point.y } } : s;
+        docksMap.set(id, up ? { source: nn, target: ns } : { source: ns, target: nn });
+        pushUse(`${n.entity}|north`, x);
+        if (alignS) pushUse(`${s.entity}|south`, x);
       }
     };
     adoptDocks(withFanHubDocks(finalDocks));
@@ -4435,196 +4380,93 @@ function layoutMeasuredPass(
       baseOutcome: typeof routed,
       docksMap: ReadonlyMap<RelationRef, EdgeDocks>,
       priority?: ReadonlySet<RelationRef>,
-      allowEnvelopeDrop = true,
-    ): {
-      readonly requests: typeof requests;
-      readonly outcome: typeof routed;
-      readonly relaxed: readonly RelationRef[];
-      readonly siblingFrames: ReadonlyMap<RelationRef, ReadonlySet<EntityRef>>;
-    } => {
-      const heldCorridors = corridorsOf(docksMap);
-      if (heldCorridors.size === 0) return { requests: baseRequests, outcome: baseOutcome, relaxed: [], siblingFrames: new Map() };
-      const blockedIds = [...heldCorridors.keys()].filter(
-        (id) => !relaxedCorridors.has(id) && baseOutcome.obstructed.some((blocked) => blocked === id),
-      );
-      if (blockedIds.length === 0) return { requests: baseRequests, outcome: baseOutcome, relaxed: [], siblingFrames: new Map() };
-      // Tier 1 (corridor-preserving): before dropping the stack envelope, allow an obstructed
-      // inter-layer link to cross the empty background of intervening sibling frames in its OWN
-      // stack group. Child cards, painted tabs and title strips remain strictly impassable, and
-      // the envelope stays enforced so the route never escapes into an outer gutter.
-      let curRequests = baseRequests;
-      let curOutcome = baseOutcome;
-      const addedSiblings = new Map<RelationRef, Set<EntityRef>>();
-      const siblingTried = curRequests.map((request) => {
-        if (!blockedIds.includes(request.id)) return request;
-        const edge = plainEdges.find((e) => (e.occurrence as unknown as RelationRef) === request.id);
-        const docks = docksMap.get(request.id);
-        const group = edge && docks ? corridorGroupOf(docks, edge.source.entity, edge.target.entity) : undefined;
-        if (!group) return request;
-        const extras = group.frames.filter((frame) => !request.passable.has(frame));
-        if (extras.length === 0) return request;
-        addedSiblings.set(request.id, new Set(extras));
-        return { ...request, passable: new Set<EntityRef>([...request.passable, ...extras]) };
+      allowDrop = true,
+    ) => {
+      const held = corridorsOf(docksMap), sibs = new Map<RelationRef, Set<EntityRef>>();
+      const blocked = (out: typeof routed) => [...held.keys()].filter((id) => !relaxedCorridors.has(id) && out.obstructed.some((b) => b === id));
+      let reqs = baseRequests, out = baseOutcome, ids = blocked(out);
+      if (!ids.length) return { requests: reqs, outcome: out, relaxed: [] as RelationRef[], siblingFrames: sibs };
+      const tried = reqs.map((r) => {
+        if (!ids.includes(r.id)) return r;
+        const e = plainEdges.find((x) => (x.occurrence as unknown as RelationRef) === r.id), d = docksMap.get(r.id);
+        const extras = (e && d ? corridorGroupOf(d, e.source.entity, e.target.entity)?.frames : undefined)?.filter((f) => !r.passable.has(f)) ?? [];
+        if (!extras.length) return r;
+        sibs.set(r.id, new Set(extras));
+        return { ...r, passable: new Set([...r.passable, ...extras]) };
       });
-      if (addedSiblings.size > 0) {
-        const siblingCandidate = runRouter(siblingTried, priority);
-        if (siblingCandidate.obstructed.length < curOutcome.obstructed.length) {
-          const kept = new Map<RelationRef, Set<EntityRef>>();
-          for (const [id, frames] of addedSiblings) {
-            if (!siblingCandidate.obstructed.some((b) => b === id)) kept.set(id, frames);
-          }
-          curRequests = siblingTried.map((request) => {
-            if (kept.has(request.id)) return request;
-            const orig = baseRequests.find((r) => r.id === request.id);
-            return orig ?? request;
-          });
-          curOutcome = kept.size === addedSiblings.size ? siblingCandidate : runRouter(curRequests, priority);
-          addedSiblings.clear();
-          for (const [id, frames] of kept) addedSiblings.set(id, frames);
-        } else {
-          addedSiblings.clear();
-        }
+      if (sibs.size) {
+        const cand = runRouter(tried, priority);
+        if (cand.obstructed.length < out.obstructed.length) {
+          for (const id of [...sibs.keys()]) if (cand.obstructed.some((b) => b === id)) sibs.delete(id);
+          reqs = tried.map((r, i) => (sibs.has(r.id) ? r : baseRequests[i]!));
+          out = reqs.every((r, i) => r === tried[i]) ? cand : runRouter(reqs, priority);
+        } else sibs.clear();
       }
-      if (!allowEnvelopeDrop) {
-        return { requests: curRequests, outcome: curOutcome, relaxed: [], siblingFrames: addedSiblings };
-      }
-      const newlyHeld = [...heldCorridors.keys()].filter(
-        (id) => !relaxedCorridors.has(id) && curOutcome.obstructed.some((blocked) => blocked === id),
-      );
-      if (newlyHeld.length === 0) return { requests: curRequests, outcome: curOutcome, relaxed: [], siblingFrames: addedSiblings };
-      const relaxedSet = new Set(newlyHeld);
-      const unheld = curRequests.map((request) => {
-        if (!relaxedSet.has(request.id)) return request;
-        const { envelope: _envelope, ...rest } = request;
-        return rest;
-      });
-      const candidate = runRouter(unheld, priority);
-      if (candidate.obstructed.length < curOutcome.obstructed.length) {
-        return { requests: unheld, outcome: candidate, relaxed: newlyHeld, siblingFrames: addedSiblings };
-      }
-      return { requests: curRequests, outcome: curOutcome, relaxed: [], siblingFrames: addedSiblings };
+      ids = allowDrop ? blocked(out) : [];
+      if (!ids.length) return { requests: reqs, outcome: out, relaxed: [] as RelationRef[], siblingFrames: sibs };
+      const drop = new Set(ids);
+      const unheld = reqs.map((r) => { if (!drop.has(r.id)) return r; const { envelope: _, ...rest } = r; return rest; });
+      const cand = runRouter(unheld, priority);
+      return cand.obstructed.length < out.obstructed.length
+        ? { requests: unheld, outcome: cand, relaxed: ids, siblingFrames: sibs }
+        : { requests: reqs, outcome: out, relaxed: [] as RelationRef[], siblingFrames: sibs };
     };
-    const commitSiblingFrames = (framesMap: ReadonlyMap<RelationRef, ReadonlySet<EntityRef>>) => {
-      for (const [id, frames] of framesMap) {
+    const commitRelease = (rel: readonly RelationRef[], sibs: ReadonlyMap<RelationRef, ReadonlySet<EntityRef>>) => {
+      for (const id of rel) relaxedCorridors.add(id);
+      for (const [id, frames] of sibs) {
         const cur = relaxedSiblingFrames.get(id) ?? new Set<EntityRef>();
         for (const f of frames) cur.add(f);
         relaxedSiblingFrames.set(id, cur);
       }
     };
-    // Tier 1 first (keep envelope intact while allowing empty sibling frames to be crossed).
     const initialRelease = releaseCorridors(requests, routed, finalDocks, undefined, false);
     if (initialRelease.siblingFrames.size > 0) {
-      commitSiblingFrames(initialRelease.siblingFrames);
+      commitRelease([], initialRelease.siblingFrames);
       requests = initialRelease.requests;
       routed = initialRelease.outcome;
     }
-    // Tier 2 (corridor-preserving bypass lane): when a 1D archimate sibling stack still holds
-    // 1..2 obstructed inter-layer links (typically because the 24-unit zone padding is narrower
-    // than 2 * borderClearance = 30), expand the stack's bypass side (east for a vertical stack,
-    // bottom for a horizontal stack) so the bypass track sits cleanly inside the aligned frame
-    // envelope with full clearance from both cards and frame borders — never outside the stack.
-    if (isArchimateDocument(document) && layerStack !== undefined && routed.obstructed.length > 0 && !architecture) {
-      const stillBlocked = new Set(routed.obstructed);
-      const blockedByGroup = new Map<(typeof layerStack.groups)[number], RelationRef[]>();
-      const frameEndpointIds = new Set<EntityRef>();
-      for (const edge of plainEdges) {
-        frameEndpointIds.add(edge.source.entity);
-        frameEndpointIds.add(edge.target.entity);
+    if (isArchimateDocument(document) && layerStack && routed.obstructed.length > 0 && !architecture) {
+      const blockedSet = new Set(routed.obstructed);
+      const endpointIds = new Set(plainEdges.flatMap((e) => [e.source.entity, e.target.entity]));
+      const byGroup = new Map<(typeof layerStack.groups)[number], RelationRef[]>();
+      for (const e of plainEdges) {
+        const id = e.occurrence as unknown as RelationRef, d = finalDocks.get(id);
+        const g = d && blockedSet.has(id) && !relaxedCorridors.has(id) ? corridorGroupOf(d, e.source.entity, e.target.entity) : undefined;
+        if (g) byGroup.set(g, [...(byGroup.get(g) ?? []), id]);
       }
-      for (const edge of plainEdges) {
-        const id = edge.occurrence as unknown as RelationRef;
-        if (!stillBlocked.has(id) || relaxedCorridors.has(id)) continue;
-        const docks = finalDocks.get(id);
-        if (!docks) continue;
-        const group = corridorGroupOf(docks, edge.source.entity, edge.target.entity);
-        if (!group) continue;
-        const list = blockedByGroup.get(group) ?? [];
-        list.push(id);
-        blockedByGroup.set(group, list);
-      }
-      let expandedAny = false;
-      for (const [group, ids] of blockedByGroup) {
-        if (ids.length === 0 || ids.length > 2) continue;
-        if (group.frames.some((f) => frameEndpointIds.has(f))) continue;
-        const verticalStack = group.corridors.length > 0 && group.corridors.every((c) => c.horizontal);
-        const horizontalStack = group.corridors.length > 0 && group.corridors.every((c) => !c.horizontal);
-        if (!verticalStack && !horizontalStack) continue;
-        const groupFrameSet = new Set(group.frames);
-        // Gather direct/nested child boxes inside each frame so we keep generous padding past every card.
-        const childrenInside = (frameId: EntityRef): Rect[] => {
-          const out: Rect[] = [];
-          for (const [entId, rect] of rects) {
-            if (entId === frameId || groupFrameSet.has(entId)) continue;
-            if (isAncestor(filteredGraph, frameId, entId)) out.push(rect);
-          }
-          return out;
-        };
-        const minPad = 2 * borderClearance + (ids.length - 1) * routeSpacing;
-        if (verticalStack) {
-          const currentRight = Math.max(...group.frames.map((f) => rects.get(f)!.x + rects.get(f)!.width));
-          const neededRight = Math.max(
-            currentRight,
-            ...group.frames.flatMap((f) => childrenInside(f).map((r) => r.x + r.width + minPad)),
-          );
-          if (neededRight <= currentRight + 1e-4) continue;
-          const overlapsOutside = [...rects].some(([id, other]) => {
-            if (groupFrameSet.has(id) || group.frames.some((f) => isAncestor(filteredGraph, f, id))) return false;
-            return group.frames.some((f) => {
-              const r = rects.get(f)!;
-              const grown: Rect = { x: r.x, y: r.y, width: neededRight - r.x, height: r.height };
-              return rectsIntersect(grown, other);
-            });
-          });
-          if (overlapsOutside) continue;
-          for (const f of group.frames) {
-            const r = rects.get(f)!;
-            rects.set(f, { ...r, width: neededRight - r.x });
-            tabs.delete(f);
-            icons.delete(f);
-          }
-          expandedAny = true;
-        } else {
-          const currentBottom = Math.max(...group.frames.map((f) => rects.get(f)!.y + rects.get(f)!.height));
-          const neededBottom = Math.max(
-            currentBottom,
-            ...group.frames.flatMap((f) => childrenInside(f).map((r) => r.y + r.height + minPad)),
-          );
-          if (neededBottom <= currentBottom + 1e-4) continue;
-          const overlapsOutside = [...rects].some(([id, other]) => {
-            if (groupFrameSet.has(id) || group.frames.some((f) => isAncestor(filteredGraph, f, id))) return false;
-            return group.frames.some((f) => {
-              const r = rects.get(f)!;
-              const grown: Rect = { x: r.x, y: r.y, width: r.width, height: neededBottom - r.y };
-              return rectsIntersect(grown, other);
-            });
-          });
-          if (overlapsOutside) continue;
-          for (const f of group.frames) {
-            const r = rects.get(f)!;
-            rects.set(f, { ...r, height: neededBottom - r.y });
-          }
-          drawingBottom = Math.max(drawingBottom, neededBottom);
-          expandedAny = true;
+      let expanded = false;
+      for (const [g, ids] of byGroup) {
+        if (ids.length > 2 || g.frames.some((f) => endpointIds.has(f)) || !g.corridors.length) continue;
+        const vert = g.corridors.every((c) => c.horizontal), horiz = g.corridors.every((c) => !c.horizontal);
+        if (!vert && !horiz) continue;
+        const fset = new Set(g.frames), pad = 2 * borderClearance + (ids.length - 1) * routeSpacing;
+        const axis = vert ? "x" : "y", dim = vert ? "width" : "height";
+        const curEdge = Math.max(...g.frames.map((f) => rects.get(f)![axis] + rects.get(f)![dim]));
+        let target = curEdge;
+        for (const [id, r] of rects) {
+          if (!fset.has(id) && g.frames.some((f) => isAncestor(filteredGraph, f, id))) target = Math.max(target, r[axis] + r[dim] + pad);
         }
-        // Record the sibling frames as passable for these bypass routes so they can cross
-        // perpendicular frame walls into their own bypass track while staying inside the envelope.
+        if (target <= curEdge + 1e-4) continue;
+        const hits = [...rects].some(([id, o]) => !fset.has(id) && !g.frames.some((f) => isAncestor(filteredGraph, f, id)) &&
+          g.frames.some((f) => { const r = rects.get(f)!; return rectsIntersect({ ...r, [dim]: target - r[axis] }, o); }));
+        if (hits) continue;
+        for (const f of g.frames) {
+          const r = rects.get(f)!;
+          rects.set(f, { ...r, [dim]: target - r[axis] });
+          if (vert) { tabs.delete(f); icons.delete(f); }
+        }
+        if (!vert) drawingBottom = Math.max(drawingBottom, target);
+        expanded = true;
         for (const id of ids) {
-          const edge = plainEdges.find((e) => (e.occurrence as unknown as RelationRef) === id);
-          if (!edge) continue;
+          const e = plainEdges.find((x) => (x.occurrence as unknown as RelationRef) === id);
+          if (!e) continue;
           const cur = relaxedSiblingFrames.get(id) ?? new Set<EntityRef>();
-          for (const f of group.frames) {
-            if (!isAncestor(filteredGraph, f, edge.source.entity) && !isAncestor(filteredGraph, f, edge.target.entity)) {
-              cur.add(f);
-            }
-          }
-          if (cur.size > 0) relaxedSiblingFrames.set(id, cur);
+          for (const f of g.frames) if (!isAncestor(filteredGraph, f, e.source.entity) && !isAncestor(filteredGraph, f, e.target.entity)) cur.add(f);
+          if (cur.size) relaxedSiblingFrames.set(id, cur);
         }
       }
-      if (expandedAny) {
-        layerStack = getProfilePainter("archimate").archimateLayerStack(
-          rects, isStretchedBox, placementParentOf, tabBoxOf,
-          (lo, hi) => subdivideChannelTracks(lo + borderClearance, hi - borderClearance, routeSpacing),
-        );
+      if (expanded) {
+        layerStack = buildLayerStack();
         ({ layerTabs, sortedBarriers, auditBarriers } = computeLayerBarriers());
         requests = buildRequests(finalDocks);
         routed = runRouter(requests);
@@ -4848,12 +4690,7 @@ function layoutMeasuredPass(
               }
             }
             if (bestCandOutcome !== undefined && bestCandDocks !== undefined && bestCandRequests !== undefined && bestCandReport !== undefined && bestCandOverrides !== undefined) {
-              for (const rel of bestCandRelaxed) relaxedCorridors.add(rel);
-              for (const [rel, frames] of bestCandSiblingFrames) {
-                const cur = relaxedSiblingFrames.get(rel) ?? new Set<EntityRef>();
-                for (const f of frames) cur.add(f);
-                relaxedSiblingFrames.set(rel, cur);
-              }
+              commitRelease(bestCandRelaxed, bestCandSiblingFrames);
               workingOverrides.clear();
               for (const [k, v] of bestCandOverrides) workingOverrides.set(k, v);
               sideOverrides.clear();
@@ -4913,12 +4750,11 @@ function layoutMeasuredPass(
     // stack envelope), and Stage 1-3 re-docking/re-ordering have all failed, allow any still-
     // obstructed held relation to leave its envelope rather than draw an obstructed elbow.
     if (!architecture && routed.obstructed.length > 0) {
-      const fallbackRelease = releaseCorridors(requests, routed, finalDocks, undefined, true);
-      if (fallbackRelease.relaxed.length > 0 || fallbackRelease.siblingFrames.size > 0) {
-        for (const id of fallbackRelease.relaxed) relaxedCorridors.add(id);
-        commitSiblingFrames(fallbackRelease.siblingFrames);
-        requests = fallbackRelease.requests;
-        routed = fallbackRelease.outcome;
+      const fb = releaseCorridors(requests, routed, finalDocks, undefined, true);
+      if (fb.relaxed.length > 0 || fb.siblingFrames.size > 0) {
+        commitRelease(fb.relaxed, fb.siblingFrames);
+        requests = fb.requests;
+        routed = fb.outcome;
       }
     }
     // AC-25: an 8 px dock exit can be blocked where a 2 px exit still threads
