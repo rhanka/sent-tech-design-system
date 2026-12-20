@@ -125,13 +125,12 @@ export function createDossierDiagram(
       const { containers: _containers, legendTitle, flows, ...props } = layout;
       // DS-1: default the Portrait 9:16 mode on for a narrow viewport (<= 480 px).
       // The figure's toolbar toggle lets the user switch it either way.
-      // Flow, sequence, ERD and ArchiMate scenes size their own layout (the
-      // process column pin, the time-space matrix, the phone panel plan, the
-      // 72 grid): the phone column width must not override it.
+      // Flow, sequence and ERD scenes size their own layout (process column
+      // pin, time-space matrix, phone panel plan). ArchiMate scenes participate
+      // in Portrait 9:16 just like generic card scenes.
       const profileRefs = layout.document.profileRefs;
       const selfSized = profileRefs.length === 1 && (profileRefs[0] === "process@1" || profileRefs[0] === "dataflow@1"
-        || profileRefs[0] === "state@1" || profileRefs[0] === "sequence@1" || profileRefs[0] === "erd@1")
-        || profileRefs.some((ref) => ref.startsWith("archimate@"));
+        || profileRefs[0] === "state@1" || profileRefs[0] === "sequence@1" || profileRefs[0] === "erd@1");
       const viewWidth = owner.defaultView?.innerWidth;
       const portraitDefault = !selfSized && viewWidth !== undefined && viewWidth <= 480 ? true : undefined;
       instance = mount(DiagramSceneFigure, {
@@ -142,6 +141,8 @@ export function createDossierDiagram(
           ...props,
           ...(flows === undefined ? {} : { flows }),
           ...(portraitDefault === undefined ? {} : { portrait: portraitDefault }),
+          foldableCards: true,
+          onRouteLabels: true,
           label: title,
           labels: { ...LABELS, legend: legendTitle ?? LABELS.legend },
         },
