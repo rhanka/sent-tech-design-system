@@ -243,11 +243,13 @@ describe("Stage 1 / A02: ArchiMate relation kinds and legal ends", () => {
     ];
     const options = archimatePack.relationKinds({ context, ends: junctionEnds });
     const triggering = options.find((option) => option.relationType === "triggering");
-    // Triggering junction→actor may be matrix-legal, but uniformity refuses it.
-    if (triggering !== undefined && !triggering.reasons.some((r) => r.code === "matrix-violation")) {
-      expect(triggering.reasons.some((reason) => reason.code === "junction-incident-uniformity")).toBe(true);
-      expect(triggering.legal).toBe(false);
-    }
+    // Triggering junction→actor IS matrix-legal (the matrix permits it), so the
+    // only refusal can come from junction incident-type uniformity: the
+    // junction already carries a Serving.
+    expect(triggering).toBeDefined();
+    expect(triggering?.reasons.some((r) => r.code === "matrix-violation")).toBe(false);
+    expect(triggering?.reasons.some((reason) => reason.code === "junction-incident-uniformity")).toBe(true);
+    expect(triggering?.legal).toBe(false);
     // legalEnds marks the junction illegal for a different relation type.
     const legalEnds = archimatePack.legalEnds({
       context,
@@ -280,20 +282,19 @@ describe("Stage 1 / A02: ArchiMate relation kinds and legal ends", () => {
 
   it("legalEnds refuses a matrix-illegal target with a typed reason", () => {
     const fixture = makeFixture();
-    // Serving from Business Role (source) to Business Actor (target) is not in
-    // the matrix; ask for target ends of a serving whose source is the role.
+    // Assignment from Business Role (source) to Business Actor (target) is not
+    // in the matrix (role→actor permits only flow, association, triggering,
+    // serving); ask for target ends of an assignment whose source is the role.
     const legalEnds = archimatePack.legalEnds({
       context: fixture.context,
       role: "target",
-      relationType: "serving",
+      relationType: "assignment",
       selectedEnds: [{ role: "source", target: fixture.role, occurrence: fixture.roleOcc }],
     });
     const actorEnd = legalEnds.find((end) => end.occurrence === fixture.actorOcc);
-    // business-role → business-actor serving: check the matrix verdict is
-    // reported consistently (either legal per matrix or refused with reason).
-    if (actorEnd !== undefined && !actorEnd.legal) {
-      expect(actorEnd.reasons.length).toBeGreaterThan(0);
-    }
+    expect(actorEnd).toBeDefined();
+    expect(actorEnd?.legal).toBe(false);
+    expect(actorEnd?.reasons.some((reason) => reason.code === "matrix-violation")).toBe(true);
   });
 
   it("declares directed vs undirected per kind (association is undirected)", () => {
