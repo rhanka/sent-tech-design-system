@@ -1362,7 +1362,7 @@ function layoutMeasuredPass(
   const archimateTabFloor = (id: EntityRef): number => {
     if (!isArchimate || archimateEntityOf(document, id)?.type !== "grouping") return 0;
     const t = queryZoneTab(id, UNWRAPPED_PROBE_WIDTH, ARCHIMATE_ZONE_PADDING.top);
-    return t ? t.width + (presentation.entities[representativeOf(id)]?.foldSide === "left" ? 0 : toggleOff) : 0;
+    return t ? Math.min(2 * ARCHIMATE_CARD.width, t.width + (presentation.entities[representativeOf(id)]?.foldSide === "left" ? 0 : toggleOff)) : 0;
   };
   const headerWrapsToContent = sourceView === undefined;
   const zoneWidthOf = (floor: number, contentWidth: number, hasContent: boolean): number => {
