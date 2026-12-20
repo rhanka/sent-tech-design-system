@@ -67,6 +67,8 @@ The workspace pins in `apps/docs`, `packages/components-svelte`, `packages/compo
 
 Then tag `elements-v0.24.3` (`elements-publish.yml`), which pins Canvas 0.34.0, after Elements 0.24.2 and the Canvas 0.34.0 `post-publish-check`. Run `node scripts/verify-deps-published.mjs --workspace packages/elements --runtime` before tagging. Vue’s optional Elements peer moves to 0.24.3 for its next release.
 
+Canvas 0.34.0 also ships the r7 scene card tints from #503: `convertR7Scene` maps an optional `palette.tints` category fill and legend to DS palette tones. The pale card fill is opt-in (`surfaceTint`), enabled only for scenes that declare `palette.tints`; untinted cards keep the theme card surface.
+
 ### svelte-v0.74.0: Diagram Canvas 0.32.0 and Themes 0.23.0
 
 Minor bump of `@sentropic/design-system-svelte` (`0.73.0` → `0.74.0`, tag `svelte-v0.74.0`). It replaces the planned `0.73.1` and `0.73.2` patches below, which were never published. It carries the dist-as-JavaScript and deep-import fixes, the Ontology Explorer lot 1 components, the ERD, Archify and ArchiMate diagram fixes, the review localization fixes, and the tenant theme validator in `ThemeProvider`. Its exact pins are `@sentropic/diagram-canvas` `0.32.0` (which pins `@sentropic/diagram-core` `0.21.0`), `@sentropic/design-system-themes` `0.23.0`, `@sentropic/graph` `0.3.1`, `@sentropic/design-system-review-core` `0.2.1`, `@sentropic/design-system-rich-text` `0.1.1` and, as a devDependency, `@sentropic/design-system-theme-dsfr` `0.2.2`. All of them are on npm.
