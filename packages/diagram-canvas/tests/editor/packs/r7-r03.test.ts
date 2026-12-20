@@ -11,7 +11,9 @@ import {
   viewRef,
   type Entity,
   type EntityOccurrence,
+  type OccurrenceRef,
   type Relation,
+  type VisualGroup,
 } from "@sentropic/diagram-core";
 import {
   EDITOR_PROJECT_SCHEMA,
@@ -41,7 +43,7 @@ function makeFixture(options: {
   readonly nodeAttributes?: Record<string, unknown>;
   readonly zoneAttributes?: Record<string, unknown>;
   readonly withChild?: boolean;
-  readonly collapsed?: readonly string[];
+  readonly collapsed?: readonly OccurrenceRef[];
   readonly secondView?: boolean;
 } = {}): Fixture {
   const docId = documentRef("r03-doc");
@@ -72,7 +74,7 @@ function makeFixture(options: {
     [nodeOcc]: { id: nodeOcc, entity: node, geometry: { x: 0, y: 0, width: 160, height: 72 } },
     [zoneOcc]: { id: zoneOcc, entity: zone, geometry: { x: 300, y: 0, width: 320, height: 220 } },
   };
-  const groups: Record<string, { id: string; occurrence: string }> = {};
+  const groups: Record<string, VisualGroup> = {};
   if (options.withChild === true) {
     entities[child] = {
       id: child,
