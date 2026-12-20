@@ -533,8 +533,38 @@ export function bundledNoticesErrors({ files, noticesText, entries, packageName,
   const errors = [];
   const applicable = entries.filter((entry) => (entry.for ?? []).includes(packageName));
   const firstPartyApplicable = firstParty.filter((entry) => (entry.for ?? []).includes(packageName));
+  // Review r1 (non-blocking): a first-party asset matches EXACTLY, unless the
+  // declaration ends with "/" (an explicit directory prefix). Prefix matching
+  // on a bare name would exempt any hypothetical sibling (elements.css.bak,
+  // elements.css-thirdparty.woff2); an empty or overly broad declaration is
+  // rejected outright, and a first-party asset may not overlap a bundled
+  // family — declaring our own build output must never weaken the
+  // third-party guard.
+  for (const entry of firstPartyApplicable) {
+    for (const asset of entry.assets ?? []) {
+      if (typeof asset !== "string" || asset.trim().length === 0) {
+        errors.push(`first-party declaration for ${packageName} carries an empty asset name — declare an exact file or a directory prefix ending in /`);
+        continue;
+      }
+      if (!asset.endsWith("/") && (asset.includes("*") || asset === "assets" || asset === "chunks")) {
+        errors.push(`first-party declaration ${JSON.stringify(asset)} for ${packageName} is too broad — declare an exact file name or a directory prefix ending in /`);
+      }
+      for (const bundled of applicable) {
+        for (const b of bundled.assets ?? []) {
+          const overlaps = asset.endsWith("/") ? b.startsWith(asset) || asset.startsWith(b) : b === asset || b.startsWith(`${asset}/`);
+          if (overlaps) {
+            errors.push(`first-party asset ${JSON.stringify(asset)} for ${packageName} overlaps the bundled family ${bundled.id} (${JSON.stringify(b)}) — a file cannot be both first-party and third-party`);
+          }
+        }
+      }
+    }
+  }
   const isFirstParty = (rel) =>
-    firstPartyApplicable.some((entry) => (entry.assets ?? []).some((prefix) => rel === prefix || rel.startsWith(prefix)));
+    firstPartyApplicable.some((entry) =>
+      (entry.assets ?? []).some((asset) =>
+        typeof asset === "string" && asset.length > 0 && (asset.endsWith("/") ? rel.startsWith(asset) : rel === asset),
+      ),
+    );
   const present = new Map();
   for (const file of files) {
     if (!file.startsWith("dist/browser/") || file === "dist/browser/sri.json") continue;
@@ -730,6 +760,41 @@ test("the bundled-family check names present families and stops undeclared asset
   assert.ok(
     unnamed.some((line) => line.includes("fixture-metrics") && line.includes("LICENSE.THIRD-PARTY.md")),
     `a present family missing from the notices must be stopped, got: ${unnamed.join("; ")}`,
+  );
+  // Review r1 hardening: exact-match semantics for first-party assets.
+  const siblingPrefixed = bundledNoticesErrors({
+    files: ["dist/browser/elements.css.bak", "dist/browser/elements.css-thirdparty.woff2"],
+    noticesText: "",
+    entries,
+    packageName: "@sentropic/design-system-elements",
+    firstParty,
+  });
+  assert.equal(
+    siblingPrefixed.length,
+    2,
+    `a sibling sharing the first-party name prefix must NOT be exempted, got: ${siblingPrefixed.join("; ")}`,
+  );
+  const broadDeclaration = bundledNoticesErrors({
+    files: ["dist/browser/elements.css"],
+    noticesText: "",
+    entries,
+    packageName: "@sentropic/design-system-elements",
+    firstParty: [{ for: ["@sentropic/design-system-elements"], assets: [""] }],
+  });
+  assert.ok(
+    broadDeclaration.some((line) => line.includes("empty asset")),
+    `an empty first-party declaration must be rejected, got: ${broadDeclaration.join("; ")}`,
+  );
+  const overlapping = bundledNoticesErrors({
+    files: ["dist/browser/elements.css"],
+    noticesText: "bundled: Fixture Font License",
+    entries: [...entries, { id: "fixture-css", for: ["@sentropic/design-system-elements"], assets: ["elements.css"], needles: ["Fixture CSS"] }],
+    packageName: "@sentropic/design-system-elements",
+    firstParty,
+  });
+  assert.ok(
+    overlapping.some((line) => line.includes("overlaps")),
+    `a first-party asset overlapping a bundled family must be rejected, got: ${overlapping.join("; ")}`,
   );
 });
 

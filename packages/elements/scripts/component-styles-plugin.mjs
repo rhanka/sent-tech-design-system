@@ -23,8 +23,19 @@
 //      runtime fetch is refused under connect-src 'none').
 //   2. every component's scoped CSS is collected into ONE external
 //      stylesheet asset, elements.css, which dist/browser/sri.json lists
-//      with its sha384 integrity value (§13.3 rule 3) — the integrity-pinned
-//      file a linked page may also carry as a <link rel="stylesheet">.
+//      with its sha384 integrity value (§13.3 rule 3).
+//
+//      INTENDED CONSUMER USAGE (review r1, clarified): elements.css is a
+//      RELEASE-TREE / LIGHT-DOM artifact, not a second delivery of the same
+//      CSS. The CSS text rides inline in the JS payloads for shadow-root
+//      adoption (a document <link> cannot pierce a shadow root), so a page
+//      whose elements all render inside their shadow roots does NOT carry
+//      elements.css — carrying it would send the same bytes twice. A page
+//      that renders elements in the LIGHT DOM (no shadow root) carries it as
+//      an integrity-pinned <link rel="stylesheet">; that is the only case
+//      the file exists for. The duplication is deliberate: one build, two
+//      packagings (§13.2), and the file is what the release tree serves as
+//      an integrity-pinned artifact.
 //   3. the build fails when any emitted chunk still carries an
 //      append_styles call (fail closed: a silently injecting chunk would
 //      ship under a policy that refuses it).
@@ -45,16 +56,29 @@
 const APPEND_STYLES_CALL = /\$\.append_styles\(\$\$anchor, \$\$css\);/;
 const CSS_PAYLOAD = /const \$\$css = \{\s*hash: '([^']+)',\s*code: '((?:[^'\\]|\\.)*)'\s*\};\n?/;
 
-/** Unescape a single-quoted JS string body (the compiler's css code). */
+/**
+ * Unescape a single-quoted JS string body (the compiler's css code). Covers
+ * the full escape set a JS single-quoted string can carry — \n \t \r \b \f
+ * \v \0, \' \" \\, \xXX and \uXXXX — so a CSS escape sequence written as a
+ * JS escape never loses its backslash (review r1, non-blocking: the previous
+ * table omitted \uXXXX, \xXX, \b, \f and \"). A line continuation
+ * (backslash-newline) is dropped, as JS semantics require.
+ */
 function unescapeJsString(body) {
-  return body.replace(/\\(.)/g, (_, ch) => {
-    switch (ch) {
+  return body.replace(/\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|u\{[0-9A-Fa-f]+\}|\r?\n|.)/g, (_, esc) => {
+    if (esc === "\n" || esc === "\r\n") return "";
+    if (esc.startsWith("x")) return String.fromCharCode(parseInt(esc.slice(1), 16));
+    if (esc.startsWith("u{")) return String.fromCodePoint(parseInt(esc.slice(2, -1), 16));
+    if (esc.startsWith("u")) return String.fromCharCode(parseInt(esc.slice(1), 16));
+    switch (esc) {
       case "n": return "\n";
       case "t": return "\t";
       case "r": return "\r";
-      case "'": return "'";
-      case "\\": return "\\";
-      default: return ch;
+      case "b": return "\b";
+      case "f": return "\f";
+      case "v": return "\v";
+      case "0": return "\0";
+      default: return esc; // \' \" \\ \` and any other identity escape
     }
   });
 }

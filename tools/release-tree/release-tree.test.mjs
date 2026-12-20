@@ -9,7 +9,7 @@
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -308,6 +308,54 @@ test("integration: the REAL built elements dist yields a non-empty chunk graph (
     for (const url of Object.keys(map.imports)) {
       assert.doesNotMatch(html, new RegExp(`<link[^>]*${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// --- Review r1 non-blocking robustness: semver ordering, custom treeName,
+// symlink flagging. ---
+
+test("index.json orders versions numerically, not lexicographically", () => {
+  const { root, dist } = fixtureTree();
+  try {
+    const out = join(root, "out");
+    buildReleaseTree([spec(dist, { version: "0.2.0" })], { outDir: out });
+    buildReleaseTree([spec(dist, { version: "0.10.0" })], { outDir: out });
+    buildReleaseTree([spec(dist, { version: "0.9.0" })], { outDir: out });
+    const index = JSON.parse(readFileSync(join(out, "ds", "index.json"), "utf8"));
+    assert.deepEqual(index.packages["@sentropic/design-system-elements"], ["0.2.0", "0.9.0", "0.10.0"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("checkReleaseTree verifies a custom treeName against the recorded directory", () => {
+  const { root, dist } = fixtureTree();
+  try {
+    const out = join(root, "out");
+    buildReleaseTree([spec(dist, { treeName: "custom-elements" })], { outDir: out });
+    // the tree is published under the custom name and the checker must not
+    // flag it as missing (it previously derived the dir from shortTreeName)
+    assert.ok(existsSync(join(out, "ds", "custom-elements", "0.25.0", "manifest.json")));
+    assert.deepEqual(checkReleaseTree(out), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("walkFiles flags a symlink in a published version dir instead of ignoring it", () => {
+  const { root, dist } = fixtureTree();
+  try {
+    const out = join(root, "out");
+    buildReleaseTree([spec(dist)], { outDir: out });
+    const base = join(out, "ds", "elements", "0.25.0");
+    symlinkSync(join(base, "elements.js"), join(base, "linked.js"));
+    const problems = checkReleaseTree(out);
+    assert.ok(
+      problems.some((p) => p.includes("linked.js") && /not a regular file|symlink/i.test(p)),
+      `a symlink must be flagged, got: ${problems.join("; ")}`,
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
