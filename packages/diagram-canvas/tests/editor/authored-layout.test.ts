@@ -19,19 +19,9 @@ import {
   layoutAuthoredView,
   validateAuthoredPlacement,
 } from "../../src/editor/scene/index.js";
+import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
 
-const measureLines = (value: string, maxWidth: number) => {
-  const lineHeight = 16;
-  const charWidth = 7;
-  const capacity = Math.max(1, Math.floor(maxWidth / charWidth));
-  const count = Math.max(1, Math.ceil(value.length / capacity));
-  return {
-    lines: Array.from({ length: count }, (_, i) => value.slice(i * capacity, (i + 1) * capacity)),
-    width: Math.min(value.length * charWidth, maxWidth),
-    height: count * lineHeight,
-    lineHeight,
-  };
-};
+const measureLines = cardLineMeasurer();
 
 function repeatedDrawingFixture(profile: ProfileId) {
   const docId = documentRef(`authored-${profile.replace("@", "-")}`);

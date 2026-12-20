@@ -166,10 +166,12 @@ export function mergeAuthorGeometryUpdate(
     },
   };
 
-  const prevLock = placement.locks[occurrence];
+  const prevLock = placement.locks[occurrence] as
+    | (DiagramPlacementLock & { readonly w?: number; readonly h?: number })
+    | undefined;
   const preserveW = prevLock?.w !== undefined ? (rect.width === prevLock.w ? prevLock.w : rect.width) : undefined;
   const preserveH = prevLock?.h !== undefined ? (rect.height === prevLock.h ? prevLock.h : rect.height) : undefined;
-  const nextLock: DiagramPlacementLock = {
+  const nextLock: DiagramPlacementLock & { readonly w?: number; readonly h?: number } = {
     occurrence,
     x: rect.x,
     y: rect.y,
