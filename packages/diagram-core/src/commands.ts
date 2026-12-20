@@ -104,6 +104,12 @@ export type AttributePatch = Readonly<Record<string, AttributeValue | null>>;
 export type Command =
   | { readonly kind: "create-entity"; readonly entity: Entity }
   | { readonly kind: "update-entity-attributes"; readonly entity: EntityRef; readonly attributes: AttributePatch }
+  | {
+      readonly kind: "retype-entity";
+      readonly entity: EntityRef;
+      readonly type: string;
+      readonly attributes?: AttributePatch;
+    }
   | { readonly kind: "delete-entity"; readonly entity: EntityRef; readonly policy: EntityDeletePolicy }
   | { readonly kind: "create-relation"; readonly relation: Relation }
   | {
@@ -175,6 +181,7 @@ export type CommandKind = Command["kind"];
 export const COMMAND_KINDS: readonly CommandKind[] = [
   "create-entity",
   "update-entity-attributes",
+  "retype-entity",
   "delete-entity",
   "create-relation",
   "update-relation",
@@ -682,6 +689,43 @@ function applyOne(state: DiagramState, command: Command, index: number, options:
           }),
           effects: [{ kind: "entity-updated", entity: command.entity }],
           inverse: [{ kind: "update-entity-attributes", entity: command.entity, attributes: patched.inverse }],
+          touchedViews: [],
+        },
+      };
+    }
+
+    case "retype-entity": {
+      const entity = document.entities[command.entity];
+      if (entity === undefined) return missing(path, `entity ${command.entity} does not exist`, [command.entity]);
+      if (typeof command.type !== "string" || command.type.length === 0) {
+        return {
+          diagnostics: [
+            diagnostic({
+              code: "unknown-entity-type",
+              path: `${path}.type`,
+              message: `retype-entity requires a non-empty type for entity ${command.entity}`,
+              refs: [command.entity],
+            }),
+          ],
+        };
+      }
+      const patched = patchAttributes(entity.attributes, command.attributes ?? {});
+      const inverseCommand: Command =
+        command.attributes === undefined
+          ? { kind: "retype-entity", entity: command.entity, type: entity.type }
+          : { kind: "retype-entity", entity: command.entity, type: entity.type, attributes: patched.inverse };
+      return {
+        applied: {
+          state: withDocument(state, {
+            ...document,
+            entities: withKey(document.entities, command.entity, {
+              ...entity,
+              type: command.type,
+              attributes: patched.next,
+            }),
+          }),
+          effects: [{ kind: "entity-updated", entity: command.entity }],
+          inverse: [inverseCommand],
           touchedViews: [],
         },
       };

@@ -154,6 +154,12 @@
     viewAll?: string;
     /** Accessible name of the fullscreen control (« Plein écran »). */
     fullscreen?: string;
+    /** Visible text of the Edit control, shown only for an enabled editing capability (V01). */
+    edit?: string;
+    /** Visible text of the Done control, shown while an editor activation is live (V02). */
+    done?: string;
+    /** Local explanation shown when an editor import fails (V02); {message} is the error text. */
+    editorError?: (message: string) => string;
     /** Accessible name of the readout, e.g. « Zoom 85 % ». */
     zoomLevel: (percent: number) => string;
     /** Accessible name of the scrollable drawing region. */
@@ -177,6 +183,58 @@
     /** The zoom a fit or reset applies. */
     readonly fitZoom: number;
     readonly pans: boolean;
+  }
+
+  /** Profiles the embedded editor supports in this release (plan « Host contract »). */
+  export type DiagramEditorProfile = "archimate@2" | "generic@2";
+  // Instance scripts cannot export values (only props and function accessors):
+  // the runtime list stays local, typed by the exported union.
+  const DIAGRAM_EDITOR_PROFILES: readonly DiagramEditorProfile[] = ["archimate@2", "generic@2"];
+
+  /**
+   * What the host loader resolves to (plan « Release and acceptance » loader
+   * example): the embedded UI entry's `attach` plus the resolved pack. The
+   * figure only calls `attach`; the pack travels with it for the host.
+   */
+  export interface DiagramEditorLoaded {
+    attach: (slot: HTMLElement, context: DiagramEditorSlotContext) => DiagramEditorAttachment | void;
+  }
+
+  /** Plain data and callbacks handed across the bundle boundary at attach (plan §3). */
+  export interface DiagramEditorSlotContext {
+    /** The host-trusted binding, passed through untouched. */
+    readonly binding: unknown;
+    /** The profile the loader resolved for. */
+    readonly profile: DiagramEditorProfile;
+    /** The scrollable drawing region, shared with the reader (one input owner). */
+    readonly viewport: HTMLElement | undefined;
+    /** The figure element hosting the slot (no nested figure). */
+    readonly figure: HTMLElement | undefined;
+    /** The actual camera readout; omits translation like the public readout. */
+    getCamera: () => DiagramSceneCamera;
+  }
+
+  /** The attached editor's handle: the figure disposes it on Done, revocation or destruction. */
+  export interface DiagramEditorAttachment {
+    dispose: () => void;
+  }
+
+  /**
+   * The host-trusted editing capability (plan « Host contract and interaction » §1–2).
+   * Type-only on the reading path: the figure never imports editor code, never
+   * prefetches, and calls `load` only when the reader explicitly chooses Edit.
+   * `binding` is opaque to the figure — the host validates it against the
+   * displayed source and the attached editor consumes it.
+   */
+  export interface DiagramSceneEditingCapability {
+    /** `false` (or an absent capability) keeps the figure read-only. */
+    enabled: boolean;
+    /** The profile the host authorizes; must match the displayed single-profile source. */
+    profile: DiagramEditorProfile;
+    /** Host-trusted binding (project, document, view, storage…), passed through untouched. */
+    binding: unknown;
+    /** Lazy loader supplied by the opting-in application; resolves the matching pack and UI. */
+    load: (profile: DiagramEditorProfile) => Promise<DiagramEditorLoaded>;
   }
 
   export interface DiagramSceneFigureProps {
@@ -245,6 +303,12 @@
     cameraTransitionMs?: number;
     contentSize?: DiagramSceneSize;
     onSizeChange?: (size: DiagramSceneSize) => void;
+    /**
+     * Optional editing capability (V01). Absent or `enabled: false` keeps the
+     * reader read-only: no Edit control, no loader call, no editor code.
+     * SSR and static markup stay identical either way.
+     */
+    editing?: DiagramSceneEditingCapability;
   }
 
   const DEFAULT_LABELS = DEFAULT_SCENE_LABELS;
@@ -292,6 +356,7 @@
     cameraTransitionMs,
     contentSize = $bindable({ width: 0, height: 0 }),
     onSizeChange,
+    editing,
     flows,
     scenario,
     defaultScenario,
@@ -308,6 +373,160 @@
   const strings = $derived({ ...DEFAULT_LABELS, ...labels });
   const flowOptions = $derived({ ...flows, countTemplate: strings.count });
   let flowTokens = $state.raw<FlowTokens>(DEFAULT_FLOW_TOKENS);
+
+  /* ── editing capability (V01) and slot lifecycle (V02) ──────────── */
+
+  // Effects never run on the server: this flag is the hydration witness that
+  // gates the Edit control, so SSR and static markup stay byte-identical.
+  let hydrated = $state(false);
+  $effect(() => { hydrated = true; });
+
+  // Edit is exposed only for an enabled capability whose profile matches the
+  // displayed single-profile source, and only for profiles this release
+  // supports. Capability claims inside diagram data are never consulted.
+  const editorProfile = $derived(
+    hydrated && editing?.enabled === true && semanticDocument.profileRefs.length === 1
+      ? semanticDocument.profileRefs[0]
+      : undefined,
+  );
+  const editingOffered = $derived(
+    editorProfile !== undefined
+    && (DIAGRAM_EDITOR_PROFILES as readonly string[]).includes(editorProfile)
+    && editing?.profile === editorProfile,
+  );
+
+  // Activation state machine: idle → loading → active, with a local error
+  // exit back to idle. A generation counter invalidates pending loads on
+  // revocation, replacement or destruction (plan §4).
+  let editorPhase = $state<"idle" | "loading" | "active">("idle");
+  let editorError = $state<string>();
+  let editorGeneration = 0;
+  // Plain let, not $state: the attachment is an opaque external handle never
+  // read in the template, and a deep reactive proxy would break #private
+  // fields or this identity inside dispose().
+  let editorAttachment: DiagramEditorAttachment | undefined;
+  let editorSlotEl = $state<HTMLElement>();
+
+  function disposeEditor(): void {
+    const attachment = editorAttachment;
+    editorAttachment = undefined;
+    attachment?.dispose();
+  }
+
+  // Revocation invalidates any pending load and detaches a live editor; the
+  // reader keeps working throughout.
+  $effect(() => {
+    if (editingOffered) return;
+    editorGeneration += 1;
+    if (editorPhase !== "idle") editorPhase = "idle";
+    editorError = undefined;
+    disposeEditor();
+  });
+  // Replacement invalidates too: the effect tracks the capability IDENTITY
+  // (the capability object, its binding and its loader) and the displayed
+  // document id, not just the offered boolean. A same-profile replacement of
+  // the binding, the loader or the document revokes the previous capability
+  // (plan §4: after replacement, never attaches), so any identity change bumps
+  // the generation, resets the phase and disposes a live attachment. The
+  // snapshot is compared by identity only and never read in the template, so
+  // it stays a plain let: a $state proxy would break === comparisons.
+  let editorIdentity: {
+    capability: unknown;
+    binding: unknown;
+    load: unknown;
+    documentId: unknown;
+  } | undefined;
+  $effect(() => {
+    const next = {
+      capability: editingOffered ? editing : undefined,
+      binding: editingOffered ? editing?.binding : undefined,
+      load: editingOffered ? editing?.load : undefined,
+      documentId: semanticDocument.documentId,
+    };
+    const previous = editorIdentity;
+    editorIdentity = next;
+    if (previous === undefined) return;
+    if (
+      previous.capability === next.capability
+      && previous.binding === next.binding
+      && previous.load === next.load
+      && previous.documentId === next.documentId
+    ) {
+      return;
+    }
+    editorGeneration += 1;
+    if (editorPhase !== "idle") editorPhase = "idle";
+    editorError = undefined;
+    disposeEditor();
+  });
+  $effect(() => () => {
+    editorGeneration += 1;
+    disposeEditor();
+  });
+
+  // One loader call per activation: a pending load swallows further clicks.
+  function requestEdit(): void {
+    if (!editingOffered || editing === undefined || editorPhase !== "idle") return;
+    const capability = editing;
+    const profile = capability.profile;
+    const generation = ++editorGeneration;
+    editorPhase = "loading";
+    editorError = undefined;
+    void capability.load(profile).then(
+      (loaded) => {
+        // A slow import that resolves after revocation or destruction never attaches.
+        if (generation !== editorGeneration || editorPhase !== "loading") return;
+        if (loaded === null || typeof loaded !== "object" || typeof loaded.attach !== "function") {
+          editorPhase = "idle";
+          editorError = "the editor entry resolved without an attach function";
+          return;
+        }
+        const slot = editorSlotEl;
+        if (slot === undefined) {
+          editorPhase = "idle";
+          editorError = "the editor slot is unavailable";
+          return;
+        }
+        // A synchronous throw from attach must not bypass the rejection handler:
+        // it would leave the phase stuck at "loading" forever. Catch it and
+        // exit to idle with a local error like an asynchronous failure.
+        let attachment: DiagramEditorAttachment | void;
+        try {
+          attachment = loaded.attach(slot, {
+            binding: capability.binding,
+            profile,
+            viewport: viewportEl,
+            figure: figureEl,
+            getCamera,
+          });
+        } catch (reason: unknown) {
+          if (generation !== editorGeneration) return;
+          editorPhase = "idle";
+          editorError = reason instanceof Error ? reason.message : String(reason);
+          return;
+        }
+        editorAttachment = attachment ?? undefined;
+        editorPhase = "active";
+      },
+      (reason: unknown) => {
+        if (generation !== editorGeneration) return;
+        editorPhase = "idle";
+        editorError = reason instanceof Error ? reason.message : String(reason);
+      },
+    );
+  }
+
+  // Done releases the editor and returns focus to the Edit control (plan §4).
+  function finishEdit(): void {
+    if (editorPhase !== "active") return;
+    editorGeneration += 1;
+    editorPhase = "idle";
+    disposeEditor();
+    // The Edit control re-renders with the phase change: focus after the flush.
+    void tick().then(() => {
+      figureEl?.querySelector<HTMLButtonElement>(".st-diagramSceneFigure-edit")?.focus({ preventScroll: true });
+    });
+  }
 
   /* ── fold state and layout ─────────────────────────────────────── */
 
@@ -1492,6 +1711,15 @@
       {/if}
     </IconButton>
   </div>
+  {#if editingOffered}
+    <!-- The Edit/Done controls sit outside the Zoom group: they are not camera
+         controls and must not inherit its accessible name. -->
+    {#if editorPhase === "active"}
+      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-done" onclick={finishEdit}>{strings.done}</Button>
+    {:else}
+      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-edit" disabled={editorPhase === "loading"} aria-busy={editorPhase === "loading"} onclick={requestEdit}>{strings.edit}</Button>
+    {/if}
+  {/if}
   {#if flowSteps.length > 0}
     <div class="st-diagramSceneFigure-flowNavigator" role="group" aria-label={strings.navigator}>
       <Button size="sm" variant="secondary" onclick={() => dispatchFlow({ type: "previous" })}>{strings.previous}</Button>
@@ -1796,6 +2024,14 @@
       </div>
     </div>
   </div>
+  {#if editorPhase !== "idle"}
+    <!-- The editor attaches inside the existing figure: one camera, one input
+         owner, one drawing, no nested figure (plan §3). -->
+    <div class="st-diagramSceneFigure-editorSlot" bind:this={editorSlotEl}></div>
+  {/if}
+  {#if editorError !== undefined}
+    <p class="st-diagramSceneFigure-editorError" role="alert">{strings.editorError(editorError)}</p>
+  {/if}
   {#if scene}<div class="st-diagramSceneFigure-fallback">{#each sceneTextRows(scene, semanticDocument, strings) as row}<p>{row}</p>{/each}</div>{/if}
   {#if erdTable}<div class="st-diagramErd-fallback">{@html erdTable}</div>{/if}
   {#if processTable}<div class="st-diagramProcess-fallback">{@html processTable}</div>{/if}
