@@ -493,6 +493,10 @@ export interface SceneLayoutInput {
   readonly phoneKeepsWideCards?: boolean;
   /** Opt-in wrapped `process@1` layout (Focus dossier path); default off. */
   readonly processRowWrap?: boolean;
+  /** Opt-in DS-1 Portrait 9:16 compact phone mode; default off. */
+  readonly compactPortrait?: boolean;
+  /** Optional mobile card width (world px) when `compactPortrait` is true. */
+  readonly compactPortraitWidth?: number;
   readonly previousOrientation?: SceneOrientations;
 }
 
@@ -539,6 +543,8 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
     ...(input.phoneKeepsWideCards === undefined ? {} : { phoneKeepsWideCards: input.phoneKeepsWideCards }),
     ...(input.processRowWrap === undefined ? {} : { processRowWrap: input.processRowWrap }),
+    ...(input.compactPortrait === undefined ? {} : { compactPortrait: input.compactPortrait }),
+    ...(input.compactPortraitWidth === undefined ? {} : { compactPortraitWidth: input.compactPortraitWidth }),
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
@@ -796,7 +802,7 @@ function edgeLabelOf(document: SceneDocument, relation: string): string | undefi
     : undefined;
 }
 
-type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "memberCount" | "legendLabels" | "palette">;
+type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "memberCount" | "legendLabels" | "palette" | "compactPortrait">;
 
 /**
  * The drawable scene of one laid-out result: nodes at emitted geometry,
@@ -1793,6 +1799,41 @@ export function resolveSceneAtZoom(
     });
     return { ...label, spaceBefore, pill };
   });
+  // DS-1 Portrait 9:16: keep every rendered edge-label pill inside a tight
+  // horizontal envelope around the stacked zones so no pill overhangs and
+  // inflates the drawing width past the phone frame (zone >= 90%, zoom >= 85%).
+  let finalLabels = paintedLabels;
+  let finalBounds = bounds;
+  if (input.compactPortrait === true) {
+    const zones = finalNodes.filter((n) => n.kind === "zone" && !n.collapsed);
+    if (zones.length > 0) {
+      const envMinX = Math.min(...zones.map((z) => z.rect.x)) - 12;
+      const envMaxX = Math.max(...zones.map((z) => z.rect.x + z.rect.width)) + 12;
+      finalLabels = paintedLabels.map((label) => {
+        const minW = Math.min(envMaxX - envMinX, label.box.width);
+        let nextX = label.box.x;
+        if (nextX < envMinX) nextX = envMinX;
+        if (nextX + minW > envMaxX) nextX = Math.max(envMinX, envMaxX - minW);
+        return nextX === label.box.x ? label : { ...label, box: { ...label.box, x: nextX } };
+      });
+      finalBounds = undefined;
+      for (const n of finalNodes) {
+        finalBounds = finalBounds === undefined ? n.rect : rectUnion(finalBounds, n.rect);
+      }
+      for (const e of edges) {
+        for (const p of e.points) {
+          const r = { x: p.x, y: p.y, width: 0, height: 0 };
+          finalBounds = finalBounds === undefined ? r : rectUnion(finalBounds, r);
+        }
+      }
+      for (const l of finalLabels) {
+        finalBounds = finalBounds === undefined ? l.box : rectUnion(finalBounds, l.box);
+      }
+      if (linkLegend !== undefined) {
+        finalBounds = finalBounds === undefined ? linkLegend.rect : rectUnion(finalBounds, linkLegend.rect);
+      }
+    }
+  }
   const nodeTargets = finalNodes.filter((node) => Object.values(flowEnds).some((ends) => ends.some((id) => id === node.occurrence || (flowAncestors[id] ?? []).includes(node.occurrence)))).map((node) => ({ occurrence: node.occurrence, entity: node.entity, anchor: { x: node.rect.x, y: node.rect.y } }));
   return {
     badges, flows, flowTargets, nodeTargets, flowEnds, flowRepresentatives, flowAncestors,
@@ -1800,14 +1841,14 @@ export function resolveSceneAtZoom(
     contentSize: sceneContentSize(result),
     nodes: finalNodes,
     edges,
-    labels: paintedLabels,
+    labels: finalLabels,
     ...(overviewEdgeLabelSize === undefined ? {} : { overviewEdgeLabelSize }),
     r7Connectors,
     ...(isFlowDoc ? { processConnectors: true as const } : {}),
     connectorCutouts,
     ...(linkLegend === undefined ? {} : { linkLegend }),
     ...(processLegend === undefined ? {} : { processLegend }),
-    ...(bounds === undefined ? {} : { bounds }),
+    ...(finalBounds === undefined ? {} : { bounds: finalBounds }),
     orientations: result.orientations ?? {},
   };
 }

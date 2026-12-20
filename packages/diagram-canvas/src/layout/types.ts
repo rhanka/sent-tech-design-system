@@ -280,6 +280,16 @@ export interface LayoutOptions {
    * reading column). Off, the historical process geometry is unchanged.
    */
   readonly processRowWrap?: boolean;
+  /**
+   * Opt-in (default off): DS-1 Portrait 9:16 compact phone mode.
+   * When enabled alongside `narrowCards`, allows compact (v2) cards to grow
+   * vertically for complete text without falling back to v1 460 px boxes, and
+   * stacks sibling zones at the phone reading floor. Historical callers leave
+   * this unset and keep their pinned geometry.
+   */
+  readonly compactPortrait?: boolean;
+  /** Optional mobile card width (world px) used only when `compactPortrait` is true. */
+  readonly compactPortraitWidth?: number;
   /** Effective host readability floor for automatic portrait packing. */
   readonly minReadableScale?: number;
   /** The view reference of the produced view. Defaults to `view:layout`. */

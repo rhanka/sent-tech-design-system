@@ -315,6 +315,8 @@ export interface DiagramCardTonePaint {
 export interface DiagramCardProps extends LegacyFooterCaption {
   /** Wrap every populated slot and grow the card vertically for portrait layout. */
   readonly completeText?: boolean;
+  /** Optional mobile card width (world px) used only with `completeText` in Portrait 9:16 mode. */
+  readonly compactWidth?: number;
   /** Legacy sizing hints; component cards keep the fixed token geometry (A14). */
   readonly autoSize?: boolean;
   readonly height?: number;
@@ -1237,6 +1239,25 @@ function layoutCardAt(
   props = { ...props, autoSize: props.autoSize ?? true, icon: missing ? "unknown" : icon,
     iconGlyph: suppressed ? { face: "" } : props.iconGlyph ?? getDiagramGlyph(icon) ?? getDiagramGlyph("unknown")! };
   let base: CardGeometry = anatomyCardGeometry(anatomy);
+  if (props.completeText && props.compactWidth !== undefined && props.compactWidth > 0) {
+    const normal = base;
+    base = {
+      ...base,
+      width: props.compactWidth,
+      iconSize: 36,
+      kicker: { ...base.kicker, size: 18 },
+      title: { ...base.title, size: 24 },
+      body: { ...base.body, size: 20 },
+      footer: { ...base.footer, size: 18 },
+    };
+    const original = measure;
+    measure = (text, role, width, lines) => {
+      const scale = base[role].size / normal[role].size;
+      const measured = original(text, role, width / scale, lines);
+      return measured.lineWidths === undefined ? measured
+        : { ...measured, lineWidths: measured.lineWidths.map((value) => value * scale) };
+    };
+  }
   const fixedSize = supportsAuthoredGeometry ? props.fixedSize : undefined;
   if (fixedSize) base = { ...base, width: fixedSize.width, height: fixedSize.height };
   if (originSlot) {

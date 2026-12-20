@@ -406,6 +406,10 @@ export function buildLayoutKeyRecord(args: {
   return {
     fingerprint: args.fingerprint,
     ...(options.architectureLinks ? { architectureLinks: true } : {}),
+    ...(options.compactPortrait === true ? { compactPortrait: true } : {}),
+    ...(options.compactPortrait === true && options.compactPortraitWidth !== undefined
+      ? { compactPortraitWidth: options.compactPortraitWidth }
+      : {}),
     ...(args.includeTargetWidth ? { targetWidth: options.targetWidth } : {}),
     ...(args.includeTargetWidth && options.minReadableScale !== undefined
       ? { minReadableScale: options.minReadableScale }
