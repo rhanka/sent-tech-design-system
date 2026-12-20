@@ -1,11 +1,11 @@
 {
   "counts": {
     "byRenderable": {
-      "doc-only": 231,
+      "doc-only": 230,
       "https": 0,
       "mcp": 0
     },
-    "entries": 231
+    "entries": 230
   },
   "entries": [
     {
@@ -446,7 +446,7 @@
         "source",
         "element"
       ],
-      "digest": "sha256:d0d051a8881f66d7f820800c219d03470f434675c64042cc886671a3dfa420cd",
+      "digest": "sha256:205ae79f69b33d9bb447da0d5a964e689c73c60eab9217fb15915f9bff379813",
       "frameworks": [
         "svelte",
         "react",
@@ -821,7 +821,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:05cbd247f09becaea15a4b6bf3bf049154db01a99085e79461ce2d23a955f1b2",
+      "digest": "sha256:41ba58df603afa1b4c048ef384ac2ea768b4f92f0789cde43cbdeda59769c176",
       "frameworks": [
         "svelte",
         "react",
@@ -848,7 +848,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:4e0dd558b2579d09abd3258894f4505edfbd0de724f0dc6df84cedfa1cbfcc0e",
+      "digest": "sha256:59614ac6245b460e25cea5515d632d8738d72790645fd68d438456875154a8e6",
       "frameworks": [
         "svelte"
       ],
@@ -859,30 +859,6 @@
         "vue": "missing"
       },
       "path": "entries/chat-permission-request.json",
-      "producerId": "sentropic-ds",
-      "renderable": "doc-only",
-      "scope": "generic",
-      "status": "documented",
-      "visibility": "public"
-    },
-    {
-      "category": "chat",
-      "componentId": "chat-question",
-      "dataClass": "public-safe",
-      "deliveryChannels": [
-        "source"
-      ],
-      "digest": "sha256:6edbb3378293b0f2cfd02448f0464234f2e1b8ed430fd91d694c8b543ca60090",
-      "frameworks": [
-        "svelte"
-      ],
-      "parity": {
-        "angular": "missing",
-        "react": "missing",
-        "svelte": "source-of-truth",
-        "vue": "missing"
-      },
-      "path": "entries/chat-question.json",
       "producerId": "sentropic-ds",
       "renderable": "doc-only",
       "scope": "generic",
@@ -6184,6 +6160,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:5187f56eae56b72143bb08a2bb50114563461a6400f82f62ea3504af56526096",
-  "sourceCommit": "5f9f70cffb04a05f7bf87d308e2df6130b07cc50"
+  "registryRevision": "sha256:474a8c210b301a809011b65d5706820c477ad9fec559586881463e61b1360acb",
+  "sourceCommit": "08dbb5ed502203d376a0942400019b2bddf15ebf"
 }

@@ -1,29 +1,29 @@
 {
-  "contractsRevision": "sha256:f84c9d09637b78707dd09687cc90fbc22f02231f882bd08550586ea9a46aec03",
+  "contractsRevision": "sha256:826ee7e57e9cbbfb70c4edc1cd26beee09a8f3fc298ae06f1b9b0e6079176708",
   "counts": {
     "byFramework": {
       "angular": {
         "complete": 109,
-        "none": 23,
+        "none": 22,
         "partial": 97
       },
       "react": {
         "complete": 115,
-        "none": 21,
+        "none": 20,
         "partial": 93
       },
       "svelte": {
-        "complete": 169,
+        "complete": 168,
         "none": 1,
         "partial": 59
       },
       "vue": {
         "complete": 134,
-        "none": 11,
+        "none": 10,
         "partial": 84
       }
     },
-    "contracts": 229
+    "contracts": 228
   },
   "entries": [
     {
@@ -411,8 +411,8 @@
         "vue": "complete"
       },
       "componentId": "chat-message",
-      "contractDigest": "sha256:3c4e83ed2c99bf0143a6732d63217651971453b7c410be324c0aa7d63179f198",
-      "entryDigest": "sha256:05cbd247f09becaea15a4b6bf3bf049154db01a99085e79461ce2d23a955f1b2",
+      "contractDigest": "sha256:b06fd2f79e7d383b81f8fe5269d7ea05ec6cb666279000e84467a386368f67cb",
+      "entryDigest": "sha256:41ba58df603afa1b4c048ef384ac2ea768b4f92f0789cde43cbdeda59769c176",
       "path": "contracts/chat-message.json",
       "producerId": "sentropic-ds"
     },
@@ -424,22 +424,9 @@
         "vue": "none"
       },
       "componentId": "chat-permission-request",
-      "contractDigest": "sha256:e8f9172adee6c17cc916197c9a42cef4b8ab3014c34760e2edd5a15c8b4d2f84",
-      "entryDigest": "sha256:4e0dd558b2579d09abd3258894f4505edfbd0de724f0dc6df84cedfa1cbfcc0e",
+      "contractDigest": "sha256:515446f98941a63cc388adfa8fc86a0dc211d369f4ae685fdb33cff8364ecde6",
+      "entryDigest": "sha256:59614ac6245b460e25cea5515d632d8738d72790645fd68d438456875154a8e6",
       "path": "contracts/chat-permission-request.json",
-      "producerId": "sentropic-ds"
-    },
-    {
-      "completeness": {
-        "angular": "none",
-        "react": "none",
-        "svelte": "complete",
-        "vue": "none"
-      },
-      "componentId": "chat-question",
-      "contractDigest": "sha256:5087e5d5181add5677eadfe497086b69d02cee15d47e3f34c7843f6be5531a8c",
-      "entryDigest": "sha256:6edbb3378293b0f2cfd02448f0464234f2e1b8ed430fd91d694c8b543ca60090",
-      "path": "contracts/chat-question.json",
       "producerId": "sentropic-ds"
     },
     {
@@ -2699,7 +2686,7 @@
         "vue": "none"
       },
       "componentId": "time-series-line-chart",
-      "contractDigest": "sha256:63fe9522fe566abac0ee0fa1afe54404885f2c808216d30a7f09a8eedde9c830",
+      "contractDigest": "sha256:6c3087fb83d21a48bc6abae2da16381d321412c6a438c8a210e3b65c7780da38",
       "entryDigest": "sha256:360c124ae6ea84d8ba8de60c28fc93d9fdb5e90331c944cacea5260d07003411",
       "path": "contracts/time-series-line-chart.json",
       "producerId": "sentropic-ds"
@@ -3032,5 +3019,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "5f9f70cffb04a05f7bf87d308e2df6130b07cc50"
+  "sourceCommit": "08dbb5ed502203d376a0942400019b2bddf15ebf"
 }

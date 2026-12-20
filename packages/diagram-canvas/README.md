@@ -154,6 +154,37 @@ and rounding corners. Jumps keep 24 world units from neighbouring runs,
 turns and shaft ends and 15 from borders. Labels and cutouts also exclude
 jumps. Routing, waypoints, label placement and hit testing stay unchanged.
 
+## ArchiMate sheets
+
+Import `@sentropic/diagram-canvas/archimate-sheet` to size and route a
+host-positioned ArchiMate grid. `fitArchimateSheet` takes the cards, column count
+and display width, and returns the card dimensions, gap and type roles.
+`archimateLegibleType` returns the roles for a known fit scale.
+`measureArchimateSheetFrames` builds frame and title obstacles.
+`routeArchimateSheet` takes the placed boxes and semantic relations, and returns
+orthogonal routes, shared fans and any demand for wider gaps. With `arrange`
+enabled, paint the boxes and frames from `placed`. Declare authored cells,
+grouping and captions in `authored`. Moving authored cells or changing authored
+group order requires an own `arrange.override: true` flag.
+Use `arrange` for sheets of up to about 100 cards. Its search budget limits
+the number of candidate evaluations, and runtime still depends on the sheet
+size and the number of relations.
+
+The same subpath exports `orderArchimateSheet` and `orderSheetCells` for
+standalone grid ordering, and `discoverTrays`, `allocateTrays` and
+`routeCrossings` for direct use of the tray allocator and crossing counter.
+
+Cards default to an 18-unit kicker, 26-unit title and 28-unit icon. Pass
+`metrics: "legacy"` to `renderArchimateSparxCard` (from `./diagram-render`)
+for the 0.32.0 card placement and its 12-unit kicker, 20-unit title and 24-unit
+icon. Grouping frames use the current frame painter. Pass the same option to
+`fitArchimateSheet` to fit using those base metrics. Spread the fit result
+into the card input to forward its dimensions,
+metrics and type roles. The fit can still raise those roles at small scales.
+`archimateLegibleType(scale, "legacy")` uses the same base. When routing boxes
+already placed by the host, `routeArchimateSheet({ boxes, relations, metrics:
+"legacy" })` forwards the preset in its result for the caller to paint.
+
 ## Publication
 
 The manifest is publishable since DC-2a (SPEC_EVOL_DC2A Appendix D, BF-5): no
