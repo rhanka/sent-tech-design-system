@@ -82,6 +82,7 @@ const layoutKeys = computed(() => [
         JSON.stringify(effectiveMetrics.value),
         JSON.stringify(props.rowPack ?? null),
         layoutWidth.value,
+        portraitActive.value,
         portraitScale.value,
         measureLines.value,
         measureLines.value.version,
@@ -119,6 +120,7 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
         metrics: effectiveMetrics.value,
         ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
         ...(layoutWidth.value === undefined ? {} : { targetWidth: layoutWidth.value }),
+        ...(portraitActive.value ? { compactPortrait: true, compactPortraitWidth: 270 } : {}),
         ...(portraitScale.value === undefined ? {} : { minReadableScale: portraitScale.value }),
 }));
 
@@ -149,6 +151,7 @@ const sequenceTable = computed(() => sequenceGeometryModel.value === undefined
 const scene = computed(() => layoutResult.value.status === 'laid-out'
     ? resolveSceneAtPaintZoom(layoutResult.value, {
         document: props.document, presentation: effectivePresentation.value, measureLines: measureLines.value,
+        ...(portraitActive.value ? { compactPortrait: true } : {}),
         ...(props.view === undefined ? {} : { view: props.view }),
         ...(props.iconBindings === undefined ? {} : { iconBindings: props.iconBindings }),
         strictIcons: props.strictIcons ?? true,
@@ -303,7 +306,7 @@ watch(layoutResult, () => { void nextTick(restoreToggleFocus); }, { flush: 'post
 function cardPropsOf(node: SceneNodeModel) {
     const projected = projectCardProps(node.presentation, { entityId: node.entity,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(narrowCardsFit.value && (!architecture.value || node.presentation?.anatomy === 'v2') && !props.authoredGeometry ? { completeText: true } : {}), ...(props.authoredGeometry ? { fixedSize: node.rect } : {}), height: node.rect.height } : undefined;
+    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(narrowCardsFit.value && (!architecture.value || portraitActive.value && node.presentation?.anatomy === 'v2') && !props.authoredGeometry ? { completeText: true } : {}), ...(portraitActive.value && node.presentation?.anatomy === 'v2' && !props.authoredGeometry ? { compactWidth: 270 } : {}), ...(props.authoredGeometry ? { fixedSize: node.rect } : {}), height: node.rect.height } : undefined;
 }
 function zonePropsOf(node: SceneNodeModel) {
     const title = node.presentation?.text.title ?? '';
@@ -314,7 +317,7 @@ function zonePropsOf(node: SceneNodeModel) {
         ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.value.expand(title) : strings.value.collapse(title) }),
         width: rect.width,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: !props.authoredGeometry, ...(narrowCardsFit.value && (!architecture.value || node.presentation?.anatomy === 'v2') && !props.authoredGeometry ? { completeText: true } : {}), height: rect.height } : undefined;
+    return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: !props.authoredGeometry, ...(narrowCardsFit.value && (!architecture.value || portraitActive.value && node.presentation?.anatomy === 'v2') && !props.authoredGeometry ? { completeText: true } : {}), height: rect.height } : undefined;
 }
 const projectedNodes = computed(() => scene.value?.nodes.map(node => {
     const archimate = isArchimateNode(props.document, node);
@@ -584,8 +587,10 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     gap: var(--st-component-diagramScene-controlGap, var(--st-spacing-1, 0.25rem));
   }
   .st-diagramSceneFigure-controls .st-diagramSceneFigure-viewAll[aria-pressed="true"],
+  .st-diagramSceneFigure-controls .st-diagramSceneFigure-portrait[aria-pressed="true"],
   .st-diagramSceneFigure-controls .st-diagramSceneFigure-fullscreen[aria-pressed="true"],
   .st-diagramSceneFigure-controls .st-diagramSceneFigure-viewAll[aria-pressed="true"]:not(:disabled):hover,
+  .st-diagramSceneFigure-controls .st-diagramSceneFigure-portrait[aria-pressed="true"]:not(:disabled):hover,
   .st-diagramSceneFigure-controls .st-diagramSceneFigure-fullscreen[aria-pressed="true"]:not(:disabled):hover {
     background: var(--st-component-diagramScene-controlActiveBackground, var(--st-semantic-action-primary));
     border-color: var(--st-component-diagramScene-controlActiveBorder, var(--st-semantic-action-primary));

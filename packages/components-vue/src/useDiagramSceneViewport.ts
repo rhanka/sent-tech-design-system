@@ -1,5 +1,5 @@
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch, type Ref } from 'vue';
-import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, isArchimateDocument, isArchimateNode, NARROW_FIT_ASPECT, isNarrowLayoutWidth, architectureLinks, compactPortraitHints, compactPortraitPresentation, isR7ConnectorPresentation, resolveMinReadableScale, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
+import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, isArchimateDocument, isArchimateNode, NARROW_FIT_ASPECT, isNarrowLayoutWidth, architectureLinks, isR7ConnectorPresentation, resolveMinReadableScale, zoomReadout, type LayoutHints, type Rect } from '@sentropic/diagram-canvas';
 import { sceneCardMeasure, cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, type CardLineMeasure } from './diagramCardModel.js';
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel, type SceneNodeModel } from './diagramSceneModel.js';
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from './diagramRenderedBounds.js';
@@ -21,7 +21,16 @@ export function useDiagramSceneViewport(
     const browserMeasure = shallowRef<CardLineMeasure>();
     const measure = computed(() => sceneCardMeasure((props.measure === defaultCardMeasure ? undefined : props.measure) ?? browserMeasure.value ?? defaultCardMeasure));
     const tokenMetrics = shallowRef<Record<string, number>>({});
-    const effectiveMetrics = computed(() => ({ ...tokenMetrics.value, ...props.metrics }));
+    const PORTRAIT_METRICS = {
+        containerPadding: 12,
+        routeSpacing: 6,
+        routeBorderClearance: 4,
+        edgeCornerRadius: 5,
+        linkStrokeWidth: 2.25,
+    };
+    const effectiveMetrics = computed(() => portraitActive.value
+        ? { ...tokenMetrics.value, ...props.metrics, ...PORTRAIT_METRICS }
+        : { ...tokenMetrics.value, ...props.metrics });
     const measureLines = computed(() => props.measureLines ?? cardLineMeasurer(measure.value));
     function measureForCard(folded: boolean): CardLineMeasure {
         return props.measureLines === undefined
@@ -41,6 +50,21 @@ export function useDiagramSceneViewport(
     const frameWidth = shallowRef<number>();
     /** DS-1: the phone column width the Portrait 9:16 mode lays the scene out at. */
     const PORTRAIT_LAYOUT_WIDTH = 390;
+    function compactPortraitPresentation<P extends DiagramSceneFigureProps['presentation']>(pres: P, doc: DiagramSceneFigureProps['document']): P {
+        const refs = doc.profileRefs;
+        if (refs.length !== 1 || !['generic@1', 'generic@2'].includes(refs[0]!)) return pres;
+        const entities = pres.entities ?? {};
+        const entries = Object.entries(entities);
+        if (entries.length === 0 || entries.every(([, e]) => (e as { readonly anatomy?: string } | undefined)?.anatomy === 'v2')) return pres;
+        const next: Record<string, unknown> = {};
+        for (const [id, e] of entries) next[id] = { ...(e as unknown as Record<string, unknown>), anatomy: 'v2' };
+        return { ...pres, entities: next } as P;
+    }
+    function compactPortraitHints<H extends LayoutHints | undefined>(h: H): H {
+        if (h == null || h.composition === undefined) return h;
+        const { composition: _composition, ...rest } = h;
+        return rest as H;
+    }
     // DS-1: flow, sequence, ERD and ArchiMate scenes size their own layout
     // (authored reading width, time-space matrix, phone panel plan, 72 grid):
     // the phone column width must not override it, so they never auto-default
@@ -56,7 +80,8 @@ export function useDiagramSceneViewport(
     // or composition means the host chose the layout. The toolbar toggle
     // writes the override and overrides either way.
     const portraitOverride = shallowRef<boolean>();
-    const portraitActive = computed(() => portraitOverride.value ?? props.portrait ?? (props.targetWidth === undefined && !selfSizedScene.value
+    const portraitActive = computed(() => portraitOverride.value ?? props.portrait ?? (props.labels?.portrait !== undefined
+        && props.targetWidth === undefined && !selfSizedScene.value
         && props.hints?.composition === undefined
         && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value, props.document.profileRefs)));
     const togglePortrait = () => { portraitOverride.value = !portraitActive.value; };
@@ -269,12 +294,17 @@ export function useDiagramSceneViewport(
         ...(effectiveMinReadableScale.value === undefined ? {} : { minReadableScale: effectiveMinReadableScale.value }),
         ...(props.fitToWindow ? { fitToWindow: true } : {}),
     }));
+    const portraitFullHeight = computed(() => portraitActive.value && !fullscreen.value && !props.fitToWindow && !viewAll.value && cameraBounds.value !== undefined && cameraBounds.value.width > 0);
     const fitInput = computed(() => ({
         ...(cameraBounds.value === undefined ? {} : { bounds: cameraBounds.value }),
         ...sceneFitInput.value,
-        ...(ownsFrameHeight.value && !fullscreen.value && !props.fitToWindow && !viewAll.value && cameraBounds.value !== undefined
-            ? { viewHeight: Math.max(1, cameraBounds.value.height + 16) }
-            : {}),
+        ...(portraitFullHeight.value && cameraBounds.value !== undefined
+            ? {
+                viewHeight: Math.ceil((cameraBounds.value.height * Math.min(effectiveMaxDisplayScale.value ?? 0.62, Math.max(architecture.value ? 0.45 : 0.01, (sceneFitInput.value.viewWidth - 2) / cameraBounds.value.width)) + 2) * 64) / 64,
+            }
+            : ownsFrameHeight.value && !fullscreen.value && !props.fitToWindow && !viewAll.value && cameraBounds.value !== undefined
+                ? { viewHeight: Math.max(1, cameraBounds.value.height + 16) }
+                : {}),
     }));
     // Try the full width before reserving space for any scrollbar.
     const frameFit = computed(() => sceneFit(fitInput.value));
@@ -553,7 +583,7 @@ export function useDiagramSceneViewport(
         const lineHeight = edgeLabelLineHeight.value * size / (effectiveMetrics.value.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE);
         return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
     });
-    const viewportStyle = computed(() => `height:${viewportHeight.value}px;${fullscreen.value ? '' : props.fitToWindow ? 'max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;' : ownsFrameHeight.value ? '' : `aspect-ratio:${narrowLayout.value ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.value.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.value.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom.value};--st-diagram-label-line-height:${edgeLabelLineHeight.value}px${metricPaintVars.value}${overviewLabelPaintVars.value}`);
+    const viewportStyle = computed(() => `height:${viewportHeight.value}px;${fullscreen.value ? '' : props.fitToWindow ? 'max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;' : ownsFrameHeight.value || portraitFullHeight.value ? '' : `aspect-ratio:${narrowLayout.value ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.value.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.value.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom.value};--st-diagram-label-line-height:${edgeLabelLineHeight.value}px${metricPaintVars.value}${overviewLabelPaintVars.value}`);
     return { figureEl, controlsEl, frameEl, viewportEl, measureForCard, measureForNode, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, architecture, portraitActive, togglePortrait, narrowCardsFit, narrowLayout, portraitScale, effectivePresentation, effectiveHints,
         fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
         viewAll, fullscreen, fallbackFullscreen, fullscreenMode,

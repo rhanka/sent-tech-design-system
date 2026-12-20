@@ -14,8 +14,6 @@
     NARROW_FIT_ASPECT,
     isNarrowLayoutWidth,
     architectureLinks,
-    compactPortraitHints,
-    compactPortraitPresentation,
     isR7ConnectorPresentation,
     resolveMinReadableScale,
     zoomReadout,
@@ -337,12 +335,35 @@
   let frameWidth = $state<number>();
   /** DS-1: the phone column width the Portrait 9:16 mode lays the scene out at. */
   const PORTRAIT_LAYOUT_WIDTH = 390;
+  /** DS-1: compact card width (world px) so two-up cards + corridors fit >= 85 % readout at 412 px. */
+  const PORTRAIT_CARD_WIDTH = 270;
+  const PORTRAIT_METRICS: Partial<LayoutMetrics> = {
+    containerPadding: 12,
+    routeSpacing: 6,
+    routeBorderClearance: 4,
+    edgeCornerRadius: 5,
+    linkStrokeWidth: 2.25,
+  };
+  function compactPortraitPresentation<P extends ScenePresentation>(pres: P, doc: SceneDocument): P {
+    const refs = doc.profileRefs;
+    if (refs.length !== 1 || !["generic@1", "generic@2"].includes(refs[0]!)) return pres;
+    const entities = pres.entities ?? {};
+    const entries = Object.entries(entities);
+    if (entries.length === 0 || entries.every(([, e]) => (e as { readonly anatomy?: string } | undefined)?.anatomy === "v2")) return pres;
+    const next: Record<string, unknown> = {};
+    for (const [id, e] of entries) next[id] = { ...(e as unknown as Record<string, unknown>), anatomy: "v2" };
+    return { ...pres, entities: next } as P;
+  }
+  function compactPortraitHints<H extends LayoutHints | undefined>(h: H): H {
+    if (h == null || h.composition === undefined) return h;
+    const { composition: _composition, ...rest } = h;
+    return rest as H;
+  }
   // DS-1: the portrait mode defaults on for a narrow frame (<= 480 px) only
-  // when the host has not pinned a targetWidth and has not authored a
-  // composition (an explicit wide-layout contract); an explicit targetWidth
-  // or composition means the host chose the layout. The toolbar toggle
-  // writes the prop and overrides either way.
-  const portraitActive = $derived(portrait ?? (targetWidth === undefined && !selfSizedScene
+  // when the host opted into the Portrait 9:16 control (`labels.portrait`),
+  // has not pinned a targetWidth, and has not authored a composition. The
+  // explicit `portrait` prop (and toolbar toggle) overrides either way.
+  const portraitActive = $derived(portrait ?? (strings.portrait !== undefined && targetWidth === undefined && !selfSizedScene
     && hints?.composition === undefined
     && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs)));
   // DS-1: the portrait mode lays the scene out on the owner-reference compact
@@ -362,7 +383,9 @@
       && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
-  const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
+  const effectiveMetrics = $derived(portraitActive
+    ? { ...tokenMetrics, ...metrics, ...PORTRAIT_METRICS }
+    : { ...tokenMetrics, ...metrics });
   const lineMeasurer = $derived<LineMeasurer>(measureLines ?? cardLineMeasurer(effectiveMeasure));
   function measureForCard(folded: boolean): CardLineMeasure {
     return measureLines === undefined ? effectiveMeasure : cardMeasureFromLines(measureLines, folded, effectiveMeasure);
@@ -404,6 +427,7 @@
     JSON.stringify(effectiveMetrics),
     JSON.stringify(rowPack ?? null),
     layoutWidth,
+    portraitActive,
     portraitScale,
     lineMeasurer,
     lineMeasurer.version,
@@ -448,6 +472,7 @@
     metrics: effectiveMetrics,
     ...(rowPack === undefined ? {} : { rowPack }),
     ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
+    ...(portraitActive ? { compactPortrait: true, compactPortraitWidth: PORTRAIT_CARD_WIDTH } : {}),
     ...(portraitScale === undefined ? {} : { minReadableScale: portraitScale }),
   });
 
@@ -540,6 +565,7 @@
           document: semanticDocument,
           ...(view === undefined ? {} : { view }),
           presentation: effectivePresentation,
+          ...(portraitActive ? { compactPortrait: true } : {}),
       ...(iconBindings === undefined ? {} : { iconBindings }),
       strictIcons,
       ...(depthParityStart === undefined ? {} : { depthParityStart }),
@@ -962,12 +988,17 @@
   /* ── camera (Z-1–Z-8) ──────────────────────────────────────────── */
 
   const measured = $derived(frameWidth !== undefined && windowHeight !== undefined);
+  const portraitFullHeight = $derived(portraitActive && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined && cameraBounds.width > 0);
   const fitInput = $derived({
     ...(cameraBounds === undefined ? {} : { bounds: cameraBounds }),
     ...sceneFitInput,
-    ...(ownsFrameHeight && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined
-      ? { viewHeight: Math.max(1, cameraBounds.height + 16) }
-      : {}),
+    ...(portraitFullHeight && cameraBounds !== undefined
+      ? {
+          viewHeight: Math.ceil((cameraBounds.height * Math.min(effectiveMaxDisplayScale ?? 0.62, Math.max(architecture ? 0.45 : 0.01, (sceneFitInput.viewWidth - 2) / cameraBounds.width)) + 2) * 64) / 64,
+        }
+      : ownsFrameHeight && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined
+        ? { viewHeight: Math.max(1, cameraBounds.height + 16) }
+        : {}),
   });
   // Try the full width first so scrollbars from a user zoom cannot trap
   // the next fit at the floor. If it still pans, account for the bars.
@@ -1413,9 +1444,10 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
-          // DS-1: a compact (v2) card in the narrow variant grows in height
+          // DS-1: a compact (v2) card in Portrait 9:16 mode grows in height
           // for long copy instead of falling back to the 460-wide v1 box.
-          ...(narrowCardsFit && (!architecture || node.presentation?.anatomy === "v2") && !fixed ? { completeText: true } : {}),
+          ...(narrowCardsFit && (!architecture || portraitActive && node.presentation?.anatomy === "v2") && !fixed ? { completeText: true } : {}),
+          ...(portraitActive && node.presentation?.anatomy === "v2" && !fixed ? { compactWidth: PORTRAIT_CARD_WIDTH } : {}),
           ...(fixed ? { fixedSize: node.rect } : {}),
           height: node.rect.height,
         }
@@ -1440,7 +1472,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: !fixed,
-          ...(narrowCardsFit && (!architecture || node.presentation?.anatomy === "v2") && !fixed ? { completeText: true } : {}),
+          ...(narrowCardsFit && (!architecture || portraitActive && node.presentation?.anatomy === "v2") && !fixed ? { completeText: true } : {}),
           height: rect.height,
         }
       : undefined;
@@ -1488,7 +1520,7 @@
     return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
   });
   const viewportStyle = $derived(
-    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : ownsFrameHeight ? "" : `aspect-ratio:${narrowLayout ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
+    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : ownsFrameHeight || portraitFullHeight ? "" : `aspect-ratio:${narrowLayout ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
   );
   const worldStyle = $derived(
     `transform:translate(${placement.translateX}px,${placement.translateY}px) scale(${zoom})`,
@@ -1949,8 +1981,10 @@
     gap: var(--st-component-diagramScene-controlGap, var(--st-spacing-1, 0.25rem));
   }
   .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-viewAll[aria-pressed="true"]),
+  .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-portrait[aria-pressed="true"]),
   .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-fullscreen[aria-pressed="true"]),
   .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-viewAll[aria-pressed="true"]:not(:disabled):hover),
+  .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-portrait[aria-pressed="true"]:not(:disabled):hover),
   .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-fullscreen[aria-pressed="true"]:not(:disabled):hover) {
     background: var(--st-component-diagramScene-controlActiveBackground, var(--st-semantic-action-primary));
     border-color: var(--st-component-diagramScene-controlActiveBorder, var(--st-semantic-action-primary));
