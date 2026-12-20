@@ -154,6 +154,8 @@
     viewAll?: string;
     /** Accessible name of the fullscreen control (« Plein écran »). */
     fullscreen?: string;
+    /** Visible text of the Edit control, shown only for an enabled editing capability (V01). */
+    edit?: string;
     /** Accessible name of the readout, e.g. « Zoom 85 % ». */
     zoomLevel: (percent: number) => string;
     /** Accessible name of the scrollable drawing region. */
@@ -177,6 +179,28 @@
     /** The zoom a fit or reset applies. */
     readonly fitZoom: number;
     readonly pans: boolean;
+  }
+
+  /** Profiles the embedded editor supports in this release (plan « Host contract »). */
+  export const DIAGRAM_EDITOR_PROFILES = ["archimate@2", "generic@2"] as const;
+  export type DiagramEditorProfile = (typeof DIAGRAM_EDITOR_PROFILES)[number];
+
+  /**
+   * The host-trusted editing capability (plan « Host contract and interaction » §1–2).
+   * Type-only on the reading path: the figure never imports editor code, never
+   * prefetches, and calls `load` only when the reader explicitly chooses Edit.
+   * `binding` is opaque to the figure — the host validates it against the
+   * displayed source and the attached editor consumes it (V02+).
+   */
+  export interface DiagramSceneEditingCapability {
+    /** `false` (or an absent capability) keeps the figure read-only. */
+    enabled: boolean;
+    /** The profile the host authorizes; must match the displayed single-profile source. */
+    profile: DiagramEditorProfile;
+    /** Host-trusted binding (project, document, view, storage…), passed through untouched. */
+    binding: unknown;
+    /** Lazy loader supplied by the opting-in application; resolves the matching pack and UI. */
+    load: (profile: DiagramEditorProfile) => Promise<unknown>;
   }
 
   export interface DiagramSceneFigureProps {
@@ -245,6 +269,12 @@
     cameraTransitionMs?: number;
     contentSize?: DiagramSceneSize;
     onSizeChange?: (size: DiagramSceneSize) => void;
+    /**
+     * Optional editing capability (V01). Absent or `enabled: false` keeps the
+     * reader read-only: no Edit control, no loader call, no editor code.
+     * SSR and static markup stay identical either way.
+     */
+    editing?: DiagramSceneEditingCapability;
   }
 
   const DEFAULT_LABELS = DEFAULT_SCENE_LABELS;
@@ -292,6 +322,7 @@
     cameraTransitionMs,
     contentSize = $bindable({ width: 0, height: 0 }),
     onSizeChange,
+    editing,
     flows,
     scenario,
     defaultScenario,
@@ -308,6 +339,39 @@
   const strings = $derived({ ...DEFAULT_LABELS, ...labels });
   const flowOptions = $derived({ ...flows, countTemplate: strings.count });
   let flowTokens = $state.raw<FlowTokens>(DEFAULT_FLOW_TOKENS);
+
+  /* ── editing capability (V01) ──────────────────────────────────── */
+
+  // Effects never run on the server: this flag is the hydration witness that
+  // gates the Edit control, so SSR and static markup stay byte-identical.
+  let hydrated = $state(false);
+  $effect(() => { hydrated = true; });
+
+  // Edit is exposed only for an enabled capability whose profile matches the
+  // displayed single-profile source, and only for profiles this release
+  // supports. Capability claims inside diagram data are never consulted.
+  const editorProfile = $derived(
+    hydrated && editing?.enabled === true && semanticDocument.profileRefs.length === 1
+      ? semanticDocument.profileRefs[0]
+      : undefined,
+  );
+  const editingOffered = $derived(
+    editorProfile !== undefined
+    && (DIAGRAM_EDITOR_PROFILES as readonly string[]).includes(editorProfile)
+    && editing?.profile === editorProfile,
+  );
+  // One loader call per activation: a pending load swallows further clicks.
+  let editorActivation = $state(0);
+  function requestEdit(): void {
+    if (!editingOffered || editing === undefined || editorActivation > 0) return;
+    const profile = editing.profile;
+    editorActivation += 1;
+    const activation = editorActivation;
+    void editing.load(profile).then(
+      () => { if (activation !== editorActivation) return; /* V02 attaches here */ },
+      () => { if (activation === editorActivation) editorActivation = 0; },
+    );
+  }
 
   /* ── fold state and layout ─────────────────────────────────────── */
 
@@ -1491,6 +1555,9 @@
         <Maximize2 size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" aria-hidden="true" />
       {/if}
     </IconButton>
+    {#if editingOffered}
+      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-edit" onclick={requestEdit}>{strings.edit}</Button>
+    {/if}
   </div>
   {#if flowSteps.length > 0}
     <div class="st-diagramSceneFigure-flowNavigator" role="group" aria-label={strings.navigator}>
