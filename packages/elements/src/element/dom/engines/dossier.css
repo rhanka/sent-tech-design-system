@@ -41,7 +41,6 @@
 .st-dossier__traceFooter{margin:var(--st-spacing-3) 0 0;color:var(--st-semantic-text-secondary, #475569);}
 .st-dossier__provenance{margin:var(--st-spacing-2) 0 0;color:var(--st-semantic-text-muted, #64748b);}
 .st-dossier__diagram{margin:var(--st-spacing-3) 0 0;border:var(--st-borderWidth-thin) var(--st-borderStyle-solid) var(--st-semantic-border-subtle, #e2e8f0);border-radius:var(--st-radius-md);padding:var(--st-spacing-3);}
-@media (max-width: 480px){.st-dossier__diagram{padding:var(--st-spacing-2);}}
 .st-dossier__diagramAlt{margin:0 0 var(--st-spacing-1);color:var(--st-semantic-text-secondary, #475569);}
 .st-dossier__diagramSource{margin:0;color:var(--st-semantic-text-primary, #0f172a);}
 .st-dossier__unknownSection{color:var(--st-semantic-text-secondary, #475569);}
