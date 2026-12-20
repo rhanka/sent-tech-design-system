@@ -12,8 +12,6 @@ import {
 } from "@sentropic/diagram-canvas/diagramCardModel";
 import {
   architectureLinks,
-  compactPortraitHints,
-  compactPortraitPresentation,
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   layoutScene,
   lowerLayoutHintsV2,
@@ -1075,9 +1073,25 @@ export function prepareDossierDiagram(
   // arrows, phone reading floor) engages and the row-pack stacks zones
   // vertically with two-up cards inside each zone.
   const compactPhone = narrow && !selfSized;
+  function compactPortraitPresentation<P extends DossierDiagramLayout["presentation"]>(pres: P, doc: SceneDocument): P {
+    const refs = doc.profileRefs;
+    if (refs.length !== 1 || !["generic@1", "generic@2"].includes(refs[0]!)) return pres;
+    const entities = pres.entities ?? {};
+    const entries = Object.entries(entities);
+    if (entries.length === 0 || entries.every(([, e]) => (e as { readonly anatomy?: string } | undefined)?.anatomy === "v2")) return pres;
+    const next: Record<string, unknown> = {};
+    for (const [id, e] of entries) next[id] = { ...(e as unknown as Record<string, unknown>), anatomy: "v2" };
+    return { ...pres, entities: next } as P;
+  }
+  function compactPortraitHints<H extends DossierDiagramLayout["hints"]>(h: H): H {
+    if (h == null || h.composition === undefined) return h;
+    const { composition: _composition, ...rest } = h;
+    return rest as H;
+  }
   const compactLayout: DossierDiagramLayout = compactPhone
     ? {
         ...baseLayout,
+        compactPortrait: true,
         presentation: compactPortraitPresentation(baseLayout.presentation, scene),
         ...(baseLayout.hints === undefined ? {} : { hints: compactPortraitHints(baseLayout.hints) }),
       }

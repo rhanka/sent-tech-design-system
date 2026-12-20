@@ -148,6 +148,8 @@ try {
       await page.goto(`http://127.0.0.1:${port}${route}`, { waitUntil: "networkidle" });
       await page.waitForFunction(() => window.__mounted === true, { timeout: 15000 });
       await page.waitForSelector(".st-diagramSceneFigure-viewport", { timeout: 15000 }).catch(() => {});
+      await page.waitForFunction(() => !document.querySelector("[data-scene-layout-pending]"), { timeout: 15000 }).catch(() => {});
+      await page.evaluate(() => document.fonts?.ready);
       await page.waitForTimeout(500);
 
       // 1. The Portrait 9:16 button must be present.
@@ -159,12 +161,27 @@ try {
         continue;
       }
 
-      // 2. At narrow widths the button must default to pressed (portrait on).
+      // 2. At narrow widths the button must default to pressed (portrait on)
+      //    and visibly look pressed (background differs from unpressed control).
       const initialPressed = await portraitBtn.getAttribute("aria-pressed");
       const expectPressed = width <= 480 ? "true" : "false";
       if (initialPressed !== expectPressed) {
         console.log(`FAIL ${fixtureName}@${width}px: aria-pressed=${initialPressed}, expected ${expectPressed}`);
         failures += 1;
+      }
+      if (width <= 480) {
+        const btnStyles = await page.evaluate(() => {
+          const p = document.querySelector(".st-diagramSceneFigure-portrait");
+          const f = document.querySelector(".st-diagramSceneFigure-fullscreen");
+          return {
+            portraitBg: p ? getComputedStyle(p).backgroundColor : null,
+            fullscreenBg: f ? getComputedStyle(f).backgroundColor : null,
+          };
+        });
+        if (!btnStyles.portraitBg || btnStyles.portraitBg === btnStyles.fullscreenBg) {
+          console.log(`FAIL ${fixtureName}@${width}px: Portrait 9:16 button does not look pressed (bg=${btnStyles.portraitBg}, unpressed=${btnStyles.fullscreenBg})`);
+          failures += 1;
+        }
       }
 
       // 3. No horizontal page overflow.
@@ -177,86 +194,134 @@ try {
         failures += 1;
       }
 
-      // 4. At narrow widths with portrait on, zones must stack in one column:
-      //    every zone's left edge must align (same x) within tolerance.
+      // 4. At narrow widths with portrait ON (the state the page actually shows),
+      //    assert owner-visible bounding boxes, zoom, frame height, and labels.
+      let readoutText = "";
       if (width <= 480) {
-        const zoneXs = await page.evaluate(() => {
-          const zones = [...document.querySelectorAll('[data-scene-kind="zone"]')];
-          return zones.map((z) => Math.round(z.getBoundingClientRect().left));
+        const geometry = await page.evaluate(() => {
+          const fig = document.querySelector(".st-diagramSceneFigure");
+          const vp = fig.querySelector(".st-diagramSceneFigure-viewport");
+          const ext = fig.querySelector(".st-diagramSceneFigure-extent");
+          const readoutEl = fig.querySelector(".st-diagramSceneFigure-readout");
+          const vpRect = vp.getBoundingClientRect();
+          const extRect = ext ? ext.getBoundingClientRect() : null;
+          const zones = [...fig.querySelectorAll('[data-scene-kind="zone"]')].map((z) => {
+            const r = z.getBoundingClientRect();
+            return {
+              occ: z.dataset.sceneOccurrence,
+              left: r.left - vpRect.left,
+              right: r.right - vpRect.left,
+              top: r.top - vpRect.top,
+              bottom: r.bottom - vpRect.top,
+              width: r.width,
+              height: r.height,
+            };
+          });
+          const cards = [...fig.querySelectorAll('[data-scene-kind="card"]')].map((c) => {
+            const r = c.getBoundingClientRect();
+            return { left: r.left - vpRect.left, top: r.top - vpRect.top, width: r.width, height: r.height };
+          });
+          const labels = [...fig.querySelectorAll("[data-scene-label]")].map((l) => l.textContent?.trim() ?? "");
+          return {
+            frameWidth: vpRect.width,
+            frameHeight: vpRect.height,
+            vpScrollWidth: vp.scrollWidth,
+            vpClientWidth: vp.clientWidth,
+            contentHeight: extRect ? extRect.height : null,
+            readout: readoutEl?.textContent?.trim() ?? "",
+            zoom: fig.dataset.zoom ?? "",
+            zones,
+            cards,
+            labels,
+          };
         });
-        if (zoneXs.length >= 2) {
-          const minX = Math.min(...zoneXs);
-          const maxX = Math.max(...zoneXs);
-          if (maxX - minX > 8) {
-            console.log(`FAIL ${fixtureName}@${width}px: zones not stacked, left edges span ${minX}..${maxX}`);
-            failures += 1;
-          }
+        readoutText = geometry.readout;
+        const readoutPct = Number.parseInt(geometry.readout.replace(/[^0-9]/g, ""), 10);
+
+        if (geometry.vpScrollWidth > geometry.vpClientWidth + 1) {
+          console.log(`FAIL ${fixtureName}@${width}px: viewport horizontal overflow scrollWidth=${geometry.vpScrollWidth} > clientWidth=${geometry.vpClientWidth}`);
+          failures += 1;
         }
 
-        // 4b. DS-1 compact geometry: zones stacked vertically (increasing y
-        //     with aligned left edges), two cards per row inside a zone where
-        //     two fit (same y band), one where they do not.
-        const geometry = await page.evaluate(() => {
-          const zones = [...document.querySelectorAll('[data-scene-kind="zone"]')].map((z) => {
-            const r = z.getBoundingClientRect();
-            return { left: r.left, top: r.top, width: r.width, height: r.height };
-          });
-          const cards = [...document.querySelectorAll('[data-scene-kind="card"]')].map((c) => {
-            const r = c.getBoundingClientRect();
-            return { left: r.left, top: r.top, width: r.width, height: r.height };
-          });
-          // Edge labels routed on the corridor (R7 architecture reader).
-          const labels = [...document.querySelectorAll('[data-scene-label]')].map((l) => l.textContent?.trim() ?? '');
-          return { zones, cards, labels };
-        });
-
-        // Zones stacked: sorted by top, each subsequent zone starts below the
-        // previous one's top (vertical stacking, not side-by-side).
         if (geometry.zones.length >= 2) {
+          const minX = Math.min(...geometry.zones.map((z) => z.left));
+          const maxX = Math.max(...geometry.zones.map((z) => z.left));
+          if (maxX - minX > 2) {
+            console.log(`FAIL ${fixtureName}@${width}px: zones left edges misaligned (${minX.toFixed(1)}..${maxX.toFixed(1)})`);
+            failures += 1;
+          }
+          const minW = Math.min(...geometry.zones.map((z) => z.width));
+          const maxW = Math.max(...geometry.zones.map((z) => z.width));
+          if (maxW - minW > 2) {
+            console.log(`FAIL ${fixtureName}@${width}px: zone widths differ (${minW.toFixed(1)}..${maxW.toFixed(1)})`);
+            failures += 1;
+          }
+          if (minW < geometry.frameWidth * 0.9) {
+            console.log(`FAIL ${fixtureName}@${width}px: zone width ${minW.toFixed(1)} < 90% of frame ${geometry.frameWidth.toFixed(1)} (${((minW / geometry.frameWidth) * 100).toFixed(1)}%)`);
+            failures += 1;
+          }
+          const maxRight = Math.max(...geometry.zones.map((z) => z.right));
+          if (maxRight > geometry.frameWidth + 0.5) {
+            console.log(`FAIL ${fixtureName}@${width}px: zone right edge ${maxRight.toFixed(1)} exceeds frame width ${geometry.frameWidth.toFixed(1)}`);
+            failures += 1;
+          }
           const sorted = [...geometry.zones].sort((a, b) => a.top - b.top);
-          for (let i = 1; i < sorted.length; i++) {
-            if (sorted[i].top <= sorted[i - 1].top) {
-              console.log(`FAIL ${fixtureName}@${width}px: zones not vertically stacked, zone ${i} top=${sorted[i].top} <= previous top=${sorted[i - 1].top}`);
+          for (let i = 1; i < sorted.length; i += 1) {
+            if (sorted[i].top < sorted[i - 1].bottom - 1) {
+              console.log(`FAIL ${fixtureName}@${width}px: zones overlap/side-by-side (${sorted[i - 1].occ} bottom=${sorted[i - 1].bottom.toFixed(1)}, ${sorted[i].occ} top=${sorted[i].top.toFixed(1)})`);
               failures += 1;
               break;
             }
           }
         }
 
-        // Two-up cards: at least one pair of cards shares a y band (same top
-        // within tolerance) inside the portrait layout. Cards are v2 anatomy
-        // (compact), so two fit side by side inside a zone.
+        if (width >= 412 && !(readoutPct >= 85)) {
+          console.log(`FAIL ${fixtureName}@${width}px: displayed zoom ${geometry.readout} < 85 % (data-zoom=${geometry.zoom})`);
+          failures += 1;
+        }
+
+        if (geometry.contentHeight === null || Math.abs(geometry.frameHeight - geometry.contentHeight) > 2) {
+          console.log(`FAIL ${fixtureName}@${width}px: frame height ${geometry.frameHeight.toFixed(1)} != content height ${geometry.contentHeight?.toFixed(1)}`);
+          failures += 1;
+        }
+
+        // Two-up cards: at least one pair of cards shares a y band.
         if (geometry.cards.length >= 2) {
-          const tops = geometry.cards.map((c) => Math.round(c.top));
           const bands = new Map();
-          for (const top of tops) {
-            const key = Math.round(top / 4) * 4; // 4px tolerance band
+          for (const c of geometry.cards) {
+            const key = Math.round(c.top / 4) * 4;
             bands.set(key, (bands.get(key) ?? 0) + 1);
           }
-          const hasTwoUp = [...bands.values()].some((count) => count >= 2);
-          if (!hasTwoUp) {
-            console.log(`FAIL ${fixtureName}@${width}px: no two-up card pair found, card tops: ${[...new Set(tops)].join(',')}`);
+          if (![...bands.values()].some((count) => count >= 2)) {
+            console.log(`FAIL ${fixtureName}@${width}px: no two-up card pair found`);
             failures += 1;
           }
         }
 
-        // Card width: v2 compact cards are ~352 world px; at the phone reading
-        // floor (0.45) they paint at ~158 CSS px. v1 cards are 460 world px.
-        // A card wider than 60% of the viewport means the v1 fallback fired.
-        const maxCardWidth = Math.max(...geometry.cards.map((c) => c.width), 0);
-        if (maxCardWidth > width * 0.6) {
-          console.log(`FAIL ${fixtureName}@${width}px: card too wide (${Math.round(maxCardWidth)}px > ${Math.round(width * 0.6)}px), v1 fallback may have fired`);
+        if (geometry.labels.length === 0) {
+          console.log(`FAIL ${fixtureName}@${width}px: no edge labels found`);
           failures += 1;
         }
+        console.log(
+          `  geometry ${fixtureName}@${width}px: readout=${geometry.readout} zoom=${geometry.zoom}` +
+          ` frame=${geometry.frameWidth.toFixed(1)}x${geometry.frameHeight.toFixed(1)}` +
+          ` contentH=${geometry.contentHeight?.toFixed(1)} vpScrollW=${geometry.vpScrollWidth}` +
+          ` zones=${geometry.zones.length} (${geometry.zones.map((z) => `${Math.round(z.left)}:${Math.round(z.width)}`).join(",")})` +
+          ` labels=${geometry.labels.length}`,
+        );
+      }
 
-        // Arrow labels: the corridor router must place labelled arrows.
-        if (geometry.labels.length === 0) {
-          console.log(`FAIL ${fixtureName}@${width}px: no edge labels found (corridor router labels missing)`);
-          failures += 1;
+      // Take fresh diagram-region screenshot of the initial page state
+      // (Portrait 9:16 ON at 360/412 px, BEFORE clicking the toggle).
+      if (SCREENSHOT_DIR !== undefined && width <= 480) {
+        mkdirSync(SCREENSHOT_DIR, { recursive: true });
+        const figHandle = await page.$(".st-diagramSceneFigure");
+        if (figHandle !== null) {
+          await figHandle.screenshot({ path: join(SCREENSHOT_DIR, `ds1c-${fixtureName}-${width}px.png`) });
         }
       }
 
-      // 5. Toggle must flip aria-pressed and re-layout without overflow.
+      // 5. Toggle must flip aria-pressed and re-layout without page overflow.
       await portraitBtn.click();
       await page.waitForTimeout(400);
       const toggledPressed = await portraitBtn.getAttribute("aria-pressed");
@@ -281,13 +346,8 @@ try {
       }
       console.log(
         `${ok ? "PASS" : "FAIL"} ${fixtureName}@${width}px portrait=${initialPressed}->${toggledPressed}` +
-        ` scrollWidth=${metrics.scrollWidth}/${metrics.innerWidth}`,
+        ` readout=${readoutText || "n/a"} scrollWidth=${metrics.scrollWidth}/${metrics.innerWidth}`,
       );
-
-      if (SCREENSHOT_DIR !== undefined) {
-        mkdirSync(SCREENSHOT_DIR, { recursive: true });
-        await page.screenshot({ path: join(SCREENSHOT_DIR, `ds1b-${fixtureName}-${width}px.png`), fullPage: true });
-      }
       await page.close();
     }
   }
@@ -300,4 +360,4 @@ if (failures > 0) {
   console.error(`${failures} check(s) failed`);
   process.exit(1);
 }
-console.log("DS-1: Portrait 9:16 control present, defaults on at <=480px, toggles, no overflow, zones stack — mujoco + r7 @ 360/412/1280");
+console.log("DS-1: Portrait 9:16 pressed, zones stacked uniform >=90% frame width, no overflow, zoom >=85% at 412px, frame height = content height, two-up cards, labelled arrows — mujoco + r7 @ 360/412/1280");
