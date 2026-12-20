@@ -51,10 +51,13 @@ export function useDiagramSceneViewport(
             || refs[0] === 'sequence@1' || refs[0] === 'erd@1') || isArchimateDocument(props.document);
     });
     // DS-1: the portrait mode defaults on for a narrow frame (<= 480 px) only
-    // when the host has not pinned a targetWidth; an explicit targetWidth means
-    // the host chose the layout width. The toolbar toggle writes the override.
+    // when the host has not pinned a targetWidth and has not authored a
+    // composition (an explicit wide-layout contract); an explicit targetWidth
+    // or composition means the host chose the layout. The toolbar toggle
+    // writes the override and overrides either way.
     const portraitOverride = shallowRef<boolean>();
     const portraitActive = computed(() => portraitOverride.value ?? props.portrait ?? (props.targetWidth === undefined && !selfSizedScene.value
+        && props.hints?.composition === undefined
         && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value, props.document.profileRefs)));
     const togglePortrait = () => { portraitOverride.value = !portraitActive.value; };
     // DS-1: the portrait mode lays the scene out on the owner-reference compact
