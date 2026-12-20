@@ -250,9 +250,8 @@ describe("Stage 1 / R01: R7 pack binding, palette and validation", () => {
     expect(subpart?.kind).toBe("body");
   });
 
-  it("keeps relation kinds and retypes stubbed for R02 and R03", () => {
+  it("keeps retypes stubbed for R03 (relation kinds land in R02)", () => {
     const context = makeContext();
-    expect(r7Pack.relationKinds({ context, ends: [] })).toEqual([]);
     expect(r7Pack.retypes({ context, entity: entityRef("missing") })).toEqual([]);
   });
 });
