@@ -249,4 +249,105 @@ describe("DiagramSceneFigure editor slot lifecycle (V02)", () => {
     await flush();
     expect(editor.attach).not.toHaveBeenCalled();
   });
+
+  it("replacing the capability on the same profile invalidates a pending load (never attaches stale)", async () => {
+    const staleEditor = fakeEditor();
+    const freshEditor = fakeEditor();
+    const stale = deferredLoader();
+    const fresh = deferredLoader();
+    const props = {
+      ...genericScene(),
+      editing: { enabled: true, profile: "generic@2" as const, binding: { project: "old" }, load: stale.load },
+    };
+    const view = render(DiagramSceneFigure, props);
+    await flush();
+    await fireEvent.click(editButton(view.container)!);
+    await flush();
+    expect(stale.load).toHaveBeenCalledTimes(1);
+    // The host replaces the capability while staying enabled on the same
+    // profile: new binding, new loader. The in-flight stale load must never
+    // attach (V02: after replacement, never attaches).
+    await view.rerender({
+      ...props,
+      editing: { enabled: true, profile: "generic@2" as const, binding: { project: "new" }, load: fresh.load },
+    });
+    await flush();
+    stale.resolve({ attach: staleEditor.attach });
+    await flush();
+    expect(staleEditor.attach).not.toHaveBeenCalled();
+    // The phase returned to idle: the Edit control is clickable again and a
+    // fresh activation uses the NEW capability.
+    expect(editButton(view.container)).not.toBeNull();
+    expect(doneButton(view.container)).toBeNull();
+    await fireEvent.click(editButton(view.container)!);
+    await flush();
+    expect(fresh.load).toHaveBeenCalledTimes(1);
+    fresh.resolve({ attach: freshEditor.attach });
+    await flush();
+    expect(freshEditor.attach).toHaveBeenCalledTimes(1);
+    const [, context] = freshEditor.attach.mock.calls[0]!;
+    expect(context.binding).toEqual({ project: "new" });
+  });
+
+  it("replacing the capability while active disposes the stale attachment", async () => {
+    const staleEditor = fakeEditor();
+    const freshEditor = fakeEditor();
+    const props = {
+      ...genericScene(),
+      editing: {
+        enabled: true,
+        profile: "generic@2" as const,
+        binding: { project: "old" },
+        load: resolvingLoader(staleEditor),
+      },
+    };
+    const view = render(DiagramSceneFigure, props);
+    await flush();
+    await fireEvent.click(editButton(view.container)!);
+    await flush();
+    expect(editorSlot(view.container)).not.toBeNull();
+    expect(staleEditor.attachment.dispose).not.toHaveBeenCalled();
+    // Same profile, still enabled, but a new binding and loader: the live
+    // attachment against the stale binding must be disposed.
+    await view.rerender({
+      ...props,
+      editing: {
+        enabled: true,
+        profile: "generic@2" as const,
+        binding: { project: "new" },
+        load: resolvingLoader(freshEditor),
+      },
+    });
+    await flush();
+    expect(staleEditor.attachment.dispose).toHaveBeenCalledTimes(1);
+    expect(editorSlot(view.container)).toBeNull();
+    expect(doneButton(view.container)).toBeNull();
+    expect(editButton(view.container)).not.toBeNull();
+  });
+
+  it("a synchronous throw from attach resets the phase and shows a local error", async () => {
+    const throwing = {
+      attach: vi.fn<Attach>(() => {
+        throw new Error("attach exploded");
+      }),
+    };
+    const view = render(DiagramSceneFigure, {
+      ...genericScene(),
+      editing: { enabled: true, profile: "generic@2", binding: {}, load: resolvingLoader(throwing as unknown as FakeEditor) },
+    });
+    await flush();
+    await fireEvent.click(editButton(view.container)!);
+    await flush();
+    // No unhandled rejection, no permanently stuck "loading" phase: the
+    // activation exits to idle with a local explanation and the Edit control
+    // comes back (a retry is possible).
+    const alert = view.container.querySelector("[role='alert'].st-diagramSceneFigure-editorError");
+    expect(alert).not.toBeNull();
+    expect(alert!.textContent).toContain("attach exploded");
+    expect(editButton(view.container)).not.toBeNull();
+    expect(doneButton(view.container)).toBeNull();
+    expect(editorSlot(view.container)).toBeNull();
+    // The reader never stopped working.
+    expect(view.container.querySelector(".st-diagramSceneFigure-viewport")).not.toBeNull();
+  });
 });

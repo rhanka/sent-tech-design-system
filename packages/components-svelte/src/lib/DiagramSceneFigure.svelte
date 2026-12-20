@@ -401,7 +401,10 @@
   let editorPhase = $state<"idle" | "loading" | "active">("idle");
   let editorError = $state<string>();
   let editorGeneration = 0;
-  let editorAttachment = $state<DiagramEditorAttachment>();
+  // Plain let, not $state: the attachment is an opaque external handle never
+  // read in the template, and a deep reactive proxy would break #private
+  // fields or this identity inside dispose().
+  let editorAttachment: DiagramEditorAttachment | undefined;
   let editorSlotEl = $state<HTMLElement>();
 
   function disposeEditor(): void {
@@ -410,10 +413,47 @@
     attachment?.dispose();
   }
 
-  // Revocation, replacement or destruction invalidates any pending load and
-  // detaches a live editor; the reader keeps working throughout.
+  // Revocation invalidates any pending load and detaches a live editor; the
+  // reader keeps working throughout.
   $effect(() => {
     if (editingOffered) return;
+    editorGeneration += 1;
+    if (editorPhase !== "idle") editorPhase = "idle";
+    editorError = undefined;
+    disposeEditor();
+  });
+  // Replacement invalidates too: the effect tracks the capability IDENTITY
+  // (the capability object, its binding and its loader) and the displayed
+  // document id, not just the offered boolean. A same-profile replacement of
+  // the binding, the loader or the document revokes the previous capability
+  // (plan §4: after replacement, never attaches), so any identity change bumps
+  // the generation, resets the phase and disposes a live attachment. The
+  // snapshot is compared by identity only and never read in the template, so
+  // it stays a plain let: a $state proxy would break === comparisons.
+  let editorIdentity: {
+    capability: unknown;
+    binding: unknown;
+    load: unknown;
+    documentId: unknown;
+  } | undefined;
+  $effect(() => {
+    const next = {
+      capability: editingOffered ? editing : undefined,
+      binding: editingOffered ? editing?.binding : undefined,
+      load: editingOffered ? editing?.load : undefined,
+      documentId: semanticDocument.documentId,
+    };
+    const previous = editorIdentity;
+    editorIdentity = next;
+    if (previous === undefined) return;
+    if (
+      previous.capability === next.capability
+      && previous.binding === next.binding
+      && previous.load === next.load
+      && previous.documentId === next.documentId
+    ) {
+      return;
+    }
     editorGeneration += 1;
     if (editorPhase !== "idle") editorPhase = "idle";
     editorError = undefined;
@@ -447,13 +487,24 @@
           editorError = "the editor slot is unavailable";
           return;
         }
-        const attachment = loaded.attach(slot, {
-          binding: capability.binding,
-          profile,
-          viewport: viewportEl,
-          figure: figureEl,
-          getCamera,
-        });
+        // A synchronous throw from attach must not bypass the rejection handler:
+        // it would leave the phase stuck at "loading" forever. Catch it and
+        // exit to idle with a local error like an asynchronous failure.
+        let attachment: DiagramEditorAttachment | void;
+        try {
+          attachment = loaded.attach(slot, {
+            binding: capability.binding,
+            profile,
+            viewport: viewportEl,
+            figure: figureEl,
+            getCamera,
+          });
+        } catch (reason: unknown) {
+          if (generation !== editorGeneration) return;
+          editorPhase = "idle";
+          editorError = reason instanceof Error ? reason.message : String(reason);
+          return;
+        }
         editorAttachment = attachment ?? undefined;
         editorPhase = "active";
       },
@@ -1659,14 +1710,16 @@
         <Maximize2 size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" aria-hidden="true" />
       {/if}
     </IconButton>
-    {#if editingOffered}
-      {#if editorPhase === "active"}
-        <Button size="sm" variant="secondary" class="st-diagramSceneFigure-done" onclick={finishEdit}>{strings.done}</Button>
-      {:else}
-        <Button size="sm" variant="secondary" class="st-diagramSceneFigure-edit" disabled={editorPhase === "loading"} onclick={requestEdit}>{strings.edit}</Button>
-      {/if}
-    {/if}
   </div>
+  {#if editingOffered}
+    <!-- The Edit/Done controls sit outside the Zoom group: they are not camera
+         controls and must not inherit its accessible name. -->
+    {#if editorPhase === "active"}
+      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-done" onclick={finishEdit}>{strings.done}</Button>
+    {:else}
+      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-edit" disabled={editorPhase === "loading"} aria-busy={editorPhase === "loading"} onclick={requestEdit}>{strings.edit}</Button>
+    {/if}
+  {/if}
   {#if flowSteps.length > 0}
     <div class="st-diagramSceneFigure-flowNavigator" role="group" aria-label={strings.navigator}>
       <Button size="sm" variant="secondary" onclick={() => dispatchFlow({ type: "previous" })}>{strings.previous}</Button>
