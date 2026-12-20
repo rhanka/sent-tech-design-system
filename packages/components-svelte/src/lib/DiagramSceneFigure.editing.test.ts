@@ -16,6 +16,9 @@ import {
   text,
 } from "../../../diagram-core/dist/index.js";
 import DiagramSceneFigure, {
+  type DiagramEditorLoaded,
+  type DiagramEditorProfile,
+  type DiagramSceneEditingCapability,
   type DiagramSceneFigureProps,
 } from "./DiagramSceneFigure.svelte";
 
@@ -33,10 +36,25 @@ afterEach(() => {
   delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
 });
 
-/** A single-profile generic@2 scene: one card, the smallest supported source. */
+type Loader = DiagramSceneEditingCapability["load"];
+
+/** A loader spy that never resolves: the activation stays pending. */
+function pendingLoader(): ReturnType<typeof vi.fn<Loader>> {
+  return vi.fn<Loader>(() => new Promise<DiagramEditorLoaded>(() => {}));
+}
+
+/** A loader spy that must never be called. */
+function unusedLoader(): ReturnType<typeof vi.fn<Loader>> {
+  return vi.fn<Loader>();
+}
+
+/** A single-profile scene: one card, the smallest source. */
 function genericScene(profileRefs: readonly string[] = ["generic@2"]) {
   const document = {
-    ...createDocument({ documentId: documentRef("figure-editing"), profileRefs: [...profileRefs] }),
+    ...createDocument({
+      documentId: documentRef("figure-editing"),
+      profileRefs: [...profileRefs] as never,
+    }),
     entities: {
       [entityRef("solo")]: {
         id: entityRef("solo"),
@@ -59,12 +77,17 @@ function genericScene(profileRefs: readonly string[] = ["generic@2"]) {
   } as unknown as DiagramSceneFigureProps;
 }
 
+/** A capability whose profile is deliberately outside the supported set. */
+function capabilityFor(profile: string, load: Loader): DiagramSceneEditingCapability {
+  return { enabled: true, profile: profile as DiagramEditorProfile, binding: {}, load };
+}
+
 const editButton = (container: HTMLElement) =>
   container.querySelector<HTMLButtonElement>(".st-diagramSceneFigure-edit");
 
 describe("DiagramSceneFigure editing capability (V01)", () => {
   it("exposes no Edit control on a default figure and never calls a loader", async () => {
-    const load = vi.fn();
+    const load = unusedLoader();
     const view = render(DiagramSceneFigure, { ...genericScene(), editing: undefined });
     await tick();
     expect(editButton(view.container)).toBeNull();
@@ -72,7 +95,7 @@ describe("DiagramSceneFigure editing capability (V01)", () => {
   });
 
   it("exposes no Edit control when the capability is disabled", async () => {
-    const load = vi.fn();
+    const load = unusedLoader();
     const view = render(DiagramSceneFigure, {
       ...genericScene(),
       editing: { enabled: false, profile: "generic@2", binding: {}, load },
@@ -83,7 +106,7 @@ describe("DiagramSceneFigure editing capability (V01)", () => {
   });
 
   it("exposes no Edit control when the binding profile does not match the displayed source", async () => {
-    const load = vi.fn();
+    const load = unusedLoader();
     const view = render(DiagramSceneFigure, {
       ...genericScene(),
       editing: { enabled: true, profile: "archimate@2", binding: {}, load },
@@ -94,10 +117,10 @@ describe("DiagramSceneFigure editing capability (V01)", () => {
   });
 
   it("exposes no Edit control for an unsupported single-profile source", async () => {
-    const load = vi.fn();
+    const load = unusedLoader();
     const view = render(DiagramSceneFigure, {
       ...genericScene(["state@1"]),
-      editing: { enabled: true, profile: "state@1", binding: {}, load },
+      editing: capabilityFor("state@1", load),
     });
     await tick();
     expect(editButton(view.container)).toBeNull();
@@ -105,7 +128,7 @@ describe("DiagramSceneFigure editing capability (V01)", () => {
   });
 
   it("exposes no Edit control for a multi-profile source", async () => {
-    const load = vi.fn();
+    const load = unusedLoader();
     const view = render(DiagramSceneFigure, {
       ...genericScene(["generic@2", "archimate@2"]),
       editing: { enabled: true, profile: "generic@2", binding: {}, load },
@@ -116,7 +139,7 @@ describe("DiagramSceneFigure editing capability (V01)", () => {
   });
 
   it("exposes Edit after hydration for an enabled capability on a matching supported source", async () => {
-    const load = vi.fn(() => new Promise(() => {}));
+    const load = pendingLoader();
     const view = render(DiagramSceneFigure, {
       ...genericScene(),
       editing: { enabled: true, profile: "generic@2", binding: { project: "p1" }, load },
@@ -129,7 +152,7 @@ describe("DiagramSceneFigure editing capability (V01)", () => {
   });
 
   it("calls the host loader once per activation with the matching profile", async () => {
-    const load = vi.fn(() => new Promise(() => {}));
+    const load = pendingLoader();
     const view = render(DiagramSceneFigure, {
       ...genericScene(),
       editing: { enabled: true, profile: "generic@2", binding: {}, load },
@@ -138,7 +161,7 @@ describe("DiagramSceneFigure editing capability (V01)", () => {
     const button = editButton(view.container)!;
     await fireEvent.click(button);
     expect(load).toHaveBeenCalledTimes(1);
-expect(load).toHaveBeenCalledWith("generic@2");
+    expect(load).toHaveBeenCalledWith("generic@2");
     // A second click while the first load is still pending is not a new activation.
     await fireEvent.click(button);
     expect(load).toHaveBeenCalledTimes(1);

@@ -13,6 +13,10 @@ import {
   text,
 } from "../../../diagram-core/dist/index.js";
 import DiagramSceneFigure, {
+  type DiagramEditorAttachment,
+  type DiagramEditorLoaded,
+  type DiagramEditorSlotContext,
+  type DiagramSceneEditingCapability,
   type DiagramSceneFigureProps,
 } from "./DiagramSceneFigure.svelte";
 
@@ -56,14 +60,32 @@ function genericScene() {
   } as unknown as DiagramSceneFigureProps;
 }
 
-interface FakeAttachment {
-  dispose: ReturnType<typeof vi.fn>;
+type Attach = DiagramEditorLoaded["attach"];
+
+interface FakeEditor {
+  attach: ReturnType<typeof vi.fn<Attach>>;
+  attachment: DiagramEditorAttachment & { dispose: ReturnType<typeof vi.fn<() => void>> };
 }
 
-function fakeLoaded() {
-  const attachment: FakeAttachment = { dispose: vi.fn() };
-  const attach = vi.fn(() => attachment);
+function fakeEditor(): FakeEditor {
+  const dispose = vi.fn<() => void>();
+  const attachment: FakeEditor["attachment"] = { dispose };
+  const attach = vi.fn<Attach>((_slot: HTMLElement, _context: DiagramEditorSlotContext) => attachment);
   return { attach, attachment };
+}
+
+/** A loader resolving to the fake editor. */
+function resolvingLoader(editor: FakeEditor): DiagramSceneEditingCapability["load"] {
+  return vi.fn(async () => ({ attach: editor.attach }));
+}
+
+/** A loader whose promise the test resolves or rejects by hand. */
+function deferredLoader() {
+  let resolve!: (value: DiagramEditorLoaded) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<DiagramEditorLoaded>((res, rej) => { resolve = res; reject = rej; });
+  const load = vi.fn(() => promise);
+  return { load, resolve, reject };
 }
 
 const editButton = (container: HTMLElement) =>
@@ -73,15 +95,6 @@ const doneButton = (container: HTMLElement) =>
 const editorSlot = (container: HTMLElement) =>
   container.querySelector<HTMLElement>(".st-diagramSceneFigure-editorSlot");
 
-/** A loader whose promise the test resolves or rejects by hand. */
-function deferredLoader() {
-  let resolve!: (value: unknown) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
-  const load = vi.fn(() => promise);
-  return { load, resolve, reject };
-}
-
 async function flush(): Promise<void> {
   await tick();
   await Promise.resolve();
@@ -90,34 +103,35 @@ async function flush(): Promise<void> {
 
 describe("DiagramSceneFigure editor slot lifecycle (V02)", () => {
   it("attaches the loaded editor to a slot inside the figure, passing the binding and the reader context", async () => {
-    const { attach, attachment } = fakeLoaded();
+    const editor = fakeEditor();
     const binding = { project: "p1", view: "v1" };
     const view = render(DiagramSceneFigure, {
       ...genericScene(),
-      editing: { enabled: true, profile: "generic@2", binding, load: vi.fn(async () => ({ attach })) },
+      editing: { enabled: true, profile: "generic@2", binding, load: resolvingLoader(editor) },
     });
     await flush();
     await fireEvent.click(editButton(view.container)!);
     await flush();
-    expect(attach).toHaveBeenCalledTimes(1);
-    const [slot, context] = attach.mock.calls[0]!;
+    expect(editor.attach).toHaveBeenCalledTimes(1);
+    const [slot, context] = editor.attach.mock.calls[0]!;
     expect(slot).toBe(editorSlot(view.container));
-    expect(view.container.contains(slot as HTMLElement)).toBe(true);
-    expect(context).toMatchObject({ binding });
+    expect(view.container.contains(slot)).toBe(true);
+    expect(context.binding).toBe(binding);
+    expect(context.profile).toBe("generic@2");
     expect(typeof context.getCamera).toBe("function");
     expect(context.getCamera().zoom).toBeGreaterThan(0);
     expect(context.viewport).toBe(view.container.querySelector(".st-diagramSceneFigure-viewport"));
     // The reader stays mounted: one camera, one drawing, no nested figure.
     expect(view.container.querySelectorAll("figure")).toHaveLength(1);
     expect(view.container.querySelector(".st-diagramSceneFigure-viewport")).not.toBeNull();
-    expect(attachment.dispose).not.toHaveBeenCalled();
+    expect(editor.attachment.dispose).not.toHaveBeenCalled();
   });
 
   it("done disposes the attachment, removes the slot and returns focus to the Edit control", async () => {
-    const { attach, attachment } = fakeLoaded();
+    const editor = fakeEditor();
     const view = render(DiagramSceneFigure, {
       ...genericScene(),
-      editing: { enabled: true, profile: "generic@2", binding: {}, load: vi.fn(async () => ({ attach })) },
+      editing: { enabled: true, profile: "generic@2", binding: {}, load: resolvingLoader(editor) },
     });
     await flush();
     const edit = editButton(view.container)!;
@@ -128,7 +142,7 @@ describe("DiagramSceneFigure editor slot lifecycle (V02)", () => {
     done!.focus();
     await fireEvent.click(done!);
     await flush();
-    expect(attachment.dispose).toHaveBeenCalledTimes(1);
+    expect(editor.attachment.dispose).toHaveBeenCalledTimes(1);
     expect(editorSlot(view.container)).toBeNull();
     expect(doneButton(view.container)).toBeNull();
     expect(editButton(view.container)).not.toBeNull();
@@ -138,7 +152,7 @@ describe("DiagramSceneFigure editor slot lifecycle (V02)", () => {
   });
 
   it("a slow import that resolves after revocation never attaches", async () => {
-    const { attach, attachment } = fakeLoaded();
+    const editor = fakeEditor();
     const deferred = deferredLoader();
     const props = {
       ...genericScene(),
@@ -152,10 +166,10 @@ describe("DiagramSceneFigure editor slot lifecycle (V02)", () => {
     // The host revokes the capability while the import is still in flight.
     await view.rerender({ ...props, editing: { enabled: false, profile: "generic@2" as const, binding: {}, load: deferred.load } });
     await flush();
-    deferred.resolve({ attach });
+    deferred.resolve({ attach: editor.attach });
     await flush();
-    expect(attach).not.toHaveBeenCalled();
-    expect(attachment.dispose).not.toHaveBeenCalled();
+    expect(editor.attach).not.toHaveBeenCalled();
+    expect(editor.attachment.dispose).not.toHaveBeenCalled();
     expect(editorSlot(view.container)).toBeNull();
     expect(editButton(view.container)).toBeNull();
     // The reader never stopped working.
@@ -163,10 +177,10 @@ describe("DiagramSceneFigure editor slot lifecycle (V02)", () => {
   });
 
   it("revocation while active disposes the attachment and removes the slot", async () => {
-    const { attach, attachment } = fakeLoaded();
+    const editor = fakeEditor();
     const props = {
       ...genericScene(),
-      editing: { enabled: true, profile: "generic@2" as const, binding: {}, load: vi.fn(async () => ({ attach })) },
+      editing: { enabled: true, profile: "generic@2" as const, binding: {}, load: resolvingLoader(editor) },
     };
     const view = render(DiagramSceneFigure, props);
     await flush();
@@ -175,7 +189,7 @@ describe("DiagramSceneFigure editor slot lifecycle (V02)", () => {
     expect(editorSlot(view.container)).not.toBeNull();
     await view.rerender({ ...props, editing: undefined });
     await flush();
-    expect(attachment.dispose).toHaveBeenCalledTimes(1);
+    expect(editor.attachment.dispose).toHaveBeenCalledTimes(1);
     expect(editorSlot(view.container)).toBeNull();
     expect(view.container.querySelector(".st-diagramSceneFigure-viewport")).not.toBeNull();
   });
@@ -207,21 +221,21 @@ describe("DiagramSceneFigure editor slot lifecycle (V02)", () => {
   });
 
   it("unmounting the figure while active disposes the attachment", async () => {
-    const { attach, attachment } = fakeLoaded();
+    const editor = fakeEditor();
     const view = render(DiagramSceneFigure, {
       ...genericScene(),
-      editing: { enabled: true, profile: "generic@2", binding: {}, load: vi.fn(async () => ({ attach })) },
+      editing: { enabled: true, profile: "generic@2", binding: {}, load: resolvingLoader(editor) },
     });
     await flush();
     await fireEvent.click(editButton(view.container)!);
     await flush();
     expect(editorSlot(view.container)).not.toBeNull();
     view.unmount();
-    expect(attachment.dispose).toHaveBeenCalledTimes(1);
+    expect(editor.attachment.dispose).toHaveBeenCalledTimes(1);
   });
 
   it("unmounting while an import is in flight never attaches afterwards", async () => {
-    const { attach } = fakeLoaded();
+    const editor = fakeEditor();
     const deferred = deferredLoader();
     const view = render(DiagramSceneFigure, {
       ...genericScene(),
@@ -231,8 +245,8 @@ describe("DiagramSceneFigure editor slot lifecycle (V02)", () => {
     await fireEvent.click(editButton(view.container)!);
     await flush();
     view.unmount();
-    deferred.resolve({ attach });
+    deferred.resolve({ attach: editor.attach });
     await flush();
-    expect(attach).not.toHaveBeenCalled();
+    expect(editor.attach).not.toHaveBeenCalled();
   });
 });

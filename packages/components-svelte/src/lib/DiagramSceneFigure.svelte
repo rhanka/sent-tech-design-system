@@ -186,8 +186,10 @@
   }
 
   /** Profiles the embedded editor supports in this release (plan « Host contract »). */
-  export const DIAGRAM_EDITOR_PROFILES = ["archimate@2", "generic@2"] as const;
-  export type DiagramEditorProfile = (typeof DIAGRAM_EDITOR_PROFILES)[number];
+  export type DiagramEditorProfile = "archimate@2" | "generic@2";
+  // Instance scripts cannot export values (only props and function accessors):
+  // the runtime list stays local, typed by the exported union.
+  const DIAGRAM_EDITOR_PROFILES: readonly DiagramEditorProfile[] = ["archimate@2", "generic@2"];
 
   /**
    * What the host loader resolves to (plan « Release and acceptance » loader
