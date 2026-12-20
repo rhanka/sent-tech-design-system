@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+  <path data-occ="o-18c2b655799bf254" data-item="i-32724466d2286dd5" data-label="Base plinth" data-anchor="100.5,147.5" fill-rule="evenodd" d="M171,147L171,171L29,171L29,147Z" />
+  <path data-occ="o-e1b0fd24e9f59863" data-item="i-14ee0191c0f629f8" data-label="Turret hub" data-anchor="100.5,117.5" fill-rule="evenodd" d="M116,117L116,133L84,133L84,117Z" />
+  <path data-occ="o-5d705d7c1277681c" data-item="i-d9d614583400815d" data-label="Arm link" data-anchor="100.5,22.5" fill-rule="evenodd" d="M112,107L112,116L88,116L88,107Z M112,22L112,94L88,94L88,22Z" />
+  <path data-occ="o-72cd653517fea365" data-item="i-6cffe02827e4f290" data-label="Slide carriage" data-anchor="100.5,1.5" fill-rule="evenodd" d="M118,1L118,22L82,22L82,1Z" />
+  <path data-occ="o-e2cd8821321399de" data-item="i-bd7aec44afbecef3" data-label="Fastener bolt A" data-anchor="47.5,137.5" fill-rule="evenodd" d="M41,137L53,137L53,146L41,146Z" />
+  <path data-occ="o-2847e0c2be0beb0c" data-item="i-bd7aec44afbecef3" data-label="Fastener bolt B" data-anchor="153.5,137.5" fill-rule="evenodd" d="M147,137L159,137L159,146L147,146Z" />
+  <path data-occ="o-21f1231498e726c5" data-item="i-215bc4afc113b70a" data-label="Aperture frame" data-anchor="100.5,94.5" fill-rule="evenodd" d="M84,107L84,133L116,133L116,107Z M68,146L68,94L132,94L132,146Z" />
+  <path data-occ="o-ca8e896c9699dae7" data-item="i-376b008f5f2a2afa" data-label="Rear module" data-anchor="100.5,116.5" fill-rule="evenodd" d="M112,116L112,107L115,107L115,117L85,117L85,107L88,107L88,116Z" />
+</svg>
