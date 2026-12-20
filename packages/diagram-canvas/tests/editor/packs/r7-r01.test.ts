@@ -250,8 +250,22 @@ describe("Stage 1 / R01: R7 pack binding, palette and validation", () => {
     expect(subpart?.kind).toBe("body");
   });
 
-  it("keeps retypes stubbed for R03 (relation kinds land in R02)", () => {
-    const context = makeContext();
+  it("offers the R03 node <-> container retype for a real entity", () => {
+    // R03 landed: retypes are no longer stubbed. A node converts to a container.
+    const node = entityRef("node-1");
+    const context = makeContext(GENERIC2_PROFILE_ID, {
+      [node]: {
+        id: node,
+        profile: GENERIC2_PROFILE_ID,
+        type: "node",
+        attributes: { name: { kind: "text", value: "Card" } },
+      },
+    });
+    const options = r7Pack.retypes({ context, entity: node });
+    expect(options).toHaveLength(1);
+    expect(options[0]?.targetType).toBe("container");
+    expect(options[0]?.legal).toBe(true);
+    // An unknown entity still returns no candidates.
     expect(r7Pack.retypes({ context, entity: entityRef("missing") })).toEqual([]);
   });
 });
