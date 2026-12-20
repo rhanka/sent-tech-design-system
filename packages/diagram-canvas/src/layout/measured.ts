@@ -6,7 +6,7 @@ import { getProfilePainter } from "../presentation/profilePainters.js";
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, PHONE_READING_FLOOR, resolveMinReadableScale } from "../camera.js";
 import { persistableDiagramPresentation } from "./persistablePresentation.js";
 import { authoredLayout } from "./authoredSupport.js";
-import { architectureRoutes, arrivalRun } from "./architectureRoutes.js";
+import { architectureRoutes, arrivalRun, type PortraitCorridorSpec } from "./architectureRoutes.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
  * Measured diagram layout (M3 §4.6–§4.8, layout half of §5.6; placement by
@@ -4341,8 +4341,118 @@ function layoutMeasuredPass(
     // At the minimum reading zoom, reserve room for a pill and the
     // neighbouring stroke when several routes share a card face.
     const portPitch = Math.max(routeSpacing, (metrics.edgeLabelSize ?? 18) + (composition ? 2 : 4) * metrics.labelMargin);
+    // DS-1 Portrait 9:16 (generic@2/v2 only — PR #515 owns ArchiMate routing):
+    // keep inter-zone links inside the stacked zone frames, travelling through
+    // the horizontal corridors between zones and the vertical aisle between
+    // card columns, entering/exiting cards from top or bottom instead of side
+    // margins.
+    let portraitBarriers = sortedBarriers;
+    let portraitSpec: PortraitCorridorSpec | undefined;
+    if (options.compactPortrait === true && !isArchimateDocument(document)) {
+      const topZones = rootOrder
+        .filter((id) => kinds.get(id) === "container-expanded" && rects.has(id))
+        .map((id) => ({ id, rect: rects.get(id)! }))
+        .sort((a, b) => a.rect.y - b.rect.y);
+      if (topZones.length >= 2) {
+        const minX = Math.min(...topZones.map((z) => z.rect.x));
+        const maxX = Math.max(...topZones.map((z) => z.rect.x + z.rect.width));
+        const topZoneIds = new Set(topZones.map((z) => z.id));
+        const rootZoneOf = (entity: EntityRef): EntityRef | undefined => {
+          let cur: EntityRef | undefined = entity;
+          while (cur !== undefined) {
+            if (topZoneIds.has(cur)) return cur;
+            cur = placementParentOf(cur);
+          }
+          return undefined;
+        };
+        const leafRects: Rect[] = [];
+        for (const [id, r] of rects) {
+          if (kinds.get(id) === "leaf" && rootZoneOf(id) !== undefined) leafRects.push(r);
+        }
+        const innerMinX = leafRects.length > 0 ? Math.min(...leafRects.map((r) => r.x)) : minX + borderClearance;
+        const innerMaxX = leafRects.length > 0 ? Math.max(...leafRects.map((r) => r.x + r.width)) : maxX - borderClearance;
+        // Merge x-intervals of leaf cards to locate open vertical aisles between columns.
+        const intervals = leafRects
+          .map((r) => [r.x, r.x + r.width] as const)
+          .sort((a, b) => a[0] - b[0]);
+        const merged: [number, number][] = [];
+        for (const [lo, hi] of intervals) {
+          const prev = merged.at(-1);
+          if (prev !== undefined && lo <= prev[1] + 1) prev[1] = Math.max(prev[1], hi);
+          else merged.push([lo, hi]);
+        }
+        const aisleXs: number[] = [];
+        for (let i = 1; i < merged.length; i += 1) {
+          const lo = merged[i - 1]![1] + borderClearance;
+          const hi = merged[i]![0] - borderClearance;
+          if (hi < lo) continue;
+          const mid = (lo + hi) / 2;
+          aisleXs.push(mid);
+          if (routeSpacing > 0) {
+            for (let k = 1; mid - k * routeSpacing >= lo && k <= 6; k += 1) {
+              aisleXs.push(mid - k * routeSpacing);
+            }
+            for (let k = 1; mid + k * routeSpacing <= hi && k <= 6; k += 1) {
+              aisleXs.push(mid + k * routeSpacing);
+            }
+          }
+        }
+        const corridorYs: number[] = [];
+        for (let i = 1; i < topZones.length; i += 1) {
+          const lo = topZones[i - 1]!.rect.y + topZones[i - 1]!.rect.height + borderClearance;
+          const hi = topZones[i]!.rect.y - borderClearance;
+          if (hi < lo) continue;
+          const mid = (lo + hi) / 2;
+          corridorYs.push(mid);
+          if (routeSpacing > 0) {
+            for (let k = 1; mid - k * routeSpacing >= lo && k <= 3; k += 1) {
+              corridorYs.push(mid - k * routeSpacing);
+            }
+            for (let k = 1; mid + k * routeSpacing <= hi && k <= 3; k += 1) {
+              corridorYs.push(mid + k * routeSpacing);
+            }
+          }
+        }
+        const interZone = new Set<RelationRef>();
+        for (const req of requests) {
+          const dockPair = finalDocks.get(req.id);
+          if (dockPair === undefined) continue;
+          const zFrom = rootZoneOf(dockPair.source.entity);
+          const zTo = rootZoneOf(dockPair.target.entity);
+          if (zFrom !== undefined && zTo !== undefined && zFrom !== zTo) interZone.add(req.id);
+        }
+        // Replace full-width zone title strips with the painted header box +
+        // fold toggle button so inter-zone links can cross the empty right half
+        // of a stacked zone header instead of detouring into the side margins.
+        const compactBarriers: Rect[] = [];
+        for (const [entity, band] of sortedBarrierEntries) {
+          if (layerFrames.has(entity)) continue;
+          if (!topZoneIds.has(entity)) {
+            compactBarriers.push(band);
+            continue;
+          }
+          const hdr = headers.get(entity);
+          const zoneGeo = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(entity)));
+          const textWidth = hdr === undefined ? band.width : Math.max(
+            hdr.kicker?.width ?? 0,
+            hdr.title.width,
+            hdr.subtitle?.width ?? 0,
+            hdr.description?.width ?? 0,
+          );
+          const iconSpan = zoneGeo.headerInset + zoneGeo.iconSize + zoneGeo.iconTextGap;
+          const headerWidth = Math.min(band.width - 72, Math.max(80, iconSpan + textWidth + 16));
+          compactBarriers.push({ x: band.x, y: band.y, width: headerWidth, height: band.height });
+          // Keep the top-right fold toggle clear of routed lines.
+          const toggleBox = Math.min(56, band.height);
+          compactBarriers.push({ x: band.x + band.width - toggleBox, y: band.y, width: toggleBox, height: toggleBox });
+        }
+        if (freeCellLegendRect !== undefined) compactBarriers.push(freeCellLegendRect);
+        portraitBarriers = compactBarriers;
+        portraitSpec = { minX, maxX, innerMinX, innerMaxX, aisleXs, corridorYs, interZone, zones: topZoneIds };
+      }
+    }
     const architecture = chooseFaces && !parallelChannel && !combPlan && !layerStack
-      ? architectureRoutes(rects, sortedBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch)
+      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec)
       : undefined;
     if (architecture) {
       adoptDocks(architecture.docks);

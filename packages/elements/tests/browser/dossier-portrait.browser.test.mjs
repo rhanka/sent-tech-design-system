@@ -265,6 +265,18 @@ async function readSceneGeometry(page) {
       }
     }
 
+    const edges = [...fig.querySelectorAll("[data-scene-edge]")].map((el) => {
+      const occ = el.getAttribute("data-scene-edge");
+      const raw = el.getAttribute("points") ?? "";
+      const points = el.tagName.toLowerCase() === "polyline"
+        ? raw.trim().split(/\s+/).filter(Boolean).map((pair) => {
+            const [x, y] = pair.split(",").map(Number);
+            return { x, y };
+          })
+        : [];
+      return { occ, points };
+    });
+
     return {
       docScrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
@@ -277,6 +289,7 @@ async function readSceneGeometry(page) {
       zoom: fig.dataset.zoom ?? "",
       cards,
       zones,
+      edges,
       labels,
       leaders,
       cutouts,
@@ -369,6 +382,32 @@ try {
         console.log(`FAIL ${fixtureName}@${width}px: ${g.gapsOutsidePill.length} cutout gap(s) outside label pill: ${JSON.stringify(g.gapsOutsidePill[0])}`);
         failures += 1;
       }
+      // Portrait routing check (generic@2/v2 only — PR #515 owns ArchiMate routing):
+      // no arrows in left/right outer margins, no long vertical rails hugging frame edges.
+      if (width <= 480 && fixtureName !== "archimate" && g.zones.length >= 2) {
+        const zoneMinX = Math.min(...g.zones.map((z) => z.worldX));
+        const zoneMaxX = Math.max(...g.zones.map((z) => z.worldX + z.worldW));
+        for (const e of g.edges) {
+          if (e.points.length < 2) continue;
+          for (const p of e.points) {
+            if (p.x < zoneMinX - 0.5 || p.x > zoneMaxX + 0.5) {
+              console.log(`FAIL ${fixtureName}@${width}px: edge ${e.occ} leaves zone frame x=${p.x.toFixed(1)} outside [${zoneMinX.toFixed(1)}, ${zoneMaxX.toFixed(1)}]`);
+              failures += 1;
+              break;
+            }
+          }
+          for (let i = 1; i < e.points.length; i += 1) {
+            const a = e.points[i - 1], b = e.points[i];
+            if (Math.abs(a.x - b.x) < 0.5 && Math.abs(b.y - a.y) > 80) {
+              if (Math.abs(a.x - zoneMinX) <= 20 || Math.abs(a.x - zoneMaxX) <= 20) {
+                console.log(`FAIL ${fixtureName}@${width}px: edge ${e.occ} long vertical rail hugs zone edge at x=${a.x.toFixed(1)}`);
+                failures += 1;
+                break;
+              }
+            }
+          }
+        }
+      }
 
       if (width <= 480) {
         // Stacked zones (aligned left edges, non-overlapping vertically).
@@ -400,13 +439,13 @@ try {
         mkdirSync(SCREENSHOT_DIR, { recursive: true });
         const figHandle = await page.$(".st-diagramSceneFigure");
         if (figHandle !== null) {
-          await figHandle.screenshot({ path: join(SCREENSHOT_DIR, `ds1d-${fixtureName}-${width}px.png`) });
+          await figHandle.screenshot({ path: join(SCREENSHOT_DIR, `ds1e-${fixtureName}-${width}px.png`) });
         }
       }
 
       // Fold-card proof at 412 px on MuJoCo and ArchiMate dossiers.
       if (width === 412 && (fixtureName === "mujoco" || fixtureName === "archimate")) {
-        const foldShotPrefix = fixtureName === "mujoco" ? "ds1d-fold" : "ds1d-archimate-fold";
+        const foldShotPrefix = fixtureName === "mujoco" ? "ds1e-fold" : "ds1e-archimate-fold";
         if (SCREENSHOT_DIR !== undefined) {
           mkdirSync(SCREENSHOT_DIR, { recursive: true });
           const figHandle = await page.$(".st-diagramSceneFigure");

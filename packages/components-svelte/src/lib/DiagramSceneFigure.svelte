@@ -340,7 +340,15 @@
   const PORTRAIT_LAYOUT_WIDTH = 390;
   function compactPortraitHints<H extends LayoutHints | undefined>(h: H): H {
     if (h == null || h.composition === undefined) return h;
-    const { composition: _composition, ...rest } = h;
+    const { composition, ...rest } = h;
+    // Preserve the authored band reading order when dropping the wide grid so
+    // stacked portrait zones stay top-to-bottom instead of sorting alphabetically.
+    if (rest.rootOrder === undefined && Array.isArray(composition.grids?.root?.transverse_bands)) {
+      const bandOrder = composition.grids.root.transverse_bands.flatMap((band) => band.items);
+      if (bandOrder.length > 0) {
+        return { ...rest, rootOrder: bandOrder } as H;
+      }
+    }
     return rest as H;
   }
   const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));

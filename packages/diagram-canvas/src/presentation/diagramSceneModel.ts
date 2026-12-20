@@ -1554,35 +1554,101 @@ export function resolveSceneAtZoom(
   const clearedLabels = (() => {
     if (input.onRouteLabels !== true || keepsPlannedPills || keepsAnchoredPills) return rawClearedLabels;
     const edgeByOcc = new Map(edges.map(edge => [edge.occurrence, edge]));
-    const taken: Rect[] = [];
-    const overlapArea = (a: Rect, b: Rect): number => {
-      const x = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
-      const y = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+    const paintedByOcc = new Map<SceneOccurrenceRef, readonly Vec2[]>();
+    const paintedOf = (edge: SceneEdgeModel): readonly Vec2[] => {
+      let cached = paintedByOcc.get(edge.occurrence);
+      if (cached === undefined) {
+        cached = edge.r7
+          ? parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld))
+          : edge.points;
+        paintedByOcc.set(edge.occurrence, cached);
+      }
+      return cached;
+    };
+    const overlapArea = (a: Rect, b: Rect, pad = 0): number => {
+      const x = Math.max(0, Math.min(a.x + a.width + pad, b.x + b.width + pad) - Math.max(a.x - pad, b.x - pad));
+      const y = Math.max(0, Math.min(a.y + a.height + pad, b.y + b.height + pad) - Math.max(a.y - pad, b.y - pad));
       return x * y;
     };
+    const segHitsRect = (a: Vec2, b: Vec2, r: Rect, pad = 1): boolean => {
+      const minX = r.x - pad, maxX = r.x + r.width + pad;
+      const minY = r.y - pad, maxY = r.y + r.height + pad;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      let t0 = 0, t1 = 1;
+      for (const [p, q] of [
+        [-dx, a.x - minX], [dx, maxX - a.x],
+        [-dy, a.y - minY], [dy, maxY - a.y],
+      ] as const) {
+        if (p === 0) { if (q < 0) return false; }
+        else {
+          const t = q / p;
+          if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+          else { if (t < t0) return false; if (t < t1) t1 = t; }
+        }
+      }
+      return t0 <= t1;
+    };
+    const otherEdgeCrossings = (cand: Rect, ownOcc: SceneOccurrenceRef): number => {
+      let count = 0;
+      for (const other of edges) {
+        if (other.occurrence === ownOcc) continue;
+        const pts = paintedOf(other);
+        for (let i = 1; i < pts.length; i += 1) {
+          if (segHitsRect(pts[i - 1]!, pts[i]!, cand, 1)) { count += 1; break; }
+        }
+      }
+      return count;
+    };
+    const routeLenOf = (pts: readonly Vec2[]): number => {
+      let total = 0;
+      for (let i = 1; i < pts.length; i += 1) {
+        total += Math.hypot(pts[i]!.x - pts[i - 1]!.x, pts[i]!.y - pts[i - 1]!.y);
+      }
+      return total;
+    };
     const isCaption = (label: SceneLabelModel): boolean => captionSet.has(label);
-    // Keep already-seated on-route labels in `taken` first so relocated ones avoid them.
-    const paintedOf = (edge: SceneEdgeModel): readonly Vec2[] =>
-      edge.r7 ? parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)) : edge.points;
-    for (const label of rawClearedLabels) {
-      if (label.bundle !== undefined || label.erdPill || isCaption(label)) continue;
-      const edge = edgeByOcc.get(label.occurrence);
-      if (edge === undefined || label.leader !== undefined) continue;
+    const isMovable = (label: SceneLabelModel): boolean =>
+      label.bundle === undefined && !label.erdPill && !isCaption(label)
+      && (edgeByOcc.get(label.occurrence)?.points.length ?? 0) >= 2;
+    const isCleanAt = (box: Rect, occ: SceneOccurrenceRef, prior: readonly Rect[]): boolean => {
+      for (const blocker of allBlockers) {
+        if (overlapArea(box, blocker, 1) > 0) return false;
+      }
+      for (const other of prior) {
+        if (overlapArea(box, other, 6) > 0) return false;
+      }
+      return otherEdgeCrossings(box, occ) === 0;
+    };
+    const taken: Rect[] = [];
+    const results = new Array<SceneLabelModel>(rawClearedLabels.length);
+    const toPlace: number[] = [];
+    // Keep already-seated labels only when they are strictly on-route AND clean
+    // (no card/arrowhead overlap, no stacked-label touch, no other-edge crossing).
+    for (let idx = 0; idx < rawClearedLabels.length; idx += 1) {
+      const label = rawClearedLabels[idx]!;
+      if (!isMovable(label)) { results[idx] = label; continue; }
+      const edge = edgeByOcc.get(label.occurrence)!;
       const cx = label.box.x + label.box.width / 2;
       const cy = label.box.y + label.box.height / 2;
-      if (distToPolyline(cx, cy, paintedOf(edge)) <= 1.0) taken.push(label.box);
-    }
-    return rawClearedLabels.map((label): SceneLabelModel => {
-      if (label.bundle !== undefined || label.erdPill || isCaption(label)) return label;
-      const edge = edgeByOcc.get(label.occurrence);
-      if (edge === undefined || edge.points.length < 2) return label;
-      const { width, height } = label.box;
-      const cx0 = label.box.x + width / 2;
-      const cy0 = label.box.y + height / 2;
-      const pts = paintedOf(edge);
-      if (label.leader === undefined && distToPolyline(cx0, cy0, pts) <= 1.0) {
-        return { ...label, onRoute: true };
+      if (label.leader === undefined && distToPolyline(cx, cy, paintedOf(edge)) <= 1.0 && isCleanAt(label.box, label.occurrence, taken)) {
+        taken.push(label.box);
+        results[idx] = { ...label, onRoute: true };
+      } else {
+        toPlace.push(idx);
       }
+    }
+    // Place shorter / tighter routes first so they claim their natural midpoints
+    // before longer spanning routes slide onto open stretches.
+    toPlace.sort((ia, ib) => {
+      const la = routeLenOf(paintedOf(edgeByOcc.get(rawClearedLabels[ia]!.occurrence)!));
+      const lb = routeLenOf(paintedOf(edgeByOcc.get(rawClearedLabels[ib]!.occurrence)!));
+      return la - lb || ia - ib;
+    });
+    for (const idx of toPlace) {
+      const label = rawClearedLabels[idx]!;
+      const edge = edgeByOcc.get(label.occurrence)!;
+      const { width, height } = label.box;
+      const pts = paintedOf(edge);
       let bestBox = label.box;
       let bestScore = Infinity;
       for (let i = 1; i < pts.length; i += 1) {
@@ -1591,26 +1657,63 @@ export function resolveSceneAtZoom(
         if (len < 1) continue;
         const horizontal = Math.abs(a.y - b.y) < 0.01;
         const vertical = Math.abs(a.x - b.x) < 0.01;
-        const fracs = len >= 120 ? [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85] : [0.5, 0.3, 0.7];
+        const span = horizontal ? width : vertical ? height : Math.hypot(width, height);
+        const fracs = new Set<number>([0.5]);
+        if (len > 20) {
+          const steps = Math.max(4, Math.min(32, Math.ceil(len / 32)));
+          for (let k = 1; k < steps; k += 1) fracs.add(k / steps);
+          if (span + 16 < len) {
+            fracs.add((span / 2 + 8) / len);
+            fracs.add(1 - (span / 2 + 8) / len);
+          }
+          // Add exact midpoints of open gaps between blockers along this segment.
+          const blocked: [number, number][] = [];
+          for (const blocker of allBlockers) {
+            const halfW = width / 2 + 1, halfH = height / 2 + 1;
+            const loX = blocker.x - halfW, hiX = blocker.x + blocker.width + halfW;
+            const loY = blocker.y - halfH, hiY = blocker.y + blocker.height + halfH;
+            if (horizontal) {
+              if (a.y <= loY || a.y >= hiY) continue;
+              const minX = Math.min(a.x, b.x), maxX = Math.max(a.x, b.x);
+              const tLo = (loX - a.x) / (b.x - a.x);
+              const tHi = (hiX - a.x) / (b.x - a.x);
+              if (Math.max(loX, minX) < Math.min(hiX, maxX)) blocked.push([Math.max(0, Math.min(tLo, tHi)), Math.min(1, Math.max(tLo, tHi))]);
+            } else if (vertical) {
+              if (a.x <= loX || a.x >= hiX) continue;
+              const minY = Math.min(a.y, b.y), maxY = Math.max(a.y, b.y);
+              const tLo = (loY - a.y) / (b.y - a.y);
+              const tHi = (hiY - a.y) / (b.y - a.y);
+              if (Math.max(loY, minY) < Math.min(hiY, maxY)) blocked.push([Math.max(0, Math.min(tLo, tHi)), Math.min(1, Math.max(tLo, tHi))]);
+            }
+          }
+          blocked.sort((u, v) => u[0] - v[0]);
+          let cursor = 0;
+          for (const [lo, hi] of blocked) {
+            if (lo > cursor + 0.01) fracs.add((cursor + lo) / 2);
+            cursor = Math.max(cursor, hi);
+          }
+          if (cursor < 0.99) fracs.add((cursor + 1) / 2);
+        }
         for (const t of fracs) {
           const cx = a.x + (b.x - a.x) * t;
           const cy = a.y + (b.y - a.y) * t;
           const cand: Rect = { x: cx - width / 2, y: cy - height / 2, width, height };
-          let score = Math.abs(t - 0.5) * 100 - Math.min(len, 400) * 0.1;
+          let score = Math.abs(t - 0.5) * 40 - Math.min(len, 400) * 0.05;
           if (!horizontal && !vertical) score += 200;
           // Prefer horizontal segments when the pill is wider than tall.
-          if (vertical && width > height * 2) score += 15;
+          if (vertical && width > height * 2) score += 20;
           // Penalize covering more than the segment length.
-          const span = horizontal ? width : vertical ? height : Math.hypot(width, height);
-          if (span > len) score += (span - len) * 2;
+          if (span > len) score += (span - len) * 4;
           for (const blocker of allBlockers) {
-            const area = overlapArea(cand, blocker);
-            if (area > 0) score += 50_000 + area;
+            const area = overlapArea(cand, blocker, 1);
+            if (area > 0) score += 500_000 + area * 10;
           }
           for (const other of taken) {
-            const area = overlapArea(cand, other);
-            if (area > 0) score += 2_000 + area;
+            const area = overlapArea(cand, other, 6);
+            if (area > 0) score += 200_000 + area * 10;
           }
+          const crosses = otherEdgeCrossings(cand, label.occurrence);
+          if (crosses > 0) score += 25_000 + crosses * 5_000;
           if (score < bestScore) {
             bestScore = score;
             bestBox = cand;
@@ -1619,8 +1722,9 @@ export function resolveSceneAtZoom(
       }
       taken.push(bestBox);
       const { leader: _dropLeader, ...rest } = label;
-      return { ...rest, box: bestBox, onRoute: true };
-    });
+      results[idx] = { ...rest, box: bestBox, onRoute: true };
+    }
+    return results;
   })();
   if (result.fit.narrowCards) {
     // On r7, opaque pills already paint above the SVG connector layer. Omit
