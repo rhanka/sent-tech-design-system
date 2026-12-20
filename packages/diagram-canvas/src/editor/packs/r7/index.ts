@@ -1,6 +1,7 @@
 /**
  * R7 (`generic@2`) notation pack for the embedded diagram editor
- * (Stage 1, lots R01–R03).
+ * (Stage 1, lots R01–R02: binding, palette, validation, scene projection,
+ * and role/direction-checked relation legality).
  *
  * Pure and declarative behind the frozen Stage 0 `EditorPack` interface.
  * Card creates a `node`, Zone creates a `container`; category keys follow
@@ -31,6 +32,7 @@ import {
   type EditorSceneProjection,
   type EditorSceneSubpart,
 } from "../../core/contracts.js";
+import { r7LegalEnds, r7RelationKinds } from "./relations.js";
 
 export const R7_PACK_VERSION = "r7-pack/1" as const;
 
@@ -296,12 +298,11 @@ export const r7Pack: EditorPack<typeof GENERIC2_PROFILE_ID> = {
   measure({ entityType, attributes }) {
     return measureEntity(entityType, attributes);
   },
-  // R02: role and direction checks land in ./relations.js.
-  legalEnds() {
-    return [];
+  legalEnds(input) {
+    return r7LegalEnds(input);
   },
-  relationKinds() {
-    return [];
+  relationKinds(input) {
+    return r7RelationKinds(input);
   },
   // R03: reversible node<->container retype mapping lands in ./retypes.js.
   retypes() {
