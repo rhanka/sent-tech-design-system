@@ -35,6 +35,20 @@ Publish in this order after merge:
 1. Push `core-v0.23.1`. `npm-publish.yml` publishes Tokens 0.23.1, then Themes 0.23.1. Wait for its `post-publish-check` to pass.
 2. Push `preact-v0.2.1` to trigger `preact-publish.yml`. The Preact workflow checks that Themes 0.23.1 is available on npm.
 
+### Diagram Canvas 0.34.1: public ArchiMate Sparx painter
+
+Publish `diagram-canvas-v0.34.1` through `diagram-canvas-publish.yml` after merge, with Diagram Core 0.22.0 and Canvas 0.34.0 already on npm. Before tagging, run `node scripts/verify-deps-published.mjs --workspace packages/diagram-canvas --runtime` to verify the exact Core pin.
+
+The release is an additive patch: the new `@sentropic/diagram-canvas/archimate-sparx` subpath export re-exports the ArchiMate Sparx painter (`renderArchimateSparxCard`, `renderArchimateEdgeSvg`, `archimateTextOverflow`, `archimateRelationOf`, `ARCHIMATE_SPARX_GEOMETRY` and their types) so the ontologies consumer can switch to the npm package. No existing export changes.
+
+The workspace pins in `apps/docs`, `packages/components-svelte`, `packages/components-vue`, `packages/diagram-codecs` and `packages/elements` move to Canvas 0.34.1 with the lockfile. Each publishable consumer ships the new pin at its next version bump, after the Canvas `post-publish-check` passes.
+
+### Elements 0.25.0: chat code mode
+
+Then tag `elements-v0.25.0` (`elements-publish.yml`), which pins Canvas 0.34.1, after Elements 0.24.3 and the Canvas 0.34.1 `post-publish-check`. Run `node scripts/verify-deps-published.mjs --workspace packages/elements --runtime` before tagging. Vue's optional Elements peer moves to 0.25.0 for its next release.
+
+The minor releases the chat code mode merged by #497 and #505: `<st-chat-permission-request>` and the rest of the `@sentropic/design-system-elements/chat-code` entry, with `chat-code.js` shipping minified under its 96 kB budget.
+
 ### Folded Focus diagram labels
 
 Publish in this order after merge. Wait for the Canvas post-publish check and registry propagation before tagging Elements.

@@ -879,7 +879,14 @@ async function verifyDiagramCanvas() {
   if (sheet.archimateLegibleType(1).title !== 26 || sheet.archimateLegibleType(1, "legacy").title !== 20) {
     fail("@sentropic/diagram-canvas", "archimate-sheet type presets are unavailable");
   }
-  console.log("OK @sentropic/diagram-canvas: camera + layout + scene + focus-bridge + archimate-sheet imports verified");
+  const sparx = await import("@sentropic/diagram-canvas/archimate-sparx");
+  for (const name of ["renderArchimateSparxCard", "renderArchimateEdgeSvg", "archimateTextOverflow", "archimateRelationOf"]) {
+    if (typeof sparx[name] !== "function") fail("@sentropic/diagram-canvas", "archimate-sparx missing " + name + " export");
+  }
+  if (typeof sparx.ARCHIMATE_SPARX_GEOMETRY !== "object" || sparx.ARCHIMATE_SPARX_GEOMETRY === null) {
+    fail("@sentropic/diagram-canvas", "archimate-sparx missing ARCHIMATE_SPARX_GEOMETRY export");
+  }
+  console.log("OK @sentropic/diagram-canvas: camera + layout + scene + focus-bridge + archimate-sheet + archimate-sparx imports verified");
 }
 
 // E2: the static draw.io/SVG codecs. The public entry loads from the installed
