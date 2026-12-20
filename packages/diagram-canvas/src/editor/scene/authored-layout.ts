@@ -179,15 +179,29 @@ export function layoutAuthoredView(
     input.view.presentation.diagram ??
     defaultPresentationFor(input.document, input.view);
 
+  const measureText =
+    input.baseOptions?.measureText ??
+    ((text: string) => {
+      const m = input.measureLines({
+        text,
+        role: "body",
+        availableWidth: Number.MAX_SAFE_INTEGER,
+        allocatedLines: 1,
+        folded: false,
+      });
+      return { width: m.width, height: m.height };
+    });
+
   const options: LayoutOptions = {
     registry: allProfilesRegistry,
     bindings: shippedExecutorBindings,
     ...input.baseOptions,
+    measureText,
     presentation,
     authoredGeometry: input.placement,
     collapsed: input.collapsed ?? [],
     measureLines: input.measureLines,
-    ...(input.targetWidth === undefined ? {} : { targetWidth: input.targetWidth }),
+    ...(input.targetWidth === undefined ? { targetWidth: 1280 } : { targetWidth: input.targetWidth }),
     ...(input.baseOptions?.viewId === undefined ? { viewId: input.view.viewId } : {}),
   };
 

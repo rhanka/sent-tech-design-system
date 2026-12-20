@@ -11,3 +11,4 @@ export type {
 } from "../core/contracts.js";
 export * from "./authored-layout.js";
 export * from "./projection-state.js";
+export * from "./scene-records.js";
