@@ -11,7 +11,9 @@ import {
   viewRef,
   type Entity,
   type EntityOccurrence,
+  type OccurrenceRef,
   type Relation,
+  type VisualGroup,
 } from "@sentropic/diagram-core";
 import {
   EDITOR_PROJECT_SCHEMA,
@@ -38,8 +40,8 @@ interface Fixture {
 function makeFixture(options: {
   readonly relations?: Record<string, Relation>;
   readonly actorOccurrences?: Record<string, EntityOccurrence>;
-  readonly collapsed?: readonly string[];
-  readonly groups?: Record<string, { readonly id: string; readonly occurrence: string }>;
+  readonly collapsed?: readonly OccurrenceRef[];
+  readonly groups?: Record<string, VisualGroup>;
 } = {}): Fixture {
   const docId = documentRef("a03-doc");
   const activeViewId = viewRef("a03-view");
