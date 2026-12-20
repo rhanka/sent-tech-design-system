@@ -1,2 +1,3 @@
 export * from "./contracts.js";
 export * from "./project.js";
+export * from "./journal.js";
