@@ -6,6 +6,7 @@
     ChatCodeWorkspace,
     ChatMessage,
     ChatPermissionRequest,
+    ChatQuestion,
     ChatSessionList,
     ChatTerminalOutput,
     ChatToolCall,
@@ -18,6 +19,10 @@
     type ChatPermissionChoice,
     type ChatPermissionOutcome,
     type ChatPermissionPersistence,
+    type ChatQuestionAction,
+    type ChatQuestionField,
+    type ChatQuestionIntent,
+    type ChatQuestionOutcome,
     type ChatSessionGroup
   } from "@sentropic/design-system-svelte";
   import Enrolment from "./Enrolment.svelte";
@@ -72,7 +77,16 @@
       desc: "Description",
       a11yTitle: "Accessibilité",
       lastChoice: "Dernier choix émis",
-      none: "aucun"
+      none: "aucun",
+      questionsTitle: "Questions de la CLI — ChatQuestion",
+      questionsDesc:
+        "Un formulaire par question, rendu exactement comme la CLI le demande : champs et options dans leur ordre, identifiants opaques renvoyés tels quels, actions autorisées seulement. Rien n’est présélectionné sans valeur par défaut de la CLI. Une option « Toujours » est une réponse ordinaire, jamais une autorisation. Démo simulée : l’hôte passe à « en attente » puis « transmise ».",
+      questionFormTitle: "Deux champs : choix simple et champ libre « Autre »",
+      questionMultiTitle: "Choix multiple avec limites",
+      questionFallbackTitle: "Repli — type de champ non pris en charge",
+      lastAnswer: "Dernière intention émise",
+      replay: "Rejouer",
+      uncertain: "Simuler une transmission incertaine"
     },
     en: {
       stop: "Stop all remote control",
@@ -120,7 +134,16 @@
       desc: "Description",
       a11yTitle: "Accessibility",
       lastChoice: "Last emitted choice",
-      none: "none"
+      none: "none",
+      questionsTitle: "CLI questions — ChatQuestion",
+      questionsDesc:
+        "One form per question, rendered exactly as the CLI asks: fields and options in their order, opaque ids echoed unchanged, authorized actions only. Nothing is preselected without a CLI default. An \"Always\" option is an ordinary answer, never a permission. Simulated demo: the host moves to pending, then delivered.",
+      questionFormTitle: "Two fields: single choice and a free-text \"Other\" field",
+      questionMultiTitle: "Multiple choice with limits",
+      questionFallbackTitle: "Fallback — unsupported field type",
+      lastAnswer: "Last emitted intent",
+      replay: "Replay",
+      uncertain: "Simulate an uncertain delivery"
     }
   } as const;
   const text = () => copy[locale.value];
@@ -431,6 +454,56 @@
     }), 900);
   }
   let listActive = $state<string | undefined>("s-pg");
+
+  // ── Question demo (simulated host: pending, then applied or uncertain) ──
+  const fr = () => locale.value === "fr";
+  const questionFields = $derived<ChatQuestionField[]>([
+    {
+      fieldId: "suite", type: "single-choice", header: fr() ? "Tests" : "Tests", required: true,
+      prompt: fr() ? "Quelle suite lancer ?" : "Which suite should run?",
+      options: [
+        { optionId: "o-unit", label: fr() ? "Unitaires" : "Unit" },
+        { optionId: "o-e2e", label: fr() ? "Bout en bout" : "End to end", description: fr() ? "Environ 6 minutes" : "About 6 minutes" },
+        { optionId: "o-always", label: fr() ? "Toujours les deux" : "Always both" }
+      ]
+    },
+    { fieldId: "other", type: "text", prompt: fr() ? "Autre" : "Other", maxLength: 80,
+      description: fr() ? "Précise une autre suite si besoin." : "Name another suite if needed." }
+  ]);
+  const multiFields = $derived<ChatQuestionField[]>([
+    {
+      fieldId: "targets", type: "multiple-choice", required: true, minSelected: 1, maxSelected: 2,
+      prompt: fr() ? "Quels paquets publier ? (2 au plus)" : "Which packages should be published? (2 at most)",
+      options: [
+        { optionId: "p-svelte", label: "components-svelte" },
+        { optionId: "p-elements", label: "elements" },
+        { optionId: "p-themes", label: "themes" }
+      ]
+    }
+  ]);
+  const fallbackFields: ChatQuestionField[] = [{ fieldId: "when", type: "date", prompt: "Quand relancer ?" }];
+  const questionActions = $derived<ChatQuestionAction[]>([
+    { actionId: "a-cancel", kind: "cancel", label: fr() ? "Annuler" : "Cancel" },
+    { actionId: "a-submit", kind: "submit", label: fr() ? "Envoyer" : "Send" }
+  ]);
+  let questionRevision = $state(1);
+  let questionPending = $state(false);
+  let questionOutcome = $state<ChatQuestionOutcome | undefined>(undefined);
+  let lastAnswer = $state<ChatQuestionIntent | undefined>(undefined);
+  let simulateUncertain = $state(false);
+  function answerQuestion(intent: ChatQuestionIntent) {
+    lastAnswer = intent;
+    questionPending = true;
+    setTimeout(() => {
+      questionPending = false;
+      questionOutcome = simulateUncertain ? "uncertain" : "applied";
+    }, 700);
+  }
+  function replayQuestion() {
+    questionRevision += 1;
+    questionPending = false;
+    questionOutcome = undefined;
+  }
   const longOutput = Array.from({ length: 40 }, (_, i) => `[build] étape ${i + 1}/40 terminée`).join("\n");
 </script>
 
@@ -718,6 +791,57 @@
     </div>
   </section>
 
+  <section class="docs-section" id="questions">
+    <h2>{text().questionsTitle}</h2>
+    <p class="chat-code-desc">{text().questionsDesc}</p>
+
+    <h3>{text().questionFormTitle}</h3>
+    <div class="chat-code-stack">
+      <ChatQuestion
+        questionId="q-suite"
+        offerRevision={`r${questionRevision}`}
+        isBlocking
+        locale={locale.value}
+        fields={questionFields}
+        actions={questionActions}
+        pending={questionPending}
+        outcome={questionOutcome}
+        onanswer={answerQuestion}
+      />
+      <p class="chat-code-desc">{text().lastAnswer}{fr() ? " :" : ":"} <code>{lastAnswer ? JSON.stringify(lastAnswer) : text().none}</code></p>
+      <div class="chat-code-actions">
+        <Button variant="ghost" size="sm" onclick={replayQuestion}>{text().replay}</Button>
+        <Button variant="ghost" size="sm" onclick={() => (simulateUncertain = !simulateUncertain)} aria-pressed={simulateUncertain}>
+          {text().uncertain}
+        </Button>
+      </div>
+    </div>
+
+    <h3>{text().questionMultiTitle}</h3>
+    <div class="chat-code-stack">
+      <ChatQuestion
+        questionId="q-publish"
+        offerRevision="r1"
+        locale={locale.value}
+        fields={multiFields}
+        actions={questionActions}
+        onanswer={(intent) => (lastAnswer = intent)}
+      />
+    </div>
+
+    <h3>{text().questionFallbackTitle}</h3>
+    <div class="chat-code-stack">
+      <ChatQuestion
+        questionId="q-date"
+        isBlocking
+        locale={locale.value}
+        fields={fallbackFields}
+        actions={questionActions}
+        onanswer={(intent) => (lastAnswer = intent)}
+      />
+    </div>
+  </section>
+
   <section class="docs-section" id="api">
     <h2>{text().apiTitle}</h2>
 
@@ -750,6 +874,19 @@
         <tr><td><code>onchoose</code></td><td><code>(value, choice, intent) =&gt; void</code></td><td>Intent carries approvalId, toolCallId, value (= choiceId), offerRevision and <code>reviewed</code> after a confirmed review.</td></tr>
         <tr><td><code>approvalId</code>, <code>toolCallId</code>, <code>scope</code></td><td><code>string</code></td><td>Both IDs are required to answer. Scope is optional.</td></tr>
         <tr><td><code>pending</code>, <code>disabled</code>, <code>error</code>, <code>expiresAt</code></td><td>boolean flags, message, ISO time or epoch ms</td><td>Keep the request locked while pending. Report a refusal through error.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>ChatQuestion</h3>
+    <table class="docs-table">
+      <thead><tr><th>{text().prop}</th><th>{text().type}</th><th>{text().desc}</th></tr></thead>
+      <tbody>
+        <tr><td><code>fields</code></td><td><code>ChatQuestionField[]</code></td><td>Ordered fields: <code>single-choice</code>, <code>multiple-choice</code> or <code>text</code>, with opaque <code>fieldId</code>, ordered <code>options</code> (opaque <code>optionId</code>), <code>required</code>, <code>minSelected</code>/<code>maxSelected</code>, <code>minLength</code>/<code>maxLength</code> and an optional CLI <code>default</code>.</td></tr>
+        <tr><td><code>actions</code></td><td><code>ChatQuestionAction[]</code></td><td>Exactly one <code>submit</code>, plus any <code>cancel</code>, <code>decline</code> or <code>skip</code> the CLI authorizes.</td></tr>
+        <tr><td><code>onanswer</code></td><td><code>(intent) =&gt; void</code></td><td><code>{"{ questionId, offerRevision?, actionId, kind, answers? }"}</code>. Submit carries ordered <code>{"{ fieldId, type: \"selection\", optionIds }"}</code> or <code>{"{ fieldId, type: \"text\", text }"}</code>; other actions carry no answers.</td></tr>
+        <tr><td><code>questionId</code>, <code>offerRevision</code>, <code>isBlocking</code></td><td><code>string</code>, <code>string</code>, <code>boolean</code></td><td>Without <code>questionId</code> the form stays inert. A new revision restarts from the CLI defaults.</td></tr>
+        <tr><td><code>pending</code>, <code>outcome</code>, <code>error</code>, <code>expiresAt</code></td><td><code>boolean</code>, <code>"applied" | "uncertain"</code>, <code>string</code>, ISO time or epoch ms</td><td>The form locks after one intent until the host answers. A refusal through <code>error</code> re-enables it.</td></tr>
+        <tr><td><code>unavailableReason</code>, <code>locale</code>, <code>labels</code></td><td><code>string</code>, <code>"en" | "fr"</code>, <code>ChatQuestionLabelOverrides</code></td><td>Unsupported fields, actions, ids or defaults, or a host reason, show a read-only reason and "Answer on the device" with no input.</td></tr>
       </tbody>
     </table>
 
@@ -809,12 +946,19 @@
       <li>The session list is a labelled navigation with one tab stop; arrows, Home and End move across machine groups.</li>
       <li>In compact layout, the pane toggle carries <code>aria-expanded</code> / <code>aria-controls</code>; Escape closes the pane and returns focus. Escape never approves or denies.</li>
       <li>Below the compact breakpoint, Conversation / Terminal are tabs (arrows, Home, End). The hidden pane keeps its scroll and draft but leaves focus.</li>
+      <li>Question choices are native radios and checkboxes inside a <code>fieldset</code> and <code>legend</code>; free text has a visible label. Nothing is focused automatically; a failed submit focuses the first invalid field and links its message through <code>aria-describedby</code>.</li>
       <li>Spinners and pulses stop under <code>prefers-reduced-motion</code>.</li>
     </ul>
   </section>
 </div>
 
 <style>
+  .chat-code-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
   .chat-code-desc {
     color: var(--st-semantic-text-secondary);
     line-height: 1.5;
