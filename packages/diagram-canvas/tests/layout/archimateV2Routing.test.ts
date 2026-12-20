@@ -23,17 +23,18 @@ import {
   shippedSceneRegistry,
   type SceneLayoutInput,
 } from "../../src/presentation/diagramSceneModel.js";
+import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 
 const measure = sceneCardMeasure(defaultCardMeasure);
 const measureLines = cardLineMeasurer(measure);
 
-function layoutArchimateV2(
+function layoutInput(
   document: SemanticDocument,
   entities: SceneLayoutInput["presentation"]["entities"],
   hintsV2: DsLayoutHintsV2,
   targetWidth?: number,
-) {
-  const input: SceneLayoutInput = {
+): SceneLayoutInput {
+  return {
     document,
     registry: shippedSceneRegistry,
     bindings: shippedSceneBindings,
@@ -51,14 +52,63 @@ function layoutArchimateV2(
     metrics: { ...ARCHIMATE_SCENE_METRICS },
     ...(targetWidth === undefined ? {} : { targetWidth }),
   };
-  return layoutScene(input);
 }
 
-function blockingWarnings(result: ReturnType<typeof layoutScene>) {
+function routingWarnings(result: ReturnType<typeof layoutScene>) {
   if (result.status !== "laid-out") return [];
   return result.warnings.filter(
-    (w) => w.code === "route-obstructed" || w.code === "route-spacing-conflict",
+    (w) =>
+      w.code === "route-obstructed"
+      || w.code === "route-spacing-conflict"
+      || w.code === "route-corridor-escape",
   );
+}
+
+function minViewBoxRouteMargin(input: SceneLayoutInput, result: ReturnType<typeof layoutScene>): number {
+  if (result.status !== "laid-out") return -Infinity;
+  const rendered = renderSceneSvg(input);
+  const match = rendered.svg.match(/viewBox="([^"]+)"/);
+  if (!match) return -Infinity;
+  const [vx, vy, vw, vh] = match[1]!.split(/\s+/).map(Number) as [number, number, number, number];
+  let minMargin = Infinity;
+  for (const rel of Object.values(result.view.relationOccurrences)) {
+    const pts = rel.geometry?.waypoints;
+    if (!pts || pts.length < 2) continue;
+    for (const p of pts) {
+      minMargin = Math.min(minMargin, p.x - vx, vx + vw - p.x, p.y - vy, vy + vh - p.y);
+    }
+  }
+  return minMargin;
+}
+
+function routeCrossings(result: ReturnType<typeof layoutScene>): number {
+  if (result.status !== "laid-out") return -1;
+  const routes = Object.values(result.view.relationOccurrences)
+    .map((rel) => rel.geometry?.waypoints ?? [])
+    .filter((pts) => pts.length >= 2);
+  let count = 0;
+  for (let i = 0; i < routes.length; i += 1) {
+    for (let j = i + 1; j < routes.length; j += 1) {
+      const a = routes[i]!;
+      const b = routes[j]!;
+      for (let ai = 1; ai < a.length; ai += 1) {
+        const a1 = a[ai - 1]!, a2 = a[ai]!;
+        for (let bi = 1; bi < b.length; bi += 1) {
+          const b1 = b[bi - 1]!, b2 = b[bi]!;
+          const aHoriz = Math.abs(a1.y - a2.y) < 1e-6;
+          const bHoriz = Math.abs(b1.y - b2.y) < 1e-6;
+          if (aHoriz === bHoriz) continue;
+          const [h1, h2, v1, v2] = aHoriz ? [a1, a2, b1, b2] : [b1, b2, a1, a2];
+          const hxLo = Math.min(h1.x, h2.x), hxHi = Math.max(h1.x, h2.x);
+          const vyLo = Math.min(v1.y, v2.y), vyHi = Math.max(v1.y, v2.y);
+          if (v1.x > hxLo + 1e-6 && v1.x < hxHi - 1e-6 && h1.y > vyLo + 1e-6 && h1.y < vyHi - 1e-6) {
+            count += 1;
+          }
+        }
+      }
+    }
+  }
+  return count;
 }
 
 /**
@@ -515,31 +565,31 @@ function multiCardZoneFixture() {
 }
 
 describe("archimate@2 v2 routing regressions", () => {
-  it("routes long zone titles without route-obstructed or route-spacing-conflict", () => {
-    const { document, entities, hints } = longZoneTitlesFixture();
-    const result = layoutArchimateV2(document, entities, hints);
-    expect(result.status).toBe("laid-out");
-    expect(blockingWarnings(result)).toEqual([]);
-  });
+  const widths = [undefined, 1280, 412, 390, 360] as const;
 
-  it("routes long zone titles at phone width (390) without route-obstructed or route-spacing-conflict", () => {
-    const { document, entities, hints } = longZoneTitlesFixture();
-    const result = layoutArchimateV2(document, entities, hints, 390);
-    expect(result.status).toBe("laid-out");
-    expect(blockingWarnings(result)).toEqual([]);
-  });
+  it.each(widths)(
+    "routes long zone titles at width %s without obstruction, spacing conflict, corridor escape, or crossing",
+    (width) => {
+      const { document, entities, hints } = longZoneTitlesFixture();
+      const input = layoutInput(document, entities, hints, width);
+      const result = layoutScene(input);
+      expect(result.status).toBe("laid-out");
+      expect(routingWarnings(result)).toEqual([]);
+      expect(routeCrossings(result)).toBe(0);
+      expect(minViewBoxRouteMargin(input, result)).toBeGreaterThanOrEqual(12);
+    },
+  );
 
-  it("routes a multi-card zone without route-obstructed or route-spacing-conflict", () => {
-    const { document, entities, hints } = multiCardZoneFixture();
-    const result = layoutArchimateV2(document, entities, hints);
-    expect(result.status).toBe("laid-out");
-    expect(blockingWarnings(result)).toEqual([]);
-  });
-
-  it("routes a multi-card zone at phone width (390) without route-obstructed or route-spacing-conflict", () => {
-    const { document, entities, hints } = multiCardZoneFixture();
-    const result = layoutArchimateV2(document, entities, hints, 390);
-    expect(result.status).toBe("laid-out");
-    expect(blockingWarnings(result)).toEqual([]);
-  });
+  it.each(widths)(
+    "routes a multi-card zone at width %s without obstruction, spacing conflict, corridor escape, or crossing",
+    (width) => {
+      const { document, entities, hints } = multiCardZoneFixture();
+      const input = layoutInput(document, entities, hints, width);
+      const result = layoutScene(input);
+      expect(result.status).toBe("laid-out");
+      expect(routingWarnings(result)).toEqual([]);
+      expect(routeCrossings(result)).toBe(0);
+      expect(minViewBoxRouteMargin(input, result)).toBeGreaterThanOrEqual(12);
+    },
+  );
 });
