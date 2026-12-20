@@ -15,8 +15,8 @@ import {
 } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 
-import { ARCHIMATE_SCENE_METRICS } from "../../src/layout/archimateGeometry.js";
-import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
+import { ARCHIMATE_CARD, ARCHIMATE_SCENE_METRICS, ARCHIMATE_ZONE_TAB } from "../../src/layout/archimateGeometry.js";
+import { CARD_GEOMETRY, cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import {
   layoutScene,
   shippedSceneBindings,
@@ -64,28 +64,24 @@ function routingWarnings(result: ReturnType<typeof layoutScene>) {
   );
 }
 
-function minViewBoxRouteMargin(input: SceneLayoutInput, result: ReturnType<typeof layoutScene>): number {
-  if (result.status !== "laid-out") return -Infinity;
-  const rendered = renderSceneSvg(input);
+type RenderedScene = ReturnType<typeof renderSceneSvg>;
+
+function minViewBoxRouteMargin(rendered: RenderedScene): number {
   const match = rendered.svg.match(/viewBox="([^"]+)"/);
   if (!match) return -Infinity;
   const [vx, vy, vw, vh] = match[1]!.split(/\s+/).map(Number) as [number, number, number, number];
   let minMargin = Infinity;
-  for (const rel of Object.values(result.view.relationOccurrences)) {
-    const pts = rel.geometry?.waypoints;
-    if (!pts || pts.length < 2) continue;
-    for (const p of pts) {
+  for (const edge of rendered.scene.edges) {
+    if (edge.points.length < 2) continue;
+    for (const p of edge.points) {
       minMargin = Math.min(minMargin, p.x - vx, vx + vw - p.x, p.y - vy, vy + vh - p.y);
     }
   }
   return minMargin;
 }
 
-function routeCrossings(result: ReturnType<typeof layoutScene>): number {
-  if (result.status !== "laid-out") return -1;
-  const routes = Object.values(result.view.relationOccurrences)
-    .map((rel) => rel.geometry?.waypoints ?? [])
-    .filter((pts) => pts.length >= 2);
+function routeCrossings(rendered: RenderedScene): number {
+  const routes = rendered.scene.edges.map((edge) => edge.points).filter((pts) => pts.length >= 2);
   let count = 0;
   for (let i = 0; i < routes.length; i += 1) {
     for (let j = i + 1; j < routes.length; j += 1) {
@@ -109,6 +105,45 @@ function routeCrossings(result: ReturnType<typeof layoutScene>): number {
     }
   }
   return count;
+}
+
+function toggleHits(rendered: RenderedScene): string[] {
+  const hits: string[] = [];
+  for (const node of rendered.scene.nodes) {
+    if (node.kind !== "zone") continue;
+    const t = {
+      x: node.rect.x + node.rect.width - CARD_GEOMETRY.toggleBoxSize - CARD_GEOMETRY.toggleInset,
+      y: node.rect.y + CARD_GEOMETRY.toggleInset,
+      width: CARD_GEOMETRY.toggleBoxSize,
+      height: CARD_GEOMETRY.toggleBoxSize,
+    };
+    for (const edge of rendered.scene.edges) {
+      for (let i = 1; i < edge.points.length; i += 1) {
+        const a = edge.points[i - 1]!, b = edge.points[i]!;
+        const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+        const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+        if (x1 > t.x + 1e-6 && x0 < t.x + t.width - 1e-6 && y1 > t.y + 1e-6 && y0 < t.y + t.height - 1e-6) {
+          hits.push(`${edge.occurrence}@${node.entity}`);
+        }
+      }
+    }
+  }
+  return hits;
+}
+
+function assertSingleLineTabsWithoutOverflow(svg: string, expectedCount: number): void {
+  const tabs = [...svg.matchAll(/data-archimate-tab="(\d+)x(\d+)"/g)];
+  expect(tabs).toHaveLength(expectedCount);
+  for (const m of tabs) expect(Number(m[2])).toBe(ARCHIMATE_ZONE_TAB.tab);
+  expect(svg).not.toContain("data-archimate-truncated=");
+}
+
+function assertContentHeightMatchesViewBox(rendered: RenderedScene): void {
+  const match = rendered.svg.match(/viewBox="([^"]+)"/);
+  expect(match).toBeTruthy();
+  const [, vy, , vh] = match![1]!.split(/\s+/).map(Number) as [number, number, number, number];
+  const maxNodeBottom = Math.max(...rendered.scene.nodes.map((n) => n.rect.y + n.rect.height));
+  expect(vy + vh - maxNodeBottom).toBeLessThanOrEqual(4);
 }
 
 /**
@@ -572,11 +607,19 @@ describe("archimate@2 v2 routing regressions", () => {
     (width) => {
       const { document, entities, hints } = longZoneTitlesFixture();
       const input = layoutInput(document, entities, hints, width);
-      const result = layoutScene(input);
-      expect(result.status).toBe("laid-out");
-      expect(routingWarnings(result)).toEqual([]);
-      expect(routeCrossings(result)).toBe(0);
-      expect(minViewBoxRouteMargin(input, result)).toBeGreaterThanOrEqual(12);
+      const rendered = renderSceneSvg(input);
+      expect(rendered.result.status).toBe("laid-out");
+      expect(routingWarnings(rendered.result)).toEqual([]);
+      expect(routeCrossings(rendered)).toBe(0);
+      expect(toggleHits(rendered)).toEqual([]);
+      expect(minViewBoxRouteMargin(rendered)).toBeGreaterThanOrEqual(12);
+      assertSingleLineTabsWithoutOverflow(rendered.svg, 4);
+      assertContentHeightMatchesViewBox(rendered);
+      for (const node of rendered.scene.nodes) {
+        if (node.kind !== "card") continue;
+        expect(node.rect.width).toBe(ARCHIMATE_CARD.width);
+        expect(node.rect.height).toBe(ARCHIMATE_CARD.height);
+      }
     },
   );
 
@@ -585,11 +628,19 @@ describe("archimate@2 v2 routing regressions", () => {
     (width) => {
       const { document, entities, hints } = multiCardZoneFixture();
       const input = layoutInput(document, entities, hints, width);
-      const result = layoutScene(input);
-      expect(result.status).toBe("laid-out");
-      expect(routingWarnings(result)).toEqual([]);
-      expect(routeCrossings(result)).toBe(0);
-      expect(minViewBoxRouteMargin(input, result)).toBeGreaterThanOrEqual(12);
+      const rendered = renderSceneSvg(input);
+      expect(rendered.result.status).toBe("laid-out");
+      expect(routingWarnings(rendered.result)).toEqual([]);
+      expect(routeCrossings(rendered)).toBe(0);
+      expect(toggleHits(rendered)).toEqual([]);
+      expect(minViewBoxRouteMargin(rendered)).toBeGreaterThanOrEqual(12);
+      assertSingleLineTabsWithoutOverflow(rendered.svg, 3);
+      assertContentHeightMatchesViewBox(rendered);
+      for (const node of rendered.scene.nodes) {
+        if (node.kind !== "card") continue;
+        expect(node.rect.width).toBe(ARCHIMATE_CARD.width);
+        expect(node.rect.height).toBe(ARCHIMATE_CARD.height);
+      }
     },
   );
 });
