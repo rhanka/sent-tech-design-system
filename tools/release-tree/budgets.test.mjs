@@ -220,3 +220,60 @@ test("the report formats every line", () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// --- Review r2 (Helium) non-blocking: compareVersions sorted a prerelease
+// AFTER its final release, so findPackageDir() could select a prerelease as
+// "newest"; and findPackageDir() ignored a custom manifest.treeName. ---
+
+test("integration: a prerelease never wins over its final release as newest (review r2)", () => {
+  const root = mkdtempSync(join(tmpdir(), "budgets-prerelease-"));
+  try {
+    const mkDist = (dir, payloadSize) => {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "index.js"), "export const s = 1;\n");
+      writeFileSync(join(dir, "payload.js"), incompressible(payloadSize));
+    };
+    const out = join(root, "out");
+    // the final release is within the 25 KiB sim line; the prerelease of
+    // the SAME core version is over it — the final release must win
+    mkDist(join(root, "d-final"), 10 * KiB);
+    mkDist(join(root, "d-pre"), 40 * KiB);
+    buildReleaseTree([{ name: "@sentropic/sim", version: "0.3.0", root: join(root, "d-final"), entry: "index.js" }], { outDir: out });
+    buildReleaseTree([{ name: "@sentropic/sim", version: "0.3.0-rc.1", root: join(root, "d-pre"), entry: "index.js" }], { outDir: out });
+    const report = checkBudgets(out);
+    const line = report.results.find((r) => r.line.pkg === "sim");
+    assert.equal(
+      line.status,
+      "pass",
+      `the final release 0.3.0 (10 KiB) must be measured, not the prerelease 0.3.0-rc.1 (40 KiB): ${JSON.stringify(line)}`,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("integration: findPackageDir resolves a custom manifest treeName (review r2)", () => {
+  const root = mkdtempSync(join(tmpdir(), "budgets-treename-"));
+  try {
+    const dist = join(root, "dist-sim");
+    mkdirSync(dist, { recursive: true });
+    writeFileSync(join(dist, "index.js"), "export const s = 1;\n");
+    writeFileSync(join(dist, "payload.js"), incompressible(40 * KiB));
+    const out = join(root, "out");
+    // published under a custom treeName, not shortTreeName("@sentropic/sim")
+    buildReleaseTree(
+      [{ name: "@sentropic/sim", version: "0.1.0", root: dist, entry: "index.js", treeName: "sim-custom" }],
+      { outDir: out },
+    );
+    const report = checkBudgets(out);
+    const line = report.results.find((r) => r.line.pkg === "sim");
+    assert.equal(
+      line.status,
+      "fail",
+      `the custom-treeName package must be found and measured (40 KiB > 25 KiB line), got ${JSON.stringify(line)}`,
+    );
+    assert.ok(line.measured > 25 * KiB);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
