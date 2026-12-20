@@ -2,7 +2,7 @@
   import { createLiveFoldLayout } from "@sentropic/diagram-canvas/liveFoldLayout";
   import { getDiagramGlyph } from "./diagram-icons/registry.js";
   import { tick, untrack } from "svelte";
-  import { Maximize2, Minimize2, Minus, Plus, Scan } from "./lucide/index.js";
+  import { Maximize2, Minimize2, Minus, Phone, Plus, Scan } from "./lucide/index.js";
   import { getProfilePainter } from "@sentropic/diagram-canvas/profile-painters";
   import {
     isArchimateNode,
@@ -152,6 +152,8 @@
     fit: string;
     /** Visible text of the whole-scene fit control (« Tout voir »). */
     viewAll?: string;
+    /** Visible text of the portrait phone-layout control (« Portrait 9:16 »). */
+    portrait?: string;
     /** Accessible name of the fullscreen control (« Plein écran »). */
     fullscreen?: string;
     /** Accessible name of the readout, e.g. « Zoom 85 % ». */
@@ -204,6 +206,15 @@
     rowPack?: RowPackOptions;
     /** L-R7 report width. The measured path never re-packs on it (D-3). */
     targetWidth?: number;
+    /**
+     * Portrait 9:16 phone layout (DS-1): re-runs the layout at the phone
+     * column width (390 px) instead of the wide default, so the engine narrow
+     * path (narrowCards, phone restack, reading floor) engages. Bindable; the
+     * toolbar toggle writes it. Default: on when the measured frame is at most
+     * 480 px wide, off otherwise. `undefined` lets the figure decide from the
+     * frame; a boolean pins the mode either way.
+     */
+    portrait?: boolean;
     /** Card text measurer, shared by the cards, the zones and the layout. */
     measure?: CardLineMeasure;
     /** Layout line measurer. Defaults to the bridge over `measure`. */
@@ -267,6 +278,7 @@
     metrics,
     rowPack,
     targetWidth,
+    portrait = $bindable(),
     measure = defaultCardMeasure,
     measureLines,
     collapsed,
@@ -322,8 +334,17 @@
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
   const architecture = $derived(architectureLinks(semanticDocument, view, hints, presentation));
-  const layoutWidth = $derived(targetWidth ?? (hints?.composition === undefined
-    && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs) ? frameWidth : undefined));
+  /** DS-1: the phone column width the Portrait 9:16 mode lays the scene out at. */
+  const PORTRAIT_LAYOUT_WIDTH = 390;
+  // DS-1: the portrait mode defaults on for a narrow frame (<= 480 px) only
+  // when the host has not pinned a targetWidth; an explicit targetWidth means
+  // the host chose the layout width. The toolbar toggle writes the prop.
+  const portraitActive = $derived(portrait ?? (targetWidth === undefined
+    && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs)));
+  const layoutWidth = $derived(portraitActive
+    ? PORTRAIT_LAYOUT_WIDTH
+    : targetWidth ?? (hints?.composition === undefined
+      && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
@@ -436,8 +457,8 @@
     if (!layoutPass.pending) liveLayout.prewarm(layoutInput, foldPresets, true);
   });
 
-  const portrait = $derived(layoutResult.status === "laid-out" && layoutResult.fit.narrowCards === true);
-  const narrowLayout = $derived(portrait || (layoutResult.status === "laid-out" && layoutResult.fit.erdPhone === true));
+  const narrowCardsFit = $derived(layoutResult.status === "laid-out" && layoutResult.fit.narrowCards === true);
+  const narrowLayout = $derived(narrowCardsFit || (layoutResult.status === "laid-out" && layoutResult.fit.erdPhone === true));
 
   let viewWidth = $state<number>();
   let windowHeight = $state<number>();
@@ -480,7 +501,7 @@
     viewWidth: frameWidth ?? targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     windowHeight: windowHeight ?? Number.POSITIVE_INFINITY,
     architecture,
-    ...(portrait ? { portrait: true } : narrowLayout ? { narrowFrame: true } : {}),
+    ...(narrowCardsFit ? { portrait: true } : narrowLayout ? { narrowFrame: true } : {}),
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
     ...(viewAll ? { unconstrained: true } : {}),
     ...(cameraMaxScale === undefined ? {} : { maxDisplayScale: cameraMaxScale }),
@@ -1371,7 +1392,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
-          ...(portrait && !architecture && !fixed ? { completeText: true } : {}),
+          ...(narrowCardsFit && !architecture && !fixed ? { completeText: true } : {}),
           ...(fixed ? { fixedSize: node.rect } : {}),
           height: node.rect.height,
         }
@@ -1396,7 +1417,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: !fixed,
-          ...(portrait && !architecture && !fixed ? { completeText: true } : {}),
+          ...(narrowCardsFit && !architecture && !fixed ? { completeText: true } : {}),
           height: rect.height,
         }
       : undefined;
@@ -1484,6 +1505,12 @@
       <Scan size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" aria-hidden="true" />
       <span>{strings.viewAll}</span>
     </Button>
+    {#if strings.portrait !== undefined}
+      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-portrait" aria-pressed={portraitActive} onclick={() => { portrait = !portraitActive; }}>
+        <Phone size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" aria-hidden="true" />
+        <span>{strings.portrait}</span>
+      </Button>
+    {/if}
     <IconButton size="sm" variant="secondary" class="st-diagramSceneFigure-fullscreen" aria-label={strings.fullscreen} aria-pressed={fullscreen} onclick={toggleFullscreen}>
       {#if fullscreen}
         <Minimize2 size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" aria-hidden="true" />
@@ -1710,7 +1737,7 @@
                   {#if scene.r7Connectors && !edgeLabel.erd}
                     <path class="st-diagramSceneFigure-edge" data-scene-leader={edgeLabel.occurrence} data-connector-mode="r7" d={pathOf(edgeLabel.leader)} />
                   {:else}
-                    <polyline class="st-diagramSceneFigure-edge" data-scene-leader={portrait ? edgeLabel.occurrence : undefined} points={pointsOf(edgeLabel.leader)} />
+                    <polyline class="st-diagramSceneFigure-edge" data-scene-leader={narrowCardsFit ? edgeLabel.occurrence : undefined} points={pointsOf(edgeLabel.leader)} />
                   {/if}
                 {/if}
               {/each}
