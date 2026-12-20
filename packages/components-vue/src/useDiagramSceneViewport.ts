@@ -49,7 +49,7 @@ export function useDiagramSceneViewport(
         if (rest.rootOrder === undefined && Array.isArray(composition.grids?.root?.transverse_bands)) {
             const bandOrder = composition.grids.root.transverse_bands.flatMap((band) => band.items);
             if (bandOrder.length > 0) {
-                return { ...rest, rootOrder: bandOrder } as H;
+                return { ...rest, rootOrder: bandOrder } as unknown as H;
             }
         }
         return rest as H;

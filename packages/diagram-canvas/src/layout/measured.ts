@@ -945,7 +945,7 @@ function layoutMeasuredPass(
       sceneBoxCache.set(key, box);
       if (width === undefined && collapsed) {
         // Placement can reuse the measurement at the width chosen by the card.
-        sceneBoxCache.set(`${id}|${box.width}|true`, box);
+        sceneBoxCache.set(`${id}|${box.width}|true|${foldableCard}`, box);
       }
     }
     return box;
@@ -4342,10 +4342,8 @@ function layoutMeasuredPass(
     // neighbouring stroke when several routes share a card face.
     const portPitch = Math.max(routeSpacing, (metrics.edgeLabelSize ?? 18) + (composition ? 2 : 4) * metrics.labelMargin);
     // DS-1 Portrait 9:16 (generic@2/v2 only — PR #515 owns ArchiMate routing):
-    // keep inter-zone links inside the stacked zone frames, travelling through
-    // the horizontal corridors between zones and the vertical aisle between
-    // card columns, entering/exiting cards from top or bottom instead of side
-    // margins.
+    // keep inter-zone links inside stacked zone frames via horizontal corridors
+    // and vertical aisles, avoiding side margins.
     let portraitBarriers = sortedBarriers;
     let portraitSpec: PortraitCorridorSpec | undefined;
     if (options.compactPortrait === true && !isArchimateDocument(document)) {
@@ -4358,93 +4356,53 @@ function layoutMeasuredPass(
         const maxX = Math.max(...topZones.map((z) => z.rect.x + z.rect.width));
         const topZoneIds = new Set(topZones.map((z) => z.id));
         const rootZoneOf = (entity: EntityRef): EntityRef | undefined => {
-          let cur: EntityRef | undefined = entity;
-          while (cur !== undefined) {
+          for (let cur: EntityRef | undefined = entity; cur !== undefined; cur = placementParentOf(cur)) {
             if (topZoneIds.has(cur)) return cur;
-            cur = placementParentOf(cur);
           }
           return undefined;
         };
-        const leafRects: Rect[] = [];
-        for (const [id, r] of rects) {
-          if (kinds.get(id) === "leaf" && rootZoneOf(id) !== undefined) leafRects.push(r);
-        }
-        const innerMinX = leafRects.length > 0 ? Math.min(...leafRects.map((r) => r.x)) : minX + borderClearance;
-        const innerMaxX = leafRects.length > 0 ? Math.max(...leafRects.map((r) => r.x + r.width)) : maxX - borderClearance;
-        // Merge x-intervals of leaf cards to locate open vertical aisles between columns.
-        const intervals = leafRects
-          .map((r) => [r.x, r.x + r.width] as const)
-          .sort((a, b) => a[0] - b[0]);
+        const leafRects = [...rects].filter(([id]) => kinds.get(id) === "leaf" && rootZoneOf(id) !== undefined).map(([, r]) => r);
+        const innerMinX = leafRects.length ? Math.min(...leafRects.map((r) => r.x)) : minX + borderClearance;
+        const innerMaxX = leafRects.length ? Math.max(...leafRects.map((r) => r.x + r.width)) : maxX - borderClearance;
+        const spread = (out: number[], lo: number, hi: number, maxK: number) => {
+          if (hi < lo) return;
+          const mid = (lo + hi) / 2;
+          out.push(mid);
+          if (routeSpacing > 0) {
+            for (let k = 1; k <= maxK && mid - k * routeSpacing >= lo; k += 1) out.push(mid - k * routeSpacing);
+            for (let k = 1; k <= maxK && mid + k * routeSpacing <= hi; k += 1) out.push(mid + k * routeSpacing);
+          }
+        };
         const merged: [number, number][] = [];
-        for (const [lo, hi] of intervals) {
+        for (const [lo, hi] of leafRects.map((r) => [r.x, r.x + r.width] as const).sort((a, b) => a[0] - b[0])) {
           const prev = merged.at(-1);
-          if (prev !== undefined && lo <= prev[1] + 1) prev[1] = Math.max(prev[1], hi);
+          if (prev && lo <= prev[1] + 1) prev[1] = Math.max(prev[1], hi);
           else merged.push([lo, hi]);
         }
         const aisleXs: number[] = [];
-        for (let i = 1; i < merged.length; i += 1) {
-          const lo = merged[i - 1]![1] + borderClearance;
-          const hi = merged[i]![0] - borderClearance;
-          if (hi < lo) continue;
-          const mid = (lo + hi) / 2;
-          aisleXs.push(mid);
-          if (routeSpacing > 0) {
-            for (let k = 1; mid - k * routeSpacing >= lo && k <= 6; k += 1) {
-              aisleXs.push(mid - k * routeSpacing);
-            }
-            for (let k = 1; mid + k * routeSpacing <= hi && k <= 6; k += 1) {
-              aisleXs.push(mid + k * routeSpacing);
-            }
-          }
-        }
+        for (let i = 1; i < merged.length; i += 1) spread(aisleXs, merged[i - 1]![1] + borderClearance, merged[i]![0] - borderClearance, 6);
         const corridorYs: number[] = [];
         for (let i = 1; i < topZones.length; i += 1) {
-          const lo = topZones[i - 1]!.rect.y + topZones[i - 1]!.rect.height + borderClearance;
-          const hi = topZones[i]!.rect.y - borderClearance;
-          if (hi < lo) continue;
-          const mid = (lo + hi) / 2;
-          corridorYs.push(mid);
-          if (routeSpacing > 0) {
-            for (let k = 1; mid - k * routeSpacing >= lo && k <= 3; k += 1) {
-              corridorYs.push(mid - k * routeSpacing);
-            }
-            for (let k = 1; mid + k * routeSpacing <= hi && k <= 3; k += 1) {
-              corridorYs.push(mid + k * routeSpacing);
-            }
-          }
+          spread(corridorYs, topZones[i - 1]!.rect.y + topZones[i - 1]!.rect.height + borderClearance, topZones[i]!.rect.y - borderClearance, 3);
         }
         const interZone = new Set<RelationRef>();
         for (const req of requests) {
-          const dockPair = finalDocks.get(req.id);
-          if (dockPair === undefined) continue;
-          const zFrom = rootZoneOf(dockPair.source.entity);
-          const zTo = rootZoneOf(dockPair.target.entity);
-          if (zFrom !== undefined && zTo !== undefined && zFrom !== zTo) interZone.add(req.id);
+          const d = finalDocks.get(req.id);
+          const zf = d && rootZoneOf(d.source.entity), zt = d && rootZoneOf(d.target.entity);
+          if (zf !== undefined && zt !== undefined && zf !== zt) interZone.add(req.id);
         }
-        // Replace full-width zone title strips with the painted header box +
-        // fold toggle button so inter-zone links can cross the empty right half
-        // of a stacked zone header instead of detouring into the side margins.
+        // Keep only the painted zone header + fold toggle blocked so links cross
+        // the empty right side of a stacked header instead of outer side margins.
         const compactBarriers: Rect[] = [];
         for (const [entity, band] of sortedBarrierEntries) {
           if (layerFrames.has(entity)) continue;
-          if (!topZoneIds.has(entity)) {
-            compactBarriers.push(band);
-            continue;
-          }
+          if (!topZoneIds.has(entity)) { compactBarriers.push(band); continue; }
           const hdr = headers.get(entity);
-          const zoneGeo = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(entity)));
-          const textWidth = hdr === undefined ? band.width : Math.max(
-            hdr.kicker?.width ?? 0,
-            hdr.title.width,
-            hdr.subtitle?.width ?? 0,
-            hdr.description?.width ?? 0,
-          );
-          const iconSpan = zoneGeo.headerInset + zoneGeo.iconSize + zoneGeo.iconTextGap;
-          const headerWidth = Math.min(band.width - 72, Math.max(80, iconSpan + textWidth + 16));
-          compactBarriers.push({ x: band.x, y: band.y, width: headerWidth, height: band.height });
-          // Keep the top-right fold toggle clear of routed lines.
-          const toggleBox = Math.min(56, band.height);
-          compactBarriers.push({ x: band.x + band.width - toggleBox, y: band.y, width: toggleBox, height: toggleBox });
+          const zg = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(entity)));
+          const tw = hdr ? Math.max(hdr.kicker?.width ?? 0, hdr.title.width, hdr.subtitle?.width ?? 0, hdr.description?.width ?? 0) : band.width;
+          compactBarriers.push({ ...band, width: Math.min(band.width - 72, Math.max(80, zg.headerInset + zg.iconSize + zg.iconTextGap + tw + 16)) });
+          const tb = Math.min(56, band.height);
+          compactBarriers.push({ x: band.x + band.width - tb, y: band.y, width: tb, height: tb });
         }
         if (freeCellLegendRect !== undefined) compactBarriers.push(freeCellLegendRect);
         portraitBarriers = compactBarriers;

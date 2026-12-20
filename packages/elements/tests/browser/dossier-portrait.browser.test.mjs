@@ -439,13 +439,13 @@ try {
         mkdirSync(SCREENSHOT_DIR, { recursive: true });
         const figHandle = await page.$(".st-diagramSceneFigure");
         if (figHandle !== null) {
-          await figHandle.screenshot({ path: join(SCREENSHOT_DIR, `ds1e-${fixtureName}-${width}px.png`) });
+          await figHandle.screenshot({ path: join(SCREENSHOT_DIR, `ds1f-${fixtureName}-${width}px.png`) });
         }
       }
 
       // Fold-card proof at 412 px on MuJoCo and ArchiMate dossiers.
       if (width === 412 && (fixtureName === "mujoco" || fixtureName === "archimate")) {
-        const foldShotPrefix = fixtureName === "mujoco" ? "ds1e-fold" : "ds1e-archimate-fold";
+        const foldShotPrefix = fixtureName === "mujoco" ? "ds1f-fold" : "ds1f-archimate-fold";
         if (SCREENSHOT_DIR !== undefined) {
           mkdirSync(SCREENSHOT_DIR, { recursive: true });
           const figHandle = await page.$(".st-diagramSceneFigure");

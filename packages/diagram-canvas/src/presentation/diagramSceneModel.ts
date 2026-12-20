@@ -1465,7 +1465,7 @@ export function resolveSceneAtZoom(
         ? {
             labels: placeArchitectureLabels(labels, connectors, shapes,
               (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE,
-              !!result.fit.narrowCards, !!result.composition, liveMeasure),
+              !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true),
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
@@ -1542,186 +1542,108 @@ export function resolveSceneAtZoom(
   const distToPolyline = (px: number, py: number, pts: readonly Vec2[]): number => {
     let best = Infinity;
     for (let i = 1; i < pts.length; i += 1) {
-      const a = pts[i - 1]!, b = pts[i]!;
-      const dx = b.x - a.x, dy = b.y - a.y;
-      const len2 = dx * dx + dy * dy;
-      const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len2));
-      const d = Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
-      if (d < best) best = d;
+      const a = pts[i - 1]!, b = pts[i]!, dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l2)) : 0;
+      best = Math.min(best, Math.hypot(px - a.x - t * dx, py - a.y - t * dy));
     }
     return best;
   };
   const clearedLabels = (() => {
     if (input.onRouteLabels !== true || keepsPlannedPills || keepsAnchoredPills) return rawClearedLabels;
-    const edgeByOcc = new Map(edges.map(edge => [edge.occurrence, edge]));
-    const paintedByOcc = new Map<SceneOccurrenceRef, readonly Vec2[]>();
-    const paintedOf = (edge: SceneEdgeModel): readonly Vec2[] => {
-      let cached = paintedByOcc.get(edge.occurrence);
-      if (cached === undefined) {
-        cached = edge.r7
-          ? parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld))
-          : edge.points;
-        paintedByOcc.set(edge.occurrence, cached);
-      }
-      return cached;
+    const edgeByOcc = new Map(edges.map(e => [e.occurrence, e]));
+    const painted = new Map<SceneOccurrenceRef, readonly Vec2[]>();
+    const paintedOf = (e: SceneEdgeModel) => {
+      let p = painted.get(e.occurrence);
+      if (!p) painted.set(e.occurrence, p = e.r7 ? parseConnectorPath(connectorPath(e.points, cornerRadius, e.head?.pullbackWorld)) : e.points);
+      return p;
     };
-    const overlapArea = (a: Rect, b: Rect, pad = 0): number => {
-      const x = Math.max(0, Math.min(a.x + a.width + pad, b.x + b.width + pad) - Math.max(a.x - pad, b.x - pad));
-      const y = Math.max(0, Math.min(a.y + a.height + pad, b.y + b.height + pad) - Math.max(a.y - pad, b.y - pad));
-      return x * y;
-    };
-    const segHitsRect = (a: Vec2, b: Vec2, r: Rect, pad = 1): boolean => {
-      const minX = r.x - pad, maxX = r.x + r.width + pad;
-      const minY = r.y - pad, maxY = r.y + r.height + pad;
+    const overlap = (a: Rect, b: Rect, pad = 0) =>
+      Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) + 2 * pad)
+      * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) + 2 * pad);
+    const hits = (a: Vec2, b: Vec2, r: Rect, pad = 1) => {
       const dx = b.x - a.x, dy = b.y - a.y;
       let t0 = 0, t1 = 1;
-      for (const [p, q] of [
-        [-dx, a.x - minX], [dx, maxX - a.x],
-        [-dy, a.y - minY], [dy, maxY - a.y],
-      ] as const) {
-        if (p === 0) { if (q < 0) return false; }
-        else {
-          const t = q / p;
-          if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
-          else { if (t < t0) return false; if (t < t1) t1 = t; }
-        }
+      for (const [p, q] of [[-dx, a.x - r.x + pad], [dx, r.x + r.width + pad - a.x], [-dy, a.y - r.y + pad], [dy, r.y + r.height + pad - a.y]] as const) {
+        if (!p) { if (q < 0) return false; } else if (p < 0) t0 = Math.max(t0, q / p); else t1 = Math.min(t1, q / p);
+        if (t0 > t1) return false;
       }
-      return t0 <= t1;
+      return true;
     };
-    const otherEdgeCrossings = (cand: Rect, ownOcc: SceneOccurrenceRef): number => {
-      let count = 0;
-      for (const other of edges) {
-        if (other.occurrence === ownOcc) continue;
-        const pts = paintedOf(other);
-        for (let i = 1; i < pts.length; i += 1) {
-          if (segHitsRect(pts[i - 1]!, pts[i]!, cand, 1)) { count += 1; break; }
-        }
+    const crossesOf = (cand: Rect, own: SceneOccurrenceRef) => {
+      let n = 0;
+      for (const o of edges) if (o.occurrence !== own) {
+        const pts = paintedOf(o);
+        for (let i = 1; i < pts.length; i += 1) if (hits(pts[i - 1]!, pts[i]!, cand)) { n += 1; break; }
       }
-      return count;
+      return n;
     };
-    const routeLenOf = (pts: readonly Vec2[]): number => {
-      let total = 0;
-      for (let i = 1; i < pts.length; i += 1) {
-        total += Math.hypot(pts[i]!.x - pts[i - 1]!.x, pts[i]!.y - pts[i - 1]!.y);
-      }
-      return total;
-    };
-    const isCaption = (label: SceneLabelModel): boolean => captionSet.has(label);
-    const isMovable = (label: SceneLabelModel): boolean =>
-      label.bundle === undefined && !label.erdPill && !isCaption(label)
-      && (edgeByOcc.get(label.occurrence)?.points.length ?? 0) >= 2;
-    const isCleanAt = (box: Rect, occ: SceneOccurrenceRef, prior: readonly Rect[]): boolean => {
-      for (const blocker of allBlockers) {
-        if (overlapArea(box, blocker, 1) > 0) return false;
-      }
-      for (const other of prior) {
-        if (overlapArea(box, other, 6) > 0) return false;
-      }
-      return otherEdgeCrossings(box, occ) === 0;
-    };
+    const lenOf = (pts: readonly Vec2[]) => pts.slice(1).reduce((s, b, i) => s + Math.hypot(b.x - pts[i]!.x, b.y - pts[i]!.y), 0);
     const taken: Rect[] = [];
     const results = new Array<SceneLabelModel>(rawClearedLabels.length);
     const toPlace: number[] = [];
-    // Keep already-seated labels only when they are strictly on-route AND clean
-    // (no card/arrowhead overlap, no stacked-label touch, no other-edge crossing).
-    for (let idx = 0; idx < rawClearedLabels.length; idx += 1) {
-      const label = rawClearedLabels[idx]!;
-      if (!isMovable(label)) { results[idx] = label; continue; }
-      const edge = edgeByOcc.get(label.occurrence)!;
-      const cx = label.box.x + label.box.width / 2;
-      const cy = label.box.y + label.box.height / 2;
-      if (label.leader === undefined && distToPolyline(cx, cy, paintedOf(edge)) <= 1.0 && isCleanAt(label.box, label.occurrence, taken)) {
-        taken.push(label.box);
-        results[idx] = { ...label, onRoute: true };
-      } else {
-        toPlace.push(idx);
+    rawClearedLabels.forEach((label, idx) => {
+      const edge = edgeByOcc.get(label.occurrence);
+      if (label.bundle !== undefined || label.erdPill || captionSet.has(label) || !edge || edge.points.length < 2) {
+        results[idx] = label;
+        return;
       }
-    }
-    // Place shorter / tighter routes first so they claim their natural midpoints
-    // before longer spanning routes slide onto open stretches.
-    toPlace.sort((ia, ib) => {
-      const la = routeLenOf(paintedOf(edgeByOcc.get(rawClearedLabels[ia]!.occurrence)!));
-      const lb = routeLenOf(paintedOf(edgeByOcc.get(rawClearedLabels[ib]!.occurrence)!));
-      return la - lb || ia - ib;
+      const { box } = label;
+      const clean = !label.leader
+        && distToPolyline(box.x + box.width / 2, box.y + box.height / 2, paintedOf(edge)) <= 1
+        && allBlockers.every(b => !overlap(box, b, 1))
+        && taken.every(o => !overlap(box, o, 6))
+        && !crossesOf(box, label.occurrence);
+      if (clean) { taken.push(box); results[idx] = { ...label, onRoute: true }; }
+      else toPlace.push(idx);
     });
+    toPlace.sort((ia, ib) => lenOf(paintedOf(edgeByOcc.get(rawClearedLabels[ia]!.occurrence)!)) - lenOf(paintedOf(edgeByOcc.get(rawClearedLabels[ib]!.occurrence)!)) || ia - ib);
     for (const idx of toPlace) {
       const label = rawClearedLabels[idx]!;
-      const edge = edgeByOcc.get(label.occurrence)!;
+      const pts = paintedOf(edgeByOcc.get(label.occurrence)!);
       const { width, height } = label.box;
-      const pts = paintedOf(edge);
-      let bestBox = label.box;
-      let bestScore = Infinity;
+      let bestBox = label.box, bestScore = Infinity;
       for (let i = 1; i < pts.length; i += 1) {
-        const a = pts[i - 1]!, b = pts[i]!;
-        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        const a = pts[i - 1]!, b = pts[i]!, len = Math.hypot(b.x - a.x, b.y - a.y);
         if (len < 1) continue;
-        const horizontal = Math.abs(a.y - b.y) < 0.01;
-        const vertical = Math.abs(a.x - b.x) < 0.01;
-        const span = horizontal ? width : vertical ? height : Math.hypot(width, height);
-        const fracs = new Set<number>([0.5]);
+        const h = Math.abs(a.y - b.y) < 0.01, v = Math.abs(a.x - b.x) < 0.01;
+        const span = h ? width : v ? height : Math.hypot(width, height);
+        const fracs = new Set([0.5]);
         if (len > 20) {
           const steps = Math.max(4, Math.min(32, Math.ceil(len / 32)));
           for (let k = 1; k < steps; k += 1) fracs.add(k / steps);
-          if (span + 16 < len) {
-            fracs.add((span / 2 + 8) / len);
-            fracs.add(1 - (span / 2 + 8) / len);
-          }
-          // Add exact midpoints of open gaps between blockers along this segment.
+          if (span + 16 < len) fracs.add((span / 2 + 8) / len).add(1 - (span / 2 + 8) / len);
           const blocked: [number, number][] = [];
-          for (const blocker of allBlockers) {
-            const halfW = width / 2 + 1, halfH = height / 2 + 1;
-            const loX = blocker.x - halfW, hiX = blocker.x + blocker.width + halfW;
-            const loY = blocker.y - halfH, hiY = blocker.y + blocker.height + halfH;
-            if (horizontal) {
-              if (a.y <= loY || a.y >= hiY) continue;
-              const minX = Math.min(a.x, b.x), maxX = Math.max(a.x, b.x);
-              const tLo = (loX - a.x) / (b.x - a.x);
-              const tHi = (hiX - a.x) / (b.x - a.x);
-              if (Math.max(loX, minX) < Math.min(hiX, maxX)) blocked.push([Math.max(0, Math.min(tLo, tHi)), Math.min(1, Math.max(tLo, tHi))]);
-            } else if (vertical) {
-              if (a.x <= loX || a.x >= hiX) continue;
-              const minY = Math.min(a.y, b.y), maxY = Math.max(a.y, b.y);
-              const tLo = (loY - a.y) / (b.y - a.y);
-              const tHi = (hiY - a.y) / (b.y - a.y);
-              if (Math.max(loY, minY) < Math.min(hiY, maxY)) blocked.push([Math.max(0, Math.min(tLo, tHi)), Math.min(1, Math.max(tLo, tHi))]);
+          for (const bl of allBlockers) {
+            if (!h && !v) break;
+            const loX = bl.x - width / 2 - 1, hiX = bl.x + bl.width + width / 2 + 1;
+            const loY = bl.y - height / 2 - 1, hiY = bl.y + bl.height + height / 2 + 1;
+            if (h && a.y > loY && a.y < hiY && Math.max(loX, Math.min(a.x, b.x)) < Math.min(hiX, Math.max(a.x, b.x))) {
+              const t0 = (loX - a.x) / (b.x - a.x), t1 = (hiX - a.x) / (b.x - a.x);
+              blocked.push([Math.max(0, Math.min(t0, t1)), Math.min(1, Math.max(t0, t1))]);
+            } else if (v && a.x > loX && a.x < hiX && Math.max(loY, Math.min(a.y, b.y)) < Math.min(hiY, Math.max(a.y, b.y))) {
+              const t0 = (loY - a.y) / (b.y - a.y), t1 = (hiY - a.y) / (b.y - a.y);
+              blocked.push([Math.max(0, Math.min(t0, t1)), Math.min(1, Math.max(t0, t1))]);
             }
           }
-          blocked.sort((u, v) => u[0] - v[0]);
-          let cursor = 0;
-          for (const [lo, hi] of blocked) {
-            if (lo > cursor + 0.01) fracs.add((cursor + lo) / 2);
-            cursor = Math.max(cursor, hi);
+          let cur = 0;
+          for (const [lo, hi] of blocked.sort((u, v) => u[0] - v[0])) {
+            if (lo > cur + 0.01) fracs.add((cur + lo) / 2);
+            cur = Math.max(cur, hi);
           }
-          if (cursor < 0.99) fracs.add((cursor + 1) / 2);
+          if (cur < 0.99) fracs.add((cur + 1) / 2);
         }
         for (const t of fracs) {
-          const cx = a.x + (b.x - a.x) * t;
-          const cy = a.y + (b.y - a.y) * t;
-          const cand: Rect = { x: cx - width / 2, y: cy - height / 2, width, height };
-          let score = Math.abs(t - 0.5) * 40 - Math.min(len, 400) * 0.05;
-          if (!horizontal && !vertical) score += 200;
-          // Prefer horizontal segments when the pill is wider than tall.
-          if (vertical && width > height * 2) score += 20;
-          // Penalize covering more than the segment length.
-          if (span > len) score += (span - len) * 4;
-          for (const blocker of allBlockers) {
-            const area = overlapArea(cand, blocker, 1);
-            if (area > 0) score += 500_000 + area * 10;
-          }
-          for (const other of taken) {
-            const area = overlapArea(cand, other, 6);
-            if (area > 0) score += 200_000 + area * 10;
-          }
-          const crosses = otherEdgeCrossings(cand, label.occurrence);
-          if (crosses > 0) score += 25_000 + crosses * 5_000;
-          if (score < bestScore) {
-            bestScore = score;
-            bestBox = cand;
-          }
+          const cand: Rect = { x: a.x + (b.x - a.x) * t - width / 2, y: a.y + (b.y - a.y) * t - height / 2, width, height };
+          let score = Math.abs(t - 0.5) * 40 - Math.min(len, 400) * 0.05 + (h || v ? 0 : 200) + (v && width > height * 2 ? 20 : 0) + Math.max(0, span - len) * 4;
+          for (const bl of allBlockers) { const area = overlap(cand, bl, 1); if (area > 0) score += 500_000 + area * 10; }
+          for (const o of taken) { const area = overlap(cand, o, 6); if (area > 0) score += 200_000 + area * 10; }
+          const cr = crossesOf(cand, label.occurrence);
+          if (cr > 0) score += 25_000 + cr * 5_000;
+          if (score < bestScore) { bestScore = score; bestBox = cand; }
         }
       }
       taken.push(bestBox);
-      const { leader: _dropLeader, ...rest } = label;
+      const { leader: _l, ...rest } = label;
       results[idx] = { ...rest, box: bestBox, onRoute: true };
     }
     return results;
