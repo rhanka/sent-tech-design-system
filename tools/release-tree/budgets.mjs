@@ -23,17 +23,19 @@
 //   XR/UI/physics ≤ 1000 KiB, XR chunk ≤ 150 KiB, and 0 byte of engine
 //   on a page that shows no 3D (the lazy-loading acceptance test).
 //
-// The checker takes a release tree produced by release-tree.mjs (or any
-// directory of files with a manifest) and validates the present packages
-// against their lines. Packages that do not exist yet are reported as
-// "not present" — never as failures. A package that IS present and over
-// its line is a failure.
+// The checker takes a release tree produced by release-tree.mjs
+// buildReleaseTree() — <outDir>/ds/index.json plus one
+// <outDir>/ds/<short>/<version>/manifest.json per published version — and
+// validates the present packages against their lines. Packages that do not
+// exist yet are reported as "not present" — never as failures. A package
+// that IS present and over its line is a failure.
 //
 // 0 Python. Node only. Zero dependencies.
 
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { shortTreeName } from "./release-tree.mjs";
 
 const KiB = 1024;
 
@@ -75,9 +77,12 @@ export const VIEWER_BUDGETS = [
 
 /**
  * Check a release tree directory against the budget lines. The directory
- * is the output of release-tree.mjs: <root>/<pkg>/<version>/ with a
- * manifest.json per package listing files with their gzip sizes and the
- * chunk graph (eager/lazy closures).
+ * is the output of release-tree.mjs buildReleaseTree(): <outDir>/ds/ with
+ * index.json shaped { packages: { "<manifest name>": ["<version>", …] } }
+ * and one <outDir>/ds/<short>/<version>/manifest.json per published
+ * version, whose files carry their gzip sizes and whose top-level eager /
+ * lazy arrays are the chunk graph's closures (manifest.chunks holds the
+ * per-chunk edges, not the closures).
  *
  * Returns { ok, results } where results lists every line with its
  * measured value (or "not present" for packages that do not exist yet)
@@ -86,9 +91,12 @@ export const VIEWER_BUDGETS = [
  */
 export function checkBudgets(treeRoot) {
   const results = [];
+  // Accept the tree root (the buildReleaseTree outDir, with ds/ under it)
+  // or the ds/ directory itself.
+  const dsDir = existsSync(join(treeRoot, "ds", "index.json")) ? join(treeRoot, "ds") : treeRoot;
 
   for (const line of PACKAGE_BUDGETS) {
-    const pkgDir = findPackageDir(treeRoot, line.pkg);
+    const pkgDir = findPackageDir(dsDir, line.pkg);
     if (pkgDir === null) {
       results.push({ line, status: "not-present", measured: null });
       continue;
@@ -111,31 +119,65 @@ export function checkBudgets(treeRoot) {
   };
 }
 
-/** Find <root>/<pkg>/<version>/ for a package short name. */
-function findPackageDir(treeRoot, pkg) {
-  const pkgRoot = join(treeRoot, pkg);
-  if (!existsSync(pkgRoot)) return null;
-  // Exactly one version directory per package on the immutable tree.
+/** Compare two exact versions numerically (1.10.0 > 1.2.0), not lexicographically. */
+function compareVersions(a, b) {
+  const pa = a.split(/[.-]/);
+  const pb = b.split(/[.-]/);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const na = pa[i] ?? "0";
+    const nb = pb[i] ?? "0";
+    const numA = /^\d+$/.test(na) ? Number(na) : NaN;
+    const numB = /^\d+$/.test(nb) ? Number(nb) : NaN;
+    if (Number.isNaN(numA) || Number.isNaN(numB)) {
+      if (na !== nb) return na < nb ? -1 : 1;
+      continue;
+    }
+    if (numA !== numB) return numA - numB;
+  }
+  return 0;
+}
+
+/**
+ * Find the version directory of the NEWEST published version of a package
+ * short name, reading the tree exactly as release-tree.mjs writes it:
+ * <ds>/index.json lists { packages: { "<manifest name>": [versions] } }
+ * and the files live under <ds>/<shortTreeName(name)>/<version>/.
+ * Returns null when the package is not published in this tree.
+ */
+function findPackageDir(dsDir, pkg) {
+  const indexPath = join(dsDir, "index.json");
+  if (!existsSync(indexPath)) return null;
+  let index;
   try {
-    const entries = readFileSync(join(pkgRoot, "index.json"), "utf8");
-    const index = JSON.parse(entries);
-    const versions = Object.keys(index.versions ?? index);
-    if (versions.length === 0) return null;
-    return join(pkgRoot, versions[versions.length - 1]);
+    index = JSON.parse(readFileSync(indexPath, "utf8"));
   } catch {
     return null;
   }
+  const packages = index.packages ?? {};
+  // The index is keyed by manifest name; a budget line names the short
+  // tree name, so match either the manifest name whose short name is the
+  // line's pkg, or a key that already is the short name.
+  for (const [name, versions] of Object.entries(packages)) {
+    if (shortTreeName(name) !== pkg && name !== pkg) continue;
+    if (!Array.isArray(versions) || versions.length === 0) return null;
+    const newest = [...versions].sort(compareVersions)[versions.length - 1];
+    const dir = join(dsDir, shortTreeName(name), newest);
+    return existsSync(join(dir, "manifest.json")) ? dir : null;
+  }
+  return null;
 }
 
 /**
  * Measure one package against one metric, in gzip bytes. Reads the
- * package's manifest.json (written by release-tree.mjs): files with their
- * gzip sizes, and the chunk graph's eager/lazy closures.
+ * package's manifest.json exactly as release-tree.mjs writes it: files
+ * with their gzip sizes, and the TOP-LEVEL eager / lazy closures
+ * (manifest.chunks is the per-chunk edge map, not the closures).
  *
  *   initial    — the entry chunk's static (eager) closure
- *   firstFrame — initial + the lazy chunks the entry triggers
+ *   firstFrame — initial + the lazy closure (the lazy chunks and the
+ *                static helpers they import)
  *   reachable  — every file in the package
- *   chunk:xr   — the files of the chunk whose name matches /xr/i
+ *   chunk:xr   — the files of the chunk whose name matches the xr pattern
  *
  * Returns null when the manifest does not carry the data the metric needs.
  */
@@ -164,21 +206,22 @@ function measurePackage(pkgDir, metric) {
 
   if (metric === "reachable") return sum(Object.keys(files));
 
-  const chunks = manifest.chunks ?? {};
   if (metric === "initial") {
-    const eager = chunks.eager ?? [];
+    const eager = manifest.eager ?? [];
     return eager.length > 0 ? sum(eager) : null;
   }
   if (metric === "firstFrame") {
-    const eager = chunks.eager ?? [];
-    const lazy = chunks.lazy ?? [];
+    const eager = manifest.eager ?? [];
+    const lazy = manifest.lazy ?? [];
     return eager.length + lazy.length > 0 ? sum([...eager, ...lazy]) : null;
   }
   if (metric.startsWith("chunk:")) {
     const wanted = metric.slice("chunk:".length);
-    const match = Object.keys(files).filter((name) =>
-      new RegExp(wanted, "i").test(name),
-    );
+    // Match a chunk name, not any filename containing the letters: the xr
+    // chunk is named xr (e.g. chunks/xr-Babylon.js, xr-C5f.js), so require
+    // the pattern as a whole path segment or a dash/dot-delimited part.
+    const pattern = new RegExp(`(^|[/.-])${wanted}([/.-]|$)`, "i");
+    const match = Object.keys(files).filter((name) => pattern.test(name));
     return match.length > 0 ? sum(match) : null;
   }
   return null;

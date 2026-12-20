@@ -4,6 +4,14 @@
 // first engine lot inherits the gate) and prove the checker fails when a
 // present package exceeds its line and passes when it is within it.
 //
+// Review r1 (Helium) finding 2: the checker previously disagreed with
+// release-tree.mjs on BOTH the directory layout (<root>/<pkg>/index.json
+// shaped { versions: … }) and the manifest schema (manifest.chunks.eager /
+// .lazy), so checkBudgets() reported "not-present" / "not-measurable" on
+// every tree buildReleaseTree() actually writes — a silent false-OK. Every
+// tree in these tests is now produced by the REAL buildReleaseTree(), so
+// the checker and the builder cannot drift apart again.
+//
 // 0 Python. Node only. Run with: node --test tools/release-tree/budgets.test.mjs
 
 import { test } from "node:test";
@@ -11,13 +19,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
 import {
   PACKAGE_BUDGETS,
   VIEWER_BUDGETS,
   checkBudgets,
   formatBudgetReport,
 } from "./budgets.mjs";
+import { buildReleaseTree } from "./release-tree.mjs";
 
 const KiB = 1024;
 
@@ -58,67 +66,83 @@ test("a tree with no 3D packages reports every line not-present and passes", () 
   }
 });
 
-/** Build a fake release tree package with a manifest carrying gzip sizes. */
-function fakePackage(root, pkg, version, files, chunks = {}) {
-  const dir = join(root, pkg, version);
-  mkdirSync(dir, { recursive: true });
-  const manifest = { files: {}, chunks };
-  for (const [name, rawSize] of Object.entries(files)) {
-    const bytes = Buffer.alloc(rawSize, 0x61);
-    const filePath = join(dir, name);
-    mkdirSync(join(filePath, ".."), { recursive: true });
-    writeFileSync(filePath, bytes);
-    manifest.files[name] = { bytes: rawSize, gzip: gzipSync(bytes, { level: 9 }).length };
+/** Incompressible bytes (xorshift PRNG) so gzip sizes track raw sizes. */
+function incompressible(size) {
+  const buf = Buffer.alloc(size);
+  let state = 0x9e3779b9;
+  for (let i = 0; i < buf.length; i++) {
+    state ^= state << 13; state ^= state >>> 17; state ^= state << 5;
+    buf[i] = state & 0xff;
   }
-  writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest, null, 2));
-  mkdirSync(join(root, pkg), { recursive: true });
-  writeFileSync(
-    join(root, pkg, "index.json"),
-    JSON.stringify({ versions: { [version]: {} } }),
-  );
-  return dir;
+  return buf;
 }
 
-test("a present package within its line passes", () => {
+/**
+ * Build a REAL release tree with buildReleaseTree() for one fake package
+ * whose dist carries the given files. `entryCode` is the entry chunk's
+ * source; the other files are written as incompressible bytes of the given
+ * size (a .js file gets a valid no-op module wrapper around the bytes so
+ * the chunk graph lexer can read it).
+ */
+function realTree(root, { name, short, version = "0.1.0", entry = "index.js", entryCode, entrySize = 0, files = {} }) {
+  const dist = join(root, "dist-" + short);
+  mkdirSync(dist, { recursive: true });
+  const entryBody =
+    entrySize > 0
+      ? Buffer.concat([Buffer.from("/*"), incompressible(entrySize), Buffer.from("*/\n"), Buffer.from(entryCode)])
+      : Buffer.from(entryCode);
+  writeFileSync(join(dist, entry), entryBody);
+  for (const [rel, size] of Object.entries(files)) {
+    const target = join(dist, rel);
+    mkdirSync(join(target, ".."), { recursive: true });
+    if (rel.endsWith(".js")) {
+      // a valid module whose body is incompressible: the lexer reads the
+      // imports, the gzip figure stays near the raw size
+      writeFileSync(target, Buffer.concat([Buffer.from("/*"), incompressible(size), Buffer.from("*/\nexport const x = 1;\n")]));
+    } else {
+      writeFileSync(target, incompressible(size));
+    }
+  }
+  const out = join(root, "out");
+  buildReleaseTree([{ name, version, root: dist, entry }], { outDir: out });
+  return out;
+}
+
+test("integration: a real buildReleaseTree() package within its line passes", () => {
   const root = mkdtempSync(join(tmpdir(), "budgets-pass-"));
   try {
-    // scene3d: 20 KiB of highly compressible bytes — gzip well under 30 KiB.
-    fakePackage(root, "scene3d", "0.1.0", { "scene3d.js": 20 * KiB });
-    const report = checkBudgets(root);
+    // scene3d: ~20 KiB of incompressible bytes — gzip well under 30 KiB.
+    const out = realTree(root, {
+      name: "@sentropic/scene3d",
+      short: "scene3d",
+      entryCode: "export const core = 1;\n",
+      files: { "core.js": 20 * KiB },
+    });
+    const report = checkBudgets(out);
     const line = report.results.find((r) => r.line.pkg === "scene3d");
-    assert.equal(line.status, "pass");
+    assert.equal(line.status, "pass", `expected pass, got ${JSON.stringify(line)}`);
     assert.equal(report.ok, true);
+    assert.ok(line.measured > 0, "the line is actually measured, not not-measurable");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test("a present package over its line fails", () => {
+test("integration: a real buildReleaseTree() package over its line fails", () => {
   const root = mkdtempSync(join(tmpdir(), "budgets-fail-"));
   try {
-    // scene3d: 64 KiB of incompressible bytes (xorshift PRNG) — gzip stays
-    // near 64 KiB, over the 30 KiB line.
-    const random = Buffer.alloc(64 * KiB);
-    let state = 0x9e3779b9;
-    for (let i = 0; i < random.length; i++) {
-      state ^= state << 13; state ^= state >>> 17; state ^= state << 5;
-      random[i] = state & 0xff;
-    }
-    const dir = join(root, "scene3d", "0.1.0");
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "scene3d.js"), random);
-    writeFileSync(
-      join(dir, "manifest.json"),
-      JSON.stringify({
-        files: { "scene3d.js": { bytes: random.length, gzip: gzipSync(random, { level: 9 }).length } },
-        chunks: {},
-      }),
-    );
-    writeFileSync(join(root, "scene3d", "index.json"), JSON.stringify({ versions: { "0.1.0": {} } }));
-
-    const report = checkBudgets(root);
+    // scene3d: 64 KiB of incompressible bytes — gzip stays near 64 KiB,
+    // over the 30 KiB line. The review reproduced this exact case returning
+    // status "not-present", ok: true.
+    const out = realTree(root, {
+      name: "@sentropic/scene3d",
+      short: "scene3d",
+      entryCode: "export const core = 1;\n",
+      files: { "core.js": 64 * KiB },
+    });
+    const report = checkBudgets(out);
     const line = report.results.find((r) => r.line.pkg === "scene3d");
-    assert.equal(line.status, "fail");
+    assert.equal(line.status, "fail", `expected fail, got ${JSON.stringify(line)}`);
     assert.equal(report.ok, false);
     assert.ok(line.measured > 30 * KiB);
   } finally {
@@ -126,51 +150,60 @@ test("a present package over its line fails", () => {
   }
 });
 
-test("the initial metric sums only the eager closure", () => {
+test("integration: the initial metric sums the eager closure of a real tree", () => {
   const root = mkdtempSync(join(tmpdir(), "budgets-initial-"));
   try {
-    // Incompressible bytes (xorshift PRNG) so gzip sizes track raw sizes.
-    const incompressible = (size) => {
-      const buf = Buffer.alloc(size);
-      let state = 0x9e3779b9;
-      for (let i = 0; i < buf.length; i++) {
-        state ^= state << 13; state ^= state >>> 17; state ^= state << 5;
-        buf[i] = state & 0xff;
-      }
-      return buf;
-    };
-    const dir = join(root, "scene3d-three", "0.1.0");
-    mkdirSync(join(dir, "chunks"), { recursive: true });
-    const entry = incompressible(100 * KiB);
-    const lazy = incompressible(500 * KiB);
-    writeFileSync(join(dir, "entry.js"), entry);
-    writeFileSync(join(dir, "chunks", "lazy.js"), lazy);
-    writeFileSync(
-      join(dir, "manifest.json"),
-      JSON.stringify({
-        files: {
-          "entry.js": { bytes: entry.length, gzip: gzipSync(entry, { level: 9 }).length },
-          "chunks/lazy.js": { bytes: lazy.length, gzip: gzipSync(lazy, { level: 9 }).length },
-        },
-        chunks: { eager: ["entry.js"], lazy: ["chunks/lazy.js"] },
-      }),
-    );
-    writeFileSync(
-      join(root, "scene3d-three", "index.json"),
-      JSON.stringify({ versions: { "0.1.0": {} } }),
-    );
-
-    const report = checkBudgets(root);
-    // initial: ~100 KiB gzip — under the 200 KiB line.
+    // entry (~100 KiB) statically imports chunks/shared.js (20 KiB) and
+    // lazily imports chunks/lazy.js (500 KiB): initial ≈ 120 KiB (under the
+    // 200 KiB scene3d-three line), firstFrame ≈ 620 KiB (over the 220 KiB
+    // line). The lazy chunk's own static helper rides in firstFrame too.
+    const out = realTree(root, {
+      name: "@sentropic/scene3d-three",
+      short: "scene3d-three",
+      entryCode: 'import{v as s}from"./chunks/shared.js";\nexport async function load(){ return import("./chunks/lazy.js"); }\nexport const core = s;\n',
+      entrySize: 100 * KiB,
+      files: {
+        "chunks/shared.js": 20 * KiB,
+        "chunks/lazy.js": 500 * KiB,
+      },
+    });
+    const report = checkBudgets(out);
     const initial = report.results.find(
       (r) => r.line.pkg === "scene3d-three" && r.line.metric === "initial",
     );
-    assert.equal(initial.status, "pass");
-    // firstFrame: ~600 KiB gzip — over the 220 KiB line.
+    assert.equal(initial.status, "pass", `expected pass, got ${JSON.stringify(initial)}`);
+    assert.ok(initial.measured > 100 * KiB, "initial includes the entry and its static import");
     const firstFrame = report.results.find(
       (r) => r.line.pkg === "scene3d-three" && r.line.metric === "firstFrame",
     );
-    assert.equal(firstFrame.status, "fail");
+    assert.equal(firstFrame.status, "fail", `expected fail, got ${JSON.stringify(firstFrame)}`);
+    assert.ok(firstFrame.measured > 220 * KiB);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("integration: the newest published version of a real tree is the one measured", () => {
+  const root = mkdtempSync(join(tmpdir(), "budgets-version-"));
+  try {
+    const dist = join(root, "dist-sim");
+    mkdirSync(dist, { recursive: true });
+    writeFileSync(join(dist, "index.js"), "export const s = 1;\n");
+    writeFileSync(join(dist, "payload.js"), incompressible(10 * KiB));
+    const out = join(root, "out");
+    buildReleaseTree([{ name: "@sentropic/sim", version: "0.1.0", root: dist, entry: "index.js" }], { outDir: out });
+    // a second, over-budget version appends to the same tree
+    const dist2 = join(root, "dist-sim2");
+    mkdirSync(dist2, { recursive: true });
+    writeFileSync(join(dist2, "index.js"), "export const s = 1;\n");
+    writeFileSync(join(dist2, "payload.js"), incompressible(40 * KiB));
+    buildReleaseTree([{ name: "@sentropic/sim", version: "0.2.0", root: dist2, entry: "index.js" }], { outDir: out });
+
+    const report = checkBudgets(out);
+    const line = report.results.find((r) => r.line.pkg === "sim");
+    // the newest version (0.2.0, ~40 KiB) is over the 25 KiB line
+    assert.equal(line.status, "fail", `expected the newest version to be measured, got ${JSON.stringify(line)}`);
+    assert.ok(line.measured > 25 * KiB);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
