@@ -3628,6 +3628,23 @@
     "reason": "absent: \"ChatPermissionRequest\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
    }
   },
+  "chat-question": {
+   "svelte": {
+    "status": "complete"
+   },
+   "react": {
+    "status": "none",
+    "reason": "absent: \"ChatQuestion\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)"
+   },
+   "vue": {
+    "status": "none",
+    "reason": "absent: \"ChatQuestion\" is not exported from @sentropic/design-system-vue (packages/components-vue/src/index.ts)"
+   },
+   "angular": {
+    "status": "none",
+    "reason": "absent: \"ChatQuestion\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
+   }
+  },
   "chat-terminal-output": {
    "svelte": {
     "status": "complete"

@@ -12,22 +12,31 @@ const root = new URL("../", import.meta.url);
 const lib = new URL("../../components-svelte/src/lib/", import.meta.url);
 // Shadow DOM scopes these rules: reuse the component styles without a compiler or runtime.
 const css = ["Button", "Tag", "StatusDot", "ChatSessionList", "ChatThread", "ChatMessage", "ChatToolCall",
-  "ChatTerminalOutput", "ChatPermissionRequest", "ChatComposer"].map((name) => {
+  "ChatTerminalOutput", "ChatPermissionRequest", "ChatQuestion", "ChatComposer"].map((name) => {
   const { css } = parse(readFileSync(new URL(name + ".svelte", lib), "utf8"), { modern: true });
   return css.content.styles.replaceAll(/:global\(([^)]+)\)/g, "$1");
 });
 css.push(readFileSync(new URL("src/element/dom/chat-code/chat-code.css", root), "utf8"));
 const styles = postcss.parse(css.join("\n"));
 styles.walkComments((comment) => comment.remove());
-// Compact formatting only (no rule is rewritten): the sheet is embedded in the module budget below.
+// Compact output (no formatting whitespace) keeps the embedded sheet within the module budget.
 styles.walk((node) => {
   node.raws.before = "";
   node.raws.after = "";
-  if (node.type === "decl") node.raws.between = ":";
-  if (node.type === "rule") { node.raws.between = ""; node.raws.semicolon = false; node.selector = node.selector.replace(/\s*,\s*/g, ","); }
-  if (node.type === "atrule") { node.raws.between = ""; node.raws.afterName = " "; node.raws.semicolon = false; }
+  if (node.type === "decl") {
+    node.raws.between = ":";
+    // Commas never need surrounding whitespace outside strings.
+    if (!/["']/.test(node.value)) node.value = node.value.replace(/\s+/g, " ").replace(/\s*,\s*/g, ",").replace(/(^|[\s,(])0\.(\d)/g, "$1.$2");
+  }
+  if (node.type === "rule") {
+    node.raws.between = "";
+    node.raws.semicolon = false;
+    node.selector = node.selector.replace(/\s*,\s*/g, ",").replace(/\s+/g, " ").replaceAll(" > ", ">");
+  }
+  if (node.type === "atrule") { node.raws.between = ""; node.raws.semicolon = false; }
 });
-const sheet = styles.toString() + "\n";
+styles.raws.after = "\n";
+const sheet = styles.toString();
 
 const result = await build({
   root: fileURLToPath(root),
