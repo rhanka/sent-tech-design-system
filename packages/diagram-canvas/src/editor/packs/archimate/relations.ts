@@ -30,7 +30,7 @@ interface MatrixIndex {
 
 /** key = `${relationType}\u0000${sourceType}\u0000${targetType}`. */
 function pairKey(relationType: string, sourceType: string, targetType: string): string {
-  return `${relationType}${sourceType}${targetType}`;
+  return `${relationType}\u0000${sourceType}\u0000${targetType}`;
 }
 
 let cached: MatrixIndex | undefined;

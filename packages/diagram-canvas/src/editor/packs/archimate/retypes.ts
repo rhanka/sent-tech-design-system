@@ -32,7 +32,7 @@ function relationTypesBetween(sourceType: string, targetType: string): ReadonlyS
     const map = new Map<string, Set<string>>();
     for (const tuple of expandArchimateTuples()) {
       if (tuple.sourceType === "@relation" || tuple.targetType === "@relation") continue;
-      const key = `${tuple.sourceType}${tuple.targetType}`;
+      const key = `${tuple.sourceType}\u0000${tuple.targetType}`;
       let set = map.get(key);
       if (set === undefined) {
         set = new Set();
@@ -42,7 +42,7 @@ function relationTypesBetween(sourceType: string, targetType: string): ReadonlyS
     }
     tupleIndex = map;
   }
-  return tupleIndex.get(`${sourceType}${targetType}`) ?? new Set();
+  return tupleIndex.get(`${sourceType}\u0000${targetType}`) ?? new Set();
 }
 
 /** Every relation type incident on the entity, from the document (hidden edges included). */
@@ -62,6 +62,12 @@ function incidentRelations(context: EditorPackContext, entity: EntityRef) {
 
 function spacedName(name: string): string {
   return name.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+}
+
+/** The text value of an attribute, when present and textual. */
+function textAttributeOf(attributes: Readonly<Record<string, AttributeValue>>, name: string): string | undefined {
+  const value = attributes[name];
+  return value !== undefined && value.kind === "text" ? value.value : undefined;
 }
 
 /** Views where the entity has a drawn occurrence. */
@@ -100,6 +106,21 @@ function foldConflict(context: EditorPackContext, entity: EntityRef, targetType:
           refs: [occurrence.id, viewId],
         };
       }
+    }
+  }
+  // Semantic groupingContainment children count even when undrawn: retyping
+  // the parent to a non-nestable type would orphan them (matches r7/retypes.ts).
+  if (!nestable) {
+    for (const relation of Object.values(context.document.relations)) {
+      if (relation.profile !== "archimate@2" || relation.type !== "groupingContainment") continue;
+      const parent = relation.endpoints.find((endpoint) => endpoint.role === "parent")?.target;
+      if (parent !== entity) continue;
+      const child = relation.endpoints.find((endpoint) => endpoint.role === "child")?.target;
+      return {
+        code: "invalid-nesting",
+        message: `${entity} parents ${String(child)} through ${relation.id}; ${targetType} cannot nest children`,
+        refs: [relation.id, entity],
+      };
     }
   }
   return undefined;
@@ -144,13 +165,45 @@ export function archimateRetypes(input: {
         refs: [entity],
       });
     }
+    // Lossy field conversion: only a Grouping may start without a name;
+    // every other concrete type requires one, so an unnamed Grouping cannot
+    // be retyped to a name-requiring target without a caller-supplied name.
+    if (
+      current.type === "grouping"
+      && row.id !== "grouping"
+      && row.id !== "junction"
+      && textAttributeOf(current.attributes, "name") === undefined
+    ) {
+      reasons.push({
+        code: "lossy-field-conversion",
+        message: `Grouping ${entity} carries no name; ${row.name} requires one`,
+        refs: [entity],
+      });
+    }
     // Incident edges: every relation touching the entity must stay legal
     // under the ordered matrix with the new type, even when the edge is hidden.
     for (const edge of incident) {
       const other = context.document.entities[edge.other];
       if (other === undefined) continue;
+      // groupingContainment is a hierarchy relation (parent/child roles), not
+      // a matrix tuple: its legality follows the nestable-parent rule and the
+      // any-element child rule, never relationTypesBetween.
+      if (edge.type === "groupingContainment") {
+        if (edge.role === "parent" && !ARCHIMATE_NESTABLE_TYPES.includes(row.id)) {
+          reasons.push({
+            code: "invalid-incident-edge",
+            message: `groupingContainment requires a nestable parent; ${row.name} cannot keep edge ${edge.id}`,
+            refs: [edge.id, entity],
+          });
+        }
+        // A child end accepts any concrete element type: nothing to check.
+        continue;
+      }
+      // A self-loop (both ends on the entity) must be checked with the
+      // candidate type on BOTH ends, not the entity's previous type.
+      const otherType = edge.other === entity ? row.id : other.type;
       const [sourceType, targetType] =
-        edge.role === "source" ? [row.id, other.type] : [other.type, row.id];
+        edge.role === "source" ? [row.id, otherType] : [otherType, row.id];
       if (!relationTypesBetween(sourceType, targetType).has(edge.type)) {
         reasons.push({
           code: "invalid-incident-edge",
