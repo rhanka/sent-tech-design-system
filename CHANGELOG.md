@@ -1,11 +1,16 @@
 # Changelog
 
-## Unreleased — Elements chat-code permission flow
+## Diagram Canvas 0.34.1: public ArchiMate Sparx painter
 
-- `<st-chat-permission-request>` in `@sentropic/design-system-elements/chat-code` renders the CLI’s ordered permission choices, with a review step, a read-only fallback and outcome states. See `packages/elements/CHANGELOG.md`.
-- `chat-code.js` now ships minified, and its build budget rises from 64 kB to 96 kB (owner decision, 2026-12-19). The build measures 66,714 bytes. The checks for bundled Svelte, network calls, `innerHTML` and inline styles are unchanged.
+- `@sentropic/diagram-canvas/archimate-sparx` is a new public subpath export (additive, patch). It re-exports the ArchiMate Sparx painter from `src/presentation/archimate-sparx.ts`: `renderArchimateSparxCard`, `renderArchimateEdgeSvg`, `archimateTextOverflow`, `archimateRelationOf`, `ARCHIMATE_SPARX_GEOMETRY` and their input/output types (`ArchimateSparxNodeInput`, `ArchimateEdgePaint`, `ArchimateTextOverflow`, `ArchimateRelationSpec`, `ArchimateSparxText`, `ArchimateSparxType`, `ArchimateSparxMetrics`, `ArchimateTextSlot`, `ArchimateRelationStyle`, `ArchimateHeadKind`). The module is DOM-free like the rest of the package. Requested by the ontologies consumer so it can switch to the npm package.
+- Exact Canvas pins move from 0.34.0 to 0.34.1 in `apps/docs`, Svelte, Vue, Diagram Codecs, Elements and `package-lock.json`. Those consumers are not republished: they ship the new pins at their next version bump.
 
-## Unreleased — Diagram Canvas 0.34.0: legible ArchiMate sheets
+## Elements 0.25.0: chat code mode
+
+- Elements 0.25.0 (minor) releases the chat code mode merged by #497 and #505: `<st-chat-permission-request>` in `@sentropic/design-system-elements/chat-code` renders the CLI's ordered permission choices, with a review step, a read-only fallback and outcome states. `chat-code.js` now ships minified, and its build budget rises from 64 kB to 96 kB (owner decision, 2026-12-19). The build measures 66,714 bytes. The checks for bundled Svelte, network calls, `innerHTML` and inline styles are unchanged. See `packages/elements/CHANGELOG.md`.
+- Elements 0.25.0 pins Diagram Canvas 0.34.1. Vue's optional Elements peer moves to 0.25.0.
+
+## Diagram Canvas 0.34.0: legible ArchiMate sheets
 
 - `@sentropic/diagram-canvas/archimate-sheet` exports `routeArchimateSheet`, `fitArchimateSheet`, `archimateLegibleType` and `measureArchimateSheetFrames` for fitting and routing grids. Optional arrangement respects authored placement unless the caller requests an override.
 - The subpath also exports `orderArchimateSheet`, `orderSheetCells`, `discoverTrays`, `allocateTrays` and `routeCrossings` for standalone ordering and routing analysis.
