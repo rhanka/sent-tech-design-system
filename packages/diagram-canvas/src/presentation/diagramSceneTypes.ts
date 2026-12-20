@@ -22,6 +22,12 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     viewAll?: string;
     /** Accessible name of the fullscreen control (« Plein écran »). */
     fullscreen?: string;
+    /** Visible text of the Edit control, shown only for an enabled editing capability (V01). */
+    edit?: string;
+    /** Visible text of the Done control, shown while an editor activation is live (V02). */
+    done?: string;
+    /** Local explanation shown when an editor import fails (V02); {message} is the error text. */
+    editorError?: (message: string) => string;
     /** Accessible name of the readout, e.g. « Zoom 85 % ». */
     zoomLevel: (percent: number) => string;
     /** Accessible name of the scrollable drawing region. */
