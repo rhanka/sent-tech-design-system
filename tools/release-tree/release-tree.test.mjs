@@ -9,13 +9,16 @@
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { renderLoaderTags } from "./loader.mjs";
 import {
   buildReleaseTree,
   checkReleaseTree,
+  chunkEdges,
   readManifest,
   sha256Integrity,
   sha384Integrity,
@@ -176,6 +179,135 @@ test("the manifest records the chunk graph: static and lazy edges of every chunk
     // the loader helper puts in the import map's integrity section
     assert.deepEqual(manifest.eager, ["elements.js", "shared.js"].sort());
     assert.deepEqual(manifest.lazy, ["lazy.js"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// --- Review r1 (Helium) finding 1: the chunk graph must survive the real
+// minified Vite/Rolldown output — backtick specifiers, zero whitespace,
+// export{…}from, and specifiers relative to the IMPORTING chunk. ---
+
+test("chunkEdges parses minified specifier forms: backticks, zero whitespace, export{…}from", () => {
+  // exactly the forms packages/elements/dist/browser emits (measured)
+  const code = [
+    'import{t as e}from"./dist-DRauAwm2.js";',
+    "import `./side-effect.js`;",
+    'export{a as b}from"./reexported.js";',
+    "export*from'./star.js';",
+    "const p = import(`./chunks/forge-DgnNp5Cb.js`);",
+    'const q = import("./chunks/lazy-D.js");',
+    "const bare = import('some-engine');",
+    'import{ x } from "bare-pkg";',
+  ].join("\n");
+  const edges = chunkEdges(code, "chunks/importer.js");
+  assert.deepEqual(edges.imports, [
+    "chunks/dist-DRauAwm2.js",
+    "chunks/reexported.js",
+    "chunks/side-effect.js",
+    "chunks/star.js",
+  ]);
+  assert.deepEqual(edges.lazy, ["chunks/chunks/forge-DgnNp5Cb.js", "chunks/chunks/lazy-D.js"]);
+  assert.deepEqual(edges.external, ["bare-pkg", "some-engine"]);
+});
+
+test("chunkEdges resolves specifiers against the importer and rejects escapes", () => {
+  // a chunk inside chunks/ importing a sibling: ./x.js means chunks/x.js
+  const edges = chunkEdges('import{t as e}from"./sibling.js";', "chunks/a.js");
+  assert.deepEqual(edges.imports, ["chunks/sibling.js"]);
+  // an entry at the root importing into chunks/
+  const entry = chunkEdges('import "./chunks/deep.js";', "elements.js");
+  assert.deepEqual(entry.imports, ["chunks/deep.js"]);
+  // ../ from a root file escapes the tree: fail closed, not silently dropped
+  assert.throws(() => chunkEdges('import "../outside.js";', "elements.js"), /escapes/);
+  assert.throws(() => chunkEdges('import "../../outside.js";', "chunks/a.js"), /escapes/);
+  // a specifier with no relative prefix at all is external, not an edge
+  const bare = chunkEdges('import "node:fs";', "elements.js");
+  assert.deepEqual(bare.imports, []);
+  assert.deepEqual(bare.external, ["node:fs"]);
+});
+
+test("buildReleaseTree follows imports edges out of lazy chunks into the lazy closure", () => {
+  const { root, dist } = fixtureTree();
+  try {
+    // entry --lazy--> chunks/engine.js --import--> chunks/shared-dep.js
+    // the static helper a lazy chunk imports belongs to the lazy closure
+    // (import-map integrity), never to eager and never dropped (§13.3 rule 3a)
+    mkdirSync(join(dist, "chunks"), { recursive: true });
+    writeFileSync(join(dist, "chunks", "shared-dep.js"), "export const d = 1;\n");
+    writeFileSync(
+      join(dist, "chunks", "engine.js"),
+      'import{t as e}from"./shared-dep.js";\nexport const run = () => e;\n',
+    );
+    writeFileSync(
+      join(dist, "elements.js"),
+      'export async function load() { return import("./chunks/engine.js"); }\n',
+    );
+    const out = join(root, "out");
+    buildReleaseTree([spec(dist)], { outDir: out });
+    const manifest = readManifest(join(out, "ds", "elements", "0.25.0"));
+    assert.deepEqual(manifest.eager, ["elements.js"]);
+    assert.deepEqual(manifest.lazy, ["chunks/engine.js", "chunks/shared-dep.js"].sort());
+    assert.deepEqual(manifest.chunks["chunks/engine.js"].imports, ["chunks/shared-dep.js"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("integration: the REAL built elements dist yields a non-empty chunk graph (NOT RUN when unbuilt)", () => {
+  // The defect the review reproduced live: chunkEdges() returned empty edges
+  // for the real minified bundle, so buildReleaseTree() produced eager:
+  // ["elements.js"], lazy: [] over the whole 26-file dist — no import map, no
+  // SRI for any lazy chunk. This test runs buildReleaseTree() over the real
+  // packages/elements/dist/browser and asserts the graph is non-empty.
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const browserDir = join(repoRoot, "packages", "elements", "dist", "browser");
+  if (!existsSync(join(browserDir, "elements.js"))) {
+    console.log("NOT RUN: packages/elements/dist/browser is absent — run the elements build:browser first");
+    return;
+  }
+  const root = mkdtempSync(join(tmpdir(), "ds-release-tree-real-"));
+  try {
+    const out = join(root, "out");
+    const version = JSON.parse(readFileSync(join(repoRoot, "packages", "elements", "package.json"), "utf8")).version;
+    const result = buildReleaseTree(
+      [{
+        name: "@sentropic/design-system-elements",
+        version,
+        root: browserDir,
+        entry: "elements.js",
+      }],
+      { outDir: out },
+    );
+    const manifest = result.packages[0].manifest;
+    // the entry's lazy targets exist in the real bundle (forge, entropic,
+    // bpmn-canvas, bpmn-mount, focus-renderer — measured on the built dist)
+    assert.ok(
+      manifest.lazy.length > 0,
+      `the real built bundle must yield lazy chunks, got eager=${JSON.stringify(manifest.eager)} lazy=${JSON.stringify(manifest.lazy)}`,
+    );
+    // every lazy chunk resolves inside the tree: no edge silently dropped
+    for (const rel of manifest.lazy) {
+      assert.ok(manifest.files[rel] !== undefined, `lazy chunk ${rel} is in manifest.files`);
+    }
+    // and the loader turns that graph into a non-empty import map with
+    // integrity entries (§13.3 rule 3a)
+    const { html } = renderLoaderTags(out, {
+      base: "/ds",
+      packages: [{ name: "@sentropic/design-system-elements", version }],
+    });
+    const mapMatch = html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
+    assert.ok(mapMatch, "a non-empty import map is emitted for the real bundle");
+    const map = JSON.parse(mapMatch[1]);
+    assert.ok(Object.keys(map.imports).length > 0, "the import map maps the lazy chunks");
+    assert.equal(Object.keys(map.integrity).length, Object.keys(map.imports).length);
+    for (const [url, integrity] of Object.entries(map.integrity)) {
+      assert.match(integrity, /^sha384-/, `${url} carries a sha384 integrity value`);
+    }
+    // no static preload of a lazy chunk, ever (§13.3 rule 3a)
+    for (const url of Object.keys(map.imports)) {
+      assert.doesNotMatch(html, new RegExp(`<link[^>]*${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
