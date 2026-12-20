@@ -34,6 +34,7 @@
     DOCS_VERSION,
     buildFoundationNav,
     buildComponentNavGroups,
+    buildOntologyNav,
     buildViewsNav,
     buildLayoutsNav,
     buildTopNav,
@@ -208,6 +209,7 @@
   const topNavItems = $derived(buildTopNav(locale.value));
   const foundationNavItems = $derived(buildFoundationNav(locale.value));
   const componentGroups = $derived(buildComponentNavGroups(locale.value));
+  const ontologyNavItems = $derived(buildOntologyNav(locale.value));
   const viewsGroups = $derived(buildViewsNav(locale.value));
   const layoutsGroups = $derived(buildLayoutsNav(locale.value));
   const breadcrumbs = $derived(resolveBreadcrumb(page.url.pathname, locale.value));
@@ -3762,6 +3764,31 @@
                 </ul>
               </details>
             {/each}
+          </section>
+
+          <section class="docs-side-section" aria-labelledby="docs-ontology-heading">
+            <h2 id="docs-ontology-heading">
+              <a
+                class="docs-side-section-link"
+                href="/studio"
+                aria-current={isActive("/studio") ? "page" : undefined}
+              >
+                {locale.value === "fr" ? "Ontologie" : "Ontology"}
+              </a>
+            </h2>
+            <ul>
+              {#each ontologyNavItems as item (item.href)}
+                <li>
+                  <a
+                    class="docs-side-link docs-side-link--docs"
+                    href={item.href}
+                    aria-current={page.url.pathname === item.href ? "page" : undefined}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              {/each}
+            </ul>
           </section>
 
         </nav>

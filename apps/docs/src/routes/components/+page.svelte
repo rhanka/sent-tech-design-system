@@ -1,9 +1,10 @@
 <script lang="ts">
   import { Card, Link } from "@sentropic/design-system-svelte";
   import { locale } from "$lib/locale.svelte";
-  import { buildComponentNavGroups } from "$lib/docs-navigation";
+  import { buildComponentNavGroups, buildOntologyNav } from "$lib/docs-navigation";
 
   const groups = $derived(buildComponentNavGroups(locale.value));
+  const ontologyItems = $derived(buildOntologyNav(locale.value));
   const total = $derived(groups.reduce((n, g) => n + g.items.length, 0));
 </script>
 
@@ -28,6 +29,20 @@
   </section>
 
   <Link href="/components/cited-source-viewer">CitedSourceViewer · Svelte</Link>
+
+  <section class="docs-section" aria-labelledby="ontology-heading">
+    <h2 id="ontology-heading">{locale.value === "fr" ? "Ontologie" : "Ontology"}</h2>
+    <div class="ontology-grid">
+      {#each ontologyItems as item (item.slug)}
+        <a class="components-card-link" href={item.href}>
+          <Card class="ontology-card" interactive>
+            <span class="components-card-name">{item.label}</span>
+            <span class="ontology-card-desc">{item.description}</span>
+          </Card>
+        </a>
+      {/each}
+    </div>
+  </section>
 
   <section class="docs-section" aria-label="Dataviz">
     <Card class="dataviz-banner">
@@ -117,6 +132,26 @@
     color: var(--st-semantic-text-primary);
     font-size: 0.95rem;
     font-weight: 650;
+  }
+
+  .ontology-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 0.75rem;
+  }
+
+  .components-card-link :global(.ontology-card) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    height: 100%;
+    padding: 1rem 1.25rem;
+  }
+
+  .ontology-card-desc {
+    color: var(--st-semantic-text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.5;
   }
 
   :global(.st-card.dataviz-banner) {

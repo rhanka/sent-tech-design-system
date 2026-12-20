@@ -40,21 +40,27 @@ export interface ViewNavGroup {
   items: ViewNavItem[];
 }
 
+export interface OntologyNavItem extends DocsNavItem {
+  slug: string;
+  description: string;
+}
+
 interface DocsNavDefinition {
   label: Record<Locale, string>;
   href: string;
   external?: boolean;
 }
 
-// Premier niveau UNIQUE et aligné (barre horizontale = sidebar) : 4 pistes.
+// Premier niveau UNIQUE et aligné (barre horizontale = sidebar) : 5 pistes.
 // Documentation regroupe fondations/tokens/thèmes/contrats/aperçu (sous-nav) ;
 // Composants ouvre le catalogue ; Gabarits ouvre les assemblages réutilisables ;
-// Vues ouvre les écrans métier scénarisés.
+// Vues ouvre les écrans métier scénarisés ; Ontologie ouvre le studio interactif.
 const DOCS_TOP_NAV_DEFINITIONS: DocsNavDefinition[] = [
   { label: { fr: "Documentation", en: "Documentation" }, href: "/" },
   { label: { fr: "Composants", en: "Components" }, href: "/components" },
   { label: { fr: "Gabarits", en: "Templates" }, href: "/layouts" },
-  { label: { fr: "Vues", en: "Views" }, href: "/views" }
+  { label: { fr: "Vues", en: "Views" }, href: "/views" },
+  { label: { fr: "Ontologie", en: "Ontology" }, href: "/studio" }
 ];
 
 export const DOCS_UTILITY_NAV: DocsNavItem[] = [
@@ -106,6 +112,78 @@ const VIEWS_LABEL: Record<Locale, string> = { fr: "Vues", en: "Views" };
 const VIEW_FALLBACK_LABEL: Record<Locale, string> = { fr: "Vue", en: "View" };
 const LAYOUTS_LABEL: Record<Locale, string> = { fr: "Gabarits", en: "Templates" };
 const LAYOUT_FALLBACK_LABEL: Record<Locale, string> = { fr: "Gabarit", en: "Template" };
+const ONTOLOGY_LABEL: Record<Locale, string> = { fr: "Ontologie", en: "Ontology" };
+
+interface OntologyNavDefinition {
+  slug: string;
+  href: string;
+  label: Record<Locale, string>;
+  description: Record<Locale, string>;
+}
+
+/**
+ * Distinct Ontology experiences kept outside the default `COMPONENTS` catalog
+ * (`components-catalog.ts` must stay in exact parity with the default Svelte
+ * barrel exports, while `ontology-studio` is an opt-in subpath export and
+ * `OntologyExplorerShell` et al. are excluded pending framework adapters).
+ *
+ * All three routes serve distinct purposes:
+ * - `/studio`: full-page interactive Ontology Studio backed by the pinned
+ *   Mystery Sagas dataset pack (graph, reconciliation queue, cited sources,
+ *   Svelte/Vue/Preact framework switcher).
+ * - `/components/ontology-studio`: API and read-only embedding documentation.
+ * - `/components/ontology-explorer`: three-pane explorer shell demo on a
+ *   synthetic fixture (tree, entity cards, hover cards, inspector).
+ *
+ * Single source of truth feeding the sidebar section, `/components`, `/`, and
+ * breadcrumb resolution.
+ */
+const DOCS_ONTOLOGY_NAV_DEFINITIONS: readonly OntologyNavDefinition[] = [
+  {
+    slug: "studio",
+    href: "/studio",
+    label: { fr: "Studio interactif", en: "Interactive Studio" },
+    description: {
+      fr: "Application plein écran en lecture seule sur le jeu Mystery Sagas : file de réconciliation, graphe et citations.",
+      en: "Full-page read-only app on the Mystery Sagas dataset: reconciliation queue, graph and citations."
+    }
+  },
+  {
+    slug: "ontology-studio",
+    href: "/components/ontology-studio",
+    label: { fr: "Ontology Studio", en: "Ontology Studio" },
+    description: {
+      fr: "Guide d'intégration en lecture seule (Svelte, Vue, Preact), contrat de props et raccourcis clavier.",
+      en: "Read-only embedding guide (Svelte, Vue, Preact), prop contract and keyboard shortcuts."
+    }
+  },
+  {
+    slug: "ontology-explorer",
+    href: "/components/ontology-explorer",
+    label: { fr: "Ontology Explorer", en: "Ontology Explorer" },
+    description: {
+      fr: "Coquille à trois panneaux (arbre, inspecteur, cartes d'entité et survol) sur jeu synthétique.",
+      en: "Three-pane shell (tree, inspector, entity cards and hover cards) on a synthetic fixture."
+    }
+  }
+];
+
+const ONTOLOGY_COMPONENT_LABELS: Record<string, Record<Locale, string>> = Object.fromEntries(
+  DOCS_ONTOLOGY_NAV_DEFINITIONS.filter((entry) => entry.href.startsWith("/components/")).map(
+    (entry) => [entry.slug, entry.label] as const
+  )
+);
+
+export function buildOntologyNav(locale: Locale = "fr"): OntologyNavItem[] {
+  return DOCS_ONTOLOGY_NAV_DEFINITIONS.map((entry) => ({
+    slug: entry.slug,
+    label: entry.label[locale],
+    href: entry.href,
+    description: entry.description[locale]
+  }));
+}
+
+export const DOCS_ONTOLOGY_NAV: OntologyNavItem[] = buildOntologyNav("fr");
 
 export interface LayoutNavItem extends DocsNavItem {
   slug: string;
@@ -360,8 +438,10 @@ export function resolveBreadcrumb(pathname: string, locale: Locale = "fr"): Docs
     const component = COMPONENTS.find(
       (entry) => entry.slug === slug || entry.groupSlug === slug
     );
-    const pageLabel = slug === "ontology-studio" ? "Ontology Studio"
-      : slug === undefined ? undefined : DIAGRAM_FAMILY_LABELS[slug]?.[locale];
+    const pageLabel =
+      slug === undefined
+        ? undefined
+        : ONTOLOGY_COMPONENT_LABELS[slug]?.[locale] ?? DIAGRAM_FAMILY_LABELS[slug]?.[locale];
 
     return [
       { label: ROOT_LABEL[locale], href: "/" },
@@ -408,6 +488,13 @@ export function resolveBreadcrumb(pathname: string, locale: Locale = "fr"): Docs
         label: LAYOUT_LABELS[slug ?? ""]?.[locale] ?? slug ?? LAYOUT_FALLBACK_LABEL[locale],
         href: pathname
       }
+    ];
+  }
+
+  if (pathname === "/studio") {
+    return [
+      { label: ROOT_LABEL[locale], href: "/" },
+      { label: ONTOLOGY_LABEL[locale], href: "/studio" }
     ];
   }
 

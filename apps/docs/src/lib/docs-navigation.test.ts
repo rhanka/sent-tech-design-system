@@ -9,6 +9,7 @@ import {
   buildFoundationNav,
   buildComponentNavGroups,
   buildDiagramFamilyNav,
+  buildOntologyNav,
   buildViewsNav,
   buildTopNav,
   resolveBreadcrumb
@@ -109,22 +110,70 @@ describe("docs navigation model", () => {
     expect(COMPONENTS.every((component) => component.status === "documented")).toBe(true);
   });
 
-  it("reduces the top nav to a single aligned first level (Documentation/Composants/Gabarits/Vues)", () => {
+  it("aligns the top nav to a single first level (Documentation/Composants/Gabarits/Vues/Ontologie)", () => {
     expect(DOCS_VERSION).toMatch(/^v\d+\.\d+\.\d+$/);
     expect(DOCS_TOP_NAV.map((item) => item.label)).toEqual([
       "Documentation",
       "Composants",
       "Gabarits",
-      "Vues"
+      "Vues",
+      "Ontologie"
     ]);
-    expect(DOCS_TOP_NAV.map((item) => item.href)).toEqual(["/", "/components", "/layouts", "/views"]);
+    expect(DOCS_TOP_NAV.map((item) => item.href)).toEqual([
+      "/",
+      "/components",
+      "/layouts",
+      "/views",
+      "/studio"
+    ]);
   });
 
-  it("links the opt-in Studio page from Ontology Explorer outside the default barrel catalog", () => {
-    expect(COMPONENTS.some(entry => entry.slug === "ontology-studio")).toBe(false);
-    const explorer = readFileSync(new URL("../routes/components/ontology-explorer/+page.svelte", import.meta.url), "utf8");
-    expect(explorer).toContain("/components/ontology-studio");
+  it("surfaces the Ontology Studio, Explorer, and live Studio in navigation", () => {
+    const frOntology = buildOntologyNav("fr");
+    const enOntology = buildOntologyNav("en");
+    expect(frOntology.map((item) => item.href)).toEqual([
+      "/studio",
+      "/components/ontology-studio",
+      "/components/ontology-explorer"
+    ]);
+    expect(frOntology.map((item) => item.label)).toEqual([
+      "Studio interactif",
+      "Ontology Studio",
+      "Ontology Explorer"
+    ]);
+    expect(enOntology.map((item) => item.label)).toEqual([
+      "Interactive Studio",
+      "Ontology Studio",
+      "Ontology Explorer"
+    ]);
+    expect(frOntology.every((item) => item.description.length > 0)).toBe(true);
+    expect(enOntology.every((item) => item.description.length > 0)).toBe(true);
+
+    // Sidebar, /components, and home page all consume buildOntologyNav.
+    const layout = readFileSync(new URL("../routes/+layout.svelte", import.meta.url), "utf8");
+    const componentsPage = readFileSync(new URL("../routes/components/+page.svelte", import.meta.url), "utf8");
+    const homePage = readFileSync(new URL("../routes/+page.svelte", import.meta.url), "utf8");
+    expect(layout).toContain("buildOntologyNav");
+    expect(componentsPage).toContain("buildOntologyNav");
+    expect(homePage).toContain("buildOntologyNav");
+    expect(homePage).toContain('href="/studio"');
+
+    // Breadcrumb tests for all three ontology routes.
     expect(resolveBreadcrumb("/components/ontology-studio", "en").at(-1)?.label).toBe("Ontology Studio");
+    expect(resolveBreadcrumb("/components/ontology-explorer", "en").at(-1)?.label).toBe("Ontology Explorer");
+    expect(resolveBreadcrumb("/studio", "fr").map((item) => item.label)).toEqual([
+      "Catalogue",
+      "Ontologie"
+    ]);
+    expect(resolveBreadcrumb("/studio", "en").map((item) => item.label)).toEqual([
+      "Catalog",
+      "Ontology"
+    ]);
+    // Every breadcrumb must have a unique href (layout keys `{#each breadcrumbs as crumb (crumb.href)}`).
+    for (const path of ["/studio", "/components/ontology-studio", "/components/ontology-explorer"]) {
+      const hrefs = resolveBreadcrumb(path, "fr").map((item) => item.href);
+      expect(new Set(hrefs).size).toBe(hrefs.length);
+    }
   });
 
   it("localizes top and side navigation labels", () => {
@@ -132,7 +181,8 @@ describe("docs navigation model", () => {
       "Documentation",
       "Components",
       "Templates",
-      "Views"
+      "Views",
+      "Ontology"
     ]);
 
     expect(buildFoundationNav("fr").map((item) => item.label)).toEqual([
