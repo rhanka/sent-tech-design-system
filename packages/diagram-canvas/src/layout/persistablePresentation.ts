@@ -18,7 +18,7 @@ export function persistableDiagramPresentation(
     const cleanEntry: Record<string, unknown> = {};
     for (const [field, value] of Object.entries(record)) {
       if (authored && ["proposed", "status", "foldSide", "groupingEdge", "joinNext"].includes(field)) continue;
-      if (["bandLayer", "columnCount", "layerLegend", "concept", "stageShape", "fixedComponent"].includes(field)) continue;
+      if (["bandLayer", "columnCount", "layerLegend", "concept", "stageShape", "fixedComponent", "surfaceTint"].includes(field)) continue;
       if (field === "anatomy" || field === "depth" || field === "depthParityStart" || field === "legacyFooterCaption") continue;
       if (field === "align" && !allowsAlign) continue;
       cleanEntry[field] = value;

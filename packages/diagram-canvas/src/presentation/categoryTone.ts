@@ -291,6 +291,60 @@ function paintFromColorExpr(accentExpr: string, hexFallback: string): DiagramTon
   };
 }
 
+interface NeutralTokenSpec {
+  readonly cssVar: string;
+  readonly hex: string;
+  /** Optional contrast-safe surface expression when the raw token is mid-tone (e.g. border.strong). */
+  readonly surfaceExpr?: string;
+}
+
+const NEUTRAL_CARD_SURFACE =
+  "var(--st-component-diagramCard-surface, var(--st-semantic-surface-raised, #ffffff))";
+
+const NEUTRAL_SURFACE_TOKENS: Readonly<Record<string, NeutralTokenSpec>> = {
+  "semantic.surface.raised": { cssVar: "--st-semantic-surface-raised", hex: "#ffffff" },
+  "st-semantic-surface-raised": { cssVar: "--st-semantic-surface-raised", hex: "#ffffff" },
+  "--st-semantic-surface-raised": { cssVar: "--st-semantic-surface-raised", hex: "#ffffff" },
+  "semantic.surface.default": { cssVar: "--st-semantic-surface-default", hex: "#ffffff" },
+  "st-semantic-surface-default": { cssVar: "--st-semantic-surface-default", hex: "#ffffff" },
+  "--st-semantic-surface-default": { cssVar: "--st-semantic-surface-default", hex: "#ffffff" },
+  "semantic.surface.subtle": { cssVar: "--st-semantic-surface-subtle", hex: "#f8fafc" },
+  "st-semantic-surface-subtle": { cssVar: "--st-semantic-surface-subtle", hex: "#f8fafc" },
+  "--st-semantic-surface-subtle": { cssVar: "--st-semantic-surface-subtle", hex: "#f8fafc" },
+  "semantic.border.subtle": { cssVar: "--st-semantic-border-subtle", hex: "#e2e8f0" },
+  "st-semantic-border-subtle": { cssVar: "--st-semantic-border-subtle", hex: "#e2e8f0" },
+  "--st-semantic-border-subtle": { cssVar: "--st-semantic-border-subtle", hex: "#e2e8f0" },
+  "semantic.border.strong": {
+    cssVar: "--st-semantic-border-strong",
+    hex: "#94a3b8",
+    surfaceExpr: `color-mix(in srgb, var(--st-semantic-border-strong, #94a3b8) 18%, ${NEUTRAL_CARD_SURFACE})`,
+  },
+  "st-semantic-border-strong": {
+    cssVar: "--st-semantic-border-strong",
+    hex: "#94a3b8",
+    surfaceExpr: `color-mix(in srgb, var(--st-semantic-border-strong, #94a3b8) 18%, ${NEUTRAL_CARD_SURFACE})`,
+  },
+  "--st-semantic-border-strong": {
+    cssVar: "--st-semantic-border-strong",
+    hex: "#94a3b8",
+    surfaceExpr: `color-mix(in srgb, var(--st-semantic-border-strong, #94a3b8) 18%, ${NEUTRAL_CARD_SURFACE})`,
+  },
+};
+
+function paintFromNeutralSurface(spec: NeutralTokenSpec): DiagramTonePaint {
+  const cardBorder = "var(--st-component-diagramCard-border, var(--st-semantic-border-strong, #64748b))";
+  const zoneBorder = "var(--st-component-diagramZone-border, var(--st-semantic-border-strong, #64748b))";
+  const tokenExpr = `var(${spec.cssVar}, ${spec.hex})`;
+  return {
+    accent: cardBorder,
+    border: cardBorder,
+    zoneSurface: spec.surfaceExpr ?? tokenExpr,
+    zoneBorder,
+    swatchFill: tokenExpr,
+    hex: spec.hex,
+  };
+}
+
 /**
  * Resolve an authored category token (from `categoryTokens` or `palette`) to a
  * unified `DiagramTonePaint` shared across cards, zones, and legend swatches.
@@ -306,6 +360,10 @@ export function resolveCategoryTokenToPaint(
   const slot = resolveSlotFromToken(trimmed);
   if (slot !== undefined) {
     return paintFromSlot(slot);
+  }
+  const neutral = NEUTRAL_SURFACE_TOKENS[trimmed] ?? NEUTRAL_SURFACE_TOKENS[trimmed.toLowerCase()];
+  if (neutral !== undefined) {
+    return paintFromNeutralSurface(neutral);
   }
   if (isDirectCssColor(trimmed)) {
     return paintFromColorExpr(trimmed, trimmed);
