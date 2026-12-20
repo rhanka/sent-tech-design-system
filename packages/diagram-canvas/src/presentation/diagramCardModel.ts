@@ -315,8 +315,8 @@ export interface DiagramCardTonePaint {
 export interface DiagramCardProps extends LegacyFooterCaption {
   /** Wrap every populated slot and grow the card vertically for portrait layout. */
   readonly completeText?: boolean;
-  /** Optional mobile card width (world px) used only with `completeText` in Portrait 9:16 mode. */
-  readonly compactWidth?: number;
+  /** Fold a leaf card to its header-only box (same width, body and footer hidden). */
+  readonly collapsed?: boolean;
   /** Legacy sizing hints; component cards keep the fixed token geometry (A14). */
   readonly autoSize?: boolean;
   readonly height?: number;
@@ -1138,15 +1138,19 @@ function cardHeaderText(
   hasIcon: boolean,
   toggle: boolean,
   completeText = false,
+  compactToggle = false,
 ): { readonly headerTextX: number; readonly headerTextWidth: number } {
   const contentRight = width - base.borderWidth - base.padding;
   const headerTextX = hasIcon ? base.headerInset + base.iconSize + base.iconTextGap : base.headerInset;
-  // Toggle present: the header text keeps the owner-pinned folded width
+  // Toggle present: a folded-zone card keeps the owner-pinned folded width
   // (290 px with the icon — the hrpn folded-card title width 356 − 66);
-  // the 66 px reservation covers the +/− control's inline-end room. A
-  // complete box wider than the anatomy gives its extra width to the text.
-  const toggleWidth = completeText ? base.toggleBoxSize + 2 * base.toggleInset : base.toggleAllocation;
-  const headerTextWidth = toggle && hasIcon && !completeText
+  // an expanded leaf card carrying a fold button only reserves the 32 px
+  // button plus a 4 px gap so French titles like "MuJoCo hors page" fit
+  // on one line instead of truncating unnecessarily.
+  const toggleWidth = compactToggle
+    ? base.toggleBoxSize + 4
+    : completeText ? base.toggleBoxSize + 2 * base.toggleInset : base.toggleAllocation;
+  const headerTextWidth = toggle && hasIcon && !completeText && !compactToggle
     ? base.foldedHeaderTextWidth + (width - base.width)
     : contentRight - headerTextX - (toggle ? toggleWidth : 0);
   return { headerTextX, headerTextWidth };
@@ -1239,25 +1243,6 @@ function layoutCardAt(
   props = { ...props, autoSize: props.autoSize ?? true, icon: missing ? "unknown" : icon,
     iconGlyph: suppressed ? { face: "" } : props.iconGlyph ?? getDiagramGlyph(icon) ?? getDiagramGlyph("unknown")! };
   let base: CardGeometry = anatomyCardGeometry(anatomy);
-  if (props.completeText && props.compactWidth !== undefined && props.compactWidth > 0) {
-    const normal = base;
-    base = {
-      ...base,
-      width: props.compactWidth,
-      iconSize: 36,
-      kicker: { ...base.kicker, size: 18 },
-      title: { ...base.title, size: 24 },
-      body: { ...base.body, size: 20 },
-      footer: { ...base.footer, size: 18 },
-    };
-    const original = measure;
-    measure = (text, role, width, lines) => {
-      const scale = base[role].size / normal[role].size;
-      const measured = original(text, role, width / scale, lines);
-      return measured.lineWidths === undefined ? measured
-        : { ...measured, lineWidths: measured.lineWidths.map((value) => value * scale) };
-    };
-  }
   const fixedSize = supportsAuthoredGeometry ? props.fixedSize : undefined;
   if (fixedSize) base = { ...base, width: fixedSize.width, height: fixedSize.height };
   if (originSlot) {
@@ -1305,7 +1290,9 @@ function layoutCardAt(
   }
   const contentTop = g.borderWidth + g.padding;
   const contentRight = g.width - g.borderWidth - g.padding;
-  const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle, props.completeText);
+  const compactToggle = props.toggle?.collapsed === false && bodyMode === "leaf" && props.complete === undefined;
+  const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle && !compactToggle, props.completeText);
+  const kickerTextWidth = compactToggle ? headerTextWidth - (base.toggleBoxSize + 4) : headerTextWidth;
   const headerAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
   const headerLineX = align === "center" ? headerTextX + headerTextWidth / 2 : headerTextX;
 
@@ -1325,7 +1312,7 @@ function layoutCardAt(
     });
   }
 
-  const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
+  const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", kickerTextWidth, g.allocatedLines.kicker);
   const footerWidth = contentRight - g.headerInset;
   const footerTexts = props.footer === undefined ? []
     : props.legacyFooterCaption === true && !props.completeText
@@ -1365,6 +1352,53 @@ function layoutCardAt(
     ? { x: g.headerInset, y: contentTop + headerGeo.iconTopOffset, size: g.iconSize }
     : undefined;
 
+  if (props.collapsed === true && !fixedSize) {
+    const collapsedHeight = contentTop + headerBlockHeight + g.padding + g.borderWidth;
+    const { bodyTextX: collapsedBodyX, bodyWidth: collapsedBodyWidth } = cardBodyText(g, g.width, anatomy, bodyMode);
+    const kicker: LaidOutLine[] = kickerTexts.map((text, index) => ({
+      text,
+      x: headerLineX,
+      baseline: baselineOf(textTop + index * kickerHeight, g.kicker.size),
+      size: g.kicker.size,
+      weight: g.kicker.weight,
+      secondary: true,
+      anchor: headerAnchor,
+    }));
+    const titleTop = textTop + kickerTexts.length * kickerHeight;
+    const title: LaidOutLine[] = titleTexts.map((text, index) => ({
+      text,
+      x: headerLineX,
+      baseline: baselineOf(titleTop + index * titleHeight, g.title.size),
+      size: g.title.size,
+      weight: g.title.weight,
+      secondary: false,
+      anchor: headerAnchor,
+    }));
+    const toggleBox = props.toggle === undefined ? undefined : foldToggleBox(g.width);
+    return {
+      icon: { name: props.icon!, glyph: props.iconGlyph! },
+      box: { width: g.width, height: collapsedHeight },
+      contentTop,
+      contentRight,
+      ...(iconBox === undefined ? {} : { iconBox }),
+      headerTextX,
+      headerTextWidth,
+      kicker,
+      title,
+      headerBlockHeight,
+      bodyX: collapsedBodyX,
+      bodyWidth: collapsedBodyWidth,
+      bodyArea: { top: contentTop + headerBlockHeight, bottom: contentTop + headerBlockHeight },
+      body: [],
+      bodyBottom: contentTop + headerBlockHeight,
+      ruleX1: g.ruleInsetStart,
+      ruleX2: g.width - g.ruleInsetEnd,
+      footerLines: [],
+      footerBottom: collapsedHeight - g.borderWidth - g.footerBottomInset,
+      ...(toggleBox === undefined ? {} : { toggleBox }),
+      diagnostics,
+    };
+  }
   const bodyHeight = lineBoxHeight(g.body.size);
   const bodyY = contentTop + headerBlockHeight + g.gap;
   // bodyInsetFromBar measures accent-bar edge → first glyph (14). The accent

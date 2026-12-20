@@ -196,13 +196,10 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
       }
       return authoredLegendAttr?`<text data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`:`<text x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`;
     }
-    const nodeAnatomyV2 = input.compactPortrait === true && node.presentation?.anatomy === 'v2';
-    const compactWidthOverride = nodeAnatomyV2 && projected.kind === 'card' && input.compactPortraitWidth !== undefined
-      ? { compactWidth: input.compactPortraitWidth }
-      : {};
-    const toneOverrides={...(result.fit.narrowCards && (!architecture || nodeAnatomyV2) ? { completeText: true } : {}),...compactWidthOverride,...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
+    const toneOverrides={...(result.fit.narrowCards && !architecture && input.compactPortrait !== true ? { completeText: true } : {}),...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
+    const cardFoldOverrides=input.foldableCards===true&&projected.kind==='card'?{toggle:{collapsed:node.collapsed,label:node.collapsed?'Expand':'Collapse'},...(node.collapsed?{collapsed:true}:{})}:{};
     const fixed = supportsAuthoredGeometry && input.authoredGeometry;
-    const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:!fixed},{measure,sceneStyles:true}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,...(fixed?{fixedSize:node.rect}:{}),height:node.rect.height},measure);
+    const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:!fixed},{measure,sceneStyles:true}):renderCardSvg({...projected.props,...toneOverrides,...cardFoldOverrides,autoSize:true,...(fixed?{fixedSize:node.rect}:{}),height:node.rect.height},measure);
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
     options.onComponentLayout?.(node,rendered.layout);
     const cl=node.combinedLegend;
