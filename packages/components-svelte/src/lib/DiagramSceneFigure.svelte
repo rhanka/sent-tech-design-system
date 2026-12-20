@@ -156,6 +156,10 @@
     fullscreen?: string;
     /** Visible text of the Edit control, shown only for an enabled editing capability (V01). */
     edit?: string;
+    /** Visible text of the Done control, shown while an editor activation is live (V02). */
+    done?: string;
+    /** Local explanation shown when an editor import fails (V02); {message} is the error text. */
+    editorError?: (message: string) => string;
     /** Accessible name of the readout, e.g. « Zoom 85 % ». */
     zoomLevel: (percent: number) => string;
     /** Accessible name of the scrollable drawing region. */
@@ -186,11 +190,39 @@
   export type DiagramEditorProfile = (typeof DIAGRAM_EDITOR_PROFILES)[number];
 
   /**
+   * What the host loader resolves to (plan « Release and acceptance » loader
+   * example): the embedded UI entry's `attach` plus the resolved pack. The
+   * figure only calls `attach`; the pack travels with it for the host.
+   */
+  export interface DiagramEditorLoaded {
+    attach: (slot: HTMLElement, context: DiagramEditorSlotContext) => DiagramEditorAttachment | void;
+  }
+
+  /** Plain data and callbacks handed across the bundle boundary at attach (plan §3). */
+  export interface DiagramEditorSlotContext {
+    /** The host-trusted binding, passed through untouched. */
+    readonly binding: unknown;
+    /** The profile the loader resolved for. */
+    readonly profile: DiagramEditorProfile;
+    /** The scrollable drawing region, shared with the reader (one input owner). */
+    readonly viewport: HTMLElement | undefined;
+    /** The figure element hosting the slot (no nested figure). */
+    readonly figure: HTMLElement | undefined;
+    /** The actual camera readout; omits translation like the public readout. */
+    getCamera: () => DiagramSceneCamera;
+  }
+
+  /** The attached editor's handle: the figure disposes it on Done, revocation or destruction. */
+  export interface DiagramEditorAttachment {
+    dispose: () => void;
+  }
+
+  /**
    * The host-trusted editing capability (plan « Host contract and interaction » §1–2).
    * Type-only on the reading path: the figure never imports editor code, never
    * prefetches, and calls `load` only when the reader explicitly chooses Edit.
    * `binding` is opaque to the figure — the host validates it against the
-   * displayed source and the attached editor consumes it (V02+).
+   * displayed source and the attached editor consumes it.
    */
   export interface DiagramSceneEditingCapability {
     /** `false` (or an absent capability) keeps the figure read-only. */
@@ -200,7 +232,7 @@
     /** Host-trusted binding (project, document, view, storage…), passed through untouched. */
     binding: unknown;
     /** Lazy loader supplied by the opting-in application; resolves the matching pack and UI. */
-    load: (profile: DiagramEditorProfile) => Promise<unknown>;
+    load: (profile: DiagramEditorProfile) => Promise<DiagramEditorLoaded>;
   }
 
   export interface DiagramSceneFigureProps {
@@ -340,7 +372,7 @@
   const flowOptions = $derived({ ...flows, countTemplate: strings.count });
   let flowTokens = $state.raw<FlowTokens>(DEFAULT_FLOW_TOKENS);
 
-  /* ── editing capability (V01) ──────────────────────────────────── */
+  /* ── editing capability (V01) and slot lifecycle (V02) ──────────── */
 
   // Effects never run on the server: this flag is the hydration witness that
   // gates the Edit control, so SSR and static markup stay byte-identical.
@@ -360,17 +392,87 @@
     && (DIAGRAM_EDITOR_PROFILES as readonly string[]).includes(editorProfile)
     && editing?.profile === editorProfile,
   );
+
+  // Activation state machine: idle → loading → active, with a local error
+  // exit back to idle. A generation counter invalidates pending loads on
+  // revocation, replacement or destruction (plan §4).
+  let editorPhase = $state<"idle" | "loading" | "active">("idle");
+  let editorError = $state<string>();
+  let editorGeneration = 0;
+  let editorAttachment = $state<DiagramEditorAttachment>();
+  let editorSlotEl = $state<HTMLElement>();
+
+  function disposeEditor(): void {
+    const attachment = editorAttachment;
+    editorAttachment = undefined;
+    attachment?.dispose();
+  }
+
+  // Revocation, replacement or destruction invalidates any pending load and
+  // detaches a live editor; the reader keeps working throughout.
+  $effect(() => {
+    if (editingOffered) return;
+    editorGeneration += 1;
+    if (editorPhase !== "idle") editorPhase = "idle";
+    editorError = undefined;
+    disposeEditor();
+  });
+  $effect(() => () => {
+    editorGeneration += 1;
+    disposeEditor();
+  });
+
   // One loader call per activation: a pending load swallows further clicks.
-  let editorActivation = $state(0);
   function requestEdit(): void {
-    if (!editingOffered || editing === undefined || editorActivation > 0) return;
-    const profile = editing.profile;
-    editorActivation += 1;
-    const activation = editorActivation;
-    void editing.load(profile).then(
-      () => { if (activation !== editorActivation) return; /* V02 attaches here */ },
-      () => { if (activation === editorActivation) editorActivation = 0; },
+    if (!editingOffered || editing === undefined || editorPhase !== "idle") return;
+    const capability = editing;
+    const profile = capability.profile;
+    const generation = ++editorGeneration;
+    editorPhase = "loading";
+    editorError = undefined;
+    void capability.load(profile).then(
+      (loaded) => {
+        // A slow import that resolves after revocation or destruction never attaches.
+        if (generation !== editorGeneration || editorPhase !== "loading") return;
+        if (loaded === null || typeof loaded !== "object" || typeof loaded.attach !== "function") {
+          editorPhase = "idle";
+          editorError = "the editor entry resolved without an attach function";
+          return;
+        }
+        const slot = editorSlotEl;
+        if (slot === undefined) {
+          editorPhase = "idle";
+          editorError = "the editor slot is unavailable";
+          return;
+        }
+        const attachment = loaded.attach(slot, {
+          binding: capability.binding,
+          profile,
+          viewport: viewportEl,
+          figure: figureEl,
+          getCamera,
+        });
+        editorAttachment = attachment ?? undefined;
+        editorPhase = "active";
+      },
+      (reason: unknown) => {
+        if (generation !== editorGeneration) return;
+        editorPhase = "idle";
+        editorError = reason instanceof Error ? reason.message : String(reason);
+      },
     );
+  }
+
+  // Done releases the editor and returns focus to the Edit control (plan §4).
+  function finishEdit(): void {
+    if (editorPhase !== "active") return;
+    editorGeneration += 1;
+    editorPhase = "idle";
+    disposeEditor();
+    // The Edit control re-renders with the phase change: focus after the flush.
+    void tick().then(() => {
+      figureEl?.querySelector<HTMLButtonElement>(".st-diagramSceneFigure-edit")?.focus({ preventScroll: true });
+    });
   }
 
   /* ── fold state and layout ─────────────────────────────────────── */
@@ -1556,7 +1658,11 @@
       {/if}
     </IconButton>
     {#if editingOffered}
-      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-edit" onclick={requestEdit}>{strings.edit}</Button>
+      {#if editorPhase === "active"}
+        <Button size="sm" variant="secondary" class="st-diagramSceneFigure-done" onclick={finishEdit}>{strings.done}</Button>
+      {:else}
+        <Button size="sm" variant="secondary" class="st-diagramSceneFigure-edit" disabled={editorPhase === "loading"} onclick={requestEdit}>{strings.edit}</Button>
+      {/if}
     {/if}
   </div>
   {#if flowSteps.length > 0}
@@ -1863,6 +1969,14 @@
       </div>
     </div>
   </div>
+  {#if editorPhase !== "idle"}
+    <!-- The editor attaches inside the existing figure: one camera, one input
+         owner, one drawing, no nested figure (plan §3). -->
+    <div class="st-diagramSceneFigure-editorSlot" bind:this={editorSlotEl}></div>
+  {/if}
+  {#if editorError !== undefined}
+    <p class="st-diagramSceneFigure-editorError" role="alert">{strings.editorError(editorError)}</p>
+  {/if}
   {#if scene}<div class="st-diagramSceneFigure-fallback">{#each sceneTextRows(scene, semanticDocument, strings) as row}<p>{row}</p>{/each}</div>{/if}
   {#if erdTable}<div class="st-diagramErd-fallback">{@html erdTable}</div>{/if}
   {#if processTable}<div class="st-diagramProcess-fallback">{@html processTable}</div>{/if}
