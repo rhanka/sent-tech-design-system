@@ -247,4 +247,61 @@ describe("G02: separate source, projection, and route intent", () => {
     // Original objects remain untouched.
     expect(f.view.entityOccurrences[f.otherOcc]!.geometry.x).toBe(520);
   });
+
+  it("retains a size override when a plain move keeps the source geometry size (B2)", () => {
+    const f = fixture();
+    // #484 override: the lock carries w:180/h:84 while the source geometry is
+    // 160×72. The user drags WITHOUT resizing, so the incoming rect keeps the
+    // source geometry size (160×72). The override still applies on top of the
+    // moved position: it must be retained, not replaced by the rect size.
+    const placementWithOverride = {
+      ...f.placement,
+      locks: {
+        [f.otherOcc]: { occurrence: f.otherOcc, x: 520, y: 90, w: 180, h: 84 },
+      },
+    };
+    // Source geometry of otherOcc is 160×72; the drag rect keeps that size.
+    expect(f.view.entityOccurrences[f.otherOcc]!.geometry).toEqual({ x: 520, y: 90, width: 160, height: 72 });
+    const moved = mergeAuthorGeometryUpdate(
+      f.view,
+      placementWithOverride,
+      f.otherOcc,
+      { x: 600, y: 140, width: 160, height: 72 },
+    );
+    // Position follows the drag; the size override survives the move.
+    expect(moved.source.entityOccurrences[f.otherOcc]!.geometry).toEqual({ x: 600, y: 140, width: 160, height: 72 });
+    expect(moved.placement.locks[f.otherOcc]).toEqual({
+      occurrence: f.otherOcc,
+      x: 600,
+      y: 140,
+      w: 180,
+      h: 84,
+    });
+  });
+
+  it("drops the size override only when the author explicitly resizes (B2)", () => {
+    const f = fixture();
+    const placementWithOverride = {
+      ...f.placement,
+      locks: {
+        [f.otherOcc]: { occurrence: f.otherOcc, x: 520, y: 90, w: 180, h: 84 },
+      },
+    };
+    // The drag rect now carries a DIFFERENT size than the source geometry
+    // (160×72): the author resized, so the new size replaces the override.
+    const resized = mergeAuthorGeometryUpdate(
+      f.view,
+      placementWithOverride,
+      f.otherOcc,
+      { x: 600, y: 140, width: 200, height: 100 },
+    );
+    expect(resized.source.entityOccurrences[f.otherOcc]!.geometry).toEqual({ x: 600, y: 140, width: 200, height: 100 });
+    expect(resized.placement.locks[f.otherOcc]).toEqual({
+      occurrence: f.otherOcc,
+      x: 600,
+      y: 140,
+      w: 200,
+      h: 100,
+    });
+  });
 });

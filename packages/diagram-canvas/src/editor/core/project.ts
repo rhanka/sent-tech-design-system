@@ -256,30 +256,11 @@ export function validateEditorProject(
         refs: [placementKey],
       });
     }
-
-    for (const [lockKey, lock] of Object.entries(placement.locks)) {
-      if (!isPlainObject(lock) || lock.occurrence !== lockKey) continue;
-      const entityOcc = view.entityOccurrences[lockKey as OccurrenceRef];
-      if (entityOcc !== undefined) {
-        if (lock.x !== entityOcc.geometry.x || lock.y !== entityOcc.geometry.y) {
-          reasons.push({
-            code: "inconsistent-lock",
-            message: `Lock "${lockKey}" in view "${placementKey}" (${lock.x}, ${lock.y}) differs from occurrence geometry (${entityOcc.geometry.x}, ${entityOcc.geometry.y})`,
-            refs: [placementKey, lockKey],
-          });
-        }
-        if (
-          (lock.w !== undefined && lock.w !== entityOcc.geometry.width) ||
-          (lock.h !== undefined && lock.h !== entityOcc.geometry.height)
-        ) {
-          reasons.push({
-            code: "inconsistent-lock",
-            message: `Lock "${lockKey}" size override in view "${placementKey}" differs from occurrence geometry`,
-            refs: [placementKey, lockKey],
-          });
-        }
-      }
-    }
+    // Lock coordinates and sizes are #484 overrides on top of the occurrence
+    // geometry (layout/authored.ts resolves lock ?? geometry), not mirrors of
+    // it: a lock may legitimately differ from the geometry in position and
+    // size. Ownership, key match and finite/positive checks stay with
+    // verifyPlacementLocks above; no lock-vs-geometry equality is enforced here.
   }
 
   // Per-view presentations must belong to retained views.

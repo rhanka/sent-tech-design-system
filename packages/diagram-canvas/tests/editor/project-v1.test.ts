@@ -17,6 +17,7 @@ import {
 } from "@sentropic/diagram-core";
 import {
   EDITOR_PROJECT_SCHEMA,
+  computeEditorHead,
   decodeEditorProject,
   encodeEditorProject,
   isLegacyCooperationRecord,
@@ -189,11 +190,14 @@ describe("C04: versioned editor project codec and per-view validation", () => {
     expect(validateEditorProject(badDocProfile).some((r) => r.code === "foreign-profile")).toBe(true);
   });
 
-  it("rejects mismatched lock coordinates and non-positive or non-finite geometry", () => {
+  it("rejects non-positive or non-finite geometry and invalid locks", () => {
     const project = makeTwoViewProject(GENERIC2_PROFILE_ID);
     const v1Id = viewRef("view-1");
     const occA1 = occurrenceRef("occ-a-1");
 
+    // A lock position differing from the occurrence geometry is a legitimate
+    // #484 position override (layout/authored.ts resolves lock ?? geometry),
+    // not an inconsistency: it must be accepted.
     const shiftedLock: EditorProjectV1 = {
       ...project,
       placements: {
@@ -204,7 +208,59 @@ describe("C04: versioned editor project codec and per-view validation", () => {
         },
       },
     };
-    expect(validateEditorProject(shiftedLock).some((r) => r.code === "inconsistent-lock")).toBe(true);
+    expect(validateEditorProject(shiftedLock)).toEqual([]);
+
+    // A lock size override differing from the geometry is equally legitimate.
+    const sizedLock: EditorProjectV1 = {
+      ...project,
+      placements: {
+        ...project.placements,
+        [v1Id]: {
+          ...project.placements[v1Id]!,
+          locks: { [occA1]: { occurrence: occA1, x: 20, y: 30, w: 192, h: 88 } },
+        },
+      },
+    };
+    expect(validateEditorProject(sizedLock)).toEqual([]);
+
+    // Ownership and key checks still refuse: a lock naming another occurrence.
+    const foreignKeyLock: EditorProjectV1 = {
+      ...project,
+      placements: {
+        ...project.placements,
+        [v1Id]: {
+          ...project.placements[v1Id]!,
+          locks: { [occA1]: { occurrence: occurrenceRef("occ-other"), x: 20, y: 30 } },
+        },
+      },
+    };
+    expect(validateEditorProject(foreignKeyLock).some((r) => r.code === "inconsistent-lock")).toBe(true);
+
+    // Finite/positive checks still refuse: a non-finite lock coordinate.
+    const nonFiniteLock: EditorProjectV1 = {
+      ...project,
+      placements: {
+        ...project.placements,
+        [v1Id]: {
+          ...project.placements[v1Id]!,
+          locks: { [occA1]: { occurrence: occA1, x: Number.NaN, y: 30 } },
+        },
+      },
+    };
+    expect(validateEditorProject(nonFiniteLock).some((r) => r.code === "inconsistent-lock")).toBe(true);
+
+    // A non-positive size override is refused by the lock size check.
+    const nonPositiveSizeLock: EditorProjectV1 = {
+      ...project,
+      placements: {
+        ...project.placements,
+        [v1Id]: {
+          ...project.placements[v1Id]!,
+          locks: { [occA1]: { occurrence: occA1, x: 20, y: 30, w: 0, h: 88 } },
+        },
+      },
+    };
+    expect(validateEditorProject(nonPositiveSizeLock).some((r) => r.code === "inconsistent-lock")).toBe(true);
 
     const badSize: EditorProjectV1 = {
       ...project,
@@ -223,5 +279,63 @@ describe("C04: versioned editor project codec and per-view validation", () => {
       },
     };
     expect(validateEditorProject(badSize).some((r) => r.code === "invalid-geometry")).toBe(true);
+  });
+
+  it("accepts a project built around a #484 placement with size overrides and round-trips it (C04 ↔ G01 cross-lot)", () => {
+    // The G01 fixture pins occA2 with {w:192,h:88} against a geometry of
+    // 180×80 (authored-layout.test.ts). The C04 codec must accept the same
+    // override G01 validateAuthoredPlacement accepts, and the head/commit
+    // path must round-trip it.
+    const docId = documentRef("cross-lot-doc");
+    const vId = viewRef("cross-lot-view");
+    const eA = entityRef("ent-a");
+    const occA2 = occurrenceRef("occ-a-2");
+    const view = {
+      ...createView({ viewId: vId, semanticDocumentId: docId }),
+      entityOccurrences: {
+        [occA2]: { id: occA2, entity: eA, geometry: { x: 420, y: 200, width: 180, height: 80 } },
+      },
+    };
+    const placement = pinOccurrence(
+      createPlacement({ documentId: docId, viewId: vId, layoutMode: "manual" }),
+      view,
+      occA2,
+      420,
+      200,
+      { w: 192, h: 88 },
+    );
+    const project: EditorProjectV1 = {
+      schema: EDITOR_PROJECT_SCHEMA,
+      projectId: "proj-cross-lot",
+      profile: GENERIC2_PROFILE_ID,
+      document: {
+        ...createDocument({ documentId: docId, profileRefs: [GENERIC2_PROFILE_ID] }),
+        entities: {
+          [eA]: { id: eA, profile: GENERIC2_PROFILE_ID, type: "node", attributes: { name: text("Alpha") } },
+        },
+        relations: {},
+      },
+      views: { [vId]: view },
+      placements: { [vId]: placement },
+      presentations: {},
+      folds: { [vId]: [] },
+    };
+    // The codec accepts the override (was: refused with inconsistent-lock).
+    expect(validateEditorProject(project)).toEqual([]);
+    // The head computation and the encode/decode round-trip preserve it.
+    const head = computeEditorHead(project, 0, "test-pack/1");
+    expect(head.viewHeads[vId]).toBeDefined();
+    const encoded = encodeEditorProject(project);
+    const decoded = decodeEditorProject(encoded);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+    expect(decoded.project.placements[vId]?.locks[occA2]).toEqual({
+      occurrence: occA2,
+      x: 420,
+      y: 200,
+      w: 192,
+      h: 88,
+    });
+    expect(encodeEditorProject(decoded.project)).toBe(encoded);
   });
 });

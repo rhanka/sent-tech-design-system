@@ -169,8 +169,24 @@ export function mergeAuthorGeometryUpdate(
   const prevLock = placement.locks[occurrence] as
     | (DiagramPlacementLock & { readonly w?: number; readonly h?: number })
     | undefined;
-  const preserveW = prevLock?.w !== undefined ? (rect.width === prevLock.w ? prevLock.w : rect.width) : undefined;
-  const preserveH = prevLock?.h !== undefined ? (rect.height === prevLock.h ? prevLock.h : rect.height) : undefined;
+  // A size override survives a plain move: when the incoming rect keeps the
+  // SOURCE GEOMETRY size, the author only moved the occurrence, so the
+  // previous lock w/h still applies on top of the new position. The override
+  // is dropped or replaced only when the rect dimension differs from the
+  // source geometry, i.e. the author explicitly resized.
+  const sourceGeometry = existing.geometry;
+  const preserveW =
+    prevLock?.w !== undefined
+      ? rect.width === sourceGeometry.width
+        ? prevLock.w
+        : rect.width
+      : undefined;
+  const preserveH =
+    prevLock?.h !== undefined
+      ? rect.height === sourceGeometry.height
+        ? prevLock.h
+        : rect.height
+      : undefined;
   const nextLock: DiagramPlacementLock & { readonly w?: number; readonly h?: number } = {
     occurrence,
     x: rect.x,
