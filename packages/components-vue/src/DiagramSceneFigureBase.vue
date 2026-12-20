@@ -55,7 +55,7 @@ const ownedCache = createLayoutCache();
 // reads reactively, so the committed scale lands the moment the layout commits
 // — no re-evaluation gap between the layout pass and the camera.
 const committedScale = shallowRef<number>();
-const { figureEl, controlsEl, frameEl, viewportEl, measureForCard, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, architecture, portrait, narrowLayout, portraitScale,
+const { figureEl, controlsEl, frameEl, viewportEl, measureForCard, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, architecture, portraitActive, togglePortrait, narrowCardsFit, narrowLayout, portraitScale, effectivePresentation, effectiveHints,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -76,9 +76,9 @@ const layoutKeys = computed(() => [
         props.document,
         props.document.revision,
         props.view,
-        props.presentation,
+        effectivePresentation.value,
         JSON.stringify(props.authoredGeometry ?? null),
-        JSON.stringify(props.hints ?? null),
+        JSON.stringify(effectiveHints.value ?? null),
         JSON.stringify(effectiveMetrics.value),
         JSON.stringify(props.rowPack ?? null),
         layoutWidth.value,
@@ -101,7 +101,7 @@ const layoutKeys = computed(() => [
 
 const layoutInput = computed<SceneLayoutInput>(() => ({
         cache: props.layoutCache ?? ownedCache,
-        document: props.document, registry: props.registry, presentation: props.presentation,
+        document: props.document, registry: props.registry, presentation: effectivePresentation.value,
         ...(props.iconBindings === undefined ? {} : { iconBindings: props.iconBindings }),
         strictIcons: props.strictIcons ?? true,
         ...(props.depthParityStart === undefined ? {} : { depthParityStart: props.depthParityStart }),
@@ -110,7 +110,7 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
         ...(props.view === undefined ? {} : { view: props.view }),
         ...(props.bindings === undefined ? {} : { bindings: props.bindings }),
         ...(props.authoredGeometry === undefined ? {} : { authoredGeometry: props.authoredGeometry }),
-        ...(props.hints === undefined ? {} : { hints: props.hints }),
+        ...(effectiveHints.value === undefined ? {} : { hints: effectiveHints.value }),
         ...(props.legend === undefined ? {} : { legend: props.legend }),
         ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
         ...(strings.value.memberCount === undefined ? {} : { memberCount: strings.value.memberCount }),
@@ -148,7 +148,7 @@ const sequenceTable = computed(() => sequenceGeometryModel.value === undefined
     : renderSequenceTable(props.document, sequenceGeometryModel.value));
 const scene = computed(() => layoutResult.value.status === 'laid-out'
     ? resolveSceneAtPaintZoom(layoutResult.value, {
-        document: props.document, presentation: props.presentation, measureLines: measureLines.value,
+        document: props.document, presentation: effectivePresentation.value, measureLines: measureLines.value,
         ...(props.view === undefined ? {} : { view: props.view }),
         ...(props.iconBindings === undefined ? {} : { iconBindings: props.iconBindings }),
         strictIcons: props.strictIcons ?? true,
@@ -303,7 +303,7 @@ watch(layoutResult, () => { void nextTick(restoreToggleFocus); }, { flush: 'post
 function cardPropsOf(node: SceneNodeModel) {
     const projected = projectCardProps(node.presentation, { entityId: node.entity,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value && !architecture.value && !props.authoredGeometry ? { completeText: true } : {}), ...(props.authoredGeometry ? { fixedSize: node.rect } : {}), height: node.rect.height } : undefined;
+    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(narrowCardsFit.value && (!architecture.value || node.presentation?.anatomy === 'v2') && !props.authoredGeometry ? { completeText: true } : {}), ...(props.authoredGeometry ? { fixedSize: node.rect } : {}), height: node.rect.height } : undefined;
 }
 function zonePropsOf(node: SceneNodeModel) {
     const title = node.presentation?.text.title ?? '';
@@ -314,7 +314,7 @@ function zonePropsOf(node: SceneNodeModel) {
         ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.value.expand(title) : strings.value.collapse(title) }),
         width: rect.width,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: !props.authoredGeometry, ...(portrait.value && !architecture.value && !props.authoredGeometry ? { completeText: true } : {}), height: rect.height } : undefined;
+    return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: !props.authoredGeometry, ...(narrowCardsFit.value && (!architecture.value || node.presentation?.anatomy === 'v2') && !props.authoredGeometry ? { completeText: true } : {}), height: rect.height } : undefined;
 }
 const projectedNodes = computed(() => scene.value?.nodes.map(node => {
     const archimate = isArchimateNode(props.document, node);
@@ -381,6 +381,10 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
         <DiagramControlGlyph kind="view-all" size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" />
         <span>{{ strings.viewAll }}</span>
       </button>
+      <button v-if="strings.portrait !== undefined" type="button" class="st-button st-button--secondary st-button--sm st-diagramSceneFigure-portrait" :aria-pressed="portraitActive" @click="togglePortrait">
+        <DiagramControlGlyph kind="phone" size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" />
+        <span>{{ strings.portrait }}</span>
+      </button>
       <button type="button" class="st-iconButton st-iconButton--sm st-iconButton--secondary st-diagramSceneFigure-fullscreen" :aria-label="strings.fullscreen" :aria-pressed="fullscreen" @click="toggleFullscreen">
         <DiagramControlGlyph :kind="fullscreen ? 'exit-fullscreen' : 'fullscreen'" size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" />
       </button>
@@ -410,7 +414,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                 <g v-for="layer in connectorMarkerLayers" :key="layer.key" :data-archimate-live-heads="layer.heads ? '' : undefined" v-html="layer.html" />
                 <template v-for="edgeLabel in scene.labels.filter(label => label.leader)" :key="edgeLabel.occurrence">
                   <path v-if="scene.r7Connectors && !edgeLabel.erd" class="st-diagramSceneFigure-edge" :data-scene-leader="edgeLabel.occurrence" data-connector-mode="r7" :d="pathOf(edgeLabel.leader!)" />
-                  <polyline v-else class="st-diagramSceneFigure-edge" :data-scene-leader="portrait ? edgeLabel.occurrence : undefined" :points="pointsOf(edgeLabel.leader!)" />
+                  <polyline v-else class="st-diagramSceneFigure-edge" :data-scene-leader="narrowCardsFit ? edgeLabel.occurrence : undefined" :points="pointsOf(edgeLabel.leader!)" />
                 </template>
                 </g>
               </svg>

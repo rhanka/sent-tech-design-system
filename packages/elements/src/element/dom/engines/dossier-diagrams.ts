@@ -125,8 +125,15 @@ export function createDossierDiagram(
       const { containers: _containers, legendTitle, flows, ...props } = layout;
       // DS-1: default the Portrait 9:16 mode on for a narrow viewport (<= 480 px).
       // The figure's toolbar toggle lets the user switch it either way.
+      // Flow, sequence, ERD and ArchiMate scenes size their own layout (the
+      // process column pin, the time-space matrix, the phone panel plan, the
+      // 72 grid): the phone column width must not override it.
+      const profileRefs = layout.document.profileRefs;
+      const selfSized = profileRefs.length === 1 && (profileRefs[0] === "process@1" || profileRefs[0] === "dataflow@1"
+        || profileRefs[0] === "state@1" || profileRefs[0] === "sequence@1" || profileRefs[0] === "erd@1")
+        || profileRefs.some((ref) => ref.startsWith("archimate@"));
       const viewWidth = owner.defaultView?.innerWidth;
-      const portraitDefault = viewWidth !== undefined && viewWidth <= 480 ? true : undefined;
+      const portraitDefault = !selfSized && viewWidth !== undefined && viewWidth <= 480 ? true : undefined;
       instance = mount(DiagramSceneFigure, {
         target,
         props: {

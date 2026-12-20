@@ -1,5 +1,5 @@
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch, type Ref } from 'vue';
-import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, isArchimateDocument, isArchimateNode, NARROW_FIT_ASPECT, isNarrowLayoutWidth, architectureLinks, isR7ConnectorPresentation, resolveMinReadableScale, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
+import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, isArchimateDocument, isArchimateNode, NARROW_FIT_ASPECT, isNarrowLayoutWidth, architectureLinks, compactPortraitHints, compactPortraitPresentation, isR7ConnectorPresentation, resolveMinReadableScale, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
 import { sceneCardMeasure, cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, type CardLineMeasure } from './diagramCardModel.js';
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel, type SceneNodeModel } from './diagramSceneModel.js';
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from './diagramRenderedBounds.js';
@@ -39,11 +39,43 @@ export function useDiagramSceneViewport(
     const frameEl = shallowRef<HTMLElement>();
     const viewportEl = shallowRef<HTMLElement>();
     const frameWidth = shallowRef<number>();
-    const architecture = computed(() => architectureLinks(props.document, props.view, props.hints, props.presentation));
-    const layoutWidth = computed(() => props.targetWidth ?? (props.hints?.composition === undefined
-        && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value, props.document.profileRefs) ? frameWidth.value : undefined));
-    const portrait = computed(() => getPortrait?.() === true);
-    const narrowLayout = computed(() => portrait.value || getPhone?.() === true);
+    /** DS-1: the phone column width the Portrait 9:16 mode lays the scene out at. */
+    const PORTRAIT_LAYOUT_WIDTH = 390;
+    // DS-1: flow, sequence, ERD and ArchiMate scenes size their own layout
+    // (authored reading width, time-space matrix, phone panel plan, 72 grid):
+    // the phone column width must not override it, so they never auto-default
+    // to the portrait mode.
+    const selfSizedScene = computed(() => {
+        const refs = props.document.profileRefs;
+        return refs.length === 1 && (refs[0] === 'process@1' || refs[0] === 'dataflow@1' || refs[0] === 'state@1'
+            || refs[0] === 'sequence@1' || refs[0] === 'erd@1') || isArchimateDocument(props.document);
+    });
+    // DS-1: the portrait mode defaults on for a narrow frame (<= 480 px) only
+    // when the host has not pinned a targetWidth; an explicit targetWidth means
+    // the host chose the layout width. The toolbar toggle writes the override.
+    const portraitOverride = shallowRef<boolean>();
+    const portraitActive = computed(() => portraitOverride.value ?? props.portrait ?? (props.targetWidth === undefined && !selfSizedScene.value
+        && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value, props.document.profileRefs)));
+    const togglePortrait = () => { portraitOverride.value = !portraitActive.value; };
+    // DS-1: the portrait mode lays the scene out on the owner-reference compact
+    // path (tools/r7-contract/scenes.mjs render('compact', 390)): compact (v2)
+    // card anatomy on every entity and no authored composition, so the
+    // architecture reader (corridor router, labelled arrows, phone reading
+    // floor) engages and the row-pack stacks zones with two-up cards inside.
+    // Wide mode passes the host props through untouched.
+    const effectivePresentation = computed(() => portraitActive.value
+        ? compactPortraitPresentation(props.presentation, props.document)
+        : props.presentation);
+    const effectiveHints = computed(() => portraitActive.value
+        ? compactPortraitHints(props.hints)
+        : props.hints);
+    const architecture = computed(() => architectureLinks(props.document, props.view, effectiveHints.value, effectivePresentation.value));
+    const layoutWidth = computed(() => portraitActive.value
+        ? PORTRAIT_LAYOUT_WIDTH
+        : props.targetWidth ?? (effectiveHints.value?.composition === undefined
+            && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value, props.document.profileRefs) ? frameWidth.value : undefined));
+    const narrowCardsFit = computed(() => getPortrait?.() === true);
+    const narrowLayout = computed(() => narrowCardsFit.value || getPhone?.() === true);
     const viewWidth = shallowRef<number>();
     const windowHeight = shallowRef<number>();
     const measuredFrameHeight = shallowRef<number>();
@@ -119,7 +151,7 @@ export function useDiagramSceneViewport(
           probe.remove();
         }
     }
-    const r7Mode = computed(() => architecture.value || isR7ConnectorPresentation(props.presentation, props.view, props.document));
+    const r7Mode = computed(() => architecture.value || isR7ConnectorPresentation(effectivePresentation.value, props.view, props.document));
     function readCameraTokens() {
         const style = frameEl.value === undefined ? undefined : getComputedStyle(frameEl.value);
         const values: Record<string, number> = {};
@@ -220,14 +252,14 @@ export function useDiagramSceneViewport(
         ? committedScale.value : baseMaxDisplayScale.value);
     const effectiveMaxDisplayScale = computed(() => ownsFrameHeight.value ? 1 : cameraMaxScale.value);
     const effectiveMinReadableScale = computed(() => archimateScene.value ? ARCHIMATE_MIN_READABLE_SCALE : minReadableScale.value);
-    const portraitScale = computed(() => isNarrowLayoutWidth(layoutWidth.value ?? 0) && props.hints?.composition === undefined
+    const portraitScale = computed(() => isNarrowLayoutWidth(layoutWidth.value ?? 0) && effectiveHints.value?.composition === undefined
         ? resolveMinReadableScale(effectiveMinReadableScale.value, effectiveMaxDisplayScale.value)
         : undefined);
     const sceneFitInput = computed(() => ({
         viewWidth: frameWidth.value ?? props.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
         windowHeight: windowHeight.value ?? Number.POSITIVE_INFINITY,
         architecture: architecture.value,
-        ...(portrait.value ? { portrait: true } : narrowLayout.value ? { narrowFrame: true } : {}),
+        ...(narrowCardsFit.value ? { portrait: true } : narrowLayout.value ? { narrowFrame: true } : {}),
         ...(fullscreenViewHeight.value === undefined ? {} : { viewHeight: fullscreenViewHeight.value }),
         ...(viewAll.value ? { unconstrained: true } : {}),
         ...(effectiveMaxDisplayScale.value === undefined ? {} : { maxDisplayScale: effectiveMaxDisplayScale.value }),
@@ -519,7 +551,7 @@ export function useDiagramSceneViewport(
         return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
     });
     const viewportStyle = computed(() => `height:${viewportHeight.value}px;${fullscreen.value ? '' : props.fitToWindow ? 'max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;' : ownsFrameHeight.value ? '' : `aspect-ratio:${narrowLayout.value ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.value.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.value.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom.value};--st-diagram-label-line-height:${edgeLabelLineHeight.value}px${metricPaintVars.value}${overviewLabelPaintVars.value}`);
-    return { figureEl, controlsEl, frameEl, viewportEl, measureForCard, measureForNode, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, architecture, portrait, narrowLayout, portraitScale,
+    return { figureEl, controlsEl, frameEl, viewportEl, measureForCard, measureForNode, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, architecture, portraitActive, togglePortrait, narrowCardsFit, narrowLayout, portraitScale, effectivePresentation, effectiveHints,
         fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
         viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
         setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, exitFullscreen, onFigureKeydown, getCamera };
