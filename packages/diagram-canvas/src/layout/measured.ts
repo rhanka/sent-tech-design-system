@@ -4313,25 +4313,35 @@ function layoutMeasuredPass(
     // constraint it was released from stays on record (`relaxedCorridors` says
     // only that it no longer binds), and the escape diagnostic reads the final
     // route, so nothing is reported out of habit and nothing escapes silently.
-    const corridors = corridorsOf(finalDocks);
-    if (corridors.size > 0) {
-      const held = [...corridors.keys()].filter((id) => routed.obstructed.some(blocked => blocked === id));
-      if (held.length > 0) {
-        for (const id of held) relaxedCorridors.add(id);
-        const unheld = requests.map((request) => {
-          if (!relaxedCorridors.has(request.id)) return request;
-          const { envelope: _envelope, ...rest } = request;
-          return rest;
-        });
-        const candidate = runRouter(unheld);
-        if (candidate.obstructed.length < routed.obstructed.length) {
-          requests = unheld;
-          routed = candidate;
-        } else {
-          // Nothing was gained: the relations stay held, and their envelopes with them.
-          for (const id of held) relaxedCorridors.delete(id);
-        }
+    const releaseCorridors = (
+      baseRequests: typeof requests,
+      baseOutcome: typeof routed,
+      docksMap: ReadonlyMap<RelationRef, EdgeDocks>,
+      priority?: ReadonlySet<RelationRef>,
+    ): { readonly requests: typeof requests; readonly outcome: typeof routed; readonly relaxed: readonly RelationRef[] } => {
+      const heldCorridors = corridorsOf(docksMap);
+      if (heldCorridors.size === 0) return { requests: baseRequests, outcome: baseOutcome, relaxed: [] };
+      const newlyHeld = [...heldCorridors.keys()].filter(
+        (id) => !relaxedCorridors.has(id) && baseOutcome.obstructed.some((blocked) => blocked === id),
+      );
+      if (newlyHeld.length === 0) return { requests: baseRequests, outcome: baseOutcome, relaxed: [] };
+      const relaxedSet = new Set(newlyHeld);
+      const unheld = baseRequests.map((request) => {
+        if (!relaxedSet.has(request.id)) return request;
+        const { envelope: _envelope, ...rest } = request;
+        return rest;
+      });
+      const candidate = runRouter(unheld, priority);
+      if (candidate.obstructed.length < baseOutcome.obstructed.length) {
+        return { requests: unheld, outcome: candidate, relaxed: newlyHeld };
       }
+      return { requests: baseRequests, outcome: baseOutcome, relaxed: [] };
+    };
+    const initialRelease = releaseCorridors(requests, routed, finalDocks);
+    if (initialRelease.relaxed.length > 0) {
+      for (const id of initialRelease.relaxed) relaxedCorridors.add(id);
+      requests = initialRelease.requests;
+      routed = initialRelease.outcome;
     }
 
     // Deterministic conflict repair (DE-2 ask 2): when strict route spacing has
@@ -4468,12 +4478,23 @@ function layoutMeasuredPass(
             const validTargetSides = allSides
               .filter((s) => (s !== "north" || !isNorthBlockedByTitle(edge.target.entity)) && sideStaysInWithin(edge.target.entity, s, within))
               .sort((a, b) => sideScoreToward(edge.target.entity, edge.source.entity, a) - sideScoreToward(edge.target.entity, edge.source.entity, b));
+            const sourceNorthBlocked = currentDock.source.side === "north" && isNorthBlockedByTitle(edge.source.entity);
+            const targetNorthBlocked = currentDock.target.side === "north" && isNorthBlockedByTitle(edge.target.entity);
             const faceCandidates: (readonly [PortSide, PortSide])[] = [];
-            for (const s of validSourceSides) {
-              if (s !== currentDock.source.side) faceCandidates.push([s, currentDock.target.side]);
-            }
-            for (const t of validTargetSides) {
-              if (t !== currentDock.target.side) faceCandidates.push([currentDock.source.side, t]);
+            if (targetNorthBlocked && !sourceNorthBlocked) {
+              for (const t of validTargetSides) {
+                if (t !== currentDock.target.side) faceCandidates.push([currentDock.source.side, t]);
+              }
+              for (const s of validSourceSides) {
+                if (s !== currentDock.source.side) faceCandidates.push([s, currentDock.target.side]);
+              }
+            } else {
+              for (const s of validSourceSides) {
+                if (s !== currentDock.source.side) faceCandidates.push([s, currentDock.target.side]);
+              }
+              for (const t of validTargetSides) {
+                if (t !== currentDock.target.side) faceCandidates.push([currentDock.source.side, t]);
+              }
             }
 
             let bestCandOverrides: Map<RelationRef, { readonly source: PortSide; readonly target: PortSide; readonly turn: boolean }> | undefined;
@@ -4481,6 +4502,7 @@ function layoutMeasuredPass(
             let bestCandRequests: typeof requests | undefined;
             let bestCandOutcome: typeof routed | undefined;
             let bestCandReport: typeof bestReport | undefined;
+            let bestCandRelaxed: readonly RelationRef[] = [];
             let bestCandScore = bestScore;
 
             for (const [s, t] of faceCandidates) {
@@ -4505,8 +4527,13 @@ function layoutMeasuredPass(
               // same map `buildRequests` reads and the painter docks against — so a
               // kept candidate can never route against a copy that disagrees.
               const candDocks = withFanHubDocks(candDocked.docks);
-              const candRequests = buildRequests(candDocks);
-              const candOutcome = runRouter(candRequests, bestPriority);
+              const initialCandRequests = buildRequests(candDocks);
+              const initialCandOutcome = runRouter(initialCandRequests, bestPriority);
+              // Re-evaluate corridor release for the new docks too: pass 1 may have
+              // kept the envelope when title-blocked docks left every route obstructed.
+              const candRelease = releaseCorridors(initialCandRequests, initialCandOutcome, candDocks, bestPriority);
+              const candRequests = candRelease.requests;
+              const candOutcome = candRelease.outcome;
               const candReport = quickAudit(candOutcome);
               const candScore = scoreOf(candOutcome, candReport);
               if (candScore < bestCandScore) {
@@ -4516,10 +4543,12 @@ function layoutMeasuredPass(
                 bestCandRequests = candRequests;
                 bestCandOutcome = candOutcome;
                 bestCandReport = candReport;
+                bestCandRelaxed = candRelease.relaxed;
                 break;
               }
             }
             if (bestCandOutcome !== undefined && bestCandDocks !== undefined && bestCandRequests !== undefined && bestCandReport !== undefined && bestCandOverrides !== undefined) {
+              for (const rel of bestCandRelaxed) relaxedCorridors.add(rel);
               workingOverrides.clear();
               for (const [k, v] of bestCandOverrides) workingOverrides.set(k, v);
               sideOverrides.clear();
