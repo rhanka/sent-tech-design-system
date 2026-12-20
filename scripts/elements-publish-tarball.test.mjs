@@ -551,7 +551,18 @@ export function bundledNoticesErrors({ files, noticesText, entries, packageName,
       }
       for (const bundled of applicable) {
         for (const b of bundled.assets ?? []) {
-          const overlaps = asset.endsWith("/") ? b.startsWith(asset) || asset.startsWith(b) : b === asset || b.startsWith(`${asset}/`);
+          // Review r2 (non-blocking): the overlap check must be symmetric
+          // in the trailing-slash cases. A bundled entry ending in "/"
+          // (e.g. "assets/") overlaps a first-party exact file inside it
+          // ("assets/foo.js"), and a first-party directory prefix overlaps
+          // a bundled exact file inside it — the previous one-sided check
+          // missed the first case.
+          const overlaps =
+            asset.endsWith("/")
+              ? b.startsWith(asset) || asset.startsWith(b.endsWith("/") ? b : `${b}/`)
+              : b.endsWith("/")
+                ? asset.startsWith(b)
+                : b === asset || b.startsWith(`${asset}/`);
           if (overlaps) {
             errors.push(`first-party asset ${JSON.stringify(asset)} for ${packageName} overlaps the bundled family ${bundled.id} (${JSON.stringify(b)}) — a file cannot be both first-party and third-party`);
           }

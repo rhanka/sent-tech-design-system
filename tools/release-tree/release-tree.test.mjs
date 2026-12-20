@@ -9,7 +9,7 @@
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -290,6 +290,29 @@ test("integration: the REAL built elements dist yields a non-empty chunk graph (
     for (const rel of manifest.lazy) {
       assert.ok(manifest.files[rel] !== undefined, `lazy chunk ${rel} is in manifest.files`);
     }
+    // Review r2 blocking finding 1: EVERY .js file under dist/browser must
+    // be covered by eager ∪ lazy. The previous test only asserted
+    // lazy.length > 0, which is why the dropped chunks/Viewer-*.js
+    // (107,262 bytes, imported via `import $e,{…}from"./Viewer-*.js"`)
+    // passed both locally and in CI. Walk the real dist and assert full
+    // coverage — any future silently-dropped edge fails here.
+    const distJsFiles = [];
+    const walkDist = (dir, prefix = "") => {
+      for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+        const rel = prefix.length > 0 ? `${prefix}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) walkDist(join(dir, entry.name), rel);
+        else if (entry.isFile() && entry.name.endsWith(".js")) distJsFiles.push(rel);
+      }
+    };
+    walkDist(browserDir);
+    assert.ok(distJsFiles.length > 0, "the real dist carries .js files");
+    const covered = new Set([...manifest.eager, ...manifest.lazy]);
+    const uncovered = distJsFiles.filter((rel) => !covered.has(rel));
+    assert.deepEqual(
+      uncovered,
+      [],
+      `every .js file under packages/elements/dist/browser must be in eager ∪ lazy; uncovered: ${JSON.stringify(uncovered)} (eager=${JSON.stringify(manifest.eager)} lazy=${JSON.stringify(manifest.lazy)})`,
+    );
     // and the loader turns that graph into a non-empty import map with
     // integrity entries (§13.3 rule 3a)
     const { html } = renderLoaderTags(out, {
@@ -308,6 +331,75 @@ test("integration: the REAL built elements dist yields a non-empty chunk graph (
     for (const url of Object.keys(map.imports)) {
       assert.doesNotMatch(html, new RegExp(`<link[^>]*${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// --- Review r2 (Helium) blocking finding 1: readImportStatement() dropped
+// `import d,{a as b}from"./x.js"` and `import d,* as n from"./y.js"` — the
+// clause loop broke after the comma before reading the named/namespace
+// clause, so chunks/Viewer-*.js was omitted from the real bundle's graph,
+// importmap, and SRI. ---
+
+test("chunkEdges parses default+named and default+namespace import clauses (review r2 blocking 1)", () => {
+  // the exact minified forms that were silently dropped
+  const edges = chunkEdges(
+    ['import $e,{A as et,B}from"./Viewer-D9zjRrp2.js";', 'import d,* as n from"./ns.js";'].join("\n"),
+    "chunks/Modeler-D87tL_OJ.js",
+  );
+  assert.deepEqual(edges.imports, ["chunks/Viewer-D9zjRrp2.js", "chunks/ns.js"].sort());
+  assert.deepEqual(edges.lazy, []);
+  // with whitespace, single quotes, and a side-effect import alongside
+  const spaced = chunkEdges(
+    ["import def, { a as b } from './x.js';", "import def2, * as ns from './y.js';", "import './side.js';"].join("\n"),
+    "entry.js",
+  );
+  assert.deepEqual(spaced.imports, ["side.js", "x.js", "y.js"].sort());
+});
+
+test("chunkEdges fails closed on a malformed import clause instead of dropping the edge (review r2 blocking 1)", () => {
+  // a clause that never reaches `from` must throw, not silently return.
+  // Every fail-closed error ends with "the chunk graph cannot be computed".
+  const failClosed = /chunk graph cannot be computed/;
+  assert.throws(() => chunkEdges('import d,{a as b}"./x.js";', "chunks/a.js"), failClosed);
+  assert.throws(() => chunkEdges("import d from;", "chunks/a.js"), failClosed);
+  assert.throws(() => chunkEdges("import * as;", "chunks/a.js"), failClosed);
+  assert.throws(() => chunkEdges("import d,{a as b}", "chunks/a.js"), failClosed);
+  // the specific malformed-clause message names the clause
+  assert.throws(() => chunkEdges('import d,{a as b}"./x.js";', "chunks/a.js"), /malformed import clause/);
+  // a dynamic import() with a non-literal argument still throws (r1)
+  assert.throws(() => chunkEdges("import(x);", "chunks/a.js"), /not a string literal/);
+});
+
+test("chunkEdges ignores property access obj.import(x) and division after ++ (review r2 non-blocking)", () => {
+  // obj.import(x) is a property access, not an import statement — it must
+  // not throw and must not record an edge
+  const prop = chunkEdges("const r = obj.import(x);\nconst s = obj?.import(y);", "chunks/a.js");
+  assert.deepEqual(prop.imports, []);
+  assert.deepEqual(prop.lazy, []);
+  // a++/b is division, so the import() after it must still be seen
+  const div = chunkEdges('const x = a++/b;\nconst p = import("./lazy.js");', "chunks/a.js");
+  assert.deepEqual(div.lazy, ["chunks/lazy.js"]);
+  const divMinus = chunkEdges('const x = a--/b;\nconst p = import("./lazy2.js");', "chunks/a.js");
+  assert.deepEqual(divMinus.lazy, ["chunks/lazy2.js"]);
+});
+
+test("index.json orders a prerelease before its final release (review r2 non-blocking)", () => {
+  const { root, dist } = fixtureTree();
+  try {
+    const out = join(root, "out");
+    buildReleaseTree([spec(dist, { version: "1.0.0" })], { outDir: out });
+    buildReleaseTree([spec(dist, { version: "1.0.0-alpha" })], { outDir: out });
+    buildReleaseTree([spec(dist, { version: "1.0.0-alpha.1" })], { outDir: out });
+    buildReleaseTree([spec(dist, { version: "1.0.0-beta" })], { outDir: out });
+    const index = JSON.parse(readFileSync(join(out, "ds", "index.json"), "utf8"));
+    assert.deepEqual(index.packages["@sentropic/design-system-elements"], [
+      "1.0.0-alpha",
+      "1.0.0-alpha.1",
+      "1.0.0-beta",
+      "1.0.0",
+    ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

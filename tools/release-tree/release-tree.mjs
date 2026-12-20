@@ -74,22 +74,49 @@ function walkFiles(dir, prefix = "", problems = null) {
   return files;
 }
 
-/** Compare two exact versions numerically (1.10.0 > 1.2.0), not lexicographically. */
+/**
+ * Compare two exact versions numerically (1.10.0 > 1.2.0), not
+ * lexicographically. A prerelease sorts BEFORE its final release
+ * (1.0.0-alpha < 1.0.0) — review r2 non-blocking: the previous
+ * segment-padded compare sorted `1.0.0-alpha` after `1.0.0`, which made
+ * budgets.mjs findPackageDir() select a prerelease over the final release.
+ */
 function compareVersions(a, b) {
-  const pa = a.split(/[.-]/);
-  const pb = b.split(/[.-]/);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const na = pa[i] ?? "0";
-    const nb = pb[i] ?? "0";
-    const numA = /^\d+$/.test(na) ? Number(na) : NaN;
-    const numB = /^\d+$/.test(nb) ? Number(nb) : NaN;
-    if (Number.isNaN(numA) || Number.isNaN(numB)) {
-      if (na !== nb) return na < nb ? -1 : 1;
-      continue;
-    }
-    if (numA !== numB) return numA - numB;
+  const [coreA, preA] = splitPrerelease(a);
+  const [coreB, preB] = splitPrerelease(b);
+  const numA = coreA.split(".").map(Number);
+  const numB = coreB.split(".").map(Number);
+  for (let i = 0; i < Math.max(numA.length, numB.length); i++) {
+    const d = (numA[i] ?? 0) - (numB[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  // Same core: a version WITHOUT a prerelease is newer than one with it.
+  if (preA === null && preB === null) return 0;
+  if (preA === null) return 1;
+  if (preB === null) return -1;
+  // Both prereleases: compare dot-separated identifiers numerically when
+  // both are numeric, lexicographically otherwise (semver §11.4).
+  const idsA = preA.split(".");
+  const idsB = preB.split(".");
+  for (let i = 0; i < Math.max(idsA.length, idsB.length); i++) {
+    const ia = idsA[i];
+    const ib = idsB[i];
+    if (ia === undefined) return -1;
+    if (ib === undefined) return 1;
+    if (ia === ib) continue;
+    const na = /^\d+$/.test(ia) ? Number(ia) : NaN;
+    const nb = /^\d+$/.test(ib) ? Number(ib) : NaN;
+    if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+    if (Number.isNaN(na) !== Number.isNaN(nb)) return Number.isNaN(na) ? 1 : -1;
+    return ia < ib ? -1 : 1;
   }
   return 0;
+}
+
+/** Split "1.2.3-alpha.1" into ["1.2.3", "alpha.1"]; "1.2.3" → ["1.2.3", null]. */
+function splitPrerelease(v) {
+  const idx = v.indexOf("-");
+  return idx === -1 ? [v, null] : [v.slice(0, idx), v.slice(idx + 1)];
 }
 
 /** Read one version directory's manifest.json. */
@@ -161,6 +188,11 @@ export function chunkEdges(code, importerRel = "") {
   const regexAllowed = () => {
     const p = st.prev;
     if (p === "") return true;
+    // Review r2 (non-blocking): a multi-char operator token (`++`, `--`)
+    // ends in an identifier-ish/value position, so a `/` after it is
+    // division, not a regex — `const x = a++/b; import("./x.js");` must not
+    // swallow the import() call.
+    if (p === "++" || p === "--") return false;
     if (p.length === 1) return /[({[,;:=!&|?+*~<>%\-]$/.test(p);
     return /^(return|typeof|case|in|of|new|delete|void|instanceof|do|else|yield|await)$/.test(p);
   };
@@ -418,7 +450,10 @@ export function chunkEdges(code, importerRel = "") {
     }
     // import <clause> from "…" — skip the clause up to `from`, then read
     // the specifier. The clause is: default binding, * as ns, { … }, or
-    // combinations; commas separate them.
+    // combinations; commas separate them. After a comma the next clause
+    // element ({ … } or * as ns) MUST be read — breaking here silently
+    // dropped `import d,{a as b}from"./x.js"` (review r2 blocking finding 1,
+    // which omitted chunks/Viewer-*.js from the real bundle's graph).
     for (;;) {
       skipWsAndComments();
       const c = code[j];
@@ -434,6 +469,7 @@ export function chunkEdges(code, importerRel = "") {
         readWord(); // default binding
       } else if (c === ",") {
         j += 1;
+        continue;
       } else {
         break;
       }
@@ -443,10 +479,12 @@ export function chunkEdges(code, importerRel = "") {
     }
     const fromWord = readWord();
     if (fromWord !== "from") {
-      // Not a from-clause after all (defensive: the forms above always are).
-      // Record nothing rather than guessing.
-      st.prev = "x";
-      return;
+      // Fail closed: a malformed import clause must never be silently
+      // dropped — a published bundle must not hide a chunk from the
+      // manifest (review r2 blocking finding 1).
+      throw new Error(
+        `release tree: ${where} has a malformed import clause (expected 'from' after the clause, got ${JSON.stringify(fromWord || code[j] || "<eof>")}) — the chunk graph cannot be computed, fix the build`,
+      );
     }
     readSpecifier(imports);
     st.prev = "x";
@@ -513,14 +551,33 @@ export function chunkEdges(code, importerRel = "") {
       let k = i + 1;
       while (k < code.length && isIdPart(code[k])) k += 1;
       const word = code.slice(i, k);
-      st.prev = word;
+      // Review r2 (non-blocking): st.prev must be updated AFTER the
+      // import/export check — overwriting it with `word` first made a
+      // property access `obj.import(x)` enter readImportStatement() and
+      // throw on valid JS. The keyword check looks at the raw preceding
+      // significant char instead.
       if (word === "import" || word === "export") {
+        // Review r2 (non-blocking): st.prev must be updated AFTER the
+        // import/export check — overwriting it with `word` first made a
+        // property access `obj.import(x)` enter readImportStatement() and
+        // throw on valid JS. Look at the previous significant char instead.
+        let b = i - 1;
+        while (b >= 0 && isWhitespace(code[b])) b -= 1;
+        const before = b >= 0 ? code[b] : "";
+        if (before === ".") {
+          // obj.import / obj?.import — a property access, not a statement
+          st.prev = word;
+          i = k;
+          continue;
+        }
+        st.prev = word;
         j = k;
         if (word === "import") readImportStatement();
         else readExportStatement();
         i = j;
         continue;
       }
+      st.prev = word;
       i = k;
       continue;
     }
@@ -529,6 +586,13 @@ export function chunkEdges(code, importerRel = "") {
       while (k < code.length && /[0-9A-Za-z_.]/.test(code[k])) k += 1;
       i = k;
       st.prev = "0";
+      continue;
+    }
+    // Track ++ / -- as one token so the regex-vs-division heuristic sees
+    // them (review r2 non-blocking: `a++/b` is division, not a regex).
+    if ((ch === "+" || ch === "-") && code[i + 1] === ch) {
+      st.prev = ch + ch;
+      i += 2;
       continue;
     }
     st.prev = ch;

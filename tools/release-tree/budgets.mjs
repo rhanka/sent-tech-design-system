@@ -32,7 +32,7 @@
 //
 // 0 Python. Node only. Zero dependencies.
 
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { shortTreeName } from "./release-tree.mjs";
@@ -119,29 +119,56 @@ export function checkBudgets(treeRoot) {
   };
 }
 
-/** Compare two exact versions numerically (1.10.0 > 1.2.0), not lexicographically. */
+/**
+ * Compare two exact versions numerically (1.10.0 > 1.2.0), not
+ * lexicographically. A prerelease sorts BEFORE its final release
+ * (1.0.0-alpha < 1.0.0) — review r2 non-blocking: the previous compare
+ * sorted a prerelease after the final release, so findPackageDir() could
+ * select a prerelease as "newest". Keep in sync with release-tree.mjs.
+ */
 function compareVersions(a, b) {
-  const pa = a.split(/[.-]/);
-  const pb = b.split(/[.-]/);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const na = pa[i] ?? "0";
-    const nb = pb[i] ?? "0";
-    const numA = /^\d+$/.test(na) ? Number(na) : NaN;
-    const numB = /^\d+$/.test(nb) ? Number(nb) : NaN;
-    if (Number.isNaN(numA) || Number.isNaN(numB)) {
-      if (na !== nb) return na < nb ? -1 : 1;
-      continue;
-    }
-    if (numA !== numB) return numA - numB;
+  const [coreA, preA] = splitPrerelease(a);
+  const [coreB, preB] = splitPrerelease(b);
+  const numA = coreA.split(".").map(Number);
+  const numB = coreB.split(".").map(Number);
+  for (let i = 0; i < Math.max(numA.length, numB.length); i++) {
+    const d = (numA[i] ?? 0) - (numB[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  if (preA === null && preB === null) return 0;
+  if (preA === null) return 1;
+  if (preB === null) return -1;
+  const idsA = preA.split(".");
+  const idsB = preB.split(".");
+  for (let i = 0; i < Math.max(idsA.length, idsB.length); i++) {
+    const ia = idsA[i];
+    const ib = idsB[i];
+    if (ia === undefined) return -1;
+    if (ib === undefined) return 1;
+    if (ia === ib) continue;
+    const na = /^\d+$/.test(ia) ? Number(ia) : NaN;
+    const nb = /^\d+$/.test(ib) ? Number(ib) : NaN;
+    if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+    if (Number.isNaN(na) !== Number.isNaN(nb)) return Number.isNaN(na) ? 1 : -1;
+    return ia < ib ? -1 : 1;
   }
   return 0;
+}
+
+/** Split "1.2.3-alpha.1" into ["1.2.3", "alpha.1"]; "1.2.3" → ["1.2.3", null]. */
+function splitPrerelease(v) {
+  const idx = v.indexOf("-");
+  return idx === -1 ? [v, null] : [v.slice(0, idx), v.slice(idx + 1)];
 }
 
 /**
  * Find the version directory of the NEWEST published version of a package
  * short name, reading the tree exactly as release-tree.mjs writes it:
  * <ds>/index.json lists { packages: { "<manifest name>": [versions] } }
- * and the files live under <ds>/<shortTreeName(name)>/<version>/.
+ * and the files live under <ds>/<treeName>/<version>/ — the manifest's own
+ * recorded treeName when a spec overrode it, otherwise shortTreeName(name)
+ * (review r2 non-blocking: deriving the dir from shortTreeName alone missed
+ * custom-treeName entries).
  * Returns null when the package is not published in this tree.
  */
 function findPackageDir(dsDir, pkg) {
@@ -161,7 +188,25 @@ function findPackageDir(dsDir, pkg) {
     if (shortTreeName(name) !== pkg && name !== pkg) continue;
     if (!Array.isArray(versions) || versions.length === 0) return null;
     const newest = [...versions].sort(compareVersions)[versions.length - 1];
-    const dir = join(dsDir, shortTreeName(name), newest);
+    // Resolve the real directory: the manifest records its treeName, so a
+    // custom-treeName version is found under its recorded name.
+    let dir = join(dsDir, shortTreeName(name), newest);
+    if (!existsSync(join(dir, "manifest.json"))) {
+      for (const candidate of readdirSync(dsDir, { withFileTypes: true })) {
+        if (!candidate.isDirectory()) continue;
+        const manifestPath = join(dsDir, candidate.name, newest, "manifest.json");
+        if (!existsSync(manifestPath)) continue;
+        try {
+          const m = JSON.parse(readFileSync(manifestPath, "utf8"));
+          if (m.name === name && m.version === newest) {
+            dir = join(dsDir, m.treeName ?? candidate.name, newest);
+            break;
+          }
+        } catch {
+          // unreadable manifest: not this package's directory
+        }
+      }
+    }
     return existsSync(join(dir, "manifest.json")) ? dir : null;
   }
   return null;
@@ -175,7 +220,14 @@ function findPackageDir(dsDir, pkg) {
  *
  *   initial    — the entry chunk's static (eager) closure
  *   firstFrame — initial + the lazy closure (the lazy chunks and the
- *                static helpers they import)
+ *                static helpers they import). NOTE (review r2
+ *                non-blocking): this sums ALL lazy chunks, including ones
+ *                not needed before the first frame (e.g. chunk:xr). That
+ *                is conservative/stricter — it can only over-count, never
+ *                under-count — so it may produce a false budget FAILURE
+ *                on a package that carries an XR chunk, never a false
+ *                pass. Refining it needs per-chunk first-frame metadata
+ *                the manifest does not carry yet (R0b design input).
  *   reachable  — every file in the package
  *   chunk:xr   — the files of the chunk whose name matches the xr pattern
  *
