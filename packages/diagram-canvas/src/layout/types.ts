@@ -237,6 +237,7 @@ export interface LayoutOptions {
       readonly columnCount?: number;
       readonly layerLegend?: boolean;
       readonly concept?: string;
+      readonly surfaceTint?: boolean;
     } & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>;
     /**
      * Word-addressed connector styles keyed by relation occurrence id or

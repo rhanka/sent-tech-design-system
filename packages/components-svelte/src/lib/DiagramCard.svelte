@@ -59,6 +59,7 @@
     iconGlyph,
     tone,
     tonePaint,
+    surfaceTint,
     proposed,
     toggle,
     align,
@@ -129,7 +130,11 @@
   const toneStyle = $derived(
     resolvedTonePaint === undefined
       ? ""
-      : `;border-color:${resolvedTonePaint.border};border-left-color:${resolvedTonePaint.accent}`,
+      : `;border-color:${resolvedTonePaint.border};border-left-color:${resolvedTonePaint.accent}${
+          surfaceTint === true && surface === undefined && resolvedTonePaint.zoneSurface !== undefined
+            ? `;--st-component-diagramCard-surface:${resolvedTonePaint.zoneSurface}`
+            : ""
+        }`,
   );
 
   const overflowSlot = $derived(
