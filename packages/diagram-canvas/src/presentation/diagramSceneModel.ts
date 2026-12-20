@@ -1817,6 +1817,7 @@ export const DEFAULT_SCENE_LABELS: DiagramSceneFigureLabels & {
   readonly contains: string;
   readonly viewAll: string;
   readonly fullscreen: string;
+  readonly edit: string;
 } = Object.freeze({
   ...DEFAULT_FLOW_STRINGS,
   controls: "Zoom",
@@ -1825,6 +1826,7 @@ export const DEFAULT_SCENE_LABELS: DiagramSceneFigureLabels & {
   fit: "Fit",
   viewAll: "View all",
   fullscreen: "Fullscreen",
+  edit: "Edit",
   zoomLevel: (percent: number) => `Zoom ${percent} %`,
   viewport: "Diagram",
   expand: (title: string) => `Expand ${title}`,
