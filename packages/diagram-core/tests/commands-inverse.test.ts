@@ -155,6 +155,16 @@ const CASES: readonly {
     },
   },
   {
+    kind: "retype-entity",
+    note: "changes an entity's type and patches its attributes; the inverse restores both the previous type and previous attributes",
+    command: {
+      kind: "retype-entity",
+      entity: entityRef("beta"),
+      type: "node",
+      attributes: { state: { kind: "enum", value: "retired" }, pinned: null },
+    },
+  },
+  {
     kind: "delete-entity",
     note: "cascades over the hyperrelation that names it and over its drawing; the inverse restores all three",
     command: {
@@ -372,7 +382,7 @@ const stateOfCase = (entry: { readonly state?: "unbound-cluster" | "with-summary
 describe("every command of the lot has an inverse that restores the initial content", () => {
   it("the table covers every command kind, and no other", () => {
     expect([...new Set([...CASES.map((entry) => entry.kind), "replace-view" as const])].sort()).toEqual([...COMMAND_KINDS].sort());
-    expect(COMMAND_KINDS).toHaveLength(19);
+    expect(COMMAND_KINDS).toHaveLength(20);
   });
 
   for (const entry of CASES) {
