@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:00495478be2b7d3d03c5fde7e6ce6ae47a2b8f4964e121323d45c6270d0cfffb",
-  "entryDigest": "sha256:e1d726ecd982c58d359a499f63f0e321b459577b8e707fa3c0e390ffc9343b66",
+  "digest": "sha256:5001e90f15b8351285964119b88edce1861b4fdc1e7a17f91f564d15f79a0d5c",
+  "entryDigest": "sha256:049958b850b98c0eba802f6a310f42cc0370c26e0f82dd001ede0b4277c176f8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -56,6 +56,12 @@
         "contentSize"
       ],
       "dropped": [
+        {
+          "kind": "function",
+          "name": "DiagramSceneEditingCapability.load",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(profile: DiagramEditorProfile) => Promise<DiagramEditorLoaded>"
+        },
         {
           "kind": "function",
           "name": "ProfileRegistry.get",
@@ -1077,6 +1083,31 @@
               "pans",
               "readout",
               "zoom"
+            ],
+            "type": "object"
+          },
+          "DiagramSceneEditingCapability": {
+            "additionalProperties": false,
+            "properties": {
+              "binding": {
+                "description": "Host-trusted binding (project, document, view, storage…), passed through untouched."
+              },
+              "enabled": {
+                "description": "`false` (or an absent capability) keeps the figure read-only.",
+                "type": "boolean"
+              },
+              "profile": {
+                "description": "The profile the host authorizes; must match the displayed single-profile source.",
+                "enum": [
+                  "archimate@2",
+                  "generic@2"
+                ]
+              }
+            },
+            "required": [
+              "binding",
+              "enabled",
+              "profile"
             ],
             "type": "object"
           },
@@ -5089,6 +5120,10 @@
           "document": {
             "$ref": "#/$defs/SemanticDocument"
           },
+          "editing": {
+            "$ref": "#/$defs/DiagramSceneEditingCapability",
+            "description": "Optional editing capability (V01). Absent or `enabled: false` keeps the\nreader read-only: no Edit control, no loader call, no editor code.\nSSR and static markup stay identical either way."
+          },
           "fitToWindow": {
             "description": "Opt-in fit-to-window host framing (`max-height: calc(100vh - 24px)`, `max-width: 100%`, centred; DE-2 ask 9). Default `false` preserves `Z-3 / AC-23`.",
             "type": "boolean"
@@ -5364,6 +5399,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/LegendPresentation\"}",
           "sourceType": "Readonly<Record<string, LegendPresentation>>"
+        },
+        {
+          "name": "DiagramSceneEditingCapability.binding",
+          "reason": "any JSON value, stated in the row",
+          "replacement": "{}",
+          "sourceType": "unknown"
         },
         {
           "name": "FlowBundle.carrier",
@@ -5716,7 +5757,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9f36b79e39e958a45b784b251c05939c22cc3676721740b5aba9bd9e0b89cd71",
+        "declarationDigest": "sha256:3c5394f54c00c2e51928d92f0f7c52634a30c7449bf0836573999ef6b6efce78",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
