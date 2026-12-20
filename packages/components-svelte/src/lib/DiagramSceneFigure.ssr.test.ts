@@ -73,6 +73,53 @@ describe("DiagramSceneFigure on the server", () => {
     expect(body).toContain('aria-label="Zoom in"');
     expect(body).toContain('aria-label="Zoom out"');
   });
+  it("renders no Edit control on the server even with an enabled editing capability", () => {
+    // hydrated starts false and $effect does not run on the server, so the
+    // Edit control is gated off during SSR: the server output stays
+    // byte-identical to a figure without the capability.
+    const props = {
+      document: {
+        documentId: "document:ssr-editing",
+        schemaVersion: CURRENT_SCHEMA_VERSION,
+        revision: 1,
+        profileRefs: ["generic@2"],
+        typeDefinitions: {},
+        entities: {
+          "entity:solo": {
+            id: "entity:solo",
+            profile: "generic@2",
+            type: "node",
+            attributes: { name: { kind: "text", value: "solo" } },
+          },
+        },
+        relations: {},
+        ports: {},
+        resources: {},
+        extensions: [],
+      },
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      presentation: {
+        contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
+        entities: { "occurrence:e.solo": { form: "card", text: { title: "Card solo", body: "Does one thing" } } },
+        legends: {},
+        categoryTokens: [],
+      },
+      title: "Scene",
+      editing: {
+        enabled: true,
+        profile: "generic@2",
+        binding: { project: "p1" },
+        load: () => Promise.reject(new Error("never called on the server")),
+      },
+    } as unknown as DiagramSceneFigureProps;
+    const { body } = render(DiagramSceneFigure, { props });
+    expect(body).not.toContain("st-diagramSceneFigure-edit");
+    expect(body).not.toContain("st-diagramSceneFigure-done");
+    expect(body).not.toContain("st-diagramSceneFigure-editorSlot");
+    // The reader output is intact.
+    expect(body).toContain("Card solo");
+  });
 });
 
 describe("DC-2c A14 static flow output", () => {
