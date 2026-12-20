@@ -10,7 +10,7 @@
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -118,6 +118,78 @@ test("same-origin mode drops crossorigin; a missing version fails closed", () =>
         packages: [{ name: "@sentropic/design-system-elements", version: "9.9.9" }],
       }),
       /not published|no manifest/,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// --- Review r1 (Helium) finding 3: an entry listed in manifest.eager or
+// manifest.lazy but absent from manifest.files must fail closed, naming the
+// package, version and path — never be silently skipped. ---
+
+/** Build a tree, then corrupt its manifest so `rel` is listed in `field`
+ *  but missing from manifest.files (the tamper the review flagged). */
+function fixtureWithMissingFileEntry(field, rel) {
+  const root = mkdtempSync(join(tmpdir(), "ds-loader-missing-"));
+  const dist = join(root, "dist");
+  mkdirSync(join(dist, "chunks"), { recursive: true });
+  writeFileSync(join(dist, "shared.js"), "export const s = 1;\n");
+  writeFileSync(join(dist, "chunks", "lazy.js"), "export const l = 1;\n");
+  writeFileSync(
+    join(dist, "elements.js"),
+    'import "./shared.js";\nexport async function load() { return import("./chunks/lazy.js"); }\n',
+  );
+  const out = join(root, "out");
+  buildReleaseTree(
+    [{ name: "@sentropic/design-system-elements", version: "0.25.0", root: dist, entry: "elements.js" }],
+    { outDir: out },
+  );
+  const manifestPath = join(out, "ds", "elements", "0.25.0", "manifest.json");
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  delete manifest.files[rel];
+  // keep the closures consistent with the tamper: the entry stays listed in
+  // the closure field under test, only manifest.files loses it
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+  return { root, out, manifest };
+}
+
+test("an eager entry missing from manifest.files throws, naming package, version and path", () => {
+  const { root, out } = fixtureWithMissingFileEntry("eager", "shared.js");
+  try {
+    assert.throws(
+      () => renderLoaderTags(out, {
+        base: "/ds",
+        packages: [{ name: "@sentropic/design-system-elements", version: "0.25.0" }],
+      }),
+      (err) => {
+        assert.match(err.message, /@sentropic\/design-system-elements/);
+        assert.match(err.message, /0\.25\.0/);
+        assert.match(err.message, /shared\.js/);
+        return true;
+      },
+      "a missing eager file must fail closed with package, version and path",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a lazy entry missing from manifest.files throws, naming package, version and path", () => {
+  const { root, out } = fixtureWithMissingFileEntry("lazy", "chunks/lazy.js");
+  try {
+    assert.throws(
+      () => renderLoaderTags(out, {
+        base: "/ds",
+        packages: [{ name: "@sentropic/design-system-elements", version: "0.25.0" }],
+      }),
+      (err) => {
+        assert.match(err.message, /@sentropic\/design-system-elements/);
+        assert.match(err.message, /0\.25\.0/);
+        assert.match(err.message, /chunks\/lazy\.js/);
+        return true;
+      },
+      "a missing lazy chunk must fail closed with package, version and path",
     );
   } finally {
     rmSync(root, { recursive: true, force: true });
