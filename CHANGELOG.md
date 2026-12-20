@@ -5,6 +5,15 @@
 - `<st-chat-permission-request>` in `@sentropic/design-system-elements/chat-code` renders the CLI’s ordered permission choices, with a review step, a read-only fallback and outcome states. See `packages/elements/CHANGELOG.md`.
 - `chat-code.js` now ships minified, and its build budget rises from 64 kB to 96 kB (owner decision, 2026-12-19). The build measures 66,714 bytes. The checks for bundled Svelte, network calls, `innerHTML` and inline styles are unchanged.
 
+## Unreleased — Diagram Canvas 0.34.0: legible ArchiMate sheets
+
+- `@sentropic/diagram-canvas/archimate-sheet` exports `routeArchimateSheet`, `fitArchimateSheet`, `archimateLegibleType` and `measureArchimateSheetFrames` for fitting and routing grids. Optional arrangement respects authored placement unless the caller requests an override.
+- The subpath also exports `orderArchimateSheet`, `orderSheetCells`, `discoverTrays`, `allocateTrays` and `routeCrossings` for standalone ordering and routing analysis.
+- `metrics: "legacy"` preserves the 0.32.0 card geometry and typography when passed to the card renderer and supplies the legacy base roles for sheet fitting. The subpath exports `ArchimateSparxMetrics` and `ArchimateSparxNodeInput`. The API additions preserve existing defaults.
+- r7 scene card tints (#503): `convertR7Scene` maps an optional `palette.tints` category fill and legend to DS palette tones. The pale card fill is opt-in (`surfaceTint`), enabled only for scenes that declare `palette.tints`; untinted cards keep the theme card surface.
+- Elements 0.24.3 pins Diagram Canvas 0.34.0. Vue’s optional Elements peer moves to 0.24.3.
+- Exact Canvas pins move from 0.33.2 to 0.34.0 in `apps/docs`, Svelte, Vue, Diagram Codecs, Elements and `package-lock.json`.
+
 ## Unreleased — Design System Tokens 0.23.1, Themes 0.23.1 and Preact 0.2.1
 
 - Themes applies base typography to each theme scope and exports `@sentropic/design-system-themes/styles/base.css` for hosts that want to apply the typography rules to the document. It pins Tokens 0.23.1.

@@ -89,13 +89,13 @@
   },
   "dependencies": {
     "@sentropic/design-system-themes": "0.23.1",
-    "@sentropic/diagram-canvas": "0.33.2",
+    "@sentropic/diagram-canvas": "0.34.0",
     "@sentropic/graph": "0.5.0",
     "@sentropic/design-system-rich-text": "0.1.1"
   },
   "peerDependencies": {
     "vue": "^3.5 || ^3.6.0-0",
-    "@sentropic/design-system-elements": "0.24.2",
+    "@sentropic/design-system-elements": "0.24.3",
     "@tiptap/core": "^3.0.0",
     "@tiptap/extension-blockquote": "^3.0.0",
     "@tiptap/extension-bold": "^3.0.0",
