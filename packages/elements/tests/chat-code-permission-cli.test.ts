@@ -170,7 +170,7 @@ describe("st-chat-permission-request · control, change and keyboard", () => {
       { approvalId: "ap-1", toolCallId: "t1", choiceId: "c2", offerRevision: "rev-1", open: false, reason: "control" }
     ]);
     // undefined keeps the default (controlled).
-    element.controlled = undefined;
+    element.assign({ controlled: undefined });
     expect(button("c3").hasAttribute("aria-disabled")).toBe(false);
     button("c3").click();
     expect(choices).toHaveLength(1);
@@ -180,7 +180,8 @@ describe("st-chat-permission-request · control, change and keyboard", () => {
     ["device", { device: "atelier-02" }], ["session", { session: "autre" }], ["operation", { operation: "Écrire" }],
     ["target", { target: "/tmp/x" }], ["detail", { detail: "git push" }]
   ])("without offerRevision, a %s change closes the review with reason changed", (_name, change) => {
-    const { element, button, review, choices, reviews } = mount({ offerRevision: undefined });
+    const { element, button, review, choices, reviews } = mount();
+    element.assign({ offerRevision: undefined });
     button("c2").click();
     element.assign(change as Partial<StChatPermissionRequest>);
     expect(review().hidden).toBe(true);
@@ -198,7 +199,7 @@ describe("st-chat-permission-request · control, change and keyboard", () => {
   });
 
   it("shows « Non communiqué » for blank optional review terms", () => {
-    const { root, button } = mount({ session: "  ", choices: [{ ...gemini[1], account: "", affects: " " }, gemini[3]] });
+    const { root, button } = mount({ session: "  ", choices: [{ ...gemini[1]!, account: "", affects: " " }, gemini[3]!] });
     button("c2").click();
     const term = (name: string) => [...root.querySelectorAll(".st-chatPermission__terms > div")]
       .find((row) => row.firstElementChild?.textContent === name)?.lastElementChild?.textContent;

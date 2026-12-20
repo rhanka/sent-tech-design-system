@@ -228,7 +228,7 @@ it("keeps the CLI defaults when a connected element receives its properties one 
 
 it("restores the CLI defaults when the host clears unavailableReason on the same offer", () => {
   const { element, option, text } = question({ fields: withDefaults, unavailableReason: "Not yet" });
-  element.unavailableReason = undefined;
+  element.assign({ unavailableReason: undefined });
   expect(option("2", "o:e2e").checked).toBe(true);
   expect(option("f/multi", "b").checked).toBe(true);
   expect(text("1").value).toBe("abc");
