@@ -6,6 +6,18 @@
 // standalone Focus kit) keeps its hashed styles and is out of this guard's
 // scope.
 //
+// SCOPE (review r1, accurate statement): this guard covers SVELTE's
+// append_styles injection in OUR components — the helper that queries
+// '#' + hash, creates a <style> element and appends it, and the per-component
+// { hash, code } CSS payload waiting to be injected. Two PRE-EXISTING
+// non-Svelte <style> creation sites remain in lazy chunks and are NOT
+// covered here: @sentropic/bpmn-canvas's mount chunk
+// (chunks/bpmn-mount-*.js, an unconditional createElement('style')) and the
+// dossier-styles fallback in the focus renderer (chunks/focus-renderer-*.js,
+// used only when adoptedStyleSheets fails). Both are tracked for the §13.6
+// strict-CSP compliance pass on lazy engines before full compliance is
+// declared; this guard must not be read as proving their absence.
+//
 // WHAT IT ASSERTS
 //   1. The browser build is present (dist/browser/elements.js + chunks). This
 //      guard never builds — same unbuilt-precondition pattern as
@@ -140,28 +152,33 @@ test("R0a §13.2: every scoped component style is adopted, not orphaned", () => 
   // of its own, so without the build-time injection its CSS would be orphaned
   // in an unreferenced asset and the component would render unstyled inside
   // the wrapper's shadow root (a document <link> cannot pierce it).
-  const entry = readFileSync(join(browserDir, "elements.js"), "utf8");
-  // Component scoping hashes appear as CSS class names in the compiled
-  // templates (class="… svelte-xxx" or .svelte-xxx{…}). Svelte internals
-  // like the trusted-types policy name (svelte-trusted-html) are excluded by
-  // requiring the hash to follow a class-name context: a space inside a
-  // class attribute or a CSS selector dot.
+  // Review r1: the scan covers EVERY built chunk, not only elements.js — a
+  // scoped class whose component was split into a lazy chunk would otherwise
+  // be invisible to the orphan check.
   const scopedHashes = new Set();
-  for (const m of entry.matchAll(/[ .]svelte-[a-z0-9]+/g)) {
-    scopedHashes.add(m[0].slice(1));
-  }
+  const adoptedHashes = new Set();
   // An adoption call looks like: fn(anchor, `svelte-<hash>`, `css text`)
   // — the hash is the second argument, the CSS text the third.
-  const adoptedHashes = new Set();
   // NB: written as new RegExp from a string — a regex literal with backtick
   // character classes behaves inconsistently across JS engines.
   const adoptionCallRe = new RegExp(
     "[A-Za-z_$][A-Za-z0-9_$]*\\([a-zA-Z_$][a-zA-Z0-9_$]*,[\x60\"]svelte-[a-z0-9]+[\x60\"],[\x60\"]",
     "g",
   );
-  for (const m of entry.matchAll(adoptionCallRe)) {
-    const hash = m[0].match(/svelte-[a-z0-9]+/);
-    if (hash !== null) adoptedHashes.add(hash[0]);
+  for (const file of files) {
+    const js = readFileSync(file, "utf8");
+    // Component scoping hashes appear as CSS class names in the compiled
+    // templates (class="… svelte-xxx" or .svelte-xxx{…}). Svelte internals
+    // like the trusted-types policy name (svelte-trusted-html) are excluded by
+    // requiring the hash to follow a class-name context: a space inside a
+    // class attribute or a CSS selector dot.
+    for (const m of js.matchAll(/[ .]svelte-[a-z0-9]+/g)) {
+      scopedHashes.add(m[0].slice(1));
+    }
+    for (const m of js.matchAll(adoptionCallRe)) {
+      const hash = m[0].match(/svelte-[a-z0-9]+/);
+      if (hash !== null) adoptedHashes.add(hash[0]);
+    }
   }
   assert.ok(scopedHashes.size > 0, "the bundle carries scoped component classes");
   assert.ok(adoptedHashes.size > 0, "the bundle carries constructable-sheet adoption calls");

@@ -54,14 +54,42 @@ export function sha256Integrity(bytes) {
   return `sha256-${createHash("sha256").update(bytes).digest("base64")}`;
 }
 
-function walkFiles(dir, prefix = "") {
+/**
+ * Recursively list the regular files of a directory, tree-relative.
+ * Symlinks and special files are NOT silently ignored: `problems` (when
+ * given) collects one entry per non-regular file, because a published
+ * version directory must carry only the listed regular files (review r1,
+ * non-blocking). Without `problems` (the build side) a non-regular file
+ * throws — the build must not publish what it cannot hash.
+ */
+function walkFiles(dir, prefix = "", problems = null) {
   const files = [];
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     const rel = prefix.length > 0 ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) files.push(...walkFiles(join(dir, entry.name), rel));
+    if (entry.isDirectory()) files.push(...walkFiles(join(dir, entry.name), rel, problems));
     else if (entry.isFile()) files.push(rel);
+    else if (problems !== null) problems.push(`${rel}: not a regular file (symlink or special file) — a published tree carries regular files only`);
+    else throw new Error(`release tree: ${rel} is not a regular file (symlink or special file) — refused to publish it`);
   }
   return files;
+}
+
+/** Compare two exact versions numerically (1.10.0 > 1.2.0), not lexicographically. */
+function compareVersions(a, b) {
+  const pa = a.split(/[.-]/);
+  const pb = b.split(/[.-]/);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const na = pa[i] ?? "0";
+    const nb = pb[i] ?? "0";
+    const numA = /^\d+$/.test(na) ? Number(na) : NaN;
+    const numB = /^\d+$/.test(nb) ? Number(nb) : NaN;
+    if (Number.isNaN(numA) || Number.isNaN(numB)) {
+      if (na !== nb) return na < nb ? -1 : 1;
+      continue;
+    }
+    if (numA !== numB) return numA - numB;
+  }
+  return 0;
 }
 
 /** Read one version directory's manifest.json. */
@@ -626,6 +654,11 @@ export function buildReleaseTree(specs, { outDir }) {
       version: spec.version,
       entry,
       license: spec.license ?? null,
+      // The directory name this version is published under, recorded so the
+      // checker verifies the real path even when a spec used a custom
+      // `treeName` (review r1, non-blocking: deriving it from shortTreeName
+      // alone falsely flagged such entries as missing).
+      treeName: short,
       files: manifestFiles,
       chunks: treeChunks,
       eager,
@@ -651,7 +684,7 @@ export function buildReleaseTree(specs, { outDir }) {
   for (const p of packages) {
     const versions = index.packages[p.name] ?? [];
     if (!versions.includes(p.version)) versions.push(p.version);
-    versions.sort();
+    versions.sort(compareVersions);
     index.packages[p.name] = versions;
   }
   mkdirSync(dsDir, { recursive: true });
@@ -686,7 +719,7 @@ export function checkReleaseTree(outDir) {
       }
       const manifest = readManifest(versionDir);
       const listed = new Set(Object.keys(manifest.files));
-      for (const rel of walkFiles(versionDir)) {
+      for (const rel of walkFiles(versionDir, "", problems)) {
         if (rel === "manifest.json") continue;
         if (!listed.has(rel)) {
           problems.push(`${manifest.name}@${manifest.version}: ${rel} is on disk but not in the manifest`);
@@ -719,8 +752,29 @@ export function checkReleaseTree(outDir) {
     }
   }
   for (const [name, versions] of Object.entries(index.packages)) {
-    const short = shortTreeName(name);
+    // The version directory is named by the manifest's own treeName when the
+    // manifest records it (a spec may override the short name); otherwise
+    // fall back to shortTreeName. Reading the recorded name avoids falsely
+    // flagging a custom-treeName entry as missing (review r1).
     for (const version of versions) {
+      let short = shortTreeName(name);
+      const guessedDir = join(dsDir, short, version);
+      if (!existsSync(join(guessedDir, "manifest.json"))) {
+        for (const candidate of readdirSync(dsDir, { withFileTypes: true })) {
+          if (!candidate.isDirectory()) continue;
+          const manifestPath = join(dsDir, candidate.name, version, "manifest.json");
+          if (!existsSync(manifestPath)) continue;
+          try {
+            const m = JSON.parse(readFileSync(manifestPath, "utf8"));
+            if (m.name === name && m.version === version) {
+              short = m.treeName ?? candidate.name;
+              break;
+            }
+          } catch {
+            // unreadable manifest: the per-directory loop above reports it
+          }
+        }
+      }
       if (!existsSync(join(dsDir, short, version, "manifest.json"))) {
         problems.push(`${name}@${version}: listed in ds/index.json but no version directory on disk`);
       }
