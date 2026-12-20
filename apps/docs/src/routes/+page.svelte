@@ -8,7 +8,9 @@
     componentHref,
     groupByCategory
   } from "$lib/components-catalog";
+  import { buildOntologyNav } from "$lib/docs-navigation";
   const groups = groupByCategory(COMPONENTS);
+  const ontologyItems = $derived(buildOntologyNav(locale.value));
   const total = COMPONENTS.length;
   const documented = COMPONENTS.filter((c) => c.status === "documented").length;
 
@@ -30,7 +32,36 @@
     <p class="docs-hero-meta">{summary}</p>
     <div class="docs-hero-actions">
       <a class="docs-button-link" href="#components">{t(locale.value, "components")}</a>
+      <a class="docs-button-link docs-button-link--secondary" href="/studio">
+        {locale.value === "fr" ? "Ouvrir Ontology Studio" : "Open Ontology Studio"}
+      </a>
       <a class="docs-button-link docs-button-link--secondary" href="#contracts">{t(locale.value, "tokenPolicyTitle")}</a>
+    </div>
+  </section>
+
+  <section class="docs-section" id="ontology">
+    <h2>{locale.value === "fr" ? "Ontologie & Studio" : "Ontology & Studio"}</h2>
+    <p>
+      {locale.value === "fr"
+        ? "Explorez le graphe de connaissances interactif en lecture seule, la documentation d'intégration Ontology Studio et la démo Ontology Explorer."
+        : "Explore the read-only interactive knowledge graph, the Ontology Studio embedding documentation, and the Ontology Explorer shell demo."}
+    </p>
+    <div class="docs-catalog-grid">
+      {#each ontologyItems as item (item.slug)}
+        <a class="docs-catalog-card-link" href={item.href}>
+          <Card interactive>
+            <div class="docs-catalog-card-head">
+              <span class="docs-catalog-card-name">{item.label}</span>
+              <Badge tone={item.slug === "studio" ? "success" : "info"}>
+                {item.slug === "studio"
+                  ? locale.value === "fr" ? "Démo live" : "Live demo"
+                  : locale.value === "fr" ? "Documentation" : "Docs"}
+              </Badge>
+            </div>
+            <p class="docs-catalog-card-desc">{item.description}</p>
+          </Card>
+        </a>
+      {/each}
     </div>
   </section>
 
