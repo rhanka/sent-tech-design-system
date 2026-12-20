@@ -359,6 +359,22 @@
     const { composition: _composition, ...rest } = h;
     return rest as H;
   }
+  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
+  // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
+  // from the shared geometry so the live host and renderSceneSvg stay identical.
+  const isSequence = $derived(semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "sequence@1");
+  // Flow, lifecycle and sequence drawings are authored at their reading size:
+  // the camera never enlarges them, and the frame takes the drawing's height
+  // instead of the fixed card-scene aspect ratio.
+  const ownsFrameHeight = $derived(isFlowScene || isSequence);
+  // archimate@2 paints the Sparx notation at the static path's scale bounds.
+  const archimateScene = $derived(isArchimateDocument(semanticDocument));
+  // DS-1: flow, sequence, ERD and ArchiMate scenes size their own layout
+  // (authored reading width, time-space matrix, phone panel plan, 72 grid):
+  // the phone column width must not override it, so they never auto-default
+  // to the portrait mode.
+  const selfSizedScene = $derived(isFlowScene || isSequence || archimateScene
+    || (semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "erd@1"));
   // DS-1: the portrait mode defaults on for a narrow frame (<= 480 px) only
   // when the host opted into the Portrait 9:16 control (`labels.portrait`),
   // has not pinned a targetWidth, and has not authored a composition. The
@@ -393,22 +409,6 @@
   const r7Mode = $derived(architecture || isR7ConnectorPresentation(effectivePresentation, view, semanticDocument));
   let maxDisplayScale = $state<number>();
   let minReadableScale = $state<number>();
-  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
-  // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
-  // from the shared geometry so the live host and renderSceneSvg stay identical.
-  const isSequence = $derived(semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "sequence@1");
-  // Flow, lifecycle and sequence drawings are authored at their reading size:
-  // the camera never enlarges them, and the frame takes the drawing's height
-  // instead of the fixed card-scene aspect ratio.
-  const ownsFrameHeight = $derived(isFlowScene || isSequence);
-  // archimate@2 paints the Sparx notation at the static path's scale bounds.
-  const archimateScene = $derived(isArchimateDocument(semanticDocument));
-  // DS-1: flow, sequence, ERD and ArchiMate scenes size their own layout
-  // (authored reading width, time-space matrix, phone panel plan, 72 grid):
-  // the phone column width must not override it, so they never auto-default
-  // to the portrait mode.
-  const selfSizedScene = $derived(isFlowScene || isSequence || archimateScene
-    || (semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "erd@1"));
   const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : archimateScene ? ARCHIMATE_MAX_DISPLAY_SCALE : maxDisplayScale);
   const effectiveMinReadableScale = $derived(archimateScene ? ARCHIMATE_MIN_READABLE_SCALE : minReadableScale);
 
