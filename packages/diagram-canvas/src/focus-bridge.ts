@@ -6,7 +6,7 @@
  * side effects.
  */
 
-export { architectureLinks, compactPortraitHints, compactPortraitPresentation } from "./r7Mode.js";
+export { architectureLinks } from "./r7Mode.js";
 export {
   layoutScene,
   shippedSceneBindings,

@@ -196,13 +196,11 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
       }
       return authoredLegendAttr?`<text data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`:`<text x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`;
     }
-    // DS-1: a compact (v2) card in the narrow variant grows in height for long
-    // copy instead of falling back to the 460-wide v1 box — the phone card
-    // anatomy. The architecture reader engages on v2 anatomy, so the historical
-    // `!architecture` gate would disable completeText exactly on the compact
-    // cards that need it. v1 cards keep the historical gate.
-    const nodeAnatomyV2 = node.presentation?.anatomy === 'v2';
-    const toneOverrides={...(result.fit.narrowCards && (!architecture || nodeAnatomyV2) ? { completeText: true } : {}),...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
+    const nodeAnatomyV2 = input.compactPortrait === true && node.presentation?.anatomy === 'v2';
+    const compactWidthOverride = nodeAnatomyV2 && projected.kind === 'card' && input.compactPortraitWidth !== undefined
+      ? { compactWidth: input.compactPortraitWidth }
+      : {};
+    const toneOverrides={...(result.fit.narrowCards && (!architecture || nodeAnatomyV2) ? { completeText: true } : {}),...compactWidthOverride,...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
     const fixed = supportsAuthoredGeometry && input.authoredGeometry;
     const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:!fixed},{measure,sceneStyles:true}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,...(fixed?{fixedSize:node.rect}:{}),height:node.rect.height},measure);
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');

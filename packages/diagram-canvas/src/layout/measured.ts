@@ -895,7 +895,6 @@ function layoutMeasuredPass(
    */
   const occurrenceAnatomy = (occurrence: OccurrenceRef): DiagramAnatomy =>
     diagramAnatomyOf(presentation, sourceView, occurrence);
-  const cardWidthOf = (occurrence: OccurrenceRef): number => anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
   if (options.measureLines === undefined) {
     return refusedLayout([
       {
@@ -911,6 +910,13 @@ function layoutMeasuredPass(
     ? authoredLayout.retainedRects(sourceView, options.authoredGeometry) : undefined;
   if (typeof retained === "string") return refusedLayout([{ code: "document-invalid", path: "authoredGeometry", message: retained }]);
   const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
+  const compactCardWidth = options.compactPortrait === true && narrowCards
+    ? options.compactPortraitWidth
+    : undefined;
+  const cardWidthOf = (occurrence: OccurrenceRef): number =>
+    compactCardWidth !== undefined && occurrenceAnatomy(occurrence) === "v2"
+      ? compactCardWidth
+      : anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
   const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean) => {
@@ -921,15 +927,14 @@ function layoutMeasuredPass(
       const entry = rawEntry === undefined ? undefined : { ...rawEntry, anatomy: occurrenceAnatomy(id) };
       const kind = kinds.get(keyOf(id)!);
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
-      // DS-1: in the narrow variant a compact (v2) card grows in height for
-      // long copy instead of falling back to the 460-wide v1 box — the phone
-      // card anatomy. The architecture reader (corridor router) engages on v2
-      // anatomy, so the historical `!architectureLinks` gate would disable
-      // completeText exactly on the compact cards that need it. v1 cards keep
-      // the historical gate.
-      const completeText = narrowCards && (!options.architectureLinks || occurrenceAnatomy(id) === "v2");
+      // Historical non-portrait narrow v2 contract stays untouched (r7-contract,
+      // vue-matrix). Opt-in DS-1 portrait mode sets `options.compactPortrait`.
+      const completeText = narrowCards && (!options.architectureLinks || options.compactPortrait === true && occurrenceAnatomy(id) === "v2");
+      const boxCompactWidth = completeText && compactCardWidth !== undefined && occurrenceAnatomy(id) === "v2"
+        ? compactCardWidth
+        : undefined;
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
-        id, width, collapsed, measure, metrics.containerPadding, completeText, fixed?.get(keyOf(id)!)?.height);
+        id, width, collapsed, measure, metrics.containerPadding, completeText, fixed?.get(keyOf(id)!)?.height, boxCompactWidth);
       // ArchiMate keeps one card size per sheet and 72 above the first row.
       const archimateEntity = document.entities[projected.entityOccurrences[id]?.entity!];
       if (archimateEntity && usesArchimateNotation(archimateEntity, rawEntry?.fixedComponent)) {
@@ -995,13 +1000,21 @@ function layoutMeasuredPass(
   const rowPack = resolveRowPack(options.rowPack);
   // The margin inside an expanded zone needs space for one full arrival
   // and its wall clearance. The gutter between two zones stays fixed.
-  const contentInset = options.architectureLinks && !composition
-    ? Math.max(0, metrics.containerPadding - DIAGRAM_SCENE_SPACING.containerPadding) + arrivalRun(metrics.linkStrokeWidth ?? 3.5) + borderClearance
-    : metrics.containerPadding;
+  const contentInset = compactCardWidth !== undefined
+    ? metrics.containerPadding
+    : options.architectureLinks && !composition
+      ? Math.max(0, metrics.containerPadding - DIAGRAM_SCENE_SPACING.containerPadding) + arrivalRun(metrics.linkStrokeWidth ?? 3.5) + borderClearance
+      : metrics.containerPadding;
   const baseGaps = resolveRowGaps(hints, metrics);
   // Budget four extra tracks along a row and one across it before routing.
   // A pill can wrap in this space without changing the path or the packing.
-  const rowGaps = options.architectureLinks && !composition ? {
+  const rowGaps = compactCardWidth !== undefined ? {
+    ...baseGaps,
+    cardX: hints.cardGapX ?? 44,
+    cardY: hints.cardGapY ?? 24,
+    zoneX: hints.zoneGapX ?? 24,
+    zoneY: hints.zoneGapY ?? 56,
+  } : options.architectureLinks && !composition ? {
     ...baseGaps,
     cardX: hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 4 * routeSpacing),
     cardY: hints.cardGapY ?? Math.min(baseGaps.maxY, baseGaps.cardY + routeSpacing),
@@ -1745,8 +1758,10 @@ function layoutMeasuredPass(
       }
     }
   }
-  const sideInset = (id: EntityRef) => !bypasses.has(id) ? contentInset : Math.max(contentInset,
-    2 * borderClearance + (Math.ceil((bypasses.get(id) ?? 0) / 2) - 1) * routeSpacing);
+  const sideInset = (id: EntityRef) => compactCardWidth !== undefined
+    ? contentInset
+    : !bypasses.has(id) ? contentInset : Math.max(contentInset,
+      2 * borderClearance + (Math.ceil((bypasses.get(id) ?? 0) / 2) - 1) * routeSpacing);
   const lineHeightOf = (role: TextRole): number =>
     measure({ text: "Mg", role, availableWidth: 1000, allocatedLines: 1, folded: false }).height;
 
@@ -2179,20 +2194,16 @@ function layoutMeasuredPass(
         // stacks vertically (one per row) so triage sits below intake;
         // LR keeps the two-up narrowCardRows. Wide keeps auto orientation.
         const flowDirection = parseProcessFlowExtension(document)?.direction;
-        if (flowDirection === "TB") {
+        if (flowDirection === "TB" || (compactCardWidth !== undefined && run.items.some(itemHasZone))) {
           orientation = "rows";
           shelves = boxes.map((_, index) => [index]);
         } else {
           orientation = "rows";
           // Keep leaf pairs intact when the extra routing space needs
           // horizontal scrolling. Expanded zones still stack by width.
-          // DS-1: the architecture phone path budgets zone runs at the phone
-          // reading floor (0.45) — the scale the camera actually paints — so
-          // sibling zones stack vertically (the owner reference: zones
-          // stacked, two cards per row INSIDE each zone) instead of pairing
-          // side by side at the looser 0.30 budget. Card runs (no zone in the
-          // run) keep the Infinity budget and pair two-up.
-          const shelfFloor = options.architectureLinks === true
+          // DS-1: in explicit compactPortrait mode, budget zone runs at the
+          // phone reading floor (0.45) so sibling zones stack vertically.
+          const shelfFloor = options.compactPortrait === true && options.architectureLinks === true
             ? Math.max(narrowScale, PHONE_READING_FLOOR)
             : narrowScale;
           const width = options.architectureLinks && !run.items.some(itemHasZone)
@@ -2747,6 +2758,40 @@ function layoutMeasuredPass(
       }
       rootRun = buildLevelRun(undefined, rootOrder);
       sizeRun(rootRun, 0, 0);
+      if (compactCardWidth !== undefined && composition === undefined) {
+        // DS-1 Portrait 9:16: normalize all stacked top-level zones to the
+        // widest zone so every zone shares the exact same left x and width
+        // (at least 90 % of the frame width), matching the owner reference.
+        const topZones = rootOrder.filter((id) => kinds.get(id) === "container-expanded");
+        if (topZones.length > 0) {
+          const minTwoUp = 2 * compactCardWidth + rowGaps.cardX + 2 * contentInset;
+          const maxZoneW = Math.max(minTwoUp, ...topZones.map((id) => packedSizes.get(id)?.width ?? 0));
+          for (const id of topZones) {
+            const current = packedSizes.get(id);
+            if (current !== undefined && current.width < maxZoneW) {
+              outerWidths.set(id, maxZoneW);
+              const updated = { width: maxZoneW, height: current.height };
+              packedSizes.set(id, updated);
+            }
+          }
+          // Recompute root shelf bounds with the uniform zone widths.
+          const rootPacked = packedRuns.get(ROOT_LEVEL_KEY);
+          if (rootPacked !== undefined) {
+            const topZoneSet = new Set(topZones);
+            const boxes = rootPacked.boxes.map((box, index) => {
+              const item = rootPacked.run.items[index];
+              return item !== undefined && "entity" in item && topZoneSet.has(item.entity)
+                ? { ...box, width: maxZoneW }
+                : box;
+            });
+            packedRuns.set(ROOT_LEVEL_KEY, {
+              ...rootPacked,
+              boxes,
+              width: Math.max(rootPacked.width, maxZoneW),
+            });
+          }
+        }
+      }
     };
     const headerIds = [...graph.nodes.keys()].filter((id) => visible(id) && kinds.get(id) !== "legend-key").sort(byString);
     const measureHeaders = (): void => {
@@ -5665,6 +5710,25 @@ function layoutMeasuredPass(
       r7Routing && sourceView !== undefined && sourceView.presentation.diagram?.contractPin === undefined
         && isPresentationContractV2Pin(presentation.contractPin),
     );
+    if (compactCardWidth !== undefined && composition === undefined) {
+      // DS-1 Portrait 9:16: keep placed edge-label pills inside a tight
+      // horizontal corridor envelope around the stacked zones so no label
+      // overhangs and inflates the drawing width past the phone frame.
+      const topZoneRects = rootOrder
+        .filter((id) => kinds.get(id) === "container-expanded")
+        .map((id) => rects.get(id))
+        .filter((rect): rect is Rect => rect !== undefined);
+      if (topZoneRects.length > 0) {
+        const envMinX = Math.min(...topZoneRects.map((r) => r.x)) - 12;
+        const envMaxX = Math.max(...topZoneRects.map((r) => r.x + r.width)) + 12;
+        for (const [id, box] of [...labelBoxes]) {
+          let nextX = box.x;
+          if (nextX < envMinX) nextX = envMinX;
+          if (nextX + box.width > envMaxX) nextX = Math.max(envMinX, envMaxX - box.width);
+          if (nextX !== box.x) labelBoxes.set(id, { ...box, x: nextX });
+        }
+      }
+    }
     const bounds = unionOf(rects, retryRoutes, new Map([
       ...labelBoxes,
       ...Object.entries(marks.badges).map(([id,box]) => [id as RelationRef,box] as const),
