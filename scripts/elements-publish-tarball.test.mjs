@@ -51,7 +51,11 @@
 //      LICENSE.THIRD-PARTY.md: every non-JS file under dist/browser belongs
 //      to a family declared in scripts/third-party-sources.json — the same
 //      declaration the notices generator reads — so a future bundled family
-//      cannot ship silently.
+//      cannot ship silently. FIRST-PARTY build outputs (R0a §13.2:
+//      elements.css) are declared separately in the same file
+//      (`firstPartyBrowserAssets`) and exempted: they are our own build
+//      output, covered by the package's LICENSE like elements.js, and are
+//      never relabelled as third-party.
 //
 // UNBUILT CI: this guard runs in CI's unbuilt `licensing` job, where dist/
 // is absent by design. The AC tests then report NOT RUN (t.skip with the
@@ -505,20 +509,80 @@ function bundledEntries() {
 }
 
 /**
- * Every non-JS file under dist/browser (sri.json aside) must belong to a
- * declared bundled family, and every family present must be named in the
- * shipped notices: a future bundled family ships silently otherwise. Pure
- * over tarball-relative file lists, so the witness below runs anywhere.
+ * The declared FIRST-PARTY build outputs under dist/browser (R0a §13.2:
+ * elements.css, collected by the component-styles plugin from our own
+ * components' scoped CSS). Read from the same scripts/third-party-sources.json
+ * (`firstPartyBrowserAssets`): a non-JS file matching one of these prefixes
+ * is our own build output, covered by the package's own LICENSE like
+ * elements.js — NOT a third-party family, so it owes no notice needle and
+ * must never be relabelled as one.
  */
-export function bundledNoticesErrors({ files, noticesText, entries, packageName }) {
+function firstPartyEntries() {
+  const sources = JSON.parse(readFileSync(join(repoRoot, "scripts", "third-party-sources.json"), "utf8"));
+  return sources.firstPartyBrowserAssets ?? [];
+}
+
+/**
+ * Every non-JS file under dist/browser (sri.json aside) must belong to a
+ * declared bundled family or be a declared first-party build output, and
+ * every family present must be named in the shipped notices: a future bundled
+ * family ships silently otherwise. Pure over tarball-relative file lists, so
+ * the witness below runs anywhere.
+ */
+export function bundledNoticesErrors({ files, noticesText, entries, packageName, firstParty = [] }) {
   const errors = [];
   const applicable = entries.filter((entry) => (entry.for ?? []).includes(packageName));
+  const firstPartyApplicable = firstParty.filter((entry) => (entry.for ?? []).includes(packageName));
+  // Review r1 (non-blocking): a first-party asset matches EXACTLY, unless the
+  // declaration ends with "/" (an explicit directory prefix). Prefix matching
+  // on a bare name would exempt any hypothetical sibling (elements.css.bak,
+  // elements.css-thirdparty.woff2); an empty or overly broad declaration is
+  // rejected outright, and a first-party asset may not overlap a bundled
+  // family — declaring our own build output must never weaken the
+  // third-party guard.
+  for (const entry of firstPartyApplicable) {
+    for (const asset of entry.assets ?? []) {
+      if (typeof asset !== "string" || asset.trim().length === 0) {
+        errors.push(`first-party declaration for ${packageName} carries an empty asset name — declare an exact file or a directory prefix ending in /`);
+        continue;
+      }
+      if (!asset.endsWith("/") && (asset.includes("*") || asset === "assets" || asset === "chunks")) {
+        errors.push(`first-party declaration ${JSON.stringify(asset)} for ${packageName} is too broad — declare an exact file name or a directory prefix ending in /`);
+      }
+      for (const bundled of applicable) {
+        for (const b of bundled.assets ?? []) {
+          // Review r2 (non-blocking): the overlap check must be symmetric
+          // in the trailing-slash cases. A bundled entry ending in "/"
+          // (e.g. "assets/") overlaps a first-party exact file inside it
+          // ("assets/foo.js"), and a first-party directory prefix overlaps
+          // a bundled exact file inside it — the previous one-sided check
+          // missed the first case.
+          const overlaps =
+            asset.endsWith("/")
+              ? b.startsWith(asset) || asset.startsWith(b.endsWith("/") ? b : `${b}/`)
+              : b.endsWith("/")
+                ? asset.startsWith(b)
+                : b === asset || b.startsWith(`${asset}/`);
+          if (overlaps) {
+            errors.push(`first-party asset ${JSON.stringify(asset)} for ${packageName} overlaps the bundled family ${bundled.id} (${JSON.stringify(b)}) — a file cannot be both first-party and third-party`);
+          }
+        }
+      }
+    }
+  }
+  const isFirstParty = (rel) =>
+    firstPartyApplicable.some((entry) =>
+      (entry.assets ?? []).some((asset) =>
+        typeof asset === "string" && asset.length > 0 && (asset.endsWith("/") ? rel.startsWith(asset) : rel === asset),
+      ),
+    );
   const present = new Map();
   for (const file of files) {
     if (!file.startsWith("dist/browser/") || file === "dist/browser/sri.json") continue;
     if (file.endsWith(".js")) continue;
+    const rel = file.slice("dist/browser/".length);
+    if (isFirstParty(rel)) continue;
     const owner = applicable.find((entry) => (entry.assets ?? []).some((prefix) => {
-      const rel = file.slice("dist/browser/".length);
       return rel === prefix || rel.startsWith(prefix);
     }));
     if (!owner) {
@@ -557,6 +621,7 @@ test("AC-L7a: every third-party asset family inside dist/browser is named in the
     noticesText,
     entries: bundledEntries(),
     packageName: manifest.name,
+    firstParty: firstPartyEntries(),
   });
   assert.deepStrictEqual(errors, [], `bundled family gap in the tarball notices:\n${errors.join("\n")}`);
 });
@@ -639,6 +704,12 @@ test("the bundled-family check names present families and stops undeclared asset
       needles: ["Fixture Metrics Notice", "FixtureMetrics"],
     },
   ];
+  const firstParty = [
+    {
+      for: ["@sentropic/design-system-elements"],
+      assets: ["elements.css"],
+    },
+  ];
   const clean = bundledNoticesErrors({
     files: ["dist/browser/elements.js", "dist/browser/sri.json", "dist/browser/assets/fixture-abc123.woff2"],
     noticesText: "bundled: Fixture Font License",
@@ -646,15 +717,50 @@ test("the bundled-family check names present families and stops undeclared asset
     packageName: "@sentropic/design-system-elements",
   });
   assert.deepStrictEqual(clean, [], "control: a declared family named in the notices must be clean");
+  const firstPartyClean = bundledNoticesErrors({
+    files: ["dist/browser/elements.js", "dist/browser/elements.css", "dist/browser/sri.json"],
+    noticesText: "",
+    entries,
+    packageName: "@sentropic/design-system-elements",
+    firstParty,
+  });
+  assert.deepStrictEqual(
+    firstPartyClean,
+    [],
+    "a declared first-party build output (elements.css) must be clean without any third-party notice",
+  );
+  const firstPartyOtherPackage = bundledNoticesErrors({
+    files: ["dist/browser/elements.css"],
+    noticesText: "",
+    entries,
+    packageName: "@sentropic/some-other-package",
+    firstParty,
+  });
+  assert.ok(
+    firstPartyOtherPackage.some((line) => line.includes("elements.css") && line.includes("no declared bundled family")),
+    `a first-party declaration must not leak to another package, got: ${firstPartyOtherPackage.join("; ")}`,
+  );
   const undeclared = bundledNoticesErrors({
     files: ["dist/browser/assets/mystery-abc123.woff2"],
     noticesText: "bundled: Fixture Font License",
     entries,
     packageName: "@sentropic/design-system-elements",
+    firstParty,
   });
   assert.ok(
     undeclared.some((line) => line.includes("mystery-abc123.woff2") && line.includes("no declared bundled family")),
     `an undeclared browser asset must be stopped, got: ${undeclared.join("; ")}`,
+  );
+  const undeclaredCss = bundledNoticesErrors({
+    files: ["dist/browser/undeclared.css"],
+    noticesText: "",
+    entries,
+    packageName: "@sentropic/design-system-elements",
+    firstParty,
+  });
+  assert.ok(
+    undeclaredCss.some((line) => line.includes("undeclared.css") && line.includes("no declared bundled family")),
+    `an undeclared non-JS asset must still be stopped even next to a declared first-party one, got: ${undeclaredCss.join("; ")}`,
   );
   const unnamed = bundledNoticesErrors({
     files: ["dist/browser/chunks/fixture-metrics-abc123.js"],
@@ -665,6 +771,41 @@ test("the bundled-family check names present families and stops undeclared asset
   assert.ok(
     unnamed.some((line) => line.includes("fixture-metrics") && line.includes("LICENSE.THIRD-PARTY.md")),
     `a present family missing from the notices must be stopped, got: ${unnamed.join("; ")}`,
+  );
+  // Review r1 hardening: exact-match semantics for first-party assets.
+  const siblingPrefixed = bundledNoticesErrors({
+    files: ["dist/browser/elements.css.bak", "dist/browser/elements.css-thirdparty.woff2"],
+    noticesText: "",
+    entries,
+    packageName: "@sentropic/design-system-elements",
+    firstParty,
+  });
+  assert.equal(
+    siblingPrefixed.length,
+    2,
+    `a sibling sharing the first-party name prefix must NOT be exempted, got: ${siblingPrefixed.join("; ")}`,
+  );
+  const broadDeclaration = bundledNoticesErrors({
+    files: ["dist/browser/elements.css"],
+    noticesText: "",
+    entries,
+    packageName: "@sentropic/design-system-elements",
+    firstParty: [{ for: ["@sentropic/design-system-elements"], assets: [""] }],
+  });
+  assert.ok(
+    broadDeclaration.some((line) => line.includes("empty asset")),
+    `an empty first-party declaration must be rejected, got: ${broadDeclaration.join("; ")}`,
+  );
+  const overlapping = bundledNoticesErrors({
+    files: ["dist/browser/elements.css"],
+    noticesText: "bundled: Fixture Font License",
+    entries: [...entries, { id: "fixture-css", for: ["@sentropic/design-system-elements"], assets: ["elements.css"], needles: ["Fixture CSS"] }],
+    packageName: "@sentropic/design-system-elements",
+    firstParty,
+  });
+  assert.ok(
+    overlapping.some((line) => line.includes("overlaps")),
+    `a first-party asset overlapping a bundled family must be rejected, got: ${overlapping.join("; ")}`,
   );
 });
 
