@@ -285,7 +285,9 @@ describe("C05: complete head digest and atomic journal writer", () => {
     expect(writer.head()).toEqual(writer2.head());
   });
 
-  it("bounds undo history to EDITOR_HISTORY_LIMIT (40) and preserves storage on CAS throw", async () => {
+  // 43 sequential digest-computing commits: exceeds the 10 s default under
+  // CI load (measured ~20 s wall on a loaded runner). Assertions unchanged.
+  it("bounds undo history to EDITOR_HISTORY_LIMIT (40) and preserves storage on CAS throw", { timeout: 60_000 }, async () => {
     const initial = makeProject();
     const storage = createMemoryEditorStorage();
     const writer = await openEditorJournal({
