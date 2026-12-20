@@ -75,8 +75,22 @@ export { default as ChatPermissionRequest } from "./ChatPermissionRequest.svelte
 export { default as ChatTerminalOutput } from "./ChatTerminalOutput.svelte";
 export { default as ChatSessionList } from "./ChatSessionList.svelte";
 export { default as ChatCodeWorkspace } from "./ChatCodeWorkspace.svelte";
+export { default as ChatQuestion } from "./ChatQuestion.svelte";
+export {
+  CHAT_QUESTION_LABELS_FR,
+  DEFAULT_CHAT_QUESTION_LABELS,
+  buildChatQuestionAnswers,
+  chatQuestionFallback,
+  initialChatQuestionValues,
+  resolveChatQuestionLabels,
+  validateChatQuestionField
+} from "./chat-code.js";
 export {
   DEFAULT_PERMISSION_CHOICES,
+  DEFAULT_PERMISSION_LABELS,
+  PERMISSION_LABELS_FR,
+  analyzePermissionRequest,
+  resolvePermissionLabels,
   DEFAULT_SESSION_STATUS_LABELS,
   DEFAULT_SESSION_STATUS_TONES,
   DEFAULT_TOOL_CALL_STATUS_LABELS
@@ -575,6 +589,21 @@ export type {
 export type { BreadcrumbItem } from "./Breadcrumb.svelte";
 export type { ChatMessageRole, ChatMessageStatus, ChatMessageVariant } from "./ChatMessage.svelte";
 export type {
+  ChatQuestionAction,
+  ChatQuestionActionKind,
+  ChatQuestionAnswer,
+  ChatQuestionFallbackReason,
+  ChatQuestionField,
+  ChatQuestionFieldType,
+  ChatQuestionIntent,
+  ChatQuestionLabelOverrides,
+  ChatQuestionLabels,
+  ChatQuestionOption,
+  ChatQuestionOutcome,
+  ChatQuestionProperties,
+  ChatQuestionValue
+} from "./chat-code.js";
+export type {
   ChatApprovalState,
   ChatCodeIntentMap,
   ChatCodePane,
@@ -588,8 +617,20 @@ export type {
   ChatToolCallProperties,
   ChatCodeTone,
   ChatMessageBlock,
+  ChatPermissionAnalysis,
   ChatPermissionChoice,
+  ChatPermissionChoiceLabels,
   ChatPermissionChoiceVariant,
+  ChatPermissionEffect,
+  ChatPermissionFallbackReason,
+  ChatPermissionLabelOverrides,
+  ChatPermissionLabels,
+  ChatPermissionLifetime,
+  ChatPermissionOutcome,
+  ChatPermissionPersistence,
+  ChatPermissionRequestInput,
+  ChatPermissionResolvedChoice,
+  ChatPermissionReviewCancel,
   ChatSession,
   ChatSessionGroup,
   ChatSessionStatus,

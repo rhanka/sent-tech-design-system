@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Import `@sentropic/design-system-elements/chat-code` to register the vanilla chat code-mode elements, with `./chat-code.css` for strict-CSP hosts.
+- `<st-chat-permission-request>` renders the CLI’s own ordered `choices[]` (`choiceId`, label, effect, lifetime, scope, destination) and emits the `choiceId` unchanged. A reusable choice opens a terms review first and emits only on confirm (`reviewed: true`); `st-permission-review` reports review open or cancel and never answers. An incomplete request shows a read-only reason and “Answer on the device” with no button. `outcome` and `persistence` render delivery and the verified save separately.
+- `<st-chat-permission-request>` treats `controlled = false` as loss of control: the choices lock and an open review closes with `reason: "control"` without answering (`undefined` keeps the default). Arrow keys, `Home` and `End` move between the choices and between Back and Confirm, as in the Svelte component. Without an `offerRevision`, a change to `device`, `session`, `operation`, `target` or `detail` closes an open review with `reason: "changed"`. Blank optional review terms read “Not reported”.
+- `chat-code.js` now ships minified, and its build budget rises from 64 kB to 96 kB (owner decision, 2026-12-19) so the permission flow stays complete. The build measures 66,714 bytes. All other build checks are unchanged.
 
 ## 0.24.1
 

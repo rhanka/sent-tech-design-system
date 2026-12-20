@@ -60,7 +60,8 @@ it("exports the component and element rules as a static stylesheet", () => {
   const css = readFileSync("dist/chat-code.css", "utf8");
   for (const selector of [":host", "[hidden]", ".st-button:focus-visible", ".st-tag--success", ".st-statusDot__dot",
     ".st-chatSessionList__item", ".st-chatThread", ".st-chatMessage--code", ".st-chatToolCall__toggle",
-    ".st-chatTerminal__output", ".st-chatPermission__actions", ".st-chatComposer__textarea", ".st-chatCode"]) {
+    ".st-chatTerminal__output", ".st-chatPermission__actions", ".st-chatQuestion__input", ".st-chatComposer__textarea",
+    ".st-chatCode"]) {
     expect(css).toContain(selector);
   }
   expect(css).not.toContain(":global(");
