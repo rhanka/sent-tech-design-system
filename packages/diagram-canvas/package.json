@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/diagram-canvas",
-  "version": "0.34.0",
+  "version": "0.34.1",
   "description": "Headless diagram scenes, layout, hit testing and pure presentation models/SVG helpers. No DOM or framework.",
   "publishConfig": {
     "access": "public"
@@ -66,6 +66,10 @@
     "./archimate-sheet": {
       "types": "./dist/archimate-sheet.d.ts",
       "import": "./dist/archimate-sheet.js"
+    },
+    "./archimate-sparx": {
+      "types": "./dist/archimate-sparx.d.ts",
+      "import": "./dist/archimate-sparx.js"
     },
     "./diagram-anatomy": "./contracts/diagram-anatomy.v1.json",
     "./diagram-anatomy-v2": "./contracts/diagram-anatomy.v2.json",

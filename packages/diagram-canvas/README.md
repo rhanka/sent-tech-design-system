@@ -185,6 +185,23 @@ metrics and type roles. The fit can still raise those roles at small scales.
 already placed by the host, `routeArchimateSheet({ boxes, relations, metrics:
 "legacy" })` forwards the preset in its result for the caller to paint.
 
+## ArchiMate Sparx painter
+
+Import `@sentropic/diagram-canvas/archimate-sparx` for the Sparx-faithful
+ArchiMate notation painters directly, without the sheet layout helpers.
+`renderArchimateSparxCard` paints one element card from an
+`ArchimateSparxNodeInput` (document, entity, text, dimensions and a card line
+measure). `renderArchimateEdgeSvg` paints one relation edge from an
+`ArchimateEdgePaint` (occurrence, points and an `ArchimateRelationSpec`).
+`archimateRelationOf` returns the line style and head pair of an archimate@2
+relation, `archimateTextOverflow` reports the text slots that overflow their
+card, and `ARCHIMATE_SPARX_GEOMETRY` exposes the card anatomy constants. The
+subpath re-exports the module's types (`ArchimateSparxNodeInput`,
+`ArchimateEdgePaint`, `ArchimateTextOverflow`, `ArchimateRelationSpec`,
+`ArchimateSparxText`, `ArchimateSparxType`, `ArchimateSparxMetrics`,
+`ArchimateTextSlot`, `ArchimateRelationStyle`, `ArchimateHeadKind`). The module
+is DOM-free like the rest of the package.
+
 ## Publication
 
 The manifest is publishable since DC-2a (SPEC_EVOL_DC2A Appendix D, BF-5): no
