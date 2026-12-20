@@ -10,3 +10,4 @@ export type {
   EditorSceneSubpartKind,
 } from "../core/contracts.js";
 export * from "./authored-layout.js";
+export * from "./projection-state.js";
