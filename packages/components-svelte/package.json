@@ -80,7 +80,7 @@
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-rich-text": "0.1.1",
     "@sentropic/design-system-themes": "0.23.1",
-    "@sentropic/diagram-canvas": "0.33.2",
+    "@sentropic/diagram-canvas": "0.34.0",
     "@sentropic/graph": "0.5.0"
   },
   "peerDependencies": {
@@ -111,7 +111,6 @@
     "icons:generate": "node scripts/generate-lucide-icons.mjs",
     "test": "vitest run src",
     "test:browser": "node tests/browser/frame-layer.browser.test.mjs",
-    "test:browser:chat-code": "node tests/browser/chat-code-workspace.browser.test.mjs",
     "test:browser:erd-docs": "node tests/browser/erd-docs.browser.test.mjs",
     "test:browser:ontology-docs": "node tests/browser/ontology-docs.browser.test.mjs",
     "test:dist": "node --conditions=svelte --test \"tests/packaging/*.test.mjs\"",

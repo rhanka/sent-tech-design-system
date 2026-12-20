@@ -872,7 +872,14 @@ async function verifyDiagramCanvas() {
     fail("@sentropic/diagram-canvas", "focus-bridge renderProcessTable did not render expected table");
     return;
   }
-  console.log("OK @sentropic/diagram-canvas: camera + layout + scene + focus-bridge import verified");
+  const sheet = await import("@sentropic/diagram-canvas/archimate-sheet");
+  for (const name of ["routeArchimateSheet", "fitArchimateSheet", "archimateLegibleType", "measureArchimateSheetFrames", "orderArchimateSheet", "orderSheetCells", "allocateTrays", "discoverTrays", "routeCrossings"]) {
+    if (typeof sheet[name] !== "function") fail("@sentropic/diagram-canvas", "archimate-sheet missing " + name + " export");
+  }
+  if (sheet.archimateLegibleType(1).title !== 26 || sheet.archimateLegibleType(1, "legacy").title !== 20) {
+    fail("@sentropic/diagram-canvas", "archimate-sheet type presets are unavailable");
+  }
+  console.log("OK @sentropic/diagram-canvas: camera + layout + scene + focus-bridge + archimate-sheet imports verified");
 }
 
 // E2: the static draw.io/SVG codecs. The public entry loads from the installed
