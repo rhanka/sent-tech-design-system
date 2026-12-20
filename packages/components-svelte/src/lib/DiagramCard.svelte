@@ -67,7 +67,7 @@
     anatomy,
     surface,
     complete,
-    compactWidth,
+    collapsed,
     fixedSize,
     foldedWidth,
     measure = defaultCardMeasure,
@@ -98,7 +98,7 @@
         ...(bodyMode === undefined ? {} : { bodyMode }),
         ...(anatomy === undefined ? {} : { anatomy }),
         ...(complete === undefined ? {} : { complete }),
-        ...(compactWidth === undefined ? {} : { compactWidth }),
+        ...(collapsed ? { collapsed: true } : {}),
         ...(supportsAuthoredGeometry && fixedSize !== undefined ? { fixedSize } : {}),
         ...(foldedWidth === undefined ? {} : { foldedWidth }),
       },
@@ -110,9 +110,6 @@
   const effectiveAlign = $derived(resolveDiagramAlign(effectiveAnatomy, align));
   const cardGeometry = $derived(anatomyCardGeometry(effectiveAnatomy));
   const widthStyle = $derived(layout.box.width === cardGeometry.width ? "" : `;width:${layout.box.width}px`);
-  const compactTypeStyle = $derived(completeText && compactWidth !== undefined
-    ? ";--st-component-diagramCard-iconSize:36px;--st-component-diagramCard-kickerFontSize:18px;--st-component-diagramCard-titleFontSize:24px;--st-component-diagramCard-bodyFontSize:20px;--st-component-diagramCard-footerFontSize:18px"
-    : "");
 
   /**
    * Owner addendum 1: a folded zone keeps its depth background. Only
@@ -170,8 +167,8 @@
   data-tone={tone}
   data-proposed={proposed === true ? "true" : undefined}
   style={effectiveAnatomy === "v2"
-    ? `height:${layout.box.height}px;--st-component-diagramCard-width:var(--st-component-diagramCardCompact-width, 352px);--st-component-diagramCard-padding:var(--st-component-diagramCardCompact-padding, 6px);--st-component-diagramCard-accentWidth:var(--st-component-diagramCardCompact-accentWidth, 6px);--st-component-diagramCard-iconSize:var(--st-component-diagramCardCompact-iconSize, 52px);--st-component-diagramCard-iconTextGap:var(--st-component-diagramCardCompact-iconTextGap, 4px)${surfaceStyle}${toneStyle}${widthStyle}${compactTypeStyle}`
-    : `height:${layout.box.height}px${surfaceStyle}${toneStyle}${widthStyle}${compactTypeStyle}`}
+    ? `height:${layout.box.height}px;--st-component-diagramCard-width:var(--st-component-diagramCardCompact-width, 352px);--st-component-diagramCard-padding:var(--st-component-diagramCardCompact-padding, 6px);--st-component-diagramCard-accentWidth:var(--st-component-diagramCardCompact-accentWidth, 6px);--st-component-diagramCard-iconSize:var(--st-component-diagramCardCompact-iconSize, 52px);--st-component-diagramCard-iconTextGap:var(--st-component-diagramCardCompact-iconTextGap, 4px)${surfaceStyle}${toneStyle}${widthStyle}`
+    : `height:${layout.box.height}px${surfaceStyle}${toneStyle}${widthStyle}`}
   data-card-overflow={overflowSlot}
   data-card-icon-unknown={unknownIcon ? "" : undefined}
   role="group"
@@ -191,6 +188,7 @@
     headerBlockHeight={layout.headerBlockHeight}
     toggle={toggle}
   />
+  {#if !collapsed}
   <div class="st-diagramCard-gap" aria-hidden="true"></div>
   <div
     class="st-diagramCard-body"
@@ -217,6 +215,7 @@
       </div>
     {/if}
   </div>
+  {/if}
 </div>
 
 <style>

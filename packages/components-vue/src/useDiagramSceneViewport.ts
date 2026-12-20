@@ -21,16 +21,7 @@ export function useDiagramSceneViewport(
     const browserMeasure = shallowRef<CardLineMeasure>();
     const measure = computed(() => sceneCardMeasure((props.measure === defaultCardMeasure ? undefined : props.measure) ?? browserMeasure.value ?? defaultCardMeasure));
     const tokenMetrics = shallowRef<Record<string, number>>({});
-    const PORTRAIT_METRICS = {
-        containerPadding: 12,
-        routeSpacing: 6,
-        routeBorderClearance: 4,
-        edgeCornerRadius: 5,
-        linkStrokeWidth: 2.25,
-    };
-    const effectiveMetrics = computed(() => portraitActive.value
-        ? { ...tokenMetrics.value, ...props.metrics, ...PORTRAIT_METRICS }
-        : { ...tokenMetrics.value, ...props.metrics });
+    const effectiveMetrics = computed(() => ({ ...tokenMetrics.value, ...props.metrics }));
     const measureLines = computed(() => props.measureLines ?? cardLineMeasurer(measure.value));
     function measureForCard(folded: boolean): CardLineMeasure {
         return props.measureLines === undefined
@@ -50,29 +41,18 @@ export function useDiagramSceneViewport(
     const frameWidth = shallowRef<number>();
     /** DS-1: the phone column width the Portrait 9:16 mode lays the scene out at. */
     const PORTRAIT_LAYOUT_WIDTH = 390;
-    function compactPortraitPresentation<P extends DiagramSceneFigureProps['presentation']>(pres: P, doc: DiagramSceneFigureProps['document']): P {
-        const refs = doc.profileRefs;
-        if (refs.length !== 1 || !['generic@1', 'generic@2'].includes(refs[0]!)) return pres;
-        const entities = pres.entities ?? {};
-        const entries = Object.entries(entities);
-        if (entries.length === 0 || entries.every(([, e]) => (e as { readonly anatomy?: string } | undefined)?.anatomy === 'v2')) return pres;
-        const next: Record<string, unknown> = {};
-        for (const [id, e] of entries) next[id] = { ...(e as unknown as Record<string, unknown>), anatomy: 'v2' };
-        return { ...pres, entities: next } as P;
-    }
     function compactPortraitHints<H extends LayoutHints | undefined>(h: H): H {
         if (h == null || h.composition === undefined) return h;
         const { composition: _composition, ...rest } = h;
         return rest as H;
     }
-    // DS-1: flow, sequence, ERD and ArchiMate scenes size their own layout
-    // (authored reading width, time-space matrix, phone panel plan, 72 grid):
-    // the phone column width must not override it, so they never auto-default
-    // to the portrait mode.
+    // DS-1: flow, sequence and ERD scenes size their own layout (process
+    // column pin, time-space matrix, phone panel plan). ArchiMate scenes
+    // participate in Portrait 9:16 just like generic card scenes.
     const selfSizedScene = computed(() => {
         const refs = props.document.profileRefs;
         return refs.length === 1 && (refs[0] === 'process@1' || refs[0] === 'dataflow@1' || refs[0] === 'state@1'
-            || refs[0] === 'sequence@1' || refs[0] === 'erd@1') || isArchimateDocument(props.document);
+            || refs[0] === 'sequence@1' || refs[0] === 'erd@1');
     });
     // DS-1: the portrait mode defaults on for a narrow frame (<= 480 px) only
     // when the host has not pinned a targetWidth and has not authored a
@@ -85,15 +65,9 @@ export function useDiagramSceneViewport(
         && props.hints?.composition === undefined
         && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value, props.document.profileRefs)));
     const togglePortrait = () => { portraitOverride.value = !portraitActive.value; };
-    // DS-1: the portrait mode lays the scene out on the owner-reference compact
-    // path (tools/r7-contract/scenes.mjs render('compact', 390)): compact (v2)
-    // card anatomy on every entity and no authored composition, so the
-    // architecture reader (corridor router, labelled arrows, phone reading
-    // floor) engages and the row-pack stacks zones with two-up cards inside.
-    // Wide mode passes the host props through untouched.
-    const effectivePresentation = computed(() => portraitActive.value
-        ? compactPortraitPresentation(props.presentation, props.document)
-        : props.presentation);
+    // DS-1: Portrait 9:16 stacks zones vertically (drops wide composition grid)
+    // while keeping card anatomy, sizes and aspect ratio IDENTICAL to wide.
+    const effectivePresentation = computed(() => props.presentation);
     const effectiveHints = computed(() => portraitActive.value
         ? compactPortraitHints(props.hints)
         : props.hints);
@@ -300,7 +274,8 @@ export function useDiagramSceneViewport(
         ...sceneFitInput.value,
         ...(portraitFullHeight.value && cameraBounds.value !== undefined
             ? {
-                viewHeight: Math.ceil((cameraBounds.value.height * Math.min(effectiveMaxDisplayScale.value ?? 0.62, Math.max(architecture.value ? 0.45 : 0.01, (sceneFitInput.value.viewWidth - 2) / cameraBounds.value.width)) + 2) * 64) / 64,
+                fitFullWidth: true,
+                viewHeight: Math.ceil((cameraBounds.value.height * Math.min(effectiveMaxDisplayScale.value ?? 0.62, (sceneFitInput.value.viewWidth - 2) / cameraBounds.value.width) + 2) * 64) / 64,
             }
             : ownsFrameHeight.value && !fullscreen.value && !props.fitToWindow && !viewAll.value && cameraBounds.value !== undefined
                 ? { viewHeight: Math.max(1, cameraBounds.value.height + 16) }

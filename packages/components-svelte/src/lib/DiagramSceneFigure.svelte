@@ -207,14 +207,15 @@
     /** L-R7 report width. The measured path never re-packs on it (D-3). */
     targetWidth?: number;
     /**
-     * Portrait 9:16 phone layout (DS-1): re-runs the layout at the phone
-     * column width (390 px) instead of the wide default, so the engine narrow
-     * path (narrowCards, phone restack, reading floor) engages. Bindable; the
-     * toolbar toggle writes it. Default: on when the measured frame is at most
-     * 480 px wide, off otherwise. `undefined` lets the figure decide from the
-     * frame; a boolean pins the mode either way.
+     * Portrait 9:16 phone layout (DS-1): stacks zones vertically while keeping
+     * every card box and aspect ratio identical to the wide layout, then zooms
+     * out the camera to fit the full drawing width with zero horizontal overflow.
      */
     portrait?: boolean;
+    /** Opt-in: give every leaf card a fold toggle (collapses to header-only). */
+    foldableCards?: boolean;
+    /** Opt-in: seat every regular edge label ON its route polyline with no leader. */
+    onRouteLabels?: boolean;
     /** Card text measurer, shared by the cards, the zones and the layout. */
     measure?: CardLineMeasure;
     /** Layout line measurer. Defaults to the bridge over `measure`. */
@@ -279,6 +280,8 @@
     rowPack,
     targetWidth,
     portrait = $bindable(),
+    foldableCards = false,
+    onRouteLabels = false,
     measure = defaultCardMeasure,
     measureLines,
     collapsed,
@@ -335,25 +338,6 @@
   let frameWidth = $state<number>();
   /** DS-1: the phone column width the Portrait 9:16 mode lays the scene out at. */
   const PORTRAIT_LAYOUT_WIDTH = 390;
-  /** DS-1: compact card width (world px) so two-up cards + corridors fit >= 85 % readout at 412 px. */
-  const PORTRAIT_CARD_WIDTH = 270;
-  const PORTRAIT_METRICS: Partial<LayoutMetrics> = {
-    containerPadding: 12,
-    routeSpacing: 6,
-    routeBorderClearance: 4,
-    edgeCornerRadius: 5,
-    linkStrokeWidth: 2.25,
-  };
-  function compactPortraitPresentation<P extends ScenePresentation>(pres: P, doc: SceneDocument): P {
-    const refs = doc.profileRefs;
-    if (refs.length !== 1 || !["generic@1", "generic@2"].includes(refs[0]!)) return pres;
-    const entities = pres.entities ?? {};
-    const entries = Object.entries(entities);
-    if (entries.length === 0 || entries.every(([, e]) => (e as { readonly anatomy?: string } | undefined)?.anatomy === "v2")) return pres;
-    const next: Record<string, unknown> = {};
-    for (const [id, e] of entries) next[id] = { ...(e as unknown as Record<string, unknown>), anatomy: "v2" };
-    return { ...pres, entities: next } as P;
-  }
   function compactPortraitHints<H extends LayoutHints | undefined>(h: H): H {
     if (h == null || h.composition === undefined) return h;
     const { composition: _composition, ...rest } = h;
@@ -369,11 +353,10 @@
   const ownsFrameHeight = $derived(isFlowScene || isSequence);
   // archimate@2 paints the Sparx notation at the static path's scale bounds.
   const archimateScene = $derived(isArchimateDocument(semanticDocument));
-  // DS-1: flow, sequence, ERD and ArchiMate scenes size their own layout
-  // (authored reading width, time-space matrix, phone panel plan, 72 grid):
-  // the phone column width must not override it, so they never auto-default
-  // to the portrait mode.
-  const selfSizedScene = $derived(isFlowScene || isSequence || archimateScene
+  // DS-1: flow, sequence and ERD scenes size their own layout (process column
+  // pin, time-space matrix, phone panel plan). ArchiMate scenes participate in
+  // Portrait 9:16 just like generic card scenes.
+  const selfSizedScene = $derived(isFlowScene || isSequence
     || (semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "erd@1"));
   // DS-1: the portrait mode defaults on for a narrow frame (<= 480 px) only
   // when the host opted into the Portrait 9:16 control (`labels.portrait`),
@@ -382,15 +365,9 @@
   const portraitActive = $derived(portrait ?? (strings.portrait !== undefined && targetWidth === undefined && !selfSizedScene
     && hints?.composition === undefined
     && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs)));
-  // DS-1: the portrait mode lays the scene out on the owner-reference compact
-  // path (tools/r7-contract/scenes.mjs render('compact', 390)): compact (v2)
-  // card anatomy on every entity and no authored composition, so the
-  // architecture reader (corridor router, labelled arrows, phone reading
-  // floor) engages and the row-pack stacks zones with two-up cards inside.
-  // Wide mode passes the host props through untouched.
-  const effectivePresentation = $derived(portraitActive
-    ? compactPortraitPresentation(presentation, semanticDocument)
-    : presentation);
+  // DS-1: Portrait 9:16 stacks zones vertically (drops wide composition grid)
+  // while keeping card anatomy, sizes and aspect ratio IDENTICAL to wide.
+  const effectivePresentation = $derived(presentation);
   const effectiveHints = $derived(portraitActive ? compactPortraitHints(hints) : hints);
   const architecture = $derived(architectureLinks(semanticDocument, view, effectiveHints, effectivePresentation));
   const layoutWidth = $derived(portraitActive
@@ -399,9 +376,7 @@
       && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
-  const effectiveMetrics = $derived(portraitActive
-    ? { ...tokenMetrics, ...metrics, ...PORTRAIT_METRICS }
-    : { ...tokenMetrics, ...metrics });
+  const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
   const lineMeasurer = $derived<LineMeasurer>(measureLines ?? cardLineMeasurer(effectiveMeasure));
   function measureForCard(folded: boolean): CardLineMeasure {
     return measureLines === undefined ? effectiveMeasure : cardMeasureFromLines(measureLines, folded, effectiveMeasure);
@@ -428,6 +403,7 @@
     JSON.stringify(rowPack ?? null),
     layoutWidth,
     portraitActive,
+    foldableCards,
     portraitScale,
     lineMeasurer,
     lineMeasurer.version,
@@ -472,7 +448,8 @@
     metrics: effectiveMetrics,
     ...(rowPack === undefined ? {} : { rowPack }),
     ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
-    ...(portraitActive ? { compactPortrait: true, compactPortraitWidth: PORTRAIT_CARD_WIDTH } : {}),
+    ...(portraitActive ? { compactPortrait: true } : {}),
+    ...(foldableCards ? { foldableCards: true } : {}),
     ...(portraitScale === undefined ? {} : { minReadableScale: portraitScale }),
   });
 
@@ -566,6 +543,8 @@
           ...(view === undefined ? {} : { view }),
           presentation: effectivePresentation,
           ...(portraitActive ? { compactPortrait: true } : {}),
+          ...(foldableCards ? { foldableCards: true } : {}),
+          ...(onRouteLabels || portraitActive ? { onRouteLabels: true } : {}),
       ...(iconBindings === undefined ? {} : { iconBindings }),
       strictIcons,
       ...(depthParityStart === undefined ? {} : { depthParityStart }),
@@ -994,7 +973,8 @@
     ...sceneFitInput,
     ...(portraitFullHeight && cameraBounds !== undefined
       ? {
-          viewHeight: Math.ceil((cameraBounds.height * Math.min(effectiveMaxDisplayScale ?? 0.62, Math.max(architecture ? 0.45 : 0.01, (sceneFitInput.viewWidth - 2) / cameraBounds.width)) + 2) * 64) / 64,
+          fitFullWidth: true,
+          viewHeight: Math.ceil((cameraBounds.height * Math.min(effectiveMaxDisplayScale ?? 0.62, (sceneFitInput.viewWidth - 2) / cameraBounds.width) + 2) * 64) / 64,
         }
       : ownsFrameHeight && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined
         ? { viewHeight: Math.max(1, cameraBounds.height + 16) }
@@ -1434,6 +1414,7 @@
 
   const cardPropsOf = (node: SceneNodeModel) => {
     const fixed = supportsAuthoredGeometry && authoredGeometry;
+    const cardTitle = node.presentation?.text.title ?? node.text ?? "";
     const projected = projectCardProps(node.presentation, {
       entityId: node.entity,
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
@@ -1444,10 +1425,15 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
-          // DS-1: a compact (v2) card in Portrait 9:16 mode grows in height
-          // for long copy instead of falling back to the 460-wide v1 box.
-          ...(narrowCardsFit && (!architecture || portraitActive && node.presentation?.anatomy === "v2") && !fixed ? { completeText: true } : {}),
-          ...(portraitActive && node.presentation?.anatomy === "v2" && !fixed ? { compactWidth: PORTRAIT_CARD_WIDTH } : {}),
+          ...(narrowCardsFit && !architecture && !portraitActive && !fixed ? { completeText: true } : {}),
+          ...(foldableCards ? {
+            collapsed: node.collapsed,
+            toggle: {
+              collapsed: node.collapsed,
+              label: node.collapsed ? strings.expand(cardTitle) : strings.collapse(cardTitle),
+              onToggle: () => toggleFold(node),
+            },
+          } : {}),
           ...(fixed ? { fixedSize: node.rect } : {}),
           height: node.rect.height,
         }
@@ -1472,7 +1458,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: !fixed,
-          ...(narrowCardsFit && (!architecture || portraitActive && node.presentation?.anatomy === "v2") && !fixed ? { completeText: true } : {}),
+          ...(narrowCardsFit && !architecture && !portraitActive && !fixed ? { completeText: true } : {}),
           height: rect.height,
         }
       : undefined;
@@ -1709,6 +1695,10 @@
                   {#if node.kind === "zone"}
                     <DiagramFoldToggle profile="Archimate" collapsed={node.collapsed}
                       side={archimateFoldSide(semanticDocument.entities[node.entity]?.type, node.presentation?.foldSide)}
+                      label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} onToggle={() => toggleFold(node)} />
+                  {:else if foldableCards && node.kind === "card" && semanticDocument.entities[node.entity]?.type !== "junction"}
+                    <DiagramFoldToggle profile="Archimate" collapsed={node.collapsed}
+                      side="left"
                       label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} onToggle={() => toggleFold(node)} />
                   {/if}
                 {:else if node.kind === "card"}
