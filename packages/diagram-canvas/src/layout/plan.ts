@@ -407,9 +407,7 @@ export function buildLayoutKeyRecord(args: {
     fingerprint: args.fingerprint,
     ...(options.architectureLinks ? { architectureLinks: true } : {}),
     ...(options.compactPortrait === true ? { compactPortrait: true } : {}),
-    ...(options.compactPortrait === true && options.compactPortraitWidth !== undefined
-      ? { compactPortraitWidth: options.compactPortraitWidth }
-      : {}),
+    ...(options.foldableCards === true ? { foldableCards: true } : {}),
     ...(args.includeTargetWidth ? { targetWidth: options.targetWidth } : {}),
     ...(args.includeTargetWidth && options.minReadableScale !== undefined
       ? { minReadableScale: options.minReadableScale }

@@ -84,6 +84,12 @@ export interface CameraFitInput {
    */
   readonly unconstrained?: boolean;
   /**
+   * When true (DS-1 Portrait 9:16 zoom-out mode), drops the reading floor so
+   * the drawing scales down to fit the entire frame width with zero horizontal
+   * overflow — cards keep their exact wide box and aspect ratio.
+   */
+  readonly fitFullWidth?: boolean;
+  /**
    * Grid the applied fit zoom lands on, scale units. The fit is floored to
    * it, never rounded: an applied zoom above `zoomFit` would paint past the
    * fit box. The display cap and the readability floor are token values and
@@ -161,8 +167,10 @@ export function cameraFit(input: CameraFitInput): CameraFit {
   const maxZoom = Math.max(DEFAULT_MIN_READABLE_SCALE, input.maxDisplayScale ?? DEFAULT_MAX_DISPLAY_SCALE);
   // A wide authored composition can be viewed on a phone. Preserve the
   // authored aspect for fit and overview while enforcing the phone floor.
-  const phone = input.architecture && (input.portrait || isNarrowLayoutWidth(input.viewWidth));
-  const readableFloor = resolveMinReadableScale(phone ? Math.max(PHONE_READING_FLOOR, input.minReadableScale ?? 0) : input.minReadableScale, maxZoom);
+  const phone = !input.fitFullWidth && input.architecture && (input.portrait || isNarrowLayoutWidth(input.viewWidth));
+  const readableFloor = input.fitFullWidth
+    ? 0.01
+    : resolveMinReadableScale(phone ? Math.max(PHONE_READING_FLOOR, input.minReadableScale ?? 0) : input.minReadableScale, maxZoom);
   const hasExplicitHeight = input.viewHeight !== undefined && Number.isFinite(input.viewHeight) && input.viewHeight >= 0;
   const frame = hasExplicitHeight
     ? { width: input.viewWidth, height: input.viewHeight! }
@@ -186,7 +194,7 @@ export function cameraFit(input: CameraFitInput): CameraFit {
   // readability floor so the whole scene fits without scrolling; keep a
   // strictly positive scale even if an extreme scene lands below one quantum
   // step. Default framing keeps the readability floor and scrolls oversized scenes.
-  const zoom = input.unconstrained === true || (input.fitToWindow === true && !phone)
+  const zoom = input.unconstrained === true || input.fitFullWidth === true || (input.fitToWindow === true && !phone)
     ? (applied > 0 ? applied : zoomFit > 0 ? zoomFit : readableFloor)
     : Math.max(readableFloor, applied);
   const fitHeight = hasExplicitHeight
