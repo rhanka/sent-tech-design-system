@@ -37,6 +37,26 @@ function versionDirOf(outDir, name, version) {
   return join(outDir, "ds", shortTreeName(name), version);
 }
 
+/** Escape a value interpolated into an HTML attribute (double-quoted). */
+function escapeAttr(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+/**
+ * Escape the JSON of an inline <script> body so the text can never terminate
+ * the script element early: `<` is written as the unicode escape \u003C,
+ * which JSON.parse reads back identically. Build-time inputs are controlled,
+ * but a filename or base carrying `</script>` would otherwise break out of
+ * the import map (review r1, non-blocking hardening).
+ */
+function escapeScriptJson(text) {
+  return text.replace(/</g, "\\u003C");
+}
+
 function readVersionManifest(outDir, name, version) {
   const dir = versionDirOf(outDir, name, version);
   const manifestPath = join(dir, "manifest.json");
@@ -77,22 +97,33 @@ export function renderLoaderTags(outDir, { base, packages, styles = [], crossOri
     const { manifest } = readVersionManifest(outDir, pin.name, pin.version);
     const pkgBase = `${prefix}/${shortTreeName(pin.name)}/${pin.version}`;
     const entryUrl = `${pkgBase}/${manifest.entry}`;
-    const entry = manifest.files[manifest.entry];
-    tags.push(`<script type="module" src="${entryUrl}" integrity="${entry.integrity}"${cors}></script>`);
+    // Fail closed (§13.3 rules 3, 3a): an entry the manifest's closures
+    // list but manifest.files does not carry is a corrupt manifest — throw
+    // naming the package, version and path, never emit a tag without its
+    // integrity value and never skip the entry silently.
+    const fileOf = (rel, closureName) => {
+      const file = manifest.files[rel];
+      if (file === undefined) {
+        throw new Error(
+          `loader helper: ${pin.name}@${pin.version} lists ${rel} in manifest.${closureName} but manifest.files has no entry for it — the manifest is corrupt, rebuild the release tree`,
+        );
+      }
+      return file;
+    };
+    const entry = fileOf(manifest.entry, "eager");
+    tags.push(`<script type="module" src="${escapeAttr(entryUrl)}" integrity="${escapeAttr(entry.integrity)}"${cors}></script>`);
     // Eager static imports only: a modulepreload of an eager file is page
     // weight the page already pays; a modulepreload of a LAZY chunk would
     // download it on every page (§13.3 rule 3a) and is never written.
     for (const rel of manifest.eager) {
       if (rel === manifest.entry) continue;
       if (!rel.endsWith(".js") && !rel.endsWith(".mjs")) continue;
-      const file = manifest.files[rel];
-      if (file === undefined) continue;
-      tags.push(`<link rel="modulepreload" href="${pkgBase}/${rel}" integrity="${file.integrity}"${cors}>`);
+      const file = fileOf(rel, "eager");
+      tags.push(`<link rel="modulepreload" href="${escapeAttr(`${pkgBase}/${rel}`)}" integrity="${escapeAttr(file.integrity)}"${cors}>`);
     }
     // Lazy chunks: import map entries + integrity section, nothing else.
     for (const rel of manifest.lazy) {
-      const file = manifest.files[rel];
-      if (file === undefined) continue;
+      const file = fileOf(rel, "lazy");
       const url = `${pkgBase}/${rel}`;
       importMap.imports[url] = url;
       importMap.integrity[url] = file.integrity;
@@ -106,12 +137,12 @@ export function renderLoaderTags(outDir, { base, packages, styles = [], crossOri
       throw new Error(`loader helper: ${style.name}@${style.version} has no file ${style.file}`);
     }
     const href = `${prefix}/${shortTreeName(style.name)}/${style.version}/${style.file}`;
-    tags.push(`<link rel="stylesheet" href="${href}" integrity="${file.integrity}"${cors}>`);
+    tags.push(`<link rel="stylesheet" href="${escapeAttr(href)}" integrity="${escapeAttr(file.integrity)}"${cors}>`);
   }
 
   let cspScriptHashes = "";
   if (Object.keys(importMap.imports).length > 0) {
-    const mapText = JSON.stringify(importMap);
+    const mapText = escapeScriptJson(JSON.stringify(importMap));
     tags.push(`<script type="importmap">${mapText}</script>`);
     cspScriptHashes = cspHash(mapText);
   }
