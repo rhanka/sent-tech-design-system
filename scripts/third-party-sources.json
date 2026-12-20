@@ -28,7 +28,20 @@
     "`notes` : avertissements propres à un paquet, rendus tels quels sous la",
     "section « Points ouverts » de son fichier de notices. Une note est une",
     "chaîne Markdown, ou un tableau de lignes Markdown jointes par des sauts de",
-    "ligne. Les trois thèmes d'État y portent leur attribution amont."
+    "ligne. Les trois thèmes d'État y portent leur attribution amont.",
+    "",
+    "`firstPartyBrowserAssets` : les SORTIES DE BUILD PREMIÈRE PARTIE sous",
+    "`dist/browser/` d'un paquet publiable, déclarées par nom de manifeste",
+    "(`for`) et par préfixes relatifs à `dist/browser/` (`assets`, même forme",
+    "que `bundled[].assets`). Ce ne sont PAS du contenu tiers : ce sont des",
+    "fichiers que NOTRE build émet depuis NOS sources (ex. `elements.css`,",
+    "collecté par le plugin component-styles depuis les styles scoped de nos",
+    "composants Svelte, lot R0a §13.2). La garde du tarball",
+    "(`scripts/elements-publish-tarball.test.mjs`) exempte ces préfixes de",
+    "l'exigence « famille tierce déclarée » — ils restent couverts par le",
+    "LICENSE MIT du paquet lui-même, comme `elements.js`. Déclarer ici un",
+    "asset qui viendrait en réalité d'un amont tiers serait un mensonge de",
+    "licence : la déclaration est relue à chaque revue de lot."
   ],
   "scanners": [
     {
@@ -83,6 +96,13 @@
       "what": "La table des chasses Helvetica et Helvetica-Bold (95 entrées ASCII par graisse) embarquée dans `chunks/textMetrics-*.js` : extraction modifiée des métriques AFM PostScript d'Adobe, héritée du module textMetrics interne de `@sentropic/bpmn-canvas` (lui-même extrait du répertoire `pdfcorefonts` de Matplotlib v3.10.7, apostrophe et accent grave rabattus sur `quotesingle` et `grave`).",
       "why": "Le layout réserve la taille du texte avec cette table au lieu de `canvas measureText`, pour un résultat indépendant des fontes installées ; le bundler l'incline dans le chunk. C'est une redistribution de données, pas une dépendance.",
       "obligation": "Les termes Adobe exigent que le paragraphe de permission et les notices de copyright et de marque voyagent avec les données, que les fichiers AFM ne voyagent pas sans lui, et que toute modification soit signalée : la source amont marque l'extraction comme modifiée, mention reprise telle quelle ci-dessous. Textes relus depuis `licenses/Adobe-AFM-readme.txt` et `licenses/Adobe-AFM-copyright.txt` du paquet amont installé."
+    }
+  ],
+  "firstPartyBrowserAssets": [
+    {
+      "for": ["@sentropic/design-system-elements"],
+      "assets": ["elements.css"],
+      "what": "Feuille de style externe émise par le build navigateur (lot R0a, design §13.2) : le plugin `packages/elements/scripts/component-styles-plugin.mjs` y collecte les CSS scoped de NOS composants Svelte, compilés depuis NOS sources. Première partie au même titre que `elements.js` — couverte par le LICENSE MIT du paquet, aucune notice tierce due."
     }
   ],
   "notes": {
