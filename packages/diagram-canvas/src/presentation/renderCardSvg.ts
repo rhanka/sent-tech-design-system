@@ -144,7 +144,7 @@ export function renderCardContent(
   // (owner criterion 5); the dash pattern is the kit's `4 5`.
   // Owner addendum 1: a folded zone keeps its depth background; leaf cards
   // keep the resting card surface.
-  const surfaceFill =
+  const defaultSurfaceFill =
     props.surface === undefined
       ? "var(--st-component-diagramCard-surface, var(--st-semantic-surface-raised))"
       : `var(--st-component-diagramZone-${props.surface}, var(--st-semantic-surface-${props.surface === "surface1" ? "raised" : "subtle"}))`;
@@ -152,6 +152,10 @@ export function renderCardContent(
     props.tonePaint !== undefined
       ? (props.tonePaint as DiagramTonePaint)
       : resolveDirectDiagramTone(props.tone);
+  const surfaceFill =
+    props.surfaceTint === true && props.surface === undefined && tonePaint?.zoneSurface !== undefined
+      ? tonePaint.zoneSurface
+      : defaultSurfaceFill;
   const borderStroke =
     tonePaint?.border ??
     "var(--st-component-diagramCard-border, var(--st-semantic-border-strong))";
@@ -159,7 +163,7 @@ export function renderCardContent(
     tonePaint?.accent ??
     "var(--st-component-diagramCard-border, var(--st-semantic-border-strong))";
   parts.push(
-    `<rect x="1" y="1" width="${g.width - 2}" height="${g.height - 2}" fill="${surfaceFill}" stroke="${escapeXml(borderStroke)}" stroke-width="${g.borderWidth}"${props.proposed === true ? ` stroke-dasharray="var(--st-component-diagramCard-proposedDashArray, 4 5)"` : ""}/>`,
+    `<rect x="1" y="1" width="${g.width - 2}" height="${g.height - 2}" fill="${escapeXml(surfaceFill)}" stroke="${escapeXml(borderStroke)}" stroke-width="${g.borderWidth}"${props.proposed === true ? ` stroke-dasharray="var(--st-component-diagramCard-proposedDashArray, 4 5)"` : ""}/>`,
   );
   parts.push(
     `<rect x="0" y="0" width="${g.accentWidth}" height="${g.height}" fill="${escapeXml(accentFill)}"/>`,

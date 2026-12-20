@@ -227,6 +227,11 @@ export interface CardPresentationInput extends LegacyFooterCaption, AnatomyPinne
   /** Neutral status prop: drawn as a dashed border, independent of tint. */
   readonly proposed?: boolean;
   /**
+   * Opt-in pale tone surface fill for cards with a declared category tone.
+   * Absent or `false` keeps the resting card surface (byte-identical).
+   */
+  readonly surfaceTint?: boolean;
+  /**
    * Additive alignment pin (DE-1 step 2, `AnatomyPinned` pattern):
    * `"center"` centres title and body on both axes. Absent means `"left"`.
    */
@@ -326,6 +331,13 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly iconGlyph?: DiagramGlyphPaths;
   readonly tone?: string;
   readonly tonePaint?: DiagramCardTonePaint;
+  /**
+   * Opt-in pale tone surface fill for a card with a declared category tone.
+   * When `true` and a tone paint is resolved (and no folded-zone `surface` is
+   * set), the card uses `tonePaint.zoneSurface` as its surface fill.
+   * Absent or `false` keeps the resting card surface unchanged.
+   */
+  readonly surfaceTint?: boolean;
   /**
    * Neutral status prop: `true` draws the border dashed (owner criterion:
    * a proposed state is always dashed), independently of `tone` — the tint
@@ -441,6 +453,7 @@ export function projectCardProps(
           })()),
       ...(presentation.categoryRef === undefined ? {} : { tone: presentation.categoryRef }),
       ...(presentation.proposed === undefined ? {} : { proposed: presentation.proposed }),
+      ...(presentation.surfaceTint === true ? { surfaceTint: true } : {}),
       ...(opts.toggle === undefined ? {} : { toggle: opts.toggle }),
       ...(() => {
         const anatomy = presentation.anatomy ?? opts.anatomy;
