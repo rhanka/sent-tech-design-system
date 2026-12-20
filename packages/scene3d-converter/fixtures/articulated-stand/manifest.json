@@ -1,0 +1,161 @@
+{
+  "schema": "st-asset-manifest/1",
+  "conventions": "st-gltf/1",
+  "documentId": "fixture-articulated-stand",
+  "tier": "S",
+  "source": {
+    "digest": "d7186d33571e7c1269601f1fd7add94c6869a67fafc92bcf0a0a4cb2d17f7583",
+    "format": "synthetic",
+    "licence": "MIT"
+  },
+  "triangles": {
+    "stored": 208,
+    "rendered": 256
+  },
+  "instances": 8,
+  "meshes": 7,
+  "reusedMeshInstances": 1,
+  "files": [
+    {
+      "path": "model.glb",
+      "role": "glb",
+      "sha256": "faa3ab527fff95d34c9d8aee3f3263a9ac2d877be5e40d5e627b0db6a27ce632",
+      "bytes": 17464,
+      "gzipBytes": 3746,
+      "mediaType": "model/gltf-binary"
+    },
+    {
+      "path": "poster-iso.png",
+      "role": "poster",
+      "sha256": "2c3203a77776185e00c38a2a8c49c2d0099f4c4502adbdf0bbed7a5914adf758",
+      "bytes": 1858,
+      "gzipBytes": 1734,
+      "mediaType": "image/png",
+      "view": "iso"
+    },
+    {
+      "path": "flat-iso.png",
+      "role": "flatIds",
+      "sha256": "6e5f03576ec88ff76600271503276b1e04b657c312277d90079a67eab8ee341f",
+      "bytes": 1697,
+      "gzipBytes": 1388,
+      "mediaType": "image/png",
+      "view": "iso"
+    },
+    {
+      "path": "hit-iso.svg",
+      "role": "hitRegions",
+      "sha256": "8af889ae7315ce8e1ac19e7f0fc9b4402a5f8fd43dec9dc107c5c25e4a3327a5",
+      "bytes": 6226,
+      "gzipBytes": 1868,
+      "mediaType": "image/svg+xml",
+      "view": "iso"
+    },
+    {
+      "path": "poster-front.png",
+      "role": "poster",
+      "sha256": "5e29588b36f66f110a6ba359673d73bef9cf9c3dd894cf9deaac7eaa905319e4",
+      "bytes": 1011,
+      "gzipBytes": 499,
+      "mediaType": "image/png",
+      "view": "front"
+    },
+    {
+      "path": "flat-front.png",
+      "role": "flatIds",
+      "sha256": "d2348af3294745d4643503c90550dc9eb4bcc2078f2f75785d2fb4824952b3e0",
+      "bytes": 1270,
+      "gzipBytes": 434,
+      "mediaType": "image/png",
+      "view": "front"
+    },
+    {
+      "path": "hit-front.svg",
+      "role": "hitRegions",
+      "sha256": "e47e1175f4003dab4901dd0f68132d87f588dc75d774cd49a55df20b1d2d1a99",
+      "bytes": 1633,
+      "gzipBytes": 625,
+      "mediaType": "image/svg+xml",
+      "view": "front"
+    }
+  ],
+  "views": [
+    {
+      "name": "iso",
+      "camera": {
+        "position": [
+          0.42,
+          0.36,
+          0.48
+        ],
+        "target": [
+          0,
+          0.12,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "projection": {
+          "fovY": 0.6283185307179586
+        },
+        "near": 0.05,
+        "far": 4
+      },
+      "width": 200,
+      "height": 200,
+      "visibleOccurrences": [
+        "o-18c2b655799bf254",
+        "o-e1b0fd24e9f59863",
+        "o-5d705d7c1277681c",
+        "o-72cd653517fea365",
+        "o-e2cd8821321399de",
+        "o-2847e0c2be0beb0c",
+        "o-21f1231498e726c5",
+        "o-ca8e896c9699dae7"
+      ],
+      "hiddenOccurrences": []
+    },
+    {
+      "name": "front",
+      "camera": {
+        "position": [
+          0,
+          0.12,
+          0.55
+        ],
+        "target": [
+          0,
+          0.12,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "projection": {
+          "orthoHeight": 0.34
+        },
+        "near": 0.05,
+        "far": 4
+      },
+      "width": 200,
+      "height": 200,
+      "visibleOccurrences": [
+        "o-18c2b655799bf254",
+        "o-e1b0fd24e9f59863",
+        "o-5d705d7c1277681c",
+        "o-72cd653517fea365",
+        "o-e2cd8821321399de",
+        "o-2847e0c2be0beb0c",
+        "o-21f1231498e726c5",
+        "o-ca8e896c9699dae7"
+      ],
+      "hiddenOccurrences": []
+    }
+  ],
+  "diagnostics": []
+}
