@@ -3,7 +3,7 @@ import { validateFlows } from "@sentropic/diagram-core";
 import { relationVerdict } from "../visibility.js";
 import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { getProfilePainter } from "../presentation/profilePainters.js";
-import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
+import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, PHONE_READING_FLOOR, resolveMinReadableScale } from "../camera.js";
 import { persistableDiagramPresentation } from "./persistablePresentation.js";
 import { authoredLayout } from "./authoredSupport.js";
 import { architectureRoutes, arrivalRun } from "./architectureRoutes.js";
@@ -921,8 +921,15 @@ function layoutMeasuredPass(
       const entry = rawEntry === undefined ? undefined : { ...rawEntry, anatomy: occurrenceAnatomy(id) };
       const kind = kinds.get(keyOf(id)!);
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
+      // DS-1: in the narrow variant a compact (v2) card grows in height for
+      // long copy instead of falling back to the 460-wide v1 box — the phone
+      // card anatomy. The architecture reader (corridor router) engages on v2
+      // anatomy, so the historical `!architectureLinks` gate would disable
+      // completeText exactly on the compact cards that need it. v1 cards keep
+      // the historical gate.
+      const completeText = narrowCards && (!options.architectureLinks || occurrenceAnatomy(id) === "v2");
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
-        id, width, collapsed, measure, metrics.containerPadding, narrowCards && !options.architectureLinks, fixed?.get(keyOf(id)!)?.height);
+        id, width, collapsed, measure, metrics.containerPadding, completeText, fixed?.get(keyOf(id)!)?.height);
       // ArchiMate keeps one card size per sheet and 72 above the first row.
       const archimateEntity = document.entities[projected.entityOccurrences[id]?.entity!];
       if (archimateEntity && usesArchimateNotation(archimateEntity, rawEntry?.fixedComponent)) {
@@ -2179,8 +2186,17 @@ function layoutMeasuredPass(
           orientation = "rows";
           // Keep leaf pairs intact when the extra routing space needs
           // horizontal scrolling. Expanded zones still stack by width.
+          // DS-1: the architecture phone path budgets zone runs at the phone
+          // reading floor (0.45) — the scale the camera actually paints — so
+          // sibling zones stack vertically (the owner reference: zones
+          // stacked, two cards per row INSIDE each zone) instead of pairing
+          // side by side at the looser 0.30 budget. Card runs (no zone in the
+          // run) keep the Infinity budget and pair two-up.
+          const shelfFloor = options.architectureLinks === true
+            ? Math.max(narrowScale, PHONE_READING_FLOOR)
+            : narrowScale;
           const width = options.architectureLinks && !run.items.some(itemHasZone)
-            ? Infinity : (options.targetWidth - 2 * FIT_PAINT_INSET) / narrowScale - chromeWidth;
+            ? Infinity : (options.targetWidth - 2 * FIT_PAINT_INSET) / shelfFloor - chromeWidth;
           shelves = narrowCardRows(boxes, width, (index) => {
           const item = run.items[index]!;
           const leftZone = itemHasZone(item);

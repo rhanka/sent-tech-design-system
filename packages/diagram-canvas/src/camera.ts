@@ -18,6 +18,13 @@ export const DEFAULT_MAX_DISPLAY_SCALE = 0.62;
  * R7 owner decision (21/11): default to fitting the whole figure down to 30 %.
  */
 export const DEFAULT_MIN_READABLE_SCALE = 0.30;
+/**
+ * Phone reading floor for the architecture reader (DS-1 compact phone layout):
+ * the camera never scales an architecture drawing below 45 % on a phone, and
+ * the layout budgets its narrow shelves at the same floor so the packed
+ * geometry matches the scale the camera actually paints.
+ */
+export const PHONE_READING_FLOOR = 0.45;
 /** World font size of an edge label, px (token `diagramScene.edgeLabelSize` / `edgeLabelFontSize`). */
 export const DEFAULT_EDGE_LABEL_SIZE = 18;
 /** Alias of `DEFAULT_EDGE_LABEL_SIZE` (token `diagramScene.edgeLabelFontSize`). */
@@ -155,7 +162,7 @@ export function cameraFit(input: CameraFitInput): CameraFit {
   // A wide authored composition can be viewed on a phone. Preserve the
   // authored aspect for fit and overview while enforcing the phone floor.
   const phone = input.architecture && (input.portrait || isNarrowLayoutWidth(input.viewWidth));
-  const readableFloor = resolveMinReadableScale(phone ? Math.max(0.45, input.minReadableScale ?? 0) : input.minReadableScale, maxZoom);
+  const readableFloor = resolveMinReadableScale(phone ? Math.max(PHONE_READING_FLOOR, input.minReadableScale ?? 0) : input.minReadableScale, maxZoom);
   const hasExplicitHeight = input.viewHeight !== undefined && Number.isFinite(input.viewHeight) && input.viewHeight >= 0;
   const frame = hasExplicitHeight
     ? { width: input.viewWidth, height: input.viewHeight! }

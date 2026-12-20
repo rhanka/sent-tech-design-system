@@ -12,6 +12,8 @@ import {
 } from "@sentropic/diagram-canvas/diagramCardModel";
 import {
   architectureLinks,
+  compactPortraitHints,
+  compactPortraitPresentation,
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   layoutScene,
   lowerLayoutHintsV2,
@@ -1059,14 +1061,38 @@ export function prepareDossierDiagram(
   // Use the planner's breakpoint for validation and its phone width for restacking.
   const narrow = options?.targetWidth !== undefined && isNarrowLayoutWidth(options.targetWidth);
   const baseLayout = dossierDiagramLayout(scene, narrow);
+  // DS-1: flow, sequence, ERD and ArchiMate scenes size their own layout; the
+  // compact phone derivation (owner-reference path) applies to generic card
+  // scenes only, matching the live figure's selfSizedScene guard.
+  const refs = scene.profileRefs;
+  const selfSized = refs.length === 1 && (refs[0] === "process@1" || refs[0] === "dataflow@1"
+    || refs[0] === "state@1" || refs[0] === "sequence@1" || refs[0] === "erd@1")
+    || refs.some((ref) => ref.startsWith("archimate@"));
+  // DS-1: the narrow variant of a generic card scene lays out on the
+  // owner-reference compact path (tools/r7-contract/scenes.mjs render('compact',
+  // 390)): compact (v2) card anatomy on every entity and no authored
+  // composition, so the architecture reader (corridor router, labelled
+  // arrows, phone reading floor) engages and the row-pack stacks zones
+  // vertically with two-up cards inside each zone.
+  const compactPhone = narrow && !selfSized;
+  const compactLayout: DossierDiagramLayout = compactPhone
+    ? {
+        ...baseLayout,
+        presentation: compactPortraitPresentation(baseLayout.presentation, scene),
+        ...(baseLayout.hints === undefined ? {} : { hints: compactPortraitHints(baseLayout.hints) }),
+      }
+    : baseLayout;
   const requested = options?.targetWidth ?? FOCUS_NARROW_TARGET_WIDTH;
   const columnWidth = narrow ? Math.min(requested, FOCUS_NARROW_TARGET_WIDTH) : requested;
   // The phone template gives a composed diagram a 380 px reading column.
-  const targetWidth = narrow && baseLayout.hints?.composition &&
-    architectureLinks(scene, baseLayout.view, baseLayout.hints, baseLayout.presentation)
+  // DS-1: the compact phone path drops the composition, so the 380 clamp and
+  // the narrowZoneStacks transformation do not apply — the engine row-pack
+  // stacks zones on its own narrow path.
+  const targetWidth = narrow && !compactPhone && compactLayout.hints?.composition &&
+    architectureLinks(scene, compactLayout.view, compactLayout.hints, compactLayout.presentation)
     ? Math.min(columnWidth, 380) : columnWidth;
-  const targetLayout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth };
-  const layout: DossierDiagramLayout = narrow && targetLayout.hints !== undefined && !targetLayout.hints.keepStageColumns
+  const targetLayout = options?.targetWidth === undefined ? compactLayout : { ...compactLayout, targetWidth };
+  const layout: DossierDiagramLayout = narrow && !compactPhone && targetLayout.hints !== undefined && !targetLayout.hints.keepStageColumns
     ? { ...targetLayout, hints: narrowZoneStacks(scene, targetLayout, targetWidth) }
     : targetLayout;
   const expanded = drawDossierDiagram(sectionId, title, layout, []);

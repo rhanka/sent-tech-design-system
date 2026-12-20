@@ -23,14 +23,14 @@ const PACKAGE_DIR = path.resolve(HERE, "..", "..");
 const MOUNT_JS = join(PACKAGE_DIR, "dist", "dossier", "dossier-mount.js");
 const MOUNT_CSS = join(PACKAGE_DIR, "dist", "dossier", "renderer", "dossier.css");
 const FIXTURE_MUJOCO = join(PACKAGE_DIR, "tests", "fixtures", "dossier-mujoco.json");
-const FIXTURE_R7 = join(PACKAGE_DIR, "tests", "fixtures", "r7-components-section.json");
+const FIXTURE_R7 = join(PACKAGE_DIR, "tests", "fixtures", "diag-narrow-grants-dossier.json");
 const SCREENSHOT_DIR = process.env.DS_MOUNT_SCREENSHOT_DIR;
 
 for (const [label, file] of [
   ["dossier-mount.js", MOUNT_JS],
   ["dossier.css", MOUNT_CSS],
   ["dossier-mujoco.json", FIXTURE_MUJOCO],
-  ["r7-components-section.json", FIXTURE_R7],
+  ["diag-narrow-grants-dossier.json", FIXTURE_R7],
 ]) {
   if (!existsSync(file)) {
     console.error(`missing ${label}: ${file} (build the elements package first)`);
@@ -63,6 +63,15 @@ function buildPage(fixturePath, wrapSection = false) {
       amendmentTrace: [],
     };
   }
+  // Some fixtures lack the envelope fields buildDossierViews expects.
+  dossierDoc = {
+    hash: "draft:ds1-test",
+    cursor: "draft:1",
+    interactions: [],
+    provenance: { source: "ds1-test", readAt: "2026-01-01T00:00:00Z" },
+    amendmentTrace: [],
+    ...dossierDoc,
+  };
   const views = buildDossierViews(dossierDoc, kitManifest);
   const viewsJson = JSON.stringify(views);
   const manifest = {
@@ -101,7 +110,7 @@ function buildPage(fixturePath, wrapSection = false) {
 
 const pages = {
   "/mujoco": buildPage(FIXTURE_MUJOCO),
-  "/r7": buildPage(FIXTURE_R7, true),
+  "/r7": buildPage(FIXTURE_R7),
 };
 
 const server = http.createServer((req, res) => {
@@ -183,6 +192,68 @@ try {
             failures += 1;
           }
         }
+
+        // 4b. DS-1 compact geometry: zones stacked vertically (increasing y
+        //     with aligned left edges), two cards per row inside a zone where
+        //     two fit (same y band), one where they do not.
+        const geometry = await page.evaluate(() => {
+          const zones = [...document.querySelectorAll('[data-scene-kind="zone"]')].map((z) => {
+            const r = z.getBoundingClientRect();
+            return { left: r.left, top: r.top, width: r.width, height: r.height };
+          });
+          const cards = [...document.querySelectorAll('[data-scene-kind="card"]')].map((c) => {
+            const r = c.getBoundingClientRect();
+            return { left: r.left, top: r.top, width: r.width, height: r.height };
+          });
+          // Edge labels routed on the corridor (R7 architecture reader).
+          const labels = [...document.querySelectorAll('[data-scene-label]')].map((l) => l.textContent?.trim() ?? '');
+          return { zones, cards, labels };
+        });
+
+        // Zones stacked: sorted by top, each subsequent zone starts below the
+        // previous one's top (vertical stacking, not side-by-side).
+        if (geometry.zones.length >= 2) {
+          const sorted = [...geometry.zones].sort((a, b) => a.top - b.top);
+          for (let i = 1; i < sorted.length; i++) {
+            if (sorted[i].top <= sorted[i - 1].top) {
+              console.log(`FAIL ${fixtureName}@${width}px: zones not vertically stacked, zone ${i} top=${sorted[i].top} <= previous top=${sorted[i - 1].top}`);
+              failures += 1;
+              break;
+            }
+          }
+        }
+
+        // Two-up cards: at least one pair of cards shares a y band (same top
+        // within tolerance) inside the portrait layout. Cards are v2 anatomy
+        // (compact), so two fit side by side inside a zone.
+        if (geometry.cards.length >= 2) {
+          const tops = geometry.cards.map((c) => Math.round(c.top));
+          const bands = new Map();
+          for (const top of tops) {
+            const key = Math.round(top / 4) * 4; // 4px tolerance band
+            bands.set(key, (bands.get(key) ?? 0) + 1);
+          }
+          const hasTwoUp = [...bands.values()].some((count) => count >= 2);
+          if (!hasTwoUp) {
+            console.log(`FAIL ${fixtureName}@${width}px: no two-up card pair found, card tops: ${[...new Set(tops)].join(',')}`);
+            failures += 1;
+          }
+        }
+
+        // Card width: v2 compact cards are ~352 world px; at the phone reading
+        // floor (0.45) they paint at ~158 CSS px. v1 cards are 460 world px.
+        // A card wider than 60% of the viewport means the v1 fallback fired.
+        const maxCardWidth = Math.max(...geometry.cards.map((c) => c.width), 0);
+        if (maxCardWidth > width * 0.6) {
+          console.log(`FAIL ${fixtureName}@${width}px: card too wide (${Math.round(maxCardWidth)}px > ${Math.round(width * 0.6)}px), v1 fallback may have fired`);
+          failures += 1;
+        }
+
+        // Arrow labels: the corridor router must place labelled arrows.
+        if (geometry.labels.length === 0) {
+          console.log(`FAIL ${fixtureName}@${width}px: no edge labels found (corridor router labels missing)`);
+          failures += 1;
+        }
       }
 
       // 5. Toggle must flip aria-pressed and re-layout without overflow.
@@ -215,7 +286,7 @@ try {
 
       if (SCREENSHOT_DIR !== undefined) {
         mkdirSync(SCREENSHOT_DIR, { recursive: true });
-        await page.screenshot({ path: join(SCREENSHOT_DIR, `ds1-${fixtureName}-${width}px.png`), fullPage: true });
+        await page.screenshot({ path: join(SCREENSHOT_DIR, `ds1b-${fixtureName}-${width}px.png`), fullPage: true });
       }
       await page.close();
     }

@@ -14,6 +14,8 @@
     NARROW_FIT_ASPECT,
     isNarrowLayoutWidth,
     architectureLinks,
+    compactPortraitHints,
+    compactPortraitPresentation,
     isR7ConnectorPresentation,
     resolveMinReadableScale,
     zoomReadout,
@@ -333,17 +335,27 @@
   const maskId = "diagram-connector-mask-" + arrowInstance;
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
-  const architecture = $derived(architectureLinks(semanticDocument, view, hints, presentation));
   /** DS-1: the phone column width the Portrait 9:16 mode lays the scene out at. */
   const PORTRAIT_LAYOUT_WIDTH = 390;
   // DS-1: the portrait mode defaults on for a narrow frame (<= 480 px) only
   // when the host has not pinned a targetWidth; an explicit targetWidth means
   // the host chose the layout width. The toolbar toggle writes the prop.
-  const portraitActive = $derived(portrait ?? (targetWidth === undefined
+  const portraitActive = $derived(portrait ?? (targetWidth === undefined && !selfSizedScene
     && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs)));
+  // DS-1: the portrait mode lays the scene out on the owner-reference compact
+  // path (tools/r7-contract/scenes.mjs render('compact', 390)): compact (v2)
+  // card anatomy on every entity and no authored composition, so the
+  // architecture reader (corridor router, labelled arrows, phone reading
+  // floor) engages and the row-pack stacks zones with two-up cards inside.
+  // Wide mode passes the host props through untouched.
+  const effectivePresentation = $derived(portraitActive
+    ? compactPortraitPresentation(presentation, semanticDocument)
+    : presentation);
+  const effectiveHints = $derived(portraitActive ? compactPortraitHints(hints) : hints);
+  const architecture = $derived(architectureLinks(semanticDocument, view, effectiveHints, effectivePresentation));
   const layoutWidth = $derived(portraitActive
     ? PORTRAIT_LAYOUT_WIDTH
-    : targetWidth ?? (hints?.composition === undefined
+    : targetWidth ?? (effectiveHints?.composition === undefined
       && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
@@ -352,7 +364,7 @@
   function measureForCard(folded: boolean): CardLineMeasure {
     return measureLines === undefined ? effectiveMeasure : cardMeasureFromLines(measureLines, folded, effectiveMeasure);
   }
-  const r7Mode = $derived(architecture || isR7ConnectorPresentation(presentation, view, semanticDocument));
+  const r7Mode = $derived(architecture || isR7ConnectorPresentation(effectivePresentation, view, semanticDocument));
   let maxDisplayScale = $state<number>();
   let minReadableScale = $state<number>();
   const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
@@ -365,11 +377,17 @@
   const ownsFrameHeight = $derived(isFlowScene || isSequence);
   // archimate@2 paints the Sparx notation at the static path's scale bounds.
   const archimateScene = $derived(isArchimateDocument(semanticDocument));
+  // DS-1: flow, sequence, ERD and ArchiMate scenes size their own layout
+  // (authored reading width, time-space matrix, phone panel plan, 72 grid):
+  // the phone column width must not override it, so they never auto-default
+  // to the portrait mode.
+  const selfSizedScene = $derived(isFlowScene || isSequence || archimateScene
+    || (semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "erd@1"));
   const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : archimateScene ? ARCHIMATE_MAX_DISPLAY_SCALE : maxDisplayScale);
   const effectiveMinReadableScale = $derived(archimateScene ? ARCHIMATE_MIN_READABLE_SCALE : minReadableScale);
 
   const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
-  const portraitScale = $derived(narrow && hints?.composition === undefined
+  const portraitScale = $derived(narrow && effectiveHints?.composition === undefined
     ? resolveMinReadableScale(effectiveMinReadableScale, effectiveMaxDisplayScale)
     : undefined);
 
@@ -377,9 +395,9 @@
     semanticDocument,
     semanticDocument.revision,
     view,
-    presentation,
+    effectivePresentation,
     supportsAuthoredGeometry && JSON.stringify(authoredGeometry ?? null),
-    JSON.stringify(hints ?? null),
+    JSON.stringify(effectiveHints ?? null),
     JSON.stringify(effectiveMetrics),
     JSON.stringify(rowPack ?? null),
     layoutWidth,
@@ -410,7 +428,7 @@
     flows: flowOptions,
     flowTokens,
     ...(bindings === undefined ? {} : { bindings }),
-    presentation,
+    presentation: effectivePresentation,
     ...(iconBindings === undefined ? {} : { iconBindings }),
     strictIcons,
     ...(depthParityStart === undefined ? {} : { depthParityStart }),
@@ -418,7 +436,7 @@
     measureLines: lineMeasurer,
     collapsed: collapsedNow,
     ...(supportsAuthoredGeometry && authoredGeometry !== undefined ? { authoredGeometry } : {}),
-    ...(hints === undefined ? {} : { hints }),
+    ...(effectiveHints === undefined ? {} : { hints: effectiveHints }),
     ...(legend === undefined ? {} : { legend }),
     ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
     ...(strings.memberCount === undefined ? {} : { memberCount: strings.memberCount }),
@@ -518,7 +536,7 @@
       ? resolveSceneAtPaintZoom(layoutResult, {
           document: semanticDocument,
           ...(view === undefined ? {} : { view }),
-          presentation,
+          presentation: effectivePresentation,
       ...(iconBindings === undefined ? {} : { iconBindings }),
       strictIcons,
       ...(depthParityStart === undefined ? {} : { depthParityStart }),
@@ -1392,7 +1410,9 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
-          ...(narrowCardsFit && !architecture && !fixed ? { completeText: true } : {}),
+          // DS-1: a compact (v2) card in the narrow variant grows in height
+          // for long copy instead of falling back to the 460-wide v1 box.
+          ...(narrowCardsFit && (!architecture || node.presentation?.anatomy === "v2") && !fixed ? { completeText: true } : {}),
           ...(fixed ? { fixedSize: node.rect } : {}),
           height: node.rect.height,
         }
@@ -1417,7 +1437,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: !fixed,
-          ...(narrowCardsFit && !architecture && !fixed ? { completeText: true } : {}),
+          ...(narrowCardsFit && (!architecture || node.presentation?.anatomy === "v2") && !fixed ? { completeText: true } : {}),
           height: rect.height,
         }
       : undefined;
