@@ -50,6 +50,10 @@
       "types": "./dist/ports/diagram-svg.d.ts",
       "import": "./dist/ports/diagram-svg.js"
     },
+    "./diagram-layout": {
+      "types": "./dist/ports/diagram-layout.d.ts",
+      "import": "./dist/ports/diagram-layout.js"
+    },
     "./dossier-mount": {
       "types": "./dist/element/dom/dossier-mount.d.ts",
       "import": "./dist/dossier/dossier-mount.js"
