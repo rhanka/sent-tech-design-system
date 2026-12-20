@@ -120,12 +120,12 @@ import {
   type LayoutHints,
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
-import { ARCHIMATE_CHEVRON_DEPTH, ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, archimateEntityOf, isArchimateDocument, usesArchimateNotation } from "./archimateGeometry.js";
+import { ARCHIMATE_CHEVRON_DEPTH, ARCHIMATE_CARD, ARCHIMATE_GAP, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, archimateEntityOf, isArchimateDocument, usesArchimateNotation } from "./archimateGeometry.js";
 
 /** Relation types of archimate@2 that share one head through a fan. */
 const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggregation", "specialization"]);
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
-import { anatomyCardGeometry, anatomyZoneGeometry, cardMeasureFromLines, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
+import { anatomyCardGeometry, anatomyZoneGeometry, CARD_GEOMETRY, cardMeasureFromLines, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
 import {
   collectLegendEntityMarks,
   findLegendPocket,
@@ -1346,6 +1346,21 @@ function layoutMeasuredPass(
   // column; r7-migrated scenes keep their source-anchored header measures. The
   // header floor still applies when the content defines no width of its own,
   // so an empty zone never loses its header floor.
+  const archimateTabFloor = (id: EntityRef): number => {
+    if (!isArchimateDocument(document)) return 0;
+    const occ = representativeOf(id), ent = archimateEntityOf(document, id), header = presentation.entities[occ];
+    if (ent?.type !== "grouping" || !usesArchimateNotation(ent, header?.fixedComponent)) return 0;
+    const slots = slotTexts(document, presentation, occ, id);
+    const tab = getProfilePainter("archimate").archimateZoneTab({
+      ...(header?.align ? { align: header.align } : {}),
+      ...(header?.foldSide ? { foldSide: header.foldSide } : {}),
+      document, entity: id,
+      text: { title: slots.title ?? "", ...(slots.kicker === undefined ? {} : { kicker: slots.kicker }) },
+      width: UNWRAPPED_PROBE_WIDTH, height: ARCHIMATE_ZONE_PADDING.top, zone: true,
+      measure: cardMeasureFromLines(measure, false),
+    });
+    return tab ? tab.width + (header?.foldSide === "left" ? 0 : CARD_GEOMETRY.toggleBoxSize + CARD_GEOMETRY.toggleInset) : 0;
+  };
   const headerWrapsToContent = sourceView === undefined;
   const zoneWidthOf = (floor: number, contentWidth: number, hasContent: boolean): number => {
     const outer = hasContent && headerWrapsToContent ? contentWidth : Math.max(floor, contentWidth);
@@ -2612,14 +2627,15 @@ function layoutMeasuredPass(
           widen: widenForScope(runKey),
         });
         composedStacks.set(runKey, stackLayout);
-        let outer = zoneWidthOf(floor, stackLayout.width + (ordered.length > 0 ? 2 * contentInset : 0), ordered.length > 0);
+        const tabFloor = archimateTabFloor(id);
+        let outer = Math.max(tabFloor, zoneWidthOf(floor, stackLayout.width + (ordered.length > 0 ? 2 * contentInset : 0), ordered.length > 0));
         // H2.6 (d): a header wrapped to the content width is re-measured at that
         // width so the zone grows by the extra lines instead of widening its column.
         let narrowHeaderHeight = headerWrapsToContent && outer < floor
           ? headerAt(id, innerWidthOf(outer)).height
           : headerHeight;
         if (narrowRestackActive) {
-          outer = Math.min(outer, Math.max(narrowZoneMax, phoneLeafOverflows() ? stackLayout.width + (ordered.length > 0 ? 2 * contentInset : 0) : 0));
+          outer = Math.min(outer, Math.max(narrowZoneMax, tabFloor, phoneLeafOverflows() ? stackLayout.width + (ordered.length > 0 ? 2 * contentInset : 0) : 0));
           narrowHeaderHeight = headerHeightOf(id, outer);
         }
         outerWidths.set(id, outer);
@@ -2635,14 +2651,15 @@ function layoutMeasuredPass(
         const gridLayout = solveStagedGridWithInherit(id, runKey, composedGrid, ordered);
         composedGrids.set(runKey, gridLayout);
         if (gridLayout.unplaced.length > 0) composedUnplaced.set(runKey, gridLayout.unplaced);
-        let outer = zoneWidthOf(floor, gridLayout.width + (ordered.length > 0 ? 2 * contentInset : 0), ordered.length > 0);
+        const tabFloorGrid = archimateTabFloor(id);
+        let outer = Math.max(tabFloorGrid, zoneWidthOf(floor, gridLayout.width + (ordered.length > 0 ? 2 * contentInset : 0), ordered.length > 0));
         // H2.6 (d): a header wrapped to the content width is re-measured at that
         // width so the zone grows by the extra lines instead of widening its column.
         let narrowHeaderHeightGrid = headerWrapsToContent && outer < floor
           ? headerAt(id, innerWidthOf(outer)).height
           : headerHeight;
         if (narrowRestackActive) {
-          outer = Math.min(outer, Math.max(narrowZoneMax, phoneLeafOverflows() ? gridLayout.width + (ordered.length > 0 ? 2 * contentInset : 0) : 0));
+          outer = Math.min(outer, Math.max(narrowZoneMax, tabFloorGrid, phoneLeafOverflows() ? gridLayout.width + (ordered.length > 0 ? 2 * contentInset : 0) : 0));
           narrowHeaderHeightGrid = headerHeightOf(id, outer);
         }
         outerWidths.set(id, outer);
@@ -2687,7 +2704,8 @@ function layoutMeasuredPass(
         }
       }
       const levelHeight = level.height + uExtra;
-      let outer = zoneWidthOf(floor, level.width + (ordered.length > 0 ? 2 * sideInset(id) : 0), ordered.length > 0);
+      const tabFloorLevel = archimateTabFloor(id);
+      let outer = Math.max(tabFloorLevel, zoneWidthOf(floor, level.width + (ordered.length > 0 ? 2 * sideInset(id) : 0), ordered.length > 0));
       // H2.6 (d): a header wrapped to the content width is re-measured at that
       // width so the zone grows by the extra lines instead of widening its column.
       let narrowHeaderHeightLevel = narrowCards
@@ -2696,7 +2714,7 @@ function layoutMeasuredPass(
           ? headerAt(id, innerWidthOf(outer)).height
           : headerHeight;
       if (narrowRestackActive) {
-        outer = Math.min(outer, Math.max(narrowZoneMax, phoneLeafOverflows() ? level.width + (ordered.length > 0 ? 2 * contentInset : 0) : 0));
+        outer = Math.min(outer, Math.max(narrowZoneMax, tabFloorLevel, phoneLeafOverflows() ? level.width + (ordered.length > 0 ? 2 * contentInset : 0) : 0));
         narrowHeaderHeightLevel = headerHeightOf(id, outer);
       }
       outerWidths.set(id, outer);
@@ -3013,7 +3031,7 @@ function layoutMeasuredPass(
                 ? (packedRuns.get(run.key)?.width ?? 0)
                 : 0;
         const innerAvailableW = Math.max(0, size.width - 2 * sideInset(id));
-        if (size.width > naturalWidth && innerAvailableW > innerNaturalW) {
+        if ((size.width > naturalWidth || isArchimateDocument(document)) && innerAvailableW > innerNaturalW) {
           offsetX = clean((innerAvailableW - innerNaturalW) / 2);
         }
       }
@@ -3618,9 +3636,11 @@ function layoutMeasuredPass(
         }
         if (parent !== undefined) {
           const parentRect = rects.get(parent)!;
-          const distLeft = self.x - parentRect.x;
-          const distRight = parentRect.x + parentRect.width - (self.x + self.width);
-          const pref: PortSide = distLeft <= distRight ? "west" : "east";
+          const distLeft = self.x - parentRect.x, distRight = parentRect.x + parentRect.width - (self.x + self.width);
+          const tab = isArchimateDocument(document) ? tabBoxOf(parent, parentRect) : undefined;
+          const pref: PortSide = tab && Math.abs(distLeft - distRight) < 1e-4
+            ? (tab.x - parentRect.x <= parentRect.x + parentRect.width - (tab.x + tab.width) ? "east" : "west")
+            : (distLeft <= distRight ? "west" : "east");
           if (candidates.includes(pref)) return pref;
         }
         return candidates[0]!;
@@ -3696,7 +3716,29 @@ function layoutMeasuredPass(
         const tCenterY = tRect.y + tRect.height / 2;
         const sSide: PortSide = sCenterY <= tCenterY ? "south" : "north";
         const tSide: PortSide = sSide === "south" ? "north" : "south";
+        if (isArchimateDocument(document)) {
+          const sBlk = sSide === "north" && isNorthBlockedByTitle(source), tBlk = tSide === "north" && isNorthBlockedByTitle(target);
+          if (sBlk || tBlk) {
+            if (tBlk && sSide === "south" && !sBlk) sideOverrides.set(edge.occurrence as unknown as RelationRef, { source: "east", target: "east", turn: false });
+            continue;
+          }
+        }
         sideOverrides.set(edge.occurrence as unknown as RelationRef, { source: sSide, target: tSide, turn: false });
+      }
+    } else if (isArchimateDocument(document)) {
+      for (const edge of drawnEdges) {
+        if (edge.source.port || edge.target.port) continue;
+        const id = edge.occurrence as unknown as RelationRef, src = edge.source.entity, tgt = edge.target.entity;
+        const sr = rects.get(src), tr = rects.get(tgt), within = withinOf.get(id);
+        if (!sr || !tr || src === tgt || isAncestor(filteredGraph, src, tgt) || isAncestor(filteredGraph, tgt, src)) continue;
+        const topS = topRootOf(src), topT = topRootOf(tgt);
+        if (topS === topT || !sideStaysInWithin(src, "south", within) || !sideStaysInWithin(tgt, "south", within)) continue;
+        const loX = Math.min(sr.x + sr.width, tr.x + tr.width), hiX = Math.max(sr.x, tr.x);
+        const y0 = Math.max(sr.y, tr.y), y1 = Math.min(sr.y + sr.height, tr.y + tr.height);
+        if (hiX <= loX || y1 <= y0) continue;
+        const blockedBetween = [...rects].some(([oid, o]) => oid !== src && oid !== tgt && !isAncestor(filteredGraph, oid, src) && !isAncestor(filteredGraph, oid, tgt) &&
+          topRootOf(oid) !== topS && topRootOf(oid) !== topT && o.x + o.width > loX && o.x < hiX && o.y + o.height > y0 && o.y < y1);
+        if (blockedBetween) sideOverrides.set(id, { source: "south", target: "south", turn: false });
       }
     }
 
@@ -4315,8 +4357,11 @@ function layoutMeasuredPass(
       const nextTabs = [...layerFrames].flatMap((id) => {
         const tab = tabBoxOf(id, rects.get(id)!);
         if (tab === undefined) return [];
-        const icon = icons.get(id);
-        return [{ entity: String(id), rect: tab }, ...(icon ? [{ entity: String(id), rect: icon }] : [])];
+        const icon = icons.get(id), r = rects.get(id)!, ent = archimateEntityOf(document, id), hdr = presentation.entities[representativeOf(id)];
+        const t = narrowRestackActive && ent?.type === "grouping" && !hdr?.fixedComponent && hdr?.foldSide !== "left"
+          ? { x: r.x + r.width - CARD_GEOMETRY.toggleBoxSize - CARD_GEOMETRY.toggleInset, y: r.y + CARD_GEOMETRY.toggleInset, width: CARD_GEOMETRY.toggleBoxSize, height: CARD_GEOMETRY.toggleBoxSize }
+          : undefined;
+        return [{ entity: String(id), rect: tab }, ...(icon ? [{ entity: String(id), rect: icon }] : []), ...(t ? [{ entity: String(id), rect: t }] : [])];
       });
       return {
         layerTabs: nextTabs,
@@ -4425,8 +4470,8 @@ function layoutMeasuredPass(
       requests = initialRelease.requests;
       routed = initialRelease.outcome;
     }
-    if (isArchimateDocument(document) && layerStack && routed.obstructed.length > 0 && !architecture) {
-      const blockedSet = new Set(routed.obstructed);
+    if (isArchimateDocument(document) && layerStack && (routed.obstructed.length > 0 || (narrowRestackActive && initialRelease.siblingFrames.size > 0)) && !architecture) {
+      const blockedSet = new Set([...routed.obstructed, ...(narrowRestackActive ? initialRelease.siblingFrames.keys() : [])]);
       const endpointIds = new Set(plainEdges.flatMap((e) => [e.source.entity, e.target.entity]));
       const byGroup = new Map<(typeof layerStack.groups)[number], RelationRef[]>();
       for (const e of plainEdges) {
@@ -4439,21 +4484,29 @@ function layoutMeasuredPass(
         if (ids.length > 2 || g.frames.some((f) => endpointIds.has(f)) || !g.corridors.length) continue;
         const vert = g.corridors.every((c) => c.horizontal), horiz = g.corridors.every((c) => !c.horizontal);
         if (!vert && !horiz) continue;
-        const fset = new Set(g.frames), pad = 2 * borderClearance + (ids.length - 1) * routeSpacing;
+        const fset = new Set(g.frames), lanePad = 2 * borderClearance + (ids.length - 1) * routeSpacing, pad = vert ? Math.max(lanePad, ARCHIMATE_GAP) : lanePad;
         const axis = vert ? "x" : "y", dim = vert ? "width" : "height";
         const curEdge = Math.max(...g.frames.map((f) => rects.get(f)![axis] + rects.get(f)![dim]));
         let target = curEdge;
         for (const [id, r] of rects) {
           if (!fset.has(id) && g.frames.some((f) => isAncestor(filteredGraph, f, id))) target = Math.max(target, r[axis] + r[dim] + pad);
         }
-        if (target <= curEdge + 1e-4) continue;
+        if (vert && narrowRestackActive) {
+          const toggleW = CARD_GEOMETRY.toggleBoxSize + CARD_GEOMETRY.toggleInset;
+          const maxTabR = Math.max(...g.frames.map((f) => { const t = tabBoxOf(f, rects.get(f)!); return t ? t.x + t.width : 0; }));
+          if (maxTabR > 0) target = Math.max(target, maxTabR + 2 * borderClearance + (ids.length - 1) * routeSpacing + toggleW);
+        }
+        const needGrow = g.frames.some((f) => rects.get(f)![axis] + rects.get(f)![dim] < target - 1e-4);
+        if (!needGrow) continue;
         const hits = [...rects].some(([id, o]) => !fset.has(id) && !g.frames.some((f) => isAncestor(filteredGraph, f, id)) &&
           g.frames.some((f) => { const r = rects.get(f)!; return rectsIntersect({ ...r, [dim]: target - r[axis] }, o); }));
         if (hits) continue;
         for (const f of g.frames) {
           const r = rects.get(f)!;
-          rects.set(f, { ...r, [dim]: target - r[axis] });
-          if (vert) { tabs.delete(f); icons.delete(f); }
+          if (r[axis] + r[dim] < target - 1e-4) {
+            rects.set(f, { ...r, [dim]: target - r[axis] });
+            if (vert) { tabs.delete(f); icons.delete(f); }
+          }
         }
         if (!vert) drawingBottom = Math.max(drawingBottom, target);
         expanded = true;
