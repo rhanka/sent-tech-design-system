@@ -353,8 +353,18 @@ for (const { key, entryCode } of painterSpecs) {
 // The package import exposes mounting without running the static page bootstrap.
 const { output: mountOutput } = await buildDossier("dossier-mount.ts", join(packageDir, "dist", "dossier"), "dossier-mount.js");
 const mountEntry = mountOutput.find((file) => file.type === "chunk" && file.isEntry);
+const mountCss = mountOutput.find((file) => file.type === "asset" && file.fileName === "renderer/dossier.css");
 if (mountEntry === undefined || mountEntry.imports.length > 0 || mountEntry.dynamicImports.length > 0) {
   throw new Error("The dossier-mount export must emit one self-contained entry chunk");
+}
+if (mountCss === undefined) {
+  throw new Error("The dossier-mount export must emit its stylesheet (renderer/dossier.css)");
+}
+// The mount stylesheet must carry the Sent Tech theme tokens: a host page that
+// loads only this CSS renders the dossier themed, with no unscaled fallback.
+const mountCssBytes = readFileSync(join(packageDir, "dist", "dossier", "renderer", "dossier.css"), "utf8");
+if (!mountCssBytes.includes("[data-st-theme=sent-tech]") && !mountCssBytes.includes('[data-st-theme="sent-tech"]')) {
+  throw new Error("The dossier-mount stylesheet is missing the Sent Tech theme tokens");
 }
 verifyEmittedGraph(
   mountEntry,
