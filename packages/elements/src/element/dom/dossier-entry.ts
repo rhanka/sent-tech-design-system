@@ -66,6 +66,14 @@ interface ReviewGlobal {
   readonly mode?: "view" | "review";
 }
 
+function bootErrorMessage(error: unknown): string {
+  // Surface the error detail — a DossierDiagramError already names the failing
+  // diagram and the missing companion ("Diagram \"parcours\": A scene or a
+  // views companion is required") — instead of a silent generic notice.
+  if (error instanceof Error) return `The dossier could not be loaded: ${error.message}`;
+  return "The dossier could not be loaded.";
+}
+
 async function start(host: HTMLElement): Promise<void> {
   const dossier = mountDossier(host);
   try {
@@ -85,11 +93,14 @@ async function start(host: HTMLElement): Promise<void> {
         ...(review.mode === undefined ? {} : { mode: review.mode }),
       });
     }
-  } catch {
+  } catch (error) {
+    // Never swallow a boot error silently: log it so the console names the
+    // failing diagram and the missing companion, and show the same detail.
+    console.error("Focus dossier boot failed:", error);
     dossier.destroy();
     const notice = host.ownerDocument.createElement("p");
     notice.setAttribute("role", "alert");
-    notice.textContent = "The dossier could not be loaded.";
+    notice.textContent = bootErrorMessage(error);
     host.replaceChildren(notice);
   } finally {
     host.removeAttribute("aria-busy");

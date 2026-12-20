@@ -2487,6 +2487,12 @@ for (const [url, fixture, offline] of [
   if (fixture.refuse) {
     assert(await page.evaluate(() => window.__focusReady.length === 0 && !document.querySelector("[data-st-diagram]")),
       "Focus diagram refusal", "mismatched companion became visible");
+    // The boot now reports the refusal instead of swallowing it silently:
+    // one console error and an alert naming the cause.
+    assert(observed.consoleErrors.length === 1 && observed.consoleErrors[0].includes("Views renderer digest"),
+      "Focus diagram refusal logs the boot error", JSON.stringify(observed.consoleErrors));
+    assert(await page.evaluate(() => document.querySelector('[role="alert"]')?.textContent?.includes("Views renderer digest") ?? false),
+      "Focus diagram refusal names the cause in the alert", "the alert does not name the companion mismatch");
   } else {
     const snapshot = () => page.evaluate(() => Array.from(document.querySelectorAll("[data-st-diagram]"), (figure) => {
       const world = figure.querySelector(".st-diagramSceneFigure-world");
@@ -2557,7 +2563,10 @@ for (const [url, fixture, offline] of [
   }
   const external = observed.requests.filter((request) => /^https?:/.test(request) && (offline || new URL(request).origin !== BASE));
   const violations = await observed.violations();
-  assert(external.length === 0 && observed.workers.length === 0 && violations.length === 0 && observed.consoleErrors.length === 0,
+  // A deliberate refusal logs exactly one boot error (asserted above); every
+  // healthy page stays silent.
+  const expectedConsoleErrors = fixture.refuse ? 1 : 0;
+  assert(external.length === 0 && observed.workers.length === 0 && violations.length === 0 && observed.consoleErrors.length === expectedConsoleErrors,
     `Focus diagram CSP ${url}`, JSON.stringify({ external, workers: observed.workers, violations, errors: observed.consoleErrors }));
   record(offline ? "Focus diagram standalone" : url, `${external.length} external requests, ${observed.workers.length} workers, ${violations.length} CSP violations`);
   await observed.close();
