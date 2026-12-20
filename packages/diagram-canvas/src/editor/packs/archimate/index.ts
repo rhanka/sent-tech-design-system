@@ -1,7 +1,7 @@
 /**
  * ArchiMate (`archimate@2`) notation pack for the embedded diagram editor
- * (Stage 1, lots A01–A02: palette, fields, measure, validate, scene
- * projection, and ordered-matrix relation legality).
+ * (Stage 1, lots A01–A03: palette, fields, measure, validate, scene
+ * projection, ordered-matrix relation legality, and retype candidates).
  *
  * Pure and declarative behind the frozen Stage 0 `EditorPack` interface: it
  * supplies the pinned 61-row catalogue, typed fields, measurements and
@@ -32,6 +32,7 @@ import {
   type EditorSceneSubpart,
 } from "../../core/contracts.js";
 import { archimateLegalEnds, archimateRelationKinds } from "./relations.js";
+import { archimateRetypes } from "./retypes.js";
 
 export const ARCHIMATE_PACK_VERSION = "archimate-pack/1" as const;
 
@@ -339,9 +340,8 @@ export const archimatePack: EditorPack<typeof ARCHIMATE2_PROFILE_ID> = {
   relationKinds(input) {
     return archimateRelationKinds(input);
   },
-  // A03: derived-attribute retype candidates land in ./retypes.js.
-  retypes() {
-    return [];
+  retypes(input) {
+    return archimateRetypes(input);
   },
   validate(context) {
     return validateContext(context);
