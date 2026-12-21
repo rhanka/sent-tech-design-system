@@ -2,10 +2,9 @@
  * The anonymised `dataflow@1` scene the dataflow page mounts: a two-stage
  * pipeline, five nodes and four flows.
  *
- * `dataflow@1` shares the process notation and lays its stages out as
- * cross-axis bands, so the page shows the bands, the typed shapes
- * (source, store, transform, document, sink), the labelled flows and the
- * lineage table the profile provides. As with `process@1`, the numbers are
+ * `dataflow@1` lays its stages out as cross-axis bands, so the page shows the
+ * bands, the typed shapes (source, store, transform, document, sink), the
+ * labelled flows and the lineage table the profile provides. The numbers are
  * the profile's own ordering, not an authored scenario.
  */
 import { CURRENT_SCHEMA_VERSION, occurrenceRef } from "@sentropic/diagram-core";

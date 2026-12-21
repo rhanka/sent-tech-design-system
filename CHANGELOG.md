@@ -743,9 +743,10 @@ move once for the two of them.
     the `renderDataFlowTable` lineage fallback under the SVG.
   - Carry the `renderDossierDiagramSvg` export unchanged.
 - Fixtures and captures: synthetic ETL lineage in `docs/dataflow-l4d/`
-  (`before` as `generic@1` cards, `after` as `dataflow@1`, at 390 and 1280 px)
-  and synthetic process lanes in `docs/process-stage-lanes/` (`before`/`after`
-  at 390 and 1280 px).
+  (`before` as `generic@1` cards, `after` as `dataflow@1`, at 390 and 1280 px).
+  (The synthetic process-lane captures formerly in `docs/process-stage-lanes/`
+  were removed when the never-validated `process@1` model was unpublished on
+  the owner's request, 21/12.)
 - Align downstream pins without version bumps (not published in this train):
   `@sentropic/diagram-canvas@0.13.0` in codecs, `@sentropic/design-system-vue@0.48.0-next.0`
   in dataviz-vue, `@sentropic/design-system-svelte@0.54.0` in `artifact-shell`,
