@@ -1,3 +1,5 @@
+import "../../../../themes/css/sent-tech.css";
+import "./dossier-page.css";
 import { baseDigest } from "@sentropic/focus/editing";
 import { assertFocusDocument } from "@sentropic/focus/validate";
 import type { ProfilePainterKey } from "@sentropic/diagram-canvas/profile-painters";

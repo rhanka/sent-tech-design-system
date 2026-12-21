@@ -493,6 +493,12 @@ export interface SceneLayoutInput {
   readonly phoneKeepsWideCards?: boolean;
   /** Opt-in wrapped `process@1` layout (Focus dossier path); default off. */
   readonly processRowWrap?: boolean;
+  /** Opt-in DS-1 Portrait 9:16 zoom-out mode (stacks zones, keeps wide card boxes); default off. */
+  readonly compactPortrait?: boolean;
+  /** Opt-in foldable leaf cards (toggle + header-only collapse); default off. */
+  readonly foldableCards?: boolean;
+  /** Opt-in: seat every regular edge label ON its route polyline with no leader; default off. */
+  readonly onRouteLabels?: boolean;
   readonly previousOrientation?: SceneOrientations;
 }
 
@@ -539,6 +545,8 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
     ...(input.phoneKeepsWideCards === undefined ? {} : { phoneKeepsWideCards: input.phoneKeepsWideCards }),
     ...(input.processRowWrap === undefined ? {} : { processRowWrap: input.processRowWrap }),
+    ...(input.compactPortrait === undefined ? {} : { compactPortrait: input.compactPortrait }),
+    ...(input.foldableCards === undefined ? {} : { foldableCards: input.foldableCards }),
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
@@ -796,7 +804,7 @@ function edgeLabelOf(document: SceneDocument, relation: string): string | undefi
     : undefined;
 }
 
-type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "memberCount" | "legendLabels" | "palette">;
+type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "memberCount" | "legendLabels" | "palette" | "compactPortrait" | "foldableCards" | "onRouteLabels">;
 
 /**
  * The drawable scene of one laid-out result: nodes at emitted geometry,
@@ -1036,7 +1044,7 @@ export function resolveSceneAtZoom(
       kind,
       ...(previousBand ? { columnRise: node.rect.y - previousBand.rect.y - previousBand.rect.height } : {}),
       ...(foldOccurrence === node.occurrence ? {} : { foldOccurrence }),
-      collapsed: (kind === "zone" || kind === "erd") && isCollapsed,
+      collapsed: (kind === "zone" || kind === "erd" || (kind === "card" && input.foldableCards === true)) && isCollapsed,
       // The card is measured on the frame the layout gave it: the plan owns the
       // width and the height of any wrapped phone rows (DESIGN-r2 §4.1, §6.1).
       ...(erd ? { erd: getProfilePainter("erd").measureErdCard(input.document, node.entity as EntityRef, isCollapsed, input.measureLines, node.rect.width, { grow: result.fit.erdPhone === true, scale: result.fit.zoom, frameHeight: node.rect.height }) } : {}),
@@ -1457,7 +1465,7 @@ export function resolveSceneAtZoom(
         ? {
             labels: placeArchitectureLabels(labels, connectors, shapes,
               (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE,
-              !!result.fit.narrowCards, !!result.composition, liveMeasure),
+              !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true),
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
@@ -1522,9 +1530,124 @@ export function resolveSceneAtZoom(
       0,
       undefined,
       clearLimit));
-  const clearedLabels = captions.size
-    ? [...cleared, ...archimateCaptions(captions, edges, nodes, cleared, edgeLabelMeasure, labelScale, cornerRadius)]
-    : cleared;
+  const captionLabels = captions.size
+    ? archimateCaptions(captions, edges, nodes, cleared, edgeLabelMeasure, labelScale, cornerRadius)
+    : [];
+  const captionSet = new Set(captionLabels);
+  const rawClearedLabels = captionLabels.length > 0 ? [...cleared, ...captionLabels] : cleared;
+  // DS-1C: seat every regular edge label ON its route polyline, centred on
+  // the segment it labels, with no leader line pushing it off to the side.
+  // ERD planned pills, process anchored pills, bundles, and ArchiMate
+  // specialization captions keep their authored placement.
+  const distToPolyline = (px: number, py: number, pts: readonly Vec2[]): number => {
+    let best = Infinity;
+    for (let i = 1; i < pts.length; i += 1) {
+      const a = pts[i - 1]!, b = pts[i]!, dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l2)) : 0;
+      best = Math.min(best, Math.hypot(px - a.x - t * dx, py - a.y - t * dy));
+    }
+    return best;
+  };
+  const clearedLabels = (() => {
+    if (input.onRouteLabels !== true || keepsPlannedPills || keepsAnchoredPills) return rawClearedLabels;
+    const edgeByOcc = new Map(edges.map(e => [e.occurrence, e]));
+    const painted = new Map<SceneOccurrenceRef, readonly Vec2[]>();
+    const paintedOf = (e: SceneEdgeModel) => {
+      let p = painted.get(e.occurrence);
+      if (!p) painted.set(e.occurrence, p = e.r7 ? parseConnectorPath(connectorPath(e.points, cornerRadius, e.head?.pullbackWorld)) : e.points);
+      return p;
+    };
+    const overlap = (a: Rect, b: Rect, pad = 0) =>
+      Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) + 2 * pad)
+      * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) + 2 * pad);
+    const hits = (a: Vec2, b: Vec2, r: Rect, pad = 1) => {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      let t0 = 0, t1 = 1;
+      for (const [p, q] of [[-dx, a.x - r.x + pad], [dx, r.x + r.width + pad - a.x], [-dy, a.y - r.y + pad], [dy, r.y + r.height + pad - a.y]] as const) {
+        if (!p) { if (q < 0) return false; } else if (p < 0) t0 = Math.max(t0, q / p); else t1 = Math.min(t1, q / p);
+        if (t0 > t1) return false;
+      }
+      return true;
+    };
+    const crossesOf = (cand: Rect, own: SceneOccurrenceRef) => {
+      let n = 0;
+      for (const o of edges) if (o.occurrence !== own) {
+        const pts = paintedOf(o);
+        for (let i = 1; i < pts.length; i += 1) if (hits(pts[i - 1]!, pts[i]!, cand)) { n += 1; break; }
+      }
+      return n;
+    };
+    const lenOf = (pts: readonly Vec2[]) => pts.slice(1).reduce((s, b, i) => s + Math.hypot(b.x - pts[i]!.x, b.y - pts[i]!.y), 0);
+    const taken: Rect[] = [];
+    const results = new Array<SceneLabelModel>(rawClearedLabels.length);
+    const toPlace: number[] = [];
+    rawClearedLabels.forEach((label, idx) => {
+      const edge = edgeByOcc.get(label.occurrence);
+      if (label.bundle !== undefined || label.erdPill || captionSet.has(label) || !edge || edge.points.length < 2) {
+        results[idx] = label;
+        return;
+      }
+      const { box } = label;
+      const clean = !label.leader
+        && distToPolyline(box.x + box.width / 2, box.y + box.height / 2, paintedOf(edge)) <= 1
+        && allBlockers.every(b => !overlap(box, b, 1))
+        && taken.every(o => !overlap(box, o, 6))
+        && !crossesOf(box, label.occurrence);
+      if (clean) { taken.push(box); results[idx] = { ...label, onRoute: true }; }
+      else toPlace.push(idx);
+    });
+    toPlace.sort((ia, ib) => lenOf(paintedOf(edgeByOcc.get(rawClearedLabels[ia]!.occurrence)!)) - lenOf(paintedOf(edgeByOcc.get(rawClearedLabels[ib]!.occurrence)!)) || ia - ib);
+    for (const idx of toPlace) {
+      const label = rawClearedLabels[idx]!;
+      const pts = paintedOf(edgeByOcc.get(label.occurrence)!);
+      const { width, height } = label.box;
+      let bestBox = label.box, bestScore = Infinity;
+      for (let i = 1; i < pts.length; i += 1) {
+        const a = pts[i - 1]!, b = pts[i]!, len = Math.hypot(b.x - a.x, b.y - a.y);
+        if (len < 1) continue;
+        const h = Math.abs(a.y - b.y) < 0.01, v = Math.abs(a.x - b.x) < 0.01;
+        const span = h ? width : v ? height : Math.hypot(width, height);
+        const fracs = new Set([0.5]);
+        if (len > 20) {
+          const steps = Math.max(4, Math.min(32, Math.ceil(len / 32)));
+          for (let k = 1; k < steps; k += 1) fracs.add(k / steps);
+          if (span + 16 < len) fracs.add((span / 2 + 8) / len).add(1 - (span / 2 + 8) / len);
+          const blocked: [number, number][] = [];
+          for (const bl of allBlockers) {
+            if (!h && !v) break;
+            const loX = bl.x - width / 2 - 1, hiX = bl.x + bl.width + width / 2 + 1;
+            const loY = bl.y - height / 2 - 1, hiY = bl.y + bl.height + height / 2 + 1;
+            if (h && a.y > loY && a.y < hiY && Math.max(loX, Math.min(a.x, b.x)) < Math.min(hiX, Math.max(a.x, b.x))) {
+              const t0 = (loX - a.x) / (b.x - a.x), t1 = (hiX - a.x) / (b.x - a.x);
+              blocked.push([Math.max(0, Math.min(t0, t1)), Math.min(1, Math.max(t0, t1))]);
+            } else if (v && a.x > loX && a.x < hiX && Math.max(loY, Math.min(a.y, b.y)) < Math.min(hiY, Math.max(a.y, b.y))) {
+              const t0 = (loY - a.y) / (b.y - a.y), t1 = (hiY - a.y) / (b.y - a.y);
+              blocked.push([Math.max(0, Math.min(t0, t1)), Math.min(1, Math.max(t0, t1))]);
+            }
+          }
+          let cur = 0;
+          for (const [lo, hi] of blocked.sort((u, v) => u[0] - v[0])) {
+            if (lo > cur + 0.01) fracs.add((cur + lo) / 2);
+            cur = Math.max(cur, hi);
+          }
+          if (cur < 0.99) fracs.add((cur + 1) / 2);
+        }
+        for (const t of fracs) {
+          const cand: Rect = { x: a.x + (b.x - a.x) * t - width / 2, y: a.y + (b.y - a.y) * t - height / 2, width, height };
+          let score = Math.abs(t - 0.5) * 40 - Math.min(len, 400) * 0.05 + (h || v ? 0 : 200) + (v && width > height * 2 ? 20 : 0) + Math.max(0, span - len) * 4;
+          for (const bl of allBlockers) { const area = overlap(cand, bl, 1); if (area > 0) score += 500_000 + area * 10; }
+          for (const o of taken) { const area = overlap(cand, o, 6); if (area > 0) score += 200_000 + area * 10; }
+          const cr = crossesOf(cand, label.occurrence);
+          if (cr > 0) score += 25_000 + cr * 5_000;
+          if (score < bestScore) { bestScore = score; bestBox = cand; }
+        }
+      }
+      taken.push(bestBox);
+      const { leader: _l, ...rest } = label;
+      results[idx] = { ...rest, box: bestBox, onRoute: true };
+    }
+    return results;
+  })();
   if (result.fit.narrowCards) {
     // On r7, opaque pills already paint above the SVG connector layer. Omit
     // the mask cutout when a zoomed pill covers enough of any painted edge
@@ -1793,6 +1916,8 @@ export function resolveSceneAtZoom(
     });
     return { ...label, spaceBefore, pill };
   });
+  let finalLabels = paintedLabels;
+  let finalBounds = bounds;
   const nodeTargets = finalNodes.filter((node) => Object.values(flowEnds).some((ends) => ends.some((id) => id === node.occurrence || (flowAncestors[id] ?? []).includes(node.occurrence)))).map((node) => ({ occurrence: node.occurrence, entity: node.entity, anchor: { x: node.rect.x, y: node.rect.y } }));
   return {
     badges, flows, flowTargets, nodeTargets, flowEnds, flowRepresentatives, flowAncestors,
@@ -1800,14 +1925,14 @@ export function resolveSceneAtZoom(
     contentSize: sceneContentSize(result),
     nodes: finalNodes,
     edges,
-    labels: paintedLabels,
+    labels: finalLabels,
     ...(overviewEdgeLabelSize === undefined ? {} : { overviewEdgeLabelSize }),
     r7Connectors,
     ...(isFlowDoc ? { processConnectors: true as const } : {}),
     connectorCutouts,
     ...(linkLegend === undefined ? {} : { linkLegend }),
     ...(processLegend === undefined ? {} : { processLegend }),
-    ...(bounds === undefined ? {} : { bounds }),
+    ...(finalBounds === undefined ? {} : { bounds: finalBounds }),
     orientations: result.orientations ?? {},
   };
 }
@@ -1872,6 +1997,8 @@ export interface SceneCameraInput {
   readonly maxDisplayScale?: number;
   readonly minReadableScale?: number;
   readonly unconstrained?: boolean;
+  /** DS-1 Portrait 9:16 zoom-out mode: fit full width with no phone floor clamp. */
+  readonly fitFullWidth?: boolean;
   /** Opt-in fit-to-window framing (`calc(100vh - 24px)`, DE-2 ask 9). Default `false`. */
   readonly fitToWindow?: boolean;
 }
@@ -1938,6 +2065,7 @@ export function sceneFit(input: SceneCameraInput): CameraFit {
     ...(input.maxDisplayScale === undefined ? {} : { maxDisplayScale: input.maxDisplayScale }),
     ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
     ...(input.unconstrained === undefined ? {} : { unconstrained: input.unconstrained }),
+    ...(input.fitFullWidth === undefined ? {} : { fitFullWidth: input.fitFullWidth }),
     ...(input.fitToWindow === undefined ? {} : { fitToWindow: input.fitToWindow }),
     zoomQuantum: FIT_QUANTUM,
   });

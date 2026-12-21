@@ -18,6 +18,13 @@ export const DEFAULT_MAX_DISPLAY_SCALE = 0.62;
  * R7 owner decision (21/11): default to fitting the whole figure down to 30 %.
  */
 export const DEFAULT_MIN_READABLE_SCALE = 0.30;
+/**
+ * Phone reading floor for the architecture reader (DS-1 compact phone layout):
+ * the camera never scales an architecture drawing below 45 % on a phone, and
+ * the layout budgets its narrow shelves at the same floor so the packed
+ * geometry matches the scale the camera actually paints.
+ */
+export const PHONE_READING_FLOOR = 0.45;
 /** World font size of an edge label, px (token `diagramScene.edgeLabelSize` / `edgeLabelFontSize`). */
 export const DEFAULT_EDGE_LABEL_SIZE = 18;
 /** Alias of `DEFAULT_EDGE_LABEL_SIZE` (token `diagramScene.edgeLabelFontSize`). */
@@ -76,6 +83,12 @@ export interface CameraFitInput {
    * the visible frame with `pans: false` and no scrolling (« Tout voir » mode).
    */
   readonly unconstrained?: boolean;
+  /**
+   * When true (DS-1 Portrait 9:16 zoom-out mode), drops the reading floor so
+   * the drawing scales down to fit the entire frame width with zero horizontal
+   * overflow — cards keep their exact wide box and aspect ratio.
+   */
+  readonly fitFullWidth?: boolean;
   /**
    * Grid the applied fit zoom lands on, scale units. The fit is floored to
    * it, never rounded: an applied zoom above `zoomFit` would paint past the
@@ -154,8 +167,10 @@ export function cameraFit(input: CameraFitInput): CameraFit {
   const maxZoom = Math.max(DEFAULT_MIN_READABLE_SCALE, input.maxDisplayScale ?? DEFAULT_MAX_DISPLAY_SCALE);
   // A wide authored composition can be viewed on a phone. Preserve the
   // authored aspect for fit and overview while enforcing the phone floor.
-  const phone = input.architecture && (input.portrait || isNarrowLayoutWidth(input.viewWidth));
-  const readableFloor = resolveMinReadableScale(phone ? Math.max(0.45, input.minReadableScale ?? 0) : input.minReadableScale, maxZoom);
+  const phone = !input.fitFullWidth && input.architecture && (input.portrait || isNarrowLayoutWidth(input.viewWidth));
+  const readableFloor = input.fitFullWidth
+    ? 0.01
+    : resolveMinReadableScale(phone ? Math.max(PHONE_READING_FLOOR, input.minReadableScale ?? 0) : input.minReadableScale, maxZoom);
   const hasExplicitHeight = input.viewHeight !== undefined && Number.isFinite(input.viewHeight) && input.viewHeight >= 0;
   const frame = hasExplicitHeight
     ? { width: input.viewWidth, height: input.viewHeight! }
@@ -179,7 +194,7 @@ export function cameraFit(input: CameraFitInput): CameraFit {
   // readability floor so the whole scene fits without scrolling; keep a
   // strictly positive scale even if an extreme scene lands below one quantum
   // step. Default framing keeps the readability floor and scrolls oversized scenes.
-  const zoom = input.unconstrained === true || (input.fitToWindow === true && !phone)
+  const zoom = input.unconstrained === true || input.fitFullWidth === true || (input.fitToWindow === true && !phone)
     ? (applied > 0 ? applied : zoomFit > 0 ? zoomFit : readableFloor)
     : Math.max(readableFloor, applied);
   const fitHeight = hasExplicitHeight

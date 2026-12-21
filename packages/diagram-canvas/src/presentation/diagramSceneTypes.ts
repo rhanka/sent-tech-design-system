@@ -20,6 +20,8 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     fit: string;
     /** Visible text of the whole-scene fit control (« Tout voir »). */
     viewAll?: string;
+    /** Visible text of the portrait phone-layout control (« Portrait 9:16 »). */
+    portrait?: string;
     /** Accessible name of the fullscreen control (« Plein écran »). */
     fullscreen?: string;
     /** Visible text of the Edit control, shown only for an enabled editing capability (V01). */
@@ -77,6 +79,15 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     rowPack?: RowPackOptions;
     /** L-R7 report width. The measured path never re-packs on it (D-3). */
     targetWidth?: number;
+    /**
+     * Portrait 9:16 phone layout (DS-1): re-runs the layout at the phone
+     * column width (390 px) instead of the wide default, so the engine narrow
+     * path (narrowCards, phone restack, reading floor) engages. Bindable; the
+     * toolbar toggle writes it. Default: on when the measured frame is at most
+     * 480 px wide, off otherwise. `undefined` lets the figure decide from the
+     * frame; a boolean pins the mode either way.
+     */
+    portrait?: boolean;
     /** Card text measurer, shared by the cards, the zones and the layout. */
     measure?: CardLineMeasure;
     iconBindings?: import("./diagramSceneModel.js").SceneIconBindings;
