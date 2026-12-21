@@ -100,8 +100,8 @@ describe("wide-arrows acceptance criteria (composed generic@2 zoned dossier, wid
 
   // Endpoint zone ancestry per relation, from the source document.
   const parentOf = new Map<string, string>();
-  const relByOcc = new Map<string, { endpoints: { role: string; target: string }[] }>();
-  for (const [key, rel] of Object.entries((sceneDoc as { relations?: Record<string, { id?: string; type?: string; endpoints: { role: string; target: string }[] }> }).relations ?? {})) {
+  const relByOcc = new Map<string, { endpoints: readonly { role: string; target: string }[] }>();
+  for (const [key, rel] of Object.entries((sceneDoc as unknown as { relations?: Record<string, { id?: string; type?: string; endpoints: readonly { role: string; target: string }[] }> }).relations ?? {})) {
     const id = rel.id ?? key;
     if (rel.type === "contains") {
       const parent = rel.endpoints.find((e) => e.role === "parent")?.target;

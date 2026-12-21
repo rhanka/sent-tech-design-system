@@ -1000,12 +1000,14 @@ function layoutMeasuredPass(
   const baseGaps = resolveRowGaps(hints, metrics);
   // Budget four extra tracks along a row and one across it before routing.
   // A pill can wrap in this space without changing the path or the packing.
-  const rowGaps = options.architectureLinks ? {
-    ...baseGaps,
-    cardX: hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 4 * routeSpacing),
-    cardY: hints.cardGapY ?? Math.min(baseGaps.maxY, baseGaps.cardY + routeSpacing),
-  } : { ...baseGaps };
-  const zoneGutter = resolveRowGaps(hints, metrics, zoneRule).zoneX;
+  const rowGaps = { ...baseGaps };
+  const freeComp = options.architectureLinks && composition?.aspect === "free";
+  if (options.architectureLinks) {
+    rowGaps.cardX = hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 4 * routeSpacing);
+    if (freeComp) rowGaps.zoneX = hints.zoneGapX ?? Math.min(baseGaps.maxX, baseGaps.zoneX + 4 * routeSpacing);
+    if (!composition || !narrowCards || composition.aspect === "16:9") rowGaps.cardY = hints.cardGapY ?? Math.min(baseGaps.maxY, baseGaps.cardY + routeSpacing);
+  }
+  const zoneGutter = freeComp ? rowGaps.zoneX : resolveRowGaps(hints, metrics, zoneRule).zoneX;
   {
     const refusals: LayoutRefusal[] = [...validateRowPack(rowPack)];
     // §3.7: a sibling-gap override above the axis cap refuses; it is never silently capped.

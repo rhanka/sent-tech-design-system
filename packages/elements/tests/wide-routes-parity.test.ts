@@ -23,87 +23,98 @@ const FIXTURE_R7 = path.join(HERE, "fixtures", "diag-narrow-grants-dossier.json"
 const FIXTURE_MUJOCO = path.join(HERE, "fixtures", "dossier-mujoco.json");
 const measureLines = cardLineMeasurer(defaultCardMeasure);
 
-// Captured from the native r7 routing for composed generic@2 scenes (replacing
-// the legacy router that used south U-channels along zone bottoms on mujoco
-// r.l1, grants cli-evaluateur, mcp-evaluateur, and others).
+// grants (incomplete legacy composition, missing container kickers) stays on
+// origin/main's exact routes; mujoco (complete native r7 composition) now uses
+// native r7 routing with straight horizontal corridor link r.l1 at y=243.375.
 const ORIGIN_MAIN_WIDE_ROUTES = {
   r7: {
     "occurrence:r.agents-cli": [
-      { x: 604, y: 243.1875 },
-      { x: 537, y: 243.1875 },
-      { x: 537, y: 1264.375 },
-      { x: 476, y: 1264.375 },
+      { x: 827, y: 343.1875 },
+      { x: 827, y: 407.1875 },
+      { x: 500, y: 407.1875 },
+      { x: 500, y: 1134.375 },
+      { x: 246, y: 1134.375 },
+      { x: 246, y: 1142.375 },
     ],
     "occurrence:r.cli-evaluateur": [
-      { x: 476, y: 1290.375 },
-      { x: 604, y: 1290.375 },
+      { x: 246, y: 1342.375 },
+      { x: 246, y: 1350.375 },
+      { x: 813, y: 1350.375 },
+      { x: 813, y: 1342.375 },
     ],
     "occurrence:r.conductors-agents": [
-      { x: 834, y: 439.1875 },
-      { x: 834, y: 343.1875 },
+      { x: 834, y: 415.1875 },
+      { x: 834, y: 351.1875 },
+      { x: 841, y: 351.1875 },
+      { x: 841, y: 343.1875 },
     ],
     "occurrence:r.conductors-mcp": [
-      { x: 604, y: 539.1875 },
-      { x: 561, y: 539.1875 },
-      { x: 561, y: 1586.375 },
-      { x: 476, y: 1586.375 },
+      { x: 834, y: 615.1875 },
+      { x: 834, y: 991.1875 },
+      { x: 540, y: 991.1875 },
+      { x: 540, y: 1378.375 },
+      { x: 239, y: 1378.375 },
+      { x: 239, y: 1414.375 },
     ],
     "occurrence:r.controle-mcp": [
       { x: 16, y: 243.1875 },
-      { x: -21, y: 243.1875 },
-      { x: -21, y: 1562.375 },
-      { x: -45, y: 1562.375 },
-      { x: -45, y: 1586.375 },
-      { x: 16, y: 1586.375 },
+      { x: -8, y: 243.1875 },
+      { x: -8, y: 1521.375 },
+      { x: 16, y: 1521.375 },
     ],
     "occurrence:r.evaluateur-journal": [
-      { x: 834, y: 1390.375 },
-      { x: 834, y: 1486.375 },
+      { x: 841, y: 1342.375 },
+      { x: 841, y: 1350.375 },
+      { x: 834, y: 1350.375 },
+      { x: 834, y: 1414.375 },
     ],
     "occurrence:r.evaluateur-registre": [
-      { x: 1064, y: 1290.375 },
-      { x: 1125, y: 1290.375 },
-      { x: 1125, y: 1882.375 },
-      { x: 1064, y: 1882.375 },
+      { x: 855, y: 1342.375 },
+      { x: 855, y: 1406.375 },
+      { x: 1072, y: 1406.375 },
+      { x: 1072, y: 1622.375 },
+      { x: 827, y: 1622.375 },
+      { x: 827, y: 1686.375 },
     ],
     "occurrence:r.journal-registre": [
-      { x: 834, y: 1686.375 },
-      { x: 834, y: 1782.375 },
+      { x: 834, y: 1614.375 },
+      { x: 834, y: 1678.375 },
+      { x: 841, y: 1678.375 },
+      { x: 841, y: 1686.375 },
     ],
     "occurrence:r.mcp-evaluateur": [
-      { x: 476, y: 1560.375 },
-      { x: 537, y: 1560.375 },
-      { x: 537, y: 1316.375 },
-      { x: 604, y: 1316.375 },
+      { x: 253, y: 1414.375 },
+      { x: 253, y: 1406.375 },
+      { x: 827, y: 1406.375 },
+      { x: 827, y: 1342.375 },
     ],
     "occurrence:r.operateur-mcp": [
-      { x: 476, y: 539.1875 },
-      { x: 507, y: 539.1875 },
-      { x: 507, y: 1425.375 },
-      { x: 246, y: 1425.375 },
-      { x: 246, y: 1486.375 },
+      { x: 16, y: 515.1875 },
+      { x: -192.89398000000003, y: 515.1875 },
+      { x: -192.89398000000003, y: 1507.375 },
+      { x: 16, y: 1507.375 },
     ],
     "occurrence:r.owner-cli": [
-      { x: 16, y: 835.1875 },
-      { x: -45, y: 835.1875 },
-      { x: -45, y: 1290.375 },
-      { x: 16, y: 1290.375 },
+      { x: 16, y: 787.1875 },
+      { x: -377.78796000000006, y: 787.1875 },
+      { x: -377.78796000000006, y: 1242.375 },
+      { x: 16, y: 1242.375 },
     ],
   },
   mujoco: {
     // l1 is now a straight horizontal corridor link at shared mid-height y=243.375
-    // (was a south U-channel below node/page at y=351.375 / 383.375).
+    // in the widened 224 px zone corridor (so "enregistrement" fits on one line).
     "occurrence:r.l1": [
       { x: 476, y: 243.375 },
-      { x: 604, y: 243.375 },
+      { x: 700, y: 243.375 },
     ],
     "occurrence:r.l2": [
-      { x: 1064, y: 243.375 },
-      { x: 1241, y: 243.375 },
-      { x: 1241, y: 374.375 },
-      { x: 1783, y: 374.375 },
-      { x: 1783, y: 284.96875 },
-      { x: 1844, y: 284.96875 },
+      { x: 1160, y: 243.375 },
+      { x: 1337, y: 243.375 },
+      { x: 1337, y: 374.375 },
+      { x: 1975, y: 374.375 },
+      { x: 1975, y: 284.96875 },
+      { x: 2036, y: 284.96875 },
     ],
   },
 } as const;
