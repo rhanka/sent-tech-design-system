@@ -1405,8 +1405,7 @@ function layoutMeasuredPass(
   const keepColumns = !fixed && isArchimate && hints.keepStageColumns === true;
   const archimatePhone =
     !keepColumns && isArchimate &&
-    options.targetWidth > 0 &&
-    options.targetWidth <= PHONE_MAX_WIDTH;
+    isNarrowLayoutWidth(options.targetWidth);
   const narrowRestackActive =
     !keepColumns && (archimatePhone
       ? composition?.grids !== undefined && rootOrder.length > 0

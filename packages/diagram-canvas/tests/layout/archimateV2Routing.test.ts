@@ -146,6 +146,18 @@ function assertContentHeightMatchesViewBox(rendered: RenderedScene): void {
   expect(vy + vh - maxNodeBottom).toBeLessThanOrEqual(4);
 }
 
+/** Narrow (≤ 480 px) ArchiMate views must restack: the viewBox stays near the
+ * target width and the display scale stays readable. */
+function assertNarrowRestackFits(rendered: RenderedScene, width: number): void {
+  const viewBox = rendered.svg.match(/viewBox="([^"]+)"/);
+  expect(viewBox).toBeTruthy();
+  const vw = Number(viewBox![1]!.split(/\s+/)[2]);
+  expect(vw).toBeLessThanOrEqual(1.2 * width);
+  const scale = rendered.svg.match(/data-display-scale="([^"]+)"/);
+  expect(scale).toBeTruthy();
+  expect(Number(scale![1])).toBeGreaterThanOrEqual(0.8);
+}
+
 /**
  * Repro 1: r7-components with entity:api set to anatomy "v2" and the four zone
  * titles lengthened to realistic French labels.
@@ -615,6 +627,7 @@ describe("archimate@2 v2 routing regressions", () => {
       expect(minViewBoxRouteMargin(rendered)).toBeGreaterThanOrEqual(12);
       assertSingleLineTabsWithoutOverflow(rendered.svg, 4);
       assertContentHeightMatchesViewBox(rendered);
+      if (width !== undefined && width <= 480) assertNarrowRestackFits(rendered, width);
       for (const node of rendered.scene.nodes) {
         if (node.kind !== "card") continue;
         expect(node.rect.width).toBe(ARCHIMATE_CARD.width);
@@ -636,6 +649,7 @@ describe("archimate@2 v2 routing regressions", () => {
       expect(minViewBoxRouteMargin(rendered)).toBeGreaterThanOrEqual(12);
       assertSingleLineTabsWithoutOverflow(rendered.svg, 3);
       assertContentHeightMatchesViewBox(rendered);
+      if (width !== undefined && width <= 480) assertNarrowRestackFits(rendered, width);
       for (const node of rendered.scene.nodes) {
         if (node.kind !== "card") continue;
         expect(node.rect.width).toBe(ARCHIMATE_CARD.width);
