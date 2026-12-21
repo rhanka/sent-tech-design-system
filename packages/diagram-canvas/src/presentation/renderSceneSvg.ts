@@ -39,6 +39,17 @@ import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateD
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
 const escape = (text:string) => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+/**
+ * PR-518: minimum world-unit margin every painted route point keeps inside
+ * the viewBox of an archimate@2 phone restack (fit.archimatePhone). Outer
+ * side lanes paint inter-zone routes outside the zone column; without
+ * clearance a lane can fall outside the viewBox and be clipped by the SVG
+ * overflow (multi-card at 360 px painted a segment 13 units left of the
+ * origin). The viewBox is extended side by side, only as far as needed, so
+ * every painted route point keeps this margin; sides that already clear it
+ * keep the origin/main viewBox. Wide views pass 0 and stay byte-identical.
+ */
+export const ROUTE_VIEWBOX_MARGIN = 10;
 export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   measure?: CardLineMeasure;
   title?: string;
@@ -94,8 +105,42 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   // Defect A F3: below the phone width, shift the painted scene so its
   // western edge sits at x=0 (viewBox xmin = -2) instead of dragging the
   // viewBox origin negative. Wide keeps the authored coordinates.
+  // PR-518: an archimate@2 phone restack paints inter-zone routes on outer
+  // side lanes that the node bounds do not cover (the 360 px multi-card lane
+  // used to paint 13 units outside the viewBox). The viewBox keeps tracking
+  // the painted (post-shift) frame exactly as origin/main does, and is then
+  // extended side by side, only as far as needed, so every painted route
+  // point keeps ROUTE_VIEWBOX_MARGIN world units of margin. Sides that
+  // already clear the margin keep the origin/main viewBox; wide views pass 0
+  // and stay byte-identical to origin/main.
+  const routeViewBoxMargin = result.fit.archimatePhone === true ? ROUTE_VIEWBOX_MARGIN : 0;
   const westShift=viewportWidth<=PHONE_MAX_WIDTH&&box.x<0?-box.x:0;
-  const viewX=box.x+westShift-2;
+  const frameX=box.x+westShift-2;
+  const frameY=box.y-2;
+  let padWest=0,padEast=0,padNorth=0,padSouth=0;
+  if (routeViewBoxMargin>0) {
+    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+    for (const edge of scene.edges) {
+      if (edge.points.length<2) continue;
+      for (const p of edge.points) {
+        const px=p.x+westShift;
+        if (px<minX) minX=px;
+        if (px>maxX) maxX=px;
+        if (p.y<minY) minY=p.y;
+        if (p.y>maxY) maxY=p.y;
+      }
+    }
+    if (minX<Infinity) {
+      padWest=Math.max(0,routeViewBoxMargin-(minX-frameX));
+      padEast=Math.max(0,routeViewBoxMargin-(frameX+svgBox.width-maxX));
+      padNorth=Math.max(0,routeViewBoxMargin-(minY-frameY));
+      padSouth=Math.max(0,routeViewBoxMargin-(frameY+svgBox.height-maxY));
+    }
+  }
+  const viewX=frameX-padWest;
+  const viewY=frameY-padNorth;
+  const viewWidth=svgBox.width+padWest+padEast;
+  const viewHeight=svgBox.height+padNorth+padSouth;
   // Defect B: r7 shafts, leaders and legend swatches are world-unit geometry
   // (no vector-effect), so the validated ratio holds at every zoom. v1 and
   // flow scenes keep their pinned paint (REQ-R7-28).
@@ -184,7 +229,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     if(node.kind==='process'&&node.processBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${getProfilePainter('process').renderProcessBoxSvg(node.processBox)}</g>`;
     if(node.kind==='state'&&node.stateBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${getProfilePainter('state').renderStateBoxSvg(node.stateBox)}</g>`;
     if(isArchimateNode(input.document,node)){
-      return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${getProfilePainter('archimate').archimateNodeFragment(input.document,node,measure)}</g>`;
+      return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${getProfilePainter('archimate').archimateNodeFragment(input.document,node,measure,result.fit.archimatePhone===true?{phoneInset:true}:{})}</g>`;
     }
     const props={entityId:node.entity,resolveGlyph:input.resolveGlyph??getDiagramGlyph};
     const hideLegendToggle=scene.r7Connectors&&node.presentation?.form==='legend';
@@ -283,6 +328,6 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const erdStyleTokens="--st-semantic-surface-default:#ffffff;--st-semantic-border-interactive:currentColor;--st-component-diagramErd-fontFamily:var(--st-font-sans,Inter,system-ui,sans-serif);--st-component-diagramErd-fontSize:18px;--st-component-diagramErd-titleFontSize:24px;--st-component-diagramErd-lineHeight:24px;--st-component-diagramErd-strokeWidth:1.5px";
   const paint=westShift>0?`<g transform="translate(${westShift} 0)">${paintInner}</g>`:paintInner;
   const toggleCss=scene.nodes.some(node=>node.kind==='zone'||node.kind==='erd')?`svg[data-display-scale="${fit.zoom}"]{--st-diagram-fit:${fit.zoom}}${toggleStyle}`:'';
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${box.y-2} ${svgBox.width} ${svgBox.height}" width="${svgBox.width*fit.zoom}" height="${svgBox.height*fit.zoom}" data-viewport-width="${viewportWidth}" data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;${scene.r7Connectors ? `--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}${toggleCss}</style><defs>${defaultMarker}${extraMarkerDefs}${maskDef}</defs>${paint}</svg>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${viewY} ${viewWidth} ${viewHeight}" width="${viewWidth*fit.zoom}" height="${viewHeight*fit.zoom}" data-viewport-width="${viewportWidth}" data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;${scene.r7Connectors ? `--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}${toggleCss}</style><defs>${defaultMarker}${extraMarkerDefs}${maskDef}</defs>${paint}</svg>`;
   return {svg,result,scene};
 }
