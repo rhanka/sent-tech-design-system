@@ -2906,13 +2906,16 @@ function layoutMeasuredPass(
       const occurrence = representativeOf(id);
       if (presentation.entities[occurrence] !== undefined && size !== undefined) {
         for (const diagnostic of sceneBoxAt(occurrence, size.width, isCollapsed(id)).diagnostics) {
-          if (diagnostic.reason !== "truncated" && diagnostic.reason !== "fallback-v1") continue;
+          if (diagnostic.reason !== "truncated" && diagnostic.reason !== "fallback-v1" && diagnostic.reason !== "title-priority") continue;
           const isFallback = diagnostic.reason === "fallback-v1";
+          const isTitlePriority = diagnostic.reason === "title-priority";
           warnings.push({ code: kinds.get(id) === "leaf" ? "card-overflow" : "zone-overflow", severity: "info",
             refs: [occurrence, diagnostic.slot],
             message: isFallback
               ? "compact anatomy overflow on " + diagnostic.slot + ": fell back to v1 frozen box"
-              : "truncated " + diagnostic.slot + ": " + diagnostic.hiddenLength + " hidden characters; full text in title/aria",
+              : isTitlePriority
+                ? "title priority: " + diagnostic.slot + " yielded a line to the title: " + diagnostic.hiddenLength + " hidden characters; full text in title/aria"
+                : "truncated " + diagnostic.slot + ": " + diagnostic.hiddenLength + " hidden characters; full text in title/aria",
             details: {
               slot: diagnostic.slot,
               reason: diagnostic.reason,
