@@ -166,6 +166,20 @@ export interface AlignPinned {
 }
 
 /**
+ * Additive title-priority pin (owner decision 20/12 « Garder l'avant »), same
+ * carrying pattern as `AnatomyPinned`: structural, never persisted in the
+ * governed fragment. When `true`, a card title that needs more lines than the
+ * height-derived budget leaves makes the body (then the kicker) yield its
+ * line — ellipsized with reason `"title-priority"`, full text kept in
+ * title/aria — instead of the title truncating. Absent or `false` keeps the
+ * frozen behaviour (the title truncates first). Set only by the elements
+ * Focus dossier path (`dossierDiagramLayout`); every other caller stays off.
+ */
+export interface TitlePriorityPinned {
+  readonly titlePriority?: boolean;
+}
+
+/**
  * Effective header/footer alignment for a card or zone:
  * - Absent `align` is always `"left"` (compact `v2` never centres implicitly).
  * - Explicit `"v1"` anatomy (including `fallback-v1`) keeps the frozen 0.41.5
@@ -212,7 +226,7 @@ export interface LegacyFooterCaption {
 
 /** Presentation-shaped input (structural subset of `EntityPresentation`,
  *  `diagram-presentation@1` — no import so this module stays dependency-free). */
-export interface CardPresentationInput extends LegacyFooterCaption, AnatomyPinned {
+export interface CardPresentationInput extends LegacyFooterCaption, AnatomyPinned, TitlePriorityPinned {
   readonly form: "card" | "container" | "legend" | "legend-key";
   readonly text: {
     readonly title?: string;
@@ -385,6 +399,15 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly preferAtomic?: boolean;
   /** Width already reserved by scene placement for a complete folded card. */
   readonly foldedWidth?: number;
+  /**
+   * Opt-in title priority (owner decision 20/12 « Garder l'avant »): when
+   * `true`, the title is never truncated while a lower-priority slot still
+   * takes space — the body (then the kicker) yields its line, ellipsized with
+   * reason `"title-priority"` (full text kept in title/aria). Absent or
+   * `false` keeps the frozen behaviour. Set only by the elements Focus
+   * dossier path through the presentation pin; hosts never set it directly.
+   */
+  readonly titlePriority?: boolean;
 }
 
 export type CardResolveResult =
@@ -465,6 +488,7 @@ export function projectCardProps(
         const align = presentation.align ?? opts.align;
         return align === undefined ? {} : { align };
       })(),
+      ...(presentation.titlePriority === true ? { titlePriority: true } : {}),
     },
   };
 }
@@ -1328,20 +1352,24 @@ function layoutCardAt(
   // maximum of two lines. This keeps every populated card readable at 200.
   const footerReserve = props.footer === undefined ? g.borderWidth + g.padding
     : lineBoxHeight(g.footer.size) + g.ruleHeight + 2 * g.ruleMargin + g.borderWidth + g.footerBottomInset;
-  // Title priority (owner rule): the title is the most important slot and is
-  // never truncated while a lower-priority slot still takes space. When the
-  // title needs more lines than the height-derived budget leaves, the body
-  // yields its reserved line first, then the kicker yields its line — each
+  // Title priority (owner rule, OPT-IN — owner decision 20/12 « Garder
+  // l'avant »): only when `props.titlePriority === true` is the title never
+  // truncated while a lower-priority slot still takes space. When the title
+  // needs more lines than the height-derived budget leaves, the body yields
+  // its reserved line first, then the kicker yields its line — each
   // ellipsized through the same truncateSlot path (full text kept in
   // title/aria) and reported with reason "title-priority" so the build gate
   // can tell a yielded lower-priority slot from a refused title. The card
   // box never changes. The title still refuses with "truncated" when it
-  // cannot fit even with the body and kicker reduced to zero lines.
+  // cannot fit even with the body and kicker reduced to zero lines. With the
+  // pin absent or false the frozen behaviour is byte-identical: the title
+  // truncates first, exactly as before this cascade existed.
+  const titlePriority = props.titlePriority === true;
   const titleLineHeight = lineBoxHeight(g.title.size);
   const kickerLineHeight = lineBoxHeight(g.kicker.size);
   const bodyLineHeight = lineBoxHeight(g.body.size);
-  const titleLinesNeeded = props.completeText || complete
-    ? 0 // complete boxes wrap whole and size themselves; no yielding applies
+  const titleLinesNeeded = !titlePriority || props.completeText || complete
+    ? 0 // opt-out, or complete boxes wrap whole and size themselves; no yielding applies
     : measure(props.title, "title", headerTextWidth, Number.MAX_SAFE_INTEGER).lines.length;
   const budgetWith = (bodyLines: number, kickerLines: number) => Math.max(1, Math.min(g.allocatedLines.title,
     Math.floor((g.height - contentTop - g.gap - footerReserve
@@ -1567,7 +1595,10 @@ export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): C
   // A title-priority yield on the v1 box keeps the title whole: it is not a
   // blocking overflow, so the compact box's overflow still maps to the
   // informational fallback-v1 reason. Only a real truncation on v1 blocks.
-  const stillOverflows = fallback.diagnostics.some((diagnostic) => diagnostic.code === "card-overflow" && diagnostic.reason !== "title-priority");
+  // With the opt-in pin off no yield can exist, so this reduces to the frozen
+  // "any card-overflow on v1 blocks" rule.
+  const stillOverflows = fallback.diagnostics.some((diagnostic) => diagnostic.code === "card-overflow"
+    && (props.titlePriority !== true || diagnostic.reason !== "title-priority"));
   const diagnostics: CardDiagnostic[] = stillOverflows
     ? [...fallback.diagnostics]
     : [
@@ -1770,6 +1801,12 @@ export interface DiagramZoneProps extends LegacyFooterCaption {
   readonly width?: number;
   readonly height?: number;
   readonly foldedWidth?: number;
+  /**
+   * Opt-in title priority (owner decision 20/12 « Garder l'avant »), carried
+   * from the presentation pin so a folded zone card keeps the Focus dossier
+   * cascade. Absent or `false` keeps the frozen behaviour.
+   */
+  readonly titlePriority?: boolean;
 }
 
 /**
@@ -1804,6 +1841,7 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
       ? {}
       : { toggle: { collapsed: true, label: props.toggleLabel } }),
     ...(props.align === undefined ? {} : { align: props.align }),
+    ...(props.titlePriority === true ? { titlePriority: true } : {}),
     // A folded zone keeps its depth background (owner addendum 1); no pin
     // means no surface key, so unthreaded cards render byte-identical.
     ...((props.depth === undefined && props.depthParityStart === undefined
@@ -2223,7 +2261,7 @@ export function layoutZone(
 }
 
 /** Presentation-shaped zone input (structural subset of `EntityPresentation`). */
-export interface ZonePresentationInput extends LegacyFooterCaption {
+export interface ZonePresentationInput extends LegacyFooterCaption, TitlePriorityPinned {
   readonly form: "card" | "container" | "legend" | "legend-key";
   readonly text: {
     readonly title?: string;
@@ -2352,6 +2390,7 @@ export function projectZoneProps(
         const align = presentation.align ?? opts.align;
         return align === undefined ? {} : { align };
       })(),
+      ...(presentation.titlePriority === true ? { titlePriority: true } : {}),
       ...(() => {
         const depth = presentation.depth ?? opts.depth;
         return depth === undefined ? {} : { depth };

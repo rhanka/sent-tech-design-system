@@ -86,12 +86,7 @@ describe("h-cond golden scenes", () => {
           ? { width: card.rect.width, height: card.rect.height }
           : { width: 460, height: 200 });
         for (const diagnostic of measured.diagnostics.filter(diagnostic => diagnostic.code === "card-overflow")) {
-          // Title priority (owner rule): a body/kicker that yielded its line to
-          // a 2-line title reports "title-priority"; any other ellipsis (title
-          // itself, footer, …) keeps "truncated". Both are informational.
-          expect(diagnostic.severity).toBe("info");
-          expect(["truncated", "title-priority"]).toContain(diagnostic.reason);
-          expect(diagnostic.hiddenLength).toBeGreaterThan(0);
+          expect(diagnostic.severity).toBe("info");expect(diagnostic.reason).toBe("truncated");expect(diagnostic.hiddenLength).toBeGreaterThan(0);
         }
       }
       const blockers = scene.nodes.map(node => node.kind !== "zone" || node.collapsed ? node.rect

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:5a538b471361218b1f27938e6b88ae61dba74f1c7813c7cde956003766a6942c",
-  "entryDigest": "sha256:fb2dffa31546e1b723e2510586e182856f64ab8e480f045dbd67716377099509",
+  "digest": "sha256:2e8052df1428ef156a07b12921b1be7a78e4ffeead9f54f9c072c8ebde48b633",
+  "entryDigest": "sha256:1e83a43d0405d83fb7e7b593d90e81158764f2b72bf5563e09ea3c6499111f33",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -121,7 +121,8 @@
               "reason": {
                 "enum": [
                   "truncated",
-                  "fallback-v1"
+                  "fallback-v1",
+                  "title-priority"
                 ]
               },
               "severity": {
@@ -200,7 +201,8 @@
               "reason": {
                 "enum": [
                   "truncated",
-                  "fallback-v1"
+                  "fallback-v1",
+                  "title-priority"
                 ]
               },
               "severity": {
@@ -332,6 +334,10 @@
           },
           "title": {
             "type": "string"
+          },
+          "titlePriority": {
+            "description": "Opt-in title priority (owner decision 20/12 « Garder l'avant »): when\n`true`, the title is never truncated while a lower-priority slot still\ntakes space — the body (then the kicker) yields its line, ellipsized with\nreason `\"title-priority\"` (full text kept in title/aria). Absent or\n`false` keeps the frozen behaviour. Set only by the elements Focus\ndossier path through the presentation pin; hosts never set it directly.",
+            "type": "boolean"
           },
           "toggle": {
             "$ref": "#/$defs/DiagramCardToggle"
@@ -467,7 +473,8 @@
               "reason": {
                 "enum": [
                   "truncated",
-                  "fallback-v1"
+                  "fallback-v1",
+                  "title-priority"
                 ]
               },
               "severity": {
@@ -546,7 +553,8 @@
               "reason": {
                 "enum": [
                   "truncated",
-                  "fallback-v1"
+                  "fallback-v1",
+                  "title-priority"
                 ]
               },
               "severity": {
@@ -678,6 +686,10 @@
           },
           "title": {
             "type": "string"
+          },
+          "titlePriority": {
+            "description": "Opt-in title priority (owner decision 20/12 « Garder l'avant »): when\n`true`, the title is never truncated while a lower-priority slot still\ntakes space — the body (then the kicker) yields its line, ellipsized with\nreason `\"title-priority\"` (full text kept in title/aria). Absent or\n`false` keeps the frozen behaviour. Set only by the elements Focus\ndossier path through the presentation pin; hosts never set it directly.",
+            "type": "boolean"
           },
           "toggle": {
             "$ref": "#/$defs/DiagramCardToggle"
