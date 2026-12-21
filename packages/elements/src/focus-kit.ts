@@ -5,13 +5,24 @@ import { fileURLToPath } from "node:url";
 import type { ProfilePainterKey } from "@sentropic/diagram-canvas/profile-painters";
 import { assertFocusDocument } from "@sentropic/focus/validate";
 import { diagramFallbackUrl } from "./focus-diagrams/diagram-svg.js";
+import { DossierDiagramError } from "./focus-diagrams/diagram-source.js";
 import { prepareDossierDiagramFromViews, validateDossierViews } from "./focus-diagrams/dossier-views.js";
 import { collectDossierProfilePainters } from "./focus-diagrams/profile-painters.js";
 
 export interface StandaloneDossier {
   /** Canonical UTF-8 JSON as supplied by the publisher. */
   readonly document: string;
+  /**
+   * The `focus-dossier/1` manifest companion. Required together with `views`
+   * when a diagram section carries no inline `scene` (a source-only Mermaid or
+   * ecosystem diagram): the renderer resolves such a scene only from the views
+   * companion, and assembly fails fast without it.
+   */
   readonly manifest?: string;
+  /**
+   * The `focus-views/1` views companion built by `buildDossierViews`. Required
+   * together with `manifest` when a diagram section carries no inline `scene`.
+   */
   readonly views?: string;
 }
 
@@ -65,9 +76,58 @@ function standalonePainters(input: StandaloneDossier): readonly string[] {
   );
 }
 
+/**
+ * Fail fast at assembly time when a diagram section carries neither an inline
+ * scene nor a views companion: the standalone renderer resolves such a scene
+ * only from the companion, so the boot would otherwise throw a
+ * DossierDiagramError that the page used to swallow silently.
+ *
+ * Genuinely invalid JSON or Focus documents keep the existing behaviour — the
+ * file is still assembled so the browser reports its usual error. An invalid
+ * companion payload (digest mismatch, wrong contract) also keeps that
+ * behaviour: the browser reports the specific companion error.
+ */
+export function assertStandaloneDiagramCompanions(input: StandaloneDossier): void {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(input.document);
+  } catch {
+    return;
+  }
+  let dossier;
+  try {
+    dossier = assertFocusDocument(parsed);
+  } catch {
+    return;
+  }
+  const sections = dossier.sections.filter((section) => section.kind === "diagram");
+  const sourceOnly = sections.filter((section) => section.scene === undefined);
+  if (sourceOnly.length === 0) return;
+  let companionIds: ReadonlySet<string>;
+  try {
+    const companions = validateDossierViews(
+      parsed,
+      input.manifest === undefined ? undefined : JSON.parse(input.manifest),
+      input.views === undefined ? undefined : JSON.parse(input.views),
+      new Set(sections.map(({ id }) => id)),
+    );
+    companionIds = new Set(companions.keys());
+  } catch {
+    // Invalid companion payload: the browser reports the specific companion
+    // error through its usual path; do not mask it with the generic one.
+    return;
+  }
+  for (const section of sourceOnly) {
+    if (!companionIds.has(section.id)) {
+      throw new DossierDiagramError(section.id, "diagram-views-invalid", "A scene or a views companion is required");
+    }
+  }
+}
+
 /** Inline the packaged renderer and canonical input bytes for a file:// reader. */
 export function assembleStandaloneDossier(input: StandaloneDossier): string {
   const { document, manifest, views } = input;
+  assertStandaloneDiagramCompanions(input);
   const module = readKit("renderer/dossier.js").replace(/<\/script/gi, "<\\/script");
   const painters = standalonePainters(input);
   const css = readKit("renderer/dossier.css");

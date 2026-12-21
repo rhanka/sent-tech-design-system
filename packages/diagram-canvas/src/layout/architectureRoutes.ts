@@ -40,6 +40,24 @@ function track(a: Vec2, b: Vec2): Track {
   return { horizontal, coordinate: horizontal ? a.y : a.x, lo: Math.min(low, high), hi: Math.max(low, high) };
 }
 
+export interface PortraitCorridorSpec {
+  /** Outer stacked-zone bounds (world x). No segment leaves [minX + gap, maxX - gap]. */
+  readonly minX: number;
+  readonly maxX: number;
+  /** Inner x bounds for inter-zone vertical rails (keeps rails off side walls). */
+  readonly innerMinX: number;
+  readonly innerMaxX: number;
+  /** Vertical aisle track coordinates inside the stacked zones. */
+  readonly aisleXs: readonly number[];
+  /** Horizontal corridor track coordinates in gaps between stacked zones. */
+  readonly corridorYs: readonly number[];
+  /** Relations whose endpoints live in different top-level stacked zones. */
+  readonly interZone: ReadonlySet<RelationRef>;
+  /** Top-level stacked zone frames: treated as passable walls so links can cross
+   *  an intervening zone via the interior aisle instead of the outer margins. */
+  readonly zones: ReadonlySet<EntityRef>;
+}
+
 /**
  * Choose both faces and the path together. A single preassigned face can
  * force a tour of a whole zone just to enter a neighbour below its title.
@@ -49,16 +67,26 @@ function track(a: Vec2, b: Vec2): Track {
 function connect(
   from: EntityRef, to: EntityRef, rects: ReadonlyMap<EntityRef, Rect>,
   barriers: readonly Rect[], request: RouteRequest, used: Reservation, pitch: number, gap: number, bank: number, portPitch: number,
+  portrait?: PortraitCorridorSpec,
 ) {
+  const isInterZone = portrait !== undefined && portrait.interZone.has(request.id);
   const xs = new Set<number>(), ys = new Set<number>();
   const blocks: Rect[] = [...barriers], walls: Rect[] = [];
   for (const [id, rect] of rects) {
-    if (request.passable.has(id)) walls.push(rect);
+    if (request.passable.has(id) || portrait?.zones.has(id)) walls.push(rect);
     else blocks.push(rect);
   }
   for (const r of [...blocks, ...walls]) {
     xs.add(r.x - gap).add(r.x + r.width + gap);
     ys.add(r.y - gap).add(r.y + r.height + gap);
+  }
+  if (portrait !== undefined) {
+    for (const ax of portrait.aisleXs) {
+      xs.add(ax).add(ax - pitch).add(ax + pitch);
+    }
+    for (const cy of portrait.corridorYs) {
+      ys.add(cy).add(cy - pitch).add(cy + pitch);
+    }
   }
   for (const t of used.tracks) {
     (t.horizontal ? ys : xs).add(t.coordinate - pitch).add(t.coordinate + pitch);
@@ -91,7 +119,15 @@ function connect(
   }
   function clear(a: Vec2, b: Vec2, endpoint?: Rect, opposite?: Rect) {
     if (request.within && outside(b, request.within)) return false;
+    if (portrait !== undefined) {
+      const loX = portrait.minX + gap - EPS;
+      const hiX = portrait.maxX - gap + EPS;
+      if (a.x < loX || a.x > hiX || b.x < loX || b.x > hiX) return false;
+    }
     const t = track(a, b);
+    if (isInterZone && !t.horizontal && endpoint === undefined && opposite === undefined) {
+      if (t.coordinate < portrait.innerMinX - EPS || t.coordinate > portrait.innerMaxX + EPS) return false;
+    }
     for (const span of obstacles(t.horizontal, t.coordinate)) {
       if (span.owner && (span.owner === endpoint || span.owner === opposite)) continue;
       if (span.lo < t.hi - EPS && span.hi > t.lo + EPS) return false;
@@ -102,7 +138,10 @@ function connect(
   function terminals(entity: EntityRef, run: number, sign: number) {
     const r = rects.get(entity)!;
     const result: Terminal[] = [];
-    for (const side of ["east", "south", "west", "north"] as const satisfies readonly PortSide[]) {
+    const sideOrder: readonly PortSide[] = isInterZone
+      ? ["south", "north", "east", "west"]
+      : ["east", "south", "west", "north"];
+    for (const side of sideOrder) {
       const exit = SIDE_NORMAL[side];
       const span = exit.x ? r.height : r.width;
       // Prefer the centre even when the facing edge is slightly offset.
@@ -110,6 +149,7 @@ function connect(
       const offset = Math.min(span / 2 - gap, Math.ceil(span / (4 * pitch)) * pitch);
       const slots = from === to ? [sign * pitch / 2, sign * 1.5 * pitch]
         : [0, -1, 1, -2, 2, -3, 3].map(delta => bank * offset + portPitch * delta);
+      const facePenalty = isInterZone && (side === "west" || side === "east") ? 2000 : 0;
       for (const shift of slots) {
         if (Math.abs(shift) + gap > span / 2) continue;
         const point = {
@@ -125,7 +165,7 @@ function connect(
         // centre. Keep the symmetric pair slots as the preferred anchors.
         const offsetCost = sign > 0 ? 6 : 3;
         result.push({ dock: { entity, point, exit, side, order: result.length, anchor: 0.5 + shift / span },
-          stub, cost: run + Math.abs(shift - bank * offset) * offsetCost });
+          stub, cost: run + Math.abs(shift - bank * offset) * offsetCost + facePenalty });
         if (shift === bank * offset && !used.ports.length) break;
       }
     }
@@ -231,6 +271,7 @@ function connect(
 export function architectureRoutes(
   rects: ReadonlyMap<EntityRef, Rect>, barriers: readonly Rect[], requests: readonly RouteRequest[],
   docks: ReadonlyMap<RelationRef, EdgeDocks>, pitch: number, gap: number, preferredPitch: number,
+  portrait?: PortraitCorridorSpec,
 ) {
   if (requests.length === 0 || pitch <= 0 || gap <= 0) return;
   const order = requests.slice();
@@ -262,10 +303,10 @@ export function architectureRoutes(
           request.passable.has(source.entity) || request.passable.has(target.entity)) return;
       const pair = pairs.get(request.pairKey)!;
       const bank = pair.length === 2 ? (request.id === pair[0] ? -1 : 1) : 0;
-      let found = connect(source.entity, target.entity, rects, barriers, request, used, pitch, gap, bank, portPitch);
+      let found = connect(source.entity, target.entity, rects, barriers, request, used, pitch, gap, bank, portPitch, portrait);
       if (!found && request.within) {
         const { within: _limit, ...relaxed } = request;
-        found = connect(source.entity, target.entity, rects, barriers, relaxed, used, pitch, gap, bank, portPitch);
+        found = connect(source.entity, target.entity, rects, barriers, relaxed, used, pitch, gap, bank, portPitch, portrait);
         escaped.push(request.id);
       }
       if (!found) {

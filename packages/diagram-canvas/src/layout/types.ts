@@ -280,6 +280,19 @@ export interface LayoutOptions {
    * reading column). Off, the historical process geometry is unchanged.
    */
   readonly processRowWrap?: boolean;
+  /**
+   * Opt-in (default off): DS-1 Portrait 9:16 zoom-out mode.
+   * Re-arranges top-level zones into a vertical stack while keeping every card
+   * box and aspect ratio identical to the wide layout (no anatomy switch, no
+   * text-driven height growth, no card shrinking). The phone camera zooms out
+   * to fit the width with zero horizontal overflow.
+   */
+  readonly compactPortrait?: boolean;
+  /**
+   * Opt-in (default off): leaf cards carry a fold toggle control and collapse
+   * to a header-only box when listed in `collapsed`, reflowing the layout.
+   */
+  readonly foldableCards?: boolean;
   /** Effective host readability floor for automatic portrait packing. */
   readonly minReadableScale?: number;
   /** The view reference of the produced view. Defaults to `view:layout`. */
