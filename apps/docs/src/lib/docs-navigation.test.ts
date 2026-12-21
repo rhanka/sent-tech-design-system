@@ -290,7 +290,6 @@ describe("docs navigation model", () => {
       "/components/diagram-architecture",
       "/components/diagram-archimate",
       "/components/diagram-erd",
-      "/components/diagram-process",
       "/components/diagram-dataflow"
     ]);
     expect(families.map((item) => item.label)).toEqual([
@@ -298,7 +297,6 @@ describe("docs navigation model", () => {
       "Diagramme d'architecture",
       "Diagramme ArchiMate",
       "Diagramme entité-relation",
-      "Diagramme de processus",
       "Diagramme de flux de données"
     ]);
     expect(buildDiagramFamilyNav("en").map((item) => item.label)).toEqual([
@@ -306,9 +304,11 @@ describe("docs navigation model", () => {
       "Architecture diagram",
       "ArchiMate diagram",
       "Entity-relationship diagram",
-      "Process diagram",
       "Data flow diagram"
     ]);
+    // The never-validated process@1 model was unpublished on the owner's
+    // request (21/12): its route is deleted (404) and linked from no list.
+    expect(families.map((item) => item.href)).not.toContain("/components/diagram-process");
     expect(families[0]?.external).toBeUndefined();
 
     const catalogued = COMPONENTS.map((component) => `/components/${component.slug}`);

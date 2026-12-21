@@ -397,38 +397,13 @@ largeSizingDoc.sections.push({
   },
 });
 const largeSizingPayload = diagramOptions(largeSizingDoc);
-const process5Doc = JSON.parse(focusB5);
-process5Doc.sections.push({
-  id: "process-5-diagram", kind: "diagram", targetRef: "focus-test", alt: "Five step process flow",
-  syntax: "mermaid",
-  source: [
-    "flowchart LR",
-    's1["Intake"]',
-    's2["Triage"]',
-    's3["Review"]',
-    's4["Approve"]',
-    's5["Archive"]',
-    "s1 -->|Submit| s2",
-    "s2 -->|Route| s3",
-    "s3 -->|Verify| s4",
-    "s4 -->|Close| s5",
-  ].join("\n"),
-});
-const process5Payload = diagramOptions(process5Doc);
-const process3Doc = JSON.parse(focusB5);
-process3Doc.sections.push({
-  id: "process-3-diagram", kind: "diagram", targetRef: "focus-test", alt: "Three step process flow",
-  syntax: "mermaid",
-  source: [
-    "flowchart LR",
-    'a["Intake"]',
-    'b["Review"]',
-    'c["Publish"]',
-    "a -->|Open| b",
-    "b -->|Ship| c",
-  ].join("\n"),
-});
-const process3Payload = diagramOptions(process3Doc);
+// The process@1 demo dossiers (process5Doc/process3Doc) and their
+// "diagram-process"/"diagram-process-3" pages were removed: these were
+// internal suite fixtures, not public examples, but the never-validated
+// swimlane model was unpublished on the owner's request (21/12) and the
+// fixtures went with it. The engine guard tests (vitest) are untouched;
+// the accepted browser-coverage gap for the still-shipped engine is
+// recorded in the PR body and tracked for the later purge lot.
 function fnv1a64(content) {
   const bytes = new TextEncoder().encode(content);
   let hash = 0xcbf2_9ce4_8422_2325n;
@@ -560,8 +535,6 @@ const diagramPages = new Map(["safe", "application", "strict"].map((mode) => [`d
 diagramPages.set("diagram-sizing", { mode: "strict", doc: sizingDoc, ...sizingPayload });
 diagramPages.set("diagram-sizing-small", { mode: "strict", doc: smallSizingDoc, ...smallSizingPayload });
 diagramPages.set("diagram-sizing-large", { mode: "strict", doc: largeSizingDoc, ...largeSizingPayload });
-diagramPages.set("diagram-process", { mode: "strict", doc: process5Doc, ...process5Payload });
-diagramPages.set("diagram-process-3", { mode: "strict", doc: process3Doc, ...process3Payload });
 diagramPages.set("diagram-erd", { mode: "strict", doc: erdDoc, ...erdPayload, waitTimeout: 15000 });
 diagramPages.set("diagram-arch", {
   mode: "strict", doc: archDoc, ...archPayload, waitTimeout: 15000,
@@ -3069,9 +3042,12 @@ for (const [url, fixture, offline] of [
   await observed.close();
 }
 
-// Exercise the shared camera and workflow layout at dossier widths.
+// Exercise the shared camera at dossier widths (sizing kinds only).
+// The "process"/"process-3" kinds were removed with the unpublished
+// process@1 demo pages (owner request, 21/12); the sizing pages keep the
+// camera and fit assertions below. No workflow-layout kind remains here.
 for (const width of [390, 820, 1280]) {
-  for (const kind of ["sizing-small", "sizing-large", "process", "process-3"]) {
+  for (const kind of ["sizing-small", "sizing-large"]) {
     const label = "diagram-" + kind + " at " + width + "px";
     const observed = await openPage("/focus-kit/diagram-" + kind + "/");
     const { page } = observed;
@@ -3103,11 +3079,6 @@ for (const width of [390, 820, 1280]) {
     const initial = await camera();
     assert(initial.zoom > 0 && initial.zoom <= 1 && initial.width > 0 && initial.height > 0,
       label + " uses the live camera without stretching", JSON.stringify(initial));
-    if (kind === "process" || kind === "process-3") {
-      const steps = kind === "process" ? 5 : 3;
-      assert(initial.steps === steps && initial.tableRows === steps && initial.rows === (steps === 5 ? 5 : 1),
-        label + " keeps the workflow layout and step table", JSON.stringify(initial));
-    }
 
     await page.click(".st-diagramSceneFigure-viewAll");
     await page.waitForSelector('.st-diagramSceneFigure[data-view-all="true"]');

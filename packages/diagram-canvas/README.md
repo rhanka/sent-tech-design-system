@@ -622,6 +622,11 @@ run tests/layout/cache-performance.test.ts tests/presentation/diagramSceneModel.
 
 ## Process cards (Archify anatomy, owner 10/12)
 
+> **Unpublished — do not use as a reference or example.** `process@1` swimlane
+> model: never validated; unpublished as a reference at the owner's request
+> (21/12); engine retained pending a later purge lot. The anatomy below
+> documents the retained engine only.
+
 A `process@1` step paints as a card, and that card has its own anatomy:
 
 - **16:9, always.** `PROCESS_CARD_BOUNDS` keeps the width on a multiple of 16
