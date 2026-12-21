@@ -1001,13 +1001,13 @@ function layoutMeasuredPass(
   // Budget four extra tracks along a row and one across it before routing.
   // A pill can wrap in this space without changing the path or the packing.
   const rowGaps = { ...baseGaps };
-  const isFree = options.architectureLinks && composition?.aspect === "free";
+  let zoneGutter = resolveRowGaps(hints, metrics, zoneRule).zoneX;
   if (options.architectureLinks) {
+    const isFree = composition?.aspect === "free" && !Object.values(presentation.entities).some(e => e.anatomy === "v2");
     rowGaps.cardX = hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 4 * routeSpacing);
-    if (isFree) rowGaps.zoneX = hints.zoneGapX ?? Math.min(baseGaps.maxX, baseGaps.zoneX + 4 * routeSpacing);
-    if (!isFree || !narrowCards) rowGaps.cardY = hints.cardGapY ?? Math.min(baseGaps.maxY, baseGaps.cardY + routeSpacing);
+    if (isFree) zoneGutter = hints.zoneGapX ?? Math.min(baseGaps.maxX, zoneGutter + 4 * routeSpacing);
+    if (!(isFree && narrowCards)) rowGaps.cardY = hints.cardGapY ?? Math.min(baseGaps.maxY, baseGaps.cardY + routeSpacing);
   }
-  const zoneGutter = isFree ? rowGaps.zoneX : resolveRowGaps(hints, metrics, zoneRule).zoneX;
   {
     const refusals: LayoutRefusal[] = [...validateRowPack(rowPack)];
     // §3.7: a sibling-gap override above the axis cap refuses; it is never silently capped.
@@ -2192,7 +2192,7 @@ function layoutMeasuredPass(
       const zone = runHasZone(run);
       const hasSiblingZones = zoneRule && run.items.filter(itemHasZone).length > 1;
       const baseX = hasSiblingZones ? zoneGutter : zone ? rowGaps.zoneX : rowGaps.cardX;
-      const baseY = hasSiblingZones ? zoneGutter : zone ? rowGaps.zoneY : rowGaps.cardY;
+      const baseY = zone ? rowGaps.zoneY : rowGaps.cardY;
       const packOptions = {
         targetAspect: planCtx?.mode === "nominal-plan" && planCtx.tauOverride !== undefined ? planCtx.tauOverride : rowPack.targetAspect,
         gapX: baseX,
@@ -4393,7 +4393,8 @@ function layoutMeasuredPass(
         barriers: sortedBarriers,
         lanes: { xs: outerLanesX, ys: outerLanes },
         ...(layerStack === undefined || stackedArchimatePhone ? {} : { layerStack }),
-        ...(layerTitleStrips.length === 0 ? {} : { noTravel: { horizontal: layerTitleStrips }, noTravelClearance: 0 }),
+        noTravel: { horizontal: layerTitleStrips },
+        noTravelClearance: 0,
         ...(repairMemo === undefined ? {} : { repairMemo }),
         ...(priority === undefined ? {} : { priority }),
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),

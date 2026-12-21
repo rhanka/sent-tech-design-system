@@ -56,8 +56,8 @@ export function architectureLinks(
   if (document.profileRefs.length !== 1 || !["generic@1", "generic@2"].includes(document.profileRefs[0]!)) return false;
   // Legacy callers and incomplete-text compositions retain their original layout contract.
   if (!isR7ConnectorPresentation(presentation, view, document) && (legacyConnectors || (hints?.composition
-    && !Object.values((presentation ?? view?.presentation?.diagram)?.entities ?? {}).every(e =>
-      e.form !== "container" || (e.text?.kicker && e.text.subtitle))))) return false;
+    && Object.values((presentation ?? view?.presentation?.diagram)?.entities ?? {}).some(e =>
+      e.form === "container" && (!e.text?.kicker || !e.text.subtitle))))) return false;
   const relations = view === undefined ? Object.values(document.relations)
     : visibleRelations(view, document).map(entry => document.relations[entry.relation]);
   return relations.some(relation => relation?.type === "link");
