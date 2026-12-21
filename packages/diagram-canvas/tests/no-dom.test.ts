@@ -253,7 +253,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["packages/components-svelte", "0.75.0", "svelte", "Design System Svelte 0.75.0", "svelte-v0.75.0"],
       ["packages/components-vue", "0.68.0-next.0", "vue", "Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity", "Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity"],
       ["packages/diagram-core", "0.23.0", "diagram-core", "Diagram Core 0.23.0: retype command and placement size locks", "Diagram Core 0.23.0: retype command and placement size locks"],
-      ["packages/diagram-codecs", "0.11.0", "diagram-codecs", "Shared diagram fold controls", "Shared diagram fold controls"],
+      ["packages/diagram-codecs", "0.11.1", "diagram-codecs", "Diagram Codecs 0.11.1", "Diagram Codecs 0.11.1"],
       ["packages/dataviz-svelte", "0.8.0", "dataviz-svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
       ["packages/dataviz-vue", "0.11.0-next.0", "dataviz-vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
     ] as const;

@@ -38,17 +38,21 @@ Publish `diagram-canvas-v0.35.0` (`diagram-canvas-publish.yml`) after `diagram-c
 
 Publish `elements-v0.26.0` (`elements-publish.yml`) after `diagram-canvas-v0.35.0` and `svelte-v0.75.0` propagate. Run `node scripts/verify-deps-published.mjs --workspace packages/elements --runtime` before tagging. Adds `./diagram-layout` and `./dossier-mount.css`, enables Portrait 9:16, foldable cards and on-route labels in dossier mount (#514), and adds `focus-kit` missing-companion errors.
 
+### Diagram Codecs 0.11.1: aligned with Diagram Canvas 0.35.0
+
+Publish `diagram-codecs-v0.11.1` (`diagram-codecs-publish.yml`) after `diagram-canvas-v0.35.0` propagates. Run `node scripts/verify-deps-published.mjs --workspace packages/diagram-codecs --runtime` before tagging. Moves `@sentropic/diagram-canvas` to `0.35.0` and supersedes the unpublished `diagram-codecs-v0.11.0` tag (`69c50c13f`, pinned Canvas `0.33.0`, never reached npm — skipped on purpose).
+
 ### Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity
 
-Publish `vue-v0.68.0-next.0` (`vue-publish.yml`, dist-tag `next`) after `core-v0.23.1`, `graph-v0.5.0`, `diagram-canvas-v0.35.0`, and `elements-v0.26.0` propagate. Adds `./ontology-studio`, Portrait 9:16 / foldable cards (#514), `archimate@2` Sparx painter, ERD and process parity, and `ThemeProvider` validation.
+Publish `vue-v0.68.0-next.0` (`vue-publish.yml`, dist-tag `next`) after `core-v0.23.2`, `graph-v0.5.0`, `diagram-canvas-v0.35.0`, and `elements-v0.26.0` propagate. Adds `./ontology-studio`, Portrait 9:16 / foldable cards (#514), `archimate@2` Sparx painter, ERD and process parity, and `ThemeProvider` validation.
 
 ### React 0.41.1 and Angular 0.41.1: theme validator and typography fixes
 
-Publish `react-v0.41.1` (`react-publish.yml`) and `angular-v0.41.1` (`angular-publish.yml`) after `core-v0.23.1` propagates. Both pin `@sentropic/design-system-themes` `0.23.1` and ship the `ThemeProvider` value validator and base typography review fix; Angular also ships the `Accordion` compiled-dist chevron fix.
+Publish `react-v0.41.1` (`react-publish.yml`) and `angular-v0.41.1` (`angular-publish.yml`) after `core-v0.23.2` propagates. Both pin `@sentropic/design-system-themes` `0.23.2` and ship the `ThemeProvider` value validator and base typography review fix; Angular also ships the `Accordion` compiled-dist chevron fix.
 
 ### svelte-v0.75.0: studio views (Graph 0.5.0, Citation Svelte 0.1.0)
 
-Minor bump of `@sentropic/design-system-svelte` (`0.74.0` → `0.75.0`, tag `svelte-v0.75.0`). It ships the commits merged since `svelte-v0.74.0` (including #514 Portrait 9:16/folding and #515 ArchiMate routing), among them the opt-in `./ontology-studio` entry, the diagram-editor editing capability, the chat code mode and the login screen. Its exact pins are `@sentropic/graph` `0.5.0`, `@sentropic/diagram-canvas` `0.35.0`, `@sentropic/design-system-themes` `0.23.1`, `@sentropic/design-system-review-core` `0.2.1`, `@sentropic/design-system-rich-text` `0.1.1` and, as a devDependency, `@sentropic/design-system-theme-dsfr` `0.2.2`.
+Minor bump of `@sentropic/design-system-svelte` (`0.74.0` → `0.75.0`, tag `svelte-v0.75.0`). It ships the commits merged since `svelte-v0.74.0` (including #514 Portrait 9:16/folding and #515 ArchiMate routing), among them the opt-in `./ontology-studio` entry, the diagram-editor editing capability, the chat code mode and the login screen. Its exact pins are `@sentropic/graph` `0.5.0`, `@sentropic/diagram-canvas` `0.35.0`, `@sentropic/design-system-themes` `0.23.2`, `@sentropic/design-system-review-core` `0.2.1`, `@sentropic/design-system-rich-text` `0.1.1` and, as a devDependency, `@sentropic/design-system-theme-dsfr` `0.2.2`.
 
 Exact `0.75.0` pins move with it in `apps/docs`, `packages/artifact-shell` (dev and peer), `packages/dataviz-svelte`, `packages/elements`, and `package-lock.json`. Those consumers ship the `0.75.0` pin at their next version bump. The `packages/citation-svelte` peer range now also accepts `^0.75.0`.
 
@@ -57,27 +61,33 @@ Two companion releases make the studio views installable:
 - `@sentropic/graph` `0.5.0` (tag `graph-v0.5.0`, `graph-publish.yml`). The `0.4.0` slot was reserved on purpose for the GL-0 WebGL primitive-parity lot and `0.5.0` for GL-3 (positioned r7 connectors); neither was ever tagged, so both ship in `0.5.0` together with the Studio transplant — the `./scene` projections and the `./studio`, `./studio/canvas` and `./studio.css` subpath exports (types included).
 - `@sentropic/design-system-citation-svelte` `0.1.0` (tag `citation-svelte-v0.1.0`, `citation-svelte-publish.yml`), published for the first time. It depends on `@sentropic/design-system-citation-core` `0.2.0` (already on npm) and declares `pdfjs-dist` as an optional peer (`^4.10.38 || ^5.0.0`): the PDF engine imports `pdfjs-dist` lazily, only when a PDF source is opened, so hosts that neutralise PDF rendering (an empty `pdfjs-dist` package, as engram does) can omit it. Being a never-published name, its first publish goes through the temporary `NPM_TOKEN` bootstrap of the checklist below; declare the trusted publisher (`rhanka/sent-tech-design-system` + `citation-svelte-publish.yml`) right after that first publish, then delete the secret and revoke the token.
 
-Publish order after merge, waiting for each `post-publish-check` before the next tag:
+Skipped unpublished tags already on `origin` (do NOT re-push or move them):
 
-0. `core-v0.23.1` (`npm-publish.yml`, Themes and Preact section below) — publishes Tokens 0.23.1 then Themes 0.23.1. Required by Svelte, Vue, React, Angular, and Preact.
-1. `graph-v0.5.0` (`graph-publish.yml`) — no exact `@sentropic/*` pins. Required by Svelte and Vue.
-2. `diagram-core-v0.23.0` (`diagram-core-publish.yml`) — no exact `@sentropic/*` pins. Required by Diagram Canvas 0.35.0.
-3. `diagram-canvas-v0.35.0` (`diagram-canvas-publish.yml`) — requires Diagram Core 0.23.0. Required by Diagram Codecs 0.11.0, Svelte 0.75.0, Elements 0.26.0, and Vue 0.68.0-next.0.
-4. `citation-svelte-v0.1.0` (`citation-svelte-publish.yml`) — first publish, bootstrap path above; its only exact `@sentropic/*` pin is citation-core 0.2.0, already on npm.
-5. `svelte-v0.75.0` (`svelte-publish.yml`) — requires Themes 0.23.1, Graph 0.5.0, and Diagram Canvas 0.35.0.
-6. `elements-v0.26.0` (`elements-publish.yml`) — requires Diagram Canvas 0.35.0 and Svelte 0.75.0.
-7. `vue-v0.68.0-next.0` (`vue-publish.yml`, dist-tag `next`) — requires Themes 0.23.1, Graph 0.5.0, and Diagram Canvas 0.35.0 (optional Elements peer 0.26.0).
-8. `react-v0.41.1` (`react-publish.yml`), `angular-v0.41.1` (`angular-publish.yml`), and `preact-v0.2.1` (`preact-publish.yml`) — independent after step 0 (`Themes 0.23.1`).
-9. `diagram-codecs-v0.11.0` (`diagram-codecs-publish.yml`) — independent after step 3 (`Diagram Canvas 0.35.0`).
+- `core-v0.23.1` (`fe5c78b27`, 2026-12-19) — never published to npm (max `0.23.0`); `packages/themes/src` drifted past it (terminal defaults / `withTerminal()`). Superseded by `core-v0.23.2`.
+- `diagram-codecs-v0.11.0` (`69c50c13f`, 2026-12-18) — never published to npm (max `0.1.1`); manifest drifted (`@sentropic/diagram-canvas` `0.33.0` at the tag vs `0.35.0` at HEAD). Superseded by `diagram-codecs-v0.11.1`.
+- `preact-v0.2.0` (`7d9c99fb5`, 2026-12-18) — never published to npm (max `0.1.0`). Superseded by `preact-v0.2.1`.
+
+Publish order after merge, waiting for each `post-publish-check` before the next tag (each tag verified against its workflow `tags:` trigger):
+
+0. `core-v0.23.2` (`npm-publish.yml`, trigger `core-v*`, Themes and Preact section below) — publishes Tokens 0.23.2 then Themes 0.23.2. Required by Svelte, Vue, React, Angular, and Preact.
+1. `graph-v0.5.0` (`graph-publish.yml`, trigger `graph-v*`) — no exact `@sentropic/*` pins. Required by Svelte and Vue.
+2. `diagram-core-v0.23.0` (`diagram-core-publish.yml`, trigger `diagram-core-v*`) — no exact `@sentropic/*` pins. Required by Diagram Canvas 0.35.0.
+3. `diagram-canvas-v0.35.0` (`diagram-canvas-publish.yml`, trigger `diagram-canvas-v*`) — requires Diagram Core 0.23.0. Required by Diagram Codecs 0.11.1, Svelte 0.75.0, Elements 0.26.0, and Vue 0.68.0-next.0.
+4. `citation-svelte-v0.1.0` (`citation-svelte-publish.yml`, trigger `citation-svelte-v*`) — first publish, bootstrap path above; its only exact `@sentropic/*` pin is citation-core 0.2.0, already on npm.
+5. `svelte-v0.75.0` (`svelte-publish.yml`, trigger `svelte-v*`) — requires Themes 0.23.2, Graph 0.5.0, and Diagram Canvas 0.35.0.
+6. `elements-v0.26.0` (`elements-publish.yml`, trigger `elements-v*`) — requires Diagram Canvas 0.35.0 and Svelte 0.75.0.
+7. `vue-v0.68.0-next.0` (`vue-publish.yml`, trigger `vue-v*`, dist-tag `next`) — requires Themes 0.23.2, Graph 0.5.0, and Diagram Canvas 0.35.0 (optional Elements peer 0.26.0).
+8. `react-v0.41.1` (`react-publish.yml`, trigger `react-v*`), `angular-v0.41.1` (`angular-publish.yml`, trigger `angular-v*`), and `preact-v0.2.1` (`preact-publish.yml`, trigger `preact-v*`) — independent after step 0 (`Themes 0.23.2`).
+9. `diagram-codecs-v0.11.1` (`diagram-codecs-publish.yml`, trigger `diagram-codecs-v*`) — independent after step 3 (`Diagram Canvas 0.35.0`).
 
 ### Themes and Preact base typography
 
-Tokens moves to 0.23.1 with no content change, so Tokens and Themes share the version that the `core-v` tag requires. Themes pins Tokens 0.23.1.
+Tokens and Themes move to `0.23.2` so they share the version that the `core-v` tag requires (skipping `core-v0.23.1`, which exists on `origin` unpublished with drifted `packages/themes/src`). Themes pins Tokens `0.23.2`. Preact moves to `0.2.1` (skipping `preact-v0.2.0`, which exists on `origin` unpublished).
 
 Publish in this order after merge:
 
-1. Push `core-v0.23.1`. `npm-publish.yml` publishes Tokens 0.23.1, then Themes 0.23.1. Wait for its `post-publish-check` to pass.
-2. Push `preact-v0.2.1` to trigger `preact-publish.yml`. The Preact workflow checks that Themes 0.23.1 is available on npm.
+1. Push `core-v0.23.2`. `npm-publish.yml` publishes Tokens `0.23.2`, then Themes `0.23.2`. Wait for its `post-publish-check` to pass.
+2. Push `preact-v0.2.1` to trigger `preact-publish.yml`. The Preact workflow checks that Themes `0.23.2` is available on npm.
 
 ### Diagram Canvas 0.34.1: public ArchiMate Sparx painter
 
@@ -112,7 +122,7 @@ Publish the ArchiMate and login packages in this order after merge. Wait for eac
 
 1. `diagram-core-v0.22.0` (`diagram-core-publish.yml`) ships the new `archimate2` profile digest for nested assessments.
 2. `diagram-canvas-v0.33.1` (`diagram-canvas-publish.yml`) requires Core 0.22.0 on npm.
-3. `diagram-codecs-v0.11.0` (`diagram-codecs-publish.yml`) requires Canvas 0.33.1 on npm.
+3. `diagram-codecs-v0.11.0` (`diagram-codecs-publish.yml`) requires Canvas 0.33.1 on npm. (Note: `diagram-codecs-v0.11.0` exists on `origin` at `69c50c13f` but was never published; skipped on purpose and superseded by `diagram-codecs-v0.11.1` above.)
 4. `elements-v0.24.0` (`elements-publish.yml`) ships `<st-login-screen>` at `@sentropic/design-system-elements/login`. Run `node scripts/verify-deps-published.mjs --workspace packages/elements --runtime` before tagging to confirm Canvas 0.33.1 and the other runtime dependencies are on npm.
 
 Defer Svelte until `@sentropic/graph@0.5.0` is published. Elements pins the published `@sentropic/design-system-svelte@0.74.0`, which uses Graph 0.3.1. Vue’s optional Elements peer moves to 0.24.0 for its next release. This sequence supersedes the earlier diagram release plans below.
@@ -403,7 +413,7 @@ For the packages in the table (`@sentropic/diagram-canvas` and `@sentropic/diagr
 
 ### The Preact publication gate
 
-Preact 0.2.0 shipped Hero and fixes to site content and stylesheet coverage. Preact 0.2.1 updates its Themes pin to 0.23.1 for base typography. The Themes package pins Tokens 0.23.1. Preact also depends on `lucide-preact@0.562.0`.
+Preact 0.2.0 (`preact-v0.2.0` on `origin`, never published to npm — skipped on purpose) introduced Hero and fixes to site content and stylesheet coverage. Preact 0.2.1 updates its Themes pin to 0.23.2 for base typography and terminal defaults. The Themes package pins Tokens 0.23.2. Preact also depends on `lucide-preact@0.562.0`.
 
 Build tokens, themes, graph, then Preact. Only the opt-in `./ontology-studio` entry requires `@sentropic/graph >= 0.5.0`. The packed main entry must load without graph. The Studio check uses a local graph tarball until a compatible version reaches npm. Graph retains its own release gates.
 
