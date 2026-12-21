@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DIAGRAM_PRESENTATION_CONTRACT_PIN } from "@sentropic/diagram-core";
 import {
   architectureLinks,
   hasCompleteR7Entities,
@@ -8,7 +9,7 @@ import {
 } from "../../src/r7Mode.js";
 import type { LayoutHints } from "../../src/layout/hints.js";
 
-const doc = (profile: string): R7DocumentLike => ({
+const doc = (profile: `${string}@${number}`): R7DocumentLike => ({
   profileRefs: [profile],
   relations: {
     "relation:r1": {
@@ -29,11 +30,11 @@ const composedHints: LayoutHints = {
     grids: {
       root: {
         stage_columns: ["c0"],
-        transverse_bands: [{ id: "b0", items: ["entity:z" as never] }],
+        transverse_bands: [{ id: "b0", items: ["entity:z"] }],
         cells: { "entity:z": { column: "c0" } },
       },
     },
-  },
+  } as unknown as NonNullable<LayoutHints["composition"]>,
 };
 
 const completeEntities = {
@@ -43,6 +44,7 @@ const completeEntities = {
 };
 
 const pres = (entities: R7PresentationLike["entities"], relations?: R7PresentationLike["relations"]): R7PresentationLike => ({
+  contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
   entities,
   ...(relations ? { relations } : {}),
 });
