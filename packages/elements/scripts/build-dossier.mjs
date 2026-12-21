@@ -377,24 +377,43 @@ const entrypoint = "index.html";
 copyFileSync(join(domDir, "dossier-shell.html"), join(kitDir, entrypoint));
 
 // Drop --st-component-<ns>-* declarations in the standalone Focus kit CSS
-// when no rule, JS module, or lazy profile painter references that namespace.
-// Foundation/semantic tokens and all referenced namespaces remain intact.
+// when no rule, JS module, or lazy profile painter references that namespace,
+// or (for namespaces without dynamic token lookups) that exact token.
+// Foundation/semantic tokens and all referenced tokens remain intact.
 {
   const kitCssPath = join(kitDir, css.fileName);
   const kitCss = readFileSync(kitCssPath, "utf8");
+  const dynamicNamespaces = new Set([
+    "badge", "barChart", "button", "collapsible", "control",
+    "diagramArchimate", "diagramErd", "diagramScene", "diagramTone",
+    "diagramZone", "navItem", "paginationNav", "selectableRow",
+    "statusDot", "tag",
+  ]);
   const usedNamespaces = new Set();
-  for (const m of kitCss.matchAll(/var\(\s*--st-component-([a-zA-Z0-9]+)-/g)) usedNamespaces.add(m[1]);
+  const usedTokens = new Set();
+  for (const m of kitCss.matchAll(/var\(\s*(--st-component-([a-zA-Z0-9]+)-[a-zA-Z0-9-]*)/g)) {
+    usedTokens.add(m[1]);
+    usedNamespaces.add(m[2]);
+    if (m[1].endsWith("-")) dynamicNamespaces.add(m[2]);
+  }
   const jsSources = [
     readFileSync(join(kitDir, entry.fileName), "utf8"),
     ...painterResults.map(({ path }) => readFileSync(join(kitDir, path), "utf8")),
   ];
   for (const src of jsSources) {
-    for (const m of src.matchAll(/--st-component-([a-zA-Z0-9]+)-/g)) usedNamespaces.add(m[1]);
+    for (const m of src.matchAll(/(--st-component-([a-zA-Z0-9]+)-[a-zA-Z0-9-]*)/g)) {
+      usedTokens.add(m[1]);
+      usedNamespaces.add(m[2]);
+      if (m[1].endsWith("-")) dynamicNamespaces.add(m[2]);
+    }
   }
   const root = postcss.parse(kitCss);
   root.walkDecls(/^--st-component-/, (decl) => {
     const match = /^--st-component-([a-zA-Z0-9]+)-/.exec(decl.prop);
-    if (match && !usedNamespaces.has(match[1])) decl.remove();
+    if (!match) return;
+    if (!usedNamespaces.has(match[1]) || (!dynamicNamespaces.has(match[1]) && !usedTokens.has(decl.prop))) {
+      decl.remove();
+    }
   });
   root.walkRules((rule) => {
     if (rule.nodes.length === 0) rule.remove();
