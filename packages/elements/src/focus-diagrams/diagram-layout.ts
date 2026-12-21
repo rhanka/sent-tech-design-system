@@ -556,7 +556,12 @@ export function dossierDiagramLayout(scene: SceneDocument, narrow = false): Doss
 export function drawDossierDiagram(
   sectionId: string, title: string, layout: DossierDiagramLayout, collapsed: readonly SceneOccurrenceRef[],
 ): DossierDiagramDrawing {
-  const input = { ...layout, collapsed };
+  const onRouteLabels = layout.onRouteLabels ?? (
+    layout.hints?.composition !== undefined
+    && layout.document.profileRefs[0] === "generic@2"
+    && architectureLinks(layout.document, layout.view, layout.hints, layout.presentation)
+  );
+  const input = { ...layout, collapsed, ...(onRouteLabels ? { onRouteLabels: true } : {}) };
   const components = new Map<SceneOccurrenceRef, CardLayout | ZoneLayout>();
   let drawing: SceneDrawing;
   try {

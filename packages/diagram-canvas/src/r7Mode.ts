@@ -72,9 +72,12 @@ export function missingR7EntityFields(
 export function hasCompleteR7Entities(
   entities: Readonly<Record<string, { readonly form?: string; readonly text?: R7TextLike }>> | undefined,
 ): boolean {
-  const entries = Object.values(entities ?? {}).filter(e => e.form === "card" || e.form === "container");
-  return entries.some(e => e.form === "container")
-    && entries.every(e => !missingR7EntityFields(e.form, e.text).length);
+  let zone = false;
+  for (const e of Object.values(entities ?? {})) {
+    if (e.form === "container") zone = true;
+    if (missingR7EntityFields(e.form, e.text).length) return false;
+  }
+  return zone;
 }
 
 /** Normal architecture readers use r7 even on a full card. Leave pure

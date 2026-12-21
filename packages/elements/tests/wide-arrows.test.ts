@@ -359,6 +359,52 @@ describe("folded zones and composed 390/412 restack", () => {
 
   for (const [name, file] of [
     ["q1-avant-native", FIXTURE_Q1],
+    ["vue-ensemble-recadrage", FIXTURE_WIDE],
+    ["dossier-mujoco", FIXTURE_MUJOCO],
+  ] as const) {
+    for (const width of [1440, 412, 390] as const) {
+      it(`${name} static dossier SVG never splits a label word and matches live onRouteLabels at ${width} px`, () => {
+        const sceneDoc = loadScene(file);
+        const prepared = prepareDossierDiagram(name, name, sceneDoc, { targetWidth: width });
+        const svg = prepared.expanded.svg;
+        expect(svg).not.toMatch(/data-scene-leader="/);
+        const svgLabels = [...svg.matchAll(/<g data-scene-label="([^"]+)"[^>]*>([\s\S]*?)<\/g>/g)].map((m) => ({
+          occurrence: m[1]!,
+          lines: [...m[2]!.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)].map((t) =>
+            t[1]!.replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"'),
+          ),
+        }));
+        const live = resolveSceneAtZoom(
+          prepared.expanded.result,
+          {
+            document: prepared.layout.document,
+            view: prepared.expanded.result.view,
+            presentation: prepared.layout.presentation,
+            measureLines,
+            onRouteLabels: true,
+          },
+          prepared.expanded.result.fit.zoom,
+        );
+        expect(svgLabels.length).toBeGreaterThan(0);
+        expect(svgLabels.map(({ occurrence, lines }) => ({ occurrence, lines }))).toEqual(
+          live.labels.map(({ occurrence, lines }) => ({ occurrence, lines })),
+        );
+        for (const { occurrence, lines } of svgLabels) {
+          const relationKey = occurrence.replace(/^occurrence:r\./, "relation:");
+          const rawLabel = (sceneDoc.relations[relationKey] as { attributes?: { label?: { value?: string } | string } } | undefined)?.attributes?.label;
+          const authored = typeof rawLabel === "string" ? rawLabel : rawLabel?.value;
+          expect(authored, `${name}@${width} ${occurrence} missing authored label`).toBeDefined();
+          expect(lines.every((line) => line.length > 0 && line === line.trim())).toBe(true);
+          const expectedWords = authored!.trim().split(/\s+/);
+          const actualWords = lines.flatMap((line) => line.split(/\s+/));
+          expect(actualWords, `${name}@${width} ${occurrence} split word in ${JSON.stringify(lines)}`).toEqual(expectedWords);
+        }
+      });
+    }
+  }
+
+  for (const [name, file] of [
+    ["q1-avant-native", FIXTURE_Q1],
     ["dossier-wide-arrows", FIXTURE_WIDE],
   ] as const) {
     for (const width of [412, 390] as const) {
