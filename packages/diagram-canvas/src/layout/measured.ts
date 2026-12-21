@@ -1289,6 +1289,18 @@ function layoutMeasuredPass(
     const { width, height } = anatomyCardGeometry(occurrenceAnatomy(representativeOf(id)));
     return { width, height };
   });
+  // Phone restack gate (owner rule: wide views stay byte-identical to
+  // origin/main). Hoisted above the tab floor so both the zone width floor and
+  // the painter's tab inset read the same flag; `hints` is the raw options
+  // value here, before any restack rewrite below.
+  const keepColumnsGate = !fixed && isArchimate && options.hints?.keepStageColumns === true;
+  const archimatePhone =
+    !keepColumnsGate && isArchimate &&
+    isNarrowLayoutWidth(options.targetWidth);
+  // Set when the routing pass proves the phone restack is stacked; published
+  // on `fit` at the end (declared here because the routing section runs
+  // deep inside the pass).
+  const fitFlags: { stackedArchimatePhone?: boolean } = {};
 
   const groupEffectiveOf = (group: LayoutGroup, parentEffective: boolean): boolean =>
     effectiveStretch(group.stretch, parentEffective);
@@ -1362,6 +1374,7 @@ function layoutMeasuredPass(
     const s = slotTexts(document, presentation, occ, id);
     return getProfilePainter("archimate").archimateZoneTab({
       ...(hdr?.align ? { align: hdr.align } : {}), ...(hdr?.foldSide ? { foldSide: hdr.foldSide } : {}),
+      ...(archimatePhone ? { phoneInset: true } : {}),
       document, entity: id, width, height, zone: true, measure: tabMeasure,
       text: { title: s.title ?? "", ...(s.kicker === undefined ? {} : { kicker: s.kicker }), ...(full ? { ...(s.subtitle === undefined ? {} : { subtitle: s.subtitle }), ...(s.detail === undefined ? {} : { detail: s.detail }), ...(s.body === undefined ? {} : { body: s.body }) } : {}) },
     });
@@ -1369,7 +1382,9 @@ function layoutMeasuredPass(
   const archimateTabFloor = (id: EntityRef): number => {
     if (!isArchimate || archimateEntityOf(document, id)?.type !== "grouping") return 0;
     const t = queryZoneTab(id, UNWRAPPED_PROBE_WIDTH, ARCHIMATE_ZONE_PADDING.top);
-    return t ? Math.min(2 * ARCHIMATE_CARD.width, t.width + (presentation.entities[representativeOf(id)]?.foldSide === "left" ? 0 : toggleOff + CARD_GEOMETRY.toggleInset)) : 0;
+    // The toggleInset clearance before a right-side fold button is a phone
+    // restack rule only; wide keeps the origin/main floor (t.width + toggleOff).
+    return t ? Math.min(2 * ARCHIMATE_CARD.width, t.width + (presentation.entities[representativeOf(id)]?.foldSide === "left" ? 0 : toggleOff + (archimatePhone ? CARD_GEOMETRY.toggleInset : 0))) : 0;
   };
   const headerWrapsToContent = sourceView === undefined;
   const zoneWidthOf = (floor: number, contentWidth: number, hasContent: boolean): number => {
@@ -1409,10 +1424,10 @@ function layoutMeasuredPass(
   // single-column (organization's actors hold four stage columns inside), so
   // the drawing fits the phone width instead of overflowing it sideways.
   // Pilot grid adjustments must never move retained rectangles or locks.
+  // `archimatePhone` is hoisted above the tab floor (line ~1290) so the zone
+  // width floor and the painter's tab inset read the same gate; `keepColumns`
+  // here is the same condition on the resolved `hints`.
   const keepColumns = !fixed && isArchimate && hints.keepStageColumns === true;
-  const archimatePhone =
-    !keepColumns && isArchimate &&
-    isNarrowLayoutWidth(options.targetWidth);
   const narrowRestackActive =
     !keepColumns && (archimatePhone
       ? composition?.grids !== undefined && rootOrder.length > 0
@@ -4149,6 +4164,10 @@ function layoutMeasuredPass(
     const stackedArchimatePhone =
       phoneTopZones.length >= 2 &&
       phoneTopZones.every(([, a]) => phoneTopZones.every(([, b]) => a === b || (a.x < b.x + b.width && b.x < a.x + a.width)));
+    // Published on `fit` so hosts and tests key phone-only behaviour (the
+    // route-corridor-escape exclusion, the tab inset) on the actual restack
+    // instead of a raw width threshold.
+    if (stackedArchimatePhone) fitFlags.stackedArchimatePhone = true;
     const buildLayerStack = () => isArchimate
       ? getProfilePainter("archimate").archimateLayerStack(
           rects, isStretchedBox, placementParentOf, tabBoxOf,
@@ -5976,6 +5995,8 @@ function layoutMeasuredPass(
         zoom,
         pans: width * zoom > options.targetWidth,
         phone: options.targetWidth <= PHONE_MAX_WIDTH,
+        ...(archimatePhone ? { archimatePhone: true as const } : {}),
+        ...(fitFlags.stackedArchimatePhone === true ? { stackedArchimatePhone: true as const } : {}),
         ...(narrowCards ? { narrowCards: true as const } : {}),
       },
       warnings,

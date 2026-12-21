@@ -349,6 +349,22 @@ export interface LayoutFit {
   readonly pans: boolean;
   /** True when the target width is at most {@link PHONE_MAX_WIDTH}. */
   readonly phone: boolean;
+  /**
+   * True when the archimate@2 phone restack is active (`archimatePhone` in
+   * `measured.ts`: narrow target width, no `keepStageColumns`, no retained
+   * geometry). renderSceneSvg passes it to the painter as the `phoneInset`
+   * option so the phone-only tab inset applies; wide views stay byte-identical
+   * to origin/main.
+   */
+  readonly archimatePhone?: boolean;
+  /**
+   * True when the archimate@2 phone restack is additionally stacked (>= 2
+   * top-level expanded zones with pairwise overlapping X spans). Inter-zone
+   * routes then legitimately leave the layer-stack corridor via outer side
+   * lanes, so `route-corridor-escape` warnings are expected there; hosts and
+   * tests key that exclusion on this flag, not on a raw width threshold.
+   */
+  readonly stackedArchimatePhone?: boolean;
   /** Portrait card layout uses fully wrapped, content-sized cards. */
   readonly narrowCards?: true;
   /**
