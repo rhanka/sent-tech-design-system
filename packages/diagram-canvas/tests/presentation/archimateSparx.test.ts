@@ -1152,22 +1152,21 @@ describe("archimate@2 text stays inside the fixed card", () => {
     });
     // a short name keeps the single 54 tall tab
     expect(attr(zone(false, 600, 400, "Domaine"), "data-archimate-tab")).toMatch(/x54$/);
-    // a name wider than the tab wraps onto two lines and the tab grows to 76: the two lines
-    // paint at the 26 bold font line height (28), so the tab intentionally exceeds the 72 zone
-    // padding and the scene engine grows the header floor past it (measured.ts). The invariant
-    // that matters is the line-2 ink inside the tab, not tab < 72.
+    // a name wider than the tab wraps onto two lines and the tab grows to 66: the two lines
+    // paint at a 21 px pitch (baselines 37/58), so line 2's ink stays inside the 66 tab —
+    // the invariant that matters is the line-2 ink inside the tab, not tab < 72.
     const wrapped = zone(false, 260, 400, "Gestion des relations clients et des partenaires de distribution");
-    expect(attr(wrapped, "data-archimate-tab")).toMatch(/^\d+x76$/);
+    expect(attr(wrapped, "data-archimate-tab")).toMatch(/^\d+x66$/);
     const titleLines = linesOf(wrapped, "title");
     expect(titleLines.length).toBe(2);
     for (const line of titleLines) expect(widthOf(line, 26, "title", true)).toBeLessThanOrEqual(260 - 26 + 0.5);
     expect(Number(attr(wrapped, "data-archimate-tab")!.split("x")[0])).toBeLessThanOrEqual(260);
-    // line-2 bbox bottom above the tab's bottom border: baselines 41 + 28 = 69, and the tab
-    // reserves 76 − 69 = 7 px below the last baseline — more than the Chromium-measured Inter
+    // line-2 bbox bottom above the tab's bottom border: baselines 37 + 21 = 58, and the tab
+    // reserves 66 − 58 = 8 px below the last baseline — more than the Chromium-measured Inter
     // em-box descent at 26 px bold (6.0–6.25 px), so the line-2 ink stays inside the tab.
     const titleYs = [...wrapped.matchAll(/data-archimate-role="title"[^>]*y="([\d.]+)"/g)].map((m) => Number(m[1]));
-    expect(titleYs).toEqual([41, 69]);
-    expect(76 - titleYs.at(-1)!).toBeGreaterThanOrEqual(7);
+    expect(titleYs).toEqual([37, 58]);
+    expect(66 - titleYs.at(-1)!).toBeGreaterThanOrEqual(7);
     // a name that needs three lines ends with an ellipsis and is reported
     const cut = zone(false, 260, 400, "Gestion des relations clients et des partenaires de distribution sur tous les territoires et canaux");
     expect(linesOf(cut, "title").at(-1)!.endsWith("…")).toBe(true);

@@ -429,15 +429,17 @@ describe("Focus card/zone overflow false positives on short French titles", () =
   });
 
   it("fits a two-line archimate@2 grouping zone title inside its header tab at 412 and 1440 (Part C)", () => {
-    // A grouping zone whose title wraps to two lines paints its tab at the 26 bold font line
-    // height (28): baselines 41/69 in a 76 tab. The tab intentionally exceeds the 72 zone
-    // padding, so the scene engine grows the header floor past the tab and the contained
-    // child shifts down by the same amount the tab grew. One-line zones keep their 54 tab.
+    // A grouping zone whose title genuinely wraps to two lines paints them at a 21 px pitch
+    // (baselines 37/58) inside the 66 tab, so line 2's ink clears the tab's bottom border
+    // (66 − 58 = 8 px below the last baseline, more than the Chromium-measured Inter em-box
+    // descent at 26 px bold, 6.0–6.25 px). The scene engine widens grouping zones so short
+    // titles stay on one line (archimateTabFloor, capped at two card widths); one-line zones
+    // keep their 54 tab and every contained child keeps the historical 72 offset.
     const entities: Record<string, unknown> = {
       "entity:z1": { id: "entity:z1", profile: "archimate@2", type: "grouping",
         attributes: { name: { kind: "text", value: "Domaine" }, aspect: { kind: "enum", value: "composite" } } },
       "entity:z2": { id: "entity:z2", profile: "archimate@2", type: "grouping",
-        attributes: { name: { kind: "text", value: "Modèle et concepts" }, aspect: { kind: "enum", value: "composite" } } },
+        attributes: { name: { kind: "text", value: "Relations clients et partenaires" }, aspect: { kind: "enum", value: "composite" } } },
       "entity:c1": { id: "entity:c1", profile: "archimate@2", type: "application-component",
         attributes: { name: { kind: "text", value: "Composant A" }, layer: { kind: "enum", value: "application" }, aspect: { kind: "enum", value: "active" } } },
       "entity:c2": { id: "entity:c2", profile: "archimate@2", type: "application-component",
@@ -451,7 +453,7 @@ describe("Focus card/zone overflow false positives on short French titles", () =
     };
     const pres: Record<string, unknown> = {
       "entity:z1": { form: "container", anatomy: "v2", text: { kicker: "GROUPING", title: "Domaine" } },
-      "entity:z2": { form: "container", anatomy: "v2", text: { kicker: "GROUPING", title: "Modèle et concepts" } },
+      "entity:z2": { form: "container", anatomy: "v2", text: { kicker: "GROUPING", title: "Relations clients et partenaires" } },
       "entity:c1": { form: "card", anatomy: "v2", text: { kicker: "APPLICATION COMPONENT", title: "Composant A" } },
       "entity:c2": { form: "card", anatomy: "v2", text: { kicker: "APPLICATION COMPONENT", title: "Composant B" } },
     };
@@ -469,7 +471,7 @@ describe("Focus card/zone overflow false positives on short French titles", () =
       const svg = variant.expanded.svg;
       const tag = targetWidth === undefined ? "1440" : "412";
 
-      // Occurrence origins: the child of the two-line zone sits below its tab.
+      // Occurrence origins.
       const originOf = (id: string) => {
         const m = new RegExp(`data-scene-occurrence="occurrence:e\\.${id}" transform="translate\\(([-\\d.]+) ([-\\d.]+)\\)"`).exec(svg);
         return m === null ? undefined : { x: Number(m[1]), y: Number(m[2]) };
@@ -484,31 +486,29 @@ describe("Focus card/zone overflow false positives on short French titles", () =
       const zones = [...svg.matchAll(/<g class="st-diagramArchimateCard st-diagramArchimateZone"[\s\S]*?(?=<g data-scene-occurrence|$)/g)].map((m) => m[0]);
       const zoneOf = (title: string) => zones.find((z) => z.includes(`>${title}<`))!;
       const oneLine = zoneOf("Domaine");
-      const twoLine = zoneOf("concepts");
+      const twoLine = zoneOf("Relations clients et");
 
       // One-line zone: unchanged 54 tab, single baseline 45.
       expect(attrOfTab(oneLine), tag).toMatch(/x54$/);
       const oneLineYs = [...oneLine.matchAll(/data-archimate-role="title"[^>]*y="([\d.]+)"/g)].map((m) => Number(m[1]));
       expect(oneLineYs, tag).toEqual([45]);
 
-      // Two-line zone: 76 tab, baselines 41/69 (pitch 28 = the font line height).
+      // Two-line zone: 66 tab, baselines 37/58 (pitch 21).
       const tab = attrOfTab(twoLine)!;
       const [tabWidth, tabHeight] = tab.split("x").map(Number);
-      expect(tabHeight, tag).toBe(76);
+      expect(tabHeight, tag).toBe(66);
       const twoLineYs = [...twoLine.matchAll(/data-archimate-role="title"[^>]*y="([\d.]+)"/g)].map((m) => Number(m[1]));
-      expect(twoLineYs, tag).toEqual([41, 69]);
+      expect(twoLineYs, tag).toEqual([37, 58]);
       // The bbox bottom of line 2 lies above the tab's bottom border: the tab reserves
-      // 76 − 69 = 7 px below the last baseline, more than the Chromium-measured Inter
+      // 66 − 58 = 8 px below the last baseline, more than the Chromium-measured Inter
       // em-box descent at 26 px bold (6.0–6.25 px).
       expect(tabHeight - twoLineYs.at(-1)!, tag).toBeGreaterThanOrEqual(7);
 
-      // The contained child clears the tab: its offset inside the zone is at least the
-      // tab height (the header floor grew past the tab by the tab's bottom gap).
-      expect(c2!.y - z2!.y, tag).toBeGreaterThanOrEqual(tabHeight);
-      expect(c2!.x - z2!.x, tag).toBe(24);
-      // The one-line zone's child keeps the historical 72 offset (floor unchanged).
+      // Both contained children keep the historical 72 offset (the header floor is
+      // unchanged; the tab never grows past the 72 zone padding).
+      expect(c2!.y - z2!.y, tag).toBe(72);
       expect(c1!.y - z1!.y, tag).toBe(72);
-      // Zone widths and cards are unchanged by the tab growth.
+      // The tab never exceeds the frame it folds.
       expect(tabWidth, tag).toBeLessThanOrEqual(Number(/<rect width="([\d.]+)" height="[\d.]+" fill="var\(--st-component-diagramArchimate-groupingFill/.exec(twoLine)?.[1] ?? 0));
     }
   });
