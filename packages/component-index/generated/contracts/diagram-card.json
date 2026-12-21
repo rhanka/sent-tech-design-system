@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:f4b5b107f794820bf147f77ffaa25f74e1745e61998738f76d18f9cbd1b32172",
+  "digest": "sha256:ce255f82447da7a85559338528bf315a80dc9d73c6e097e4e64849b09c5be074",
   "entryDigest": "sha256:f5d75a372275f18fa4c860c114c85ca01b2a5c47994c6deac406dd92e7f71727",
   "format": "component-contract/v1",
   "frameworks": {
@@ -249,6 +249,10 @@
               "leaf",
               "subtitle"
             ]
+          },
+          "collapsed": {
+            "description": "Fold a leaf card to its header-only box (same width, body and footer hidden).",
+            "type": "boolean"
           },
           "complete": {
             "description": "Owner 02/12 — complete wrapper boxes: a folded CONTAINER card shows the\nkicker, the full title and the description, wrapped and never shortened\nwith `…`. The box widens (`COMPLETE_CARD_GEOMETRY`) then grows in height\nto hold them. Only `zoneCollapsedCardProps` sets it: component cards keep\nthe frozen box and the frozen slot allocations.",
@@ -591,6 +595,10 @@
               "leaf",
               "subtitle"
             ]
+          },
+          "collapsed": {
+            "description": "Fold a leaf card to its header-only box (same width, body and footer hidden).",
+            "type": "boolean"
           },
           "complete": {
             "description": "Owner 02/12 — complete wrapper boxes: a folded CONTAINER card shows the\nkicker, the full title and the description, wrapped and never shortened\nwith `…`. The box widens (`COMPLETE_CARD_GEOMETRY`) then grows in height\nto hold them. Only `zoneCollapsedCardProps` sets it: component cards keep\nthe frozen box and the frozen slot allocations.",
