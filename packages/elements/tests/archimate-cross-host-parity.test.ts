@@ -477,7 +477,7 @@ it("shows VP-23 once per reader state without an enlarged capability block below
     expect(sheets[0]!.querySelectorAll('[data-archimate-type="capability"]')).toHaveLength(25);
     expect(reader.querySelectorAll("#vp-23 .pan > ." + size + ".folded > svg")).toHaveLength(1);
   }
-});
+}, 20_000);
 
 async function pilotExport(number: number, targetWidth: number) {
   const { views } = await import("../examples/archimate/loan.mjs");

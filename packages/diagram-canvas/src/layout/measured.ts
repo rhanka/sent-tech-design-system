@@ -966,11 +966,14 @@ function layoutMeasuredPass(
     semanticGraph = read.graph;
     if (planCtx?.shared !== undefined) planCtx.shared.graph = semanticGraph;
   }
-  // A fixed composition grid has its own route corridors and aspect plan.
-  // Recompute faces only for automatic layouts and phone restacks.
-  const chooseFaces = options.architectureLinks && (!options.hints?.composition || narrowCards);
+  const arch = options.architectureLinks === true;
+  const r7Pres = isR7ConnectorPresentation(presentation, sourceView, document);
+  // Keep authored R7 compositions (H2 / r7-category-tone) on their validated layout.
+  // Newly opted-in complete generic@2 v1-anatomy compositions choose facing sides.
+  const nativeComposed = arch && options.hints?.composition !== undefined && !r7Pres;
+  const chooseFaces = arch && (!options.hints?.composition || narrowCards || !r7Pres);
   // Retaining an ArchiMate drawing must preserve its native connector clearances.
-  const r7Routing = (retained !== undefined && document.profileRefs[0] === "generic@2") || options.architectureLinks === true || isR7ConnectorPresentation(presentation, sourceView, document);
+  const r7Routing = (retained !== undefined && document.profileRefs[0] === "generic@2") || arch || r7Pres;
   const routeSpacing = r7Routing ? (options.metrics?.routeSpacing ?? DEFAULT_ROUTE_SPACING) : 0;
   const borderClearance = r7Routing
     ? (options.metrics?.routeBorderClearance ?? DEFAULT_ROUTE_BORDER_CLEARANCE)
@@ -995,18 +998,18 @@ function layoutMeasuredPass(
   const rowPack = resolveRowPack(options.rowPack);
   // The margin inside an expanded zone needs space for one full arrival
   // and its wall clearance. The gutter between two zones stays fixed.
-  const contentInset = options.architectureLinks && !composition
+  const contentInset = arch && !composition
     ? Math.max(0, metrics.containerPadding - DIAGRAM_SCENE_SPACING.containerPadding) + arrivalRun(metrics.linkStrokeWidth ?? 3.5) + borderClearance
     : metrics.containerPadding;
   const baseGaps = resolveRowGaps(hints, metrics);
   // Budget four extra tracks along a row and one across it before routing.
   // A pill can wrap in this space without changing the path or the packing.
-  const rowGaps = options.architectureLinks && !composition ? {
+  const rowGaps = arch && !composition ? {
     ...baseGaps,
     cardX: hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 4 * routeSpacing),
     cardY: hints.cardGapY ?? Math.min(baseGaps.maxY, baseGaps.cardY + routeSpacing),
   } : { ...baseGaps };
-  const zoneGutter = resolveRowGaps(hints, metrics, zoneRule).zoneX;
+  let zoneGutter = resolveRowGaps(hints, metrics, zoneRule).zoneX;
   {
     const refusals: LayoutRefusal[] = [...validateRowPack(rowPack)];
     // §3.7: a sibling-gap override above the axis cap refuses; it is never silently capped.
@@ -1441,7 +1444,7 @@ function layoutMeasuredPass(
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
   /** True when some leaf card's anatomy is wider than the phone frame itself. */
   const phoneLeafOverflows = (): boolean =>
-    narrowRestackActive && (options.architectureLinks || options.phoneKeepsWideCards === true) && [...kinds].some(([id, kind]) => kind === "leaf" && cardWidthOf(representativeOf(id)) > narrowZoneMax);
+    narrowRestackActive && (arch || options.phoneKeepsWideCards === true) && [...kinds].some(([id, kind]) => kind === "leaf" && cardWidthOf(representativeOf(id)) > narrowZoneMax);
   const topRootOf = (id: EntityRef): EntityRef => {
     let current = id;
     let parent = placementParentOf(current);
@@ -1663,7 +1666,7 @@ function layoutMeasuredPass(
   }
   // Parallel labelled leaf links need room to wrap two independent pills.
   // These caps apply only to leaf rows. Sibling zones still use zoneGutter.
-  if (options.architectureLinks && !composition) {
+  if (arch && !composition) {
     const pairs = new Set<string>();
     for (const edge of drawnEdges) {
       if (kinds.get(edge.source.entity) !== "leaf" || kinds.get(edge.target.entity) !== "leaf") continue;
@@ -1678,7 +1681,7 @@ function layoutMeasuredPass(
   }
   // A whole bank of parallel links needs the channel solver to
   // allocate individual tracks before seating the labels.
-  const parallelChannel = options.architectureLinks && drawnEdges.length > 2 && kinds.size === 2;
+  const parallelChannel = arch && drawnEdges.length > 2 && kinds.size === 2;
   const portClaims = new Map<string, number>();
   if (hasFlows) for (const edge of drawnEdges) for (const end of projected.relationOccurrences[edge.occurrence]!.endpoints) {
     if (projected.portOccurrences[end.occurrence] !== undefined) portClaims.set(end.occurrence, (portClaims.get(end.occurrence) ?? 0) + 1);
@@ -1730,6 +1733,28 @@ function layoutMeasuredPass(
     edgeLayouts.set(occurrenceId, layout);
     labelSizes.set(occurrenceId, { width: layout.width, height: layout.height });
   }
+  // When a newly opted-in composed scene carries a label wider than the default
+  // gap, widen only the gap that carries it (pill width + 2 * routeSpacing).
+  const nativeCardGapX = new Map<string, number>();
+  if (nativeComposed) {
+    for (const edge of drawnEdges) {
+      if (kinds.get(edge.source.entity) !== "leaf" || kinds.get(edge.target.entity) !== "leaf") continue;
+      const layout = edgeLayouts.get(edge.occurrence as unknown as RelationRef);
+      if (layout === undefined) continue;
+      const need = Math.ceil(layout.width + 18 + 2 * routeSpacing);
+      const sp = placementParentOf(edge.source.entity);
+      const tp = placementParentOf(edge.target.entity);
+      if (sp === tp) {
+        if (hints.cardGapX === undefined && need > rowGaps.cardX) {
+          const key = levelKeyOf(sp);
+          nativeCardGapX.set(key, Math.max(nativeCardGapX.get(key) ?? 0, need));
+        }
+      } else if (topRootOf(edge.source.entity) !== topRootOf(edge.target.entity) && hints.zoneGapX === undefined) {
+        const zoneNeed = need - 2 * contentInset;
+        if (zoneNeed > zoneGutter) zoneGutter = zoneNeed;
+      }
+    }
+  }
   const routeSizes = new Map(labelSizes);
   for (const member of flowPlan.members) {
     if (flowPlan.suppressed.has(member.occurrence)) continue;
@@ -1768,7 +1793,7 @@ function layoutMeasuredPass(
   // headers. Reserve tracks at the sides of their common parent. This is
   // outside the sibling gutter and has no effect on leaf dimensions.
   const bypasses = new Map<EntityRef, number>();
-  if (options.architectureLinks && narrowCards && !composition) {
+  if (arch && narrowCards && !composition) {
     for (const edge of drawnEdges) {
       const from = edge.source.entity, to = edge.target.entity;
       const parent = sharedContainerOf(from, to);
@@ -2189,8 +2214,9 @@ function layoutMeasuredPass(
         });
       }
       const zone = runHasZone(run);
+      const levelCardX = nativeCardGapX.get(run.key) ?? rowGaps.cardX;
       const hasSiblingZones = zoneRule && run.items.filter(itemHasZone).length > 1;
-      const baseX = hasSiblingZones ? zoneGutter : zone ? rowGaps.zoneX : rowGaps.cardX;
+      const baseX = hasSiblingZones ? zoneGutter : zone ? rowGaps.zoneX : levelCardX;
       const baseY = hasSiblingZones ? zoneGutter : zone ? rowGaps.zoneY : rowGaps.cardY;
       const packOptions = {
         targetAspect: planCtx?.mode === "nominal-plan" && planCtx.tauOverride !== undefined ? planCtx.tauOverride : rowPack.targetAspect,
@@ -2220,10 +2246,10 @@ function layoutMeasuredPass(
           // horizontal scrolling. Expanded zones still stack by width.
           // DS-1: in explicit compactPortrait mode, budget zone runs at the
           // phone reading floor (0.45) so sibling zones stack vertically.
-          const shelfFloor = options.compactPortrait === true && options.architectureLinks === true
+          const shelfFloor = options.compactPortrait === true && arch
             ? Math.max(narrowScale, PHONE_READING_FLOOR)
             : narrowScale;
-          const width = options.architectureLinks && !run.items.some(itemHasZone)
+          const width = arch && !run.items.some(itemHasZone)
             ? Infinity : (options.targetWidth - 2 * FIT_PAINT_INSET) / shelfFloor - chromeWidth;
           shelves = narrowCardRows(boxes, width, (index) => {
           const item = run.items[index]!;
@@ -2231,7 +2257,7 @@ function layoutMeasuredPass(
           const rightZone = itemHasZone(run.items[index + 1]!);
           if (zoneRule && leftZone && rightZone) return zoneGutter;
           return ("run" in item ? item.gapAfter : undefined)
-            ?? (zoneRule ? (leftZone || rightZone ? rowGaps.zoneX : rowGaps.cardX) : baseX);
+            ?? (zoneRule ? (leftZone || rightZone ? rowGaps.zoneX : levelCardX) : baseX);
           });
         }
       } else if (plannedLevel !== undefined) {
@@ -2301,7 +2327,7 @@ function layoutMeasuredPass(
       const rows = orientation === "rows";
       const alongBase = rows ? baseX : baseY;
       const acrossBase = rows ? baseY : baseX;
-      const [cardAlongBase, cardAcrossBase, zoneAlongBase, zoneAcrossBase] = rows ? [rowGaps.cardX, rowGaps.cardY, rowGaps.zoneX, rowGaps.zoneY] : [rowGaps.cardY, rowGaps.cardX, rowGaps.zoneY, rowGaps.zoneX];
+      const [cardAlongBase, cardAcrossBase, zoneAlongBase, zoneAcrossBase] = rows ? [levelCardX, rowGaps.cardY, rowGaps.zoneX, rowGaps.zoneY] : [rowGaps.cardY, levelCardX, rowGaps.zoneY, rowGaps.zoneX];
       const activeWiden = widenForScope(run.key);
       // §3.5: a gutter keeps its base gap (or the authored `gapAfter` of the
       // group before it) unless the plan widens it for a label. One along gap
@@ -2586,7 +2612,7 @@ function layoutMeasuredPass(
         const anatomyWidth = cardWidthOf(occurrence);
         // A leaf wider than the phone frame is never capped below its anatomy.
         const narrowCap = folded ? narrowZoneMax : (options.phoneKeepsWideCards === true && anatomyWidth > narrowZoneMax ? anatomyWidth : narrowLeafMax);
-        const cap = options.compactPortrait === true ? Infinity : (narrowRestackActive && !options.architectureLinks ? narrowCap : Infinity);
+        const cap = options.compactPortrait === true ? Infinity : (narrowRestackActive && !arch ? narrowCap : Infinity);
         const foldedWidth = cap <= anatomyWidth ? cap : undefined;
         let measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
           : sceneBoxAt(occurrence, folded ? foldedWidth : anatomyWidth, folded || leafCollapsed);
@@ -3278,7 +3304,7 @@ function layoutMeasuredPass(
     // Without a shared container `within` stays undefined and the router
     // escapes to x≈550 to place labels. Expanded span-1 needs no bypass, so
     // it keeps `undefined` (free lanes, 392 px viewBox). Wide keeps it too.
-    if (!options.architectureLinks && narrowRestackActive && rects.size > 0 && collapsedOccurrences.size > 0) {
+    if (!arch && narrowRestackActive && rects.size > 0 && collapsedOccurrences.size > 0) {
       const minX = Math.min(...[...rects.values()].map((rect) => rect.x));
       const maxRight = Math.max(...[...rects.values()].map((rect) => rect.x + rect.width));
       const minY = Math.min(...[...rects.values()].map((rect) => rect.y));
@@ -3728,7 +3754,8 @@ function layoutMeasuredPass(
         if (boxes === undefined || boxes.length < 2) continue;
         const rows = packed.rows;
         const zone = runHasZone(packed.run);
-        const [cardAlongBase, cardAcrossBase, zoneAlongBase, zoneAcrossBase] = rows ? [rowGaps.cardX, rowGaps.cardY, rowGaps.zoneX, rowGaps.zoneY] : [rowGaps.cardY, rowGaps.cardX, rowGaps.zoneY, rowGaps.zoneX];
+        const levelCardX = nativeCardGapX.get(key) ?? rowGaps.cardX;
+        const [cardAlongBase, cardAcrossBase, zoneAlongBase, zoneAcrossBase] = rows ? [levelCardX, rowGaps.cardY, rowGaps.zoneX, rowGaps.zoneY] : [rowGaps.cardY, levelCardX, rowGaps.zoneY, rowGaps.zoneX];
         const gapAfter = (slot: number) => { const item = packed.run.items[slot]!; return "run" in item ? item.gapAfter : undefined; };
         const alongOf = (rect: Rect): [number, number] => (rows ? [rect.x, rect.x + rect.width] : [rect.y, rect.y + rect.height]);
         const acrossOf = (rect: Rect): [number, number] => (rows ? [rect.y, rect.y + rect.height] : [rect.x, rect.x + rect.width]);
@@ -4082,7 +4109,7 @@ function layoutMeasuredPass(
         start, startExit, end, endExit,
         // The H2 aspect search probes many provisional grids. Long arrival
         // stubs are only needed once the composition has been selected.
-        ...(options.architectureLinks && planCtx?.mode !== "nominal-plan" && (occurrence.arrowhead ?? style?.arrowhead) !== "none"
+        ...(arch && planCtx?.mode !== "nominal-plan" && (occurrence.arrowhead ?? style?.arrowhead) !== "none"
           ? { endStubLength } : {}),
         ...stubs,
         passable,
@@ -4392,14 +4419,15 @@ function layoutMeasuredPass(
         barriers: sortedBarriers,
         lanes: { xs: outerLanesX, ys: outerLanes },
         ...(layerStack === undefined || stackedArchimatePhone ? {} : { layerStack }),
-        ...(layerTitleStrips.length === 0 ? {} : { noTravel: { horizontal: layerTitleStrips }, noTravelClearance: 0 }),
+        noTravel: { horizontal: layerTitleStrips },
+        noTravelClearance: 0,
         ...(repairMemo === undefined ? {} : { repairMemo }),
         ...(priority === undefined ? {} : { priority }),
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),
       });
     // At the minimum reading zoom, reserve room for a pill and the
     // neighbouring stroke when several routes share a card face.
-    const portPitch = Math.max(routeSpacing, (metrics.edgeLabelSize ?? 18) + (composition ? 2 : 4) * metrics.labelMargin);
+    const portPitch = Math.max(routeSpacing, (metrics.edgeLabelSize ?? 18) + (composition && !nativeComposed ? 2 : 4) * metrics.labelMargin);
     // DS-1 Portrait 9:16 (generic@2/v2 only — PR #515 owns ArchiMate routing):
     // keep inter-zone links inside stacked zone frames via horizontal corridors
     // and vertical aisles, avoiding side margins.
@@ -4469,9 +4497,12 @@ function layoutMeasuredPass(
       }
     }
     const architecture = chooseFaces && !parallelChannel && !combPlan && !layerStack
-      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec)
+      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec, nativeComposed, nativeComposed ? 2 * routeSpacing : borderClearance, nativeComposed ? (id) => kinds.get(id) !== "leaf" : undefined)
       : undefined;
     if (architecture) {
+      // Only discard south-U container demand when architectureRoutes actually ran.
+      southUDemand.clear();
+      potentialSouthUDemand.clear();
       adoptDocks(architecture.docks);
       requests = buildRequests(finalDocks);
     }
@@ -4883,7 +4914,7 @@ function layoutMeasuredPass(
     // more room for their centred labels, especially for wrapped text. Move
     // the middle runs outward as a group, keeping the existing dock order.
     const widenedTracks = new Set<RelationRef>();
-    if (r7Routing && (!options.architectureLinks || parallelChannel) && !narrowRestackActive) {
+    if (r7Routing && (!arch || parallelChannel) && !narrowRestackActive) {
       const banks = new Map<string, { request: typeof requests[number]; lane: number; half: number }[]>();
       for (const request of requests) {
         const route = retryRoutes.get(request.id);
@@ -5165,7 +5196,7 @@ function layoutMeasuredPass(
       // redock search find one while keeping the other routes reserved.
       const retryAcrossGroups = choice === undefined && document.profileRefs.length === 1 && document.profileRefs[0] === "generic@1"
         && collapsedOccurrences.size > 0 && entry.within === undefined;
-      if ((options.architectureLinks && !parallelChannel && !retryAcrossGroups) || flowPlan.ranks.has(entry.id)) {
+      if ((arch && !parallelChannel && !retryAcrossGroups) || flowPlan.ranks.has(entry.id)) {
         if (choice === undefined) unplaced.push(entry);
         else { labelBoxes.set(entry.id, choice.box); taken.push(choice.box); }
         continue;
