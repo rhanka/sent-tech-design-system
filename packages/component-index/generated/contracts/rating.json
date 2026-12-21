@@ -1,8 +1,8 @@
 {
   "componentId": "rating",
   "contractSource": "derived",
-  "digest": "sha256:15c17307eb12571cac362cc51607501588cf053f57aa5931f93271dac0cb28c0",
-  "entryDigest": "sha256:1b50d06916cdaf9221be43ac921a84c1ec26d6b1e23855269c8a79c04488b70c",
+  "digest": "sha256:aefd62009d06cd41ea0c165add6b6b917322be28458aa9b82062468cd1c1cbf6",
+  "entryDigest": "sha256:235831593e53f4fe6fa940b71f3a7cad5eb3c589ca0f389a3fb5f6cf87da5743",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -215,7 +215,7 @@
         "declarationPath": "packages/components-svelte/dist/Rating.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RatingProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],

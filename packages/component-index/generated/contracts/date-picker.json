@@ -1,8 +1,8 @@
 {
   "componentId": "date-picker",
   "contractSource": "derived",
-  "digest": "sha256:442cfe3536e3400974c732d88de16d06d41a5cb4c826b1e6892bfb51f4e7c07a",
-  "entryDigest": "sha256:f06821998fc33055dab1af7e5e40dd827efa534e5c6d5c9683bd8906919d31bd",
+  "digest": "sha256:b1be3e9cdcaaa51e85519a97d6a6e04d929f2f8b60115b3f7242bd2b46dd8619",
+  "entryDigest": "sha256:28d19e1567b11b457b2926ff4abfd57b72e642f344619acb070d41d7cbc772a1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -563,7 +563,7 @@
         "declarationPath": "packages/components-svelte/dist/DatePicker.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DatePickerProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "partial",
       "unresolved": [],

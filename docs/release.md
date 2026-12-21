@@ -26,6 +26,24 @@ Sent Tech Design System publishes twenty-six public npm packages from this priva
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### svelte-v0.75.0: studio views (Graph 0.5.0, Citation Svelte 0.1.0)
+
+Minor bump of `@sentropic/design-system-svelte` (`0.74.0` → `0.75.0`, tag `svelte-v0.75.0`). It ships the 97 commits merged since `svelte-v0.74.0`, among them the opt-in `./ontology-studio` entry, the diagram-editor editing capability, the chat code mode and the login screen. Its exact pins are `@sentropic/graph` `0.5.0`, `@sentropic/diagram-canvas` `0.34.1`, `@sentropic/design-system-themes` `0.23.1`, `@sentropic/design-system-review-core` `0.2.1`, `@sentropic/design-system-rich-text` `0.1.1` and, as a devDependency, `@sentropic/design-system-theme-dsfr` `0.2.2`.
+
+Exact `0.75.0` pins move with it in `apps/docs`, `packages/artifact-shell` (dev and peer), `packages/dataviz-svelte`, `packages/elements`, and `package-lock.json`. Those consumers ship the `0.75.0` pin at their next version bump. The `packages/citation-svelte` peer range now also accepts `^0.75.0`.
+
+Two companion releases make the studio views installable:
+
+- `@sentropic/graph` `0.5.0` (tag `graph-v0.5.0`, `graph-publish.yml`). The `0.4.0` slot was reserved on purpose for the GL-0 WebGL primitive-parity lot and `0.5.0` for GL-3 (positioned r7 connectors); neither was ever tagged, so both ship in `0.5.0` together with the Studio transplant — the `./scene` projections and the `./studio`, `./studio/canvas` and `./studio.css` subpath exports (types included).
+- `@sentropic/design-system-citation-svelte` `0.1.0` (tag `citation-svelte-v0.1.0`, `citation-svelte-publish.yml`), published for the first time. It depends on `@sentropic/design-system-citation-core` `0.2.0` (already on npm) and declares `pdfjs-dist` as an optional peer (`^4.10.38 || ^5.0.0`): the PDF engine imports `pdfjs-dist` lazily, only when a PDF source is opened, so hosts that neutralise PDF rendering (an empty `pdfjs-dist` package, as engram does) can omit it. Being a never-published name, its first publish goes through the temporary `NPM_TOKEN` bootstrap of the checklist below; declare the trusted publisher (`rhanka/sent-tech-design-system` + `citation-svelte-publish.yml`) right after that first publish, then delete the secret and revoke the token.
+
+Publish order after merge, waiting for each `post-publish-check` before the next tag:
+
+0. `core-v0.23.1` (`npm-publish.yml`, Themes and Preact section below) — svelte 0.75.0 pins `@sentropic/design-system-themes` `0.23.1` exactly, which is not on npm yet (registry max is `0.23.0`); `svelte-publish.yml` fails closed while that pin is missing. This tag publishes Tokens 0.23.1 then Themes 0.23.1.
+1. `graph-v0.5.0` (`graph-publish.yml`) — svelte 0.75.0 pins graph 0.5.0 exactly, and `svelte-publish.yml` fails closed while that pin is missing from npm.
+2. `citation-svelte-v0.1.0` (`citation-svelte-publish.yml`) — first publish, bootstrap path above; its only exact `@sentropic/*` pin is citation-core 0.2.0, already on npm.
+3. `svelte-v0.75.0` (`svelte-publish.yml`) — last, once Themes 0.23.1 and graph 0.5.0 are visible on the registry.
+
 ### Themes and Preact base typography
 
 Tokens moves to 0.23.1 with no content change, so Tokens and Themes share the version that the `core-v` tag requires. Themes pins Tokens 0.23.1.

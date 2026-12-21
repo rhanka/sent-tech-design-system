@@ -1,8 +1,8 @@
 {
   "componentId": "dependency-wheel-chart",
   "contractSource": "derived",
-  "digest": "sha256:e836df684b5949df3b2d8961dd17ab6ca84955f7ec276f55879dd233af638b5c",
-  "entryDigest": "sha256:0f9af0e6b8cc093bdc6ec5d0716b0672fc1d7161c51cc49293553ecae78d0bfc",
+  "digest": "sha256:1b68ed4e87ee0d0aee8a8c5597e898f7f71de54210347606b352a9efe960f6f6",
+  "entryDigest": "sha256:36dda16282adf561131d2427563060edfbf613afc2457a665f7c1ae9890d2596",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/DependencyWheelChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DependencyWheelChartProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "partial",
       "unresolved": [],

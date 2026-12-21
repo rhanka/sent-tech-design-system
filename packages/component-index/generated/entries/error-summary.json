@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ErrorSummary.svelte",
-      "version": "0.74.0"
+      "version": "0.75.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Aggregated list of a form's errors, each entry linked to the offending field.",
     "fr": "Liste agrégée des erreurs d’un formulaire, chaque entrée reliée au champ fautif."
   },
-  "digest": "sha256:a69dd79dc0c7cc6d7b76f08de768c21e46b649e6a7ffd03a811715960b949d4d",
+  "digest": "sha256:66dd88e3d32845218bea89a542b0265b4c35bc84909e321dff9ff477bd78f880",
   "displayName": "ErrorSummary",
   "format": "component-entry/v1",
   "frameworks": [

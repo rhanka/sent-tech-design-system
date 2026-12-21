@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Sparkline.svelte",
-      "version": "0.74.0"
+      "version": "0.75.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact inline line micro-chart for trends.",
     "fr": "Mini-graphique en ligne, inline, pour tendances compactes."
   },
-  "digest": "sha256:beb6cb999e216d10d540843d58a40c5910f1903d37539f36366c8b8ad0bc4ada",
+  "digest": "sha256:5ab63a2a6d20bb8c46d2e5f7d3d8c18182a0be59093c8945062a76f52a1ff0e9",
   "displayName": "Sparkline",
   "format": "component-entry/v1",
   "frameworks": [

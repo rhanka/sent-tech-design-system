@@ -1,8 +1,8 @@
 {
   "componentId": "structured-list",
   "contractSource": "derived",
-  "digest": "sha256:70618d4452cc6e3fa5f70b273965720ef3e567a8129ad5d796c14d312cec6c62",
-  "entryDigest": "sha256:f880b7c904508dfb8a0d0593b59d3c0ec4e45065c35612f0be6e4cd76e3a7116",
+  "digest": "sha256:00788abcab0473657245512ccad91293dee7f145586e50b6f9343826765510e0",
+  "entryDigest": "sha256:21358adfb796092a22ae4777c44fc12b005c216d951928cfccdb71c553f1dc57",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -220,7 +220,7 @@
         "declarationPath": "packages/components-svelte/dist/StructuredList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StructuredListProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "treegraph-chart",
   "contractSource": "derived",
-  "digest": "sha256:eeb6f600765972fdab79ac3a5403e6a01a129e0a9536bef8dd143d05da4aa8ee",
-  "entryDigest": "sha256:5a42930a9cab276598761f1679445efd770d5e769719b853412095c4b5467689",
+  "digest": "sha256:aec1d8093bf3545b44ec3538db4ead74c407a0c28b37f3b5102dd3426e90f88c",
+  "entryDigest": "sha256:273acb66f39658ebb8e4657f95773ada675de07073913560f8644cb075399c5f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -255,7 +255,7 @@
         "declarationPath": "packages/components-svelte/dist/TreegraphChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TreegraphChartProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],

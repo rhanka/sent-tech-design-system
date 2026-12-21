@@ -1,8 +1,8 @@
 {
   "componentId": "dashboard-grid",
   "contractSource": "derived",
-  "digest": "sha256:e3a895122a1eb00fb22a16ec25cf35a53b096c94a0daf304f33771626af2dff6",
-  "entryDigest": "sha256:edcf86baf7ff3547e387b79c7759b931839675d6cfc502e50aa7280b808f6c1c",
+  "digest": "sha256:885ede56044b7d7b9936de9fd87dfd2f6c683bcb73c8053528e66c19415bac4e",
+  "entryDigest": "sha256:63955ca85790be0c4311fe64da432e763ddc80b5614dc2d1642bcd5b3a87e404",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -315,7 +315,7 @@
         "declarationPath": "packages/components-svelte/dist/DashboardGrid.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DashboardGridProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],

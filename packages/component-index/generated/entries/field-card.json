@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/FieldCard.svelte",
-      "version": "0.74.0"
+      "version": "0.75.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Field group card: titled header, optional comment pill, bordered / plain / accent variants.",
     "fr": "Carte de groupe de champs : en-tête titré, pastille de commentaires optionnelle, variantes bordered / plain / accent."
   },
-  "digest": "sha256:a478a9515fefa1086a045d18ebf9d6ebcb4553343a45ba7e35fe012fd6f5b407",
+  "digest": "sha256:5eca61f74256647a09780d367cd47930052298b7b13cf2fa2b483dfcfc99554f",
   "displayName": "FieldCard",
   "format": "component-entry/v1",
   "frameworks": [

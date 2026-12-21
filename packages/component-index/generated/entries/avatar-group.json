@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/AvatarGroup.svelte",
-      "version": "0.74.0"
+      "version": "0.75.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Overlapping avatar stack with a “+N” overflow token.",
     "fr": "Pile d'avatars avec recouvrement et jeton de débordement « +N »."
   },
-  "digest": "sha256:5139ad0350ca88b21c5d62ab1f338997e76f23fb60cbce31115ccb3cbbab47a8",
+  "digest": "sha256:44945e6d041a109088528f15007804b382e1edc6180f4c932a31118a689c0897",
   "displayName": "AvatarGroup",
   "format": "component-entry/v1",
   "frameworks": [

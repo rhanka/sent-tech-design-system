@@ -1,8 +1,8 @@
 {
   "componentId": "stacked-bar-chart",
   "contractSource": "derived",
-  "digest": "sha256:24801a5b2b36a11c0b1fd1d201bf803ee8863043304e841095772029b0e24a1b",
-  "entryDigest": "sha256:f8f1a110354a5ac00b59ad1e8061f08096980ee290a537f219dd6f1a94137d11",
+  "digest": "sha256:4f39f1c3f3f544a3509ded08293a2f10ecbc75e5a9f599b684191c9b7d301862",
+  "entryDigest": "sha256:e7ab6ac73ca9e283b61aa1422db7d94d3780ef5bb640855ebe207011e4527309",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -442,7 +442,7 @@
         "declarationPath": "packages/components-svelte/dist/StackedBarChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StackedBarChartProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "partial",
       "unresolved": [],

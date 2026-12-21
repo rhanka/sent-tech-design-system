@@ -1,8 +1,8 @@
 {
   "componentId": "highlight",
   "contractSource": "derived",
-  "digest": "sha256:2d1fd9e245a41f60e8a8e92fba20a3f003ca275cd8a0557f4d802d39f84178fd",
-  "entryDigest": "sha256:a1249aa8ec4cb93ba87e0443ba66b5a6fbb5d8e9e7f6bbde76b46f83b4062e7f",
+  "digest": "sha256:d44b66e35a5551694131b950cf59768ec7297635fa7672364394631d6fd6ab8b",
+  "entryDigest": "sha256:14e922a6ecc5c270ae3c7b304393ff259b69c1f45cbedb8c3e3a1b8f487557f1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -149,7 +149,7 @@
         "declarationPath": "packages/components-svelte/dist/Highlight.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HighlightProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],

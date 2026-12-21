@@ -1,8 +1,8 @@
 {
   "componentId": "color-swatch",
   "contractSource": "derived",
-  "digest": "sha256:310b4abe5577c735d5d135c5d242a88ebfe98add43eb49807260234ecd1f6033",
-  "entryDigest": "sha256:fbbbab67df0e881632f9032f298bde5a57bf0755db8c2a86c4bd11ca7677eeff",
+  "digest": "sha256:70884705398b15993600a00240f132b4115566deaea645ac3126073e0addc558",
+  "entryDigest": "sha256:4eac47eb4c677a1bbea507cdeff494d8e5e3ad4f6eaf44ed9ba5998f371a0092",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -158,7 +158,7 @@
         "declarationPath": "packages/components-svelte/dist/ColorSwatch.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ColorSwatchProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],
