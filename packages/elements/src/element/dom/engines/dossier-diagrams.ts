@@ -18,6 +18,7 @@ const LABELS = {
   zoomOut: "Zoom arrière",
   fit: "Ajuster",
   viewAll: "Tout voir",
+  portrait: "Portrait 9:16",
   fullscreen: "Plein écran",
   zoomLevel: (percent: number) => `Zoom ${percent} %`,
   viewport: "Schéma",
@@ -122,6 +123,16 @@ export function createDossierDiagram(
       // Mount after attaching the dossier so the figure can measure its frame
       // and inherit theme tokens on its first layout.
       const { containers: _containers, legendTitle, flows, ...props } = layout;
+      // DS-1: default the Portrait 9:16 mode on for a narrow viewport (<= 480 px).
+      // The figure's toolbar toggle lets the user switch it either way.
+      // Flow, sequence and ERD scenes size their own layout (process column
+      // pin, time-space matrix, phone panel plan). ArchiMate scenes participate
+      // in Portrait 9:16 just like generic card scenes.
+      const profileRefs = layout.document.profileRefs;
+      const selfSized = profileRefs.length === 1 && (profileRefs[0] === "process@1" || profileRefs[0] === "dataflow@1"
+        || profileRefs[0] === "state@1" || profileRefs[0] === "sequence@1" || profileRefs[0] === "erd@1");
+      const viewWidth = owner.defaultView?.innerWidth;
+      const portraitDefault = !selfSized && viewWidth !== undefined && viewWidth <= 480 ? true : undefined;
       instance = mount(DiagramSceneFigure, {
         target,
         props: {
@@ -129,6 +140,9 @@ export function createDossierDiagram(
           targetWidth: DEFAULT_SCENE_TARGET_WIDTH,
           ...props,
           ...(flows === undefined ? {} : { flows }),
+          ...(portraitDefault === undefined ? {} : { portrait: portraitDefault }),
+          foldableCards: true,
+          onRouteLabels: true,
           label: title,
           labels: { ...LABELS, legend: legendTitle ?? LABELS.legend },
         },

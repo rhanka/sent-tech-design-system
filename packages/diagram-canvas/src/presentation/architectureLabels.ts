@@ -65,6 +65,7 @@ export function placeArchitectureLabels(
   labels: readonly SceneLabelModel[], links: readonly Link[], shapes: readonly Rect[], scale: number, portrait: boolean, composed: boolean,
   measure: LineMeasurer = pinned,
   fixedCaptions = false,
+  cleanWrap = false,
 ) {
   const blocked = [...shapes, ...links.flatMap(link => link.head ? [link.head.box] : [])];
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
@@ -121,9 +122,12 @@ export function placeArchitectureLabels(
           const centre = Math.max(start, Math.min(mid, end));
           const overhang = Math.max(0, half - Math.min(centre - lo, hi - centre));
           if (fixedCaptions && (penalty > 0 || overhang > 0)) continue;
-          // Prefer wrapping to obscuring over half the visible shaft.
+          // Prefer wrapping to obscuring over half the visible shaft; when cleanWrap
+          // is on, never split a word or expand a short label to 3+ lines solely to
+          // clear the obscurity/foreign-rail threshold.
           const obscures = portrait && half * 4 > shaft;
-          const cost = penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? 50 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
+          const manyLines = cleanWrap && portrait && !label.bundle?.groups.length && option.lines.length >= 3 && label.lines.join(" ").split(/\s+/).length <= 3;
+          const cost = penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? (cleanWrap ? 500 : 50) : 0) + (manyLines ? 350 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
             + Math.min(20, overhang / 5) + 50 / (hi - lo);
           if (cost >= score) continue;
           score = cost;

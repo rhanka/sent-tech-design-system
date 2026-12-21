@@ -1,13 +1,23 @@
-// The browser bundle build of the elements package (§6.6, §15 AC-L2):
-// ONE ESM build whose core (the entry closure — validator, error panel,
-// charts and the default theme) renders the two chart elements, and whose lazy
-// chunks load on the first mount of the element that needs them:
+// The browser bundle build of the elements package (§6.6, §15 AC-L2, and
+// 3D framing lot R0a §13.2): ONE ESM build whose core (the entry closure —
+// validator, error panel, charts and the default theme) renders the two chart
+// elements, and whose lazy chunks load on the first mount of the element that
+// needs them:
 //
 //   chunks/bpmn-canvas-*.js   engine:bpmn-canvas  (F1 and bpmn-moddle)
 //   chunks/bpmn-mount-*.js    engine:bpmn-canvas  (canvas view)
 //   chunks/focus-renderer-*  engine:focus        (focus port + minimal renderer)
 //   chunks/forge-*            theme:forge        (non-default theme)
 //   chunks/entropic-*         theme:entropic     (non-default theme)
+//
+// R0a (§13.2): the linked build compiles with css: "injected" and the
+// component-styles plugin rewrites every Svelte append_styles injection into
+// constructable-stylesheet adoption — no <style> element is inserted at run
+// time, so the bundle is legal under the linked policies of §13.6 (style-src
+// without 'unsafe-inline'). Every component's scoped CSS is collected into
+// the external elements.css asset, listed in sri.json with its sha384
+// integrity value. The inlined offline packaging (build-dossier.mjs, the
+// standalone Focus kit) keeps its hashed styles and does not use the plugin.
 //
 // The build then writes dist/browser/sri.json: every produced file with its
 // raw size, gzip size, brotli size and sha384 integrity — the same numbers
@@ -30,11 +40,33 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { buildComponentShells } from "./build-shells.mjs";
+import { componentStylesPlugin } from "./component-styles-plugin.mjs";
 
 const packageDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const browserDir = join(packageDir, "dist", "browser");
 
+// The shell build (dist/shells, single-file inlined HTML) keeps the injected
+// CSS mode: its CSP carries style-src 'unsafe-inline' and the shell is one
+// self-contained file (§13.2 inlined packaging). Only the linked browser
+// bundle switches to external CSS + constructable adoption.
 function compileSvelte() {
+  return svelte({
+    compilerOptions: {
+      customElement: ({ filename }) => typeof filename === "string" && filename.endsWith("-element.svelte"),
+      css: "injected",
+    },
+  });
+}
+
+// The linked browser bundle: every component compiles with css: "injected"
+// (the Svelte default) and the component-styles plugin rewrites each
+// append_styles injection into constructable-stylesheet adoption (§13.2).
+// Keeping the CSS in the JS payloads — rather than css: "external", which
+// would make Vite emit CSS assets referenced from __vite__mapDeps in the lazy
+// chunks (a root-absolute fetch that 404s under any subpath mounting and
+// blocks the dynamic import) — means no CSS asset exists except the
+// elements.css the plugin emits for the release tree.
+function compileSvelteLinked() {
   return svelte({
     compilerOptions: {
       customElement: ({ filename }) => typeof filename === "string" && filename.endsWith("-element.svelte"),
@@ -49,7 +81,12 @@ const result = await build({
   configFile: false,
   root: packageDir,
   logLevel: "warn",
-  plugins: [compileSvelte()],
+  plugins: [
+    compileSvelteLinked(),
+    componentStylesPlugin({
+      adoptionModule: join(packageDir, "src", "element", "dom", "component-styles.ts"),
+    }),
+  ],
   build: {
     outDir: "dist/browser",
     emptyOutDir: true,
@@ -62,9 +99,9 @@ const result = await build({
     // get modulepreload links pointing at /chunks/… on the page root (404
     // console errors on every lazy load). The lazy imports themselves are
     // module-relative and correct; dropping the preload hints keeps the
-    // bundle deployable at any path with zero console errors. The bundle has
-    // no per-chunk CSS assets anyway (css: "injected"), so the helper's
-    // stylesheet branch has nothing to carry.
+    // bundle deployable at any path with zero console errors. The component
+    // styles ride in the single external elements.css asset (§13.2), which
+    // the page carries as a <link rel="stylesheet"> with its integrity value.
     modulePreload: false,
     // The wrapper modules only DEFINE their custom element at import time —
     // an effect the bundler cannot see through the package manifest's
