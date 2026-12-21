@@ -3040,8 +3040,11 @@ for (const [url, fixture, offline] of [
 }
 
 // Exercise the shared camera and workflow layout at dossier widths.
+// The "process"/"process-3" kinds were removed with the unpublished
+// process@1 demo pages (owner request, 21/12); the sizing pages keep the
+// camera and fit assertions below.
 for (const width of [390, 820, 1280]) {
-  for (const kind of ["sizing-small", "sizing-large", "process", "process-3"]) {
+  for (const kind of ["sizing-small", "sizing-large"]) {
     const label = "diagram-" + kind + " at " + width + "px";
     const observed = await openPage("/focus-kit/diagram-" + kind + "/");
     const { page } = observed;
@@ -3073,11 +3076,6 @@ for (const width of [390, 820, 1280]) {
     const initial = await camera();
     assert(initial.zoom > 0 && initial.zoom <= 1 && initial.width > 0 && initial.height > 0,
       label + " uses the live camera without stretching", JSON.stringify(initial));
-    if (kind === "process" || kind === "process-3") {
-      const steps = kind === "process" ? 5 : 3;
-      assert(initial.steps === steps && initial.tableRows === steps && initial.rows === (steps === 5 ? 5 : 1),
-        label + " keeps the workflow layout and step table", JSON.stringify(initial));
-    }
 
     await page.click(".st-diagramSceneFigure-viewAll");
     await page.waitForSelector('.st-diagramSceneFigure[data-view-all="true"]');
