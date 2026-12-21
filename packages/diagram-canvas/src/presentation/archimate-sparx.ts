@@ -32,7 +32,7 @@ export const ARCHIMATE_SPARX_GEOMETRY = Object.freeze({
   tab: ARCHIMATE_ZONE_TAB.tab, tabTwoLines: ARCHIMATE_ZONE_TAB.twoLines,
   kicker: { size: ARCHIMATE_ZONE_TAB.kickerSize, lineHeight: 20 }, title: { size: ARCHIMATE_ZONE_TAB.titleSize, lineHeight: 28 }, desc: { size: 15, lineHeight: 19 },
   tabKicker: ARCHIMATE_ZONE_TAB.kickerSize, tabTitle: ARCHIMATE_ZONE_TAB.titleSize,
-  tabTitleLineHeight: 19, tabPadding: ARCHIMATE_ZONE_TAB.padding, tabMaxTitleLines: 2, noteLineHeight: 19,
+  tabTitleLineHeight: 19, tabTwoLinesLineHeight: 28, tabPadding: ARCHIMATE_ZONE_TAB.padding, tabMaxTitleLines: 2, noteLineHeight: 19,
 });
 const g = ARCHIMATE_SPARX_GEOMETRY;
 /** The anatomy with its sizes as plain numbers: raised type roles scale some of them. */
@@ -454,7 +454,10 @@ function renderGroupingZone(input: ArchimateSparxNodeInput, entity: Entity, visu
   const frame = nested ? sil.d + icon : `<rect width="${w}" height="${h}" fill="${fill}" fill-opacity="${band ? 0.5 : 1}" stroke="${paint.border}" stroke-width="1.5" stroke-dasharray="7 5"/>` +
     `<rect width="${laid.tabWidth}" height="${laid.tabHeight}" fill="${tabFill}" stroke="${paint.border}" stroke-width="1.5"/>`;
   const kickerY = two && visual.shape === "box-3d" ? 29 : laid.icon ? laid.icon.y + g.icon / 2 + g.tabKicker * 0.35 : two ? 17 : 20;
-  const titleY = (index: number) => (two ? (nested ? 47 : 41) : nested ? 60 : 45) + index * g.tabTitleLineHeight;
+  // A grouping tab paints its two title lines at the 26 bold font line height (28) so line 2
+  // clears the tab's bottom border; nested frames and one-line tabs keep the 19 pitch.
+  const titlePitch = two && !nested ? g.tabTwoLinesLineHeight : g.tabTitleLineHeight;
+  const titleY = (index: number) => (two ? (nested ? 47 : 41) : nested ? 60 : 45) + index * titlePitch;
   const anchor = laid.centered ? `x="${w / 2}" text-anchor="middle"` : `x="${laid.start + 12}"`;
   const label = `<text data-archimate-role="kicker" ${anchor} y="${kickerY}" font-size="${g.tabKicker}" letter-spacing="0.5" fill="${paint.icon}">${esc(laid.kicker)}</text>` +
     laid.title.map((line, index) => `<text data-archimate-role="title" ${anchor} y="${titleY(index)}" font-size="${g.tabTitle}" font-weight="700" fill="${paint.ink}">${esc(line)}</text>`).join("");

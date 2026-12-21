@@ -24,11 +24,19 @@ export const ARCHIMATE_HEADER_ROW = 44;
 /**
  * Painter metrics of a frame's label tab (see `ARCHIMATE_SPARX_GEOMETRY`): the kicker is painted
  * at 18 and the title at 26, the tab pads 26 around the widest of them, and it stands one line
- * (54) or two lines (66) tall inside the 72 zone padding. The painter, the router obstacle and
- * the spacing audit all read THESE numbers, so the box the drawing paints, the box a route goes
- * round and the box the audit checks against are one and the same.
+ * (54) tall inside the 72 zone padding. A two-line title paints at the 26 bold font line height
+ * (28) and needs a 76 tab: taller than the 72 padding, so the scene engine grows the header
+ * floor past the tab (ARCHIMATE_ZONE_TAB_CONTENT_GAP below it) for that zone only. The painter,
+ * the router obstacle and the spacing audit all read THESE numbers, so the box the drawing
+ * paints, the box a route goes round and the box the audit checks against are one and the same.
  */
-export const ARCHIMATE_ZONE_TAB = Object.freeze({ kickerSize: 18, titleSize: 26, padding: 26, tab: 54, twoLines: 66 });
+export const ARCHIMATE_ZONE_TAB = Object.freeze({ kickerSize: 18, titleSize: 26, padding: 26, tab: 54, twoLines: 76 });
+/**
+ * Gap kept between a grouping tab's bottom border and the first content row when the tab is
+ * taller than the 72 zone padding: the gap the 66 two-line tab had under the 72 floor.
+ * One-line tabs (54) stay inside the 72 padding and never reach this floor.
+ */
+export const ARCHIMATE_ZONE_TAB_CONTENT_GAP = 6;
 /** Painted scale cap: the 0.8 px per world unit of the validated reference renders. */
 export const ARCHIMATE_MAX_DISPLAY_SCALE = 0.8;
 /** Readability floor: keep the 18 unit kicker at or above 12 CSS px. */

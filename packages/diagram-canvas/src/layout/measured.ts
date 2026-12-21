@@ -120,7 +120,7 @@ import {
   type LayoutHints,
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
-import { ARCHIMATE_CHEVRON_DEPTH, ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, archimateEntityOf, isArchimateDocument, usesArchimateNotation } from "./archimateGeometry.js";
+import { ARCHIMATE_CHEVRON_DEPTH, ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, ARCHIMATE_ZONE_TAB_CONTENT_GAP, archimateEntityOf, isArchimateDocument, usesArchimateNotation } from "./archimateGeometry.js";
 
 /** Relation types of archimate@2 that share one head through a fan. */
 const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggregation", "specialization"]);
@@ -938,7 +938,39 @@ function layoutMeasuredPass(
           const cardHeight = collapsed && kind === "leaf" && side === undefined ? Math.min(height, 84) : side ?? height;
           box = { ...box, width: side ?? ARCHIMATE_CARD.width, height: cardHeight, diagnostics: [] };
         } else if (expanded) {
-          const floor = ARCHIMATE_ZONE_PADDING.top - anatomyZoneGeometry(occurrenceAnatomy(id)).headerInset - metrics.containerPadding;
+          const zoneGeo = anatomyZoneGeometry(occurrenceAnatomy(id));
+          let headerTop = ARCHIMATE_ZONE_PADDING.top;
+          // A grouping zone whose title wraps to two lines paints a tab taller than the 72
+          // padding (ARCHIMATE_ZONE_TAB.twoLines). The header floor follows the painted tab —
+          // read from the painter itself, the same call the router obstacle uses — plus the
+          // tab's bottom gap, so the first content row never sits under the tab. One-line
+          // tabs (54) stay inside the 72 padding: their floor is byte-identical.
+          const entityId = keyOf(id);
+          if (width !== undefined && entityId !== undefined && archimateEntity.type === "grouping") {
+            const slots = slotTexts(document, presentation, id, entityId);
+            const header = rawEntry;
+            const tab = getProfilePainter("archimate").archimateZoneTab({
+              ...(header?.align ? { align: header.align } : {}),
+              ...(header?.foldSide ? { foldSide: header.foldSide } : {}),
+              document,
+              entity: entityId,
+              text: {
+                title: slots.title ?? "",
+                ...(slots.kicker === undefined ? {} : { kicker: slots.kicker }),
+                ...(slots.subtitle === undefined ? {} : { subtitle: slots.subtitle }),
+                ...(slots.detail === undefined ? {} : { detail: slots.detail }),
+                ...(slots.body === undefined ? {} : { body: slots.body }),
+              },
+              width,
+              height: box.height,
+              zone: true,
+              measure: cardMeasureFromLines(measure, false),
+            });
+            if (tab !== undefined && tab.height + ARCHIMATE_ZONE_TAB_CONTENT_GAP > headerTop) {
+              headerTop = tab.height + ARCHIMATE_ZONE_TAB_CONTENT_GAP;
+            }
+          }
+          const floor = headerTop - zoneGeo.headerInset - metrics.containerPadding;
           box = { ...box, header: { ...box.header, height: floor }, diagnostics: [] };
         }
       }

@@ -262,6 +262,11 @@ function isTitlePriority(diagnostic: unknown): boolean {
   return entry.reason === "title-priority" || entry.details?.reason === "title-priority";
 }
 
+/** The data-archimate-tab attribute of one painted zone fragment. */
+function attrOfTab(zoneSvg: string): string | undefined {
+  return /data-archimate-tab="([^"]*)"/.exec(zoneSvg)?.[1];
+}
+
 describe("Focus card/zone overflow false positives on short French titles", () => {
   it("accepts generic@2 zoned architecture with short French zone and card titles when v2 falls back cleanly to v1", () => {
     const scene = readDossierScene("fr-zoned-v2", buildGenericZonedScene({}));
@@ -421,5 +426,90 @@ describe("Focus card/zone overflow false positives on short French titles", () =
     expect(withPinOn.diagnostics.some((d) => d.reason === "title-priority")).toBe(true);
     expect(withPinOn.diagnostics.some((d) => d.slot === "title" && d.reason === "truncated")).toBe(false);
     expect(withPinOn.title.map((line) => line.text).join(" ")).toBe("Dépôt de démonstration");
+  });
+
+  it("fits a two-line archimate@2 grouping zone title inside its header tab at 412 and 1440 (Part C)", () => {
+    // A grouping zone whose title wraps to two lines paints its tab at the 26 bold font line
+    // height (28): baselines 41/69 in a 76 tab. The tab intentionally exceeds the 72 zone
+    // padding, so the scene engine grows the header floor past the tab and the contained
+    // child shifts down by the same amount the tab grew. One-line zones keep their 54 tab.
+    const entities: Record<string, unknown> = {
+      "entity:z1": { id: "entity:z1", profile: "archimate@2", type: "grouping",
+        attributes: { name: { kind: "text", value: "Domaine" }, aspect: { kind: "enum", value: "composite" } } },
+      "entity:z2": { id: "entity:z2", profile: "archimate@2", type: "grouping",
+        attributes: { name: { kind: "text", value: "Modèle et concepts" }, aspect: { kind: "enum", value: "composite" } } },
+      "entity:c1": { id: "entity:c1", profile: "archimate@2", type: "application-component",
+        attributes: { name: { kind: "text", value: "Composant A" }, layer: { kind: "enum", value: "application" }, aspect: { kind: "enum", value: "active" } } },
+      "entity:c2": { id: "entity:c2", profile: "archimate@2", type: "application-component",
+        attributes: { name: { kind: "text", value: "Composant B" }, layer: { kind: "enum", value: "application" }, aspect: { kind: "enum", value: "active" } } },
+    };
+    const relations: Record<string, unknown> = {
+      "relation:k1": { id: "relation:k1", profile: "archimate@2", type: "groupingContainment",
+        endpoints: [{ role: "parent", target: "entity:z1" }, { role: "child", target: "entity:c1" }], attributes: {} },
+      "relation:k2": { id: "relation:k2", profile: "archimate@2", type: "groupingContainment",
+        endpoints: [{ role: "parent", target: "entity:z2" }, { role: "child", target: "entity:c2" }], attributes: {} },
+    };
+    const pres: Record<string, unknown> = {
+      "entity:z1": { form: "container", anatomy: "v2", text: { kicker: "GROUPING", title: "Domaine" } },
+      "entity:z2": { form: "container", anatomy: "v2", text: { kicker: "GROUPING", title: "Modèle et concepts" } },
+      "entity:c1": { form: "card", anatomy: "v2", text: { kicker: "APPLICATION COMPONENT", title: "Composant A" } },
+      "entity:c2": { form: "card", anatomy: "v2", text: { kicker: "APPLICATION COMPONENT", title: "Composant B" } },
+    };
+    const scene = readDossierScene("fr-archimate-tab", {
+      documentId: "document:fr-archimate-tab",
+      schemaVersion: { major: 1, minor: 1 }, revision: 0,
+      profileRefs: ["archimate@2"], typeDefinitions: {}, ports: {}, resources: {},
+      extensions: [makeDocExt(PRESENTATION_EXTENSION_NAMESPACE, { anatomy: "v2", entities: pres })],
+      entities, relations,
+    });
+
+    for (const targetWidth of [undefined, FOCUS_NARROW_TARGET_WIDTH] as const) {
+      const variant = prepareDossierDiagram("fr-archimate-tab", "Onglet de zone", scene,
+        targetWidth === undefined ? {} : { targetWidth });
+      const svg = variant.expanded.svg;
+      const tag = targetWidth === undefined ? "1440" : "412";
+
+      // Occurrence origins: the child of the two-line zone sits below its tab.
+      const originOf = (id: string) => {
+        const m = new RegExp(`data-scene-occurrence="occurrence:e\\.${id}" transform="translate\\(([-\\d.]+) ([-\\d.]+)\\)"`).exec(svg);
+        return m === null ? undefined : { x: Number(m[1]), y: Number(m[2]) };
+      };
+      const z1 = originOf("z1"), z2 = originOf("z2"), c1 = originOf("c1"), c2 = originOf("c2");
+      expect(z1, tag).toBeDefined();
+      expect(z2, tag).toBeDefined();
+      expect(c1, tag).toBeDefined();
+      expect(c2, tag).toBeDefined();
+
+      // Per-zone tab attribute and title baselines, in document order.
+      const zones = [...svg.matchAll(/<g class="st-diagramArchimateCard st-diagramArchimateZone"[\s\S]*?(?=<g data-scene-occurrence|$)/g)].map((m) => m[0]);
+      const zoneOf = (title: string) => zones.find((z) => z.includes(`>${title}<`))!;
+      const oneLine = zoneOf("Domaine");
+      const twoLine = zoneOf("concepts");
+
+      // One-line zone: unchanged 54 tab, single baseline 45.
+      expect(attrOfTab(oneLine), tag).toMatch(/x54$/);
+      const oneLineYs = [...oneLine.matchAll(/data-archimate-role="title"[^>]*y="([\d.]+)"/g)].map((m) => Number(m[1]));
+      expect(oneLineYs, tag).toEqual([45]);
+
+      // Two-line zone: 76 tab, baselines 41/69 (pitch 28 = the font line height).
+      const tab = attrOfTab(twoLine)!;
+      const [tabWidth, tabHeight] = tab.split("x").map(Number);
+      expect(tabHeight, tag).toBe(76);
+      const twoLineYs = [...twoLine.matchAll(/data-archimate-role="title"[^>]*y="([\d.]+)"/g)].map((m) => Number(m[1]));
+      expect(twoLineYs, tag).toEqual([41, 69]);
+      // The bbox bottom of line 2 lies above the tab's bottom border: the tab reserves
+      // 76 − 69 = 7 px below the last baseline, more than the Chromium-measured Inter
+      // em-box descent at 26 px bold (6.0–6.25 px).
+      expect(tabHeight - twoLineYs.at(-1)!, tag).toBeGreaterThanOrEqual(7);
+
+      // The contained child clears the tab: its offset inside the zone is at least the
+      // tab height (the header floor grew past the tab by the tab's bottom gap).
+      expect(c2!.y - z2!.y, tag).toBeGreaterThanOrEqual(tabHeight);
+      expect(c2!.x - z2!.x, tag).toBe(24);
+      // The one-line zone's child keeps the historical 72 offset (floor unchanged).
+      expect(c1!.y - z1!.y, tag).toBe(72);
+      // Zone widths and cards are unchanged by the tab growth.
+      expect(tabWidth, tag).toBeLessThanOrEqual(Number(/<rect width="([\d.]+)" height="[\d.]+" fill="var\(--st-component-diagramArchimate-groupingFill/.exec(twoLine)?.[1] ?? 0));
+    }
   });
 });
