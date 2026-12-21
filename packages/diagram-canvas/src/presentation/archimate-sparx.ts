@@ -106,6 +106,12 @@ export interface ArchimateSparxNodeInput {
   readonly align?: "center" | "left";
   readonly foldSide?: "left" | "right";
   readonly zone?: boolean;
+  /**
+   * Phone restack (archimatePhone / stackedArchimatePhone): the zone tab keeps
+   * CARD_GEOMETRY.toggleInset clear of the right-side fold button. Wide views
+   * keep the origin/main tab geometry byte-identical.
+   */
+  readonly phoneInset?: boolean;
   /** Live hosts place a native button over the reserved slot. */
   readonly live?: boolean;
   readonly collapsed?: boolean;
@@ -403,7 +409,9 @@ function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
   const box = zoneIcon(visual, entity.type, w, h, left ? 0 : CARD_GEOMETRY.toggleBoxSize);
   const centered = !visual.grouping && input.align !== "left";
   const start = left ? CARD_GEOMETRY.toggleBoxSize + CARD_GEOMETRY.toggleInset : 0;
-  const end = box?.x ?? foldToggleBox(w).x;
+  // The toggleInset clearance before a right-side grouping fold button applies
+  // only in the phone restack; wide keeps the origin/main tab geometry.
+  const end = box?.x ?? foldToggleBox(w).x - (input.phoneInset && visual.grouping && !left ? CARD_GEOMETRY.toggleInset : 0);
   const inner = Math.max(0, end - (centered ? Math.max(start, w - end) : start) - g.tabPadding);
   const kicker = kickerOf(entity, text).toUpperCase();
   const kickerWidthOf = withLetterSpacing(px("kicker", g.tabKicker, false));
@@ -413,7 +421,11 @@ function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
   const kickerWidth = Math.max(0, ...kickerFit.lines.map(kickerWidthOf));
   // A centred typed heading has no painted tab. Only the ink needs
   // reserving here, the router adds its own clearance on either side.
-  const tabWidth = Math.min(w, Math.ceil(Math.max(kickerWidth, titleWidth)) + (centered ? 0 : g.tabPadding + (visual.grouping ? start : 0)));
+  // `end` never exceeds w (the fold slot sits inside the frame), so the
+  // origin/main clamp on w already covers the phone inset. In the phone
+  // restack a left-fold tab paints at x = start, so the +start padding is
+  // dropped: the tab's right edge stays where origin/main puts it.
+  const tabWidth = Math.min(w, Math.ceil(Math.max(kickerWidth, titleWidth)) + (centered ? 0 : g.tabPadding + (visual.grouping && !input.phoneInset ? start : 0)));
   const tabHeight = box ? ARCHIMATE_ZONE_PADDING.top : titleFit.lines.length > 1 ? g.tabTwoLines : g.tab;
   const { overflow, report } = overflowReporter("zone-overflow", input.entity);
   report("kicker", kicker, kickerFit, g.tabKicker, g.tabKicker);
@@ -452,7 +464,7 @@ function renderGroupingZone(input: ArchimateSparxNodeInput, entity: Entity, visu
     rules += `<g data-archimate-note="" transform="translate(${x} ${h + 48})"><path d="M0 -48V0" stroke="${paint.border}" stroke-width="2"/><rect x="${-noteWidth / 2}" width="${noteWidth}" height="52" fill="${fill}" stroke="${paint.border}"/><text text-anchor="middle" y="34" font-size="${g.tabTitle}" font-weight="700" fill="${paint.ink}">${esc(input.text.detail)}</text></g>`;
   }
   const frame = nested ? sil.d + icon : `<rect width="${w}" height="${h}" fill="${fill}" fill-opacity="${band ? 0.5 : 1}" stroke="${paint.border}" stroke-width="1.5" stroke-dasharray="7 5"/>` +
-    `<rect width="${laid.tabWidth}" height="${laid.tabHeight}" fill="${tabFill}" stroke="${paint.border}" stroke-width="1.5"/>`;
+    `<rect${input.phoneInset ? ` x="${laid.start}"` : ""} width="${laid.tabWidth}" height="${laid.tabHeight}" fill="${tabFill}" stroke="${paint.border}" stroke-width="1.5"/>`;
   const kickerY = two && visual.shape === "box-3d" ? 29 : laid.icon ? laid.icon.y + g.icon / 2 + g.tabKicker * 0.35 : two ? 15 : 20;
   const titleY = (index: number) => (two ? (nested ? 45 : 37) : nested ? 60 : 45) + index * g.tabTitleLineHeight;
   const anchor = laid.centered ? `x="${w / 2}" text-anchor="middle"` : `x="${laid.start + 12}"`;
@@ -468,7 +480,10 @@ export function archimateZoneTab(input: ArchimateSparxNodeInput): { readonly wid
   if (entity === undefined || visual === undefined || visual.operator !== undefined || !(visual.grouping || input.zone === true)) return undefined;
   if (input.collapsed) return undefined;
   const { tabWidth, tabHeight, centered, start, icon } = layoutZoneText(input, entity, visual);
-  return { width: tabWidth, height: tabHeight, ...(centered ? { x: (input.width - tabWidth) / 2 } : start && !visual.grouping ? { x: start } : {}), ...(icon ? { icon } : {}) };
+  // Minor-5: in the phone restack a left-fold zone's tab starts after the left
+  // button slot (start > 0), so the tab never paints under the button. Wide
+  // keeps the exact origin/main x rule (centred tabs, non-grouping left-fold).
+  return { width: tabWidth, height: tabHeight, ...(centered ? { x: (input.width - tabWidth) / 2 } : start && (input.phoneInset || !visual.grouping) ? { x: start } : {}), ...(icon ? { icon } : {}) };
 }
 
 /**
