@@ -105,7 +105,7 @@ function checkFirstPaintCase(
   const scene = resolveSceneAtPaintZoom(laid, input, viewport, false);
   if (name === "h2-example-a") {
     expect(scene.labels.filter(l => l.leader).map(l => l.occurrence).sort())
-      .toEqual(["occurrence:r.e4", "occurrence:r.e5"]);
+      .toEqual([]);
   }
   expect(scene.bounds, `${name} ${width}x${height} bounds`).toBeDefined();
   if (!scene.bounds) return;

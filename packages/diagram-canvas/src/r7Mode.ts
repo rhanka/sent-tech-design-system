@@ -53,9 +53,9 @@ export function architectureLinks(
   document: R7DocumentLike, view?: ViewDocument,
   hints?: LayoutHints, presentation?: R7PresentationLike, legacyConnectors = false,
 ): boolean {
-  // Authored full-size compositions retain their original layout contract.
-  // Explicit connector styles or compact anatomy opt them into R7 as before.
-  if ((legacyConnectors || hints?.composition) && !isR7ConnectorPresentation(presentation, view, document)) return false;
+  // Explicit legacy callers keep their original layout contract.
+  // Composed native generic@1/generic@2 architecture scenes use R7 connectors and pills.
+  if (legacyConnectors && !isR7ConnectorPresentation(presentation, view, document)) return false;
   if (document.profileRefs.length !== 1 || !["generic@1", "generic@2"].includes(document.profileRefs[0]!)) return false;
   const relations = view === undefined ? Object.values(document.relations)
     : visibleRelations(view, document).map(entry => document.relations[entry.relation]);
