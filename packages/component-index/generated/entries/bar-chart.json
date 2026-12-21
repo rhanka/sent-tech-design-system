@@ -15,7 +15,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/BarChart.svelte",
-      "version": "0.74.0"
+      "version": "0.75.0"
     },
     {
       "channel": "source",
@@ -23,7 +23,7 @@
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/BarChart.tsx",
-      "version": "0.41.0"
+      "version": "0.41.1"
     },
     {
       "channel": "source",
@@ -31,7 +31,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/BarChart.vue",
-      "version": "0.67.0-next.0"
+      "version": "0.68.0-next.0"
     },
     {
       "channel": "source",
@@ -39,7 +39,7 @@
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/BarChart.ts",
-      "version": "0.41.0"
+      "version": "0.41.1"
     },
     {
       "channel": "element",
@@ -47,14 +47,14 @@
       "element": "st-bar-chart",
       "package": "@sentropic/design-system-elements",
       "path": "packages/elements/schemas/BarChart.v1.json",
-      "version": "0.25.0"
+      "version": "0.26.0"
     }
   ],
   "description": {
     "en": "Bar chart (vertical or horizontal) with categorical tones.",
     "fr": "Graphique en barres (vertical ou horizontal) avec tons catégoriels."
   },
-  "digest": "sha256:5c0c4b549ed4792e61e8632f821eacad8ce4f96986b68719563dc5230fd4ebc1",
+  "digest": "sha256:646b4c68d8862af5e3e34a50a6d7231abb77ab6d4d8a5eedf973e59b0fc57f05",
   "displayName": "BarChart",
   "format": "component-entry/v1",
   "frameworks": [
