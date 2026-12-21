@@ -283,12 +283,26 @@ export function architectureRoutes(
     pair.push(id);
     pairs.set(pairKey, pair);
   }
-  // Reserve the paired slots before unrelated traffic can occupy one.
-  const priority = (request: RouteRequest) => pairs.get(request.pairKey)?.length === 2
-    ? Math.abs(request.start.x - request.end.x) + Math.abs(request.start.y - request.end.y)
-    : Number.MAX_VALUE;
-  // Reserve the least flexible arrivals first. An unheaded connection
-  // can turn after the border clearance and use a different departure.
+  // Reserve paired slots first, then direct unobstructed neighbours (so adjacent
+  // links keep the facing mid-height corridor), then the least flexible arrivals.
+  const isDirect = (req: RouteRequest): boolean => {
+    const d = docks.get(req.id), a = d && rects.get(d.source.entity), b = d && rects.get(d.target.entity);
+    if (!a || !b) return false;
+    const x0 = Math.min(a.x + a.width, b.x + b.width), x1 = Math.max(a.x, b.x);
+    const y0 = Math.min(a.y + a.height, b.y + b.height), y1 = Math.max(a.y, b.y);
+    const h = y0 > y1 && x1 >= x0;
+    if (!h && !(x0 > x1 && y1 >= y0)) return false;
+    const [l, r, t, bt] = h ? [x0, x1, y1, y0] : [x1, x0, y0, y1];
+    for (const [id, q] of rects) {
+      if (id !== d!.source.entity && id !== d!.target.entity && !req.passable.has(id)
+        && q.x < r && q.x + q.width > l && q.y < bt && q.y + q.height > t) return false;
+    }
+    return true;
+  };
+  const priority = (req: RouteRequest) => {
+    const dist = Math.abs(req.start.x - req.end.x) + Math.abs(req.start.y - req.end.y);
+    return pairs.get(req.pairKey)?.length === 2 ? dist : isDirect(req) ? 1e6 + dist : Number.MAX_VALUE;
+  };
   order.sort((a, b) => priority(a) - priority(b) || (b.endStubLength ?? 0) - (a.endStubLength ?? 0));
   // Try the preferred label space first. A crowded face may need its
   // ports one track apart to avoid a much longer route on another side.

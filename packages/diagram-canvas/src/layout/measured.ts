@@ -966,9 +966,8 @@ function layoutMeasuredPass(
     semanticGraph = read.graph;
     if (planCtx?.shared !== undefined) planCtx.shared.graph = semanticGraph;
   }
-  // A fixed composition grid has its own route corridors and aspect plan.
-  // Recompute faces only for automatic layouts and phone restacks.
-  const chooseFaces = options.architectureLinks && (!options.hints?.composition || narrowCards);
+  // Choose facing sides for native R7 architecture scenes, composed or automatic.
+  const chooseFaces = options.architectureLinks === true;
   // Retaining an ArchiMate drawing must preserve its native connector clearances.
   const r7Routing = (retained !== undefined && document.profileRefs[0] === "generic@2") || options.architectureLinks === true || isR7ConnectorPresentation(presentation, sourceView, document);
   const routeSpacing = r7Routing ? (options.metrics?.routeSpacing ?? DEFAULT_ROUTE_SPACING) : 0;
@@ -1001,7 +1000,7 @@ function layoutMeasuredPass(
   const baseGaps = resolveRowGaps(hints, metrics);
   // Budget four extra tracks along a row and one across it before routing.
   // A pill can wrap in this space without changing the path or the packing.
-  const rowGaps = options.architectureLinks && !composition ? {
+  const rowGaps = options.architectureLinks ? {
     ...baseGaps,
     cardX: hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 4 * routeSpacing),
     cardY: hints.cardGapY ?? Math.min(baseGaps.maxY, baseGaps.cardY + routeSpacing),
@@ -3237,20 +3236,6 @@ function layoutMeasuredPass(
       height: ZONE_GEOMETRY.ruleHeight / 2 + ruleClearance,
     })), ...footerBands.values()];
     const zoneShapes = [...rects].filter(([id]) => isStretchedBox(id));
-    // Wide composed dossier (generic@2, legacy connectors): a link never travels ALONG a zone
-    // bottom wall — not in its bottom padding, not on the border itself. The legacy router gives
-    // an endpoint's own zones no wall clearance when routeSpacing is 0, so a south-docked link
-    // used to ride the zone bottoms from one end of the drawing to the other. Each zone bottom
-    // wall becomes a no-travel strip (24px band hugging the wall, 8px past each end): a link
-    // crosses it where it leaves or enters its endpoint zone, it never runs along it; the
-    // corridors between zones stay free. Gated so every other class (r7 routing, portrait/narrow
-    // restack, archimate, uncomposed) stays byte-identical. Kept byte-frugal: the focus-kit
-    // base gzip budget has ~1 KiB of local margin left.
-    const zoneBottomWallStrips: Rect[] =
-      composition !== undefined && !r7Routing && !narrowRestackActive &&
-      document.profileRefs.length === 1 && document.profileRefs[0] === "generic@2"
-        ? zoneShapes.map(([, r]) => ({ x: r.x - 8, y: r.y + r.height - 24, width: r.width + 16, height: 48 }))
-        : [];
     const shapesByEdge = new Map<RelationRef, Rect[]>();
     const passableZonesByEdge = new Map<RelationRef, Rect[]>();
     for (const edge of drawnEdges) {
@@ -3446,7 +3431,7 @@ function layoutMeasuredPass(
               sideOverrides.set(id, { source: side, target: side, turn: true });
               usedUTracks.set(trackKey, attempt + 1);
               placed = true;
-              if (r7Routing && composition !== undefined && side === "south" && containerKey !== "root") {
+              if (!chooseFaces && r7Routing && composition !== undefined && side === "south" && containerKey !== "root") {
                 const existing = activeSouthUExtra?.get(containerKey as EntityRef) ?? 0;
                 if (existing > 0) {
                   southUDemand.set(
@@ -3459,7 +3444,7 @@ function layoutMeasuredPass(
           }
           if (placed) break;
         }
-        if (r7Routing && composition !== undefined && !placed && within !== undefined && containerKey !== "root") {
+        if (!chooseFaces && r7Routing && composition !== undefined && !placed && within !== undefined && containerKey !== "root") {
           for (let attempt = used; attempt < used + 3; attempt += 1) {
             if (laneFreeRow("south", attempt, true)) {
               const southTop = Math.max(a.y + a.height, b.y + b.height) + uEdgeClearance + attempt * pitch;
@@ -4391,13 +4376,9 @@ function layoutMeasuredPass(
     // The COMPLETE title band of a layer frame stays out of bounds for travel: a link crosses it
     // where no tab is painted (the band is no wall), it never runs inside it — the painted tab
     // alone let a serving link ride the « Applicatif » heading from one side to the other.
-    // The wide composed dossier's zone bottom-wall strips (above) join the same list: both are
-    // horizontal no-travel bands, and routeEdges treats an empty list exactly like no list, so
-    // the router calls pass the list unconditionally.
-    const noTravelStrips = [
-      ...sortedBarrierEntries.filter(([entity]) => layerFrames.has(entity) === true).map(([, band]) => band),
-      ...zoneBottomWallStrips,
-    ];
+    const layerTitleStrips = sortedBarrierEntries
+      .filter(([entity]) => layerFrames.has(entity) === true)
+      .map(([, band]) => band);
     measure.checkpoint?.();
     const repairMemo = routeSpacing > 0 && drawnEdges.length > 1 ? createRouteRepairMemo() : undefined;
     const runRouter = (reqs: typeof requests, priority?: ReadonlySet<RelationRef>) =>
@@ -4410,8 +4391,7 @@ function layoutMeasuredPass(
         barriers: sortedBarriers,
         lanes: { xs: outerLanesX, ys: outerLanes },
         ...(layerStack === undefined || stackedArchimatePhone ? {} : { layerStack }),
-        noTravel: { horizontal: noTravelStrips },
-        noTravelClearance: 0,
+        ...(layerTitleStrips.length === 0 ? {} : { noTravel: { horizontal: layerTitleStrips }, noTravelClearance: 0 }),
         ...(repairMemo === undefined ? {} : { repairMemo }),
         ...(priority === undefined ? {} : { priority }),
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),
@@ -5052,8 +5032,6 @@ function layoutMeasuredPass(
         clearance: 2,
         barriers: [...titleBands].sort(([left], [right]) => byString(left, right)).map(([, band]) => band),
         lanes: { xs: outerLanesX, ys: outerLanes },
-        noTravel: { horizontal: zoneBottomWallStrips },
-        noTravelClearance: 0,
       });
       for (const [id, points] of retried.routes) {
         if (!failed.has(id) || retried.obstructed.includes(id) || retried.escaped.includes(id)) continue;
