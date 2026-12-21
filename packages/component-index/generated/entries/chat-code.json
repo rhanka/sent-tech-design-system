@@ -9,14 +9,14 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ChatCodeWorkspace.svelte",
-      "version": "0.74.0"
+      "version": "0.75.0"
     }
   ],
   "description": {
     "en": "Code-mode layout: sessions by machine, thread and composer on AppShell workspace, side pane collapsed on phones.",
     "fr": "Layout du mode code : sessions par poste, fil et composer sur AppShell workspace, panneau replié sur mobile."
   },
-  "digest": "sha256:b1cc8a749b2a19cd4cc52ced2db0e8dd1140502fe72f75244fdb2f4c027824ea",
+  "digest": "sha256:464f08ac7ef5c608f5b619bbf1bffab60f620e05e22f182e9ab070ff125e7f81",
   "displayName": "ChatCodeWorkspace",
   "format": "component-entry/v1",
   "frameworks": [

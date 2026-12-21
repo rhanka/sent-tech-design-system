@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.34.1");
+    expect(manifest.version).toBe("0.35.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -186,7 +186,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
   });
 
   it("declares exactly one dependency, and no dependency of any other kind", () => {
-    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.22.0" });
+    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.23.0" });
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
@@ -248,12 +248,12 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const section = (file: string, level: string, title: string): string | undefined =>
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
-      ["packages/diagram-canvas", "0.34.1", "diagram-canvas", "Diagram Canvas 0.34.1: public ArchiMate Sparx painter", "Diagram Canvas 0.34.1: public ArchiMate Sparx painter"],
-      ["packages/elements", "0.25.0", "elements", "Elements 0.25.0: chat code mode", "Elements 0.25.0: chat code mode"],
-      ["packages/components-svelte", "0.74.0", "svelte", "Design System Svelte 0.74.0", "svelte-v0.74.0"],
-      ["packages/components-vue", "0.67.0-next.0", "vue", "Icon-first buttons", "Icon-first buttons"],
-      ["packages/diagram-core", "0.22.0", "diagram-core", "Shared diagram fold controls", "Shared diagram fold controls"],
-      ["packages/diagram-codecs", "0.11.0", "diagram-codecs", "Shared diagram fold controls", "Shared diagram fold controls"],
+      ["packages/diagram-canvas", "0.35.0", "diagram-canvas", "Diagram Canvas 0.35.0: Portrait 9:16, folding and ArchiMate v2 routing", "Diagram Canvas 0.35.0: Portrait 9:16, folding and ArchiMate v2 routing"],
+      ["packages/elements", "0.26.0", "elements", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath"],
+      ["packages/components-svelte", "0.75.0", "svelte", "Design System Svelte 0.75.0", "svelte-v0.75.0"],
+      ["packages/components-vue", "0.68.0-next.0", "vue", "Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity", "Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity"],
+      ["packages/diagram-core", "0.23.0", "diagram-core", "Diagram Core 0.23.0: retype command and placement size locks", "Diagram Core 0.23.0: retype command and placement size locks"],
+      ["packages/diagram-codecs", "0.11.1", "diagram-codecs", "Diagram Codecs 0.11.1", "Diagram Codecs 0.11.1"],
       ["packages/dataviz-svelte", "0.8.0", "dataviz-svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
       ["packages/dataviz-vue", "0.11.0-next.0", "dataviz-vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
     ] as const;
@@ -293,7 +293,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["apps/docs", "dependencies", "@sentropic/design-system-vue", vue],
       ["packages/artifact-shell", "peerDependencies", "@sentropic/design-system-svelte", svelte],
       ["packages/artifact-shell", "devDependencies", "@sentropic/design-system-svelte", svelte],
-      ["packages/citation-svelte", "peerDependencies", "@sentropic/design-system-svelte", `^0.68.0 || ^0.72.0 || ^0.73.0 || ^${svelte}`],
+      ["packages/citation-svelte", "peerDependencies", "@sentropic/design-system-svelte", `^0.68.0 || ^0.72.0 || ^0.73.0 || ^0.74.0 || ^${svelte}`],
       ["packages/components-svelte", "dependencies", manifest.name, canvas],
       ["packages/components-vue", "dependencies", manifest.name, canvas],
       ["packages/components-vue", "peerDependencies", "@sentropic/design-system-elements", elements],
