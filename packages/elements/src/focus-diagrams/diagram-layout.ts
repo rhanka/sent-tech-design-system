@@ -12,6 +12,7 @@ import {
 } from "@sentropic/diagram-canvas/diagramCardModel";
 import {
   architectureLinks,
+  missingR7EntityFields,
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   layoutScene,
   lowerLayoutHintsV2,
@@ -1124,13 +1125,12 @@ export function prepareDossierDiagram(
       .filter((entity) => entity.profile === "archimate@2").map((entity) => occurrenceRef(`e.${localIdOf(entity.id)}`)));
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
       if (form !== "card" && form !== "container") continue;
-      // archimate@2 has no description slot (per element, so a mixed-profile document keeps its other slots): the type label (kicker) and the
-      // name (title) are the whole text of a card or a zone.
-      const description = form === "container" ? "subtitle" : "body";
-      const required = titleOnly ? (["title"] as const)
-        : archimateOccurrences.has(occurrence as SceneOccurrenceRef) ? (["kicker", "title"] as const)
-        : (["kicker", "title", description] as const);
-      const missing = required.filter((field) => !text[field]?.trim());
+      const missing = missingR7EntityFields(
+        form,
+        text,
+        titleOnly,
+        archimateOccurrences.has(occurrence as SceneOccurrenceRef),
+      );
       if (missing.length > 0) {
         incomplete.push(`R7 ${form} ${occurrence} requires non-empty ${missing.join(" and ")} text`);
       }
