@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:472dbaf3775527005154b7b2ecb59a4c6d43dc1db6ee15408f01d59abcb07152",
+  "digest": "sha256:acdee32c28abd37666786d8540a37f538fe9920af1b7f7b89629c586cc99f63b",
   "entryDigest": "sha256:bf15914c8dfef3630ddc174bab5cb93e57222e3096fa42e6d6afaae0296cbfb4",
   "format": "component-contract/v1",
   "frameworks": {
@@ -148,7 +148,8 @@
               "reason": {
                 "enum": [
                   "truncated",
-                  "fallback-v1"
+                  "fallback-v1",
+                  "title-priority"
                 ]
               },
               "severity": {
@@ -194,7 +195,8 @@
               "reason": {
                 "enum": [
                   "truncated",
-                  "fallback-v1"
+                  "fallback-v1",
+                  "title-priority"
                 ]
               },
               "severity": {
@@ -301,6 +303,10 @@
           },
           "title": {
             "type": "string"
+          },
+          "titlePriority": {
+            "description": "Opt-in title priority (owner decision 20/12 « Garder l'avant »), carried\nfrom the presentation pin so a folded zone card keeps the Focus dossier\ncascade. Absent or `false` keeps the frozen behaviour.",
+            "type": "boolean"
           },
           "toggleLabel": {
             "type": "string"
@@ -501,7 +507,8 @@
               "reason": {
                 "enum": [
                   "truncated",
-                  "fallback-v1"
+                  "fallback-v1",
+                  "title-priority"
                 ]
               },
               "severity": {
@@ -547,7 +554,8 @@
               "reason": {
                 "enum": [
                   "truncated",
-                  "fallback-v1"
+                  "fallback-v1",
+                  "title-priority"
                 ]
               },
               "severity": {
@@ -654,6 +662,10 @@
           },
           "title": {
             "type": "string"
+          },
+          "titlePriority": {
+            "description": "Opt-in title priority (owner decision 20/12 « Garder l'avant »), carried\nfrom the presentation pin so a folded zone card keeps the Focus dossier\ncascade. Absent or `false` keeps the frozen behaviour.",
+            "type": "boolean"
           },
           "toggleLabel": {
             "type": "string"

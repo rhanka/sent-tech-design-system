@@ -397,11 +397,13 @@ describe("archimate@2 focused notation parity (silhouettes, junctions, relations
     const actual = extractSerializedArchimateNotation(live.target, "live");
     expect(actual.nodes).toEqual(expected.nodes);
     expect(actual.tabs).toEqual(expected.tabs);
-    // Verify we actually exercised: descriptions, truncation, 54px tab, 66px tab, and collapsed zone!
+    // Verify we actually exercised: descriptions, truncation, 54px tab, 66px two-line tab, and collapsed zone!
     expect(live.target.querySelectorAll('[data-archimate-role="body"]').length).toBeGreaterThan(0);
     expect(live.target.querySelectorAll("[data-archimate-truncated]").length).toBeGreaterThan(0);
     const tabHeights = new Set(Object.values(actual.tabs).map((t) => Number(t.split("x")[1])));
     expect(tabHeights.has(54)).toBe(true);
+    // The two-line grouping tab is 66: the two title lines paint at a 21 px pitch (baselines
+    // 37/58) so line 2's ink clears the tab's bottom border inside the 66 tab.
     expect(tabHeights.has(66)).toBe(true);
     expect(live.target.querySelectorAll('[data-archimate-zone="collapsed"]')).toHaveLength(1);
     const zone = '[data-scene-occurrence="occurrence:e.z3"]';
