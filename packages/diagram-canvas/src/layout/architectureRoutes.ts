@@ -283,25 +283,22 @@ export function architectureRoutes(
     pair.push(id);
     pairs.set(pairKey, pair);
   }
-  // Reserve paired slots first, then direct unobstructed neighbours (so adjacent
-  // links keep the facing mid-height corridor), then the least flexible arrivals.
-  const isDirect = (req: RouteRequest): boolean => {
-    const d = docks.get(req.id), a = d && rects.get(d.source.entity), b = d && rects.get(d.target.entity);
-    if (!a || !b) return false;
-    const x0 = Math.min(a.x + a.width, b.x + b.width), x1 = Math.max(a.x, b.x);
-    const y0 = Math.min(a.y + a.height, b.y + b.height), y1 = Math.max(a.y, b.y);
-    const h = y0 > y1 && x1 >= x0;
-    if (!h && !(x0 > x1 && y1 >= y0)) return false;
-    const [l, r, t, bt] = h ? [x0, x1, y1, y0] : [x1, x0, y0, y1];
-    for (const [id, q] of rects) {
-      if (id !== d!.source.entity && id !== d!.target.entity && !req.passable.has(id)
-        && q.x < r && q.x + q.width > l && q.y < bt && q.y + q.height > t) return false;
-    }
-    return true;
-  };
+  // Reserve paired links first, then unobstructed side-by-side horizontal links
+  // (keeping their facing mid-height corridor), then the least flexible arrivals.
   const priority = (req: RouteRequest) => {
     const dist = Math.abs(req.start.x - req.end.x) + Math.abs(req.start.y - req.end.y);
-    return pairs.get(req.pairKey)?.length === 2 ? dist : preferDirect && isDirect(req) ? 1e6 + dist : Number.MAX_VALUE;
+    if (pairs.get(req.pairKey)?.length === 2) return dist;
+    if (!preferDirect) return 1e9;
+    const { source: s, target: tg } = docks.get(req.id)!;
+    const a = rects.get(s.entity)!, b = rects.get(tg.entity)!;
+    const l = Math.min(a.x + a.width, b.x + b.width), r = Math.max(a.x, b.x);
+    const t = Math.min(a.y + a.height, b.y + b.height), bt = Math.max(a.y, b.y);
+    if (t <= bt || r < l) return 1e9;
+    for (const [id, q] of rects) {
+      if (id !== s.entity && id !== tg.entity && !req.passable.has(id)
+        && q.x < r && q.x + q.width > l && q.y < t && q.y + q.height > bt) return 1e9;
+    }
+    return 1e6 + dist;
   };
   order.sort((a, b) => priority(a) - priority(b) || (b.endStubLength ?? 0) - (a.endStubLength ?? 0));
   // Try the preferred label space first. A crowded face may need its
