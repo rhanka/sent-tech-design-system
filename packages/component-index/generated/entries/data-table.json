@@ -17,7 +17,7 @@
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/DataTable.tsx",
-      "version": "0.41.0"
+      "version": "0.41.1"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DataTable.vue",
-      "version": "0.67.0-next.0"
+      "version": "0.68.0-next.0"
     },
     {
       "channel": "source",
@@ -33,14 +33,14 @@
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/DataTable.ts",
-      "version": "0.41.0"
+      "version": "0.41.1"
     }
   ],
   "description": {
     "en": "Advanced table: sorting, multi-row selection.",
     "fr": "Table avancée: tri, sélection multi-lignes."
   },
-  "digest": "sha256:b35eeeac795a5f4fde65482e41136a26862faebd75b2bc94083cf8d445c7212b",
+  "digest": "sha256:f7475bbfdea5bf91f0d04c0432036725194b40f6788fa4717f14577740991819",
   "displayName": "DataTable",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,7 +1,7 @@
 {
   "componentId": "login-screen",
   "contractSource": "derived",
-  "digest": "sha256:e246ddc4c74c89d0934ffa4600090bfcce7eaf5d287ed3dd51ad5cfecdff6cac",
+  "digest": "sha256:3c555eaa977f93072a996553675cd4610cb1419b8c01bb4afa410800f81abf72",
   "entryDigest": "sha256:8b23e0c376b56a145cac0f38662ce15d7e05da15b08abeaf388adfca9215f211",
   "format": "component-contract/v1",
   "frameworks": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/LoginScreen.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "LoginScreenProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/LoginScreen.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LoginScreenProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "none",
       "unresolved": [],
@@ -175,7 +175,7 @@
         "declarationPath": "packages/components-vue/dist/LoginScreen.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LoginScreenProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "none",
       "unresolved": [],

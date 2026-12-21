@@ -1,8 +1,8 @@
 {
   "componentId": "select",
   "contractSource": "derived",
-  "digest": "sha256:54d4e11cb07727293bb3aae4c7370c33a2aa1c35de84894c31a2a6a5a28b69ec",
-  "entryDigest": "sha256:337351ab7ac947a07c57aeee6d568060c45d02393e26ad905a92c51598a4ad88",
+  "digest": "sha256:a8ebd2d9b2fe8d2536bb8784119eafc5ecb383d7a7409d0dbfe4949b8ac654e7",
+  "entryDigest": "sha256:27590013e0fb7ba22e19db1e6cdf1af8d15d005e1b6acd525ef63580377cb94f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -117,7 +117,7 @@
         "declarationPath": "packages/components-angular/dist/Select.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SelectProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -207,7 +207,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SelectProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -447,7 +447,7 @@
         "declarationPath": "packages/components-vue/dist/Select.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SelectProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "partial",
       "unresolved": [

@@ -1,8 +1,8 @@
 {
   "componentId": "tag",
   "contractSource": "derived",
-  "digest": "sha256:04d3832d98f512c1b72836996a278ef4c6ff657b82153285066af5d5195a9a7a",
-  "entryDigest": "sha256:229941de3d4c6ec2628c98bae869aded7a36942bdd9ccbad0800b80918e52f45",
+  "digest": "sha256:74aa3cda62b95c9d1c01085dc500bddbedfb6581ed37a71118c1e8f1784f6f4c",
+  "entryDigest": "sha256:b50e79197abf40781a56535eae4f660e5198b68f893ece722dd20e55f7ad38ba",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -68,7 +68,7 @@
         "declarationPath": "packages/components-angular/dist/Tag.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TagProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [
@@ -134,7 +134,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TagProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [
@@ -289,7 +289,7 @@
         "declarationPath": "packages/components-vue/dist/Tag.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TagProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "partial",
       "unresolved": [

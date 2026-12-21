@@ -315,6 +315,8 @@ export interface DiagramCardTonePaint {
 export interface DiagramCardProps extends LegacyFooterCaption {
   /** Wrap every populated slot and grow the card vertically for portrait layout. */
   readonly completeText?: boolean;
+  /** Fold a leaf card to its header-only box (same width, body and footer hidden). */
+  readonly collapsed?: boolean;
   /** Legacy sizing hints; component cards keep the fixed token geometry (A14). */
   readonly autoSize?: boolean;
   readonly height?: number;
@@ -1136,15 +1138,19 @@ function cardHeaderText(
   hasIcon: boolean,
   toggle: boolean,
   completeText = false,
+  compactToggle = false,
 ): { readonly headerTextX: number; readonly headerTextWidth: number } {
   const contentRight = width - base.borderWidth - base.padding;
   const headerTextX = hasIcon ? base.headerInset + base.iconSize + base.iconTextGap : base.headerInset;
-  // Toggle present: the header text keeps the owner-pinned folded width
+  // Toggle present: a folded-zone card keeps the owner-pinned folded width
   // (290 px with the icon — the hrpn folded-card title width 356 − 66);
-  // the 66 px reservation covers the +/− control's inline-end room. A
-  // complete box wider than the anatomy gives its extra width to the text.
-  const toggleWidth = completeText ? base.toggleBoxSize + 2 * base.toggleInset : base.toggleAllocation;
-  const headerTextWidth = toggle && hasIcon && !completeText
+  // an expanded leaf card carrying a fold button only reserves the 32 px
+  // button plus a 4 px gap so French titles like "MuJoCo hors page" fit
+  // on one line instead of truncating unnecessarily.
+  const toggleWidth = compactToggle
+    ? base.toggleBoxSize + 4
+    : completeText ? base.toggleBoxSize + 2 * base.toggleInset : base.toggleAllocation;
+  const headerTextWidth = toggle && hasIcon && !completeText && !compactToggle
     ? base.foldedHeaderTextWidth + (width - base.width)
     : contentRight - headerTextX - (toggle ? toggleWidth : 0);
   return { headerTextX, headerTextWidth };
@@ -1284,7 +1290,9 @@ function layoutCardAt(
   }
   const contentTop = g.borderWidth + g.padding;
   const contentRight = g.width - g.borderWidth - g.padding;
-  const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle, props.completeText);
+  const compactToggle = props.toggle?.collapsed === false && bodyMode === "leaf" && props.complete === undefined;
+  const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle && !compactToggle, props.completeText);
+  const kickerTextWidth = compactToggle ? headerTextWidth - (base.toggleBoxSize + 4) : headerTextWidth;
   const headerAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
   const headerLineX = align === "center" ? headerTextX + headerTextWidth / 2 : headerTextX;
 
@@ -1304,7 +1312,7 @@ function layoutCardAt(
     });
   }
 
-  const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
+  const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", kickerTextWidth, g.allocatedLines.kicker);
   const footerWidth = contentRight - g.headerInset;
   const footerTexts = props.footer === undefined ? []
     : props.legacyFooterCaption === true && !props.completeText
@@ -1345,7 +1353,8 @@ function layoutCardAt(
     : undefined;
 
   const bodyHeight = lineBoxHeight(g.body.size);
-  const bodyY = contentTop + headerBlockHeight + g.gap;
+  const collapsed = props.collapsed === true && !fixedSize;
+  const bodyY = collapsed ? contentTop + headerBlockHeight : contentTop + headerBlockHeight + g.gap;
   // bodyInsetFromBar measures accent-bar edge → first glyph (14). The accent
   // bar occupies the card's left edge, so the body x is the token value
   // itself — 2 px left of the header icon edge (16). In `subtitle` body mode
@@ -1359,26 +1368,30 @@ function layoutCardAt(
   const bodyLineX = bodyTextX + bodyWidth / 2;
   const wrappedBody: string[] = [];
   let detailLines = 0;
-  for (const [bodyIndex, line] of props.body.entries()) {
-    const measured = measure(line, "body", bodyWidth, g.allocatedLines.body);
-    wrappedBody.push(...measured.lines);
-    if (bodyIndex >= props.body.length - (props.detailCount ?? 0)) detailLines += measured.lines.length;
+  if (!collapsed) {
+    for (const [bodyIndex, line] of props.body.entries()) {
+      const measured = measure(line, "body", bodyWidth, g.allocatedLines.body);
+      wrappedBody.push(...measured.lines);
+      if (bodyIndex >= props.body.length - (props.detailCount ?? 0)) detailLines += measured.lines.length;
+    }
   }
   const bodySlot = subtitleMode ? "collapsed-subtitle" : "body";
   const bodySourceText = props.body.join("\n");
-  const completeBody = props.completeText ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
+  const completeBody = !collapsed && props.completeText ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
   const completeHeight = bodyY + (completeBody?.length ?? 0) * bodyHeight
     + (props.footer === undefined
       ? g.borderWidth + g.padding
       : footerReserve + extraFooterLines * footerHeight);
-  const height = fixedSize?.height ?? (props.completeText ? Math.max(g.height, props.height ?? 0, completeHeight) : g.height + extraFooterLines * footerHeight);
+  const height = collapsed
+    ? contentTop + headerBlockHeight + g.padding + g.borderWidth
+    : fixedSize?.height ?? (props.completeText ? Math.max(g.height, props.height ?? 0, completeHeight) : g.height + extraFooterLines * footerHeight);
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin
   // above the footer block (§5.4). No footer: no rule (DH-04).
   let footerLines: LaidOutLine[] = [];
   let ruleY: number | undefined;
-  if (props.footer !== undefined) {
+  if (!collapsed && props.footer !== undefined) {
     const footerAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
     const footerLineX = footerAnchor === "middle" ? g.headerInset + footerWidth / 2 : g.headerInset;
     const footerBlockHeight = footerTexts.length * footerHeight;
@@ -1393,10 +1406,11 @@ function layoutCardAt(
     }));
     ruleY = footerBottom - footerBlockHeight - g.ruleHeight - g.ruleMargin;
   }
-  const bodyAreaBottom =
-    ruleY === undefined ? height - g.borderWidth - g.padding : ruleY - g.ruleMargin;
-  const bodyBudget = Math.max(0, Math.floor((bodyAreaBottom - bodyY) / bodyHeight));
-  const bodyTexts = completeBody ?? fitSlot(bodySourceText, "body", bodyWidth, bodyBudget, bodySlot);
+  const bodyAreaBottom = collapsed
+    ? bodyY
+    : ruleY === undefined ? height - g.borderWidth - g.padding : ruleY - g.ruleMargin;
+  const bodyBudget = collapsed ? 0 : Math.max(0, Math.floor((bodyAreaBottom - bodyY) / bodyHeight));
+  const bodyTexts = collapsed ? [] : completeBody ?? fitSlot(bodySourceText, "body", bodyWidth, bodyBudget, bodySlot);
   // The line block is centred vertically inside the remaining body area on
   // every card (owner card-body-centring) — leaf lines exactly like the
   // collapsed-zone subtitle (§6.2.1). A block that fills the area keeps the

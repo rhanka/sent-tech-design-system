@@ -1,8 +1,8 @@
 {
   "componentId": "rating",
   "contractSource": "derived",
-  "digest": "sha256:aefd62009d06cd41ea0c165add6b6b917322be28458aa9b82062468cd1c1cbf6",
-  "entryDigest": "sha256:235831593e53f4fe6fa940b71f3a7cad5eb3c589ca0f389a3fb5f6cf87da5743",
+  "digest": "sha256:513a73d279377c28f26988df3eefb0263746bc0ad4c43456c2d04b85d761541f",
+  "entryDigest": "sha256:fe6a23c0fd0adb4da5331d777bb3b80dfafd74a80a539c04930fa87a69d8f770",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -67,7 +67,7 @@
         "declarationPath": "packages/components-angular/dist/Rating.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "RatingProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -141,7 +141,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RatingProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -308,7 +308,7 @@
         "declarationPath": "packages/components-vue/dist/Rating.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RatingProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

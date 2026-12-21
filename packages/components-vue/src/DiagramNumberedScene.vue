@@ -40,7 +40,7 @@ const tokens = shallowRef<FlowTokens>(DEFAULT_FLOW_TOKENS);
 // (`fit.erdScale`) as the camera's default request and cap floor, like the base
 // host. The ref lands the value as soon as the layout commits.
 const committedScale = shallowRef<number>();
-const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measureForCard, measureForNode, measureLines, effectiveMetrics, r7Mode, layoutWidth, architecture, portrait, narrowLayout, portraitScale,
+const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measureForCard, measureForNode, measureLines, effectiveMetrics, r7Mode, layoutWidth, architecture, narrowCardsFit: portrait, narrowLayout, portraitScale,
   fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
   viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
   setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, exitFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(

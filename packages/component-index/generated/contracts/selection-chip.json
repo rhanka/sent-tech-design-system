@@ -1,8 +1,8 @@
 {
   "componentId": "selection-chip",
   "contractSource": "derived",
-  "digest": "sha256:e1a79838d1cc52688fdd2289a60f4bdee016c3a6d0cd92a1f5d452223e8604f5",
-  "entryDigest": "sha256:59ca7ae33854b06d4b203ff04839518eb479baf219612e73cbfc0c0255ea7d3e",
+  "digest": "sha256:48a78cd027986f966f7015b70eda757efe71c41145c6ab0c022f1f53f7fc682f",
+  "entryDigest": "sha256:91d37b2b0f19a46e81558ff0b42859ee1dc9f0264c665edd5c01ab35026f7fd8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -57,7 +57,7 @@
         "declarationPath": "packages/components-angular/dist/SelectionChip.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SelectionChipProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -113,7 +113,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SelectionChipProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -233,7 +233,7 @@
         "declarationPath": "packages/components-vue/dist/SelectionChip.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SelectionChipProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

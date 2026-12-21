@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-elements",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -50,10 +50,15 @@
       "types": "./dist/ports/diagram-svg.d.ts",
       "import": "./dist/ports/diagram-svg.js"
     },
+    "./diagram-layout": {
+      "types": "./dist/ports/diagram-layout.d.ts",
+      "import": "./dist/ports/diagram-layout.js"
+    },
     "./dossier-mount": {
       "types": "./dist/element/dom/dossier-mount.d.ts",
       "import": "./dist/dossier/dossier-mount.js"
     },
+    "./dossier-mount.css": "./dist/dossier/renderer/dossier.css",
     "./dossier-views": {
       "types": "./dist/ports/dossier-views.d.ts",
       "import": "./dist/ports/dossier-views.js"
@@ -108,7 +113,7 @@
     "@sentropic/design-system-citation-core": "0.2.0",
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-svelte": "0.75.0",
-    "@sentropic/diagram-canvas": "0.34.1",
+    "@sentropic/diagram-canvas": "0.35.0",
     "@sentropic/focus": "0.6.0",
     "ajv": "8.20.0",
     "dompurify": "^3.5.1",

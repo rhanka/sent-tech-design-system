@@ -1,7 +1,7 @@
 {
   "componentId": "chat-tool-call",
   "contractSource": "derived",
-  "digest": "sha256:e61defb067289baa9a4b65be5b1d0c36cd7452d7e06d3544050bfde5c07cb796",
+  "digest": "sha256:6ed6bc4642d8e25820476361ab099df6f1a707fc6ac87c8cd05a6d8710ffc437",
   "entryDigest": "sha256:f13299e02d25f18166a8ba7cf7f1ea6b8fd869eacf2dfff84758b77f0d61f88f",
   "format": "component-contract/v1",
   "frameworks": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/ChatToolCall.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ChatToolCallProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/ChatToolCall.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatToolCallProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "none",
       "unresolved": [],
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-vue/dist/ChatToolCall.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatToolCallProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "none",
       "unresolved": [],

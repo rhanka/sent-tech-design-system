@@ -1,8 +1,8 @@
 {
   "componentId": "kpi-card",
   "contractSource": "derived",
-  "digest": "sha256:81dedef21bdf2fd3d373251bc7bdd6b8e8f6f7558b3f28ef59bf0b7ba657a4cd",
-  "entryDigest": "sha256:4b9b8ad23652179075bdd2d161e1cbda2604105d26705f76c0a8d3c60d007c14",
+  "digest": "sha256:349365836472eca14a4331386a81c1f43ee0552542440665151a89f5d1e655ea",
+  "entryDigest": "sha256:bb9ca00bc42623c7f15492b198d81bdf99994ecb3679bbaa15682398e280dff5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -124,7 +124,7 @@
         "declarationPath": "packages/components-angular/dist/KpiCard.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "KpiCardProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -273,7 +273,7 @@
         "declarationPath": "packages/components-react/dist/KpiCard.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "KpiCardProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -557,7 +557,7 @@
         "declarationPath": "packages/components-vue/dist/KpiCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "KpiCardProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

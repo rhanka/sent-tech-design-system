@@ -1,8 +1,8 @@
 {
   "componentId": "venn-chart",
   "contractSource": "derived",
-  "digest": "sha256:c23ffaa4379526500b0fc6e8110b9521ffeb49632d9c8386e14362bed499b565",
-  "entryDigest": "sha256:2d27b5c22b3ff9c7a34c4ce0fd9b399f19fe003ad493005949e68e7e9178c7fe",
+  "digest": "sha256:341ab54a29bf4627bb81cac753608366b52063ab52af15a18e894cae7539ef20",
+  "entryDigest": "sha256:f2571b7d702bc0ab5a5db5cdc252ddb8b03b5c2802526d06e8bed90746147db9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -64,7 +64,7 @@
         "declarationPath": "packages/components-angular/dist/VennChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "VennChartProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -139,7 +139,7 @@
         "declarationPath": "packages/components-react/dist/VennChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "VennChartProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -278,7 +278,7 @@
         "declarationPath": "packages/components-vue/dist/VennChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "VennChartProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

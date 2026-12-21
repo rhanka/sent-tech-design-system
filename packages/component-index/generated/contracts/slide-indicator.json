@@ -1,8 +1,8 @@
 {
   "componentId": "slide-indicator",
   "contractSource": "derived",
-  "digest": "sha256:a68ab345b13c55075bfd84335cbc6e76e0601361ecaa806f1a649f588e6372ed",
-  "entryDigest": "sha256:7a62bff90364958fffc7a305f4587e8fa59d5f51828dd3fde15066314d841ac5",
+  "digest": "sha256:d10bc498dc8161c734412fe073ed625a5eafd0ad8034ba3d07583aff14dfc65d",
+  "entryDigest": "sha256:7f0d26aece3092f14d062b5078a64b70f7d8c403c422330ad74e6af7866dfdf4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -64,7 +64,7 @@
         "declarationPath": "packages/components-angular/dist/SlideIndicator.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SlideIndicatorProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -135,7 +135,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SlideIndicatorProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -296,7 +296,7 @@
         "declarationPath": "packages/components-vue/dist/SlideIndicator.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SlideIndicatorProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

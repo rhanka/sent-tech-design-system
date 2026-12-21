@@ -1,8 +1,8 @@
 {
   "componentId": "error-summary",
   "contractSource": "derived",
-  "digest": "sha256:4a956037ec24352a80616d06aaedcb405e3418ddc9f3663658953689884abd7a",
-  "entryDigest": "sha256:66dd88e3d32845218bea89a542b0265b4c35bc84909e321dff9ff477bd78f880",
+  "digest": "sha256:3d975c8f9ef06b4c278af0bff6f3a25207f12e5f6a0f62dee5252bf96542ec55",
+  "entryDigest": "sha256:0b49229433cc5b9c3d0a6f70fe6c8fe7ad9a8b4d1c284cea4f8d03c634f7f134",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -59,7 +59,7 @@
         "declarationPath": "packages/components-angular/dist/ErrorSummary.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ErrorSummaryProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -116,7 +116,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ErrorSummaryProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -237,7 +237,7 @@
         "declarationPath": "packages/components-vue/dist/ErrorSummary.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ErrorSummaryProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

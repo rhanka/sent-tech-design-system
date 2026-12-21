@@ -1,8 +1,8 @@
 {
   "componentId": "portal",
   "contractSource": "derived",
-  "digest": "sha256:e58db3502d596da3c5f0317dbe3c01ca5b7892759087f51cc60ead263d9122cc",
-  "entryDigest": "sha256:689ab1eafc75531d10a0031a492bd2e0e2a8d1b2078fe923feab888f9aa7ed86",
+  "digest": "sha256:101bed083d223d4fc27d7b1b2aba85d3020acf2f64eb0992c0c1b22f768af16e",
+  "entryDigest": "sha256:ca99448b453a4a00e9217dd33c6df1de0c180cb431f65d126392dc7a01230a92",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -50,7 +50,7 @@
         "declarationPath": "packages/components-angular/dist/Portal.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "PortalProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -104,7 +104,7 @@
         "declarationPath": "packages/components-react/dist/Portal.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PortalProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -212,7 +212,7 @@
         "declarationPath": "packages/components-vue/dist/Portal.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PortalProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "chat-message",
   "contractSource": "derived",
-  "digest": "sha256:053fa41a97e3b9898a068461d68b0e87b999341cca149d165ecc08e9ad751398",
-  "entryDigest": "sha256:76e4a7e085443b9b1a981cbb353a611c132abec877d17466f5bdb69897cc3620",
+  "digest": "sha256:89401f574c090d2fee4fd25e502ad0cebb28aca410708477710a995e49d007bd",
+  "entryDigest": "sha256:989b41198ee13eb4e93e68e274dde9cd24eaf504e63121b7223d597c2b021d73",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -84,7 +84,7 @@
         "declarationPath": "packages/components-angular/dist/ChatMessage.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ChatMessageProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -168,7 +168,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatMessageProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -1131,7 +1131,7 @@
         "declarationPath": "packages/components-vue/dist/ChatMessage.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatMessageProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

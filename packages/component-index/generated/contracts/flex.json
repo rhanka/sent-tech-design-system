@@ -1,8 +1,8 @@
 {
   "componentId": "flex",
   "contractSource": "derived",
-  "digest": "sha256:15b5ea3b78cba75a9219d80608c667f78e972e3460938a69b014dcdb4f357594",
-  "entryDigest": "sha256:2d77ebd3939819ea0e711bea52f2d165a853ac2b613faa8104c4d1416623867f",
+  "digest": "sha256:db9482ca25981aa2102b834ccd79a2d44ac6f3044fbf4df8957e959298cc2b4f",
+  "entryDigest": "sha256:d9aee4a85fd10744dca9db1a2aa5256390ff1c8df865f1ac9bf6b2cc96b49db8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -71,7 +71,7 @@
         "declarationPath": "packages/components-angular/dist/Flex.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "FlexProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -146,7 +146,7 @@
         "declarationPath": "packages/components-react/dist/Flex.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FlexProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -298,7 +298,7 @@
         "declarationPath": "packages/components-vue/dist/Flex.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FlexProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

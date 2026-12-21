@@ -1,8 +1,8 @@
 {
   "componentId": "menu",
   "contractSource": "derived",
-  "digest": "sha256:ac3f698d669bd868b5b93a002a1302d9e3a9b94b9412af474f424e1704f1d729",
-  "entryDigest": "sha256:b7f7bdb3f1793944f0da4ae61e33803819e52eb2b714e0e1430ad44cab0bdf1b",
+  "digest": "sha256:8052d563ab2210befa1cac3a7f029393a6b924e3580fe6d67aa92fa44bab3731",
+  "entryDigest": "sha256:91b23dc406a23ff969b8af136cc981a646a5db5e7664e5e7b21caeb5560da8f9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -207,7 +207,7 @@
         "declarationPath": "packages/components-angular/dist/Menu.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "MenuProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -394,7 +394,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MenuProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -860,7 +860,7 @@
         "declarationPath": "packages/components-vue/dist/Menu.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MenuProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "hidden",
   "contractSource": "derived",
-  "digest": "sha256:59f94c5703e2d91c374c87abaf36c6a22f1f32d77d3e37c9ff1353239cb99fbe",
-  "entryDigest": "sha256:f8c60a30f56f00f007324eef0cf6b31406c7eb9affc3833dc25abfb69c4b050a",
+  "digest": "sha256:eac5cfbb2aaef5455dfd70239efd8d7aed20dde51bf5f9063d7288be6764d6db",
+  "entryDigest": "sha256:e40d96514305daf566c36a2491b572abd961d7ed5ce5bb73ed7551d06b78e257",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -51,7 +51,7 @@
         "declarationPath": "packages/components-angular/dist/Hidden.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "HiddenProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -107,7 +107,7 @@
         "declarationPath": "packages/components-react/dist/Hidden.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "HiddenProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -221,7 +221,7 @@
         "declarationPath": "packages/components-vue/dist/Hidden.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HiddenProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

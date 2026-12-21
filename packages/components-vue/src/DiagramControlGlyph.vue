@@ -4,7 +4,7 @@ import Icon from './Icon.vue';
 defineOptions({ name: 'DiagramControlGlyph' });
 const props = defineProps<{
     plus?: boolean;
-    kind?: 'minus' | 'plus' | 'view-all' | 'fullscreen' | 'exit-fullscreen';
+    kind?: 'minus' | 'plus' | 'view-all' | 'fullscreen' | 'exit-fullscreen' | 'phone';
     size?: string;
 }>();
 const resolved = computed(() => props.kind ?? (props.plus ? 'plus' : 'minus'));
@@ -14,6 +14,7 @@ const svgClass = computed(() => {
         case 'view-all': return 'lucide-icon lucide lucide-scan';
         case 'fullscreen': return 'lucide-icon lucide lucide-maximize-2';
         case 'exit-fullscreen': return 'lucide-icon lucide lucide-minimize-2';
+        case 'phone': return 'lucide-icon lucide lucide-phone';
         default: return 'lucide-icon lucide lucide-minus';
     }
 });
@@ -38,6 +39,9 @@ const svgClass = computed(() => {
       <path d="M20 10h-6V4" />
       <path d="m3 21 7-7" />
       <path d="M4 14h6v6" />
+    </template>
+    <template v-else-if="resolved === 'phone'">
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
     </template>
     <template v-else>
       <path d="M5 12h14" />

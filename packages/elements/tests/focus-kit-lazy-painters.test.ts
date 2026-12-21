@@ -424,6 +424,66 @@ describe("Focus kit lazy profile painters", () => {
     expect(moduleScripts).toHaveLength(1);
   });
 
+  it("fails standalone assembly in Node when a diagram section has neither an inline scene nor a views companion", () => {
+    // decision-v1's diagram section carries only an ecosystem: mermaid source
+    // and no inline scene. Called with the document alone, assembly must throw
+    // the same explicit DossierDiagramError the browser boot used to swallow.
+    expect(() => assembleStandaloneDossier({ document: canonicalJson(decisionV1) })).toThrow(
+      /Diagram "diagram-1": A scene or a views companion is required/,
+    );
+    expect(() => assembleStandaloneDossier({ document: canonicalJson(decisionV1) })).toThrow(
+      expect.objectContaining({ name: "DossierDiagramError", sectionId: "diagram-1", code: "diagram-views-invalid" }),
+    );
+  });
+
+  it("still assembles standalone dossiers whose diagram sections carry inline scenes, without companions", () => {
+    for (const profile of ["generic@1", "generic@2", "erd@1", "process@1", "sequence@1", "state@1", "archimate@2"]) {
+      const html = assembleStandaloneDossier({ document: canonicalJson(dossierWithScene(profile)) });
+      const moduleScripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
+      expect(moduleScripts.length).toBeGreaterThanOrEqual(1);
+      expect(html).toContain("data-st-dossier-document");
+    }
+  });
+
+  it("fails assembly when the views companion omits a source-only diagram section", () => {
+    // Two source-only diagrams; the companion covers only one of them.
+    const doc = {
+      ...decisionV1,
+      sections: [
+        ...decisionV1.sections,
+        {
+          kind: "diagram",
+          id: "diag-extra",
+          targetRef: decisionV1.ref,
+          syntax: "mermaid",
+          source: "ecosystem:overview",
+          alt: "Extra source-only diagram",
+        },
+      ],
+    };
+    const views = buildDossierViews(doc, {});
+    if (views === undefined) throw new Error("expected views for the two-diagram document");
+    // Drop the companion entry for the extra diagram: the remaining section
+    // has neither an inline scene nor a views companion.
+    const partial = { ...views, diagrams: { "diagram-1": views.diagrams["diagram-1"] } };
+    const manifest = {
+      contract: "focus-dossier/1",
+      document: { digest: views.documentDigest },
+      renderer: { digest: views.rendererDigest },
+      derived: [{
+        path: "views.json",
+        digest: baseDigest(partial),
+        bytes: new TextEncoder().encode(canonicalJson(partial)).length,
+        mimeType: "application/json",
+      }],
+    };
+    expect(() => assembleStandaloneDossier({
+      document: canonicalJson(doc),
+      manifest: canonicalJson(manifest),
+      views: canonicalJson(partial),
+    })).toThrow(/Diagram "diag-extra": A scene or a views companion is required/);
+  });
+
   it("fails standalone assembly explicitly when any required painter asset is missing", () => {
     const scratch = mkdtempSync(join(tmpdir(), "focus-kit-missing-painter-"));
     try {

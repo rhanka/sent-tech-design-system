@@ -1,8 +1,8 @@
 {
   "componentId": "status-matrix-timeline",
   "contractSource": "derived",
-  "digest": "sha256:7274a514190ab4d79a9cf994ca38734c030191078145a119c1d9211f47e85a0f",
-  "entryDigest": "sha256:ee87e939d84a9b748d26e264f53baafeae777653c13db9cb6d24571206b0a43b",
+  "digest": "sha256:9325772c304b84cabb5729927d9af76fa64bca5a7ca0cabe9ddca4f40572f4c2",
+  "entryDigest": "sha256:eacf0003080962eb5499757a126fa53b74e0a243928a0c65d0ad6bfdfd52141a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/StatusMatrixTimeline.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "StatusMatrixTimelineProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/StatusMatrixTimeline.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StatusMatrixTimelineProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "none",
       "unresolved": [],
@@ -464,7 +464,7 @@
         "declarationPath": "packages/components-vue/dist/StatusMatrixTimeline.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StatusMatrixTimelineProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

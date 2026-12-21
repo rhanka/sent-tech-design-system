@@ -1,8 +1,8 @@
 {
   "componentId": "textarea",
   "contractSource": "derived",
-  "digest": "sha256:2f61fa80e1b0f3e4eaa184f63868ef42fe998a9fc1cf0b420a102b03b76d8c42",
-  "entryDigest": "sha256:39f384ea9b0353bb41672d4f5ec74e6b6d2e340472839953b70fd2feb4318c21",
+  "digest": "sha256:e9ba8b3e4974f579d50d65f94001fed50fd6a56bbddf20a046fa7f90f1031f53",
+  "entryDigest": "sha256:12c2787159d6eaf1f0451d88d5ce0ba2035ebc6cba2a88968df475e4bfe182af",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -95,7 +95,7 @@
         "declarationPath": "packages/components-angular/dist/Textarea.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TextareaProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [
@@ -160,7 +160,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TextareaProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -334,7 +334,7 @@
         "declarationPath": "packages/components-vue/dist/Textarea.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TextareaProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "partial",
       "unresolved": [

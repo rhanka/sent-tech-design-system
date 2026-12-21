@@ -1,8 +1,8 @@
 {
   "componentId": "col",
   "contractSource": "derived",
-  "digest": "sha256:c07a28e02770969fc16459e339fb2035b7b04e4d5aa0f0a98e65668f2177363f",
-  "entryDigest": "sha256:9304977ffd4116e1ea523e5f77b1f2eb4e55adb7d0df0f9c37ff94199083b356",
+  "digest": "sha256:47ec8998eb277fe2cf28bfe24633ec43b58963687dcd9f7fa0624132b1fabe0b",
+  "entryDigest": "sha256:e464abb5d84e932eaf02125b863cc72495cfc85260143ea501ef196b78629bf4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -78,7 +78,7 @@
         "declarationPath": "packages/components-angular/dist/Col.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ColProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -162,7 +162,7 @@
         "declarationPath": "packages/components-react/dist/Col.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ColProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -332,7 +332,7 @@
         "declarationPath": "packages/components-vue/dist/Col.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,7 +1,7 @@
 {
   "componentId": "chat-session-list",
   "contractSource": "derived",
-  "digest": "sha256:de5834a3dcede7fcd9f66bd7fe3b3af2eb2c1fa6d1b371366a46375a44c2dee1",
+  "digest": "sha256:8164b01f6ba5ae943cbc4388ff6e9a0c259693ab63511406560bd5216edc46bc",
   "entryDigest": "sha256:d01a1ac50998ef9e8bdb7a6c256dc04e4edd0243a0c78fd0feba341cc8affc82",
   "format": "component-contract/v1",
   "frameworks": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/ChatSessionList.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ChatSessionListProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/ChatSessionList.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatSessionListProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "none",
       "unresolved": [],
@@ -325,7 +325,7 @@
         "declarationPath": "packages/components-vue/dist/ChatSessionList.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatSessionListProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "none",
       "unresolved": [],

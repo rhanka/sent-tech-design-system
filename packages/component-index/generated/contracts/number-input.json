@@ -1,8 +1,8 @@
 {
   "componentId": "number-input",
   "contractSource": "derived",
-  "digest": "sha256:7d144e1e81933730daf34ccfe37a6f2f4401bd61406cb682660428d1021eb576",
-  "entryDigest": "sha256:1ec05fedc5c4e08f43dd61ac9b372539222a9387f4e67bda9db33993258229ca",
+  "digest": "sha256:b6ebba97ff12a4ead32a8e3ae66112d767ab7b16d0e7612a5ceee1055d8ab294",
+  "entryDigest": "sha256:c5965c6d58a7e65f4f4c2559e78b4066f431c0fd7c765a5948d0a9dc24237fcb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -152,7 +152,7 @@
         "declarationPath": "packages/components-angular/dist/NumberInput.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "NumberInputProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [
@@ -230,7 +230,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "NumberInputProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -489,7 +489,7 @@
         "declarationPath": "packages/components-vue/dist/NumberInput.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "NumberInputProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "partial",
       "unresolved": [

@@ -1,7 +1,7 @@
 {
   "componentId": "hero",
   "contractSource": "derived",
-  "digest": "sha256:f63c6e12c8cfbc3eceb7b5d9f908ab5dcfb2ae5bc045a1c658f3ab1f33f21d8a",
+  "digest": "sha256:36b9b186c9d1d62ff4adc500950fcb021edd53f2b68b952d90954c737a2f04f1",
   "entryDigest": "sha256:4fe3a52042c811062962737715e5b77b331f747915037d58f4fc301e3e14a786",
   "format": "component-contract/v1",
   "frameworks": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/Hero.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "HeroProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/Hero.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "HeroProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "none",
       "unresolved": [],
@@ -183,7 +183,7 @@
         "declarationPath": "packages/components-vue/dist/Hero.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HeroProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "none",
       "unresolved": [],

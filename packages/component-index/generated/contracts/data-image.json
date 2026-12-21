@@ -1,8 +1,8 @@
 {
   "componentId": "data-image",
   "contractSource": "derived",
-  "digest": "sha256:0de439dda9541dcdd511875f87e1459ae0e4a4490984c3f2bfd252c5e02aa45e",
-  "entryDigest": "sha256:219b1dd22572beb64e5a54d1e68d04f0841ebe53dbbbec80aabcc086da245156",
+  "digest": "sha256:a71462898e59e05bc61657aec1c7ca21b853fd0d74aabf77cf95a029289c786a",
+  "entryDigest": "sha256:2f207ed092c108845d67e78d88293a07337b5ca6849993768ad0e452ffb761d4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -83,7 +83,7 @@
         "declarationPath": "packages/components-angular/dist/DataImage.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DataImageProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -174,7 +174,7 @@
         "declarationPath": "packages/components-react/dist/DataImage.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DataImageProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -362,7 +362,7 @@
         "declarationPath": "packages/components-vue/dist/DataImage.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DataImageProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
