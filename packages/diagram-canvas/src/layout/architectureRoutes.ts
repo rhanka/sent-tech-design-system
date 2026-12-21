@@ -288,17 +288,16 @@ export function architectureRoutes(
   const priority = (req: RouteRequest) => {
     const dist = Math.abs(req.start.x - req.end.x) + Math.abs(req.start.y - req.end.y);
     if (pairs.get(req.pairKey)?.length === 2) return dist;
-    if (!preferDirect) return 1e9;
-    const { source: s, target: tg } = docks.get(req.id)!;
-    const a = rects.get(s.entity)!, b = rects.get(tg.entity)!;
-    const l = Math.min(a.x + a.width, b.x + b.width), r = Math.max(a.x, b.x);
-    const t = Math.min(a.y + a.height, b.y + b.height), bt = Math.max(a.y, b.y);
-    if (t <= bt || r < l) return 1e9;
-    for (const [id, q] of rects) {
-      if (id !== s.entity && id !== tg.entity && !req.passable.has(id)
-        && q.x < r && q.x + q.width > l && q.y < t && q.y + q.height > bt) return 1e9;
+    if (preferDirect) {
+      const { source: s, target: tg } = docks.get(req.id)!;
+      const a = rects.get(s.entity)!, b = rects.get(tg.entity)!;
+      const l = Math.min(a.x + a.width, b.x + b.width), r = Math.max(a.x, b.x);
+      const t = Math.min(a.y + a.height, b.y + b.height), bt = Math.max(a.y, b.y);
+      if (t > bt && r >= l && ![...rects].some(([id, q]) =>
+        id !== s.entity && id !== tg.entity && !req.passable.has(id)
+        && q.x < r && q.x + q.width > l && q.y < t && q.y + q.height > bt)) return 1e6 + dist;
     }
-    return 1e6 + dist;
+    return 1e9;
   };
   order.sort((a, b) => priority(a) - priority(b) || (b.endStubLength ?? 0) - (a.endStubLength ?? 0));
   // Try the preferred label space first. A crowded face may need its
