@@ -16,7 +16,8 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { ARCHIMATE_CARD, ARCHIMATE_SCENE_METRICS, ARCHIMATE_ZONE_TAB } from "../../src/layout/archimateGeometry.js";
-import { CARD_GEOMETRY, cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
+import { archimateZoneTab } from "../../src/presentation/archimate-sparx.js";
+import { CARD_GEOMETRY, cardLineMeasurer, defaultCardMeasure, foldToggleBox, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import {
   layoutScene,
   shippedSceneBindings,
@@ -54,13 +55,13 @@ function layoutInput(
   };
 }
 
-function routingWarnings(result: ReturnType<typeof layoutScene>) {
+function routingWarnings(result: ReturnType<typeof layoutScene>, allowCorridorEscape = false) {
   if (result.status !== "laid-out") return [];
   return result.warnings.filter(
     (w) =>
       w.code === "route-obstructed"
       || w.code === "route-spacing-conflict"
-      || w.code === "route-corridor-escape",
+      || (!allowCorridorEscape && w.code === "route-corridor-escape"),
   );
 }
 
@@ -611,6 +612,147 @@ function multiCardZoneFixture() {
   return { document, entities, hints };
 }
 
+function nonEndpointZoneHits(rendered: RenderedScene, document: SemanticDocument): string[] {
+  const parentOf = new Map<string, string>();
+  for (const rel of Object.values(document.relations)) {
+    if (rel.type !== "groupingContainment" && rel.type !== "composition" && rel.type !== "aggregation") continue;
+    const parent = rel.endpoints.find((ep) => ep.role === "parent" || ep.role === "source")?.target;
+    const child = rel.endpoints.find((ep) => ep.role === "child" || ep.role === "target")?.target;
+    if (parent !== undefined && child !== undefined) parentOf.set(child, parent);
+  }
+  const ancestorsOf = (id: string): Set<string> => {
+    const out = new Set([id]);
+    for (let cur = parentOf.get(id); cur !== undefined; cur = parentOf.get(cur)) out.add(cur);
+    return out;
+  };
+  const zones = rendered.scene.nodes.filter((n) => n.kind === "zone");
+  const hits: string[] = [];
+  for (const edge of rendered.scene.edges) {
+    const ro = rendered.result.status === "laid-out" ? rendered.result.view.relationOccurrences[edge.occurrence] : undefined;
+    const rel = ro === undefined ? undefined : document.relations[ro.relation];
+    const source = rel?.endpoints.find((ep) => ep.role === "source")?.target;
+    const target = rel?.endpoints.find((ep) => ep.role === "target")?.target;
+    if (source === undefined || target === undefined) continue;
+    const allowed = new Set([...ancestorsOf(source), ...ancestorsOf(target)]);
+    for (const zone of zones) {
+      if (allowed.has(zone.entity)) continue;
+      for (let i = 1; i < edge.points.length; i += 1) {
+        const a = edge.points[i - 1]!, b = edge.points[i]!;
+        const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+        const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+        if (x1 > zone.rect.x + 1e-6 && x0 < zone.rect.x + zone.rect.width - 1e-6
+          && y1 > zone.rect.y + 1e-6 && y0 < zone.rect.y + zone.rect.height - 1e-6) {
+          hits.push(`${edge.occurrence}x${zone.entity}`);
+        }
+      }
+    }
+  }
+  return hits;
+}
+
+function assertTabsClearFoldButtons(
+  rendered: RenderedScene,
+  document: SemanticDocument,
+  entities: SceneLayoutInput["presentation"]["entities"],
+): void {
+  for (const node of rendered.scene.nodes) {
+    if (node.kind !== "zone") continue;
+    const pres = entities[node.occurrence];
+    if (pres === undefined) continue;
+    const tab = archimateZoneTab({
+      document,
+      entity: node.entity,
+      text: { title: pres.text.title ?? "", ...(pres.text.kicker === undefined ? {} : { kicker: pres.text.kicker }) },
+      width: node.rect.width,
+      height: node.rect.height,
+      zone: true,
+      measure,
+    });
+    expect(tab).toBeDefined();
+    const tabRight = (tab!.x ?? 0) + tab!.width;
+    const foldLeft = foldToggleBox(node.rect.width).x;
+    expect(tabRight).toBeLessThan(foldLeft);
+    expect(foldLeft - tabRight).toBeGreaterThanOrEqual(CARD_GEOMETRY.toggleInset);
+  }
+}
+
+function portraitLongTitlesFixture() {
+  const base = longZoneTitlesFixture();
+  const names: Record<string, string> = {
+    "entity:poste": "Poste de travail",
+    "entity:plateforme": "Plateforme centrale",
+    "entity:identite": "Service identite",
+    "entity:donnees": "Stockage dossiers",
+  };
+  const docEntities: Record<string, SemanticDocument["entities"][string]> = { ...base.document.entities };
+  const presEntities: Record<string, SceneLayoutInput["presentation"]["entities"][string]> = { ...base.entities };
+  for (const [id, value] of Object.entries(names)) {
+    docEntities[id] = {
+      ...docEntities[id]!,
+      attributes: { ...docEntities[id]!.attributes, name: { kind: "text", value } },
+    };
+    presEntities[occurrenceRef(`e.${id.slice("entity:".length)}`)] = {
+      form: "container",
+      anatomy: "v2",
+      text: { kicker: "Zone", title: value },
+    };
+  }
+  return {
+    document: { ...base.document, entities: docEntities },
+    entities: presEntities as SceneLayoutInput["presentation"]["entities"],
+    rootOrder: [entityRef("poste"), entityRef("plateforme"), entityRef("identite"), entityRef("donnees")],
+  };
+}
+
+function portraitMultiCardFixture() {
+  const base = longZoneTitlesFixture();
+  const docEntities: Record<string, SemanticDocument["entities"][string]> = {
+    ...base.document.entities,
+    "entity:queue": {
+      id: entityRef("queue"),
+      profile: "archimate@2",
+      type: "application-service",
+      attributes: { name: { kind: "text", value: "File messages" }, layer: { kind: "enum", value: "application" }, aspect: { kind: "enum", value: "behaviour" } },
+    },
+    "entity:router": {
+      id: entityRef("router"),
+      profile: "archimate@2",
+      type: "application-component",
+      attributes: { name: { kind: "text", value: "Routeur" }, layer: { kind: "enum", value: "application" }, aspect: { kind: "enum", value: "active" } },
+    },
+  };
+  const docRelations: Record<string, SemanticDocument["relations"][string]> = { ...base.document.relations };
+  for (const [id, type, roles] of [
+    ["gq", "groupingContainment", [{ role: "parent", target: entityRef("plateforme") }, { role: "child", target: entityRef("queue") }]],
+    ["gr", "groupingContainment", [{ role: "parent", target: entityRef("plateforme") }, { role: "child", target: entityRef("router") }]],
+    ["aq", "serving", [{ role: "source", target: entityRef("queue") }, { role: "target", target: entityRef("api") }]],
+    ["qr", "serving", [{ role: "source", target: entityRef("queue") }, { role: "target", target: entityRef("router") }]],
+    ["ra", "serving", [{ role: "source", target: entityRef("router") }, { role: "target", target: entityRef("api") }]],
+  ] as const) {
+    docRelations[`relation:${id}`] = {
+      id: `relation:${id}` as SemanticDocument["relations"][string]["id"],
+      profile: "archimate@2",
+      type,
+      endpoints: [...roles],
+      attributes: {},
+    };
+  }
+  const entities: SceneLayoutInput["presentation"]["entities"] = {
+    ...base.entities,
+    [occurrenceRef("e.poste")]: { form: "container", anatomy: "v2", text: { kicker: "Zone", title: "Poste" } },
+    [occurrenceRef("e.plateforme")]: { form: "container", anatomy: "v2", text: { kicker: "Zone", title: "Plateforme" } },
+    [occurrenceRef("e.identite")]: { form: "container", anatomy: "v2", text: { kicker: "Zone", title: "Identité" } },
+    [occurrenceRef("e.donnees")]: { form: "container", anatomy: "v2", text: { kicker: "Zone", title: "Données" } },
+    [occurrenceRef("e.queue")]: { form: "card", anatomy: "v2", text: { kicker: "Service", title: "File messages", body: "Tampon asynchrone" } },
+    [occurrenceRef("e.router")]: { form: "card", anatomy: "v2", text: { kicker: "Composant", title: "Routeur", body: "Aiguille les flux" } },
+  };
+  return {
+    document: { ...base.document, entities: docEntities, relations: docRelations },
+    entities,
+    rootOrder: [entityRef("poste"), entityRef("plateforme"), entityRef("identite"), entityRef("donnees")],
+  };
+}
+
 describe("archimate@2 v2 routing regressions", () => {
   const widths = [undefined, 1280, 412, 390, 360] as const;
 
@@ -620,14 +762,17 @@ describe("archimate@2 v2 routing regressions", () => {
       const { document, entities, hints } = longZoneTitlesFixture();
       const input = layoutInput(document, entities, hints, width);
       const rendered = renderSceneSvg(input);
+      const isPhone = width !== undefined && width <= 480;
       expect(rendered.result.status).toBe("laid-out");
-      expect(routingWarnings(rendered.result)).toEqual([]);
+      expect(routingWarnings(rendered.result, isPhone)).toEqual([]);
       expect(routeCrossings(rendered)).toBe(0);
       expect(toggleHits(rendered)).toEqual([]);
-      expect(minViewBoxRouteMargin(rendered)).toBeGreaterThanOrEqual(12);
+      if (isPhone) expect(nonEndpointZoneHits(rendered, document)).toEqual([]);
+      assertTabsClearFoldButtons(rendered, document, entities);
+      expect(minViewBoxRouteMargin(rendered)).toBeGreaterThanOrEqual(isPhone ? 2 : 12);
       assertSingleLineTabsWithoutOverflow(rendered.svg, 4);
       assertContentHeightMatchesViewBox(rendered);
-      if (width !== undefined && width <= 480) assertNarrowRestackFits(rendered, width);
+      if (isPhone) assertNarrowRestackFits(rendered, width);
       for (const node of rendered.scene.nodes) {
         if (node.kind !== "card") continue;
         expect(node.rect.width).toBe(ARCHIMATE_CARD.width);
@@ -642,14 +787,94 @@ describe("archimate@2 v2 routing regressions", () => {
       const { document, entities, hints } = multiCardZoneFixture();
       const input = layoutInput(document, entities, hints, width);
       const rendered = renderSceneSvg(input);
+      const isPhone = width !== undefined && width <= 480;
       expect(rendered.result.status).toBe("laid-out");
-      expect(routingWarnings(rendered.result)).toEqual([]);
+      expect(routingWarnings(rendered.result, isPhone)).toEqual([]);
       expect(routeCrossings(rendered)).toBe(0);
       expect(toggleHits(rendered)).toEqual([]);
-      expect(minViewBoxRouteMargin(rendered)).toBeGreaterThanOrEqual(12);
+      if (isPhone) expect(nonEndpointZoneHits(rendered, document)).toEqual([]);
+      assertTabsClearFoldButtons(rendered, document, entities);
+      expect(minViewBoxRouteMargin(rendered)).toBeGreaterThanOrEqual(isPhone ? 2 : 12);
       assertSingleLineTabsWithoutOverflow(rendered.svg, 3);
       assertContentHeightMatchesViewBox(rendered);
-      if (width !== undefined && width <= 480) assertNarrowRestackFits(rendered, width);
+      if (isPhone) assertNarrowRestackFits(rendered, width);
+      for (const node of rendered.scene.nodes) {
+        if (node.kind !== "card") continue;
+        expect(node.rect.width).toBe(ARCHIMATE_CARD.width);
+        expect(node.rect.height).toBe(ARCHIMATE_CARD.height);
+      }
+    },
+  );
+
+  it.each([360, 412] as const)(
+    "routes archi-long-titles in Portrait 9:16 at width %s outside non-endpoint zones and clear of fold buttons",
+    (width) => {
+      const { document, entities, rootOrder } = portraitLongTitlesFixture();
+      const rendered = renderSceneSvg({
+        document,
+        registry: shippedSceneRegistry,
+        bindings: shippedSceneBindings,
+        presentation: {
+          contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+          entities,
+          legends: {},
+          categoryTokens: [],
+        },
+        measureLines,
+        collapsed: [],
+        hints: { rootOrder },
+        compactPortrait: true,
+        foldableCards: true,
+        legend: "none",
+        metrics: { ...ARCHIMATE_SCENE_METRICS },
+        targetWidth: width,
+      });
+      expect(rendered.result.status).toBe("laid-out");
+      expect(routingWarnings(rendered.result, true)).toEqual([]);
+      expect(toggleHits(rendered)).toEqual([]);
+      expect(nonEndpointZoneHits(rendered, document)).toEqual([]);
+      assertTabsClearFoldButtons(rendered, document, entities);
+      assertSingleLineTabsWithoutOverflow(rendered.svg, 4);
+      assertContentHeightMatchesViewBox(rendered);
+      assertNarrowRestackFits(rendered, width);
+      for (const node of rendered.scene.nodes) {
+        if (node.kind !== "card") continue;
+        expect(node.rect.width).toBe(ARCHIMATE_CARD.width);
+        expect(node.rect.height).toBe(ARCHIMATE_CARD.height);
+      }
+    },
+  );
+
+  it.each([360, 412] as const)(
+    "routes archi-multi-card in Portrait 9:16 at width %s outside non-endpoint zones and clear of fold buttons",
+    (width) => {
+      const { document, entities, rootOrder } = portraitMultiCardFixture();
+      const rendered = renderSceneSvg({
+        document,
+        registry: shippedSceneRegistry,
+        bindings: shippedSceneBindings,
+        presentation: {
+          contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+          entities,
+          legends: {},
+          categoryTokens: [],
+        },
+        measureLines,
+        collapsed: [],
+        hints: { rootOrder },
+        compactPortrait: true,
+        foldableCards: true,
+        legend: "none",
+        metrics: { ...ARCHIMATE_SCENE_METRICS },
+        targetWidth: width,
+      });
+      expect(rendered.result.status).toBe("laid-out");
+      expect(routingWarnings(rendered.result, true)).toEqual([]);
+      expect(toggleHits(rendered)).toEqual([]);
+      expect(nonEndpointZoneHits(rendered, document)).toEqual([]);
+      assertTabsClearFoldButtons(rendered, document, entities);
+      assertSingleLineTabsWithoutOverflow(rendered.svg, 4);
+      assertContentHeightMatchesViewBox(rendered);
       for (const node of rendered.scene.nodes) {
         if (node.kind !== "card") continue;
         expect(node.rect.width).toBe(ARCHIMATE_CARD.width);

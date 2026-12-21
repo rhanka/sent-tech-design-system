@@ -403,7 +403,7 @@ function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
   const box = zoneIcon(visual, entity.type, w, h, left ? 0 : CARD_GEOMETRY.toggleBoxSize);
   const centered = !visual.grouping && input.align !== "left";
   const start = left ? CARD_GEOMETRY.toggleBoxSize + CARD_GEOMETRY.toggleInset : 0;
-  const end = box?.x ?? foldToggleBox(w).x;
+  const end = box?.x ?? foldToggleBox(w).x - (visual.grouping && !left ? CARD_GEOMETRY.toggleInset : 0);
   const inner = Math.max(0, end - (centered ? Math.max(start, w - end) : start) - g.tabPadding);
   const kicker = kickerOf(entity, text).toUpperCase();
   const kickerWidthOf = withLetterSpacing(px("kicker", g.tabKicker, false));
@@ -413,7 +413,7 @@ function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
   const kickerWidth = Math.max(0, ...kickerFit.lines.map(kickerWidthOf));
   // A centred typed heading has no painted tab. Only the ink needs
   // reserving here, the router adds its own clearance on either side.
-  const tabWidth = Math.min(w, Math.ceil(Math.max(kickerWidth, titleWidth)) + (centered ? 0 : g.tabPadding + (visual.grouping ? start : 0)));
+  const tabWidth = Math.min(visual.grouping && !left ? end : w, Math.ceil(Math.max(kickerWidth, titleWidth)) + (centered ? 0 : g.tabPadding + (visual.grouping ? start : 0)));
   const tabHeight = box ? ARCHIMATE_ZONE_PADDING.top : titleFit.lines.length > 1 ? g.tabTwoLines : g.tab;
   const { overflow, report } = overflowReporter("zone-overflow", input.entity);
   report("kicker", kicker, kickerFit, g.tabKicker, g.tabKicker);

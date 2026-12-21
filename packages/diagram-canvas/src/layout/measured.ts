@@ -1369,7 +1369,7 @@ function layoutMeasuredPass(
   const archimateTabFloor = (id: EntityRef): number => {
     if (!isArchimate || archimateEntityOf(document, id)?.type !== "grouping") return 0;
     const t = queryZoneTab(id, UNWRAPPED_PROBE_WIDTH, ARCHIMATE_ZONE_PADDING.top);
-    return t ? Math.min(2 * ARCHIMATE_CARD.width, t.width + (presentation.entities[representativeOf(id)]?.foldSide === "left" ? 0 : toggleOff)) : 0;
+    return t ? Math.min(2 * ARCHIMATE_CARD.width, t.width + (presentation.entities[representativeOf(id)]?.foldSide === "left" ? 0 : toggleOff + CARD_GEOMETRY.toggleInset)) : 0;
   };
   const headerWrapsToContent = sourceView === undefined;
   const zoneWidthOf = (floor: number, contentWidth: number, hasContent: boolean): number => {
@@ -4054,7 +4054,7 @@ function layoutMeasuredPass(
         };
         stubs = { startStubLength: stub(edge.source.entity, start, startExit), endStubLength: stub(edge.target.entity, end, endExit) };
       }
-      const envelope = relaxedCorridors.has(occurrenceId) ? undefined : corridor;
+      const envelope = relaxedCorridors.has(occurrenceId) || stackedArchimatePhone ? undefined : corridor;
       // A fixed grid has to fit the arrival plus the opposite wall's
       // clearance in one row gap. Reserve three heads before the bend.
       const run = arrivalRun(stroke, metrics.edgeCornerRadius);
@@ -4143,6 +4143,12 @@ function layoutMeasuredPass(
     // one envelope and one corridor set per sibling group, the tab boxes the
     // painter draws and the tracks the gaps between the frames offer.
     //
+    const phoneTopZones = archimatePhone
+      ? [...rects].filter(([id]) => placementParentOf(id) === undefined && isStretchedBox(id))
+      : [];
+    const stackedArchimatePhone =
+      phoneTopZones.length >= 2 &&
+      phoneTopZones.every(([, a]) => phoneTopZones.every(([, b]) => a === b || (a.x < b.x + b.width && b.x < a.x + a.width)));
     const buildLayerStack = () => isArchimate
       ? getProfilePainter("archimate").archimateLayerStack(
           rects, isStretchedBox, placementParentOf, tabBoxOf,
@@ -4272,7 +4278,7 @@ function layoutMeasuredPass(
       const spareX = narrowRestackActive ? 0 : Math.max(0, height * rowPack.targetAspect - width) / 2;
       const spareY = narrowRestackActive ? 0 : Math.max(0, width / rowPack.targetAspect - height) / 2;
       const allowance = edgeClearance + pitch;
-      if (narrowRestackActive) {
+      if (narrowRestackActive && !stackedArchimatePhone) {
         labelLimit = { x: left, y: drawingTop, width, height };
       } else {
         labelLimit = {
@@ -4295,11 +4301,21 @@ function layoutMeasuredPass(
       // round via the side fell back to an obstructed elbow. One X lane per
       // side mirrors the Y lanes above. Narrow restack disables them: side
       // detours are exactly what widens the phone viewBox.
-      const lanesX = narrowRestackActive || layerStack !== undefined
-        ? 0
-        : Math.min(markSizes.length, OUTER_LANES, 1 + Math.floor(spareX / pitchX));
+      const lanesX = stackedArchimatePhone
+        ? Math.min(OUTER_LANES, Math.max(1, drawnEdges.length))
+        : narrowRestackActive || layerStack !== undefined
+          ? 0
+          : Math.min(markSizes.length, OUTER_LANES, 1 + Math.floor(spareX / pitchX));
       for (let lane = 1; lane <= lanesX; lane += 1) {
-        outerLanesX.push(left - edgeClearance - lane * pitchX, right + edgeClearance + lane * pitchX);
+        outerLanesX.push(left - edgeClearance - lane * (stackedArchimatePhone ? routeSpacing : pitchX), right + edgeClearance + lane * (stackedArchimatePhone ? routeSpacing : pitchX));
+      }
+    }
+    if (stackedArchimatePhone && outerLanesX.length === 0 && rects.size > 0) {
+      const left = Math.min(...[...rects.values()].map((rect) => rect.x));
+      const right = Math.max(...[...rects.values()].map((rect) => rect.x + rect.width));
+      const lanesX = Math.min(OUTER_LANES, Math.max(1, drawnEdges.length));
+      for (let lane = 1; lane <= lanesX; lane += 1) {
+        outerLanesX.push(left - edgeClearance - lane * routeSpacing, right + edgeClearance + lane * routeSpacing);
       }
     }
     // The title band of an expanded container is an obstacle for every route,
@@ -4319,8 +4335,8 @@ function layoutMeasuredPass(
         const tab = tabBoxOf(id, rects.get(id)!);
         if (tab === undefined) return [];
         const icon = icons.get(id), r = rects.get(id)!, ent = archimateEntityOf(document, id), hdr = presentation.entities[representativeOf(id)];
-        const t = narrowRestackActive && ent?.type === "grouping" && !hdr?.fixedComponent && hdr?.foldSide !== "left"
-          ? { x: r.x + r.width - toggleOff, y: r.y + CARD_GEOMETRY.toggleInset, width: CARD_GEOMETRY.toggleBoxSize, height: CARD_GEOMETRY.toggleBoxSize }
+        const t = (narrowRestackActive || archimatePhone) && ent?.type === "grouping" && !hdr?.fixedComponent
+          ? { x: hdr?.foldSide === "left" ? r.x + CARD_GEOMETRY.toggleInset : r.x + r.width - toggleOff, y: r.y + CARD_GEOMETRY.toggleInset, width: CARD_GEOMETRY.toggleBoxSize, height: CARD_GEOMETRY.toggleBoxSize }
           : undefined;
         return [{ entity: String(id), rect: tab }, ...(icon ? [{ entity: String(id), rect: icon }] : []), ...(t ? [{ entity: String(id), rect: t }] : [])];
       });
@@ -4356,7 +4372,7 @@ function layoutMeasuredPass(
         routeSpacing,
         barriers: sortedBarriers,
         lanes: { xs: outerLanesX, ys: outerLanes },
-        ...(layerStack === undefined ? {} : { layerStack }),
+        ...(layerStack === undefined || stackedArchimatePhone ? {} : { layerStack }),
         ...(layerTitleStrips.length === 0 ? {} : { noTravel: { horizontal: layerTitleStrips }, noTravelClearance: 0 }),
         ...(repairMemo === undefined ? {} : { repairMemo }),
         ...(priority === undefined ? {} : { priority }),
@@ -4458,6 +4474,7 @@ function layoutMeasuredPass(
       allowDrop = true,
     ) => {
       const held = corridorsOf(docksMap), sibs = new Map<RelationRef, Set<EntityRef>>();
+      if (stackedArchimatePhone) return { requests: baseRequests, outcome: baseOutcome, relaxed: [] as RelationRef[], siblingFrames: sibs };
       const blocked = (out: typeof routed) => [...held.keys()].filter((id) => !relaxedCorridors.has(id) && out.obstructed.some((b) => b === id));
       let reqs = baseRequests, out = baseOutcome, ids = blocked(out);
       if (!ids.length) return { requests: reqs, outcome: out, relaxed: [] as RelationRef[], siblingFrames: sibs };
