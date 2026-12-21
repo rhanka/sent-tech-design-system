@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:d1efeea0ca9086390f12c84aa2d5558183c53e0b67e3f05561e59abd0de37ea7",
+  "digest": "sha256:66ad3f3cd55cdd10c7efeb87ee1eed304adb2041bedc93019ad3aabb84f1abcb",
   "entryDigest": "sha256:7b75f18c63be65a6c6ee9b44e5f15c64e6ce02ec15a1ff90e191cde14630c83c",
   "format": "component-contract/v1",
   "frameworks": {
@@ -2083,6 +2083,10 @@
           "LayoutFit": {
             "additionalProperties": false,
             "properties": {
+              "archimatePhone": {
+                "description": "True when the archimate@2 phone restack is active (`archimatePhone` in\n`measured.ts`: narrow target width, no `keepStageColumns`, no retained\ngeometry). renderSceneSvg passes it to the painter as the `phoneInset`\noption so the phone-only tab inset applies; wide views stay byte-identical\nto origin/main.",
+                "type": "boolean"
+              },
               "direction": {
                 "enum": [
                   "left-to-right",
@@ -2110,6 +2114,10 @@
               },
               "phone": {
                 "description": "True when the target width is at most {@link PHONE_MAX_WIDTH}.",
+                "type": "boolean"
+              },
+              "stackedArchimatePhone": {
+                "description": "True when the archimate@2 phone restack is additionally stacked (>= 2\ntop-level expanded zones with pairwise overlapping X spans). Inter-zone\nroutes then legitimately leave the layer-stack corridor via outer side\nlanes, so `route-corridor-escape` warnings are expected there; hosts and\ntests key that exclusion on this flag, not on a raw width threshold.",
                 "type": "boolean"
               },
               "width": {
@@ -8395,6 +8403,10 @@
           "LayoutFit": {
             "additionalProperties": false,
             "properties": {
+              "archimatePhone": {
+                "description": "True when the archimate@2 phone restack is active (`archimatePhone` in\n`measured.ts`: narrow target width, no `keepStageColumns`, no retained\ngeometry). renderSceneSvg passes it to the painter as the `phoneInset`\noption so the phone-only tab inset applies; wide views stay byte-identical\nto origin/main.",
+                "type": "boolean"
+              },
               "direction": {
                 "enum": [
                   "left-to-right",
@@ -8422,6 +8434,10 @@
               },
               "phone": {
                 "description": "True when the target width is at most {@link PHONE_MAX_WIDTH}.",
+                "type": "boolean"
+              },
+              "stackedArchimatePhone": {
+                "description": "True when the archimate@2 phone restack is additionally stacked (>= 2\ntop-level expanded zones with pairwise overlapping X spans). Inter-zone\nroutes then legitimately leave the layer-stack corridor via outer side\nlanes, so `route-corridor-escape` warnings are expected there; hosts and\ntests key that exclusion on this flag, not on a raw width threshold.",
                 "type": "boolean"
               },
               "width": {
