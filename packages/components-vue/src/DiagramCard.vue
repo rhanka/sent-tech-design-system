@@ -85,7 +85,7 @@ const layout = computed(() => layoutCard({
     ...(fixedSize === undefined ? {} : { fixedSize }),
     ...(foldedWidth === undefined ? {} : { foldedWidth }),
 }, measure));
-const overflowSlot = computed(() => layout.value.diagnostics.find((diagnostic) => diagnostic.code === "card-overflow" && diagnostic.reason !== "fallback-v1")?.slot);
+const overflowSlot = computed(() => layout.value.diagnostics.find((diagnostic) => diagnostic.code === "card-overflow" && diagnostic.reason !== "fallback-v1" && diagnostic.reason !== "title-priority")?.slot);
 const unknownIcon = computed(() => layout.value.diagnostics.some((diagnostic) => diagnostic.code === "card-icon-unknown"));
 const effectiveAnatomy = computed(() => layout.value.anatomyFallback ?? anatomy);
 const effectiveAlign = computed(() => resolveDiagramAlign(effectiveAnatomy.value, align));
