@@ -311,6 +311,12 @@ const DECLARED_TOKEN_BOOTSTRAPS = {
     // successful `npm publish`. Measured E404 (never published) on 2026-12-05.
     removeWhen: "@sentropic/design-system-citation-core has had a first successful npm publish",
   },
+  "citation-svelte-publish.yml": {
+    // Remove this entry — and the bootstrap step/secret it names in the
+    // workflow — the day @sentropic/design-system-citation-svelte has a first
+    // successful `npm publish`. Measured E404 (never published) on 2026-12-21.
+    removeWhen: "@sentropic/design-system-citation-svelte has had a first successful npm publish",
+  },
 };
 
 const BOOTSTRAP_COMMENT_PATTERN = /bootstrap|amor[cç]age/i;
