@@ -1066,6 +1066,23 @@ function isAnatomyFallbackDiagnostic(diagnostic: DossierDiagramDiagnostic): bool
   return false;
 }
 
+/**
+ * Title priority (owner rule): when a title needs a second line, the body
+ * (then the kicker) yields its line and is ellipsized with the full text kept
+ * in title/aria. That yielded-slot ellipsis is reported with
+ * `reason: "title-priority"` and never refuses the build; only the title
+ * itself refusing (`reason: "truncated"` on slot `title`) still blocks.
+ * `renderCardSvg` excludes `title-priority` from `data-card-overflow` like
+ * `fallback-v1` (W1-19).
+ */
+function isTitlePriorityDiagnostic(diagnostic: DossierDiagramDiagnostic): boolean {
+  const code = (diagnostic as { readonly code?: string }).code;
+  if (code !== "card-overflow" && code !== "zone-overflow") return false;
+  if ("reason" in diagnostic && diagnostic.reason === "title-priority") return true;
+  if ("details" in diagnostic && diagnostic.details?.["reason"] === "title-priority") return true;
+  return false;
+}
+
 export function prepareDossierDiagram(
   sectionId: string,
   title: string,
@@ -1126,7 +1143,7 @@ export function prepareDossierDiagram(
         }
         return layoutFailures.has(code);
       })
-    : diagnostics.filter((d) => !isAnatomyFallbackDiagnostic(d));
+    : diagnostics.filter((d) => !isAnatomyFallbackDiagnostic(d) && !isTitlePriorityDiagnostic(d));
   if (blocking.length !== 0) {
     throw new DossierDiagramError(sectionId, "diagram-layout-refused",
       `The DS engine reported ${blocking.map(({ code }) => code).join(", ")}`, blocking);

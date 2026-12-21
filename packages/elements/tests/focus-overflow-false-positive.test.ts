@@ -256,6 +256,11 @@ function isFallbackV1(diagnostic: unknown): boolean {
   return entry.reason === "fallback-v1" || entry.details?.reason === "fallback-v1";
 }
 
+function isTitlePriority(diagnostic: unknown): boolean {
+  const entry = diagnostic as { reason?: string; details?: { reason?: string } };
+  return entry.reason === "title-priority" || entry.details?.reason === "title-priority";
+}
+
 describe("Focus card/zone overflow false positives on short French titles", () => {
   it("accepts generic@2 zoned architecture with short French zone and card titles when v2 falls back cleanly to v1", () => {
     const scene = readDossierScene("fr-zoned-v2", buildGenericZonedScene({}));
@@ -322,12 +327,61 @@ describe("Focus card/zone overflow false positives on short French titles", () =
     }
   });
 
-  it("still refuses a generic@2 v1 card whose title is truly truncated because a footer leaves one title line", () => {
+  it("accepts the reported French titles on a generic@2 v1 card with kicker + body + footer: the title takes 2 lines and the body yields (title priority)", () => {
+    const titles = ["Vingt-neuf maquettes", "Quatre vues absentes", "Dépôt de démonstration"] as const;
+    for (const title of titles) {
+      const scene = readDossierScene(
+        `fr-v1-footer-${title}`,
+        buildGenericFlatScene({ anatomy: "v1", cardTitles: [title], footer: "source" }),
+      );
+      const wide = prepareDossierDiagram(`fr-v1-footer-${title}`, "Pied présent", scene);
+      const narrow = prepareDossierDiagram(`fr-v1-footer-${title}`, "Pied présent", scene, {
+        targetWidth: FOCUS_NARROW_TARGET_WIDTH,
+      });
+
+      // Wide: the frozen 460 × 200 box keeps the title on 2 complete lines;
+      // the body yields its line (reason "title-priority", full text kept in
+      // title/aria) and nothing is painted as an overflow.
+      expect(wide.expanded.svg).not.toContain("data-card-overflow");
+      expect(wide.expanded.svg).not.toContain("data-zone-overflow");
+      const wideDiagnostics = [...wide.expanded.diagnostics, ...wide.folded.diagnostics];
+      expect(wideDiagnostics.some(isTruncated)).toBe(false);
+      expect(wideDiagnostics.some(isTitlePriority)).toBe(true);
+      expect(wide.expanded.svg).toContain("Rôle court");
+
+      const components = (wide.expanded as unknown as { components?: ReadonlyMap<string, { box: { width: number; height: number }; title?: readonly { text: string }[] }> }).components;
+      const card = components?.values().next().value;
+      expect(card?.box).toEqual({ width: 460, height: 200 });
+      expect(card?.title?.map((line) => line.text).join(" ")).toBe(title);
+      expect(card?.title?.length).toBe(2);
+
+      // Narrow: the complete-text phone variant keeps every slot whole; it
+      // never truncates and paints no overflow marker either.
+      expect(narrow.expanded.svg).not.toContain("data-card-overflow");
+      const narrowDiagnostics = [...narrow.expanded.diagnostics, ...narrow.folded.diagnostics];
+      expect(narrowDiagnostics.some(isTruncated)).toBe(false);
+      expect(narrow.expanded.svg).toContain("Rôle court");
+    }
+  });
+
+  it("still refuses a generic@2 v1 card with kicker + body + footer whose title cannot fit even with the body and kicker reduced to zero lines", () => {
+    const tooLong = "Architecture distribuée de supervision industrielle multi-sites pour la consolidation temps réel des journaux et des métriques critiques de production";
     const scene = readDossierScene(
-      "fr-v1-footer-truncated",
-      buildGenericFlatScene({ anatomy: "v1", cardTitles: ["Dépôt de démonstration"], footer: "source" }),
+      "fr-v1-footer-too-long",
+      buildGenericFlatScene({ anatomy: "v1", cardTitles: [tooLong], footer: "source" }),
     );
-    expect(() => prepareDossierDiagram("fr-v1-footer-truncated", "Pied présent", scene)).toThrow(/card-overflow/);
+    expect(() => prepareDossierDiagram("fr-v1-footer-too-long", "Pied présent, titre trop long", scene)).toThrow(DossierDiagramError);
+    try {
+      prepareDossierDiagram("fr-v1-footer-too-long", "Pied présent, titre trop long", scene);
+    } catch (error) {
+      expect(error).toBeInstanceOf(DossierDiagramError);
+      const refused = error as DossierDiagramError;
+      expect(refused.code).toBe("diagram-layout-refused");
+      expect(refused.message).toMatch(/card-overflow/);
+      // The refusal comes from the title itself, not from a yielded slot.
+      expect(refused.diagnostics?.some((d) => (d as { code?: string; slot?: string }).code === "card-overflow"
+        && (d as { slot?: string }).slot === "title" && isTruncated(d))).toBe(true);
+    }
   });
 
   it("still refuses an archimate@2 card whose title truly overflows", () => {
