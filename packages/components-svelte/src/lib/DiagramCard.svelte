@@ -141,7 +141,7 @@
 
   const overflowSlot = $derived(
     layout.diagnostics.find(
-      (diagnostic) => diagnostic.code === "card-overflow" && diagnostic.reason !== "fallback-v1",
+      (diagnostic) => diagnostic.code === "card-overflow" && diagnostic.reason !== "fallback-v1" && diagnostic.reason !== "title-priority",
     )?.slot,
   );
   const unknownIcon = $derived(

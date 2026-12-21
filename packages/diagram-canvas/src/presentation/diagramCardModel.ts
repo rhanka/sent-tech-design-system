@@ -166,6 +166,20 @@ export interface AlignPinned {
 }
 
 /**
+ * Additive title-priority pin (owner decision 20/12 « Garder l'avant »), same
+ * carrying pattern as `AnatomyPinned`: structural, never persisted in the
+ * governed fragment. When `true`, a card title that needs more lines than the
+ * height-derived budget leaves makes the body (then the kicker) yield its
+ * line — ellipsized with reason `"title-priority"`, full text kept in
+ * title/aria — instead of the title truncating. Absent or `false` keeps the
+ * frozen behaviour (the title truncates first). Set only by the elements
+ * Focus dossier path (`dossierDiagramLayout`); every other caller stays off.
+ */
+export interface TitlePriorityPinned {
+  readonly titlePriority?: boolean;
+}
+
+/**
  * Effective header/footer alignment for a card or zone:
  * - Absent `align` is always `"left"` (compact `v2` never centres implicitly).
  * - Explicit `"v1"` anatomy (including `fallback-v1`) keeps the frozen 0.41.5
@@ -212,7 +226,7 @@ export interface LegacyFooterCaption {
 
 /** Presentation-shaped input (structural subset of `EntityPresentation`,
  *  `diagram-presentation@1` — no import so this module stays dependency-free). */
-export interface CardPresentationInput extends LegacyFooterCaption, AnatomyPinned {
+export interface CardPresentationInput extends LegacyFooterCaption, AnatomyPinned, TitlePriorityPinned {
   readonly form: "card" | "container" | "legend" | "legend-key";
   readonly text: {
     readonly title?: string;
@@ -246,7 +260,7 @@ export interface DiagramGlyphPaths {
   readonly darkLine?: true;
   readonly text?: string;
   readonly severity?: "info";
-  readonly reason?: "truncated" | "fallback-v1";
+  readonly reason?: "truncated" | "fallback-v1" | "title-priority";
   readonly hiddenLength?: number;
 }
 
@@ -385,6 +399,15 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly preferAtomic?: boolean;
   /** Width already reserved by scene placement for a complete folded card. */
   readonly foldedWidth?: number;
+  /**
+   * Opt-in title priority (owner decision 20/12 « Garder l'avant »): when
+   * `true`, the title is never truncated while a lower-priority slot still
+   * takes space — the body (then the kicker) yields its line, ellipsized with
+   * reason `"title-priority"` (full text kept in title/aria). Absent or
+   * `false` keeps the frozen behaviour. Set only by the elements Focus
+   * dossier path through the presentation pin; hosts never set it directly.
+   */
+  readonly titlePriority?: boolean;
 }
 
 export type CardResolveResult =
@@ -465,6 +488,7 @@ export function projectCardProps(
         const align = presentation.align ?? opts.align;
         return align === undefined ? {} : { align };
       })(),
+      ...(presentation.titlePriority === true ? { titlePriority: true } : {}),
     },
   };
 }
@@ -940,7 +964,7 @@ export interface CardDiagnostic {
    */
   readonly text?: string;
   readonly severity?: "info";
-  readonly reason?: "truncated" | "fallback-v1";
+  readonly reason?: "truncated" | "fallback-v1" | "title-priority";
   readonly hiddenLength?: number;
 }
 
@@ -1013,7 +1037,8 @@ function wrapCompleteSlot(text: string, role: Parameters<CardLineMeasure>[1], wi
 
 /** Fixed-slot truncation shared by cards and zones (owner A14). */
 export function truncateSlot(text: string, role: "kicker" | "title" | "body" | "footer", width: number, budget: number,
-  measure: CardLineMeasure, report: (diagnostic: { neededPx: number; allocatedPx: number; text: string; severity: "info"; reason: "truncated"; hiddenLength: number }) => void): string[] {
+  measure: CardLineMeasure, report: (diagnostic: { neededPx: number; allocatedPx: number; text: string; severity: "info"; reason: "truncated" | "title-priority"; hiddenLength: number }) => void,
+  reason: "truncated" | "title-priority" = "truncated"): string[] {
   const measured = measure(text, role, width, budget);
   const fits = (line: string) => { const value = measure(line, role, width, 1); return !value.tooWide && value.lines.length <= 1 && (value.lineWidths?.[0] ?? width) <= width; };
   const lines = measured.lines.slice(0, budget).map((line, index) => {
@@ -1030,7 +1055,7 @@ export function truncateSlot(text: string, role: "kicker" | "title" | "body" | "
   if (measured.lines.length > budget && lines.length > 0) lines[lines.length - 1] = shorten(lines.at(-1)!.replace(/…$/u, ''));
   if (measured.lines.length > budget || lines.some((line, index) => line !== measured.lines[index])) {
     report({ neededPx: measured.lines.length * lineBoxHeight(CARD_GEOMETRY[role].size), allocatedPx: budget * lineBoxHeight(CARD_GEOMETRY[role].size),
-      text, severity: 'info', reason: 'truncated', hiddenLength: Math.max(1, text.length - lines.join(' ').replaceAll('…', '').length) });
+      text, severity: 'info', reason, hiddenLength: Math.max(1, text.length - lines.join(' ').replaceAll('…', '').length) });
   }
   return lines;
 }
@@ -1296,10 +1321,11 @@ function layoutCardAt(
   const headerAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
   const headerLineX = align === "center" ? headerTextX + headerTextWidth / 2 : headerTextX;
 
-  const fitSlot = (text: string, role: "kicker" | "title" | "body" | "footer", width: number, budget: number, slot: string = role) => {
+  const fitSlot = (text: string, role: "kicker" | "title" | "body" | "footer", width: number, budget: number, slot: string = role,
+    reason: "truncated" | "title-priority" = "truncated") => {
     if (props.completeText) return wrapCompleteSlot(text, role, width, measure);
     if (complete && role !== "footer") return wrapSlot(text, role, width, measure);
-    return truncateSlot(text, role, width, budget, measure, diagnostic => diagnostics.push({ ...diagnostic, code: "card-overflow", slot, entityId: props.entityId }));
+    return truncateSlot(text, role, width, budget, measure, diagnostic => diagnostics.push({ ...diagnostic, code: "card-overflow", slot, entityId: props.entityId }), reason);
   };
 
   if (missing) {
@@ -1326,9 +1352,50 @@ function layoutCardAt(
   // maximum of two lines. This keeps every populated card readable at 200.
   const footerReserve = props.footer === undefined ? g.borderWidth + g.padding
     : lineBoxHeight(g.footer.size) + g.ruleHeight + 2 * g.ruleMargin + g.borderWidth + g.footerBottomInset;
-  const titleBudget = Math.max(1, Math.min(g.allocatedLines.title, Math.floor((g.height - contentTop - g.gap - footerReserve
-    - (props.body.length > 0 ? lineBoxHeight(g.body.size) : 0) - kickerTexts.length * lineBoxHeight(g.kicker.size)) / lineBoxHeight(g.title.size))));
+  // Title priority (owner rule, OPT-IN — owner decision 20/12 « Garder
+  // l'avant »): only when `props.titlePriority === true` is the title never
+  // truncated while a lower-priority slot still takes space. When the title
+  // needs more lines than the height-derived budget leaves, the body yields
+  // its reserved line first, then the kicker yields its line — each
+  // ellipsized through the same truncateSlot path (full text kept in
+  // title/aria) and reported with reason "title-priority" so the build gate
+  // can tell a yielded lower-priority slot from a refused title. The card
+  // box never changes. The title still refuses with "truncated" when it
+  // cannot fit even with the body and kicker reduced to zero lines. With the
+  // pin absent or false the frozen behaviour is byte-identical: the title
+  // truncates first, exactly as before this cascade existed.
+  const titlePriority = props.titlePriority === true;
+  const titleLineHeight = lineBoxHeight(g.title.size);
+  const kickerLineHeight = lineBoxHeight(g.kicker.size);
+  const bodyLineHeight = lineBoxHeight(g.body.size);
+  const titleLinesNeeded = !titlePriority || props.completeText || complete
+    ? 0 // opt-out, or complete boxes wrap whole and size themselves; no yielding applies
+    : measure(props.title, "title", headerTextWidth, Number.MAX_SAFE_INTEGER).lines.length;
+  const budgetWith = (bodyLines: number, kickerLines: number) => Math.max(1, Math.min(g.allocatedLines.title,
+    Math.floor((g.height - contentTop - g.gap - footerReserve
+      - bodyLines * bodyLineHeight - kickerLines * kickerLineHeight) / titleLineHeight)));
+  const reservedBodyLines = props.body.length > 0 ? 1 : 0;
+  let titleBudget = budgetWith(reservedBodyLines, kickerTexts.length);
+  // Yield only when the title fits completely with some yield: a yield that
+  // cannot save the title would ellipsize a lower slot for nothing, and the
+  // title then truncates with reason "truncated" and the build refuses.
+  let yieldedBodyLines = 0;
+  let yieldedKickerLines = 0;
+  if (titleLinesNeeded > titleBudget && titleLinesNeeded <= budgetWith(0, 0)) {
+    if (reservedBodyLines > 0 && titleLinesNeeded <= budgetWith(0, kickerTexts.length)) {
+      yieldedBodyLines = reservedBodyLines;
+    } else {
+      yieldedBodyLines = reservedBodyLines;
+      yieldedKickerLines = kickerTexts.length;
+    }
+    titleBudget = budgetWith(reservedBodyLines - yieldedBodyLines, kickerTexts.length - yieldedKickerLines);
+  }
   const titleTexts = fitSlot(props.title, "title", headerTextWidth, titleBudget);
+  // Re-fit the yielding slots against their reduced budgets so they ellipsize
+  // instead of overflowing into the title's lines.
+  const fittedKickerTexts = yieldedKickerLines > 0
+    ? (props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", kickerTextWidth, kickerTexts.length - yieldedKickerLines, "kicker", "title-priority"))
+    : kickerTexts;
   // Optional slots (review pass 2, item 10): one shared derivation — the
   // 70 px icon floor applies only when the icon is present, and the text
   // band is centred in the block exactly like the Svelte header row.
@@ -1336,7 +1403,7 @@ function layoutCardAt(
   // same derivation too — no header geometry is recomputed outside it.
   const headerGeo = headerSlotGeometry({
     hasIcon,
-    kickerLines: kickerTexts.length,
+    kickerLines: fittedKickerTexts.length,
     titleLines: titleTexts.length,
     iconSize: g.iconSize,
     geometry: g,
@@ -1409,8 +1476,12 @@ function layoutCardAt(
   const bodyAreaBottom = collapsed
     ? bodyY
     : ruleY === undefined ? height - g.borderWidth - g.padding : ruleY - g.ruleMargin;
+  // Title priority: the body area already reflects the title's real line
+  // count through headerBlockHeight; a body that yielded its reserve is
+  // ellipsized into whatever area remains, with reason "title-priority".
   const bodyBudget = collapsed ? 0 : Math.max(0, Math.floor((bodyAreaBottom - bodyY) / bodyHeight));
-  const bodyTexts = collapsed ? [] : completeBody ?? fitSlot(bodySourceText, "body", bodyWidth, bodyBudget, bodySlot);
+  const bodyTexts = collapsed ? [] : completeBody ?? fitSlot(bodySourceText, "body", bodyWidth, bodyBudget, bodySlot,
+    yieldedBodyLines > 0 ? "title-priority" : "truncated");
   // The line block is centred vertically inside the remaining body area on
   // every card (owner card-body-centring) — leaf lines exactly like the
   // collapsed-zone subtitle (§6.2.1). A block that fills the area keeps the
@@ -1429,7 +1500,7 @@ function layoutCardAt(
   }));
   const bodyBottom = bodyBlockTop + bodyTexts.length * bodyHeight;
 
-  const kicker: LaidOutLine[] = kickerTexts.map((text, index) => ({
+  const kicker: LaidOutLine[] = fittedKickerTexts.map((text, index) => ({
     text,
     x: headerLineX,
     baseline: baselineOf(textTop + index * kickerHeight, g.kicker.size),
@@ -1441,7 +1512,7 @@ function layoutCardAt(
   // Pass 3, item 10: title placement follows the MEASURED kicker-line
   // presence — an empty or whitespace-only kicker measures zero lines and
   // reserves no line, exactly like the shared header derivation above.
-  const titleTop = textTop + kickerTexts.length * kickerHeight;
+  const titleTop = textTop + fittedKickerTexts.length * kickerHeight;
   const title: LaidOutLine[] = titleTexts.map((text, index) => ({
     text,
     x: headerLineX,
@@ -1521,7 +1592,13 @@ export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): C
   const v2Overflows = primary.diagnostics.filter((diagnostic) => diagnostic.code === "card-overflow");
   if (v2Overflows.length === 0) return primary;
   const fallback = layoutCardAt(props, measure, "v1", "left");
-  const stillOverflows = fallback.diagnostics.some((diagnostic) => diagnostic.code === "card-overflow");
+  // A title-priority yield on the v1 box keeps the title whole: it is not a
+  // blocking overflow, so the compact box's overflow still maps to the
+  // informational fallback-v1 reason. Only a real truncation on v1 blocks.
+  // With the opt-in pin off no yield can exist, so this reduces to the frozen
+  // "any card-overflow on v1 blocks" rule.
+  const stillOverflows = fallback.diagnostics.some((diagnostic) => diagnostic.code === "card-overflow"
+    && (props.titlePriority !== true || diagnostic.reason !== "title-priority"));
   const diagnostics: CardDiagnostic[] = stillOverflows
     ? [...fallback.diagnostics]
     : [
@@ -1724,6 +1801,12 @@ export interface DiagramZoneProps extends LegacyFooterCaption {
   readonly width?: number;
   readonly height?: number;
   readonly foldedWidth?: number;
+  /**
+   * Opt-in title priority (owner decision 20/12 « Garder l'avant »), carried
+   * from the presentation pin so a folded zone card keeps the Focus dossier
+   * cascade. Absent or `false` keeps the frozen behaviour.
+   */
+  readonly titlePriority?: boolean;
 }
 
 /**
@@ -1758,6 +1841,7 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
       ? {}
       : { toggle: { collapsed: true, label: props.toggleLabel } }),
     ...(props.align === undefined ? {} : { align: props.align }),
+    ...(props.titlePriority === true ? { titlePriority: true } : {}),
     // A folded zone keeps its depth background (owner addendum 1); no pin
     // means no surface key, so unthreaded cards render byte-identical.
     ...((props.depth === undefined && props.depthParityStart === undefined
@@ -1790,7 +1874,7 @@ export interface ZoneDiagnostic {
   /** Original, unwrapped slot text retained with the diagnostic. */
   readonly text?: string;
   readonly severity?: "info";
-  readonly reason?: "truncated" | "fallback-v1";
+  readonly reason?: "truncated" | "fallback-v1" | "title-priority";
   readonly hiddenLength?: number;
 }
 
@@ -2177,7 +2261,7 @@ export function layoutZone(
 }
 
 /** Presentation-shaped zone input (structural subset of `EntityPresentation`). */
-export interface ZonePresentationInput extends LegacyFooterCaption {
+export interface ZonePresentationInput extends LegacyFooterCaption, TitlePriorityPinned {
   readonly form: "card" | "container" | "legend" | "legend-key";
   readonly text: {
     readonly title?: string;
@@ -2306,6 +2390,7 @@ export function projectZoneProps(
         const align = presentation.align ?? opts.align;
         return align === undefined ? {} : { align };
       })(),
+      ...(presentation.titlePriority === true ? { titlePriority: true } : {}),
       ...(() => {
         const depth = presentation.depth ?? opts.depth;
         return depth === undefined ? {} : { depth };
