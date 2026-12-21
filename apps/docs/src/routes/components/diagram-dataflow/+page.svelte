@@ -158,10 +158,10 @@
       son étiquette et sa nature. Le document valide tel quel.
     </p>
     <p>
-      <code>dataflow@1</code> partage la disposition et la notation de
-      <code>process@1</code> : bandes, boîtes à variante, numérotation et légende d'auteur
-      sont les mêmes. Les notations ArchiMate et ERD ne s'appliquent pas ici, et cette page
-      n'en simule aucune.
+      <code>dataflow@1</code> pose ses étages en bandes transverses : boîtes à variante
+      (source, store, transform, document, sink), flux étiquetés, numérotation peinte par
+      le profil et légende d'auteur. Les notations ArchiMate et ERD ne s'appliquent pas
+      ici, et cette page n'en simule aucune.
     </p>
   </section>
 

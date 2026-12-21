@@ -393,13 +393,16 @@ export function buildComponentNavGroups(locale: Locale = "fr"): ComponentNavGrou
  * page (`/components/diagram-scene-figure`, section « Familles ») and from no
  * other navigation entry. `diagram-coverage.test.ts` holds the overview page
  * to linking every one of them.
+ *
+ * `diagram-process` is deliberately absent: the `process@1` swimlane model was
+ * never validated and was unpublished on the owner's request (21/12). Its route
+ * is deleted outright (404), linked from no list.
  */
 const DOCS_DIAGRAM_FAMILIES: readonly { slug: string; label: Record<Locale, string> }[] = [
   { slug: "diagram-sequence", label: { fr: "Diagramme de séquence", en: "Sequence diagram" } },
   { slug: "diagram-architecture", label: { fr: "Diagramme d'architecture", en: "Architecture diagram" } },
   { slug: "diagram-archimate", label: { fr: "Diagramme ArchiMate", en: "ArchiMate diagram" } },
   { slug: "diagram-erd", label: { fr: "Diagramme entité-relation", en: "Entity-relationship diagram" } },
-  { slug: "diagram-process", label: { fr: "Diagramme de processus", en: "Process diagram" } },
   { slug: "diagram-dataflow", label: { fr: "Diagramme de flux de données", en: "Data flow diagram" } }
 ];
 

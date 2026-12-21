@@ -745,9 +745,10 @@ lineage table; pin `@sentropic/diagram-canvas@0.13.0`),
 `design-system-elements` `0.9.0` (merge `origin/main` `dataflow@1` Focus
 support and pin `@sentropic/diagram-canvas@0.13.0`). Preserves `v1`
 frozen semantics (`REQ-R7-28`). Before/after captures:
-`docs/process-stage-lanes/before-1280.svg`, `docs/process-stage-lanes/after-1280.svg`,
-`docs/process-stage-lanes/before-390.svg`, `docs/process-stage-lanes/after-390.svg`,
-plus `docs/dataflow-l4d/` `before`/`after` at 390 and 1280 px.
+`docs/dataflow-l4d/` `before`/`after` at 390 and 1280 px. (The
+`docs/process-stage-lanes/` captures of the never-validated `process@1`
+swimlane model were removed when the model was unpublished on the owner's
+request, 21/12.)
 Publish set (tagged) versus pin-only alignment (no tag — a package whose pins
 change is either bumped or listed here): tagged are `diagram-core`,
 `diagram-canvas`, `design-system-svelte`, `design-system-vue`, and
