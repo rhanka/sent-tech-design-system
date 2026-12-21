@@ -3,6 +3,7 @@ import { gzipSync } from "node:zlib";
 import { copyFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import postcss from "postcss";
 import { focusTheme } from "./focus-theme.mjs";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { build, normalizePath } from "vite";
@@ -353,8 +354,18 @@ for (const { key, entryCode } of painterSpecs) {
 // The package import exposes mounting without running the static page bootstrap.
 const { output: mountOutput } = await buildDossier("dossier-mount.ts", join(packageDir, "dist", "dossier"), "dossier-mount.js");
 const mountEntry = mountOutput.find((file) => file.type === "chunk" && file.isEntry);
+const mountCss = mountOutput.find((file) => file.type === "asset" && file.fileName === "renderer/dossier.css");
 if (mountEntry === undefined || mountEntry.imports.length > 0 || mountEntry.dynamicImports.length > 0) {
   throw new Error("The dossier-mount export must emit one self-contained entry chunk");
+}
+if (mountCss === undefined) {
+  throw new Error("The dossier-mount export must emit its stylesheet (renderer/dossier.css)");
+}
+// The mount stylesheet must carry the Sent Tech theme tokens: a host page that
+// loads only this CSS renders the dossier themed, with no unscaled fallback.
+const mountCssBytes = readFileSync(join(packageDir, "dist", "dossier", "renderer", "dossier.css"), "utf8");
+if (!mountCssBytes.includes("[data-st-theme=sent-tech]") && !mountCssBytes.includes('[data-st-theme="sent-tech"]')) {
+  throw new Error("The dossier-mount stylesheet is missing the Sent Tech theme tokens");
 }
 verifyEmittedGraph(
   mountEntry,
@@ -364,6 +375,33 @@ verifyEmittedGraph(
 
 const entrypoint = "index.html";
 copyFileSync(join(domDir, "dossier-shell.html"), join(kitDir, entrypoint));
+
+// Drop --st-component-<ns>-* declarations in the standalone Focus kit CSS
+// when no rule, JS module, or lazy profile painter references that namespace.
+// Foundation/semantic tokens and all referenced namespaces remain intact.
+{
+  const kitCssPath = join(kitDir, css.fileName);
+  const kitCss = readFileSync(kitCssPath, "utf8");
+  const usedNamespaces = new Set();
+  for (const m of kitCss.matchAll(/var\(\s*--st-component-([a-zA-Z0-9]+)-/g)) usedNamespaces.add(m[1]);
+  const jsSources = [
+    readFileSync(join(kitDir, entry.fileName), "utf8"),
+    ...painterResults.map(({ path }) => readFileSync(join(kitDir, path), "utf8")),
+  ];
+  for (const src of jsSources) {
+    for (const m of src.matchAll(/--st-component-([a-zA-Z0-9]+)-/g)) usedNamespaces.add(m[1]);
+  }
+  const root = postcss.parse(kitCss);
+  root.walkDecls(/^--st-component-/, (decl) => {
+    const match = /^--st-component-([a-zA-Z0-9]+)-/.exec(decl.prop);
+    if (match && !usedNamespaces.has(match[1])) decl.remove();
+  });
+  root.walkRules((rule) => {
+    if (rule.nodes.length === 0) rule.remove();
+  });
+  writeFileSync(kitCssPath, root.toString(), "utf8");
+}
+
 const basePaths = [entrypoint, css.fileName, entry.fileName];
 const mimeTypes = {
   [entrypoint]: "text/html",

@@ -2,7 +2,7 @@
   import { createLiveFoldLayout } from "@sentropic/diagram-canvas/liveFoldLayout";
   import { getDiagramGlyph } from "./diagram-icons/registry.js";
   import { tick, untrack } from "svelte";
-  import { Maximize2, Minimize2, Minus, Plus, Scan } from "./lucide/index.js";
+  import { Maximize2, Minimize2, Minus, Phone, Plus, Scan } from "./lucide/index.js";
   import { getProfilePainter } from "@sentropic/diagram-canvas/profile-painters";
   import {
     isArchimateNode,
@@ -152,6 +152,8 @@
     fit: string;
     /** Visible text of the whole-scene fit control (« Tout voir »). */
     viewAll?: string;
+    /** Visible text of the portrait phone-layout control (« Portrait 9:16 »). */
+    portrait?: string;
     /** Accessible name of the fullscreen control (« Plein écran »). */
     fullscreen?: string;
     /** Visible text of the Edit control, shown only for an enabled editing capability (V01). */
@@ -262,6 +264,16 @@
     rowPack?: RowPackOptions;
     /** L-R7 report width. The measured path never re-packs on it (D-3). */
     targetWidth?: number;
+    /**
+     * Portrait 9:16 phone layout (DS-1): stacks zones vertically while keeping
+     * every card box and aspect ratio identical to the wide layout, then zooms
+     * out the camera to fit the full drawing width with zero horizontal overflow.
+     */
+    portrait?: boolean;
+    /** Opt-in: give every leaf card a fold toggle (collapses to header-only). */
+    foldableCards?: boolean;
+    /** Opt-in: seat every regular edge label ON its route polyline with no leader. */
+    onRouteLabels?: boolean;
     /** Card text measurer, shared by the cards, the zones and the layout. */
     measure?: CardLineMeasure;
     /** Layout line measurer. Defaults to the bridge over `measure`. */
@@ -331,6 +343,9 @@
     metrics,
     rowPack,
     targetWidth,
+    portrait = $bindable(),
+    foldableCards = false,
+    onRouteLabels = false,
     measure = defaultCardMeasure,
     measureLines,
     collapsed,
@@ -540,19 +555,21 @@
   const maskId = "diagram-connector-mask-" + arrowInstance;
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
-  const architecture = $derived(architectureLinks(semanticDocument, view, hints, presentation));
-  const layoutWidth = $derived(targetWidth ?? (hints?.composition === undefined
-    && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs) ? frameWidth : undefined));
-  const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
-  let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
-  const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
-  const lineMeasurer = $derived<LineMeasurer>(measureLines ?? cardLineMeasurer(effectiveMeasure));
-  function measureForCard(folded: boolean): CardLineMeasure {
-    return measureLines === undefined ? effectiveMeasure : cardMeasureFromLines(measureLines, folded, effectiveMeasure);
+  /** DS-1: the phone column width the Portrait 9:16 mode lays the scene out at. */
+  const PORTRAIT_LAYOUT_WIDTH = 390;
+  function compactPortraitHints<H extends LayoutHints | undefined>(h: H): H {
+    if (h == null || h.composition === undefined) return h;
+    const { composition, ...rest } = h;
+    // Preserve the authored band reading order when dropping the wide grid so
+    // stacked portrait zones stay top-to-bottom instead of sorting alphabetically.
+    if (rest.rootOrder === undefined && Array.isArray(composition.grids?.root?.transverse_bands)) {
+      const bandOrder = composition.grids.root.transverse_bands.flatMap((band) => band.items);
+      if (bandOrder.length > 0) {
+        return { ...rest, rootOrder: bandOrder } as unknown as H;
+      }
+    }
+    return rest as H;
   }
-  const r7Mode = $derived(architecture || isR7ConnectorPresentation(presentation, view, semanticDocument));
-  let maxDisplayScale = $state<number>();
-  let minReadableScale = $state<number>();
   const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
   // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
   // from the shared geometry so the live host and renderSceneSvg stay identical.
@@ -563,11 +580,42 @@
   const ownsFrameHeight = $derived(isFlowScene || isSequence);
   // archimate@2 paints the Sparx notation at the static path's scale bounds.
   const archimateScene = $derived(isArchimateDocument(semanticDocument));
+  // DS-1: flow, sequence and ERD scenes size their own layout (process column
+  // pin, time-space matrix, phone panel plan). ArchiMate scenes participate in
+  // Portrait 9:16 just like generic card scenes.
+  const selfSizedScene = $derived(isFlowScene || isSequence
+    || (semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "erd@1"));
+  // DS-1: the portrait mode defaults on for a narrow frame (<= 480 px) only
+  // when the host opted into the Portrait 9:16 control (`labels.portrait`),
+  // has not pinned a targetWidth, and has not authored a composition. The
+  // explicit `portrait` prop (and toolbar toggle) overrides either way.
+  const portraitActive = $derived(portrait ?? (strings.portrait !== undefined && targetWidth === undefined && !selfSizedScene
+    && hints?.composition === undefined
+    && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs)));
+  // DS-1: Portrait 9:16 stacks zones vertically (drops wide composition grid)
+  // while keeping card anatomy, sizes and aspect ratio IDENTICAL to wide.
+  const effectivePresentation = $derived(presentation);
+  const effectiveHints = $derived(portraitActive ? compactPortraitHints(hints) : hints);
+  const architecture = $derived(architectureLinks(semanticDocument, view, effectiveHints, effectivePresentation));
+  const layoutWidth = $derived(portraitActive
+    ? PORTRAIT_LAYOUT_WIDTH
+    : targetWidth ?? (effectiveHints?.composition === undefined
+      && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs) ? frameWidth : undefined));
+  const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
+  let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
+  const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
+  const lineMeasurer = $derived<LineMeasurer>(measureLines ?? cardLineMeasurer(effectiveMeasure));
+  function measureForCard(folded: boolean): CardLineMeasure {
+    return measureLines === undefined ? effectiveMeasure : cardMeasureFromLines(measureLines, folded, effectiveMeasure);
+  }
+  const r7Mode = $derived(architecture || isR7ConnectorPresentation(effectivePresentation, view, semanticDocument));
+  let maxDisplayScale = $state<number>();
+  let minReadableScale = $state<number>();
   const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : archimateScene ? ARCHIMATE_MAX_DISPLAY_SCALE : maxDisplayScale);
   const effectiveMinReadableScale = $derived(archimateScene ? ARCHIMATE_MIN_READABLE_SCALE : minReadableScale);
 
   const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
-  const portraitScale = $derived(narrow && hints?.composition === undefined
+  const portraitScale = $derived(narrow && effectiveHints?.composition === undefined
     ? resolveMinReadableScale(effectiveMinReadableScale, effectiveMaxDisplayScale)
     : undefined);
 
@@ -575,12 +623,14 @@
     semanticDocument,
     semanticDocument.revision,
     view,
-    presentation,
+    effectivePresentation,
     supportsAuthoredGeometry && JSON.stringify(authoredGeometry ?? null),
-    JSON.stringify(hints ?? null),
+    JSON.stringify(effectiveHints ?? null),
     JSON.stringify(effectiveMetrics),
     JSON.stringify(rowPack ?? null),
     layoutWidth,
+    portraitActive,
+    foldableCards,
     portraitScale,
     lineMeasurer,
     lineMeasurer.version,
@@ -608,7 +658,7 @@
     flows: flowOptions,
     flowTokens,
     ...(bindings === undefined ? {} : { bindings }),
-    presentation,
+    presentation: effectivePresentation,
     ...(iconBindings === undefined ? {} : { iconBindings }),
     strictIcons,
     ...(depthParityStart === undefined ? {} : { depthParityStart }),
@@ -616,7 +666,7 @@
     measureLines: lineMeasurer,
     collapsed: collapsedNow,
     ...(supportsAuthoredGeometry && authoredGeometry !== undefined ? { authoredGeometry } : {}),
-    ...(hints === undefined ? {} : { hints }),
+    ...(effectiveHints === undefined ? {} : { hints: effectiveHints }),
     ...(legend === undefined ? {} : { legend }),
     ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
     ...(strings.memberCount === undefined ? {} : { memberCount: strings.memberCount }),
@@ -625,6 +675,8 @@
     metrics: effectiveMetrics,
     ...(rowPack === undefined ? {} : { rowPack }),
     ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
+    ...(portraitActive ? { compactPortrait: true } : {}),
+    ...(foldableCards ? { foldableCards: true } : {}),
     ...(portraitScale === undefined ? {} : { minReadableScale: portraitScale }),
   });
 
@@ -655,8 +707,8 @@
     if (!layoutPass.pending) liveLayout.prewarm(layoutInput, foldPresets, true);
   });
 
-  const portrait = $derived(layoutResult.status === "laid-out" && layoutResult.fit.narrowCards === true);
-  const narrowLayout = $derived(portrait || (layoutResult.status === "laid-out" && layoutResult.fit.erdPhone === true));
+  const narrowCardsFit = $derived(layoutResult.status === "laid-out" && layoutResult.fit.narrowCards === true);
+  const narrowLayout = $derived(narrowCardsFit || (layoutResult.status === "laid-out" && layoutResult.fit.erdPhone === true));
 
   let viewWidth = $state<number>();
   let windowHeight = $state<number>();
@@ -699,7 +751,7 @@
     viewWidth: frameWidth ?? targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     windowHeight: windowHeight ?? Number.POSITIVE_INFINITY,
     architecture,
-    ...(portrait ? { portrait: true } : narrowLayout ? { narrowFrame: true } : {}),
+    ...(narrowCardsFit ? { portrait: true } : narrowLayout ? { narrowFrame: true } : {}),
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
     ...(viewAll ? { unconstrained: true } : {}),
     ...(cameraMaxScale === undefined ? {} : { maxDisplayScale: cameraMaxScale }),
@@ -716,7 +768,10 @@
       ? resolveSceneAtPaintZoom(layoutResult, {
           document: semanticDocument,
           ...(view === undefined ? {} : { view }),
-          presentation,
+          presentation: effectivePresentation,
+          ...(portraitActive ? { compactPortrait: true } : {}),
+          ...(foldableCards ? { foldableCards: true } : {}),
+          ...(onRouteLabels || portraitActive ? { onRouteLabels: true } : {}),
       ...(iconBindings === undefined ? {} : { iconBindings }),
       strictIcons,
       ...(depthParityStart === undefined ? {} : { depthParityStart }),
@@ -1139,12 +1194,18 @@
   /* ── camera (Z-1–Z-8) ──────────────────────────────────────────── */
 
   const measured = $derived(frameWidth !== undefined && windowHeight !== undefined);
+  const portraitFullHeight = $derived(portraitActive && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined && cameraBounds.width > 0);
   const fitInput = $derived({
     ...(cameraBounds === undefined ? {} : { bounds: cameraBounds }),
     ...sceneFitInput,
-    ...(ownsFrameHeight && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined
-      ? { viewHeight: Math.max(1, cameraBounds.height + 16) }
-      : {}),
+    ...(portraitFullHeight && cameraBounds !== undefined
+      ? {
+          fitFullWidth: true,
+          viewHeight: Math.ceil((cameraBounds.height * Math.min(effectiveMaxDisplayScale ?? 0.62, (sceneFitInput.viewWidth - 2) / cameraBounds.width) + 2) * 64) / 64,
+        }
+      : ownsFrameHeight && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined
+        ? { viewHeight: Math.max(1, cameraBounds.height + 16) }
+        : {}),
   });
   // Try the full width first so scrollbars from a user zoom cannot trap
   // the next fit at the floor. If it still pans, account for the bars.
@@ -1580,6 +1641,7 @@
 
   const cardPropsOf = (node: SceneNodeModel) => {
     const fixed = supportsAuthoredGeometry && authoredGeometry;
+    const cardTitle = node.presentation?.text.title ?? node.text ?? "";
     const projected = projectCardProps(node.presentation, {
       entityId: node.entity,
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
@@ -1590,7 +1652,15 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
-          ...(portrait && !architecture && !fixed ? { completeText: true } : {}),
+          ...(narrowCardsFit && !architecture && !portraitActive && !fixed ? { completeText: true } : {}),
+          ...(foldableCards ? {
+            collapsed: node.collapsed,
+            toggle: {
+              collapsed: node.collapsed,
+              label: node.collapsed ? strings.expand(cardTitle) : strings.collapse(cardTitle),
+              onToggle: () => toggleFold(node),
+            },
+          } : {}),
           ...(fixed ? { fixedSize: node.rect } : {}),
           height: node.rect.height,
         }
@@ -1615,7 +1685,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: !fixed,
-          ...(portrait && !architecture && !fixed ? { completeText: true } : {}),
+          ...(narrowCardsFit && !architecture && !portraitActive && !fixed ? { completeText: true } : {}),
           height: rect.height,
         }
       : undefined;
@@ -1663,7 +1733,7 @@
     return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
   });
   const viewportStyle = $derived(
-    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : ownsFrameHeight ? "" : `aspect-ratio:${narrowLayout ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
+    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : ownsFrameHeight || portraitFullHeight ? "" : `aspect-ratio:${narrowLayout ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
   );
   const worldStyle = $derived(
     `transform:translate(${placement.translateX}px,${placement.translateY}px) scale(${zoom})`,
@@ -1703,6 +1773,12 @@
       <Scan size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" aria-hidden="true" />
       <span>{strings.viewAll}</span>
     </Button>
+    {#if strings.portrait !== undefined}
+      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-portrait" aria-pressed={portraitActive} onclick={() => { portrait = !portraitActive; }}>
+        <Phone size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" aria-hidden="true" />
+        <span>{strings.portrait}</span>
+      </Button>
+    {/if}
     <IconButton size="sm" variant="secondary" class="st-diagramSceneFigure-fullscreen" aria-label={strings.fullscreen} aria-pressed={fullscreen} onclick={toggleFullscreen}>
       {#if fullscreen}
         <Minimize2 size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" aria-hidden="true" />
@@ -1856,6 +1932,10 @@
                     <DiagramFoldToggle profile="Archimate" collapsed={node.collapsed}
                       side={archimateFoldSide(semanticDocument.entities[node.entity]?.type, node.presentation?.foldSide)}
                       label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} onToggle={() => toggleFold(node)} />
+                  {:else if foldableCards && node.kind === "card" && semanticDocument.entities[node.entity]?.type !== "junction"}
+                    <DiagramFoldToggle profile="Archimate" collapsed={node.collapsed}
+                      side="left"
+                      label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} onToggle={() => toggleFold(node)} />
                   {/if}
                 {:else if node.kind === "card"}
                   {@const cardProps = cardPropsOf(node)}
@@ -1938,7 +2018,7 @@
                   {#if scene.r7Connectors && !edgeLabel.erd}
                     <path class="st-diagramSceneFigure-edge" data-scene-leader={edgeLabel.occurrence} data-connector-mode="r7" d={pathOf(edgeLabel.leader)} />
                   {:else}
-                    <polyline class="st-diagramSceneFigure-edge" data-scene-leader={portrait ? edgeLabel.occurrence : undefined} points={pointsOf(edgeLabel.leader)} />
+                    <polyline class="st-diagramSceneFigure-edge" data-scene-leader={narrowCardsFit ? edgeLabel.occurrence : undefined} points={pointsOf(edgeLabel.leader)} />
                   {/if}
                 {/if}
               {/each}
@@ -2135,8 +2215,10 @@
     gap: var(--st-component-diagramScene-controlGap, var(--st-spacing-1, 0.25rem));
   }
   .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-viewAll[aria-pressed="true"]),
+  .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-portrait[aria-pressed="true"]),
   .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-fullscreen[aria-pressed="true"]),
   .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-viewAll[aria-pressed="true"]:not(:disabled):hover),
+  .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-portrait[aria-pressed="true"]:not(:disabled):hover),
   .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-fullscreen[aria-pressed="true"]:not(:disabled):hover) {
     background: var(--st-component-diagramScene-controlActiveBackground, var(--st-semantic-action-primary));
     border-color: var(--st-component-diagramScene-controlActiveBorder, var(--st-semantic-action-primary));

@@ -3,10 +3,10 @@ import { validateFlows } from "@sentropic/diagram-core";
 import { relationVerdict } from "../visibility.js";
 import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { getProfilePainter } from "../presentation/profilePainters.js";
-import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
+import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, PHONE_READING_FLOOR, resolveMinReadableScale } from "../camera.js";
 import { persistableDiagramPresentation } from "./persistablePresentation.js";
 import { authoredLayout } from "./authoredSupport.js";
-import { architectureRoutes, arrivalRun } from "./architectureRoutes.js";
+import { architectureRoutes, arrivalRun, type PortraitCorridorSpec } from "./architectureRoutes.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
  * Measured diagram layout (M3 §4.6–§4.8, layout half of §5.6; placement by
@@ -895,7 +895,6 @@ function layoutMeasuredPass(
    */
   const occurrenceAnatomy = (occurrence: OccurrenceRef): DiagramAnatomy =>
     diagramAnatomyOf(presentation, sourceView, occurrence);
-  const cardWidthOf = (occurrence: OccurrenceRef): number => anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
   if (options.measureLines === undefined) {
     return refusedLayout([
       {
@@ -911,25 +910,33 @@ function layoutMeasuredPass(
     ? authoredLayout.retainedRects(sourceView, options.authoredGeometry) : undefined;
   if (typeof retained === "string") return refusedLayout([{ code: "document-invalid", path: "authoredGeometry", message: retained }]);
   const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
+  const cardWidthOf = (occurrence: OccurrenceRef): number =>
+    anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
   const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean) => {
-    const key = `${id}|${width}|${collapsed}`;
+    const foldableCard = options.foldableCards === true;
+    const key = `${id}|${width}|${collapsed}|${foldableCard}`;
     let box = sceneBoxCache.get(key);
     if (box === undefined) {
       const rawEntry = presentation.entities[id];
       const entry = rawEntry === undefined ? undefined : { ...rawEntry, anatomy: occurrenceAnatomy(id) };
       const kind = kinds.get(keyOf(id)!);
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
+      // DS-1 Portrait 9:16 keeps every card box identical to the wide layout:
+      // never grow card heights via completeText.
+      const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
-        id, width, collapsed, measure, metrics.containerPadding, narrowCards && !options.architectureLinks, fixed?.get(keyOf(id)!)?.height);
+        id, width, collapsed, measure, metrics.containerPadding, completeText, fixed?.get(keyOf(id)!)?.height,
+        foldableCard && kind === "leaf");
       // ArchiMate keeps one card size per sheet and 72 above the first row.
       const archimateEntity = document.entities[projected.entityOccurrences[id]?.entity!];
       if (archimateEntity && usesArchimateNotation(archimateEntity, rawEntry?.fixedComponent)) {
         if (kind === "leaf" || collapsed) {
           const side = archimateEntity.type === "junction" ? ARCHIMATE_JUNCTION_SIZE : undefined;
           const height = options.hints?.archimateCardAspect === "4:3" ? ARCHIMATE_CARD.width * 3 / 4 : ARCHIMATE_CARD.height;
-          box = { ...box, width: side ?? ARCHIMATE_CARD.width, height: side ?? height, diagnostics: [] };
+          const cardHeight = collapsed && kind === "leaf" && side === undefined ? Math.min(height, 84) : side ?? height;
+          box = { ...box, width: side ?? ARCHIMATE_CARD.width, height: cardHeight, diagnostics: [] };
         } else if (expanded) {
           const floor = ARCHIMATE_ZONE_PADDING.top - anatomyZoneGeometry(occurrenceAnatomy(id)).headerInset - metrics.containerPadding;
           box = { ...box, header: { ...box.header, height: floor }, diagnostics: [] };
@@ -938,7 +945,7 @@ function layoutMeasuredPass(
       sceneBoxCache.set(key, box);
       if (width === undefined && collapsed) {
         // Placement can reuse the measurement at the width chosen by the card.
-        sceneBoxCache.set(`${id}|${box.width}|true`, box);
+        sceneBoxCache.set(`${id}|${box.width}|true|${foldableCard}`, box);
       }
     }
     return box;
@@ -2189,15 +2196,20 @@ function layoutMeasuredPass(
         // stacks vertically (one per row) so triage sits below intake;
         // LR keeps the two-up narrowCardRows. Wide keeps auto orientation.
         const flowDirection = parseProcessFlowExtension(document)?.direction;
-        if (flowDirection === "TB") {
+        if (flowDirection === "TB" || (options.compactPortrait === true && run.items.some(itemHasZone))) {
           orientation = "rows";
           shelves = boxes.map((_, index) => [index]);
         } else {
           orientation = "rows";
           // Keep leaf pairs intact when the extra routing space needs
           // horizontal scrolling. Expanded zones still stack by width.
+          // DS-1: in explicit compactPortrait mode, budget zone runs at the
+          // phone reading floor (0.45) so sibling zones stack vertically.
+          const shelfFloor = options.compactPortrait === true && options.architectureLinks === true
+            ? Math.max(narrowScale, PHONE_READING_FLOOR)
+            : narrowScale;
           const width = options.architectureLinks && !run.items.some(itemHasZone)
-            ? Infinity : (options.targetWidth - 2 * FIT_PAINT_INSET) / narrowScale - chromeWidth;
+            ? Infinity : (options.targetWidth - 2 * FIT_PAINT_INSET) / shelfFloor - chromeWidth;
           shelves = narrowCardRows(boxes, width, (index) => {
           const item = run.items[index]!;
           const leftZone = itemHasZone(item);
@@ -2555,13 +2567,14 @@ function layoutMeasuredPass(
         const occurrence = representativeOf(id);
         const entry = presentation.entities[occurrence];
         const folded = kind !== "leaf";
+        const leafCollapsed = kind === "leaf" && options.foldableCards === true && isCollapsed(id);
         const anatomyWidth = cardWidthOf(occurrence);
         // A leaf wider than the phone frame is never capped below its anatomy.
         const narrowCap = folded ? narrowZoneMax : (options.phoneKeepsWideCards === true && anatomyWidth > narrowZoneMax ? anatomyWidth : narrowLeafMax);
-        const cap = narrowRestackActive && !options.architectureLinks ? narrowCap : Infinity;
+        const cap = options.compactPortrait === true ? Infinity : (narrowRestackActive && !options.architectureLinks ? narrowCap : Infinity);
         const foldedWidth = cap <= anatomyWidth ? cap : undefined;
         let measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
-          : sceneBoxAt(occurrence, folded ? foldedWidth : anatomyWidth, folded);
+          : sceneBoxAt(occurrence, folded ? foldedWidth : anatomyWidth, folded || leafCollapsed);
         if (folded && measured.width > cap && (entry?.form === "container" || entry?.form === "legend")) {
           measured = sceneBoxAt(occurrence, cap, true);
         }
@@ -2704,6 +2717,37 @@ function layoutMeasuredPass(
       }
       rootRun = buildLevelRun(undefined, rootOrder);
       sizeRun(rootRun, 0, 0);
+      if (options.compactPortrait === true && composition === undefined) {
+        // DS-1 Portrait 9:16: normalize all stacked top-level zones to the
+        // widest zone so every zone shares the exact same left x and width.
+        const topZones = rootOrder.filter((id) => kinds.get(id) === "container-expanded");
+        if (topZones.length > 0) {
+          const maxZoneW = Math.max(...topZones.map((id) => packedSizes.get(id)?.width ?? 0));
+          for (const id of topZones) {
+            const current = packedSizes.get(id);
+            if (current !== undefined && current.width < maxZoneW) {
+              outerWidths.set(id, maxZoneW);
+              const updated = { width: maxZoneW, height: current.height };
+              packedSizes.set(id, updated);
+            }
+          }
+          const rootPacked = packedRuns.get(ROOT_LEVEL_KEY);
+          if (rootPacked !== undefined) {
+            const topZoneSet = new Set(topZones);
+            const boxes = rootPacked.boxes.map((box, index) => {
+              const item = rootPacked.run.items[index];
+              return item !== undefined && "entity" in item && topZoneSet.has(item.entity)
+                ? { ...box, width: maxZoneW }
+                : box;
+            });
+            packedRuns.set(ROOT_LEVEL_KEY, {
+              ...rootPacked,
+              boxes,
+              width: Math.max(rootPacked.width, maxZoneW),
+            });
+          }
+        }
+      }
     };
     const headerIds = [...graph.nodes.keys()].filter((id) => visible(id) && kinds.get(id) !== "legend-key").sort(byString);
     const measureHeaders = (): void => {
@@ -4321,8 +4365,76 @@ function layoutMeasuredPass(
     // At the minimum reading zoom, reserve room for a pill and the
     // neighbouring stroke when several routes share a card face.
     const portPitch = Math.max(routeSpacing, (metrics.edgeLabelSize ?? 18) + (composition ? 2 : 4) * metrics.labelMargin);
+    // DS-1 Portrait 9:16 (generic@2/v2 only — PR #515 owns ArchiMate routing):
+    // keep inter-zone links inside stacked zone frames via horizontal corridors
+    // and vertical aisles, avoiding side margins.
+    let portraitBarriers = sortedBarriers;
+    let portraitSpec: PortraitCorridorSpec | undefined;
+    if (options.compactPortrait === true && !isArchimateDocument(document)) {
+      const topZones = rootOrder
+        .filter((id) => kinds.get(id) === "container-expanded" && rects.has(id))
+        .map((id) => ({ id, rect: rects.get(id)! }))
+        .sort((a, b) => a.rect.y - b.rect.y);
+      if (topZones.length >= 2) {
+        const minX = Math.min(...topZones.map((z) => z.rect.x));
+        const maxX = Math.max(...topZones.map((z) => z.rect.x + z.rect.width));
+        const topZoneIds = new Set(topZones.map((z) => z.id));
+        const rootZoneOf = (entity: EntityRef): EntityRef | undefined => {
+          for (let cur: EntityRef | undefined = entity; cur !== undefined; cur = placementParentOf(cur)) {
+            if (topZoneIds.has(cur)) return cur;
+          }
+          return undefined;
+        };
+        const leafRects = [...rects].filter(([id]) => kinds.get(id) === "leaf" && rootZoneOf(id) !== undefined).map(([, r]) => r);
+        const innerMinX = leafRects.length ? Math.min(...leafRects.map((r) => r.x)) : minX + borderClearance;
+        const innerMaxX = leafRects.length ? Math.max(...leafRects.map((r) => r.x + r.width)) : maxX - borderClearance;
+        const spread = (out: number[], lo: number, hi: number, maxK: number) => {
+          if (hi < lo) return;
+          const mid = (lo + hi) / 2;
+          out.push(mid);
+          if (routeSpacing > 0) {
+            for (let k = 1; k <= maxK && mid - k * routeSpacing >= lo; k += 1) out.push(mid - k * routeSpacing);
+            for (let k = 1; k <= maxK && mid + k * routeSpacing <= hi; k += 1) out.push(mid + k * routeSpacing);
+          }
+        };
+        const merged: [number, number][] = [];
+        for (const [lo, hi] of leafRects.map((r) => [r.x, r.x + r.width] as const).sort((a, b) => a[0] - b[0])) {
+          const prev = merged.at(-1);
+          if (prev && lo <= prev[1] + 1) prev[1] = Math.max(prev[1], hi);
+          else merged.push([lo, hi]);
+        }
+        const aisleXs: number[] = [];
+        for (let i = 1; i < merged.length; i += 1) spread(aisleXs, merged[i - 1]![1] + borderClearance, merged[i]![0] - borderClearance, 6);
+        const corridorYs: number[] = [];
+        for (let i = 1; i < topZones.length; i += 1) {
+          spread(corridorYs, topZones[i - 1]!.rect.y + topZones[i - 1]!.rect.height + borderClearance, topZones[i]!.rect.y - borderClearance, 3);
+        }
+        const interZone = new Set<RelationRef>();
+        for (const req of requests) {
+          const d = finalDocks.get(req.id);
+          const zf = d && rootZoneOf(d.source.entity), zt = d && rootZoneOf(d.target.entity);
+          if (zf !== undefined && zt !== undefined && zf !== zt) interZone.add(req.id);
+        }
+        // Keep only the painted zone header + fold toggle blocked so links cross
+        // the empty right side of a stacked header instead of outer side margins.
+        const compactBarriers: Rect[] = [];
+        for (const [entity, band] of sortedBarrierEntries) {
+          if (layerFrames.has(entity)) continue;
+          if (!topZoneIds.has(entity)) { compactBarriers.push(band); continue; }
+          const hdr = headers.get(entity);
+          const zg = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(entity)));
+          const tw = hdr ? Math.max(hdr.kicker?.width ?? 0, hdr.title.width, hdr.subtitle?.width ?? 0, hdr.description?.width ?? 0) : band.width;
+          compactBarriers.push({ ...band, width: Math.min(band.width - 72, Math.max(80, zg.headerInset + zg.iconSize + zg.iconTextGap + tw + 16)) });
+          const tb = Math.min(56, band.height);
+          compactBarriers.push({ x: band.x + band.width - tb, y: band.y, width: tb, height: tb });
+        }
+        if (freeCellLegendRect !== undefined) compactBarriers.push(freeCellLegendRect);
+        portraitBarriers = compactBarriers;
+        portraitSpec = { minX, maxX, innerMinX, innerMaxX, aisleXs, corridorYs, interZone, zones: topZoneIds };
+      }
+    }
     const architecture = chooseFaces && !parallelChannel && !combPlan && !layerStack
-      ? architectureRoutes(rects, sortedBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch)
+      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec)
       : undefined;
     if (architecture) {
       adoptDocks(architecture.docks);

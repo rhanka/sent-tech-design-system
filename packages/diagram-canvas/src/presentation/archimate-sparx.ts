@@ -261,6 +261,9 @@ function cardHeader(input: ArchimateSparxNodeInput, entity: Entity, visual: Arch
   return { geo: lines > 1 && one.kicker.size !== base.kicker.size ? geometryOf(base, input.type, lines) : one, kicker, fit, lines };
 }
 
+/** Height of a folded archimate@2 leaf card (same width, body hidden). */
+export const ARCHIMATE_FOLDED_CARD_HEIGHT = 84;
+
 /** Lay out the text of a card inside its face: width and height are both bounds, never an estimate. */
 function layoutCardText(input: ArchimateSparxNodeInput, entity: Entity, visual: ArchimateVisual): CardTextLayout {
   const { width: w, height: h, text, measure } = input;
@@ -271,7 +274,7 @@ function layoutCardText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
   const [x0, y0, x1, y1] = sil.face;
   const width = x1 - x0 - 2 * geo.inset;
   const px = pxOf(measure);
-  const hasBody = text.body !== undefined && text.body.trim() !== "";
+  const hasBody = !(input.collapsed && !input.zone) && text.body !== undefined && text.body.trim() !== "";
   const heightOf = hdr ? y1 - y0 - 8 : y1 - 4 - kickBottom;
   const reserve = hasBody ? 4 + geo.desc.lineHeight : 0;
   const titleCap = Math.max(0, Math.floor((heightOf - reserve) / geo.title.lineHeight));

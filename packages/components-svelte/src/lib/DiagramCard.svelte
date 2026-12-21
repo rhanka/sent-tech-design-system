@@ -67,6 +67,7 @@
     anatomy,
     surface,
     complete,
+    collapsed,
     fixedSize,
     foldedWidth,
     measure = defaultCardMeasure,
@@ -97,6 +98,7 @@
         ...(bodyMode === undefined ? {} : { bodyMode }),
         ...(anatomy === undefined ? {} : { anatomy }),
         ...(complete === undefined ? {} : { complete }),
+        ...(collapsed ? { collapsed: true } : {}),
         ...(supportsAuthoredGeometry && fixedSize !== undefined ? { fixedSize } : {}),
         ...(foldedWidth === undefined ? {} : { foldedWidth }),
       },
@@ -186,6 +188,7 @@
     headerBlockHeight={layout.headerBlockHeight}
     toggle={toggle}
   />
+  {#if !collapsed}
   <div class="st-diagramCard-gap" aria-hidden="true"></div>
   <div
     class="st-diagramCard-body"
@@ -212,6 +215,7 @@
       </div>
     {/if}
   </div>
+  {/if}
 </div>
 
 <style>
