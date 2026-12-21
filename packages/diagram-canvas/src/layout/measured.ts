@@ -969,7 +969,7 @@ function layoutMeasuredPass(
   // Choose facing sides for native R7 architecture scenes, composed or automatic.
   const chooseFaces = options.architectureLinks === true;
   // Retaining an ArchiMate drawing must preserve its native connector clearances.
-  const r7Routing = (retained !== undefined && document.profileRefs[0] === "generic@2") || options.architectureLinks === true || isR7ConnectorPresentation(presentation, sourceView, document);
+  const r7Routing = (retained !== undefined && document.profileRefs[0] === "generic@2") || chooseFaces || isR7ConnectorPresentation(presentation, sourceView, document);
   const routeSpacing = r7Routing ? (options.metrics?.routeSpacing ?? DEFAULT_ROUTE_SPACING) : 0;
   const borderClearance = r7Routing
     ? (options.metrics?.routeBorderClearance ?? DEFAULT_ROUTE_BORDER_CLEARANCE)
@@ -994,7 +994,7 @@ function layoutMeasuredPass(
   const rowPack = resolveRowPack(options.rowPack);
   // The margin inside an expanded zone needs space for one full arrival
   // and its wall clearance. The gutter between two zones stays fixed.
-  const contentInset = options.architectureLinks && !composition
+  const contentInset = chooseFaces && !composition
     ? Math.max(0, metrics.containerPadding - DIAGRAM_SCENE_SPACING.containerPadding) + arrivalRun(metrics.linkStrokeWidth ?? 3.5) + borderClearance
     : metrics.containerPadding;
   const baseGaps = resolveRowGaps(hints, metrics);
@@ -1002,7 +1002,7 @@ function layoutMeasuredPass(
   // A pill can wrap in this space without changing the path or the packing.
   const rowGaps = { ...baseGaps };
   let zoneGutter = resolveRowGaps(hints, metrics, zoneRule).zoneX;
-  if (options.architectureLinks) {
+  if (chooseFaces) {
     const isFree = composition?.aspect === "free" && !Object.values(presentation.entities).some(e => e.anatomy === "v2");
     rowGaps.cardX = hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 4 * routeSpacing);
     if (isFree) zoneGutter = hints.zoneGapX ?? Math.min(baseGaps.maxX, zoneGutter + 4 * routeSpacing);
@@ -1442,7 +1442,7 @@ function layoutMeasuredPass(
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
   /** True when some leaf card's anatomy is wider than the phone frame itself. */
   const phoneLeafOverflows = (): boolean =>
-    narrowRestackActive && (options.architectureLinks || options.phoneKeepsWideCards === true) && [...kinds].some(([id, kind]) => kind === "leaf" && cardWidthOf(representativeOf(id)) > narrowZoneMax);
+    narrowRestackActive && (chooseFaces || options.phoneKeepsWideCards === true) && [...kinds].some(([id, kind]) => kind === "leaf" && cardWidthOf(representativeOf(id)) > narrowZoneMax);
   const topRootOf = (id: EntityRef): EntityRef => {
     let current = id;
     let parent = placementParentOf(current);
@@ -1664,7 +1664,7 @@ function layoutMeasuredPass(
   }
   // Parallel labelled leaf links need room to wrap two independent pills.
   // These caps apply only to leaf rows. Sibling zones still use zoneGutter.
-  if (options.architectureLinks && !composition) {
+  if (chooseFaces && !composition) {
     const pairs = new Set<string>();
     for (const edge of drawnEdges) {
       if (kinds.get(edge.source.entity) !== "leaf" || kinds.get(edge.target.entity) !== "leaf") continue;
@@ -1679,7 +1679,7 @@ function layoutMeasuredPass(
   }
   // A whole bank of parallel links needs the channel solver to
   // allocate individual tracks before seating the labels.
-  const parallelChannel = options.architectureLinks && drawnEdges.length > 2 && kinds.size === 2;
+  const parallelChannel = chooseFaces && drawnEdges.length > 2 && kinds.size === 2;
   const portClaims = new Map<string, number>();
   if (hasFlows) for (const edge of drawnEdges) for (const end of projected.relationOccurrences[edge.occurrence]!.endpoints) {
     if (projected.portOccurrences[end.occurrence] !== undefined) portClaims.set(end.occurrence, (portClaims.get(end.occurrence) ?? 0) + 1);
@@ -1769,7 +1769,7 @@ function layoutMeasuredPass(
   // headers. Reserve tracks at the sides of their common parent. This is
   // outside the sibling gutter and has no effect on leaf dimensions.
   const bypasses = new Map<EntityRef, number>();
-  if (options.architectureLinks && narrowCards && !composition) {
+  if (chooseFaces && narrowCards && !composition) {
     for (const edge of drawnEdges) {
       const from = edge.source.entity, to = edge.target.entity;
       const parent = sharedContainerOf(from, to);
@@ -2192,7 +2192,7 @@ function layoutMeasuredPass(
       const zone = runHasZone(run);
       const hasSiblingZones = zoneRule && run.items.filter(itemHasZone).length > 1;
       const baseX = hasSiblingZones ? zoneGutter : zone ? rowGaps.zoneX : rowGaps.cardX;
-      const baseY = zone ? rowGaps.zoneY : rowGaps.cardY;
+      const baseY = hasSiblingZones ? zoneGutter : zone ? rowGaps.zoneY : rowGaps.cardY;
       const packOptions = {
         targetAspect: planCtx?.mode === "nominal-plan" && planCtx.tauOverride !== undefined ? planCtx.tauOverride : rowPack.targetAspect,
         gapX: baseX,
@@ -2221,10 +2221,10 @@ function layoutMeasuredPass(
           // horizontal scrolling. Expanded zones still stack by width.
           // DS-1: in explicit compactPortrait mode, budget zone runs at the
           // phone reading floor (0.45) so sibling zones stack vertically.
-          const shelfFloor = options.compactPortrait === true && options.architectureLinks === true
+          const shelfFloor = options.compactPortrait === true && chooseFaces
             ? Math.max(narrowScale, PHONE_READING_FLOOR)
             : narrowScale;
-          const width = options.architectureLinks && !run.items.some(itemHasZone)
+          const width = chooseFaces && !run.items.some(itemHasZone)
             ? Infinity : (options.targetWidth - 2 * FIT_PAINT_INSET) / shelfFloor - chromeWidth;
           shelves = narrowCardRows(boxes, width, (index) => {
           const item = run.items[index]!;
@@ -2587,7 +2587,7 @@ function layoutMeasuredPass(
         const anatomyWidth = cardWidthOf(occurrence);
         // A leaf wider than the phone frame is never capped below its anatomy.
         const narrowCap = folded ? narrowZoneMax : (options.phoneKeepsWideCards === true && anatomyWidth > narrowZoneMax ? anatomyWidth : narrowLeafMax);
-        const cap = options.compactPortrait === true ? Infinity : (narrowRestackActive && !options.architectureLinks ? narrowCap : Infinity);
+        const cap = options.compactPortrait === true ? Infinity : (narrowRestackActive && !chooseFaces ? narrowCap : Infinity);
         const foldedWidth = cap <= anatomyWidth ? cap : undefined;
         let measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
           : sceneBoxAt(occurrence, folded ? foldedWidth : anatomyWidth, folded || leafCollapsed);
@@ -3279,7 +3279,7 @@ function layoutMeasuredPass(
     // Without a shared container `within` stays undefined and the router
     // escapes to x≈550 to place labels. Expanded span-1 needs no bypass, so
     // it keeps `undefined` (free lanes, 392 px viewBox). Wide keeps it too.
-    if (!options.architectureLinks && narrowRestackActive && rects.size > 0 && collapsedOccurrences.size > 0) {
+    if (!chooseFaces && narrowRestackActive && rects.size > 0 && collapsedOccurrences.size > 0) {
       const minX = Math.min(...[...rects.values()].map((rect) => rect.x));
       const maxRight = Math.max(...[...rects.values()].map((rect) => rect.x + rect.width));
       const minY = Math.min(...[...rects.values()].map((rect) => rect.y));
@@ -4083,7 +4083,7 @@ function layoutMeasuredPass(
         start, startExit, end, endExit,
         // The H2 aspect search probes many provisional grids. Long arrival
         // stubs are only needed once the composition has been selected.
-        ...(options.architectureLinks && planCtx?.mode !== "nominal-plan" && (occurrence.arrowhead ?? style?.arrowhead) !== "none"
+        ...(chooseFaces && planCtx?.mode !== "nominal-plan" && (occurrence.arrowhead ?? style?.arrowhead) !== "none"
           ? { endStubLength } : {}),
         ...stubs,
         passable,
@@ -4885,7 +4885,7 @@ function layoutMeasuredPass(
     // more room for their centred labels, especially for wrapped text. Move
     // the middle runs outward as a group, keeping the existing dock order.
     const widenedTracks = new Set<RelationRef>();
-    if (r7Routing && (!options.architectureLinks || parallelChannel) && !narrowRestackActive) {
+    if (r7Routing && (!chooseFaces || parallelChannel) && !narrowRestackActive) {
       const banks = new Map<string, { request: typeof requests[number]; lane: number; half: number }[]>();
       for (const request of requests) {
         const route = retryRoutes.get(request.id);
@@ -5167,7 +5167,7 @@ function layoutMeasuredPass(
       // redock search find one while keeping the other routes reserved.
       const retryAcrossGroups = choice === undefined && document.profileRefs.length === 1 && document.profileRefs[0] === "generic@1"
         && collapsedOccurrences.size > 0 && entry.within === undefined;
-      if ((options.architectureLinks && !parallelChannel && !retryAcrossGroups) || flowPlan.ranks.has(entry.id)) {
+      if ((chooseFaces && !parallelChannel && !retryAcrossGroups) || flowPlan.ranks.has(entry.id)) {
         if (choice === undefined) unplaced.push(entry);
         else { labelBoxes.set(entry.id, choice.box); taken.push(choice.box); }
         continue;
