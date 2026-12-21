@@ -4468,7 +4468,7 @@ function layoutMeasuredPass(
       }
     }
     const architecture = chooseFaces && !parallelChannel && !combPlan && !layerStack
-      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec)
+      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec, composition !== undefined)
       : undefined;
     if (architecture) {
       adoptDocks(architecture.docks);

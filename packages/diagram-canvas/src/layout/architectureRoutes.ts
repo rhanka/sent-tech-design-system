@@ -271,7 +271,7 @@ function connect(
 export function architectureRoutes(
   rects: ReadonlyMap<EntityRef, Rect>, barriers: readonly Rect[], requests: readonly RouteRequest[],
   docks: ReadonlyMap<RelationRef, EdgeDocks>, pitch: number, gap: number, preferredPitch: number,
-  portrait?: PortraitCorridorSpec,
+  portrait?: PortraitCorridorSpec, preferDirect = false,
 ) {
   if (requests.length === 0 || pitch <= 0 || gap <= 0) return;
   const order = requests.slice();
@@ -301,7 +301,7 @@ export function architectureRoutes(
   };
   const priority = (req: RouteRequest) => {
     const dist = Math.abs(req.start.x - req.end.x) + Math.abs(req.start.y - req.end.y);
-    return pairs.get(req.pairKey)?.length === 2 ? dist : isDirect(req) ? 1e6 + dist : Number.MAX_VALUE;
+    return pairs.get(req.pairKey)?.length === 2 ? dist : preferDirect && isDirect(req) ? 1e6 + dist : Number.MAX_VALUE;
   };
   order.sort((a, b) => priority(a) - priority(b) || (b.endStubLength ?? 0) - (a.endStubLength ?? 0));
   // Try the preferred label space first. A crowded face may need its
