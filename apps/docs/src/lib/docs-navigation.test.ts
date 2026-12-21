@@ -307,7 +307,7 @@ describe("docs navigation model", () => {
       "Data flow diagram"
     ]);
     // The never-validated process@1 model was unpublished on the owner's
-    // request (21/12): its notice route is linked from no list.
+    // request (21/12): its route is deleted (404) and linked from no list.
     expect(families.map((item) => item.href)).not.toContain("/components/diagram-process");
     expect(families[0]?.external).toBeUndefined();
 

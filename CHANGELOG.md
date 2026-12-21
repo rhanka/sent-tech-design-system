@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — process@1 swimlane model unpublished (docs-only, owner request 21/12)
+
+- The never-validated `process@1` swimlane model is unpublished as a reference at the owner's request (21/12). Removed from every public surface: the docs-site page and its example scene, the navigation entry, the shipped authoring skill's workflow example and palette recommendation, the published captures under `docs/` (`docs/process-stage-lanes/`, `docs/diagram-narrow-stroke/process-parcours-*.png`), and the internal demo fixtures of the Elements Chromium suite. The `process@1` engine code and its guard tests are untouched; their purge is a separate, later lot.
+- This entry supersedes the present-tense claims below: the "Unreleased" Archify process card sections (16:9 cards, option-B tint, corner number, stage lanes) and the Vue/Svelte release notes that present the model as a shipped, owner-decided feature describe history, not current guidance. In particular the claim that `packages/elements/skill/SKILL.md` recommends a palette in its workflow example no longer holds: that recommendation was removed with the unpublishing, and the skill now states the model must not be authored or recommended. Do not use the model as a reference or example.
+
 ## Unreleased — Diagram Core 0.23.0: retype command and placement size locks
 
 - `@sentropic/diagram-core` `0.22.0` → `0.23.0` (tag `diagram-core-v0.23.0`, minor). Adds the invertible `retype-entity` command (`src/commands.ts`, `COMMAND_KINDS`) and optional `w`/`h` size fields on `DiagramPlacementLock` (`src/diagram-placement.ts`) to support authored geometry retention through folds.

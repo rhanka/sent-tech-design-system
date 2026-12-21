@@ -390,7 +390,7 @@ a test asserts by scanning every file. In particular:
   testing.
 - **Codecs, source text, AST/CST and conversion reports**: GD-M4. Nothing here
   parses, fetches or executes imported content, a URI or markup.
-- **Native BPMN / ArchiMate / UML profiles**: `archimate@2` and `process@1` are complete; `bpmn@1` and `uml@1` remain skeletons. See the skeletons' `notes`.
+- **Native BPMN / ArchiMate / UML profiles**: `archimate@2` and `process@1` are complete; `bpmn@1` and `uml@1` remain skeletons. See the skeletons' `notes`. (`process@1` swimlane model: never validated; unpublished as a reference at the owner's request (21/12); engine retained pending a later purge lot. Do not use as a reference or example.)
 - **Standalone notation member on `Profile`**: `Profile` declares no `notation` field; shipped notation blocks bind via `notationForProfile` (`process@1` on `@1`, `archimate@2` on `@2`).
 - **Layout modes `lane-stack`, `matrix-grid`, `tree` and the hints `direction`,
   `rotate_labels`**: refused by `ds-layout-hints@1` until the layout engine

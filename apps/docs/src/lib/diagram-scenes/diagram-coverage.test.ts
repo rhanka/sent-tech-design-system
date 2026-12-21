@@ -64,7 +64,7 @@ const PENDING: Readonly<Record<string, PendingFamily>> = {
   "lineage@1": { reason: "The ontology explorer ships a static export. A live DiagramSceneFigure example for bands and optional levels is still pending.", lot: "none yet" },
   "process@1": {
     reason:
-      "Unpublished on the owner's request (21/12): the swimlane model was never validated and must not be presented as a reference or example. The /components/diagram-process route survives only as a short « modèle non validé, retiré » notice that renders no figure; the engine code and its guard tests are untouched, their purge is a separate later lot.",
+      "Unpublished on the owner's request (21/12): the swimlane model was never validated and must not be presented as a reference or example. The /components/diagram-process route is deleted outright (404); the engine code and its guard tests are untouched, their purge is a separate later lot.",
     lot: "none (unpublished)"
   },
   "state@1": { reason: "lifecycle states, transitions and composite frames need their own scene", lot: "lot B" },
@@ -169,12 +169,12 @@ describe("diagram family documentation coverage", () => {
     // `diagram-scheduling` is the one declared exception: it is the M1.4b
     // ArchiMate projection page, authored by another lot, deliberately
     // route-local, and it renders `DiagramCard` rather than a scene figure.
-    // `diagram-process` is the second: the process@1 model was never validated
-    // and was unpublished on the owner's request (21/12); its route survives
-    // only as a « modèle non validé, retiré » notice that renders no figure and
-    // is linked from no list. Naming both here keeps the gaps visible instead
-    // of letting the check widen.
-    const outOfScope = new Set(["diagram-scheduling", "diagram-process"]);
+    // `diagram-process` needed no exception: the process@1 model was never
+    // validated and was unpublished on the owner's request (21/12), and its
+    // route is deleted outright (404) — pinned absent by the test below.
+    // Naming the exception here keeps the gap visible instead of letting the
+    // check widen.
+    const outOfScope = new Set(["diagram-scheduling"]);
     const routes = readdirSync(ROUTES, { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && entry.name.startsWith("diagram-"))
       .map((entry) => entry.name)
@@ -251,15 +251,39 @@ describe("diagram family documentation coverage", () => {
     }
   });
 
-  it("keeps the unpublished process@1 route a notice that renders no figure", () => {
-    // The owner unpublished the never-validated process@1 swimlane model on
-    // 21/12: the route survives only as a short notice, linked from no list,
-    // and must never mount the figure again.
-    const source = readFileSync(pagePath("diagram-process"), "utf8");
-    expect(source).not.toContain("<DiagramSceneFigure");
-    expect(source).not.toContain("processScene");
-    expect(source).toMatch(/modèle non validé, retiré/i);
-    expect(buildDiagramFamilyNav("fr").map((item) => item.href)).not.toContain("/components/diagram-process");
+  it("pins the absence of the unpublished process@1 route, nav entry and scene", () => {
+    // The owner ordered the never-validated process@1 swimlane model eradicated
+    // from every reference (« éradiqué de toute référence »). The route is
+    // deleted outright, not kept as a tombstone: it must 404, be linked from
+    // no navigation list, appear in no COMPONENTS href, and no apps/docs source
+    // may import the process scene.
+    expect(existsSync(pagePath("diagram-process")), "/components/diagram-process must not exist (404)").toBe(false);
+    expect(existsSync(join(ROUTES, "diagram-process")), "the diagram-process route directory must be gone").toBe(false);
+    for (const locale of ["fr", "en"] as const) {
+      expect(buildDiagramFamilyNav(locale).map((item) => item.href)).not.toContain("/components/diagram-process");
+    }
+    expect(buildComponentNavGroups().flatMap((group) => group.items).map((item) => item.href)).not.toContain(
+      "/components/diagram-process"
+    );
+    expect(COMPONENTS.map(componentHref)).not.toContain("/components/diagram-process");
+    // No apps/docs source may import or reference the process scene, so the
+    // model cannot come back through another renderer or a static capture.
+    const offenders: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name !== "node_modules") walk(path);
+        } else if (/\.(ts|svelte|js|mjs)$/.test(entry.name)) {
+          const source = readFileSync(path, "utf8");
+          if (/processScene|diagram-scenes\/processScene|process-parcours/.test(source) && !path.endsWith("diagram-coverage.test.ts")) {
+            offenders.push(path);
+          }
+        }
+      }
+    };
+    walk(SRC);
+    expect(offenders, `apps/docs sources still referencing the process scene: ${offenders.join(", ")}`).toEqual([]);
   });
 
   it("keeps every numbered step on cards the scene already draws", () => {

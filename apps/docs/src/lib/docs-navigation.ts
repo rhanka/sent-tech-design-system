@@ -396,7 +396,7 @@ export function buildComponentNavGroups(locale: Locale = "fr"): ComponentNavGrou
  *
  * `diagram-process` is deliberately absent: the `process@1` swimlane model was
  * never validated and was unpublished on the owner's request (21/12). Its route
- * stays as a short « modèle non validé, retiré » notice, linked from no list.
+ * is deleted outright (404), linked from no list.
  */
 const DOCS_DIAGRAM_FAMILIES: readonly { slug: string; label: Record<Locale, string> }[] = [
   { slug: "diagram-sequence", label: { fr: "Diagramme de séquence", en: "Sequence diagram" } },

@@ -398,9 +398,12 @@ largeSizingDoc.sections.push({
 });
 const largeSizingPayload = diagramOptions(largeSizingDoc);
 // The process@1 demo dossiers (process5Doc/process3Doc) and their
-// "diagram-process"/"diagram-process-3" pages were removed: the never-validated
-// swimlane model was unpublished on the owner's request (21/12) and must not be
-// rendered as an example anywhere. The engine guard tests (vitest) are untouched.
+// "diagram-process"/"diagram-process-3" pages were removed: these were
+// internal suite fixtures, not public examples, but the never-validated
+// swimlane model was unpublished on the owner's request (21/12) and the
+// fixtures went with it. The engine guard tests (vitest) are untouched;
+// the accepted browser-coverage gap for the still-shipped engine is
+// recorded in the PR body and tracked for the later purge lot.
 function fnv1a64(content) {
   const bytes = new TextEncoder().encode(content);
   let hash = 0xcbf2_9ce4_8422_2325n;
@@ -3039,10 +3042,10 @@ for (const [url, fixture, offline] of [
   await observed.close();
 }
 
-// Exercise the shared camera and workflow layout at dossier widths.
+// Exercise the shared camera at dossier widths (sizing kinds only).
 // The "process"/"process-3" kinds were removed with the unpublished
 // process@1 demo pages (owner request, 21/12); the sizing pages keep the
-// camera and fit assertions below.
+// camera and fit assertions below. No workflow-layout kind remains here.
 for (const width of [390, 820, 1280]) {
   for (const kind of ["sizing-small", "sizing-large"]) {
     const label = "diagram-" + kind + " at " + width + "px";
