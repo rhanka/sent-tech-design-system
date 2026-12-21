@@ -476,6 +476,14 @@ export function dossierDiagramLayout(scene: SceneDocument, narrow = false): Doss
               // `proposed` flag: dashed box border plus the « Proposé » legend
               // mark. `existing` (or absent) stays solid.
               ...(readEntityProposed(override?.status) === true ? { proposed: true } : {}),
+              // Focus-only activation of the title-priority cascade (owner
+              // decision 20/12 « Garder l'avant »): set here, on the Focus
+              // dossier path, for every card and container — wide and narrow
+              // alike (this builder serves both). No other caller sets the
+              // pin; the engine default stays off (frozen geometry), so the
+              // r7 governance render and every non-Focus host stay
+              // byte-identical to base.
+              ...(form === "card" || form === "container" ? { titlePriority: true as const } : {}),
             },
           ];
         }),
@@ -1067,13 +1075,16 @@ function isAnatomyFallbackDiagnostic(diagnostic: DossierDiagramDiagnostic): bool
 }
 
 /**
- * Title priority (owner rule): when a title needs a second line, the body
- * (then the kicker) yields its line and is ellipsized with the full text kept
- * in title/aria. That yielded-slot ellipsis is reported with
- * `reason: "title-priority"` and never refuses the build; only the title
- * itself refusing (`reason: "truncated"` on slot `title`) still blocks.
- * `renderCardSvg` excludes `title-priority` from `data-card-overflow` like
- * `fallback-v1` (W1-19).
+ * Title priority (owner rule, opt-in — owner decision 20/12 « Garder
+ * l'avant »): `dossierDiagramLayout` stamps `titlePriority: true` on every
+ * Focus dossier card and container (wide and narrow), so when a title needs
+ * a second line the body (then the kicker) yields its line and is ellipsized
+ * with the full text kept in title/aria. That yielded-slot ellipsis is
+ * reported with `reason: "title-priority"` and never refuses the build; only
+ * the title itself refusing (`reason: "truncated"` on slot `title`) still
+ * blocks. `renderCardSvg` excludes `title-priority` from `data-card-overflow`
+ * like `fallback-v1` (W1-19). No other caller sets the pin, so the reason
+ * never appears outside the Focus dossier path.
  */
 function isTitlePriorityDiagnostic(diagnostic: DossierDiagramDiagnostic): boolean {
   const code = (diagnostic as { readonly code?: string }).code;

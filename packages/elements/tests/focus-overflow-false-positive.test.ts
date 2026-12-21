@@ -9,6 +9,7 @@ import {
   PRESENTATION_EXTENSION_NAMESPACE,
   readDossierScene,
 } from "../src/focus-diagrams/diagram-source.js";
+import { defaultCardMeasure, layoutCard } from "@sentropic/diagram-canvas/diagramCardModel";
 
 function fnv1a64(content: string): string {
   const bytes = new TextEncoder().encode(content);
@@ -391,5 +392,34 @@ describe("Focus card/zone overflow false positives on short French titles", () =
       buildArchimateScene([tooLong, CARD_TITLES[1], CARD_TITLES[2], CARD_TITLES[3]]),
     );
     expect(() => prepareDossierDiagram("fr-archimate-too-long", "ArchiMate trop long", scene)).toThrow(/card-overflow/);
+  });
+
+  it("keeps the frozen behaviour for direct layoutCard calls without the opt-in pin (owner decision « Garder l'avant »)", () => {
+    // The title-priority cascade is opt-in: a host that does not set
+    // `titlePriority` gets the base 7cd6fd5c4 behaviour byte-for-byte — the
+    // title truncates first, no slot ever reports "title-priority".
+    const props = {
+      entityId: "entity:direct",
+      kicker: "COMPOSANT",
+      title: "Dépôt de démonstration",
+      body: ["Rôle court"],
+      footer: "source",
+    } as const;
+    const withoutPin = layoutCard({ ...props }, defaultCardMeasure);
+    const withPinOff = layoutCard({ ...props, titlePriority: false }, defaultCardMeasure);
+    const withPinOn = layoutCard({ ...props, titlePriority: true }, defaultCardMeasure);
+
+    // Default off and explicit false are byte-identical to each other.
+    expect(withPinOff).toEqual(withoutPin);
+    // Neither emits a title-priority diagnostic…
+    for (const layout of [withoutPin, withPinOff]) {
+      expect(layout.diagnostics.some((d) => d.reason === "title-priority")).toBe(false);
+    }
+    // …and the title truncates exactly like on base (reason "truncated").
+    expect(withoutPin.diagnostics.some((d) => d.code === "card-overflow" && d.slot === "title" && d.reason === "truncated")).toBe(true);
+    // The opt-in pin is what rescues the title: 2 complete lines, body yielded.
+    expect(withPinOn.diagnostics.some((d) => d.reason === "title-priority")).toBe(true);
+    expect(withPinOn.diagnostics.some((d) => d.slot === "title" && d.reason === "truncated")).toBe(false);
+    expect(withPinOn.title.map((line) => line.text).join(" ")).toBe("Dépôt de démonstration");
   });
 });
