@@ -1,8 +1,8 @@
 {
   "componentId": "header",
   "contractSource": "derived",
-  "digest": "sha256:3c31d1089f25f2ff8400a0ce143b8f7b2d87dfc0a12325e4e252cd80daa82f2c",
-  "entryDigest": "sha256:a589623f7d5c2d0e7f80c3f8b262da8676b59e5f9ce569deca75cfabedcf18a0",
+  "digest": "sha256:5695343cbc9eed108ab3f27bd51f50150d642c56bc14f750e9244af72ffcc7da",
+  "entryDigest": "sha256:6a81e93e2b064cc772ac3a750eb71ade9b5578dfb8ff9cd7fb04e391a44b270f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -104,7 +104,7 @@
         "declarationPath": "packages/components-angular/dist/Header.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "HeaderProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -212,7 +212,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "HeaderProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -449,7 +449,7 @@
         "declarationPath": "packages/components-vue/dist/Header.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HeaderProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

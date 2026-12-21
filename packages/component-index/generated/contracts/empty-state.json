@@ -1,8 +1,8 @@
 {
   "componentId": "empty-state",
   "contractSource": "derived",
-  "digest": "sha256:fd743a882326559b093759395ecce4cb3e1315fb68d8752d8be66465a1a973e8",
-  "entryDigest": "sha256:e0d9c545262b1f066e49edbef52f0d0e673f6eed4eb8fe3a682221d0a08ebb74",
+  "digest": "sha256:12ce92c1379a39edcb537251df022df92738dc2e6d49056c5d09b6f8d441d969",
+  "entryDigest": "sha256:4e9f4ba2be0e08ab5207e1a43ea2f3b8cb3026eea5421c51fccdea0126c30907",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -54,7 +54,7 @@
         "declarationPath": "packages/components-angular/dist/EmptyState.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "EmptyStateProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -102,7 +102,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "EmptyStateProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -225,7 +225,7 @@
         "declarationPath": "packages/components-vue/dist/EmptyState.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "EmptyStateProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

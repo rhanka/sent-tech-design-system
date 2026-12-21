@@ -1,8 +1,8 @@
 {
   "componentId": "dropdown",
   "contractSource": "derived",
-  "digest": "sha256:f0a41e064eea3e5c9eea381dff150e4d8c401897993d225819fdeac31a26c6d2",
-  "entryDigest": "sha256:555fff8a21ef924eadf3f4f92d8ac807d51cdb3ace5b36361c7834c2278325a5",
+  "digest": "sha256:c41638761d6abb3df95f0ff6b569a747b12fbe557fdfd2feddf503503290ee6f",
+  "entryDigest": "sha256:263087f007676fecfcd60777cf54cc73a0fb435ef61edb1825f8643c8b37a128",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -89,7 +89,7 @@
         "declarationPath": "packages/components-angular/dist/Dropdown.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DropdownProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -188,7 +188,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DropdownProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -411,7 +411,7 @@
         "declarationPath": "packages/components-vue/dist/Dropdown.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DropdownProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:de3cea9a55bcde38190f2fa0f11f8bd9516b9aedeb85dbfd8a373df203c24571",
-  "entryDigest": "sha256:67f589df82a38bf9f1f79da355cfa53b4433e0ce90bef46b7f1ff74dce845262",
+  "digest": "sha256:f4b5b107f794820bf147f77ffaa25f74e1745e61998738f76d18f9cbd1b32172",
+  "entryDigest": "sha256:f5d75a372275f18fa4c860c114c85ca01b2a5c47994c6deac406dd92e7f71727",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/DiagramCard.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramCardProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/DiagramCard.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramCardProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "none",
       "unresolved": [],
@@ -695,7 +695,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramCardProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

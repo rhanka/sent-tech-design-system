@@ -1,8 +1,8 @@
 {
   "componentId": "inline",
   "contractSource": "derived",
-  "digest": "sha256:a01d58d97ed2457e30a0269b65deaac761a476334f30aa1179f668eb148367c5",
-  "entryDigest": "sha256:77055e8cff5639a03b41ebd27f0780fb761d05445d2beeaf7992c82ab095112b",
+  "digest": "sha256:38f4ef9789869dbb16c850186ad5b3f57f018b93a84baec058d1876cb44ca4d7",
+  "entryDigest": "sha256:1e0afb2ae6424fca8cbf4f2068cc28044c19f9c1bac265caf4991651300cc921",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -72,7 +72,7 @@
         "declarationPath": "packages/components-angular/dist/Inline.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "InlineProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -136,7 +136,7 @@
         "declarationPath": "packages/components-react/dist/Inline.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "InlineProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -266,7 +266,7 @@
         "declarationPath": "packages/components-vue/dist/Inline.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "InlineProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

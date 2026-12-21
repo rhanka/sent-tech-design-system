@@ -1,8 +1,8 @@
 {
   "componentId": "typography",
   "contractSource": "derived",
-  "digest": "sha256:810a90e7dad60c543d13c78e531250052a026038c2cb1b83a9dd62b1c4501ab7",
-  "entryDigest": "sha256:9d8710faa536664a830ed38cb263b734647b175362a924187601c17d5dc4acf5",
+  "digest": "sha256:2b00d61b5bd29aa010b275f03be03ffb80dd23d2212e0a9e91eeb65f5b21af7e",
+  "entryDigest": "sha256:55f4aed41bf9842dc542cf0d0ca96d85361cef4c2c04f577a162991648b29134",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -78,7 +78,7 @@
         "declarationPath": "packages/components-angular/dist/Typography.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TypographyProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -171,7 +171,7 @@
         "declarationPath": "packages/components-react/dist/Typography.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TypographyProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -339,7 +339,7 @@
         "declarationPath": "packages/components-vue/dist/Typography.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TypographyProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

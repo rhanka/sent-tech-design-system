@@ -1,8 +1,8 @@
 {
   "componentId": "toggletip",
   "contractSource": "derived",
-  "digest": "sha256:94c1983b61db7b159f4859b5e0a505aa921da4ddfaeb7192d95a3e9bf65e6b54",
-  "entryDigest": "sha256:ae11d3f5946c24528a91e7d2b91873ece22d817ddd4727e954d1f98f7119fff8",
+  "digest": "sha256:d6e1f5ac93ba387461405bb3a4a50019296a082fe95e681576710a563207577f",
+  "entryDigest": "sha256:b340d6fc6acf63a0a9cd67ba377f761d1843c7ccf8645b8af83f46d6477e71d7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -64,7 +64,7 @@
         "declarationPath": "packages/components-angular/dist/Toggletip.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ToggletipProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -120,7 +120,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ToggletipProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -263,7 +263,7 @@
         "declarationPath": "packages/components-vue/dist/Toggletip.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ToggletipProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

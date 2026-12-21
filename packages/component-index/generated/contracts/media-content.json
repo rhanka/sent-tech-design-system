@@ -1,8 +1,8 @@
 {
   "componentId": "media-content",
   "contractSource": "derived",
-  "digest": "sha256:ed2b277d0a3449fefeef0687d25c7fffe1dbb8d142f5bd9fae19025b49eb0315",
-  "entryDigest": "sha256:9b7cbe9765695ba3c241a0302f3d2f242da50519bb756737f07425ba2aa910b7",
+  "digest": "sha256:a1424f6d3a786b69fa53413b814139960bc007579a9b1a57478d263293018394",
+  "entryDigest": "sha256:570b1fe0118ffebb8ec323576359a5742fe0cfe02cdc6dbfd593cfcf7caffca0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -68,7 +68,7 @@
         "declarationPath": "packages/components-angular/dist/MediaContent.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "MediaContentProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -144,7 +144,7 @@
         "declarationPath": "packages/components-react/dist/MediaContent.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MediaContentProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -289,7 +289,7 @@
         "declarationPath": "packages/components-vue/dist/MediaContent.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MediaContentProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "streaming-message",
   "contractSource": "derived",
-  "digest": "sha256:4141a0729f0e60be86a373585eab63520af461576f0b30e9d8e290d264cb7369",
-  "entryDigest": "sha256:a2123c5fc0bdbcfe60a29abb7d84c84b0896832b2b854eee2ea66355a720a6e0",
+  "digest": "sha256:7bb35e0b9fa88c41f9b1932a1512c32f57e2d46a23051ec36ce4cc25d7b0e9a9",
+  "entryDigest": "sha256:74a881a68d60df13f40354d397eefa9957a6fe8f86270ec6f37dcc1b31239014",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -102,7 +102,7 @@
         "declarationPath": "packages/components-angular/dist/StreamingMessage.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "StreamingMessageProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -195,7 +195,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StreamingMessageProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -795,7 +795,7 @@
         "declarationPath": "packages/components-vue/dist/StreamingMessage.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StreamingMessageProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

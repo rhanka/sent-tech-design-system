@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/AgentRow.vue",
-      "version": "0.67.0-next.0"
+      "version": "0.68.0-next.0"
     }
   ],
   "description": {
     "en": "Compact pane agent row: status dot, declared role, ellipsed name, child counter, bubbled Bloquante/Attendue badge, pin, and chevron separate from the name button.",
     "fr": "Ligne agent compacte du volet : pastille d'état, rôle déclaré, nom ellipsé, compteur d'enfants, badge Bloquante/Attendue remonté, épingle et chevron séparé du bouton de nom."
   },
-  "digest": "sha256:94f74966fac4098a6b05b8fd150dd369486bf11b212f4dbab16cbdda4c1bf5dc",
+  "digest": "sha256:5b457a4c72b24fa01f8ed762816877d51fbe2beb19d9bafc2b1e5a8616846d4c",
   "displayName": "AgentRow",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "row",
   "contractSource": "derived",
-  "digest": "sha256:88f7991befa8a7d3b76ff87a76b145ac998bbe0e079fb1bb28397e10e40924a7",
-  "entryDigest": "sha256:05cd4e39deead5d31ec3fe06b5b8c1447d68833b1993c4ae89af712218a62665",
+  "digest": "sha256:b6e76af814d0e42d23e5ca7499e881e76c5c7423191d6115ac4f240dbdcfcbf5",
+  "entryDigest": "sha256:278f10079bb3bd5330c3806c95abcafb98083f477e4c8ee81f097c1022e876bf",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -60,7 +60,7 @@
         "declarationPath": "packages/components-angular/dist/Row.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "RowProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -124,7 +124,7 @@
         "declarationPath": "packages/components-react/dist/Row.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RowProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -254,7 +254,7 @@
         "declarationPath": "packages/components-vue/dist/Row.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RowProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

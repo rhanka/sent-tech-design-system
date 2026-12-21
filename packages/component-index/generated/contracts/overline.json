@@ -1,8 +1,8 @@
 {
   "componentId": "overline",
   "contractSource": "derived",
-  "digest": "sha256:79e6e884eeaf979064b4329501b20610ac33321cd95ff11e28778a464fe616f1",
-  "entryDigest": "sha256:268b07fd9b4edd1eba5387674d03aeab318fb1e702b4e96814b1d4beef4b6703",
+  "digest": "sha256:93dfe1de8e6e8ad5c5e12fb883b32bb0bd9e9c1ee0af5ed24cb67c469dc9a305",
+  "entryDigest": "sha256:590fc9f0c65187db59d3e44790004af0b1a770e70295c4bdf05626096b43a44f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -40,7 +40,7 @@
         "declarationPath": "packages/components-angular/dist/Overline.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "OverlineProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -88,7 +88,7 @@
         "declarationPath": "packages/components-react/dist/Overline.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "OverlineProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -178,7 +178,7 @@
         "declarationPath": "packages/components-vue/dist/Overline.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "OverlineProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

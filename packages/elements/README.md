@@ -254,8 +254,20 @@ the listeners.
 For a single offline HTML file, use `assembleStandaloneDossier({ document })`
 from `@sentropic/design-system-elements/focus-kit` with the canonical JSON
 text. It embeds the document, stylesheet and module with a CSP based on the
-inline assets' hashes. Include `manifest` and `views` when the dossier contains
-source-only diagrams resolved by `buildDossierViews`.
+inline assets' hashes.
+
+**Required companions.** A diagram section that carries an inline `scene`
+renders without companions. A source-only diagram (Mermaid `source` or
+`ecosystem:` reference, no inline `scene`) is resolved by the renderer only
+from the `focus-views/1` views companion built by `buildDossierViews`:
+`assembleStandaloneDossier` fails fast in Node with
+`DossierDiagramError: Diagram "<id>": A scene or a views companion is required`
+when such a section has neither an inline scene nor a companion entry, instead
+of emitting a page that fails silently at boot. Pass `manifest` (the
+`focus-dossier/1` manifest) and `views` (the canonical views JSON) together.
+Genuinely invalid JSON still assembles so the browser reports its usual error;
+an invalid companion payload (digest mismatch, wrong contract) also assembles
+and the browser names the specific companion error.
 
 ### Interactive diagrams
 

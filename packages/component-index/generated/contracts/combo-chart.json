@@ -1,8 +1,8 @@
 {
   "componentId": "combo-chart",
   "contractSource": "derived",
-  "digest": "sha256:c86bf4c7dcf5c98badad941c80d75ba5e760eeb440865259ef6df043b55bae61",
-  "entryDigest": "sha256:1943c383eb6ba0dddb2000e8ea6f47ba27fb6b683bfe37aa979a32c2ba806828",
+  "digest": "sha256:d880e935785932f9c2a42754e3a5cd6d0153af6facdb552178b88252dcad68a8",
+  "entryDigest": "sha256:ff2b18f852c322f4404639d3d728ab38199ecedfc1bc04e89afd836d0dabd3ff",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -377,7 +377,7 @@
         "declarationPath": "packages/components-angular/dist/ComboChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ComboChartProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -777,7 +777,7 @@
         "declarationPath": "packages/components-react/dist/ComboChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ComboChartProps",
-        "version": "0.41.0"
+        "version": "0.41.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -1584,7 +1584,7 @@
         "declarationPath": "packages/components-vue/dist/ComboChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ComboChartProps",
-        "version": "0.67.0-next.0"
+        "version": "0.68.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
