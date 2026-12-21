@@ -47,6 +47,36 @@ function visibleRelations(view?: ViewDocument, document?: R7DocumentLike) {
   });
 }
 
+export interface R7TextLike {
+  readonly kicker?: string;
+  readonly title?: string;
+  readonly body?: string;
+  readonly subtitle?: string;
+}
+
+/** Return the trimmed R7 text fields missing on a card or container. */
+export function missingR7EntityFields(
+  form: string | undefined,
+  text: R7TextLike | undefined,
+  titleOnly = false,
+  archimate = false,
+): readonly string[] {
+  if (form !== "card" && form !== "container") return [];
+  const required = titleOnly ? (["title"] as const)
+    : archimate ? (["kicker", "title"] as const)
+    : (["kicker", "title", form === "container" ? "subtitle" : "body"] as const);
+  return required.filter((field) => !text?.[field]?.trim());
+}
+
+/** True when a presentation has at least one container and complete trimmed R7 text. */
+export function hasCompleteR7Entities(
+  entities: Readonly<Record<string, { readonly form?: string; readonly text?: R7TextLike }>> | undefined,
+): boolean {
+  const entries = Object.values(entities ?? {}).filter(e => e.form === "card" || e.form === "container");
+  return entries.some(e => e.form === "container")
+    && entries.every(e => !missingR7EntityFields(e.form, e.text).length);
+}
+
 /** Normal architecture readers use r7 even on a full card. Leave pure
  * numbered flows and family-specific notation with their own painters. */
 export function architectureLinks(
@@ -54,10 +84,15 @@ export function architectureLinks(
   hints?: LayoutHints, presentation?: R7PresentationLike, legacyConnectors = false,
 ): boolean {
   if (document.profileRefs.length !== 1 || !["generic@1", "generic@2"].includes(document.profileRefs[0]!)) return false;
-  // Legacy callers and incomplete-text compositions retain their original layout contract.
-  if (!isR7ConnectorPresentation(presentation, view, document) && (legacyConnectors || (hints?.composition
-    && Object.values((presentation ?? view?.presentation?.diagram)?.entities ?? {}).some(e =>
-      e.form === "container" && (!e.text?.kicker || !e.text.subtitle))))) return false;
+  // Legacy callers retain their original contract. Authored compositions opt into
+  // R7 only on generic@2 with at least one container and complete trimmed R7 text
+  // (the same check prepareDossierDiagram enforces), unless an explicit R7
+  // connector presentation already opted them in.
+  if (!isR7ConnectorPresentation(presentation, view, document)) {
+    if (legacyConnectors) return false;
+    if (hints?.composition && (document.profileRefs[0] !== "generic@2"
+      || !hasCompleteR7Entities((presentation ?? view?.presentation?.diagram)?.entities))) return false;
+  }
   const relations = view === undefined ? Object.values(document.relations)
     : visibleRelations(view, document).map(entry => document.relations[entry.relation]);
   return relations.some(relation => relation?.type === "link");
