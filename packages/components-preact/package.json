@@ -57,7 +57,7 @@
     "probe:preact": "node scripts/probe-preact-major.mjs --write"
   },
   "dependencies": {
-    "@sentropic/design-system-themes": "0.23.1",
+    "@sentropic/design-system-themes": "0.23.2",
     "lucide-preact": "0.562.0"
   },
   "peerDependencies": {
@@ -74,7 +74,7 @@
     "@babel/core": "7.29.7",
     "@preact/preset-vite": "2.10.6",
     "@preact/signals": "2.11.4",
-    "@sentropic/design-system-react": "0.41.0",
+    "@sentropic/design-system-react": "0.41.1",
     "@testing-library/preact": "3.2.6",
     "@testing-library/react": "16.3.2",
     "@types/react": "19.3.0",

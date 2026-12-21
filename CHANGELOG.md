@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased — Diagram Core 0.23.0: retype command and placement size locks
+
+- `@sentropic/diagram-core` `0.22.0` → `0.23.0` (tag `diagram-core-v0.23.0`, minor). Adds the invertible `retype-entity` command (`src/commands.ts`, `COMMAND_KINDS`) and optional `w`/`h` size fields on `DiagramPlacementLock` (`src/diagram-placement.ts`) to support authored geometry retention through folds.
+
+## Unreleased — Diagram Canvas 0.35.0: Portrait 9:16, folding and ArchiMate v2 routing
+
+- `@sentropic/diagram-canvas` `0.34.1` → `0.35.0` (tag `diagram-canvas-v0.35.0`, minor). Ships Editor Stage 1 (`src/editor/core`, `src/editor/packs/archimate`, `src/editor/packs/r7`, `src/editor/scene`), Portrait 9:16 compact phone layout behind explicit opt-in flags, foldable cards and on-route labels (#514), and ArchiMate v2 corridor routing, restacking up to 480 px and single-line zone tab floors (#515). Pins `@sentropic/diagram-core` `0.23.0`.
+- Exact Canvas pins move from `0.34.1` to `0.35.0` in `apps/docs`, `packages/components-svelte`, `packages/components-vue`, `packages/diagram-codecs`, `packages/elements` and `package-lock.json`.
+
+## Unreleased — Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath
+
+- `@sentropic/design-system-elements` `0.25.0` → `0.26.0` (tag `elements-v0.26.0`, minor). Adds the public `./diagram-layout` and `./dossier-mount.css` subpath exports, enables foldable cards, on-route labels and ArchiMate Portrait 9:16 in the dossier mount (#514), reports missing diagram companions in `focus-kit`, and stops injecting `<style>` elements in the 3D R0a build. Pins `@sentropic/diagram-canvas` `0.35.0` and `@sentropic/design-system-svelte` `0.75.0`.
+
+## Unreleased — Diagram Codecs 0.11.1: aligned with Diagram Canvas 0.35.0
+
+- `@sentropic/diagram-codecs` `0.11.0` → `0.11.1` (tag `diagram-codecs-v0.11.1`, patch). Aligns the `@sentropic/diagram-canvas` dependency pin to `0.35.0`. Skips `diagram-codecs-v0.11.0` on purpose: that tag already exists on `origin` (`69c50c13f`, pinned Canvas `0.33.0`) and was never published to npm (max published `0.1.1`).
+
+## Unreleased — Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity
+
+- `@sentropic/design-system-vue` `0.67.0-next.0` → `0.68.0-next.0` (tag `vue-v0.68.0-next.0`, dist-tag `next`, minor). Adds the `./ontology-studio` subpath export, Portrait 9:16 viewport controls and foldable cards (#514), the `archimate@2` Sparx painter, ERD and Archify process card parity, and `ThemeProvider` value validation. Pins `@sentropic/design-system-themes` `0.23.2`, `@sentropic/diagram-canvas` `0.35.0`, `@sentropic/graph` `0.5.0`, and optional Elements peer `0.26.0`. Exact `0.68.0-next.0` pins move in `apps/docs`, `packages/dataviz-vue`, and `package-lock.json`.
+
+## Unreleased — React 0.41.1 and Angular 0.41.1: theme validator and typography fixes
+
+- `@sentropic/design-system-react` `0.41.0` → `0.41.1` (tag `react-v0.41.1`, patch). Ships the `ThemeProvider` value validator and base typography review fix, pinning `@sentropic/design-system-themes` `0.23.2`. Exact `0.41.1` pins move in `apps/docs`, `packages/dataviz-react`, `packages/components-preact` (dev), `packages/dataviz-preact` (dev), and `package-lock.json`.
+- `@sentropic/design-system-angular` `0.41.0` → `0.41.1` (tag `angular-v0.41.1`, patch). Ships the `Accordion` compiled-dist chevron fix, `ThemeProvider` value validator and base typography review fix, pinning `@sentropic/design-system-themes` `0.23.2`. Exact `0.41.1` pins move in `apps/docs`, `packages/dataviz-angular`, and `package-lock.json`.
+
+## Unreleased — Design System Svelte 0.75.0 (Graph 0.5.0, Citation Svelte 0.1.0): studio views
+
+- `@sentropic/graph` `0.3.1` → `0.5.0` (tag `graph-v0.5.0`). The `0.4.0` slot was reserved on purpose for the GL-0 WebGL primitive-parity lot (positioned frames and atlas text) and `0.5.0` for GL-3 (positioned r7 connectors); neither was ever tagged, so both ship together in `0.5.0`. On top of the GL lots, `0.5.0` carries the Studio transplant: the `./scene` projections, and the new `./studio`, `./studio/canvas` and `./studio.css` subpath exports (types included) that share the Studio controller, projections and canvas across adapters.
+- `@sentropic/design-system-svelte` `0.74.0` → `0.75.0` (tag `svelte-v0.75.0`). Ships the commits merged since `svelte-v0.74.0` (including #514 Portrait 9:16/folding and #515 ArchiMate routing), among them the opt-in `./ontology-studio` entry (`OntologyStudio`, `GraphViewer`, `StudioRail`, `TimeScrub`, `StudioSearch`, `ReconciliationView`, `SelectionPanel`, `StudioInspector`), the diagram-editor editing capability, the chat code mode and the login screen. Its exact pins are `@sentropic/graph` `0.5.0`, `@sentropic/diagram-canvas` `0.35.0`, `@sentropic/design-system-themes` `0.23.2`, `@sentropic/design-system-review-core` `0.2.1`, `@sentropic/design-system-rich-text` `0.1.1` and, as a devDependency, `@sentropic/design-system-theme-dsfr` `0.2.2`. Exact `0.75.0` pins move with it in `apps/docs`, `packages/artifact-shell` (dev and peer), `packages/dataviz-svelte`, `packages/elements`, and `package-lock.json`; those consumers ship the new pin at their next version bump. The `packages/citation-svelte` peer range now also accepts `^0.75.0`.
+- `@sentropic/design-system-citation-svelte` `0.1.0` (tag `citation-svelte-v0.1.0`) is published for the first time: the Svelte cited-source viewer (`CitedSourceViewer`, `bodies/MarkdownBody`, `bodies/PdfBody`) transplanted from `@sentropic/cited-source-viewer` 0.2.0, with `TRANSPLANT.sha256` riding in the tarball as its provenance register. It depends on `@sentropic/design-system-citation-core` `0.2.0` (on npm) and declares `pdfjs-dist` as an optional peer (`^4.10.38 || ^5.0.0`): the PDF engine imports `pdfjs-dist` lazily and only when a PDF source is opened, so Markdown and text sources never load it, and hosts that neutralise PDF rendering (an empty `pdfjs-dist` package, as engram does) can omit it. New publish workflow `citation-svelte-publish.yml`, modelled on `citation-core-publish.yml` with the first-publish bootstrap path.
+
 ## Diagram Canvas 0.34.1: public ArchiMate Sparx painter
 
 - `@sentropic/diagram-canvas/archimate-sparx` is a new public subpath export (additive, patch). It re-exports the ArchiMate Sparx painter from `src/presentation/archimate-sparx.ts`: `renderArchimateSparxCard`, `renderArchimateEdgeSvg`, `archimateTextOverflow`, `archimateRelationOf`, `ARCHIMATE_SPARX_GEOMETRY` and their input/output types (`ArchimateSparxNodeInput`, `ArchimateEdgePaint`, `ArchimateTextOverflow`, `ArchimateRelationSpec`, `ArchimateSparxText`, `ArchimateSparxType`, `ArchimateSparxMetrics`, `ArchimateTextSlot`, `ArchimateRelationStyle`, `ArchimateHeadKind`). The module is DOM-free like the rest of the package. Requested by the ontologies consumer so it can switch to the npm package.
@@ -19,12 +51,12 @@
 - Elements 0.24.3 pins Diagram Canvas 0.34.0. Vue’s optional Elements peer moves to 0.24.3.
 - Exact Canvas pins move from 0.33.2 to 0.34.0 in `apps/docs`, Svelte, Vue, Diagram Codecs, Elements and `package-lock.json`.
 
-## Unreleased — Design System Tokens 0.23.1, Themes 0.23.1 and Preact 0.2.1
+## Unreleased — Design System Tokens 0.23.2, Themes 0.23.2 and Preact 0.2.1
 
-- Themes applies base typography to each theme scope and exports `@sentropic/design-system-themes/styles/base.css` for hosts that want to apply the typography rules to the document. It pins Tokens 0.23.1.
-- Tokens 0.23.1 has no content change. It is republished in lockstep with Themes 0.23.1, because the `core-v0.23.1` tag publishes both packages at the same version.
-- Preact pins Themes 0.23.1 so its applications receive the scoped typography.
-- The Office registry profiles move to 1.0.2 to record their Themes 0.23.1 and Tokens 0.23.1 sources.
+- Themes applies base typography to each theme scope, exports `@sentropic/design-system-themes/styles/base.css`, and includes the terminal defaults (`withTerminal()`). It pins Tokens `0.23.2`.
+- Tokens `0.23.2` has no content change. It is republished in lockstep with Themes `0.23.2`, because the `core-v0.23.2` tag publishes both packages at the same version. Skips `core-v0.23.1` on purpose: that tag already exists on `origin` (`fe5c78b27`), was never published to npm (max published `0.23.0`), and `packages/themes/src` drifted past it.
+- Preact `0.2.1` pins Themes `0.23.2` so its applications receive the scoped typography and terminal defaults. Skips `preact-v0.2.0` on purpose: that tag already exists on `origin` (`7d9c99fb5`) and was never published to npm (max published `0.1.0`).
+- The Office registry profiles (`1.0.2`) are regenerated to record their Themes `0.23.2` and Tokens `0.23.2` sources.
 
 ## Unreleased — Folded Focus diagram labels
 
@@ -324,7 +356,7 @@ move once for the two of them.
 
 ## Unreleased — WebGL r7 connectors (GL-3)
 
-- `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
+- `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border. The `0.4.0` slot reserved for GL-0 was never tagged, so GL-0 and GL-3 ship together in `0.5.0`, which also carries the Studio transplant: the `./scene` projections and the `./studio`, `./studio/canvas` and `./studio.css` subpath exports (types included).
 
 ## Unreleased — Two-line package footers (Diagram Canvas 0.28.0, Svelte 0.71.0, Vue 0.65.0-next.0)
 
@@ -335,7 +367,7 @@ move once for the two of them.
 
 ## Unreleased — WebGL r7 primitive parity
 
-- `@sentropic/graph` `0.4.0` adds an opt-in WebGL pass for positioned square frames and atlas text with configurable typography and color. Isolated comparisons against r7 SVG primitives catch one-device-pixel shifts and title weight or color regressions.
+- `@sentropic/graph` `0.4.0` adds an opt-in WebGL pass for positioned square frames and atlas text with configurable typography and color. Isolated comparisons against r7 SVG primitives catch one-device-pixel shifts and title weight or color regressions. The `0.4.0` tag was never pushed: the version was reserved for this lot (GL-0) and the next one (GL-3, `0.5.0`), and both ship in the published `0.5.0`.
 
 ## Unreleased — Evaluation score provenance (Elements 0.15.0)
 
