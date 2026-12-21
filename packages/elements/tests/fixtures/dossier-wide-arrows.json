@@ -1,0 +1,325 @@
+{
+  "sections": [
+    {
+      "kind": "diagram",
+      "id": "vue-ensemble-recadrage",
+      "targetRef": "vue-ensemble-recadrage",
+      "syntax": "mermaid",
+      "source": "flowchart LR\n  ex[\"Dix exemples Archify\"] --> r6[\"Six vues actives\"]\n  ex --> r4[\"Vues absentes\"]\n  r6 --> maq[\"Maquettes\"]\n  r4 --> maq\n  maq --> dec[\"Dix décisions propriétaire\"]",
+      "alt": "Trois zones relient les dix exemples Archify, l'état des six vues actives et quatre absentes, puis les vingt-neuf maquettes menant aux dix décisions.",
+      "scene": {
+        "documentId": "document:vue-ensemble-recadrage-archify-10",
+        "schemaVersion": {
+          "major": 1,
+          "minor": 1
+        },
+        "revision": 0,
+        "profileRefs": [
+          "generic@2"
+        ],
+        "typeDefinitions": {},
+        "entities": {
+          "entity:zone-cibles": {
+            "id": "entity:zone-cibles",
+            "profile": "generic@2",
+            "type": "container",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Cibles Archify"
+              }
+            }
+          },
+          "entity:zone-actuel": {
+            "id": "entity:zone-actuel",
+            "profile": "generic@2",
+            "type": "container",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Rendu actuel"
+              }
+            }
+          },
+          "entity:zone-decision": {
+            "id": "entity:zone-decision",
+            "profile": "generic@2",
+            "type": "container",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Choix et cibles"
+              }
+            }
+          },
+          "entity:exemples": {
+            "id": "entity:exemples",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Dix exemples"
+              }
+            }
+          },
+          "entity:rendus-existants": {
+            "id": "entity:rendus-existants",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Six vues actives"
+              }
+            }
+          },
+          "entity:vues-absentes": {
+            "id": "entity:vues-absentes",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Vues absentes"
+              }
+            }
+          },
+          "entity:maquettes": {
+            "id": "entity:maquettes",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Maquettes"
+              }
+            }
+          },
+          "entity:arbitrage": {
+            "id": "entity:arbitrage",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Dix décisions"
+              }
+            }
+          }
+        },
+        "relations": {
+          "relation:c1": {
+            "id": "relation:c1",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zone-cibles"
+              },
+              {
+                "role": "child",
+                "target": "entity:exemples"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:c2": {
+            "id": "relation:c2",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zone-actuel"
+              },
+              {
+                "role": "child",
+                "target": "entity:rendus-existants"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:c3": {
+            "id": "relation:c3",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zone-actuel"
+              },
+              {
+                "role": "child",
+                "target": "entity:vues-absentes"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:c4": {
+            "id": "relation:c4",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zone-decision"
+              },
+              {
+                "role": "child",
+                "target": "entity:maquettes"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:c5": {
+            "id": "relation:c5",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zone-decision"
+              },
+              {
+                "role": "child",
+                "target": "entity:arbitrage"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:l1": {
+            "id": "relation:l1",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:exemples"
+              },
+              {
+                "role": "target",
+                "target": "entity:rendus-existants"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "compare"
+              }
+            }
+          },
+          "relation:l2": {
+            "id": "relation:l2",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:exemples"
+              },
+              {
+                "role": "target",
+                "target": "entity:vues-absentes"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "cible"
+              }
+            }
+          },
+          "relation:l3": {
+            "id": "relation:l3",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:rendus-existants"
+              },
+              {
+                "role": "target",
+                "target": "entity:maquettes"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "recadre"
+              }
+            }
+          },
+          "relation:l4": {
+            "id": "relation:l4",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:vues-absentes"
+              },
+              {
+                "role": "target",
+                "target": "entity:maquettes"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "propose"
+              }
+            }
+          },
+          "relation:l5": {
+            "id": "relation:l5",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:maquettes"
+              },
+              {
+                "role": "target",
+                "target": "entity:arbitrage"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "soumet"
+              }
+            }
+          }
+        },
+        "ports": {},
+        "resources": {},
+        "extensions": [
+          {
+            "namespace": "sentropic:diagram-presentation",
+            "schemaVersion": "2",
+            "scope": {
+              "kind": "document"
+            },
+            "validation": "validated",
+            "contentHash": "fnv1a64:3496335591a22654",
+            "source": "{\"anatomy\":\"v1\",\"entities\":{\"entity:arbitrage\":{\"anatomy\":\"v1\",\"icon\":\"web\",\"status\":\"proposed\",\"text\":{\"body\":\"Un choix par vue sans hybride pour les données\",\"footer\":\"Focus\",\"kicker\":\"Sortie attendue\",\"title\":\"Dix décisions\"}},\"entity:exemples\":{\"anatomy\":\"v1\",\"icon\":\"db\",\"status\":\"existing\",\"text\":{\"body\":\"Dix vues de référence issues du site Archify\",\"footer\":\"archify-src\",\"kicker\":\"Entrée figée\",\"title\":\"Dix exemples\"}},\"entity:maquettes\":{\"anatomy\":\"v1\",\"icon\":\"api\",\"status\":\"proposed\",\"text\":{\"body\":\"Vingt-neuf propositions dessinées sur les mêmes exemples\",\"footer\":\"archify-10\",\"kicker\":\"Comparaison\",\"title\":\"Maquettes\"}},\"entity:rendus-existants\":{\"anatomy\":\"v1\",\"icon\":\"web\",\"status\":\"existing\",\"text\":{\"body\":\"Six familles déjà rendues dans les dossiers\",\"footer\":\"design system\",\"kicker\":\"Couvert\",\"title\":\"Six vues actives\"}},\"entity:vues-absentes\":{\"anatomy\":\"v1\",\"icon\":\"web\",\"status\":\"proposed\",\"text\":{\"body\":\"Quatre à raccorder : classes, arbre, chronologie et cascade\",\"footer\":\"design system\",\"kicker\":\"Manquant\",\"title\":\"Vues absentes\"}},\"entity:zone-actuel\":{\"text\":{\"kicker\":\"État mesuré\",\"subtitle\":\"Six rendus présents\",\"title\":\"Rendu actuel\"}},\"entity:zone-cibles\":{\"text\":{\"kicker\":\"Références\",\"subtitle\":\"Dix exemples figés\",\"title\":\"Cibles Archify\"}},\"entity:zone-decision\":{\"text\":{\"kicker\":\"Dossier propriétaire\",\"subtitle\":\"Dix arbitrages ouverts\",\"title\":\"Choix et cibles\"}}}}"
+          },
+          {
+            "namespace": "sentropic:ds-layout-hints",
+            "schemaVersion": "2",
+            "scope": {
+              "kind": "document"
+            },
+            "validation": "validated",
+            "contentHash": "fnv1a64:92d76b8e0b8885ca",
+            "source": "{\"grids\":{\"root\":{\"cells\":{\"entity:zone-actuel\":{\"column\":\"actuel\"},\"entity:zone-cibles\":{\"column\":\"cibles\"},\"entity:zone-decision\":{\"column\":\"decision\"}},\"stage_columns\":[\"cibles\",\"actuel\",\"decision\"],\"transverse_bands\":[{\"id\":\"tier\",\"items\":[\"entity:zone-cibles\",\"entity:zone-actuel\",\"entity:zone-decision\"]}]}},\"mode\":\"stage-columns\",\"vocabulary\":\"ds-layout-hints@2\"}"
+          }
+        ]
+      }
+    }
+  ]
+}
