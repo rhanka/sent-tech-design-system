@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:933c23b38c8bb70f2ebb5712e76d36b6ac1edfab9f5cffa8b57efbd576af2e7a",
+  "digest": "sha256:b469aacf884437f3af338b73c534fac1069ef9c686fc4d4eb41d7b556b29b8e7",
   "entryDigest": "sha256:e6be050b0376480e20dab30a55d3832d64756a859bcfe8b82596bf5c79001080",
   "format": "component-contract/v1",
   "frameworks": {
@@ -53,7 +53,8 @@
     },
     "svelte": {
       "bindable": [
-        "contentSize"
+        "contentSize",
+        "portrait"
       ],
       "dropped": [
         {
@@ -5147,6 +5148,10 @@
             },
             "type": "array"
           },
+          "foldableCards": {
+            "description": "Opt-in: give every leaf card a fold toggle (collapses to header-only).",
+            "type": "boolean"
+          },
           "hints": {
             "$ref": "#/$defs/LayoutHints",
             "description": "Declaration order (`rootOrder`, `ordering[parent]`) and the other layout hints."
@@ -5221,6 +5226,10 @@
           "metrics": {
             "description": "Runtime token numbers for the engine (gaps, caps)."
           },
+          "onRouteLabels": {
+            "description": "Opt-in: seat every regular edge label ON its route polyline with no leader.",
+            "type": "boolean"
+          },
           "palette": {
             "additionalProperties": {
               "type": "string"
@@ -5228,6 +5237,10 @@
             "description": "View-level category palette overrides (`category` -> palette slot, token, or CSS colour).",
             "properties": {},
             "type": "object"
+          },
+          "portrait": {
+            "description": "Portrait 9:16 phone layout (DS-1): stacks zones vertically while keeping\nevery card box and aspect ratio identical to the wide layout, then zooms\nout the camera to fit the full drawing width with zero horizontal overflow.",
+            "type": "boolean"
           },
           "presentation": {
             "additionalProperties": false,
@@ -5757,7 +5770,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:3c5394f54c00c2e51928d92f0f7c52634a30c7449bf0836573999ef6b6efce78",
+        "declarationDigest": "sha256:9b254b34859dc9a985ac81e5470a522dfab63883948f36d9ddf63de6161c83e1",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
@@ -11536,6 +11549,10 @@
             "description": "View-level category palette overrides (`category` -> palette slot, token, or CSS colour).",
             "properties": {},
             "type": "object"
+          },
+          "portrait": {
+            "description": "Portrait 9:16 phone layout (DS-1): re-runs the layout at the phone\ncolumn width (390 px) instead of the wide default, so the engine narrow\npath (narrowCards, phone restack, reading floor) engages. Bindable; the\ntoolbar toggle writes it. Default: on when the measured frame is at most\n480 px wide, off otherwise. `undefined` lets the figure decide from the\nframe; a boolean pins the mode either way.",
+            "type": "boolean"
           },
           "presentation": {
             "additionalProperties": false,
