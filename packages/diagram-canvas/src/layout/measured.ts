@@ -488,6 +488,10 @@ const LANE_TOLERANCE = 0.5;
 const OUTER_LANES = 6;
 /** MAJ-1: at most one widening round after pass 1 (BF-6); afterwards the set only shrinks. */
 const WIDEN_ROUNDS = 1;
+/** Wide composed dossier: depth of the no-travel band that hugs each side of a zone bottom wall. */
+const ZONE_BOTTOM_WALL_PAD = 24;
+/** Wide composed dossier: extra no-travel reach past each end of a zone bottom wall. */
+const ZONE_BOTTOM_WALL_XPAD = 8;
 
 export interface LayoutExecutionContext {
   readonly plan?: NominalCompositionPlan;
@@ -3222,6 +3226,23 @@ function layoutMeasuredPass(
       height: ZONE_GEOMETRY.ruleHeight / 2 + ruleClearance,
     })), ...footerBands.values()];
     const zoneShapes = [...rects].filter(([id]) => isStretchedBox(id));
+    // Wide composed dossier (generic@2, legacy connectors): a link never travels ALONG a zone
+    // bottom wall — not in its bottom padding, not on the border itself. The legacy router gives
+    // an endpoint's own zones no wall clearance when routeSpacing is 0, so a south-docked link
+    // used to ride the zone bottoms from one end of the drawing to the other. Each zone bottom
+    // wall becomes a no-travel strip: a link crosses it where it leaves or enters its endpoint
+    // zone, it never runs along it; the corridors between zones stay free. Gated so every other
+    // class (r7 routing, portrait/narrow restack, archimate, uncomposed) stays byte-identical.
+    const zoneBottomWallStrips: Rect[] =
+      composition !== undefined && !r7Routing && !narrowRestackActive &&
+      document.profileRefs.length === 1 && document.profileRefs[0] === "generic@2"
+        ? zoneShapes.map(([, r]) => ({
+            x: r.x - ZONE_BOTTOM_WALL_XPAD,
+            y: r.y + r.height - ZONE_BOTTOM_WALL_PAD,
+            width: r.width + 2 * ZONE_BOTTOM_WALL_XPAD,
+            height: 2 * ZONE_BOTTOM_WALL_PAD,
+          }))
+        : [];
     const shapesByEdge = new Map<RelationRef, Rect[]>();
     const passableZonesByEdge = new Map<RelationRef, Rect[]>();
     for (const edge of drawnEdges) {
@@ -4357,7 +4378,10 @@ function layoutMeasuredPass(
         barriers: sortedBarriers,
         lanes: { xs: outerLanesX, ys: outerLanes },
         ...(layerStack === undefined ? {} : { layerStack }),
-        ...(layerTitleStrips.length === 0 ? {} : { noTravel: { horizontal: layerTitleStrips }, noTravelClearance: 0 }),
+        ...(layerTitleStrips.length === 0 && zoneBottomWallStrips.length === 0 ? {} : {
+          noTravel: { horizontal: [...layerTitleStrips, ...zoneBottomWallStrips] },
+          noTravelClearance: 0,
+        }),
         ...(repairMemo === undefined ? {} : { repairMemo }),
         ...(priority === undefined ? {} : { priority }),
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),
@@ -4997,6 +5021,7 @@ function layoutMeasuredPass(
         clearance: 2,
         barriers: [...titleBands].sort(([left], [right]) => byString(left, right)).map(([, band]) => band),
         lanes: { xs: outerLanesX, ys: outerLanes },
+        ...(zoneBottomWallStrips.length === 0 ? {} : { noTravel: { horizontal: zoneBottomWallStrips }, noTravelClearance: 0 }),
       });
       for (const [id, points] of retried.routes) {
         if (!failed.has(id) || retried.obstructed.includes(id) || retried.escaped.includes(id)) continue;

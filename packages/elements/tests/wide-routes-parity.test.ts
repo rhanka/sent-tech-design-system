@@ -24,7 +24,8 @@ const FIXTURE_MUJOCO = path.join(HERE, "fixtures", "dossier-mujoco.json");
 const measureLines = cardLineMeasurer(defaultCardMeasure);
 
 // Captured verbatim from a clean origin/main (f1a7c52c8) diagram-canvas build
-// at targetWidth: 1440 with defaultCardMeasure.
+// at targetWidth: 1440 with defaultCardMeasure. Exception: mujoco r.l1, updated
+// by the wide-arrows zone bottom-wall fix (documented at the pin below).
 const ORIGIN_MAIN_WIDE_ROUTES = {
   r7: {
     "occurrence:r.agents-cli": [
@@ -101,10 +102,15 @@ const ORIGIN_MAIN_WIDE_ROUTES = {
     ],
   },
   mujoco: {
+    // l1 CHANGED vs origin/main (wide-arrows fix): the origin/main run at
+    // y=351.375 travelled 8px above the node/page zone bottom borders (359.375),
+    // inside the zones' bottom padding — the owner-reported defect (a). The zone
+    // bottom-wall no-travel strip now pushes the run below the zones at y=383.375
+    // (24px clear of the borders). Before: (246,343.375)->(246,351.375)->(827,351.375)->(827,343.375).
     "occurrence:r.l1": [
       { x: 246, y: 343.375 },
-      { x: 246, y: 351.375 },
-      { x: 827, y: 351.375 },
+      { x: 246, y: 383.375 },
+      { x: 827, y: 383.375 },
       { x: 827, y: 343.375 },
     ],
     "occurrence:r.l2": [
