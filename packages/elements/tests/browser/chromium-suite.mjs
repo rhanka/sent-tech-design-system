@@ -397,38 +397,10 @@ largeSizingDoc.sections.push({
   },
 });
 const largeSizingPayload = diagramOptions(largeSizingDoc);
-const process5Doc = JSON.parse(focusB5);
-process5Doc.sections.push({
-  id: "process-5-diagram", kind: "diagram", targetRef: "focus-test", alt: "Five step process flow",
-  syntax: "mermaid",
-  source: [
-    "flowchart LR",
-    's1["Intake"]',
-    's2["Triage"]',
-    's3["Review"]',
-    's4["Approve"]',
-    's5["Archive"]',
-    "s1 -->|Submit| s2",
-    "s2 -->|Route| s3",
-    "s3 -->|Verify| s4",
-    "s4 -->|Close| s5",
-  ].join("\n"),
-});
-const process5Payload = diagramOptions(process5Doc);
-const process3Doc = JSON.parse(focusB5);
-process3Doc.sections.push({
-  id: "process-3-diagram", kind: "diagram", targetRef: "focus-test", alt: "Three step process flow",
-  syntax: "mermaid",
-  source: [
-    "flowchart LR",
-    'a["Intake"]',
-    'b["Review"]',
-    'c["Publish"]',
-    "a -->|Open| b",
-    "b -->|Ship| c",
-  ].join("\n"),
-});
-const process3Payload = diagramOptions(process3Doc);
+// The process@1 demo dossiers (process5Doc/process3Doc) and their
+// "diagram-process"/"diagram-process-3" pages were removed: the never-validated
+// swimlane model was unpublished on the owner's request (21/12) and must not be
+// rendered as an example anywhere. The engine guard tests (vitest) are untouched.
 function fnv1a64(content) {
   const bytes = new TextEncoder().encode(content);
   let hash = 0xcbf2_9ce4_8422_2325n;
@@ -560,8 +532,6 @@ const diagramPages = new Map(["safe", "application", "strict"].map((mode) => [`d
 diagramPages.set("diagram-sizing", { mode: "strict", doc: sizingDoc, ...sizingPayload });
 diagramPages.set("diagram-sizing-small", { mode: "strict", doc: smallSizingDoc, ...smallSizingPayload });
 diagramPages.set("diagram-sizing-large", { mode: "strict", doc: largeSizingDoc, ...largeSizingPayload });
-diagramPages.set("diagram-process", { mode: "strict", doc: process5Doc, ...process5Payload });
-diagramPages.set("diagram-process-3", { mode: "strict", doc: process3Doc, ...process3Payload });
 diagramPages.set("diagram-erd", { mode: "strict", doc: erdDoc, ...erdPayload, waitTimeout: 15000 });
 diagramPages.set("diagram-arch", {
   mode: "strict", doc: archDoc, ...archPayload, waitTimeout: 15000,

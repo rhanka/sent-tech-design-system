@@ -50,7 +50,6 @@ const DOCUMENTED: Readonly<Record<string, DocumentedFamily>> = {
   // Lot B: one page per remaining rendered family.
   "archimate@2": { slug: "diagram-archimate" },
   "erd@1": { slug: "diagram-erd" },
-  "process@1": { slug: "diagram-process" },
   "dataflow@1": { slug: "diagram-dataflow" }
 };
 
@@ -63,6 +62,11 @@ const PENDING: Readonly<Record<string, PendingFamily>> = {
   "archimate@1": { reason: "superseded by archimate@2, which lot B documents", lot: "none (superseded)" },
   "bpmn@1": { reason: "BpmnCanvas on main still relies on bpmn-js/bpmn-moddle; a page would ship bpmn-js in the docs bundle (bpmn-js exit)", lot: "none yet" },
   "lineage@1": { reason: "The ontology explorer ships a static export. A live DiagramSceneFigure example for bands and optional levels is still pending.", lot: "none yet" },
+  "process@1": {
+    reason:
+      "Unpublished on the owner's request (21/12): the swimlane model was never validated and must not be presented as a reference or example. The /components/diagram-process route survives only as a short « modèle non validé, retiré » notice that renders no figure; the engine code and its guard tests are untouched, their purge is a separate later lot.",
+    lot: "none (unpublished)"
+  },
   "state@1": { reason: "lifecycle states, transitions and composite frames need their own scene", lot: "lot B" },
   "uml@1": { reason: "UML skeleton profile: no complete rendering to show yet", lot: "lot B" },
   "uml@2": { reason: "UML skeleton profile: no complete rendering to show yet", lot: "lot B" }
@@ -165,8 +169,12 @@ describe("diagram family documentation coverage", () => {
     // `diagram-scheduling` is the one declared exception: it is the M1.4b
     // ArchiMate projection page, authored by another lot, deliberately
     // route-local, and it renders `DiagramCard` rather than a scene figure.
-    // Naming it here keeps the gap visible instead of letting the check widen.
-    const outOfScope = new Set(["diagram-scheduling"]);
+    // `diagram-process` is the second: the process@1 model was never validated
+    // and was unpublished on the owner's request (21/12); its route survives
+    // only as a « modèle non validé, retiré » notice that renders no figure and
+    // is linked from no list. Naming both here keeps the gaps visible instead
+    // of letting the check widen.
+    const outOfScope = new Set(["diagram-scheduling", "diagram-process"]);
     const routes = readdirSync(ROUTES, { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && entry.name.startsWith("diagram-"))
       .map((entry) => entry.name)
@@ -234,13 +242,24 @@ describe("diagram family documentation coverage", () => {
       );
       expect(source, `${slug} must show the step the figure reported`).toContain("data-scene-step");
     }
-    for (const slug of ["diagram-process", "diagram-dataflow", "diagram-erd"]) {
+    for (const slug of ["diagram-dataflow", "diagram-erd"]) {
       const source = readFileSync(pagePath(slug), "utf8");
       expect(source, `${slug} must not pass a scenario filter its profile cannot carry`).not.toContain(
         "{onScenarioChange}"
       );
       expect(source, `${slug} must say how its numbers are produced`).toMatch(/Lire les étapes numérotées|numérot/);
     }
+  });
+
+  it("keeps the unpublished process@1 route a notice that renders no figure", () => {
+    // The owner unpublished the never-validated process@1 swimlane model on
+    // 21/12: the route survives only as a short notice, linked from no list,
+    // and must never mount the figure again.
+    const source = readFileSync(pagePath("diagram-process"), "utf8");
+    expect(source).not.toContain("<DiagramSceneFigure");
+    expect(source).not.toContain("processScene");
+    expect(source).toMatch(/modèle non validé, retiré/i);
+    expect(buildDiagramFamilyNav("fr").map((item) => item.href)).not.toContain("/components/diagram-process");
   });
 
   it("keeps every numbered step on cards the scene already draws", () => {
