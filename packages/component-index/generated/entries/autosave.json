@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Autosave.svelte",
-      "version": "0.74.0"
+      "version": "0.75.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Autosave indicator: saving, saved, or failed states.",
     "fr": "Indicateur d'enregistrement automatique : en cours, enregistré, échec."
   },
-  "digest": "sha256:6a268ef8e8a2593a32f6283d3af8006fd815e3113945b019bd7060ac0dbe54d7",
+  "digest": "sha256:239766fdfe718c33b86dc8fe5bfa806e71af02d4fcca408562949449984373f9",
   "displayName": "Autosave",
   "format": "component-entry/v1",
   "frameworks": [

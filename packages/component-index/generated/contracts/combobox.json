@@ -1,8 +1,8 @@
 {
   "componentId": "combobox",
   "contractSource": "derived",
-  "digest": "sha256:ff5d5e6aa1518efec0819b912bc9a79fb0fd1686fbf62a6ffca0345fcf9f6b57",
-  "entryDigest": "sha256:0c423221d525098aa007315c272d13ec405f7ea5067f8167a64792a32a961668",
+  "digest": "sha256:c3fa4f2f75ff2fd9f83f7e39b6796e242dc194c289abdcecb6488828879c6211",
+  "entryDigest": "sha256:865686ac78ff1172b0170270f4d6ece39d7320b3bb40a06f46d989bc1f364c76",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -404,7 +404,7 @@
         "declarationPath": "packages/components-svelte/dist/Combobox.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ComboboxProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],

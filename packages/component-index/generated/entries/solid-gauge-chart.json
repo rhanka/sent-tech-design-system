@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/SolidGaugeChart.svelte",
-      "version": "0.74.0"
+      "version": "0.75.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Solid progress ring: filled arc proportional to value, threshold-tinted, with centered value.",
     "fr": "Anneau de progression plein : arc rempli proportionnel à la valeur, teinté par seuils, valeur centrale."
   },
-  "digest": "sha256:5717737a64247abf91c3df04a44ff3f2bb4b3b850e0288db56edb7adcab195cd",
+  "digest": "sha256:8b5983aaafb60475da5f312e26a81ab9ec5f129e991a1928e23afb8f976f7498",
   "displayName": "SolidGaugeChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/StructuredList.svelte",
-      "version": "0.74.0"
+      "version": "0.75.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Structured key/value list (term/definition pairs).",
     "fr": "Liste clé/valeur structurée (paires terme/définition)."
   },
-  "digest": "sha256:f880b7c904508dfb8a0d0593b59d3c0ec4e45065c35612f0be6e4cd76e3a7116",
+  "digest": "sha256:21358adfb796092a22ae4777c44fc12b005c216d951928cfccdb71c553f1dc57",
   "displayName": "StructuredList",
   "format": "component-entry/v1",
   "frameworks": [

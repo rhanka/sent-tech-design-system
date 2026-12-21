@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/PanelSection.svelte",
-      "version": "0.74.0"
+      "version": "0.75.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "One PanelStack section: collapsible header and scroll-owning body.",
     "fr": "Section d'un PanelStack : en-tête repliable et corps propriétaire du défilement."
   },
-  "digest": "sha256:29041a1ac3a9e9adab0d5ef8bee7fe05a12625cf5751482d3fb0a2feae8ac669",
+  "digest": "sha256:4f31f75ba43f24d18d817ba9fd681533968be97e62fb46b70f2904eb456670cf",
   "displayName": "PanelSection",
   "format": "component-entry/v1",
   "frameworks": [

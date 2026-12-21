@@ -1,8 +1,8 @@
 {
   "componentId": "modal",
   "contractSource": "derived",
-  "digest": "sha256:89cc2319be111ba0dccbf3ba95822d07a3ed3a945b28177a0b28e2756f6db99e",
-  "entryDigest": "sha256:bd9fcc8fe0fcf9ce0e091048e20c1a6b5da614fd30956a828e72cfdeff470ad1",
+  "digest": "sha256:e0db100bb73165b290798bd71111da1013304bfa23affe7ddbc521b40ccb0ad2",
+  "entryDigest": "sha256:c5f48763a466549b300ced618d981b9e5b9f5ece694d51ab65d47a4b52fb2c6f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -193,7 +193,7 @@
         "declarationPath": "packages/components-svelte/dist/Modal.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ModalProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "color-scale-bar",
   "contractSource": "derived",
-  "digest": "sha256:3012ee81b1b75d82cb1c694042b5b65b5dc36a9a739ca7ae3cf2d6d0ea1221f8",
-  "entryDigest": "sha256:140ee63f4019288e9a3b5a435d98c0572b810ae0e4ff8e79e2fe0464988288f1",
+  "digest": "sha256:ddb2475e27014b031cb0df66f44eaf0115a6ef71bf1a10b8af8cdddf2c078c39",
+  "entryDigest": "sha256:3c2289251630feea1a90562b37517a0bf809d790418033cdf805796de52a0cca",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -192,7 +192,7 @@
         "declarationPath": "packages/components-svelte/dist/ColorScaleBar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ColorScaleBarProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],

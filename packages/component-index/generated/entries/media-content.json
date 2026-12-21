@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/MediaContent.svelte",
-      "version": "0.74.0"
+      "version": "0.75.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Media wrapper with caption, title, and related metadata.",
     "fr": "Conteneur de média avec légende, titre et métadonnées associées."
   },
-  "digest": "sha256:128542a00da157cf00e6160a6f26a534b76583a42850ecf0bb6f5da2abd7a37f",
+  "digest": "sha256:9b7cbe9765695ba3c241a0302f3d2f242da50519bb756737f07425ba2aa910b7",
   "displayName": "MediaContent",
   "format": "component-entry/v1",
   "frameworks": [

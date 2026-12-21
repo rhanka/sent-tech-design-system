@@ -1,8 +1,8 @@
 {
   "componentId": "toggletip",
   "contractSource": "derived",
-  "digest": "sha256:096c5a843c6672b155f92d4fd0cc369f401fc20f33b2efabf23790665f264c3a",
-  "entryDigest": "sha256:e8ad790b5f396349541fc5b152befcbb0ce8f21c835dd9f84147de1e95792b8a",
+  "digest": "sha256:94c1983b61db7b159f4859b5e0a505aa921da4ddfaeb7192d95a3e9bf65e6b54",
+  "entryDigest": "sha256:ae11d3f5946c24528a91e7d2b91873ece22d817ddd4727e954d1f98f7119fff8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -178,7 +178,7 @@
         "declarationPath": "packages/components-svelte/dist/Toggletip.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ToggletipProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],

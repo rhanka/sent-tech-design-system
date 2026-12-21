@@ -1,8 +1,8 @@
 {
   "componentId": "accordion",
   "contractSource": "derived",
-  "digest": "sha256:101528034a29d564b572e31e61a8893a19a26e33c6318a57aafffaff9ec38375",
-  "entryDigest": "sha256:b032e822908a1255b0f23e4fac949bd411ace7f80c8e7a3eb087aa42b83f4ba4",
+  "digest": "sha256:9fa05e22149f2bb274a882ad6e6303f01a4c2d2e50b49216fea04417d74938fa",
+  "entryDigest": "sha256:7c9f08b90b2d640b43e37c8f3c1b730bf72b06260faceccff986fb38b22b01dc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -329,7 +329,7 @@
         "declarationPath": "packages/components-svelte/dist/Accordion.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AccordionProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],

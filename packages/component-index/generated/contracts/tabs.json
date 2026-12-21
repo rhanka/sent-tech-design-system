@@ -1,8 +1,8 @@
 {
   "componentId": "tabs",
   "contractSource": "derived",
-  "digest": "sha256:682627690040911876e32d3e57c5ca9bef105aab385935cae0a0edf01a4d84b0",
-  "entryDigest": "sha256:de54cd148bd4194227097373fa2308c740a784089ba52ec70ee3d478187fed07",
+  "digest": "sha256:13335b28bded3878c93d2d2f1ea68a0cd6248873b4dfb9b2e70bed703cfe6028",
+  "entryDigest": "sha256:c56c3c44959b74a39c871d610a5eaca73211786426bda9820bb20c986b81c132",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -277,7 +277,7 @@
         "declarationPath": "packages/components-svelte/dist/Tabs.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TabsProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "partial",
       "unresolved": [],

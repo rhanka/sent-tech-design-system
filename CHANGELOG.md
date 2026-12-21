@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Design System Svelte 0.75.0 (Graph 0.5.0, Citation Svelte 0.1.0): studio views
+
+- `@sentropic/graph` `0.3.1` → `0.5.0` (tag `graph-v0.5.0`). The `0.4.0` slot was reserved on purpose for the GL-0 WebGL primitive-parity lot (positioned frames and atlas text) and `0.5.0` for GL-3 (positioned r7 connectors); neither was ever tagged, so both ship together in `0.5.0`. On top of the GL lots, `0.5.0` carries the Studio transplant: the `./scene` projections, and the new `./studio`, `./studio/canvas` and `./studio.css` subpath exports (types included) that share the Studio controller, projections and canvas across adapters.
+- `@sentropic/design-system-svelte` `0.74.0` → `0.75.0` (tag `svelte-v0.75.0`). Ships the 97 commits merged since `svelte-v0.74.0`, among them the opt-in `./ontology-studio` entry (`OntologyStudio`, `GraphViewer`, `StudioRail`, `TimeScrub`, `StudioSearch`, `ReconciliationView`, `SelectionPanel`, `StudioInspector`), the diagram-editor editing capability, the chat code mode and the login screen. Its exact pins are `@sentropic/graph` `0.5.0`, `@sentropic/diagram-canvas` `0.34.1`, `@sentropic/design-system-themes` `0.23.1`, `@sentropic/design-system-review-core` `0.2.1`, `@sentropic/design-system-rich-text` `0.1.1` and, as a devDependency, `@sentropic/design-system-theme-dsfr` `0.2.2`. Exact `0.75.0` pins move with it in `apps/docs`, `packages/artifact-shell` (dev and peer), `packages/dataviz-svelte`, `packages/elements`, and `package-lock.json`; those consumers ship the new pin at their next version bump. The `packages/citation-svelte` peer range now also accepts `^0.75.0`.
+- `@sentropic/design-system-citation-svelte` `0.1.0` (tag `citation-svelte-v0.1.0`) is published for the first time: the Svelte cited-source viewer (`CitedSourceViewer`, `bodies/MarkdownBody`, `bodies/PdfBody`) transplanted from `@sentropic/cited-source-viewer` 0.2.0, with `TRANSPLANT.sha256` riding in the tarball as its provenance register. It depends on `@sentropic/design-system-citation-core` `0.2.0` (on npm) and declares `pdfjs-dist` as an optional peer (`^4.10.38 || ^5.0.0`): the PDF engine imports `pdfjs-dist` lazily and only when a PDF source is opened, so Markdown and text sources never load it, and hosts that neutralise PDF rendering (an empty `pdfjs-dist` package, as engram does) can omit it. New publish workflow `citation-svelte-publish.yml`, modelled on `citation-core-publish.yml` with the first-publish bootstrap path.
+
 ## Diagram Canvas 0.34.1: public ArchiMate Sparx painter
 
 - `@sentropic/diagram-canvas/archimate-sparx` is a new public subpath export (additive, patch). It re-exports the ArchiMate Sparx painter from `src/presentation/archimate-sparx.ts`: `renderArchimateSparxCard`, `renderArchimateEdgeSvg`, `archimateTextOverflow`, `archimateRelationOf`, `ARCHIMATE_SPARX_GEOMETRY` and their input/output types (`ArchimateSparxNodeInput`, `ArchimateEdgePaint`, `ArchimateTextOverflow`, `ArchimateRelationSpec`, `ArchimateSparxText`, `ArchimateSparxType`, `ArchimateSparxMetrics`, `ArchimateTextSlot`, `ArchimateRelationStyle`, `ArchimateHeadKind`). The module is DOM-free like the rest of the package. Requested by the ontologies consumer so it can switch to the npm package.
@@ -324,7 +330,7 @@ move once for the two of them.
 
 ## Unreleased — WebGL r7 connectors (GL-3)
 
-- `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
+- `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border. The `0.4.0` slot reserved for GL-0 was never tagged, so GL-0 and GL-3 ship together in `0.5.0`, which also carries the Studio transplant: the `./scene` projections and the `./studio`, `./studio/canvas` and `./studio.css` subpath exports (types included).
 
 ## Unreleased — Two-line package footers (Diagram Canvas 0.28.0, Svelte 0.71.0, Vue 0.65.0-next.0)
 
@@ -335,7 +341,7 @@ move once for the two of them.
 
 ## Unreleased — WebGL r7 primitive parity
 
-- `@sentropic/graph` `0.4.0` adds an opt-in WebGL pass for positioned square frames and atlas text with configurable typography and color. Isolated comparisons against r7 SVG primitives catch one-device-pixel shifts and title weight or color regressions.
+- `@sentropic/graph` `0.4.0` adds an opt-in WebGL pass for positioned square frames and atlas text with configurable typography and color. Isolated comparisons against r7 SVG primitives catch one-device-pixel shifts and title weight or color regressions. The `0.4.0` tag was never pushed: the version was reserved for this lot (GL-0) and the next one (GL-3, `0.5.0`), and both ship in the published `0.5.0`.
 
 ## Unreleased — Evaluation score provenance (Elements 0.15.0)
 

@@ -1,8 +1,8 @@
 {
   "componentId": "streaming-message",
   "contractSource": "derived",
-  "digest": "sha256:172884f96aaca27b3c94b1e9850796b696f1930dfcedb1c7fcbe1354c809e92e",
-  "entryDigest": "sha256:6f831e4d4c26d69929e0533c95c8a1b2ae6b240b7c8cd446cd22d8a7d9537eda",
+  "digest": "sha256:4141a0729f0e60be86a373585eab63520af461576f0b30e9d8e290d264cb7369",
+  "entryDigest": "sha256:a2123c5fc0bdbcfe60a29abb7d84c84b0896832b2b854eee2ea66355a720a6e0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -668,7 +668,7 @@
         "declarationPath": "packages/components-svelte/dist/StreamingMessage.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StreamingMessageProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],

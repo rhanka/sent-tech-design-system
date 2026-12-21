@@ -9,14 +9,14 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ChatToolCall.svelte",
-      "version": "0.74.0"
+      "version": "0.75.0"
     }
   ],
   "description": {
     "en": "Expandable tool-call card: status, duration, arguments and result.",
     "fr": "Carte d’appel d’outil dépliable : statut, durée, arguments et résultat."
   },
-  "digest": "sha256:a2d9b758b5209cd7bdc0e0e6a2a674533e17e7d6ba0ad41d339469c83925a593",
+  "digest": "sha256:f13299e02d25f18166a8ba7cf7f1ea6b8fd869eacf2dfff84758b77f0d61f88f",
   "displayName": "ChatToolCall",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "tile",
   "contractSource": "derived",
-  "digest": "sha256:8fb9e6358102ba47c295ddac52d05e1a24300e2b4534c2004d03eeabd7469090",
-  "entryDigest": "sha256:f5bf985bc58f4145a6ed4d904a7a68357cd07a012f58ddba49fe9b45dcecd6b9",
+  "digest": "sha256:e10475af27ca502fd42ab3834883285b5ef4b75cbe83d224a5e2270b8b7ad861",
+  "entryDigest": "sha256:720c8b6acbf5cff299da4606783d08975a735c4798e080ff602511af4c897e70",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -228,7 +228,7 @@
         "declarationPath": "packages/components-svelte/dist/Tile.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TileProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "partial",
       "unresolved": [

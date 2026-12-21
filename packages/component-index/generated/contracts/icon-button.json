@@ -1,8 +1,8 @@
 {
   "componentId": "icon-button",
   "contractSource": "derived",
-  "digest": "sha256:ee69d42e3872c2c64518547808f2016c15b953f05e6317d541db4503d1c1b5fc",
-  "entryDigest": "sha256:e52eabd30c2c41edb280fcb24f7a8f6378e813e8dbe374a2f62ef71b534c8ac7",
+  "digest": "sha256:107fa14afd8e67009d085acc0929894df44a278d3e04924b09a7d6416cf14972",
+  "entryDigest": "sha256:0392dde948b0a6fce5b468f24824b459e952444f30f30107c85aed5a66ecc87c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -176,7 +176,7 @@
         "declarationPath": "packages/components-svelte/dist/IconButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconButtonProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],

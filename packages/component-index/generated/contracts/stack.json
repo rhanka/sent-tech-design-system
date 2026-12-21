@@ -1,8 +1,8 @@
 {
   "componentId": "stack",
   "contractSource": "derived",
-  "digest": "sha256:00d9bcbb5898c334448eb588f11fe54897be3c5506e40d09b95cb979633f14ee",
-  "entryDigest": "sha256:1bd8525bef30a49b185065efe950664104d57a932d94aac5da8b7847b08d54dc",
+  "digest": "sha256:c75d22c9ea0cfb5b24313aeab8e51ad95ab2eb9ffdf4cea850a0bdfb63bdfccd",
+  "entryDigest": "sha256:152a1baf158564c09857fa480e90fe070ae0e7d6209cf4df19feeab71eda9ae1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -183,7 +183,7 @@
         "declarationPath": "packages/components-svelte/dist/Stack.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StackProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],

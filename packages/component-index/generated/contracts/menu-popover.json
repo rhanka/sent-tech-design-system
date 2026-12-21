@@ -1,8 +1,8 @@
 {
   "componentId": "menu-popover",
   "contractSource": "derived",
-  "digest": "sha256:65611780c69a69d1ae515d1f2dbe01f0716f0fcaa6d568f99329e14c24fbdd64",
-  "entryDigest": "sha256:996ec5dd724c36278d4d6aa219c38e86129e524ee6437cd58246aa1233e90da4",
+  "digest": "sha256:c9b2eb408b5e777523f9f06dfc5ab1408cccfcfc136b50ce509008880f20b32a",
+  "entryDigest": "sha256:4ad458abbc13145e714699d9b420609d4c66ba93cb47c80aced0a8c115f7f92d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -592,7 +592,7 @@
         "declarationPath": "packages/components-svelte/dist/MenuPopover.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MenuPopoverProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "partial",
       "unresolved": [],

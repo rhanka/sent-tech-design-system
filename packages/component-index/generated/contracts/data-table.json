@@ -1,8 +1,8 @@
 {
   "componentId": "data-table",
   "contractSource": "derived",
-  "digest": "sha256:437e5e2f38abd7fdd3764b0ec1a2dc1e1b2078de89e71331a705312c62712b21",
-  "entryDigest": "sha256:64a695ee01268a687a684ee2e266f16a079e030515f41e6902a4aa1908af8bad",
+  "digest": "sha256:f9c08114e0ea89a97b0f8dde95de432afe4ffbfe690e477a8cd4721cf1603259",
+  "entryDigest": "sha256:b35eeeac795a5f4fde65482e41136a26862faebd75b2bc94083cf8d445c7212b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -859,7 +859,7 @@
         "declarationPath": "packages/components-svelte/dist/DataTable.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DataTableProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "partial",
       "unresolved": [],

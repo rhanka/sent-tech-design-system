@@ -1,8 +1,8 @@
 {
   "componentId": "chat-question",
   "contractSource": "derived",
-  "digest": "sha256:5087e5d5181add5677eadfe497086b69d02cee15d47e3f34c7843f6be5531a8c",
-  "entryDigest": "sha256:6edbb3378293b0f2cfd02448f0464234f2e1b8ed430fd91d694c8b543ca60090",
+  "digest": "sha256:4aa92711c26a7ca4cc30c9ca868debfb20befcabf2388ef9e3070c39e31fce2d",
+  "entryDigest": "sha256:6c7072693e820f9aad14722be1ffdb887312c9914e198f8b66144f739051b6e1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -451,7 +451,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatQuestion.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatQuestionProps",
-        "version": "0.74.0"
+        "version": "0.75.0"
       },
       "status": "complete",
       "unresolved": [],
