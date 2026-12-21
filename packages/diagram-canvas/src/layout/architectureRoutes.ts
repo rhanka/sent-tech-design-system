@@ -96,7 +96,7 @@ function connect(
 
   // A solid box blocks either direction. A containing zone blocks only
   // parallel travel near its wall, so a link can still leave it normally.
-  type Interval = { lo: number; hi: number; owner?: Rect; z?: boolean };
+  type Interval = { lo: number; hi: number; owner?: Rect };
   const rows = new Map<number, Interval[]>(), columns = new Map<number, Interval[]>();
   function obstacles(horizontal: boolean, coord: number) {
     const cache = horizontal ? rows : columns;
@@ -110,7 +110,7 @@ function connect(
       if (coord <= low - pad + EPS || coord >= high + pad - EPS) return;
       if (wall && coord >= low + gap - EPS && coord <= high - gap + EPS) return;
       const start = horizontal ? r.x : r.y;
-      spans.push({ lo: start - pad, hi: start + (horizontal ? r.width : r.height) + pad, owner: r, ...(z ? { z } : {}) });
+      spans.push({ lo: start - pad, hi: start + (horizontal ? r.width : r.height) + pad, owner: r });
     };
     for (const [rect, z] of blocks) add(rect, false, z);
     for (const rect of walls) add(rect, true);
@@ -132,7 +132,7 @@ function connect(
       if (t.coordinate < portrait.innerMinX - EPS || t.coordinate > portrait.innerMaxX + EPS) return false;
     }
     for (const span of obstacles(t.horizontal, t.coordinate)) {
-      if (span.owner && (span.owner === endpoint || span.owner === opposite) && !(span.z && wallRunGap > gap && !endpoint && !opposite && t.hi - t.lo > pitch)) continue;
+      if (span.owner && (span.owner === endpoint || span.owner === opposite)) continue;
       if (span.lo < t.hi - EPS && span.hi > t.lo + EPS) return false;
     }
     return true;
