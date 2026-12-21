@@ -130,7 +130,12 @@ export type {
 } from "./diagramCardModel.js";
 export { default as DiagramSceneFigure } from "./DiagramSceneFigure.svelte";
 export type {
+  DiagramEditorAttachment,
+  DiagramEditorLoaded,
+  DiagramEditorProfile,
+  DiagramEditorSlotContext,
   DiagramSceneCamera,
+  DiagramSceneEditingCapability,
   DiagramSceneFigureLabels,
   DiagramSceneFigureProps,
 } from "./DiagramSceneFigure.svelte";
