@@ -6,7 +6,7 @@
  * side effects.
  */
 
-export { architectureLinks } from "./r7Mode.js";
+export { architectureLinks, hasCompleteR7Entities, missingR7EntityFields } from "./r7Mode.js";
 export {
   layoutScene,
   shippedSceneBindings,

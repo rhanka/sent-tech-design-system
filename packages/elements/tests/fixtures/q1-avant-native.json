@@ -1,0 +1,248 @@
+{
+  "kind": "diagram",
+  "id": "q1-avant",
+  "scene": {
+    "documentId": "document:arch-boutique-native",
+    "schemaVersion": {
+      "major": 1,
+      "minor": 1
+    },
+    "revision": 0,
+    "profileRefs": [
+      "generic@2"
+    ],
+    "typeDefinitions": {},
+    "entities": {
+      "entity:canaux": {
+        "id": "entity:canaux",
+        "profile": "generic@2",
+        "type": "container",
+        "attributes": {
+          "name": {
+            "kind": "text",
+            "value": "Canaux"
+          }
+        }
+      },
+      "entity:coeur": {
+        "id": "entity:coeur",
+        "profile": "generic@2",
+        "type": "container",
+        "attributes": {
+          "name": {
+            "kind": "text",
+            "value": "Cœur commandes"
+          }
+        }
+      },
+      "entity:donnees": {
+        "id": "entity:donnees",
+        "profile": "generic@2",
+        "type": "container",
+        "attributes": {
+          "name": {
+            "kind": "text",
+            "value": "Données"
+          }
+        }
+      },
+      "entity:portail": {
+        "id": "entity:portail",
+        "profile": "generic@2",
+        "type": "node",
+        "attributes": {
+          "name": {
+            "kind": "text",
+            "value": "Portail client"
+          }
+        }
+      },
+      "entity:api-commandes": {
+        "id": "entity:api-commandes",
+        "profile": "generic@2",
+        "type": "node",
+        "attributes": {
+          "name": {
+            "kind": "text",
+            "value": "API commandes"
+          }
+        }
+      },
+      "entity:paiement": {
+        "id": "entity:paiement",
+        "profile": "generic@2",
+        "type": "node",
+        "attributes": {
+          "name": {
+            "kind": "text",
+            "value": "Service paiement"
+          }
+        }
+      },
+      "entity:base-commandes": {
+        "id": "entity:base-commandes",
+        "profile": "generic@2",
+        "type": "node",
+        "attributes": {
+          "name": {
+            "kind": "text",
+            "value": "Base commandes"
+          }
+        }
+      }
+    },
+    "relations": {
+      "relation:in.portail": {
+        "id": "relation:in.portail",
+        "profile": "generic@2",
+        "type": "contains",
+        "endpoints": [
+          {
+            "role": "parent",
+            "target": "entity:canaux"
+          },
+          {
+            "role": "child",
+            "target": "entity:portail"
+          }
+        ],
+        "attributes": {}
+      },
+      "relation:in.api-commandes": {
+        "id": "relation:in.api-commandes",
+        "profile": "generic@2",
+        "type": "contains",
+        "endpoints": [
+          {
+            "role": "parent",
+            "target": "entity:coeur"
+          },
+          {
+            "role": "child",
+            "target": "entity:api-commandes"
+          }
+        ],
+        "attributes": {}
+      },
+      "relation:in.paiement": {
+        "id": "relation:in.paiement",
+        "profile": "generic@2",
+        "type": "contains",
+        "endpoints": [
+          {
+            "role": "parent",
+            "target": "entity:coeur"
+          },
+          {
+            "role": "child",
+            "target": "entity:paiement"
+          }
+        ],
+        "attributes": {}
+      },
+      "relation:in.base-commandes": {
+        "id": "relation:in.base-commandes",
+        "profile": "generic@2",
+        "type": "contains",
+        "endpoints": [
+          {
+            "role": "parent",
+            "target": "entity:donnees"
+          },
+          {
+            "role": "child",
+            "target": "entity:base-commandes"
+          }
+        ],
+        "attributes": {}
+      },
+      "relation:portail.api-commandes": {
+        "id": "relation:portail.api-commandes",
+        "profile": "generic@2",
+        "type": "link",
+        "endpoints": [
+          {
+            "role": "source",
+            "target": "entity:portail"
+          },
+          {
+            "role": "target",
+            "target": "entity:api-commandes"
+          }
+        ],
+        "attributes": {
+          "label": {
+            "kind": "text",
+            "value": "commande"
+          }
+        }
+      },
+      "relation:api-commandes.paiement": {
+        "id": "relation:api-commandes.paiement",
+        "profile": "generic@2",
+        "type": "link",
+        "endpoints": [
+          {
+            "role": "source",
+            "target": "entity:api-commandes"
+          },
+          {
+            "role": "target",
+            "target": "entity:paiement"
+          }
+        ],
+        "attributes": {
+          "label": {
+            "kind": "text",
+            "value": "demande d'encaissement"
+          }
+        }
+      },
+      "relation:api-commandes.base-commandes": {
+        "id": "relation:api-commandes.base-commandes",
+        "profile": "generic@2",
+        "type": "link",
+        "endpoints": [
+          {
+            "role": "source",
+            "target": "entity:api-commandes"
+          },
+          {
+            "role": "target",
+            "target": "entity:base-commandes"
+          }
+        ],
+        "attributes": {
+          "label": {
+            "kind": "text",
+            "value": "enregistre"
+          }
+        }
+      }
+    },
+    "ports": {},
+    "resources": {},
+    "extensions": [
+      {
+        "namespace": "sentropic:diagram-presentation",
+        "schemaVersion": "2",
+        "scope": {
+          "kind": "document"
+        },
+        "validation": "validated",
+        "contentHash": "fnv1a64:007583959b86b97b",
+        "source": "{\"anatomy\":\"v1\",\"entities\":{\"entity:api-commandes\":{\"anatomy\":\"v1\",\"icon\":\"api\",\"status\":\"existing\",\"text\":{\"body\":\"Reçoit et valide chaque commande\",\"footer\":\"équipe ventes\",\"kicker\":\"Service\",\"title\":\"API commandes\"}},\"entity:base-commandes\":{\"anatomy\":\"v1\",\"icon\":\"db\",\"status\":\"existing\",\"text\":{\"body\":\"Conserve les commandes et leur état\",\"footer\":\"équipe données\",\"kicker\":\"Base de données\",\"title\":\"Base commandes\"}},\"entity:canaux\":{\"text\":{\"kicker\":\"Entrée\",\"subtitle\":\"Ce que voit le client\",\"title\":\"Canaux\"}},\"entity:coeur\":{\"text\":{\"kicker\":\"Traitement\",\"subtitle\":\"Services de la boutique\",\"title\":\"Cœur commandes\"}},\"entity:donnees\":{\"text\":{\"kicker\":\"Stockage\",\"subtitle\":\"Ce qui est conservé\",\"title\":\"Données\"}},\"entity:paiement\":{\"anatomy\":\"v1\",\"icon\":\"api\",\"status\":\"existing\",\"text\":{\"body\":\"Encaisse la commande auprès de la banque\",\"footer\":\"équipe finance\",\"kicker\":\"Service\",\"title\":\"Service paiement\"}},\"entity:portail\":{\"anatomy\":\"v1\",\"icon\":\"web\",\"status\":\"existing\",\"text\":{\"body\":\"Le client y compose et suit sa commande\",\"footer\":\"boutique en ligne\",\"kicker\":\"Application web\",\"title\":\"Portail client\"}}}}"
+      },
+      {
+        "namespace": "sentropic:ds-layout-hints",
+        "schemaVersion": "2",
+        "scope": {
+          "kind": "document"
+        },
+        "validation": "validated",
+        "contentHash": "fnv1a64:24e4c5050f268146",
+        "source": "{\"grids\":{\"root\":{\"cells\":{\"entity:canaux\":{\"column\":\"canaux\"},\"entity:coeur\":{\"column\":\"coeur\"},\"entity:donnees\":{\"column\":\"donnees\"}},\"stage_columns\":[\"canaux\",\"coeur\",\"donnees\"],\"transverse_bands\":[{\"id\":\"tier\",\"items\":[\"entity:canaux\",\"entity:coeur\",\"entity:donnees\"]}]}},\"mode\":\"stage-columns\",\"vocabulary\":\"ds-layout-hints@2\"}"
+      }
+    ]
+  }
+}

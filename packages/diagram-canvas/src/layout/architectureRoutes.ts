@@ -67,19 +67,21 @@ export interface PortraitCorridorSpec {
 function connect(
   from: EntityRef, to: EntityRef, rects: ReadonlyMap<EntityRef, Rect>,
   barriers: readonly Rect[], request: RouteRequest, used: Reservation, pitch: number, gap: number, bank: number, portPitch: number,
-  portrait?: PortraitCorridorSpec,
+  portrait?: PortraitCorridorSpec, wallRunGap = gap, isZone?: (id: EntityRef) => boolean,
 ) {
   const isInterZone = portrait !== undefined && portrait.interZone.has(request.id);
   const xs = new Set<number>(), ys = new Set<number>();
-  const blocks: Rect[] = [...barriers], walls: Rect[] = [];
+  const blocks: [Rect, boolean][] = barriers.map(r => [r, false]), walls: Rect[] = [];
   for (const [id, rect] of rects) {
     if (request.passable.has(id) || portrait?.zones.has(id)) walls.push(rect);
-    else blocks.push(rect);
+    else blocks.push([rect, isZone?.(id) ?? false]);
   }
-  for (const r of [...blocks, ...walls]) {
-    xs.add(r.x - gap).add(r.x + r.width + gap);
-    ys.add(r.y - gap).add(r.y + r.height + gap);
-  }
+  const addGrid = (r: Rect, pad: number) => {
+    xs.add(r.x - pad).add(r.x + r.width + pad);
+    ys.add(r.y - pad).add(r.y + r.height + pad);
+  };
+  for (const [r, z] of blocks) addGrid(r, z ? wallRunGap : gap);
+  for (const r of walls) addGrid(r, wallRunGap);
   if (portrait !== undefined) {
     for (const ax of portrait.aisleXs) {
       xs.add(ax).add(ax - pitch).add(ax + pitch);
@@ -101,15 +103,16 @@ function connect(
     const hit = cache.get(coord);
     if (hit) return hit;
     const spans: Interval[] = [];
-    const add = (r: Rect, wall: boolean) => {
+    const add = (r: Rect, wall: boolean, z = wall) => {
       const low = horizontal ? r.y : r.x;
       const high = low + (horizontal ? r.height : r.width);
-      if (coord <= low - gap + EPS || coord >= high + gap - EPS) return;
+      const pad = z ? wallRunGap : gap;
+      if (coord <= low - pad + EPS || coord >= high + pad - EPS) return;
       if (wall && coord >= low + gap - EPS && coord <= high - gap + EPS) return;
       const start = horizontal ? r.x : r.y;
-      spans.push({ lo: start - gap, hi: start + (horizontal ? r.width : r.height) + gap, owner: r });
+      spans.push({ lo: start - pad, hi: start + (horizontal ? r.width : r.height) + pad, owner: r });
     };
-    for (const rect of blocks) add(rect, false);
+    for (const [rect, z] of blocks) add(rect, false, z);
     for (const rect of walls) add(rect, true);
     for (const t of used.tracks) {
       if (horizontal === t.horizontal && Math.abs(coord - t.coordinate) < pitch - EPS) spans.push(t);
@@ -271,7 +274,7 @@ function connect(
 export function architectureRoutes(
   rects: ReadonlyMap<EntityRef, Rect>, barriers: readonly Rect[], requests: readonly RouteRequest[],
   docks: ReadonlyMap<RelationRef, EdgeDocks>, pitch: number, gap: number, preferredPitch: number,
-  portrait?: PortraitCorridorSpec,
+  portrait?: PortraitCorridorSpec, preferDirect = false, wallRunGap = gap, isZone?: (id: EntityRef) => boolean,
 ) {
   if (requests.length === 0 || pitch <= 0 || gap <= 0) return;
   const order = requests.slice();
@@ -283,13 +286,33 @@ export function architectureRoutes(
     pair.push(id);
     pairs.set(pairKey, pair);
   }
-  // Reserve the paired slots before unrelated traffic can occupy one.
-  const priority = (request: RouteRequest) => pairs.get(request.pairKey)?.length === 2
-    ? Math.abs(request.start.x - request.end.x) + Math.abs(request.start.y - request.end.y)
-    : Number.MAX_VALUE;
-  // Reserve the least flexible arrivals first. An unheaded connection
-  // can turn after the border clearance and use a different departure.
-  order.sort((a, b) => priority(a) - priority(b) || (b.endStubLength ?? 0) - (a.endStubLength ?? 0));
+  // Reserve paired opposite links first (they take precedence over direct
+  // neighbours), then unobstructed facing horizontal or vertical neighbours,
+  // then the least flexible arrivals.
+  const isDirect = (req: RouteRequest): boolean => {
+    const d = docks.get(req.id), a = d && rects.get(d.source.entity), b = d && rects.get(d.target.entity);
+    if (!a || !b) return false;
+    const loX = Math.max(a.x, b.x), hiX = Math.min(a.x + a.width, b.x + b.width);
+    const loY = Math.max(a.y, b.y), hiY = Math.min(a.y + a.height, b.y + b.height);
+    const h = hiY > loY && Math.max(b.x - a.x - a.width, a.x - b.x - b.width) >= 0;
+    const v = hiX > loX && Math.max(b.y - a.y - a.height, a.y - b.y - b.height) >= 0;
+    if (!h && !v) return false;
+    const bx0 = h ? Math.min(a.x + a.width, b.x + b.width) : loX;
+    const bx1 = h ? Math.max(a.x, b.x) : hiX;
+    const by0 = h ? loY : Math.min(a.y + a.height, b.y + b.height);
+    const by1 = h ? hiY : Math.max(a.y, b.y);
+    for (const [id, q] of rects) {
+      if (id !== d.source.entity && id !== d.target.entity && !req.passable.has(id)
+        && q.x < bx1 && q.x + q.width > bx0 && q.y < by1 && q.y + q.height > by0) return false;
+    }
+    return true;
+  };
+  const priorityById = new Map<RelationRef, number>();
+  for (const req of order) {
+    const dist = Math.abs(req.start.x - req.end.x) + Math.abs(req.start.y - req.end.y);
+    priorityById.set(req.id, pairs.get(req.pairKey)?.length === 2 ? dist : preferDirect && isDirect(req) ? 1e9 + dist : Number.MAX_VALUE);
+  }
+  order.sort((a, b) => priorityById.get(a.id)! - priorityById.get(b.id)! || (b.endStubLength ?? 0) - (a.endStubLength ?? 0));
   // Try the preferred label space first. A crowded face may need its
   // ports one track apart to avoid a much longer route on another side.
   for (let pass = 0; pass < 4; pass++) {
@@ -303,10 +326,10 @@ export function architectureRoutes(
           request.passable.has(source.entity) || request.passable.has(target.entity)) return;
       const pair = pairs.get(request.pairKey)!;
       const bank = pair.length === 2 ? (request.id === pair[0] ? -1 : 1) : 0;
-      let found = connect(source.entity, target.entity, rects, barriers, request, used, pitch, gap, bank, portPitch, portrait);
+      let found = connect(source.entity, target.entity, rects, barriers, request, used, pitch, gap, bank, portPitch, portrait, wallRunGap, isZone);
       if (!found && request.within) {
         const { within: _limit, ...relaxed } = request;
-        found = connect(source.entity, target.entity, rects, barriers, relaxed, used, pitch, gap, bank, portPitch, portrait);
+        found = connect(source.entity, target.entity, rects, barriers, relaxed, used, pitch, gap, bank, portPitch, portrait, wallRunGap, isZone);
         escaped.push(request.id);
       }
       if (!found) {

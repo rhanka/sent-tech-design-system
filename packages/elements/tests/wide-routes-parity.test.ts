@@ -1,10 +1,12 @@
 /**
- * Guards against regressions in wide routing and portrait interior corridor routing:
- * 1. Wide (targetWidth 1440) edge polyline points for r7 and MuJoCo MUST stay
- *    identical to origin/main whether onRouteLabels/foldableCards are on or off.
- * 2. With onRouteLabels enabled, every regular label centre lies on its route
+ * Guards wide routing and portrait interior corridor routing:
+ * 1. grants (`r7`, incomplete legacy composition) MUST keep origin/main's exact
+ *    wide edge polylines whether onRouteLabels/foldableCards are on or off.
+ * 2. mujoco (complete native r7 composition) pins native r7 routing with straight
+ *    horizontal corridor link r.l1 and wall-clear corridor link r.l2.
+ * 3. With onRouteLabels enabled, every regular label centre lies on its route
  *    polyline (<= 2 world units) with zero leaders and zero overlapping pills.
- * 3. In Portrait 9:16 (compactPortrait + transverse_bands reading order),
+ * 4. In Portrait 9:16 (compactPortrait + transverse_bands reading order),
  *    inter-zone routes for generic@2/v2 stay inside the stacked zone frames
  *    and never hug the left/right frame edges.
  */
@@ -23,9 +25,11 @@ const FIXTURE_R7 = path.join(HERE, "fixtures", "diag-narrow-grants-dossier.json"
 const FIXTURE_MUJOCO = path.join(HERE, "fixtures", "dossier-mujoco.json");
 const measureLines = cardLineMeasurer(defaultCardMeasure);
 
-// Captured verbatim from a clean origin/main (f1a7c52c8) diagram-canvas build
-// at targetWidth: 1440 with defaultCardMeasure.
-const ORIGIN_MAIN_WIDE_ROUTES = {
+// grants (incomplete legacy composition, missing container kickers) matches
+// origin/main verbatim; mujoco (complete native r7 composition) pins native
+// r7 routing: straight r.l1 in the label-widened zone gutter, wall-clear r.l2
+// in the inter-zone corridor (48 px below page, 107 px above fil).
+const PINNED_WIDE_ROUTES = {
   r7: {
     "occurrence:r.agents-cli": [
       { x: 827, y: 343.1875 },
@@ -101,17 +105,20 @@ const ORIGIN_MAIN_WIDE_ROUTES = {
     ],
   },
   mujoco: {
+    // l1 is a straight horizontal link at shared mid-height y=243.375 across
+    // the label-widened zone gutter (155 px, so "enregistrement" fits on 1 line).
+    // l2 rides y=407.375 in the corridor (48 px from page, 107 px from fil).
     "occurrence:r.l1": [
-      { x: 246, y: 343.375 },
-      { x: 246, y: 351.375 },
-      { x: 827, y: 351.375 },
-      { x: 827, y: 343.375 },
+      { x: 476, y: 243.375 },
+      { x: 663, y: 243.375 },
     ],
     "occurrence:r.l2": [
-      { x: 841, y: 343.375 },
-      { x: 841, y: 392.96875 },
-      { x: 1978, y: 392.96875 },
-      { x: 1978, y: 384.96875 },
+      { x: 1123, y: 243.375 },
+      { x: 1204, y: 243.375 },
+      { x: 1204, y: 407.375 },
+      { x: 1802, y: 407.375 },
+      { x: 1802, y: 284.96875 },
+      { x: 1866, y: 284.96875 },
     ],
   },
 } as const;
@@ -185,13 +192,16 @@ function distToPolyline(px: number, py: number, pts: readonly { x: number; y: nu
   return best;
 }
 
-describe("wide routes parity vs origin/main and portrait corridor routing", () => {
+describe("wide routes parity / native r7 pins and portrait corridor routing", () => {
   for (const [name, file] of [
     ["r7", FIXTURE_R7],
     ["mujoco", FIXTURE_MUJOCO],
   ] as const) {
-    it(`${name} wide edge polylines match origin/main verbatim`, () => {
-      const expected = ORIGIN_MAIN_WIDE_ROUTES[name];
+    const label = name === "r7"
+      ? `${name} wide edge polylines match origin/main verbatim`
+      : `${name} wide edge polylines match pinned native r7 routes`;
+    it(label, () => {
+      const expected = PINNED_WIDE_ROUTES[name];
       const off = renderFixture(file, { targetWidth: 1440, foldableCards: false, onRouteLabels: false });
       const on = renderFixture(file, { targetWidth: 1440, foldableCards: true, onRouteLabels: true });
       const offEdges = Object.fromEntries(off.edges.map((e) => [e.occurrence, e.points]));

@@ -376,42 +376,68 @@ verifyEmittedGraph(
 const entrypoint = "index.html";
 copyFileSync(join(domDir, "dossier-shell.html"), join(kitDir, entrypoint));
 
-// Drop --st-component-<ns>-* declarations in the standalone Focus kit CSS
-// when no rule, JS module, or lazy profile painter references that namespace,
-// or (for namespaces without dynamic token lookups) that exact token.
-// Foundation/semantic tokens and all referenced tokens remain intact.
+// Drop unused --st-component-*, --st-foundation-*, and --st-terminal-*
+// declarations in the standalone Focus kit CSS when no rule, JS module, or
+// lazy profile painter references them (keeping all semantic tokens, all
+// dynamic component namespaces, and transitive var() dependencies intact).
 {
   const kitCssPath = join(kitDir, css.fileName);
   const kitCss = readFileSync(kitCssPath, "utf8");
   const dynamicNamespaces = new Set([
-    "badge", "barChart", "button", "collapsible", "control",
-    "diagramArchimate", "diagramErd", "diagramScene", "diagramTone",
-    "diagramZone", "navItem", "paginationNav", "selectableRow",
-    "statusDot", "tag",
+    "diagramArchimate", "diagramErd", "diagramScene", "diagramTone", "diagramZone",
   ]);
+  const root = postcss.parse(kitCss);
   const usedNamespaces = new Set();
   const usedTokens = new Set();
-  for (const m of kitCss.matchAll(/var\(\s*(--st-component-([a-zA-Z0-9]+)-[a-zA-Z0-9-]*)/g)) {
-    usedTokens.add(m[1]);
-    usedNamespaces.add(m[2]);
-    if (m[1].endsWith("-")) dynamicNamespaces.add(m[2]);
-  }
+  const isPrunable = (prop) => {
+    if (prop.startsWith("--st-foundation-") || prop.startsWith("--st-terminal-")) return true;
+    const match = /^--st-component-([a-zA-Z0-9]+)-/.exec(prop);
+    return match !== null && !dynamicNamespaces.has(match[1]);
+  };
+  const noteRefs = (text, fromCss) => {
+    const re = fromCss ? /var\(\s*(--st-[a-zA-Z0-9-]+)/g : /(--st-[a-zA-Z0-9-]+)/g;
+    for (const m of text.matchAll(re)) {
+      usedTokens.add(m[1]);
+      const cm = /^--st-component-([a-zA-Z0-9]+)-/.exec(m[1]);
+      if (cm) {
+        usedNamespaces.add(cm[1]);
+        if (m[1].endsWith("-")) dynamicNamespaces.add(cm[1]);
+      }
+    }
+  };
   const jsSources = [
     readFileSync(join(kitDir, entry.fileName), "utf8"),
     ...painterResults.map(({ path }) => readFileSync(join(kitDir, path), "utf8")),
   ];
-  for (const src of jsSources) {
-    for (const m of src.matchAll(/(--st-component-([a-zA-Z0-9]+)-[a-zA-Z0-9-]*)/g)) {
-      usedTokens.add(m[1]);
-      usedNamespaces.add(m[2]);
-      if (m[1].endsWith("-")) dynamicNamespaces.add(m[2]);
-    }
+  for (const src of jsSources) noteRefs(src, false);
+  // Seed from every non-prunable declaration value and every non-custom property value.
+  root.walkDecls((decl) => {
+    if (!isPrunable(decl.prop)) noteRefs(decl.value, true);
+  });
+  // Keep transitive var() dependencies of any used token until fixed point.
+  let changed = true;
+  while (changed) {
+    changed = false;
+    root.walkDecls((decl) => {
+      if (!usedTokens.has(decl.prop)) return;
+      for (const m of decl.value.matchAll(/var\(\s*(--st-[a-zA-Z0-9-]+)/g)) {
+        if (!usedTokens.has(m[1])) {
+          usedTokens.add(m[1]);
+          const cm = /^--st-component-([a-zA-Z0-9]+)-/.exec(m[1]);
+          if (cm) usedNamespaces.add(cm[1]);
+          changed = true;
+        }
+      }
+    });
   }
-  const root = postcss.parse(kitCss);
-  root.walkDecls(/^--st-component-/, (decl) => {
-    const match = /^--st-component-([a-zA-Z0-9]+)-/.exec(decl.prop);
-    if (!match) return;
-    if (!usedNamespaces.has(match[1]) || (!dynamicNamespaces.has(match[1]) && !usedTokens.has(decl.prop))) {
+  root.walkDecls((decl) => {
+    if (!decl.prop.startsWith("--st-")) return;
+    if (decl.prop.startsWith("--st-component-")) {
+      const match = /^--st-component-([a-zA-Z0-9]+)-/.exec(decl.prop);
+      if (match && (!usedNamespaces.has(match[1]) || (!dynamicNamespaces.has(match[1]) && !usedTokens.has(decl.prop)))) {
+        decl.remove();
+      }
+    } else if (isPrunable(decl.prop) && !usedTokens.has(decl.prop)) {
       decl.remove();
     }
   });
