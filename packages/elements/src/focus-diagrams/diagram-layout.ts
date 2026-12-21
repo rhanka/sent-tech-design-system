@@ -1049,6 +1049,23 @@ function narrowZoneStacks(
   };
 }
 
+type DossierDiagramDiagnostic = DossierDiagramDrawing["diagnostics"][number];
+
+/**
+ * Informational per-box fallback from compact `v2` (`352 × 154`) to frozen
+ * `v1` (`460 × 200`): emitted only when the fallback box keeps every slot
+ * untruncated (if `v1` still truncates, `layoutCard` emits `reason: "truncated"`
+ * instead). `renderCardSvg` and `renderZoneSvg` already exclude `fallback-v1`
+ * from `data-card-overflow` / `data-zone-overflow` (W1-19).
+ */
+function isAnatomyFallbackDiagnostic(diagnostic: DossierDiagramDiagnostic): boolean {
+  const code = (diagnostic as { readonly code?: string }).code;
+  if (code !== "card-overflow" && code !== "zone-overflow") return false;
+  if ("reason" in diagnostic && diagnostic.reason === "fallback-v1") return true;
+  if ("details" in diagnostic && diagnostic.details?.["reason"] === "fallback-v1") return true;
+  return false;
+}
+
 export function prepareDossierDiagram(
   sectionId: string,
   title: string,
@@ -1109,7 +1126,7 @@ export function prepareDossierDiagram(
         }
         return layoutFailures.has(code);
       })
-    : diagnostics;
+    : diagnostics.filter((d) => !isAnatomyFallbackDiagnostic(d));
   if (blocking.length !== 0) {
     throw new DossierDiagramError(sectionId, "diagram-layout-refused",
       `The DS engine reported ${blocking.map(({ code }) => code).join(", ")}`, blocking);
