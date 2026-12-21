@@ -495,7 +495,7 @@ describe("Focus card/zone overflow false positives on short French titles", () =
 
       // Two-line zone: 66 tab, baselines 37/58 (pitch 21).
       const tab = attrOfTab(twoLine)!;
-      const [tabWidth, tabHeight] = tab.split("x").map(Number);
+      const [tabWidth, tabHeight] = tab.split("x").map(Number) as [number, number];
       expect(tabHeight, tag).toBe(66);
       const twoLineYs = [...twoLine.matchAll(/data-archimate-role="title"[^>]*y="([\d.]+)"/g)].map((m) => Number(m[1]));
       expect(twoLineYs, tag).toEqual([37, 58]);
