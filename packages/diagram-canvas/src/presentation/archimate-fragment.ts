@@ -47,7 +47,7 @@ function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: Ca
 }
 
 /** The node's drawing in its own box coordinates (origin = top left of the node). */
-export function archimateNodeFragment(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure, options: { live?: boolean } = {}): string {
+export function archimateNodeFragment(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure, options: { live?: boolean; phoneInset?: boolean } = {}): string {
   return renderArchimateSparxCard({ ...nodeInput(document, node, measure), ...options });
 }
 
