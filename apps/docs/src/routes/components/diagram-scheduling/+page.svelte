@@ -1,16 +1,20 @@
 <script lang="ts">
-  import { DiagramCard } from "@sentropic/design-system-svelte";
+  import { DiagramSceneFigure } from "@sentropic/design-system-svelte";
+  import type { DiagramSceneFigureProps } from "@sentropic/design-system-svelte";
   import { authorDiagram } from "@sentropic/design-system-skills/author-diagram";
-  import { projectArchimateM1Scene } from "@sentropic/diagram-canvas/diagramSceneModel";
-  import { loadArchimateM1Fixture } from "@sentropic/diagram-core";
+  import {
+    CURRENT_SCHEMA_VERSION, DIAGRAM_PRESENTATION_CONTRACT_PIN, loadArchimateM1Fixture, m3ProfileRegistry, occurrenceRef,
+    shippedExecutorBindings
+  } from "@sentropic/diagram-core";
   import manifestBytes from "@sentropic/diagram-core/fixtures/archimate-m1/manifest.json?raw";
   import validBytes from "@sentropic/diagram-core/fixtures/archimate-m1/valid.json?raw";
   import refusedBytes from "@sentropic/diagram-core/fixtures/archimate-m1/refused.json?raw";
+  import { sceneLabels } from "$lib/diagram-scenes/sceneLabels";
 
   // First paint (M1.4b): the Docs host imports the packed UTF-8 fixture
   // bytes through the diagram-core subpaths, checks raw hashes before
   // parsing (M1.1 loader), asks the skill for the scheduling graph, and
-  // supplies the result to the public Svelte cards. Route-local: no barrel
+  // supplies the document to the live scene figure. Route-local: no barrel
   // or catalogue change, so the component-index gate stays fresh.
   const loaded = loadArchimateM1Fixture({ manifestBytes, validBytes, refusedBytes });
   const answer = authorDiagram(
@@ -20,18 +24,23 @@
   if (answer.status !== "accepted") {
     throw new Error(`scheduling demo refused: ${answer.diagnostics.map((item) => item.code).join(", ")}`);
   }
-  const entities = Object.values(loaded.validDocument.entities).map((entity) => {
-    const attributes = entity.attributes as Record<string, { value?: unknown }>;
-    const name = attributes["name"]?.value;
-    return { id: entity.id, type: entity.type, name: typeof name === "string" ? name : entity.id };
-  });
-  const scene = projectArchimateM1Scene({
-    entities,
-    grouping: { ...answer.draw.grouping },
-    association: { ...answer.draw.association },
-  });
-  const grouped = scene.cards.filter((card) => card.group !== undefined);
-  const ungrouped = scene.cards.filter((card) => card.group === undefined);
+  // The pinned fixture declares schema 2.0. The engine reads the same fields
+  // under the current schema, so only the displayed copy names that version.
+  const scene = { ...loaded.validDocument, schemaVersion: CURRENT_SCHEMA_VERSION } as unknown as DiagramSceneFigureProps["document"];
+  // The grouping holds cards, so it is a container that folds. A leaf card
+  // never has a fold toggle.
+  const { group } = answer.draw.grouping;
+  const occurrence = (entity: string) => occurrenceRef(entity.replace(/^entity:/, "e."));
+  const presentation = {
+    contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
+    entities: Object.fromEntries(Object.values(loaded.validDocument.entities).map((entity) => {
+      const name = (entity.attributes as Record<string, { value?: unknown }>)["name"]?.value;
+      const title = typeof name === "string" ? name : entity.id;
+      return [occurrence(entity.id), { form: entity.id === group ? "container" : "card", text: { title } }];
+    })),
+    legends: {},
+    categoryTokens: []
+  } as unknown as DiagramSceneFigureProps["presentation"];
 </script>
 
 <svelte:head>
@@ -42,49 +51,23 @@
   <p class="m1sched-kicker">Diagramme · ArchiMate M1 — Diagram · ArchiMate M1</p>
   <h1>Scheduling application</h1>
   <p>
-    Première peinture du graphe Engram : un composant de planification dans un
-    groupement, associé au calendrier extérieur. Formes et icônes standard
-    ArchiMate en haut à gauche, teintes de couche adaptées aux deux thèmes.
+    Première peinture du graphe Engram : un acteur dans un groupement qui se
+    replie, relié à un processus métier et à un composant applicatif. Formes et
+    icônes standard ArchiMate, teintes de couche adaptées aux deux thèmes.
   </p>
 
-  {#if scene.diagnostics.length > 0}
-    <ul class="m1sched-diagnostics">
-      {#each scene.diagnostics as diagnostic (diagnostic.ref)}
-        <li>Symbole inconnu : {diagnostic.ref} ({diagnostic.code})</li>
-      {/each}
-    </ul>
-  {/if}
-
-  <section class="m1sched-group" aria-label={`Groupement ${scene.groupLabel}`}>
-    <h2>{scene.groupLabel}</h2>
-    <div class="m1sched-cards">
-      {#each grouped as card (card.entityId)}
-        <DiagramCard
-          entityId={card.entityId}
-          kicker="APPLICATION · ARCHIMATE"
-          title={card.title}
-          body={["Scheduling component"]}
-          icon={card.icon}
-          iconGlyph={{ face: card.iconFace }}
-        />
-      {/each}
-    </div>
-  </section>
-
-  <div class="m1sched-cards">
-    {#each ungrouped as card (card.entityId)}
-      <DiagramCard
-        entityId={card.entityId}
-        kicker="APPLICATION · ARCHIMATE"
-        title={card.title}
-        body={["Scheduling component"]}
-        icon={card.icon}
-        iconGlyph={{ face: card.iconFace }}
-      />
-    {/each}
+  <div class="sceneFrame">
+    <DiagramSceneFigure
+      document={scene}
+      registry={m3ProfileRegistry as DiagramSceneFigureProps["registry"]}
+      bindings={shippedExecutorBindings as DiagramSceneFigureProps["bindings"]}
+      {presentation}
+      labels={sceneLabels}
+      label="Scène ArchiMate M1 : un groupement pliable et ses éléments"
+      foldPresets={[[occurrence(group)], []]}
+    />
   </div>
 
-  <p class="m1sched-association">{scene.associationLabel}</p>
   <p class="m1sched-meta">
     document {loaded.validDocument.documentId} · révision {loaded.validDocument.revision} ·
     pin {loaded.familyPin.id}/{loaded.familyPin.version}
@@ -104,26 +87,8 @@
     text-transform: uppercase;
     opacity: 0.75;
   }
-  .m1sched-group {
-    border: 1px dashed var(--st-component-diagramIcon-faceStroke, var(--st-semantic-feedback-info));
-    border-radius: 0.5rem;
-    padding: 1rem;
-  }
-  .m1sched-cards {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-  }
-  .m1sched-association {
-    font-weight: 600;
-  }
   .m1sched-meta {
     font-size: 0.8rem;
     opacity: 0.75;
-  }
-  .m1sched-diagnostics {
-    border: 1px solid currentColor;
-    border-radius: 0.5rem;
-    padding: 1rem 1rem 1rem 2rem;
   }
 </style>
