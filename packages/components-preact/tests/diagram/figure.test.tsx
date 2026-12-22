@@ -1,7 +1,7 @@
 /** Behaviour of the Preact figure: folds, camera, keyboard, labels, signals, refusals. */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { signal } from "@preact/signals";
+import { computed, signal } from "@preact/signals";
 import { cleanup, fireEvent, render } from "@testing-library/preact";
 import { act } from "preact/test-utils";
 import { createRef } from "preact";
@@ -219,6 +219,19 @@ describe("accessibility and data", () => {
     fireEvent.click(view.getByText("Portrait 9:16"));
     expect(portrait.value).toBe(false);
     expect(onPortraitChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("tells the host when the reader toggles portrait backed by a computed signal", () => {
+    const base = signal<boolean | undefined>(undefined);
+    const portrait = computed(() => base.value);
+    const onPortraitChange = vi.fn();
+    const view = mount({ portrait, onPortraitChange, labels: { portrait: "Portrait 9:16" } });
+    fireEvent.click(view.getByText("Portrait 9:16"));
+    expect(onPortraitChange).toHaveBeenCalledWith(true);
+    expect(base.value).toBeUndefined();
+    fireEvent.click(view.getByText("Portrait 9:16"));
+    expect(onPortraitChange).toHaveBeenLastCalledWith(false);
+    expect(base.value).toBeUndefined();
   });
 
   it("lays the scene out once per input, whatever the host renders again", () => {

@@ -39,7 +39,7 @@ import { DiagramFoldToggle } from "./diagram/DiagramFoldToggle.js";
 import { useDiagramScene, type DiagramSceneState } from "./diagram/useDiagramScene.js";
 import { IconButton } from "./IconButton.js";
 import { forwardRef, type ComponentChildren, type ForwardedRef, type TargetedKeyboardEvent, type TargetedPointerEvent } from "./runtime.js";
-import { isSignal, useValue, type MaybeSignal } from "./signals.js";
+import { useValue, writeSignalValue, type MaybeSignal } from "./signals.js";
 
 export type { DiagramSceneCamera, DiagramSceneFigureLabels };
 
@@ -108,8 +108,10 @@ export const DiagramSceneFigure = forwardRef<DiagramSceneFigureHandle, DiagramSc
   const rawPortrait = props.portrait;
   const onPortraitChange = (next: boolean) => {
     // Svelte's bindable `portrait` writes the host variable on toggle; a
-    // signal is its Preact twin, and the callback tells a plain-prop host.
-    if (isSignal(rawPortrait)) (rawPortrait as unknown as { value: boolean | undefined }).value = next;
+    // writable signal is its Preact twin (`writeSignalValue` leaves a
+    // read-only computed signal untouched rather than throwing). The
+    // callback tells every host, so a computed-backed one stays in sync.
+    writeSignalValue(rawPortrait, next);
     props.onPortraitChange?.(next);
   };
   const resolved = defined({
