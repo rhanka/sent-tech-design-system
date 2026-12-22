@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { dossierSceneInput, type DossierDiagramVisual } from "@sentropic/diagram-canvas/decision-dossier";
+  import type { DossierDiagramVisual } from "@sentropic/diagram-canvas/decision-dossier";
+  import { dossierSceneInput } from "@sentropic/diagram-canvas/decision-dossier/scene";
   import { untrack } from "svelte";
   import Button from "./Button.svelte";
   import DiagramSceneFigure from "./DiagramSceneFigure.svelte";

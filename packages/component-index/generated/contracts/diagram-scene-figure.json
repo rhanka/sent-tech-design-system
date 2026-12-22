@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:27adec13a0bb7dbc21f69c91853aadbf405e185411fb849e75b38b453819580c",
+  "digest": "sha256:a0bff531492effb44185805beefff146d8beae77795303031dc1b84282b59fdf",
   "entryDigest": "sha256:e6be050b0376480e20dab30a55d3832d64756a859bcfe8b82596bf5c79001080",
   "format": "component-contract/v1",
   "frameworks": {
@@ -2583,8 +2583,8 @@
               "slot": {
                 "enum": [
                   "title",
-                  "subtitle",
                   "kicker",
+                  "subtitle",
                   "body",
                   "detail",
                   "footer",
@@ -4041,8 +4041,8 @@
               "role": {
                 "enum": [
                   "title",
-                  "subtitle",
                   "kicker",
+                  "subtitle",
                   "body",
                   "detail",
                   "footer",

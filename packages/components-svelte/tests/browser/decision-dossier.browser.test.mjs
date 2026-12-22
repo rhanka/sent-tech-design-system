@@ -132,7 +132,7 @@ try {
   await shot(page, "1440-light");
 
   // A choice and a comment reach the answer.
-  assert.match(await yaml(page), /option: objet/);
+  assert.equal((await yaml(page)).match(/choix: sans_reponse/g).length, 2);
   await page.click('[data-dossier-question="stockage"] [data-dossier-option="base"] input');
   await page.type('[data-dossier-comment="stockage"] textarea', "Attendre l'été : \"oui\"");
   await page.type('[data-dossier-comment=""] textarea', "Vu.");
@@ -180,6 +180,15 @@ try {
   await wide.close();
   console.log("ok 1440 light: choice, comments, keyboard, fold, copy fallback, draft");
 
+  for (const [width, height, scheme] of [[1440, 900, "dark"], [412, 915, "light"]]) {
+    const other = await open({ width, height, scheme });
+    assertPage(`${width} ${scheme}`, await measure(other.page), scheme);
+    await shot(other.page, `${width}-${scheme}`);
+    assert.deepEqual(other.errors, []);
+    await other.close();
+    console.log(`ok ${width} ${scheme}: layout`);
+  }
+
   const phone = await open({ width: 412, height: 915, scheme: "dark" });
   const phoneState = await measure(phone.page);
   assertPage("412 dark", phoneState, "dark");
@@ -193,7 +202,11 @@ try {
   console.log("ok 412 dark: no sideways scroll, same drawing zoomed out");
 
   for (const [width, height, scheme] of [[1440, 900, "dark"], [412, 915, "light"]]) {
-    const other = await open({ width, height, scheme, query: "?readonly" });
+    const other = await open({ width, height, scheme });
+    await other.page.click('[data-dossier-question="stockage"] [data-dossier-option="base"] input');
+    await other.page.goto(`${ORIGIN}${PAGE}?readonly`);
+    await ready(other.page);
+    await other.page.waitForSelector('[data-dossier-option="base"].st-decisionDossier__option--selected', { timeout: 10_000 });
     assertPageReadOnly(await other.page.evaluate(() => ({
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       controls: document.querySelectorAll(".st-decisionDossier input, .st-decisionDossier textarea, .st-decisionDossier__yaml").length,

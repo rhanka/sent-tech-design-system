@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { parse as parseYaml } from "yaml";
 import Badge from "./lib/Badge.svelte";
 import DecisionDossier from "./lib/DecisionDossier.svelte";
 import KpiCard from "./lib/KpiCard.svelte";
@@ -91,6 +92,66 @@ describe("DecisionDossier content", () => {
 });
 
 describe("DecisionDossier answer", () => {
+  it("starts unanswered: the recommendation is a badge, not a choice", async () => {
+    clipboard(vi.fn().mockResolvedValue(undefined));
+    const onAnswer = vi.fn();
+    const { container } = setup({ onAnswer });
+    expect((screen.getAllByRole("radio") as HTMLInputElement[]).filter(({ checked }) => checked)).toEqual([]);
+    expect(container.querySelector('[data-dossier-option="alpha"]')!.textContent).toContain("Recommended");
+    expect(screen.getByText("2 without a choice")).toBeTruthy();
+    await fireEvent.click(screen.getByRole("button", { name: "Copy the answer" }));
+    expect(onAnswer.mock.calls[0]![0].answer.questions.map(({ optionId }: { optionId: unknown }) => optionId)).toEqual([null, null]);
+    expect(yaml()).not.toContain("alpha");
+  });
+
+  it("clears a choice and moves the focus back to the options", async () => {
+    setup();
+    expect(screen.queryByRole("button", { name: /Clear the choice/ })).toBeNull();
+    await fireEvent.click(screen.getByRole("radio", { name: /Beta/ }));
+    await fireEvent.click(screen.getByRole("button", { name: "Clear the choice Q1" }));
+    expect((screen.getByRole("radio", { name: /Beta/ }) as HTMLInputElement).checked).toBe(false);
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: /Alpha/ }));
+    expect(yaml().match(/sans_reponse/g)).toHaveLength(2);
+  });
+
+  it.each<[string, () => Record<string, unknown>]>([
+    ["document", () => ({ document: { ...sample(), cursor: "round:2" } })],
+    ["storage", () => ({ storage: { load: () => null, save: () => {} } })],
+    ["visuals", () => ({ visuals: { badge: Badge } })],
+  ])("keeps the choice and the comments when %s is replaced", async (_name, props) => {
+    const { rerender } = setup();
+    await fireEvent.click(screen.getByRole("radio", { name: /Beta/ }));
+    await fireEvent.input(screen.getByLabelText("Comment Q2"), { target: { value: "typed" } });
+    await fireEvent.input(screen.getByLabelText("General comment"), { target: { value: "general" } });
+    await rerender(props());
+    expect((screen.getByRole("radio", { name: /Beta/ }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Comment Q2") as HTMLTextAreaElement).value).toBe("typed");
+    expect(yaml()).toContain("option: beta");
+    expect(yaml()).toContain('commentaire_general: "general"');
+  });
+
+  it("keeps the comments through an invalid document", async () => {
+    const { rerender } = setup();
+    await fireEvent.input(screen.getByLabelText("Comment Q1"), { target: { value: "typed" } });
+    await rerender({ document: { ...sample(), title: "" } });
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await rerender({ document: sample() });
+    expect(yaml()).toContain('commentaire: "typed"');
+  });
+
+  it("is read back unchanged by a YAML parser", async () => {
+    setup();
+    const [first, general] = ['Colon: and # hash\n\n---\n- "quote"\ttab\n... end é 🙂', "  yes  "];
+    await fireEvent.click(screen.getByRole("radio", { name: /Beta/ }));
+    await fireEvent.input(screen.getByLabelText("Comment Q1"), { target: { value: first } });
+    await fireEvent.input(screen.getByLabelText("General comment"), { target: { value: general } });
+    expect(parseYaml(yaml())).toEqual({
+      dossier: "decision:queue", tour: "round:1",
+      questions: { q1: { choix: "B", option: "beta", commentaire: first }, q2: { choix: "sans_reponse", option: "", commentaire: "" } },
+      commentaire_general: "yes",
+    });
+  });
+
   it("puts the choice and every comment in one YAML block", async () => {
     setup();
     await fireEvent.click(screen.getByRole("radio", { name: /Beta/ }));
@@ -99,7 +160,7 @@ describe("DecisionDossier answer", () => {
     expect(yaml()).toBe([
       "dossier: decision:queue", "tour: round:1", "questions:",
       "  # Q1 — Engine -> Beta", "  q1:", "    choix: B", "    option: beta", '    commentaire: "Faster"',
-      "  # Q2 — Which region?", "  q2:", '    choix: ""', '    option: ""', '    commentaire: ""',
+      "  # Q2 — Which region? -> sans réponse", "  q2:", "    choix: sans_reponse", '    option: ""', '    commentaire: ""',
       'commentaire_general: "Go"', "",
     ].join("\n"));
     expect(screen.getByText("1 of 2 off the recommendation")).toBeTruthy();
@@ -150,15 +211,18 @@ describe("DecisionDossier answer", () => {
     expect(yaml()).toContain('commentaire_general: "x"');
   });
 
-  it("hides choices, comments and YAML in read-only mode, and shows them again", async () => {
-    const storage = { load: vi.fn(() => null), save: vi.fn() };
+  it("shows the chosen option as text, without inputs, comments or YAML, in read-only mode", async () => {
+    const storage = { load: vi.fn(() => JSON.stringify({ version: 1, choices: { "q-engine": "beta" } })), save: vi.fn() };
     const { container, rerender } = setup({ readOnly: true, storage });
     for (const role of ["radio", "radiogroup", "textbox"]) expect(screen.queryByRole(role)).toBeNull();
     expect(screen.queryByRole("button", { name: "Copy the answer" })).toBeNull();
     expect(container.textContent).not.toContain("commentaire_general");
     expect(container.textContent).toContain("Recommended");
     expect(screen.getByRole("button", { name: "Collapse Platform" })).toBeTruthy();
-    expect(storage.load).not.toHaveBeenCalled();
+    const chosen = [...container.querySelectorAll("[data-dossier-option]")].filter((card) => card.textContent!.includes("Selected option"));
+    expect(chosen.map((card) => card.getAttribute("data-dossier-option"))).toEqual(["beta"]);
+    expect(chosen[0]!.className).toContain("--selected");
+    expect(storage.save).not.toHaveBeenCalled();
     await rerender({ readOnly: false });
     await fireEvent.click(screen.getByRole("radio", { name: /South/ }));
     expect(storage.save).toHaveBeenCalled();
@@ -169,7 +233,7 @@ describe("DecisionDossier answer", () => {
     setup();
     setup();
     await fireEvent.click(screen.getAllByRole("radio", { name: /Beta/ })[0]!);
-    expect(screen.getAllByRole("radio", { name: /Alpha/ }).map((radio) => (radio as HTMLInputElement).checked)).toEqual([false, true]);
+    expect(screen.getAllByRole("radio", { name: /Beta/ }).map((radio) => (radio as HTMLInputElement).checked)).toEqual([true, false]);
     expect(new Set([...document.querySelectorAll("[id]")].map(({ id }) => id)).size).toBe(document.querySelectorAll("[id]").length);
   });
 });

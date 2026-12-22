@@ -486,9 +486,9 @@
     },
     "decision-dossier": {
       "svelte": "source-of-truth",
-      "react": "no-counterpart",
-      "vue": "no-counterpart",
-      "angular": "no-counterpart"
+      "react": "missing",
+      "vue": "missing",
+      "angular": "missing"
     },
     "diagram-card": {
       "svelte": "source-of-truth",
@@ -1432,11 +1432,11 @@
       "componentId": "decision-dossier",
       "parity": {
         "svelte": "source-of-truth",
-        "react": "no-counterpart",
-        "vue": "no-counterpart",
-        "angular": "no-counterpart"
+        "react": "missing",
+        "vue": "missing",
+        "angular": "missing"
       },
-      "reason": "DecisionDossier ships in Svelte first, on the headless controller of @sentropic/diagram-canvas/decision-dossier. Its Elements contract declares no React, Vue or Angular counterpart yet: the Vue and Preact wrappers follow in later lots on the same controller."
+      "reason": "DecisionDossier ships in Svelte first. The Vue and Preact wrappers follow in later lots on the same headless controller; React and Angular have no port. The st-decision-dossier element reads another document (Focus DecisionDossierDocument) and is not a counterpart."
     },
     {
       "componentId": "diagram-card",

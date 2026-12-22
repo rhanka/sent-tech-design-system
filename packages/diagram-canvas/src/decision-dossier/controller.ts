@@ -26,12 +26,25 @@ export interface DossierState {
   readonly readOnly: boolean;
   /** The current option of every question; `null` without a choice. */
   readonly choices: Readonly<Record<string, string | null>>;
+  /** Questions that sit on a default the reader has not confirmed. */
+  readonly preselected: readonly string[];
   readonly comments: Readonly<Record<string, string>>;
   readonly generalComment: string;
   readonly unanswered: number;
   /** Questions answered with another option than the recommended one. */
   readonly offRecommendation: number;
   readonly storageStatus: DossierStorageStatus;
+}
+
+/** What the reader entered, to hand over to the controller that replaces this one. */
+export interface DossierDraft {
+  readonly ref: string;
+  /** `null` is a choice the reader cleared. */
+  readonly choices: Readonly<Record<string, string | null>>;
+  readonly comments: Readonly<Record<string, string>>;
+  readonly generalComment: string;
+  /** Fields the reader edited here. They win over a stored draft. */
+  readonly touched: readonly string[];
 }
 
 export interface DossierControllerOptions {
@@ -42,8 +55,16 @@ export interface DossierControllerOptions {
   /** Defaults to a key made of the dossier reference and round. */
   readonly storageKey?: string | undefined;
   readonly readOnly?: boolean | undefined;
-  /** `recommended` (default) starts on the recommended options; `none` starts empty. */
+  /**
+   * `none` (default) starts without a choice. `recommended` preselects the
+   * recommended options, and the answer marks each one the reader left as is.
+   */
   readonly initialChoice?: "recommended" | "none" | undefined;
+  /**
+   * The `draft()` of the controller this one replaces. It is applied when both
+   * dossiers have the same `ref`, for the questions and options that remain.
+   */
+  readonly draft?: DossierDraft | undefined;
   /** The reader hands the answer over. Never called in read-only mode. */
   readonly onAnswer?: ((intent: DossierAnswerIntent) => void) | undefined;
 }
@@ -56,19 +77,24 @@ export interface DossierController {
   /** Loads the stored draft once. Values the reader already edited are kept. */
   restore(): void;
   choose(questionId: string, optionId: string): void;
+  /** Puts the question back to unanswered. */
+  clearChoice(questionId: string): void;
   setComment(questionId: string, comment: string): void;
   setGeneralComment(comment: string): void;
   /** Puts every question that has a recommendation back on it. */
   resetToRecommended(): void;
+  /** Read-only mode ignores every change. The stored draft is still read, to show the choices. */
   setReadOnly(readOnly: boolean): void;
   answer(): DossierAnswer;
   yaml(): string;
+  draft(): DossierDraft;
   /** Emits `onAnswer`. Returns `undefined` in read-only mode. */
   submit(): DossierAnswerIntent | undefined;
   destroy(): void;
 }
 
 const GENERAL = "general";
+const DRAFT_VERSION = 1;
 const isPromise = <T>(value: T | Promise<T>): value is Promise<T> =>
   typeof (value as { then?: unknown } | null | undefined)?.then === "function";
 const fieldsOf = (value: unknown): Readonly<Record<string, unknown>> =>
@@ -78,36 +104,104 @@ export function dossierStorageKey(document: DossierDocument): string {
   return `sentropic:dossier:${document.ref}:${document.cursor ?? ""}`;
 }
 
+interface SaveLane {
+  queued: { readonly value: string; settled(status: "ready" | "failed", late: boolean): void } | undefined;
+  saving: boolean;
+}
+
+/** Shared by the controllers of one draft: after a replacement, an older save cannot land on a newer one. */
+const lanes = new WeakMap<DossierStorage, Map<string, SaveLane>>();
+function laneOf(storage: DossierStorage, key: string): SaveLane {
+  const byKey = lanes.get(storage) ?? new Map<string, SaveLane>();
+  lanes.set(storage, byKey);
+  const lane = byKey.get(key) ?? { queued: undefined, saving: false };
+  byKey.set(key, lane);
+  return lane;
+}
+
+/** One save at a time; only the latest draft waits. */
+function flush(storage: DossierStorage, key: string, lane: SaveLane): void {
+  while (lane.queued !== undefined && !lane.saving) {
+    const { value, settled } = lane.queued;
+    lane.queued = undefined;
+    try {
+      const result = storage.save(key, value);
+      if (isPromise(result)) {
+        lane.saving = true;
+        const settle = (status: "ready" | "failed") => (): void => {
+          lane.saving = false;
+          flush(storage, key, lane);
+          settled(status, true);
+        };
+        result.then(settle("ready"), settle("failed"));
+      } else settled("ready", false);
+    } catch {
+      settled("failed", false);
+    }
+  }
+}
+
+/** The questions and options are copied: a host that edits its document later cannot desynchronize the answer. */
+const ownCopy = (source: DossierDocument): DossierDocument => ({
+  ...source,
+  questions: source.questions.map((question) => ({ ...question, options: question.options.map((option) => ({ ...option })) })),
+});
+
 export function createDecisionDossierController(options: DossierControllerOptions): DossierController {
   const validation = validateDossier(options.document, options.visualKinds === undefined ? {} : { visualKinds: options.visualKinds });
   if (!validation.ok) throw new DossierStructureError(validation.issues);
-  const { document } = validation;
+  const document = ownCopy(validation.document);
   const { storage, onAnswer } = options;
   const storageKey = options.storageKey ?? dossierStorageKey(document);
   const questions = new Map(document.questions.map((question) => [question.id, question] as const));
   const listeners = new Set<(state: DossierState) => void>();
-  /** Choices the reader made. A default stays a default and is not stored. */
-  const chosen = new Map<string, string>();
+  /** Choices the reader made, `null` once cleared. A default stays a default and is not stored. */
+  const chosen = new Map<string, string | null>();
   const comments = new Map<string, string>();
   let generalComment = "";
   let readOnly = options.readOnly ?? false;
   let storageStatus: DossierStorageStatus = storage === undefined ? "none" : "idle";
   let restored = false;
   let destroyed = false;
-  /** Fields edited before the stored draft arrived. */
-  const edited = new Set<string>();
-  let queued: string | undefined;
-  let saving = false;
+  /** Fields the reader edited: a stored draft that arrives later does not replace them. */
+  const touched = new Set<string>();
+  /** A newer version of this module wrote the stored draft: never overwrite it. */
+  let locked = false;
 
-  const choiceOf = (questionId: string): string | null =>
-    chosen.get(questionId) ??
-    (options.initialChoice === "none" ? undefined : questions.get(questionId)?.recommendedOptionId) ?? null;
+  const choiceOf = (questionId: string): string | null => {
+    const choice = chosen.get(questionId);
+    if (choice !== undefined) return choice;
+    return (options.initialChoice === "recommended" ? questions.get(questionId)?.recommendedOptionId : undefined) ?? null;
+  };
+  const isPreselected = (questionId: string): boolean => !chosen.has(questionId) && choiceOf(questionId) !== null;
+
+  /** Copies the entries that still fit this document, except those `skip` names. */
+  const adopt = (draft: Readonly<Record<string, unknown>>, skip: ReadonlySet<string>): void => {
+    for (const [id, optionId] of Object.entries(fieldsOf(draft["choices"]))) {
+      const question = questions.get(id);
+      if (question === undefined || skip.has(`choice:${id}`)) continue;
+      const option = question.options.find((candidate) => candidate.id === optionId);
+      if (option !== undefined || optionId === null) chosen.set(id, option?.id ?? null);
+    }
+    for (const [id, comment] of Object.entries(fieldsOf(draft["comments"]))) {
+      if (questions.has(id) && typeof comment === "string" && !skip.has(`comment:${id}`)) comments.set(id, comment);
+    }
+    if (typeof draft["generalComment"] === "string" && !skip.has(GENERAL)) generalComment = draft["generalComment"];
+  };
+  if (options.draft !== undefined && options.draft.ref === document.ref) {
+    adopt(fieldsOf(options.draft), touched);
+    for (const field of options.draft.touched) {
+      const [kind, id] = [field.slice(0, field.indexOf(":")), field.slice(field.indexOf(":") + 1)];
+      if (field === GENERAL || (kind === "choice" ? chosen.has(id) : comments.has(id))) touched.add(field);
+    }
+  }
 
   const snapshot = (): DossierState => {
     const choices = document.questions.map(({ id }) => [id, choiceOf(id)] as const);
     return Object.freeze({
       readOnly,
       choices: Object.freeze(Object.fromEntries(choices)),
+      preselected: Object.freeze(choices.filter(([id]) => isPreselected(id)).map(([id]) => id)),
       comments: Object.freeze(Object.fromEntries(document.questions.map(({ id }) => [id, comments.get(id) ?? ""]))),
       generalComment,
       unanswered: choices.filter(([, choice]) => choice === null).length,
@@ -122,93 +216,85 @@ export function createDecisionDossierController(options: DossierControllerOption
   const publish = (): void => {
     if (destroyed) return;
     state = snapshot();
-    for (const listener of [...listeners]) listener(state);
-  };
-  const setStatus = (status: DossierStorageStatus): void => {
-    if (storageStatus === status) return;
-    storageStatus = status;
-    publish();
-  };
-
-  /** One save at a time; only the latest draft waits. */
-  const flush = (): void => {
-    while (storage !== undefined && queued !== undefined && !saving) {
-      const value = queued;
-      queued = undefined;
+    // Every listener hears the change, then the first error reaches the caller.
+    const errors: unknown[] = [];
+    for (const listener of [...listeners]) {
       try {
-        const result = storage.save(storageKey, value);
-        if (isPromise(result)) {
-          saving = true;
-          const settle = (status: DossierStorageStatus) => (): void => {
-            saving = false;
-            setStatus(status);
-            flush();
-          };
-          result.then(settle("ready"), settle("failed"));
-        } else setStatus("ready");
-      } catch {
-        setStatus("failed");
+        listener(state);
+      } catch (error) {
+        errors.push(error);
       }
     }
-  };
-  const persist = (): void => {
-    if (storage === undefined || !restored) return;
-    queued = JSON.stringify({ version: 1, choices: Object.fromEntries(chosen), comments: Object.fromEntries(comments), generalComment });
-    flush();
+    if (errors.length > 0) throw errors[0];
   };
 
-  const applyDraft = (raw: string | null): void => {
-    if (raw !== null) {
+  const persist = (): void => {
+    if (storage === undefined || !restored || locked) return;
+    const lane = laneOf(storage, storageKey);
+    lane.queued = {
+      value: JSON.stringify({ version: DRAFT_VERSION, choices: Object.fromEntries(chosen), comments: Object.fromEntries(comments), generalComment }),
+      // The caller publishes a synchronous result itself.
+      settled(status, late) {
+        const changed = storageStatus !== status;
+        storageStatus = status;
+        if (late && changed) publish();
+      },
+    };
+    flush(storage, storageKey, lane);
+  };
+
+  /** `false` when the stored text is not a draft this version can read. */
+  const applyStored = (raw: string | null): boolean => {
+    if (raw === null) return true;
+    try {
       const draft = fieldsOf(JSON.parse(raw));
-      for (const [id, optionId] of Object.entries(fieldsOf(draft["choices"]))) {
-        // The dossier may have changed since: an unknown option is ignored.
-        const option = questions.get(id)?.options.find((candidate) => candidate.id === optionId);
-        if (option !== undefined && !edited.has(`choice:${id}`)) chosen.set(id, option.id);
-      }
-      for (const [id, comment] of Object.entries(fieldsOf(draft["comments"]))) {
-        if (questions.has(id) && typeof comment === "string" && !edited.has(`comment:${id}`)) comments.set(id, comment);
-      }
-      if (typeof draft["generalComment"] === "string" && !edited.has(GENERAL)) generalComment = draft["generalComment"];
+      const version = draft["version"];
+      locked = typeof version === "number" && version > DRAFT_VERSION;
+      if (version !== DRAFT_VERSION) return false;
+      adopt(draft, touched);
+      return true;
+    } catch {
+      return false;
     }
   };
-  const finishRestore = (raw: string | null, failed: boolean): void => {
+  const finishRestore = (raw: string | null, loaded: boolean): void => {
     if (destroyed || restored) return;
-    let status: DossierStorageStatus = failed ? "failed" : "ready";
-    try {
-      applyDraft(raw);
-    } catch {
-      status = "failed";
-    }
+    storageStatus = applyStored(raw) && loaded ? "ready" : "failed";
     restored = true;
-    storageStatus = status;
+    // Saved before the listeners run: one that throws cannot cost the reader a comment.
+    if (touched.size > 0) persist();
     publish();
-    if (edited.size > 0) persist();
   };
   const restore = (): void => {
-    if (storage === undefined || storageStatus !== "idle" || readOnly || destroyed) return;
+    if (storage === undefined || storageStatus !== "idle" || destroyed) return;
     storageStatus = "loading";
+    let result: string | null | Promise<string | null>;
     try {
-      const result = storage.load(storageKey);
-      if (isPromise(result)) {
-        publish();
-        result.then((raw) => finishRestore(raw, false), () => finishRestore(null, true));
-      } else finishRestore(result, false);
+      result = storage.load(storageKey);
     } catch {
-      finishRestore(null, true);
+      finishRestore(null, false);
+      return;
     }
+    if (!isPromise(result)) {
+      finishRestore(result, true);
+      return;
+    }
+    result.then((raw) => finishRestore(raw, true), () => finishRestore(null, false));
+    publish();
   };
 
-  const edit = (field: string, apply: () => void): void => {
-    if (readOnly || destroyed) return;
+  const accepts = (): boolean => !readOnly && !destroyed;
+  const edit = (fields: readonly string[], apply: () => void): void => {
+    if (fields.length === 0) return;
     apply();
-    if (storage !== undefined && !restored) edited.add(field);
+    for (const field of fields) touched.add(field);
     // The stored draft is read before the first save, so that no save erases it.
     if (storageStatus === "idle") {
       restore();
       return;
     }
-    publish();
     persist();
+    publish();
   };
   const questionOf = (questionId: string) => {
     const question = questions.get(questionId);
@@ -219,7 +305,12 @@ export function createDecisionDossierController(options: DossierControllerOption
   const answer = (): DossierAnswer => ({
     ref: document.ref,
     ...(document.cursor === undefined ? {} : { cursor: document.cursor }),
-    questions: document.questions.map(({ id }) => ({ questionId: id, optionId: choiceOf(id), comment: comments.get(id) ?? "" })),
+    questions: document.questions.map(({ id }) => ({
+      questionId: id,
+      optionId: choiceOf(id),
+      ...(isPreselected(id) ? { preselected: true as const } : {}),
+      comment: comments.get(id) ?? "",
+    })),
     generalComment,
   });
   const yaml = (): string => dossierAnswerYaml(document, answer());
@@ -233,22 +324,32 @@ export function createDecisionDossierController(options: DossierControllerOption
     },
     restore,
     choose(questionId, optionId) {
+      if (!accepts()) return;
       if (!questionOf(questionId).options.some(({ id }) => id === optionId)) {
         throw new RangeError(`Unknown option "${optionId}" for question "${questionId}"`);
       }
-      edit(`choice:${questionId}`, () => { chosen.set(questionId, optionId); });
+      edit([`choice:${questionId}`], () => { chosen.set(questionId, optionId); });
+    },
+    clearChoice(questionId) {
+      if (!accepts()) return;
+      questionOf(questionId);
+      edit([`choice:${questionId}`], () => { chosen.set(questionId, null); });
     },
     setComment(questionId, comment) {
+      if (!accepts()) return;
       questionOf(questionId);
-      edit(`comment:${questionId}`, () => { comments.set(questionId, comment); });
+      edit([`comment:${questionId}`], () => { comments.set(questionId, comment); });
     },
     setGeneralComment(comment) {
-      edit(GENERAL, () => { generalComment = comment; });
+      if (accepts()) edit([GENERAL], () => { generalComment = comment; });
     },
     resetToRecommended() {
-      for (const { id, recommendedOptionId } of document.questions) {
-        if (recommendedOptionId !== undefined) edit(`choice:${id}`, () => { chosen.set(id, recommendedOptionId); });
-      }
+      if (!accepts()) return;
+      const recommended = document.questions.flatMap(({ id, recommendedOptionId }) =>
+        recommendedOptionId === undefined ? [] : [[id, recommendedOptionId] as const]);
+      edit(recommended.map(([id]) => `choice:${id}`), () => {
+        for (const [id, optionId] of recommended) chosen.set(id, optionId);
+      });
     },
     setReadOnly(next) {
       if (readOnly === next || destroyed) return;
@@ -257,6 +358,13 @@ export function createDecisionDossierController(options: DossierControllerOption
     },
     answer,
     yaml,
+    draft: () => ({
+      ref: document.ref,
+      choices: Object.fromEntries(chosen),
+      comments: Object.fromEntries(comments),
+      generalComment,
+      touched: [...touched],
+    }),
     submit() {
       if (readOnly || destroyed) return undefined;
       const intent = { answer: answer(), yaml: yaml() };

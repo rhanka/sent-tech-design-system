@@ -1027,8 +1027,8 @@ export const COMPONENTS: ComponentEntry[] = [
     status: "documented",
     category: "layout",
     description: {
-      fr: "Dossier de décision : contexte illustré, options comparées, un choix et un commentaire par question, une réponse YAML à copier.",
-      en: "Decision dossier: illustrated context, compared options, one choice and one comment per question, one YAML answer to copy."
+      fr: "Dossier de décision : contexte illustré, options comparées, un choix et un commentaire par question, une réponse YAML à copier. Format distinct de celui de l’élément st-decision-dossier.",
+      en: "Decision dossier: illustrated context, compared options, one choice and one comment per question, one YAML answer to copy. Its document differs from the one st-decision-dossier reads."
     }
   },
   {

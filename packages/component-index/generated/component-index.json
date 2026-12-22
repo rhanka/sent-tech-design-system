@@ -1666,18 +1666,17 @@
       "componentId": "decision-dossier",
       "dataClass": "public-safe",
       "deliveryChannels": [
-        "source",
-        "element"
+        "source"
       ],
-      "digest": "sha256:adcdda8da96dc06f6eb4084ac473e2a50dba7b99a1059571b3c352ba794b4433",
+      "digest": "sha256:7c59ebfe35d678d910058b4d1684c28c11d849f8ec38b422a2ed2b692743b6a2",
       "frameworks": [
         "svelte"
       ],
       "parity": {
-        "angular": "no-counterpart",
-        "react": "no-counterpart",
+        "angular": "missing",
+        "react": "missing",
         "svelte": "source-of-truth",
-        "vue": "no-counterpart"
+        "vue": "missing"
       },
       "path": "entries/decision-dossier.json",
       "producerId": "sentropic-ds",
@@ -6209,6 +6208,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:b1bdf50cfd1540c89c378b257637100712333bae40a3e270dd13536af7bea159",
-  "sourceCommit": "7418733f50141283b6fd7434c40b57afbd2d1ae2"
+  "registryRevision": "sha256:2aa2b103a4238b5a8c2d2abfb07d9e8501c78660f7dc3218cd85b1b0e8515741",
+  "sourceCommit": "8e6bfdb2dc834011d518e6c5a3aa2e35b7c2bc2b"
 }

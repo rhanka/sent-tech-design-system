@@ -1,5 +1,12 @@
 <script lang="ts">
-  import type { DossierBlock, DossierLabels, DossierVisualRegistry } from "@sentropic/diagram-canvas/decision-dossier";
+  import {
+    DOSSIER_VISUAL_KINDS,
+    sanitizeVisualProps,
+    type DossierBlock,
+    type DossierLabels,
+    type DossierVisual,
+    type DossierVisualRegistry,
+  } from "@sentropic/diagram-canvas/decision-dossier";
   import type { Component } from "svelte";
   import DecisionDossierText from "./DecisionDossierText.svelte";
   import type { DossierComponentMap, DossierVisualProps } from "./decision-dossier.js";
@@ -14,6 +21,12 @@
   };
 
   let { block, registry, labels, charts, components }: DecisionDossierBlockProps = $props();
+
+  /** The built-in renderers guard their own fields. A kind the host adds gets clean ones. */
+  const guarded = (visual: DossierVisual): DossierVisual =>
+    (DOSSIER_VISUAL_KINDS as readonly string[]).includes(visual.kind)
+      ? visual
+      : (sanitizeVisualProps(visual as DossierVisual & Record<string, unknown>) as DossierVisual);
 </script>
 
 <DecisionDossierText source={block?.body} />
@@ -23,7 +36,7 @@
     <!-- One broken visual must not take the questions and the answer down with it. -->
     <svelte:boundary>
       {#if Visual}
-        <Visual {visual} {labels} {charts} {components} />
+        <Visual visual={guarded(visual)} {labels} {charts} {components} />
       {:else}
         <p role="alert">{labels.visualMissing(visual.kind)}</p>
       {/if}

@@ -1,0 +1,709 @@
+{
+  "componentId": "decision-dossier",
+  "contractSource": "derived",
+  "digest": "sha256:7df34847d0636951ec471d6092b9c1aff4bbb79f097fbc339051894b90b8ac68",
+  "entryDigest": "sha256:7c59ebfe35d678d910058b4d1684c28c11d849f8ec38b422a2ed2b692743b6a2",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"DecisionDossier\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationPath": "packages/components-angular/dist/DecisionDossier.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "DecisionDossierProps",
+        "version": "0.41.1"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-angular/src/index.ts), not a declaration"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"DecisionDossier\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationPath": "packages/components-react/dist/DecisionDossier.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "DecisionDossierProps",
+        "version": "0.41.1"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-react/src/index.ts), not a declaration"
+      ]
+    },
+    "svelte": {
+      "bindable": [],
+      "dropped": [
+        {
+          "kind": "function",
+          "name": "DossierStorage.load",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(key: string) => string | Promise<string | null> | null"
+        },
+        {
+          "kind": "function",
+          "name": "DossierStorage.save",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(key: string, value: string) => void | Promise<void>"
+        }
+      ],
+      "events": [
+        {
+          "name": "onAnswer",
+          "payload": {
+            "$ref": "#/$defs/DossierAnswerIntent"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "passthrough": {
+        "base": "HTMLAttributes<HTMLElement>",
+        "omitted": [
+          "class",
+          "title"
+        ]
+      },
+      "props": {
+        "$defs": {
+          "DossierAnnex": {
+            "additionalProperties": false,
+            "properties": {
+              "body": {
+                "description": "Plain text with paragraphs, lists, `**strong**`, `` `code` `` and links.",
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "visuals": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/DossierDiagramVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierChartVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierImageVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierComponentVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierCustomVisual"
+                    }
+                  ]
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "type": "object"
+          },
+          "DossierAnswer": {
+            "additionalProperties": false,
+            "properties": {
+              "cursor": {
+                "type": "string"
+              },
+              "generalComment": {
+                "type": "string"
+              },
+              "questions": {
+                "items": {
+                  "$ref": "#/$defs/DossierQuestionAnswer"
+                },
+                "type": "array"
+              },
+              "ref": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "generalComment",
+              "questions",
+              "ref"
+            ],
+            "type": "object"
+          },
+          "DossierAnswerIntent": {
+            "additionalProperties": false,
+            "properties": {
+              "answer": {
+                "$ref": "#/$defs/DossierAnswer"
+              },
+              "yaml": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "answer",
+              "yaml"
+            ],
+            "type": "object"
+          },
+          "DossierBlock": {
+            "additionalProperties": false,
+            "properties": {
+              "body": {
+                "description": "Plain text with paragraphs, lists, `**strong**`, `` `code` `` and links.",
+                "type": "string"
+              },
+              "visuals": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/DossierDiagramVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierChartVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierImageVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierComponentVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierCustomVisual"
+                    }
+                  ]
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "DossierChartVisual": {
+            "additionalProperties": false,
+            "properties": {
+              "caption": {
+                "type": "string"
+              },
+              "chart": {
+                "type": "string"
+              },
+              "id": {
+                "description": "Unique in the document. Letters, digits, `.`, `_`, `:` and `-`.",
+                "type": "string"
+              },
+              "kind": {
+                "const": "chart"
+              },
+              "props": {
+                "$ref": "#/$defs/DossierJsonObject",
+                "description": "JSON props of the chart, its `data` first."
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "chart",
+              "id",
+              "kind",
+              "props",
+              "title"
+            ],
+            "type": "object"
+          },
+          "DossierComponentVisual": {
+            "additionalProperties": false,
+            "properties": {
+              "caption": {
+                "type": "string"
+              },
+              "id": {
+                "description": "Unique in the document. Letters, digits, `.`, `_`, `:` and `-`.",
+                "type": "string"
+              },
+              "kind": {
+                "const": "component"
+              },
+              "name": {
+                "type": "string"
+              },
+              "props": {
+                "$ref": "#/$defs/DossierJsonObject"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "DossierCustomVisual": {
+            "additionalProperties": {},
+            "properties": {
+              "caption": {
+                "type": "string"
+              },
+              "id": {
+                "description": "Unique in the document. Letters, digits, `.`, `_`, `:` and `-`.",
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          "DossierDiagramVisual": {
+            "additionalProperties": false,
+            "properties": {
+              "caption": {
+                "type": "string"
+              },
+              "collapsed": {
+                "description": "Occurrences folded when the dossier opens.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "hints": {
+                "$ref": "#/$defs/DossierJsonObject",
+                "description": "Optional layout hints of the scene engine."
+              },
+              "id": {
+                "description": "Unique in the document. Letters, digits, `.`, `_`, `:` and `-`.",
+                "type": "string"
+              },
+              "kind": {
+                "const": "diagram"
+              },
+              "presentation": {
+                "$ref": "#/$defs/DossierJsonObject",
+                "description": "Optional scene presentation. When absent it is derived from the scene."
+              },
+              "scene": {
+                "$ref": "#/$defs/DossierJsonObject",
+                "description": "Diagram Core semantic document, for any registered diagram profile."
+              },
+              "title": {
+                "description": "Names the figure for assistive technology.",
+                "type": "string"
+              },
+              "view": {
+                "$ref": "#/$defs/DossierJsonObject",
+                "description": "Optional source view of the scene."
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "scene",
+              "title"
+            ],
+            "type": "object"
+          },
+          "DossierDocument": {
+            "additionalProperties": false,
+            "properties": {
+              "annexes": {
+                "items": {
+                  "$ref": "#/$defs/DossierAnnex"
+                },
+                "type": "array"
+              },
+              "context": {
+                "$ref": "#/$defs/DossierBlock"
+              },
+              "cursor": {
+                "description": "Round of the dossier, copied to the answer.",
+                "type": "string"
+              },
+              "questions": {
+                "items": {
+                  "$ref": "#/$defs/DossierQuestion"
+                },
+                "type": "array"
+              },
+              "ref": {
+                "description": "Stable reference of the decision, copied to the answer.",
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "questions",
+              "ref",
+              "title"
+            ],
+            "type": "object"
+          },
+          "DossierImageVisual": {
+            "additionalProperties": false,
+            "properties": {
+              "alt": {
+                "description": "Required: a dossier image always carries information.",
+                "type": "string"
+              },
+              "caption": {
+                "type": "string"
+              },
+              "height": {
+                "type": "number"
+              },
+              "id": {
+                "description": "Unique in the document. Letters, digits, `.`, `_`, `:` and `-`.",
+                "type": "string"
+              },
+              "kind": {
+                "const": "image"
+              },
+              "src": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "width": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "alt",
+              "id",
+              "kind",
+              "src"
+            ],
+            "type": "object"
+          },
+          "DossierJsonObject": {
+            "additionalProperties": {},
+            "properties": {},
+            "type": "object"
+          },
+          "DossierOption": {
+            "additionalProperties": false,
+            "properties": {
+              "body": {
+                "description": "Plain text with paragraphs, lists, `**strong**`, `` `code` `` and links.",
+                "type": "string"
+              },
+              "consequence": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "visuals": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/DossierDiagramVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierChartVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierImageVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierComponentVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierCustomVisual"
+                    }
+                  ]
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          },
+          "DossierQuestion": {
+            "additionalProperties": false,
+            "properties": {
+              "body": {
+                "description": "Plain text with paragraphs, lists, `**strong**`, `` `code` `` and links.",
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "options": {
+                "items": {
+                  "$ref": "#/$defs/DossierOption"
+                },
+                "type": "array"
+              },
+              "question": {
+                "type": "string"
+              },
+              "recommendation": {
+                "description": "Why the recommended option is recommended.",
+                "type": "string"
+              },
+              "recommendedOptionId": {
+                "type": "string"
+              },
+              "shortTitle": {
+                "description": "Short wording, used in the answer.",
+                "type": "string"
+              },
+              "visuals": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/DossierDiagramVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierChartVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierImageVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierComponentVisual"
+                    },
+                    {
+                      "$ref": "#/$defs/DossierCustomVisual"
+                    }
+                  ]
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "id",
+              "options",
+              "question"
+            ],
+            "type": "object"
+          },
+          "DossierQuestionAnswer": {
+            "additionalProperties": false,
+            "properties": {
+              "comment": {
+                "type": "string"
+              },
+              "optionId": {
+                "description": "`null` while the reader has made no choice.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "preselected": {
+                "const": true,
+                "description": "The option is the host's default: the reader neither chose nor confirmed it."
+              },
+              "questionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "comment",
+              "optionId",
+              "questionId"
+            ],
+            "type": "object"
+          },
+          "DossierStorage": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "charts": {
+            "additionalProperties": {},
+            "description": "Charts by name, added to `area`, `bar`, `donut`, `line` and `stacked-bar`.",
+            "properties": {},
+            "type": "object"
+          },
+          "class": {
+            "type": "string"
+          },
+          "components": {
+            "additionalProperties": {},
+            "description": "Live components available to `component` visuals.",
+            "properties": {},
+            "type": "object"
+          },
+          "document": {
+            "$ref": "#/$defs/DossierDocument",
+            "description": "The dossier. An invalid structure shows the list of its issues instead."
+          },
+          "headingLevel": {
+            "description": "Level of the title. The sections take the next levels.",
+            "enum": [
+              2,
+              1,
+              3
+            ]
+          },
+          "initialChoice": {
+            "description": "`none` (default) starts without a choice; `recommended` preselects the recommended options.",
+            "enum": [
+              "none",
+              "recommended"
+            ]
+          },
+          "labels": {},
+          "locale": {
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "readOnly": {
+            "description": "Hides the inputs, the comments and the YAML answer, and marks the options\nthe reader chose. Nothing is saved or emitted.",
+            "type": "boolean"
+          },
+          "storage": {
+            "$ref": "#/$defs/DossierStorage",
+            "description": "Where the draft is kept. Without it the draft lasts as long as the component."
+          },
+          "storageKey": {
+            "description": "Defaults to a key made of the dossier reference and round.",
+            "type": "string"
+          },
+          "visuals": {
+            "additionalProperties": {},
+            "description": "Renderers by visual kind, added to the built-in ones or replacing them.",
+            "properties": {},
+            "type": "object"
+          }
+        },
+        "required": [
+          "document"
+        ],
+        "type": "object"
+      },
+      "replaced": [
+        {
+          "name": "DossierCustomVisual",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{}",
+          "sourceType": "DossierCustomVisual"
+        },
+        {
+          "name": "DossierJsonObject",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{}",
+          "sourceType": "DossierJsonObject"
+        },
+        {
+          "name": "charts",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, Component<any, {}, string>>>"
+        },
+        {
+          "name": "components",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, Component<any, {}, string>>>"
+        },
+        {
+          "name": "labels",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "Partial<DossierLabels>"
+        },
+        {
+          "name": "visuals",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, DossierVisualRenderer>>"
+        }
+      ],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:522a4744088161ceb2a6833c58f04f824409d6a0e191b2996352a68eaa88af07",
+        "declarationPath": "packages/components-svelte/dist/DecisionDossier.svelte.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "DecisionDossierProps",
+        "version": "0.75.0"
+      },
+      "status": "partial",
+      "unresolved": [],
+      "warnings": [
+        "charts: index value not convertible, additionalProperties left open",
+        "components: index value not convertible, additionalProperties left open",
+        "visuals: index value not convertible, additionalProperties left open"
+      ]
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"DecisionDossier\" is not exported from @sentropic/design-system-vue (packages/components-vue/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:6fce624800647d5d100f2a37d0901eebb188903b1b0afe5d15f75f16d82888a7",
+        "declarationPath": "packages/components-vue/dist/DecisionDossier.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "DecisionDossierProps",
+        "version": "0.68.0-next.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-vue/src/index.ts), not a declaration"
+      ]
+    }
+  },
+  "producerId": "sentropic-ds"
+}

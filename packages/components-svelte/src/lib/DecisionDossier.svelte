@@ -26,13 +26,16 @@
   export type DecisionDossierProps = Omit<HTMLAttributes<HTMLElement>, "class" | "title"> & {
     /** The dossier. An invalid structure shows the list of its issues instead. */
     document: DossierDocument;
-    /** Hides the choices, the comments and the YAML answer. Nothing is stored or emitted. */
+    /**
+     * Hides the inputs, the comments and the YAML answer, and marks the options
+     * the reader chose. Nothing is saved or emitted.
+     */
     readOnly?: boolean;
     /** Where the draft is kept. Without it the draft lasts as long as the component. */
     storage?: DossierStorage;
     /** Defaults to a key made of the dossier reference and round. */
     storageKey?: string;
-    /** `recommended` (default) starts on the recommended options; `none` starts empty. */
+    /** `none` (default) starts without a choice; `recommended` preselects the recommended options. */
     initialChoice?: "recommended" | "none";
     /** The reader hands the answer over with the copy button. */
     onAnswer?: (intent: DossierAnswerIntent) => void;
@@ -72,6 +75,7 @@
     validateDossier,
     type DossierBlock,
     type DossierController,
+    type DossierDraft,
     type DossierState,
   } from "@sentropic/diagram-canvas/decision-dossier";
   import { tick, untrack } from "svelte";
@@ -103,19 +107,24 @@
   const registry = $derived(BUILT_IN_VISUALS.extend(visuals));
   const allCharts = $derived<DossierComponentMap>({ ...BUILT_IN_CHARTS, ...charts });
   const validation = $derived(validateDossier(source, { visualKinds: registry.kinds }));
-  const controller = $derived<DossierController | undefined>(
-    validation.ok
-      ? createDecisionDossierController({
-          document: validation.document,
-          visualKinds: registry.kinds,
-          storage,
-          storageKey,
-          initialChoice,
-          readOnly: untrack(() => readOnly),
-          onAnswer: (intent) => onAnswer?.(intent),
-        })
-      : undefined,
-  );
+  // A new document, storage or registry needs a new controller. It takes over what
+  // the reader entered, also after a round trip through an invalid document.
+  let takeOver: (() => DossierDraft) | undefined;
+  const controller = $derived.by<DossierController | undefined>(() => {
+    if (!validation.ok) return undefined;
+    const next = createDecisionDossierController({
+      document: validation.document,
+      visualKinds: registry.kinds,
+      storage,
+      storageKey,
+      initialChoice,
+      readOnly: untrack(() => readOnly),
+      onAnswer: (intent) => onAnswer?.(intent),
+      draft: takeOver?.(),
+    });
+    takeOver = next.draft;
+    return next;
+  });
 
   let published = $state.raw<{ from: DossierController; state: DossierState }>();
   const draft = $derived(published && published.from === controller ? published.state : controller?.getState());
@@ -139,6 +148,13 @@
   const dossier = $derived(controller?.document);
   const yaml = $derived(draft && controller ? controller.yaml() : "");
   const heading = (depth: number) => `h${Math.min(6, headingLevel + depth)}`;
+
+  /** The button goes away with the choice, so the focus moves back to the options. */
+  function clearChoice(event: MouseEvent, questionId: string) {
+    const card = (event.currentTarget as HTMLElement).closest("[data-dossier-question]");
+    controller?.clearChoice(questionId);
+    card?.querySelector<HTMLInputElement>("input[type=radio]")?.focus();
+  }
 
   let copiedYaml = $state<string>();
   let copyFailed = $state(false);
@@ -229,7 +245,7 @@
         >
           {#each question.options as option, position (option.id)}
             {@const letter = dossierOptionLetter(position)}
-            {@const selected = !readOnly && draft.choices[question.id] === option.id}
+            {@const selected = draft.choices[question.id] === option.id && !(readOnly && draft.preselected.includes(question.id))}
             <div class={["st-decisionDossier__option", selected && "st-decisionDossier__option--selected"]} data-dossier-option={option.id}>
               <!-- Only the heading is the label: a visual inside a label would lose its own clicks. -->
               <svelte:element this={readOnly ? "div" : "label"} class="st-decisionDossier__optionHead">
@@ -245,6 +261,7 @@
                 <span class="st-decisionDossier__optionTitle">
                   <span class="st-decisionDossier__meta">
                     <Badge>{text.option(letter)}</Badge>
+                    {#if readOnly && selected}<Badge tone="info">{text.selected}</Badge>{/if}
                     {#if option.id === question.recommendedOptionId}<Badge tone="success">{text.recommended}</Badge>{/if}
                   </span>
                   <strong>{option.label}</strong>
@@ -260,6 +277,13 @@
             </div>
           {/each}
         </div>
+        {#if !readOnly && draft.choices[question.id] !== null}
+          <div>
+            <Button size="sm" variant="secondary" onclick={(event) => clearChoice(event, question.id)}>
+              {text.clearChoice(index + 1)}
+            </Button>
+          </div>
+        {/if}
         {#if !readOnly}
           <div class="st-decisionDossier__comment" data-dossier-comment={question.id}>
             <Textarea
@@ -278,8 +302,8 @@
       <section class="st-decisionDossier__card" aria-labelledby={`${uid}-annexes`}>
         <svelte:element this={heading(1)} id={`${uid}-annexes`} class="st-decisionDossier__heading">{text.annexes}</svelte:element>
         {#each dossier.annexes as annex (annex.id)}
-          <section class="st-decisionDossier__annex" aria-labelledby={`${uid}-${annex.id}`} data-dossier-annex={annex.id}>
-            <svelte:element this={heading(2)} id={`${uid}-${annex.id}`} class="st-decisionDossier__subheading">{annex.title}</svelte:element>
+          <section class="st-decisionDossier__annex" aria-labelledby={`${uid}-annex-${annex.id}`} data-dossier-annex={annex.id}>
+            <svelte:element this={heading(2)} id={`${uid}-annex-${annex.id}`} class="st-decisionDossier__subheading">{annex.title}</svelte:element>
             {@render block(annex)}
           </section>
         {/each}

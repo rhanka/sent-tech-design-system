@@ -81,6 +81,10 @@
       "types": "./dist/decision-dossier/index.d.ts",
       "import": "./dist/decision-dossier/index.js"
     },
+    "./decision-dossier/scene": {
+      "types": "./dist/decision-dossier/scene.d.ts",
+      "import": "./dist/decision-dossier/scene.js"
+    },
     "./explorer-bridge": {
       "types": "./dist/explorer-bridge.d.ts",
       "import": "./dist/explorer-bridge.js"

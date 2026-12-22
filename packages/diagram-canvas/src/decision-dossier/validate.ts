@@ -79,11 +79,11 @@ export function validateDossier(input: unknown, options: DossierValidationOption
       advice.push({ code: "long-text", path: at, message: `${value.length} characters; ${advised} or fewer read better` });
     }
   };
-  const identify = (owner: Fields, path: string): void => {
+  const identify = (owner: Fields, path: string, scope: Set<string> = ids): void => {
     const { id } = owner;
     if (typeof id !== "string" || !ID.test(id)) issue("invalid-id", `${path}.id`, "must start with a letter or a digit and use only letters, digits and . _ : -");
-    else if (ids.has(id)) issue("duplicate-id", `${path}.id`, `"${id}" is already used`);
-    else ids.add(id);
+    else if (scope.has(id)) issue("duplicate-id", `${path}.id`, `"${id}" is already used`);
+    else scope.add(id);
   };
   const each = (value: unknown, path: string, visit: (entry: Fields, path: string) => void): number => {
     if (value === undefined) return 0;
@@ -163,10 +163,9 @@ export function validateDossier(input: unknown, options: DossierValidationOption
     text(question, "shortTitle", path, false, DOSSIER_ADVISED_LENGTHS.label);
     text(question, "recommendation", path, false, DOSSIER_ADVISED_LENGTHS.body);
     let visuals = block(question, path);
-    const optionIds = new Set<unknown>();
+    const optionIds = new Set<string>();
     const count = each(question["options"], `${path}.options`, (option, optionPath) => {
-      identify(option, optionPath);
-      optionIds.add(option["id"]);
+      identify(option, optionPath, optionIds);
       text(option, "label", optionPath, true, DOSSIER_ADVISED_LENGTHS.label);
       text(option, "consequence", optionPath, false, DOSSIER_ADVISED_LENGTHS.body);
       visuals += block(option, optionPath);
@@ -175,7 +174,7 @@ export function validateDossier(input: unknown, options: DossierValidationOption
     else if (count === 1) advice.push({ code: "single-option", path: `${path}.options`, message: "a single option leaves nothing to decide" });
     if (visuals === 0) advice.push({ code: "no-visual", path, message: "a visual under the question or its options helps the reader" });
     const recommended = question["recommendedOptionId"];
-    if (recommended !== undefined && !optionIds.has(recommended)) {
+    if (recommended !== undefined && !(typeof recommended === "string" && optionIds.has(recommended))) {
       issue("unknown-recommendation", `${path}.recommendedOptionId`, "must name an option of this question");
     }
   });
