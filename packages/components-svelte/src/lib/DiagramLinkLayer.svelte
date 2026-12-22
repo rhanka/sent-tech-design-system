@@ -33,7 +33,7 @@
 {/snippet}
 
 <svg class="st-diagramSceneFigure-edges" data-process-connectors={scene.processConnectors ? "" : undefined} aria-hidden="true" {style}>
-  <defs>{#each drawn.markers as { box, path } (box["id"])}<marker {...box}><path {...path} /></marker>{/each}{#if drawn.mask !== undefined}<mask id={maskId} maskUnits="userSpaceOnUse" {...drawn.mask.region}><rect {...drawn.mask.region} fill="#fff" />{#each drawn.mask.cutouts as cutout, index (index)}<rect data-scene-cutout={index} x={cutout.x} y={cutout.y} width={cutout.width} height={cutout.height} fill="#000" />{/each}</mask>{/if}</defs>
+  <defs>{#each drawn.markers as { box, path } (box["id"])}<marker id={box["id"]} data-arrowhead-kind={box["data-arrowhead-kind"]} data-arrowhead-emphasis={box["data-arrowhead-emphasis"]} viewBox={box["viewBox"]} refX={box["refX"]} refY={box["refY"]} markerUnits={box["markerUnits"]} markerWidth={box["markerWidth"]} markerHeight={box["markerHeight"]} orient={box["orient"]}><path d={path["d"]} fill={path["fill"]} stroke={path["stroke"]} stroke-width={path["stroke-width"]} /></marker>{/each}{#if drawn.mask !== undefined}<mask id={maskId} maskUnits="userSpaceOnUse" {...drawn.mask.region}><rect {...drawn.mask.region} fill="#fff" />{#each drawn.mask.cutouts as cutout, index (index)}<rect data-scene-cutout={index} x={cutout.x} y={cutout.y} width={cutout.width} height={cutout.height} fill="#000" />{/each}</mask>{/if}</defs>
   <g data-scene-connectors="" mask={drawn.mask === undefined ? undefined : `url(#${maskId})`}>
     {#each drawn.links as { edge, plan, hit } (edge.occurrence)}
       {@render link(plan, edge)}
