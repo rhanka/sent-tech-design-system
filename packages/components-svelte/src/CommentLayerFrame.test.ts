@@ -162,15 +162,16 @@ describe("CommentLayer virtual frame source", () => {
       expect(container.querySelectorAll(".st-review-layer__pin-slot")).toHaveLength(2);
     });
 
-    // Pins sit at the target right edge, clamped in frame, via attributes only.
+    // Pins sit outside the target, 4px right of its right edge, via attributes only.
     const slots = [...container.querySelectorAll(".st-review-layer__pin-slot")];
-    // block A: x = 205 + 100 - 16 = 289, y = 205 - 7 = 198
-    expect(slots[0]?.getAttribute("x")).toBe("289");
+    // block A: x = 205 + 100 + 4 = 309, y = 205 - 7 = 198; one-message slot 35px wide.
+    expect(slots[0]?.getAttribute("x")).toBe("309");
     expect(slots[0]?.getAttribute("y")).toBe("198");
-    expect(slots[0]?.getAttribute("width")).toBe("32");
+    expect(slots[0]?.getAttribute("width")).toBe("35");
     expect(slots[0]?.getAttribute("height")).toBe("28");
-    // block B: x = 289, y = 300 - 7 = 293
-    expect(slots[1]?.getAttribute("x")).toBe("289");
+    expect(slots[0]?.getAttribute("data-pin-placement")).toBe("outside");
+    // block B: x = 309, y = 300 - 7 = 293
+    expect(slots[1]?.getAttribute("x")).toBe("309");
     expect(slots[1]?.getAttribute("y")).toBe("293");
 
     // Open vs resolved visual and accessible states.
@@ -194,6 +195,50 @@ describe("CommentLayer virtual frame source", () => {
     await fireEvent.click(pins[0]!);
     expect(onSelect).toHaveBeenCalledWith(created.threadId);
     expect(stub.revealed).toEqual([handleFor(skOpen)]);
+  });
+
+  it("keeps a frame pin inside a narrow frame, in the corner below its block", async () => {
+    const fixture = createFixture();
+    const sk = encodeAnchor({ t: "element", sel: "h1:nth-of-type(1)", aid: "title", v: "v1" });
+    await fixture.adapter.create({
+      tenant: "ws",
+      target: { ...TARGET, sectionKey: sk },
+      body: "Title thread on a phone-width frame.",
+    });
+    const comments = await fixture.adapter.list("ws", TARGET);
+    const stub = createStubSource();
+
+    const { container } = render(CommentLayer, {
+      props: {
+        mode: "review",
+        target: TARGET,
+        artifactVersion: "v1",
+        comments,
+        currentUser: ALICE,
+        anchorSource: stub.source,
+      },
+    });
+
+    const handle = stub.emitted.find((entry) => entry.sectionKey === sk)?.handle;
+    stub.emit([
+      { handle: handle!, state: "visible", rect: { x: 260, y: 100, width: 100, height: 40 } },
+    ]);
+    sizeFrame(container, 360, 600);
+
+    await waitFor(() => {
+      expect(container.querySelectorAll(".st-review-layer__pin-slot")).toHaveLength(1);
+    });
+    const slot = container.querySelector(".st-review-layer__pin-slot")!;
+    // Block right edge is the frame edge (360): no room outside. Corner slot:
+    // right-aligned inside the frame (360 - 35 - 2), just below the block.
+    expect(slot.getAttribute("data-pin-placement")).toBe("corner");
+    expect(slot.getAttribute("x")).toBe("323");
+    expect(slot.getAttribute("y")).toBe("142");
+    expect(slot.getAttribute("width")).toBe("35");
+    const pin = slot.querySelector(".st-review-pin")!;
+    expect(pin.getAttribute("aria-label")).toBe("Comment thread, 1 comment, on 'Title'");
+    expect(pin.textContent?.trim()).toBe("");
+    expect(container.querySelectorAll("[style]")).toHaveLength(0);
   });
 
   it("keeps text anchors and missing blocks list-only without pins", async () => {
