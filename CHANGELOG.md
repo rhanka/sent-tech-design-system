@@ -6,6 +6,13 @@
 - Covered profiles: `generic@2` and `archimate@2`. Other profiles and numbered flows are refused with a visible message.
 - The package now depends on `@sentropic/diagram-canvas` `0.35.0`. Its stylesheet adds the diagram rules composed from the Svelte baselines. No version bump.
 
+## Unreleased — only containers fold on published diagram surfaces
+
+- Focus dossiers: only a card that contains other cards has a fold toggle. The host no longer passes `foldableCards`, so leaf cards lose their toggle.
+- Diagram editor: the reader shows the live scene figure at the authored geometry. The static SVG stays for server rendering, scripts disabled and print.
+- Docs: the scheduling page paints its ArchiMate grouping with the engine, as a container that folds.
+- Svelte and Vue pin the rule with the same three cases. Vue still has no `foldableCards` prop on purpose.
+
 ## Unreleased — process@1 swimlane model unpublished (docs-only, owner request 21/12)
 
 - The never-validated `process@1` swimlane model is unpublished as a reference at the owner's request (21/12). Removed from every public surface: the docs-site page and its example scene, the navigation entry, the shipped authoring skill's workflow example and palette recommendation, the published captures under `docs/` (`docs/process-stage-lanes/`, `docs/diagram-narrow-stroke/process-parcours-*.png`), and the internal demo fixtures of the Elements Chromium suite. The `process@1` engine code and its guard tests are untouched; their purge is a separate, later lot.
@@ -18,11 +25,13 @@
 ## Unreleased — Diagram Canvas 0.35.0: Portrait 9:16, folding and ArchiMate v2 routing
 
 - `@sentropic/diagram-canvas` `0.34.1` → `0.35.0` (tag `diagram-canvas-v0.35.0`, minor). Ships Editor Stage 1 (`src/editor/core`, `src/editor/packs/archimate`, `src/editor/packs/r7`, `src/editor/scene`), Portrait 9:16 compact phone layout behind explicit opt-in flags, foldable cards and on-route labels (#514), and ArchiMate v2 corridor routing, restacking up to 480 px and single-line zone tab floors (#515). Pins `@sentropic/diagram-core` `0.23.0`.
+- r7 arrows on wide composed dossiers (#519): authored `generic@2` compositions with at least one container and complete r7 text (kicker, title, and body or subtitle on every card and container) now use the native r7 connectors. Links dock on facing sides, directly facing neighbours are routed first, long runs keep 48 px from zone walls instead of hugging the bottom edge, and a gap widens only when its label needs the room. Scenes that already declare an r7 connector presentation, legacy callers and incomplete compositions keep their layout. `./focus-bridge` also exports `hasCompleteR7Entities` and `missingR7EntityFields`.
 - Exact Canvas pins move from `0.34.1` to `0.35.0` in `apps/docs`, `packages/components-svelte`, `packages/components-vue`, `packages/diagram-codecs`, `packages/elements` and `package-lock.json`.
 
 ## Unreleased — Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath
 
 - `@sentropic/design-system-elements` `0.25.0` → `0.26.0` (tag `elements-v0.26.0`, minor). Adds the public `./diagram-layout` and `./dossier-mount.css` subpath exports, enables foldable cards, on-route labels and ArchiMate Portrait 9:16 in the dossier mount (#514), reports missing diagram companions in `focus-kit`, and stops injecting `<style>` elements in the 3D R0a build. Pins `@sentropic/diagram-canvas` `0.35.0` and `@sentropic/design-system-svelte` `0.75.0`.
+- r7 arrows (#519): the Focus kit, the dossier mount and the static dossier SVG draw composed `generic@2` architecture scenes with the Canvas `0.35.0` r7 routes. The static SVG places labels on their routes like the live figure, so phone widths no longer split words or draw leaders for these scenes. The standalone Focus kit CSS drops unreferenced foundation and terminal tokens to stay within its unchanged size budget.
 
 ## Unreleased — Diagram Codecs 0.11.1: aligned with Diagram Canvas 0.35.0
 
@@ -66,7 +75,7 @@
 
 - Themes applies base typography to each theme scope, exports `@sentropic/design-system-themes/styles/base.css`, and includes the terminal defaults (`withTerminal()`). It pins Tokens `0.23.2`.
 - Tokens `0.23.2` has no content change. It is republished in lockstep with Themes `0.23.2`, because the `core-v0.23.2` tag publishes both packages at the same version. Skips `core-v0.23.1` on purpose: that tag already exists on `origin` (`fe5c78b27`), was never published to npm (max published `0.23.0`), and `packages/themes/src` drifted past it.
-- Preact `0.2.1` pins Themes `0.23.2` so its applications receive the scoped typography and terminal defaults. Skips `preact-v0.2.0` on purpose: that tag already exists on `origin` (`7d9c99fb5`) and was never published to npm (max published `0.1.0`).
+- Preact `0.2.1` pins Themes `0.23.2` so its applications receive the scoped typography and terminal defaults. Skips `preact-v0.2.0` on purpose: that version is already on npm (published 2026-12-18 from tag `7d9c99fb5`) with the Themes `0.23.0` pin.
 - The Office registry profiles (`1.0.2`) are regenerated to record their Themes `0.23.2` and Tokens `0.23.2` sources.
 
 ## Unreleased — Folded Focus diagram labels
