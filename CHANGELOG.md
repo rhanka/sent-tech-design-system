@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — every published diagram surface follows the fold rule
+
+- Focus dossiers: only a card that contains other cards has a fold toggle. The host no longer passes `foldableCards`, so leaf cards lose their toggle.
+- Focus dossiers: the evaluation lineage diagram mounts the live scene figure like the other dossier diagrams. Keyboard, pointer and touch exploration stay. The print image and the relationship table are kept.
+- Diagram editor: the reader shows the live scene figure at the authored geometry. The static SVG stays for server rendering, scripts disabled and print.
+- Docs: the scheduling page paints its ArchiMate grouping with the engine, as a container that folds.
+- Svelte and Vue pin the rule with the same three cases. Vue still has no `foldableCards` prop on purpose.
+
 ## Unreleased — process@1 swimlane model unpublished (docs-only, owner request 21/12)
 
 - The never-validated `process@1` swimlane model is unpublished as a reference at the owner's request (21/12). Removed from every public surface: the docs-site page and its example scene, the navigation entry, the shipped authoring skill's workflow example and palette recommendation, the published captures under `docs/` (`docs/process-stage-lanes/`, `docs/diagram-narrow-stroke/process-parcours-*.png`), and the internal demo fixtures of the Elements Chromium suite. The `process@1` engine code and its guard tests are untouched; their purge is a separate, later lot.
