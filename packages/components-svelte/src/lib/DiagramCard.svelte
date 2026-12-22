@@ -2,7 +2,9 @@
   import { resolveDirectDiagramTone } from "@sentropic/diagram-canvas/categoryTone";
   import { supportsAuthoredGeometry, anatomyCardGeometry, lineBoxHeight, resolveDiagramAlign } from "./diagramCardModel.js";
   const descriptionId = $props.id();
+  import type { CardDrawing } from "@sentropic/diagram-canvas";
   import DiagramCardHeader from "./DiagramCardHeader.svelte";
+  import DiagramDrawing from "./DiagramDrawing.svelte";
   import { cardFullText, defaultCardMeasure, layoutCard } from "./diagramCardModel.js";
   import type {
     CardDiagnostic,
@@ -40,6 +42,8 @@
     measure?: CardLineMeasure;
     /** Select intent (§4.6): `{ event: "intent", name: "select", target }`. */
     onSelect?: (event: { entityId: string }) => void;
+    /** The notation's own drawing. The component then mounts it instead of its text slots. */
+    drawing?: CardDrawing | undefined;
     /** One call per diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: CardDiagnostic) => void;
   }
@@ -71,6 +75,7 @@
     fixedSize,
     foldedWidth,
     measure = defaultCardMeasure,
+    drawing,
     onSelect,
     onDiagnostic,
   }: DiagramCardProps = $props();
@@ -151,11 +156,14 @@
 
 
   $effect(() => {
-    if (onDiagnostic === undefined) return;
+    if (onDiagnostic === undefined || drawing !== undefined) return;
     for (const diagnostic of layout.diagnostics) onDiagnostic(diagnostic);
   });
 </script>
 
+{#if drawing !== undefined}
+<DiagramDrawing {drawing} {toggle} onSelect={() => onSelect?.({ entityId })} />
+{:else}
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -217,6 +225,7 @@
   </div>
   {/if}
 </div>
+{/if}
 
 <style>
   .st-diagramCard {

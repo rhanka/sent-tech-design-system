@@ -9,7 +9,8 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const source = readFileSync(resolve(here, "DiagramSceneFigure.svelte"), "utf8");
-const style = source.split("<style>")[1]!.split("</style>")[0]!;
+const linkSource = readFileSync(resolve(here, "DiagramLinkLayer.svelte"), "utf8");
+const style = linkSource.split("<style>")[1]!.split("</style>")[0]!;
 
 function ruleOf(selector: string): string {
   const match = style.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{[^}]*\\}`, "s"));

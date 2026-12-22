@@ -49,11 +49,15 @@ describe('ERD Vue/Svelte DOM and ARIA parity', () => {
     };
     const rules = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '').split('}')
       .map(rule => rule.replace(/\s+/g, ' ').trim()).filter(Boolean).sort();
-    const svelte = unwrapSvelteGlobal(styles('../components-svelte/src/lib/DiagramSceneFigure.svelte'));
+    const svelteStyles = (name: string, from: string) => {
+      const css = unwrapSvelteGlobal(styles(`../components-svelte/src/lib/${name}.svelte`));
+      return css.slice(css.indexOf(from));
+    };
+    const svelte = svelteStyles('DiagramSceneFigure', '');
     const fallback = svelte.match(/\.st-diagramSceneFigure-fallback\s*\{[^}]*\}/)?.[0] ?? '';
-    const shared = styles('src/DiagramErdNode.vue') + styles('src/DiagramProcessNode.vue') +
-      styles('src/DiagramStateNode.vue') + styles('src/DiagramSceneFallback.vue');
-    expect(rules(fallback + svelte.slice(svelte.indexOf('  .st-diagramErd-svg')))).toEqual(
+    const shared = styles('src/DiagramDrawing.vue') + styles('src/DiagramSceneFallback.vue');
+    expect(rules(fallback + svelteStyles('DiagramDrawing', '') + svelteStyles('DiagramLinkLayer', '  .st-diagramSceneFigure-edges {') +
+      svelteStyles('DiagramSceneFigure', '  .st-diagramSceneFigure-edgeLabel[data-erd-label]'))).toEqual(
       rules(shared + styles('src/DiagramSceneFigureBase.vue')));
   });
   it('should paint every ERD card in the SVG namespace in both hosts', async () => {
