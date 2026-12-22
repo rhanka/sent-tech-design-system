@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent } from "@testing-library/dom";
 import { mount } from "@vue/test-utils";
 import { nextTick as tick } from "vue";
+import { connectorMarkerIds, sceneMarkers } from "@sentropic/diagram-canvas";
+import type { SceneModel } from "@sentropic/diagram-canvas/diagramSceneModel";
 import {
   DIAGRAM_PRESENTATION_CONTRACT_PIN,
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
@@ -450,7 +452,13 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
     expect(baseStyle).toContain('.st-diagramSceneFigure-edge[data-connector-mode="r7"] {');
     expect(baseStyle).toContain("stroke: var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a));");
     expect(svelte).toContain("stroke: var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a));");
-    expect(vueLinks).toContain(':fill="scene.r7Connectors && !scene.processConnectors ? \'var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\' : \'var(--st-component-diagramScene-edgeStroke, #64748b)\'"');
+    // The arrowhead ink comes from the canvas, for both frameworks.
+    for (const layer of [vueLinks, svelte]) expect(layer).toContain("{ box, path }");
+    const arrowInk = (scene: object) => sceneMarkers(scene as SceneModel, [], connectorMarkerIds("arrow"))[0]!.path["fill"];
+    expect(arrowInk({ r7Connectors: true })).toBe("var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))");
+    for (const scene of [{ r7Connectors: true, processConnectors: true }, { r7Connectors: false }]) {
+      expect(arrowInk(scene)).toBe("var(--st-component-diagramScene-edgeStroke, #64748b)");
+    }
 
     const distPath = resolve(here, "../dist/styles.css");
     if (existsSync(distPath)) {
