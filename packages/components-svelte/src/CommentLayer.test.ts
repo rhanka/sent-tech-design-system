@@ -170,8 +170,15 @@ describe("DS-4: CommentLayer", () => {
       '.st-review-layer__pins button.st-review-pin[tabindex="0"]',
     );
     expect(primaryPins).toHaveLength(2);
-    expect(primaryPins[0]?.getAttribute("aria-label")).toContain("Thread 1, 1 comment");
-    expect(primaryPins[1]?.getAttribute("aria-label")).toContain("Thread 2, 2 comments, 1 unread");
+    expect(primaryPins[0]?.getAttribute("aria-label")).toBe(
+      "Comment thread, 1 comment, on 'Title'",
+    );
+    expect(primaryPins[1]?.getAttribute("aria-label")).toBe(
+      "Comment thread, 2 comments, 1 unread, on '42M €'",
+    );
+    // Drawn pins show only the message count (glyph alone for one message).
+    expect(primaryPins[0]?.textContent?.trim()).toBe("");
+    expect(primaryPins[1]?.textContent?.trim()).toBe("2");
 
     // Margin gutter duplicate pins have tabindex=-1
     const marginPins = container.querySelectorAll(

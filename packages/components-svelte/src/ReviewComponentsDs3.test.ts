@@ -119,7 +119,7 @@ describe("DS-3: review-markdown helpers (safe markdown-lite, Ref chips, resoluti
         aid: "sec-intro",
         v: "1",
       }),
-    ).toBe("Document passage");
+    ).toBe("Paragraph");
     expect(formatAnchorLabel(null)).toBe("Document passage");
     expect(
       formatAnchorLabel({ t: "text", q: { exact: "Quarterly revenue target" }, v: "1" }),
@@ -636,6 +636,9 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       addComment: "Add comment",
       anchorElement: "Document passage",
       anchorInvalid: "This selection cannot be used as a comment anchor.",
+      anchorListItem: "List item",
+      anchorParagraph: "Paragraph",
+      anchorTitle: "Title",
       anchorTooLong: "Selection anchor exceeds the {limit}-character limit.",
       assignedTo: "Assigned to {name}",
       badgeAgent: "Agent",
@@ -698,7 +701,7 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       panelTitle: "Comments",
       panelUnattachedCount: "{count} unattached",
       panelUnreadCount: "{count} unread",
-      pinLabel: "Thread {index}, {count}",
+      pinLabel: "Comment thread, {count}",
       pinOn: "on '{excerpt}'",
       pinResolved: "resolved",
       pinsLabel: "Comment pins",
@@ -779,23 +782,38 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
     );
   });
 
-  it("labels anchors without a text excerpt through `labels.anchorElement` and honours the formatter prop", () => {
+  it("labels anchors without a text excerpt by block kind, never by selector, and honours the formatter prop", () => {
     const elementAnchor = {
       t: "element",
       sel: "section > p:nth-of-type(4)",
       aid: "sec-9",
       v: "v1",
     } as const;
-    expect(formatAnchorLabel(elementAnchor)).toBe(defaultReviewLabels.anchorElement);
+    expect(formatAnchorLabel(elementAnchor)).toBe("Paragraph");
     expect(
       formatAnchorLabel(elementAnchor, {
-        labels: resolveReviewLabels({ anchorElement: "Passage du document" }),
+        labels: resolveReviewLabels({ anchorParagraph: "Paragraphe" }),
       }),
-    ).toBe("Passage du document");
+    ).toBe("Paragraphe");
+    expect(
+      formatAnchorLabel(
+        { t: "element", sel: "article > h1:nth-of-type(1)", v: "v1" } as const,
+      ),
+    ).toBe("Title");
+    expect(formatAnchorLabel({ t: "element", sel: "ul > li:nth-of-type(2)", v: "v1" } as const)).toBe(
+      "List item",
+    );
+    // Unknown blocks keep the neutral fallback; an aid or a scope path never shows.
+    expect(
+      formatAnchorLabel({ t: "element", sel: "section:nth-of-type(1)", v: "v1" } as const),
+    ).toBe(defaultReviewLabels.anchorElement);
+    expect(formatAnchorLabel({ t: "element", sel: "#sec-9", aid: "sec-9", v: "v1" } as const)).toBe(
+      defaultReviewLabels.anchorElement,
+    );
     expect(formatAnchorLabel(elementAnchor, { formatAnchorLabel: () => "Bloc" })).toBe("Bloc");
   });
 
-  it("builds the historical pin accessible name, dropping absent segments", () => {
+  it("builds the plain pin accessible name (thread, message count, excerpt), dropping absent segments", () => {
     expect(
       formatPinAriaLabel({
         index: 2,
@@ -804,10 +822,14 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
         resolved: true,
         excerpt: "Quarterly revenue target",
       }),
-    ).toBe("Thread 2, 3 comments, 1 unread, resolved, on 'Quarterly revenue target'");
+    ).toBe("Comment thread, 3 comments, 1 unread, resolved, on 'Quarterly revenue target'");
     expect(formatPinAriaLabel({ index: 1, count: 1, excerpt: "Alpha" })).toBe(
-      "Thread 1, 1 comment, on 'Alpha'",
+      "Comment thread, 1 comment, on 'Alpha'",
     );
+    // The default name matches what is drawn (glyph + message count): the
+    // thread order never appears, whatever the index.
+    expect(formatPinAriaLabel({ index: 7, count: 1 })).toBe("Comment thread, 1 comment");
+    expect(formatPinAriaLabel({ index: 99, count: 1 })).toBe("Comment thread, 1 comment");
   });
 
   it("clamps the pin excerpt on a code-point boundary, never splitting a surrogate pair", () => {
@@ -817,7 +839,7 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
     expect(cps).toHaveLength(60);
     expect(cps[58]).toBe("🙂");
     expect(cps[59]).toBe("…");
-    expect(emojiPin).toBe(`Thread 1, 2 comments, on '${"🙂".repeat(59)}…'`);
+    expect(emojiPin).toBe(`Comment thread, 2 comments, on '${"🙂".repeat(59)}…'`);
   });
 
   it("keeps the historical maxLength signature of formatAnchorLabel additive", () => {
@@ -839,13 +861,13 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
     // clampString keeps its historical whitespace collapse, but the excerpt's
     // own commas survive: no post-interpolation separator split may reorder it.
     expect(formatPinAriaLabel({ index: 1, count: 1, excerpt: "Hello,  spaced, world" })).toBe(
-      "Thread 1, 1 comment, on 'Hello, spaced, world'",
+      "Comment thread, 1 comment, on 'Hello, spaced, world'",
     );
     // An excerpt whose inner ", , " would yield an empty segment under the old
     // join-then-split is preserved verbatim: the historical split would have
     // silently dropped the middle segment ("Draft, final").
     expect(formatPinAriaLabel({ index: 1, count: 1, excerpt: "Draft, , final" })).toBe(
-      "Thread 1, 1 comment, on 'Draft, , final'",
+      "Comment thread, 1 comment, on 'Draft, , final'",
     );
   });
 

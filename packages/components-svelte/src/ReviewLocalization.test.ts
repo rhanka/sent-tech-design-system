@@ -133,6 +133,9 @@ const FR_LABELS = {
   pinResolved: "résolu",
   clusterAnnouncement: "{details}, {on}",
   anchorElement: "Passage du document",
+  anchorParagraph: "Paragraphe",
+  anchorTitle: "Titre",
+  anchorListItem: "Élément de liste",
   composerPlaceholder: "Rédigez le commentaire…",
   composerLabel: "Corps du commentaire",
   composerSubmit: "Commenter",
@@ -935,7 +938,7 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     expect(pinLabels.some((label) => label.includes("sur « 42M € »"))).toBe(true);
     expect(pinLabels.some((label) => label.includes("1 non lu"))).toBe(true);
     expect(
-      pinLabels.some((label) => label.includes("résolu") && label.includes("Passage du document")),
+      pinLabels.some((label) => label.includes("résolu") && label.includes("Paragraphe")),
     ).toBe(true);
     expectNoEnglishDefaults(layerEl, "layer pins");
     // Orphan announcement is localized on mount.
@@ -1041,7 +1044,7 @@ describe("DS-3: full non-English label pack across the review kit", () => {
       frame.getByRole("dialog", { name: "Ajouter un commentaire" }),
     );
     expect(frameComposer.querySelector(".st-review-composer__quote")?.textContent).toContain(
-      "Passage du document",
+      "Paragraphe",
     );
     // Scan with the frame composer still open, before the mode flip.
     expectNoEnglishDefaults(frameEl, "frame composer open");
