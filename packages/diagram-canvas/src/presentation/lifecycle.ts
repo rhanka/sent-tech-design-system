@@ -101,8 +101,10 @@ export function measureState(
  * The three lifecycle primitives, as pure CSP-safe SVG: a solid `16 px` disc
  * for `initial`, a `20 px` bullseye for `final`, a pill for `normal` states
  * and a titled frame with a dashed header rule for `composite` regions.
+ * A live host asks for the whole `<svg>`, with the font it inherits.
  */
-export function renderStateBoxSvg(box: StateBoxModel): string {
+export function renderStateBoxSvg(box: StateBoxModel, options?: { readonly live?: boolean }): string {
+  if (options?.live) return `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramStateCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderStateBoxSvg(box)}</svg>`;
   const g = STATE_BOX_GEOMETRY;
   const w = box.width;
   const h = box.height;

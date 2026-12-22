@@ -18,34 +18,33 @@
   } = $props();
 
   const drawn = $derived(sceneLinks(scene, { markerIds, radius, linkBridges, architecture, namedLeaders: { r7: true, plain: nameLeaders } }));
-  const pointsOf = (points: SceneEdgeModel["points"]) => points.map((point) => `${point.x},${point.y}`).join(" ");
+  const flowOf = (edge: SceneEdgeModel) => ({ "data-flow-step": edge.flow?.relation, "data-flow-bundle": edge.bundle?.id, "data-flow-state": stateOf(edge.occurrence) });
 </script>
 
 {#snippet link(plan: LinkPlan, edge?: SceneEdgeModel)}
   {#if plan.tag === "g"}
     <g {...plan.attributes}>{@html plan.markup}</g>
   {:else if plan.tag === "path"}
-    <path {...plan.attributes} data-flow-step={edge?.flow?.relation} data-flow-bundle={edge?.bundle?.id} data-flow-state={edge && stateOf(edge.occurrence)} />
+    <path {...plan.attributes} {...edge && flowOf(edge)} />
     {#if plan.head}<path {...plan.head} />{/if}
   {:else}
-    <polyline {...plan.attributes} data-flow-step={edge?.flow?.relation} data-flow-bundle={edge?.bundle?.id} data-flow-state={edge && stateOf(edge.occurrence)} />
+    <polyline {...plan.attributes} {...edge && flowOf(edge)} />
   {/if}
 {/snippet}
 
 <svg class="st-diagramSceneFigure-edges" data-process-connectors={scene.processConnectors ? "" : undefined} aria-hidden="true" {style}>
-  <defs><marker id={markerIds.filled} viewBox="0 0 10 10" refX="9" refY="5" markerUnits={scene.r7Connectors ? "userSpaceOnUse" : undefined} markerWidth={scene.r7Connectors ? "10.5" : "7"} markerHeight={scene.r7Connectors ? "10.5" : "7"} orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill={scene.r7Connectors && !scene.processConnectors ? "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" : "var(--st-component-diagramScene-edgeStroke, #64748b)"} /></marker>{#each drawn.markers as marker (marker.id)}<marker id={marker.id} data-arrowhead-kind={marker.kind} data-arrowhead-emphasis={marker.emphasis} viewBox={marker.viewBox} refX={marker.refX} refY={marker.refY} markerUnits={marker.markerUnits} markerWidth={marker.markerWidth} markerHeight={marker.markerHeight} orient={marker.orient}><path d={marker.path} fill={marker.fill} stroke={marker.stroke} stroke-width={marker.strokeWidth} /></marker>{/each}{#if drawn.mask !== undefined}<mask id={maskId} maskUnits="userSpaceOnUse" {...drawn.mask.region}><rect {...drawn.mask.region} fill="#fff" />{#each drawn.mask.cutouts as cutout, index (index)}<rect data-scene-cutout={index} x={cutout.x} y={cutout.y} width={cutout.width} height={cutout.height} fill="#000" />{/each}</mask>{/if}</defs>
+  <defs>{#each drawn.markers as { box, path } (box["id"])}<marker {...box}><path {...path} /></marker>{/each}{#if drawn.mask !== undefined}<mask id={maskId} maskUnits="userSpaceOnUse" {...drawn.mask.region}><rect {...drawn.mask.region} fill="#fff" />{#each drawn.mask.cutouts as cutout, index (index)}<rect data-scene-cutout={index} x={cutout.x} y={cutout.y} width={cutout.width} height={cutout.height} fill="#000" />{/each}</mask>{/if}</defs>
   <g data-scene-connectors="" mask={drawn.mask === undefined ? undefined : `url(#${maskId})`}>
-    {#each drawn.links as { edge, plan } (edge.occurrence)}
+    {#each drawn.links as { edge, plan, hit } (edge.occurrence)}
       {@render link(plan, edge)}
-      {#if edge.directed}
-        <polyline class="st-diagramSceneFigure-flowHit" data-flow-hit={edge.occurrence} points={pointsOf(edge.points)} />
+      {#if hit}
+        <polyline class="st-diagramSceneFigure-flowHit" data-flow-hit={edge.occurrence} points={hit} />
         {#each edge.arrows as arrow, index (index)}
           <path class="st-diagramSceneFigure-flowArrow" data-flow-arrow={edge.occurrence} data-flow-state={stateOf(edge.occurrence)} d={flowTokens.flowArrowPath} transform={`translate(${arrow.tip.x} ${arrow.tip.y}) rotate(${arrow.angle}) translate(${-flowTokens.flowArrowLength} ${-flowTokens.flowArrowWidth / 2})`} />
         {/each}
       {/if}
     {/each}
-    {#each drawn.overlays as overlay (overlay.key)}<g {...overlay.attributes}>{@html overlay.markup}</g>{/each}
-    {#each drawn.leaders as leader (leader.key)}{@render link(leader)}{/each}
+    {#each drawn.overlays as overlay (overlay.key)}{@render link(overlay)}{/each}
   </g>
 </svg>
 
