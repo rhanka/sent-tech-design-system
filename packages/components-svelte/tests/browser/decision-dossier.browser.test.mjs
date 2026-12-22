@@ -11,6 +11,7 @@
  * DOSSIER_ARTIFACTS=<dir> also writes full-page screenshots.
  */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +22,9 @@ import { build } from "vite";
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const ARTIFACTS = process.env.DOSSIER_ARTIFACTS;
 if (ARTIFACTS) mkdirSync(ARTIFACTS, { recursive: true });
+
+// The sample lives in the docs app, whose tsconfig extends one SvelteKit generates.
+execFileSync("npx", ["--no-install", "svelte-kit", "sync"], { cwd: join(ROOT, "apps/docs"), stdio: "inherit" });
 
 // One bundle, answered from memory: the page loads nothing over the network, so
 // a busy or changing network cannot fail the run.
