@@ -224,7 +224,7 @@
 </script>
 
 {#if initial.error || error}<p role="alert">{initial.error || error}</p>{/if}
-{#if readable}<div class:printOnly={!!editor}><Reader project={readable}/></div>{/if}
+{#if readable}<div class:printOnly={!!editor}><Reader project={readable} live={!editor && (!storage || !!error)}/></div>{/if}
 {#if editor && snapshot}
   <section class="editor" aria-label="Diagram editor" use:shortcuts>
     <header>
