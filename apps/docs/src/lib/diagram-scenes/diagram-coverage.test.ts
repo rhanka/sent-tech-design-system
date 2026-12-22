@@ -167,8 +167,8 @@ describe("diagram family documentation coverage", () => {
     // overview page's « Familles » section (`buildDiagramFamilyNav` feeds it).
     //
     // `diagram-scheduling` is the one declared exception: it is the M1.4b
-    // ArchiMate projection page, authored by another lot, deliberately
-    // route-local, and it renders `DiagramCard` rather than a scene figure.
+    // ArchiMate projection page, authored by another lot and deliberately
+    // route-local. `diagram-scheduling.test.ts` holds its live figure.
     // `diagram-process` needed no exception: the process@1 model was never
     // validated and was unpublished on the owner's request (21/12), and its
     // route is deleted outright (404) — pinned absent by the test below.
