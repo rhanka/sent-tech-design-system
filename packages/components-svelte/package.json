@@ -79,7 +79,7 @@
   "dependencies": {
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-rich-text": "0.1.1",
-    "@sentropic/design-system-themes": "0.23.2",
+    "@sentropic/design-system-themes": "0.23.3",
     "@sentropic/diagram-canvas": "0.35.0",
     "@sentropic/graph": "0.5.0"
   },
@@ -121,7 +121,7 @@
   "devDependencies": {
     "@lucide/svelte": "^0.562.0",
     "@sentropic/design-system-theme-dsfr": "0.2.2",
-    "@sentropic/design-system-themes": "0.23.2",
+    "@sentropic/design-system-themes": "0.23.3",
     "@sveltejs/package": "^2.5.0",
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
     "@testing-library/svelte": "^5.2.8",
