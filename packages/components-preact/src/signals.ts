@@ -21,6 +21,32 @@ export function isSignal<T>(input: MaybeSignal<T>): input is ReadonlySignal<T> {
 }
 
 /**
+ * Whether the host signal can be written back to. A writable `Signal`
+ * defines a `value` setter; a `Computed` (read-only) defines only the
+ * getter, so assigning through it throws. `instanceof Signal` alone
+ * cannot tell them apart: `Computed` extends `Signal`.
+ */
+export function isWritableSignal<T>(input: MaybeSignal<T>): input is Signal<T> {
+  if (!isSignal(input)) return false;
+  let proto: object | null = input;
+  while (proto !== null) {
+    const descriptor = Object.getOwnPropertyDescriptor(proto, "value");
+    if (descriptor !== undefined) return typeof descriptor.set === "function";
+    proto = Object.getPrototypeOf(proto);
+  }
+  return false;
+}
+
+/**
+ * Write back to a host signal when it is writable. A plain value or a
+ * read-only (computed) signal is left untouched: assigning to a
+ * computed's getter-only `value` throws.
+ */
+export function writeSignalValue<T>(input: MaybeSignal<T>, value: T): void {
+  if (isWritableSignal(input)) input.value = value;
+}
+
+/**
  * Tracked read, for the render body: the component re-renders when the signal
  * changes (importing `@preact/signals` installs that tracking).
  */
