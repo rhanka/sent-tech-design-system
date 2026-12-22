@@ -1953,6 +1953,33 @@
       "lot": "P4c",
       "hardSet": false,
       "renderable": true
+    },
+    {
+      "module": "DiagramCard",
+      "file": "src/DiagramCard.tsx",
+      "reactSource": "components-svelte/src/lib/DiagramCard.svelte",
+      "category": "data",
+      "lot": "P4b",
+      "hardSet": false,
+      "renderable": true
+    },
+    {
+      "module": "DiagramSceneFigure",
+      "file": "src/DiagramSceneFigure.tsx",
+      "reactSource": "components-svelte/src/lib/DiagramSceneFigure.svelte",
+      "category": "data",
+      "lot": "P4b",
+      "hardSet": false,
+      "renderable": true
+    },
+    {
+      "module": "DiagramZone",
+      "file": "src/DiagramZone.tsx",
+      "reactSource": "components-svelte/src/lib/DiagramZone.svelte",
+      "category": "data",
+      "lot": "P4b",
+      "hardSet": false,
+      "renderable": true
     }
   ],
   "adaptersNote": "The three adapters are owned by lot P5 (hard set) and reused by every conversion lot. Their file set must stay identical to the ADAPTERS map of scripts/emit-react.mjs: the emission is the lint of the single-source rule.",

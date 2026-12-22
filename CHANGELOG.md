@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Preact: interactive diagram figure
+
+- `@sentropic/design-system-preact` exports `DiagramSceneFigure`, `DiagramCard` and `DiagramZone`, ported from the Svelte components: container folding (internal or controlled with `collapsed` and `onFoldChange`), zoom, pan, whole-scene view, full screen, keyboard access and server render. `document`, `view`, `presentation`, `collapsed`, `title`, `label` and `portrait` accept signals.
+- Covered profiles: `generic@2` and `archimate@2`. Other profiles and numbered flows are refused with a visible message.
+- The package now depends on `@sentropic/diagram-canvas` `0.35.0`. Its stylesheet adds the diagram rules composed from the Svelte baselines. No version bump.
+
 ## Unreleased — process@1 swimlane model unpublished (docs-only, owner request 21/12)
 
 - The never-validated `process@1` swimlane model is unpublished as a reference at the owner's request (21/12). Removed from every public surface: the docs-site page and its example scene, the navigation entry, the shipped authoring skill's workflow example and palette recommendation, the published captures under `docs/` (`docs/process-stage-lanes/`, `docs/diagram-narrow-stroke/process-parcours-*.png`), and the internal demo fixtures of the Elements Chromium suite. The `process@1` engine code and its guard tests are untouched; their purge is a separate, later lot.
