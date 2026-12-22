@@ -1,9 +1,8 @@
 # Changelog
 
-## Unreleased — every published diagram surface follows the fold rule
+## Unreleased — only containers fold on published diagram surfaces
 
 - Focus dossiers: only a card that contains other cards has a fold toggle. The host no longer passes `foldableCards`, so leaf cards lose their toggle.
-- Focus dossiers: the evaluation lineage diagram mounts the live scene figure like the other dossier diagrams. Keyboard, pointer and touch exploration stay. The print image and the relationship table are kept.
 - Diagram editor: the reader shows the live scene figure at the authored geometry. The static SVG stays for server rendering, scripts disabled and print.
 - Docs: the scheduling page paints its ArchiMate grouping with the engine, as a container that folds.
 - Svelte and Vue pin the rule with the same three cases. Vue still has no `foldableCards` prop on purpose.
