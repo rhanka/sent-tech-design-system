@@ -17,10 +17,6 @@
       "reason": "missing source: no FR copy in-repo (EN exists: packages/elements/README.md st-bpmn-canvas section; packages/elements/src/contracts/bpmn-canvas.ts document JSDoc); entry omitted, logged at generation"
     },
     {
-      "componentId": "decision-dossier",
-      "reason": "missing source: no FR copy in-repo (EN exists: packages/elements/src/contracts/decision-dossier.ts document JSDoc; packages/elements/README.md choose-option mapping); entry omitted, logged at generation"
-    },
-    {
       "componentId": "geo-map",
       "reason": "conductor Q8 OUT: branch feat/geo-adapter-svelte not landed; packages/components-geo-svelte absent on base 84fc7ca0; no digest fabricated"
     }

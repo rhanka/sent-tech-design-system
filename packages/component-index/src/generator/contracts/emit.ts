@@ -443,7 +443,7 @@ export function buildContracts(
     },
     {
       componentId: "decision-dossier",
-      reason: "published, entry pending FR source: no FR copy in-repo; entry omitted, logged at generation",
+      reason: "published: the Elements DecisionDossier contract is the declared truth; no derivation",
     },
     {
       componentId: "geo-map",

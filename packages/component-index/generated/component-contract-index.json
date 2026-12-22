@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:6b0d02430347b67e01636f41c5b4323696d5c45e9cd6e8d8def17d0f1caaea7b",
+  "contractsRevision": "sha256:4caffe33ffd4abd27a8812326a33cced63a6181b5ac69d7cd10f50aac8c8de2a",
   "counts": {
     "byFramework": {
       "angular": {
@@ -2699,7 +2699,7 @@
         "vue": "none"
       },
       "componentId": "time-series-line-chart",
-      "contractDigest": "sha256:dad84cf324e9288e97ca5b9015b506fe2b0a84af89305ec8f79f2b82fe87038f",
+      "contractDigest": "sha256:f37fd54f8feb1e0c6e772a492c22b95111a6ea0e62ab676736c74f9f40c3d87f",
       "entryDigest": "sha256:360c124ae6ea84d8ba8de60c28fc93d9fdb5e90331c944cacea5260d07003411",
       "path": "contracts/time-series-line-chart.json",
       "producerId": "sentropic-ds"
@@ -3015,7 +3015,7 @@
     },
     {
       "componentId": "decision-dossier",
-      "reason": "published, entry pending FR source: no FR copy in-repo; entry omitted, logged at generation"
+      "reason": "published: the Elements DecisionDossier contract is the declared truth; no derivation"
     },
     {
       "componentId": "design-tokens",
@@ -3032,5 +3032,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "bc0c97b551973bc5d52b1f6458ba107eb342b0ed"
+  "sourceCommit": "7418733f50141283b6fd7434c40b57afbd2d1ae2"
 }
