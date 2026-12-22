@@ -3,12 +3,12 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const goldens = {
-  "entropic.dark": "b335a8a3cd36bd54609ee5fdf6f135a68c7bdee9995a374bd14298b7396143ea",
-  "entropic.light": "453e19e2c5fe6ba113e49474857309536a45385eb39d5bd0a6899ba383d84717",
-  "forge.dark": "d405f48976a47743bf24c5848eb7f1a6619841a31629a89a3c9e7255f5b0ee56",
-  "forge.light": "0d37f026b9449631fafbaeec48b02f944b0f763b300762de57936296c4357c9a",
-  "sent-tech.dark": "3bcaa8949a4109d4d8929495178f7c67ddbb15bc856591a465b723605314a8b0",
-  "sent-tech.light": "eeb41d6e96187a8b2e282502bc553919c94185db1aba84c52ef17bf70eb17427"
+  "entropic.dark": "6b34b06cd374a0320b60e1753dce374b1215abce9430fb7ee4ad3425b7a668e4",
+  "entropic.light": "ce8cc200976e0f5b37076f1f1193013c060840a068c1411b45eab7c4fa8fdc2e",
+  "forge.dark": "9b7e8a524f2eca5169e5c73aed92f270bb98ac1bfb71dda8daf313f15751c351",
+  "forge.light": "7c97e2c9d3f6488599f89632ce16134d9995da100b432f5bb6c9a361a85d468b",
+  "sent-tech.dark": "24bad8f27eb037bcaf732f2e96252d28a754d2e5160afeea8919289b43a3137f",
+  "sent-tech.light": "30ed3d4c6c5684a606fb8d7ca4854c1be8a4abdcd5ea3e9d12cc2756a24a56a5"
 };
 
 type Pin = { id: string; version: string; contentDigest: string };
@@ -37,13 +37,13 @@ describe("Office registry v1", () => {
   it("ships exactly the six approved bodies in canonical order", () => {
     expect(bytes).toBe(JSON.stringify(entries));
     expect(entries.map(({ body }) => body.id)).toEqual(Object.keys(goldens));
-    expect(hash(bytes)).toBe("c362f49a1f8b66818d5bea39522b3933f6e99e57d43c21810a83ddad131f0a1b");
+    expect(hash(bytes)).toBe("4f4c85d725634c3067a60832ce354ed735a5b2e64b7ebd73ea37da540992be67");
   });
 
   it.each(Object.entries(goldens))("resolves %s to the approved pin", (id, contentDigest) => {
     const { body, pin } = entries.find((entry) => entry.body.id === id)!;
     const [theme, mode] = id.split(".");
-    expect(body.source).toEqual({ theme, mode, themes: "0.23.2", tokens: "0.23.2" });
+    expect(body.source).toEqual({ theme, mode, themes: "0.23.3", tokens: "0.23.3" });
     expect(body.version).toBe("1.0.2");
     expect(pin).toEqual({ id, version: body.version, contentDigest });
     expect(hash(JSON.stringify(body))).toBe(contentDigest);
