@@ -20,7 +20,7 @@ export default defineConfig({
         plugins: [preact({ reactAliasesEnabled: false }), svelte({ configFile: false })],
         resolve: { conditions: ["browser"] },
         ssr: { noExternal: ["@lucide/svelte"] },
-        test: { ...test, name: "svelte-parity", include: ["tests/diagram/parity.test.tsx"] },
+        test: { ...test, name: "svelte-parity", include: ["tests/diagram/parity.test.tsx", "tests/diagram/standalone.test.tsx"] },
       },
     ],
   },

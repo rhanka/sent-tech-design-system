@@ -70,7 +70,9 @@ export const figure = (
   `collapsed` the figure owns its folds, starting from `defaultFolds` or from the
   view. With `collapsed` the host owns them and answers `onFoldChange`.
 - **Signals.** `document`, `view`, `presentation`, `collapsed`, `title`, `label`
-  and `portrait` accept a value or a signal.
+  and `portrait` accept a value or a signal. Toggling the portrait control
+  writes a `portrait` signal back and calls `onPortraitChange`, like the
+  Svelte bindable `portrait`.
 - **Camera.** Buttons, `+` `-` `0` in the focused drawing, Ctrl or Cmd + wheel,
   and two fingers. A larger drawing scrolls. A `ref` gives `setZoom`, `zoomIn`,
   `zoomOut`, `fitToFrame`, `setViewAll`, `toggleViewAll`, `toggleFullscreen` and
@@ -78,6 +80,9 @@ export const figure = (
 - **Labels.** Pass `labels` to translate the controls and the fold toggles.
 - **Server render.** The first layout is synchronous and reads no DOM. The
   browser then measures its fonts and frame, and moves later folds to a worker.
+  Preact hydration of a server-rendered figure is not verified:
+  `preact-render-to-string` is not a dependency of this repository, and only
+  the emitted React tree's hydration is tested.
 - **Stable inputs.** `document`, `view`, `presentation`, `registry`, `bindings`,
   `measure` and `measureLines` are compared by identity: keep them outside the
   render function. Plain options (`hints`, `metrics`, `palette`…) are compared by
