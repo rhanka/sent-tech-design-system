@@ -280,7 +280,7 @@ export function drawnLinks(scene: SceneModel, { radius = DEFAULT_EDGE_CORNER_RAD
 const points = (route: readonly { readonly x: number; readonly y: number }[]) => route.map((point) => `${point.x},${point.y}`).join(" ");
 
 /** The `<marker>` definitions of a scene, the default arrow first, as attributes of the marker and of its path. */
-export function sceneMarkers(scene: SceneModel, edges: readonly SceneEdgeModel[], ids: ConnectorMarkerIds): readonly { readonly box: PlanAttributes; readonly path: PlanAttributes }[] {
+export function sceneMarkers(scene: SceneModel, edges: readonly SceneEdgeModel[], ids: ConnectorMarkerIds) {
   const arrow = {
     id: ids.filled,
     ...ARROWHEAD_MARKER_GEOMETRY.arrow,
