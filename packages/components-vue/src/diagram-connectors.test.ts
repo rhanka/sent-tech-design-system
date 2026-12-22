@@ -435,8 +435,9 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
   it("keeps Vue SFC and built dist/styles.css edge stroke aligned with Svelte and arrowheads without mutating src/styles.css (REQ-R7-28)", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const vueBase = readFileSync(resolve(here, "DiagramSceneFigureBase.vue"), "utf8");
-    const vueNumbered = readFileSync(resolve(here, "DiagramNumberedScene.vue"), "utf8");
-    const svelte = readFileSync(resolve(here, "../../components-svelte/src/lib/DiagramSceneFigure.svelte"), "utf8");
+    // Both Vue hosts mount this one link layer.
+    const vueLinks = readFileSync(resolve(here, "DiagramLinkLayer.vue"), "utf8");
+    const svelte = readFileSync(resolve(here, "../../components-svelte/src/lib/DiagramLinkLayer.svelte"), "utf8");
     const baseStyle = vueBase.split("<style>")[1]!.split("</style>")[0]!.trim();
 
     const edgeRules = (css: string) => [...css.matchAll(/\.st-diagramSceneFigure-edge\s*\{[^}]*\}/g)].map((m) => m[0]);
@@ -449,8 +450,7 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
     expect(baseStyle).toContain('.st-diagramSceneFigure-edge[data-connector-mode="r7"] {');
     expect(baseStyle).toContain("stroke: var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a));");
     expect(svelte).toContain("stroke: var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a));");
-    expect(vueBase).toContain(':fill="scene.r7Connectors && !scene.processConnectors ? \'var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\' : \'var(--st-component-diagramScene-edgeStroke, #64748b)\'"');
-    expect(vueNumbered).toContain(':fill="scene.r7Connectors && !scene.processConnectors ? \'var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\' : \'var(--st-component-diagramScene-edgeStroke, #64748b)\'"');
+    expect(vueLinks).toContain(':fill="scene.r7Connectors && !scene.processConnectors ? \'var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))\' : \'var(--st-component-diagramScene-edgeStroke, #64748b)\'"');
 
     const distPath = resolve(here, "../dist/styles.css");
     if (existsSync(distPath)) {

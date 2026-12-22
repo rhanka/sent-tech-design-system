@@ -1,23 +1,18 @@
 <script setup lang="ts">
-import DiagramErdNode from "./DiagramErdNode.vue";
-import DiagramProcessNode from "./DiagramProcessNode.vue";
-import DiagramStateNode from "./DiagramStateNode.vue";
-import DiagramArchimateNode from "./DiagramArchimateNode.vue";
 import DiagramSceneFallback from "./DiagramSceneFallback.vue";
 defineOptions({ name: 'DiagramSceneFigureBase' });
 import { useLiveDiagramLayout } from './useLiveDiagramLayout.js';
 import { useDiagramSceneViewport } from './useDiagramSceneViewport.js';
-import { useArchimatePaint } from './useArchimatePaint.js';
 import { getDiagramGlyph } from './diagram-icons/registry.js';
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, useId, watch } from 'vue';
-import { createLayoutCache, isArchimateNode, type Rect, type LayoutResult } from '@sentropic/diagram-canvas';
+import { createLayoutCache, drawElement, sceneElement, type ElementContext, type Rect, type LayoutResult } from '@sentropic/diagram-canvas';
 import { renderSequenceSvg, renderSequenceTable, sequenceGeometry, sequenceSceneStyle } from '@sentropic/diagram-canvas';
 import { sceneContentSize, type DiagramSceneSize } from './diagramSceneModel.js';
 import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
+import DiagramLinkLayer from './DiagramLinkLayer.vue';
 import DiagramControlGlyph from './DiagramControlGlyph.vue';
-import { projectCardProps, projectZoneProps } from './diagramCardModel.js';
-import { collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, displayedRects, extraConnectorMarkers, foldTransitionMs, linkLegendBoxStyle, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneBridges, sceneLabelPillStyle, sceneConnectorMask, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
+import { collapsedOccurrencesOf, connectorDashPaint, connectorMarkerIds, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, displayedRects, foldTransitionMs, linkLegendBoxStyle, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneLabelPillStyle, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
 import type { DiagramSceneFigureProps as SceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCamera, SceneCollapsedOccurrences } from './DiagramSceneFigure.types.js';
 export type DiagramSceneFigureProps = SceneFigureProps;
 const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true });
@@ -55,7 +50,7 @@ const ownedCache = createLayoutCache();
 // reads reactively, so the committed scale lands the moment the layout commits
 // — no re-evaluation gap between the layout pass and the camera.
 const committedScale = shallowRef<number>();
-const { figureEl, controlsEl, frameEl, viewportEl, measureForCard, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, architecture, portraitActive, togglePortrait, narrowCardsFit, narrowLayout, portraitScale, effectivePresentation, effectiveHints,
+const { figureEl, controlsEl, frameEl, viewportEl, measure, measureForCard, measureLines, effectiveMetrics, token, layoutWidth, architecture, portraitActive, togglePortrait, narrowCardsFit, narrowLayout, portraitScale, effectivePresentation, effectiveHints,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -303,31 +298,16 @@ function restoreToggleFocus() {
     }
 }
 watch(layoutResult, () => { void nextTick(restoreToggleFocus); }, { flush: 'post' });
-function cardPropsOf(node: SceneNodeModel) {
-    const projected = projectCardProps(node.presentation, { entityId: node.entity,
-        resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(narrowCardsFit.value && !architecture.value && !portraitActive.value && !props.authoredGeometry ? { completeText: true } : {}), ...(props.authoredGeometry ? { fixedSize: node.rect } : {}), height: node.rect.height } : undefined;
-}
-function zonePropsOf(node: SceneNodeModel) {
-    const title = node.presentation?.text.title ?? '';
-    const rect = rectOf(node);
-    const hideToggle = scene.value?.r7Connectors === true && node.presentation?.form === 'legend';
-    const projected = projectZoneProps(node.presentation, {
-      containerPadding: effectiveMetrics.value.containerPadding, entityId: node.entity, collapsed: node.collapsed,
-        ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.value.expand(title) : strings.value.collapse(title) }),
-        width: rect.width,
-        resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: !props.authoredGeometry, ...(narrowCardsFit.value && !architecture.value && !portraitActive.value && !props.authoredGeometry ? { completeText: true } : {}), height: rect.height } : undefined;
-}
-const projectedNodes = computed(() => scene.value?.nodes.map(node => {
-    const archimate = isArchimateNode(props.document, node);
-    return {
-        node,
-        archimate,
-        cardProps: !archimate && node.kind === 'card' ? cardPropsOf(node) : undefined,
-        zoneProps: !archimate && node.kind === 'zone' ? zonePropsOf(node) : undefined,
-    };
-}) ?? []);
+const elementContext = computed<ElementContext>(() => ({
+    document: props.document, live: true, measureFor: measureForCard, measure: measure.value, strings: strings.value, onToggle: toggleFold,
+    fixed: Boolean(props.authoredGeometry), completeText: narrowCardsFit.value && !architecture.value && !portraitActive.value && !props.authoredGeometry,
+    containerPadding: effectiveMetrics.value.containerPadding, r7Connectors: scene.value?.r7Connectors,
+    resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
+}));
+// Painted once per layout: a fold transition moves the boxes and repaints nothing.
+const drawnNodes = computed(() => scene.value?.nodes.map(node => ({ node, drawing: drawElement(node, elementContext.value) })) ?? []);
+const projectedNodes = computed(() => drawnNodes.value.map(({ node, drawing }) =>
+    ({ node, element: sceneElement(node, () => rectOf(node), elementContext.value, drawing) })));
 // Paint order (diagram-canvas `scenePaintPlane`): expanded zone frames, the
 // connectors, then every box. A zone frame is opaque: painted after the
 // connectors it would hide every route that runs inside it.
@@ -336,28 +316,11 @@ const paintLayers = computed(() => [
     { plane: 'connectors' as const, nodes: [] },
     { plane: 'box' as const, nodes: projectedNodes.value.filter(entry => scenePaintPlane(entry.node) === 'box') },
 ]);
-// The connector layer is masked over the footer text a frame paints itself.
-const connectorMask = computed(() => scene.value === undefined ? undefined : sceneConnectorMask(scene.value));
-const extraMarkers = computed(() => scene.value === undefined ? [] : extraConnectorMarkers(scene.value.edges.filter(edge => edge.archimate === undefined), markerIds));
 const legendEntries = computed(() => scene.value?.linkLegend?.entries.map(entry => ({
     entry,
     swatch: linkLegendSwatchGeometry(entry, effectiveMetrics.value),
 })) ?? []);
 const edgeCornerRadius = computed(() => effectiveMetrics.value.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
-const bridges = computed(() => scene.value && (architecture.value || scene.value.edges.some(edge => edge.archimate))
-    ? sceneBridges(scene.value, props.linkBridges, edgeCornerRadius.value) : undefined);
-const { hasArchimateEdges, shafts: archimateShafts, heads: archimateHeads } = useArchimatePaint(scene, edgeCornerRadius, () => bridges.value?.options);
-// The shared ArchiMate head layer merges into the existing marker v-for
-// below: a standalone `v-if` would leave a Vue comment placeholder in the
-// desktop DOM of every non-ArchiMate scene, breaking byte identity with
-// pre-ArchiMate output (see DiagramSceneFigure.nonArchimateDom.test.ts).
-const connectorMarkerLayers = computed(() => [
-    ...(hasArchimateEdges.value ? [{ key: 'archimate-heads', heads: true, html: archimateHeads.value }] : []),
-    ...(scene.value?.edges ?? []).flatMap(edge => edge.markers !== undefined && edge.archimate === undefined
-        ? [{ key: edge.occurrence, heads: false, html: edge.markers }] : []),
-]);
-const pathOf = (items: readonly { readonly x: number; readonly y: number }[], endTrim = 0) => connectorPath(items, edgeCornerRadius.value, endTrim);
-const pointsOf = (items: readonly { readonly x: number; readonly y: number }[]) => items.map(point => `${point.x},${point.y}`).join(' ');
 const worldStyle = computed(() => `transform:translate(${placement.value.translateX}px,${placement.value.translateY}px) scale(${zoom.value})`);
 </script>
 
@@ -403,35 +366,12 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
             <div v-if="isSequenceDocument && sequenceSvg !== '' && sequenceGeometryModel !== undefined" class="st-diagramSceneFigure-sequence" data-sequence-scene="" :data-sequence-width="sequenceGeometryModel.width" :data-sequence-height="sequenceGeometryModel.height" :style="sequenceSceneStyle(sequenceGeometryModel)" v-html="sequenceSvg" />
             <template v-else-if="scene !== undefined">
               <template v-for="layer in paintLayers" :key="layer.plane">
-              <svg v-if="layer.plane === 'connectors'" class="st-diagramSceneFigure-edges" :data-process-connectors="scene.processConnectors ? '' : undefined" aria-hidden="true" :style="animating ? `opacity:${eased}` : undefined">
-                <defs><marker :id="arrowId" viewBox="0 0 10 10" refX="9" refY="5" :markerUnits="scene.r7Connectors ? 'userSpaceOnUse' : undefined" :markerWidth="scene.r7Connectors ? '10.5' : '7'" :markerHeight="scene.r7Connectors ? '10.5' : '7'" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" :fill="scene.r7Connectors && !scene.processConnectors ? 'var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))' : 'var(--st-component-diagramScene-edgeStroke, #64748b)'" /></marker><marker v-for="marker in extraMarkers" :key="marker.id" :id="marker.id" :data-arrowhead-kind="marker.kind" :data-arrowhead-emphasis="marker.emphasis" :viewBox="marker.viewBox" :refX="marker.refX" :refY="marker.refY" :markerUnits="marker.markerUnits" :markerWidth="marker.markerWidth" :markerHeight="marker.markerHeight" :orient="marker.orient"><path :d="marker.path" :fill="marker.fill" :stroke="marker.stroke" :stroke-width="marker.strokeWidth" /></marker><mask v-if="connectorMask !== undefined" :id="maskId" maskUnits="userSpaceOnUse" :x="connectorMask.region.x" :y="connectorMask.region.y" :width="connectorMask.region.width" :height="connectorMask.region.height"><rect :x="connectorMask.region.x" :y="connectorMask.region.y" :width="connectorMask.region.width" :height="connectorMask.region.height" fill="#fff" /><rect v-for="(cutout, index) in connectorMask.cutouts" :key="index" :data-scene-cutout="index" :x="cutout.x" :y="cutout.y" :width="cutout.width" :height="cutout.height" fill="#000" /></mask></defs>
-                <g data-scene-connectors="" :mask="connectorMask === undefined ? undefined : `url(#${maskId})`">
-                <template v-for="edge in scene.edges" :key="edge.occurrence">
-                  <g v-if="edge.archimate !== undefined" :data-archimate-live-edge="edge.occurrence" v-html="archimateShafts.get(edge.occurrence) ?? ''" />
-                  <template v-else-if="edge.r7">
-                    <path :marker-end="edge.head === undefined ? connectorMarkerRef(edge, markerIds) : undefined" :stroke-dasharray="connectorDashArray(edge.strokeStyle)" :style="connectorDashPaint(edge.strokeStyle)" class="st-diagramSceneFigure-edge" :data-scene-edge="edge.occurrence" :data-comb-carrier="edge.combCarrier" data-connector-mode="r7" :data-edge-stroke="edge.strokeStyle" :data-edge-arrowhead="edge.arrowhead" :data-edge-emphasis="edge.emphasis" :data-edge-tip="edge.head === undefined ? undefined : `${edge.head.tip.x},${edge.head.tip.y}`" :data-edge-pullback="edge.head === undefined ? undefined : edge.head.pullbackWorld" :d="bridges?.paths.get(edge.occurrence) ?? pathOf(edge.points, edge.head?.pullbackWorld ?? 0)" />
-                    <path v-if="edge.head !== undefined" class="st-diagramSceneFigure-edgeHead" data-connector-part="head" :data-head-for="edge.occurrence" :data-edge-emphasis="edge.emphasis" :d="edge.head.path" :fill="edge.emphasis === 'emphasis' ? 'var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive, #001f33))' : scene.processConnectors ? 'var(--st-component-diagramScene-edgeStroke, #64748b)' : 'var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))'" />
-                  </template>
-                  <polyline v-else :marker-end="edge.markers === undefined ? `url(#${arrowId})` : undefined" class="st-diagramSceneFigure-edge" :data-scene-edge="edge.occurrence" :points="pointsOf(edge.points)" />
-                </template>
-                <g v-for="layer in connectorMarkerLayers" :key="layer.key" :data-archimate-live-heads="layer.heads ? '' : undefined" v-html="layer.html" />
-                <template v-for="edgeLabel in scene.labels.filter(label => label.leader)" :key="edgeLabel.occurrence">
-                  <path v-if="scene.r7Connectors && !edgeLabel.erd" class="st-diagramSceneFigure-edge" :data-scene-leader="edgeLabel.occurrence" data-connector-mode="r7" :d="pathOf(edgeLabel.leader!)" />
-                  <polyline v-else class="st-diagramSceneFigure-edge" :data-scene-leader="narrowCardsFit ? edgeLabel.occurrence : undefined" :points="pointsOf(edgeLabel.leader!)" />
-                </template>
-                </g>
-              </svg>
+              <DiagramLinkLayer v-if="layer.plane === 'connectors'" :scene="scene" :marker-ids="markerIds" :mask-id="maskId" :radius="edgeCornerRadius" :link-bridges="props.linkBridges" :architecture="architecture" :named-leaders="{ r7: true, plain: narrowCardsFit }" :style="animating ? `opacity:${eased}` : undefined" />
               <template v-else>
-              <div v-for="{ node, archimate, cardProps, zoneProps } in layer.nodes" :key="node.occurrence" class="st-diagramSceneFigure-node" :data-scene-occurrence="node.occurrence" :data-scene-kind="node.kind" :data-authored-legend="scene.r7Connectors && node.presentation?.form === 'legend' ? '' : undefined" :style="nodeStyle(node)">
-                <DiagramErdNode v-if="node.kind === 'erd' && node.erd" :node="node" :expand="strings.expand" :collapse="strings.collapse" :toggle="() => toggleFold(node)" />
-                <DiagramProcessNode v-else-if="node.kind === 'process' && node.processBox" :node="node" />
-                <DiagramStateNode v-else-if="node.kind === 'state' && node.stateBox" :node="node" />
-                <DiagramArchimateNode v-else-if="archimate" :document="props.document" :node="node" :rect="rectOf(node)" :measure="measureForCard(node.collapsed)" :expand="strings.expand" :collapse="strings.collapse" :select="() => emit('select', { entityId: node.entity })" :toggle="() => toggleFold(node)" />
-                <template v-else-if="node.kind === 'card'">
-                  <DiagramCard v-if="cardProps !== undefined" v-bind="cardProps" :measure="measureForNode(node)" @select="emit('select', $event)" />
-                </template>
-                <template v-else-if="node.kind === 'zone'">
-                  <DiagramZone v-if="zoneProps !== undefined" v-bind="zoneProps" :measure="measureForNode(node)" @select="emit('select', $event)" @toggle="toggleFold(node)" />
+              <div v-for="{ node, element } in layer.nodes" :key="node.occurrence" class="st-diagramSceneFigure-node" :data-scene-occurrence="node.occurrence" :data-scene-kind="node.kind" :data-authored-legend="scene.r7Connectors && node.presentation?.form === 'legend' ? '' : undefined" :style="nodeStyle(node)">
+                <DiagramCard v-if="element.role === 'card'" v-bind="element.props" @select="emit('select', $event)" />
+                <template v-else-if="element.role === 'container'">
+                  <DiagramZone v-bind="element.props" @select="emit('select', $event)" @toggle="toggleFold(node)" />
                   <div
                     v-if="node.combinedLegend !== undefined"
                     class="st-diagramSceneFigure-authoredCombined"
