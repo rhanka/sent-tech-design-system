@@ -35,6 +35,65 @@ export const page = (
 );
 ```
 
+## Interactive diagrams
+
+`DiagramSceneFigure` draws a scene of `@sentropic/diagram-canvas` and lets the
+reader fold, zoom and pan it. It is the port of the Svelte component of the same
+name: same DOM, class names and geometry. Layout, routing and camera arithmetic
+come from `@sentropic/diagram-canvas`; this package only binds them to Preact.
+
+```tsx
+import { signal } from "@preact/signals";
+import { shippedSceneBindings, shippedSceneRegistry } from "@sentropic/diagram-canvas/diagramSceneModel";
+import { DiagramSceneFigure } from "@sentropic/design-system-preact";
+import "@sentropic/design-system-preact/styles.css";
+
+const collapsed = signal<readonly string[]>(["occurrence:billing"]);
+
+export const figure = (
+  <DiagramSceneFigure
+    document={document}
+    presentation={presentation}
+    registry={shippedSceneRegistry}
+    bindings={shippedSceneBindings}
+    title="Target architecture"
+    collapsed={collapsed}
+    onFoldChange={(next) => { collapsed.value = next; }}
+  />
+);
+```
+
+- **Profiles.** `generic@2` and `archimate@2`. Any other profile, and a document
+  with numbered flows (`flow-step`), is refused: the figure shows
+  `Diagram unavailable (<code>)` and carries `data-scene-refused`.
+- **Folds.** Only containers fold; a leaf card never has a toggle. Without
+  `collapsed` the figure owns its folds, starting from `defaultFolds` or from the
+  view. With `collapsed` the host owns them and answers `onFoldChange`.
+- **Signals.** `document`, `view`, `presentation`, `collapsed`, `title`, `label`
+  and `portrait` accept a value or a signal.
+- **Camera.** Buttons, `+` `-` `0` in the focused drawing, Ctrl or Cmd + wheel,
+  and two fingers. A larger drawing scrolls. A `ref` gives `setZoom`, `zoomIn`,
+  `zoomOut`, `fitToFrame`, `setViewAll`, `toggleViewAll`, `toggleFullscreen` and
+  `getCamera`.
+- **Labels.** Pass `labels` to translate the controls and the fold toggles.
+- **Server render.** The first layout is synchronous and reads no DOM. The
+  browser then measures its fonts and frame, and moves later folds to a worker.
+- **Stable inputs.** `document`, `view`, `presentation`, `registry`, `bindings`,
+  `measure` and `measureLines` are compared by identity: keep them outside the
+  render function. Plain options (`hints`, `metrics`, `palette`…) are compared by
+  content.
+
+`DiagramCard` and `DiagramZone` are exported too, for a host that places the
+boxes itself.
+
+Not ported: numbered-flow navigation (`flows`, `scenario`, `activeStep`), the
+`editing` slot, `foldableCards`, the `contentSize` binding (use `onSizeChange`)
+and the `generic@1`, ERD, process, data-flow, state and sequence profiles.
+
+`tests/diagram/parity.test.tsx` mounts the Svelte component beside this one and
+compares every painted position. `npm run test:browser:diagram` does the same in
+Chromium, on the built package, at 1440 and 390 px.
+
 ## Optional Ontology Studio
 
 The main entry, including Hero, and the stylesheet work without graph.

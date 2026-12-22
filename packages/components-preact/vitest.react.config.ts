@@ -165,6 +165,7 @@ export default defineConfig({
       // React-leg checks of this package: provenance, and the adapter paths that
       // no `components-react` test reaches (text input, focus inside a row).
       "components-preact/react/*.test.{ts,tsx}",
+      "components-preact/tests/diagram/react.test.tsx",
     ],
   },
 });

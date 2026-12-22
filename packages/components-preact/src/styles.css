@@ -7106,6 +7106,659 @@
   opacity: 0.85;
 }
 
+/* --- DiagramCard: packages/components-svelte/src/lib/DiagramCard.svelte --- */
+.st-diagramCard {
+  position: relative;
+  width: var(--st-component-diagramCard-width, 460px);
+  height: var(--st-component-diagramCard-height, 200px);
+  box-sizing: border-box;
+  border: var(--st-component-diagramCard-borderWidth, 2px) solid
+    var(--st-component-diagramCard-border, var(--st-semantic-border-strong));
+  border-left: var(--st-component-diagramCard-accentWidth, 8px) solid
+    var(--st-component-diagramCard-border, var(--st-semantic-border-strong));
+  border-radius: var(--st-component-diagramCard-radius, 0);
+  background: var(--st-component-diagramCard-surface, var(--st-semantic-surface-raised));
+  color: var(--st-component-diagramCard-text, var(--st-semantic-text-primary));
+  padding: var(--st-component-diagramCard-padding, 8px);
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  font-family: var(--st-component-diagramCard-fontFamily, var(--st-font-sans, Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif));
+}
+.st-diagramCard--center {
+  /* Owner variant: every text slot centred inside its allocation. */
+  text-align: center;
+}
+/* Neutral status prop: a proposed card is always drawn dashed,
+   independently of the tint (owner criterion 5). */
+.st-diagramCard--proposed {
+  border-style: dashed;
+}
+.st-diagramCard-gap {
+  display: block;
+  height: var(--st-component-diagramCard-gap, 6px);
+  flex: 0 0 var(--st-component-diagramCard-gap, 6px);
+}
+.st-diagramCard-body {
+  /* margin-left and width both come from the shared layout: the body box
+     is exactly layout.bodyWidth wide at layout.bodyX — −2 px / 436 px for
+     leaf bodies (bodyInsetFromBar 14 vs headerInset 16), 16 px / 396 px
+     for the centred collapsed-subtitle measure (§6.2.1: the subtitle is
+     centred at 32 + 396/2 = 230, not over the wider content box).
+     Owner card-body-centring: the body block is centred horizontally
+     and vertically inside the remaining body box on every card — the
+     block grows into the spare space (flex: 1) and its lines centre
+     within it, mirroring the layoutCard bodyBlockTop/bodyLineX
+     geometry the SVG renderer paints. */
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  font-size: var(--st-component-diagramCard-bodyFontSize, 24px);
+  font-weight: var(--st-component-diagramCard-bodyFontWeight, 400);
+  line-height: var(--st-component-diagramCard-bodyLineHeight, 1.3);
+}
+.st-diagramCard-line,
+.st-diagramCard-detail {
+  display: block;
+  min-width: 0;
+  /* No mid-word break: an over-long word overflows and is diagnosed
+     (Astra J4), never silently broken or cut. */
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.st-diagramCard-detail {
+  color: var(--st-component-diagramCard-secondaryText, var(--st-semantic-text-secondary));
+}
+/* Rule and footer share one pinned wrapper (`.st-diagramCard-foot`):
+   the wrapper takes the automatic top margin, so spare body space grows
+   above the rule and the rule→footer gap stays the frozen 4 px. */
+.st-diagramCard-foot {
+  margin-top: auto;
+  flex: 0 0 auto;
+}
+.st-diagramCard-rule {
+  display: block;
+  flex: 0 0 auto;
+  /* 1 screen px at every zoom, with a constant LAYOUT footprint (review
+     pass 2, item 5): the box height never reads --st-diagram-zoom, so at
+     overview zoom 0.25 the rule still occupies exactly 1 px of layout and
+     the pinned footer never moves. Only the painted stroke is
+     counter-scaled: the host scales the viewport by --st-diagram-zoom, so
+     scaleY(1/zoom) on the fixed 1 px box paints exactly 1 screen px — the
+     HTML twin of the SVG vector-effect="non-scaling-stroke". */
+  height: var(--st-component-diagramCard-ruleHeight, 1px);
+  margin: var(--st-component-diagramCard-ruleMargin, 4px) 0;
+  background: var(--st-component-diagramCard-rule, var(--st-semantic-border-subtle));
+  transform: scaleY(calc(1 / var(--st-diagram-zoom, 1)));
+  transform-origin: center;
+}
+.st-diagramCard-footer {
+  /* Pinned footer: text-box bottom at (height − border − inset); the flex
+     content bottom sits at (height − padding − border), so the margin is
+     (inset − padding) = 1.25 px at the frozen values. No margin-top:auto
+     here: the rule and the footer are positioned together by the shared
+     foot wrapper. */
+  margin-bottom: calc(
+    var(--st-component-diagramCard-footerBottomInset, 9.25px) -
+      var(--st-component-diagramCard-padding, 8px)
+  );
+  font-size: var(--st-component-diagramCard-footerFontSize, 24px);
+  font-weight: var(--st-component-diagramCard-footerFontWeight, 700);
+  line-height: var(--st-component-diagramCard-footerLineHeight, 1.3);
+}
+.st-diagramCard-footerLine {
+  display: block;
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* --- DiagramCardHeader: packages/components-svelte/src/lib/DiagramCardHeader.svelte --- */
+.st-diagramCardHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--st-component-diagramCard-iconTextGap, 6px);
+  min-width: 0;
+  flex: 0 0 auto;
+}
+.st-diagramCardHeader-icon {
+  flex: 0 0 var(--st-component-diagramCard-iconSize, 70px);
+  width: var(--st-component-diagramCard-iconSize, 70px);
+  height: var(--st-component-diagramCard-iconSize, 70px);
+}
+.st-diagramCardHeader-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.st-diagramCard-kicker {
+  display: block;
+  min-width: 0;
+  font-size: var(--st-component-diagramCard-kickerFontSize, 22px);
+  font-weight: var(--st-component-diagramCard-kickerFontWeight, 400);
+  line-height: var(--st-component-diagramCard-kickerLineHeight, 1.3);
+  letter-spacing: var(--st-component-diagramCard-kickerLetterSpacing, 0.04em);
+  text-transform: var(--st-component-diagramCard-kickerTextTransform, uppercase);
+  color: var(--st-component-diagramCard-secondaryText, var(--st-semantic-text-secondary));
+  /* No mid-word break: an over-long word is diagnosed, never broken. */
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.st-diagramCard-title {
+  display: block;
+  min-width: 0;
+  font-size: var(--st-component-diagramCard-titleFontSize, 32px);
+  font-weight: var(--st-component-diagramCard-titleFontWeight, 700);
+  line-height: var(--st-component-diagramCard-titleLineHeight, 1.3);
+  color: var(--st-component-diagramCard-text, var(--st-semantic-text-primary));
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.st-diagramCard-toggle {
+  position: absolute;
+  width: var(--st-component-diagramCard-toggleBoxSize, 32px);
+  height: var(--st-component-diagramCard-toggleBoxSize, 32px);
+}
+
+/* --- DiagramFoldToggle: packages/components-svelte/src/lib/DiagramFoldToggle.svelte --- */
+/* The zone header already subtracts the frame border. Return that
+   inset to the toggle, including the fraction lost to border snapping. */
+.st-diagramZone-header .st-diagramCard-toggle {
+  --frame-border: var(--st-component-diagramZone-borderWidth, 1.5px);
+  margin: calc(var(--frame-border) + mod(var(--frame-border), var(--st-border-width-thin, 1px)));
+}
+
+/* Keep the DS hit target at camera zoom without enlarging the glyph. */
+.st-diagramSceneFigure-node .st-iconButton[aria-expanded]::before {
+  --hit-size: var(--st-component-iconButton-touchSize, 44px);
+  min-width: max(var(--hit-size), var(--hit-size) / var(--st-diagram-zoom, 1));
+  min-height: max(var(--hit-size), var(--hit-size) / var(--st-diagram-zoom, 1));
+}
+
+/* --- DiagramSceneFigure: packages/components-svelte/src/lib/DiagramSceneFigure.svelte --- */
+.st-diagramSceneFigure-fallback { position: absolute; width: var(--st-component-diagramCard-ruleHeight, 1px); height: var(--st-component-diagramCard-ruleHeight, 1px); padding: 0; margin: calc(-1 * var(--st-component-diagramCard-ruleHeight, 1px)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The native fold button is a sibling of the profile drawing. */
+.st-diagramArchimate-svg { height: 100%; width: 100%; }
+.st-diagramArchimate-svg svg { display: block; overflow: visible; }
+.st-diagramSceneFigure-flowNavigator { display: flex; align-items: center; gap: var(--st-spacing-2); grid-column: 1 / -1; }
+.st-diagramSceneFigure-flowHit { fill: none; stroke: var(--st-component-diagramScene-flowHitStroke); stroke-width: var(--st-component-diagramScene-flowHitWidth); pointer-events: stroke; cursor: pointer; }
+.st-diagramSceneFigure-edge[data-flow-step] { stroke: var(--st-component-diagramScene-flowStroke); stroke-width: var(--st-component-diagramScene-flowStrokeWidth); }
+.st-diagramSceneFigure-flowArrow { fill: var(--st-component-diagramScene-flowStroke); }
+.st-diagramSceneFigure-flowBadge, .st-diagramSceneFigure-flowNode { position: absolute; box-sizing: border-box; color: var(--st-component-diagramScene-flowBadgeText); background: var(--st-component-diagramScene-flowBadgeBackground); border: var(--st-component-diagramScene-flowStrokeWidth) solid var(--st-component-diagramScene-flowBadgeBorder); border-radius: var(--st-component-diagramScene-flowBadgeRadius); font-family: var(--st-component-diagramCard-fontFamily); font-size: var(--st-component-diagramScene-flowBadgeFontSize); line-height: var(--st-component-diagramScene-flowBadgeLineHeight); padding: 0; cursor: pointer; }
+.st-diagramSceneFigure-flowBadge::before { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 100%; min-height: 100%; width: var(--st-diagramSceneFigure-flowHit); height: var(--st-diagramSceneFigure-flowHit); }
+.st-diagramSceneFigure-flowNode { opacity: var(--st-component-diagramScene-flowHiddenOpacity); pointer-events: none; min-width: var(--st-diagramSceneFigure-flowHit); min-height: var(--st-diagramSceneFigure-flowHit); }
+.st-diagramSceneFigure-flowNode:focus-visible { pointer-events: auto; }
+.st-diagramSceneFigure-flowDescription { position: absolute; clip-path: inset(50%); width: 0; height: 0; overflow: hidden; }
+[data-flow-active] [data-flow-state="dim"] { opacity: var(--st-component-diagramScene-flowDimOpacity); }
+.st-diagramSceneFigure-edge[data-flow-state="primary"] { stroke: var(--st-component-diagramScene-flowPrimaryStroke); stroke-width: var(--st-component-diagramScene-flowPrimaryStrokeWidth); }
+.st-diagramSceneFigure-edge[data-flow-state="related"] { stroke: var(--st-component-diagramScene-flowStroke); stroke-width: var(--st-component-diagramScene-flowRelatedStrokeWidth); }
+.st-diagramSceneFigure-flowArrow[data-flow-state="primary"] { fill: var(--st-component-diagramScene-flowPrimaryStroke); }
+.st-diagramSceneFigure-node[data-flow-state="primary"] { outline: var(--st-component-diagramScene-flowOutlineWidth) solid var(--st-component-diagramScene-flowPrimaryStroke); }
+.st-diagramSceneFigure-flowBadge[aria-pressed="true"] { color: var(--st-component-diagramScene-flowBadgeBackground); background: var(--st-component-diagramScene-flowPrimaryStroke); }
+.st-diagramSceneFigure-flowNode:not(:focus-visible) { opacity: var(--st-component-diagramScene-flowHiddenOpacity); }
+.st-diagramSceneFigure-flowBadge:focus-visible, .st-diagramSceneFigure-flowNode:focus-visible { opacity: var(--st-component-diagramScene-flowFullOpacity); outline: var(--st-component-diagramScene-flowOutlineWidth) solid var(--st-component-diagramScene-flowFocusOutline); }
+.st-diagramErd-svg { height: 100%; width: 100%; }
+/* The card is an SVG fragment (`renderErdCardSvg`), so it is parsed inside an
+   `<svg>` whose viewBox is the plan box: injected into HTML the parser makes
+   an XHTML `G` and every self-closing `<rect/>`/`<path/>` swallows the text
+   that follows it. The stroke of the frame sits on the plan box edge, so the
+   viewport must not clip it. */
+.st-diagramErd-svg svg { display: block; overflow: visible; }
+
+.st-diagramSceneFigure-edgeLabel[data-erd-label] { background: var(--st-semantic-surface-default); }
+/* The annex table stays in the document for assistive technology and is
+   clipped out of the picture, like the scene text rows above it. */
+.st-diagramErd-fallback { position: absolute; width: var(--st-component-diagramCard-ruleHeight, 1px); height: var(--st-component-diagramCard-ruleHeight, 1px); padding: 0; margin: calc(-1 * var(--st-component-diagramCard-ruleHeight, 1px)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; color: var(--st-semantic-text-primary); }
+.st-diagramProcess-svg { height: 100%; width: 100%; }
+.st-diagramState-svg { height: 100%; width: 100%; }
+.st-diagramState-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
+.st-diagramProcess-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
+/* The sequence layer is a positioned block inside the absolute world: its
+   own width/height come from the geometry, so the drawing surface is never
+   the 0 × 0 of an `inset: 0` box with no sized ancestor. */
+/* The SVG is injected through {@html}, so it is unscoped: only the layer's own
+   box can be sized here, and the drawing sets its own intrinsic width/height. */
+.st-diagramSceneFigure-sequence { position: relative; display: block; }
+.st-diagramSequence-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
+.st-diagramDataFlow-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
+.st-diagramSceneFigure {
+  /* Title and camera controls share the first row; the frame spans both. */
+  align-items: center;
+  display: grid;
+  gap: var(--st-spacing-2, 0.5rem);
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin: 0;
+  min-width: 0;
+}
+.st-diagramSceneFigure[data-layout-target="narrow"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.st-diagramSceneFigure[data-layout-target="narrow"] .st-diagramSceneFigure-controls {
+  grid-column: 1;
+  justify-content: flex-start;
+}
+.st-diagramSceneFigure--compact {
+  gap: var(--st-spacing-1, 0.25rem);
+}
+.st-diagramSceneFigure--fitToWindow {
+  margin-inline: auto;
+  max-width: 100%;
+}
+.st-diagramSceneFigure--fitToWindow .st-diagramSceneFigure-viewport {
+  margin-inline: auto;
+  max-height: calc(100vh - var(--st-spacing-6, 1.5rem));
+  max-width: 100%;
+}
+.st-diagramSceneFigure-title {
+  color: var(--st-semantic-text-primary);
+  grid-column: 1;
+  font-weight: var(--st-component-button-anatomy-typography-weight);
+}
+.st-diagramSceneFigure--compact .st-diagramSceneFigure-title {
+  font-size: var(--st-component-button-anatomy-density-sm-fontSize, 0.875rem);
+}
+.st-diagramSceneFigure-controls {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--st-spacing-1, 0.25rem);
+  grid-column: 2;
+  justify-content: flex-end;
+}
+.st-diagramSceneFigure-controls .st-diagramSceneFigure-viewAll {
+  gap: var(--st-component-diagramScene-controlGap, var(--st-spacing-1, 0.25rem));
+}
+.st-diagramSceneFigure-controls .st-diagramSceneFigure-viewAll[aria-pressed="true"],
+.st-diagramSceneFigure-controls .st-diagramSceneFigure-portrait[aria-pressed="true"],
+.st-diagramSceneFigure-controls .st-diagramSceneFigure-fullscreen[aria-pressed="true"],
+.st-diagramSceneFigure-controls .st-diagramSceneFigure-viewAll[aria-pressed="true"]:not(:disabled):hover,
+.st-diagramSceneFigure-controls .st-diagramSceneFigure-portrait[aria-pressed="true"]:not(:disabled):hover,
+.st-diagramSceneFigure-controls .st-diagramSceneFigure-fullscreen[aria-pressed="true"]:not(:disabled):hover {
+  background: var(--st-component-diagramScene-controlActiveBackground, var(--st-semantic-action-primary));
+  border-color: var(--st-component-diagramScene-controlActiveBorder, var(--st-semantic-action-primary));
+  color: var(--st-component-diagramScene-controlActiveText, var(--st-semantic-action-primaryText));
+}
+.st-diagramSceneFigure--fullscreen,
+.st-diagramSceneFigure:fullscreen {
+  align-content: stretch;
+  background: var(--st-component-diagramScene-fullscreenBackground, var(--st-semantic-surface-default));
+  box-sizing: border-box;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  inset: 0;
+  padding: var(--st-component-diagramScene-fullscreenPadding, var(--st-spacing-4, 1rem));
+  width: 100vw;
+}
+.st-diagramSceneFigure--fullscreen:has(.st-diagramSceneFigure-flowNavigator),
+.st-diagramSceneFigure:fullscreen:has(.st-diagramSceneFigure-flowNavigator) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+.st-diagramSceneFigure--fullscreenFallback {
+  position: fixed;
+  z-index: var(--st-component-diagramScene-fullscreenZIndex, var(--st-component-overlay-zIndex, 90));
+}
+.st-diagramSceneFigure--fullscreen .st-diagramSceneFigure-frame,
+.st-diagramSceneFigure:fullscreen .st-diagramSceneFigure-frame {
+  height: 100%;
+  min-height: 0;
+}
+.st-diagramSceneFigure--fullscreen .st-diagramSceneFigure-viewport,
+.st-diagramSceneFigure:fullscreen .st-diagramSceneFigure-viewport {
+  max-height: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-diagramSceneFigure-controls button {
+    transition: none;
+  }
+}
+.st-diagramSceneFigure-readout {
+  color: var(--st-semantic-text-secondary);
+  font-size: var(--st-component-button-anatomy-density-sm-fontSize, 0.875rem);
+  font-variant-numeric: tabular-nums;
+  min-width: var(--st-component-diagramScene-readoutMinWidth);
+  text-align: center;
+}
+.st-diagramSceneFigure-frame {
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+}
+.st-diagramSceneFigure-viewport {
+  /* The fit box: its height comes from the camera (inline). It scrolls
+     only the axis the drawing overflows at the current zoom. */
+  box-sizing: border-box;
+  overflow: auto;
+  position: relative;
+  touch-action: pan-x pan-y;
+  width: 100%;
+}
+.st-diagramSceneFigure-viewport:focus-visible {
+  box-shadow: inset 0 0 0 var(--st-component-diagramCard-borderWidth) var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));
+  outline: none;
+}
+[data-scene-layout-pending] .st-diagramSceneFigure-viewport {
+  cursor: progress;
+}
+.st-diagramSceneFigure-extent {
+  /* Invisible touch targets must not extend the camera scroll range. */
+  overflow: clip;
+  min-height: 100%;
+  min-width: 100%;
+  position: relative;
+}
+.st-diagramSceneFigure-world {
+  left: 0;
+  position: absolute;
+  top: 0;
+  transform-origin: 0 0;
+}
+.st-diagramSceneFigure-node {
+  position: absolute;
+}
+.st-diagramSceneFigure-label {
+  align-items: center;
+  box-sizing: border-box;
+  color: var(--st-component-diagramCard-text, var(--st-semantic-text-primary));
+  display: flex;
+  font-family: var(--st-component-diagramCard-fontFamily, var(--st-font-sans, Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif));
+  font-size: var(--st-component-diagramCard-bodyFontSize, 24px);
+  height: 100%;
+  line-height: var(--st-component-diagramCard-bodyLineHeight, 1.3);
+  width: 100%;
+}
+.st-diagramSceneFigure-edges {
+  height: var(--st-component-diagramCard-ruleHeight);
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: var(--st-component-diagramCard-ruleHeight);
+}
+.st-diagramSceneFigure-edge {
+  fill: none;
+  stroke: var(--st-component-diagramScene-edgeStroke, var(--st-semantic-border-strong));
+  stroke-linejoin: round;
+  stroke-width: var(--st-component-diagramZone-borderWidth, 1.5px);
+  vector-effect: non-scaling-stroke;
+}
+.st-diagramSceneFigure-edge[data-connector-mode="r7"] {
+  stroke: var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a));
+  stroke-width: var(--st-diagram-link-stroke-width, var(--st-component-diagramScene-linkStrokeWidth, 3.5px));
+  vector-effect: none;
+}
+.st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-arrowhead="none"] {
+  stroke-width: var(--st-diagram-link-related-stroke-width, var(--st-component-diagramScene-linkRelatedStrokeWidth, 3.5px));
+}
+.st-diagramSceneFigure-edges[data-process-connectors] .st-diagramSceneFigure-edge[data-connector-mode="r7"] {
+  stroke: var(--st-component-diagramScene-edgeStroke, var(--st-semantic-border-strong));
+  stroke-width: var(--st-component-diagramScene-processStrokeWidth, 2.5px);
+  vector-effect: non-scaling-stroke;
+}
+.st-diagramSceneFigure-edges[data-process-connectors] .st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-emphasis="emphasis"] {
+  stroke: var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive));
+  stroke-width: var(--st-component-diagramScene-processStrokeWidth, 2.5px);
+  vector-effect: non-scaling-stroke;
+}
+.st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-emphasis="emphasis"] {
+  stroke: var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive));
+  stroke-width: var(--st-diagram-link-emphasis-stroke-width, var(--st-component-diagramScene-linkEmphasisStrokeWidth, 5px));
+}
+.st-diagramSceneFigure-edgeLabel {
+  box-sizing: border-box;
+  background: var(--st-component-diagramScene-labelSurface, var(--st-semantic-surface-raised));
+  box-shadow: inset 0 0 0 var(--st-component-diagramScene-labelBorderWidth, 1px) var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle));
+  align-items: center;
+  color: var(--st-component-diagramScene-labelText, var(--st-semantic-text-primary));
+  display: flex;
+  flex-direction: column;
+  font-family: var(--st-component-diagramCard-fontFamily, var(--st-font-sans, Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif));
+  font-size: var(--st-component-diagramScene-edgeLabelFontSize, 18px);
+  justify-content: center;
+  line-height: var(--st-diagram-label-line-height, var(--st-component-diagramScene-edgeLabelLineHeight, 22px));
+  pointer-events: none;
+  position: absolute;
+  white-space: nowrap;
+}
+/* Fitted-overview label sizing: r7 connectors and ERD role labels (12 px floor). */
+.st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"],
+.st-diagramSceneFigure-edgeLabel[data-erd-label] {
+  font-size: var(--st-diagram-overview-edge-label-size, var(--st-diagram-edge-label-size, var(--st-component-diagramScene-edgeLabelSize, var(--st-component-diagramScene-edgeLabelFontSize, 18px))));
+  --st-diagram-edge-label-line-height: var(--st-diagram-overview-edge-label-line-height, var(--st-diagram-label-line-height, 22px));
+  line-height: var(--st-diagram-edge-label-line-height);
+}
+.st-diagramSceneFigure-edgeLabel > span { display: block; flex: none; height: var(--st-diagram-edge-label-line-height, var(--st-diagram-label-line-height, 22px)); }
+/* DESIGN-r2 §8.1: an ERD pill is planned, not measured by the host. The host
+   applies the planned typography (12/16 text, 8×4 padding, half-height
+   radius) inside the planned box, so the painted pill equals the plan box:
+   the SVG path, the Svelte host and the Vue host paint the same pill. */
+.st-diagramSceneFigure-edgeLabel[data-erd-pill] {
+  align-items: center;
+  border-radius: var(--st-diagram-erd-pill-radius, 999px);
+  box-sizing: border-box;
+  font-size: var(--st-diagram-erd-pill-font-size, 12px);
+  justify-content: center;
+  line-height: var(--st-diagram-erd-pill-line-height, 16px);
+  padding: var(--st-diagram-erd-pill-padding-y, 4px) var(--st-diagram-erd-pill-padding-x, 8px);
+}
+.st-diagramSceneFigure-edgeLabel[data-erd-pill] > span { height: var(--st-diagram-erd-pill-line-height, 16px); }
+.st-diagramSceneFigure-bundleHeader { display: block; padding: var(--st-component-diagramScene-labelPadding, 4px); font-weight: 400; }
+.st-diagramSceneFigure-bundleRelation { display: flex; align-self: stretch; gap: var(--st-component-diagramScene-bundleMarkerGap, 6px); padding: var(--st-component-diagramScene-labelPadding, 4px); box-shadow: inset 0 var(--st-component-diagramScene-labelBorderWidth, 1px) 0 var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle)); }
+.st-diagramSceneFigure-bundleRelation div { display: flex; flex-direction: column; }
+.st-diagramSceneFigure-legend {
+  background: var(--st-component-diagramScene-labelSurface, var(--st-semantic-surface-raised));
+  border-radius: var(--st-diagram-legend-radius, 8px);
+  box-shadow: inset 0 0 0 var(--st-component-diagramZone-borderWidth, 1.5px) var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle));
+  box-sizing: border-box;
+  color: var(--st-component-diagramScene-labelText, var(--st-semantic-text-primary));
+  display: flex;
+  flex-direction: column;
+  font-family: var(--st-component-diagramCard-fontFamily, var(--st-font-sans, Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif));
+  font-size: var(--st-diagram-legend-font-size, var(--st-component-diagramScene-edgeLabelSize, var(--st-component-diagramScene-edgeLabelFontSize, 18px)));
+  gap: var(--st-diagram-legend-header-gap);
+  line-height: var(--st-diagram-label-line-height, var(--st-component-diagramScene-edgeLabelLineHeight, 22px));
+  padding: var(--st-diagram-legend-padding);
+  position: absolute;
+}
+.st-diagramSceneFigure-legend > details > summary {
+  cursor: pointer;
+  list-style: none;
+  justify-content: space-between;
+  margin-bottom: var(--st-diagram-legend-header-gap);
+}
+.st-diagramSceneFigure-legend:has(> details:not([open])) {
+  max-inline-size: var(--st-diagram-legend-collapsed-size, 44px);
+  max-block-size: var(--st-diagram-legend-collapsed-size, 44px);
+  padding: 0;
+}
+.st-diagramSceneFigure-legend > details:not([open]) > summary {
+  block-size: 100%;
+  justify-content: center;
+  border: 0;
+}
+.st-diagramSceneFigure-legend > details:not([open]) > summary > span { display: none; }
+.st-diagramSceneFigure-legendKey { gap: var(--st-spacing-2, 8px); }
+.st-diagramSceneFigure-legendKeySwatch {
+  border: var(--st-component-diagramScene-labelBorderWidth, 1px) solid var(--st-semantic-border-default, #94a3b8);
+  border-radius: var(--st-radius-sm, 4px);
+  box-sizing: border-box;
+  display: inline-block;
+  flex: none;
+  height: var(--st-diagram-legend-swatch-height, 16px);
+  width: var(--st-spacing-6, 24px);
+}
+.st-diagramSceneFigure-authoredCombined {
+  border-top: var(--st-component-diagramScene-labelBorderWidth, 1px) solid var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle));
+  box-sizing: border-box;
+  font-family: var(--st-component-diagramCard-fontFamily, var(--st-font-sans, Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif));
+  font-size: var(--st-diagram-legend-font-size, var(--st-component-diagramScene-edgeLabelSize, 18px));
+  padding-top: max(0px, calc(var(--st-diagram-legend-row-gap, 6px) - var(--st-component-diagramScene-labelBorderWidth, 1px)));
+  position: absolute;
+}
+.st-diagramSceneFigure-legendTitle {
+  align-items: center;
+  border-bottom: var(--st-component-diagramScene-labelBorderWidth, 1px) solid var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle));
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  font-weight: var(--st-component-diagramCard-titleFontWeight, 700);
+  height: var(--st-diagram-legend-header-height);
+  white-space: nowrap;
+}
+.st-diagramSceneFigure-legendList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-diagram-legend-row-gap);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.st-diagramSceneFigure-legendItem {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  gap: var(--st-diagram-legend-swatch-gap);
+  height: var(--st-diagram-legend-row-height);
+  white-space: nowrap;
+}
+.st-diagramSceneFigure-legendSwatch {
+  flex: none;
+  height: var(--st-diagram-legend-swatch-height);
+  overflow: visible;
+  width: var(--st-diagram-legend-swatch-width);
+}
+.st-diagramSceneFigure-legendLabel { white-space: nowrap; }
+
+/* --- DiagramZone: packages/components-svelte/src/lib/DiagramZone.svelte --- */
+/* The positioning wrapper, present in collapsed AND expanded states:
+   folding never moves the occurrence (second review, blocking). */
+.st-diagramZone-pos {
+  position: absolute;
+}
+.st-diagramZone {
+  /* Expanded frame: the containing block of every part below. The parts
+     are absolutely positioned from the shared layout's inline offsets
+     (review pass 4), so the frame is a plain bordered box — no flex
+     stack of border + padding + line boxes. */
+  position: relative;
+  box-sizing: border-box;
+  border: var(--st-component-diagramZone-borderWidth, 1.5px) solid
+    var(--st-component-diagramZone-border, var(--st-semantic-border-strong));
+  border-radius: var(--st-component-diagramZone-radius, 0);
+  background: var(--st-component-diagramZone-surface, var(--st-semantic-surface-raised));
+  color: var(--st-component-diagramZone-text, var(--st-semantic-text-primary));
+  text-align: left;
+  font-family: var(--st-component-diagramCard-fontFamily, var(--st-font-sans, Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif));
+}
+.st-diagramZone--center {
+  /* Owner variant: every text slot centred inside its allocation. */
+  text-align: center;
+}
+/* Neutral status prop: a proposed zone is always drawn dashed,
+   independently of the tint (owner criterion 5). */
+.st-diagramZone--proposed {
+  border-style: dashed;
+}
+.st-diagramZone-header {
+  /* top/left/right/height come from the shared layout inline; the CSS
+     border is already accounted exactly once in those calc offsets
+     (frame-edge layout coordinate − border token). */
+  position: absolute;
+  min-width: 0;
+}
+.st-diagramZone-rule {
+  position: absolute;
+  display: block;
+  /* 1 screen px at every zoom with a constant LAYOUT footprint (review
+     pass 2, item 5): the box keeps a fixed 1 px height and only the
+     painted stroke is counter-scaled by scaleY(1/zoom), same contract
+     as the card rule — the zone footer never moves at overview zoom.
+     The rule's top/left/right come from the shared layout inline
+     (ruleY and the rule insets). */
+  height: var(--st-component-diagramCard-ruleHeight, 1px);
+  transform: scaleY(calc(1 / var(--st-diagram-zoom, 1)));
+  transform-origin: center;
+  background: var(--st-component-diagramZone-rule, var(--st-semantic-border-subtle));
+}
+.st-diagramZone-content {
+  /* top/left/right/bottom from the shared layout inline (contentTop and
+     the content insets); still the positioning context for the
+     host-rendered children. */
+  position: absolute;
+  min-height: 0;
+}
+.st-diagramZone-footerRule {
+  position: absolute;
+  display: block;
+  /* Same constant-footprint rule contract as the card and the header
+     rule (review pass 2, item 5): fixed 1 px layout box, paint-only
+     counter-scale. Top/left/right come from the shared layout inline
+     (footerRuleY and the rule insets). */
+  height: var(--st-component-diagramCard-ruleHeight, 1px);
+  transform: scaleY(calc(1 / var(--st-diagram-zoom, 1)));
+  transform-origin: center;
+  background: var(--st-component-diagramZone-rule, var(--st-semantic-border-subtle));
+}
+.st-diagramZone-footer {
+  position: absolute;
+  /* Pinned at the frame bottom like the card footer: the model pins
+     footerBottom at (frame bottom − border − inset), and the padding
+     box already sits inside the border, so the whole bottom offset is
+     the footerBottomInset token (9.25 px) — no border subtraction in
+     the value (review pass 4). Inline insets: the layout's footerX. */
+  font-size: var(--st-component-diagramZone-footerFontSize, var(--st-component-diagramCard-footerFontSize, 24px));
+  font-weight: var(--st-component-diagramZone-footerFontWeight, var(--st-component-diagramCard-footerFontWeight, 700));
+  line-height: var(--st-component-diagramZone-footerLineHeight, var(--st-component-diagramCard-footerLineHeight, 1.3));
+  color: var(--st-component-diagramZone-text, var(--st-semantic-text-primary));
+}
+.st-diagramZone-footerLine {
+  display: block;
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* --- DiagramZoneHeader: packages/components-svelte/src/lib/DiagramZoneHeader.svelte --- */
+.st-diagramZoneHeader {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+.st-diagramZoneHeader-subtitle,
+.st-diagramZoneHeader-description {
+  /* subtitleGap aliases the card gap (§6.4). */
+  margin-top: var(--st-component-diagramZone-subtitleGap, var(--st-component-diagramCard-gap, 6px));
+  min-width: 0;
+}
+.st-diagramZone-subtitle,
+.st-diagramZone-description {
+  display: block;
+  min-width: 0;
+  font-size: var(--st-component-diagramZone-subtitleFontSize, 24px);
+  font-weight: var(--st-component-diagramZone-subtitleFontWeight, 400);
+  line-height: var(--st-component-diagramZone-subtitleLineHeight, 1.3);
+  color: var(--st-component-diagramZone-text, var(--st-semantic-text-primary));
+  /* No mid-word break: an over-long word overflows and is diagnosed
+     (Astra J4), never silently broken or cut. */
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 /* --- DisplaySettings: packages/components-svelte/src/lib/DisplaySettings.svelte --- */
 .st-displaySettings {
   border: 1px solid var(--st-semantic-border-subtle);
