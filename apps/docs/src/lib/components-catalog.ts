@@ -1022,6 +1022,16 @@ export const COMPONENTS: ComponentEntry[] = [
     }
   },
   {
+    name: "DecisionDossier",
+    slug: "decision-dossier",
+    status: "documented",
+    category: "layout",
+    description: {
+      fr: "Dossier de décision : contexte illustré, options comparées, un choix et un commentaire par question, une réponse YAML à copier.",
+      en: "Decision dossier: illustrated context, compared options, one choice and one comment per question, one YAML answer to copy."
+    }
+  },
+  {
     name: "DiagramCard",
     slug: "diagram-card",
     status: "documented",

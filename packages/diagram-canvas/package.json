@@ -77,6 +77,10 @@
       "types": "./dist/presentation/flowModel.d.ts",
       "import": "./dist/presentation/flowModel.js"
     },
+    "./decision-dossier": {
+      "types": "./dist/decision-dossier/index.d.ts",
+      "import": "./dist/decision-dossier/index.js"
+    },
     "./explorer-bridge": {
       "types": "./dist/explorer-bridge.d.ts",
       "import": "./dist/explorer-bridge.js"

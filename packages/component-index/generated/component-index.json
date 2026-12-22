@@ -1,11 +1,11 @@
 {
   "counts": {
     "byRenderable": {
-      "doc-only": 231,
+      "doc-only": 232,
       "https": 0,
       "mcp": 0
     },
-    "entries": 231
+    "entries": 232
   },
   "entries": [
     {
@@ -1655,6 +1655,31 @@
         "vue": "match"
       },
       "path": "entries/date-picker.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "layout",
+      "componentId": "decision-dossier",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source",
+        "element"
+      ],
+      "digest": "sha256:adcdda8da96dc06f6eb4084ac473e2a50dba7b99a1059571b3c352ba794b4433",
+      "frameworks": [
+        "svelte"
+      ],
+      "parity": {
+        "angular": "no-counterpart",
+        "react": "no-counterpart",
+        "svelte": "source-of-truth",
+        "vue": "no-counterpart"
+      },
+      "path": "entries/decision-dossier.json",
       "producerId": "sentropic-ds",
       "renderable": "doc-only",
       "scope": "generic",
@@ -6184,6 +6209,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:6c53bce86a74b0de2cb5da4744427d56396780acbec110832de182cd708f91e9",
-  "sourceCommit": "71a69075b278bf4df569727a848659784acdf7d0"
+  "registryRevision": "sha256:b1bdf50cfd1540c89c378b257637100712333bae40a3e270dd13536af7bea159",
+  "sourceCommit": "7418733f50141283b6fd7434c40b57afbd2d1ae2"
 }
