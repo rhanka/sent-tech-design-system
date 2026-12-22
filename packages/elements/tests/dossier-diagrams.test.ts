@@ -70,6 +70,11 @@ it("renders the authoritative scene and replots it when a container folds or exp
   expect(figure.textContent).not.toContain("unsupported source");
 
   const toggle = () => figure.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+  // Only a card that contains other cards folds (owner rule, 21/12).
+  expect(drawing.querySelector(`${group} button[aria-expanded]`)).not.toBeNull();
+  expect(child()!.querySelector("button[aria-expanded]")).toBeNull();
+  expect(figure.querySelectorAll('[data-scene-kind="card"]').length).toBeGreaterThan(0);
+  expect(figure.querySelector('[data-scene-kind="card"] button[aria-expanded]')).toBeNull();
   toggle().click();
   await tick();
   expect(toggle().getAttribute("aria-expanded")).toBe("false");

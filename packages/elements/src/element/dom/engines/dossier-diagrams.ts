@@ -141,7 +141,6 @@ export function createDossierDiagram(
           ...props,
           ...(flows === undefined ? {} : { flows }),
           ...(portraitDefault === undefined ? {} : { portrait: portraitDefault }),
-          foldableCards: true,
           onRouteLabels: true,
           label: title,
           labels: { ...LABELS, legend: legendTitle ?? LABELS.legend },
