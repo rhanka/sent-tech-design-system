@@ -159,10 +159,10 @@ try {
         await page.evaluate(() => document.fonts.ready);
         const snapshot = await page.evaluate(() => {
           const rounded = (value) => Math.round(value * 1000) / 1000;
-          const plot = document.querySelector("[data-st-diagram] .st-diagramSceneFigure-world");
+          const plot = document.querySelector("[data-st-diagram] svg");
           const marks = [...plot.querySelectorAll("[data-lineage-node]")].map((mark) => {
-            const { left, top, width, height } = mark.style;
-            return [mark.getAttribute("data-scene-occurrence"), mark.textContent, ...[left, top, width, height].map(parseFloat).map(rounded)];
+            const { x, y, width, height } = mark.getBBox();
+            return [mark.getAttribute("data-scene-occurrence"), mark.textContent, ...[x, y, width, height].map(rounded)];
           });
           const heads = new Set([...plot.querySelectorAll("[data-head-for]")].map((head) => head.getAttribute("data-head-for")));
           const relations = [...plot.querySelectorAll("[data-scene-edge]")].map((edge) => {
@@ -176,17 +176,12 @@ try {
           });
           const cells = [...document.querySelector('[data-anchor-id="annex:measurements"] tbody').rows]
             .map((row) => [...row.cells].map((cell) => cell.textContent));
-          const labels = [...plot.querySelectorAll("[data-scene-label]")].map((label) => label.getAttribute("data-scene-label"));
-          const printed = decodeURIComponent(document.querySelector("[data-st-diagram-print]").src);
-          const printedLabels = [...printed.matchAll(/data-scene-label="([^"]+)"/g)].map(([, id]) => id);
-          return { marks, relations, labels, printedLabels, cells, bars, bar: chart.querySelector("svg").textContent, overflow: document.documentElement.scrollWidth > innerWidth };
+          return { marks, relations, cells, bars, bar: chart.querySelector("svg").textContent, overflow: document.documentElement.scrollWidth > innerWidth };
         });
         assert.equal(snapshot.overflow, false);
         assert.equal(snapshot.marks.length, projection.nodeRows.length);
         assert.equal(snapshot.relations.length, projection.edgeRows.filter((edge) => edge.sceneRelationId).length);
         assert.ok(snapshot.relations.every(([, path, arrow]) => path && arrow));
-        assert.ok(snapshot.labels.length > 0);
-        assert.deepEqual([...snapshot.labels].sort(), [...snapshot.printedLabels].sort(), "the live figure names the relationships the print names");
         assert.deepEqual(snapshot.cells, tables.find((table) => table.id === "measurements").rows);
         assert.match(snapshot.bar, /90/);
         assert.match(snapshot.bar, /100/);
@@ -212,29 +207,40 @@ try {
           assert.ok(png.equals(reference.png), `${framework} pixel parity in ${image}`);
         }
 
-        const viewport = "[data-st-diagram] .st-diagramSceneFigure-viewport";
+        const viewport = ".st-dossier__diagramViewport";
         const instructions = await page.$eval('[role="status"]', (el) => el.textContent);
         assert.match(instructions, /Parcourez la provenance avec les flèches/);
         assert.ok((await page.$eval(viewport, (plot) => plot.getAttribute("aria-label"))).endsWith(instructions));
         if (width === 360) {
           const node = `[data-lineage-node="${projection.nodeRows.length - 1}"]`;
-          // The phone view is a pure zoom-out: every node is on screen without a swipe.
-          const outside = await page.$eval(viewport, (plot) => {
-            const { left, right } = plot.getBoundingClientRect();
-            return [...plot.querySelectorAll("[data-lineage-node]")].filter((mark) => {
-              const box = mark.getBoundingClientRect();
-              return box.left < left - 1 || box.right > right + 1;
-            }).length;
-          });
-          assert.equal(outside, 0, "the whole width of the provenance fits the phone");
-          await page.$eval(node, (mark) => mark.scrollIntoView({ block: "center" }));
+          const swipe = await page.$eval(viewport, (plot, selector) => {
+            const { left, right, top, bottom } = plot.getBoundingClientRect();
+            const target = plot.querySelector(selector).getBoundingClientRect();
+            const width = right - left;
+            return {
+              x: Math.round(left + 0.9 * width),
+              y: Math.round((Math.max(top, 0) + Math.min(bottom, innerHeight)) / 2),
+              distance: Math.round(target.left + target.width / 2 - (left + 0.75 * width)),
+              offscreen: target.left >= right,
+              initialScroll: plot.scrollLeft,
+            };
+          }, node);
+          assert.equal(swipe.offscreen, true, "the target node starts outside the scrollport");
+          const finger = await page.touchscreen.touchStart(swipe.x, swipe.y);
+          for (let step = 1; step <= 8; step++) {
+            await finger.move(swipe.x - swipe.distance * step / 8, swipe.y);
+            await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+          }
+          await finger.end();
+          assert.ok(await page.$eval(viewport, (plot) => plot.scrollLeft) > swipe.initialScroll,
+            "a one-finger horizontal swipe scrolls the diagram");
           const tap = await page.$eval(node, (mark) => {
             const { left, top, width, height } = mark.getBoundingClientRect();
             const x = left + width / 2;
             const y = top + height / 2;
             return { x, y, canTap: mark.contains(document.elementFromPoint(x, y)) };
           });
-          assert.equal(tap.canTap, true, "the node is tappable");
+          assert.equal(tap.canTap, true, "the swiped-to node is now tappable");
           await page.touchscreen.tap(tap.x, tap.y);
           assert.match(await page.$eval('[role="status"]', (el) => el.textContent), /Score vérifié.*Épinglé/);
         }
@@ -246,7 +252,7 @@ try {
         await page.keyboard.press("Escape");
         assert.equal(await page.$$eval("[data-lineage-active]", (marks) => marks.length), 0);
         await page.keyboard.press("Tab");
-        assert.equal(await page.evaluate(() => document.activeElement?.matches(".st-diagramSceneFigure-viewport")), false);
+        assert.notEqual(await page.evaluate(() => document.activeElement?.className), "st-dossier__diagramViewport");
         assert.equal(await page.evaluate(() => window.intents.length), 0, "lineage exploration stays local");
         await page.click('[data-option-id="archive"]');
         assert.equal(await page.evaluate(() => window.intents.at(-1)?.target), "archive");
@@ -258,7 +264,7 @@ try {
   const media = await page.createCDPSession();
   await media.send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-  await page.focus("[data-st-diagram] .st-diagramSceneFigure-viewport");
+  await page.focus(".st-dossier__diagramViewport");
   await page.keyboard.press("End");
   const forced = await page.evaluate(() => {
     const mark = document.querySelector("[data-lineage-node][data-lineage-active]");

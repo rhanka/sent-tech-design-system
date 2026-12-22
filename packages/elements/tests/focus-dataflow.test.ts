@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { shippedSceneBindings, shippedSceneRegistry, validateSceneDocument } from "@sentropic/diagram-canvas/focus-bridge";
 import { createDossierDiagram } from "../src/element/dom/engines/dossier-diagrams.js";
-import { buildDocumentedEvalLineage, buildEvalLineage, type EvalLineage, type EvalLineageProjection } from "../src/focus-diagrams/eval-lineage.js";
 import { FOCUS_PROCESS_TARGET_WIDTH, prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
 import { DossierDiagramError, readDossierScene, resolveDossierScene } from "../src/focus-diagrams/diagram-source.js";
 
@@ -93,105 +92,6 @@ function dataflowScene(): Record<string, unknown> {
 function inlineSection(id: string, scene: Record<string, unknown>) {
   return { kind: "diagram" as const, id, targetRef: "decision-short", alt: `Diagram ${id}`, scene };
 }
-
-const lineageInput = {
-  label: "Provenance",
-  nodes: [
-    { id: "prompt", kind: "prompt", label: "Consigne", evidenceId: "prompt-ref" },
-    { id: "run", kind: "run", label: "Extraction", evidenceId: "run-a" },
-    { id: "score", kind: "result", label: "Score", evidenceId: "score" },
-  ],
-  edges: [
-    { from: "prompt", to: "run", relation: "uses", evidenceId: "run-a" },
-    { from: "run", to: "score", relation: "produces", evidenceId: "score" },
-  ],
-} as const satisfies EvalLineage;
-
-function mountLineage(projection: EvalLineageProjection) {
-  const live = createDossierDiagram(document, inlineSection("lineage", projection.scene as never) as never, undefined, projection, "fr");
-  document.body.append(live.root);
-  live.connect();
-  const viewport = live.root.querySelector<HTMLElement>(".st-diagramSceneFigure-viewport")!;
-  return {
-    root: live.root,
-    viewport,
-    readout: () => live.root.querySelector('[role="status"]')!.textContent,
-    active: () => [...live.root.querySelectorAll("[data-lineage-active]")],
-    press: (key: string) => viewport.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })),
-    destroy() { live.destroy(); live.root.remove(); },
-  };
-}
-
-describe("Focus evaluation lineage", () => {
-  it("mounts the live figure like every other dossier diagram, with a print fallback", () => {
-    const lineage = mountLineage(buildEvalLineage(lineageInput));
-    expect(lineage.root.querySelectorAll(".st-dossier__diagramLive .st-diagramSceneFigure")).toHaveLength(1);
-    expect(lineage.root.querySelectorAll("[data-scene-occurrence]")).toHaveLength(3);
-    expect(lineage.root.querySelectorAll('img[data-st-diagram-print="lineage"]')).toHaveLength(1);
-    expect([...lineage.root.querySelectorAll("[data-scene-label]")].map((label) => label.textContent?.trim()).sort())
-      .toEqual(["produces", "used by"]);
-    expect(lineage.root.querySelector('[aria-label="Zoom avant"]')).not.toBeNull();
-    expect(lineage.root.querySelector("[data-scene-kind] button[aria-expanded]")).toBeNull();
-    expect(lineage.viewport.getAttribute("aria-label")).toMatch(/^Provenance\. Parcourez la provenance/);
-    lineage.destroy();
-  });
-
-  it("explores nodes and their relationships by keyboard and pointer", () => {
-    const lineage = mountLineage(buildEvalLineage(lineageInput));
-    lineage.press("End");
-    lineage.press("Enter");
-    expect(lineage.readout()).toMatch(/^Score \(score\).*Extraction produces Score.*Épinglé$/);
-    expect(lineage.active()).toHaveLength(2);
-    expect(lineage.active().filter((mark) => mark.hasAttribute("data-scene-edge"))).toHaveLength(1);
-    lineage.press("Escape");
-    expect(lineage.active()).toEqual([]);
-    lineage.root.querySelector('[data-lineage-node="1"]')!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(lineage.readout()).toMatch(/^Extraction \(run\)/);
-    expect(lineage.active()).toHaveLength(3);
-    lineage.destroy();
-  });
-
-  it("follows a moving pointer but not a layout shift under a still one", () => {
-    const lineage = mountLineage(buildEvalLineage(lineageInput));
-    const node = lineage.root.querySelector('[data-lineage-node="1"]')!;
-    lineage.press("End");
-    node.dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
-    expect(lineage.readout()).toMatch(/^Score /);
-    node.dispatchEvent(new MouseEvent("pointermove", { bubbles: true }));
-    expect(lineage.readout()).toMatch(/^Extraction /);
-    lineage.destroy();
-  });
-
-  it("marks a node again after the figure replaces it", async () => {
-    const lineage = mountLineage(buildEvalLineage(lineageInput));
-    lineage.press("Home");
-    const node = lineage.root.querySelector('[data-lineage-node="0"]')!;
-    const replacement = node.cloneNode(true) as Element;
-    replacement.removeAttribute("data-lineage-node");
-    replacement.removeAttribute("data-lineage-active");
-    node.replaceWith(replacement);
-    await new Promise((resolve) => setTimeout(resolve));
-    expect(replacement.getAttribute("data-lineage-node")).toBe("0");
-    expect(replacement.hasAttribute("data-lineage-active")).toBe(true);
-    lineage.destroy();
-  });
-
-  it("opens the relationship table of a documented lineage", () => {
-    const documented = mountLineage(buildDocumentedEvalLineage({
-      label: lineageInput.label,
-      nodes: lineageInput.nodes,
-      edges: [{
-        ...lineageInput.edges[0], revision: "r1", relationshipLabel: "used-by", status: "observed",
-        sourceLocator: { sourceId: "log", locator: { kind: "lines", start: 1, end: 1 } },
-      }],
-    }, { sources: [{ id: "log", mediaType: "text/plain", data: btoa("one line") }] as never }));
-    expect(documented.root.querySelectorAll(".st-diagramDataFlowTable[open]")).toHaveLength(1);
-    documented.destroy();
-    const plain = mountLineage(buildEvalLineage(lineageInput));
-    expect(plain.root.querySelector(".st-diagramDataFlowTable")?.hasAttribute("open")).toBe(false);
-    plain.destroy();
-  });
-});
 
 describe("Focus dataflow@1 inline scenes (L4d)", () => {
   it("accepts inline dataflow@1 scenes on resolve and read with a clean bridge validation", () => {

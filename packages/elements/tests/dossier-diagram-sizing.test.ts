@@ -28,8 +28,11 @@ describe("dossier page full width with prose-only reading measure (defect C)", (
     }
     expect(engineCss).not.toContain("72ch");
   });
-  it("leaves the diagram sizing to the live figure and supports forced colors", () => {
-    expect(pageCss).not.toMatch(/diagramViewport|diagramControls/);
+  it("keeps the provenance SVG at natural size and supports forced colors", () => {
+    const viewport = pageCss.match(/\.st-dossier__diagramViewport\s*>\s*svg\s*\{[^}]*\}/);
+    expect(viewport?.[0]).toContain("width: auto");
+    expect(viewport?.[0]).toContain("height: auto");
+    expect(pageCss).toContain("touch-action: pinch-zoom");
     expect(pageCss).toContain("@media (forced-colors: active)");
   });
 });
