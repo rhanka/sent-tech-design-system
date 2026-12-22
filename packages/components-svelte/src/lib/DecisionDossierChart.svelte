@@ -15,9 +15,9 @@
     return () => observer.disconnect();
   });
   const chartProps = $derived({
+    ...sanitizeVisualProps(visual.props),
     label: visual.title,
     ...(width > 0 ? { width } : {}),
-    ...sanitizeVisualProps(visual.props),
   });
 </script>
 

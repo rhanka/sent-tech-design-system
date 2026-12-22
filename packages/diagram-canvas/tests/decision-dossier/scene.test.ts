@@ -1,6 +1,7 @@
 import { CURRENT_SCHEMA_VERSION } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
-import { dossierSceneInput, type DossierDiagramVisual } from "../../src/decision-dossier/index.js";
+import type { DossierDiagramVisual } from "../../src/decision-dossier/index.js";
+import { dossierSceneInput } from "../../src/decision-dossier/scene.js";
 import { layoutScene, resolveScene, DEFAULT_SCENE_TARGET_WIDTH, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
 import { pinnedMeasurer } from "../layout/dc2a/scenes.js";
 

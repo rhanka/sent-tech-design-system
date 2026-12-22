@@ -1,4 +1,5 @@
-import { dossierSceneInput, validateDossier, type DossierDiagramVisual, type DossierVisual } from "@sentropic/diagram-canvas/decision-dossier";
+import { dossierSceneInput } from "@sentropic/diagram-canvas/decision-dossier/scene";
+import { validateDossier, type DossierDiagramVisual, type DossierVisual } from "@sentropic/diagram-canvas/decision-dossier";
 import { layoutScene, type SceneLayoutInput } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { describe, expect, it } from "vitest";
 import { sampleDossier } from "./sample";

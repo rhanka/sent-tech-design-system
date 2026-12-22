@@ -114,7 +114,11 @@ state and validation live in `@sentropic/diagram-canvas/decision-dossier`.
   components={{ KpiCard }} onAnswer={({ answer, yaml }) => send(answer, yaml)} />
 ```
 
-`readOnly` hides the choices, the comments and the answer. `charts`,
+Nothing is selected at the start: the recommendation is a badge. `readOnly`
+removes the inputs, the comments and the answer, and marks the selected option.
+Replacing `document`, `storage` or `visuals` keeps what the reader entered, as
+long as the dossier keeps its `ref`. The document is not the Focus one that
+`st-decision-dossier` reads. `charts`,
 `components` and `visuals` add charts, live components and visual kinds. The
 wording is French by default (`locale="en"` or `labels` change it), and the keys
 of the YAML answer stay the same in both languages.

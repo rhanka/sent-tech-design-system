@@ -6,7 +6,9 @@ import type { DossierJsonObject } from "./types.js";
 const URL_NOISE = /[\u0000-\u0020\u007f-\u00a0\u2028\u2029]/g;
 const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
 const RASTER_DATA = /^data:image\/(?:png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=]+$/i;
-const URL_KEYS = new Set(["href", "src", "srcset", "action", "formaction", "poster", "data", "url", "xlink:href"]);
+const IMAGE_KEY = /(?:src|poster)$/;
+const LINK_KEY = /(?:href|^action|^formaction)$/;
+const ANY_URL_KEY = /(?:^data|url|uri)$/;
 const BLOCKED_KEYS = new Set(["__proto__", "constructor", "prototype", "style", "class", "classname", "srcdoc", "innerhtml", "outerhtml", "dangerouslysetinnerhtml"]);
 
 const schemeOf = (url: string): string | undefined => SCHEME.exec(url.replace(URL_NOISE, ""))?.[1]?.toLowerCase();
@@ -26,6 +28,14 @@ export function isSafeLinkUrl(url: string): boolean {
   return scheme === undefined || scheme === "https" || scheme === "http" || scheme === "mailto";
 }
 
+/** A link never gets an image-only URL (`blob:`, `data:`), and an image never gets `mailto:`. */
+function isSafeForKey(name: string, value: string): boolean {
+  if (name.endsWith("srcset")) return value.split(/,\s+/).every(isSafeImageUrl);
+  if (IMAGE_KEY.test(name)) return isSafeImageUrl(value);
+  if (LINK_KEY.test(name)) return isSafeLinkUrl(value);
+  return !ANY_URL_KEY.test(name) || isSafeLinkUrl(value) || isSafeImageUrl(value);
+}
+
 /**
  * JSON props safe to spread on a chart or a component slot. Event handlers,
  * raw HTML, inline styles, prototype keys, unsafe URLs and non-JSON values are
@@ -41,7 +51,7 @@ function cleanObject(source: DossierJsonObject, parents: Set<object>): Record<st
   for (const [key, value] of Object.entries(source)) {
     const name = key.toLowerCase();
     if (name.startsWith("on") || name.startsWith("bind:") || BLOCKED_KEYS.has(name)) continue;
-    if (typeof value === "string" && URL_KEYS.has(name) && !isSafeLinkUrl(value) && !isSafeImageUrl(value)) continue;
+    if (typeof value === "string" && !isSafeForKey(name, value)) continue;
     const clean = cleanValue(value, parents);
     if (clean !== undefined) target[key] = clean;
   }

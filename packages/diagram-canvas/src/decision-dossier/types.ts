@@ -120,6 +120,8 @@ export interface DossierQuestionAnswer {
   readonly questionId: string;
   /** `null` while the reader has made no choice. */
   readonly optionId: string | null;
+  /** The option is the host's default: the reader neither chose nor confirmed it. */
+  readonly preselected?: true;
   readonly comment: string;
 }
 

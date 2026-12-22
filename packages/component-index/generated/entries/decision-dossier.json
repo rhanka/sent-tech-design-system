@@ -1,46 +1,32 @@
 {
   "category": "layout",
   "componentId": "decision-dossier",
-  "contract": {
-    "contractId": "https://design-system.sent-tech.ca/catalogs/elements/v1/components/DecisionDossier.json",
-    "contractSource": "published",
-    "schemaDigest": "sha256:6d9334b646eb169baf8181593d523dbdfbba717c9ca2ba96a1d6d766ce58c4ba",
-    "version": "1.0"
-  },
   "dataClass": "public-safe",
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:db96bfd87ee006ebd62978c675c9410ece01192598ad9140949509579937b8ce",
+      "digest": "sha256:719f7d63a6b1e89cc9b7ffba3ce3aabade1848ed8bcf0d944132765c19a82b6a",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DecisionDossier.svelte",
       "version": "0.75.0"
-    },
-    {
-      "channel": "element",
-      "digest": "sha256:6d9334b646eb169baf8181593d523dbdfbba717c9ca2ba96a1d6d766ce58c4ba",
-      "element": "st-decision-dossier",
-      "package": "@sentropic/design-system-elements",
-      "path": "packages/elements/schemas/DecisionDossier.v1.json",
-      "version": "0.26.0"
     }
   ],
   "description": {
-    "en": "Decision dossier: illustrated context, compared options, one choice and one comment per question, one YAML answer to copy.",
-    "fr": "Dossier de décision : contexte illustré, options comparées, un choix et un commentaire par question, une réponse YAML à copier."
+    "en": "Decision dossier: illustrated context, compared options, one choice and one comment per question, one YAML answer to copy. Its document differs from the one st-decision-dossier reads.",
+    "fr": "Dossier de décision : contexte illustré, options comparées, un choix et un commentaire par question, une réponse YAML à copier. Format distinct de celui de l’élément st-decision-dossier."
   },
-  "digest": "sha256:adcdda8da96dc06f6eb4084ac473e2a50dba7b99a1059571b3c352ba794b4433",
+  "digest": "sha256:7c59ebfe35d678d910058b4d1684c28c11d849f8ec38b422a2ed2b692743b6a2",
   "displayName": "DecisionDossier",
   "format": "component-entry/v1",
   "frameworks": [
     "svelte"
   ],
   "parity": {
-    "angular": "no-counterpart",
-    "react": "no-counterpart",
+    "angular": "missing",
+    "react": "missing",
     "svelte": "source-of-truth",
-    "vue": "no-counterpart"
+    "vue": "missing"
   },
   "producerId": "sentropic-ds",
   "renderable": "doc-only",

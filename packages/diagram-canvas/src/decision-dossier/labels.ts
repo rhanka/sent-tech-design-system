@@ -4,7 +4,9 @@ export interface DossierLabels {
   readonly questionCount: (count: number) => string;
   readonly context: string;
   readonly question: (number: number) => string;
-  readonly choice: string;
+  /** Marks the option the reader chose, in read-only mode. */
+  readonly selected: string;
+  readonly clearChoice: (number: number) => string;
   readonly option: (letter: string) => string;
   readonly recommended: string;
   readonly recommendation: string;
@@ -64,7 +66,8 @@ const FR: DossierLabels = {
   questionCount: (count) => `${count} question${count > 1 ? "s" : ""}`,
   context: "Contexte",
   question: (number) => `Q${number}`,
-  choice: "Votre choix",
+  selected: "Option retenue",
+  clearChoice: (number) => `Effacer le choix Q${number}`,
   option: (letter) => `Option ${letter}`,
   recommended: "Recommandé",
   recommendation: "Recommandation",
@@ -119,7 +122,8 @@ const EN: DossierLabels = {
   questionCount: (count) => `${count} question${count === 1 ? "" : "s"}`,
   context: "Context",
   question: (number) => `Q${number}`,
-  choice: "Your choice",
+  selected: "Selected option",
+  clearChoice: (number) => `Clear the choice Q${number}`,
   option: (letter) => `Option ${letter}`,
   recommended: "Recommended",
   recommendation: "Recommendation",

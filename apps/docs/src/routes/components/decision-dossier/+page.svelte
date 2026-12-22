@@ -73,6 +73,9 @@ controller.yaml();`;
     <p>{fr
       ? "La structure est obligatoire : une structure invalide affiche la liste des erreurs. Les longueurs conseillées ne bloquent jamais."
       : "The structure is mandatory: an invalid one shows the list of its issues. Advised lengths never block."}</p>
+    <p>{fr
+      ? "Ce format n’est pas celui de l’élément st-decision-dossier, qui lit un document Focus organisé en sections. L’un ne remplace pas l’autre, et aucune conversion n’existe encore."
+      : "This is not the format of the st-decision-dossier element, which reads a Focus document made of sections. Neither replaces the other, and no conversion exists yet."}</p>
     <CodeSnippet code={format} language="js" />
     <h2>{fr ? "Les visuels" : "Visuals"}</h2>
     <p>{fr
@@ -90,9 +93,9 @@ controller.yaml();`;
       : "Author text is always printed as text. Event handlers, styles, HTML and unsafe URLs are dropped from the props."}</p>
     <h2>{fr ? "Options" : "Options"}</h2>
     <ul>
-      <li><code>readOnly</code> · {fr ? "masque les choix, les commentaires et la réponse." : "hides the choices, the comments and the answer."}</li>
+      <li><code>readOnly</code> · {fr ? "retire les champs, les commentaires et la réponse, et marque l’option retenue." : "removes the inputs, the comments and the answer, and marks the selected option."}</li>
       <li><code>storage</code> · {fr ? "conserve le brouillon. Sans lui, le brouillon disparaît avec le composant." : "keeps the draft. Without it the draft goes away with the component."}</li>
-      <li><code>initialChoice</code> · {fr ? "recommended part des options recommandées, none part sans choix." : "recommended starts on the recommended options, none starts without a choice."}</li>
+      <li><code>initialChoice</code> · {fr ? "none par défaut : rien n’est choisi, et la réponse indique sans_reponse. Avec recommended, une option laissée telle quelle porte la mention preselection." : "none by default: nothing is chosen, and the answer reads sans_reponse. With recommended, an option left as is carries a preselection mark."}</li>
       <li><code>onAnswer</code> · {fr ? "reçoit la réponse et son YAML quand le lecteur la copie." : "receives the answer and its YAML when the reader copies it."}</li>
       <li><code>locale</code>, <code>labels</code>, <code>headingLevel</code> · {fr ? "langue (fr ou en), libellés et niveau du titre." : "language (fr or en), wording and title level."}</li>
     </ul>

@@ -358,7 +358,7 @@ const contractsDir = join(generatedDir, "contracts");
 const contractIndexPath = join(generatedDir, "component-contract-index.json");
 const FOUR_COMPLETENESS = ["complete", "partial", "none"];
 const FOUR_FRAMEWORKS = ["svelte", "react", "vue", "angular"];
-const EXPECTED_EXCLUDED = ["bar-chart", "bpmn-canvas", "decision-dossier", "design-tokens", "geo-map"].sort();
+const EXPECTED_EXCLUDED = ["bar-chart", "bpmn-canvas", "design-tokens", "geo-map"].sort();
 
 function contractPaths() {
   return readdirSync(contractsDir)
@@ -387,7 +387,8 @@ test("K1b: every contract and the contract index validate their v1 schemas", () 
   // LoginScreen adds a Svelte contract for passkey sign-in.
   // The chat code mode adds ChatCodeWorkspace, ChatToolCall, ChatPermissionRequest,
   // ChatTerminalOutput and ChatSessionList. The question form adds ChatQuestion.
-  assert.equal(paths.length, 229, `the reviewed population is 229 contracts, found ${paths.length}`);
+  // DecisionDossier has its own contract, apart from the st-decision-dossier element.
+  assert.equal(paths.length, 230, `the reviewed population is 230 contracts, found ${paths.length}`);
   for (const path of paths) {
     const document = JSON.parse(readFileSync(path, "utf8"));
     assert.equal(

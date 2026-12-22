@@ -1,29 +1,29 @@
 {
-  "contractsRevision": "sha256:4caffe33ffd4abd27a8812326a33cced63a6181b5ac69d7cd10f50aac8c8de2a",
+  "contractsRevision": "sha256:8770bfc0c2800cfabbcc586c08b4eedfe497ffdb138b8cc6a92ce84b83ef1b88",
   "counts": {
     "byFramework": {
       "angular": {
         "complete": 109,
-        "none": 23,
+        "none": 24,
         "partial": 97
       },
       "react": {
         "complete": 115,
-        "none": 21,
+        "none": 22,
         "partial": 93
       },
       "svelte": {
         "complete": 169,
         "none": 1,
-        "partial": 59
+        "partial": 60
       },
       "vue": {
         "complete": 134,
-        "none": 11,
+        "none": 12,
         "partial": 84
       }
     },
-    "contracts": 229
+    "contracts": 230
   },
   "entries": [
     {
@@ -821,6 +821,19 @@
     },
     {
       "completeness": {
+        "angular": "none",
+        "react": "none",
+        "svelte": "partial",
+        "vue": "none"
+      },
+      "componentId": "decision-dossier",
+      "contractDigest": "sha256:7df34847d0636951ec471d6092b9c1aff4bbb79f097fbc339051894b90b8ac68",
+      "entryDigest": "sha256:7c59ebfe35d678d910058b4d1684c28c11d849f8ec38b422a2ed2b692743b6a2",
+      "path": "contracts/decision-dossier.json",
+      "producerId": "sentropic-ds"
+    },
+    {
+      "completeness": {
         "angular": "complete",
         "react": "complete",
         "svelte": "complete",
@@ -879,7 +892,7 @@
         "vue": "partial"
       },
       "componentId": "diagram-scene-figure",
-      "contractDigest": "sha256:27adec13a0bb7dbc21f69c91853aadbf405e185411fb849e75b38b453819580c",
+      "contractDigest": "sha256:a0bff531492effb44185805beefff146d8beae77795303031dc1b84282b59fdf",
       "entryDigest": "sha256:e6be050b0376480e20dab30a55d3832d64756a859bcfe8b82596bf5c79001080",
       "path": "contracts/diagram-scene-figure.json",
       "producerId": "sentropic-ds"
@@ -2010,7 +2023,7 @@
         "vue": "complete"
       },
       "componentId": "progress-indicator",
-      "contractDigest": "sha256:e962ed6baf70f25012338bae1485dd9f658d06a1330cd18d9abdc044166d951b",
+      "contractDigest": "sha256:218ca06843dfa1ce3bdb758799ed8274ac791dc141f1daf109fc97c91b27cebf",
       "entryDigest": "sha256:c75b3c1bcec78fd559a84cd30aae9a6ae5f6de7e971dd1aae904ea08c372ea81",
       "path": "contracts/progress-indicator.json",
       "producerId": "sentropic-ds"
@@ -3014,10 +3027,6 @@
       "reason": "published, entry pending FR source: no FR copy in-repo; entry omitted, logged at generation"
     },
     {
-      "componentId": "decision-dossier",
-      "reason": "published: the Elements DecisionDossier contract is the declared truth; no derivation"
-    },
-    {
       "componentId": "design-tokens",
       "reason": "no-props: token packages expose no component props"
     },
@@ -3032,5 +3041,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "7418733f50141283b6fd7434c40b57afbd2d1ae2"
+  "sourceCommit": "8e6bfdb2dc834011d518e6c5a3aa2e35b7c2bc2b"
 }

@@ -33,9 +33,14 @@ export function dossierOptionLetter(index: number): string {
   return letters;
 }
 
+/** Choices are upper-case letters, so this value cannot be one. */
+const UNANSWERED = "sans_reponse";
+
 /**
  * The keys are fixed and in French, whatever the interface language: every
- * dossier answers the same way.
+ * dossier answers the same way. A question without a choice reads
+ * `choix: sans_reponse`; a default the reader never confirmed carries
+ * `preselection: true`.
  */
 export function dossierAnswerYaml(document: DossierDocument, answer: DossierAnswer): string {
   const lines = [`dossier: ${scalar(document.ref)}`];
@@ -46,10 +51,11 @@ export function dossierAnswerYaml(document: DossierDocument, answer: DossierAnsw
     const optionIndex = question.options.findIndex(({ id }) => id === given?.optionId);
     const option = question.options[optionIndex];
     lines.push(
-      `  # Q${index + 1} — ${oneLine(question.shortTitle ?? question.question)}${option === undefined ? "" : ` -> ${oneLine(option.label)}`}`,
+      `  # Q${index + 1} — ${oneLine(question.shortTitle ?? question.question)} -> ${option === undefined ? "sans réponse" : oneLine(option.label)}`,
       `  q${index + 1}:`,
-      `    choix: ${option === undefined ? '""' : scalar(dossierOptionLetter(optionIndex))}`,
+      `    choix: ${option === undefined ? UNANSWERED : scalar(dossierOptionLetter(optionIndex))}`,
       `    option: ${option === undefined ? '""' : scalar(option.id)}`,
+      ...(given?.preselected === true ? ["    preselection: true"] : []),
       `    commentaire: ${commentScalar(given?.comment ?? "", 6)}`,
     );
   });
