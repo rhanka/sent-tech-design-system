@@ -383,16 +383,22 @@ async function main() {
     }
     ok("two seeded pins in one section (open + resolved)");
 
-    // Pins sit at the target right edge; compare against an independent
-    // measurement inside the child frame within 2 CSS px.
+    // Pins sit outside the target (4px right of its right edge) when the frame
+    // has room, else in the corner below the target, fully inside the frame;
+    // compare against an independent measurement inside the child frame
+    // within 2 CSS px for whichever placement applies.
     const childFrame = page.frame({ url: /child\.html/ });
     if (!childFrame) throw new Error("child frame not found");
-    const pins = await page.evaluate(() =>
-      [...document.querySelectorAll(".st-review-layer__pin-slot")].map((slot) => ({
+    const pins = await page.evaluate(() => {
+      const frameWidth = document.querySelector(".st-review-layer__frame")?.clientWidth ?? 0;
+      return [...document.querySelectorAll(".st-review-layer__pin-slot")].map((slot) => ({
         x: Number(slot.getAttribute("x")),
         y: Number(slot.getAttribute("y")),
-      })),
-    );
+        width: Number(slot.getAttribute("width")),
+        height: Number(slot.getAttribute("height")),
+        frameWidth,
+      }));
+    });
     const blocks = await childFrame.evaluate(() =>
       ["block-a", "block-b"].map((aid) => {
         const el = document.querySelector(`[data-anchor-id="${aid}"]`);
@@ -402,11 +408,20 @@ async function main() {
       }),
     );
     blocks.forEach((box, i) => {
-      if (Math.abs(pins[i].x + 16 - (box.x + box.width)) > 2) {
-        throw new Error(`pin ${i} x mismatch: slot ${pins[i].x} vs measured ${box.x + box.width - 16}`);
+      const pin = pins[i];
+      if (pin.x < 0 || pin.x + pin.width > pin.frameWidth + 2) {
+        throw new Error(`pin ${i} escapes the frame: slot x=${pin.x} w=${pin.width} frame=${pin.frameWidth}`);
       }
-      if (Math.abs(pins[i].y + 7 - box.y) > 2) {
-        throw new Error(`pin ${i} y mismatch: slot ${pins[i].y} vs measured ${box.y - 7}`);
+      const outsideX = box.x + box.width + 4;
+      const cornerX = pin.frameWidth - pin.width - 2;
+      if (Math.min(Math.abs(pin.x - outsideX), Math.abs(pin.x - cornerX)) > 2) {
+        throw new Error(`pin ${i} x mismatch: slot ${pin.x} vs outside ${outsideX} / corner ${cornerX}`);
+      }
+      const outsideY = Math.max(0, box.y - 7);
+      const belowY = box.y + box.height + 2;
+      const aboveY = box.y - pin.height - 2;
+      if (Math.min(Math.abs(pin.y - outsideY), Math.abs(pin.y - belowY), Math.abs(pin.y - aboveY)) > 2) {
+        throw new Error(`pin ${i} y mismatch: slot ${pin.y} vs outside ${outsideY} / below ${belowY} / above ${aboveY}`);
       }
     });
     ok("pins at the right coordinates (within 2 CSS px of the child measurement)");

@@ -274,7 +274,6 @@
   // slots positioned with numeric geometry attributes (CSP-safe under
   // `style-src 'self'`). Popover, capture control and composer live in shell
   // flow — never absolutely positioned.
-  const FRAME_PIN_SLOT_WIDTH = 32;
   const FRAME_PIN_SLOT_HEIGHT = 28;
 
   // Shared pin placement (direct overlay and virtual frame): a pin sits just
@@ -342,6 +341,8 @@
     box: OverlayBox;
     x: number;
     y: number;
+    slotWidth: number;
+    placement: "outside" | "corner";
     primaryIndex: number;
     totalComments: number;
     unreadCount: number;
@@ -700,7 +701,6 @@
         order.push(key);
       }
     });
-    const maxX = Math.max(0, frameSize.width - FRAME_PIN_SLOT_WIDTH);
     const maxY = Math.max(0, frameSize.height - FRAME_PIN_SLOT_HEIGHT);
     const clamp = (value: number, min: number, max: number) =>
       Math.min(max, Math.max(min, value));
@@ -738,13 +738,22 @@
             excerpt,
             labels: copy,
           });
+      const placement = layoutPinBox(first.box, totalComments, isCluster, {
+        width: frameSize.width,
+        height: frameSize.height,
+      });
       return {
         id: items.map((item) => item.thread.threadId).join("+"),
         entries: items,
         box: first.box,
-        // Anchor the whole button at the target's right edge, clamped in frame.
-        x: clamp(first.box.left + first.box.width - FRAME_PIN_SLOT_WIDTH / 2, 0, maxX),
-        y: clamp(first.box.top - FRAME_PIN_SLOT_HEIGHT / 4, 0, maxY),
+        // Same outside/corner rule as the direct overlay, via SVG attributes.
+        x: placement.left,
+        y:
+          placement.placement === "outside"
+            ? clamp(first.box.top - FRAME_PIN_SLOT_HEIGHT / 4, 0, maxY)
+            : clamp(placement.top, 0, maxY),
+        slotWidth: placement.width,
+        placement: placement.placement,
         primaryIndex: first.order + 1,
         totalComments,
         unreadCount,
@@ -1754,8 +1763,9 @@
               class="st-review-layer__pin-slot"
               x={pin.x}
               y={pin.y}
-              width={FRAME_PIN_SLOT_WIDTH}
+              width={pin.slotWidth}
               height={FRAME_PIN_SLOT_HEIGHT}
+              data-pin-placement={pin.placement}
             >
               <CommentPin
                 index={pin.primaryIndex}
