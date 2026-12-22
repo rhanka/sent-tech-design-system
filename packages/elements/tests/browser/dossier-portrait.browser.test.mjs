@@ -6,8 +6,8 @@
  * - Frame height follows content height at narrow widths (no clipping).
  * - Arrow labels sit ON their route polyline (centre within 2 world units),
  *   with zero leader lines and zero visible line gap outside the pill.
- * - Cards (and zones) are foldable in Portrait 9:16 AND in the decision-dossier
- *   mount (keyboard and touch accessible), reflowing the layout on fold.
+ * - Zones fold in Portrait 9:16 AND in the decision-dossier mount (keyboard and
+ *   touch accessible), reflowing the layout. A leaf card has no fold toggle.
  * - Everything above applies to generic@2 (MuJoCo, R7/grants) AND archimate@2
  *   (mixed v1/v2).
  *
@@ -354,10 +354,10 @@ try {
         failures += 1;
       }
 
-      // Every card AND every zone must carry a fold toggle in the dossier mount.
-      const missingCardToggle = g.cards.filter((c) => !c.hasToggle);
-      if (missingCardToggle.length > 0) {
-        console.log(`FAIL ${fixtureName}@${width}px: ${missingCardToggle.length} card(s) missing fold toggle: ${missingCardToggle.map((c) => c.occ).join(", ")}`);
+      // Every zone carries a fold toggle in the dossier mount, a leaf card never does.
+      const leafToggle = g.cards.filter((c) => c.hasToggle);
+      if (leafToggle.length > 0) {
+        console.log(`FAIL ${fixtureName}@${width}px: ${leafToggle.length} leaf card(s) with a fold toggle: ${leafToggle.map((c) => c.occ).join(", ")}`);
         failures += 1;
       }
       const missingZoneToggle = g.zones.filter((z) => !z.hasToggle);
@@ -443,7 +443,7 @@ try {
         }
       }
 
-      // Fold-card proof at 412 px on MuJoCo and ArchiMate dossiers.
+      // Fold-zone proof at 412 px on MuJoCo and ArchiMate dossiers.
       if (width === 412 && (fixtureName === "mujoco" || fixtureName === "archimate")) {
         const foldShotPrefix = fixtureName === "mujoco" ? "ds1f-fold" : "ds1f-archimate-fold";
         if (SCREENSHOT_DIR !== undefined) {
@@ -454,27 +454,27 @@ try {
           }
         }
         const beforeFold = await readSceneGeometry(page);
-        const firstCardToggle = await page.$('[data-scene-kind="card"] button[aria-expanded="true"]');
-        if (firstCardToggle === null) {
-          console.log(`FAIL ${fixtureName}@412px: no expanded leaf card toggle to test fold`);
+        const firstZoneToggle = await page.$('[data-scene-kind="zone"] button[aria-expanded="true"]');
+        if (firstZoneToggle === null) {
+          console.log(`FAIL ${fixtureName}@412px: no expanded zone toggle to test fold`);
           failures += 1;
         } else {
-          const targetOcc = await firstCardToggle.evaluate((el) =>
+          const targetOcc = await firstZoneToggle.evaluate((el) =>
             el.closest("[data-scene-occurrence]")?.getAttribute("data-scene-occurrence"));
-          const beforeCard = beforeFold.cards.find((c) => c.occ === targetOcc);
-          await firstCardToggle.focus();
+          const beforeZone = beforeFold.zones.find((z) => z.occ === targetOcc);
+          await firstZoneToggle.focus();
           await page.keyboard.press("Enter");
           await waitSettled(page);
           const afterFold = await readSceneGeometry(page);
-          const afterCard = afterFold.cards.find((c) => c.occ === targetOcc);
+          const afterZone = [...afterFold.zones, ...afterFold.cards].find((z) => z.occ === targetOcc);
           const foldedBtn = await page.$(`[data-scene-occurrence="${targetOcc}"] button[aria-expanded]`);
           const foldedExpanded = foldedBtn ? await foldedBtn.getAttribute("aria-expanded") : null;
           if (foldedExpanded !== "false") {
             console.log(`FAIL ${fixtureName}@412px fold: aria-expanded=${foldedExpanded}, expected false for ${targetOcc}`);
             failures += 1;
           }
-          if (!beforeCard || !afterCard || !(afterCard.worldH < beforeCard.worldH - 10)) {
-            console.log(`FAIL ${fixtureName}@412px fold: card ${targetOcc} height did not shrink (${beforeCard?.worldH} -> ${afterCard?.worldH})`);
+          if (!beforeZone || !afterZone || !(afterZone.worldH < beforeZone.worldH - 10)) {
+            console.log(`FAIL ${fixtureName}@412px fold: zone ${targetOcc} height did not shrink (${beforeZone?.worldH} -> ${afterZone?.worldH})`);
             failures += 1;
           }
           const reflowed = (afterFold.contentHeight ?? 0) < (beforeFold.contentHeight ?? 0) - 2
@@ -493,7 +493,7 @@ try {
             }
           }
           console.log(
-            `  fold ${fixtureName}@412px: card=${targetOcc} h=${beforeCard?.worldH}->${afterCard?.worldH}` +
+            `  fold ${fixtureName}@412px: zone=${targetOcc} h=${beforeZone?.worldH}->${afterZone?.worldH}` +
             ` contentH=${beforeFold.contentHeight?.toFixed(1)}->${afterFold.contentHeight?.toFixed(1)}`,
           );
           // Unfold back via keyboard Space.

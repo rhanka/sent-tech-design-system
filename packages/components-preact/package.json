@@ -57,7 +57,7 @@
     "probe:preact": "node scripts/probe-preact-major.mjs --write"
   },
   "dependencies": {
-    "@sentropic/design-system-themes": "0.23.2",
+    "@sentropic/design-system-themes": "0.23.3",
     "lucide-preact": "0.562.0"
   },
   "peerDependencies": {
