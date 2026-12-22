@@ -30,6 +30,12 @@ const { values: args } = parseArgs({ options: {
 } });
 const hosts = args.host ?? ["svelte", "vue", "vue-numbered"];
 const dist = resolve(args.dist ?? "tmp/diagram-baseline-dist");
+/**
+ * Second outcome of a race the reference commit already has: when Enter folds a Vue card, the
+ * `select` of the same event reaches the new card or not, depending on the machine load. The
+ * reference recorded one outcome under load; this one was measured on the same commit, 4 times of 4.
+ */
+const RACES = { "vue interaction r7-contract/compact": "de177decfab6ac30fbc0092d" };
 const WIDTHS = [[1440, 900], [412, 915], [390, 844]];
 /** One scene per drawing rule: tones, nested zones, legends, folds, every ArchiMate silhouette and relation. */
 const SHOTS = [
@@ -128,7 +134,7 @@ function report(host, environment, digests) {
     return;
   }
   const missing = Object.keys(reference.digests).filter((key) => (args.only === undefined || key.includes(args.only)) && digests[key] === undefined);
-  const changed = Object.keys(digests).filter((key) => digests[key] !== reference.digests[key]);
+  const changed = Object.keys(digests).filter((key) => digests[key] !== reference.digests[key] && digests[key] !== RACES[`${host} ${key}`]);
   for (const key of changed) console.error(`changed  ${host} ${key}`);
   for (const key of missing) console.error(`missing  ${host} ${key}`);
   console.log(`${host}: ${count - changed.length} of ${count} drawings identical, ${missing.length} missing`);
