@@ -133,10 +133,11 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
   });
 
   it("decouples r7 edge CSS from diagramZone.borderWidth while preserving 1.5px base for v1/ERD/flow and wiring emphasis + edgeLabelSize tokens", () => {
-    const svelteCss = readFileSync(
-      new URL("../../../components-svelte/src/lib/DiagramSceneFigure.svelte", import.meta.url),
+    // The links live in their own Svelte component, the labels in the figure.
+    const svelteCss = ["DiagramLinkLayer", "DiagramSceneFigure"].map((name) => readFileSync(
+      new URL(`../../../components-svelte/src/lib/${name}.svelte`, import.meta.url),
       "utf8",
-    );
+    )).join("\n");
     const vueBaseCss = readFileSync(
       new URL("../../../components-vue/src/DiagramSceneFigureBase.vue", import.meta.url),
       "utf8",
