@@ -39,7 +39,7 @@ import { DiagramFoldToggle } from "./diagram/DiagramFoldToggle.js";
 import { useDiagramScene, type DiagramSceneState } from "./diagram/useDiagramScene.js";
 import { IconButton } from "./IconButton.js";
 import { forwardRef, type ComponentChildren, type ForwardedRef, type TargetedKeyboardEvent, type TargetedPointerEvent } from "./runtime.js";
-import { useValue, type MaybeSignal } from "./signals.js";
+import { isSignal, useValue, type MaybeSignal } from "./signals.js";
 
 export type { DiagramSceneCamera, DiagramSceneFigureLabels };
 
@@ -54,6 +54,8 @@ type UnsupportedProps =
 export interface ResolvedSceneFigureProps extends Omit<SceneFigureContract, UnsupportedProps> {
   /** Paint each relation label on its route instead of beside it. */
   onRouteLabels?: boolean;
+  /** The reader toggled the portrait mode: the new value, as Svelte writes its bindable `portrait`. */
+  onPortraitChange?: (portrait: boolean) => void;
 }
 
 export interface DiagramSceneFigureProps extends Omit<ResolvedSceneFigureProps, SignalProps> {
@@ -98,9 +100,18 @@ function refusalOf({ profileRefs, relations }: ResolvedSceneFigureProps["documen
  *
  * Only containers fold; a leaf card never carries a toggle. Folds are internal
  * unless `collapsed` is given, in which case `onFoldChange` reports the intent
- * and the host updates the prop.
+ * and the host updates the prop. Toggling portrait reports through
+ * `onPortraitChange` and writes a host `portrait` signal back, like Svelte's
+ * bindable `portrait`.
  */
 export const DiagramSceneFigure = forwardRef<DiagramSceneFigureHandle, DiagramSceneFigureProps>(function DiagramSceneFigure(props, ref) {
+  const rawPortrait = props.portrait;
+  const onPortraitChange = (next: boolean) => {
+    // Svelte's bindable `portrait` writes the host variable on toggle; a
+    // signal is its Preact twin, and the callback tells a plain-prop host.
+    if (isSignal(rawPortrait)) (rawPortrait as unknown as { value: boolean | undefined }).value = next;
+    props.onPortraitChange?.(next);
+  };
   const resolved = defined({
     ...props,
     document: useValue(props.document),
@@ -110,6 +121,7 @@ export const DiagramSceneFigure = forwardRef<DiagramSceneFigureHandle, DiagramSc
     title: useValue(props.title),
     label: useValue(props.label),
     portrait: useValue(props.portrait),
+    onPortraitChange,
   }) as ResolvedSceneFigureProps;
   const refusal = refusalOf(resolved.document);
   if (refusal === undefined) return <SceneFigure figure={resolved} handle={ref} />;

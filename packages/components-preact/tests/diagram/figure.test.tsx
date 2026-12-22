@@ -209,6 +209,18 @@ describe("accessibility and data", () => {
     expect(view.drawn().length).toBeGreaterThan(folded);
   });
 
+  it("tells the host when the reader toggles portrait", () => {
+    const portrait = signal<boolean | undefined>(undefined);
+    const onPortraitChange = vi.fn();
+    const view = mount({ portrait, onPortraitChange, labels: { portrait: "Portrait 9:16" } });
+    fireEvent.click(view.getByText("Portrait 9:16"));
+    expect(portrait.value).toBe(true);
+    expect(onPortraitChange).toHaveBeenCalledWith(true);
+    fireEvent.click(view.getByText("Portrait 9:16"));
+    expect(portrait.value).toBe(false);
+    expect(onPortraitChange).toHaveBeenLastCalledWith(false);
+  });
+
   it("lays the scene out once per input, whatever the host renders again", () => {
     const onLayout = vi.fn();
     const view = mount({ onLayout, hints: { ...scene.hints }, labels: { legend: "Légende" } });

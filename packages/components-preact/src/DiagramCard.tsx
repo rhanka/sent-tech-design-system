@@ -35,8 +35,11 @@ export const SURFACE2_HOVER_VARS =
 export function DiagramCard({ measure = defaultCardMeasure, onSelect, onDiagnostic, ...rest }: DiagramCardProps) {
   const data: DiagramCardData = { autoSize: true, ...defined(rest) };
   const { entityId, tone, tonePaint, surface, surfaceTint, proposed, toggle, align, bodyMode, collapsed } = data;
-  // The painted depth surface is not an input of the shared layout.
-  const { surface: _surface, surfaceTint: _surfaceTint, ...layoutData } = data;
+  // The painted depth surface is not an input of the shared layout. Like
+  // Svelte, which enumerates its layout props, `titlePriority` and
+  // `preferAtomic` never reach `layoutCard`: the truncation stays the
+  // Svelte one even when a host sets them.
+  const { surface: _surface, surfaceTint: _surfaceTint, titlePriority: _titlePriority, preferAtomic: _preferAtomic, ...layoutData } = data;
   const layout = layoutCard(layoutData, measure);
   const anatomy = layout.anatomyFallback ?? data.anatomy;
   const geometry = anatomyCardGeometry(anatomy);

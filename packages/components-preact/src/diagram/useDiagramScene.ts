@@ -587,7 +587,13 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     if (!leavingFullscreen) afterCommit(readRenderedBounds);
   }
   const toggleViewAll = () => setViewAll(!state.viewAll);
-  const togglePortrait = () => update({ portraitOverride: !portraitActive });
+  const togglePortrait = () => {
+    const next = !portraitActive;
+    update({ portraitOverride: next });
+    // Tell the host, like Svelte's bindable `portrait` write: the resolved
+    // callback writes a host signal back and calls `onPortraitChange`.
+    latestProps.current.onPortraitChange?.(next);
+  };
 
   function getCamera(): DiagramSceneCamera {
     const { fit: range } = live.current;

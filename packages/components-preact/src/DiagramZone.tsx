@@ -44,8 +44,12 @@ export function DiagramZone({ measure = defaultCardMeasure, onToggle, onSelect, 
   const zone = { autoSize: true, x: 0, y: 0, ...defined(rest) };
   const { entityId, collapsed, toggleLabel, anatomy, containerPadding, x, y, tone, proposed, title } = zone;
   const geometry = anatomyZoneGeometry(anatomy);
+  // Like Svelte, which enumerates its zone props, `titlePriority` and
+  // `preferAtomic` never reach `layoutZone` nor the collapsed card: the
+  // truncation stays the Svelte one even when a host sets them.
+  const { titlePriority: _titlePriority, preferAtomic: _preferAtomic, ...layoutZoneProps } = zone as typeof zone & { preferAtomic?: boolean };
   // Children geometry belongs to the host layout: no child specs here.
-  const layout = layoutZone(zone, measure, []);
+  const layout = layoutZone(layoutZoneProps, measure, []);
   const { header } = layout;
   const paint = zone.tonePaint ?? resolveDirectDiagramTone(tone);
   const surface = layout.surface ?? "surface1";
@@ -86,7 +90,7 @@ export function DiagramZone({ measure = defaultCardMeasure, onToggle, onSelect, 
       data-zone-icon-unknown={unknownIcon ? "" : undefined}
     >
       {collapsed ? (
-        <DiagramCard {...zoneCollapsedCardProps(zone)} {...(toggle === undefined ? {} : { toggle })} measure={measure} {...(onSelect === undefined ? {} : { onSelect })} />
+        <DiagramCard {...zoneCollapsedCardProps(layoutZoneProps)} {...(toggle === undefined ? {} : { toggle })} measure={measure} {...(onSelect === undefined ? {} : { onSelect })} />
       ) : (
         <div
           className={`st-diagramZone st-diagramZone--expanded${resolveDiagramAlign(anatomy, zone.align) === "center" ? " st-diagramZone--center" : ""}${proposed === true ? " st-diagramZone--proposed" : ""}${anatomy === "v2" ? " st-diagramZone--v2" : ""}`}
