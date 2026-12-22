@@ -18,6 +18,7 @@ import {
 import { supportsAuthoredGeometry } from "../layout/authoredSupport.js";
 import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS } from "./connectorPath.js";
 import {
+  ARROWHEAD_MARKER_GEOMETRY,
   connectorDashArray,
   connectorDashPaint,
   connectorMarkerRef,
@@ -26,6 +27,7 @@ import {
   LINK_EMPHASIS_STROKE,
   LINK_STROKE,
   type ConnectorMarkerIds,
+  type ConnectorMarkerSpec,
 } from "./connectorStyle.js";
 import {
   archimateFoldSide,
@@ -151,13 +153,10 @@ const processBoxes: NotationAdapter = {
 const state: NotationAdapter = {
   id: "state",
   owns: (node) => node.stateBox !== undefined,
-  draw: ({ stateBox }, { live }) => {
-    const box = getProfilePainter("state").renderStateBoxSvg(stateBox!);
-    return {
-      attributes: { class: "st-diagramState-svg" },
-      markup: live ? `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramStateCard" aria-hidden="true" width="100%" height="100%" viewBox="${viewBox(stateBox!)}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${box}</svg>` : box,
-    };
-  },
+  draw: ({ stateBox }, { live }) => ({
+    attributes: { class: "st-diagramState-svg" },
+    markup: getProfilePainter("state").renderStateBoxSvg(stateBox!, live ? { live } : undefined),
+  }),
   folds: () => false,
 };
 
@@ -214,13 +213,13 @@ export function sceneElement(
     const title = notation.foldTitle?.(node) ?? node.presentation?.text.title ?? fallback;
     return collapsed ? strings.expand(title) : strings.collapse(title);
   };
+  const svg = drawing?.svg;
   const paint = {
-    ...(node.tone === undefined ? {} : { tone: node.tone }),
-    ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
-    ...(context.completeText ? { completeText: true } : {}),
-    ...(drawing === undefined ? {} : { drawing: drawing.svg === undefined || "viewBox" in drawing.svg ? drawing
-      : { ...drawing, svg: { ...drawing.svg, viewBox: viewBox(box()) } } }),
-  };
+    tone: node.tone,
+    tonePaint: node.tonePaint,
+    completeText: context.completeText,
+    drawing: svg === undefined || svg["viewBox"] ? drawing : { ...drawing, svg: { ...svg, viewBox: viewBox(box()) } },
+  } as Pick<DiagramCardProps, "tone" | "tonePaint" | "completeText"> & Pick<ElementPaint, "drawing">;
   if (node.kind === "zone") {
     const { containerPadding } = context;
     const { width, height } = box();
@@ -255,7 +254,8 @@ export interface LinkPlan {
   readonly head?: PlanAttributes;
 }
 
-export interface LinkOverlay { readonly key: string; readonly attributes: PlanAttributes; readonly markup: string }
+/** A plan painted above every link: a heads layer, the head of one link, or a label's leader. */
+export type LinkOverlay = LinkPlan & { readonly key: string };
 
 export interface LinkContext {
   readonly radius?: number | undefined;
@@ -279,13 +279,30 @@ export function drawnLinks(scene: SceneModel, { radius = DEFAULT_EDGE_CORNER_RAD
 
 const points = (route: readonly { readonly x: number; readonly y: number }[]) => route.map((point) => `${point.x},${point.y}`).join(" ");
 
+/** The `<marker>` definitions of a scene, the default arrow first, as attributes of the marker and of its path. */
+export function sceneMarkers(scene: SceneModel, edges: readonly SceneEdgeModel[], ids: ConnectorMarkerIds): readonly { readonly box: PlanAttributes; readonly path: PlanAttributes }[] {
+  const arrow = {
+    id: ids.filled,
+    ...ARROWHEAD_MARKER_GEOMETRY.arrow,
+    ...(scene.r7Connectors ? {} : { markerUnits: undefined, markerWidth: 7, markerHeight: 7 }),
+    fill: scene.r7Connectors && !scene.processConnectors ? LINK_STROKE : EDGE_STROKE,
+  } as Partial<ConnectorMarkerSpec>;
+  return [arrow, ...extraConnectorMarkers(edges, ids)].map(({ id, kind, emphasis, path, fill, stroke, strokeWidth, ...box }) => ({
+    box: { id, "data-arrowhead-kind": kind, "data-arrowhead-emphasis": emphasis, ...box },
+    path: { d: path, fill, stroke, "stroke-width": strokeWidth },
+  }));
+}
+
 export interface LiveLinkContext extends LinkContext {
   readonly markerIds: ConnectorMarkerIds;
   /** Leaders that name their label: the r7 ones, and the plain ones. */
   readonly namedLeaders: { readonly r7: boolean; readonly plain: boolean };
 }
 
-/** Everything the shared link layer paints, bottom to top: links, overlays, leaders. */
+/** Key of a label's leader among the overlays: a link and its label share an occurrence. */
+export const leaderKey = (occurrence: string) => `leader:${occurrence}`;
+
+/** Everything the shared link layer paints, bottom to top: links, then overlays. */
 export function sceneLinks(scene: SceneModel, context: LiveLinkContext) {
   const { markerIds, namedLeaders, radius = DEFAULT_EDGE_CORNER_RADIUS } = context;
   const { shafts, heads, bridges } = drawnLinks(scene, context);
@@ -327,21 +344,24 @@ export function sceneLinks(scene: SceneModel, context: LiveLinkContext) {
     };
   };
   return {
-    markers: extraConnectorMarkers(scene.edges.filter(({ occurrence }) => !shafts.has(occurrence)), markerIds),
+    markers: sceneMarkers(scene, scene.edges.filter(({ occurrence }) => !shafts.has(occurrence)), markerIds),
     mask: sceneConnectorMask(scene),
-    links: scene.edges.map((edge) => ({ edge, plan: plan(edge) })),
+    /** `hit` is the route a pointer can pick, for a link that takes part in a flow. */
+    links: scene.edges.map((edge) => ({ edge, plan: plan(edge), hit: edge.directed ? points(edge.points) : undefined })),
+    /** The heads layer as one string, for a static drawing. A live host mounts `overlays`. */
+    heads: heads.map(({ markup }) => markup).join(""),
     overlays: [
-      ...heads.map(({ links, markup }): LinkOverlay => ({ key: "heads", attributes: links.headAttributes, markup })),
-      ...scene.edges.flatMap(({ occurrence, markers }): LinkOverlay[] => markers ? [{ key: occurrence, attributes: {}, markup: markers }] : []),
+      ...heads.map(({ links, markup }): LinkOverlay => ({ key: "heads", tag: "g", attributes: links.headAttributes, markup })),
+      ...scene.edges.flatMap(({ occurrence, markers }): LinkOverlay[] => markers ? [{ key: occurrence, tag: "g", attributes: {}, markup: markers }] : []),
+      ...scene.labels.flatMap(({ leader, occurrence, erd }): LinkOverlay[] => {
+        if (leader === undefined) return [];
+        const r7 = scene.r7Connectors && !erd;
+        return [{ key: leaderKey(occurrence), tag: r7 ? "path" : "polyline", attributes: {
+          class: "st-diagramSceneFigure-edge",
+          "data-scene-leader": namedLeaders[r7 ? "r7" : "plain"] ? occurrence : undefined,
+          ...(r7 ? { "data-connector-mode": "r7", d: connectorPath(leader, radius) } : { points: points(leader) }),
+        } }];
+      }),
     ],
-    leaders: scene.labels.flatMap(({ leader, occurrence, erd }): (LinkPlan & { readonly key: string })[] => {
-      if (leader === undefined) return [];
-      const r7 = scene.r7Connectors && !erd;
-      return [{ key: occurrence, tag: r7 ? "path" : "polyline", attributes: {
-        class: "st-diagramSceneFigure-edge",
-        "data-scene-leader": namedLeaders[r7 ? "r7" : "plain"] ? occurrence : undefined,
-        ...(r7 ? { "data-connector-mode": "r7", d: connectorPath(leader, radius) } : { points: points(leader) }),
-      } }];
-    }),
   };
 }

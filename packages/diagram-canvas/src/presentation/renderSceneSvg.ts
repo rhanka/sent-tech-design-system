@@ -12,20 +12,15 @@ import {
   LINK_STROKE_FALLBACK,
 } from './connectorStyle.js';
 import {
-  connectorDashArray,
   connectorDashPaint,
   connectorMarkerIds,
-  connectorMarkerRef,
-  connectorPath,
   DEFAULT_EDGE_CORNER_RADIUS,
   DEFAULT_EDGE_LABEL_SIZE,
   DEFAULT_LINK_STROKE_WIDTH,
-  extraConnectorMarkers,
   layoutScene,
   LINK_LEGEND_CORNER_RADIUS,
   linkLegendSwatchGeometry,
   resolveSceneAtPaintZoom,
-  sceneConnectorMask,
   sceneFit,
   sceneNodesOnPlane,
   type SceneLayoutInput,
@@ -34,11 +29,18 @@ import {
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, type CardLineMeasure, type CardLayout, type ZoneLayout } from './diagramCardModel.js';
 import { renderCardSvg, toggleStyle } from './renderCardSvg.js';
-import { drawnLinks, sceneElement, sceneNotation, type ElementContext } from './notation.js';
+import { leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes } from './notation.js';
 import { withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
 const escape = (text:string) => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const attributes=(values:PlanAttributes)=>Object.entries(values).map(([name,value])=>value===undefined?'':` ${name}="${escape(String(value))}"`).join('');
+/** Attributes of a printed shaft, in print order. What only a live host reads is left out. */
+const SHAFT_ATTRIBUTES='data-scene-edge data-scene-leader points data-connector-mode d data-edge-tip data-edge-pullback data-edge-stroke data-edge-arrowhead data-edge-emphasis fill stroke stroke-width vector-effect stroke-linejoin stroke-dasharray style marker-end'.split(' ');
+const shaft=(plan:LinkPlan,paint:PlanAttributes)=>{
+  const values:PlanAttributes={...plan.attributes,fill:'none',...paint};
+  return `<${plan.tag}${attributes(Object.fromEntries(SHAFT_ATTRIBUTES.map(name=>[name,values[name]])))}/>`;
+};
 /**
  * PR-518: minimum world-unit margin every painted route point keeps inside
  * the viewBox of an archimate@2 phone restack (fit.archimatePhone). Outer
@@ -152,41 +154,15 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const restingInk=isProcess?EDGE_STROKE:LINK_STROKE;
   const edgeLabelSize=scene.overviewEdgeLabelSize??(scene.r7Connectors ? input.metrics?.edgeLabelSize : undefined)??(isProcess ? 12 : DEFAULT_EDGE_LABEL_SIZE);
   const markerIds=connectorMarkerIds('scene-arrow');
-  const extraMarkers=extraConnectorMarkers(scene.edges,markerIds);
-  const extraMarkerDefs=extraMarkers.map(marker=>{
-    const strokeAttrs=marker.stroke===undefined?'':` stroke="${escape(marker.stroke)}" stroke-width="${marker.strokeWidth??1.5}"`;
-    return `<marker id="${escape(marker.id)}" data-arrowhead-kind="${escape(marker.kind)}" data-arrowhead-emphasis="${escape(marker.emphasis)}" viewBox="${marker.viewBox}" refX="${marker.refX}" refY="${marker.refY}" markerUnits="${marker.markerUnits}" markerWidth="${marker.markerWidth}" markerHeight="${marker.markerHeight}" orient="${marker.orient}"><path d="${marker.path}" fill="${escape(marker.fill)}"${strokeAttrs}/></marker>`;
-  }).join('');
-  const {shafts,heads,bridges}=drawnLinks(scene,{radius:cornerRadius,ink:restingInk,linkBridges:input.linkBridges,architecture});
-  const edges=scene.edges.map(edge=>{
-    const drawn=shafts.get(edge.occurrence);
-    if(drawn!==undefined)return drawn.markup;
-    const {stroke,width:strokeWidth,nonScaling}=sceneConnectorPaint(edge,isProcess,strokeMetrics);
-    if(!edge.r7){
-      const markerAttr=edge.markers===undefined?' marker-end="url(#scene-arrow)"':'';
-      return `<polyline data-scene-edge="${escape(edge.occurrence)}" points="${edge.points.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round"${markerAttr}/>${edge.markers??''}`;
-    }
-    const dash=connectorDashArray(edge.strokeStyle);
-    const markerRef=edge.head===undefined?connectorMarkerRef(edge,markerIds):undefined;
-    const endTrim=edge.head?.pullbackWorld??0;
-    const attrs=[
-      `data-scene-edge="${escape(edge.occurrence)}"`,
-      'data-connector-mode="r7"',
-      `d="${bridges?.paths.get(edge.occurrence)??connectorPath(edge.points,cornerRadius,endTrim)}"`,
-      ...(edge.head===undefined?[]:[`data-edge-tip="${edge.head.tip.x},${edge.head.tip.y}"`,`data-edge-pullback="${edge.head.pullbackWorld}"`]),
-      ...(edge.strokeStyle===undefined?[]:[`data-edge-stroke="${escape(edge.strokeStyle)}"`]),
-      ...(edge.arrowhead===undefined?[]:[`data-edge-arrowhead="${escape(edge.arrowhead)}"`]),
-      ...(edge.emphasis===undefined?[]:[`data-edge-emphasis="${escape(edge.emphasis)}"`]),
-      'fill="none"',
-      `stroke="${stroke}"`,
-      `stroke-width="${strokeWidth}"`,
-      ...(nonScaling?['vector-effect="non-scaling-stroke"']:[]),
-      'stroke-linejoin="round"',
-      ...(dash===undefined?[]:[`stroke-dasharray="${dash}"`,`style="${connectorDashPaint(edge.strokeStyle)}"`]),
-      ...(markerRef===undefined?[]:[`marker-end="${markerRef}"`]),
-    ].join(' ');
-    const headSvg=edge.head===undefined?'':`<path data-connector-part="head" data-head-for="${escape(edge.occurrence)}"${edge.emphasis===undefined?'':` data-edge-emphasis="${escape(edge.emphasis)}"`} d="${edge.head.path}" fill="${stroke}"/>`;
-    return `<path ${attrs}/>${headSvg}${edge.markers??''}`;
+  const markerDefs=sceneMarkers(scene,scene.edges,markerIds).map(({box,path})=>`<marker${attributes(box)}><path${attributes(path)}/></marker>`).join('');
+  const {links,heads,overlays,mask}=sceneLinks(scene,{radius:cornerRadius,ink:restingInk,linkBridges:input.linkBridges,architecture,markerIds,namedLeaders:{r7:true,plain:false}});
+  const edges=links.map(({edge,plan})=>{
+    if(plan.tag==='g')return plan.markup;
+    const {stroke,width,nonScaling}=sceneConnectorPaint(edge,isProcess,strokeMetrics);
+    // A flow link has no arrowhead at rest in a live host, where its arrows are drawn apart.
+    const marker=edge.r7?{}:{'marker-end':edge.markers===undefined?`url(#${markerIds.filled})`:undefined};
+    return shaft(plan,{stroke,'stroke-width':width,'vector-effect':nonScaling&&'non-scaling-stroke','stroke-linejoin':'round',...marker})
+      +(plan.head?`<path${attributes({...plan.head,class:undefined})}/>`:'')+(edge.markers??'');
   }).join('');
   const drawLegendRowsSvg=(
     rows:readonly {key:string;strokeStyle:any;arrowhead:any;emphasis:any;label:string;rowY:number;rowHeight:number}[],
@@ -252,10 +228,9 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   // The connector layer is masked over the footer text the frames paint themselves.
   // The parent group translates the entire mask with the paint. Its
   // cutouts stay in connector coordinates, including on a panned phone.
-  const mask=sceneConnectorMask(scene);
-  const box4=(r:{x:number;y:number;width:number;height:number})=>`x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}"`;
-  const maskDef=mask===undefined?'':`<mask id="scene-connector-mask" maskUnits="userSpaceOnUse" ${box4(mask.region)}><rect ${box4(mask.region)} fill="#fff"/>${mask.cutouts.map(cutout=>`<rect data-scene-cutout="" ${box4(cutout)} fill="#000"/>`).join('')}</mask>`;
-  const connectors=`<g data-scene-connectors=""${mask===undefined?'':' mask="url(#scene-connector-mask)"'}>${edges}${heads.map(({markup})=>markup).join('')}</g>`;
+  const box4=({x,y,width,height}:{x:number;y:number;width:number;height:number})=>attributes({x,y,width,height});
+  const maskDef=mask===undefined?'':`<mask id="scene-connector-mask" maskUnits="userSpaceOnUse"${box4(mask.region)}><rect${box4(mask.region)} fill="#fff"/>${mask.cutouts.map(cutout=>`<rect data-scene-cutout=""${box4(cutout)} fill="#000"/>`).join('')}</mask>`;
+  const connectors=`<g data-scene-connectors=""${mask===undefined?'':' mask="url(#scene-connector-mask)"'}>${edges}${heads}</g>`;
   const frames=sceneNodesOnPlane(scene.nodes,'frame').map(drawNode).join('');
   const boxes=sceneNodesOnPlane(scene.nodes,'box').map(drawNode).join('');
   const labels=scene.labels.map(label=>{
@@ -278,36 +253,33 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
         group.lines.forEach((line,i)=>{text+=`<text x="22" y="${group.top+labelLineHeight+i*labelLineHeight}">${escape(line)}</text>`;});text+='</g>';
       });
     }else label.lines.forEach((line,i)=>{text+=`<text x="${b.width/2}" y="${firstBaseline+i*labelLineHeight}" text-anchor="middle">${escape(line)}</text>`;});
-    const leader=label.erdPill||label.leader===undefined?'':(scene.r7Connectors&&!label.erd
-      ?`<path data-scene-leader="${escape(label.occurrence)}" data-connector-mode="r7" d="${connectorPath(label.leader,cornerRadius)}" fill="none" stroke="${restingInk}" stroke-width="${linkStrokeWidth}"${worldStrokes?'':' vector-effect="non-scaling-stroke"'} stroke-linejoin="round"/>`
-      :`<polyline points="${label.leader.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="var(--st-component-diagramScene-edgeStroke, #64748b)"/>`);
+    const plan=label.erdPill?undefined:overlays.find(({key})=>key===leaderKey(label.occurrence));
+    const leader=plan===undefined?'':shaft(plan,plan.tag==='path'
+      ?{stroke:restingInk,'stroke-width':linkStrokeWidth,'vector-effect':worldStrokes?undefined:'non-scaling-stroke','stroke-linejoin':'round'}
+      :{stroke:EDGE_STROKE});
     const pillRx = label.pill ? ` rx="${architecture && !label.erdPill && label.lines.length > 1 ? 10 : b.height / 2}"` : "";
     return leader+`<g data-scene-label="${escape(label.occurrence)}"${label.erdPill?' data-erd-pill=""':''} transform="translate(${b.x} ${b.y})" font-size="${labelSize}" fill="${ink}"><rect width="${b.width}" height="${b.height}"${pillRx} fill="${surface}" ${border}/>${text}</g>`;
   }).join('');
-  const defaultMarker=scene.r7Connectors
-    ?`<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${restingInk}"/></marker>`
-    :'<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--st-component-diagramScene-edgeStroke, #64748b)"/></marker>';
+  const legendSvg=(l:{title:string;anchor:string;rect:{x:number;y:number;width:number;height:number};padding:number;headerHeight:number;fontSize:number},rows:string,mark='')=>{
+    const r=l.rect;
+    const ruleY=l.padding+l.headerHeight-0.5;
+    const titleY=l.padding+l.headerHeight/2+l.fontSize*0.35;
+    return `<g data-scene-legend="" data-legend-anchor="${escape(l.anchor)}"${mark} transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)" stroke-width="1.5"/><text x="${l.padding}" y="${titleY}" font-size="${l.fontSize}" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(l.title)}</text><path d="M${l.padding} ${ruleY}H${r.width-l.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${rows}</g>`;
+  };
   const legend=(()=>{
     const l=scene.linkLegend;
     if(l!==undefined){
-      const r=l.rect;
-      const ruleY=l.padding+l.headerHeight-0.5;
-      const titleY=l.padding+l.headerHeight/2+l.fontSize*0.35;
-      const rows=drawLegendRowsSvg(l.entries,l.entityMarks,l);
-      return `<g data-scene-legend="" data-legend-anchor="${escape(l.anchor)}" transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)" stroke-width="1.5"/><text x="${l.padding}" y="${titleY}" font-size="${l.fontSize}" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(l.title)}</text><path d="M${l.padding} ${ruleY}H${r.width-l.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${rows}</g>`;
+      return legendSvg(l,drawLegendRowsSvg(l.entries,l.entityMarks,l));
     }
     const p=(scene as { processLegend?: { title: string; rect: { x: number; y: number; width: number; height: number }; anchor: string; entries: readonly { category: string; label: string; fill: string; stroke: string; rowY: number; rowHeight: number }[]; padding: number; headerHeight: number; rowHeight: number; rowGap: number; swatchWidth: number; swatchHeight: number; swatchGap: number; fontSize: number } }).processLegend;
     if(p===undefined)return '';
-    const r=p.rect;
-    const ruleY=p.padding+p.headerHeight-0.5;
-    const titleY=p.padding+p.headerHeight/2+p.fontSize*0.35;
     const rows=p.entries.map((entry)=>{
       const swatchY=entry.rowY+(entry.rowHeight-p.swatchHeight)/2;
       const textX=p.padding+p.swatchWidth+p.swatchGap;
       const textY=entry.rowY+entry.rowHeight/2+p.fontSize*0.35;
       return `<g data-process-role="${escape(entry.category)}"><rect x="${p.padding}" y="${swatchY}" width="${p.swatchWidth}" height="${p.swatchHeight}" rx="4" fill="${escape(entry.fill)}" stroke="${escape(entry.stroke)}" stroke-width="1.5"/><text x="${textX}" y="${textY}" font-size="${p.fontSize}" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(entry.label)}</text></g>`;
     }).join('');
-    return `<g data-scene-legend="" data-legend-anchor="${escape(p.anchor)}" data-process-legend="" transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)" stroke-width="1.5"/><text x="${p.padding}" y="${titleY}" font-size="${p.fontSize}" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(p.title)}</text><path d="M${p.padding} ${ruleY}H${r.width-p.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${rows}</g>`;
+    return legendSvg(p,rows,' data-process-legend=""');
   })();
   // Defect B scroll frame: a scene the readability floor cannot fit (fit pans)
   // keeps its native width inside the horizontally scrolling viewport instead
@@ -323,6 +295,6 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const erdStyleTokens="--st-semantic-surface-default:#ffffff;--st-semantic-border-interactive:currentColor;--st-component-diagramErd-fontFamily:var(--st-font-sans,Inter,system-ui,sans-serif);--st-component-diagramErd-fontSize:18px;--st-component-diagramErd-titleFontSize:24px;--st-component-diagramErd-lineHeight:24px;--st-component-diagramErd-strokeWidth:1.5px";
   const paint=westShift>0?`<g transform="translate(${westShift} 0)">${paintInner}</g>`:paintInner;
   const toggleCss=scene.nodes.some(node=>node.kind==='zone'||node.kind==='erd')?`svg[data-display-scale="${fit.zoom}"]{--st-diagram-fit:${fit.zoom}}${toggleStyle}`:'';
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${viewY} ${viewWidth} ${viewHeight}" width="${viewWidth*fit.zoom}" height="${viewHeight*fit.zoom}" data-viewport-width="${viewportWidth}" data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;${scene.r7Connectors ? `--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}${toggleCss}</style><defs>${defaultMarker}${extraMarkerDefs}${maskDef}</defs>${paint}</svg>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${viewY} ${viewWidth} ${viewHeight}" width="${viewWidth*fit.zoom}" height="${viewHeight*fit.zoom}" data-viewport-width="${viewportWidth}" data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;${scene.r7Connectors ? `--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}${toggleCss}</style><defs>${markerDefs}${maskDef}</defs>${paint}</svg>`;
   return {svg,result,scene};
 }
