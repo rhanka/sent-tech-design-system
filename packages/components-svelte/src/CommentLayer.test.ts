@@ -601,10 +601,12 @@ describe("DS-4: CommentLayer", () => {
       expect(overlay.style.height).toBe("480px");
     });
 
-    // Pin anchor coordinates remain relative to rootEl inside the aligned overlay, and gutter is mounted.
+    // No room outside the anchor (right edge 700 + pin width 35 > 720): the pin
+    // falls back to the corner below the anchor box, fully inside the overlay.
     const pinAnchor = container.querySelector(".st-review-layer__pin-anchor") as HTMLElement;
-    expect(pinAnchor.style.top).toBe("40px");
-    expect(pinAnchor.style.left).toBe("700px");
+    expect(pinAnchor.getAttribute("data-pin-placement")).toBe("corner");
+    expect(pinAnchor.style.top).toBe("74px");
+    expect(pinAnchor.style.left).toBe("683px");
     expect(container.querySelector(".st-review-layer__gutter")).toBeTruthy();
 
     // Hover outline and composer also render inside the aligned overlay relative to rootEl.
@@ -746,12 +748,65 @@ describe("DS-4: CommentLayer", () => {
     const pinAnchors = container.querySelectorAll<HTMLElement>(".st-review-layer__pin-anchor");
     expect(pinAnchors).toHaveLength(2);
     expect(container.querySelector('.st-review-layer__pins button[data-pin-variant="cluster"]')).toBeNull();
-    // Region A: top = 0.1*600 = 60px, left + width = (0.1 + 0.2)*800 = 240px
+    // Region A: top = 0.1*600 = 60px, right edge = (0.1 + 0.2)*800 = 240px;
+    // room outside, so the pin sits 4px to the right of the anchor box.
     expect(pinAnchors[0]?.style.top).toBe("60px");
-    expect(pinAnchors[0]?.style.left).toBe("240px");
-    // Region B: top = 0.5*600 = 300px, left + width = (0.6 + 0.25)*800 = 680px
+    expect(pinAnchors[0]?.style.left).toBe("244px");
+    expect(pinAnchors[0]?.getAttribute("data-pin-placement")).toBe("outside");
+    // Region B: top = 0.5*600 = 300px, right edge = (0.6 + 0.25)*800 = 680px.
     expect(pinAnchors[1]?.style.top).toBe("300px");
-    expect(pinAnchors[1]?.style.left).toBe("680px");
+    expect(pinAnchors[1]?.style.left).toBe("684px");
+    expect(pinAnchors[1]?.getAttribute("data-pin-placement")).toBe("outside");
+  });
+
+  it("keeps a pin on a narrow root inside the frame, in the corner below its anchor", async () => {
+    const root = makeArtifactRoot(`<div class="chart-canvas">Chart surface</div>`);
+    // Phone-width root: 360px wide, 600px tall.
+    root.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 360,
+        bottom: 600,
+        width: 360,
+        height: 600,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    const fixture = createFixture();
+    const skRegion = encodeAnchor({
+      t: "region",
+      rect: { x: 0.8, y: 0.1, width: 0.2, height: 0.2 },
+      v: "v1",
+    });
+    await fixture.adapter.create({
+      tenant: TENANT,
+      target: { ...TARGET, sectionKey: skRegion },
+      body: "Narrow chart spike",
+    });
+    const comments = await fixture.adapter.list(TENANT, TARGET);
+
+    const { container } = render(CommentLayer, {
+      props: {
+        rootEl: root,
+        mode: "review",
+        target: TARGET,
+        artifactVersion: "v1",
+        comments,
+        currentUser: ALICE,
+      },
+    });
+
+    // Anchor box: left 288, top 60, right 360, bottom 180 — no room outside.
+    // Corner: right-aligned inside the 360px root (360 - 35 - 2), below the box.
+    const pinAnchor = container.querySelector(".st-review-layer__pin-anchor") as HTMLElement;
+    expect(pinAnchor.getAttribute("data-pin-placement")).toBe("corner");
+    expect(pinAnchor.style.left).toBe("323px");
+    expect(pinAnchor.style.top).toBe("182px");
+    const pin = pinAnchor.querySelector("button.st-review-pin")!;
+    expect(pin.textContent?.trim()).toBe("");
+    expect(pin.getAttribute("data-pin-index")).toBe("1");
   });
 
   it("wires forwarded panel props (canModerate, onReply, onResolve, onReopen, onEditComment, onDeleteComment, onReanchor) into ThreadPanel and focuses panel heading on create", async () => {
