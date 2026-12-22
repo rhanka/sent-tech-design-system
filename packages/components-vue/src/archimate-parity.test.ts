@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { mount } from '@vue/test-utils';
-import { nextTick, ref, shallowRef } from 'vue';
+import { computed, nextTick, ref, shallowRef } from 'vue';
 import { render, cleanup } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ARCHIMATE_MAX_DISPLAY_SCALE,
   ARCHIMATE_MIN_READABLE_SCALE,
+  drawnLinks,
   LINK_STROKE,
   type LineMeasurer,
 } from '@sentropic/diagram-canvas';
@@ -23,7 +24,6 @@ import {
 } from '../../diagram-core/dist/index.js';
 import VueFigure from './DiagramSceneFigure.vue';
 import SvelteFigure from '../../components-svelte/src/lib/DiagramSceneFigure.svelte';
-import { useArchimatePaint } from './useArchimatePaint.js';
 
 afterEach(() => {
   cleanup();
@@ -102,7 +102,7 @@ function buildPureArchimateScene() {
 }
 
 describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
-  it('keeps ArchiMate CSS selectors and rules in DiagramArchimateNode.vue aligned with Svelte without overriding the ghost button', () => {
+  it('keeps ArchiMate CSS selectors and rules in DiagramDrawing.vue aligned with Svelte without overriding the ghost button', () => {
     const styleOf = (path: string) => readFileSync(path, 'utf8').split('<style>')[1]!.split('</style>')[0]!;
     const rules = (css: string) =>
       css
@@ -111,11 +111,11 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
         .map((r) => r.replace(/\s+/g, ' ').trim())
         .filter(Boolean)
         .sort();
-    const selectors = (list: readonly string[]) => list.map((rule) => rule.split('{')[0]!.trim()).sort();
+    const selectors = (list: readonly string[]) => list.flatMap((rule) => rule.split('{')[0]!.split(',').map((selector) => selector.trim())).filter((selector) => selector.startsWith('.st-diagramArchimate-')).sort();
 
-    const svelteStyle = styleOf('../components-svelte/src/lib/DiagramSceneFigure.svelte');
+    const svelteStyle = styleOf('../components-svelte/src/lib/DiagramDrawing.svelte');
     const svelteArchimateRules = rules(svelteStyle).filter((rule) => rule.startsWith('.st-diagramArchimate-'));
-    const vueArchimateRules = rules(styleOf('src/DiagramArchimateNode.vue'));
+    const vueArchimateRules = rules(styleOf('src/DiagramDrawing.vue'));
 
     expect(selectors(vueArchimateRules)).toEqual(['.st-diagramArchimate-svg', '.st-diagramArchimate-svg svg']);
     expect(vueArchimateRules).toEqual(svelteArchimateRules);
@@ -247,12 +247,15 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
     }
   });
 
-  it('invalidates useArchimatePaint shafts and heads when scene or corner radius changes and exports LINK_STROKE', () => {
+  it('redraws ArchiMate shafts and heads when scene or corner radius changes and exports LINK_STROKE', () => {
     expect(LINK_STROKE).toBe('var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))');
 
     const scene = shallowRef<SceneModel | undefined>(undefined);
     const radius = ref(8);
-    const { hasArchimateEdges, shafts, heads } = useArchimatePaint(scene, radius);
+    const drawn = computed(() => drawnLinks(scene.value ?? { edges: [] } as unknown as SceneModel, { radius: radius.value }));
+    const hasArchimateEdges = computed(() => drawn.value.heads.length > 0);
+    const shafts = computed(() => new Map([...drawn.value.shafts].map(([occurrence, { markup }]) => [occurrence, markup])));
+    const heads = computed(() => drawn.value.heads.map(({ markup }) => markup).join(''));
 
     expect(hasArchimateEdges.value).toBe(false);
     expect(shafts.value.size).toBe(0);
