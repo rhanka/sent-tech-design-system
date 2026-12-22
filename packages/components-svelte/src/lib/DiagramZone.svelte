@@ -2,8 +2,10 @@
   import { resolveDirectDiagramTone } from "@sentropic/diagram-canvas/categoryTone";
   import { lineBoxHeight } from "./diagramCardModel.js";
   const descriptionId = $props.id();
+  import type { CardDrawing } from "@sentropic/diagram-canvas";
   import type { Snippet } from "svelte";
   import DiagramCard from "./DiagramCard.svelte";
+  import DiagramDrawing from "./DiagramDrawing.svelte";
   import DiagramZoneHeader from "./DiagramZoneHeader.svelte";
   import {
     anatomyZoneGeometry,
@@ -44,6 +46,8 @@
     onToggle?: (event: { entityId: string; collapsed: boolean }) => void;
     /** Select intent (§4.6). */
     onSelect?: (event: { entityId: string }) => void;
+    /** The notation's own drawing. The component then mounts it instead of its text slots. */
+    drawing?: CardDrawing | undefined;
     /** One call per zone diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: ZoneDiagnostic) => void;
     /** Expanded state only: host-rendered children (cards, sub-zones). */
@@ -78,6 +82,7 @@
     height,
     foldedWidth,
     measure = defaultCardMeasure,
+    drawing,
     onToggle,
     onSelect,
     onDiagnostic,
@@ -223,12 +228,16 @@
   );
 
   $effect(() => {
-    if (onDiagnostic === undefined) return;
+    if (onDiagnostic === undefined || drawing !== undefined) return;
     for (const diagnostic of layout.diagnostics) onDiagnostic(diagnostic);
   });
 
 </script>
 
+{#if drawing !== undefined}
+<DiagramDrawing {drawing} onSelect={() => onSelect?.({ entityId })}
+  toggle={toggleLabel === undefined ? undefined : { collapsed, label: toggleLabel, onToggle: () => onToggle?.({ entityId, collapsed }) }} />
+{:else}
 <!-- One positioning wrapper in BOTH states (second review, blocking): the
      occurrence never moves on fold/unfold — only the inner rendering
      changes. Overflow = refusal: a refused zone renders no normal frame
@@ -317,6 +326,7 @@
     </div>
   {/if}
 </div>
+{/if}
 
 <style>
   /* The positioning wrapper, present in collapsed AND expanded states:

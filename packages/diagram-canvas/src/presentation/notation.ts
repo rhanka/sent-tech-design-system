@@ -138,7 +138,7 @@ const erd: NotationAdapter = {
   foldTitle: ({ erd }) => erd!.title,
 };
 
-const process: NotationAdapter = {
+const processBoxes: NotationAdapter = {
   id: "process",
   owns: (node) => node.processBox !== undefined,
   draw: ({ processBox }, { live }) => {
@@ -162,7 +162,7 @@ const state: NotationAdapter = {
 };
 
 /** The first adapter that owns a node paints it. `atlas` owns what is left. */
-const ADAPTERS: readonly NotationAdapter[] = [erd, process, state, archimate, atlas];
+const ADAPTERS: readonly NotationAdapter[] = [erd, processBoxes, state, archimate, atlas];
 
 /** The notation a whole document is written in: it sets the camera bounds. */
 export const sceneNotation = (document: SemanticDocument): NotationAdapter => isArchimateDocument(document) ? archimate : atlas;
