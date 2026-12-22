@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, it, vi } from "vitest";
@@ -230,7 +232,7 @@ describe("DS-3: CommentAuthorship (two-icon stack on AvatarGroup, single role=im
 });
 
 describe("DS-3: CommentPin", () => {
-  it("renders document order index, unread dot, count, and fires onActivate", async () => {
+  it("draws only the message count beside the comment glyph, never the thread index, and fires onActivate", async () => {
     const onActivate = vi.fn();
     render(CommentPin, {
       props: {
@@ -238,33 +240,55 @@ describe("DS-3: CommentPin", () => {
         count: 3,
         unread: true,
         active: true,
-        label: "Thread 2, 3 comments, 1 unread, on 'Budget'",
+        label: "Comment thread, 3 comments, 1 unread, on 'Budget'",
         variant: "inline",
         onActivate,
       },
     });
 
     const btn = screen.getByRole("button", {
-      name: "Thread 2, 3 comments, 1 unread, on 'Budget'",
+      name: "Comment thread, 3 comments, 1 unread, on 'Budget'",
     });
     expect(btn.getAttribute("tabindex")).toBe("0");
     expect(btn.getAttribute("aria-pressed")).toBe("true");
     expect(btn.getAttribute("data-unread")).toBe("true");
     expect(btn.getAttribute("data-resolved")).toBe("false");
-    expect(btn.textContent).toContain("2");
+    // The thread order stays in the data attribute for hosts, never drawn:
+    // the only visible number is the message count.
+    expect(btn.getAttribute("data-pin-index")).toBe("2");
+    expect(btn.textContent?.trim()).toBe("3");
+    expect(btn.querySelector(".st-review-pin__glyph svg")).toBeTruthy();
+    expect(btn.querySelector(".st-review-pin__count")?.textContent).toBe("3");
     expect(btn.querySelector(".st-review-pin__unread-dot")).toBeTruthy();
+    expect(btn.querySelector(".st-review-pin__resolved-badge")).toBeNull();
 
     await fireEvent.click(btn);
     expect(onActivate).toHaveBeenCalledTimes(1);
   });
 
-  it("renders resolved check state and sets tabindex=-1 on margin duplicates", () => {
+  it("shows the comment glyph alone (no number) for a one-message thread", () => {
+    const { container } = render(CommentPin, {
+      props: {
+        index: 5,
+        count: 1,
+        label: "Comment thread, 1 comment, on 'Intro'",
+        variant: "inline",
+      },
+    });
+
+    const btn = container.querySelector("button")!;
+    expect(btn.textContent?.trim()).toBe("");
+    expect(btn.querySelector(".st-review-pin__count")).toBeNull();
+    expect(btn.querySelector(".st-review-pin__glyph svg")).toBeTruthy();
+  });
+
+  it("renders the resolved check badge beside the glyph and sets tabindex=-1 on margin duplicates", () => {
     const { container } = render(CommentPin, {
       props: {
         index: 4,
-        count: 1,
+        count: 2,
         resolved: true,
-        label: "Thread 4, 1 comment, resolved, on 'Intro'",
+        label: "Comment thread, 2 comments, resolved, on 'Intro'",
         variant: "margin",
       },
     });
@@ -273,7 +297,40 @@ describe("DS-3: CommentPin", () => {
     expect(btn.getAttribute("tabindex")).toBe("-1");
     expect(btn.getAttribute("data-resolved")).toBe("true");
     expect(btn.classList.contains("st-review-pin--resolved")).toBe(true);
-    expect(btn.querySelector("svg")).toBeTruthy();
+    // Resolved is a check badge, not a colour alone: the comment glyph and
+    // the message count stay visible next to it.
+    expect(btn.querySelector(".st-review-pin__glyph svg")).toBeTruthy();
+    expect(btn.querySelector(".st-review-pin__resolved-badge svg")).toBeTruthy();
+    expect(btn.textContent?.trim()).toBe("2");
+  });
+
+  it("marks clusters with their own class so CSS can stack them apart from single threads", () => {
+    const { container } = render(CommentPin, {
+      props: {
+        index: 1,
+        count: 5,
+        label: "2 threads clustered, 5 comments, on 'Intro'",
+        variant: "cluster",
+      },
+    });
+
+    const btn = container.querySelector("button")!;
+    expect(btn.classList.contains("st-review-pin--cluster")).toBe(true);
+    expect(btn.textContent?.trim()).toBe("5");
+  });
+
+  it("keeps a 24px minimum target, a stacked cluster shape, and a non-colour active ring in CSS", () => {
+    const source = readFileSync(resolve("src/lib/CommentPin.svelte"), "utf8");
+    // Target floor never drops below 24px, including the reduced narrow form.
+    expect(source).toContain("min-height: 1.5rem");
+    expect(source).toContain("min-width: 1.5rem");
+    expect(source).toContain("@media (max-width: 47.999rem)");
+    // Cluster: an offset sheet behind the pin (stacked shape, not colour).
+    expect(source).toMatch(/\.st-review-pin--cluster\s*\{[^}]*3px -3px/s);
+    // Active: a double ring shadow on top of the filled state.
+    expect(source).toContain(".st-review-pin--active");
+    expect(source).toMatch(/\.st-review-pin--active\s*\{[^}]*box-shadow/s);
+    expect(source).toContain(".st-review-pin__resolved-badge");
   });
 });
 
