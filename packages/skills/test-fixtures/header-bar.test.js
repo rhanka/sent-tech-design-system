@@ -124,11 +124,13 @@ test("identity panel: it may hold account data and one sign-out, every other rul
     [(document) => document.querySelector(".brand").insertAdjacentHTML("afterend",
       `<button aria-label="Menu" aria-controls="drawer"></button><div id="drawer">${safety}</div>`), repeated("Stop all remote control"), { navigation: ["Menu"] }]
   ]);
-  each("pages", [[(document, get) => {
+  const drawer = (state) => (document, get) => {
     get("Menu").setAttribute("aria-controls", "drawer");
     get("Menu").insertAdjacentHTML("afterend", '<div id="drawer"><a href="/documents">Documents</a><button aria-label="Share"></button></div>');
     document.getElementById("drawer").append(get("Account").cloneNode(true));
-  }, []]]);
+    document.querySelector("#drawer button").disabled = state === "dead";
+  };
+  each("pages", [[drawer("live"), []], [drawer("dead"), [`${HB}1 Control "Share" (services) cannot be used.`]]]);
 });
 
 test("reading: shadow roots are read, and what cannot be read is a finding", () => {
