@@ -57,6 +57,17 @@ function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = 
                 if (normalizePath(id) === defaultProfilePaintersFile) {
                   return "export function getDefaultProfilePainter() { return undefined; }\n";
                 }
+                // Focus kit only: no component this kit bundles renders <Icon>
+                // by name or passes Button's `icon` prop (search proof: across
+                // the bundled review + diagram components and dossier-review,
+                // the only <Icon> tag is Button's own, behind that prop, and
+                // zero callers set it; diagram glyphs come from direct lucide
+                // imports or the diagram-icons registry). Emptying the ICONS
+                // barrel here keeps the full glyph set out of the base kit;
+                // the mount build and library consumers keep the real Icon.
+                if (/(?:components-svelte|design-system-svelte)\/dist\/icons\.(?:js|ts)$/.test(normalizePath(id))) {
+                  return "export const ICONS = {};\nexport const ICON_NAMES = [];\n";
+                }
               },
             },
           ]
@@ -117,12 +128,11 @@ if (output.length !== 2 || entry?.fileName !== "renderer/dossier.js" || css === 
 }
 
 const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentComposer|CommentPin|Button|Badge|CommentAuthorship|CommentThread|OrphanList|Header|AvatarGroup|IconButton|Icon|Drawer|EmptyState)\.svelte$/;
-// `ICONS` maps every DS name to a generated glyph component, so Button's `icon`
-// prop pulls Icon and, through the barrel, the whole DS glyph set. Those glyphs
-// used to be `@lucide/svelte` components (allowed here by package path) and are
-// our own `dist/lucide/*.svelte` files since the Svelte dist stopped shipping
-// foreign TypeScript sources. The set is exhaustive by construction, so it
-// cannot be narrowed to the glyphs a dossier happens to render.
+// Direct `dist/lucide/*.svelte` imports by bundled components (the glyphs they
+// actually render) are allowed here. The by-name `ICONS` barrel is stubbed empty
+// for the base kit only (see the lazy-painters plugin above): no bundled
+// component renders <Icon> by name or passes Button's `icon` prop, so the full
+// glyph set was dead weight in this kit while staying intact everywhere else.
 const glyphClosure = /[\\/]components-svelte[\\/]dist[\\/]lucide[\\/][^\\/]+\.svelte$/;
 const inReviewClosure = (id) =>
   reviewClosure.test(id) || glyphClosure.test(id) || id.includes("dossier-review.svelte");

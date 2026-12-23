@@ -378,15 +378,17 @@ export function defaultFormatAnchorLabel(
 function anchorKindLabel(anchor: AnchorPayload | null, labels: ReviewLabels): string {
   const sel = anchor !== null && "sel" in anchor ? anchor.sel : undefined;
   if (typeof sel !== "string" || sel.length === 0) return labels.anchorElement;
-  const steps = sel.split(">");
-  const lastStep = (steps[steps.length - 1] ?? "").trim();
+  const lastStep = sel.split(">").at(-1)!.trim();
   const tag = /^([a-zA-Z][a-zA-Z0-9-]*)/.exec(lastStep)?.[1]?.toLowerCase();
-  if (tag === "p") return labels.anchorParagraph ?? defaultReviewLabels.anchorParagraph!;
-  if (tag !== undefined && /^h[1-6]$/.test(tag)) {
-    return labels.anchorTitle ?? defaultReviewLabels.anchorTitle!;
-  }
-  if (tag === "li") return labels.anchorListItem ?? defaultReviewLabels.anchorListItem!;
-  return labels.anchorElement;
+  const kind =
+    tag === "p"
+      ? "anchorParagraph"
+      : tag === "li"
+        ? "anchorListItem"
+        : tag !== undefined && /^h[1-6]$/.test(tag)
+          ? "anchorTitle"
+          : undefined;
+  return kind !== undefined ? (labels[kind] ?? defaultReviewLabels[kind]!) : labels.anchorElement;
 }
 
 /**
