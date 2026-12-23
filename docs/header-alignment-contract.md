@@ -59,7 +59,7 @@ Structure standard, uniforme sur toutes les surfaces:
   - **État Sélectionné / Actif** : L'item sélectionné est mis en valeur de manière élégante par un **soulignement** (bordure inférieure d'accent colorée de 2px, `border-bottom: 2px solid var(--st-semantic-action-accent, #2563eb)`).
   - Hover : Léger fond translucide `--sent-surface-subtle` sans arrondi.
 - Largeur des libelles: courts, un seul mot ou deux quand possible.
-- Le contenu de la nav est defini par chaque surface. Pas de cross-link inter-produits dans la nav centrale au moment de ce contrat - eventuellement ajoute plus tard via un dropdown `Produits SENT` dans la zone droite.
+- Le contenu de la nav est defini par chaque surface. Pas de cross-link inter-produits dans la nav centrale au moment de ce contrat. Un éventuel menu `Produits SENT` irait dans la zone de navigation, jamais dans la zone droite.
 
 Inventaire actuel des nav centrales par surface (etat 2026-05):
 
@@ -72,7 +72,7 @@ Inventaire actuel des nav centrales par surface (etat 2026-05):
 
 ## Zone droite
 
-Ordre fixe de gauche à droite, à toute largeur (règles HB-1 à HB-8 de `docs/principles/header-bar.md`):
+Ordre fixe de gauche à droite, à toute largeur (règle HB-1 de `docs/principles/header-bar.md`):
 
 1. `Services` (optionnels) - ce que la page permet au lecteur, puis version, thème, mode de couleur, liens externes et « plus ».
 2. `Sûreté` (optionnelle) - un bouton qui arrête un effet réel, avec icône et libellé, uniquement sur les sites concernés.
@@ -104,7 +104,6 @@ Pas de slot vide quand `Identité` n'est pas applicable: la langue est alors la 
 
 A trancher avant implementation:
 
-- Bouton de menu: tranché, zone de navigation (`docs/principles/header-bar.md`).
 - Libelles de nav centrale par surface: valider l'inventaire actuel ou ajuster (par exemple harmoniser `A propos` / `About`, ordre, regroupements).
 
 ## Hors perimetre
@@ -124,6 +123,6 @@ Ces points pourront etre adresses dans des avenants ulterieurs.
 
 ## Prochaines etapes
 
-1. Decliner ce contrat dans un composant `Header` du design system avec slots typiques (`brand`, `nav`, `utility`).
+1. Decliner ce contrat dans un composant `Header` du design system avec les zones `brand`, `navigation`, `services`, `safety`, `language`, `identity`.
 2. Aligner progressivement chaque surface sur le composant DS ou sur le contrat, en commencant par le design system docs.
 3. Mesurer l'ecart sur Sentropic, NC et Forge dans une mise a jour de `docs/sentropic-alignment-inventory.md`.
