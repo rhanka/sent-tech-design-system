@@ -40,7 +40,20 @@ export function checkNameMatches(pattern, name) {
   return new RegExp(`^${pattern.split("*").map(escapeRegExp).join(".*")}$`, "s").test(name);
 }
 
+const escapeAnnotation = (text) => text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+
 const workflowFile = (run) => run.path.split("@")[0].split("/").pop();
+
+// One check run per check suite and name: the newest, so a re-run replaces the
+// previous attempt but never the same check of another run on the same commit.
+export function latestCheckRuns(checkRuns) {
+  const latest = new Map();
+  for (const check of checkRuns) {
+    const key = JSON.stringify([check.check_suite?.id, check.name]);
+    if (!latest.has(key) || check.id > latest.get(key).id) latest.set(key, check);
+  }
+  return [...latest.values()];
+}
 
 /**
  * @param {object} input
@@ -49,7 +62,7 @@ const workflowFile = (run) => run.path.split("@")[0].split("/").pop();
  * @param {string[]} input.changedFiles
  * @param {object} input.manifest parsed .github/expected-checks.json
  * @param {object[]} input.workflowRuns GitHub API workflow runs of the head commit
- * @param {object[]} input.checkRuns GitHub API check runs of the head commit
+ * @param {object[]} input.checkRuns GitHub API check runs of the head commit, every attempt
  */
 export function evaluate({ event, branch, changedFiles, manifest, workflowRuns, checkRuns }) {
   const result = { failed: [], pending: [], missing: [], notLaunched: [], passed: [] };
@@ -75,10 +88,11 @@ export function evaluate({ event, branch, changedFiles, manifest, workflowRuns, 
     else result.notLaunched.push(file);
   }
 
+  const currentChecks = latestCheckRuns(checkRuns);
   // Every run present is evaluated, declared in the manifest or not.
   for (const [file, run] of latest) {
     const entry = manifest.workflows[file] ?? { checks: [] };
-    const checks = checkRuns.filter((check) => check.check_suite?.id === run.check_suite_id);
+    const checks = currentChecks.filter((check) => check.check_suite?.id === run.check_suite_id);
     const finished = run.status === "completed";
     let explained = false;
 
@@ -183,6 +197,16 @@ export async function fetchAll(url, key, { token, fetchImpl = fetch }) {
   }
 }
 
+// Runs first: the checks read after a run is seen finished are final.
+// `filter=all`, because which runs `filter=latest` drops when several suites of a
+// commit share a check name is GitHub's choice; `evaluate` keeps the latest itself.
+export async function readCommit(api, sha, options) {
+  return {
+    workflowRuns: await fetchAll(`${api}/actions/runs?head_sha=${sha}`, "workflow_runs", options),
+    checkRuns: await fetchAll(`${api}/commits/${sha}/check-runs?filter=all`, "check_runs", options),
+  };
+}
+
 // `--no-renames` lists both sides of a move, so a file leaving a filtered folder
 // still counts as a change to it.
 function changedFilesOf(event, payload) {
@@ -207,13 +231,12 @@ function report(verdict) {
     ["Passed", verdict.passed],
   ].filter(([, items]) => items.length);
   const title = `ci-summary: ${verdict.pass ? "PASS" : "FAIL"} (${verdict.reason})`;
-  const escape = (text) => text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
 
   console.log(title);
   for (const [name, items] of sections) console.log(`\n${name}:\n${items.map((item) => `  - ${item}`).join("\n")}`);
   if (!verdict.pass) {
     for (const item of [...verdict.failed, ...verdict.missing, ...verdict.pending]) {
-      console.log(`::error title=ci-summary::${escape(item)}`);
+      console.log(`::error title=ci-summary::${escapeAnnotation(item)}`);
     }
   }
   if (process.env.GITHUB_STEP_SUMMARY) {
@@ -242,11 +265,7 @@ async function main(env = process.env) {
   const verdict = await waitForVerdict({
     context: { event, branch, changedFiles, manifest },
     timeoutMs: timeoutMinutes * MINUTE,
-    // Runs first: the checks read after a run is seen finished are final.
-    snapshot: async () => ({
-      workflowRuns: await fetchAll(`${api}/actions/runs?head_sha=${sha}`, "workflow_runs", { token }),
-      checkRuns: await fetchAll(`${api}/commits/${sha}/check-runs?filter=latest`, "check_runs", { token }),
-    }),
+    snapshot: () => readCommit(api, sha, { token }),
   });
   report(verdict);
   return verdict.pass ? 0 : 1;
@@ -256,7 +275,7 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(
   try {
     process.exitCode = await main();
   } catch (error) {
-    console.error(`::error title=ci-summary::${error instanceof Error ? error.message : String(error)}`);
+    console.error(`::error title=ci-summary::${escapeAnnotation(error instanceof Error ? error.message : String(error))}`);
     process.exitCode = 1;
   }
 }
