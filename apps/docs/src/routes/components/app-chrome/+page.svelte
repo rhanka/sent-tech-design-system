@@ -56,6 +56,7 @@
         <tr><td><code>githubHref</code></td><td><code>string</code></td><td><em>–</em></td></tr>
         <tr><td><code>identity</code></td><td><code>Snippet | ReactNode | slot</code></td><td><em>–</em></td></tr>
         <tr><td><code>extraSelectors</code></td><td><code>Snippet | ReactNode | slot</code></td><td><em>–</em></td></tr>
+        <tr><td><code>safety</code> (Svelte)</td><td><code>{`{ label, name, icon?, onActivate, expanded?, controls?, busy? }`}</code></td><td><em>–</em></td></tr>
         <tr><td><code>mobileMenuOpen</code> / <code>onMobileMenuToggle</code></td><td><code>{`boolean / () => void`}</code></td><td><code>false</code></td></tr>
       </tbody>
     </table>
