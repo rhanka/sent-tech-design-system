@@ -230,9 +230,9 @@ describe("CommentLayer virtual frame source", () => {
     });
     const slot = container.querySelector(".st-review-layer__pin-slot")!;
     // Block right edge is the frame edge (360): no room outside. Corner slot:
-    // right-aligned inside the frame (360 - 35 - 2), just below the block.
+    // right-aligned inside the frame (360 - 35 - 5), just below the block.
     expect(slot.getAttribute("data-pin-placement")).toBe("corner");
-    expect(slot.getAttribute("x")).toBe("323");
+    expect(slot.getAttribute("x")).toBe("320");
     expect(slot.getAttribute("y")).toBe("142");
     expect(slot.getAttribute("width")).toBe("35");
     const pin = slot.querySelector(".st-review-pin")!;
