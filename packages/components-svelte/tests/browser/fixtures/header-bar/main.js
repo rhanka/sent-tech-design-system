@@ -1,4 +1,5 @@
 import { mount } from "svelte";
+import "../../../../../themes/css/sent-tech.css";
 import Fixture from "./Fixture.svelte";
 
 const query = new URLSearchParams(location.search);

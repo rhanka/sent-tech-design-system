@@ -4,9 +4,11 @@
  *
  * Run with:  node packages/components-svelte/tests/browser/header-bar.browser.test.mjs
  * (CHROME_BIN set, skills package built). Without a browser every test fails.
+ * HEADER_BAR_ARTIFACTS=<dir> also writes captures of the bar, for a check by eye.
  */
 import { after, before, test } from "node:test";
 import assert from "node:assert";
+import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -128,3 +130,17 @@ test("the component needs no style attribute under a strict page policy", async 
   assert.strictEqual(await page.$$eval(".st-appChrome [style]", (nodes) => nodes.length), 0);
   assert.deepStrictEqual(await page.evaluate(() => window.violations), []);
 });
+
+const ARTIFACTS = process.env.HEADER_BAR_ARTIFACTS;
+if (ARTIFACTS) {
+  test("captures of the bar, light and dark", async () => {
+    mkdirSync(ARTIFACTS, { recursive: true });
+    for (const site of ["pages", "remote", "remote-full"]) for (const width of [412, 768, 1440]) for (const mode of ["light", "dark"]) {
+      await open(site, { width });
+      await page.evaluate((value) => { document.documentElement.dataset.colorMode = value; }, mode);
+      if (site === "remote-full") await page.click(trigger(width === 412 ? "Menu" : "Language"));
+      const height = site === "remote-full" ? 480 : 160;
+      await page.screenshot({ path: join(ARTIFACTS, `${site}-${width}-${mode}.png`), clip: { x: 0, y: 0, width, height } });
+    }
+  });
+}
