@@ -31,9 +31,8 @@ const EXPECTED = {
   },
   remote: { fr: { ...common.fr, ...stop.fr }, en: { ...common.en, ...stop.en } }
 };
-const RULES = ["HB-1", "HB-3", "HB-7", "HB-8"];
-/** The page menu of Pages is an OverflowMenu: it closes, but keeps the focus. Not changed here. */
-const KNOWN = /HB-8 .* does not give the focus back to "(Actions de la page|Page actions)"/;
+/** Two controls that Pages puts in the bar, not changed here: their touch area is small, and the page menu keeps the focus. */
+const KNOWN = /HB-2 "(Commentaires, 3|Comments, 3|Actions de la page|Page actions)" is|HB-8 .* does not give the focus back to "(Actions de la page|Page actions)"/;
 let server;
 let browser;
 let page;
@@ -75,12 +74,12 @@ async function open(site, { lang = "en", width = 1440, text = 100 } = {}) {
   await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, text);
 }
 const submissions = () => page.evaluate(() => window.submissions);
-const probe = async (expected, rules = RULES) =>
+const probe = async (expected, rules) =>
   (await probeHeaderBar(page, expected, { rules, review: "#review", submissions })).map((f) => `${f.ruleId} ${f.message}`);
 const trigger = (name) => `.st-appChrome [aria-expanded][aria-label="${name}"]`;
 
 for (const site of ["pages", "remote"]) {
-  test(`${site}: order, safety, nothing cut and menus, at eight widths, two languages, 100 and 200 % of text`, async () => {
+  test(`${site}: order, touch areas, safety, nothing cut and menus, at eight widths, two languages, 100 and 200 % of text`, async () => {
     const found = [];
     for (const width of WIDTHS) for (const lang of ["fr", "en"]) for (const text of [100, 200]) {
       await open(site, { lang, width, text });
