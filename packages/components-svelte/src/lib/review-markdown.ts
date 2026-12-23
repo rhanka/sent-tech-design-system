@@ -414,10 +414,10 @@ export function formatAnchorLabel(
 }
 
 /**
- * Formats a pin's accessible name in plain words matching the drawn pin
- * (comment glyph + message count): `Comment thread, 3 comments, 1 unread, on '…'`.
- * The `index` option is kept for host `pinLabel` templates using `{index}`;
- * the default template does not use it.
+ * Formats a pin's accessible name in plain words: `Comment thread 2, 3
+ * comments, 1 unread, on '…'`. The spoken name carries `{index}` (the drawn
+ * pin shows only glyph + message count) so identically-worded pins stay
+ * distinct for assistive technology.
  */
 export function formatPinAriaLabel(options: {
   index: number;

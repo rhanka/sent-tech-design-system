@@ -22,7 +22,7 @@
     resolved?: boolean;
     /** Whether this thread is currently selected/active. */
     active?: boolean;
-    /** Full accessible label (e.g. "Comment thread, 3 comments, 1 unread, on '…'"). */
+    /** Full accessible label (e.g. "Comment thread 1, 3 comments, 1 unread, on '…'"). */
     label: string;
     /** Placement variant (`margin` defaults `tabindex` to -1 per SPEC-r6 §3). */
     variant?: CommentPinVariant;

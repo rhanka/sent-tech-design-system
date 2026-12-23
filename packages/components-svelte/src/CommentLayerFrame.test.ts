@@ -236,7 +236,7 @@ describe("CommentLayer virtual frame source", () => {
     expect(slot.getAttribute("y")).toBe("142");
     expect(slot.getAttribute("width")).toBe("35");
     const pin = slot.querySelector(".st-review-pin")!;
-    expect(pin.getAttribute("aria-label")).toBe("Comment thread, 1 comment, on 'Title'");
+    expect(pin.getAttribute("aria-label")).toBe("Comment thread 1, 1 comment, on 'Title'");
     expect(pin.textContent?.trim()).toBe("");
     expect(container.querySelectorAll("[style]")).toHaveLength(0);
   });

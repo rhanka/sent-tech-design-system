@@ -114,9 +114,9 @@ export interface ReviewLabels {
    * unread, resolved and on-excerpt segments are appended (comma-separated)
    * by the pin formatter and never interpolated into this template, so absent
    * parts cannot leave a dangling separator in a localized template.
-   * `{count}` is the localized message count. `{index}` (thread order) is
-   * deprecated in the default template — the drawn pin shows no order — but
-   * stays substitutable for host templates that still use it.
+   * `{count}` is the localized message count. `{index}` (thread order) is in
+   * the default template so pins that would otherwise share a spoken name
+   * stay distinct; the drawn pin still shows no order number.
    */
   pinLabel: string;
   /** Pin accessible name keyword when the thread is resolved. */
@@ -128,7 +128,8 @@ export interface ReviewLabels {
   /**
    * Anchor description for a paragraph block (`<p>`) with no text excerpt.
    * Optional for compatibility: hosts with a complete literal pack keep
-   * compiling; the English default applies when absent.
+   * compiling; when absent, the host's own `anchorElement` applies (else
+   * the English default).
    */
   anchorParagraph?: string;
   /** Anchor description for a heading block (`<h1>`–`<h6>`) with no text excerpt. Optional, see `anchorParagraph`. */
@@ -253,7 +254,7 @@ export const defaultReviewLabels: ReviewLabels = {
   clusterThreadsOne: "{count} thread clustered",
   clusterThreadsMany: "{count} threads clustered",
   pinOn: "on '{excerpt}'",
-  pinLabel: "Comment thread, {count}",
+  pinLabel: "Comment thread {index}, {count}",
   pinResolved: "resolved",
   clusterAnnouncement: "{details}, {on}",
   anchorElement: "Document passage",
@@ -299,6 +300,13 @@ export function resolveReviewLabels(labels?: Partial<ReviewLabels> | null): Revi
     const value = labels[key];
     if (typeof value === "string") {
       merged[key] = value;
+    }
+  }
+  // Older complete packs predate the block-kind keys and localized only
+  // `anchorElement`: an absent kind key inherits that copy, never English.
+  if (typeof labels.anchorElement === "string" && labels.anchorElement.length > 0) {
+    for (const key of ["anchorParagraph", "anchorTitle", "anchorListItem"] as const) {
+      if (typeof labels[key] !== "string") merged[key] = labels.anchorElement;
     }
   }
   return merged;
