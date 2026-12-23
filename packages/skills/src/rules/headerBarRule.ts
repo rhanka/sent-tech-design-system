@@ -9,6 +9,7 @@ export const headerBarRule: Rule = {
   severity: "high",
   evaluate({ document }: RuleContext): Finding[] {
     return Array.from(document.querySelectorAll(".st-appChrome"))
+      .filter((bar) => !bar.parentElement?.closest(".st-appChrome"))
       .flatMap((bar) => checkHeaderBar(bar))
       .map((finding) => ({ ...finding, ruleId: this.id }));
   }

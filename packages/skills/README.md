@@ -104,7 +104,11 @@ Ou `kind: "url"` / `kind: "html"` pour un bloc HTML brut.
 
 ### Barre d'en-tête
 
-Le sous-chemin `@sentropic/design-system-skills/header-bar` compare la barre d'un site avec une liste de noms écrite à la main (`docs/principles/header-bar.md`). `checkHeaderBar(document, attendu)` lit le balisage, sans navigateur. `probeHeaderBar(page, attendu, { review, submissions })` vérifie une page Playwright ou Puppeteer déjà ouverte à la largeur voulue : ordre visible et ordre de Tab, 44 px, rien de coupé ni de couvert, menus, et première pression sur la sûreté. Les deux renvoient des `Finding[]`; une vérification impossible lève une erreur.
+`checkHeaderBar(document, attendu)` compare le balisage d'une barre avec les noms que le site déclare à la main (`HeaderBarExpectation`), et renvoie des `Finding[]`. Il lit la barre, ses racines `shadow` ouvertes et les panneaux nommés par `aria-controls` dans toute la page, ouverts ou fermés. Un panneau appartient à l'identité seulement si `aria-controls` ou la zone `st-appChrome__identity` le prouve. Un cadre, un élément personnalisé fermé qui n'est pas lui-même un contrôle, ou un menu ouvert introuvable donne un constat. C'est cette liste qui protège les données du compte : chaque site doit la déclarer.
+
+Limites connues, laissées au contrôle dans un navigateur ou à la relecture : un bouton en élément personnalisé fermé n'est connu que par son nom ; un panneau hors de la barre qu'aucun `aria-controls` ne nomme n'est jamais lu, et ne donne un constat que si son bouton est ouvert et sans autre panneau ; le masquage par une classe ou par `opacity` n'est pas lu ; un nom donné par le `title` d'un SVG, ou par une image derrière `aria-labelledby`, est refusé ; une variante du texte de déconnexion (« Sign-out ») est, dans la barre, un contrôle non déclaré et non une fuite ; dans un panneau, ou sans liste déclarée, elle n'est pas vue.
+
+`probeHeaderBar(page, attendu, { review, submissions })` vérifie une page Playwright ou Puppeteer déjà ouverte à la largeur voulue : ordre visible et ordre de Tab, 44 px, rien de coupé ni de couvert, menus, et première pression sur la sûreté. Les deux fonctions viennent du sous-chemin `@sentropic/design-system-skills/header-bar`. Une vérification impossible lève une erreur.
 
 ## Règles par défaut (actuelles)
 
@@ -139,7 +143,7 @@ Le sous-chemin `@sentropic/design-system-skills/header-bar` compare la barre d'u
 - `navsystem-color-state-only` — signale un marqueur couleur/état sans libellé d'état explicite.
 - `navsystem-depth-hierarchy` — signale une profondeur rail/drawer/panel/menu au-delà du contrat statique.
 - `navsystem-search-fill-affordance` — signale une recherche de drawer/panel sans affordance de remplissage explicite.
-- `header-bar-order` — signale un `AppChrome` dont les contrôles sortent de l'ordre de `docs/principles/header-bar.md`.
+- `header-bar-order` — signale un `AppChrome` dont les contrôles sortent de l'ordre de `docs/principles/header-bar.md`. Sans liste déclarée, la règle ne voit que l'ordre : elle ne peut pas reconnaître un e-mail, une organisation ou un bouton de déconnexion mal placé. Un `AppChrome` publié avant la correction du composant est signalé.
 - `csp-no-style-attr` — signale tout attribut `style` littéral du balisage rendu (voir ci-dessous).
 
 ### `csp-no-style-attr` — attribut style sous CSP stricte
