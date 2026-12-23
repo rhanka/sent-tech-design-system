@@ -114,21 +114,13 @@ async function buildDossier(input, outDir, entryFileNames, { lazyPainters = fals
                   return "export function getDefaultProfilePainter() { return undefined; }\n";
                 }
                 const normalizedId = normalizePath(id.split("?")[0]);
-                if (normalizedId.endsWith(".svelte")) {
-                  const violation = namedIconUse(readFileSync(normalizedId, "utf8"), normalizedId);
-                  if (violation !== undefined) {
-                    throw new Error(
-                      `The focus kit stubs the ICONS barrel empty, but ${normalizedId} ${violation}, which would render no icon; remove the name/icon use or drop the stub`,
-                    );
-                  }
-                }
                 // Focus kit only: no component this kit bundles renders <Icon>
                 // by name or passes Button's `icon` prop (search proof: across
                 // the bundled review + diagram components and dossier-review,
                 // the only <Icon> tag is Button's own, behind that prop, and
                 // zero callers set it; diagram glyphs come from direct lucide
-                // imports or the diagram-icons registry). The namedIconUse
-                // check above fails this build if that stops being true.
+                // imports or the diagram-icons registry). The post-build
+                // namedIconUse check fails this build if that stops being true.
                 // Emptying the ICONS barrel here keeps the full glyph set out
                 // of the base kit; the mount build and library consumers keep
                 // the real Icon.
@@ -190,6 +182,23 @@ async function buildDossier(input, outDir, entryFileNames, { lazyPainters = fals
       throw new Error(
         "The focus kit never stubbed the ICONS barrel (no dist/icons.js was loaded), so the full glyph set would ship in the base kit",
       );
+    }
+    // The guard runs on real build output, not on `load`: loading pulls in
+    // the whole Svelte barrel via the package root, while only rendered
+    // modules ship. A bundled component that renders <Icon> by name (or
+    // spreads onto <Icon>/<Button>) would show no glyph under the stub.
+    for (const file of buildResult.output) {
+      if (file.type !== "chunk") continue;
+      for (const [id, mod] of Object.entries(file.modules)) {
+        const cleanId = normalizePath(id.split("?")[0]);
+        if (!cleanId.endsWith(".svelte") || mod.renderedLength === 0) continue;
+        const violation = namedIconUse(readFileSync(cleanId, "utf8"), cleanId);
+        if (violation !== undefined) {
+          throw new Error(
+            `The focus kit stubs the ICONS barrel empty, but ${cleanId} ${violation}, which would render no icon; remove the name/icon use or drop the stub`,
+          );
+        }
+      }
     }
     // The stub renders to at most its own source length; the real barrel
     // renders its ~70-entry glyph map into the chunk.
