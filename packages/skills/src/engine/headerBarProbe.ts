@@ -67,9 +67,9 @@ function measure({ bars, items }: ReturnType<typeof readHeaderBar>, review: stri
     const { left, right, top, bottom } = element.getBoundingClientRect();
     const [x, y] = [(left + right) / 2, (top + bottom) / 2];
     return [[x, y], [left + 3, y], [right - 3, y], [x, top + 3], [x, bottom - 3]]
-      .some(([px, py]) => !element.contains(document.elementFromPoint(px!, py!)));
+      .some(([px, py]) => !element.contains((element.getRootNode() as Document).elementFromPoint(px!, py!)));
   };
-  const own = items.filter((item) => item.control && !item.panel);
+  const own = items.filter((item) => item.control && !item.panel && !item.silent);
   const corners: Array<[number, number]> = [[5, innerHeight - 5], [innerWidth / 2, innerHeight - 5], [innerWidth - 5, innerHeight - 5]];
   return {
     bars: bars.length,
@@ -115,7 +115,7 @@ export async function probeHeaderBar(
       `new Promise((done) => ${wait})` +
         `.then(() => (${measure.toString()})(${read}, ${JSON.stringify(options.review ?? null)}))`
     )) as Snapshot;
-  const focus = (index: number) => page.evaluate(`${read}.items.filter((i) => i.control && !i.panel)[${index}].element.focus()`);
+  const focus = (index: number) => page.evaluate(`${read}.items.filter((i) => i.control && !i.panel && !i.silent)[${index}].element.focus()`);
   const tap = (control: Control) => page.mouse.click((control.left + control.right) / 2, (control.top + control.bottom) / 2);
   const { safety } = expectation;
   if (safety && rules.has("HB-3") && !(options.review && options.submissions)) {
