@@ -27,6 +27,12 @@
     labels?: Partial<ReviewLabels>;
     /** Clear the textarea after a successful submission (defaults to true when initialBody is empty). */
     clearOnSubmit?: boolean;
+    /**
+     * `full` (default) shows the author, the hint and text buttons. `floating`
+     * is the compact form of a surface over the page; `reply` is one text field
+     * with its send button.
+     */
+    layout?: "full" | "floating" | "reply";
     class?: string;
     onSubmit?: (body: string) => void | Promise<void>;
     onCancel?: () => void;
@@ -38,6 +44,7 @@
   import { tick, untrack } from "svelte";
   import Button from "./Button.svelte";
   import CommentAuthorship from "./CommentAuthorship.svelte";
+  import LabelledIconButton from "./LabelledIconButton.svelte";
   import { formatReviewError, handleFocusTrapKeydown } from "./review-markdown.js";
   import { resolveReviewLabels } from "./review-labels.js";
 
@@ -58,6 +65,7 @@
     label,
     labels: labelsProp,
     clearOnSubmit,
+    layout = "full",
     class: className,
     onSubmit,
     onCancel,
@@ -85,7 +93,11 @@
   const displayedError = $derived(anchorError ?? localError ?? error);
   const shouldClearOnSubmit = $derived(clearOnSubmit ?? initialBody.length === 0);
 
-  const classes = $derived(["st-review-composer", className].filter(Boolean).join(" "));
+  const classes = $derived(
+    ["st-review-composer", layout === "full" ? undefined : `st-review-composer--${layout}`, className]
+      .filter(Boolean)
+      .join(" "),
+  );
 
   $effect(() => {
     if (autofocus && textareaEl && !didAutofocus) {
@@ -200,9 +212,11 @@
   novalidate
   onsubmit={handleFormSubmit}
 >
-  <div class="st-review-composer__header">
-    <CommentAuthorship {author} {sponsor} size="sm" labels={copy} />
-  </div>
+  {#if layout === "full"}
+    <div class="st-review-composer__header">
+      <CommentAuthorship {author} {sponsor} size="sm" labels={copy} />
+    </div>
+  {/if}
 
   {#if quotePreview}
     <p class="st-review-composer__quote">{quotePreview}</p>
@@ -214,7 +228,7 @@
       class="st-review-composer__textarea"
       bind:value={body}
       placeholder={placeholderText}
-      rows="3"
+      rows={layout === "reply" ? 1 : 3}
       disabled={disabled || isBusy}
       aria-label={labelText}
       aria-invalid={displayedError ? "true" : undefined}
@@ -230,12 +244,29 @@
     </div>
   {/if}
 
+  {#if layout === "reply"}
+    <LabelledIconButton
+      class="st-review-composer__send"
+      label={submitText}
+      icon="send"
+      variant="secondary"
+      disabled={disabled || isBusy}
+      onclick={() => void submitBody()}
+    />
+  {:else}
   <div class="st-review-composer__footer">
     <span class="st-review-composer__hint">
       {onCancel ? copy.composerHintCancel : copy.composerHint}
     </span>
     <div class="st-review-composer__actions">
-      {#if onCancel}
+      {#if onCancel && layout === "floating"}
+        <LabelledIconButton
+          label={cancelText}
+          icon="close"
+          disabled={isBusy}
+          onclick={handleCancel}
+        />
+      {:else if onCancel}
         <Button
           type="button"
           variant="ghost"
@@ -250,12 +281,14 @@
         type="submit"
         variant="primary"
         size="sm"
+        icon={layout === "floating" ? "send" : undefined}
         disabled={disabled || isBusy}
       >
         {submitText}
       </Button>
     </div>
   </div>
+  {/if}
 </form>
 
 <style>
@@ -344,5 +377,57 @@
     display: inline-flex;
     gap: var(--st-spacing-2, 0.5rem);
     margin-left: auto;
+  }
+
+  /* The surface around it already draws the border and the background. */
+  .st-review-composer--floating,
+  .st-review-composer--reply {
+    background: transparent;
+    border: 0;
+  }
+
+  .st-review-composer--floating .st-review-composer__quote {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .st-review-composer--floating .st-review-composer__footer {
+    flex-wrap: nowrap;
+  }
+
+  .st-review-composer--floating .st-review-composer__actions {
+    gap: var(--st-spacing-3, 0.75rem);
+  }
+
+  .st-review-composer--reply {
+    align-items: end;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0;
+  }
+
+  .st-review-composer--reply .st-review-composer__textarea {
+    field-sizing: content;
+    max-height: 7.5rem;
+    min-height: 2.75rem;
+    resize: none;
+  }
+
+  .st-review-composer--reply .st-review-composer__error {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  @media (max-width: 29.999rem), (pointer: coarse) {
+    .st-review-composer--floating .st-review-composer__hint {
+      display: none;
+    }
+  }
+
+  /* Under 1rem, iOS Safari zooms the page when the field takes the focus. */
+  @media (pointer: coarse) {
+    .st-review-composer__textarea {
+      font-size: 1rem;
+    }
   }
 </style>
