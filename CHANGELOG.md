@@ -1,10 +1,16 @@
 # Changelog
 
+## Unreleased — readable comment pins
+
+- `@sentropic/design-system-svelte` review pins now draw a comment glyph with the thread's message count (glyph alone for one message, a stacked sheet for a cluster, a check badge when resolved, a ring when active) instead of the thread order number. Pin accessible names read in plain words ("Comment thread 1, 3 comments, …, on '…'") and keep the thread order in the spoken name so identically-worded pins stay distinct. The default `pinLabel` changes from "Thread {index}, {count}" to "Comment thread {index}, {count}": pass the old text through the `pinLabel` label to keep it. Host `pinLabel` templates using `{index}` keep working, and the `CommentPin` `index` prop stays for `data-pin-index`.
+- Pins sit outside their anchor when the overlay or frame has room and otherwise drop to the corner below the anchor — never cut by the frame or page edge, in both direct and virtual-frame modes.
+- Anchor labels without a text excerpt now read by block kind ("Paragraph", "Title", "List item", localized through the new optional `anchorParagraph` / `anchorTitle` / `anchorListItem` label keys) instead of the generic "Document passage" label. Hosts with an older pack that localized only `anchorElement` keep that wording for the new kinds. No version bump: the change rides the unreleased Svelte 0.75.0 train.
+
 ## Unreleased — Preact: interactive diagram figure
 
 - `@sentropic/design-system-preact` exports `DiagramSceneFigure`, `DiagramCard` and `DiagramZone`, ported from the Svelte components: container folding (internal or controlled with `collapsed` and `onFoldChange`), zoom, pan, whole-scene view, full screen, keyboard access and server render. `document`, `view`, `presentation`, `collapsed`, `title`, `label` and `portrait` accept signals; the portrait toggle writes a host signal back and reports through `onPortraitChange`. Preact hydration of a server-rendered figure is not verified.
 - Covered profiles: `generic@2` and `archimate@2`. Other profiles and numbered flows are refused with a visible message.
-- The package now depends on `@sentropic/diagram-canvas` `0.35.0`. Its stylesheet adds the diagram rules composed from the Svelte baselines. No version bump.
+- The package now depends on `@sentropic/diagram-canvas` `0.36.0`. Its stylesheet adds the diagram rules composed from the Svelte baselines. No version bump.
 
 ## Unreleased — only containers fold on published diagram surfaces
 

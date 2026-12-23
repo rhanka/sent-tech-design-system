@@ -77,9 +77,14 @@ export const NO_OWN_CSS = {
 };
 
 // Unexported parts of an exported component: the port renders their markup from
-// `src/diagram/`, so their Svelte baselines are composed with their owner.
+// `src/diagram/` (DiagramCard, DiagramZone) or inline in the owner itself
+// (DiagramSceneFigure's link layer and drawing), so their Svelte baselines are
+// composed with their owner. A part named here is not optional: `coverage()`
+// fails when its file is missing or carries no styles, rather than composing a
+// silently shorter sheet.
 export const INTERNAL_PARTS = {
   DiagramCard: ["DiagramCardHeader", "DiagramFoldToggle"],
+  DiagramSceneFigure: ["DiagramDrawing", "DiagramLinkLayer"],
   DiagramZone: ["DiagramZoneHeader"],
 };
 
@@ -124,6 +129,18 @@ export function carriesStyles(name, svelteLibDir = defaultSvelteLibDir) {
 // every other exported component (and its internal parts) that has a Svelte
 // baseline, in name order.
 export function coverage(components = exportedComponents(), svelteLibDir = defaultSvelteLibDir) {
+  for (const name of components) {
+    for (const part of INTERNAL_PARTS[name] ?? []) {
+      if (carriesStyles(part, svelteLibDir)) continue;
+      const file = join(svelteLibDir, `${part}.svelte`);
+      const reason = existsSync(file)
+        ? "has no <style> block or imported stylesheet"
+        : "is missing";
+      throw new Error(
+        `INTERNAL_PARTS: ${name} composes ${part}, but packages/components-svelte/src/lib/${part}.svelte ${reason}`,
+      );
+    }
+  }
   const rendered = [...new Set(components.flatMap((name) => [name, ...(INTERNAL_PARTS[name] ?? [])]))];
   const styled = rendered.filter((name) => carriesStyles(name, svelteLibDir));
   const rest = styled.filter((name) => !BASELINE.includes(name)).sort();
