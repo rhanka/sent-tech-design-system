@@ -101,7 +101,8 @@ const FULL = { ...EXPECTED.remote.en, navigation: ["Documents", "Spaces", "Menu"
 test("one tap on safety shows the review and submits nothing, whichever menu is open", async () => {
   for (const [width, services, menus] of [
     [1440, ["Theme", "Light", "GitHub"], ["Theme", "Language"]],
-    [412, [], ["Menu", "Language"]]
+    // The drawer holds the link: the check finds it there.
+    [412, ["GitHub"], ["Menu", "Language"]]
   ]) for (const menu of menus) {
     await open("remote-full", { width });
     await page.click(trigger(menu));
