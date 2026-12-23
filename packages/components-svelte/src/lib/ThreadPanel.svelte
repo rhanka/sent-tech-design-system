@@ -327,7 +327,6 @@
                 type="button"
                 class="st-review-panel__thread-card"
                 class:st-review-panel__thread-card--unread={unread}
-                class:st-review-panel__thread-card--resolved={thread.state === "closed"}
                 data-thread-id={thread.threadId}
                 data-thread-state={thread.state}
                 data-unread={unread ? "true" : "false"}
@@ -582,6 +581,8 @@
   }
 
   .st-review-panel__content {
+    /* The panel may be taller than its content: rows keep their own height. */
+    align-content: start;
     display: grid;
     gap: var(--st-spacing-3, 0.75rem);
     min-height: 0;
@@ -631,10 +632,6 @@
 
   .st-review-panel__thread-card--unread {
     border-color: var(--st-semantic-border-interactive, #2563eb);
-  }
-
-  .st-review-panel__thread-card--resolved {
-    opacity: 0.75;
   }
 
   .st-review-panel__card-top {
