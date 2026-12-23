@@ -24,6 +24,11 @@
     active?: boolean;
     /** Full accessible label (e.g. "Comment thread 1, 3 comments, 1 unread, on '…'"). */
     label: string;
+    /**
+     * Set when the pin opens a floating surface: whether that surface is open.
+     * The pin then exposes `aria-expanded` instead of `aria-pressed`.
+     */
+    expanded?: boolean;
     /** Placement variant (`margin` defaults `tabindex` to -1 per SPEC-r6 §3). */
     variant?: CommentPinVariant;
     /** Explicit tabindex override. */
@@ -43,6 +48,7 @@
     resolved = false,
     active = false,
     label,
+    expanded,
     variant = "inline",
     tabindex,
     class: className,
@@ -78,7 +84,9 @@
   class={classes}
   tabindex={effectiveTabIndex}
   aria-label={label}
-  aria-pressed={active ? "true" : "false"}
+  aria-pressed={expanded === undefined ? (active ? "true" : "false") : undefined}
+  aria-expanded={expanded}
+  aria-haspopup={expanded === undefined ? undefined : "dialog"}
   data-pin-index={index}
   data-pin-variant={variant}
   data-resolved={resolved ? "true" : "false"}
