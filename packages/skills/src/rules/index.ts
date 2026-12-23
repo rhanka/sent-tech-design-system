@@ -32,6 +32,7 @@ import { navSystemColorStateRule } from "./navSystemColorStateRule.js";
 import { navSystemDepthHierarchyRule } from "./navSystemDepthHierarchyRule.js";
 import { navSystemSearchFillRule } from "./navSystemSearchFillRule.js";
 import { cspNoStyleAttrRule } from "./cspNoStyleAttrRule.js";
+import { headerBarRule } from "./headerBarRule.js";
 
 export const defaultRules: Rule[] = [
   singleFontRule,
@@ -66,7 +67,8 @@ export const defaultRules: Rule[] = [
   navSystemColorStateRule,
   navSystemDepthHierarchyRule,
   navSystemSearchFillRule,
-  cspNoStyleAttrRule
+  cspNoStyleAttrRule,
+  headerBarRule
 ];
 
 export {
@@ -102,5 +104,6 @@ export {
   navSystemColorStateRule,
   navSystemDepthHierarchyRule,
   navSystemSearchFillRule,
-  cspNoStyleAttrRule
+  cspNoStyleAttrRule,
+  headerBarRule
 };
