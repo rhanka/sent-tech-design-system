@@ -613,3 +613,14 @@ export type {
   ObjectPageEntityStatus,
   ObjectPageEntityStatusTone,
 } from "./ObjectPage.js";
+export { DiagramCard } from "./DiagramCard.js";
+export type { DiagramCardProps } from "./DiagramCard.js";
+export { DiagramZone } from "./DiagramZone.js";
+export type { DiagramZoneProps } from "./DiagramZone.js";
+export { DiagramSceneFigure } from "./DiagramSceneFigure.js";
+export type {
+  DiagramSceneFigureProps,
+  DiagramSceneFigureHandle,
+  DiagramSceneFigureLabels,
+  DiagramSceneCamera,
+} from "./DiagramSceneFigure.js";

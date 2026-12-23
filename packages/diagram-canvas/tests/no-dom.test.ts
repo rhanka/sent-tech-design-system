@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.35.0");
+    expect(manifest.version).toBe("0.36.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -248,7 +248,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const section = (file: string, level: string, title: string): string | undefined =>
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
-      ["packages/diagram-canvas", "0.35.0", "diagram-canvas", "Diagram Canvas 0.35.0: Portrait 9:16, folding and ArchiMate v2 routing", "Diagram Canvas 0.35.0: Portrait 9:16, folding and ArchiMate v2 routing"],
+      ["packages/diagram-canvas", "0.36.0", "diagram-canvas", "Diagram Canvas 0.36.0: shared notation adapters", "Diagram Canvas 0.36.0: shared notation adapters"],
       ["packages/elements", "0.26.0", "elements", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath"],
       ["packages/components-svelte", "0.75.0", "svelte", "Design System Svelte 0.75.0", "svelte-v0.75.0"],
       ["packages/components-vue", "0.68.0-next.0", "vue", "Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity", "Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity"],
@@ -272,6 +272,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     // Earlier releases that the current versions supersede keep their own
     // CHANGELOG and release-guide sections.
     for (const [version, tag, title] of [
+      ["0.35.0", "diagram-canvas", "Diagram Canvas 0.35.0: Portrait 9:16, folding and ArchiMate v2 routing"],
       ["0.34.0", "diagram-canvas", "Diagram Canvas 0.34.0: legible ArchiMate sheets"],
       ["0.24.3", "elements", "Diagram Canvas 0.34.0: legible ArchiMate sheets"],
       ["0.33.2", "diagram-canvas", "Folded Focus diagram labels"],

@@ -76,6 +76,13 @@ export const NO_OWN_CSS = {
   NavDrawer: "Renders no `st-` class of its own: it positions children that carry their own baselines",
 };
 
+// Unexported parts of an exported component: the port renders their markup from
+// `src/diagram/`, so their Svelte baselines are composed with their owner.
+export const INTERNAL_PARTS = {
+  DiagramCard: ["DiagramCardHeader", "DiagramFoldToggle"],
+  DiagramZone: ["DiagramZoneHeader"],
+};
+
 // The value exports of `src/index.ts`: `export { A, B as C } from "./X.js"`
 // names components, helpers, constants and contexts alike — which of them is a
 // component is answered by the Svelte library, not by this parse.
@@ -114,9 +121,11 @@ export function carriesStyles(name, svelteLibDir = defaultSvelteLibDir) {
 }
 
 // The composition order: the primitives and screens of `BASELINE` first, then
-// every other exported component that has a Svelte baseline, in name order.
+// every other exported component (and its internal parts) that has a Svelte
+// baseline, in name order.
 export function coverage(components = exportedComponents(), svelteLibDir = defaultSvelteLibDir) {
-  const styled = components.filter((name) => carriesStyles(name, svelteLibDir));
+  const rendered = [...new Set(components.flatMap((name) => [name, ...(INTERNAL_PARTS[name] ?? [])]))];
+  const styled = rendered.filter((name) => carriesStyles(name, svelteLibDir));
   const rest = styled.filter((name) => !BASELINE.includes(name)).sort();
   return [...BASELINE.filter((name) => styled.includes(name)), ...rest];
 }

@@ -3,21 +3,20 @@ import { useLiveDiagramLayout } from "./useLiveDiagramLayout.js";
 defineOptions({ name: "DiagramSceneFigure" });
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useId, watch } from "vue";
 import { getDiagramGlyph } from './diagram-icons/registry.js';
-import { createLayoutCache, DEFAULT_FLOW_TOKENS, isArchimateNode, type FlowTokens, type Rect } from "@sentropic/diagram-canvas";
+import { createLayoutCache, DEFAULT_FLOW_TOKENS, sceneElement, type ElementContext, type FlowTokens, type Rect } from "@sentropic/diagram-canvas";
 import { useDiagramSceneViewport } from "./useDiagramSceneViewport.js";
-import { useArchimatePaint } from "./useArchimatePaint.js";
 import {
   INITIAL_FLOW_STATE, visibleOf, effectiveTarget, highlightOf, flowStateOf,
   reduce, describeTarget, announce, flowHitSize, stepChange, stepsOf,
   type FlowState, type FlowAction, type Visible,
 } from "@sentropic/diagram-canvas/flowModel";
 import {
-  collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, extraConnectorMarkers, sceneContentSize, linkLegendBoxStyle, linkLegendSwatchGeometry, resolveSceneAtPaintZoom,
-  parseScale, sceneLabelPillStyle, sceneConnectorMask, sceneNodesOnPlane,
+  collapsedOccurrencesOf, connectorDashPaint, connectorMarkerIds, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, sceneContentSize, linkLegendBoxStyle, linkLegendSwatchGeometry, resolveSceneAtPaintZoom,
+  parseScale, sceneLabelPillStyle, sceneNodesOnPlane,
   type DiagramSceneSize, type SceneModel, type SceneNodeModel, type SceneLayoutInput, type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/diagramSceneModel";
 import DiagramSceneFallback from "./DiagramSceneFallback.vue";
-import DiagramArchimateNode from "./DiagramArchimateNode.vue";
+import DiagramLinkLayer from "./DiagramLinkLayer.vue";
 import SceneNode from "./DiagramFlowNode.vue";
 import DiagramControlGlyph from "./DiagramControlGlyph.vue";
 import type { DiagramSceneFigureProps as SharedSceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCamera } from "@sentropic/diagram-canvas/diagramSceneModel";
@@ -40,7 +39,7 @@ const tokens = shallowRef<FlowTokens>(DEFAULT_FLOW_TOKENS);
 // (`fit.erdScale`) as the camera's default request and cap floor, like the base
 // host. The ref lands the value as soon as the layout commits.
 const committedScale = shallowRef<number>();
-const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measureForCard, measureForNode, measureLines, effectiveMetrics, r7Mode, layoutWidth, architecture, narrowCardsFit: portrait, narrowLayout, portraitScale,
+const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measure, measureForCard, measureLines, effectiveMetrics, r7Mode, layoutWidth, architecture, narrowCardsFit: portrait, narrowLayout, portraitScale,
   fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
   viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
   setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, exitFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -125,17 +124,23 @@ const scene = computed<SceneModel | undefined>(() => layout.value.status !== "la
   ...(props.palette === undefined ? {} : { palette: props.palette }),
   resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
 }, { ...sceneFitInput.value }, isProcessDocument.value));
+const elementContext = computed<ElementContext>(() => ({
+  document: props.document, live: true, measureFor: measureForCard, measure: measure.value, strings: strings.value, onToggle: toggle,
+  fixed: Boolean(props.authoredGeometry), completeText: portrait.value && !architecture.value && !props.authoredGeometry,
+  containerPadding: effectiveMetrics.value.containerPadding, r7Connectors: scene.value?.r7Connectors,
+  resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
+}));
 // Paint order (diagram-canvas `scenePaintPlane`): expanded zone frames, the
 // connectors, then every box. A zone frame is opaque: painted after the
 // connectors it would hide every route that runs inside it.
+const elementsOn = (plane: "frame" | "box") => sceneNodesOnPlane(scene.value?.nodes ?? [], plane)
+  // This host has always written a state as plain text.
+  .map((node) => ({ node, element: node.stateBox === undefined ? sceneElement(node, () => node.rect, elementContext.value) : { role: "label" as const } }));
 const paintLayers = computed(() => [
-  { plane: "frame" as const, nodes: sceneNodesOnPlane(scene.value?.nodes ?? [], "frame") },
+  { plane: "frame" as const, nodes: elementsOn("frame") },
   { plane: "connectors" as const, nodes: [] },
-  { plane: "box" as const, nodes: sceneNodesOnPlane(scene.value?.nodes ?? [], "box") },
+  { plane: "box" as const, nodes: elementsOn("box") },
 ]);
-// The connector layer is masked over the footer text a frame paints itself.
-const connectorMask = computed(() => scene.value === undefined ? undefined : sceneConnectorMask(scene.value));
-const extraMarkers = computed(() => scene.value === undefined ? [] : extraConnectorMarkers(scene.value.edges.filter(edge => edge.archimate === undefined), markerIds));
 const legendEntries = computed(() => scene.value?.linkLegend?.entries.map((entry) => ({
   entry,
   swatch: linkLegendSwatchGeometry(entry, effectiveMetrics.value),
@@ -309,18 +314,6 @@ const pointerEnd = (event: PointerEvent) => { touches.delete(event.pointerId); p
 onBeforeUnmount(() => { touches.clear(); ownedCache.dispose(); });
 
 const edgeCornerRadius = computed(() => effectiveMetrics.value.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
-const { hasArchimateEdges, shafts: archimateShafts, heads: archimateHeads } = useArchimatePaint(scene, edgeCornerRadius);
-// The shared ArchiMate head layer merges into the existing marker v-for
-// below: a standalone `v-if` would leave a Vue comment placeholder in the
-// desktop DOM of every non-ArchiMate scene, breaking byte identity with
-// pre-ArchiMate output (see DiagramSceneFigure.nonArchimateDom.test.ts).
-const connectorMarkerLayers = computed(() => [
-  ...(hasArchimateEdges.value ? [{ key: "archimate-heads", heads: true, html: archimateHeads.value }] : []),
-  ...(scene.value?.edges ?? []).flatMap((edge) => edge.markers !== undefined && edge.archimate === undefined
-    ? [{ key: edge.occurrence, heads: false, html: edge.markers }] : []),
-]);
-const pathOf = (items: readonly { readonly x: number; readonly y: number }[], endTrim = 0) => connectorPath(items, edgeCornerRadius.value, endTrim);
-const pointsOf = (items: readonly { readonly x: number; readonly y: number }[]) => items.map((point) => `${point.x},${point.y}`).join(" ");
 const boxStyle = (rect: Rect) => `left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px`;
 const labelStyle = (label: SceneModel["labels"][number]) => boxStyle(label.box) + sceneLabelPillStyle(label, architecture.value);
 
@@ -372,32 +365,10 @@ const scenarioId = useId();
           <div class="st-diagramSceneFigure-world" :style="`transform:translate(${placement.translateX}px,${placement.translateY}px) scale(${zoom})`" :data-flow-active="highlight !== undefined && (highlight.primary.size > 0 || highlight.dimmed.size > 0) ? 'true' : undefined">
             <template v-if="scene !== undefined">
               <template v-for="layer in paintLayers" :key="layer.plane">
-              <svg v-if="layer.plane === 'connectors'" class="st-diagramSceneFigure-edges" :data-process-connectors="scene.processConnectors ? '' : undefined" aria-hidden="true">
-                <defs><marker :id="arrowId" viewBox="0 0 10 10" refX="9" refY="5" :markerUnits="scene.r7Connectors ? 'userSpaceOnUse' : undefined" :markerWidth="scene.r7Connectors ? '10.5' : '7'" :markerHeight="scene.r7Connectors ? '10.5' : '7'" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" :fill="scene.r7Connectors && !scene.processConnectors ? 'var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))' : 'var(--st-component-diagramScene-edgeStroke, #64748b)'" /></marker><marker v-for="marker in extraMarkers" :key="marker.id" :id="marker.id" :data-arrowhead-kind="marker.kind" :data-arrowhead-emphasis="marker.emphasis" :viewBox="marker.viewBox" :refX="marker.refX" :refY="marker.refY" :markerUnits="marker.markerUnits" :markerWidth="marker.markerWidth" :markerHeight="marker.markerHeight" :orient="marker.orient"><path :d="marker.path" :fill="marker.fill" :stroke="marker.stroke" :stroke-width="marker.strokeWidth" /></marker><mask v-if="connectorMask !== undefined" :id="maskId" maskUnits="userSpaceOnUse" :x="connectorMask.region.x" :y="connectorMask.region.y" :width="connectorMask.region.width" :height="connectorMask.region.height"><rect :x="connectorMask.region.x" :y="connectorMask.region.y" :width="connectorMask.region.width" :height="connectorMask.region.height" fill="#fff" /><rect v-for="(cutout, index) in connectorMask.cutouts" :key="index" :data-scene-cutout="index" :x="cutout.x" :y="cutout.y" :width="cutout.width" :height="cutout.height" fill="#000" /></mask></defs>
-                <g data-scene-connectors="" :mask="connectorMask === undefined ? undefined : `url(#${maskId})`">
-                <template v-for="edge in scene.edges" :key="edge.occurrence">
-                  <g v-if="edge.archimate !== undefined" :data-archimate-live-edge="edge.occurrence" v-html="archimateShafts.get(edge.occurrence) ?? ''" />
-                  <template v-else-if="edge.r7">
-                    <path :marker-end="edge.head === undefined ? connectorMarkerRef(edge, markerIds) : undefined" :stroke-dasharray="connectorDashArray(edge.strokeStyle)" :style="connectorDashPaint(edge.strokeStyle)" class="st-diagramSceneFigure-edge" :data-scene-edge="edge.occurrence" data-connector-mode="r7" :data-edge-stroke="edge.strokeStyle" :data-edge-arrowhead="edge.arrowhead" :data-edge-emphasis="edge.emphasis" :data-edge-tip="edge.head === undefined ? undefined : `${edge.head.tip.x},${edge.head.tip.y}`" :data-edge-pullback="edge.head === undefined ? undefined : edge.head.pullbackWorld" :data-flow-step="edge.flow?.relation" :data-flow-bundle="edge.bundle?.id" :data-flow-state="stateOf(edge.occurrence)" :d="pathOf(edge.points, edge.head?.pullbackWorld ?? 0)" />
-                    <path v-if="edge.head !== undefined" class="st-diagramSceneFigure-edgeHead" data-connector-part="head" :data-head-for="edge.occurrence" :data-edge-emphasis="edge.emphasis" :d="edge.head.path" :fill="edge.emphasis === 'emphasis' ? 'var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive, #001f33))' : scene.processConnectors ? 'var(--st-component-diagramScene-edgeStroke, #64748b)' : 'var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))'" />
-                  </template>
-                  <polyline v-else :marker-end="edge.markers === undefined && !edge.directed ? `url(#${arrowId})` : undefined" class="st-diagramSceneFigure-edge" :data-scene-edge="edge.occurrence" :data-flow-step="edge.flow?.relation" :data-flow-bundle="edge.bundle?.id" :data-flow-state="stateOf(edge.occurrence)" :points="pointsOf(edge.points)" />
-                  <template v-if="edge.directed">
-                    <polyline class="st-diagramSceneFigure-flowHit" :data-flow-hit="edge.occurrence" :points="pointsOf(edge.points)" />
-                    <path v-for="(arrow, index) in edge.arrows" :key="index" class="st-diagramSceneFigure-flowArrow" :data-flow-arrow="edge.occurrence" :data-flow-state="stateOf(edge.occurrence)" :d="tokens.flowArrowPath" :transform="`translate(${arrow.tip.x} ${arrow.tip.y}) rotate(${arrow.angle}) translate(${-tokens.flowArrowLength} ${-tokens.flowArrowWidth / 2})`" />
-                  </template>
-                </template>
-                <g v-for="layer in connectorMarkerLayers" :key="layer.key" :data-archimate-live-heads="layer.heads ? '' : undefined" v-html="layer.html" />
-                <template v-for="label in scene.labels.filter(label => label.leader)" :key="label.occurrence">
-                  <path v-if="scene.r7Connectors && !label.erd" class="st-diagramSceneFigure-edge" data-connector-mode="r7" :data-scene-leader="portrait ? label.occurrence : undefined" :d="pathOf(label.leader!)" />
-                  <polyline v-else class="st-diagramSceneFigure-edge" :data-scene-leader="portrait ? label.occurrence : undefined" :points="pointsOf(label.leader!)" />
-                </template>
-                </g>
-              </svg>
+              <DiagramLinkLayer v-if="layer.plane === 'connectors'" :scene="scene" :marker-ids="markerIds" :mask-id="maskId" :radius="edgeCornerRadius" :architecture="false" :named-leaders="{ r7: portrait, plain: portrait }" :state-of="stateOf" :flow-tokens="tokens" />
               <template v-else>
-              <div v-for="node in layer.nodes" :key="node.occurrence" class="st-diagramSceneFigure-node" :data-scene-occurrence="node.occurrence" :data-scene-kind="node.kind" :data-authored-legend="scene.r7Connectors && node.presentation?.form === 'legend' ? '' : undefined" :data-flow-state="stateOf(node.occurrence)" :style="boxStyle(node.rect)">
-                <DiagramArchimateNode v-if="isArchimateNode(props.document, node)" :document="props.document" :node="node" :measure="measureForCard(node.collapsed)" :expand="strings.expand" :collapse="strings.collapse" :select="() => selectNode(node)" :toggle="() => toggle(node)" />
-                <SceneNode v-else :fixed="!!authoredGeometry" :node="node" :measure="measureForNode(node)" :complete-text="(portrait && !architecture && !authoredGeometry) || undefined" :container-padding="effectiveMetrics.containerPadding" :hide-toggle="scene.r7Connectors && node.presentation?.form === 'legend'" :link-widths="effectiveMetrics" :expand="strings.expand" :collapse="strings.collapse" :resolve-glyph="props.resolveGlyph ?? getDiagramGlyph" :select="() => selectNode(node)" :toggle="() => toggle(node)" />
+              <div v-for="{ node, element } in layer.nodes" :key="node.occurrence" class="st-diagramSceneFigure-node" :data-scene-occurrence="node.occurrence" :data-scene-kind="node.kind" :data-authored-legend="scene.r7Connectors && node.presentation?.form === 'legend' ? '' : undefined" :data-flow-state="stateOf(node.occurrence)" :style="boxStyle(node.rect)">
+                <SceneNode :node="node" :element="element" :link-widths="effectiveMetrics" :select="() => selectNode(node)" :toggle="() => toggle(node)" />
               </div>
               </template>
               </template>

@@ -1,0 +1,62 @@
+// @vitest-environment node
+/**
+ * Server render. `preact-render-to-string` is not a dependency of this
+ * repository, so Preact's own diff runs here against a document of a few lines
+ * that only creates and stores nodes, with effects skipped (`options.__s`, the
+ * switch `preact-render-to-string` sets). There is no `window`, no observer
+ * and no `getComputedStyle`: any DOM read during render throws.
+ */
+import { options, render, type VNode } from "preact";
+import { expect, it } from "vitest";
+import { DiagramSceneFigure } from "../../src/index.js";
+import { scenes } from "./scenes.js";
+
+class ServerNode {
+  nodeType = 1;
+  childNodes: ServerNode[] = [];
+  parentNode: ServerNode | null = null;
+  attributes: Record<string, string> = {};
+  style: Record<string, unknown> = { setProperty(name: string, value: string) { (this as Record<string, unknown>)[name] = value; } };
+  innerHTML = "";
+  data = "";
+  constructor(readonly localName: string, readonly namespaceURI: string | null = null) {}
+  get firstChild() { return this.childNodes[0] ?? null; }
+  get nextSibling() { return this.parentNode?.childNodes[this.parentNode.childNodes.indexOf(this) + 1] ?? null; }
+  setAttribute(name: string, value: unknown) { this.attributes[name] = String(value); }
+  removeAttribute(name: string) { delete this.attributes[name]; }
+  addEventListener() {}
+  insertBefore(node: ServerNode, before: ServerNode | null) {
+    node.parentNode = this;
+    this.childNodes.splice(before === null ? this.childNodes.length : this.childNodes.indexOf(before), 0, node);
+    return node;
+  }
+  all(): ServerNode[] { return [this, ...this.childNodes.flatMap((child) => child.all())]; }
+}
+
+function renderOnServer(vnode: VNode) {
+  const root = new ServerNode("div", "http://www.w3.org/1999/xhtml");
+  const hooks = options as { __s?: boolean };
+  const scope = globalThis as { document?: unknown };
+  hooks.__s = true;
+  scope.document = {
+    createElementNS: (namespace: string, name: string) => new ServerNode(name, namespace),
+    createTextNode: (data: string) => Object.assign(new ServerNode("#text"), { nodeType: 3, data }),
+  };
+  try {
+    render(vnode, root as unknown as Element);
+  } finally {
+    hooks.__s = false;
+    delete scope.document;
+  }
+  return root.all();
+}
+
+it.each(["request", "governance", "archimate organization"])("%s: renders the laid-out scene without a browser", (name) => {
+  expect(typeof window).toBe("undefined");
+  const nodes = renderOnServer(<DiagramSceneFigure {...scenes[name]} title="Scene" />);
+  const boxes = nodes.filter((node) => node.attributes["data-scene-occurrence"] !== undefined);
+  expect(boxes.length).toBeGreaterThan(0);
+  for (const { style } of boxes) expect(style["left"]).toMatch(/^-?[\d.]+px$/);
+  expect(nodes.some((node) => node.attributes["aria-expanded"] === "false")).toBe(true);
+  expect(nodes.find((node) => node.localName === "figure")?.attributes["data-scene-refused"]).toBeUndefined();
+});
