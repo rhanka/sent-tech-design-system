@@ -134,6 +134,32 @@ test("a stale or missing stylesheet fails the check with the line that differs",
   }
 });
 
+test("DiagramSceneFigure composes the link-layer and drawing baselines it renders inline", () => {
+  const composed = coverage();
+  assert.ok(composed.includes("DiagramLinkLayer"), "coverage drops DiagramLinkLayer, whose edge rules the port renders");
+  assert.ok(composed.includes("DiagramDrawing"), "coverage drops DiagramDrawing, whose svg rules the port renders");
+  const css = readFileSync(resolve(packageDir, "src", "styles.css"), "utf8");
+  for (const selector of [
+    ".st-diagramSceneFigure-edge {",
+    ".st-diagramSceneFigure-edges {",
+    '.st-diagramSceneFigure-edge[data-connector-mode="r7"]',
+    ".st-diagramArchimate-svg",
+  ]) {
+    assert.ok(css.includes(selector), `src/styles.css is missing ${selector}`);
+  }
+  // A mapped part that is missing, or carries no styles, is a composition
+  // error rather than a silently shorter sheet.
+  const work = mkdtempSync(join(tmpdir(), "preact-styles-"));
+  try {
+    assert.throws(() => coverage(["DiagramSceneFigure"], work), /DiagramDrawing.*is missing/);
+    writeFileSync(join(work, "DiagramLinkLayer.svelte"), "<div></div>\n");
+    writeFileSync(join(work, "DiagramDrawing.svelte"), "<style>\n  .st-diagramArchimate-svg { height: 100%; }\n</style>\n");
+    assert.throws(() => coverage(["DiagramSceneFigure"], work), /DiagramLinkLayer/);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
 test("Hero uses theme fallbacks for the overlay and inherits the intro link colour", () => {
   const css = readFileSync(resolve(packageDir, "src", "styles.css"), "utf8");
   const hero = css.split("/* --- Hero:")[1].split("/* ---")[0];

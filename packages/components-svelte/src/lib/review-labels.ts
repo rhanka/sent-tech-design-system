@@ -114,6 +114,9 @@ export interface ReviewLabels {
    * unread, resolved and on-excerpt segments are appended (comma-separated)
    * by the pin formatter and never interpolated into this template, so absent
    * parts cannot leave a dangling separator in a localized template.
+   * `{count}` is the localized message count. `{index}` (thread order) is in
+   * the default template so pins that would otherwise share a spoken name
+   * stay distinct; the drawn pin still shows no order number.
    */
   pinLabel: string;
   /** Pin accessible name keyword when the thread is resolved. */
@@ -122,6 +125,17 @@ export interface ReviewLabels {
   clusterAnnouncement: string;
   /** Anchor description used when the anchor carries no text excerpt. */
   anchorElement: string;
+  /**
+   * Anchor description for a paragraph block (`<p>`) with no text excerpt.
+   * Optional for compatibility: hosts with a complete literal pack keep
+   * compiling; when absent, the host's own `anchorElement` applies (else
+   * the English default).
+   */
+  anchorParagraph?: string;
+  /** Anchor description for a heading block (`<h1>`–`<h6>`) with no text excerpt. Optional, see `anchorParagraph`. */
+  anchorTitle?: string;
+  /** Anchor description for a list-item block (`<li>`) with no text excerpt. Optional, see `anchorParagraph`. */
+  anchorListItem?: string;
   // CommentComposer
   /** Placeholder of the comment composer textarea. */
   composerPlaceholder: string;
@@ -240,10 +254,13 @@ export const defaultReviewLabels: ReviewLabels = {
   clusterThreadsOne: "{count} thread clustered",
   clusterThreadsMany: "{count} threads clustered",
   pinOn: "on '{excerpt}'",
-  pinLabel: "Thread {index}, {count}",
+  pinLabel: "Comment thread {index}, {count}",
   pinResolved: "resolved",
   clusterAnnouncement: "{details}, {on}",
   anchorElement: "Document passage",
+  anchorParagraph: "Paragraph",
+  anchorTitle: "Title",
+  anchorListItem: "List item",
   composerPlaceholder: "Add a comment…",
   composerLabel: "Comment body",
   composerSubmit: "Comment",
@@ -283,6 +300,13 @@ export function resolveReviewLabels(labels?: Partial<ReviewLabels> | null): Revi
     const value = labels[key];
     if (typeof value === "string") {
       merged[key] = value;
+    }
+  }
+  // Older complete packs predate the block-kind keys and localized only
+  // `anchorElement`: an absent kind key inherits that copy, never English.
+  if (typeof labels.anchorElement === "string" && labels.anchorElement.length > 0) {
+    for (const key of ["anchorParagraph", "anchorTitle", "anchorListItem"] as const) {
+      if (typeof labels[key] !== "string") merged[key] = labels.anchorElement;
     }
   }
   return merged;
@@ -337,7 +361,8 @@ function clampExcerpt(value: string, maxLength: number): string {
 /**
  * Default anchor label: a short quoted excerpt of the anchored text, trimmed to
  * ~60 characters with an ellipsis. Anchors that carry no text (element, region,
- * gap between comments) get the neutral `labels.anchorElement` copy.
+ * gap between comments) get a plain block-kind label (`Paragraph`, `Title`,
+ * `List item`, else the neutral `labels.anchorElement` copy).
  * A CSS selector, an anchor id or a path is never displayed.
  */
 export function defaultFormatAnchorLabel(
@@ -349,13 +374,35 @@ export function defaultFormatAnchorLabel(
     const excerpt = clampExcerpt(anchor.q.exact, maxLength);
     if (excerpt.length > 0) return `“${excerpt}”`;
   }
-  return labels.anchorElement;
+  return anchorKindLabel(anchor, labels);
+}
+
+/**
+ * Plain block-kind label for an anchor without a text excerpt, read from the
+ * last step of its selector path (`p:nth-of-type(1)` → Paragraph). The
+ * selector, an anchor id and a path are never returned — only localized
+ * words. Unknown blocks keep the neutral `anchorElement` copy.
+ */
+function anchorKindLabel(anchor: AnchorPayload | null, labels: ReviewLabels): string {
+  const sel = anchor !== null && "sel" in anchor ? anchor.sel : undefined;
+  if (typeof sel !== "string" || sel.length === 0) return labels.anchorElement;
+  const lastStep = sel.split(">").at(-1)!.trim();
+  const tag = /^([a-zA-Z][a-zA-Z0-9-]*)/.exec(lastStep)?.[1]?.toLowerCase();
+  const kind =
+    tag === "p"
+      ? "anchorParagraph"
+      : tag === "li"
+        ? "anchorListItem"
+        : tag !== undefined && /^h[1-6]$/.test(tag)
+          ? "anchorTitle"
+          : undefined;
+  return kind !== undefined ? (labels[kind] ?? defaultReviewLabels[kind]!) : labels.anchorElement;
 }
 
 /**
  * Raw text excerpt for pin accessible names (never quoted: the `labels.pinOn`
- * template supplies the quotes). Anchors that carry no text get the neutral
- * `labels.anchorElement` copy; a selector, an id or a path is never returned.
+ * template supplies the quotes). Anchors that carry no text get the plain
+ * block-kind label; a selector, an id or a path is never returned.
  */
 export function anchorExcerpt(
   anchor: AnchorPayload | null,
@@ -366,7 +413,7 @@ export function anchorExcerpt(
     const excerpt = clampExcerpt(anchor.q.exact, maxLength);
     if (excerpt.length > 0) return excerpt;
   }
-  return labels.anchorElement;
+  return anchorKindLabel(anchor, labels);
 }
 
 export type ReviewAnchorLabelFormatter = (anchor: AnchorPayload | null) => string;

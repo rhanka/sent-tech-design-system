@@ -1,7 +1,7 @@
 /**
  * Two-origin browser witness for the Pages pinned-comments bridge PR 2.
  *
- * The parent page runs the installed `@sentropic/design-system-svelte@0.72.0`
+ * The parent page runs the installed `@sentropic/design-system-svelte@0.75.0`
  * archive (with its exact `@sentropic/design-system-review-core@0.2.1` pin)
  * under a strict parent CSP (`script-src 'self'; style-src 'self'`, no
  * `unsafe-inline`): the `CommentLayer` virtual frame source drives pins from
@@ -55,13 +55,16 @@ function needDist() {
       throw new Error("missing svelte build output");
     }
   }
-  for (const file of ["agent.js", "index.js"]) {
+  // The packed diagram-canvas, themes and tokens archives must carry their
+  // entry points, or npm pack would ship tarballs with missing main exports.
+  // Review-core is not packed (see the install step): no local dist is read.
+  for (const workspace of ["diagram-canvas", "themes", "tokens"]) {
     try {
-      readFileSync(path.join(REPO_ROOT, "packages", "review-core", "dist", file));
+      readFileSync(path.join(REPO_ROOT, "packages", workspace, "dist", "index.js"));
     } catch {
-      fail("build", `packages/review-core/dist/${file} missing — run npm run build first`);
+      fail("build", `packages/${workspace}/dist/index.js missing — run its build first`);
       process.exitCode = 1;
-      throw new Error("missing review-core build output");
+      throw new Error(`missing ${workspace} build output`);
     }
   }
 }
@@ -184,27 +187,38 @@ async function main() {
       cwd: REPO_ROOT,
       encoding: "utf8",
     });
-  pack("packages/review-core");
+  // Review-core is deliberately not packed: the workspace is 0.3.0, but
+  // Svelte pins exactly 0.2.1, which is published, so it comes from npm.
+  // Themes and tokens at 0.23.3 (Svelte's pin, and themes' pin on tokens)
+  // and diagram-canvas at 0.36.0 are not on npm, so they are packed. The
+  // remaining @sentropic pins of the packed archives — rich-text 0.1.1 and
+  // graph 0.5.0 (Svelte), diagram-core 0.23.0 (diagram-canvas) — are
+  // published at those versions and resolve through their parents' pins.
   pack("packages/diagram-canvas");
+  pack("packages/themes");
+  pack("packages/tokens");
   pack("packages/components-svelte");
-  const coreTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-review-core-"));
   const svelteTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-svelte-"));
   const canvasTgz = readdirSync(work).find((name) => name.startsWith("sentropic-diagram-canvas-"));
-  if (!coreTgz || !svelteTgz || !canvasTgz) {
+  const themesTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-themes-"));
+  const tokensTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-tokens-"));
+  if (!svelteTgz || !canvasTgz || !themesTgz || !tokensTgz) {
     fail("pack", "workspace tarballs missing");
     process.exitCode = 1;
     return;
   }
-  ok(`packed ${coreTgz} and ${svelteTgz}`);
+  ok(`packed ${svelteTgz}, ${canvasTgz}, ${themesTgz} and ${tokensTgz}`);
 
   const host = mkdtempSync(path.join(tmpdir(), "frame-layer-host-"));
   const tools = ["svelte", "vite", "@sveltejs/vite-plugin-svelte", "jsdom", "typescript"];
   const dependencies = Object.fromEntries(tools.map((name) => [name, toolVersion(name)]));
   const core = "@sentropic/design-system-review-core";
   const components = "@sentropic/design-system-svelte";
-  dependencies[core] = `file:${path.join(work, coreTgz)}`;
+  dependencies[core] = "0.2.1";
   dependencies[components] = `file:${path.join(work, svelteTgz)}`;
   dependencies["@sentropic/diagram-canvas"] = `file:${path.join(work, canvasTgz)}`;
+  dependencies["@sentropic/design-system-themes"] = `file:${path.join(work, themesTgz)}`;
+  dependencies["@sentropic/design-system-tokens"] = `file:${path.join(work, tokensTgz)}`;
   writeFileSync(path.join(host, "package.json"), JSON.stringify({ private: true, type: "module", dependencies }, null, 2));
   execFileSync("npm", ["install", "--workspaces=false", "--ignore-scripts", "--no-audit", "--no-fund"], {
     cwd: host,
@@ -383,16 +397,23 @@ async function main() {
     }
     ok("two seeded pins in one section (open + resolved)");
 
-    // Pins sit at the target right edge; compare against an independent
-    // measurement inside the child frame within 2 CSS px.
-    const childFrame = page.frame({ url: /child\.html/ });
+    // Pins sit outside the target (4px right of its right edge) when the frame
+    // has room, else in the corner below the target, fully inside the frame;
+    // compare against an independent measurement inside the child frame
+    // within 2 CSS px for whichever placement applies.
+    let childFrame = page.frame({ url: /child\.html/ });
     if (!childFrame) throw new Error("child frame not found");
-    const pins = await page.evaluate(() =>
-      [...document.querySelectorAll(".st-review-layer__pin-slot")].map((slot) => ({
+    const pins = await page.evaluate(() => {
+      const frameWidth = document.querySelector(".st-review-layer__frame")?.clientWidth ?? 0;
+      return [...document.querySelectorAll(".st-review-layer__pin-slot")].map((slot) => ({
         x: Number(slot.getAttribute("x")),
         y: Number(slot.getAttribute("y")),
-      })),
-    );
+        width: Number(slot.getAttribute("width")),
+        height: Number(slot.getAttribute("height")),
+        placement: slot.getAttribute("data-pin-placement"),
+        frameWidth,
+      }));
+    });
     const blocks = await childFrame.evaluate(() =>
       ["block-a", "block-b"].map((aid) => {
         const el = document.querySelector(`[data-anchor-id="${aid}"]`);
@@ -402,11 +423,24 @@ async function main() {
       }),
     );
     blocks.forEach((box, i) => {
-      if (Math.abs(pins[i].x + 16 - (box.x + box.width)) > 2) {
-        throw new Error(`pin ${i} x mismatch: slot ${pins[i].x} vs measured ${box.x + box.width - 16}`);
+      const pin = pins[i];
+      if (pin.x < 0 || pin.x + pin.width > pin.frameWidth + 2) {
+        throw new Error(`pin ${i} escapes the frame: slot x=${pin.x} w=${pin.width} frame=${pin.frameWidth}`);
       }
-      if (Math.abs(pins[i].y + 7 - box.y) > 2) {
-        throw new Error(`pin ${i} y mismatch: slot ${pins[i].y} vs measured ${box.y - 7}`);
+      const outsideX = box.x + box.width + 4;
+      const cornerX = pin.frameWidth - pin.width - 8;
+      const expectedX =
+        pin.placement === "corner" ? cornerX : pin.placement === "outside" ? outsideX : Number.NaN;
+      if (Math.abs(pin.x - expectedX) > 2) {
+        throw new Error(
+          `pin ${i} x mismatch: slot ${pin.x} (${pin.placement}) vs outside ${outsideX} / corner ${cornerX}`,
+        );
+      }
+      const outsideY = Math.max(8, box.y - 7);
+      const belowY = box.y + box.height + 2;
+      const aboveY = box.y - pin.height - 2;
+      if (Math.min(Math.abs(pin.y - outsideY), Math.abs(pin.y - belowY), Math.abs(pin.y - aboveY)) > 2) {
+        throw new Error(`pin ${i} y mismatch: slot ${pin.y} vs outside ${outsideY} / below ${belowY} / above ${aboveY}`);
       }
     });
     ok("pins at the right coordinates (within 2 CSS px of the child measurement)");
@@ -430,11 +464,38 @@ async function main() {
     await page.waitForFunction(() => window.__pr2?.selected?.length === 1, null, { timeout: 15000 });
     ok("keyboard activation opens the pin thread");
 
+    // The activated pin is active: its focus ring must render outside the
+    // active double ring (the 2-4px band), not be swallowed by it.
+    // Selecting the thread moved focus to the panel heading, and from there
+    // Tab/Shift+Tab does not land back on this pin ("Add comment" and the
+    // second pin lie between), so focus it explicitly after the Tab press:
+    // the keyboard event puts the browser in keyboard modality, which is
+    // what makes the programmatically focused pin match :focus-visible.
+    await page.keyboard.press("Tab");
+    await page.focus(".st-review-layer__pin-slot .st-review-pin--active");
+    const ring = await page.evaluate(() => {
+      const pin = document.querySelector(".st-review-layer__pin-slot .st-review-pin--active");
+      if (!pin) return null;
+      const style = getComputedStyle(pin);
+      return {
+        focused: document.activeElement === pin,
+        width: style.outlineWidth,
+        style: style.outlineStyle,
+        offset: style.outlineOffset,
+      };
+    });
+    if (!ring?.focused || ring.style === "none" || ring.width !== "2px" || ring.offset !== "5px") {
+      throw new Error(`active pin focus ring not visible: ${JSON.stringify(ring)}`);
+    }
+    ok("active pin shows its focus ring outside the active band");
+
     // Two live picks in the same section, each through composer to a new pin.
     for (const [aid, body] of [["block-c", "Picked third passage."], ["block-d", "Picked fourth passage."]]) {
       try {
         await page.getByRole("button", { name: "Add comment" }).click({ timeout: 15000 });
-        await page.getByRole("status").waitFor({ timeout: 15000 });
+        // The capture prompt itself, not any status live region: the layer
+        // and panel sr-live regions also carry the status role.
+        await page.getByRole("status").filter({ hasText: "Choose a block in the document" }).waitFor({ timeout: 15000 });
         await childFrame.click(`p[data-anchor-id="${aid}"]`, { timeout: 15000 });
         const composer = page.getByRole("dialog", { name: "Add comment" });
         await composer.waitFor({ timeout: 15000 });
@@ -504,12 +565,88 @@ async function main() {
       null,
       { timeout: 30000 },
     );
+    // The reload detached the frame captured before it: take it again.
+    childFrame = page.frame({ url: /child\.html/ });
+    if (!childFrame) throw new Error("child frame not found after reload");
     await page.focus(".st-review-layer__pin-slot .st-review-pin");
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => window.__pr2?.selected?.length === 1, null, { timeout: 15000 });
     const compactViolations = await page.evaluate(() => window.__csp ?? []);
     if (compactViolations.length !== 0) fail("parent-csp", `compact: ${compactViolations.join(" | ")}`);
     else ok("compact layout pins stay operable with zero CSP violations");
+
+    // Two threads on different anchors whose corner pins overlap at phone
+    // width must be spread apart without leaving the frame. From the child
+    // fixture's CSS: block-d's 8px bottom margin sits inside the section's
+    // 12px bottom padding and 1px border, so the section's border-box
+    // bottom is 21px below block-d's bottom. Both pins are corner-placed
+    // here — the article is 760px wide, so inside a ~390px frame no block
+    // has room for an outside pin — at the same corner x (frame width
+    // minus pin width minus the 8px inset; both are single-comment pins),
+    // with tops 21px apart: inside the 28px pin-slot height, so the slots
+    // overlap by 7px until spreading separates them. Two picks on one
+    // anchor would instead share a section key and collapse into a single
+    // cluster pin, proving nothing about spreading. The heading click
+    // picks the section anchor: it is the section's closest
+    // data-anchor-id ancestor, whereas the section element's centre lands
+    // on a paragraph inside it.
+    for (const [selector, body, wantPins] of [
+      ['[data-anchor-id="section-intro"] > h2', "Phone width, first on the section heading.", 3],
+      ['p[data-anchor-id="block-d"]', "Phone width, second on the last passage.", 4],
+    ]) {
+      try {
+        // At 390px the panel is the compact modal drawer, whose fixed
+        // backdrop covers the whole page — the "Add comment" button under
+        // it included — for as long as it is open. Close it before picking
+        // whenever it is open; closing dismisses it for the rest of the
+        // run, so later picks find no close button and skip this.
+        const drawerClose = page.getByRole("button", { name: "Close", exact: true });
+        if ((await drawerClose.count()) > 0) {
+          await drawerClose.click({ timeout: 15000 });
+          await drawerClose.waitFor({ state: "detached", timeout: 15000 });
+        }
+        await page.getByRole("button", { name: "Add comment" }).click({ timeout: 15000 });
+        await page.getByRole("status").filter({ hasText: "Choose a block in the document" }).waitFor({ timeout: 15000 });
+        await childFrame.click(selector, { timeout: 15000 });
+        const composer = page.getByRole("dialog", { name: "Add comment" });
+        await composer.waitFor({ timeout: 15000 });
+        await composer.getByRole("textbox").fill(body, { timeout: 15000 });
+        await composer.getByRole("button", { name: "Comment" }).click({ timeout: 15000 });
+        await page.waitForFunction(
+          (want) => document.querySelectorAll(".st-review-layer__pin-slot").length >= want,
+          wantPins,
+          { timeout: 30000 },
+        );
+      } catch (error) {
+        throw new Error(`phone-width overlapping-anchor pick failed: ${error.message}`);
+      }
+    }
+    const phonePins = await page.evaluate(() => {
+      const frame = document.querySelector(".st-review-layer__frame");
+      return [...document.querySelectorAll(".st-review-layer__pin-slot")].map((slot) => ({
+        x: Number(slot.getAttribute("x")),
+        y: Number(slot.getAttribute("y")),
+        width: Number(slot.getAttribute("width")),
+        height: Number(slot.getAttribute("height")),
+        frameWidth: frame?.clientWidth ?? 0,
+        frameHeight: frame?.clientHeight ?? 0,
+      }));
+    });
+    for (const pin of phonePins) {
+      if (pin.x < 0 || pin.y < 0 || pin.x + pin.width > pin.frameWidth + 2 || pin.y + pin.height > pin.frameHeight + 2) {
+        throw new Error(`phone-width pin escapes the frame: ${JSON.stringify(pin)}`);
+      }
+    }
+    for (let i = 0; i < phonePins.length; i++) {
+      for (let j = i + 1; j < phonePins.length; j++) {
+        const a = phonePins[i];
+        const b = phonePins[j];
+        const overlaps =
+          a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+        if (overlaps) throw new Error(`phone-width pins ${i} and ${j} overlap: ${JSON.stringify([a, b])}`);
+      }
+    }
+    ok("two overlapping-corner pins at phone width are separated inside the frame");
 
     if (pageErrors.length > 0) fail("page-errors", pageErrors.join(" | "));
     else ok("zero console/page errors");
