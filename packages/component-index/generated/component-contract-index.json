@@ -1,29 +1,29 @@
 {
-  "contractsRevision": "sha256:92abf7e8339687593823ead6127f2e6782ced76bbff17b778577f1843f361887",
+  "contractsRevision": "sha256:b38f9be12b4df6365d1316ece1299671772d468cdd4b203b9c2cb2397d0f49c8",
   "counts": {
     "byFramework": {
       "angular": {
         "complete": 109,
-        "none": 23,
+        "none": 24,
         "partial": 97
       },
       "react": {
         "complete": 115,
-        "none": 21,
+        "none": 22,
         "partial": 93
       },
       "svelte": {
         "complete": 169,
         "none": 1,
-        "partial": 59
+        "partial": 60
       },
       "vue": {
         "complete": 134,
-        "none": 11,
+        "none": 12,
         "partial": 84
       }
     },
-    "contracts": 229
+    "contracts": 230
   },
   "entries": [
     {
@@ -821,6 +821,19 @@
     },
     {
       "completeness": {
+        "angular": "none",
+        "react": "none",
+        "svelte": "partial",
+        "vue": "none"
+      },
+      "componentId": "decision-dossier",
+      "contractDigest": "sha256:7df34847d0636951ec471d6092b9c1aff4bbb79f097fbc339051894b90b8ac68",
+      "entryDigest": "sha256:7c59ebfe35d678d910058b4d1684c28c11d849f8ec38b422a2ed2b692743b6a2",
+      "path": "contracts/decision-dossier.json",
+      "producerId": "sentropic-ds"
+    },
+    {
+      "completeness": {
         "angular": "complete",
         "react": "complete",
         "svelte": "complete",
@@ -879,7 +892,7 @@
         "vue": "partial"
       },
       "componentId": "diagram-scene-figure",
-      "contractDigest": "sha256:1574995cda1ddb225b4c32db51f01e4ce37b200cd4a323317026d7d9570692e7",
+      "contractDigest": "sha256:a0defb0a1902ec48088c79bdfec4f565ec05b1db41ef5de79da4b8192d431a83",
       "entryDigest": "sha256:c31a7b1cb4036a9bdf4f99de11574b1b32a63fa3010d9f30a0fa6f52e980616a",
       "path": "contracts/diagram-scene-figure.json",
       "producerId": "sentropic-ds"
@@ -2010,7 +2023,7 @@
         "vue": "complete"
       },
       "componentId": "progress-indicator",
-      "contractDigest": "sha256:e962ed6baf70f25012338bae1485dd9f658d06a1330cd18d9abdc044166d951b",
+      "contractDigest": "sha256:218ca06843dfa1ce3bdb758799ed8274ac791dc141f1daf109fc97c91b27cebf",
       "entryDigest": "sha256:c75b3c1bcec78fd559a84cd30aae9a6ae5f6de7e971dd1aae904ea08c372ea81",
       "path": "contracts/progress-indicator.json",
       "producerId": "sentropic-ds"
@@ -2699,7 +2712,7 @@
         "vue": "none"
       },
       "componentId": "time-series-line-chart",
-      "contractDigest": "sha256:dad84cf324e9288e97ca5b9015b506fe2b0a84af89305ec8f79f2b82fe87038f",
+      "contractDigest": "sha256:f37fd54f8feb1e0c6e772a492c22b95111a6ea0e62ab676736c74f9f40c3d87f",
       "entryDigest": "sha256:360c124ae6ea84d8ba8de60c28fc93d9fdb5e90331c944cacea5260d07003411",
       "path": "contracts/time-series-line-chart.json",
       "producerId": "sentropic-ds"
@@ -3014,10 +3027,6 @@
       "reason": "published, entry pending FR source: no FR copy in-repo; entry omitted, logged at generation"
     },
     {
-      "componentId": "decision-dossier",
-      "reason": "published, entry pending FR source: no FR copy in-repo; entry omitted, logged at generation"
-    },
-    {
       "componentId": "design-tokens",
       "reason": "no-props: token packages expose no component props"
     },
@@ -3032,5 +3041,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "873ecb061e937566a6f75aca1dcb8e4676fa075d"
+  "sourceCommit": "d4dffce09cb1a25048d9699f86bd47e6e06d1a24"
 }

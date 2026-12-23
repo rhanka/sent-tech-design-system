@@ -124,6 +124,11 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: npm run test:erd-browser -w @sentropic/diagram-canvas
+      - name: Decision dossier (answer, fold, 1440 px and 412 px, light and dark)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+          DOSSIER_ARTIFACTS: ${{ runner.temp }}/diagram-first-paint/decision-dossier
+        run: npm run test:browser:decision-dossier -w @sentropic/design-system-svelte
       - name: Diagram editor gestures, palette and host reader
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
