@@ -442,10 +442,6 @@ export function buildContracts(
       reason: "published, entry pending FR source: no FR copy in-repo; entry omitted, logged at generation",
     },
     {
-      componentId: "decision-dossier",
-      reason: "published, entry pending FR source: no FR copy in-repo; entry omitted, logged at generation",
-    },
-    {
       componentId: "geo-map",
       reason: "missing source: branch feat/geo-adapter-svelte not landed; packages/components-geo-svelte absent",
     },

@@ -103,3 +103,22 @@ DC-2c.1 supports authored flow badges, hover/focus highlighting, logical step
 and node selection, scenario filtering and keyboard navigation. Controlled
 `activeStep`/`scenario` props wait for their parent; hover and focus are immediate.
 See [the reference and interaction contract](../../docs/DC2C_NUMBERED_FLOWS.md).
+
+## DecisionDossier
+
+`DecisionDossier` shows a decision dossier and collects one YAML answer. Its
+state and validation live in `@sentropic/diagram-canvas/decision-dossier`.
+
+```svelte
+<DecisionDossier document={dossier} storage={browserDossierStorage()}
+  components={{ KpiCard }} onAnswer={({ answer, yaml }) => send(answer, yaml)} />
+```
+
+Nothing is selected at the start: the recommendation is a badge. `readOnly`
+removes the inputs, the comments and the answer, and marks the selected option.
+Replacing `document`, `storage` or `visuals` keeps what the reader entered, as
+long as the dossier keeps its `ref`. The document is not the Focus one that
+`st-decision-dossier` reads. `charts`,
+`components` and `visuals` add charts, live components and visual kinds. The
+wording is French by default (`locale="en"` or `labels` change it), and the keys
+of the YAML answer stay the same in both languages.

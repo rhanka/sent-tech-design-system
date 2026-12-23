@@ -289,6 +289,15 @@ export function assertEntryInvariants(entry: {
   }
 }
 
+/**
+ * Elements components that share their name with a catalogue component but not
+ * its contract. `st-decision-dossier` reads the Focus `DecisionDossierDocument`
+ * (`sections`); the Svelte `DecisionDossier` reads its own document
+ * (`questions`). The catalogue entry takes neither the element, nor its
+ * contract, nor its declared absences.
+ */
+const UNRELATED_ELEMENTS_CONTRACTS: ReadonlySet<string> = new Set(["DecisionDossier"]);
+
 interface ElementsContract {
   component: string;
   element: string;
@@ -316,6 +325,7 @@ function readElementsContracts(repoRoot: string): {
         if (status === "no-counterpart") parity[framework] = "no-counterpart";
       }
     }
+    if (UNRELATED_ELEMENTS_CONTRACTS.has(component)) continue;
     contracts.set(component, { component, element: meta.element, contractVersion: meta.contract, parity });
   }
   return { contracts, manifest: readManifest(join(repoRoot, "packages/elements/package.json")) };
