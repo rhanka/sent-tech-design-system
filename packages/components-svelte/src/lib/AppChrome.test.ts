@@ -169,3 +169,78 @@ describe("AppChrome — extraSelectors", () => {
     expect(container.querySelector(".st-appChrome__extraSelectors")).toBeNull();
   });
 });
+
+describe("AppChrome — ordre de docs/principles/header-bar.md", () => {
+  const safety = { label: "Arrêter tout", name: "Arrêter tout contrôle à distance", onActivate: () => {} };
+  const names = (root: ParentNode) =>
+    Array.from(root.querySelectorAll("a, button")).map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim());
+  const full = {
+    nav, themes, theme: "forge", themeLabel: "Thème", colorMode: "auto" as const, githubHref: "https://example.org",
+    locale: "fr" as const, localeLabel: "Langue", menuLabel: "Menu", safety,
+    extraSelectors: createRawSnippet(() => ({ render: () => "<button>Partager</button>" })),
+    identity: createRawSnippet(() => ({ render: () => "<button>PE</button>" })),
+  };
+
+  it("places navigation, services, safety, language, then identity", () => {
+    const { container } = render(AppChrome, { props: full });
+    expect(names(container.querySelector("header")!)).toEqual([
+      "Sentropic", "Vues", "Données", "Réglages", "Menu",
+      "Partager", "Thème", "Light mode", "GitHub", safety.name, "Langue", "PE",
+    ]);
+    expect(container.querySelector(".st-appChrome [style]")).toBeNull();
+  });
+
+  it("keeps language and identity out of the drawer", () => {
+    const { container } = render(AppChrome, { props: { ...full, mobileMenuOpen: true } });
+    const drawer = container.querySelector(".st-appChrome__drawer") as HTMLElement;
+    expect(drawer.textContent).not.toContain("English");
+    expect(drawer.querySelector(".st-appChrome__identity")).toBeNull();
+    expect(names(drawer)).toEqual(expect.arrayContaining(["Vues", "Forge", "Dark mode", "GitHub"]));
+  });
+
+  it("shows no menu button when the drawer would be empty", () => {
+    const { container } = render(AppChrome, { props: { locale: "fr", safety, mobileMenuOpen: true } });
+    expect(container.querySelector(".st-appChrome__burgerTrigger, .st-appChrome__drawer")).toBeNull();
+  });
+
+  it("renders the safety button: name, label, busy and never disabled", async () => {
+    const onActivate = vi.fn();
+    const { container } = render(AppChrome, {
+      props: { safety: { ...safety, onActivate, busy: true, expanded: false, controls: "review" } },
+    });
+    const button = container.querySelector(".st-appChrome__safety") as HTMLButtonElement;
+    expect(button.getAttribute("aria-label")).toBe(safety.name);
+    expect(button.textContent?.trim()).toBe(safety.label);
+    expect(button.querySelector("svg")).toBeTruthy();
+    expect([button.getAttribute("aria-busy"), button.getAttribute("aria-controls"), button.disabled]).toEqual(["true", "review", false]);
+    await fireEvent.click(button);
+    expect(onActivate).toHaveBeenCalledTimes(1);
+  });
+
+  it("acts at once and closes the open menu when safety is tapped", async () => {
+    const onActivate = vi.fn();
+    const { container } = render(AppChrome, { props: { ...full, safety: { ...safety, onActivate } } });
+    await fireEvent.click(container.querySelector(".st-appChrome__localeWrap button") as HTMLButtonElement);
+    await fireEvent.click(container.querySelector(".st-appChrome__safety") as HTMLButtonElement);
+    expect(onActivate).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(".st-appChrome__menu")).toBeNull();
+  });
+
+  it("closes a menu or the drawer with Escape and outside, and gives the focus back", async () => {
+    const onMobileMenuToggle = vi.fn();
+    const { container, rerender } = render(AppChrome, { props: { ...full, onMobileMenuToggle } });
+    const language = container.querySelector(".st-appChrome__localeWrap button") as HTMLButtonElement;
+    for (const close of [() => fireEvent.keyDown(document.body, { key: "Escape" }), () => fireEvent.click(document.body)]) {
+      await fireEvent.click(language);
+      expect(container.querySelector(".st-appChrome__menu")).toBeTruthy();
+      language.blur();
+      await close();
+      expect(container.querySelector(".st-appChrome__menu")).toBeNull();
+      expect(document.activeElement).toBe(language);
+    }
+    await rerender({ mobileMenuOpen: true });
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onMobileMenuToggle).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(container.querySelector(".st-appChrome__burgerTrigger"));
+  });
+});
