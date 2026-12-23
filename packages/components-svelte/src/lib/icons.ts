@@ -79,12 +79,16 @@ import {
   Zap,
 } from "./lucide/index.js";
 import {
+  Check,
   Copy,
   Ellipsis,
   History,
   Link as LinkIcon,
   ListChecks,
+  MessageSquarePlus,
+  PanelRight,
   RotateCcw,
+  Send,
   Share2,
   Trash,
   Upload,
@@ -201,6 +205,11 @@ const GLYPHS = {
   "rotate-ccw": RotateCcw,
   "user-plus": UserPlus,
   "list-checks": ListChecks,
+  // Comment surfaces (additive).
+  check: Check,
+  "comment-add": MessageSquarePlus,
+  "panel-right": PanelRight,
+  send: Send,
 };
 
 /** A canonical DS icon name accepted by {@link Icon}. */
