@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:acdee32c28abd37666786d8540a37f538fe9920af1b7f7b89629c586cc99f63b",
-  "entryDigest": "sha256:bf15914c8dfef3630ddc174bab5cb93e57222e3096fa42e6d6afaae0296cbfb4",
+  "digest": "sha256:3160ab835e1eac8b39eacaa702b1ea810e335699e4b500db468fe8849e9087d4",
+  "entryDigest": "sha256:d266397ec358a2fbfa1f8022f5eac36feb53b8f8fd16513a4561ba3335bd1ce8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -108,6 +108,55 @@
       ],
       "props": {
         "$defs": {
+          "CardDrawing": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "markup": {
+                "type": "string"
+              },
+              "selectable": {
+                "description": "A click on the drawing selects the element.",
+                "type": "boolean"
+              },
+              "svg": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "description": "The `<svg>` around the markup. Absent: the markup carries its own. Without a `viewBox` it takes\nthe displayed box, so a fold transition resizes the drawing without painting it again.",
+                "properties": {},
+                "type": "object"
+              },
+              "toggle": {
+                "description": "Placement of the shared fold toggle over the drawing."
+              }
+            },
+            "required": [
+              "attributes",
+              "markup"
+            ],
+            "type": "object"
+          },
           "DiagramCardTonePaint": {
             "additionalProperties": false,
             "properties": {
@@ -264,6 +313,10 @@
             "description": "Owner 02/12, complete wrapper boxes (DS-DEFECTS D1): the description a\ncontainer paints in BOTH states — under the title (and subtitle) across\nthe whole unfolded frame, and as the centred body of the folded card.\nNever shortened: it wraps and the box reserves every line.\n`projectZoneProps` fills it from `text.body` / `text.detail`.",
             "type": "string"
           },
+          "drawing": {
+            "$ref": "#/$defs/CardDrawing",
+            "description": "The notation's own drawing. The component then mounts it instead of its text slots."
+          },
           "entityId": {
             "type": "string"
           },
@@ -335,14 +388,33 @@
         ],
         "type": "object"
       },
-      "replaced": [],
+      "replaced": [
+        {
+          "name": "CardDrawing.attributes",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"}]}",
+          "sourceType": "Readonly<Record<string, string | number | undefined>>"
+        },
+        {
+          "name": "CardDrawing.svg",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"}]}",
+          "sourceType": "Readonly<Record<string, string | number | undefined>>"
+        },
+        {
+          "name": "CardDrawing.toggle",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "Pick<FoldToggleProps, \"profile\" | \"side\" | \"headerHeight\">"
+        }
+      ],
       "slots": [
         {
           "name": "children"
         }
       ],
       "source": {
-        "declarationDigest": "sha256:e180567301fd050476422baacc68bad21a5a3967d4acce3575f018c4ca6a66f2",
+        "declarationDigest": "sha256:e7bee4bede53c32d8fb20724731596faed59ea6dbbfaffd463cb8481730f6a1f",
         "declarationPath": "packages/components-svelte/dist/DiagramZone.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramZoneProps",
@@ -467,6 +539,55 @@
       ],
       "props": {
         "$defs": {
+          "CardDrawing": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "markup": {
+                "type": "string"
+              },
+              "selectable": {
+                "description": "A click on the drawing selects the element.",
+                "type": "boolean"
+              },
+              "svg": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "description": "The `<svg>` around the markup. Absent: the markup carries its own. Without a `viewBox` it takes\nthe displayed box, so a fold transition resizes the drawing without painting it again.",
+                "properties": {},
+                "type": "object"
+              },
+              "toggle": {
+                "description": "Placement of the shared fold toggle over the drawing."
+              }
+            },
+            "required": [
+              "attributes",
+              "markup"
+            ],
+            "type": "object"
+          },
           "DiagramCardTonePaint": {
             "additionalProperties": false,
             "properties": {
@@ -623,6 +744,10 @@
             "description": "Owner 02/12, complete wrapper boxes (DS-DEFECTS D1): the description a\ncontainer paints in BOTH states — under the title (and subtitle) across\nthe whole unfolded frame, and as the centred body of the folded card.\nNever shortened: it wraps and the box reserves every line.\n`projectZoneProps` fills it from `text.body` / `text.detail`.",
             "type": "string"
           },
+          "drawing": {
+            "$ref": "#/$defs/CardDrawing",
+            "description": "The notation's own drawing. The component then mounts it instead of its text slots."
+          },
           "entityId": {
             "type": "string"
           },
@@ -694,14 +819,33 @@
         ],
         "type": "object"
       },
-      "replaced": [],
+      "replaced": [
+        {
+          "name": "CardDrawing.attributes",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"}]}",
+          "sourceType": "Readonly<Record<string, string | number | undefined>>"
+        },
+        {
+          "name": "CardDrawing.svg",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"}]}",
+          "sourceType": "Readonly<Record<string, string | number | undefined>>"
+        },
+        {
+          "name": "CardDrawing.toggle",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "Pick<FoldToggleProps, \"profile\" | \"side\" | \"headerHeight\">"
+        }
+      ],
       "slots": [
         {
           "name": "default"
         }
       ],
       "source": {
-        "declarationDigest": "sha256:1492d83246357d08b84ec8865425ab6e559f8f0ac089322d5b072cde3630b94a",
+        "declarationDigest": "sha256:425f1448ea33dea0781d1532168ea09e139ef4528b47a48c28344862e0be04c4",
         "declarationPath": "packages/components-vue/dist/DiagramZone.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramZoneProps",

@@ -12,6 +12,7 @@ import { renderDossierDiagramSvg } from "../src/ports/diagram-svg.js";
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "..", "..");
 const svelteSource = readFileSync(join(repo, "components-svelte/src/lib/DiagramSceneFigure.svelte"), "utf8");
+const svelteLinks = readFileSync(join(repo, "components-svelte/src/lib/DiagramLinkLayer.svelte"), "utf8");
 const vueBase = readFileSync(join(repo, "components-vue/src/DiagramSceneFigureBase.vue"), "utf8");
 
 function fnv1a64(content: string): string {
@@ -150,7 +151,7 @@ describe("live-host stroke ratio parity (static dossier kit)", () => {
   });
 
   it("keeps Svelte/Vue live hosts on world-unit r7 paint (no non-scaling-stroke on r7 shafts)", () => {
-    for (const source of [svelteSource, vueBase]) {
+    for (const source of [svelteLinks, vueBase]) {
       const style = source.split("<style>")[1]!.split("</style>")[0]!;
       expect(style).toContain('.st-diagramSceneFigure-edge[data-connector-mode="r7"]');
       const r7 = style.match(/\.st-diagramSceneFigure-edge\[data-connector-mode="r7"\]\s*\{[^}]*\}/s)?.[0];
