@@ -129,7 +129,7 @@
     getFocusableElements,
     handleFocusTrapKeydown,
   } from "./review-markdown.js";
-  import { layoutPinBox, PIN_SLOT_HEIGHT_PX } from "./pin-placement.js";
+  import { layoutPinBox, PIN_SLOT_HEIGHT_PX, spreadPins } from "./pin-placement.js";
   import { anchorExcerpt, fillLabel, resolveReviewLabels } from "./review-labels.js";
 
   interface OverlayBox {
@@ -162,6 +162,7 @@
     /** Final pin-anchor coordinates inside the overlay (never cut by its edge). */
     pinLeft: number;
     pinTop: number;
+    pinWidth: number;
     pinPlacement: "outside" | "corner";
   }
 
@@ -471,7 +472,7 @@
       }
     }
 
-    return groups.map((entries) => {
+    const list = groups.map((entries) => {
       const first = entries[0]!;
       const totalComments = entries.reduce((sum, e) => sum + e.thread.comments.length, 0);
       const unreadCount = entries.reduce(
@@ -522,9 +523,20 @@
         ariaLabel,
         pinLeft: placement.left,
         pinTop: placement.top,
+        pinWidth: placement.width,
         pinPlacement: placement.placement,
       };
     });
+    const rects = list.map((c) => ({ left: c.pinLeft, top: c.pinTop, width: c.pinWidth }));
+    spreadPins(rects, {
+      width: resolution.overlayBox?.width ?? 0,
+      height: resolution.overlayBox?.height ?? resolution.rootHeight,
+    });
+    rects.forEach((r, i) => {
+      list[i]!.pinLeft = r.left;
+      list[i]!.pinTop = r.top;
+    });
+    return list;
   });
 
   const gutterPins = $derived.by<Array<{ cluster: PinCluster; positioned: PositionedPin }>>(() => {
@@ -651,10 +663,7 @@
         order.push(key);
       }
     });
-    const maxY = Math.max(0, frameSize.height - FRAME_PIN_SLOT_HEIGHT);
-    const clamp = (value: number, min: number, max: number) =>
-      Math.min(max, Math.max(min, value));
-    return order.map((key) => {
+    const list = order.map((key) => {
       const items = groups.get(key)!;
       const first = items[0]!;
       const totalComments = items.reduce((sum, item) => sum + item.thread.comments.length, 0);
@@ -698,10 +707,7 @@
         box: first.box,
         // Same outside/corner rule as the direct overlay, via SVG attributes.
         x: placement.left,
-        y:
-          placement.placement === "outside"
-            ? clamp(first.box.top - FRAME_PIN_SLOT_HEIGHT / 4, 0, maxY)
-            : clamp(placement.top, 0, maxY),
+        y: placement.top,
         slotWidth: placement.width,
         placement: placement.placement,
         primaryIndex: first.order + 1,
@@ -712,6 +718,13 @@
         ariaLabel,
       };
     });
+    const rects = list.map((pin) => ({ left: pin.x, top: pin.y, width: pin.slotWidth }));
+    spreadPins(rects, frameSize);
+    rects.forEach((r, i) => {
+      list[i]!.x = r.left;
+      list[i]!.y = r.top;
+    });
+    return list;
   });
 
   const openFrameCluster = $derived(
@@ -1836,7 +1849,6 @@
         {#each clusters as cluster (cluster.id)}
           <div
             class="st-review-layer__pin-anchor"
-            class:st-review-layer__pin-anchor--outside={cluster.pinPlacement === "outside"}
             data-pin-placement={cluster.pinPlacement}
             data-pin-section-key={cluster.entries[0]?.thread.sectionKey ?? undefined}
             style:top={`${cluster.pinTop}px`}
@@ -2135,12 +2147,6 @@
   .st-review-layer__pin-anchor {
     pointer-events: auto;
     position: absolute;
-  }
-
-  /* Outside placement only: lift beside the anchor top. Corner placement
-     uses its final coordinates as-is, fully inside the overlay. */
-  .st-review-layer__pin-anchor--outside {
-    transform: translateY(-25%);
   }
 
   .st-review-layer__gutter {

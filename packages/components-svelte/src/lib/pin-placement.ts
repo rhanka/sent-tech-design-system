@@ -4,7 +4,9 @@
 // the frame/page edge and never centred on the anchor text.
 
 export const PIN_GAP_PX = 4;
-export const PIN_CORNER_INSET_PX = 2;
+// Kept on every side so the active ring (4px), the resolved badge overflow
+// and the cluster sheet (4.5px) are never clipped by the frame edge.
+export const PIN_CORNER_INSET_PX = 5;
 export const PIN_SLOT_HEIGHT_PX = 28;
 
 /** Conservative drawn-pin width: glyph + optional count, plus badge overflow. */
@@ -36,11 +38,16 @@ export function layoutPinBox(
 ): PinPlacementBox {
   const width = estimatePinWidth(count, isCluster);
   const right = box.left + box.width;
+  const lift = Math.floor(PIN_SLOT_HEIGHT_PX / 4);
   if (container.width <= 0) {
-    return { left: right, top: box.top, width, placement: "outside" };
+    return { left: right, top: Math.max(0, box.top - lift), width, placement: "outside" };
   }
-  if (right + PIN_GAP_PX + width <= container.width) {
-    return { left: right + PIN_GAP_PX, top: box.top, width, placement: "outside" };
+  if (right + PIN_GAP_PX + width + PIN_CORNER_INSET_PX <= container.width) {
+    let top = Math.max(0, box.top - lift);
+    if (container.height > 0) {
+      top = Math.min(top, Math.max(0, container.height - PIN_SLOT_HEIGHT_PX - PIN_CORNER_INSET_PX));
+    }
+    return { left: right + PIN_GAP_PX, top, width, placement: "outside" };
   }
   const left = Math.max(0, container.width - width - PIN_CORNER_INSET_PX);
   const below = box.top + box.height + 2;
@@ -50,9 +57,54 @@ export function layoutPinBox(
     top = above;
   }
   if (container.height > 0) {
-    top = Math.min(Math.max(0, container.height - PIN_SLOT_HEIGHT_PX), Math.max(0, top));
+    top = Math.min(
+      Math.max(0, container.height - PIN_SLOT_HEIGHT_PX),
+      Math.max(PIN_CORNER_INSET_PX, top),
+    );
   } else {
-    top = Math.max(0, top);
+    top = Math.max(PIN_CORNER_INSET_PX, top);
   }
   return { left, top, width, placement: "corner" };
+}
+
+export interface PinRect {
+  left: number;
+  top: number;
+  width: number;
+}
+
+/**
+ * Deterministic de-overlap, in place: in (top, left) order, a pin that would
+ * land on an earlier pin shifts one slot down (kept inside the container),
+ * then one pin-width left, until it is clear or the container is full.
+ * Movement is monotonic, so this terminates without any layout reads.
+ */
+export function spreadPins(rects: PinRect[], container: { width: number; height: number }): void {
+  const slot = PIN_SLOT_HEIGHT_PX + PIN_GAP_PX;
+  const maxTop =
+    container.height > 0
+      ? Math.max(0, container.height - PIN_SLOT_HEIGHT_PX - PIN_CORNER_INSET_PX)
+      : Number.POSITIVE_INFINITY;
+  const placed: PinRect[] = [];
+  const sorted = [...rects].sort((a, b) => a.top - b.top || a.left - b.left);
+  for (const rect of sorted) {
+    const overlaps = () =>
+      placed.some(
+        (p) =>
+          rect.left < p.left + p.width &&
+          p.left < rect.left + rect.width &&
+          rect.top < p.top + PIN_SLOT_HEIGHT_PX &&
+          p.top < rect.top + PIN_SLOT_HEIGHT_PX,
+      );
+    while (overlaps()) {
+      if (rect.top + slot <= maxTop) {
+        rect.top += slot;
+      } else if (rect.left > PIN_CORNER_INSET_PX) {
+        rect.left = Math.max(PIN_CORNER_INSET_PX, rect.left - rect.width - PIN_GAP_PX);
+      } else {
+        break;
+      }
+    }
+    placed.push(rect);
+  }
 }
