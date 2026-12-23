@@ -472,7 +472,7 @@
       }
     }
 
-    const list = groups.map((entries) => {
+    const list = groups.map((entries): PinCluster => {
       const first = entries[0]!;
       const totalComments = entries.reduce((sum, e) => sum + e.thread.comments.length, 0);
       const unreadCount = entries.reduce(
