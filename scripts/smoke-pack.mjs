@@ -516,7 +516,7 @@ const deepVerify = {
   },
   "@sentropic/design-system-preact": {
     // The strict consumer proves the main entry and types work without Studio's peer.
-    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens"],
+    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/diagram-canvas"],
     // The consumer app (cv) runs Preact + Signals, and both are declared as
     // peerDependencies of the package.
     peers: [

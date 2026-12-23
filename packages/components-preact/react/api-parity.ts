@@ -827,9 +827,9 @@ export type PriorityLabelsParity = [
 // internal. Type-only exports are covered by `PropsParity`: a type the
 // hand-written package does not export fails to resolve there.
 //
-// The screens (0.1.0) and Hero (0.2.0) follow the Svelte baselines and
+// The screens (0.1.0), Hero (0.2.0) and the interactive diagram follow the Svelte baselines and
 // ship only from the Preact package. Require the exact difference so a new
 // export on either side forces us to revisit this list.
 export type NoExtraExport = Expect<
-  Equal<Exclude<keyof typeof Emitted, keyof typeof HandWritten>, "Hero" | "ListReportPage" | "ObjectPage">
+  Equal<Exclude<keyof typeof Emitted, keyof typeof HandWritten>, "DiagramCard" | "DiagramSceneFigure" | "DiagramZone" | "Hero" | "ListReportPage" | "ObjectPage">
 >;

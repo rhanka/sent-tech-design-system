@@ -232,7 +232,7 @@ const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentComposer|CommentP
 const glyphClosure = /[\\/]components-svelte[\\/]dist[\\/]lucide[\\/][^\\/]+\.svelte$/;
 const inReviewClosure = (id) =>
   reviewClosure.test(id) || glyphClosure.test(id) || id.includes("dossier-review.svelte");
-const diagramClosure = /[\\/](?:DiagramSceneFigure|DiagramCard|DiagramCardHeader|DiagramFoldToggle|DiagramZone|DiagramZoneHeader|Select)\.svelte$/;
+const diagramClosure = /[\\/](?:DiagramSceneFigure|DiagramCard|DiagramCardHeader|DiagramDrawing|DiagramFoldToggle|DiagramLinkLayer|DiagramZone|DiagramZoneHeader|Select)\.svelte$/;
 
 const lazyPainterModulePattern =
   /[\\/]diagram-canvas[\\/]dist[\\/](?:(?:presentation[\\/](?:archimate-sparx|archimate-symbols|archimate-fragment|archimate|erd|process|sequence|lifecycle))|(?:layout[\\/](?:archimateLayers|erd|erdPlan|erdRoute|process|processWrap|sequence|lifecycle)))\.js$/;

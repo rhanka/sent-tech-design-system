@@ -3,7 +3,9 @@ import { lineBoxHeight } from "./diagramCardModel.js";
 import { resolveDirectDiagramTone } from "@sentropic/diagram-canvas/categoryTone";
 defineOptions({ name: 'DiagramZone' });
 import { computed, onMounted, watch, useId } from "vue";
+import type { CardDrawing } from "@sentropic/diagram-canvas";
 import DiagramCard from "./DiagramCard.vue";
+import DiagramDrawing from "./DiagramDrawing.vue";
 import DiagramZoneHeader from "./DiagramZoneHeader.vue";
 import { anatomyZoneGeometry, zoneFullText, defaultCardMeasure, layoutZone, resolveDiagramAlign, zoneCollapsedCardProps, type CardLineMeasure, type DiagramZoneProps as DiagramZoneData, type ZoneDiagnostic, } from "./diagramCardModel.js";
 /**
@@ -38,10 +40,12 @@ export interface DiagramZoneProps extends DiagramZoneData {
     onSelect?: (event: {
         entityId: string;
     }) => void;
+    /** The notation's own drawing. The component then mounts it instead of its text slots. */
+    drawing?: CardDrawing | undefined;
     /** One call per zone diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: ZoneDiagnostic) => void;
 }
-const { autoSize = true, completeText, entityId, containerPadding, kicker, title, subtitle, description, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, foldedWidth, measure = defaultCardMeasure, } = defineProps<DiagramZoneProps>();
+const { autoSize = true, completeText, entityId, containerPadding, kicker, title, subtitle, description, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, foldedWidth, measure = defaultCardMeasure, drawing, } = defineProps<DiagramZoneProps>();
 const zoneGeometry = computed(() => anatomyZoneGeometry(anatomy));
 const effectiveAlign = computed(() => resolveDiagramAlign(anatomy, align));
 const resolvedTonePaint = computed(() => tonePaint ?? resolveDirectDiagramTone(tone));
@@ -160,6 +164,7 @@ const footerStyle = computed(() => header.value === undefined
     ? undefined
     : `left:${frameInset(containerPadding ?? zoneGeometry.value.contentInsetInline)};right:${frameInset(containerPadding ?? zoneGeometry.value.contentInsetInline)};bottom:var(--st-component-diagramZone-footerBottomInset, var(--st-component-diagramCard-footerBottomInset, 9.25px))`);
 onMounted(() => {
+    if (drawing !== undefined) return;
     watch(layout, value => {
         for (const diagnostic of value.diagnostics)
             onDiagnostic(diagnostic);
@@ -170,7 +175,8 @@ defineSlots<{ "default"?: () => unknown }>();
 </script>
 
 <template>
-<div class="st-diagramZone-pos" :style="`left:${x}px;top:${y}px`" :data-entity="entityId" :data-collapsed="collapsed ? 'true' : 'false'" :data-zone-overflow="overflowSlot" :data-zone-icon-unknown="unknownIcon ? '' : undefined">
+<DiagramDrawing v-if="drawing !== undefined" :drawing="drawing" :toggle="toggleLabel === undefined ? undefined : { collapsed, label: toggleLabel, onToggle: () => onToggle({ entityId, collapsed }) }" :select="() => onSelect({ entityId })" />
+<div v-else class="st-diagramZone-pos" :style="`left:${x}px;top:${y}px`" :data-entity="entityId" :data-collapsed="collapsed ? 'true' : 'false'" :data-zone-overflow="overflowSlot" :data-zone-icon-unknown="unknownIcon ? '' : undefined">
   <template v-if="collapsed">
     <DiagramCard v-bind="cardProps" :measure="measure" @select="onSelect"></DiagramCard>
   </template><template v-else>

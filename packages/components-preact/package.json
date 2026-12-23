@@ -54,10 +54,12 @@
     "test:browser": "node tests/browser/screens.browser.test.mjs",
     "test:browser:a11y": "node tests/browser/search-a11y.browser.test.mjs",
     "test:browser:typography": "node tests/browser/base-typography.browser.test.mjs",
+    "test:browser:diagram": "node tests/browser/diagram.browser.test.mjs",
     "probe:preact": "node scripts/probe-preact-major.mjs --write"
   },
   "dependencies": {
     "@sentropic/design-system-themes": "0.23.3",
+    "@sentropic/diagram-canvas": "0.35.0",
     "lucide-preact": "0.562.0"
   },
   "peerDependencies": {
@@ -75,6 +77,7 @@
     "@preact/preset-vite": "2.10.6",
     "@preact/signals": "2.11.4",
     "@sentropic/design-system-react": "0.41.1",
+    "@sveltejs/vite-plugin-svelte": "^7.1.2",
     "@testing-library/preact": "3.2.6",
     "@testing-library/react": "16.3.2",
     "@types/react": "19.3.0",
@@ -84,6 +87,7 @@
     "preact": "10.29.8",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "svelte": "^5.53.2",
     "typescript": "5.9.3",
     "vite": "8.3.4",
     "vitest": "4.1.11"

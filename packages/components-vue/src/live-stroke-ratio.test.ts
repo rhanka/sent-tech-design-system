@@ -7,7 +7,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const base = readFileSync(resolve(here, "DiagramSceneFigureBase.vue"), "utf8");
 const numbered = readFileSync(resolve(here, "DiagramNumberedScene.vue"), "utf8");
 const flowNode = readFileSync(resolve(here, "DiagramFlowNode.vue"), "utf8");
-const svelte = readFileSync(resolve(here, "../../components-svelte/src/lib/DiagramSceneFigure.svelte"), "utf8");
+const svelte = readFileSync(resolve(here, "../../components-svelte/src/lib/DiagramLinkLayer.svelte"), "utf8");
 
 function styleOf(source: string): string {
   return source.split("<style>")[1]!.split("</style>")[0]!;
