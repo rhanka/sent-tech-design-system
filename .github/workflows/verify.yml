@@ -533,6 +533,24 @@ jobs:
           npm --workspace @sentropic/design-system-review-core run build
           node packages/review-core/tests/browser/two-origin.browser.test.mjs
 
+      # Header bar check (skills): the workspace `npm test` reads the markup with
+      # jsdom, which has neither boxes nor a real Tab order. Guarded on the
+      # `test` task and on the skills workspace, the only name holding that
+      # substring, so only the owning shard pays for Chrome.
+      - name: Set up Chrome for the header bar check
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-skills')
+        id: setup-chrome-header-bar
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
+      - name: Browser check of the header bar (skills)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-skills')
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome-header-bar.outputs.chrome-path }}
+        run: node packages/skills/test-fixtures/header-bar.browser.test.mjs
+
       # Frame-layer witness (Svelte pinned comments): the workspace
       # `npm test` runs vitest only, which excludes *.browser.test.mjs, so
       # pin geometry, the active focus ring and phone-width spreading had
