@@ -1,0 +1,18 @@
+<!doctype html>
+<title>Accounts</title>
+<template lang="fr">
+  <header>
+    <a class="brand" href="/" aria-label="Sentropic Accounts, accueil"><span>Sentropic</span> <span>Accounts</span></a>
+    <div><button aria-label="Langue : français" aria-expanded="false" aria-controls="languages"><i></i><span>FR</span></button><div id="languages" hidden><button>Français</button><button>English</button><button>Langue du navigateur</button></div></div>
+    <div data-state="signed-in"><button class="round" aria-label="Compte de Person Example" aria-expanded="false" aria-controls="account">PE</button><div id="account" hidden><strong>Person Example</strong><span>person@example.org</span><span>Example</span><button>Se déconnecter</button></div></div>
+    <button data-state="signed-out" class="round" aria-label="Se connecter"><i></i></button>
+  </header>
+</template>
+<template lang="en">
+  <header>
+    <a class="brand" href="/" aria-label="Sentropic Accounts, home"><span>Sentropic</span> <span>Accounts</span></a>
+    <div><button aria-label="Language: English" aria-expanded="false" aria-controls="languages"><i></i><span>EN</span></button><div id="languages" hidden><button>Français</button><button>English</button><button>Browser language</button></div></div>
+    <div data-state="signed-in"><button class="round" aria-label="Account of Person Example" aria-expanded="false" aria-controls="account">PE</button><div id="account" hidden><strong>Person Example</strong><span>person@example.org</span><span>Example</span><button>Sign out</button></div></div>
+    <button data-state="signed-out" class="round" aria-label="Sign in"><i></i></button>
+  </header>
+</template>
