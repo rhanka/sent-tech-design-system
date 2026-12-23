@@ -187,6 +187,18 @@ export interface ReviewLabels {
   reviewToggleUnreadCount: string;
   /** Localized copy when a selection cannot be encoded as an anchor (`INVALID_ANCHOR`). */
   anchorInvalid: string;
+  // Floating surfaces of the frame path. Optional: complete literal packs keep
+  // compiling, and an absent key falls back to the English default.
+  /** Button that opens the optional side panel. */
+  allComments?: string;
+  /** Button that scrolls the commented block back into view. */
+  goToPassage?: string;
+  /** Back from a thread to the list of a cluster. */
+  backToList?: string;
+  /** Close button of a floating thread or cluster list. */
+  surfaceClose?: string;
+  /** Discard question when the floating composer is left with a draft. */
+  discardOnCloseMessage?: string;
 }
 
 export const defaultReviewLabels: ReviewLabels = {
@@ -290,6 +302,11 @@ export const defaultReviewLabels: ReviewLabels = {
   reviewToggleOpenCount: "{count} open",
   reviewToggleUnreadCount: "{count} unread",
   anchorInvalid: "This selection cannot be used as a comment anchor.",
+  allComments: "All comments",
+  goToPassage: "Go to passage",
+  backToList: "Back to list",
+  surfaceClose: "Close",
+  discardOnCloseMessage: "You have an unsaved comment draft. Discard it?",
 };
 
 /** Merges a partial override over `defaultReviewLabels` (undefined entries keep the default). */
