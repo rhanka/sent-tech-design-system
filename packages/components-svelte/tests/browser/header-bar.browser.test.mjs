@@ -139,6 +139,8 @@ if (ARTIFACTS) {
       await open(site, { width });
       await page.evaluate((value) => { document.documentElement.dataset.colorMode = value; }, mode);
       if (site === "remote-full") await page.click(trigger(width === 412 ? "Menu" : "Language"));
+      // The change of colours is animated: take the capture once it is finished.
+      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
       const height = site === "remote-full" ? 480 : 160;
       await page.screenshot({ path: join(ARTIFACTS, `${site}-${width}-${mode}.png`), clip: { x: 0, y: 0, width, height } });
     }
