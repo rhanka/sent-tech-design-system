@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, it, vi } from "vitest";
@@ -119,7 +121,7 @@ describe("DS-3: review-markdown helpers (safe markdown-lite, Ref chips, resoluti
         aid: "sec-intro",
         v: "1",
       }),
-    ).toBe("Document passage");
+    ).toBe("Paragraph");
     expect(formatAnchorLabel(null)).toBe("Document passage");
     expect(
       formatAnchorLabel({ t: "text", q: { exact: "Quarterly revenue target" }, v: "1" }),
@@ -230,7 +232,7 @@ describe("DS-3: CommentAuthorship (two-icon stack on AvatarGroup, single role=im
 });
 
 describe("DS-3: CommentPin", () => {
-  it("renders document order index, unread dot, count, and fires onActivate", async () => {
+  it("draws only the message count beside the comment glyph, never the thread index, and fires onActivate", async () => {
     const onActivate = vi.fn();
     render(CommentPin, {
       props: {
@@ -238,33 +240,55 @@ describe("DS-3: CommentPin", () => {
         count: 3,
         unread: true,
         active: true,
-        label: "Thread 2, 3 comments, 1 unread, on 'Budget'",
+        label: "Comment thread, 3 comments, 1 unread, on 'Budget'",
         variant: "inline",
         onActivate,
       },
     });
 
     const btn = screen.getByRole("button", {
-      name: "Thread 2, 3 comments, 1 unread, on 'Budget'",
+      name: "Comment thread, 3 comments, 1 unread, on 'Budget'",
     });
     expect(btn.getAttribute("tabindex")).toBe("0");
     expect(btn.getAttribute("aria-pressed")).toBe("true");
     expect(btn.getAttribute("data-unread")).toBe("true");
     expect(btn.getAttribute("data-resolved")).toBe("false");
-    expect(btn.textContent).toContain("2");
+    // The thread order stays in the data attribute for hosts, never drawn:
+    // the only visible number is the message count.
+    expect(btn.getAttribute("data-pin-index")).toBe("2");
+    expect(btn.textContent?.trim()).toBe("3");
+    expect(btn.querySelector(".st-review-pin__glyph svg")).toBeTruthy();
+    expect(btn.querySelector(".st-review-pin__count")?.textContent).toBe("3");
     expect(btn.querySelector(".st-review-pin__unread-dot")).toBeTruthy();
+    expect(btn.querySelector(".st-review-pin__resolved-badge")).toBeNull();
 
     await fireEvent.click(btn);
     expect(onActivate).toHaveBeenCalledTimes(1);
   });
 
-  it("renders resolved check state and sets tabindex=-1 on margin duplicates", () => {
+  it("shows the comment glyph alone (no number) for a one-message thread", () => {
+    const { container } = render(CommentPin, {
+      props: {
+        index: 5,
+        count: 1,
+        label: "Comment thread, 1 comment, on 'Intro'",
+        variant: "inline",
+      },
+    });
+
+    const btn = container.querySelector("button")!;
+    expect(btn.textContent?.trim()).toBe("");
+    expect(btn.querySelector(".st-review-pin__count")).toBeNull();
+    expect(btn.querySelector(".st-review-pin__glyph svg")).toBeTruthy();
+  });
+
+  it("renders the resolved check badge beside the glyph and sets tabindex=-1 on margin duplicates", () => {
     const { container } = render(CommentPin, {
       props: {
         index: 4,
-        count: 1,
+        count: 2,
         resolved: true,
-        label: "Thread 4, 1 comment, resolved, on 'Intro'",
+        label: "Comment thread, 2 comments, resolved, on 'Intro'",
         variant: "margin",
       },
     });
@@ -273,7 +297,48 @@ describe("DS-3: CommentPin", () => {
     expect(btn.getAttribute("tabindex")).toBe("-1");
     expect(btn.getAttribute("data-resolved")).toBe("true");
     expect(btn.classList.contains("st-review-pin--resolved")).toBe(true);
-    expect(btn.querySelector("svg")).toBeTruthy();
+    // Resolved is a check badge, not a colour alone: the comment glyph and
+    // the message count stay visible next to it.
+    expect(btn.querySelector(".st-review-pin__glyph svg")).toBeTruthy();
+    expect(btn.querySelector(".st-review-pin__resolved-badge svg")).toBeTruthy();
+    expect(btn.textContent?.trim()).toBe("2");
+  });
+
+  it("marks clusters with their own class so CSS can stack them apart from single threads", () => {
+    const { container } = render(CommentPin, {
+      props: {
+        index: 1,
+        count: 5,
+        label: "2 threads clustered, 5 comments, on 'Intro'",
+        variant: "cluster",
+      },
+    });
+
+    const btn = container.querySelector("button")!;
+    expect(btn.classList.contains("st-review-pin--cluster")).toBe(true);
+    expect(btn.textContent?.trim()).toBe("5");
+  });
+
+  it("keeps a 24px minimum target, a stacked cluster shape, and a non-colour active ring in CSS", () => {
+    const source = readFileSync(resolve("src/lib/CommentPin.svelte"), "utf8");
+    // Target floor never drops below 24px, including the reduced narrow form.
+    expect(source).toContain("min-height: 1.5rem");
+    expect(source).toContain("min-width: 1.5rem");
+    expect(source).toContain("@media (max-width: 47.999rem)");
+    // Cluster: an offset sheet behind the pin (stacked shape, not colour).
+    expect(source).toMatch(/\.st-review-pin--cluster\s*\{[^}]*3px -3px/s);
+    // Active: a double ring shadow on top of the filled state.
+    expect(source).toContain(".st-review-pin--active");
+    expect(source).toMatch(/\.st-review-pin--active\s*\{[^}]*box-shadow/s);
+    expect(source).toContain(".st-review-pin__resolved-badge");
+    // Active cluster keeps both signs: the ring layers, and the sheet moved
+    // outside the ring (a plain --cluster shadow replaced the ring).
+    expect(source).toMatch(/\.st-review-pin--cluster\.st-review-pin--active\s*\{[^}]*0 0 0 4px/s);
+    expect(source).toMatch(/\.st-review-pin--cluster\.st-review-pin--active\s*\{[^}]*6px -6px/s);
+    // Focus outline sits outside the active ring band (2-4px), not under it.
+    expect(source).toMatch(/\.st-review-pin--active:focus-visible\s*\{[^}]*outline-offset:\s*5px/s);
+    // Resolved is marked by the badge, not by dimming the glyph/count.
+    expect(source).not.toContain("opacity: 0.55");
   });
 });
 
@@ -636,6 +701,9 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       addComment: "Add comment",
       anchorElement: "Document passage",
       anchorInvalid: "This selection cannot be used as a comment anchor.",
+      anchorListItem: "List item",
+      anchorParagraph: "Paragraph",
+      anchorTitle: "Title",
       anchorTooLong: "Selection anchor exceeds the {limit}-character limit.",
       assignedTo: "Assigned to {name}",
       badgeAgent: "Agent",
@@ -698,7 +766,7 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       panelTitle: "Comments",
       panelUnattachedCount: "{count} unattached",
       panelUnreadCount: "{count} unread",
-      pinLabel: "Thread {index}, {count}",
+      pinLabel: "Comment thread {index}, {count}",
       pinOn: "on '{excerpt}'",
       pinResolved: "resolved",
       pinsLabel: "Comment pins",
@@ -779,23 +847,58 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
     );
   });
 
-  it("labels anchors without a text excerpt through `labels.anchorElement` and honours the formatter prop", () => {
+  it("labels anchors without a text excerpt by block kind, never by selector, and honours the formatter prop", () => {
     const elementAnchor = {
       t: "element",
       sel: "section > p:nth-of-type(4)",
       aid: "sec-9",
       v: "v1",
     } as const;
-    expect(formatAnchorLabel(elementAnchor)).toBe(defaultReviewLabels.anchorElement);
+    expect(formatAnchorLabel(elementAnchor)).toBe("Paragraph");
     expect(
       formatAnchorLabel(elementAnchor, {
-        labels: resolveReviewLabels({ anchorElement: "Passage du document" }),
+        labels: resolveReviewLabels({ anchorParagraph: "Paragraphe" }),
       }),
-    ).toBe("Passage du document");
+    ).toBe("Paragraphe");
+    expect(
+      formatAnchorLabel(
+        { t: "element", sel: "article > h1:nth-of-type(1)", v: "v1" } as const,
+      ),
+    ).toBe("Title");
+    expect(formatAnchorLabel({ t: "element", sel: "ul > li:nth-of-type(2)", v: "v1" } as const)).toBe(
+      "List item",
+    );
+    // Unknown blocks keep the neutral fallback; an aid or a scope path never shows.
+    expect(
+      formatAnchorLabel({ t: "element", sel: "section:nth-of-type(1)", v: "v1" } as const),
+    ).toBe(defaultReviewLabels.anchorElement);
+    expect(formatAnchorLabel({ t: "element", sel: "#sec-9", aid: "sec-9", v: "v1" } as const)).toBe(
+      defaultReviewLabels.anchorElement,
+    );
     expect(formatAnchorLabel(elementAnchor, { formatAnchorLabel: () => "Bloc" })).toBe("Bloc");
   });
 
-  it("builds the historical pin accessible name, dropping absent segments", () => {
+  it("falls back to the host's own anchorElement for block kinds in older packs, never to English", () => {
+    const older = resolveReviewLabels({ anchorElement: "Passage du document" });
+    expect(older.anchorParagraph).toBe("Passage du document");
+    expect(older.anchorTitle).toBe("Passage du document");
+    expect(older.anchorListItem).toBe("Passage du document");
+    expect(
+      formatAnchorLabel(
+        { t: "element", sel: "div > p:nth-of-type(1)", v: "v1" } as const,
+        { labels: older },
+      ),
+    ).toBe("Passage du document");
+    // A kind the host does localize still wins over the fallback.
+    const partial = resolveReviewLabels({
+      anchorElement: "Passage du document",
+      anchorTitle: "Titre",
+    });
+    expect(partial.anchorTitle).toBe("Titre");
+    expect(partial.anchorParagraph).toBe("Passage du document");
+  });
+
+  it("builds the plain pin accessible name (thread, message count, excerpt), dropping absent segments", () => {
     expect(
       formatPinAriaLabel({
         index: 2,
@@ -804,9 +907,17 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
         resolved: true,
         excerpt: "Quarterly revenue target",
       }),
-    ).toBe("Thread 2, 3 comments, 1 unread, resolved, on 'Quarterly revenue target'");
+    ).toBe("Comment thread 2, 3 comments, 1 unread, resolved, on 'Quarterly revenue target'");
     expect(formatPinAriaLabel({ index: 1, count: 1, excerpt: "Alpha" })).toBe(
-      "Thread 1, 1 comment, on 'Alpha'",
+      "Comment thread 1, 1 comment, on 'Alpha'",
+    );
+    // The spoken name carries the thread order (the drawn pin still shows
+    // only glyph + count), so two pins worded alike stay distinct.
+    expect(formatPinAriaLabel({ index: 7, count: 1, excerpt: "Paragraph" })).toBe(
+      "Comment thread 7, 1 comment, on 'Paragraph'",
+    );
+    expect(formatPinAriaLabel({ index: 99, count: 1, excerpt: "Paragraph" })).toBe(
+      "Comment thread 99, 1 comment, on 'Paragraph'",
     );
   });
 
@@ -817,7 +928,7 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
     expect(cps).toHaveLength(60);
     expect(cps[58]).toBe("🙂");
     expect(cps[59]).toBe("…");
-    expect(emojiPin).toBe(`Thread 1, 2 comments, on '${"🙂".repeat(59)}…'`);
+    expect(emojiPin).toBe(`Comment thread 1, 2 comments, on '${"🙂".repeat(59)}…'`);
   });
 
   it("keeps the historical maxLength signature of formatAnchorLabel additive", () => {
@@ -839,13 +950,13 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
     // clampString keeps its historical whitespace collapse, but the excerpt's
     // own commas survive: no post-interpolation separator split may reorder it.
     expect(formatPinAriaLabel({ index: 1, count: 1, excerpt: "Hello,  spaced, world" })).toBe(
-      "Thread 1, 1 comment, on 'Hello, spaced, world'",
+      "Comment thread 1, 1 comment, on 'Hello, spaced, world'",
     );
     // An excerpt whose inner ", , " would yield an empty segment under the old
     // join-then-split is preserved verbatim: the historical split would have
     // silently dropped the middle segment ("Draft, final").
     expect(formatPinAriaLabel({ index: 1, count: 1, excerpt: "Draft, , final" })).toBe(
-      "Thread 1, 1 comment, on 'Draft, , final'",
+      "Comment thread 1, 1 comment, on 'Draft, , final'",
     );
   });
 

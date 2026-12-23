@@ -129,6 +129,7 @@
     getFocusableElements,
     handleFocusTrapKeydown,
   } from "./review-markdown.js";
+  import { layoutPinBox, PIN_SLOT_HEIGHT_PX, spreadPins } from "./pin-placement.js";
   import { anchorExcerpt, fillLabel, resolveReviewLabels } from "./review-labels.js";
 
   interface OverlayBox {
@@ -158,6 +159,11 @@
     anyActive: boolean;
     variant: "inline" | "element" | "cluster";
     ariaLabel: string;
+    /** Final pin-anchor coordinates inside the overlay (never cut by its edge). */
+    pinLeft: number;
+    pinTop: number;
+    pinWidth: number;
+    pinPlacement: "outside" | "corner";
   }
 
   interface PendingSelection {
@@ -270,8 +276,7 @@
   // slots positioned with numeric geometry attributes (CSP-safe under
   // `style-src 'self'`). Popover, capture control and composer live in shell
   // flow — never absolutely positioned.
-  const FRAME_PIN_SLOT_WIDTH = 32;
-  const FRAME_PIN_SLOT_HEIGHT = 28;
+  const FRAME_PIN_SLOT_HEIGHT = PIN_SLOT_HEIGHT_PX;
 
   interface FramePinEntry {
     thread: ReviewThread;
@@ -287,6 +292,8 @@
     box: OverlayBox;
     x: number;
     y: number;
+    slotWidth: number;
+    placement: "outside" | "corner";
     primaryIndex: number;
     totalComments: number;
     unreadCount: number;
@@ -465,7 +472,7 @@
       }
     }
 
-    return groups.map((entries) => {
+    const list = groups.map((entries): PinCluster => {
       const first = entries[0]!;
       const totalComments = entries.reduce((sum, e) => sum + e.thread.comments.length, 0);
       const unreadCount = entries.reduce(
@@ -487,7 +494,7 @@
             })}, ${fillLabel(
               totalComments === 1 ? copy.commentCountOne : copy.commentCountMany,
               { count: totalComments },
-            )}${unreadDetails}`,
+            )}${unreadDetails}${allResolved ? `, ${copy.pinResolved}` : ""}`,
             on: fillLabel(copy.pinOn, { excerpt }),
           })
         : formatPinAriaLabel({
@@ -499,6 +506,10 @@
             labels: copy,
           });
 
+      const placement = layoutPinBox(first.box, totalComments, isCluster, {
+        width: resolution.overlayBox?.width ?? 0,
+        height: resolution.overlayBox?.height ?? resolution.rootHeight,
+      });
       return {
         id: entries.map((e) => e.thread.threadId).join("+"),
         entries,
@@ -510,8 +521,22 @@
         anyActive,
         variant: isCluster ? "cluster" : first.anchorKind === "element" ? "element" : "inline",
         ariaLabel,
+        pinLeft: placement.left,
+        pinTop: placement.top,
+        pinWidth: placement.width,
+        pinPlacement: placement.placement,
       };
     });
+    const rects = list.map((c) => ({ left: c.pinLeft, top: c.pinTop, width: c.pinWidth }));
+    spreadPins(rects, {
+      width: resolution.overlayBox?.width ?? 0,
+      height: resolution.overlayBox?.height ?? resolution.rootHeight,
+    });
+    rects.forEach((r, i) => {
+      list[i]!.pinLeft = r.left;
+      list[i]!.pinTop = r.top;
+    });
+    return list;
   });
 
   const gutterPins = $derived.by<Array<{ cluster: PinCluster; positioned: PositionedPin }>>(() => {
@@ -638,11 +663,7 @@
         order.push(key);
       }
     });
-    const maxX = Math.max(0, frameSize.width - FRAME_PIN_SLOT_WIDTH);
-    const maxY = Math.max(0, frameSize.height - FRAME_PIN_SLOT_HEIGHT);
-    const clamp = (value: number, min: number, max: number) =>
-      Math.min(max, Math.max(min, value));
-    return order.map((key) => {
+    const list = order.map((key) => {
       const items = groups.get(key)!;
       const first = items[0]!;
       const totalComments = items.reduce((sum, item) => sum + item.thread.comments.length, 0);
@@ -665,7 +686,7 @@
             })}, ${fillLabel(
               totalComments === 1 ? copy.commentCountOne : copy.commentCountMany,
               { count: totalComments },
-            )}${unreadDetails}`,
+            )}${unreadDetails}${allResolved ? `, ${copy.pinResolved}` : ""}`,
             on: fillLabel(copy.pinOn, { excerpt }),
           })
         : formatPinAriaLabel({
@@ -676,13 +697,19 @@
             excerpt,
             labels: copy,
           });
+      const placement = layoutPinBox(first.box, totalComments, isCluster, {
+        width: frameSize.width,
+        height: frameSize.height,
+      });
       return {
         id: items.map((item) => item.thread.threadId).join("+"),
         entries: items,
         box: first.box,
-        // Anchor the whole button at the target's right edge, clamped in frame.
-        x: clamp(first.box.left + first.box.width - FRAME_PIN_SLOT_WIDTH / 2, 0, maxX),
-        y: clamp(first.box.top - FRAME_PIN_SLOT_HEIGHT / 4, 0, maxY),
+        // Same outside/corner rule as the direct overlay, via SVG attributes.
+        x: placement.left,
+        y: placement.top,
+        slotWidth: placement.width,
+        placement: placement.placement,
         primaryIndex: first.order + 1,
         totalComments,
         unreadCount,
@@ -691,6 +718,13 @@
         ariaLabel,
       };
     });
+    const rects = list.map((pin) => ({ left: pin.x, top: pin.y, width: pin.slotWidth }));
+    spreadPins(rects, frameSize);
+    rects.forEach((r, i) => {
+      list[i]!.x = r.left;
+      list[i]!.y = r.top;
+    });
+    return list;
   });
 
   const openFrameCluster = $derived(
@@ -1692,8 +1726,9 @@
               class="st-review-layer__pin-slot"
               x={pin.x}
               y={pin.y}
-              width={FRAME_PIN_SLOT_WIDTH}
+              width={pin.slotWidth}
               height={FRAME_PIN_SLOT_HEIGHT}
+              data-pin-placement={pin.placement}
             >
               <CommentPin
                 index={pin.primaryIndex}
@@ -1752,7 +1787,7 @@
                     data-unread={threadUnread ? "true" : "false"}
                     onclick={() => activateFrameThread(item.thread, item.handle, item.box, clusterInvoker)}
                   >
-                    <span class="st-review-layer__cluster-index">#{item.order + 1}</span>
+                    <span class="st-review-layer__cluster-index">{item.thread.comments.length}</span>
                     <span class="st-review-layer__cluster-preview">{preview}</span>
                   </button>
                 </li>
@@ -1814,9 +1849,10 @@
         {#each clusters as cluster (cluster.id)}
           <div
             class="st-review-layer__pin-anchor"
+            data-pin-placement={cluster.pinPlacement}
             data-pin-section-key={cluster.entries[0]?.thread.sectionKey ?? undefined}
-            style:top={`${cluster.box.top}px`}
-            style:left={`${cluster.box.left + cluster.box.width}px`}
+            style:top={`${cluster.pinTop}px`}
+            style:left={`${cluster.pinLeft}px`}
           >
             <CommentPin
               index={cluster.primaryIndex}
@@ -1876,7 +1912,7 @@
                   data-unread={threadUnread ? "true" : "false"}
                   onclick={() => activateEntry(entry)}
                 >
-                  <span class="st-review-layer__cluster-index">#{entry.index}</span>
+                  <span class="st-review-layer__cluster-index">{entry.thread.comments.length}</span>
                   <span class="st-review-layer__cluster-preview">{preview}</span>
                 </button>
               </li>
@@ -2111,7 +2147,6 @@
   .st-review-layer__pin-anchor {
     pointer-events: auto;
     position: absolute;
-    transform: translate(-50%, -25%);
   }
 
   .st-review-layer__gutter {

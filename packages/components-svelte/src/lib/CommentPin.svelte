@@ -7,9 +7,14 @@
     HTMLButtonAttributes,
     "class" | "type" | "aria-label" | "tabindex"
   > & {
-    /** 1-based document order index. */
+    /**
+     * 1-based document order index. Deprecated for display: the pin no longer
+     * draws this number (it only ever confused readers with the message
+     * count). Kept for compatibility — still emitted as `data-pin-index` and
+     * still substituted into host `pinLabel` templates that use `{index}`.
+     */
     index: number;
-    /** Number of comments in the thread (or clustered threads). */
+    /** Number of messages in the thread (or total across clustered threads). Drawn beside the glyph when > 1. */
     count?: number;
     /** Whether the thread has unread comments for the current user. */
     unread?: boolean;
@@ -17,7 +22,7 @@
     resolved?: boolean;
     /** Whether this thread is currently selected/active. */
     active?: boolean;
-    /** Full accessible label (e.g. "Thread 2, 3 comments, 1 unread, on '…'"). */
+    /** Full accessible label (e.g. "Comment thread 1, 3 comments, 1 unread, on '…'"). */
     label: string;
     /** Placement variant (`margin` defaults `tabindex` to -1 per SPEC-r6 §3). */
     variant?: CommentPinVariant;
@@ -29,7 +34,7 @@
 </script>
 
 <script lang="ts">
-  import { Check } from "./lucide/index.js";
+  import { Check, MessageSquare } from "./lucide/index.js";
 
   let {
     index,
@@ -82,15 +87,17 @@
   onclick={handleClick}
 >
   <span class="st-review-pin__glyph" aria-hidden="true">
-    {#if resolved}
-      <Check size={13} strokeWidth={2.5} aria-hidden="true" />
-    {:else}
-      {index}
-    {/if}
+    <MessageSquare size={14} strokeWidth={2} aria-hidden="true" />
   </span>
 
   {#if count > 1}
     <span class="st-review-pin__count" aria-hidden="true">{count}</span>
+  {/if}
+
+  {#if resolved}
+    <span class="st-review-pin__resolved-badge" aria-hidden="true">
+      <Check size={9} strokeWidth={3.5} aria-hidden="true" />
+    </span>
   {/if}
 
   {#if unread}
@@ -147,6 +154,15 @@
       --st-component-review-pin-activeBorder,
       var(--st-semantic-action-primary, #2563eb)
     );
+    /* Double ring: the active state reads by shape, not by colour alone. */
+    box-shadow:
+      0 0 0 2px var(--st-semantic-surface-raised, #ffffff),
+      0 0 0 4px
+        var(
+          --st-component-review-pin-activeBorder,
+          var(--st-semantic-action-primary, #2563eb)
+        ),
+      var(--st-component-review-pin-shadow, 0 2px 6px rgb(15 23 42 / 0.14));
     color: var(
       --st-component-review-pin-activeText,
       var(--st-semantic-action-primaryText, #ffffff)
@@ -169,7 +185,6 @@
       --st-component-review-pin-resolvedText,
       var(--st-semantic-feedback-success, #15803d)
     );
-    opacity: 0.55;
   }
 
   .st-review-pin--resolved.st-review-pin--active {
@@ -178,17 +193,43 @@
       var(--st-semantic-feedback-success, #15803d)
     );
     color: var(--st-semantic-text-inverse, #ffffff);
-    opacity: 0.85;
   }
 
   .st-review-pin--cluster {
+    /* Stacked sheet behind the pin: a cluster never looks like one thread. */
+    box-shadow:
+      3px -3px 0 0 var(--st-semantic-surface-raised, #ffffff),
+      3px -3px 0 1.5px
+        var(--st-component-review-pin-border, var(--st-semantic-border-interactive, #2563eb)),
+      var(--st-component-review-pin-shadow, 0 2px 6px rgb(15 23 42 / 0.14));
     padding-inline: 0.5rem;
+  }
+
+  .st-review-pin--cluster.st-review-pin--active {
+    /* Both signs at once: the double ring, then the stacked sheet outside it. */
+    box-shadow:
+      0 0 0 2px var(--st-semantic-surface-raised, #ffffff),
+      0 0 0 4px
+        var(
+          --st-component-review-pin-activeBorder,
+          var(--st-semantic-action-primary, #2563eb)
+        ),
+      6px -6px 0 0 var(--st-semantic-surface-raised, #ffffff),
+      6px -6px 0 1.5px
+        var(--st-component-review-pin-border, var(--st-semantic-border-interactive, #2563eb)),
+      var(--st-component-review-pin-shadow, 0 2px 6px rgb(15 23 42 / 0.14));
   }
 
   .st-review-pin:focus-visible {
     outline: 2px solid
       var(--st-component-review-focusRing, var(--st-semantic-border-interactive, #2563eb));
     outline-offset: 2px;
+  }
+
+  /* Outside the active double ring (2-4px band), so focus stays visible
+     on an active pin in both themes. */
+  .st-review-pin--active:focus-visible {
+    outline-offset: 5px;
   }
 
   .st-review-pin__glyph {
@@ -200,7 +241,42 @@
   .st-review-pin__count {
     font-size: 0.6875rem;
     font-weight: 600;
-    opacity: 0.85;
+  }
+
+  /* The resolved green alone leaves the count under 4.5:1 in light themes.
+     Keep the primary text colour unless the active fill already inverts it. */
+  .st-review-pin--resolved:not(.st-review-pin--active) .st-review-pin__count {
+    color: var(--st-semantic-text-primary);
+  }
+
+  .st-review-pin__resolved-badge {
+    align-items: center;
+    background: var(
+      --st-component-review-pin-resolvedActiveBackground,
+      var(--st-semantic-feedback-success, #15803d)
+    );
+    border: 1.5px solid var(--st-semantic-surface-raised, #ffffff);
+    border-radius: 999px;
+    bottom: -0.25rem;
+    color: var(--st-semantic-text-inverse, #ffffff);
+    display: inline-flex;
+    height: 0.75rem;
+    justify-content: center;
+    position: absolute;
+    right: -0.25rem;
+    width: 0.75rem;
+  }
+
+  /* Narrow screens: tighter padding, but the 24px target floor above stands. */
+  @media (max-width: 47.999rem) {
+    .st-review-pin {
+      gap: 0.125rem;
+      padding: 0 0.25rem;
+    }
+
+    .st-review-pin--cluster {
+      padding-inline: 0.375rem;
+    }
   }
 
   .st-review-pin__unread-dot {
