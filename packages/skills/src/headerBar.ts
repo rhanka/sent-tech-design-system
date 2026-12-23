@@ -224,7 +224,7 @@ export function checkHeaderBar(root: Document | Element, expectation?: HeaderBar
 
   for (const { element, control, unread, silent, name, text, drawn, zone: marked, panel, panelZone, owners, leads } of items) {
     // The identity panel: opened by the identity button and by no other, or drawn inside its zone.
-    // It may hold account data and one sign-out; every other rule applies to it.
+    // It may hold account data and one sign-out; copies, unread parts and dead controls are still found.
     const owning = items.filter((item) => owners.includes(item.element));
     const own = panel && (owning.length ? owning.every((item) => inZone(item, "identity")) : panelZone === "identity");
     if (unread) {
@@ -256,7 +256,7 @@ export function checkHeaderBar(root: Document | Element, expectation?: HeaderBar
       const redrawn = owning.some((item) => inZone(item, "safety") || (inZone(item, "navigation") && known?.zone !== "safety"));
       const repeated = known ? known.zone !== "navigation" && !redrawn : own && leak === signOut && ++signOuts > 1;
       if (repeated) add(1, `Control "${name}" is repeated in a menu.`, element);
-      if (expectation && own && dead) add(1, `Control "${name}" (identity) cannot be used.`, element);
+      if (expectation && (own || known) && dead) add(1, `Control "${name}" (${known?.zone ?? "identity"}) cannot be used.`, element);
       if (!expectation && marked === "safety") add(3, `Safety "${name}" is in a menu.`, element);
       continue;
     }
