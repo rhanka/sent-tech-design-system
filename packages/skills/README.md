@@ -102,6 +102,10 @@ const visual = await visualAudit({
 
 Ou `kind: "url"` / `kind: "html"` pour un bloc HTML brut.
 
+### Barre d'en-tête
+
+Le sous-chemin `@sentropic/design-system-skills/header-bar` compare la barre d'un site avec une liste de noms écrite à la main (`docs/principles/header-bar.md`). `checkHeaderBar(document, attendu)` lit le balisage, sans navigateur. `probeHeaderBar(page, attendu, { review, submissions })` vérifie une page Playwright ou Puppeteer déjà ouverte à la largeur voulue : ordre visible et ordre de Tab, 44 px, rien de coupé ni de couvert, menus, et première pression sur la sûreté. Les deux renvoient des `Finding[]`; une vérification impossible lève une erreur.
+
 ## Règles par défaut (actuelles)
 
 - `no-bare-hex` — interdit les hexadécimales de couleur en source inline/style.
