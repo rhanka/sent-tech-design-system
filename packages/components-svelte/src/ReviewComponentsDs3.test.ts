@@ -766,7 +766,7 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       panelTitle: "Comments",
       panelUnattachedCount: "{count} unattached",
       panelUnreadCount: "{count} unread",
-      pinLabel: "Comment thread, {count}",
+      pinLabel: "Comment thread {index}, {count}",
       pinOn: "on '{excerpt}'",
       pinResolved: "resolved",
       pinsLabel: "Comment pins",
