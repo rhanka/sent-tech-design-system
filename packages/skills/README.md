@@ -135,6 +135,7 @@ Ou `kind: "url"` / `kind: "html"` pour un bloc HTML brut.
 - `navsystem-color-state-only` — signale un marqueur couleur/état sans libellé d'état explicite.
 - `navsystem-depth-hierarchy` — signale une profondeur rail/drawer/panel/menu au-delà du contrat statique.
 - `navsystem-search-fill-affordance` — signale une recherche de drawer/panel sans affordance de remplissage explicite.
+- `header-bar-order` — signale un `AppChrome` dont les contrôles sortent de l'ordre de `docs/principles/header-bar.md`.
 - `csp-no-style-attr` — signale tout attribut `style` littéral du balisage rendu (voir ci-dessous).
 
 ### `csp-no-style-attr` — attribut style sous CSP stricte
@@ -194,5 +195,5 @@ Règle de conception dont elle découle (texte repris du commit `a0f789e3`, bran
 
 ## Notes
 
-- Cette version expose 33 règles déterministes, chacune reliée à un principe `design` et à un finding WP7/WP23 (ou, pour `csp-no-style-attr`, à la règle de conception citée dans sa section).
+- Cette version expose 34 règles déterministes, chacune reliée à un principe `design` et à un finding WP7/WP23 (ou, pour `csp-no-style-attr`, à la règle de conception citée dans sa section).
   L’enrichissement vers ~`30-35` règles reste géré via WP7/8.
