@@ -111,6 +111,26 @@ test("identity panel: its owner is proven by aria-controls or by its zone, never
   ]);
 });
 
+test("identity panel: it may hold account data and one sign-out, every other rule applies to it", () => {
+  const add = (html) => (document) => document.getElementById("account").insertAdjacentHTML("beforeend", html);
+  const safety = '<button aria-label="Stop all remote control"></button>';
+  const repeated = (name) => [`${HB}1 Control "${name}" is repeated in a menu.`];
+  each("remote", [
+    [add(safety), repeated("Stop all remote control")],
+    [add("<button>Sign out</button>"), repeated("Sign out")],
+    [add("<iframe></iframe>"), [`${HB}9 Element "iframe" cannot be read.`]],
+    [(document) => (document.querySelector("#account button").disabled = true), [`${HB}1 Control "Sign out" (identity) cannot be used.`]],
+    // The navigation drawer repeats the bar, never the safety button.
+    [(document) => document.querySelector(".brand").insertAdjacentHTML("afterend",
+      `<button aria-label="Menu" aria-controls="drawer"></button><div id="drawer">${safety}</div>`), repeated("Stop all remote control"), { navigation: ["Menu"] }]
+  ]);
+  each("pages", [[(document, get) => {
+    get("Menu").setAttribute("aria-controls", "drawer");
+    get("Menu").insertAdjacentHTML("afterend", '<div id="drawer"><a href="/documents">Documents</a><button aria-label="Share"></button></div>');
+    document.getElementById("drawer").append(get("Account").cloneNode(true));
+  }, []]]);
+});
+
 test("reading: shadow roots are read, and what cannot be read is a finding", () => {
   const shadow = (mode) => (document, get) => {
     insert("<my-share></my-share>")(document, get);
@@ -125,12 +145,15 @@ test("reading: shadow roots are read, and what cannot be read is a finding", () 
   ]);
 });
 
-test("hidden: a control hidden inline or from assistive technology is absent, account data is still seen", () => {
+test("hidden: a control hidden inline or from assistive technology is absent, what the eye sees is still checked", () => {
   each("remote", [
     [(_, get) => (get("Stop all").style.display = "none"), [MISSING]],
     [(_, get) => (get("Stop all").style.visibility = "hidden"), [MISSING]],
     [(_, get) => get("Stop all").setAttribute("aria-hidden", "true"), [MISSING]],
-    [insert('<p aria-hidden="true">Connected</p>'), []],
+    ...['aria-hidden="true"', "inert"].flatMap((mute) => [
+      [insert(`<p ${mute}>Connected</p>`), [`${HB}2 Text "Connected" is not allowed in the bar.`]],
+      [insert(`<span ${mute}><button>Docs</button></span>`), [undeclared("Docs")]]
+    ]),
     [insert('<p aria-hidden="true">Example</p>'), [`${HB}5 Account data "Example" is outside the identity panel.`]]
   ]);
 });
@@ -166,6 +189,8 @@ test("names: each source of an accessible name is read, and a dead control does 
     [(_, get) => (get("Share").disabled = true), unusable("Share", "services")],
     [(_, get) => (get("Share").disabled = true) && get("Share").setAttribute("aria-busy", "true"), []],
     [(document) => document.querySelector("nav a").removeAttribute("href"), unusable("Documents", "navigation")],
+    [(document) => (document.querySelector("nav a").outerHTML = '<a tabindex="0">Documents</a>'), unusable("Documents", "navigation")],
+    [(_, get) => (get("Share").title = "person@example.org"), [`${HB}5 Account data "person@example.org" is outside the identity panel.`]],
     [(_, get) => (get("Account").tabIndex = -1), unusable("Account of Person Example", "identity")]
   ]);
 });
@@ -185,6 +210,7 @@ test("rule header-bar-order: reads the design-system classes without an expectat
     chrome(part("safety", "Stop"), part("safety", "Stop"), language, identity),
     chrome(`<div class="st-appHeader__logo"><a href="/">One</a><a href="/">Two</a></div>`, language, identity),
     chrome(language, `<div role="menu">${part("safety", "Stop")}</div>`, identity),
+    chrome(language, `<div class="st-appChrome__identity"><button>PE</button><div role="menu">${part("safety", "Stop")}</div></div>`),
     chrome(chrome(language, identity, menu)),
     chrome(language, "<my-menu></my-menu>", identity)
   ]) assert.deepStrictEqual((await run(wrong)).map((finding) => finding.ruleId), ["header-bar-order"]);
