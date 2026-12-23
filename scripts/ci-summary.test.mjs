@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { checkNameMatches, evaluate, fetchAll, pathGlobToRegExp, waitForVerdict } from "./ci-summary.mjs";
+import { fileURLToPath } from "node:url";
+import { checkNameMatches, evaluate, fetchAll, pathGlobToRegExp, readCommit, waitForVerdict } from "./ci-summary.mjs";
 
 const manifest = JSON.parse(readFileSync(new URL("../.github/expected-checks.json", import.meta.url), "utf8"));
 const workflowsDir = new URL("../.github/workflows/", import.meta.url);
@@ -39,6 +41,7 @@ function commit(spec, { event = "pull_request", branch = "feature" } = {}) {
     });
     for (const [name, conclusion] of list) {
       checkRuns.push({
+        id: (ids += 1),
         name,
         check_suite: { id: suite },
         status: conclusion === null ? "queued" : "completed",
@@ -181,6 +184,38 @@ test("a run being re-run is pending, not failed by its previous attempt", () => 
   assert.equal(verdict.pass, false);
 });
 
+test("another run of the same workflow on the same commit does not hide the target checks", async () => {
+  const target = commit(feature());
+  const manual = commit({ "verify.yml": [...VERIFY_COMMONS, ...SHARDS] }, { event: "workflow_dispatch" });
+  const all = [...manual.checkRuns, ...target.checkRuns];
+  // Worst case for filter=latest: one check run per name for the whole commit.
+  const perName = [...new Map([...all].sort((a, b) => a.id - b.id).map((check) => [check.name, check])).values()];
+  const fetchImpl = async (url) => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname.endsWith("/actions/runs")) {
+      return { ok: true, json: async () => ({ workflow_runs: [...manual.workflowRuns, ...target.workflowRuns] }) };
+    }
+    return { ok: true, json: async () => ({ check_runs: searchParams.get("filter") === "all" ? all : perName }) };
+  };
+  const context = { event: "pull_request", changedFiles: ["packages/x/a.ts"], manifest };
+  const verdict = evaluate({ ...context, ...(await readCommit("https://api.test/repos/o/r", "abc", { token: "t", fetchImpl })) });
+  assert.deepEqual(verdict.missing, []);
+  assert.equal(verdict.pass, true);
+  // The fixture does reproduce the false "missing" when the runs are dropped.
+  assert.ok(evaluate({ ...context, workflowRuns: target.workflowRuns, checkRuns: perName }).missing.length > 0);
+});
+
+test("the newest attempt of a check replaces the earlier one of the same suite, in any order", () => {
+  const { workflowRuns, checkRuns } = commit(feature());
+  const context = { event: "pull_request", changedFiles: ["packages/x/a.ts"], manifest, workflowRuns };
+  const anatomy = checkRuns.find((check) => check.name === "anatomy");
+  const older = { ...anatomy, id: anatomy.id - 0.5, conclusion: "failure" };
+  const newer = { ...anatomy, id: anatomy.id + 0.5, conclusion: "failure" };
+  assert.equal(evaluate({ ...context, checkRuns: [older, ...checkRuns] }).pass, true);
+  assert.equal(evaluate({ ...context, checkRuns: [...checkRuns, older] }).pass, true);
+  assert.deepEqual(evaluate({ ...context, checkRuns: [newer, ...checkRuns] }).failed, ["diagram-anatomy.yml: anatomy (failure)"]);
+});
+
 test("push to main: pull-request-only workflows are not expected, tag and other-event runs are ignored", () => {
   const spec = { "no-coauthor-trailer.yml": ["scan-commits"] };
   const main = commit(spec, { event: "push", branch: "main" });
@@ -263,9 +298,18 @@ test("API lists are read to the last page", async () => {
     urls.push(url);
     return { ok: true, json: async () => ({ check_runs: Array(sizes[urls.length - 1]).fill({}) }) };
   };
-  const items = await fetchAll("https://api.test/x?filter=latest", "check_runs", { token: "t", fetchImpl });
+  const items = await fetchAll("https://api.test/x?filter=all", "check_runs", { token: "t", fetchImpl });
   assert.equal(items.length, 203);
   assert.match(urls[2], /&per_page=100&page=3$/);
+});
+
+test("an error of the script itself is reported as one escaped annotation", () => {
+  const script = fileURLToPath(new URL("./ci-summary.mjs", import.meta.url));
+  const env = { ...process.env, GITHUB_EVENT_NAME: "50%\n::notice::injected" };
+  const { status, stderr } = spawnSync(process.execPath, [script], { env, encoding: "utf8" });
+  assert.equal(status, 1);
+  assert.match(stderr, /^::error title=ci-summary::.*50%25%0A::notice::injected/m);
+  assert.doesNotMatch(stderr, /^::notice::/m);
 });
 
 // --- globs -----------------------------------------------------------------------
