@@ -39,8 +39,8 @@ interface Snapshot {
   /** Position of the focused control in `controls`, or -1. */
   active: number;
   inside: boolean;
-  /** Names of the visible controls that stand in a panel. */
-  inPanels: string[];
+  /** Visible controls of the panels, with the names of the buttons that own the panel. */
+  inPanels: Array<{ name: string; owners: string[]; usable: boolean }>;
   review: boolean;
   outside?: [number, number];
 }
@@ -49,7 +49,9 @@ interface Snapshot {
 async function settle(read: () => ReturnType<typeof readHeaderBar>): Promise<void> {
   await document.fonts.ready;
   let last = "";
-  for (let frame = 0; frame < 180; frame += 1) {
+  // Both limits must pass: neither a fast screen nor a slow machine ends the wait early.
+  const limit = performance.now() + 5000;
+  for (let frame = 0; frame < 180 || performance.now() < limit; frame += 1) {
     await new Promise((done) => requestAnimationFrame(done));
     const { items } = read();
     const moving = document.getAnimations().some((animation) => {
@@ -122,6 +124,7 @@ function measure({ bars, items }: ReturnType<typeof readHeaderBar>, review: stri
     });
   let active = document.activeElement;
   while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  const usable = (element: Element) => !element.matches(":disabled, [aria-disabled=true]") || element.matches("[aria-busy=true]");
   return {
     bars: bars.length,
     controls: own.map(({ element, name }) => {
@@ -138,7 +141,13 @@ function measure({ bars, items }: ReturnType<typeof readHeaderBar>, review: stri
     }),
     active: own.findIndex(({ element }) => element === active),
     inside: Boolean(bar?.contains(document.activeElement)),
-    inPanels: items.filter((item) => item.control && item.panel && seen(item.element)).map((item) => item.name),
+    inPanels: items
+      .filter((item) => item.control && item.panel && seen(item.element))
+      .map(({ element, name, owners, silent }) => ({
+        name,
+        owners: items.filter((item) => owners.includes(item.element)).map((item) => item.name),
+        usable: !silent && usable(element)
+      })),
     review: Boolean(review && seen(document.querySelector(review))),
     outside
   };
@@ -202,6 +211,7 @@ export async function probeHeaderBar(
     if (right - left < 43.5 || bottom - top < 43.5) {
       add("HB-2", `"${name}" is ${Math.round(right - left)} × ${Math.round(bottom - top)} px, under 44 × 44.`);
     }
+    if (name === safety && control.disabled) add("HB-3", `"${name}" is disabled.`);
     if (control.cut) add(name === safety ? "HB-3" : "HB-7", `"${name}" is cut.`);
     if (control.covered) add(name === safety ? "HB-3" : "HB-7", `"${name}" is covered by another element.`);
     for (const other of visible.slice(index + 1)) {
@@ -265,7 +275,9 @@ export async function probeHeaderBar(
         break;
       }
       if (find(opened, safety)?.covered) add("HB-3", `The menu of "${name}" covers "${safety}".`);
-      if ([...navigation, ...(expectation.services ?? [])].includes(name)) opened.inPanels.forEach((inside) => folded.delete(inside));
+      if ([...navigation, ...(expectation.services ?? [])].includes(name)) {
+        for (const inside of opened.inPanels) if (inside.usable && inside.owners.includes(name)) folded.delete(inside.name);
+      }
       if (way === "Escape") await page.keyboard.press("Escape");
       else if (opened.outside) await page.mouse.click(...opened.outside);
       else continue;

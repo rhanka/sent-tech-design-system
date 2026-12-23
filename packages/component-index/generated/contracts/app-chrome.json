@@ -1,8 +1,8 @@
 {
   "componentId": "app-chrome",
   "contractSource": "derived",
-  "digest": "sha256:4af0c248d4ac5acbef630fd581d2291c45502e6da1f3268dd8bd503b34d09e47",
-  "entryDigest": "sha256:0efbce3c66c1ee2d762e01d9c49efb5499871c9b5cf5d5c8b70e7caef0f248a3",
+  "digest": "sha256:2d7f4c08aed931b04c539050ea292aa2bdf1568c741435de2813cb7f90253f76",
+  "entryDigest": "sha256:5898dda81a4fb78832b64cb756a056bf9c338e5849ff41f339454a228ab396cb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -477,6 +477,12 @@
           "name": "AppChromeNavItem.onClick",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "(event: MouseEvent) => void"
+        },
+        {
+          "kind": "function",
+          "name": "AppChromeSafety.onActivate",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
         }
       ],
       "events": [
@@ -555,6 +561,123 @@
             "required": [
               "href",
               "label"
+            ],
+            "type": "object"
+          },
+          "AppChromeSafety": {
+            "additionalProperties": false,
+            "properties": {
+              "busy": {
+                "description": "Arrêt en cours : l'attente se voit dans le bouton, qui reste actif.",
+                "type": "boolean"
+              },
+              "controls": {
+                "description": "Id de la revue, dans la page (aria-controls).",
+                "type": "string"
+              },
+              "expanded": {
+                "description": "La revue est ouverte (aria-expanded).",
+                "type": "boolean"
+              },
+              "icon": {
+                "description": "Icône DS. Défaut `siren`.",
+                "enum": [
+                  "settings",
+                  "eye",
+                  "eye-off",
+                  "layers",
+                  "target",
+                  "close",
+                  "chevron-down",
+                  "chevron-right",
+                  "comment",
+                  "circle-dashed",
+                  "alert-triangle",
+                  "arrow-left",
+                  "arrow-up-right",
+                  "award",
+                  "book-open",
+                  "brain-circuit",
+                  "briefcase",
+                  "building-2",
+                  "calculator",
+                  "calendar",
+                  "camera",
+                  "car",
+                  "check-circle-2",
+                  "clock",
+                  "cloud",
+                  "code",
+                  "cog",
+                  "compass",
+                  "dollar-sign",
+                  "external-link",
+                  "factory",
+                  "file-check",
+                  "file-text",
+                  "file-user",
+                  "flask-conical",
+                  "github",
+                  "globe",
+                  "graduation-cap",
+                  "handshake",
+                  "heart",
+                  "landmark",
+                  "layout-grid",
+                  "lightbulb",
+                  "linkedin",
+                  "mail",
+                  "map",
+                  "map-pin",
+                  "menu",
+                  "message-square",
+                  "network",
+                  "newspaper",
+                  "package",
+                  "palette",
+                  "phone",
+                  "receipt",
+                  "rocket",
+                  "scale",
+                  "scan-search",
+                  "search",
+                  "shield",
+                  "shield-check",
+                  "ship",
+                  "siren",
+                  "sparkles",
+                  "terminal",
+                  "trending-up",
+                  "unlock",
+                  "user-round",
+                  "users",
+                  "workflow",
+                  "wrench",
+                  "zap",
+                  "upload",
+                  "copy",
+                  "link",
+                  "share",
+                  "trash",
+                  "more-horizontal",
+                  "history",
+                  "rotate-ccw",
+                  "user-plus",
+                  "list-checks"
+                ]
+              },
+              "label": {
+                "description": "Libellé visible, 1 à 3 mots (ex. « Arrêter tout »).",
+                "type": "string"
+              },
+              "name": {
+                "description": "Nom accessible de l'action entière ; commence par `label`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "name"
             ],
             "type": "object"
           },
@@ -678,6 +801,10 @@
             "description": "Sous-titre produit sous le nom (ex. « Design System », « dataviz »).",
             "type": "string"
           },
+          "safety": {
+            "$ref": "#/$defs/AppChromeSafety",
+            "description": "Bouton de sûreté, entre les services et la langue. Undefined => absent."
+          },
           "theme": {
             "description": "Id du thème actif.",
             "type": "string"
@@ -713,7 +840,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:c8a7a160b02221a6619452d33de1d7ce022e792abe6a2985378d7a6cadd05b37",
+        "declarationDigest": "sha256:2d433930c71523fd11d535c19aa4a7db6c5c9685971851c55c04e6c4825e49b5",
         "declarationPath": "packages/components-svelte/dist/AppChrome.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AppChromeProps",

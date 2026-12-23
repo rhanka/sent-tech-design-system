@@ -110,7 +110,7 @@ Limites connues, laissées au contrôle dans un navigateur ou à la relecture : 
 
 `probeHeaderBar(page, attendu, { review, submissions })` vérifie une page Playwright ou Puppeteer déjà ouverte à la largeur voulue : ordre visible et ordre de Tab, 44 px, rien de coupé ni de couvert, menus, et première pression sur la sûreté. Les deux fonctions viennent du sous-chemin `@sentropic/design-system-skills/header-bar`. Une vérification impossible lève une erreur : règle inconnue, barre absente ou qui ne s'immobilise jamais. Déclarez tous les services de l'état : un service replié dans un menu des services ou de la navigation est accepté.
 
-`probeHeaderBar` complète `checkHeaderBar` et ne le remplace pas : les données du compte, les copies dans un panneau et les cadres ne sont vus que par le second. Prouvé dans Chrome sur des barres d'exemple. Non vérifié : le défilement, les zones sûres, l'appui long, le zoom du navigateur, le nombre de services (HB-4) et la largeur, que l'appelant règle lui-même.
+`probeHeaderBar` complète `checkHeaderBar` et ne le remplace pas : les données du compte, les copies dans un panneau et les cadres ne sont vus que par le second. Prouvé dans Chrome sur des barres d'exemple. **Un calque opaque en `pointer-events: none` posé sur la barre n'est pas vu : dans ce cas, un contrôle sans constat ne prouve pas HB-3 (lot A2b).** Non vérifié : le défilement (HB-7, lot A2b), les zones sûres, l'appui long, le zoom du navigateur, le nombre de services (HB-4) et la largeur, que l'appelant règle lui-même.
 
 ## Règles par défaut (actuelles)
 

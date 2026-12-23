@@ -98,6 +98,10 @@ const DEFECTS = {
   "a menu that loses the focus": [
     () => addEventListener("keydown", (event) => event.key === "Escape" && document.activeElement.blur()),
     /HB-8 Escape does not give the focus back to "Language: English"/],
+  "Shift+Tab that goes nowhere": [
+    () => addEventListener("keydown", (event) => event.key === "Tab" && event.shiftKey && event.preventDefault()),
+    /HB-1 Shift\+Tab order is "Account of Person Example", expected/],
+  "safety disabled": [() => (document.querySelector("header .safety").disabled = true), /HB-3 "Stop all remote control" is disabled/],
   "two boxes that overlap": [() => (document.querySelector("header .safety").style.marginRight = "-30px"), /HB-7 "Stop all remote control" and "Language: English" overlap/],
   "a menu that ignores Escape": [() => addEventListener("keydown", (event) => event.stopPropagation(), { capture: true }), /HB-8 Escape does not close the menu of "Language: English"/]
 };
@@ -125,6 +129,7 @@ test("a folded service is accepted in the menu of the services only", async () =
   for (const [change, found] of [
     [() => {}, []],
     [() => document.querySelector('#more [aria-label="Share"]').remove(), lost],
+    [() => (document.querySelector('#more [aria-label="Share"]').disabled = true), lost],
     [() => document.getElementById("languages").append(document.querySelector('#more [aria-label="Share"]')), lost]
   ]) {
     const expected = await open("pages", { width: 412 });
@@ -138,6 +143,20 @@ test("a page that moves: the check waits for the bar and taps where the control 
   await page.evaluate(() => {
     document.querySelector("header .rest").animate([{ transform: "translateX(-300px) scale(0.3)" }, { transform: "none" }], 400);
     addEventListener("keydown", () => document.body.insertAdjacentHTML("afterbegin", '<p style="height:120px">Late banner</p>'), { once: true });
+  });
+  assert.deepStrictEqual(await probe(expected), []);
+});
+
+test("a control in an open shadow root is read, focused and tapped like the others", async () => {
+  const expected = await open("remote");
+  await page.evaluate(() => {
+    const safety = document.querySelector("header .safety");
+    const host = document.createElement("stop-all");
+    safety.before(host);
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = "<style>button { min-height: 44px; min-width: 44px; white-space: nowrap; }</style>";
+    root.append(safety);
+    host.addEventListener("click", () => (document.getElementById("review").hidden = false));
   });
   assert.deepStrictEqual(await probe(expected), []);
 });

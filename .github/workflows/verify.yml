@@ -573,6 +573,8 @@ jobs:
         run: |
           npm --workspace @sentropic/design-system-svelte run build
           npm --workspace @sentropic/design-system-svelte run test:browser
+          npm --workspace @sentropic/design-system-skills run build
+          node packages/components-svelte/tests/browser/header-bar.browser.test.mjs
 
       # Fold-click witness (Diagram Canvas): the workspace `npm test` runs
       # vitest only, which excludes *.browser.test.mjs, so this real Chromium

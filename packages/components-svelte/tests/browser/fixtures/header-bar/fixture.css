@@ -1,0 +1,4 @@
+* { box-sizing: border-box; }
+body { background: var(--st-semantic-surface-default); margin: 0; }
+main { min-height: 150vh; }
+.fixture-identity { background: var(--st-semantic-surface-subtle); color: var(--st-semantic-text-primary); border: 0; border-radius: 50%; font: inherit; font-size: 0.875rem; min-height: 44px; min-width: 44px; }
