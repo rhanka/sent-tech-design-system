@@ -19,7 +19,6 @@ export interface HeaderBarProbeOptions {
 
 interface Control {
   name: string;
-  link: boolean;
   disabled: boolean;
   menu: boolean;
   expanded: boolean;
@@ -50,7 +49,10 @@ function measure({ bars, items }: ReturnType<typeof readHeaderBar>, review: stri
     const box = element?.getBoundingClientRect();
     return Boolean(box?.width && box.height && element?.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
   };
-  const clips = (element: Element) => getComputedStyle(element).overflowX !== "visible";
+  const clips = (element: Element) => {
+    const { overflowX, overflowY } = getComputedStyle(element);
+    return overflowX !== "visible" || overflowY !== "visible";
+  };
   const cut = (element: Element) => {
     const box = element.getBoundingClientRect();
     const beyond = (limit: { left: number; right: number; top: number; bottom: number }) =>
@@ -66,8 +68,23 @@ function measure({ bars, items }: ReturnType<typeof readHeaderBar>, review: stri
   const covered = (element: Element) => {
     const { left, right, top, bottom } = element.getBoundingClientRect();
     const [x, y] = [(left + right) / 2, (top + bottom) / 2];
-    return [[x, y], [left + 3, y], [right - 3, y], [x, top + 3], [x, bottom - 3]]
-      .some(([px, py]) => !element.contains((element.getRootNode() as Document).elementFromPoint(px!, py!)));
+    const hit = (px: number, py: number) => {
+      let found = document.elementFromPoint(px, py);
+      while (found?.shadowRoot && !element.contains(found)) {
+        const inner: Element | null = found.shadowRoot.elementFromPoint(px, py);
+        if (!inner || inner === found) break;
+        found = inner;
+      }
+      return found;
+    };
+    // At a rounded corner, what is behind the control shows: an ancestor is not a cover there.
+    return (
+      [[x, y], [left + 3, y], [right - 3, y], [x, top + 3], [x, bottom - 3]].some(([px, py]) => !element.contains(hit(px!, py!))) ||
+      [[left + 3, top + 3], [right - 3, top + 3], [left + 3, bottom - 3], [right - 3, bottom - 3]].some(([px, py]) => {
+        const found = hit(px!, py!);
+        return found && !element.contains(found) && !found.contains(element);
+      })
+    );
   };
   const own = items.filter((item) => item.control && !item.panel && !item.silent);
   const corners: Array<[number, number]> = [[5, innerHeight - 5], [innerWidth / 2, innerHeight - 5], [innerWidth - 5, innerHeight - 5]];
@@ -78,7 +95,6 @@ function measure({ bars, items }: ReturnType<typeof readHeaderBar>, review: stri
       const visible = seen(element);
       return {
         name, left, right, top, bottom, visible,
-        link: element.matches("a"),
         disabled: element.matches(":disabled, [aria-disabled=true]"),
         menu: element.hasAttribute("aria-expanded"),
         expanded: element.getAttribute("aria-expanded") === "true",
@@ -142,8 +158,7 @@ export async function probeHeaderBar(
   // Boxes: size, cut, covered, overlap, then the reading order row by row.
   visible.forEach((control, index) => {
     const { name, left, right, top, bottom } = control;
-    const plainLink = control.link && (name === expectation.brand || navigation.includes(name));
-    if (!plainLink && (right - left < 43.5 || bottom - top < 43.5)) {
+    if (right - left < 43.5 || bottom - top < 43.5) {
       add("HB-2", `"${name}" is ${Math.round(right - left)} × ${Math.round(bottom - top)} px, under 44 × 44.`);
     }
     if (control.cut) add(name === safety ? "HB-3" : "HB-7", `"${name}" is cut.`);
