@@ -414,8 +414,10 @@ export function formatAnchorLabel(
 }
 
 /**
- * Formats a pin's accessible name per SPEC-r6 §3:
- * `Thread 2, 3 comments, 1 unread, on '…'`
+ * Formats a pin's accessible name in plain words: `Comment thread 2, 3
+ * comments, 1 unread, on '…'`. The spoken name carries `{index}` (the drawn
+ * pin shows only glyph + message count) so identically-worded pins stay
+ * distinct for assistive technology.
  */
 export function formatPinAriaLabel(options: {
   index: number;
@@ -473,7 +475,16 @@ function excerptMaxLength(labels: ReviewLabels): number {
  * mapped key the pack copy wins, otherwise the historical adapter message is
  * preserved. A code missing from this mapping keeps the host-authored message.
  */
-const ADAPTER_ERROR_LABEL_KEYS: Partial<Record<ReviewAdapterErrorCode, keyof ReviewLabels>> = {
+/**
+ * Keys of `ReviewLabels` that are always present: indexing a pack by one of
+ * these always yields a `string`, unlike the optional keys whose value type
+ * includes `undefined`.
+ */
+type RequiredReviewLabelKey = {
+  [K in keyof ReviewLabels]: undefined extends ReviewLabels[K] ? never : K;
+}[keyof ReviewLabels];
+
+const ADAPTER_ERROR_LABEL_KEYS: Partial<Record<ReviewAdapterErrorCode, RequiredReviewLabelKey>> = {
   NOT_FOUND: "adapterNotFound",
   FORBIDDEN: "adapterForbidden",
   SECTION_KEY_TOO_LONG: "anchorTooLong",

@@ -531,6 +531,29 @@ jobs:
           npm --workspace @sentropic/design-system-review-core run build
           node packages/review-core/tests/browser/two-origin.browser.test.mjs
 
+      # Frame-layer witness (Svelte pinned comments): the workspace
+      # `npm test` runs vitest only, which excludes *.browser.test.mjs, so
+      # pin geometry, the active focus ring and phone-width spreading had
+      # no CI proof. Same Chrome setup as the witnesses above, guarded on
+      # the `test` task and on the Svelte workspace so only the owning
+      # shard pays for Chrome. The test packs the built Svelte, review-core
+      # and diagram-canvas archives itself, hence the explicit build first.
+      - name: Set up Chrome for the Svelte frame-layer witness
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
+        id: setup-chrome-svelte-frame
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
+      - name: Browser witness frame layer (svelte)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome-svelte-frame.outputs.chrome-path }}
+        run: |
+          npm --workspace @sentropic/design-system-svelte run build
+          npm --workspace @sentropic/design-system-svelte run test:browser
+
       # Fold-click witness (Diagram Canvas): the workspace `npm test` runs
       # vitest only, which excludes *.browser.test.mjs, so this real Chromium
       # run — both live hosts, click-to-feedback and click-to-geometry on the
