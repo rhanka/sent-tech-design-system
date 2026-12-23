@@ -30,6 +30,7 @@ function live({ lang, state, share }) {
   document.body.insertAdjacentHTML("beforeend", '<main><section id="review" hidden><button>Confirm</button></section></main>');
   document.querySelectorAll("body > header [data-state]").forEach((el) => el.dataset.state === state || el.remove());
   const named = (name) => document.querySelector(`header [aria-label^="${name}"]`);
+  // Below 1200 px, two services at most: « share » is in « more ».
   if (innerWidth < 1200 && named(share)) document.getElementById("more").prepend(named(share));
   const menus = [...document.querySelectorAll("header [aria-expanded]")];
   const set = (menu, open) => {
@@ -53,10 +54,7 @@ async function open(site, { lang = "en", state = "signed-in", width = 1440, text
   await page.setViewportSize({ width, height: 900 });
   await page.setContent(`${read(`${site}.html`)}<style>${css} html { font-size: ${text}% }</style>`);
   await page.evaluate(live, { lang, state, share: SHARE[lang] });
-  const expected = { ...written[site][lang], ...written.identity[state][lang] };
-  // Below 1200 px, two services at most: « share » is in « more ».
-  if (width < 1200) expected.services = expected.services?.filter((name) => name !== SHARE[lang]);
-  return expected;
+  return { ...written[site][lang], ...written.identity[state][lang] };
 }
 const options = { review: "#review", submissions: () => page.evaluate(() => window.submissions) };
 const probe = async (expected, rules) => (await probeHeaderBar(page, expected, { ...options, rules })).map((f) => `${f.ruleId} ${f.message}`);
@@ -85,6 +83,21 @@ const DEFECTS = {
     /HB-3 The first tap on "Stop all remote control" does not show the review/, ["HB-3"]],
   "a tap that submits": [() => document.querySelector("header .safety").addEventListener("click", () => (window.submissions += 1)), /HB-3 The first tap on "Stop all remote control" submits/],
   "a touch area under 44 px": [() => (document.querySelector("header .round").style.cssText = "min-height:0;height:36px"), /HB-2 "Account of Person Example" is \d+ × 36 px/],
+  "a brand link under 44 px": [() => (document.querySelector("header .brand").style.cssText = "min-height:0;height:20px"), /HB-2 "Sentropic Remote, home" is \d+ × 20 px/],
+  "the bar made transparent": [() => (document.querySelector("header .rest").style.opacity = 0), /HB-3 "Stop all remote control" is not visible/],
+  "a layer over one corner of safety": [
+    () => {
+      const { left, top } = document.querySelector("header .safety").getBoundingClientRect();
+      document.body.insertAdjacentHTML("beforeend", `<b style="position:fixed;left:${left}px;top:${top}px;width:9px;height:9px;z-index:9"></b>`);
+    },
+    /HB-3 "Stop all remote control" is covered/],
+  "a menu that covers safety": [() => (document.getElementById("languages").style.cssText = "top:0;width:400px"), /HB-3 The menu of "Language: English" covers "Stop all remote control"/],
+  "a menu that ignores a tap outside": [
+    () => addEventListener("click", (event) => event.target.closest("header") || event.stopPropagation(), { capture: true }),
+    /HB-8 A tap outside does not close the menu of "Language: English"/],
+  "a menu that loses the focus": [
+    () => addEventListener("keydown", (event) => event.key === "Escape" && document.activeElement.blur()),
+    /HB-8 Escape does not give the focus back to "Language: English"/],
   "two boxes that overlap": [() => (document.querySelector("header .safety").style.marginRight = "-30px"), /HB-7 "Stop all remote control" and "Language: English" overlap/],
   "a menu that ignores Escape": [() => addEventListener("keydown", (event) => event.stopPropagation(), { capture: true }), /HB-8 Escape does not close the menu of "Language: English"/]
 };
@@ -96,6 +109,38 @@ for (const [defect, [change, message, rules]] of Object.entries(DEFECTS)) {
     assert.ok(found.some((finding) => message.test(finding)), `${message} not in\n${found.join("\n")}`);
   });
 }
+
+test("a menu that is open at the start is checked too", async () => {
+  const expected = await open("remote");
+  await page.click('header [aria-label^="Language"]');
+  assert.deepStrictEqual(await probe(expected), []);
+  await open("remote");
+  await page.click('header [aria-label^="Language"]');
+  await page.evaluate(() => addEventListener("keydown", (event) => event.stopPropagation(), { capture: true }));
+  assert.match((await probe(expected, ["HB-8"])).join(), /Escape does not close the menu of "Language: English"/);
+});
+
+test("a folded service is accepted in the menu of the services only", async () => {
+  const lost = [`header-bar/HB-7 "Share" is not visible in the bar, nor in a menu of its services or navigation.`];
+  for (const [change, found] of [
+    [() => {}, []],
+    [() => document.querySelector('#more [aria-label="Share"]').remove(), lost],
+    [() => document.getElementById("languages").append(document.querySelector('#more [aria-label="Share"]')), lost]
+  ]) {
+    const expected = await open("pages", { width: 412 });
+    await page.evaluate(change);
+    assert.deepStrictEqual(await probe(expected), found);
+  }
+});
+
+test("a page that moves: the check waits for the bar and taps where the control now is", async () => {
+  const expected = await open("remote");
+  await page.evaluate(() => {
+    document.querySelector("header .rest").animate([{ transform: "translateX(-300px) scale(0.3)" }, { transform: "none" }], 400);
+    addEventListener("keydown", () => document.body.insertAdjacentHTML("afterbegin", '<p style="height:120px">Late banner</p>'), { once: true });
+  });
+  assert.deepStrictEqual(await probe(expected), []);
+});
 
 test("one tap on safety shows the review and submits nothing, whichever menu is open", async () => {
   for (const width of [412, 1440]) for (const menu of [null, "Language", "Account"]) {
@@ -111,6 +156,13 @@ test("one tap on safety shows the review and submits nothing, whichever menu is 
 test("a check that cannot run fails", async () => {
   const expected = await open("remote");
   await assert.rejects(probeHeaderBar(page, expected), /needs the options review and submissions/);
+  for (const rules of [[], ["hb-1"], ["HB-1", "HB-5"]]) await assert.rejects(probe(expected, rules), /rules must be some of/);
+  await page.evaluate(() => document.querySelector("header .round").animate([{ width: "44px" }, { width: "90px" }], { duration: 900, iterations: Infinity }));
+  await assert.rejects(probe(expected), /never stands still/);
+  for (const [count, change] of [[2, () => document.body.append(document.createElement("header"))], [0, () => document.querySelectorAll("header").forEach((el) => el.remove())]]) {
+    await page.evaluate(change);
+    await assert.rejects(probe(expected, ["HB-2"]), new RegExp(`${count} header bars found`));
+  }
   const closed = await browser.newPage();
   await closed.close();
   await assert.rejects(probeHeaderBar(closed, expected, options));
