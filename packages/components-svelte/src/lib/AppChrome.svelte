@@ -565,8 +565,15 @@
     display: inline-flex;
     flex: 0 0 auto;
     gap: var(--st-spacing-3, 0.75rem);
-    min-width: 0;
+    min-height: 2.75rem;
+    min-width: 44px;
     text-decoration: none;
+  }
+
+  .st-appChrome__navLink {
+    justify-content: center;
+    min-height: 2.75rem;
+    min-width: 44px;
   }
 
   .st-appChrome__brandMark {
