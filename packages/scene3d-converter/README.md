@@ -14,7 +14,7 @@ the 3D asset pipeline (`design.md` §3.1, §5.1, §5.2, §22.3.1, §22.3.5, §22
 - `readers/gltf.ts` — GLB / glTF 2.0 reader.
 - `readers/stl.ts` — binary and ASCII STL reader with crease-split normals.
 - `readers/urdf.ts` — safe zero-dependency XML tag reader + rigid URDF subset (`robot`, `material`, `link`/`inertial`/`visual`/`geometry`, `joint` with `parent`/`child`/`origin`/`axis`/`limit`) + traversal-safe mesh path resolver.
-- `builder.ts` — expanded occurrence tree builder, path-derived occurrence ids (crosswalk or provisional model-only mode), content-hash mesh reuse, baked visual origins/scales, Z-up → Y-up `R_x(-π/2)` root rotation, joint/inertial/explode extras.
+- `builder.ts` — expanded occurrence tree builder, path-derived occurrence ids (crosswalk or provisional model-only mode), content-hash mesh reuse, baked visual origins/scales, Z-up → Y-up root rotation `(x, y, z) → (y, z, x)` (forward `+Z`, up `+Y`, left `+X`), joint/inertial/explode extras.
 - `simplify.ts` — plain-TypeScript grid vertex-clustering LOD fallback (`quality: "unknown"`).
 - `writer.ts` — deterministic GLB 2.0 writer enforcing all R1 writer invariants.
 - `rasterizer.ts` — deterministic software rasteriser (conformance oracle).

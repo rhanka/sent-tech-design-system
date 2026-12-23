@@ -91,9 +91,8 @@ describe("scene builder & GLB writer (§3.1, §5.1, §5.2, §22.3.1)", () => {
     expect(assetExtras.upAxis).toBe("Y");
 
     const parsed = readGlb(out1.bytes);
-    // Root carries R_x(-pi/2) Z-up -> Y-up rotation
-    expect(parsed.nodes[0]?.rotation[0]).toBeCloseTo(-Math.SQRT1_2, 6);
-    expect(parsed.nodes[0]?.rotation[3]).toBeCloseTo(Math.SQRT1_2, 6);
+    // Root carries the (x, y, z) -> (y, z, x) Z-up -> Y-up rotation
+    expect(parsed.nodes[0]?.rotation).toEqual([-0.5, -0.5, -0.5, 0.5]);
     // All identified nodes carry unique occ, item, label and provisional flag
     const occs = new Set<string>();
     for (const n of parsed.nodes) {
