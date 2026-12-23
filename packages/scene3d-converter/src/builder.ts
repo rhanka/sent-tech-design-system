@@ -236,7 +236,7 @@ export interface BuildFromUrdfOptions {
   loadMesh: (filename: string) => MeshGeometry | null;
   /** Optional simplification budget per mesh (for high-poly STL witnesses). */
   maxTrianglesPerMesh?: number;
-  /** Apply Z-up -> Y-up R_x(-pi/2) root rotation (§22.4.1). Default: true. */
+  /** Apply the Z-up -> Y-up root rotation (x, y, z) -> (y, z, x), forward +Z (§22.4.1). Default: true. */
   zUpToYUp?: boolean;
   /** Compute default hierarchical explode vectors (§5.3). Default: false. */
   computeExplode?: boolean;

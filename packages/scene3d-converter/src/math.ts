@@ -19,10 +19,29 @@ export const IDENTITY_QUAT: Quat = [0, 0, 0, 1];
 export const ZERO_VEC3: Vec3 = [0, 0, 0];
 
 /**
- * Z-up (URDF/MJCF) to Y-up (glTF/canonical) root rotation per §22.4.1:
- * R_x(-pi/2): (x, y, z) -> (x, z, -y), quaternion [-sqrt(1/2), 0, 0, sqrt(1/2)].
+ * Z-up (URDF/MJCF) to Y-up (glTF/canonical) root rotation C per §22.4.1:
+ * (x, y, z) -> (y, z, x), quaternion [-1/2, -1/2, -1/2, 1/2].
+ *
+ * Robot files are authored forward +X, left +Y, up +Z; they come out forward +Z, left +X, up +Y,
+ * which is the glTF forward axis. Equivalent to R_y(-pi/2) * R_x(-pi/2).
  */
-export const Z_UP_TO_Y_UP_QUAT: Quat = [-Math.SQRT1_2, 0, 0, Math.SQRT1_2];
+export const Z_UP_TO_Y_UP_QUAT: Quat = [-0.5, -0.5, -0.5, 0.5];
+
+/** Position form of the root convention: Z-up (x, y, z) -> Y-up (y, z, x). */
+export function zUpToYUpPosition(p: Vec3): [number, number, number] {
+  return [p[1], p[2], p[0]];
+}
+
+/**
+ * Orientation form of the root convention: MuJoCo [qw, qx, qy, qz] -> glTF [qy, qz, qx, qw].
+ *
+ * This is the change of basis C * q * C^-1: it applies to a body whose own axes are converted too.
+ * Links built by buildSceneFromUrdf keep their Z-up local axes under the rotated root, so their
+ * model-frame orientation is C * q, that is mujocoQuatToGltf(q) * C.
+ */
+export function mujocoQuatToGltf(wxyz: Vec4): [number, number, number, number] {
+  return [wxyz[2], wxyz[3], wxyz[1], wxyz[0]];
+}
 
 export function cleanZero(v: number): number {
   return v === 0 ? 0 : v;
