@@ -124,3 +124,93 @@ export function spreadPins(
     placed.push(rect);
   }
 }
+
+// Floating surface placement (composer, thread, clustered threads): one surface
+// at a time, beside its anchor, always inside the available area.
+
+export const SURFACE_INSET_PX = 8;
+export const SURFACE_GAP_PX = 8;
+export const SURFACE_WIDTH_PX = 360;
+/** Height a side must offer; a taller surface scrolls inside itself. */
+export const SURFACE_REQUIRED_HEIGHT_PX = 240;
+/** Under this width the surface takes the whole width of the area. */
+export const SURFACE_BAND_BELOW_PX = 480;
+export const SURFACE_MIN_AREA_PX = { width: 240, height: 160 } as const;
+
+export type SurfaceSide = "below" | "above" | "right" | "over";
+
+/** Edges in frame pixels. */
+export interface SurfaceArea {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export interface SurfacePlacement {
+  side: SurfaceSide;
+  /** Distance from each edge of the frame to the slot of the surface. */
+  insets: SurfaceArea;
+  align: "start" | "end";
+  band: boolean;
+}
+
+export function isSurfaceAreaUsable(area: SurfaceArea | null): area is SurfaceArea {
+  return (
+    area !== null &&
+    area.right - area.left >= SURFACE_MIN_AREA_PX.width &&
+    area.bottom - area.top >= SURFACE_MIN_AREA_PX.height
+  );
+}
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
+
+/**
+ * Slot of the surface: the first side that fits, or the side it already has
+ * while that one still fits. `naturalHeight` is 0 before the first measure.
+ */
+export function placeSurface(
+  anchor: PinPlacementSourceBox | null,
+  area: SurfaceArea,
+  frame: { width: number; height: number },
+  kind: "composer" | "thread",
+  naturalHeight = 0,
+  current: SurfaceSide | null = null,
+): SurfacePlacement {
+  const areaWidth = area.right - area.left;
+  const band = areaWidth < SURFACE_BAND_BELOW_PX;
+  const width = band ? areaWidth : Math.min(SURFACE_WIDTH_PX, areaWidth);
+  const required = Math.min(naturalHeight || SURFACE_REQUIRED_HEIGHT_PX, SURFACE_REQUIRED_HEIGHT_PX);
+  const slots: Partial<Record<SurfaceSide, SurfaceArea>> = {};
+  if (anchor !== null) {
+    const beside = anchor.left + anchor.width + SURFACE_GAP_PX;
+    const under = Math.max(area.top, anchor.top + anchor.height + SURFACE_GAP_PX);
+    const over = Math.min(area.bottom, anchor.top - SURFACE_GAP_PX);
+    const left = clamp(anchor.left, area.left, area.right - width);
+    if (area.bottom - under >= required) slots.below = { ...area, left, top: under };
+    if (over - area.top >= required) slots.above = { ...area, left, bottom: over };
+    if (!band && area.right - Math.max(area.left, beside) >= width && area.bottom - area.top >= required) {
+      const top = clamp(anchor.top, area.top, area.bottom - required);
+      slots.right = { ...area, left: Math.max(area.left, beside), top };
+    }
+  }
+  const order: SurfaceSide[] =
+    kind === "composer" ? ["below", "above", "right"] : ["right", "below", "above"];
+  const kept = current !== null && slots[current] !== undefined ? current : null;
+  const side = kept ?? order.find((candidate) => slots[candidate] !== undefined) ?? "over";
+  const slot = slots[side] ?? {
+    ...area,
+    left: clamp(anchor?.left ?? area.left, area.left, area.right - width),
+  };
+  return {
+    side,
+    insets: {
+      left: Math.round(slot.left),
+      top: Math.round(slot.top),
+      right: Math.round(frame.width - slot.right),
+      bottom: Math.round(frame.height - slot.bottom),
+    },
+    align: side === "above" || side === "over" ? "end" : "start",
+    band,
+  };
+}
