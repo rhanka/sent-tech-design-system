@@ -248,7 +248,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const section = (file: string, level: string, title: string): string | undefined =>
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
-      ["packages/diagram-canvas", "0.36.0", "diagram-canvas", "Diagram Canvas 0.36.0: headless decision dossier", "Diagram Canvas 0.36.0: headless decision dossier"],
+      ["packages/diagram-canvas", "0.36.0", "diagram-canvas", "Diagram Canvas 0.36.0: shared notation adapters and headless decision dossier", "Diagram Canvas 0.36.0: shared notation adapters and headless decision dossier"],
       ["packages/elements", "0.26.0", "elements", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath"],
       ["packages/components-svelte", "0.75.0", "svelte", "Design System Svelte 0.75.0", "svelte-v0.75.0"],
       ["packages/components-vue", "0.68.0-next.0", "vue", "Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity", "Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity"],

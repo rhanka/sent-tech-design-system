@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:613aa503e73a2aae1e137101a6de6ee4a05a0edfb406227d15da64b13e14ab62",
-  "entryDigest": "sha256:d6c1a45150665e82214b286804688a97cd05e08689cc5479ba91a1a3c5a453bc",
+  "digest": "sha256:cc889fb74100f983f83afc72cf447fffd1e9444504fc7b91bc4b788485989efa",
+  "entryDigest": "sha256:cdc6a1fa66399819d23a992ac890ea5ce4b814ac6d8145d137bf267121a5e371",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -145,6 +145,55 @@
             ],
             "type": "object"
           },
+          "CardDrawing": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "markup": {
+                "type": "string"
+              },
+              "selectable": {
+                "description": "A click on the drawing selects the element.",
+                "type": "boolean"
+              },
+              "svg": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "description": "The `<svg>` around the markup. Absent: the markup carries its own. Without a `viewBox` it takes\nthe displayed box, so a fold transition resizes the drawing without painting it again.",
+                "properties": {},
+                "type": "object"
+              },
+              "toggle": {
+                "description": "Placement of the shared fold toggle over the drawing."
+              }
+            },
+            "required": [
+              "attributes",
+              "markup"
+            ],
+            "type": "object"
+          },
           "DiagramCardToggle": {
             "additionalProperties": false,
             "properties": {
@@ -270,6 +319,10 @@
           "detailCount": {
             "type": "number"
           },
+          "drawing": {
+            "$ref": "#/$defs/CardDrawing",
+            "description": "The notation's own drawing. The component then mounts it instead of its text slots."
+          },
           "entityId": {
             "type": "string"
           },
@@ -356,10 +409,29 @@
         ],
         "type": "object"
       },
-      "replaced": [],
+      "replaced": [
+        {
+          "name": "CardDrawing.attributes",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"}]}",
+          "sourceType": "Readonly<Record<string, string | number | undefined>>"
+        },
+        {
+          "name": "CardDrawing.svg",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"}]}",
+          "sourceType": "Readonly<Record<string, string | number | undefined>>"
+        },
+        {
+          "name": "CardDrawing.toggle",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "Pick<FoldToggleProps, \"profile\" | \"side\" | \"headerHeight\">"
+        }
+      ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:0e119fd0505517e8e681584a1f604511ab6372880dca599408e1fc9bbd85bea6",
+        "declarationDigest": "sha256:74953b9cb20e11eb7abeedf5ccec73b99c2be800645f3879c7c8621a222e9f68",
         "declarationPath": "packages/components-svelte/dist/DiagramCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramCardProps",
@@ -497,6 +569,55 @@
             ],
             "type": "object"
           },
+          "CardDrawing": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "markup": {
+                "type": "string"
+              },
+              "selectable": {
+                "description": "A click on the drawing selects the element.",
+                "type": "boolean"
+              },
+              "svg": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "description": "The `<svg>` around the markup. Absent: the markup carries its own. Without a `viewBox` it takes\nthe displayed box, so a fold transition resizes the drawing without painting it again.",
+                "properties": {},
+                "type": "object"
+              },
+              "toggle": {
+                "description": "Placement of the shared fold toggle over the drawing."
+              }
+            },
+            "required": [
+              "attributes",
+              "markup"
+            ],
+            "type": "object"
+          },
           "DiagramCardToggle": {
             "additionalProperties": false,
             "properties": {
@@ -622,6 +743,10 @@
           "detailCount": {
             "type": "number"
           },
+          "drawing": {
+            "$ref": "#/$defs/CardDrawing",
+            "description": "The notation's own drawing. The component then mounts it instead of its text slots."
+          },
           "entityId": {
             "type": "string"
           },
@@ -708,10 +833,29 @@
         ],
         "type": "object"
       },
-      "replaced": [],
+      "replaced": [
+        {
+          "name": "CardDrawing.attributes",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"}]}",
+          "sourceType": "Readonly<Record<string, string | number | undefined>>"
+        },
+        {
+          "name": "CardDrawing.svg",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"}]}",
+          "sourceType": "Readonly<Record<string, string | number | undefined>>"
+        },
+        {
+          "name": "CardDrawing.toggle",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "Pick<FoldToggleProps, \"profile\" | \"side\" | \"headerHeight\">"
+        }
+      ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2e95867d54e0162b687106b66be44b6291130772e99c8f19d8709efc72d2b1c7",
+        "declarationDigest": "sha256:b1bd19512b320124f80b32bcf0d99b5b1c88e2e9fd677f5fe8f861d7b694fdaa",
         "declarationPath": "packages/components-vue/dist/DiagramCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramCardProps",

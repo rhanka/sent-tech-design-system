@@ -5,8 +5,10 @@
   import { Maximize2, Minimize2, Minus, Phone, Plus, Scan } from "./lucide/index.js";
   import { getProfilePainter } from "@sentropic/diagram-canvas/profile-painters";
   import {
-    isArchimateNode,
-    ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument,
+    drawElement,
+    sceneElement,
+    sceneNotation,
+    type ElementContext,
     clampZoom,
     createLayoutCache,
     DEFAULT_MIN_READABLE_SCALE,
@@ -22,15 +24,13 @@
     type LayoutOptions,
     type LayoutResult,
     type LineMeasurer,
-    type ProcessBoxModel,
-    type StateBoxModel,
     type Rect,
     type RowPackOptions,
   } from "@sentropic/diagram-canvas";
   import Button from "./Button.svelte";
   import DiagramCard from "./DiagramCard.svelte";
   import DiagramZone from "./DiagramZone.svelte";
-  import DiagramFoldToggle from "./DiagramFoldToggle.svelte";
+  import DiagramLinkLayer from "./DiagramLinkLayer.svelte";
   import IconButton from "./IconButton.svelte";
   import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from "./diagramRenderedBounds.js";
   import { measureRenderedSceneFont } from "./diagramFontMeasure.js";
@@ -39,30 +39,23 @@
   import { INITIAL_FLOW_STATE, visibleOf, effectiveTarget, highlightOf, flowStateOf, reduce, describeTarget, announce, flowHitSize, stepChange, stepsOf, type FlowState, type FlowAction, type Visible, type StepChange, type EffectiveTarget, type FlowStrings } from "@sentropic/diagram-canvas/flowModel";
   import {
     supportsAuthoredGeometry,
-    archimateFoldSide,
     cardLineMeasurer,
     cardMeasureFromLines,
     sceneCardMeasure,
     defaultCardMeasure,
-    projectCardProps,
-    projectZoneProps,
     type CardLineMeasure,
     type DiagramGlyphPaths,
   } from "./diagramCardModel.js";
   import {
-    sceneBridges,
     type LinkBridges,
     collapsedOccurrencesOf,
-    connectorDashArray, connectorDashPaint,
+    connectorDashPaint,
     connectorMarkerIds,
-    connectorMarkerRef,
-    connectorPath,
     DEFAULT_EDGE_CORNER_RADIUS,
     DEFAULT_EDGE_LABEL_SIZE,
     DEFAULT_SCENE_LABELS,
     parseCssLengthPx,
     resolveEdgeLabelSizeToken,
-    extraConnectorMarkers,
     sceneContentSize,
     type DiagramSceneSize,
     type SceneLayoutCache,
@@ -79,7 +72,6 @@
     resolveZoom,
     sameRects,
     scaleEdgeLabelMeasurer,
-    sceneConnectorMask,
     sceneLabelPillStyle,
     sceneFit,
     sceneNodesOnPlane,
@@ -578,8 +570,8 @@
   // the camera never enlarges them, and the frame takes the drawing's height
   // instead of the fixed card-scene aspect ratio.
   const ownsFrameHeight = $derived(isFlowScene || isSequence);
-  // archimate@2 paints the Sparx notation at the static path's scale bounds.
-  const archimateScene = $derived(isArchimateDocument(semanticDocument));
+  // A notation can bound the display scale, at the static path's values.
+  const notationScale = $derived(sceneNotation(semanticDocument).scale);
   // DS-1: flow, sequence and ERD scenes size their own layout (process column
   // pin, time-space matrix, phone panel plan). ArchiMate scenes participate in
   // Portrait 9:16 just like generic card scenes.
@@ -611,8 +603,8 @@
   const r7Mode = $derived(architecture || isR7ConnectorPresentation(effectivePresentation, view, semanticDocument));
   let maxDisplayScale = $state<number>();
   let minReadableScale = $state<number>();
-  const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : archimateScene ? ARCHIMATE_MAX_DISPLAY_SCALE : maxDisplayScale);
-  const effectiveMinReadableScale = $derived(archimateScene ? ARCHIMATE_MIN_READABLE_SCALE : minReadableScale);
+  const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : notationScale?.max ?? maxDisplayScale);
+  const effectiveMinReadableScale = $derived(notationScale?.min ?? minReadableScale);
 
   const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
   const portraitScale = $derived(narrow && effectiveHints?.composition === undefined
@@ -1639,57 +1631,20 @@
     onFoldChange?.(next, { occurrence, collapsed: !wasCollapsed });
   }
 
-  const cardPropsOf = (node: SceneNodeModel) => {
-    const fixed = supportsAuthoredGeometry && authoredGeometry;
-    const cardTitle = node.presentation?.text.title ?? node.text ?? "";
-    const projected = projectCardProps(node.presentation, {
-      entityId: node.entity,
-      ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
-    });
-    return projected.kind === "card"
-      ? {
-          ...projected.props,
-          ...(node.tone === undefined ? {} : { tone: node.tone }),
-          ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
-          autoSize: true,
-          ...(narrowCardsFit && !architecture && !portraitActive && !fixed ? { completeText: true } : {}),
-          ...(foldableCards ? {
-            collapsed: node.collapsed,
-            toggle: {
-              collapsed: node.collapsed,
-              label: node.collapsed ? strings.expand(cardTitle) : strings.collapse(cardTitle),
-              onToggle: () => toggleFold(node),
-            },
-          } : {}),
-          ...(fixed ? { fixedSize: node.rect } : {}),
-          height: node.rect.height,
-        }
-      : undefined;
-  };
-
-  const zonePropsOf = (node: SceneNodeModel, rect: Rect) => {
-    const fixed = supportsAuthoredGeometry && authoredGeometry;
-    const zoneTitle = node.presentation?.text.title ?? "";
-    const hideToggle = scene?.r7Connectors === true && node.presentation?.form === "legend";
-    const projected = projectZoneProps(node.presentation, {
-      containerPadding: effectiveMetrics.containerPadding,
-      entityId: node.entity,
-      collapsed: node.collapsed,
-      ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.expand(zoneTitle) : strings.collapse(zoneTitle) }),
-      width: rect.width,
-      ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
-    });
-    return projected.kind === "zone"
-      ? {
-          ...projected.props,
-          ...(node.tone === undefined ? {} : { tone: node.tone }),
-          ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
-          autoSize: !fixed,
-          ...(narrowCardsFit && !architecture && !portraitActive && !fixed ? { completeText: true } : {}),
-          height: rect.height,
-        }
-      : undefined;
-  };
+  const elementContext = $derived<ElementContext>({
+    document: semanticDocument,
+    live: true,
+    measureFor: measureForCard,
+    measure: effectiveMeasure,
+    strings,
+    onToggle: toggleFold,
+    foldableCards,
+    fixed: supportsAuthoredGeometry && Boolean(authoredGeometry),
+    completeText: narrowCardsFit && !architecture && !portraitActive && !(supportsAuthoredGeometry && authoredGeometry),
+    containerPadding: effectiveMetrics.containerPadding,
+    r7Connectors: scene?.r7Connectors,
+    resolveGlyph,
+  });
 
   const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? getProfilePainter("erd").renderErdTable(semanticDocument) : "");
   const processTable = $derived(semanticDocument.profileRefs.includes("process@1") ? getProfilePainter("process").renderProcessTable(semanticDocument) : "");
@@ -1704,16 +1659,7 @@
     sequenceGeometryFor === undefined ? "" : getProfilePainter("sequence").renderSequenceTable(semanticDocument, sequenceGeometryFor),
   );
   const stateTable = $derived(semanticDocument.profileRefs.includes("state@1") ? getProfilePainter("state").renderStateTable(semanticDocument) : "");
-  const processBoxCardSvg = (box: ProcessBoxModel): string => getProfilePainter("process").renderProcessCardSvg(box);
-  const stateBoxCardSvg = (box: StateBoxModel): string =>
-    `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramStateCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${getProfilePainter("state").renderStateBoxSvg(box)}</svg>`;
-
   const edgeCornerRadius = $derived(effectiveMetrics.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
-  const bridges = $derived(scene && (architecture || archimateScene) ? sceneBridges(scene, linkBridges, edgeCornerRadius) : undefined);
-  const pathOf = (points: readonly { readonly x: number; readonly y: number }[], endTrim = 0): string =>
-    connectorPath(points, edgeCornerRadius, endTrim);
-  const pointsOf = (points: readonly { readonly x: number; readonly y: number }[]): string =>
-    points.map((point) => `${point.x},${point.y}`).join(" ");
 
   const edgeLabelLineHeight = $derived(scaleEdgeLabelMeasurer(lineMeasurer, r7Mode ? effectiveMetrics.edgeLabelSize : undefined)({ text: "Mg", role: "edge-label", availableWidth: 400, allocatedLines: 1, folded: false }).height);
   const metricPaintVars = $derived(
@@ -1907,6 +1853,8 @@
             {/snippet}
             {#snippet sceneNode(node: SceneNodeModel)}
               {@const rect = rectOf(node)}
+              {@const drawing = drawElement(node, elementContext)}
+              {@const element = sceneElement(node, () => rect, elementContext, drawing)}
               <div
                 class="st-diagramSceneFigure-node"
                 data-scene-occurrence={node.occurrence}
@@ -1915,39 +1863,10 @@
                 data-flow-state={stateOf(node.occurrence)}
                 style={`left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px${entering(node) ? `;opacity:${eased}` : ""}`}
               >
-                {#if node.kind === "erd" && node.erd}
-                  <div class="st-diagramErd-svg"><svg viewBox={`0 0 ${node.erd.width} ${node.erd.height}`} width="100%" height="100%" aria-hidden="true">{@html getProfilePainter("erd").renderErdCardSvg(node.erd, { live: true })}</svg></div>
-                  <DiagramFoldToggle profile="Erd" headerHeight={node.erd.headerHeight} collapsed={node.collapsed}
-                    label={node.collapsed ? strings.expand(node.erd.title) : strings.collapse(node.erd.title)} onToggle={() => toggleFold(node)} />
-                {:else if node.kind === "process" && node.processBox}
-                  <div class="st-diagramProcess-svg">{@html processBoxCardSvg(node.processBox)}</div>
-                {:else if node.kind === "state" && node.stateBox}
-                  <div class="st-diagramState-svg">{@html stateBoxCardSvg(node.stateBox)}</div>
-                {:else if isArchimateNode(semanticDocument, node)}
-                  <!-- archimate@2: the same fragment builder as renderSceneSvg (one painter). -->
-                  <div class="st-diagramArchimate-svg" data-archimate-live="" role="presentation" onclick={() => selectNode(node, { entityId: node.entity })}>
-                    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${rect.width} ${rect.height}`}>{@html getProfilePainter("archimate").archimateNodeFragment(semanticDocument, node, measureForCard(node.collapsed), { live: true })}</svg>
-                  </div>
-                  {#if node.kind === "zone"}
-                    <DiagramFoldToggle profile="Archimate" collapsed={node.collapsed}
-                      side={archimateFoldSide(semanticDocument.entities[node.entity]?.type, node.presentation?.foldSide)}
-                      label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} onToggle={() => toggleFold(node)} />
-                  {:else if foldableCards && node.kind === "card" && semanticDocument.entities[node.entity]?.type !== "junction"}
-                    <DiagramFoldToggle profile="Archimate" collapsed={node.collapsed}
-                      side="left"
-                      label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} onToggle={() => toggleFold(node)} />
-                  {/if}
-                {:else if node.kind === "card"}
-                  {@const cardProps = cardPropsOf(node)}
-                  {#if cardProps !== undefined}
-                    <DiagramCard {...cardProps} measure={measureForCard(false)} onSelect={(event) => selectNode(node, event)} />
-                  {/if}
-                {:else if node.kind === "zone"}
-                  {@const zoneProps = zonePropsOf(node, rect)}
-                  {#if zoneProps !== undefined}
-                    <DiagramZone {...zoneProps} measure={node.collapsed ? measureForCard(true) : effectiveMeasure} onSelect={(event) => selectNode(node, event)} onToggle={() => toggleFold(node)} />
-                  {/if}
-                  {#if node.combinedLegend !== undefined}
+                {#if element.role === "card"}
+                  <DiagramCard {...element.props} onSelect={(event) => selectNode(node, event)} />
+                {:else if element.role === "container"}
+                  <DiagramZone {...element.props} onSelect={(event) => selectNode(node, event)} onToggle={() => toggleFold(node)} />{element.props.drawing ? "" : " "}{#if node.combinedLegend !== undefined}
                     {@const cl = node.combinedLegend}
                     <div
                       class="st-diagramSceneFigure-authoredCombined"
@@ -1968,72 +1887,22 @@
                 {/if}
               </div>
             {/snippet}
-            {@const hasArchimateEdges = scene.edges.some((edge) => edge.archimate !== undefined)}
-            {@const archimateShafts = hasArchimateEdges ? getProfilePainter("archimate").archimateEdgeFragments(scene.edges, { bridges: bridges?.options, radius: edgeCornerRadius, ink: "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" }) : new Map()}
-            {@const connectorMask = sceneConnectorMask(scene)}
-            {@const extraMarkers = extraConnectorMarkers(scene.edges, markerIds)}
             <!-- Paint order (diagram-canvas `scenePaintPlane`): expanded zone
                  frames, connectors, boxes, labels last. A zone frame is opaque:
                  painted after the connectors it would hide every route that
                  runs inside it. The connector layer is masked over the footer
                  text a frame paints itself, so a route leaving a zone passes
                  behind it. Edges and labels fade in with the transition (T-1)
-                 while the boxes move. -->
-            {#each sceneNodesOnPlane(scene.nodes, "frame") as node (node.occurrence)}{@render sceneNode(node)}{/each}
-            <svg
-              class="st-diagramSceneFigure-edges"
-              data-process-connectors={scene.processConnectors ? "" : undefined}
-              aria-hidden="true"
-              style={animating ? `opacity:${eased}` : undefined}
-            >
-              <defs><marker id={arrowId} viewBox="0 0 10 10" refX="9" refY="5" markerUnits={scene.r7Connectors ? "userSpaceOnUse" : undefined} markerWidth={scene.r7Connectors ? "10.5" : "7"} markerHeight={scene.r7Connectors ? "10.5" : "7"} orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill={scene.r7Connectors && !scene.processConnectors ? "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" : "var(--st-component-diagramScene-edgeStroke, #64748b)"} /></marker>{#each extraMarkers as marker (marker.id)}<marker id={marker.id} data-arrowhead-kind={marker.kind} data-arrowhead-emphasis={marker.emphasis} viewBox={marker.viewBox} refX={marker.refX} refY={marker.refY} markerUnits={marker.markerUnits} markerWidth={marker.markerWidth} markerHeight={marker.markerHeight} orient={marker.orient}><path d={marker.path} fill={marker.fill} stroke={marker.stroke} stroke-width={marker.strokeWidth} /></marker>{/each}{#if connectorMask !== undefined}<mask id={maskId} maskUnits="userSpaceOnUse" x={connectorMask.region.x} y={connectorMask.region.y} width={connectorMask.region.width} height={connectorMask.region.height}><rect x={connectorMask.region.x} y={connectorMask.region.y} width={connectorMask.region.width} height={connectorMask.region.height} fill="#fff" />{#each connectorMask.cutouts as cutout, index (index)}<rect data-scene-cutout={index} x={cutout.x} y={cutout.y} width={cutout.width} height={cutout.height} fill="#000" />{/each}</mask>{/if}</defs>
-              <g data-scene-connectors="" mask={connectorMask === undefined ? undefined : `url(#${maskId})`}>
-              {#each scene.edges as edge (edge.occurrence)}
-                {#if edge.archimate !== undefined}
-                  <g data-archimate-live-edge={edge.occurrence}>{@html archimateShafts.get(edge.occurrence) ?? ""}</g>
-                {:else if edge.r7}
-                  <path marker-end={edge.head === undefined ? connectorMarkerRef(edge, markerIds) : undefined} stroke-dasharray={connectorDashArray(edge.strokeStyle)} style={connectorDashPaint(edge.strokeStyle)} class="st-diagramSceneFigure-edge" data-scene-edge={edge.occurrence} data-comb-carrier={edge.combCarrier} data-connector-mode="r7" data-edge-stroke={edge.strokeStyle} data-edge-arrowhead={edge.arrowhead} data-edge-emphasis={edge.emphasis} data-edge-tip={edge.head === undefined ? undefined : `${edge.head.tip.x},${edge.head.tip.y}`} data-edge-pullback={edge.head === undefined ? undefined : edge.head.pullbackWorld} data-flow-step={edge.flow?.relation} data-flow-bundle={edge.bundle?.id} data-flow-state={stateOf(edge.occurrence)} d={bridges?.paths.get(edge.occurrence) ?? pathOf(edge.points, edge.head?.pullbackWorld ?? 0)} />
-                  {#if edge.head !== undefined}
-                    <path class="st-diagramSceneFigure-edgeHead" data-connector-part="head" data-head-for={edge.occurrence} data-edge-emphasis={edge.emphasis} d={edge.head.path} fill={edge.emphasis === "emphasis" ? "var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive, #001f33))" : scene.processConnectors ? "var(--st-component-diagramScene-edgeStroke, #64748b)" : "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))"} />
-                  {/if}
-                {:else}
-                  <polyline marker-end={edge.markers === undefined && !edge.directed ? `url(#${arrowId})` : undefined} class="st-diagramSceneFigure-edge" data-scene-edge={edge.occurrence} data-flow-step={edge.flow?.relation} data-flow-bundle={edge.bundle?.id} data-flow-state={stateOf(edge.occurrence)} points={pointsOf(edge.points)} />
-                {/if}
-                {#if edge.directed}
-                  <polyline class="st-diagramSceneFigure-flowHit" data-flow-hit={edge.occurrence} points={pointsOf(edge.points)} />
-                  {#each edge.arrows as arrow, index (index)}
-                    <path class="st-diagramSceneFigure-flowArrow" data-flow-arrow={edge.occurrence} data-flow-state={stateOf(edge.occurrence)} d={flowTokens.flowArrowPath} transform={`translate(${arrow.tip.x} ${arrow.tip.y}) rotate(${arrow.angle}) translate(${-flowTokens.flowArrowLength} ${-flowTokens.flowArrowWidth / 2})`} />
-                  {/each}
-                {/if}
-              {/each}
-              <!-- archimate@2 heads: one layer above every shaft, a shared fan's head painted once. -->
-              {#if hasArchimateEdges}
-                <g data-archimate-live-heads="">{@html getProfilePainter("archimate").archimateHeadLayer(scene.edges, { radius: edgeCornerRadius, ink: "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" })}</g>
-              {/if}
-              {#each scene.edges as edge (edge.occurrence)}
-                {#if edge.markers}<g>{@html edge.markers}</g>{/if}
-              {/each}
-              {#each scene.labels as edgeLabel (edgeLabel.occurrence)}
-                {#if edgeLabel.leader}
-                  {#if scene.r7Connectors && !edgeLabel.erd}
-                    <path class="st-diagramSceneFigure-edge" data-scene-leader={edgeLabel.occurrence} data-connector-mode="r7" d={pathOf(edgeLabel.leader)} />
-                  {:else}
-                    <polyline class="st-diagramSceneFigure-edge" data-scene-leader={narrowCardsFit ? edgeLabel.occurrence : undefined} points={pointsOf(edgeLabel.leader)} />
-                  {/if}
-                {/if}
-              {/each}
-              </g>
-            </svg>
-            {#each sceneNodesOnPlane(scene.nodes, "box") as node (node.occurrence)}{@render sceneNode(node)}{/each}
-            {#each scene.badges as badge (badge.id)}
+                 while the boxes move. The blocks are joined: a space between
+                 them would add text nodes to the world. -->
+            {#each sceneNodesOnPlane(scene.nodes, "frame") as node (node.occurrence)}{@render sceneNode(node)}{/each}<DiagramLinkLayer {scene} {markerIds} {maskId} radius={edgeCornerRadius} {linkBridges} {architecture}
+              nameLeaders={narrowCardsFit} {stateOf} {flowTokens} style={animating ? `opacity:${eased}` : undefined} />{#each sceneNodesOnPlane(scene.nodes, "box") as node (node.occurrence)}{@render sceneNode(node)}{/each}{#each scene.badges as badge (badge.id)}
               <button type="button" class="st-diagramSceneFigure-flowBadge" data-flow-badge={badge.id} data-flow-state={stateOf(badge.occurrence)} aria-pressed={JSON.stringify(selectedVisible) === JSON.stringify(badge.target)} aria-describedby={descriptionId("badge", badge.id)} tabindex={badgeTab === badge.id ? 0 : -1} style={`left:${badge.box.x}px;top:${badge.box.y}px;width:${badge.box.width}px;height:${badge.box.height}px`}>{badge.text}</button>
               <span class="st-diagramSceneFigure-flowDescription" id={descriptionId("badge", badge.id)}>{flowDescription(badge.target)}</span>
-            {/each}
-            {#each scene.nodeTargets as target (target.occurrence)}
+            {/each}{#each scene.nodeTargets as target (target.occurrence)}
               <button type="button" class="st-diagramSceneFigure-flowNode" data-flow-node={target.occurrence} data-flow-state={stateOf(target.occurrence)} aria-label={flowDescription(boxTarget(target.occurrence))} aria-pressed={selectedVisible?.kind === "box" && selectedVisible.occurrence === target.occurrence} aria-describedby={descriptionId("node", target.occurrence)} tabindex={nodeTab === target.occurrence ? 0 : -1} style={`left:${target.anchor.x}px;top:${target.anchor.y}px`}>{strings.node}</button>
               <span class="st-diagramSceneFigure-flowDescription" id={descriptionId("node", target.occurrence)}>{flowDescription(boxTarget(target.occurrence))}</span>
-            {/each}
-            {#each scene.labels as edgeLabel (edgeLabel.occurrence)}
+            {/each}{#each scene.labels as edgeLabel (edgeLabel.occurrence)}
               <div
                 class="st-diagramSceneFigure-edgeLabel"
                 data-scene-label={edgeLabel.occurrence}
@@ -2056,8 +1925,7 @@
                   {#each edgeLabel.lines as line, lineIndex (lineIndex)}{edgeLabel.spaceBefore?.[lineIndex] ? " " : ""}<span>{line}</span>{/each}
                 {/if}
               </div>
-            {/each}
-            {#if scene.linkLegend !== undefined}
+            {/each}{#if scene.linkLegend !== undefined}
               <aside
                 class="st-diagramSceneFigure-legend"
                 aria-label={scene.linkLegend.title}
@@ -2075,8 +1943,7 @@
                   {@render legendList(scene.linkLegend)}
                 </details>
               </aside>
-            {/if}
-            {#if scene.processLegend !== undefined}
+            {/if}{#if scene.processLegend !== undefined}
               <aside
                 class="st-diagramSceneFigure-legend"
                 role="region"
@@ -2123,40 +1990,22 @@
 <style>
   .st-diagramSceneFigure-fallback { position: absolute; width: var(--st-component-diagramCard-ruleHeight, 1px); height: var(--st-component-diagramCard-ruleHeight, 1px); padding: 0; margin: calc(-1 * var(--st-component-diagramCard-ruleHeight, 1px)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  /* The native fold button is a sibling of the profile drawing. */
-  .st-diagramArchimate-svg { height: 100%; width: 100%; }
-  .st-diagramArchimate-svg svg { display: block; overflow: visible; }
   .st-diagramSceneFigure-flowNavigator { display: flex; align-items: center; gap: var(--st-spacing-2); grid-column: 1 / -1; }
-  .st-diagramSceneFigure-flowHit { fill: none; stroke: var(--st-component-diagramScene-flowHitStroke); stroke-width: var(--st-component-diagramScene-flowHitWidth); pointer-events: stroke; cursor: pointer; }
-  .st-diagramSceneFigure-edge[data-flow-step] { stroke: var(--st-component-diagramScene-flowStroke); stroke-width: var(--st-component-diagramScene-flowStrokeWidth); }
-  .st-diagramSceneFigure-flowArrow { fill: var(--st-component-diagramScene-flowStroke); }
   .st-diagramSceneFigure-flowBadge, .st-diagramSceneFigure-flowNode { position: absolute; box-sizing: border-box; color: var(--st-component-diagramScene-flowBadgeText); background: var(--st-component-diagramScene-flowBadgeBackground); border: var(--st-component-diagramScene-flowStrokeWidth) solid var(--st-component-diagramScene-flowBadgeBorder); border-radius: var(--st-component-diagramScene-flowBadgeRadius); font-family: var(--st-component-diagramCard-fontFamily); font-size: var(--st-component-diagramScene-flowBadgeFontSize); line-height: var(--st-component-diagramScene-flowBadgeLineHeight); padding: 0; cursor: pointer; }
   .st-diagramSceneFigure-flowBadge::before { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 100%; min-height: 100%; width: var(--st-diagramSceneFigure-flowHit); height: var(--st-diagramSceneFigure-flowHit); }
   .st-diagramSceneFigure-flowNode { opacity: var(--st-component-diagramScene-flowHiddenOpacity); pointer-events: none; min-width: var(--st-diagramSceneFigure-flowHit); min-height: var(--st-diagramSceneFigure-flowHit); }
   .st-diagramSceneFigure-flowNode:focus-visible { pointer-events: auto; }
   .st-diagramSceneFigure-flowDescription { position: absolute; clip-path: inset(50%); width: 0; height: 0; overflow: hidden; }
-  [data-flow-active] [data-flow-state="dim"] { opacity: var(--st-component-diagramScene-flowDimOpacity); }
-  .st-diagramSceneFigure-edge[data-flow-state="primary"] { stroke: var(--st-component-diagramScene-flowPrimaryStroke); stroke-width: var(--st-component-diagramScene-flowPrimaryStrokeWidth); }
-  .st-diagramSceneFigure-edge[data-flow-state="related"] { stroke: var(--st-component-diagramScene-flowStroke); stroke-width: var(--st-component-diagramScene-flowRelatedStrokeWidth); }
-  .st-diagramSceneFigure-flowArrow[data-flow-state="primary"] { fill: var(--st-component-diagramScene-flowPrimaryStroke); }
+  [data-flow-active] :global([data-flow-state="dim"]) { opacity: var(--st-component-diagramScene-flowDimOpacity); }
   .st-diagramSceneFigure-node[data-flow-state="primary"] { outline: var(--st-component-diagramScene-flowOutlineWidth) solid var(--st-component-diagramScene-flowPrimaryStroke); }
   .st-diagramSceneFigure-flowBadge[aria-pressed="true"] { color: var(--st-component-diagramScene-flowBadgeBackground); background: var(--st-component-diagramScene-flowPrimaryStroke); }
   .st-diagramSceneFigure-flowNode:not(:focus-visible) { opacity: var(--st-component-diagramScene-flowHiddenOpacity); }
   .st-diagramSceneFigure-flowBadge:focus-visible, .st-diagramSceneFigure-flowNode:focus-visible { opacity: var(--st-component-diagramScene-flowFullOpacity); outline: var(--st-component-diagramScene-flowOutlineWidth) solid var(--st-component-diagramScene-flowFocusOutline); }
-  .st-diagramErd-svg { height: 100%; width: 100%; }
-  /* The card is an SVG fragment (`renderErdCardSvg`), so it is parsed inside an
-     `<svg>` whose viewBox is the plan box: injected into HTML the parser makes
-     an XHTML `G` and every self-closing `<rect/>`/`<path/>` swallows the text
-     that follows it. The stroke of the frame sits on the plan box edge, so the
-     viewport must not clip it. */
-  .st-diagramErd-svg svg { display: block; overflow: visible; }
 
   .st-diagramSceneFigure-edgeLabel[data-erd-label] { background: var(--st-semantic-surface-default); }
   /* The annex table stays in the document for assistive technology and is
      clipped out of the picture, like the scene text rows above it. */
   .st-diagramErd-fallback { position: absolute; width: var(--st-component-diagramCard-ruleHeight, 1px); height: var(--st-component-diagramCard-ruleHeight, 1px); padding: 0; margin: calc(-1 * var(--st-component-diagramCard-ruleHeight, 1px)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; color: var(--st-semantic-text-primary); }
-  .st-diagramProcess-svg { height: 100%; width: 100%; }
-  .st-diagramState-svg { height: 100%; width: 100%; }
   .st-diagramState-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramProcess-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   /* The sequence layer is a positioned block inside the absolute world: its
@@ -2318,44 +2167,6 @@
     height: 100%;
     line-height: var(--st-component-diagramCard-bodyLineHeight, 1.3);
     width: 100%;
-  }
-  .st-diagramSceneFigure-edges {
-    height: var(--st-component-diagramCard-ruleHeight);
-    left: 0;
-    overflow: visible;
-    pointer-events: none;
-    position: absolute;
-    top: 0;
-    width: var(--st-component-diagramCard-ruleHeight);
-  }
-  .st-diagramSceneFigure-edge {
-    fill: none;
-    stroke: var(--st-component-diagramScene-edgeStroke, var(--st-semantic-border-strong));
-    stroke-linejoin: round;
-    stroke-width: var(--st-component-diagramZone-borderWidth, 1.5px);
-    vector-effect: non-scaling-stroke;
-  }
-  .st-diagramSceneFigure-edge[data-connector-mode="r7"] {
-    stroke: var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a));
-    stroke-width: var(--st-diagram-link-stroke-width, var(--st-component-diagramScene-linkStrokeWidth, 3.5px));
-    vector-effect: none;
-  }
-  .st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-arrowhead="none"] {
-    stroke-width: var(--st-diagram-link-related-stroke-width, var(--st-component-diagramScene-linkRelatedStrokeWidth, 3.5px));
-  }
-  .st-diagramSceneFigure-edges[data-process-connectors] .st-diagramSceneFigure-edge[data-connector-mode="r7"] {
-    stroke: var(--st-component-diagramScene-edgeStroke, var(--st-semantic-border-strong));
-    stroke-width: var(--st-component-diagramScene-processStrokeWidth, 2.5px);
-    vector-effect: non-scaling-stroke;
-  }
-  .st-diagramSceneFigure-edges[data-process-connectors] .st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-emphasis="emphasis"] {
-    stroke: var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive));
-    stroke-width: var(--st-component-diagramScene-processStrokeWidth, 2.5px);
-    vector-effect: non-scaling-stroke;
-  }
-  .st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-emphasis="emphasis"] {
-    stroke: var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive));
-    stroke-width: var(--st-diagram-link-emphasis-stroke-width, var(--st-component-diagramScene-linkEmphasisStrokeWidth, 5px));
   }
   .st-diagramSceneFigure-edgeLabel {
     box-sizing: border-box;
