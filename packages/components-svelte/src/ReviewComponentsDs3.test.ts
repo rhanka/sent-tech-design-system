@@ -331,6 +331,14 @@ describe("DS-3: CommentPin", () => {
     expect(source).toContain(".st-review-pin--active");
     expect(source).toMatch(/\.st-review-pin--active\s*\{[^}]*box-shadow/s);
     expect(source).toContain(".st-review-pin__resolved-badge");
+    // Active cluster keeps both signs: the ring layers, and the sheet moved
+    // outside the ring (a plain --cluster shadow replaced the ring).
+    expect(source).toMatch(/\.st-review-pin--cluster\.st-review-pin--active\s*\{[^}]*0 0 0 4px/s);
+    expect(source).toMatch(/\.st-review-pin--cluster\.st-review-pin--active\s*\{[^}]*6px -6px/s);
+    // Focus outline sits outside the active ring band (2-4px), not under it.
+    expect(source).toMatch(/\.st-review-pin--active:focus-visible\s*\{[^}]*outline-offset:\s*5px/s);
+    // Resolved is marked by the badge, not by dimming the glyph/count.
+    expect(source).not.toContain("opacity: 0.55");
   });
 });
 
