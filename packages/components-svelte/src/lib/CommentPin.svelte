@@ -241,7 +241,12 @@
   .st-review-pin__count {
     font-size: 0.6875rem;
     font-weight: 600;
-    opacity: 0.85;
+  }
+
+  /* The resolved green alone leaves the count under 4.5:1 in light themes.
+     Keep the primary text colour unless the active fill already inverts it. */
+  .st-review-pin--resolved:not(.st-review-pin--active) .st-review-pin__count {
+    color: var(--st-semantic-text-primary);
   }
 
   .st-review-pin__resolved-badge {
