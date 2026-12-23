@@ -1,3 +1,5 @@
+import type { Finding } from "./types.js";
+import { getNodePath } from "./rules/utils.js";
 
 /** The zones of `docs/principles/header-bar.md`, in their only order. */
 export const HEADER_BAR_ZONES = ["brand", "navigation", "services", "safety", "language", "identity"] as const;
@@ -119,4 +121,85 @@ export function readHeaderBar(root: Document | Element): { bars: Element[]; item
       ...loose.map((node) => read(node.parentElement ?? bar, false, clean(node.data)))
     ]
   };
+}
+
+/**
+ * Structural check of the header bar, without a browser. With an expectation,
+ * every control and every text is compared with it. Without one, only the order
+ * of the zones is checked, from the design-system classes.
+ */
+export function checkHeaderBar(root: Document | Element, expectation?: HeaderBarExpectation): Finding[] {
+  const { bars, items } = readHeaderBar(root);
+  const findings: Finding[] = [];
+  const add = (rule: number, message: string, element?: Element) => {
+    findings.push({
+      ruleId: `header-bar/HB-${rule}`,
+      severity: "high",
+      message,
+      location: getNodePath(element ?? null),
+      suggestion: `See HB-${rule} in docs/principles/header-bar.md.`
+    });
+  };
+  if (bars.length !== 1) {
+    add(1, bars.length === 0 ? "No header bar found." : `${bars.length} header bars found, one is allowed.`, bars[1]);
+    return findings;
+  }
+
+  const slots = HEADER_BAR_ZONES.flatMap((zone) => [expectation?.[zone] ?? []].flat().map((name) => ({ zone, name })));
+  const contains = (value: string, part: string) => value.toLowerCase().includes(part.toLowerCase());
+  const privates = [...(expectation?.account ?? []), ...(expectation?.signOut ? [expectation.signOut] : [])];
+  const seen = new Set<number>();
+  let last: { rank: number; zone: string; name: string } | undefined;
+
+  for (const { element, control, name, text, zone: marked, panel } of items) {
+    const owner = panel && items.find((item) => item.element === panel);
+    if (owner && (expectation ? owner.name === expectation.identity : owner.zone === "identity")) continue;
+
+    // Account data and sign-out live in the identity panel only.
+    const read = name === expectation?.identity ? text : `${name} ${text}`;
+    const leak = name === expectation?.brand ? undefined : privates.find((part) => contains(read, part));
+    if (leak) {
+      const what = leak === expectation?.signOut ? "Sign-out" : "Account data";
+      add(5, `${what} "${leak}" is outside the identity panel.`, element);
+      continue;
+    }
+    if (!control) {
+      if (expectation && !panel) add(2, `Text "${text}" is not allowed in the bar.`, element);
+      continue;
+    }
+
+    const named = slots.findIndex((slot, index) => slot.name === name && !seen.has(index));
+    const known = slots.find((slot) => slot.name === name);
+    if (panel) {
+      if (known && known.zone !== "navigation") add(1, `Control "${name}" is repeated in a menu.`, element);
+      continue;
+    }
+    const zone = expectation ? known?.zone : marked;
+    if (!zone) {
+      add(9, `Control "${name}" is not declared for this site.`, element);
+      continue;
+    }
+    const rank = expectation ? named : HEADER_BAR_ZONES.indexOf(zone);
+    const single = zone === "language" || zone === "identity";
+    if (rank < 0 || (!expectation && single && seen.has(rank))) {
+      add(1, `Control "${name}" (${zone}) is repeated.`, element);
+      continue;
+    }
+    seen.add(rank);
+    if (last && rank < last.rank) add(1, `"${name}" (${zone}) stands after "${last.name}" (${last.zone}).`, element);
+    else last = { rank, zone, name };
+    if (!expectation) continue;
+
+    if (zone === "services" && !/^\d*\+?$/.test(text)) add(2, `Service "${name}" shows the text "${text}".`, element);
+    if (zone === "language" && !/^[a-z]{2}$/i.test(text)) add(2, `Language shows "${text}" and not its code.`, element);
+    if (zone === "identity" && text.length > 3) add(5, `Identity shows "${text}" and not initials.`, element);
+    if (zone === "safety") {
+      if (!text || text.split(" ").length > 3 || !name.startsWith(text)) add(3, `Safety label "${text}" is not 1 to 3 words that start its name.`, element);
+      if (element.matches(":disabled, [aria-disabled=true]")) add(3, `Safety "${name}" is disabled.`, element);
+    }
+  }
+  slots.forEach(({ zone, name }, index) => {
+    if (!seen.has(index)) add(1, `Control "${name}" (${zone}) is missing.`, bars[0]);
+  });
+  return findings;
 }
