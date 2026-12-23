@@ -61,14 +61,17 @@ jobs:
       #     COMPUTED accessible name from Chromium before and after typing, which
       #     is the only place that name can be observed;
       #   - tests/browser/base-typography.browser.test.mjs checks scoped font
-      #     inheritance and the opt-in body margin reset.
-      - name: Preact browser checks (visual parity, Search accessible name, typography)
+      #     inheritance and the opt-in body margin reset;
+      #   - tests/browser/diagram.browser.test.mjs compares the built diagram
+      #     figure with its Svelte baseline, open, folded and after a fold.
+      - name: Preact browser checks (visual parity, Search accessible name, typography, diagram)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: |-
           npm --workspace @sentropic/design-system-preact run test:browser
           npm --workspace @sentropic/design-system-preact run test:browser:a11y
           npm --workspace @sentropic/design-system-preact run test:browser:typography
+          npm --workspace @sentropic/design-system-preact run test:browser:diagram
       - name: Verify publishable licensing
         run: npm run licensing:check
       - name: Build workspace for package smoke
@@ -124,6 +127,8 @@ jobs:
           npm ci
           npm --workspace @sentropic/design-system-tokens run build
           npm --workspace @sentropic/design-system-themes run build
+          npm --workspace @sentropic/diagram-core run build
+          npm --workspace @sentropic/diagram-canvas run build
           # Studio declarations need graph even though main-entry consumers do not.
           npm --workspace @sentropic/graph run build
           npm --workspace @sentropic/design-system-preact run build

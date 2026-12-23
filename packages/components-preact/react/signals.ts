@@ -10,6 +10,12 @@ export function isSignal(_input: unknown): false {
   return false;
 }
 
+export function isWritableSignal(_input: unknown): false {
+  return false;
+}
+
+export function writeSignalValue<T>(_input: MaybeSignal<T>, _value: T): void {}
+
 export function useValue<T>(input: MaybeSignal<T>): T {
   return input;
 }
