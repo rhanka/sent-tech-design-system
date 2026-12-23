@@ -18,24 +18,38 @@ export interface HeaderBarExpectation {
   signOut?: string;
 }
 
-export interface HeaderBarItem {
+
+interface HeaderBarItem {
   element: Element;
   /** False for a text that belongs to no control. */
   control: boolean;
+  /** A part whose content is closed to this check: frame, custom element without an open shadow root. */
+  unread: boolean;
+  /** Hidden from assistive technology: seen by the eye, absent for everyone else. */
+  silent: boolean;
   name: string;
-  /** Text written in the element, without icons and tooltips. */
+  /** Visible text, without icons, tooltips and aria-hidden parts. */
   text: string;
+  /** The same with the aria-hidden parts, which the eye still reads. */
+  drawn: string;
   /** Zone given by the design-system classes; a control without one counts as a service. */
   zone: HeaderBarZone;
-  /** Button that owns the open panel holding this item; undefined in the bar itself. */
+  /** Panel that holds this item, open or closed, anywhere in the page; undefined in the bar itself. */
   panel?: Element;
+  /** Zone around the panel. */
+  panelZone?: HeaderBarZone;
+  /** Buttons of the bar whose `aria-controls` leads to the panel. Never guessed from the position. */
+  owners: Element[];
+  /** False when `aria-controls` leads to nothing. */
+  leads: boolean;
 }
 
 /**
- * Reads the bar in document order. It uses nothing outside its own body, so
- * that the browser check can run its source in the page.
+ * Reads the bar in document order, then the panels it controls elsewhere in the
+ * page. It uses nothing outside its own body, so that the browser check can run
+ * its source in the page.
  */
-export function readHeaderBar(root: Document | Element): { bars: Element[]; items: HeaderBarItem[] } {
+function readHeaderBar(root: Document | Element): { bars: Element[]; items: HeaderBarItem[] } {
   const BAR = ".st-appChrome, header, [role=banner]";
   const NATIVE = "a, button, input:not([type=hidden]), select, textarea, summary";
   const ROLES =
@@ -93,66 +107,82 @@ export function readHeaderBar(root: Document | Element): { bars: Element[]; item
       }
     }
   }
-  const shown = (element: Element | null) => Boolean(element && !element.closest("[hidden], [inert]"));
-  const textNodes = (element: Element) => {
-    const nodes: Text[] = [];
-    const walker = doc.createTreeWalker(element, 4);
-    while (walker.nextNode()) {
-      const node = walker.currentNode as Text;
-      const holder = node.parentElement;
-      const silent = holder?.closest("style, script, option, title, desc, [role=tooltip]");
-      if (clean(node.data) && shown(holder) && !silent) nodes.push(node);
-    }
-    return nodes;
+  const path = (node: Node) => {
+    const all = chain(node);
+    const end = all.findIndex((element) => roots.includes(element));
+    return all.slice(0, all[end] === bar ? end : end + 1);
   };
-  const textOf = (element: Element) =>
-    element.matches("select")
-      ? clean((element as HTMLSelectElement).selectedOptions[0]?.textContent)
-      : clean(textNodes(element).map((node) => node.data).join(" "));
+  const panelsOf = (node: Node) =>
+    path(node).filter(
+      (element) =>
+        controlled.has(element) ||
+        element.matches(PANEL) ||
+        (element.parentElement?.matches("details") && !element.matches("summary"))
+    );
+
+  // A closed panel is read like an open one; anything else that is hidden is absent.
+  const drawn = (node: Node) =>
+    panelsOf(node).length > 0 ||
+    !chain(node).some((element) => {
+      const style = (element as HTMLElement).style as CSSStyleDeclaration | undefined;
+      return element.matches("[hidden]") || style?.display === "none" || /hidden|collapse/.test(style?.visibility ?? "");
+    });
+  const read = (element: Element, mode: "name" | "text" | "drawn"): string => {
+    if (mode !== "drawn" && near(element, MUTE)) return "";
+    if (element.matches("select")) return clean((element as HTMLSelectElement).selectedOptions[0]?.textContent);
+    if (element.matches("input:not([type=checkbox]):not([type=radio]):not([type=password]), textarea")) {
+      return clean((element as HTMLInputElement).value);
+    }
+    const words = flat(element).map((node) => {
+      if (!drawn(node) || (mode !== "drawn" && near(node, MUTE))) return "";
+      if (node.nodeType === 3) return near(node, NOT_TEXT) ? "" : (node as Text).data;
+      return mode === "name" && isElement(node) && node.matches("img") ? node.getAttribute("alt") : "";
+    });
+    return clean(words.join(" "));
+  };
   const nameOf = (element: Element) =>
-    clean((element.getAttribute("aria-labelledby") ?? "").split(/\s+/).map((id) => doc.getElementById(id)?.textContent).join(" ")) ||
+    clean(byIds(element, "aria-labelledby").map((label) => label.textContent).join(" ")) ||
     clean(element.getAttribute("aria-label")) ||
     clean((element as HTMLInputElement).labels?.[0]?.textContent) ||
-    textOf(element) ||
-    clean(element.querySelector("img[alt]")?.getAttribute("alt")) ||
+    read(element, "name") ||
     clean(element.getAttribute("title"));
 
-  const all = Array.from(bar.querySelectorAll(CONTROL)).filter(shown);
-  const controlled = (element: Element) => (element.getAttribute("aria-controls") ?? "").split(/\s+/).filter(Boolean);
-  const ids = new Set(all.flatMap(controlled));
-  const panelOf = (element: Element) => {
-    let panel: Element | undefined;
-    for (let node: Element | null = element; node && node !== bar; node = node.parentElement) {
-      const folded = node.parentElement?.matches("details") && !node.matches("summary");
-      if (folded || node.matches(PANEL) || ids.has(node.id)) panel = node;
-    }
-    return panel;
-  };
-  const triggers = all.filter((element) => !panelOf(element));
-  const ownerOf = (panel: Element) =>
-    triggers.find((trigger) => controlled(trigger).includes(panel.id)) ??
-    triggers.filter((trigger) => trigger.compareDocumentPosition(panel) & 4).pop() ??
-    panel;
-  const read = (element: Element, control: boolean, text: string): HeaderBarItem => {
-    const panel = panelOf(element);
-    return {
+  const nodes = [...new Set(roots.flatMap((part) => flat(part)))].filter((node) => node !== bar && drawn(node));
+  const isControl = (element: Element) =>
+    element.matches(CONTROL) && (element.matches(NATIVE) || panelsOf(element).at(-1) !== element);
+  const isUnread = (element: Element) =>
+    element.matches("iframe, object, embed") ||
+    (element.localName.includes("-") && Boolean(element.namespaceURI?.endsWith("xhtml")) && !element.shadowRoot && !element.matches(CONTROL));
+  const triggers = nodes.filter(isElement).filter((element) => isControl(element) && !panelsOf(element).length);
+  const zoneOf = (around: Element[]) => ZONES.find(([, selector]) => around.some((element) => element.matches(selector)))?.[0];
+
+  const items = nodes.flatMap((node): HeaderBarItem[] => {
+    const control = isElement(node) && isControl(node);
+    const unread = isElement(node) && !control && isUnread(node);
+    const loose = node.nodeType === 3 && clean((node as Text).data) !== "" && !near(node, NOT_TEXT) && !path(node).some(isControl);
+    if (!control && !unread && !loose) return [];
+    const element = isElement(node) ? node : (up(node) ?? bar);
+    const silent = near(node, MUTE);
+    const data = loose ? clean((node as Text).data) : "";
+    const panels = panelsOf(node);
+    const panel = panels.at(-1);
+    const around = chain(node);
+    return [{
       element,
       control,
-      name: control ? nameOf(element) : text,
-      text,
-      zone: ZONES.find(([, selector]) => element.closest(selector))?.[0] ?? "services",
-      panel: panel && ownerOf(panel)
-    };
-  };
-  const controls = all.filter((element) => panelOf(element) !== element);
-  const loose = textNodes(bar).filter((node) => !controls.some((control) => control.contains(node)));
-  return {
-    bars,
-    items: [
-      ...controls.map((element) => read(element, true, textOf(element))),
-      ...loose.map((node) => read(node.parentElement ?? bar, false, clean(node.data)))
-    ]
-  };
+      unread,
+      silent,
+      name: control ? nameOf(element) : "",
+      text: control ? read(element, "text") : silent ? "" : data,
+      drawn: control ? read(element, "drawn") : data,
+      zone: zoneOf(panel ? around.slice(0, around.indexOf(panel)) : around) ?? "services",
+      panel,
+      panelZone: panel && zoneOf(chain(panel)),
+      owners: triggers.filter((trigger) => byIds(trigger, "aria-controls").some((target) => panels.includes(target))),
+      leads: byIds(element, "aria-controls").length > 0
+    }];
+  });
+  return { bars, items };
 }
 
 /**
