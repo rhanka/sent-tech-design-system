@@ -23,6 +23,8 @@ function makeMinimalValidGltf(overrides: Record<string, unknown> = {}): {
         displayUnit: "m",
         units: "m",
         upAxis: "Y",
+        forwardAxis: "+Z",
+        conversionForm: "per-piece",
         handedness: "right",
       },
     },
@@ -147,6 +149,37 @@ describe("st-gltf/1 checker (§5.1 & §5.2)", () => {
     expect(codes.has("ASSET_UNITS")).toBe(true);
     expect(codes.has("ASSET_AXIS")).toBe(true);
     expect(codes.has("ASSET_HANDEDNESS")).toBe(true);
+  });
+
+  it("fails closed on missing or wrong forwardAxis and conversionForm", () => {
+    const codesFor = (declared: Record<string, unknown>) => {
+      const extras = { stConventions: "st-gltf/1", units: "m", upAxis: "Y", handedness: "right", ...declared };
+      const { json, bin } = makeMinimalValidGltf({ asset: { version: "2.0", extras } });
+      const report = checkGlb(packGlb(json, bin));
+      expect(report.ok).toBe(report.errors.length === 0);
+      return report.errors.map((e) => e.code);
+    };
+    expect(codesFor({})).toEqual(["ASSET_FORWARD_AXIS", "ASSET_CONVERSION_FORM"]);
+    expect(codesFor({ forwardAxis: "+Z" })).toEqual(["ASSET_CONVERSION_FORM"]);
+    expect(codesFor({ conversionForm: "per-piece" })).toEqual(["ASSET_FORWARD_AXIS"]);
+    expect(codesFor({ forwardAxis: "+X", conversionForm: "root-rotation" })).toEqual([
+      "ASSET_FORWARD_AXIS",
+      "ASSET_CONVERSION_FORM",
+    ]);
+    expect(codesFor({ forwardAxis: "+Z", conversionForm: "per-piece" })).toEqual([]);
+  });
+
+  it("refuses a root with the abandoned root-only rotation, but not a child with the same rotation", () => {
+    const extras = (n: number) => ({ occ: `o-${n}`, item: `i-${n}`, label: `Part ${n}` });
+    for (const rotation of [[-0.5, -0.5, -0.5, 0.5], [0.5, 0.5, 0.5, -0.5]]) {
+      const root = makeMinimalValidGltf({ nodes: [{ mesh: 0, rotation, extras: extras(1) }] });
+      expect(checkGltf(root.json, root.bin).errors.map((e) => e.code)).toEqual(["ROOT_ONLY_ROTATION"]);
+
+      const child = makeMinimalValidGltf({
+        nodes: [{ children: [1], extras: extras(1) }, { mesh: 0, rotation, extras: extras(2) }],
+      });
+      expect(checkGltf(child.json, child.bin).errors).toEqual([]);
+    }
   });
 
   it("fails closed on unknown required extensions and compressed-format extensions", () => {

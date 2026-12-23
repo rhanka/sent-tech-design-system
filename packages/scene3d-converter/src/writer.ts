@@ -1,7 +1,16 @@
 import { gzipSync } from "node:zlib";
 import { GLB_CHUNK_BIN, GLB_CHUNK_JSON, GLB_MAGIC } from "./checker.js";
 import { sha256Hex } from "./ids.js";
-import { ST_CONVENTIONS, classifyTier, roundTuple3, type BuildStats, type SceneIR, type SceneNodeIR } from "./ir.js";
+import {
+  ST_CONVENTIONS,
+  ST_CONVERSION_FORM,
+  ST_FORWARD_AXIS,
+  classifyTier,
+  roundTuple3,
+  type BuildStats,
+  type SceneIR,
+  type SceneNodeIR,
+} from "./ir.js";
 import {
   cleanQuat,
   cleanVec3,
@@ -312,6 +321,8 @@ export function writeGlb(scene: SceneIR): WriteGlbResult {
     displayUnit: scene.displayUnit,
     units: "m",
     upAxis: "Y",
+    forwardAxis: ST_FORWARD_AXIS,
+    conversionForm: ST_CONVERSION_FORM,
     handedness: "right",
     tier,
     source: {

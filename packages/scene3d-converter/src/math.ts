@@ -18,29 +18,46 @@ export interface Aabb {
 export const IDENTITY_QUAT: Quat = [0, 0, 0, 1];
 export const ZERO_VEC3: Vec3 = [0, 0, 0];
 
-/**
- * Z-up (URDF/MJCF) to Y-up (glTF/canonical) root rotation C per §22.4.1:
- * (x, y, z) -> (y, z, x), quaternion [-1/2, -1/2, -1/2, 1/2].
+/*
+ * Z-up (URDF, MJCF, MuJoCo) to Y-up (glTF) conversion, §22.4.1.
  *
- * Robot files are authored forward +X, left +Y, up +Z; they come out forward +Z, left +X, up +Y,
- * which is the glTF forward axis. Equivalent to R_y(-pi/2) * R_x(-pi/2).
+ * The only convention is the per-piece conversion ("conversionForm": "per-piece"): roots are
+ * identity, and every node pose, vertex, normal, joint axis and inertial value is converted.
+ * Source axes are forward +X, left +Y, up +Z; both the model frame and the local frame of every
+ * piece come out forward +Z, left +X, up +Y.
+ *
+ * The abandoned alternative rotated the root alone and left local axes Z-up. World positions are
+ * the same in both forms, but node orientations are not, so the two must never be mixed.
+ */
+
+/**
+ * The change of basis C as a quaternion: (x, y, z) -> (y, z, x), or R_y(-pi/2) * R_x(-pi/2).
+ * It is never written to a file. The checker uses it to refuse files with the abandoned
+ * root-only rotation.
  */
 export const Z_UP_TO_Y_UP_QUAT: Quat = [-0.5, -0.5, -0.5, 0.5];
 
-/** Position form of the root convention: Z-up (x, y, z) -> Y-up (y, z, x). */
+/** Convert a position, vertex, normal or axis: Z-up (x, y, z) -> Y-up (y, z, x). */
 export function zUpToYUpPosition(p: Vec3): [number, number, number] {
   return [p[1], p[2], p[0]];
 }
 
 /**
- * Orientation form of the root convention: MuJoCo [qw, qx, qy, qz] -> glTF [qy, qz, qx, qw].
+ * Convert an orientation: MuJoCo [qw, qx, qy, qz] -> glTF [qy, qz, qx, qw].
  *
- * This is the change of basis C * q * C^-1: it applies to a body whose own axes are converted too.
- * Links built by buildSceneFromUrdf keep their Z-up local axes under the rotated root, so their
- * model-frame orientation is C * q, that is mujocoQuatToGltf(q) * C.
+ * This is C * q * C^-1, the orientation of a piece whose local axes are converted too. The result
+ * is normalized, with w >= 0, so q and -q (the same pose) give the same output.
  */
 export function mujocoQuatToGltf(wxyz: Vec4): [number, number, number, number] {
-  return [wxyz[2], wxyz[3], wxyz[1], wxyz[0]];
+  return quatNormalize([wxyz[2], wxyz[3], wxyz[1], wxyz[0]]);
+}
+
+/** Convert an inertia tensor [Ixx, Iyy, Izz, Ixy, Ixz, Iyz]: C * I * C^T, as an exact permutation. */
+export function zUpToYUpInertia(
+  inertia: readonly [number, number, number, number, number, number],
+): [number, number, number, number, number, number] {
+  const [ixx, iyy, izz, ixy, ixz, iyz] = inertia;
+  return [iyy, izz, ixx, iyz, ixy, ixz];
 }
 
 export function cleanZero(v: number): number {
