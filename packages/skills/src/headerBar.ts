@@ -37,12 +37,13 @@ export interface HeaderBarItem {
  */
 export function readHeaderBar(root: Document | Element): { bars: Element[]; items: HeaderBarItem[] } {
   const BAR = ".st-appChrome, header, [role=banner]";
-  const CONTROL =
-    "a, button, input:not([type=hidden]), select, textarea, summary, [tabindex], [contenteditable=true], " +
-    ["button", "link", "menuitem", "checkbox", "switch", "radio", "tab", "combobox", "textbox", "searchbox", "slider", "spinbutton"]
-      .map((role) => `[role=${role}]`)
-      .join(", ");
+  const NATIVE = "a, button, input:not([type=hidden]), select, textarea, summary";
+  const ROLES =
+    "button link menuitem menuitemcheckbox menuitemradio option treeitem checkbox switch radio tab combobox textbox searchbox slider spinbutton";
+  const CONTROL = `${NATIVE}, [tabindex], [contenteditable]:not([contenteditable=false]), [role=${ROLES.split(" ").join("], [role=")}]`;
   const PANEL = "[role=menu], [role=dialog], [role=listbox], dialog, [popover]";
+  const MUTE = "[aria-hidden=true], [inert]";
+  const NOT_TEXT = "style, script, option, title, desc, [role=tooltip]";
   const ZONES: Array<[HeaderBarZone, string]> = [
     ["brand", ".st-appHeader__logo, .st-appHeader__brand"],
     ["navigation", ".st-appHeader__nav, .st-appChrome__burgerTrigger, .st-appHeader__burger"],
@@ -61,6 +62,37 @@ export function readHeaderBar(root: Document | Element): { bars: Element[]; item
 
   const doc = bar.ownerDocument;
   const clean = (value: string | null | undefined) => (value ?? "").replace(/\s+/g, " ").trim();
+  const isElement = (node: Node): node is Element => node.nodeType === 1;
+
+  // The page as it is drawn: an open shadow root and its slots replace the children of the host.
+  const up = (node: Node): Element | null =>
+    (node as Element).assignedSlot ?? node.parentElement ?? (node.parentNode as ShadowRoot | null)?.host ?? null;
+  const chain = (node: Node | null): Element[] =>
+    node ? [...(isElement(node) ? [node] : []), ...chain(up(node))] : [];
+  const flat = (node: Node): Node[] => {
+    const slotted = (node as HTMLSlotElement).assignedNodes?.() ?? [];
+    const children: Node[] = slotted.length ? slotted : Array.from(((node as Element).shadowRoot ?? node).childNodes);
+    return [node, ...children.flatMap((child) => flat(child))];
+  };
+  const near = (node: Node, selector: string) => chain(node).some((element) => element.matches(selector));
+  const byIds = (element: Element, attribute: string): Element[] =>
+    (element.getAttribute(attribute) ?? "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .flatMap((id) => (element.getRootNode() as Document).getElementById?.(id) ?? doc.getElementById(id) ?? []);
+
+  // Panels: the bar first, then every element that its controls name in `aria-controls`.
+  const roots: Element[] = [bar];
+  const controlled = new Set<Element>();
+  for (const part of roots) {
+    for (const node of flat(part).filter(isElement).filter((element) => element.matches(CONTROL))) {
+      for (const target of byIds(node, "aria-controls")) {
+        if (target.matches(NATIVE) || chain(node).includes(target) || chain(bar).includes(target)) continue;
+        controlled.add(target);
+        if (!chain(target).some((element) => roots.includes(element))) roots.push(target);
+      }
+    }
+  }
   const shown = (element: Element | null) => Boolean(element && !element.closest("[hidden], [inert]"));
   const textNodes = (element: Element) => {
     const nodes: Text[] = [];
