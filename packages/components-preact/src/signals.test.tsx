@@ -1,7 +1,7 @@
 import { computed, signal } from "@preact/signals";
 import { cleanup, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
-import { isSignal, unwrap, useValue } from "./signals.js";
+import { isSignal, isWritableSignal, unwrap, useValue } from "./signals.js";
 import type { MaybeSignal } from "./signals.js";
 
 afterEach(cleanup);
@@ -17,6 +17,16 @@ describe("signals adapter (Preact)", () => {
     expect(isSignal(null)).toBe(false);
     expect(isSignal(undefined)).toBe(false);
     expect(isSignal({ value: 1 })).toBe(false);
+  });
+
+  it("isWritableSignal distinguishes writable signals from computeds and plain values", () => {
+    const count = signal(1);
+    const doubled = computed(() => count.value * 2);
+    expect(isWritableSignal(count)).toBe(true);
+    expect(isWritableSignal(doubled)).toBe(false);
+    expect(isWritableSignal(42)).toBe(false);
+    expect(isWritableSignal(undefined)).toBe(false);
+    expect(isWritableSignal({ value: 1 })).toBe(false);
   });
 
   it("useValue reads plain values and subscribes to both signal and computed mutations post-mount", async () => {

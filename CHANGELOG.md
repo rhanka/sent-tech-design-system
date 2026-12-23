@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Preact: interactive diagram figure
+
+- `@sentropic/design-system-preact` exports `DiagramSceneFigure`, `DiagramCard` and `DiagramZone`, ported from the Svelte components: container folding (internal or controlled with `collapsed` and `onFoldChange`), zoom, pan, whole-scene view, full screen, keyboard access and server render. `document`, `view`, `presentation`, `collapsed`, `title`, `label` and `portrait` accept signals; the portrait toggle writes a host signal back and reports through `onPortraitChange`. Preact hydration of a server-rendered figure is not verified.
+- Covered profiles: `generic@2` and `archimate@2`. Other profiles and numbered flows are refused with a visible message.
+- The package now depends on `@sentropic/diagram-canvas` `0.35.0`. Its stylesheet adds the diagram rules composed from the Svelte baselines. No version bump.
+
 ## Unreleased — only containers fold on published diagram surfaces
 
 - Focus dossiers: only a card that contains other cards has a fold toggle. The host no longer passes `foldableCards`, so leaf cards lose their toggle.
