@@ -43,6 +43,11 @@ jobs:
           npm --workspace @sentropic/design-system-preact run check
           npm --workspace @sentropic/design-system-preact test
           npm --workspace @sentropic/design-system-preact run test:dist
+      # The Svelte frame-layer witness packs the built Svelte, review-core
+      # and diagram-canvas archives, so build that closure (no-hash: a
+      # dist/.srchash marker must not ship in the packed tarball).
+      - name: Build Svelte dependencies for the browser checks
+        run: node scripts/ensure-theme-dists.mjs --no-hash --workspaces=@sentropic/design-system-svelte
       # Same pinned Chrome for Testing setup as verify.yml, elements-publish.yml
       # and graph-golden: a runner has no browser, and the Preact browser checks
       # need a real one (jsdom has no layout and no accessibility tree).
@@ -62,13 +67,14 @@ jobs:
       #     is the only place that name can be observed;
       #   - tests/browser/base-typography.browser.test.mjs checks scoped font
       #     inheritance and the opt-in body margin reset.
-      - name: Preact browser checks (visual parity, Search accessible name, typography)
+      - name: Preact and Svelte browser checks (visual parity, Search accessible name, typography, frame layer)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: |-
           npm --workspace @sentropic/design-system-preact run test:browser
           npm --workspace @sentropic/design-system-preact run test:browser:a11y
           npm --workspace @sentropic/design-system-preact run test:browser:typography
+          npm --workspace @sentropic/design-system-svelte run test:browser
       - name: Verify publishable licensing
         run: npm run licensing:check
       - name: Build workspace for package smoke
