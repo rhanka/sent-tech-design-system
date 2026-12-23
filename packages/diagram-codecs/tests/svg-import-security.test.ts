@@ -5,7 +5,7 @@
  * carries markup the closed presentation allowlist does not name is refused
  * deterministically instead of being half-read.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   assertOfficeSvgImportable,
@@ -210,6 +210,39 @@ describe("active references", () => {
   });
 });
 
+/**
+ * Median CPU time (ms) of `runs` synchronous calls. CPU time excludes the time
+ * spent waiting for a core, which dominates wall-clock on a loaded runner; the
+ * median drops the cold JIT run and isolated GC spikes.
+ */
+function medianCpuMs(run: () => void, runs = 5): number {
+  const samples = Array.from({ length: runs }, () => {
+    const start = process.cpuUsage();
+    run();
+    const { user, system } = process.cpuUsage(start);
+    return (user + system) / 1000;
+  }).sort((a, b) => a - b);
+  return samples[Math.floor(runs / 2)]!;
+}
+
+/** Number of `new Map(existingMap)` copies made while `run` executes. */
+function countMapCopies(run: () => void): number {
+  const NativeMap = Map;
+  let copies = 0;
+  vi.stubGlobal("Map", class<K, V> extends NativeMap<K, V> {
+    constructor(entries?: Iterable<readonly [K, V]> | null) {
+      super(entries);
+      if (entries instanceof NativeMap) copies += 1;
+    }
+  });
+  try {
+    run();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  return copies;
+}
+
 describe("O(N) framing guards", () => {
   it("refuses a document past the depth cap (including self-closing tags) and accepts one at the cap", () => {
     const nested = (depth: number): string => `<svg ${SVG}>${"<g>".repeat(depth)}${"</g>".repeat(depth)}</svg>`;
@@ -405,10 +438,12 @@ describe("O(N) framing guards", () => {
     const close = "</g>".repeat(62);
     const rects = "<rect/>".repeat(24_937);
     const svg = `<svg ${SVG}>${open}${rects}${close}</svg>`;
-    const t0 = performance.now();
-    const doc = assertOfficeSvgImportable(svg);
-    expect(performance.now() - t0).toBeLessThan(100);
-    expect(doc.localName).toBe("svg");
+    // The scope is copied once per element declaring xmlns (<svg> + 62 <g>),
+    // never per <rect/>. This exact count is what pins copy-on-write: a copy per
+    // element can stay under 100 ms on a fast machine.
+    expect(countMapCopies(() => assertOfficeSvgImportable(svg))).toBe(63);
+    expect(medianCpuMs(() => assertOfficeSvgImportable(svg))).toBeLessThan(100);
+    expect(assertOfficeSvgImportable(svg).localName).toBe("svg");
   });
 
   it("imports a real LibreOffice SVG export fixture without false positives", () => {
