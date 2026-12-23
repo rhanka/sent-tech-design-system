@@ -7,7 +7,8 @@ export type {
   AppChromeNavItem,
   AppChromeThemeOption,
   AppChromeColorMode,
-  AppChromeLocale
+  AppChromeLocale,
+  AppChromeSafety
 } from "./AppChrome.svelte";
 export { default as LanguageToggle } from "./LanguageToggle.svelte";
 export type { LanguageToggleProps, LanguageToggleLocale } from "./LanguageToggle.svelte";

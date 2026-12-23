@@ -545,9 +545,18 @@
   :global(.st-appChrome__header .st-appHeader__bar) {
     background: color-mix(in srgb, var(--st-semantic-surface-default) 96%, transparent);
     backdrop-filter: blur(8px);
-    height: 5rem;
+    /* Une seconde ligne plutôt qu'un contenu coupé. */
+    flex-wrap: wrap;
+    height: auto;
     max-width: none;
+    min-height: 5rem;
     padding: 0 var(--st-spacing-6, 1.5rem);
+    row-gap: var(--st-spacing-1, 0.25rem);
+  }
+
+  .st-appChrome :global(.st-appHeader__actions) {
+    margin-left: auto;
+    max-width: 100%;
   }
 
   .st-appChrome__brand {
@@ -591,7 +600,9 @@
   .st-appChrome__utilityNav {
     align-items: center;
     display: flex;
+    flex-wrap: wrap;
     gap: var(--st-spacing-1, 0.25rem);
+    justify-content: flex-end;
   }
 
   .st-appChrome__menuWrap {
@@ -601,12 +612,49 @@
 
   .st-appChrome__control {
     font-size: 0.75rem;
+    height: 2.75rem;
+    justify-content: center;
+    min-width: 44px;
+  }
+
+  :global(.st-appChrome__autoMode) {
+    opacity: 0.65;
+  }
+
+  .st-appChrome__safety {
+    align-items: center;
+    background: var(--st-semantic-action-danger);
+    border: 1px solid transparent;
+    border-radius: var(--st-radius-sm, 0.375rem);
+    color: var(--st-semantic-text-inverse);
+    cursor: pointer;
+    display: inline-flex;
+    flex: 0 0 auto;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 650;
+    gap: 0.35rem;
+    justify-content: center;
+    line-height: 1;
+    min-height: 2.75rem;
+    min-width: 44px;
+    padding: 0 0.65rem;
+    white-space: nowrap;
+  }
+
+  .st-appChrome__safety:focus-visible {
+    outline: 2px solid var(--st-semantic-border-interactive);
+    outline-offset: 2px;
+  }
+
+  .st-appChrome__safety[aria-busy="true"] {
+    opacity: 0.72;
   }
 
   .st-appChrome__iconControl {
     justify-content: center;
     padding: 0;
-    width: 2.25rem;
+    width: 2.75rem;
   }
 
   .st-appChrome__chevron {
@@ -678,9 +726,9 @@
     color: var(--st-semantic-text-secondary);
     cursor: pointer;
     display: none;
-    height: 2.25rem;
+    height: 2.75rem;
     justify-content: center;
-    width: 2.25rem;
+    width: 2.75rem;
   }
 
   .st-appChrome__burgerTrigger:hover {
@@ -691,6 +739,7 @@
   .st-appChrome__extraSelectors {
     align-items: center;
     display: flex;
+    flex-wrap: wrap;
     gap: var(--st-spacing-1, 0.25rem);
   }
 
@@ -760,7 +809,33 @@
   }
 
   @media (max-width: 767px) {
+    /* Le bouton de menu suit la marque ; la zone droite reste entière, au besoin
+       sur la seconde ligne. Les liens et ces services sont dans le tiroir. */
+    .st-appChrome :global(.st-appHeader__actions) {
+      display: contents;
+    }
+
+    .st-appChrome :global(.st-appHeader__bar) {
+      padding-inline: var(--st-spacing-3, 0.75rem);
+    }
+
+    .st-appChrome__safety,
+    .st-appChrome__localeWrap .st-appChrome__control {
+      padding-inline: 0.25rem;
+    }
+
+    /* Langue : le code seul. */
+    .st-appChrome__localeWrap .st-appChrome__control :global(svg) {
+      display: none;
+    }
+
     .st-appChrome__utilityNav {
+      margin-left: auto;
+    }
+
+    .st-appChrome :global(.st-appHeader__nav),
+    .st-appChrome__themeWrap,
+    .st-appChrome__iconControl {
       display: none;
     }
 
