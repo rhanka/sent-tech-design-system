@@ -171,10 +171,10 @@ describe("DS-4: CommentLayer", () => {
     );
     expect(primaryPins).toHaveLength(2);
     expect(primaryPins[0]?.getAttribute("aria-label")).toBe(
-      "Comment thread, 1 comment, on 'Title'",
+      "Comment thread 1, 1 comment, on 'Title'",
     );
     expect(primaryPins[1]?.getAttribute("aria-label")).toBe(
-      "Comment thread, 2 comments, 1 unread, on '42M €'",
+      "Comment thread 2, 2 comments, 1 unread, on '42M €'",
     );
     // Drawn pins show only the message count (glyph alone for one message).
     expect(primaryPins[0]?.textContent?.trim()).toBe("");

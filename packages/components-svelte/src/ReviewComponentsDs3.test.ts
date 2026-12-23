@@ -878,6 +878,26 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
     expect(formatAnchorLabel(elementAnchor, { formatAnchorLabel: () => "Bloc" })).toBe("Bloc");
   });
 
+  it("falls back to the host's own anchorElement for block kinds in older packs, never to English", () => {
+    const older = resolveReviewLabels({ anchorElement: "Passage du document" });
+    expect(older.anchorParagraph).toBe("Passage du document");
+    expect(older.anchorTitle).toBe("Passage du document");
+    expect(older.anchorListItem).toBe("Passage du document");
+    expect(
+      formatAnchorLabel(
+        { t: "element", sel: "div > p:nth-of-type(1)", v: "v1" } as const,
+        { labels: older },
+      ),
+    ).toBe("Passage du document");
+    // A kind the host does localize still wins over the fallback.
+    const partial = resolveReviewLabels({
+      anchorElement: "Passage du document",
+      anchorTitle: "Titre",
+    });
+    expect(partial.anchorTitle).toBe("Titre");
+    expect(partial.anchorParagraph).toBe("Passage du document");
+  });
+
   it("builds the plain pin accessible name (thread, message count, excerpt), dropping absent segments", () => {
     expect(
       formatPinAriaLabel({
@@ -887,14 +907,18 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
         resolved: true,
         excerpt: "Quarterly revenue target",
       }),
-    ).toBe("Comment thread, 3 comments, 1 unread, resolved, on 'Quarterly revenue target'");
+    ).toBe("Comment thread 2, 3 comments, 1 unread, resolved, on 'Quarterly revenue target'");
     expect(formatPinAriaLabel({ index: 1, count: 1, excerpt: "Alpha" })).toBe(
-      "Comment thread, 1 comment, on 'Alpha'",
+      "Comment thread 1, 1 comment, on 'Alpha'",
     );
-    // The default name matches what is drawn (glyph + message count): the
-    // thread order never appears, whatever the index.
-    expect(formatPinAriaLabel({ index: 7, count: 1 })).toBe("Comment thread, 1 comment");
-    expect(formatPinAriaLabel({ index: 99, count: 1 })).toBe("Comment thread, 1 comment");
+    // The spoken name carries the thread order (the drawn pin still shows
+    // only glyph + count), so two pins worded alike stay distinct.
+    expect(formatPinAriaLabel({ index: 7, count: 1, excerpt: "Paragraph" })).toBe(
+      "Comment thread 7, 1 comment, on 'Paragraph'",
+    );
+    expect(formatPinAriaLabel({ index: 99, count: 1, excerpt: "Paragraph" })).toBe(
+      "Comment thread 99, 1 comment, on 'Paragraph'",
+    );
   });
 
   it("clamps the pin excerpt on a code-point boundary, never splitting a surrogate pair", () => {
@@ -904,7 +928,7 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
     expect(cps).toHaveLength(60);
     expect(cps[58]).toBe("🙂");
     expect(cps[59]).toBe("…");
-    expect(emojiPin).toBe(`Comment thread, 2 comments, on '${"🙂".repeat(59)}…'`);
+    expect(emojiPin).toBe(`Comment thread 1, 2 comments, on '${"🙂".repeat(59)}…'`);
   });
 
   it("keeps the historical maxLength signature of formatAnchorLabel additive", () => {
@@ -926,13 +950,13 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
     // clampString keeps its historical whitespace collapse, but the excerpt's
     // own commas survive: no post-interpolation separator split may reorder it.
     expect(formatPinAriaLabel({ index: 1, count: 1, excerpt: "Hello,  spaced, world" })).toBe(
-      "Comment thread, 1 comment, on 'Hello, spaced, world'",
+      "Comment thread 1, 1 comment, on 'Hello, spaced, world'",
     );
     // An excerpt whose inner ", , " would yield an empty segment under the old
     // join-then-split is preserved verbatim: the historical split would have
     // silently dropped the middle segment ("Draft, final").
     expect(formatPinAriaLabel({ index: 1, count: 1, excerpt: "Draft, , final" })).toBe(
-      "Comment thread, 1 comment, on 'Draft, , final'",
+      "Comment thread 1, 1 comment, on 'Draft, , final'",
     );
   });
 
