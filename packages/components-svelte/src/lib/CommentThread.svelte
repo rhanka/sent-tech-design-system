@@ -10,6 +10,14 @@
   import type { CommentRef } from "./review-markdown.js";
   import type { ReviewAnchorLabelFormatter, ReviewLabels } from "./review-labels.js";
 
+  export interface CommentThreadHeaderContext {
+    thread: ReviewThread;
+    state: "open" | "closed";
+    pending: boolean;
+    resolve: () => void;
+    reopen: () => void;
+  }
+
   export type CommentThreadProps = Omit<HTMLAttributes<HTMLElement>, "class"> & {
     thread: ReviewThread;
     currentUser: CollaborationActor;
@@ -39,8 +47,16 @@
     onReanchor?: (threadId: string) => void | Promise<void>;
     onRunClick?: (runId: string, comment: ReviewComment) => void;
     onRefClick?: (ref: CommentRef, comment: ReviewComment) => void;
-    /** Optional custom header slot. */
-    header?: Snippet<[{ thread: ReviewThread }]>;
+    /** Optional custom header slot, with the current state and the state actions. */
+    header?: Snippet<[CommentThreadHeaderContext]>;
+    /**
+     * `card` (default) draws its own frame. `surface` fills the floating
+     * surface around it: messages scroll, header and reply stay visible.
+     */
+    layout?: "card" | "surface";
+    /** Reply text the thread opens with. */
+    replyDraft?: string;
+    onReplyDraftChange?: (body: string) => void;
     /** Optional slot replacing the default safe markdown-lite comment body. */
     commentBody?: Snippet<[{ comment: ReviewComment }]>;
   };
@@ -88,6 +104,9 @@
     onRunClick,
     onRefClick,
     header,
+    layout = "card",
+    replyDraft = "",
+    onReplyDraftChange,
     commentBody,
     ...rest
   }: CommentThreadProps = $props();
@@ -133,6 +152,7 @@
   const classes = $derived(
     [
       "st-review-thread",
+      layout === "surface" ? "st-review-thread--surface" : undefined,
       effectiveState === "closed" ? "st-review-thread--resolved" : undefined,
       className,
     ]
@@ -320,7 +340,13 @@
 >
   {#if header}
     <header class="st-review-thread__header">
-      {@render header({ thread })}
+      {@render header({
+        thread,
+        state: effectiveState,
+        pending: pendingAction,
+        resolve: () => void handleResolve(),
+        reopen: () => void handleReopen(),
+      })}
     </header>
   {:else}
     <header class="st-review-thread__header">
@@ -387,7 +413,7 @@
     </div>
   {/if}
 
-  <ol class="st-review-thread__list">
+  <ol class="st-review-thread__list" data-surface-scroll={layout === "surface" ? "" : undefined}>
     {#each visibleComments as comment (comment.id)}
       {@const parsed = parseCommentBody(comment.body)}
       {@const canEditDelete = canEditOrDeleteComment(comment, currentUser, { canModerate })}
@@ -578,6 +604,10 @@
         labels={copy}
         autofocus={false}
         trapFocus={false}
+        layout={layout === "surface" ? "reply" : "full"}
+        initialBody={replyDraft}
+        clearOnSubmit={true}
+        onDraftChange={onReplyDraftChange}
         onSubmit={handleReplySubmit}
       />
     </div>
@@ -822,5 +852,43 @@
     gap: var(--st-spacing-2, 0.5rem);
     justify-content: space-between;
     padding: var(--st-spacing-2, 0.5rem) var(--st-spacing-3, 0.75rem);
+  }
+
+  .st-review-thread--surface {
+    background: transparent;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .st-review-thread--surface > * {
+    flex: 0 0 auto;
+  }
+
+  .st-review-thread--surface > .st-review-thread__list {
+    align-content: start;
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: var(--st-spacing-2, 0.5rem) var(--st-spacing-1, 0.25rem);
+  }
+
+  .st-review-thread--surface > .st-review-thread__header {
+    align-items: center;
+    gap: 0;
+    padding: var(--st-spacing-2, 0.5rem) var(--st-spacing-2, 0.5rem) var(--st-spacing-2, 0.5rem)
+      var(--st-spacing-3, 0.75rem);
+  }
+
+  .st-review-thread--surface > .st-review-thread__reply {
+    border-top: 1px solid var(--st-semantic-border-subtle);
+    padding: var(--st-spacing-2, 0.5rem) var(--st-spacing-3, 0.75rem);
+  }
+
+  .st-review-thread--surface > :is(.st-review-thread__error, .st-review-thread__resolved-notice) {
+    margin: var(--st-spacing-2, 0.5rem) var(--st-spacing-3, 0.75rem);
   }
 </style>
