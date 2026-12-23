@@ -151,6 +151,14 @@ async function* measure(host, scene, viewports) {
         await page.reload({ timeout: 120_000 });
       }
       if (errors.length) throw new Error(errors.join(" | "));
+      // Let the page process the resize first: waitForFunction polls on RAF and
+      // can otherwise return before the figure marks its new layout as pending,
+      // reading the previous width's layout.
+      await page.waitForFunction((width) => window.innerWidth === width, { timeout: 120_000 }, viewport.width);
+      // Resize handlers and ResizeObserver run within a frame; two frames guarantee
+      // the figure has marked its new layout as pending before we wait for it.
+      await page.evaluate(() => new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await page.waitForFunction(() => {
         const figure = document.querySelector("figure.st-diagramSceneFigure");
         return figure !== null && !figure.hasAttribute("data-scene-layout-pending")
