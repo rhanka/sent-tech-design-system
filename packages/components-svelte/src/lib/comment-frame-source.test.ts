@@ -91,6 +91,49 @@ describe("comment-frame-source (virtual frame adapter)", () => {
     unsub();
   });
 
+  it("keeps the blocks that did not move, and never lends a position to another block", () => {
+    const { source, childMessage } = bindSource();
+    const rect = (y: number) => ({ x: 10, y, width: 100, height: 20 });
+    let last: Array<{ handle: number; y?: number }> = [];
+    source.subscribeGeometry((entries) => {
+      last = entries.map((entry) => ({ handle: entry.handle, y: entry.rect?.y }));
+    });
+    source.setWatch([
+      { handle: 0, sectionKey: elementKey("a") },
+      { handle: 1, sectionKey: elementKey("b") },
+    ]);
+    childMessage({ type: "geometry", revision: 1, seq: 0, entries: [
+      { handle: 0, state: "visible", rect: rect(40) },
+      { handle: 1, state: "visible", rect: rect(80) },
+    ] });
+    childMessage({ type: "geometry", revision: 1, seq: 1, entries: [
+      { handle: 1, state: "visible", rect: rect(90) },
+    ] });
+    expect(last).toEqual([{ handle: 0, y: 40 }, { handle: 1, y: 90 }]);
+
+    source.setWatch([
+      { handle: 0, sectionKey: elementKey("new") },
+      { handle: 1, sectionKey: elementKey("a") },
+    ]);
+    source.subscribeGeometry((entries) => {
+      last = entries.map((entry) => ({ handle: entry.handle, y: entry.rect?.y }));
+    });
+    expect(last).toEqual([{ handle: 1, y: 40 }]);
+  });
+
+  it("ends the capture when the child disarms it, but not on a stale pick id", async () => {
+    const { source, port, childMessage } = bindSource();
+    const capture = source.capture(RELEASE);
+    const { pickId } = JSON.parse(port.posted.at(-1)!);
+    let settled = false;
+    void capture.then(() => (settled = true));
+    childMessage({ type: "disarmed", pickId: "pick-other", reason: "escape" });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    childMessage({ type: "disarmed", pickId, reason: "escape" });
+    await expect(capture).resolves.toBeNull();
+  });
+
   it("drops non-element and cross-edition sel-only keys instead of sending them", () => {
     const { source, port } = bindSource();
     const textKey = encodeAnchor({ t: "text", q: { exact: "hello" }, v: RELEASE });
