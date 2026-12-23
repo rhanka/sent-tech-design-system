@@ -5,6 +5,7 @@ import { JSDOM } from "jsdom";
 import { audit, checkHeaderBar } from "../dist/index.js";
 import { headerBarRule } from "../dist/rules/index.js";
 
+const HB = "header-bar/HB-";
 const read = (name) => readFileSync(new URL(`./header-bar/${name}`, import.meta.url), "utf8");
 const written = JSON.parse(read("expectations.json"));
 const expectation = (site, lang, state) => ({ ...written[site][lang], ...written.identity[state][lang] });
@@ -16,10 +17,10 @@ function open(site, lang = "en", state = "signed-in") {
   document.querySelectorAll("body > header [data-state]").forEach((el) => el.dataset.state === state || el.remove());
   return document;
 }
-const check = (site, change = () => {}) => {
+const check = (site, change, declared = {}) => {
   const document = open(site);
   change(document, (name) => document.querySelector(`header [aria-label^="${name}"]`));
-  return checkHeaderBar(document, expectation(site, "en", "signed-in")).map(({ ruleId, message }) => `${ruleId} ${message}`);
+  return checkHeaderBar(document, { ...expectation(site, "en", "signed-in"), ...declared }).map(({ ruleId, message }) => `${ruleId} ${message}`);
 };
 
 for (const site of ["remote", "pages", "game", "sign-in"]) {
@@ -38,11 +39,15 @@ for (const site of ["remote", "pages", "game", "sign-in"]) {
 test("owner picture: stop after the language, account data and sign-out outside identity", () => {
   const { document } = new JSDOM(read("owner-picture.html")).window;
   const found = checkHeaderBar(document, expectation("remote", "en", "signed-in")).map((f) => `${f.ruleId} ${f.message}`);
-  for (const expected of [
-    'header-bar/HB-1 "Stop all remote control" (safety) stands after "Language: English" (language).',
+  // The brand link is outside the crop of the picture: the fixture adds it.
+  assert.deepStrictEqual(found, [
     'header-bar/HB-5 Account data "person@example.org" is outside the identity panel.',
-    'header-bar/HB-5 Sign-out "Sign out" is outside the identity panel.'
-  ]) assert.ok(found.includes(expected), `${expected}\nnot in\n${found.join("\n")}`);
+    'header-bar/HB-5 Account data "Example" is outside the identity panel.',
+    'header-bar/HB-1 "Stop all remote control" (safety) stands after "Language: English" (language).',
+    'header-bar/HB-3 Safety label "Stop all remote control" is not 1 to 3 words that start its name.',
+    'header-bar/HB-5 Sign-out "Sign out" is outside the identity panel.',
+    'header-bar/HB-1 Control "Account of Person Example" (identity) is missing.'
+  ]);
 });
 
 test("order: a stop or a service moved between language and identity gives HB-1 and nothing else", () => {
@@ -56,7 +61,6 @@ test("order: a stop or a service moved between language and identity gives HB-1 
 });
 
 test("each defect fails with its own message", () => {
-  const insert = (html) => (_, get) => get("Language").parentElement.insertAdjacentHTML("beforebegin", html);
   const cases = [
     [(document) => document.querySelector("header").remove(), "HB-1 No header bar found."],
     [(document) => document.body.append(document.createElement("header")), "HB-1 2 header bars found, one is allowed."],
@@ -72,6 +76,100 @@ test("each defect fails with its own message", () => {
   for (const [change, message] of cases) assert.deepStrictEqual(check("remote", change), [`header-bar/${message}`]);
 });
 
+const LEAK = `${HB}5 Sign-out "Sign out" is outside the identity panel.`;
+const MISSING = `${HB}1 Control "Stop all remote control" (safety) is missing.`;
+const undeclared = (name) => `${HB}9 Control "${name}" is not declared for this site.`;
+const insert = (html) => (_, get) => get("Language").parentElement.insertAdjacentHTML("beforebegin", html);
+const each = (site, cases) => {
+  for (const [change, expected, declared] of cases) assert.deepStrictEqual(check(site, change, declared), expected, String(change));
+};
+
+test("identity panel: its owner is proven by aria-controls or by its zone, never by its position", () => {
+  const id = (document, name) => document.getElementById(name);
+  const button = "<button>Sign out</button>";
+  const before = (keep) => (document, get) => {
+    const panel = id(document, "account");
+    get("Account").before(panel);
+    panel.setAttribute("role", "menu");
+    if (!keep) get("Account").removeAttribute("aria-controls");
+  };
+  const person = [`${HB}5 Account data "Example" is outside the identity panel.`,
+    `${HB}5 Account data "person@example.org" is outside the identity panel.`,
+    `${HB}5 Account data "Example" is outside the identity panel.`, LEAK];
+  each("remote", [
+    [(_, get) => get("Account").parentElement.insertAdjacentHTML("afterend", `<div role="menu">${button}</div>`), [LEAK]],
+    [(_, get) => get("Account").insertAdjacentHTML("afterend", `<div role="menu" hidden>${button}</div>`), [LEAK]],
+    [before(true), []],
+    [before(false), person],
+    [(document, get) => get("Account").parentElement.classList.add("st-appChrome__identity") || before(false)(document, get), []],
+    [(_, get) => get("Language").setAttribute("aria-controls", "languages account"), person],
+    // Panels drawn elsewhere in the page.
+    [(document) => document.body.append(id(document, "account")), []],
+    [(document) => document.body.append(id(document, "languages")) || id(document, "languages").insertAdjacentHTML("beforeend", button), [LEAK]],
+    [(document, get) => id(document, "languages").remove() || get("Language").setAttribute("aria-expanded", "true"),
+      [`${HB}8 The open menu of "Language: English" cannot be read.`]]
+  ]);
+});
+
+test("reading: shadow roots are read, and what cannot be read is a finding", () => {
+  const shadow = (mode) => (document, get) => {
+    insert("<my-share></my-share>")(document, get);
+    document.querySelector("my-share").attachShadow({ mode }).innerHTML = '<button aria-label="Share"></button>';
+  };
+  each("remote", [
+    [shadow("open"), [undeclared("Share")]],
+    [shadow("closed"), [`${HB}9 Element "my-share" cannot be read.`]],
+    [insert("<iframe></iframe>"), [`${HB}9 Element "iframe" cannot be read.`]],
+    [insert('<div contenteditable="" aria-label="Docs"></div>'), [undeclared("Docs")]],
+    ...["menuitemcheckbox", "menuitemradio", "option", "treeitem"].map((role) => [insert(`<b role="${role}">Docs</b>`), [undeclared("Docs")]])
+  ]);
+});
+
+test("hidden: a control hidden inline or from assistive technology is absent, account data is still seen", () => {
+  each("remote", [
+    [(_, get) => (get("Stop all").style.display = "none"), [MISSING]],
+    [(_, get) => (get("Stop all").style.visibility = "hidden"), [MISSING]],
+    [(_, get) => get("Stop all").setAttribute("aria-hidden", "true"), [MISSING]],
+    [insert('<p aria-hidden="true">Connected</p>'), []],
+    [insert('<p aria-hidden="true">Example</p>'), [`${HB}5 Account data "Example" is outside the identity panel.`]]
+  ]);
+});
+
+test("words: brand text is allowed, a declared name is not account data", () => {
+  const link = (name) => insert(`<nav><a href="/x">${name}</a></nav>`);
+  const first = (change) => (document, get) => change(document, get) ?? document.querySelector(".brand").after(document.querySelector("nav"));
+  each("remote", [
+    [(document) => document.querySelector(".brand").insertAdjacentHTML("beforebegin", "<span>Sentropic Remote</span>"), []],
+    [insert("<p>Sentropic</p>"), [`${HB}2 Text "Sentropic" is not allowed in the bar.`]],
+    [first(link("Examples")), [], { navigation: ["Examples"] }],
+    [first(link("Example")), [], { navigation: ["Example"] }],
+    [first(link("Sign out")), [LEAK], { navigation: ["Sign out"] }],
+    [(_, get) => (get("Account").textContent = "Person Example"), [`${HB}5 Identity shows "Person Example" and not initials.`]],
+    [(_, get) => (get("Language").textContent = "English"), [`${HB}2 Language shows "English" and not its code.`]],
+    [(_, get) => (get("Stop all").textContent = "Stop all remote control"),
+      [`${HB}3 Safety label "Stop all remote control" is not 1 to 3 words that start its name.`]],
+    [(document) => document.getElementById("languages").append(document.querySelector(".safety").cloneNode(true)),
+      [`${HB}1 Control "Stop all remote control" is repeated in a menu.`]]
+  ]);
+});
+
+test("names: each source of an accessible name is read, and a dead control does not count as usable", () => {
+  const share = (html) => (_, get) => (get("Share").outerHTML = html);
+  const unusable = (name, zone) => [`${HB}1 Control "${name}" (${zone}) cannot be used.`];
+  each("pages", [
+    [share('<span id="s" hidden>Share</span><button aria-labelledby="s"></button>'), []],
+    [share('<label for="s" hidden>Share</label><input id="s" type="checkbox">'), []],
+    [share('<button><img alt="Share"></button>'), []],
+    [share('<button title="Share"></button>'), []],
+    [(document) => (document.querySelector(".brand").outerHTML = '<a href="/"><img alt="Sentropic"> <span>Pages, home</span></a>'), []],
+    [(_, get) => get("Share").append("Share"), [`${HB}2 Service "Share" shows the text "Share".`]],
+    [(_, get) => (get("Share").disabled = true), unusable("Share", "services")],
+    [(_, get) => (get("Share").disabled = true) && get("Share").setAttribute("aria-busy", "true"), []],
+    [(document) => document.querySelector("nav a").removeAttribute("href"), unusable("Documents", "navigation")],
+    [(_, get) => (get("Account").tabIndex = -1), unusable("Account of Person Example", "identity")]
+  ]);
+});
+
 test("rule header-bar-order: reads the design-system classes without an expectation", async () => {
   const chrome = (...parts) => `<main><div class="st-appChrome"><header class="st-appHeader">${parts.join("")}</header></div></main>`;
   const part = (name, label) => `<div class="st-appChrome__${name}"><button>${label}</button></div>`;
@@ -83,6 +181,11 @@ test("rule header-bar-order: reads the design-system classes without an expectat
   for (const wrong of [
     chrome(language, identity, menu),
     chrome(menu, language, part("extraSelectors", "Share"), identity),
-    chrome(menu, language, language, identity)
+    chrome(menu, language, language, identity),
+    chrome(part("safety", "Stop"), part("safety", "Stop"), language, identity),
+    chrome(`<div class="st-appHeader__logo"><a href="/">One</a><a href="/">Two</a></div>`, language, identity),
+    chrome(language, `<div role="menu">${part("safety", "Stop")}</div>`, identity),
+    chrome(chrome(language, identity, menu)),
+    chrome(language, "<my-menu></my-menu>", identity)
   ]) assert.deepStrictEqual((await run(wrong)).map((finding) => finding.ruleId), ["header-bar-order"]);
 });
