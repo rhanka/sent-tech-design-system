@@ -1,0 +1,100 @@
+{
+  "$comment": "Read by scripts/ci-summary.mjs. Which workflows must report on a commit, and with which checks. No `paths` = always expected; `paths` = expected when a changed file matches (same globs as the workflow, only * and **). `*` in a check name matches anything. `maySkip` lists the checks whose job has an `if:`. A workflow listed nowhere is still evaluated when it runs. scripts/ci-summary.test.mjs fails when this file and .github/workflows disagree.",
+  "workflows": {
+    "diagram-anatomy.yml": {
+      "events": ["pull_request"],
+      "checks": ["anatomy"]
+    },
+    "no-coauthor-trailer.yml": {
+      "events": ["pull_request", "push"],
+      "checks": ["scan-commits"]
+    },
+    "verify.yml": {
+      "events": ["pull_request", "push"],
+      "paths": [
+        "packages/**",
+        "apps/docs/**",
+        "scripts/**",
+        "tools/**",
+        "examples/**",
+        "docs/engines-coverage/**",
+        "docs/decisions/r7-converge-final/**",
+        "docs/decisions/r7-plan-converge/**",
+        "docs/eval-lineage/**",
+        "docs/graph-dataviz-*",
+        "package.json",
+        "package-lock.json",
+        ".github/workflows/**",
+        ".github/expected-checks.json",
+        ".ds-scrap/METHOD-fr-top50.md"
+      ],
+      "checks": [
+        "r7-contract",
+        "diagram first paint",
+        "elements browser suite",
+        "licensing",
+        "plan",
+        "verify (* / shard *)"
+      ],
+      "maySkip": ["verify (* / shard *)"]
+    },
+    "vue-vapor.yml": {
+      "events": ["pull_request", "push"],
+      "paths": [
+        "packages/**",
+        "scripts/**",
+        "package*.json",
+        "tsconfig.base.json",
+        ".github/workflows/vue-vapor.yml"
+      ],
+      "checks": ["vue-matrix"]
+    },
+    "design-quality-gate.yml": {
+      "events": ["pull_request"],
+      "paths": [
+        "apps/docs/**",
+        "docs/**",
+        "packages/skills/**",
+        "packages/components-svelte/**",
+        "packages/themes/**",
+        "packages/tokens/**",
+        ".github/workflows/design-quality-gate.yml"
+      ],
+      "checks": ["design-quality"]
+    },
+    "graph-golden.yml": {
+      "events": ["pull_request", "push"],
+      "paths": [
+        "packages/graph/**",
+        "scripts/assert-vitest-report.mjs",
+        ".github/workflows/graph-golden.yml",
+        "package-lock.json"
+      ],
+      "checks": ["golden-webgl"]
+    },
+    "compile-bench.yml": {
+      "events": ["pull_request", "push"],
+      "paths": [
+        "tools/compile-bench/**",
+        "packages/compile-kit/**",
+        "package.json",
+        "package-lock.json",
+        ".github/workflows/compile-bench.yml"
+      ],
+      "checks": [
+        "same-job candidate/base ratios and counters",
+        "dedicated owner bounds",
+        "tenant runner artifact and manifest smoke"
+      ]
+    },
+    "apps-script-demo.yml": {
+      "events": ["pull_request", "push"],
+      "paths": ["examples/apps-script-demo/**", ".github/workflows/apps-script-demo.yml"],
+      "checks": ["build, check and compare with the committed page"]
+    }
+  },
+  "excluded": {
+    "ci-summary.yml": "The summary itself: waiting for its own end would never finish.",
+    "docs.yml": "Pages deployment after a merge, not a check; its queue cancels superseded runs."
+  }
+}

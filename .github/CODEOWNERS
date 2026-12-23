@@ -1,0 +1,7 @@
+# Files that decide whether a pull request may merge. Effective only when
+# "Require review from Code Owners" is enabled in the protection of main.
+/.github/CODEOWNERS @rhanka
+/.github/workflows/** @rhanka
+/.github/expected-checks.json @rhanka
+/scripts/ci-summary.mjs @rhanka
+/scripts/ci-summary.test.mjs @rhanka
