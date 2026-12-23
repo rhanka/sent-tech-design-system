@@ -10,8 +10,8 @@ Perimetre: contrat visuel et fonctionnel du header partage entre toutes les surf
 | Reference visuelle | Etat blanc de `sent-tech.ca/#blog`. Le hero transparent est une variation de fond, pas une autre famille. |
 | Logo             | Bloc marque uniforme: logo SENT carre + titre/sous-titre du service. Pour les docs: `Sentropic` / `Design System`. Le texte reste du HTML, pas integre dans l'asset logo. |
 | Favicon          | `SENT-logo-squared.svg` sur toutes les surfaces. Pas de favicon dedie par produit. |
-| Zone droite      | `Langue` visible partout. `Connexion` uniquement sur les surfaces avec authentification. |
-| Burger mobile    | Toujours à droite (validé). Uniforme sur toutes les surfaces publiques et applicatives. Les rails applicatifs latéraux (ex: NC) sont ouverts par un contrôle interne à la page. |
+| Zone droite      | Ordre fixe `services → sûreté → langue → identité`, défini par `docs/principles/header-bar.md`. Pas de bouton d'identité sur un site sans comptes. |
+| Bouton de menu   | Dans la zone de navigation, jamais à droite des services. Uniforme sur toutes les surfaces. Les rails applicatifs latéraux (ex: NC) sont ouverts par un contrôle interne à la page. |
 | Nav centrale     | Contextuelle par surface. Seuls le pattern visuel (typo, espacement, alignement, hover) et le slot horizontal sont partages. Libelles par surface a valider. |
 
 ## Anatomie
@@ -20,18 +20,18 @@ Trois zones horizontales:
 
 1. `Gauche` - logo SENT carre + titre/sous-titre du service. Cliquable, ramene au point d'entree du produit.
 2. `Centre` - nav contextuelle horizontale. Les libelles dependent du produit.
-3. `Droite` - utilitaires: langue, version optionnelle, lien externe principal, connexion si applicable.
+3. `Droite` - services, sûreté, langue, identité, dans l'ordre fixe de `docs/principles/header-bar.md`.
 
-En desktop, les trois zones s'alignent sur une seule ligne. En mobile, le centre se replie dans le menu deroule par le burger a droite, la zone droite reste accessible si possible (au moins la langue).
+En desktop, les trois zones s'alignent sur une seule ligne. En mobile, la navigation se replie derrière son bouton; services, sûreté, langue et identité restent dans la barre.
 
 ## Tokens et metriques
 
 - Hauteur standard desktop: `5rem` (80px). Variable: `--sent-header-height`. Aligne sur `www.sent-tech.ca` (`h-20` Tailwind). Le docs actuel est a `4rem` et doit migrer.
-- Hauteur standard mobile (<640px): `4rem` (64px) si la nav centrale tient encore en haut, sinon header en flux normal (`position: static`) et hauteur naturelle.
+- Hauteur standard mobile (<768px): `4rem` (64px) au minimum, barre collante (`position: sticky`) à toute largeur; une seconde ligne plutôt qu'un contenu coupé.
 - Padding horizontal: `1.5rem` desktop, `1rem` mobile.
 - Fond `sticky-blanc`: `rgb(255 255 255 / 0.96)` avec `border-bottom: 1px solid var(--sent-border-subtle, #e2e8f0)`.
 - Fond `hero-transparent`: transparent jusqu'au depart du hero, transition `background-color 200ms ease` au scroll vers `sticky-blanc`. Le contour, la typo et le layout restent identiques.
-- z-index header: `30` minimum, doit rester au-dessus des contenus de page et en-dessous des overlays modaux.
+- z-index header: `30` minimum, au-dessus des contenus de page. Aucun calque de la page ne couvre une barre qui porte un bouton de sûreté.
 
 ## Logo
 
@@ -72,23 +72,20 @@ Inventaire actuel des nav centrales par surface (etat 2026-05):
 
 ## Zone droite
 
-Ordre canonique de gauche a droite:
+Ordre fixe de gauche à droite, à toute largeur (règles HB-1 à HB-8 de `docs/principles/header-bar.md`):
 
-1. `Version` (optionnel) - badge compact pour les surfaces qui exposent un numero de version pertinent (Design System, Sentropic).
-2. `Liens utilitaires externes` (optionnels) - typiquement GitHub pour les docs. Le renvoi vers `sent-tech.ca` ne vit pas dans le header docs; il peut revenir dans le footer si necessaire.
-3. `Langue` (obligatoire) - Sélecteur sous forme de menu popover dropdown (Globe + Chevron) assurant l'évolutivité multi-langues. Visible sur toutes les surfaces.
-4. `Connexion / Compte` (conditionnelle) - Système orienté **icône dynamique + menu popover** (sans label textuel visible dans le header). 
-   *   **Icône dynamique** : Varie selon l'état d'authentification (ex: icône `User` standard si non connecté ; avatar/pastille utilisateur avec badge check ou pastille d'activité si connecté).
-   *   **Popover de compte** : Au clic sur l'icône, déploie un popover contenant les actions contextuelles (ex: "Se connecter", "S'inscrire" si anonyme ; "Mon profil", "Administration", "Se déconnecter" si connecté).
-   *   **Accessibilité (A11y)** : Un label au survol (`aria-label` et `title` dynamiques : "Se connecter" ou "Mon compte (Connecté)") est obligatoire.
+1. `Services` (optionnels) - ce que la page permet au lecteur, puis version, thème, mode de couleur, liens externes et « plus ».
+2. `Sûreté` (optionnelle) - un bouton qui arrête un effet réel, avec icône et libellé, uniquement sur les sites concernés.
+3. `Langue` - `globe` et code courant; français, anglais, « Langue du navigateur ».
+4. `Identité` (conditionnelle) - un bouton rond; connexion, compte et déconnexion vivent uniquement dans son panneau.
 
-Pas de slot vide quand `Connexion` n'est pas applicable: l'espace est repris par les autres elements.
+Pas de slot vide quand `Identité` n'est pas applicable: la langue est alors la dernière.
 
 ## Burger mobile
 
-- Position: toujours a droite, alignee verticalement au logo.
+- Position: dans la zone de navigation, avant les services.
 - Icone: `Menu` Lucide, `aria-label="Menu"` localise.
-- Ouverture: drawer plein ecran ou panneau deroulant sous le header. Contenu: la nav centrale + les utilitaires droits en pile verticale.
+- Ouverture: panneau déroulant sous le header. Contenu: la navigation seule.
 - Pas de second burger ou de toggle gauche. Un futur rail applicatif lateral serait declenche par un bouton dans la page, pas par un element du header.
 
 ## Variations de fond
@@ -99,15 +96,15 @@ Pas de slot vide quand `Connexion` n'est pas applicable: l'espace est repris par
 
 ## Responsive
 
-- `>= 920px`: layout trois zones complet.
-- `640px <= largeur < 920px`: la nav centrale peut se compresser ou se replier dans le burger selon densite. La zone droite garde au moins `Langue` visible.
-- `< 640px`: header en flux normal (`position: static`), logo + burger visibles, le reste dans le menu deroule.
+- `>= 1200px`: layout trois zones complet, 3 services au plus.
+- `768px <= largeur < 1200px`: 2 services au plus, puis repli dans l'ordre de HB-7.
+- `< 768px`: barre collante, navigation derrière son bouton; services, sûreté, langue et identité restent visibles, au besoin sur une seconde ligne.
 
 ## Questions encore ouvertes
 
 A trancher avant implementation:
 
-- Burger mobile : Validé (Toujours à droite).
+- Bouton de menu: tranché, zone de navigation (`docs/principles/header-bar.md`).
 - Libelles de nav centrale par surface: valider l'inventaire actuel ou ajuster (par exemple harmoniser `A propos` / `About`, ordre, regroupements).
 
 ## Hors perimetre
