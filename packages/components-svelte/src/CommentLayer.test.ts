@@ -606,7 +606,7 @@ describe("DS-4: CommentLayer", () => {
     const pinAnchor = container.querySelector(".st-review-layer__pin-anchor") as HTMLElement;
     expect(pinAnchor.getAttribute("data-pin-placement")).toBe("corner");
     expect(pinAnchor.style.top).toBe("74px");
-    expect(pinAnchor.style.left).toBe("680px");
+    expect(pinAnchor.style.left).toBe("677px");
     expect(container.querySelector(".st-review-layer__gutter")).toBeTruthy();
 
     // Hover outline and composer also render inside the aligned overlay relative to rootEl.
@@ -799,10 +799,10 @@ describe("DS-4: CommentLayer", () => {
     });
 
     // Anchor box: left 288, top 60, right 360, bottom 180 — no room outside.
-    // Corner: right-aligned inside the 360px root (360 - 35 - 5), below the box.
+    // Corner: right-aligned inside the 360px root (360 - 35 - 8), below the box.
     const pinAnchor = container.querySelector(".st-review-layer__pin-anchor") as HTMLElement;
     expect(pinAnchor.getAttribute("data-pin-placement")).toBe("corner");
-    expect(pinAnchor.style.left).toBe("320px");
+    expect(pinAnchor.style.left).toBe("317px");
     expect(pinAnchor.style.top).toBe("182px");
     const pin = pinAnchor.querySelector("button.st-review-pin")!;
     expect(pin.textContent?.trim()).toBe("");

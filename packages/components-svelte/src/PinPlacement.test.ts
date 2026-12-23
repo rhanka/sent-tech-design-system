@@ -48,16 +48,16 @@ describe("layoutPinBox", () => {
     expect(p.top).toBe(43);
   });
 
-  it("never lifts above the frame top", () => {
+  it("keeps the corner inset at the frame top", () => {
     const p = layoutPinBox({ left: 10, top: 0, width: 100, height: 20 }, 1, false, PHONE);
-    expect(p.top).toBe(0);
+    expect(p.top).toBe(8);
   });
 
   it("drops to the corner inside the frame when there is no room outside", () => {
     const p = layoutPinBox({ left: 288, top: 60, width: 72, height: 120 }, 1, false, PHONE);
     expect(p.placement).toBe("corner");
-    // Right edge kept 5px from the frame edge so ring/badge/sheet survive.
-    expect(p.left + p.width).toBe(355);
+    // Right edge kept 8px from the frame edge so ring/badge/sheet survive.
+    expect(p.left + p.width).toBe(352);
     expect(p.top).toBe(182);
   });
 
@@ -125,6 +125,33 @@ describe("spreadPins (two pins never share a point)", () => {
       }
     }
     expect(rects.every((r) => insideFrame(r, PHONE))).toBe(true);
+  });
+
+  it("keeps ten pins on 24px lines within 4px per line of their anchors", () => {
+    const container = { width: 360, height: 800 };
+    const boxes: PinPlacementSourceBox[] = Array.from({ length: 10 }, (_, i) => ({
+      left: 10,
+      top: 100 + i * 24,
+      width: 100,
+      height: 24,
+    }));
+    const anchors = boxes.map((b) => {
+      const p = layoutPinBox(b, 1, false, container);
+      return { top: p.top, left: p.left };
+    });
+    const rects = placed(boxes, container);
+    rects.forEach((r, i) => {
+      // Each 24px line overlaps the previous pin by 4px, so pin i may drift
+      // at most that overlap per preceding line — never a full slot per step.
+      expect(r.top - anchors[i]!.top).toBeLessThanOrEqual(4 * i);
+      expect(r.left).toBe(anchors[i]!.left);
+    });
+    for (let i = 0; i < rects.length; i++) {
+      for (let j = i + 1; j < rects.length; j++) {
+        expect(rectsOverlap(rects[i]!, rects[j]!)).toBe(false);
+      }
+    }
+    expect(rects.every((r) => insideFrame(r, container))).toBe(true);
   });
 
   it("moves sideways when no slot is left below (bottom edge)", () => {
