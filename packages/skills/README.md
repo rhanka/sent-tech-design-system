@@ -108,7 +108,9 @@ Ou `kind: "url"` / `kind: "html"` pour un bloc HTML brut.
 
 Limites connues, laissées au contrôle dans un navigateur ou à la relecture : un bouton en élément personnalisé fermé n'est connu que par son nom ; un panneau hors de la barre qu'aucun `aria-controls` ne nomme n'est jamais lu, et ne donne un constat que si son bouton est ouvert et sans autre panneau ; le masquage par une classe ou par `opacity` n'est pas lu ; un nom donné par le `title` d'un SVG, ou par une image derrière `aria-labelledby`, est refusé ; une variante du texte de déconnexion (« Sign-out ») est, dans la barre, un contrôle non déclaré et non une fuite ; dans un panneau, ou sans liste déclarée, elle n'est pas vue.
 
-`probeHeaderBar(page, attendu, { review, submissions })` vérifie une page Playwright ou Puppeteer déjà ouverte à la largeur voulue : ordre visible et ordre de Tab, 44 px, rien de coupé ni de couvert, menus, et première pression sur la sûreté. Les deux fonctions viennent du sous-chemin `@sentropic/design-system-skills/header-bar`. Une vérification impossible lève une erreur.
+`probeHeaderBar(page, attendu, { review, submissions })` vérifie une page Playwright ou Puppeteer déjà ouverte à la largeur voulue : ordre visible et ordre de Tab, 44 px, rien de coupé ni de couvert, menus, et première pression sur la sûreté. Les deux fonctions viennent du sous-chemin `@sentropic/design-system-skills/header-bar`. Une vérification impossible lève une erreur : règle inconnue, barre absente ou qui ne s'immobilise jamais. Déclarez tous les services de l'état : un service replié dans un menu des services ou de la navigation est accepté.
+
+`probeHeaderBar` complète `checkHeaderBar` et ne le remplace pas : les données du compte, les copies dans un panneau et les cadres ne sont vus que par le second. Prouvé dans Chrome sur des barres d'exemple. Non vérifié : le défilement, les zones sûres, l'appui long, le zoom du navigateur, le nombre de services (HB-4) et la largeur, que l'appelant règle lui-même.
 
 ## Règles par défaut (actuelles)
 
