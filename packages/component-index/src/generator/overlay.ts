@@ -1,6 +1,6 @@
 /**
  * Overlay loading (spec section 6.2): `catalog-overlay.json` carries the
- * non-catalogue entries (bpmn-canvas, decision-dossier, geo-map, tokens).
+ * non-catalogue entries (bpmn-canvas, geo-map, tokens).
  *
  * The overlay is additive metadata: it can never override a catalogue row
  * (collision fails generation), and a non-excluded row missing a language

@@ -54,9 +54,9 @@ Publish `diagram-core-v0.23.0` (`diagram-core-publish.yml`) first in the diagram
 
 Publish `diagram-canvas-v0.35.0` (`diagram-canvas-publish.yml`) after `diagram-core-v0.23.0` propagates. Run `node scripts/verify-deps-published.mjs --workspace packages/diagram-canvas --runtime` before tagging. Ships Editor Stage 1, Portrait 9:16 compact phone layout, foldable cards, on-route labels (#514), ArchiMate v2 corridor routing / 480 px restack (#515), and r7 arrows on wide composed dossiers (#519). Exact `0.35.0` pins move in `apps/docs`, `packages/components-svelte`, `packages/components-vue`, `packages/diagram-codecs`, `packages/elements`, and `package-lock.json`.
 
-### Diagram Canvas 0.36.0: shared notation adapters
+### Diagram Canvas 0.36.0: shared notation adapters and headless decision dossier
 
-Publish `diagram-canvas-v0.36.0` (`diagram-canvas-publish.yml`) after the merge of #528; Diagram Core `0.23.0` is already on npm. Run `node scripts/verify-deps-published.mjs --workspace packages/diagram-canvas --runtime` before tagging. It adds the notation adapters and the shared link plan (`sceneNotation`, `sceneElement`, `sceneLinks`, `sceneMarkers`).
+Publish `diagram-canvas-v0.36.0` (`diagram-canvas-publish.yml`) once, after both #526 and #528 are merged: both target this version, and a tag pushed between the two merges would publish it without the exports of the other. Diagram Core `0.23.0` is already on npm. Run `node scripts/verify-deps-published.mjs --workspace packages/diagram-canvas --runtime` before tagging. #528 adds the notation adapters and the shared link plan (`sceneNotation`, `sceneElement`, `sceneLinks`, `sceneMarkers`) to the root entry. #526 adds the `./decision-dossier` and `./decision-dossier/scene` subpath exports.
 
 Canvas `0.35.0` is on npm without these exports. Svelte `0.75.0`, Elements `0.26.0`, Vue `0.68.0-next.0` and Diagram Codecs `0.11.1` now pin `0.36.0` exactly, so none of them can be published before it. Where another section of this guide names Canvas `0.35.0` as a prerequisite of those tags, read `0.36.0`.
 

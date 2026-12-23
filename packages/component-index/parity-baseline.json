@@ -484,6 +484,12 @@
       "vue": "match",
       "angular": "match"
     },
+    "decision-dossier": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "missing",
+      "angular": "missing"
+    },
     "diagram-card": {
       "svelte": "source-of-truth",
       "react": "missing",
@@ -1423,6 +1429,16 @@
       "reason": "Documented chart; value-exported only from @sentropic/dataviz-react (lib/TimeSeriesLineChart); no component-package export."
     },
     {
+      "componentId": "decision-dossier",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "missing",
+        "angular": "missing"
+      },
+      "reason": "DecisionDossier ships in Svelte first. The Vue and Preact wrappers follow in later lots on the same headless controller; React and Angular have no port. The st-decision-dossier element reads another document (Focus DecisionDossierDocument) and is not a counterpart."
+    },
+    {
       "componentId": "diagram-card",
       "parity": {
         "svelte": "source-of-truth",
@@ -1687,6 +1703,7 @@
       "Wizard",
       "actorColorTone",
       "analyzePermissionRequest",
+      "browserDossierStorage",
       "buildChatQuestionAnswers",
       "buildSubmitPayload",
       "chatQuestionFallback",

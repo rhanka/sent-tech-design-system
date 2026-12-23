@@ -333,6 +333,51 @@ those radii here would be the hit↔render drift that module exists to prevent.
 That is the next slice's obligation, and it is written down here so it is not
 rediscovered.
 
+## Decision dossier (`./decision-dossier`)
+
+The headless half of the decision dossier: no DOM, no framework. The Svelte
+component `DecisionDossier` sits on it, and the Vue and Preact wrappers will.
+
+```ts
+import { createDecisionDossierController, validateDossier } from "@sentropic/diagram-canvas/decision-dossier";
+
+const controller = createDecisionDossierController({ document, storage, onAnswer });
+const stop = controller.subscribe((state) => render(state));
+controller.choose("storage", "object-store");
+controller.setComment("storage", "After the summer.");
+controller.setGeneralComment("Seen.");
+controller.submit(); // calls onAnswer({ answer, yaml })
+```
+
+- **Document**: a title, a context, questions with options, annexes. The types
+  live alone in `src/decision-dossier/types.ts`, which imports nothing: that
+  file is meant to move to Engram. Option ids are unique within their question.
+  This is not the Focus `DecisionDossierDocument` (`sections`) that the
+  `st-decision-dossier` element reads, and there is no adapter yet.
+- **Validation** covers the structure only. `validateDossier` returns the issues
+  that block, and the advised lengths apart as `advice`, which never blocks.
+- **State**: one choice and one comment per question, one general comment.
+  Nothing is selected at the start, and the YAML reads `choix: sans_reponse`.
+  `clearChoice` goes back to it. With `initialChoice: "recommended"`, an option
+  the reader left as is carries `preselection: true`.
+- **Replacement**: pass `draft: previous.draft()` to the next controller. It keeps
+  the choices and comments of the questions that remain, for the same `ref`.
+- **Storage** is injected: `load(key)` and `save(key, value)`, sync or async. A
+  failure sets `storageStatus` to `failed` and keeps the draft in memory. A draft
+  written by a newer version is neither read nor overwritten.
+- **Read-only mode** reads the stored draft to show the choices, ignores every
+  change, and neither saves nor emits.
+- **YAML**: `controller.yaml()` is the one answer the reader copies. Every author
+  or reader string is quoted when YAML could read it as something else.
+- **Visuals** exist at every level: `diagram`, `chart`, `image` (alternative text
+  required) and `component`. `createDossierVisualRegistry(...).extend(...)` adds
+  a kind with its renderer. `dossierSceneInput` turns a diagram visual into the
+  inputs of the scene host. It has its own subpath, `./decision-dossier/scene`,
+  so that the controller loads no diagram code.
+- **Author content** is never HTML: `parseDossierText` returns text tokens, and
+  `sanitizeVisualProps` drops event handlers, inline styles, raw HTML and unsafe
+  URLs.
+
 ## What is not covered yet
 
 | Not here | Owner |

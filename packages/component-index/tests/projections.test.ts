@@ -125,6 +125,12 @@ describe("witness projections (no field loss)", () => {
     expect(entry.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
   });
 
+  it("decision-dossier takes nothing from the unrelated st-decision-dossier contract", () => {
+    const entry = readEntry("decision-dossier") as unknown as { contract?: unknown; delivery: { channel: string }[] };
+    expect(entry.contract).toBeUndefined();
+    expect(entry.delivery.map(({ channel }) => channel)).toEqual(["source"]);
+  });
+
   it("bar-chart merges the published Elements contract without losing catalogue fields", () => {
     const rows = parseCatalogueFile(join(repoRoot, "apps/docs/src/lib/components-catalog.ts"));
     const row = rows.find((candidate) => candidate.slug === "bar-chart");
