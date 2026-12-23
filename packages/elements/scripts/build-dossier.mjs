@@ -200,12 +200,19 @@ async function buildDossier(input, outDir, entryFileNames, { lazyPainters = fals
         }
       }
     }
-    // The stub renders to at most its own source length; the real barrel
-    // renders its ~70-entry glyph map into the chunk.
+    // Length cannot prove the stub shipped: Rolldown's renderedLength
+    // counts the `// <path>` header it prepends to each module's rendered
+    // code, so even the stub renders longer than its source. The real
+    // barrel renders its glyph object (`settings: Settings, ...`); the
+    // stub renders no such entry. Match that content instead.
     const leakedBarrel = buildResult.output
       .filter((file) => file.type === "chunk")
       .flatMap((file) => Object.entries(file.modules))
-      .filter(([id, module]) => iconsBarrelPattern.test(normalizePath(id)) && module.renderedLength > ICONS_STUB.length);
+      .filter(([id, module]) => {
+        if (!iconsBarrelPattern.test(normalizePath(id.split("?")[0]))) return false;
+        const rendered = (module.code ?? "").replace(/^\/\/.*\n/, "");
+        return /:\s*[A-Za-z_$]/.test(rendered);
+      });
     if (leakedBarrel.length > 0) {
       throw new Error(
         `The focus kit still bundles the real ICONS glyph map: ${leakedBarrel.map(([id]) => id).join(", ")}`,
