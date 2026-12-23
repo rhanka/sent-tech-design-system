@@ -1,0 +1,25 @@
+{
+  "remote": {
+    "fr": { "brand": "Sentropic Remote, accueil", "safety": "Arrêter tout contrôle à distance", "language": "Langue : français" },
+    "en": { "brand": "Sentropic Remote, home", "safety": "Stop all remote control", "language": "Language: English" }
+  },
+  "pages": {
+    "fr": { "brand": "Sentropic Pages, accueil", "navigation": ["Documents", "Espaces", "Menu"], "services": ["Commentaires, 3", "Partager", "Plus"], "language": "Langue : français" },
+    "en": { "brand": "Sentropic Pages, home", "navigation": ["Documents", "Spaces", "Menu"], "services": ["Comments, 3", "Share", "More"], "language": "Language: English" }
+  },
+  "game": {
+    "fr": { "brand": "Sentropic Game, accueil", "services": ["Son", "Aide"], "language": "Langue : français" },
+    "en": { "brand": "Sentropic Game, home", "services": ["Sound", "Help"], "language": "Language: English" }
+  },
+  "sign-in": {
+    "fr": { "brand": "Sentropic Accounts, accueil", "language": "Langue : français" },
+    "en": { "brand": "Sentropic Accounts, home", "language": "Language: English" }
+  },
+  "identity": {
+    "signed-in": {
+      "fr": { "identity": "Compte de Person Example", "account": ["person@example.org", "Example"], "signOut": "Se déconnecter" },
+      "en": { "identity": "Account of Person Example", "account": ["person@example.org", "Example"], "signOut": "Sign out" }
+    },
+    "signed-out": { "fr": { "identity": "Se connecter" }, "en": { "identity": "Sign in" } }
+  }
+}

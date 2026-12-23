@@ -102,6 +102,12 @@ const visual = await visualAudit({
 
 Ou `kind: "url"` / `kind: "html"` pour un bloc HTML brut.
 
+### Barre d'en-tête
+
+`checkHeaderBar(document, attendu)` compare le balisage d'une barre avec les noms que le site déclare à la main (`HeaderBarExpectation`), et renvoie des `Finding[]`. Il lit la barre, ses racines `shadow` ouvertes et les panneaux nommés par `aria-controls` dans toute la page, ouverts ou fermés. Un panneau appartient à l'identité seulement si `aria-controls` ou la zone `st-appChrome__identity` le prouve. Un cadre, un élément personnalisé fermé ou un menu ouvert introuvable donne un constat. C'est cette liste qui protège les données du compte : chaque site doit la déclarer.
+
+Limites connues, laissées au contrôle dans un navigateur ou à la relecture : un bouton en élément personnalisé fermé n'est connu que par son nom ; un panneau hors de la barre qu'aucun `aria-controls` ne nomme n'est vu que si son bouton est ouvert et sans autre panneau ; le masquage par une classe ou par `opacity` n'est pas lu ; un nom donné par le `title` d'un SVG, ou par une image derrière `aria-labelledby`, est refusé ; une variante du texte de déconnexion (« Sign-out ») est un contrôle non déclaré, pas une fuite.
+
 ## Règles par défaut (actuelles)
 
 - `no-bare-hex` — interdit les hexadécimales de couleur en source inline/style.
@@ -135,6 +141,7 @@ Ou `kind: "url"` / `kind: "html"` pour un bloc HTML brut.
 - `navsystem-color-state-only` — signale un marqueur couleur/état sans libellé d'état explicite.
 - `navsystem-depth-hierarchy` — signale une profondeur rail/drawer/panel/menu au-delà du contrat statique.
 - `navsystem-search-fill-affordance` — signale une recherche de drawer/panel sans affordance de remplissage explicite.
+- `header-bar-order` — signale un `AppChrome` dont les contrôles sortent de l'ordre de `docs/principles/header-bar.md`. Sans liste déclarée, la règle ne voit que l'ordre : elle ne peut pas reconnaître un e-mail, une organisation ou un bouton de déconnexion mal placé. Un `AppChrome` publié avant la correction du composant est signalé.
 - `csp-no-style-attr` — signale tout attribut `style` littéral du balisage rendu (voir ci-dessous).
 
 ### `csp-no-style-attr` — attribut style sous CSP stricte
@@ -194,5 +201,5 @@ Règle de conception dont elle découle (texte repris du commit `a0f789e3`, bran
 
 ## Notes
 
-- Cette version expose 33 règles déterministes, chacune reliée à un principe `design` et à un finding WP7/WP23 (ou, pour `csp-no-style-attr`, à la règle de conception citée dans sa section).
+- Cette version expose 34 règles déterministes, chacune reliée à un principe `design` et à un finding WP7/WP23 (ou, pour `csp-no-style-attr`, à la règle de conception citée dans sa section).
   L’enrichissement vers ~`30-35` règles reste géré via WP7/8.

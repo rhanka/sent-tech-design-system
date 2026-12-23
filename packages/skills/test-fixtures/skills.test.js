@@ -640,8 +640,8 @@ test("rule underline-hardcoded-border: champ avec box-shadow inset → pas de fi
   assert.ok(!(await ruleIds('<input style="box-shadow:inset 0 -2px #161616">')).includes("underline-hardcoded-border"));
 });
 
-test("ruleset WP8/WP23: 33 règles actives avec traçabilité WP7/WP23", () => {
-  assert.strictEqual(defaultRules.length, 33);
+test("ruleset WP8/WP23: 34 règles actives avec traçabilité WP7/WP23", () => {
+  assert.strictEqual(defaultRules.length, 34);
   for (const rule of defaultRules) {
     assert.ok(rule.principle, `${rule.id} should expose a design principle`);
     assert.ok(rule.wp7Finding, `${rule.id} should expose its WP7 finding source`);
