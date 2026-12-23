@@ -4,6 +4,9 @@ import { buildCreaseSplitGeometry } from "./stl.js";
 
 /**
  * Zero-dependency glTF 2.0 / GLB reader for rigid exports (§5.2).
+ *
+ * Not covered: animations are not decoded, and a mesh whose primitives use several materials is
+ * merged under the first one. Both remain available in `json`.
  */
 
 export interface ReadGltfNode {
@@ -63,7 +66,7 @@ function decodeDataUri(uri: string): Uint8Array | null {
   return new Uint8Array(Buffer.from(match[1]!, "base64"));
 }
 
-function readAccessorAsFloat32(
+export function readAccessorAsFloat32(
   accessor: Record<string, unknown>,
   bufferViews: unknown[],
   buffers: Uint8Array[],
