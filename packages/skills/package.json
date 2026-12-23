@@ -22,6 +22,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./header-bar": {
+      "types": "./dist/header-bar.d.ts",
+      "import": "./dist/header-bar.js"
+    },
     "./author-diagram": {
       "types": "./dist/author-diagram.d.ts",
       "import": "./dist/author-diagram.js"
