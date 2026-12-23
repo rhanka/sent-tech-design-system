@@ -1,0 +1,48 @@
+name: CI summary
+
+# One recapitulative check for the branch protection of main. It waits for the
+# workflows this commit is expected to run (.github/expected-checks.json) and
+# fails when one of them failed, is missing, or is still not finished when the
+# time budget ends. A workflow whose path filter does not match the change is
+# accepted as absent. Decision logic and limits: scripts/ci-summary.mjs.
+#
+# No path filter, no actor condition and no job-level `if:` here: a filtered
+# required check stays pending forever, a skipped one counts as a success.
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+# A new push to a pull request replaces the wait for the previous commit. Each
+# commit of main keeps its own verdict.
+concurrency:
+  group: ci-summary-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # The job id is the name of the required check: do not rename it.
+  ci-summary:
+    runs-on: ubuntu-latest
+    # Above CI_SUMMARY_TIMEOUT_MINUTES, so the script reports what is pending
+    # before the runner kills the job.
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Wait for the expected checks and report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CI_SUMMARY_TIMEOUT_MINUTES: "90"
+        run: node scripts/ci-summary.mjs
