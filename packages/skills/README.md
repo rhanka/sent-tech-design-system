@@ -106,6 +106,8 @@ Ou `kind: "url"` / `kind: "html"` pour un bloc HTML brut.
 
 `checkHeaderBar(document, attendu)` compare le balisage d'une barre avec les noms que le site déclare à la main (`HeaderBarExpectation`), et renvoie des `Finding[]`. Il lit la barre, ses racines `shadow` ouvertes et les panneaux nommés par `aria-controls` dans toute la page, ouverts ou fermés. Un panneau appartient à l'identité seulement si `aria-controls` ou la zone `st-appChrome__identity` le prouve. Un cadre, un élément personnalisé fermé ou un menu ouvert introuvable donne un constat. C'est cette liste qui protège les données du compte : chaque site doit la déclarer.
 
+Limites connues, laissées au contrôle dans un navigateur ou à la relecture : un bouton en élément personnalisé fermé n'est connu que par son nom ; un panneau hors de la barre qu'aucun `aria-controls` ne nomme n'est vu que si son bouton est ouvert et sans autre panneau ; le masquage par une classe ou par `opacity` n'est pas lu ; un nom donné par le `title` d'un SVG, ou par une image derrière `aria-labelledby`, est refusé ; une variante du texte de déconnexion (« Sign-out ») est un contrôle non déclaré, pas une fuite.
+
 ## Règles par défaut (actuelles)
 
 - `no-bare-hex` — interdit les hexadécimales de couleur en source inline/style.
