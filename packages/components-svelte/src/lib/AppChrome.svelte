@@ -550,7 +550,7 @@
     height: auto;
     max-width: none;
     min-height: 5rem;
-    padding: 0 var(--st-spacing-6, 1.5rem);
+    padding: var(--st-spacing-2, 0.5rem) var(--st-spacing-6, 1.5rem);
     row-gap: var(--st-spacing-1, 0.25rem);
   }
 
