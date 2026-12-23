@@ -192,7 +192,7 @@ export async function probeHeaderBar(
     }
   }
 
-  if (rules.has("HB-8") && !controls.some((control) => control.expanded && control.name !== safety)) {
+  if (rules.has("HB-8") && !visible.some((control) => control.expanded && control.name !== safety)) {
     for (const [index, control] of controls.entries()) {
       if (!control.visible || !control.menu || control.name === safety) continue;
       for (const way of ["Escape", "a tap outside"]) {
