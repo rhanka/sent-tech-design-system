@@ -25,7 +25,7 @@ interface HeaderBarItem {
   control: boolean;
   /** A part whose content is closed to this check: frame, custom element without an open shadow root. */
   unread: boolean;
-  /** Hidden from assistive technology: seen by the eye, absent for everyone else. */
+  /** Hidden from assistive technology, still seen by the eye. */
   silent: boolean;
   name: string;
   /** Visible text, without icons, tooltips and aria-hidden parts. */
@@ -149,7 +149,7 @@ function readHeaderBar(root: Document | Element): { bars: Element[]; items: Head
 
   const nodes = [...new Set(roots.flatMap((part) => flat(part)))].filter((node) => node !== bar && drawn(node));
   const isControl = (element: Element) =>
-    element.matches(CONTROL) && (element.matches(NATIVE) || panelsOf(element).at(-1) !== element);
+    element.matches(CONTROL) && (element.matches(NATIVE) || panelsOf(element)[0] !== element);
   const isUnread = (element: Element) =>
     element.matches("iframe, object, embed") ||
     (element.localName.includes("-") && Boolean(element.namespaceURI?.endsWith("xhtml")) && !element.shadowRoot && !element.matches(CONTROL));
@@ -173,7 +173,7 @@ function readHeaderBar(root: Document | Element): { bars: Element[]; items: Head
       unread,
       silent,
       name: control ? nameOf(element) : "",
-      text: control ? read(element, "text") : silent ? "" : data,
+      text: control ? read(element, "text") : data,
       drawn: control ? read(element, "drawn") : data,
       zone: zoneOf(panel ? around.slice(0, around.indexOf(panel)) : around) ?? "services",
       panel,
@@ -216,15 +216,17 @@ export function checkHeaderBar(root: Document | Element, expectation?: HeaderBar
   const slots = HEADER_BAR_ZONES.flatMap((zone) => [expectation?.[zone] ?? []].flat().map((name) => ({ zone, name })));
   const signOut = expectation?.signOut ?? "";
   const account = expectation?.account ?? [];
-  const inZone = (item: HeaderBarItem, zone: "safety" | "identity") =>
-    expectation ? item.name === expectation[zone] : item.zone === zone;
+  const inZone = (item: HeaderBarItem, zone: HeaderBarZone) =>
+    expectation ? slots.some((slot) => slot.zone === zone && slot.name === item.name) : item.zone === zone;
   const seen = new Set<number>();
+  let signOuts = 0;
   let last: { rank: number; zone: string; name: string } | undefined;
 
   for (const { element, control, unread, silent, name, text, drawn, zone: marked, panel, panelZone, owners, leads } of items) {
     // The identity panel: opened by the identity button and by no other, or drawn inside its zone.
+    // It may hold account data and one sign-out; every other rule applies to it.
     const owning = items.filter((item) => owners.includes(item.element));
-    if (panel && (owning.length ? owning.every((item) => inZone(item, "identity")) : panelZone === "identity")) continue;
+    const own = panel && (owning.length ? owning.every((item) => inZone(item, "identity")) : panelZone === "identity");
     if (unread) {
       add(9, `Element "${element.localName}" cannot be read.`, element);
       continue;
@@ -234,11 +236,11 @@ export function checkHeaderBar(root: Document | Element, expectation?: HeaderBar
 
     // Account data and sign-out live in the identity panel only. A declared name is not account data.
     const known = control ? slots.find((slot) => slot.name === name) : undefined;
-    const all = `${name} ${drawn}`;
+    const all = `${name} ${drawn} ${element.getAttribute("title") ?? ""}`;
     const leak = holds(all, signOut)
       ? signOut
-      : known?.zone !== "identity" && account.find((part) => holds(all, part) && !(known && holds(name, part)));
-    if (leak) {
+      : account.find((part) => holds(all, part) && !(known && holds(name, part)));
+    if (leak && !own) {
       add(5, `${leak === signOut ? "Sign-out" : "Account data"} "${leak}" is outside the identity panel.`, element);
       if (!known) continue;
     }
@@ -246,18 +248,24 @@ export function checkHeaderBar(root: Document | Element, expectation?: HeaderBar
       if (expectation && !panel && text) add(2, `Text "${text}" is not allowed in the bar.`, element);
       continue;
     }
-    if (silent) continue;
+    // A control that waits may be disabled. A link without an address is a placeholder.
+    const disabled = element.matches(":disabled, [aria-disabled=true]");
+    const dead = (disabled && !element.matches("[aria-busy=true]")) || element.matches("a:not([href])");
     if (panel) {
-      // The review of the safety button may repeat its name.
-      const repeated = known && known.zone !== "navigation" && !owning.some((item) => inZone(item, "safety"));
+      // The review of the safety button may repeat its name; the navigation drawer repeats the bar, safety excepted.
+      const redrawn = owning.some((item) => inZone(item, "safety") || (inZone(item, "navigation") && known?.zone !== "safety"));
+      const repeated = known ? known.zone !== "navigation" && !redrawn : own && leak === signOut && ++signOuts > 1;
       if (repeated) add(1, `Control "${name}" is repeated in a menu.`, element);
+      if (expectation && own && dead) add(1, `Control "${name}" (identity) cannot be used.`, element);
       if (!expectation && marked === "safety") add(3, `Safety "${name}" is in a menu.`, element);
       continue;
     }
 
+    // Hidden from assistive technology: a declared control is absent, any other is still seen.
+    if (silent && (known || !expectation)) continue;
     const zone = expectation ? known?.zone : marked;
     if (!zone) {
-      add(9, `Control "${name}" is not declared for this site.`, element);
+      add(9, `Control "${name || drawn}" is not declared for this site.`, element);
       continue;
     }
     const rank = expectation
@@ -273,9 +281,6 @@ export function checkHeaderBar(root: Document | Element, expectation?: HeaderBar
     else last = { rank, zone, name };
     if (!expectation) continue;
 
-    // A control that waits may be disabled; safety never is.
-    const disabled = element.matches(":disabled, [aria-disabled=true]");
-    const dead = (disabled && !element.matches("[aria-busy=true]")) || element.matches("a:not([href]):not([tabindex])");
     if (zone === "safety" && disabled) add(3, `Safety "${name}" is disabled.`, element);
     else if (dead || Number(element.getAttribute("tabindex")) < 0) add(1, `Control "${name}" (${zone}) cannot be used.`, element);
     const open = zone !== "safety" && element.matches("[aria-expanded=true]");
