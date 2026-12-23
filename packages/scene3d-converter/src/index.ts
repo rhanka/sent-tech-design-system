@@ -13,4 +13,5 @@ export * from "./png.js";
 export * from "./rasterizer.js";
 export * from "./hit-regions.js";
 export * from "./manifest.js";
+export * from "./replay-bundle.js";
 export * from "./fixtures.js";
