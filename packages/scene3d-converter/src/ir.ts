@@ -7,6 +7,10 @@ import type { Aabb, Quat, Vec3 } from "./math.js";
  */
 
 export const ST_CONVENTIONS = "st-gltf/1" as const;
+/** Forward axis of the model frame and of the local frame of every piece. */
+export const ST_FORWARD_AXIS = "+Z" as const;
+/** Every node pose, vertex and normal is in the target axes; no root rotation stands in for it. */
+export const ST_CONVERSION_FORM = "per-piece" as const;
 
 export type ModelTier = "S" | "M" | "L";
 
