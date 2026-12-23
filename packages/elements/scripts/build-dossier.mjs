@@ -43,8 +43,64 @@ const dossierConfig = {
   ssr: { noExternal: [reviewCore] },
 };
 
-function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = {}) {
-  return build({
+const ICONS_STUB = "export const ICONS = {};\nexport const ICON_NAMES = [];\n";
+const iconsBarrelPattern = /(?:components-svelte|design-system-svelte)\/dist\/icons\.(?:js|ts)$/;
+
+// Opening tags of a Svelte component, brace-aware so a `>` inside an
+// attribute expression (e.g. `onclick={() => go()}`) does not end the tag.
+function openingTags(source, tagName) {
+  const tags = [];
+  for (const match of source.matchAll(new RegExp(`<${tagName}\\b`, "g"))) {
+    let depth = 0;
+    let quote = null;
+    for (let i = match.index + match[0].length; i < source.length; i++) {
+      const char = source[i];
+      if (quote !== null) {
+        if (char === quote) quote = null;
+      } else if (char === '"' || char === "'" || char === "`") {
+        quote = char;
+      } else if (char === "{") {
+        depth++;
+      } else if (char === "}") {
+        depth--;
+      } else if (char === ">" && depth === 0) {
+        tags.push(source.slice(match.index, i + 1));
+        break;
+      }
+    }
+  }
+  return tags;
+}
+
+// The empty ICONS stub is sound only while nothing in the base kit renders a
+// glyph by DS name: <Icon name=...> resolves through ICONS, and Button's
+// `icon` prop is sugar for exactly that. Return why a file breaks that, or
+// undefined. Scoped to <Icon>/<Button> tags so unrelated `icon` props (e.g.
+// DiagramCard forwarding its own to the header's direct glyph) and spreads
+// onto other components stay allowed; a spread onto <Icon>/<Button> fails
+// because it could carry the name. Button.svelte is exempt for <Icon>: it
+// is the one place the kit legitimately renders its own `icon` prop.
+function namedIconUse(source, id) {
+  const baseName = id.split(/[\\/]/).pop();
+  const spreadsProps = /\{\s*\.\.\./;
+  if (baseName !== "Button.svelte" && baseName !== "Icon.svelte") {
+    for (const tag of openingTags(source, "Icon")) {
+      if (/(?:^|[\s{])name(?:\s*=|[\s/>}]|$)/.test(tag) || spreadsProps.test(tag)) {
+        return "renders <Icon> by name";
+      }
+    }
+  }
+  for (const tag of openingTags(source, "Button")) {
+    if (/(?:^|[\s{])icon(?:\s*=|[\s/>}]|$)/.test(tag) || spreadsProps.test(tag)) {
+      return "passes `icon` to <Button>";
+    }
+  }
+  return undefined;
+}
+
+async function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = {}) {
+  let iconsStubbed = false;
+  const buildResult = await build({
     ...dossierConfig,
     define: lazyPainters ? { __ST_FOCUS_AUTO_LAYOUT_ONLY__: "true" } : {},
     plugins: [
@@ -57,16 +113,28 @@ function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = 
                 if (normalizePath(id) === defaultProfilePaintersFile) {
                   return "export function getDefaultProfilePainter() { return undefined; }\n";
                 }
+                const normalizedId = normalizePath(id.split("?")[0]);
+                if (normalizedId.endsWith(".svelte")) {
+                  const violation = namedIconUse(readFileSync(normalizedId, "utf8"), normalizedId);
+                  if (violation !== undefined) {
+                    throw new Error(
+                      `The focus kit stubs the ICONS barrel empty, but ${normalizedId} ${violation}, which would render no icon; remove the name/icon use or drop the stub`,
+                    );
+                  }
+                }
                 // Focus kit only: no component this kit bundles renders <Icon>
                 // by name or passes Button's `icon` prop (search proof: across
                 // the bundled review + diagram components and dossier-review,
                 // the only <Icon> tag is Button's own, behind that prop, and
                 // zero callers set it; diagram glyphs come from direct lucide
-                // imports or the diagram-icons registry). Emptying the ICONS
-                // barrel here keeps the full glyph set out of the base kit;
-                // the mount build and library consumers keep the real Icon.
-                if (/(?:components-svelte|design-system-svelte)\/dist\/icons\.(?:js|ts)$/.test(normalizePath(id))) {
-                  return "export const ICONS = {};\nexport const ICON_NAMES = [];\n";
+                // imports or the diagram-icons registry). The namedIconUse
+                // check above fails this build if that stops being true.
+                // Emptying the ICONS barrel here keeps the full glyph set out
+                // of the base kit; the mount build and library consumers keep
+                // the real Icon.
+                if (iconsBarrelPattern.test(normalizedId)) {
+                  iconsStubbed = true;
+                  return ICONS_STUB;
                 }
               },
             },
@@ -117,6 +185,25 @@ function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = 
       },
     },
   });
+  if (lazyPainters) {
+    if (!iconsStubbed) {
+      throw new Error(
+        "The focus kit never stubbed the ICONS barrel (no dist/icons.js was loaded), so the full glyph set would ship in the base kit",
+      );
+    }
+    // The stub renders to at most its own source length; the real barrel
+    // renders its ~70-entry glyph map into the chunk.
+    const leakedBarrel = buildResult.output
+      .filter((file) => file.type === "chunk")
+      .flatMap((file) => Object.entries(file.modules))
+      .filter(([id, module]) => iconsBarrelPattern.test(normalizePath(id)) && module.renderedLength > ICONS_STUB.length);
+    if (leakedBarrel.length > 0) {
+      throw new Error(
+        `The focus kit still bundles the real ICONS glyph map: ${leakedBarrel.map(([id]) => id).join(", ")}`,
+      );
+    }
+  }
+  return buildResult;
 }
 
 const { output } = await buildDossier("dossier-entry.ts", kitDir, "renderer/dossier.js", { lazyPainters: true });
