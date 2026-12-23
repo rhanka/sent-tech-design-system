@@ -396,6 +396,7 @@ async function main() {
         y: Number(slot.getAttribute("y")),
         width: Number(slot.getAttribute("width")),
         height: Number(slot.getAttribute("height")),
+        placement: slot.getAttribute("data-pin-placement"),
         frameWidth,
       }));
     });
@@ -413,11 +414,15 @@ async function main() {
         throw new Error(`pin ${i} escapes the frame: slot x=${pin.x} w=${pin.width} frame=${pin.frameWidth}`);
       }
       const outsideX = box.x + box.width + 4;
-      const cornerX = pin.frameWidth - pin.width - 2;
-      if (Math.min(Math.abs(pin.x - outsideX), Math.abs(pin.x - cornerX)) > 2) {
-        throw new Error(`pin ${i} x mismatch: slot ${pin.x} vs outside ${outsideX} / corner ${cornerX}`);
+      const cornerX = pin.frameWidth - pin.width - 8;
+      const expectedX =
+        pin.placement === "corner" ? cornerX : pin.placement === "outside" ? outsideX : Number.NaN;
+      if (Math.abs(pin.x - expectedX) > 2) {
+        throw new Error(
+          `pin ${i} x mismatch: slot ${pin.x} (${pin.placement}) vs outside ${outsideX} / corner ${cornerX}`,
+        );
       }
-      const outsideY = Math.max(0, box.y - 7);
+      const outsideY = Math.max(8, box.y - 7);
       const belowY = box.y + box.height + 2;
       const aboveY = box.y - pin.height - 2;
       if (Math.min(Math.abs(pin.y - outsideY), Math.abs(pin.y - belowY), Math.abs(pin.y - aboveY)) > 2) {
@@ -444,6 +449,26 @@ async function main() {
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => window.__pr2?.selected?.length === 1, null, { timeout: 15000 });
     ok("keyboard activation opens the pin thread");
+
+    // The activated pin is active: its focus ring must render outside the
+    // active double ring (the 2-4px band), not be swallowed by it.
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    const ring = await page.evaluate(() => {
+      const pin = document.querySelector(".st-review-layer__pin-slot .st-review-pin--active");
+      if (!pin) return null;
+      const style = getComputedStyle(pin);
+      return {
+        focused: document.activeElement === pin,
+        width: style.outlineWidth,
+        style: style.outlineStyle,
+        offset: style.outlineOffset,
+      };
+    });
+    if (!ring?.focused || ring.style === "none" || ring.width !== "2px" || ring.offset !== "5px") {
+      throw new Error(`active pin focus ring not visible: ${JSON.stringify(ring)}`);
+    }
+    ok("active pin shows its focus ring outside the active band");
 
     // Two live picks in the same section, each through composer to a new pin.
     for (const [aid, body] of [["block-c", "Picked third passage."], ["block-d", "Picked fourth passage."]]) {
@@ -525,6 +550,56 @@ async function main() {
     const compactViolations = await page.evaluate(() => window.__csp ?? []);
     if (compactViolations.length !== 0) fail("parent-csp", `compact: ${compactViolations.join(" | ")}`);
     else ok("compact layout pins stay operable with zero CSP violations");
+
+    // Two threads on the same passage at phone width start from the very
+    // same slot: spreading must separate them without leaving the frame.
+    for (const [body, wantPins] of [
+      ["Phone width, first on the shared passage.", 3],
+      ["Phone width, second on the shared passage.", 4],
+    ]) {
+      try {
+        await page.getByRole("button", { name: "Add comment" }).click({ timeout: 15000 });
+        await page.getByRole("status").waitFor({ timeout: 15000 });
+        await childFrame.click('p[data-anchor-id="block-c"]', { timeout: 15000 });
+        const composer = page.getByRole("dialog", { name: "Add comment" });
+        await composer.waitFor({ timeout: 15000 });
+        await composer.getByRole("textbox").fill(body, { timeout: 15000 });
+        await composer.getByRole("button", { name: "Comment" }).click({ timeout: 15000 });
+        await page.waitForFunction(
+          (want) => document.querySelectorAll(".st-review-layer__pin-slot").length >= want,
+          wantPins,
+          { timeout: 30000 },
+        );
+      } catch (error) {
+        throw new Error(`phone-width shared-anchor pick failed: ${error.message}`);
+      }
+    }
+    const phonePins = await page.evaluate(() => {
+      const frame = document.querySelector(".st-review-layer__frame");
+      return [...document.querySelectorAll(".st-review-layer__pin-slot")].map((slot) => ({
+        x: Number(slot.getAttribute("x")),
+        y: Number(slot.getAttribute("y")),
+        width: Number(slot.getAttribute("width")),
+        height: Number(slot.getAttribute("height")),
+        frameWidth: frame?.clientWidth ?? 0,
+        frameHeight: frame?.clientHeight ?? 0,
+      }));
+    });
+    for (const pin of phonePins) {
+      if (pin.x < 0 || pin.y < 0 || pin.x + pin.width > pin.frameWidth + 2 || pin.y + pin.height > pin.frameHeight + 2) {
+        throw new Error(`phone-width pin escapes the frame: ${JSON.stringify(pin)}`);
+      }
+    }
+    for (let i = 0; i < phonePins.length; i++) {
+      for (let j = i + 1; j < phonePins.length; j++) {
+        const a = phonePins[i];
+        const b = phonePins[j];
+        const overlaps =
+          a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+        if (overlaps) throw new Error(`phone-width pins ${i} and ${j} overlap: ${JSON.stringify([a, b])}`);
+      }
+    }
+    ok("two same-anchor pins at phone width are separated inside the frame");
 
     if (pageErrors.length > 0) fail("page-errors", pageErrors.join(" | "));
     else ok("zero console/page errors");
