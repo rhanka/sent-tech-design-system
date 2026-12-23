@@ -494,7 +494,7 @@
             })}, ${fillLabel(
               totalComments === 1 ? copy.commentCountOne : copy.commentCountMany,
               { count: totalComments },
-            )}${unreadDetails}`,
+            )}${unreadDetails}${allResolved ? `, ${copy.pinResolved}` : ""}`,
             on: fillLabel(copy.pinOn, { excerpt }),
           })
         : formatPinAriaLabel({
@@ -686,7 +686,7 @@
             })}, ${fillLabel(
               totalComments === 1 ? copy.commentCountOne : copy.commentCountMany,
               { count: totalComments },
-            )}${unreadDetails}`,
+            )}${unreadDetails}${allResolved ? `, ${copy.pinResolved}` : ""}`,
             on: fillLabel(copy.pinOn, { excerpt }),
           })
         : formatPinAriaLabel({
@@ -1787,7 +1787,7 @@
                     data-unread={threadUnread ? "true" : "false"}
                     onclick={() => activateFrameThread(item.thread, item.handle, item.box, clusterInvoker)}
                   >
-                    <span class="st-review-layer__cluster-index">#{item.order + 1}</span>
+                    <span class="st-review-layer__cluster-index">{item.thread.comments.length}</span>
                     <span class="st-review-layer__cluster-preview">{preview}</span>
                   </button>
                 </li>
@@ -1912,7 +1912,7 @@
                   data-unread={threadUnread ? "true" : "false"}
                   onclick={() => activateEntry(entry)}
                 >
-                  <span class="st-review-layer__cluster-index">#{entry.index}</span>
+                  <span class="st-review-layer__cluster-index">{entry.thread.comments.length}</span>
                   <span class="st-review-layer__cluster-preview">{preview}</span>
                 </button>
               </li>
