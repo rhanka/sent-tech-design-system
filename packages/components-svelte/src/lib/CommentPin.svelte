@@ -185,7 +185,6 @@
       --st-component-review-pin-resolvedText,
       var(--st-semantic-feedback-success, #15803d)
     );
-    opacity: 0.55;
   }
 
   .st-review-pin--resolved.st-review-pin--active {
@@ -194,7 +193,6 @@
       var(--st-semantic-feedback-success, #15803d)
     );
     color: var(--st-semantic-text-inverse, #ffffff);
-    opacity: 0.85;
   }
 
   .st-review-pin--cluster {
@@ -207,10 +205,31 @@
     padding-inline: 0.5rem;
   }
 
+  .st-review-pin--cluster.st-review-pin--active {
+    /* Both signs at once: the double ring, then the stacked sheet outside it. */
+    box-shadow:
+      0 0 0 2px var(--st-semantic-surface-raised, #ffffff),
+      0 0 0 4px
+        var(
+          --st-component-review-pin-activeBorder,
+          var(--st-semantic-action-primary, #2563eb)
+        ),
+      6px -6px 0 0 var(--st-semantic-surface-raised, #ffffff),
+      6px -6px 0 1.5px
+        var(--st-component-review-pin-border, var(--st-semantic-border-interactive, #2563eb)),
+      var(--st-component-review-pin-shadow, 0 2px 6px rgb(15 23 42 / 0.14));
+  }
+
   .st-review-pin:focus-visible {
     outline: 2px solid
       var(--st-component-review-focusRing, var(--st-semantic-border-interactive, #2563eb));
     outline-offset: 2px;
+  }
+
+  /* Outside the active double ring (2-4px band), so focus stays visible
+     on an active pin in both themes. */
+  .st-review-pin--active:focus-visible {
+    outline-offset: 5px;
   }
 
   .st-review-pin__glyph {
