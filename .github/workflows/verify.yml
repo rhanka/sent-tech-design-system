@@ -29,6 +29,7 @@ on:
       # or a change to it lands with no guard running. Enforced by
       # scripts/verify-workflow-invariants.test.mjs ("every file a guard reads …").
       - ".github/workflows/**"
+      - ".github/expected-checks.json"
       - ".ds-scrap/METHOD-fr-top50.md"
   pull_request:
     paths:
@@ -50,6 +51,7 @@ on:
       # or a change to it lands with no guard running. Enforced by
       # scripts/verify-workflow-invariants.test.mjs ("every file a guard reads …").
       - ".github/workflows/**"
+      - ".github/expected-checks.json"
       - ".ds-scrap/METHOD-fr-top50.md"
   workflow_dispatch:
 
