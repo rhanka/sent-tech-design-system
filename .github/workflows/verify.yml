@@ -200,6 +200,7 @@ jobs:
           npm --workspace @sentropic/design-system-elements run build:node
           node packages/elements/scripts/check-explorer-js.mjs --pack
           node packages/elements/tests/browser/explorer.mjs
+          node packages/elements/tests/browser/explorer-delivery.mjs
       - name: Run Chromium suite (stable host)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}

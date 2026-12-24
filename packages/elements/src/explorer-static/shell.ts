@@ -36,7 +36,7 @@ const warnings:Record<Warning["code"],string> = {
 };
 
 export function shell(model:Reader,scope:string,plan:ReturnType<typeof prepareExplorer>,options:ShellOptions,
-  displayPath:(path:string)=>string) {
+  displayPath:(path:string)=>string, compact=false) {
   const {records,links,lanes,optional} = model;
   const {figure,alternate} = plan;
   const citations = citationViews(model,scope,options);
@@ -48,10 +48,12 @@ export function shell(model:Reader,scope:string,plan:ReturnType<typeof prepareEx
   const canDraw = !!figure && !!lanes.length && !!records.length;
   const jump = (to:string,label:string) => {
     if (to==="levels" && (!canDraw || options.control)) return "";
+    if (compact && /^e\d+$/.test(to))
+      return `<span class="plain">${esc(label)}</span><button hidden data-key="${to}">${esc(label)}</button>`;
     return options.control ? esc(label) : `<a href="#${prefix}${to}">${esc(label)}</a>`;
   };
   const heading = (id:string,label:string) => `<h2 id="${prefix}${id}" tabindex="-1">${esc(label)}</h2>`;
-  const { entry, name, inspector, ledger, full, back, bandNote } = recordViews(model,locale,jump,citations,figure,alternate);
+  const { entry, name, inspector, ledger, full, back, bandNote } = recordViews(model,locale,jump,citations,figure,alternate,compact ? scope : undefined);
   const recordsHTML = full(prefix);
   const diagnostics = [...plan.diagnostics,...citations.diagnostics];
   const tree = buildLineageTree(model.inputSource.source,t("Ungrouped","Sans groupe"));
@@ -93,8 +95,10 @@ export function shell(model:Reader,scope:string,plan:ReturnType<typeof prepareEx
     `<nav aria-label="${t("Directory","Répertoire")}">${list(tree.nodes,true)}</nav>`);
   const selected = options.selection ? byId.get(options.selection.entityId) : records[0];
   if (options.selection && !selected) throw new Error("Unknown selected entity");
+  const panels = compact ? `<button hidden class="return">${t("Return","Retour")}</button>`+
+    records.map(e=>inspector(e,true)).join("") : "";
   const right = rail("right",t("Inspector","Inspecteur"),options.rightCollapsed,
-    (selected ? inspector(selected) : "")+`<details><summary>${labels.records} (${records.length})</summary><ol>`+
+    panels+(selected ? inspector(selected) : "")+`<details><summary>${labels.records} (${records.length})</summary><ol>`+
     records.map(e=>`<li>${name(e)}</li>`).join("")+"</ol></details>");
   const legend = `<div class="legend"><span><i class="swatch near"></i>${t("Adjacent","Adjacent")}</span>`+
     `<span><i class="swatch"></i>${t("Distant or same level","Distant ou même niveau")}</span>`+
@@ -106,9 +110,11 @@ export function shell(model:Reader,scope:string,plan:ReturnType<typeof prepareEx
     (Object.keys(coverageStyles) as (keyof typeof coverageStyles)[]).map(status=>
       `<span class="${status}">${coverageStyles[status].glyph} ${coverageLabel(status,locale)}</span>`).join("")+"</div>";
   const size = radio("scale","fit",t("Fit","Ajuster"))+radio("scale","read",t("Read","Lire"),true)+radio("scale","plus",t("Magnify","Agrandir"));
-  const svg = figure ? (alternate ? `<div class="base">${figure.svg}</div><div class="extra">${alternate.svg}</div>` : figure.svg) : "";
+  const drawingFor = (f:NonNullable<typeof figure>)=>compact ? f.frameSvg : f.svg;
+  const svg = figure ? (alternate ? `<div class="base">${drawingFor(figure)}</div><div class="extra">${drawingFor(alternate)}</div>` : drawingFor(figure)) : "";
   const toggle = alternate ? `<input id="${prefix}extra" type="checkbox"><label for="${prefix}extra">${t("Show","Afficher")} ${esc(optional.map(o=>o.label).join(", "))}</label>` : "";
-  const drawing = `<fieldset class="scale"><legend>${t("Diagram size","Taille du diagramme")}</legend>${size}`+
+  const zoom = compact ? `<span hidden class="zoom"><button class="out" aria-label="${t("Zoom out","Réduire")}">−</button> <b>100%</b> <button class="in" aria-label="${t("Zoom in","Agrandir")}">+</button></span>` : "";
+  const drawing = `<fieldset class="scale"><legend>${t("Diagram size","Taille du diagramme")}</legend>${size}${zoom}`+
     `<div class="port" tabindex="0" role="region" aria-label="${t("Scrollable lineage drawing","Diagramme de lignage défilant")}">${svg}</div>${legend}</fieldset>`;
   const warningsBlock = diagnostics.length ? `<details class="warnings"><summary>${t("Warnings","Avertissements")} (${diagnostics.length})</summary><ol>`+
     diagnostics.map(w=>`<li>${esc(displayPath(w.path))} · ${esc(t(w.message,warnings[w.code]))}</li>`).join("")+"</ol></details>" : "";
@@ -118,16 +124,25 @@ export function shell(model:Reader,scope:string,plan:ReturnType<typeof prepareEx
   const workspace = canDraw ? levels+`<div class="workspace">${left}${right}${drawing}</div></fieldset>` :
     `<p>${t("No lineage drawing available.","Aucun diagramme de lignage disponible.")}</p>`;
   const revision = citations.sha256 ? createHash("sha256").update(plan.revision+citations.sha256).digest("hex") : plan.revision;
-  const html = `<section class="oe" lang="${locale}" id="${scope}" aria-labelledby="${prefix}title" data-revision="${revision}">`+
-    `<header><h1 id="${prefix}title">${esc(title)}</h1><div role="status">${totals}</div>${jumps}${warningsBlock}</header>`+
-    results+heading("draw",labels.draw)+toggle+workspace+
+  const cardKeys = (state:typeof figure)=>new Set(compact ? state?.stream.wrappers.map(g=>g.record) : []);
+  const base = cardKeys(figure), extra = cardKeys(alternate);
+  const rows = compact ? tree.entries.map(row=>{
+    const entity=byId.get(row.entityId)!;
+    return {key:entity.key,label:entity.label,haystack:row.haystack,tip:!!entity.hover,base:base.has(entity.key),extra:extra.has(entity.key)};
+  }) : [];
+  const tools = compact && canDraw ? `<div class="tools" hidden><label>${t("Search","Recherche")} <input type="search" placeholder="Ctrl / ⌘ K"></label><span class="total"></span><div class="hits">`+
+    rows.map(row=>`<button hidden data-key="${row.key}">${esc(row.label)}</button>`).join("")+"</div></div>" : "";
+  const status = compact && canDraw ? `<div role="status">${t("Static only","Lecture seule")}</div>` : "";
+  const body = `<section class="oe" lang="${locale}" id="${scope}" aria-labelledby="${prefix}title" data-revision="${revision}">`+
+    `<header><h1 id="${prefix}title">${esc(title)}</h1><div${compact ? "" : ' role="status"'}>${totals}</div>${status}${jumps}${warningsBlock}</header>`+
+    tools+results+heading("draw",labels.draw)+toggle+workspace+
     `<section class="ledger">${heading("ledger",labels.ledger+" ("+links.length+")")}${ledger}</section>`+
-    `<section class="records">${heading("records",labels.records+" ("+records.length+")")}${recordsHTML}</section></section>`;
-  const part = {html,scope,locale,title,mode,ledger,svg:canDraw ? svg : "",
+    `<section class="records">${heading("records",labels.records+" ("+records.length+")")}${recordsHTML}</section>`;
+  const part = {html:body+"</section>",scope,locale,title,mode,ledger,svg:canDraw ? svg : "",
     css:instanceStyle(scope,tree.nodes.length,figure,alternate,!!options.control)};
   const issues:explorer.ExplorerDiagnostic[] = diagnostics;
   const manifest:ExplorerManifest = citations.sha256 ? {...plan.manifest,evidenceSha256:citations.sha256} : plan.manifest;
-  return {...plan,manifest,revision,diagnostics:issues,warnings:issues,tree,matches,part,render:()=>renderExplorerPage([part])};
+  return {...plan,interaction:compact ? {body,rows} : undefined,manifest,revision,diagnostics:issues,warnings:issues,tree,matches,part,render:()=>renderExplorerPage([part])};
 }
 
 interface Part {

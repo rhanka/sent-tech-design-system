@@ -11,7 +11,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
-    "rootDir": "."
+    // Like Canvas, share the synthetic producer from diagram-core/tests only in no-emit checks.
+    "rootDir": ".."
   },
   "include": ["src", "tests"],
   "exclude": ["dist", "node_modules", "src/element/dom", "tests/explorer-review.test.ts", "tests/element-runtime.test.ts", "tests/element-sanitizer.test.ts", "tests/focus-renderer-l6.test.ts", "tests/focus-artifact.test.ts", "tests/dossier-track.test.ts", "tests/dossier-diagrams.test.ts", "tests/login.test.ts", "tests/chat-code-*.test.ts", "tests/support/chat-code-dom.ts", "tests/diagram-baseline-*.test.ts", "tests/diagram-baseline"]

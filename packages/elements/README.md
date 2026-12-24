@@ -117,6 +117,53 @@ The browser check accepts an existing output directory and uses Chromium
 and Poppler to compare the full and reduced styles, check keyboard order
 and Find, and extract printed records with the disclosures closed.
 
+### Interactive lineage exports
+
+Use `renderExplorerDelivery` with the same lineage, gap manifest and optional
+evidence as the workspace. Supply a drawable lineage. Use the static shell
+to read diagnostics for empty or rejected inputs.
+
+```js
+import { writeFileSync } from "node:fs";
+import { renderExplorerDelivery }
+  from "@sentropic/design-system-elements/explorer-static";
+
+const options = { gaps, gapManifest, evidence, headerOnly: true };
+for (const mode of ["preview", "module"]) {
+  const page = renderExplorerDelivery(document, mode, options);
+  writeFileSync(mode + ".html", page.html);
+  writeFileSync(mode + ".json", JSON.stringify(page.manifest, null, 2));
+  for (const asset of page.assets) writeFileSync(asset.name, asset.body);
+}
+```
+
+Open the preview by itself. It inherits script authorization from its
+host and pins the embedded stylesheet. Serve the module page and both
+assets from the same HTTP origin with JavaScript and CSS MIME types.
+Keep the exact bytes and filenames for SHA-384 integrity checks.
+The manifest records the policy, prepared source, theme and per-part
+UTF-8 sizes, gzip-9 sizes and SHA-256 hashes. HTML size includes embedded
+assets only. Blocked scripts leave native filters, record tables and
+source disclosures available.
+
+Press Ctrl or Command + K to search labels and search terms. The count
+includes results beyond the first 50. Use the arrows, Home and End to
+move between results and Enter or Space to inspect one. Brackets toggle
+the directory and inspector. Follow a neighbour, open Sources, then use
+Back to inspector and Return. Escape dismisses the description before
+clearing selection and search. Step controls share Fit, Read and Magnify
+with the native size controls.
+
+The compact script and external module use one reviewed closure.
+`scripts/check-explorer-js.mjs --pack` checks both language goals, the
+expression allowlist, the independent byte pin and the packaged entry.
+Run `node tests/browser/explorer-delivery.mjs` after the Node build for
+the local browser checks. Provide a capture directory as its argument
+to save the pages, manifests and screenshots. The targeted
+`explorer-delivery.test.ts` test writes the synthetic size series when
+`EXPLORER_SERIES` points to that directory. Local checks leave transport
+qualification and host capacity to the operator.
+
 ### Citations and optional evidence
 
 The shell lists sources in each full record and ledger row. Archive numbers
