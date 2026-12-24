@@ -158,10 +158,12 @@
   import {
     isSurfaceAreaUsable,
     layoutPinBox,
+    pinEdge,
     PIN_SLOT_HEIGHT_PX,
     PIN_TOUCH_SLOT_PX,
     placeSurface,
     spreadPins,
+    stackPins,
     SURFACE_INSET_PX,
     type PinRect,
     type SurfaceArea,
@@ -798,8 +800,14 @@
         ariaLabel,
       };
     });
-    const rects = list.map((pin) => ({ left: pin.x, top: pin.y, width: pin.slotWidth }));
-    spreadPins(rects, frameSize, framePinSlot, controlsBox);
+    const rects = list.map(({ box, placement, x, y, slotWidth }) => ({
+      left: x,
+      top: y,
+      width: slotWidth,
+      edge: pinEdge(box, { top: y, placement }),
+    }));
+    if (threadsFloat) stackPins(rects, frameSize, framePinSlot, controlsBox);
+    else spreadPins(rects, frameSize);
     rects.forEach((r, i) => {
       list[i]!.x = r.left;
       list[i]!.y = r.top;

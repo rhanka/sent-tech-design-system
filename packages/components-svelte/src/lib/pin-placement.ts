@@ -90,28 +90,16 @@ export interface PinRect {
  * container), then moves one pin-width left, until it is clear or the
  * container is full. Movement is monotonic, so this terminates without any
  * layout reads, and a pin never travels farther than the overlap forces.
- * `controls` is a box that holds the bottom of the container, such as the
- * buttons of the layer: the pins of its columns stay clear above it.
  */
 export function spreadPins(
   rects: PinRect[],
   container: { width: number; height: number },
   slotHeight: number = PIN_SLOT_HEIGHT_PX,
-  controls: PinRect | null = null,
 ): void {
-  const bottom =
+  const maxTop =
     container.height > 0
       ? Math.max(0, container.height - slotHeight - PIN_CORNER_INSET_PX)
       : Number.POSITIVE_INFINITY;
-  const maxTop = (rect: PinRect): number =>
-    controls !== null &&
-    rect.left < controls.left + controls.width &&
-    controls.left < rect.left + rect.width
-      ? Math.max(0, Math.min(bottom, controls.top - slotHeight - PIN_CORNER_INSET_PX - PIN_GAP_PX))
-      : bottom;
-  if (controls !== null) {
-    for (const rect of rects) rect.top = Math.min(rect.top, maxTop(rect));
-  }
   const placed: PinRect[] = [];
   const sorted = [...rects].sort((a, b) => a.top - b.top || a.left - b.left);
   for (const rect of sorted) {
@@ -125,7 +113,7 @@ export function spreadPins(
       );
     let hit: PinRect | undefined;
     while ((hit = overlaps()) !== undefined) {
-      if (hit.top + slotHeight <= maxTop(rect)) {
+      if (hit.top + slotHeight <= maxTop) {
         rect.top = hit.top + slotHeight;
       } else if (rect.left > PIN_CORNER_INSET_PX) {
         rect.left = Math.max(PIN_CORNER_INSET_PX, rect.left - rect.width - PIN_GAP_PX);
@@ -135,6 +123,75 @@ export function spreadPins(
     }
     placed.push(rect);
   }
+}
+
+// Pins of a layer whose threads float. On a phone they share the right edge of
+// the frame, over the ends of the lines, and the buttons of the layer hold the
+// bottom of that column.
+
+const sameColumn = (a: PinRect, b: PinRect): boolean =>
+  a.left < b.left + b.width && b.left < a.left + a.width;
+
+/** Lowest place of a pin: inside the frame, and clear above the buttons in their columns. */
+function lowestTop(
+  pin: PinRect,
+  container: { width: number; height: number },
+  slotHeight: number,
+  controls: PinRect | null,
+): number {
+  const bottom =
+    container.height > 0
+      ? container.height - slotHeight - PIN_CORNER_INSET_PX
+      : Number.POSITIVE_INFINITY;
+  const clear =
+    controls !== null && sameColumn(pin, controls)
+      ? controls.top - slotHeight - PIN_CORNER_INSET_PX - PIN_GAP_PX
+      : bottom;
+  return Math.max(0, Math.min(bottom, clear));
+}
+
+export interface StackedPin extends PinRect {
+  /** Edge of the block that the pin marks. */
+  edge: number;
+}
+
+/** The bottom of the block when its pin hangs under it, else the top. */
+export function pinEdge(
+  box: PinPlacementSourceBox,
+  pin: Pick<PinPlacementBox, "top" | "placement">,
+): number {
+  return pin.placement === "corner" && pin.top >= box.top ? box.top + box.height : box.top;
+}
+
+/**
+ * Spreads the pins in place. Those of one column keep the order of their
+ * blocks: each goes below the ones before it, then they rise together as far as
+ * the bottom of the frame or the buttons ask. A pin moves left, over the text,
+ * only when its column is full.
+ */
+export function stackPins(
+  pins: StackedPin[],
+  container: { width: number; height: number },
+  slotHeight: number,
+  controls: PinRect | null,
+): void {
+  const down = [...pins].sort((a, b) => a.edge - b.edge || a.top - b.top || a.left - b.left);
+  down.forEach((pin, index) => {
+    for (const before of down.slice(0, index)) {
+      if (sameColumn(pin, before)) pin.top = Math.max(pin.top, before.top + slotHeight);
+    }
+  });
+  const up = down.reverse();
+  up.forEach((pin, index) => {
+    let top = Math.min(pin.top, lowestTop(pin, container, slotHeight, controls));
+    for (const after of up.slice(0, index)) {
+      if (sameColumn(pin, after)) top = Math.min(top, after.top - slotHeight);
+    }
+    pin.top = Math.max(0, top);
+  });
+  const lowest = Math.min(...pins.map((pin) => lowestTop(pin, container, slotHeight, controls)));
+  const height = lowest + slotHeight + PIN_CORNER_INSET_PX;
+  spreadPins(pins, { width: container.width, height }, slotHeight);
 }
 
 // Floating surface placement (composer, thread, clustered threads): one surface
