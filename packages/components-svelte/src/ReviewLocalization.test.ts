@@ -970,6 +970,92 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     void containers;
   });
 
+  it("renders the floating surfaces of the frame path in French, with no English default visible", async () => {
+    const fixture = createFixture();
+    const place = (position: number) =>
+      encodeAnchor({ t: "element", sel: `p:nth-of-type(${position})`, aid: `bloc-${position}`, v: "v1" });
+    fixture.setCaller({ userId: BOB.actorId, actorKind: "human" });
+    for (const [position, body] of [[1, "Premier fil."], [1, "Second fil."], [2, "Fil clos."]] as const) {
+      const created = await fixture.adapter.create({
+        tenant: TENANT,
+        target: { ...TARGET, sectionKey: place(position) },
+        body,
+      });
+      if (position === 2) await fixture.adapter.setState(TENANT, created.threadId, "closed");
+    }
+    const stub = createStubSource();
+    const { container } = render(CommentLayer, {
+      props: {
+        mode: "review",
+        target: TARGET,
+        artifactVersion: "v1",
+        comments: await fixture.adapter.list(TENANT, TARGET),
+        currentUser: ALICE,
+        anchorSource: stub.source,
+        threadSurface: "popover",
+        labels: FR_LABELS,
+        onCreate: vi.fn(),
+        onReply: vi.fn(),
+        onResolve: vi.fn(),
+        onReopen: vi.fn(),
+      },
+    });
+    const layer = within(container);
+    const emit = (first: "visible" | "hidden") =>
+      stub.emit([
+        first === "hidden"
+          ? { handle: 0, state: first }
+          : { handle: 0, state: first, rect: { x: 100, y: 100, width: 200, height: 40 } },
+        first === "hidden"
+          ? { handle: 1, state: first }
+          : { handle: 1, state: first, rect: { x: 100, y: 100, width: 200, height: 40 } },
+        { handle: 2, state: "visible", rect: { x: 100, y: 300, width: 200, height: 40 } },
+      ]);
+    emit("visible");
+    sizeFrame(container, 1000, 700);
+    const pins = await waitFor(() => {
+      const found = container.querySelectorAll<HTMLElement>(".st-review-layer__pin-slot button");
+      expect(found).toHaveLength(2);
+      return found;
+    });
+    expect(layer.getByRole("button", { name: "Tous les commentaires, 3 non lus" })).toBeTruthy();
+    expectNoEnglishDefaults(container, "floating controls");
+
+    await fireEvent.click(pins[0]!);
+    expect(layer.getByRole("dialog", { name: FR_LABELS.clusterTitle })).toBeTruthy();
+    expectNoEnglishDefaults(container, "floating cluster list");
+
+    await fireEvent.click(layer.getByText("Premier fil.").closest("button")!);
+    expect(layer.getByRole("button", { name: FR_LABELS.backToList })).toBeTruthy();
+    expect(layer.getByRole("button", { name: FR_LABELS.resolve })).toBeTruthy();
+    emit("hidden");
+    await waitFor(() => expect(layer.getByRole("button", { name: FR_LABELS.goToPassage })).toBeTruthy());
+    expectNoEnglishDefaults(container, "floating thread");
+    emit("visible");
+
+    await fireEvent.click(pins[1]!);
+    await waitFor(() => expect(layer.getByRole("button", { name: FR_LABELS.reopen })).toBeTruthy());
+    expectNoEnglishDefaults(container, "floating resolved thread");
+    await fireEvent.click(layer.getByRole("button", { name: FR_LABELS.surfaceClose }));
+
+    stub.gateNextCapture = true;
+    await fireEvent.click(layer.getByRole("button", { name: FR_LABELS.addComment }));
+    expect(layer.getByText(FR_LABELS.capturePrompt)).toBeTruthy();
+    expectNoEnglishDefaults(container, "floating pick");
+    stub.gates.shift()?.({ sectionKey: place(3), rect: { x: 100, y: 400, width: 200, height: 40 } });
+    const composer = await waitFor(() => layer.getByRole("dialog", { name: FR_LABELS.composerTitle }));
+    expectNoEnglishDefaults(container, "floating composer");
+    await fireEvent.input(composer.querySelector("textarea")!, { target: { value: "Brouillon." } });
+    await fireEvent.click(layer.getByRole("button", { name: FR_LABELS.composerCancel }));
+    expect(layer.getByRole("alertdialog").textContent).toContain(FR_LABELS.discardOnCloseMessage);
+    expectNoEnglishDefaults(container, "floating discard question");
+    await fireEvent.click(layer.getByRole("button", { name: FR_LABELS.discardConfirm }));
+
+    await fireEvent.click(layer.getByRole("button", { name: /^Tous les commentaires/ }));
+    expect(layer.getByRole("heading", { name: FR_LABELS.panelTitle })).toBeTruthy();
+    expectNoEnglishDefaults(container, "floating panel on request");
+  });
+
   it("localises CommentAuthorship names, badges and sponsor lines directly (P1-4)", () => {
     const cases: Array<{
       author: CollaborationActor;
