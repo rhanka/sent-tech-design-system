@@ -814,6 +814,7 @@ export {
   fillLabel,
   pickLabel,
   resolveReviewLabels,
+  REVIEW_LABELS_FR,
 } from "./review-labels.js";
 export type { ReviewAnchorLabelFormatter, ReviewLabels } from "./review-labels.js";
 export {
