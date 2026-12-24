@@ -1,0 +1,612 @@
+/*
+ * Focus layer.
+ *
+ * Two kinds of rules live here.
+ *
+ * 1. The Focus document itself: page frame, dossier header, section rhythm, the
+ *    comment panel. Focus owns these; no DS component is involved.
+ *
+ * 2. The presentation baseline of `st-card`, `st-tag`, `st-tile` and
+ *    `st-tabs`. `packages/components-preact/src/styles.css` ships the DataTable
+ *    rules but none for those four components, so an export would otherwise
+ *    show unstyled boxes. These rules follow the DS tokens
+ *    (`--st-component-card-*`, `--st-component-tag-*`, `--st-component-tabs-*`)
+ *    and the anatomy recorded in `packages/themes`. They are a FOCUS baseline,
+ *    not a DS contract: when the DS publishes its own rules, these blocks are
+ *    deleted and the parity test in `tests/styles.test.ts` starts comparing
+ *    instead of composing.
+ *
+ * Every token is read through `var()`, so the theme block emitted next to this
+ * file is filtered down to exactly the properties these rules use.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--st-semantic-surface-subtle);
+  color: var(--st-semantic-text-primary);
+  font-family: var(--st-font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.focus-dossier {
+  margin: 0 auto;
+  max-width: 76rem;
+  padding: var(--st-spacing-8) var(--st-spacing-6) var(--st-spacing-16);
+}
+
+/* ---- header ------------------------------------------------------------ */
+
+.focus-header {
+  border-bottom: 1px solid var(--st-semantic-border-subtle);
+  margin-bottom: var(--st-spacing-8);
+  padding-bottom: var(--st-spacing-4);
+}
+
+.focus-header__eyebrow {
+  color: var(--st-semantic-text-muted);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  margin: 0 0 var(--st-spacing-1);
+  text-transform: uppercase;
+}
+
+.focus-header__title {
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
+  line-height: 1.2;
+  margin: 0 0 var(--st-spacing-2);
+  /* A long unbreakable token (a component name, an id) must wrap inside the
+     frame instead of widening the page. */
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.focus-header__subtitle {
+  color: var(--st-semantic-text-secondary);
+  font-size: 1.0625rem;
+  margin: 0 0 var(--st-spacing-2);
+}
+
+/*
+ * Provenance: the snapshot id and digest a reviewer checks, kept out of the
+ * reading path in a collapsed `<details>` at the end of the dossier. The line is
+ * monospace and wraps anywhere — a sha256 has no space to break at.
+ */
+.focus-provenance {
+  border-top: 1px solid var(--st-semantic-border-subtle);
+  color: var(--st-semantic-text-muted);
+  font-size: 0.8125rem;
+  margin-top: var(--st-spacing-8);
+  padding-top: var(--st-spacing-3);
+}
+
+.focus-provenance__summary {
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.focus-provenance__line {
+  font-family: var(--st-font-mono);
+  font-size: 0.75rem;
+  margin: var(--st-spacing-2) 0 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* ---- sections ---------------------------------------------------------- */
+
+.focus-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-spacing-6);
+}
+
+/*
+ * A column flex item defaults to `min-width: auto`, i.e. its min-content width:
+ * one wide descendant (a table, an unbreakable token) would push the section —
+ * and the whole dossier — past the viewport, which is how a card loses its right
+ * border. `min-width: 0` keeps every section inside the frame and leaves the
+ * table's own scroller to absorb the width.
+ */
+.focus-section {
+  margin: 0;
+  min-width: 0;
+}
+
+.focus-preserved {
+  background: var(--st-semantic-surface-raised);
+  border: 1px dashed var(--st-semantic-border-subtle);
+  border-radius: var(--st-radius-md);
+  padding: var(--st-spacing-4);
+}
+
+.focus-preserved__title {
+  font-size: 1rem;
+  margin: 0 0 var(--st-spacing-1);
+}
+
+.focus-preserved__note {
+  color: var(--st-semantic-text-muted);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.focus-unsupported {
+  background: var(--st-semantic-feedback-error);
+  border-radius: var(--st-radius-sm);
+  color: var(--st-semantic-text-inverse);
+  padding: var(--st-spacing-2) var(--st-spacing-3);
+}
+
+/* ---- Card (DS baseline, see file header) ------------------------------- */
+
+.st-card {
+  background: var(--st-component-card-background);
+  border: 1px solid var(--st-component-card-border);
+  border-radius: var(--st-component-card-radius);
+  box-shadow: var(--st-component-card-shadow);
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--st-spacing-4) var(--st-spacing-4) var(--st-spacing-4);
+}
+
+.focus-card__header {
+  margin-bottom: var(--st-spacing-2);
+}
+
+.focus-card__title {
+  font-size: 1.125rem;
+  line-height: 1.3;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.focus-card__subtitle {
+  color: var(--st-semantic-text-secondary);
+  font-size: 0.9375rem;
+  margin: var(--st-spacing-1) 0 0;
+}
+
+/*
+ * Block flow, not flex: the card body mixes prose, tags and nested components,
+ * and a flex column would stretch every inline tag to the full width.
+ */
+.focus-card__body > * + * {
+  margin-top: var(--st-spacing-2);
+}
+
+/*
+ * A tag is inline by default: a document that puts one after a paragraph glues
+ * it to the last word ("… de chaque variante.Risque modéré"). The inline-start
+ * margin is what keeps it readable, and keeping the tag inline is what makes a
+ * group of them sit on one row and wrap onto the next line when the card is
+ * narrow. A block-level tag (the previous treatment) stacked them one per line,
+ * which reads as a list of one-word rows.
+ */
+.focus-card__body > .st-tag {
+  display: inline-flex;
+  margin-inline-start: var(--st-spacing-2);
+}
+
+/* ---- Tag (DS baseline, see file header) -------------------------------- */
+
+.st-tag {
+  align-items: center;
+  background: var(--st-component-tag-neutralBackground);
+  border-radius: var(--st-component-tag-radius);
+  color: var(--st-component-tag-neutralText);
+  display: inline-flex;
+  font-size: var(--st-component-tag-fontSize);
+  font-weight: var(--st-component-tag-fontWeight);
+  gap: var(--st-spacing-1);
+  letter-spacing: var(--st-component-tag-letterSpacing);
+  line-height: var(--st-component-tag-lineHeight);
+  min-height: var(--st-component-tag-minHeight);
+  padding: var(--st-component-tag-paddingBlock) var(--st-component-tag-paddingInline);
+  text-transform: var(--st-component-tag-textTransform);
+  white-space: nowrap;
+}
+
+.st-tag--sm {
+  font-size: 0.6875rem;
+  padding-block: calc(var(--st-component-tag-paddingBlock) / 2);
+}
+
+.st-tag--info {
+  background: var(--st-semantic-feedback-info);
+  color: var(--st-semantic-text-inverse);
+}
+
+.st-tag--success {
+  background: var(--st-semantic-feedback-success);
+  color: var(--st-semantic-text-inverse);
+}
+
+.st-tag--warning {
+  background: var(--st-semantic-feedback-warning);
+  color: var(--st-semantic-text-inverse);
+}
+
+.st-tag--error {
+  background: var(--st-semantic-feedback-error);
+  color: var(--st-semantic-text-inverse);
+}
+
+.focus-tag {
+  vertical-align: middle;
+}
+
+.st-tag {
+  align-self: flex-start;
+}
+
+/* ---- Tile (DS baseline, see file header) ------------------------------- */
+
+.st-tile {
+  background: var(--st-semantic-surface-raised);
+  border: 1px solid var(--st-semantic-border-subtle);
+  border-radius: var(--st-radius-md);
+  display: block;
+  padding: var(--st-spacing-3) var(--st-spacing-4);
+}
+
+.st-tile--selectable {
+  cursor: pointer;
+}
+
+.st-tile--selected {
+  border-color: var(--st-semantic-border-interactive);
+  outline: 1px solid var(--st-semantic-border-interactive);
+}
+
+.st-tile__input {
+  margin: 0 var(--st-spacing-2) 0 0;
+}
+
+.st-tile__content {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--st-spacing-1);
+  vertical-align: middle;
+}
+
+.st-tile__title {
+  font-weight: 600;
+}
+
+.st-tile__description {
+  color: var(--st-semantic-text-muted);
+  font-size: 0.875rem;
+}
+
+/*
+ * The adapter wraps the DS tile: the wrapper carries the anchor target of a
+ * nested instance (the DS selectable variant cannot forward one) and, when the
+ * dossier declares an image, the verified picture sits above the tile.
+ */
+.focus-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-spacing-2);
+}
+
+/*
+ * A declaration picture, not a hero: it keeps its source size, never exceeds
+ * the tile width, and is capped in height. Stretching a small source to the
+ * container width is what turns a 96 × 60 illustration into a full-width band.
+ */
+.focus-tile__image {
+  border-radius: var(--st-radius-md);
+  display: block;
+  height: auto;
+  max-height: 8rem;
+  max-width: 100%;
+  object-fit: cover;
+}
+
+/* ---- Tabs (adapter reproduces the DS DOM contract) --------------------- */
+
+.st-tabs {
+  background: var(--st-component-tabs-panelBackground);
+  border: 1px solid var(--st-component-tabs-border);
+  border-radius: var(--st-radius-md);
+  overflow: hidden;
+}
+
+.st-tabs__list {
+  border-bottom: 1px solid var(--st-component-tabs-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--st-spacing-1);
+  padding: var(--st-spacing-2);
+}
+
+.st-tabs__tab {
+  background: var(--st-component-tabs-inactiveBackground);
+  border: 0;
+  border-radius: var(--st-radius-sm);
+  color: var(--st-component-tabs-inactiveText);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9375rem;
+  min-height: 2.25rem;
+  padding: var(--st-spacing-1) var(--st-spacing-3);
+}
+
+.st-tabs__tab:hover {
+  color: var(--st-semantic-text-primary);
+}
+
+.st-tabs__tab--active {
+  background: var(--st-component-tabs-activeBackground);
+  box-shadow: var(--st-component-tabs-activeShadow);
+  color: var(--st-component-tabs-activeText);
+  font-weight: var(--st-component-tabs-activeWeight);
+}
+
+.st-tabs__tab:focus-visible,
+.focus-comments__button:focus-visible,
+.focus-datatable__input:focus-visible {
+  outline: 2px solid var(--st-semantic-border-interactive);
+  outline-offset: 2px;
+}
+
+.st-tabs__panel {
+  padding: var(--st-spacing-4);
+}
+
+.focus-tabs__panelTitle {
+  font-size: 1rem;
+  margin: 0 0 var(--st-spacing-2);
+}
+
+.focus-tabs__panelBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-spacing-3);
+}
+
+/* ---- DataTable complements (the table itself is DS CSS) ---------------- */
+
+/*
+ * The DS table is wider than a phone. It scrolls inside its own wrapper rather
+ * than making the dossier scroll sideways: the page keeps a single vertical
+ * axis at 360, 412 and 1440 CSS pixels.
+ */
+.st-dataTable-wrap {
+  /* min-width: 0 so the scroller can shrink inside a flex or grid parent; the
+     table keeps its min-content width and scrolls here, never on the page. */
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  /*
+   * The DS stylesheet positions `.st-visually-hidden` absolutely. Without a
+   * positioned ancestor inside the scroller, that box resolves against the page
+   * and adds its own width to the document's scroll width — 8px of horizontal
+   * scroll on a phone. This line keeps it inside the scroll container.
+   */
+  position: relative;
+}
+
+.focus-datatable {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-spacing-2);
+}
+
+.focus-datatable__toolbar {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--st-spacing-3);
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.focus-datatable__filter {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8125rem;
+  gap: var(--st-spacing-1);
+  min-width: 0;
+}
+
+.focus-datatable__filterLabel {
+  color: var(--st-semantic-text-muted);
+}
+
+.focus-datatable__input {
+  border: 1px solid var(--st-semantic-border-strong);
+  border-radius: var(--st-radius-sm);
+  font: inherit;
+  min-height: 2.25rem;
+  padding: 0 var(--st-spacing-2);
+  width: min(22rem, 70vw);
+}
+
+.focus-datatable__count {
+  color: var(--st-semantic-text-muted);
+  font-size: 0.8125rem;
+  margin: 0;
+}
+
+/*
+ * The DS stylesheet sets `text-align: start` on `.st-dataTable th, td`
+ * (0,1,1), which outranks its own `.st-dataTable__cell--end` modifier (0,1,0):
+ * the `align` of a column therefore never reaches the browser. This complement
+ * restates the modifier with enough specificity. DS follow-up: drop the element
+ * from the base selector, or bump the modifier.
+ */
+.st-dataTable th.st-dataTable__cell--end,
+.st-dataTable td.st-dataTable__cell--end {
+  text-align: end;
+}
+
+/* ---- comment drafts ---------------------------------------------------- */
+
+.focus-comments {
+  background: var(--st-semantic-surface-raised);
+  border: 1px solid var(--st-semantic-border-subtle);
+  border-radius: var(--st-radius-md);
+  margin-top: var(--st-spacing-8);
+  padding: var(--st-spacing-4);
+}
+
+.focus-comments__title {
+  font-size: 1.0625rem;
+  margin: 0 0 var(--st-spacing-1);
+}
+
+.focus-comments__note {
+  color: var(--st-semantic-text-muted);
+  font-size: 0.875rem;
+  margin: 0 0 var(--st-spacing-3);
+}
+
+.focus-comments__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--st-spacing-3);
+}
+
+.focus-comments__field {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8125rem;
+  gap: var(--st-spacing-1);
+}
+
+.focus-comments__field--body {
+  flex: 1 1 18rem;
+}
+
+.focus-comments__select,
+.focus-comments__textarea {
+  border: 1px solid var(--st-semantic-border-strong);
+  border-radius: var(--st-radius-sm);
+  font: inherit;
+  padding: var(--st-spacing-1) var(--st-spacing-2);
+}
+
+.focus-comments__button {
+  align-self: flex-end;
+  background: var(--st-semantic-action-primary);
+  border: 1px solid transparent;
+  border-radius: var(--st-radius-sm);
+  color: var(--st-semantic-action-primaryText);
+  cursor: pointer;
+  font: inherit;
+  min-height: 2.25rem;
+  padding: 0 var(--st-spacing-3);
+}
+
+.focus-comments__button:hover {
+  background: var(--st-semantic-action-primaryHover);
+}
+
+/*
+ * Exports are secondary: the panel has one primary action (adding a draft) and
+ * two reversible reads. At phone width the two export buttons then read as one
+ * quiet pair instead of a stacked block of navy.
+ */
+.focus-comments__button--secondary {
+  background: var(--st-semantic-action-secondary);
+  border-color: var(--st-semantic-border-strong);
+  color: var(--st-semantic-action-secondaryText);
+  flex: 1 1 auto;
+}
+
+.focus-comments__button--secondary:hover {
+  background: var(--st-semantic-action-secondaryHover);
+}
+
+.focus-comments__actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--st-spacing-2);
+  margin-top: var(--st-spacing-3);
+}
+
+.focus-comments__status {
+  color: var(--st-semantic-text-muted);
+  font-size: 0.8125rem;
+  margin: 0;
+}
+
+.focus-comments__output {
+  background: var(--st-semantic-surface-subtle);
+  border: 1px solid var(--st-semantic-border-subtle);
+  border-radius: var(--st-radius-sm);
+  font-family: var(--st-font-mono);
+  font-size: 0.75rem;
+  margin: var(--st-spacing-3) 0 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: var(--st-spacing-2);
+  white-space: pre-wrap;
+}
+
+.focus-comments__list {
+  margin: var(--st-spacing-3) 0 0;
+  padding-left: var(--st-spacing-4);
+}
+
+.focus-comments__item {
+  margin-bottom: var(--st-spacing-1);
+}
+
+.focus-comments__itemAnchor {
+  font-family: var(--st-font-mono);
+  font-size: 0.75rem;
+  margin-right: var(--st-spacing-1);
+}
+
+/* ---- runtime markers --------------------------------------------------- */
+
+/*
+ * Islands are marked by the runtime only, never by the document: a reader with
+ * JavaScript disabled sees exactly the same layout, and a hydrated table or a
+ * hydrated tab list gets a hint that it can be operated.
+ */
+[data-focus-islands-ready] .focus-island[data-focus-hydrated] {
+  outline: 1px solid transparent;
+}
+
+/* ---- narrow screens ---------------------------------------------------- */
+
+@media (max-width: 30rem) {
+  .focus-dossier {
+    padding: var(--st-spacing-4) var(--st-spacing-3) var(--st-spacing-12);
+  }
+
+  .st-card,
+  .st-tabs__panel,
+  .focus-comments {
+    padding: var(--st-spacing-3);
+  }
+
+  .focus-datatable__input {
+    width: 100%;
+  }
+}
+
+@media print {
+  .focus-comments,
+  .focus-datatable__toolbar {
+    display: none;
+  }
+}
