@@ -304,7 +304,7 @@ describe("DS-3: CommentPin", () => {
     expect(btn.textContent?.trim()).toBe("2");
   });
 
-  it("marks clusters with their own class so CSS can stack them apart from single threads", () => {
+  it("draws several threads as one pin with the total of their messages", () => {
     const { container } = render(CommentPin, {
       props: {
         index: 1,
@@ -319,22 +319,19 @@ describe("DS-3: CommentPin", () => {
     expect(btn.textContent?.trim()).toBe("5");
   });
 
-  it("keeps a 24px minimum target, a stacked cluster shape, and a non-colour active ring in CSS", () => {
+  it("keeps a 24px minimum target, one outline per pin, and a non-colour active ring in CSS", () => {
     const source = readFileSync(resolve("src/lib/CommentPin.svelte"), "utf8");
     // Target floor never drops below 24px, including the reduced narrow form.
     expect(source).toContain("min-height: 1.5rem");
     expect(source).toContain("min-width: 1.5rem");
     expect(source).toContain("@media (max-width: 47.999rem)");
-    // Cluster: an offset sheet behind the pin (stacked shape, not colour).
-    expect(source).toMatch(/\.st-review-pin--cluster\s*\{[^}]*3px -3px/s);
     // Active: a double ring shadow on top of the filled state.
     expect(source).toContain(".st-review-pin--active");
     expect(source).toMatch(/\.st-review-pin--active\s*\{[^}]*box-shadow/s);
     expect(source).toContain(".st-review-pin__resolved-badge");
-    // Active cluster keeps both signs: the ring layers, and the sheet moved
-    // outside the ring (a plain --cluster shadow replaced the ring).
-    expect(source).toMatch(/\.st-review-pin--cluster\.st-review-pin--active\s*\{[^}]*0 0 0 4px/s);
-    expect(source).toMatch(/\.st-review-pin--cluster\.st-review-pin--active\s*\{[^}]*6px -6px/s);
+    // A cluster has no shadow of its own: an offset outline behind it read as a
+    // second pin under the first, and a cluster shadow would replace the ring.
+    expect(source).not.toMatch(/\.st-review-pin--cluster[^{]*\{[^}]*box-shadow/s);
     // Focus outline sits outside the active ring band (2-4px), not under it.
     expect(source).toMatch(/\.st-review-pin--active:focus-visible\s*\{[^}]*outline-offset:\s*5px/s);
     // Resolved is marked by the badge, not by dimming the glyph/count.
@@ -790,6 +787,13 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       threadResolved: "Thread resolved.",
       threadSectionLabel: "Comment thread {threadId}",
       unread: "Unread",
+      // Floating surfaces (additive).
+      allComments: "All comments",
+      backToList: "Back to list",
+      dateLocale: "",
+      discardOnCloseMessage: "You have an unsaved comment draft. Discard it?",
+      goToPassage: "Go to passage",
+      surfaceClose: "Close",
     });
     expect(resolveReviewLabels()).toBe(defaultReviewLabels);
   });

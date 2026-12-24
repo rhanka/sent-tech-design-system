@@ -15,6 +15,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { encodeAnchor } from "../src/anchor-codec.js";
 import { FRAME_PROTOCOL } from "../src/frame-protocol.js";
 import { isValidNonce, validateWindowMessage } from "../src/frame-validators.js";
 
@@ -48,7 +49,7 @@ interface FakeEnvironment {
   documentOptionsFor(type: string): unknown[];
 }
 
-const KEY_NAMES = ["window", "document", "MutationObserver"] as const;
+const KEY_NAMES = ["window", "document", "MutationObserver", "ResizeObserver"] as const;
 // `Symbol.for` keys are realm-global by construction and must be dropped
 // between cases, exactly as a fresh page would.
 const REALM_KEY = Symbol.for("sentropic.reviewAgent.started");
@@ -258,6 +259,7 @@ function helloEvent(parent: unknown, origin = ORIGIN): Record<string, unknown> {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.resetModules();
   const globals = globalThis as Record<string, unknown>;
   for (const key of KEY_NAMES) {
@@ -317,6 +319,84 @@ describe("browser agent deferred self-start", () => {
     expect(fake.started()).toEqual({ observers: 1, intervals: 1 });
     expect(fake.windowOptionsFor("message")).toHaveLength(2);
     expect(fake.windowOptionsFor("pageshow")).toHaveLength(2);
+  });
+});
+
+describe("browser agent layout signals", () => {
+  type Scope = Record<string, unknown> & { window: Record<string, unknown>; document: Record<string, unknown> };
+  const scope = globalThis as unknown as Scope;
+
+  /** An agent bound to a shell, whose frames and clock the test drives. */
+  async function boundAgent() {
+    const fake = installFakeGlobals("complete");
+    const clock = { now: 1_000 };
+    vi.spyOn(Date, "now").mockImplementation(() => clock.now);
+    const frames: (() => void)[] = [];
+    scope.window["requestAnimationFrame"] = (run: () => void): number => frames.push(run);
+    const filters: string[][] = [];
+    scope["MutationObserver"] = class {
+      observe(_target: unknown, options: { attributeFilter: string[] }): void { filters.push(options.attributeFilter); }
+      disconnect(): void {}
+    };
+    const sizes = { observed: [] as unknown[], notify: (): void => {}, disconnected: 0 };
+    scope["ResizeObserver"] = class {
+      constructor(notify: () => void) { sizes.notify = notify; }
+      observe(target: unknown): void { sizes.observed.push(target); }
+      disconnect(): void { sizes.disconnected += 1; }
+    };
+    const html = { name: "html" };
+    scope.document["documentElement"] = html;
+    vi.resetModules();
+    await import("../src/agent.js");
+    const port = fakePort();
+    fake.dispatchWindow("message", helloEvent(parentWindow()));
+    fake.dispatchWindow("message", bindEvent(parentWindow(), port));
+    const frame = (): void => { for (const run of frames.splice(0)) run(); };
+    const watch = (revision: number): void => port.onmessage?.({
+      data: JSON.stringify({
+        type: "watch", revision, part: 0, final: true,
+        entries: [{ handle: revision, sectionKey: encodeAnchor({ t: "element", sel: ":scope", aid: "block", v: RELEASE }) }],
+      }),
+      ports: [],
+    });
+    const revisions = (): number[] => port.posted.map((text) => JSON.parse(text) as { type: string; revision: number })
+      .filter((message) => message.type === "geometry").map((message) => message.revision);
+    frame();
+    return { fake, clock, frames, frame, watch, revisions, filters, sizes, html };
+  }
+
+  it("asks for frames until a refused position has left, then stops", async () => {
+    const { clock, frames, frame, watch, revisions } = await boundAgent();
+    for (const revision of [0, 1]) watch(revision);
+    expect(revisions()).toEqual([0]);
+    // The budget comes back after 50 ms: no scroll and no resize will ask again.
+    for (let count = 0; count < 3; count += 1) {
+      clock.now += 16;
+      expect(frames).toHaveLength(1);
+      frame();
+    }
+    expect(revisions()).toEqual([0]);
+    clock.now += 2;
+    frame();
+    expect(revisions()).toEqual([0, 1]);
+    expect(frames).toHaveLength(0);
+  });
+
+  it("measures again when a figure fills the frame, an animation ends or the document changes size", async () => {
+    const { fake, frames, frame, filters, sizes, html } = await boundAgent();
+    expect(filters[0]).toContain("data-fullscreen");
+    expect(sizes.observed).toEqual([html]);
+    const events = ["fullscreenchange", "transitionend", "animationend"];
+    for (const signal of [...events.map((type) => () => fake.dispatch(type)), () => sizes.notify()]) {
+      expect(frames).toHaveLength(0);
+      signal();
+      expect(frames).toHaveLength(1);
+      frame();
+    }
+    fake.dispatchWindow("pagehide", { persisted: false });
+    expect(sizes.disconnected).toBe(1);
+    for (const type of events) fake.dispatch(type);
+    expect(frames).toHaveLength(0);
   });
 });
 

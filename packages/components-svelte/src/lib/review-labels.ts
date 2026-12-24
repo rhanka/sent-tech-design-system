@@ -187,6 +187,20 @@ export interface ReviewLabels {
   reviewToggleUnreadCount: string;
   /** Localized copy when a selection cannot be encoded as an anchor (`INVALID_ANCHOR`). */
   anchorInvalid: string;
+  // Floating surfaces of the frame path. Optional: complete literal packs keep
+  // compiling, and an absent key falls back to the English default.
+  /** Button that opens the optional side panel. */
+  allComments?: string;
+  /** Button that scrolls the commented block back into view. */
+  goToPassage?: string;
+  /** Back from a thread to the list of a cluster. */
+  backToList?: string;
+  /** Close button of a floating thread or cluster list. */
+  surfaceClose?: string;
+  /** Discard question when the floating composer is left with a draft. */
+  discardOnCloseMessage?: string;
+  /** Language of the dates, a BCP 47 tag such as `fr-CA`. Empty: that of the browser. */
+  dateLocale?: string;
 }
 
 export const defaultReviewLabels: ReviewLabels = {
@@ -290,6 +304,123 @@ export const defaultReviewLabels: ReviewLabels = {
   reviewToggleOpenCount: "{count} open",
   reviewToggleUnreadCount: "{count} unread",
   anchorInvalid: "This selection cannot be used as a comment anchor.",
+  allComments: "All comments",
+  goToPassage: "Go to passage",
+  backToList: "Back to list",
+  surfaceClose: "Close",
+  discardOnCloseMessage: "You have an unsaved comment draft. Discard it?",
+  dateLocale: "",
+};
+
+/** The whole pack in French; a host overrides the words it prefers. */
+export const REVIEW_LABELS_FR: Required<ReviewLabels> = {
+  threadCreated: "Fil de commentaires créé.",
+  orphanAnnouncementOne: "1 fil de commentaires n'est plus rattaché (orphelin).",
+  orphanAnnouncementMany: "{count} fils de commentaires ne sont plus rattachés (orphelins).",
+  panelTitle: "Commentaires",
+  panelFilterGroup: "Filtrer les fils de commentaires",
+  panelFilterAll: "Tous",
+  panelFilterOpen: "Ouverts",
+  panelFilterResolved: "Résolus",
+  panelFilterMine: "Les miens",
+  panelAllThreads: "Tous les fils",
+  threadResolved: "Fil résolu.",
+  threadReopened: "Fil réouvert.",
+  replyPosted: "Réponse publiée.",
+  panelClose: "Fermer le panneau de commentaires",
+  panelUnreadCount: "{count} non lus",
+  panelUnattachedCount: "{count} non rattachés",
+  panelEmptyTitle: "Aucun fil correspondant",
+  panelEmptyHint:
+    "Sélectionnez du texte ou cliquez sur un élément en mode Révision pour créer un fil.",
+  panelEmptyFilter: "Aucun fil ne correspond au filtre « {filter} ».",
+  panelEmptyFilterOpen: "ouverts",
+  panelEmptyFilterResolved: "résolus",
+  panelEmptyFilterMine: "les miens",
+  unread: "Non lu",
+  stateOpen: "Ouvert",
+  stateResolved: "Résolu",
+  commentCountOne: "{count} commentaire",
+  commentCountMany: "{count} commentaires",
+  assignedTo: "Assigné à {name}",
+  threadSectionLabel: "Fil de commentaires {threadId}",
+  reanchor: "Rattacher",
+  resolve: "Résoudre",
+  reopen: "Réouvrir",
+  resolvedIn: "Résolu dans {version}",
+  edited: "modifié",
+  editedTitle: "Modifié le {date}",
+  runLink: "Exécution {runId}",
+  editComment: "Modifier le commentaire",
+  deleteComment: "Supprimer le commentaire",
+  save: "Enregistrer",
+  cancel: "Annuler",
+  replyPlaceholder: "Répondre…",
+  replySubmit: "Répondre",
+  replyLabel: "Répondre au fil",
+  resolvedNotice: "Commentaire résolu. Réouvrez pour répondre.",
+  orphansHeading: "Plus rattachés",
+  orphansEmptyTitle: "Aucun fil non rattaché",
+  orphansEmptyMessage: "Tous les fils de commentaires sont rattachés au document.",
+  orphansOpenThread: "Ouvrir le fil {threadId}",
+  orphansOpen: "Ouvrir ({count})",
+  orphanAnchorRemoved: "Emplacement d'origine supprimé",
+  composerTitle: "Ajouter un commentaire",
+  addComment: "Ajouter un commentaire",
+  capturePrompt: "Choisissez un bloc dans le document, ou appuyez sur Échap pour annuler.",
+  captureCancel: "Annuler",
+  captureError: "Ce choix n'a pas pu être rattaché. Choisissez un autre bloc.",
+  clusterTitle: "Fils de commentaires regroupés",
+  discardTitle: "Abandonner le brouillon non enregistré",
+  discardMessage: "Vous avez un brouillon non enregistré. L'abandonner et quitter le mode Révision ?",
+  discardKeep: "Continuer l'édition",
+  discardConfirm: "Abandonner le brouillon",
+  pinsLabel: "Repères de commentaires",
+  clusterThreadsOne: "{count} fil regroupé",
+  clusterThreadsMany: "{count} fils regroupés",
+  pinOn: "sur « {excerpt} »",
+  pinLabel: "Fil {index}, {count}",
+  pinResolved: "résolu",
+  clusterAnnouncement: "{details}, {on}",
+  anchorElement: "Passage du document",
+  anchorParagraph: "Paragraphe",
+  anchorTitle: "Titre",
+  anchorListItem: "Élément de liste",
+  composerPlaceholder: "Rédigez le commentaire…",
+  composerLabel: "Corps du commentaire",
+  composerSubmit: "Commenter",
+  composerCancel: "Annuler",
+  composerEmptyBody: "Le commentaire ne peut pas être vide.",
+  composerHintCancel: "Cmd/Ctrl+Entrée pour publier · Échap pour annuler",
+  composerHint: "Cmd/Ctrl+Entrée pour publier",
+  actionFailed: "Échec de l'action. Veuillez réessayer.",
+  anchorTooLong: "L'ancre de sélection dépasse la limite de {limit} caractères.",
+  adapterNotFound: "Fil de commentaires introuvable.",
+  adapterForbidden: "Vous n'avez pas la permission d'effectuer cette action.",
+  adapterProvenanceRequired: "Cette action nécessite un identifiant d'appel d'outil.",
+  adapterInvalidAssignee: "Le destinataire n'est pas membre de l'espace de travail.",
+  adapterInvalidBody: "Le commentaire ne peut pas être vide.",
+  adapterInvalidState: "État de commentaire invalide.",
+  adapterInvalidTarget: "Cible de commentaire invalide.",
+  commentBy: "Commentaire de {name}",
+  commentByKind: "Commentaire de {name}, {kind}",
+  commentByKindSponsor: "Commentaire de {name}, {kind}, au nom de {sponsor}",
+  onBehalfOf: "au nom de {name}",
+  kindHuman: "humain",
+  kindAgent: "agent",
+  kindNhi: "nhi",
+  badgeAgent: "Agent",
+  badgeNhi: "NHI",
+  drawerClose: "Fermer",
+  reviewToggleOpenCount: "{count} ouverts",
+  reviewToggleUnreadCount: "{count} non lus",
+  anchorInvalid: "Cette sélection ne peut pas servir d'ancre de commentaire.",
+  allComments: "Tous les commentaires",
+  goToPassage: "Aller au passage",
+  backToList: "Retour à la liste",
+  surfaceClose: "Fermer",
+  discardOnCloseMessage: "Votre commentaire n'est pas publié. L'abandonner ?",
+  dateLocale: "fr",
 };
 
 /** Merges a partial override over `defaultReviewLabels` (undefined entries keep the default). */

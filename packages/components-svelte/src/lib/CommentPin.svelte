@@ -24,6 +24,11 @@
     active?: boolean;
     /** Full accessible label (e.g. "Comment thread 1, 3 comments, 1 unread, on '…'"). */
     label: string;
+    /**
+     * Set when the pin opens a floating surface: whether that surface is open.
+     * The pin then exposes `aria-expanded` instead of `aria-pressed`.
+     */
+    expanded?: boolean;
     /** Placement variant (`margin` defaults `tabindex` to -1 per SPEC-r6 §3). */
     variant?: CommentPinVariant;
     /** Explicit tabindex override. */
@@ -43,6 +48,7 @@
     resolved = false,
     active = false,
     label,
+    expanded,
     variant = "inline",
     tabindex,
     class: className,
@@ -78,7 +84,9 @@
   class={classes}
   tabindex={effectiveTabIndex}
   aria-label={label}
-  aria-pressed={active ? "true" : "false"}
+  aria-pressed={expanded === undefined ? (active ? "true" : "false") : undefined}
+  aria-expanded={expanded}
+  aria-haspopup={expanded === undefined ? undefined : "dialog"}
   data-pin-index={index}
   data-pin-variant={variant}
   data-resolved={resolved ? "true" : "false"}
@@ -195,29 +203,10 @@
     color: var(--st-semantic-text-inverse, #ffffff);
   }
 
+  /* Several threads on one block are one pin, with one outline: an offset copy
+     behind it read as a second pin. Its name and its list tell the threads apart. */
   .st-review-pin--cluster {
-    /* Stacked sheet behind the pin: a cluster never looks like one thread. */
-    box-shadow:
-      3px -3px 0 0 var(--st-semantic-surface-raised, #ffffff),
-      3px -3px 0 1.5px
-        var(--st-component-review-pin-border, var(--st-semantic-border-interactive, #2563eb)),
-      var(--st-component-review-pin-shadow, 0 2px 6px rgb(15 23 42 / 0.14));
     padding-inline: 0.5rem;
-  }
-
-  .st-review-pin--cluster.st-review-pin--active {
-    /* Both signs at once: the double ring, then the stacked sheet outside it. */
-    box-shadow:
-      0 0 0 2px var(--st-semantic-surface-raised, #ffffff),
-      0 0 0 4px
-        var(
-          --st-component-review-pin-activeBorder,
-          var(--st-semantic-action-primary, #2563eb)
-        ),
-      6px -6px 0 0 var(--st-semantic-surface-raised, #ffffff),
-      6px -6px 0 1.5px
-        var(--st-component-review-pin-border, var(--st-semantic-border-interactive, #2563eb)),
-      var(--st-component-review-pin-shadow, 0 2px 6px rgb(15 23 42 / 0.14));
   }
 
   .st-review-pin:focus-visible {

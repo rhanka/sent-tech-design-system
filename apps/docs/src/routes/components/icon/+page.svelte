@@ -92,7 +92,12 @@
     history: { fr: "Historique, versions précédentes.", en: "History, previous versions." },
     "rotate-ccw": { fr: "Rétablir, annuler la modification.", en: "Restore, revert change." },
     "user-plus": { fr: "Ajouter une personne, inviter.", en: "Add a person, invite." },
-    "list-checks": { fr: "Vérifier la liste, contrôle.", en: "Review checklist, verify items." }
+    "list-checks": { fr: "Vérifier la liste, contrôle.", en: "Review checklist, verify items." },
+    // Comment surfaces (additive).
+    check: { fr: "Valider, marquer comme résolu.", en: "Confirm, mark as resolved." },
+    "comment-add": { fr: "Nouveau commentaire, ouvrir un fil.", en: "New comment, start a thread." },
+    "panel-right": { fr: "Panneau latéral droit, vue d'ensemble.", en: "Right side panel, overview." },
+    send: { fr: "Envoyer, publier.", en: "Send, post." }
   };
 
   const SITE_SET_NOTE = {

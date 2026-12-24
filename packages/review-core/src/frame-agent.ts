@@ -13,13 +13,10 @@
 import { decodeAnchor, encodeAnchor } from "./anchor-codec.js";
 import {
   FRAME_PROTOCOL,
-  GEOMETRY_MESSAGES_PER_SECOND,
-  GEOMETRY_MESSAGE_BURST,
   MAX_ACTIVE_WATCH_HANDLES,
   MAX_GEOMETRY_ENTRIES_PER_MESSAGE,
   MAX_WATCH_ENTRIES_PER_MESSAGE,
   READER_TOKEN_META_NAME,
-  createTokenBucket,
   type GeometryEntry,
   type GeometryMessage,
   type TokenBucket,
@@ -30,7 +27,9 @@ import {
 } from "./frame-protocol.js";
 import {
   captureBlockAnchor,
+  findCoveringSurface,
   measureBlockRect,
+  measureUncoveredRect,
   resolveBlockTarget,
 } from "./frame-resolver.js";
 import {
@@ -81,6 +80,30 @@ export interface FrameAgentStats {
 }
 
 const PICK_TIMEOUT_MS = 120_000;
+
+/**
+ * Time one `geometry` message takes of the outbound budget. The shell counts
+ * messages when they reach it (30/s, burst of 4) and closes the session of a
+ * frame that sends more: at that very pace, the ones that wait while the shell
+ * is busy are enough. One message every 50 ms lets it be busy for 150 ms.
+ */
+const GEOMETRY_INTERVAL_MS = 50;
+
+/** Admits an update, then none until the messages it took are paid for. */
+function createOutboundPace(now: () => number): TokenBucket {
+  let last = 0;
+  let wait = 0;
+  return {
+    tryConsume(count = 1): boolean {
+      const at = now();
+      // A clock set back must not hold the pins until it catches up.
+      if (at >= last && at - last < wait) return false;
+      last = at;
+      wait = count * GEOMETRY_INTERVAL_MS;
+      return true;
+    },
+  };
+}
 
 // Assembled so the shipped bundle carries no bare `http` scheme literal: the
 // build guard reads the agent bytes and refuses anything that could fetch.
@@ -189,11 +212,7 @@ export class FrameAgent {
   constructor(options: FrameAgentOptions = {}) {
     this.now = options.now ?? Date.now;
     this.pickTimeoutMs = options.pickTimeoutMs ?? PICK_TIMEOUT_MS;
-    this.outboundBucket = createTokenBucket({
-      perSecond: GEOMETRY_MESSAGES_PER_SECOND,
-      burst: GEOMETRY_MESSAGE_BURST,
-      now: this.now,
-    });
+    this.outboundBucket = createOutboundPace(this.now);
   }
 
   getPhase(): FrameAgentPhase {
@@ -540,7 +559,7 @@ export class FrameAgent {
 
   /**
    * Measures committed handles and posts changed `geometry` within the
-   * outbound 30/s budget. Returns `true` when fresh results were posted.
+   * outbound budget. Returns `true` when fresh results were posted.
    */
   flushGeometry(ctx: AgentDomContext): boolean {
     if (this.phase !== "bound" || this.port === null) return false;
@@ -558,6 +577,7 @@ export class FrameAgent {
       if (!pending) return false;
     }
     const viewport = { width: ctx.viewportWidth, height: ctx.viewportHeight };
+    const surface = ctx.root === null ? null : findCoveringSurface(ctx.root, viewport);
     const entries: GeometryEntry[] = [];
     for (const [handle] of this.committed) {
       const element = ctx.root === null ? null : this.resolveHandle(handle, ctx);
@@ -565,7 +585,7 @@ export class FrameAgent {
       if (element === null) {
         entry = { handle, state: "missing" };
       } else {
-        const rect = measureBlockRect(element, viewport);
+        const rect = measureUncoveredRect(element, surface, viewport);
         entry = rect === null ? { handle, state: "hidden" } : { handle, state: "visible", rect };
       }
       const serial = JSON.stringify(entry);
@@ -575,9 +595,10 @@ export class FrameAgent {
     }
     this.geometryPending = false;
     if (entries.length === 0) return false;
-    // The token bucket admits the send first: dropped updates keep their old
-    // `lastReported` serial, so the next frame retries them.
-    if (!this.outboundBucket.tryConsume(1)) {
+    // The budget admits the send first, at the cost of every message it takes:
+    // dropped updates keep their old `lastReported` serial, and
+    // `geometryWaits` has the entry retry them on the next frame.
+    if (!this.outboundBucket.tryConsume(Math.ceil(entries.length / MAX_GEOMETRY_ENTRIES_PER_MESSAGE))) {
       this.geometryPending = true;
       return false;
     }
@@ -729,10 +750,26 @@ interface AgentInternals {
   parentOrigin: string | null;
   nonce: string | null;
   port: AgentPort | null;
+  geometryPending: boolean;
 }
 
 function agentInternals(agent: FrameAgent): AgentInternals {
   return agent as unknown as AgentInternals;
+}
+
+/**
+ * True while a layout change could still be posted but was not: the message
+ * budget refused it. A disposed, unbound or silenced agent waits for nothing,
+ * so the entry never keeps asking for frames in vain. Module function (P2-1):
+ * the exported class keeps its 0.2.2 surface.
+ *
+ * @internal
+ */
+export function geometryWaits(agent: FrameAgent): boolean {
+  const { phase, port, geometryPending } = agentInternals(agent);
+  return (
+    phase === "bound" && port !== null && geometryPending && !challengeStateOf(agent).anchorSilenced
+  );
 }
 
 /** The nonce of a READY sent before any `hello` (open point, §8). */

@@ -56,7 +56,7 @@ describe("layoutPinBox", () => {
   it("drops to the corner inside the frame when there is no room outside", () => {
     const p = layoutPinBox({ left: 288, top: 60, width: 72, height: 120 }, 1, false, PHONE);
     expect(p.placement).toBe("corner");
-    // Right edge kept 8px from the frame edge so ring/badge/sheet survive.
+    // Right edge kept 8px from the frame edge so ring and badge survive.
     expect(p.left + p.width).toBe(352);
     expect(p.top).toBe(182);
   });
