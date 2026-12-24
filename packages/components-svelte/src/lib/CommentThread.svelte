@@ -465,7 +465,7 @@
                 <span>{fillLabel(copy.runLink, { runId })}</span>
               </a>
             {/if}
-            {#if canEditDelete && !isEditing}
+            {#if canEditDelete && !isEditing && (onEditComment || onDeleteComment)}
               <div class="st-review-thread__item-actions">
                 {#if onEditComment}
                   <IconButton

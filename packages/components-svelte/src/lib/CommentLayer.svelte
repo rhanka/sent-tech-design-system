@@ -162,6 +162,7 @@
     placeSurface,
     spreadPins,
     SURFACE_INSET_PX,
+    type PinRect,
     type SurfaceArea,
     type SurfacePlacement,
   } from "./pin-placement.js";
@@ -373,6 +374,11 @@
   /** Last known place of the anchor: the surface stays there when the block scrolls away. */
   let surfaceAnchor: OverlayBox | null = null;
   let placedSurfaceKey: string | null = null;
+  /** Size of the frame at the last placement: another size chooses the side afresh. */
+  let placedFrame = { width: 0, height: 0 };
+  let controlsEl = $state<HTMLElement>();
+  /** The corner that the buttons of the layer hold: a pin under them could not be pressed. */
+  let controlsBox = $state.raw<PinRect | null>(null);
   /** Block of the open surface: its pin takes the focus back. */
   let placedSectionKey: string | null = null;
   /** Block just commented: its new thread opens in place as soon as the host lists it. */
@@ -792,7 +798,7 @@
       };
     });
     const rects = list.map((pin) => ({ left: pin.x, top: pin.y, width: pin.slotWidth }));
-    spreadPins(rects, frameSize, framePinSlot);
+    spreadPins(rects, frameSize, framePinSlot, controlsBox);
     rects.forEach((r, i) => {
       list[i]!.x = r.left;
       list[i]!.y = r.top;
@@ -910,14 +916,17 @@
         surfacePlacement = null;
         return;
       }
+      const resized = size.width !== placedFrame.width || size.height !== placedFrame.height;
+      placedFrame = size;
       surfacePlacement = placeSurface(
         surfaceAnchor,
         area,
         size,
         surfaceKind === "composer" ? "composer" : "thread",
         opening ? 0 : natural,
-        // The first side is a guess until the surface is measured.
-        opening || natural === 0 ? null : (surfacePlacement?.side ?? null),
+        // The side is kept while the page scrolls. It is chosen again when the frame
+        // changes size, and until the surface is measured.
+        opening || resized || natural === 0 ? null : (surfacePlacement?.side ?? null),
       );
     });
   });
@@ -1031,6 +1040,24 @@
       visual?.removeEventListener("resize", measure);
       visual?.removeEventListener("scroll", measure);
     };
+  });
+
+  $effect(() => {
+    const node = controlsEl;
+    // The buttons keep to the right and bottom edges: they move with the size of the frame.
+    void frameSize;
+    if (!node) {
+      controlsBox = null;
+      return;
+    }
+    const measure = () => {
+      controlsBox = { left: node.offsetLeft, top: node.offsetTop, width: node.offsetWidth };
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
   });
 
   $effect(() => {
@@ -2377,6 +2404,7 @@
         {#if threadsFloat}
           {#if controls === "overlay" && (canRequestPanel || (canComment && anchorSource))}
             <div
+              bind:this={controlsEl}
               class="st-review-layer__controls"
               class:st-review-layer__controls--away={frameArmed ||
                 (surfaceKind !== null && surfacePlacement?.band === true)}
@@ -2787,11 +2815,13 @@
   }
 
   /* Coarse pointers: the slot grows to 44px, the drawn pin keeps its size in
-     the middle of it, and the whole slot answers the touch. */
+     the middle of it (a disc when it holds only its icon), and the whole slot
+     answers the touch. */
   .st-review-layer__pin-slot--touch > :global(.st-review-pin) {
     display: flex;
     height: 1.75rem;
     margin: 0.5rem auto;
+    min-width: 1.75rem;
     width: fit-content;
   }
 
@@ -3008,10 +3038,15 @@
     z-index: 2;
   }
 
-  /* With floating threads the panel is a column beside the page, never over it. */
+  /* With floating threads the frame takes the height the host gives to the layer, and
+     from 48rem up the panel is a column beside the page, never over it. */
+  .st-review-layer--floating {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
   @media (min-width: 48rem) {
     .st-review-layer--floating {
-      display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
     }
 

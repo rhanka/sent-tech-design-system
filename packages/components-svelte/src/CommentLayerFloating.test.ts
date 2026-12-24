@@ -467,4 +467,18 @@ describe("CommentLayer floating threads", () => {
     await view.press(view.pin(FIRST));
     expect(within(view.surface()!).getByText("Readable.")).toBeTruthy();
   });
+
+  it("leaves the corner of its buttons to them", async () => {
+    const { container, stub } = await setup([{ block: FIRST, body: "Une figure en plein cadre" }]);
+    const buttons = container.querySelector(".st-review-layer__controls")!;
+    for (const [key, value] of Object.entries({ offsetLeft: 1088, offsetTop: 730, offsetWidth: 96 })) {
+      Object.defineProperty(buttons, key, { value, configurable: true });
+    }
+    sizeFrame(container, 1200, 790);
+    stub.place({ [FIRST]: { x: 0, y: 0, width: 1200, height: 790 } });
+    await tick();
+    const slot = container.querySelector(".st-review-layer__pin-slot")!;
+    expect(slot.getAttribute("data-pin-placement")).toBe("corner");
+    expect(Number(slot.getAttribute("y")) + 28).toBeLessThan(730);
+  });
 });

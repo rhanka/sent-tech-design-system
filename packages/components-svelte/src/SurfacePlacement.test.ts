@@ -56,6 +56,16 @@ describe("placeSurface", () => {
     expect(low).toMatchObject({ side: "right", insets: { top: 612 - 240 } });
   });
 
+  it("narrows a thread to keep it beside its pin, down to 280px", () => {
+    // A 736px column centred in a 1440px window: 307px are left after the pin.
+    const frame = { width: 1440, height: 850 };
+    const pin = { left: 1072, top: 205, width: 45, height: 28 };
+    const p = placeSurface(pin, areaOf(frame), frame, "thread");
+    expect(p).toMatchObject({ side: "right", insets: { left: 1125, top: 205, right: 8 } });
+    expect(placeSurface({ ...pin, left: 1099 }, areaOf(frame), frame, "thread").side).toBe("right");
+    expect(placeSurface({ ...pin, left: 1100 }, areaOf(frame), frame, "thread").side).toBe("below");
+  });
+
   it("keeps a surface inside the frame when its pin is near the right edge", () => {
     const p = placeSurface({ left: 1040, top: 100, width: 45, height: 28 }, areaOf(DESK), DESK, "thread");
     expect(p).toMatchObject({ side: "below", insets: { left: 1092 - 360, right: 8 } });
@@ -96,5 +106,23 @@ describe("pins on a coarse pointer", () => {
     spreadPins(rects, PHONE, PIN_TOUCH_SLOT_PX);
     expect(Math.abs(rects[0]!.top - rects[1]!.top)).toBeGreaterThanOrEqual(44);
     expect(rects.every((r) => r.left + r.width <= PHONE.width)).toBe(true);
+  });
+});
+
+describe("pins near the buttons of the layer", () => {
+  it("stay above them, side by side when several would go there", () => {
+    const rects = [
+      { left: 360, top: 708, width: 44 },
+      { left: 360, top: 690, width: 44 },
+      { left: 360, top: 100, width: 44 },
+      { left: 20, top: 700, width: 44 },
+    ];
+    spreadPins(rects, PHONE, PIN_TOUCH_SLOT_PX, { left: 300, top: 640, width: 96 });
+    expect(rects).toEqual([
+      { left: 360, top: 584, width: 44 },
+      { left: 312, top: 584, width: 44 },
+      { left: 360, top: 100, width: 44 },
+      { left: 20, top: 700, width: 44 },
+    ]);
   });
 });
