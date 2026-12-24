@@ -142,11 +142,12 @@
   } from "@sentropic/design-system-review-core";
   import Badge from "./Badge.svelte";
   import Button from "./Button.svelte";
+  import CommentAction from "./CommentAction.svelte";
   import CommentComposer from "./CommentComposer.svelte";
   import CommentPin from "./CommentPin.svelte";
   import CommentThread, { type CommentThreadHeaderContext } from "./CommentThread.svelte";
-  import LabelledIconButton from "./LabelledIconButton.svelte";
   import ThreadPanel from "./ThreadPanel.svelte";
+  import { ArrowLeft, Check, MessageSquarePlus, PanelRight, Target, X } from "./lucide/index.js";
   import {
     formatAnchorEncodeError,
     formatAnchorLabel,
@@ -2191,19 +2192,19 @@
 
   {#snippet surfaceTools()}
     {#if liveSurfaceAnchor === null && surfaceHandle !== null}
-      <LabelledIconButton
+      <CommentAction
         label={copy.goToPassage}
-        icon="target"
+        glyph={Target}
         size="sm"
-        tooltipPlacement="bottom"
+        placement="bottom"
         onclick={goToPassage}
       />
     {/if}
-    <LabelledIconButton
+    <CommentAction
       label={copy.surfaceClose}
-      icon="close"
+      glyph={X}
       size="sm"
-      tooltipPlacement="bottom"
+      placement="bottom"
       onclick={closeSurface}
     />
   {/snippet}
@@ -2215,11 +2216,11 @@
     })}
     <div class="st-review-layer__surface-header">
       {#if openFrameKey !== null}
-        <LabelledIconButton
+        <CommentAction
           label={copy.backToList}
-          icon="arrow-left"
+          glyph={ArrowLeft}
           size="sm"
-          tooltipPlacement="bottom"
+          placement="bottom"
           onclick={() => handleSelectThread(null)}
         />
       {/if}
@@ -2227,11 +2228,11 @@
       {#if context.state === "closed"}
         <Badge size="sm" tone="success">{copy.stateResolved}</Badge>
       {:else if onResolve}
-        <LabelledIconButton
+        <CommentAction
           label={copy.resolve}
-          icon="check"
+          glyph={Check}
           size="sm"
-          tooltipPlacement="bottom"
+          placement="bottom"
           disabled={context.pending}
           onclick={context.resolve}
         />
@@ -2410,9 +2411,9 @@
                 (surfaceKind !== null && surfacePlacement?.band === true)}
             >
               {#if canComment && anchorSource}
-                <LabelledIconButton
+                <CommentAction
                   label={copy.addComment}
-                  icon="comment-add"
+                  glyph={MessageSquarePlus}
                   size="touch"
                   variant="secondary"
                   onclick={(event) => {
@@ -2422,25 +2423,23 @@
                 />
               {/if}
               {#if canRequestPanel}
-                <LabelledIconButton
+                <CommentAction
                   label={unreadThreads > 0
                     ? `${copy.allComments}, ${fillLabel(copy.panelUnreadCount, { count: unreadThreads })}`
                     : copy.allComments}
-                  tooltipContent={copy.allComments}
-                  icon="panel-right"
+                  tooltip={copy.allComments}
+                  glyph={PanelRight}
                   size="touch"
                   variant="secondary"
                   expanded={effectivePanelOpen}
                   onclick={(event) => togglePanel(event.currentTarget)}
                 >
-                  {#snippet badge()}
-                    {#if unreadThreads > 0}
-                      <span class="st-review-layer__control-badge" aria-hidden="true">
-                        {unreadThreads}
-                      </span>
-                    {/if}
-                  {/snippet}
-                </LabelledIconButton>
+                  {#if unreadThreads > 0}
+                    <span class="st-review-layer__control-badge" aria-hidden="true">
+                      {unreadThreads}
+                    </span>
+                  {/if}
+                </CommentAction>
               {/if}
             </div>
           {/if}
@@ -2449,9 +2448,9 @@
               <span class="st-review-layer__capture-text">
                 {frameArmed ? copy.capturePrompt : copy.captureError}
               </span>
-              <LabelledIconButton
+              <CommentAction
                 label={frameArmed ? copy.captureCancel : copy.surfaceClose}
-                icon="close"
+                glyph={X}
                 size="sm"
                 onclick={() => {
                   if (frameArmed) cancelFrameCapture();
