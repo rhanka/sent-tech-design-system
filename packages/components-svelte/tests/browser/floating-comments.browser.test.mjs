@@ -133,7 +133,8 @@ const blocks = (child) => child.evaluate(() => Object.fromEntries([...document.q
 
 /**
  * Every pin stands where its block is now: beside it, or in the corner under or
- * over it. The buttons of the layer hold the corner of the frame.
+ * over it, at the right edge of the frame. The buttons of the layer hold the
+ * bottom of that edge, and pins that meet there share it in the order of their blocks.
  */
 async function assertPinsFollow({ page, child, errors }, step) {
   const [state, places] = [await read(page), await blocks(child)];
@@ -150,8 +151,12 @@ async function assertPinsFollow({ page, child, errors }, step) {
     const lift = 7 + (slot.height - 28) / 2, lowest = state.frame.height - slot.height - 8;
     const wanted = placement === "outside" ? [block.top - lift] : [block.bottom + 2, block.top - slot.height - 2];
     const limit = near ? controls.top - state.frame.top - slot.height - 12 : lowest;
-    assert.ok(wanted.some((level) => Math.abs(top - Math.max(8, Math.min(level, limit))) <= 1.5), where);
-    if (placement === "outside") assert.ok(Math.abs(left - (block.right + 4)) <= 1.5, where);
+    const met = Object.entries(state.pins).filter(([other, pin]) => other !== aid && Math.abs(pin.slot.top - slot.top) <= slot.height + 1);
+    assert.ok(met.every(([, pin]) => Math.abs(pin.slot.top - slot.top) >= slot.height - 1), `${where}, over another pin`);
+    assert.ok(met.every(([other]) => places[other].top < block.top === state.pins[other].slot.top < slot.top), `${where}, out of order`);
+    const slack = met.length > 0 ? 2 * slot.height : 1.5;
+    assert.ok(wanted.some((level) => Math.abs(top - Math.max(8, Math.min(level, limit))) <= slack), where);
+    assert.ok(Math.abs(placement === "outside" ? left - (block.right + 4) : slot.right - (state.frame.right - 8)) <= 1.5, where);
   }
   return state;
 }
@@ -264,7 +269,7 @@ async function desktop() {
 
 async function phone() {
   const view = await open({ width: 412, height: 740, touch: true, lang });
-  const { page } = view;
+  const { page, child } = view;
   let state = await assertPinsFollow(view, "412 at rest");
   assert.equal(state.overflow, 0, `412: horizontal scroll of ${state.overflow}px`);
   assert.equal(state.panel, null, "412: the panel is open without a request");
@@ -273,6 +278,17 @@ async function phone() {
     assert.ok(pin.height <= 30 && pin.width >= pin.height, `412: pin of ${aid} drawn ${pin.width} x ${pin.height}`);
   }
   await shot(page, `412-1-pins`);
+
+  // Two blocks in a row, the second cut by the bottom of the frame: their pins meet.
+  for (const scroll of [60, 100, 140, 180, 220]) {
+    await child.evaluate((top) => scrollTo(0, top), scroll);
+    await settle(page);
+    state = await assertPinsFollow(view, `412 scrolled by ${scroll}`);
+    assert.ok(state.pins.figure && state.pins.planning, `412 scrolled by ${scroll}: ${Object.keys(state.pins)}`);
+    if (scroll === 140) await shot(page, `412-5-scrolled`);
+  }
+  await child.evaluate(() => scrollTo(0, 0));
+  await settle(page);
 
   await pressPin(page, "budget", true);
   state = await assertPinsFollow(view, "412 thread open");

@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   isSurfaceAreaUsable,
   layoutPinBox,
+  pinEdge,
   PIN_TOUCH_SLOT_PX,
   placeSurface,
   spreadPins,
+  stackPins,
   SURFACE_INSET_PX,
+  type PinRect,
   type SurfaceArea,
 } from "./lib/pin-placement.js";
 
@@ -109,20 +112,45 @@ describe("pins on a coarse pointer", () => {
   });
 });
 
-describe("pins near the buttons of the layer", () => {
-  it("stay above them, side by side when several would go there", () => {
-    const rects = [
-      { left: 360, top: 708, width: 44 },
-      { left: 360, top: 690, width: 44 },
-      { left: 360, top: 100, width: 44 },
-      { left: 20, top: 700, width: 44 },
-    ];
-    spreadPins(rects, PHONE, PIN_TOUCH_SLOT_PX, { left: 300, top: 640, width: 96 });
-    expect(rects).toEqual([
-      { left: 360, top: 584, width: 44 },
-      { left: 312, top: 584, width: 44 },
-      { left: 360, top: 100, width: 44 },
-      { left: 20, top: 700, width: 44 },
-    ]);
+describe("pins of a phone, with the buttons of the layer at the bottom", () => {
+  const BUTTONS: PinRect = { left: 300, top: 640, width: 96 };
+  const LOWEST = 640 - 12 - PIN_TOUCH_SLOT_PX;
+  /** As the frame agent measures it: the part inside the frame. */
+  const paragraph = (top: number, height: number) => {
+    const start = Math.max(0, top);
+    return { left: 20, top: start, width: 372, height: Math.min(PHONE.height, top + height) - start };
+  };
+  const place = (blocks: ReturnType<typeof paragraph>[], controls: PinRect | null = BUTTONS) => {
+    const pins = blocks.map((box) => {
+      const pin = layoutPinBox(box, 1, false, PHONE, PIN_TOUCH_SLOT_PX);
+      return { ...pin, edge: pinEdge(box, pin) };
+    });
+    stackPins(pins, PHONE, PIN_TOUCH_SLOT_PX, controls);
+    return pins;
+  };
+
+  it("keep the order of their blocks and the right edge, wherever the page is scrolled", () => {
+    for (let scroll = -200; scroll < 700; scroll += 7) {
+      // Three paragraphs in a row: the pin under one meets the pin over the next.
+      const blocks = [120, 260, 400].map((top) => paragraph(top + scroll, 124));
+      const pins = place(blocks.filter((box) => box.height > 0));
+      expect(pins.every((pin) => pin.left + pin.width === PHONE.width - 8 && pin.top <= LOWEST)).toBe(true);
+      const tops = pins.map((pin) => pin.top);
+      expect(tops.slice(1).every((top, index) => top - tops[index]! >= PIN_TOUCH_SLOT_PX)).toBe(true);
+    }
+  });
+
+  it("rise above the buttons, and go down to the edge of the frame when there are none", () => {
+    // The first block ends in view, the second goes on under the frame.
+    const blocks = [paragraph(500, 96), paragraph(612, 300)];
+    expect(place(blocks).map((pin) => pin.top)).toEqual([LOWEST - 44, LOWEST]);
+    expect(place(blocks, null).map((pin) => pin.top)).toEqual([598, 642]);
+  });
+
+  it("move left only when their column is full", () => {
+    const pins = place(Array.from({ length: 16 }, (_, index) => paragraph(20 + 45 * index, 20)));
+    expect(new Set(pins.map((pin) => `${pin.left} ${pin.top}`)).size).toBe(16);
+    expect(pins.filter((pin) => pin.left < PHONE.width - 52)).toHaveLength(2);
+    expect(pins.every((pin) => pin.top <= LOWEST)).toBe(true);
   });
 });
