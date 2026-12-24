@@ -9,6 +9,7 @@
 - Panel cards keep their own height and resolved threads their full contrast. A message without edit nor delete action no longer keeps an empty box after its date.
 - `@sentropic/design-system-review-core` agent: pins follow a dossier figure that fills the frame (`data-fullscreen`), images that arrive and animations that end. Blocks behind a surface that covers the frame are `hidden`, and the block that owns the surface takes its place. The last position of a scroll always reaches the shell.
 - The agent sends one geometry message every 50 ms instead of the 30 per second that the shell accepts. The shell counts on arrival and closes the session of a frame that sends more: a shell busy for 150 ms during a scroll lost every pin. The protocol and the budget of the shell do not change.
+- `@sentropic/design-system-elements` Focus kit: the standalone reader comments on its own page, so its base now leaves out the framed page path of `CommentLayer`. The base stays under its size limit, which does not change.
 - No version bump. A host gets the pin fixes only with an agent built from this version of the core.
 
 ## Unreleased — readable comment pins
