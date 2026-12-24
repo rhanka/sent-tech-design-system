@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildBoxGeometry,
+  buildSceneFromGltf,
   buildSceneFromUrdf,
   checkGlb,
   parseGlbContainer,
@@ -13,7 +14,7 @@ import {
 } from "../src/index.js";
 
 describe("scene builder & GLB writer (§3.1, §5.1, §5.2, §22.3.1)", () => {
-  it("builds a deterministic st-gltf/1 GLB from URDF with joints, inertial, mesh reuse, and Y-up root", () => {
+  it("builds a deterministic st-gltf/1 GLB from URDF with joints, inertial, mesh reuse, and per-piece axes", () => {
     const urdf = `<?xml version="1.0"?>
 <robot name="two_link_arm">
   <material name="blue"><color rgba="0.2 0.4 0.8 1"/></material>
@@ -89,11 +90,17 @@ describe("scene builder & GLB writer (§3.1, §5.1, §5.2, §22.3.1)", () => {
     expect(assetExtras.stConventions).toBe("st-gltf/1");
     expect(assetExtras.units).toBe("m");
     expect(assetExtras.upAxis).toBe("Y");
+    expect(assetExtras.forwardAxis).toBe("+Z");
+    expect(assetExtras.conversionForm).toBe("per-piece");
 
     const parsed = readGlb(out1.bytes);
-    // Root carries R_x(-pi/2) Z-up -> Y-up rotation
-    expect(parsed.nodes[0]?.rotation[0]).toBeCloseTo(-Math.SQRT1_2, 6);
-    expect(parsed.nodes[0]?.rotation[3]).toBeCloseTo(Math.SQRT1_2, 6);
+    // The root is identity: the conversion is in each node, vertex and extra
+    expect(parsed.nodes[0]?.translation).toEqual([0, 0, 0]);
+    expect(parsed.nodes[0]?.rotation).toEqual([0, 0, 0, 1]);
+    const inertial = parsed.nodes[0]?.extras?.inertial as Record<string, unknown>;
+    expect(inertial.centreOfMass).toEqual([0, 0.05, 0]);
+    const inertia = inertial.inertia as number[];
+    [0.02, 0.03, 0.01, 0, 0, 0].forEach((v, i) => expect(inertia[i]).toBeCloseTo(v, 9));
     // All identified nodes carry unique occ, item, label and provisional flag
     const occs = new Set<string>();
     for (const n of parsed.nodes) {
@@ -108,7 +115,9 @@ describe("scene builder & GLB writer (§3.1, §5.1, §5.2, §22.3.1)", () => {
     // Joint extras carry anchor, axis, range, unit, rest
     const armANode = parsed.nodes.find((n) => n.name === "arm_a");
     const jA = armANode?.extras?.joint as Record<string, unknown>;
+    expect(armANode?.translation).toEqual([0, 0.1, 0]);
     expect(jA.type).toBe("hinge");
+    expect(jA.axis).toEqual([0, 1, 0]);
     expect(jA.unit).toBe("rad");
     expect(jA.anchor).toEqual([0, 0, 0]);
     expect(jA.range).toEqual([-1.57, 1.57]);
@@ -116,7 +125,63 @@ describe("scene builder & GLB writer (§3.1, §5.1, §5.2, §22.3.1)", () => {
     const armBNode = parsed.nodes.find((n) => n.name === "arm_b");
     const jB = armBNode?.extras?.joint as Record<string, unknown>;
     expect(jB.type).toBe("slide");
+    expect(jB.axis).toEqual([0, 0, 1]);
     expect(jB.unit).toBe("m");
+  });
+
+  it("converts the vertices and normals of each piece to local axes up +Y, forward +Z", () => {
+    const model = parseUrdf(`<robot name="block"><link name="base"><visual>
+  <origin xyz="1 2 3" rpy="0 0 0"/>
+  <geometry><box size="0.3 0.2 0.1"/></geometry>
+</visual></link></robot>`);
+    const scene = buildSceneFromUrdf(model, {
+      documentId: "block",
+      licence: "MIT",
+      sourceDigest: "0".repeat(64),
+      loadMesh: () => null,
+    });
+    const { positions, normals, indices } = readGlb(writeGlb(scene).bytes).meshes[0]!.geometry;
+    const at = (a: Float32Array, i: number) => [a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!] as const;
+    // MuJoCo center (1, 2, 3) and half size (0.15, 0.1, 0.05)
+    const center = [2, 3, 1] as const;
+    const half = [0.1, 0.05, 0.15] as const;
+    for (let i = 0; i < positions.length / 3; i += 1) {
+      const p = at(positions, i);
+      const n = at(normals, i);
+      center.forEach((c, k) => expect(Math.abs(p[k]! - c)).toBeCloseTo(half[k]!, 5));
+      // Each flat normal points to the face its vertex belongs to
+      const outward = n.reduce((sum, v, k) => sum + v * (p[k]! - center[k]!), 0);
+      const extent = n.reduce((sum, v, k) => sum + Math.abs(v) * half[k]!, 0);
+      expect(outward).toBeCloseTo(extent, 5);
+    }
+    // Winding still agrees with the normals
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = [at(positions, indices[i]!), at(positions, indices[i + 1]!), at(positions, indices[i + 2]!)];
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
+      const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]] as const;
+      const n = at(normals, indices[i]!);
+      const facing =
+        (u[1] * v[2] - u[2] * v[1]) * n[0] +
+        (u[2] * v[0] - u[0] * v[2]) * n[1] +
+        (u[0] * v[1] - u[1] * v[0]) * n[2];
+      expect(facing).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps declared axes on a glTF source and refuses an st-gltf/1 source that does not declare them", () => {
+    const scene = buildSceneFromUrdf(
+      parseUrdf(`<robot name="b"><link name="base"><visual><geometry><box size="1 1 1"/></geometry></visual></link></robot>`),
+      { documentId: "b", licence: "MIT", sourceDigest: "0".repeat(64), loadMesh: () => null },
+    );
+    const options = { documentId: "b", licence: "MIT", sourceDigest: "0".repeat(64) };
+    const asset = readGlb(writeGlb(scene).bytes);
+    expect(buildSceneFromGltf(asset, options).diagnostics).toEqual([]);
+
+    const undeclared = { ...asset, assetExtras: { stConventions: "st-gltf/1", upAxis: "Y" } };
+    expect(() => buildSceneFromGltf(undeclared, options)).toThrow(/forwardAxis/);
+
+    const plainGltf = { ...asset, assetExtras: {} };
+    expect(buildSceneFromGltf(plainGltf, options).diagnostics.join()).toMatch(/unverified/);
   });
 
   it("refuses path traversal in resolveUrdfMeshPath", () => {
