@@ -98,6 +98,27 @@ function namedIconUse(source, id) {
   return undefined;
 }
 
+// The standalone reader comments on its own page: dossier-review.svelte gives
+// CommentLayer neither `frame` nor `anchorSource`. The path of a framed page and
+// its floating surfaces never run there, so the base kit settles their conditions
+// before the compiler and leaves that code out. The mount build and library
+// consumers keep the whole layer.
+const framedPageConditions = {
+  isFrameMode: "const isFrameMode = $derived(anchorSource != null);",
+  showFrame: "const showFrame = $derived(anchorSource != null || frame !== undefined);",
+  threadsFloat: 'const threadsFloat = $derived(isFrameMode && threadSurface === "popover");',
+};
+
+function withoutFramedPage(source) {
+  for (const [name, declaration] of Object.entries(framedPageConditions)) {
+    if (source.split(declaration).length !== 2) {
+      throw new Error(`The focus kit cannot leave the framed page out: CommentLayer.svelte no longer declares \`${declaration}\``);
+    }
+    source = source.replace(declaration, "");
+  }
+  return source.replace(new RegExp(`\\b(?:${Object.keys(framedPageConditions).join("|")})\\b`, "g"), "false");
+}
+
 async function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = {}) {
   let iconsStubbed = false;
   const buildResult = await build({
@@ -143,6 +164,7 @@ async function buildDossier(input, outDir, entryFileNames, { lazyPainters = fals
           }
         },
         transform(source, id) {
+          if (lazyPainters && id.endsWith("/CommentLayer.svelte")) return withoutFramedPage(source);
           if (!id.endsWith("/DiagramSceneFigure.svelte")) return;
           // Keep the kit on the synchronous layout path without a separate worker asset.
           return source
@@ -230,7 +252,7 @@ if (output.length !== 2 || entry?.fileName !== "renderer/dossier.js" || css === 
   throw new Error("The dossier kit must emit one self-contained base module and one external stylesheet");
 }
 
-const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentComposer|CommentPin|Button|Badge|CommentAuthorship|CommentThread|OrphanList|Header|AvatarGroup|IconButton|Icon|Drawer|EmptyState)\.svelte$/;
+const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentAction|CommentComposer|CommentPin|Button|Badge|CommentAuthorship|CommentThread|OrphanList|Header|AvatarGroup|IconButton|Icon|Tooltip|Drawer|EmptyState)\.svelte$/;
 // Direct `dist/lucide/*.svelte` imports by bundled components (the glyphs they
 // actually render) are allowed here. The by-name `ICONS` barrel is stubbed empty
 // for the base kit only (see the lazy-painters plugin above): no bundled

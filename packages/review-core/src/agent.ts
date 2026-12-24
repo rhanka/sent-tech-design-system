@@ -15,6 +15,7 @@ import {
   FrameAgent,
   buildInitialReady,
   captureReaderToken,
+  geometryWaits,
   handlePageShow,
   isChallengeElicitedReady,
   type AgentDomContext,
@@ -140,9 +141,16 @@ function createAgent(
     rafId = win.requestAnimationFrame(() => {
       rafId = 0;
       if (disposed) return;
-      if (agent.pollPickTimeout()) return;
+      agent.pollPickTimeout();
       agent.flushGeometry(ctx());
+      retryWaiting();
     });
+  };
+
+  // The message budget may refuse the last change of a burst (a scroll, a
+  // resize): without another frame the pins would keep an older place.
+  const retryWaiting = (): void => {
+    if (geometryWaits(agent)) scheduleFlush();
   };
 
   const markDirty = (): void => {
@@ -182,6 +190,7 @@ function createAgent(
         port.onmessage = (portEvent: MessageEvent) => {
           if (disposed) return;
           agent.handlePortText(portEvent.data, ctx(), portEvent.ports?.length ?? 0);
+          retryWaiting();
         };
         markDirty();
       }
@@ -231,11 +240,23 @@ function createAgent(
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ["data-anchor-id", "id", "class", "style", "hidden", "open"],
+    // `data-fullscreen`: a dossier figure that fills the frame without the
+    // Fullscreen API, which a framed page is often refused.
+    attributeFilter: ["data-anchor-id", "id", "class", "style", "hidden", "open", "data-fullscreen"],
   });
+  // Blocks also move without any of these mutations (an image that arrives, a
+  // figure that leaves the flow): the size of the document or its root tells.
+  const sizes = typeof ResizeObserver === "function" ? new ResizeObserver(() => markDirty()) : null;
+  if (sizes !== null) {
+    for (const element of new Set([doc.documentElement, findReviewRoot(doc)])) {
+      if (element !== null) sizes.observe(element);
+    }
+  }
 
   const onScroll = (): void => markDirty();
   const onResize = (): void => markDirty();
+  // Full screen, and the end of an animation: a block has its place only then.
+  const layoutEvents = ["fullscreenchange", "transitionend", "animationend"] as const;
 
   win.addEventListener("message", onWindowMessage);
   win.addEventListener("pageshow", onPageShow);
@@ -243,6 +264,7 @@ function createAgent(
   doc.addEventListener("click", onClick, true);
   doc.addEventListener("keydown", onKeyDown, true);
   doc.addEventListener("scroll", onScroll, true);
+  for (const type of layoutEvents) doc.addEventListener(type, onResize, true);
   win.addEventListener("resize", onResize);
   win.visualViewport?.addEventListener("resize", onResize);
   if (typeof doc.fonts?.ready?.then === "function") {
@@ -272,11 +294,13 @@ function createAgent(
     doc.removeEventListener("click", onClick, true);
     doc.removeEventListener("keydown", onKeyDown, true);
     doc.removeEventListener("scroll", onScroll, true);
+    for (const type of layoutEvents) doc.removeEventListener(type, onResize, true);
     win.removeEventListener("resize", onResize);
     win.visualViewport?.removeEventListener("resize", onResize);
     win.clearInterval(pickTimer);
     if (rafId !== 0) win.cancelAnimationFrame(rafId);
     observer.disconnect();
+    sizes?.disconnect();
     agent.dispose();
   };
 

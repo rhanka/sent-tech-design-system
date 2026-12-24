@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rapport d'étape</title>
+<style>
+  * { box-sizing: border-box; }
+  body { background: #fff; color: #1e293b; font: 1.0625rem/1.6 system-ui, sans-serif; margin: 0; }
+  article { margin: 0 auto; max-width: 46rem; padding: 2rem 1.25rem 60rem; }
+  h1 { font-size: 1.875rem; line-height: 1.2; margin: 0 0 1rem; }
+  h2 { font-size: 1.3125rem; margin: 2rem 0 0.5rem; }
+  p { margin: 0 0 1rem; }
+  table { border-collapse: collapse; margin: 0 0 1.5rem; width: 100%; }
+  th, td { border-bottom: 1px solid #cbd5e1; padding: 0.5rem; text-align: left; }
+  figure { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 0.5rem; margin: 0 0 1.5rem; padding: 1rem; }
+  figure svg { display: block; height: 7rem; width: 100%; }
+  figcaption { font-size: 0.9375rem; margin-top: 0.5rem; }
+  /* As in dossier-page.css: the drawing leaves its figure to fill the frame. */
+  .drawing[data-fullscreen="true"] { background: #f1f5f9; display: flex; flex-direction: column; inset: 0; padding: 1rem; position: fixed; z-index: 100; }
+  .drawing[data-fullscreen="true"] button { align-self: start; }
+  .drawing[data-fullscreen="true"] svg { flex: 1 1 auto; min-height: 0; }
+</style>
+<script src="/agent.js" defer></script>
+<article data-st-dossier>
+  <h1 data-anchor-id="title">Rapport d'étape du service de lecture</h1>
+  <p data-anchor-id="intro">Ce document présente l'avancement du service, les choix ouverts et le calendrier proposé jusqu'à l'ouverture aux premières équipes.</p>
+  <h2>Budget</h2>
+  <p data-anchor-id="budget">L'enveloppe couvre l'hébergement, la reprise des documents existants et l'accompagnement des équipes pendant les trois premiers mois.</p>
+  <table data-anchor-id="table">
+    <tr><th>Poste</th><th>Part</th><th>Échéance</th></tr>
+    <tr><td>Hébergement</td><td>40 %</td><td>Janvier</td></tr>
+    <tr><td>Reprise</td><td>35 %</td><td>Février</td></tr>
+  </table>
+  <h2>Calendrier</h2>
+  <p data-anchor-id="planning">La première équipe commence le 11 janvier. Les suivantes arrivent par vagues de deux semaines, après un point sur les retours.</p>
+  <figure data-anchor-id="figure">
+    <div class="drawing">
+      <button type="button" id="full">Plein écran</button>
+      <svg viewBox="0 0 400 100" role="img" aria-label="Trois vagues">
+        <rect x="10" y="30" width="110" height="40" rx="6" fill="#bfdbfe"/>
+        <rect x="145" y="30" width="110" height="40" rx="6" fill="#bbf7d0"/>
+        <rect x="280" y="30" width="110" height="40" rx="6" fill="#fde68a"/>
+      </svg>
+    </div>
+    <figcaption>Les trois vagues d'ouverture.</figcaption>
+  </figure>
+  <h2>Suite</h2>
+  <p data-anchor-id="next">Un bilan est prévu à la fin de chaque vague, avec les questions restées ouvertes.</p>
+  <p data-anchor-id="last">Les décisions sont notées dans ce document.</p>
+</article>
+<script>
+  document.querySelector("#full").addEventListener("click", () => {
+    const drawing = document.querySelector(".drawing");
+    if (drawing.dataset.fullscreen) delete drawing.dataset.fullscreen;
+    else drawing.dataset.fullscreen = "true";
+  });
+</script>
+</html>

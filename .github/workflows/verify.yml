@@ -131,6 +131,11 @@ jobs:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
           DOSSIER_ARTIFACTS: ${{ runner.temp }}/diagram-first-paint/decision-dossier
         run: npm run test:browser:decision-dossier -w @sentropic/design-system-svelte
+      - name: Floating comments (two origins, strict policy, 1440 px and 412 px)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+          FLOATING_ARTIFACTS: ${{ runner.temp }}/diagram-first-paint/floating-comments
+        run: npm run test:browser:floating-comments -w @sentropic/design-system-svelte
       - name: Diagram editor gestures, palette and host reader
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}

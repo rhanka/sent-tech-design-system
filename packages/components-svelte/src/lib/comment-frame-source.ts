@@ -107,6 +107,23 @@ function toRect(rect: { x: number; y: number; width: number; height: number }): 
   return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
 }
 
+/**
+ * Host that also reports a pick ended by the child (Escape or timeout). The
+ * core host validates the message and clears its own arm, but has no callback.
+ */
+class FrameSourceHost extends ReviewFrameHost {
+  onDisarmed: ((pickId: string) => void) | null = null;
+
+  override handlePortText(text: unknown, transferredPortCount = 0): void {
+    super.handlePortText(text, transferredPortCount);
+    if (typeof text !== "string" || this.getPhase() !== "bound") return;
+    const message = JSON.parse(text) as { type?: unknown; pickId?: unknown };
+    if (message.type === "disarmed" && typeof message.pickId === "string") {
+      this.onDisarmed?.(message.pickId);
+    }
+  }
+}
+
 export function createReviewFrameSource(init: {
   targetOrigin: string;
   release: string;
@@ -118,13 +135,31 @@ export function createReviewFrameSource(init: {
   let flushTimer: ReturnType<typeof setInterval> | undefined;
   let pendingCapture: { pickId: string; resolve: (pick: FrameSourcePick | null) => void } | null =
     null;
-  let snapshot: FrameSourceGeometry[] = [];
+  // The child reports only the entries that changed, so the last known entry of
+  // every watched handle is kept here.
+  let snapshot = new Map<number, FrameSourceGeometry>();
+  let watched = new Map<number, string>();
   const listeners = new Set<FrameSourceGeometryListener>();
 
-  const emit = (entries: FrameSourceGeometry[]) => {
-    snapshot = entries.map((entry) => ({ ...entry }));
-    for (const listener of [...listeners]) {
-      listener(snapshot.map((entry) => ({ ...entry })));
+  const entriesOf = () => [...snapshot.values()].map((entry) => ({ ...entry }));
+
+  const merge = (entries: FrameSourceGeometry[]) => {
+    for (const entry of entries) snapshot.set(entry.handle, { ...entry });
+    for (const listener of [...listeners]) listener(entriesOf());
+  };
+
+  /** Handles are reused across revisions: a position is kept only for the block it was measured on. */
+  const rewatch = (entries: FrameSourceWatchEntry[]) => {
+    const known = new Map<string, FrameSourceGeometry>();
+    for (const [handle, entry] of snapshot) {
+      const sectionKey = watched.get(handle);
+      if (sectionKey !== undefined) known.set(sectionKey, entry);
+    }
+    watched = new Map(entries.map((entry) => [entry.handle, entry.sectionKey]));
+    snapshot = new Map();
+    for (const { handle, sectionKey } of entries) {
+      const entry = known.get(sectionKey);
+      if (entry !== undefined) snapshot.set(handle, { ...entry, handle });
     }
   };
 
@@ -136,12 +171,12 @@ export function createReviewFrameSource(init: {
     }
   };
 
-  const host = new ReviewFrameHost({
+  const host = new FrameSourceHost({
     targetOrigin: init.targetOrigin,
     release: init.release,
     frameWindow: init.frameWindow,
     onGeometry: (message) => {
-      emit(
+      merge(
         message.entries.map((entry) => ({
           handle: entry.handle,
           state: entry.state,
@@ -167,6 +202,7 @@ export function createReviewFrameSource(init: {
       stopFlushTimer();
     },
   });
+  host.onDisarmed = (pickId) => settleCapture(null, pickId);
 
   function stopFlushTimer() {
     if (flushTimer !== undefined) {
@@ -217,6 +253,7 @@ export function createReviewFrameSource(init: {
           .map((entry) => ({ handle: entry.handle, reason: "over-budget" as const })),
       ];
       revision += 1;
+      rewatch(accepted);
       if (!sendEntries(accepted)) {
         pendingEntries = accepted;
         ensureFlushTimer();
@@ -228,7 +265,7 @@ export function createReviewFrameSource(init: {
 
     subscribeGeometry(listener) {
       listeners.add(listener);
-      listener(snapshot.map((entry) => ({ ...entry })));
+      listener(entriesOf());
       return () => {
         listeners.delete(listener);
       };

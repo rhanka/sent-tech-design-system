@@ -25,6 +25,7 @@ import {
   defaultReviewLabels,
   fillLabel,
   resolveReviewLabels,
+  REVIEW_LABELS_FR,
   type ReviewLabels,
 } from "./lib/review-labels.js";
 import { formatAnchorEncodeError } from "./lib/review-markdown.js";
@@ -60,112 +61,9 @@ const NHI: CollaborationActor = {
   color: "#b45309",
 };
 
-// Full French pack: every key of `ReviewLabels` is overridden, so no English
-// default can render anywhere in the kit. `satisfies` rejects typo'd keys; the
-// runtime key-list assertion in the sweep test rejects a partial pack.
-const FR_LABELS = {
-  threadCreated: "Fil de commentaires créé.",
-  orphanAnnouncementOne: "1 fil de commentaires n'est plus rattaché (orphelin).",
-  orphanAnnouncementMany: "{count} fils de commentaires ne sont plus rattachés (orphelins).",
-  panelTitle: "Commentaires",
-  panelFilterGroup: "Filtrer les fils de commentaires",
-  panelFilterAll: "Tous",
-  panelFilterOpen: "Ouverts",
-  panelFilterResolved: "Résolus",
-  panelFilterMine: "Les miens",
-  panelAllThreads: "Tous les fils",
-  threadResolved: "Fil résolu.",
-  threadReopened: "Fil réouvert.",
-  replyPosted: "Réponse publiée.",
-  panelClose: "Fermer le panneau de commentaires",
-  panelUnreadCount: "{count} non lus",
-  panelUnattachedCount: "{count} non rattachés",
-  panelEmptyTitle: "Aucun fil correspondant",
-  panelEmptyHint:
-    "Sélectionnez du texte ou cliquez sur un élément en mode Révision pour créer un fil.",
-  panelEmptyFilter: "Aucun fil ne correspond au filtre « {filter} ».",
-  panelEmptyFilterOpen: "ouverts",
-  panelEmptyFilterResolved: "résolus",
-  panelEmptyFilterMine: "les miens",
-  unread: "Non lu",
-  stateOpen: "Ouvert",
-  stateResolved: "Résolu",
-  commentCountOne: "{count} commentaire",
-  commentCountMany: "{count} commentaires",
-  assignedTo: "Assigné à {name}",
-  threadSectionLabel: "Fil de commentaires {threadId}",
-  reanchor: "Rattacher",
-  resolve: "Résoudre",
-  reopen: "Réouvrir",
-  resolvedIn: "Résolu dans {version}",
-  edited: "modifié",
-  editedTitle: "Modifié le {date}",
-  runLink: "Exécution {runId}",
-  editComment: "Modifier le commentaire",
-  deleteComment: "Supprimer le commentaire",
-  save: "Enregistrer",
-  cancel: "Annuler",
-  replyPlaceholder: "Répondre…",
-  replySubmit: "Répondre",
-  replyLabel: "Répondre au fil",
-  resolvedNotice: "Commentaire résolu. Réouvrez pour répondre.",
-  orphansHeading: "Plus rattachés",
-  orphansEmptyTitle: "Aucun fil non rattaché",
-  orphansEmptyMessage: "Tous les fils de commentaires sont rattachés au document.",
-  orphansOpenThread: "Ouvrir le fil {threadId}",
-  orphansOpen: "Ouvrir ({count})",
-  orphanAnchorRemoved: "Emplacement d'origine supprimé",
-  composerTitle: "Ajouter un commentaire",
-  addComment: "Ajouter un commentaire",
-  capturePrompt: "Choisissez un bloc dans le document, ou appuyez sur Échap pour annuler.",
-  captureCancel: "Annuler",
-  captureError: "Ce choix n'a pas pu être rattaché. Choisissez un autre bloc.",
-  clusterTitle: "Fils de commentaires regroupés",
-  discardTitle: "Abandonner le brouillon non enregistré",
-  discardMessage: "Vous avez un brouillon non enregistré. L'abandonner et quitter le mode Révision ?",
-  discardKeep: "Continuer l'édition",
-  discardConfirm: "Abandonner le brouillon",
-  pinsLabel: "Repères de commentaires",
-  clusterThreadsOne: "{count} fil regroupé",
-  clusterThreadsMany: "{count} fils regroupés",
-  pinOn: "sur « {excerpt} »",
-  pinLabel: "Fil {index}, {count}",
-  pinResolved: "résolu",
-  clusterAnnouncement: "{details}, {on}",
-  anchorElement: "Passage du document",
-  anchorParagraph: "Paragraphe",
-  anchorTitle: "Titre",
-  anchorListItem: "Élément de liste",
-  composerPlaceholder: "Rédigez le commentaire…",
-  composerLabel: "Corps du commentaire",
-  composerSubmit: "Commenter",
-  composerCancel: "Annuler",
-  composerEmptyBody: "Le commentaire ne peut pas être vide.",
-  composerHintCancel: "Cmd/Ctrl+Entrée pour publier · Échap pour annuler",
-  composerHint: "Cmd/Ctrl+Entrée pour publier",
-  actionFailed: "Échec de l'action. Veuillez réessayer.",
-  anchorTooLong: "L'ancre de sélection dépasse la limite de {limit} caractères.",
-  adapterNotFound: "Fil de commentaires introuvable.",
-  adapterForbidden: "Vous n'avez pas la permission d'effectuer cette action.",
-  adapterProvenanceRequired: "Cette action nécessite un identifiant d'appel d'outil.",
-  adapterInvalidAssignee: "Le destinataire n'est pas membre de l'espace de travail.",
-  adapterInvalidBody: "Le commentaire ne peut pas être vide.",
-  adapterInvalidState: "État de commentaire invalide.",
-  adapterInvalidTarget: "Cible de commentaire invalide.",
-  commentBy: "Commentaire de {name}",
-  commentByKind: "Commentaire de {name}, {kind}",
-  commentByKindSponsor: "Commentaire de {name}, {kind}, au nom de {sponsor}",
-  onBehalfOf: "au nom de {name}",
-  kindHuman: "humain",
-  kindAgent: "agent",
-  kindNhi: "nhi",
-  badgeAgent: "Agent",
-  badgeNhi: "NHI",
-  drawerClose: "Fermer",
-  reviewToggleOpenCount: "{count} ouverts",
-  reviewToggleUnreadCount: "{count} non lus",
-  anchorInvalid: "Cette sélection ne peut pas servir d'ancre de commentaire.",
-} satisfies Partial<ReviewLabels>;
+// The shipped French pack overrides every key, so no English default can render
+// anywhere in the kit: the key-list assertion of the sweep rejects a partial pack.
+const FR_LABELS = REVIEW_LABELS_FR;
 
 // Distinctive synthetic pack (P1-3): every key carries a unique marker, so a
 // label whose French value is byte-identical to the English default (`Agent`,
@@ -1072,6 +970,92 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     void containers;
   });
 
+  it("renders the floating surfaces of the frame path in French, with no English default visible", async () => {
+    const fixture = createFixture();
+    const place = (position: number) =>
+      encodeAnchor({ t: "element", sel: `p:nth-of-type(${position})`, aid: `bloc-${position}`, v: "v1" });
+    fixture.setCaller({ userId: BOB.actorId, actorKind: "human" });
+    for (const [position, body] of [[1, "Premier fil."], [1, "Second fil."], [2, "Fil clos."]] as const) {
+      const created = await fixture.adapter.create({
+        tenant: TENANT,
+        target: { ...TARGET, sectionKey: place(position) },
+        body,
+      });
+      if (position === 2) await fixture.adapter.setState(TENANT, created.threadId, "closed");
+    }
+    const stub = createStubSource();
+    const { container } = render(CommentLayer, {
+      props: {
+        mode: "review",
+        target: TARGET,
+        artifactVersion: "v1",
+        comments: await fixture.adapter.list(TENANT, TARGET),
+        currentUser: ALICE,
+        anchorSource: stub.source,
+        threadSurface: "popover",
+        labels: FR_LABELS,
+        onCreate: vi.fn(),
+        onReply: vi.fn(),
+        onResolve: vi.fn(),
+        onReopen: vi.fn(),
+      },
+    });
+    const layer = within(container);
+    const emit = (first: "visible" | "hidden") =>
+      stub.emit([
+        first === "hidden"
+          ? { handle: 0, state: first }
+          : { handle: 0, state: first, rect: { x: 100, y: 100, width: 200, height: 40 } },
+        first === "hidden"
+          ? { handle: 1, state: first }
+          : { handle: 1, state: first, rect: { x: 100, y: 100, width: 200, height: 40 } },
+        { handle: 2, state: "visible", rect: { x: 100, y: 300, width: 200, height: 40 } },
+      ]);
+    emit("visible");
+    sizeFrame(container, 1000, 700);
+    const pins = await waitFor(() => {
+      const found = container.querySelectorAll<HTMLElement>(".st-review-layer__pin-slot button");
+      expect(found).toHaveLength(2);
+      return found;
+    });
+    expect(layer.getByRole("button", { name: "Tous les commentaires, 3 non lus" })).toBeTruthy();
+    expectNoEnglishDefaults(container, "floating controls");
+
+    await fireEvent.click(pins[0]!);
+    expect(layer.getByRole("dialog", { name: FR_LABELS.clusterTitle })).toBeTruthy();
+    expectNoEnglishDefaults(container, "floating cluster list");
+
+    await fireEvent.click(layer.getByText("Premier fil.").closest("button")!);
+    expect(layer.getByRole("button", { name: FR_LABELS.backToList })).toBeTruthy();
+    expect(layer.getByRole("button", { name: FR_LABELS.resolve })).toBeTruthy();
+    emit("hidden");
+    await waitFor(() => expect(layer.getByRole("button", { name: FR_LABELS.goToPassage })).toBeTruthy());
+    expectNoEnglishDefaults(container, "floating thread");
+    emit("visible");
+
+    await fireEvent.click(pins[1]!);
+    await waitFor(() => expect(layer.getByRole("button", { name: FR_LABELS.reopen })).toBeTruthy());
+    expectNoEnglishDefaults(container, "floating resolved thread");
+    await fireEvent.click(layer.getByRole("button", { name: FR_LABELS.surfaceClose }));
+
+    stub.gateNextCapture = true;
+    await fireEvent.click(layer.getByRole("button", { name: FR_LABELS.addComment }));
+    expect(layer.getByText(FR_LABELS.capturePrompt)).toBeTruthy();
+    expectNoEnglishDefaults(container, "floating pick");
+    stub.gates.shift()?.({ sectionKey: place(3), rect: { x: 100, y: 400, width: 200, height: 40 } });
+    const composer = await waitFor(() => layer.getByRole("dialog", { name: FR_LABELS.composerTitle }));
+    expectNoEnglishDefaults(container, "floating composer");
+    await fireEvent.input(composer.querySelector("textarea")!, { target: { value: "Brouillon." } });
+    await fireEvent.click(layer.getByRole("button", { name: FR_LABELS.composerCancel }));
+    expect(layer.getByRole("alertdialog").textContent).toContain(FR_LABELS.discardOnCloseMessage);
+    expectNoEnglishDefaults(container, "floating discard question");
+    await fireEvent.click(layer.getByRole("button", { name: FR_LABELS.discardConfirm }));
+
+    await fireEvent.click(layer.getByRole("button", { name: /^Tous les commentaires/ }));
+    expect(layer.getByRole("heading", { name: FR_LABELS.panelTitle })).toBeTruthy();
+    expectNoEnglishDefaults(container, "floating panel on request");
+  });
+
   it("localises CommentAuthorship names, badges and sponsor lines directly (P1-4)", () => {
     const cases: Array<{
       author: CollaborationActor;
@@ -1289,6 +1273,28 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     expect(unlabelled.container.querySelector(".st-review-toggle__separator")).toBeNull();
     expect(unlabelled.container.querySelector(".st-review-toggle__count")?.textContent).toBe("3");
     unlabelled.container.remove();
+  });
+
+  it("writes the dates in the language of the pack, else in that of the browser", () => {
+    const written = "2025-12-01T09:00:00.000Z";
+    const thread = buildThread("t-date", [{ id: "c-date", author: ALICE, body: "x" }], "open", TEXT_ANCHOR);
+    const shown = (labels?: Partial<ReviewLabels>) => {
+      const { container, unmount } = render(CommentThread, { props: { thread, currentUser: ALICE, labels } });
+      const time = container.querySelector("time")!;
+      expect(time.getAttribute("datetime")).toBe(written);
+      const text = time.textContent!.trim();
+      unmount();
+      return text;
+    };
+    const inLanguage = (tag?: string) =>
+      new Date(written).toLocaleString(tag, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+    expect(inLanguage("fr")).toMatch(/déc/);
+    expect(shown(REVIEW_LABELS_FR)).toBe(inLanguage("fr"));
+    expect(shown({ dateLocale: "de" })).toBe(inLanguage("de"));
+    expect(shown()).toBe(inLanguage());
+    // A tag that no platform accepts leaves the thread readable.
+    expect(shown({ dateLocale: "fr_CA" })).toBe(inLanguage());
   });
 
   it("consumes a distinctive synthetic pack where French equals English (P1-3)", () => {
