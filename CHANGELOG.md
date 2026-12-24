@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — floating comments, and pins that follow the page
+
+- `@sentropic/design-system-svelte` `CommentLayer`, virtual frame path: `threadSurface="popover"` opens a comment and its thread beside the commented block, over the frame, and the side panel only when the reader asks for it. The default `"panel"` keeps the previous behaviour. Under 480px the thread is a band of the frame, clear of its pin when there is room. The layer is then a grid: the host gives it a height and the frame `height: 100%`.
+- New optional props and context, all additive: `onPanelOpen` (the reader asked for the panel; needed when the host controls `panelOpen`), `controls="none"` with the exported `startCapture()` (the host shows its own buttons), `draft` and `setDraft` in the `composer` snippet, `layout` on `CommentComposer` (`floating`, `reply`) and on `CommentThread` (`surface`), `replyDraft` and `onReplyDraftChange` on `CommentThread`, whose `header` snippet also receives the state and its actions, `expanded` on `CommentPin`, and five optional label keys (`allComments`, `goToPassage`, `backToList`, `surfaceClose`, `discardOnCloseMessage`).
+- `REVIEW_LABELS_FR` is the complete French pack of the review labels.
+- The frame source keeps the last place of every watched block: the agent reports only what changed, and each partial update removed the other pins. A pick that the page ends (Escape or timeout) also ends in the layer. Both apply to the default path.
+- Panel cards keep their own height and resolved threads their full contrast. A message without edit nor delete action no longer keeps an empty box after its date.
+- `@sentropic/design-system-review-core` agent: pins follow a dossier figure that fills the frame (`data-fullscreen`), images that arrive and animations that end. Blocks behind a surface that covers the frame are `hidden`, and the block that owns the surface takes its place. The last position of a scroll always reaches the shell.
+- The agent sends one geometry message every 50 ms instead of the 30 per second that the shell accepts. The shell counts on arrival and closes the session of a frame that sends more: a shell busy for 150 ms during a scroll lost every pin. The protocol and the budget of the shell do not change.
+- No version bump. A host gets the pin fixes only with an agent built from this version of the core.
+
 ## Unreleased — readable comment pins
 
 - `@sentropic/design-system-svelte` review pins now draw a comment glyph with the thread's message count (glyph alone for one message, a stacked sheet for a cluster, a check badge when resolved, a ring when active) instead of the thread order number. Pin accessible names read in plain words ("Comment thread 1, 3 comments, …, on '…'") and keep the thread order in the spoken name so identically-worded pins stay distinct. The default `pinLabel` changes from "Thread {index}, {count}" to "Comment thread {index}, {count}": pass the old text through the `pinLabel` label to keep it. Host `pinLabel` templates using `{index}` keep working, and the `CommentPin` `index` prop stays for `data-pin-index`.
