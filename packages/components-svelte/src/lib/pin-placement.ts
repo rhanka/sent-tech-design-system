@@ -90,16 +90,28 @@ export interface PinRect {
  * container), then moves one pin-width left, until it is clear or the
  * container is full. Movement is monotonic, so this terminates without any
  * layout reads, and a pin never travels farther than the overlap forces.
+ * `controls` is a box that holds the bottom of the container, such as the
+ * buttons of the layer: the pins of its columns stay clear above it.
  */
 export function spreadPins(
   rects: PinRect[],
   container: { width: number; height: number },
   slotHeight: number = PIN_SLOT_HEIGHT_PX,
+  controls: PinRect | null = null,
 ): void {
-  const maxTop =
+  const bottom =
     container.height > 0
       ? Math.max(0, container.height - slotHeight - PIN_CORNER_INSET_PX)
       : Number.POSITIVE_INFINITY;
+  const maxTop = (rect: PinRect): number =>
+    controls !== null &&
+    rect.left < controls.left + controls.width &&
+    controls.left < rect.left + rect.width
+      ? Math.max(0, Math.min(bottom, controls.top - slotHeight - PIN_CORNER_INSET_PX - PIN_GAP_PX))
+      : bottom;
+  if (controls !== null) {
+    for (const rect of rects) rect.top = Math.min(rect.top, maxTop(rect));
+  }
   const placed: PinRect[] = [];
   const sorted = [...rects].sort((a, b) => a.top - b.top || a.left - b.left);
   for (const rect of sorted) {
@@ -113,7 +125,7 @@ export function spreadPins(
       );
     let hit: PinRect | undefined;
     while ((hit = overlaps()) !== undefined) {
-      if (hit.top + slotHeight <= maxTop) {
+      if (hit.top + slotHeight <= maxTop(rect)) {
         rect.top = hit.top + slotHeight;
       } else if (rect.left > PIN_CORNER_INSET_PX) {
         rect.left = Math.max(PIN_CORNER_INSET_PX, rect.left - rect.width - PIN_GAP_PX);
@@ -131,6 +143,11 @@ export function spreadPins(
 export const SURFACE_INSET_PX = 8;
 export const SURFACE_GAP_PX = 8;
 export const SURFACE_WIDTH_PX = 360;
+/**
+ * Least width beside the anchor: a page column centred in a common desktop
+ * window leaves about 300px, and a thread reads better there than over the text.
+ */
+export const SURFACE_BESIDE_MIN_PX = 280;
 /** Height a side must offer; a taller surface scrolls inside itself. */
 export const SURFACE_REQUIRED_HEIGHT_PX = 240;
 /** Under this width the surface takes the whole width of the area. */
@@ -189,9 +206,9 @@ export function placeSurface(
     const left = clamp(anchor.left, area.left, area.right - width);
     if (area.bottom - under >= required) slots.below = { ...area, left, top: under };
     if (over - area.top >= required) slots.above = { ...area, left, bottom: over };
-    if (!band && area.right - Math.max(area.left, beside) >= width && area.bottom - area.top >= required) {
-      const top = clamp(anchor.top, area.top, area.bottom - required);
-      slots.right = { ...area, left: Math.max(area.left, beside), top };
+    const start = Math.max(area.left, beside);
+    if (!band && area.right - start >= SURFACE_BESIDE_MIN_PX && area.bottom - area.top >= required) {
+      slots.right = { ...area, left: start, top: clamp(anchor.top, area.top, area.bottom - required) };
     }
   }
   const order: SurfaceSide[] =
