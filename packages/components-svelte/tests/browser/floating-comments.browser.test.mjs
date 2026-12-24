@@ -98,18 +98,25 @@ const read = (page) => page.evaluate(() => {
     return { left, top, right, bottom, width, height };
   };
   const pins = {};
-  for (const slot of document.querySelectorAll(".st-review-layer__pin-slot")) {
+  const slots = document.querySelectorAll(".st-review-layer__pin-slot");
+  for (const slot of slots) {
     const button = slot.querySelector("button");
     // The locator carries the id of the block as base64url JSON.
     const anchor = JSON.parse(atob(slot.dataset.pinSectionKey.slice(3).replaceAll("-", "+").replaceAll("_", "/")));
+    const pin = box(button), x = pin.left + pin.width / 2, y = pin.top + pin.height / 2;
     pins[anchor.aid] = {
-      slot: box(slot), pin: box(button), placement: slot.dataset.pinPlacement,
+      slot: box(slot), pin, placement: slot.dataset.pinPlacement,
       text: button.innerText.trim(), name: button.getAttribute("aria-label"),
+      shadow: getComputedStyle(button).boxShadow,
+      // Its middle and its four sides.
+      answers: [[x, y], [pin.left + 2, y], [pin.right - 2, y], [x, pin.top + 2], [x, pin.bottom - 2]]
+        .every((point) => button.contains(document.elementFromPoint(...point))),
     };
   }
   const surface = document.querySelector(".st-review-layer__surface");
   return {
     pins,
+    slots: slots.length,
     frame: box(document.querySelector("iframe")),
     surface: surface && {
       ...box(surface), kind: surface.dataset.surfaceKind, side: surface.parentElement.dataset.surfaceSide,
@@ -161,6 +168,20 @@ async function assertPinsFollow({ page, child, errors }, step) {
   return state;
 }
 
+/**
+ * At rest a block has one pin, which counts the messages of all its threads. All pins
+ * are drawn alike: another outline behind one of them reads as a second pin.
+ */
+function assertOnePinPerBlock({ pins, slots }, step) {
+  assert.equal(slots, Object.keys(pins).length, `${step}: a block has several pins`);
+  assert.equal(pins.budget.text, "3", `${step}: one thread of three messages`);
+  assert.equal(pins.planning.text, "2", `${step}: two threads of one message`);
+  for (const [aid, pin] of Object.entries(pins)) {
+    assert.equal(pin.shadow, pins.intro.shadow, `${step}: the pin of ${aid} is not drawn like the others`);
+    assert.ok(pin.answers, `${step}: a part of the pin of ${aid} cannot be pressed`);
+  }
+}
+
 const shot = async (page, name) => { if (ARTIFACTS) await page.screenshot({ path: join(ARTIFACTS, `${name}.png`) }); };
 const pressPin = async (page, aid, touch) => {
   const { pin } = (await read(page)).pins[aid];
@@ -188,7 +209,7 @@ async function desktop() {
   let state = await assertPinsFollow(view, "1440 at rest");
   assert.equal(state.panel, null, "1440: the panel is open without a request");
   assert.equal(state.surface, null);
-  assert.equal(state.pins.budget.text, "3", "a pin counts its messages");
+  assertOnePinPerBlock(state, "1440 at rest");
   await shot(page, `1440-1-pins`);
 
   await pressPin(page, "budget");
@@ -277,6 +298,7 @@ async function phone() {
     assert.ok(slot.width >= 44 && slot.height >= 44, `412: target of ${aid} is ${slot.width} x ${slot.height}`);
     assert.ok(pin.height <= 30 && pin.width >= pin.height, `412: pin of ${aid} drawn ${pin.width} x ${pin.height}`);
   }
+  assertOnePinPerBlock(state, "412 at rest");
   await shot(page, `412-1-pins`);
 
   // Two blocks in a row, the second cut by the bottom of the frame: their pins meet.

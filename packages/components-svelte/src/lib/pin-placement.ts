@@ -5,8 +5,7 @@
 
 export const PIN_GAP_PX = 4;
 // Kept on every side so the active ring (4px), the active focus outline
-// (7px out), the cluster sheet (4.5px, 7.5px when active) and the resolved
-// badge overflow are never clipped by the frame edge.
+// (7px out) and the resolved badge overflow are never clipped by the frame edge.
 export const PIN_CORNER_INSET_PX = 8;
 export const PIN_SLOT_HEIGHT_PX = 28;
 /** Slot side on coarse pointers: the drawn pin keeps its size, its target grows. */
