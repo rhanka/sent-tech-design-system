@@ -63,6 +63,9 @@ function answer(request) {
   });
 }
 
+// The blocks of the page that Reader.svelte comments.
+const COMMENTED = ["intro", "budget", "planning", "figure", "next"];
+
 let browser;
 const settle = (page) => page.evaluate(() => new Promise((done) => setTimeout(done, 250)));
 
@@ -87,7 +90,7 @@ async function open({ width, height, touch = false, lang = "en", clock = 1 }) {
   });
   await settle(page);
   const child = page.frames().find((frame) => frame.url().startsWith(PAGE));
-  return { page, child, errors, close: () => context.close() };
+  return { page, child, errors, commented: [...COMMENTED], close: () => context.close() };
 }
 
 /** What is painted, in the pixels of the reader. */
@@ -133,20 +136,25 @@ const read = (page) => page.evaluate(() => {
     fullscreen: document.fullscreenElement !== null,
   };
 });
+/** Where the blocks of the page are in its frame, and whether a part of them shows there. */
 const blocks = (child) => child.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-anchor-id]")].map((element) => {
   const { left, top, right, bottom } = element.getBoundingClientRect();
-  return [element.dataset.anchorId, { left, top, right, bottom }];
+  return [element.dataset.anchorId, { left, top, right, bottom, inView: bottom > 0 && top < innerHeight }];
 })));
 
 /**
+ * Every commented block in view has its pin, and no other block has one. The fonts
+ * of the machine decide what is in view, so the page itself tells it.
  * Every pin stands where its block is now: beside it, or in the corner under or
  * over it, at the right edge of the frame. The buttons of the layer hold the
  * bottom of that edge, and pins that meet there share it in the order of their blocks.
  */
-async function assertPinsFollow({ page, child, errors }, step) {
+async function assertPinsFollow({ page, child, errors, commented }, step) {
   const [state, places] = [await read(page), await blocks(child)];
   assert.deepEqual(errors, [], `${step}: console errors`);
   assert.ok(Object.keys(state.pins).length > 0, `${step}: no pin`);
+  const pinned = Object.keys(state.pins).sort(), inView = commented.filter((aid) => places[aid].inView).sort();
+  assert.deepEqual(pinned, inView, `${step}: pins on ${pinned}, commented blocks in view ${inView}`);
   for (const [aid, { slot, placement }] of Object.entries(state.pins)) {
     const { controls } = state;
     const near = controls !== null && slot.right > controls.left && slot.left < controls.right;
@@ -269,6 +277,7 @@ async function desktop() {
   await press(page, words.comment);
   await page.waitForSelector('.st-review-layer__surface[data-surface-kind="thread"]', { timeout: 5_000 });
   await settle(page);
+  view.commented.push("table");
   state = await assertPinsFollow(view, "1440 comment created");
   assert.match(state.surface.text, /Ajouter une ligne pour la formation\./);
   assert.ok(state.pins.table, "1440: the new comment has no pin");
@@ -302,12 +311,15 @@ async function phone() {
   await shot(page, `412-1-pins`);
 
   // Two blocks in a row, the second cut by the bottom of the frame: their pins meet.
-  for (const scroll of [60, 100, 140, 180, 220]) {
+  // The scrolls count from where the figure enters the frame, which depends on the fonts.
+  const enters = (await blocks(child)).figure.top - state.frame.height;
+  for (const shown of [75, 115, 155, 195, 235]) {
+    const scroll = Math.round(enters + shown), step = `412 scrolled by ${scroll}, ${shown}px into the figure`;
     await child.evaluate((top) => scrollTo(0, top), scroll);
     await settle(page);
-    state = await assertPinsFollow(view, `412 scrolled by ${scroll}`);
-    assert.ok(state.pins.figure && state.pins.planning, `412 scrolled by ${scroll}: ${Object.keys(state.pins)}`);
-    if (scroll === 140) await shot(page, `412-5-scrolled`);
+    state = await assertPinsFollow(view, step);
+    assert.ok(state.pins.figure && state.pins.planning, `${step}: ${Object.keys(state.pins)}`);
+    if (shown === 155) await shot(page, `412-5-scrolled`);
   }
   await child.evaluate(() => scrollTo(0, 0));
   await settle(page);
