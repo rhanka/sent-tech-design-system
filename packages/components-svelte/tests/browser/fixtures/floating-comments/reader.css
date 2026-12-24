@@ -1,0 +1,56 @@
+/* A host as Pages builds it: a header, and the comment layer as high as the rest. */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--st-semantic-surface-default);
+  color: var(--st-semantic-text-primary);
+  font: 1rem/1.5 var(--st-font-sans, system-ui, sans-serif);
+}
+
+.reader {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.reader__header {
+  align-items: center;
+  border-bottom: 1px solid var(--st-semantic-border-subtle);
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+}
+
+.reader__header p {
+  font-weight: 600;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The host gives the layer its height, and the page the height of its frame. */
+.reader__layer {
+  background: var(--st-semantic-surface-default);
+  min-height: 0;
+}
+
+.reader__layer iframe {
+  height: 100%;
+}
+
+/* Threads under the frame and in the panel: that layout stays with the host. */
+.reader__layer:not(.st-review-layer--floating) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
