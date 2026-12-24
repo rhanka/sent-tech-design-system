@@ -31,6 +31,9 @@
     error: string | null;
     submit: (body: string) => Promise<void>;
     cancel: () => void;
+    /** Text typed so far; a composer that reports it never loses it. */
+    draft: string;
+    setDraft: (body: string) => void;
   }
 
   export type CommentLayerProps = Omit<HTMLAttributes<HTMLDivElement>, "class"> & {
@@ -97,6 +100,24 @@
      * consumers keep picking).
      */
     canComment?: boolean;
+    /**
+     * Frame path only. `popover` opens the composer and the threads beside the
+     * commented block, over the frame, and the side panel on request only.
+     * `panel` (default) keeps them under the frame and in the panel.
+     */
+    threadSurface?: "popover" | "panel";
+    /**
+     * Floating threads: the reader asked for the panel with the "All comments"
+     * button. Needed when the host controls `panelOpen`; the same button closes
+     * an open panel through `onPanelClose`.
+     */
+    onPanelOpen?: () => void;
+    /**
+     * Floating threads: `none` removes the "Add comment" and "All comments"
+     * buttons from the frame. The host then calls the exported `startCapture()`
+     * and drives `panelOpen` from its own controls.
+     */
+    controls?: "overlay" | "none";
     /** Localized copy override for the layer and its panel/thread children, merged over `defaultReviewLabels`. */
     labels?: Partial<ReviewLabels>;
     /** Optional override for every anchor description (quote excerpt by default). */
@@ -108,6 +129,7 @@
   import { tick, untrack } from "svelte";
   import {
     countUnreadComments,
+    countUnreadThreads,
     createAnchorFromElement,
     createAnchorFromSelection,
     decodeAnchor,
@@ -118,9 +140,12 @@
     tryEncodeAnchor,
     type PositionedPin,
   } from "@sentropic/design-system-review-core";
+  import Badge from "./Badge.svelte";
   import Button from "./Button.svelte";
   import CommentComposer from "./CommentComposer.svelte";
   import CommentPin from "./CommentPin.svelte";
+  import CommentThread, { type CommentThreadHeaderContext } from "./CommentThread.svelte";
+  import LabelledIconButton from "./LabelledIconButton.svelte";
   import ThreadPanel from "./ThreadPanel.svelte";
   import {
     formatAnchorEncodeError,
@@ -129,8 +154,18 @@
     getFocusableElements,
     handleFocusTrapKeydown,
   } from "./review-markdown.js";
-  import { layoutPinBox, PIN_SLOT_HEIGHT_PX, spreadPins } from "./pin-placement.js";
-  import { anchorExcerpt, fillLabel, resolveReviewLabels } from "./review-labels.js";
+  import {
+    isSurfaceAreaUsable,
+    layoutPinBox,
+    PIN_SLOT_HEIGHT_PX,
+    PIN_TOUCH_SLOT_PX,
+    placeSurface,
+    spreadPins,
+    SURFACE_INSET_PX,
+    type SurfaceArea,
+    type SurfacePlacement,
+  } from "./pin-placement.js";
+  import { anchorExcerpt, fillLabel, resolveReviewLabels, type ReviewLabels as Labels } from "./review-labels.js";
 
   interface OverlayBox {
     top: number;
@@ -178,6 +213,8 @@
     error: string | null;
     top: number;
     left: number;
+    /** Frame path: the picked rectangle, in frame pixels. */
+    pick?: OverlayBox;
     invoker: HTMLElement | null;
   }
 
@@ -222,12 +259,16 @@
     anchorSource = null,
     frame,
     canComment = true,
+    threadSurface = "panel",
+    onPanelOpen,
+    controls = "overlay",
     labels: labelsProp,
     formatAnchorLabel: formatAnchorLabelProp,
     ...rest
   }: CommentLayerProps = $props();
 
-  const copy = $derived(resolveReviewLabels(labelsProp));
+  // Merged over the defaults, which define every key: none is missing here.
+  const copy = $derived(resolveReviewLabels(labelsProp) as Required<Labels>);
   const anchorFormatter = $derived(formatAnchorLabelProp ?? null);
 
   const isFrameMode = $derived(anchorSource != null);
@@ -268,15 +309,25 @@
       onReanchor !== undefined,
   );
   const panelMounted = $derived(panelOpen !== undefined || hasPanelCallbacks);
-  const effectivePanelOpen = $derived(
-    panelOpen !== undefined ? panelOpen : mode === "review" && hasPanelCallbacks && !panelDismissed,
-  );
+  // With floating threads the panel is an optional overview: only a request opens it.
+  let panelRequested = $state(false);
+  const threadsFloat = $derived(isFrameMode && threadSurface === "popover");
+  const effectivePanelOpen = $derived.by(() => {
+    if (panelOpen !== undefined) return panelOpen;
+    if (mode !== "review" || !hasPanelCallbacks) return false;
+    return threadsFloat ? panelRequested : !panelDismissed;
+  });
 
   // Virtual frame path: pins are focusable buttons inside SVG `foreignObject`
   // slots positioned with numeric geometry attributes (CSP-safe under
-  // `style-src 'self'`). Popover, capture control and composer live in shell
-  // flow — never absolutely positioned.
-  const FRAME_PIN_SLOT_HEIGHT = PIN_SLOT_HEIGHT_PX;
+  // `style-src 'self'`). The floating surface is ordinary HTML in the middle
+  // cell of a grid whose two outer cells are empty SVGs sized the same way.
+  let coarsePointer = $state(false);
+  const framePinSlot = $derived(
+    threadsFloat && coarsePointer ? PIN_TOUCH_SLOT_PX : PIN_SLOT_HEIGHT_PX,
+  );
+  /** Handle of the block being commented: no thread handle reaches it. */
+  const DRAFT_HANDLE = 1_000_000;
 
   interface FramePinEntry {
     thread: ReviewThread;
@@ -288,6 +339,8 @@
 
   interface FramePinCluster {
     id: string;
+    /** Anchored block shared by the threads of the pin. */
+    sectionKey: string;
     entries: FramePinEntry[];
     box: OverlayBox;
     x: number;
@@ -309,6 +362,28 @@
   let frameArmed = $state(false);
   let frameCaptureStale = $state(false);
   let frameInvoker: HTMLElement | null = null;
+  let frameArea = $state<SurfaceArea | null>(null);
+  /** Block whose list of threads is open (or was, behind the thread chosen in it). */
+  let openFrameKey = $state<string | null>(null);
+  let surfaceEl: HTMLElement | undefined = $state();
+  /** Height the surface would take without a limit; 0 until it is measured. */
+  let surfaceHeight = $state(0);
+  let surfaceInFlow = $state(false);
+  let surfacePlacement = $state<SurfacePlacement | null>(null);
+  /** Last known place of the anchor: the surface stays there when the block scrolls away. */
+  let surfaceAnchor: OverlayBox | null = null;
+  let placedSurfaceKey: string | null = null;
+  /** Block of the open surface: its pin takes the focus back. */
+  let placedSectionKey: string | null = null;
+  /** Block just commented: its new thread opens in place as soon as the host lists it. */
+  let createdThread = $state<{ sectionKey: string; known: ReadonlySet<string> } | null>(null);
+  /** Reply being typed in each thread, kept while the reader looks elsewhere. */
+  const replyDrafts = new Map<string, string>();
+  /** The discard question comes from the surface, not from leaving review mode. */
+  let discardOnClose = $state(false);
+  /** What the reader asked for when the discard question stopped it. */
+  let afterDiscard: (() => void) | null = null;
+  let focusedSurfaceId: string | null = null;
 
   let prevMode: ReviewMode = untrack(() => mode);
   let prevOrphanIds = new Set<string>();
@@ -697,12 +772,10 @@
             excerpt,
             labels: copy,
           });
-      const placement = layoutPinBox(first.box, totalComments, isCluster, {
-        width: frameSize.width,
-        height: frameSize.height,
-      });
+      const placement = layoutPinBox(first.box, totalComments, isCluster, frameSize, framePinSlot);
       return {
         id: items.map((item) => item.thread.threadId).join("+"),
+        sectionKey: key,
         entries: items,
         box: first.box,
         // Same outside/corner rule as the direct overlay, via SVG attributes.
@@ -719,7 +792,7 @@
       };
     });
     const rects = list.map((pin) => ({ left: pin.x, top: pin.y, width: pin.slotWidth }));
-    spreadPins(rects, frameSize);
+    spreadPins(rects, frameSize, framePinSlot);
     rects.forEach((r, i) => {
       list[i]!.x = r.left;
       list[i]!.y = r.top;
@@ -728,8 +801,126 @@
   });
 
   const openFrameCluster = $derived(
-    openClusterId ? (framePins.find((pin) => pin.id === openClusterId) ?? null) : null,
+    !threadsFloat && openClusterId
+      ? (framePins.find((pin) => pin.id === openClusterId) ?? null)
+      : null,
   );
+
+  // ---- Floating surface: the composer, a thread, or the threads of a cluster ----
+  const frameActiveThread = $derived(
+    framePartition.attached.find((thread) => thread.threadId === effectiveActiveThreadId) ?? null,
+  );
+  const surfaceThread = $derived(threadsFloat && !composerSession ? frameActiveThread : null);
+  const surfaceKey = $derived(
+    composerSession ? null : (surfaceThread?.sectionKey ?? openFrameKey),
+  );
+  const surfaceCluster = $derived(
+    surfaceKey === null
+      ? []
+      : framePartition.attached.filter((thread) => thread.sectionKey === surfaceKey),
+  );
+  const surfaceKind = $derived.by<"composer" | "thread" | "cluster" | null>(() => {
+    if (!threadsFloat || mode !== "review") return null;
+    if (composerSession) return "composer";
+    if (surfaceThread) return "thread";
+    return openFrameKey !== null && surfaceCluster.length > 0 ? "cluster" : null;
+  });
+  /** Changes when another surface opens: it is then placed, measured and focused afresh. */
+  const surfaceId = $derived(
+    surfaceKind === null
+      ? null
+      : `${surfaceKind}:${surfaceThread?.threadId ?? surfaceKey ?? composerSession?.sectionKey ?? ""}`,
+  );
+  const draftSectionKey = $derived(threadsFloat ? (composerSession?.sectionKey ?? null) : null);
+  const surfaceHandle = $derived(
+    surfaceKind === null
+      ? null
+      : surfaceKind === "composer"
+        ? DRAFT_HANDLE
+        : (frameHandles.get(surfaceCluster[0]?.threadId ?? "") ?? null),
+  );
+  /** The commented block, outlined while its surface is open. */
+  const surfaceBlock = $derived.by<OverlayBox | null>(() => {
+    if (surfaceHandle === null) return null;
+    const entry = frameGeometryByHandle.get(surfaceHandle);
+    if (entry === undefined) return surfaceKind === "composer" ? (composerSession?.pick ?? null) : null;
+    const rect = entry.state === "visible" ? entry.rect : undefined;
+    return rect ? { left: rect.x, top: rect.y, width: rect.width, height: rect.height } : null;
+  });
+  /** Place of the anchor now, or null while its block is out of view. */
+  const liveSurfaceAnchor = $derived.by<OverlayBox | null>(() => {
+    if (surfaceKind === null) return null;
+    if (surfaceKind === "composer") return surfaceBlock;
+    const pin = framePins.find((candidate) => candidate.sectionKey === surfaceKey);
+    return pin ? { left: pin.x, top: pin.y, width: pin.slotWidth, height: framePinSlot } : null;
+  });
+
+  const surfaceLabel = $derived.by(() => {
+    if (surfaceKind === "composer") return copy.composerTitle;
+    if (surfaceKind === "cluster" || surfaceThread === null) return copy.clusterTitle;
+    return formatPinAriaLabel({
+      index: threads.indexOf(surfaceThread) + 1,
+      count: surfaceThread.comments.length,
+      unreadCount: countUnreadComments(surfaceThread, currentUser, readState),
+      resolved: surfaceThread.state === "closed",
+      excerpt: anchorFormatter
+        ? anchorFormatter(surfaceThread.anchor)
+        : anchorExcerpt(surfaceThread.anchor, copy),
+      labels: copy,
+    });
+  });
+  const unreadThreads = $derived(
+    threadsFloat ? countUnreadThreads(threads, currentUser, readState) : 0,
+  );
+  /** The button exists only when it does something: the layer owns the panel, or the host listens. */
+  const canRequestPanel = $derived(
+    threadsFloat && panelMounted && (panelOpen === undefined || onPanelOpen !== undefined),
+  );
+
+  // The choice between floating and flow is made when the surface opens; it then
+  // leaves the page only if the area becomes too small, and keeps its draft.
+  $effect.pre(() => {
+    const id = surfaceId;
+    const live = liveSurfaceAnchor;
+    const area = frameArea;
+    const size = frameSize;
+    const natural = surfaceHeight;
+    untrack(() => {
+      if (id === null) {
+        // Its last message was deleted, or its block left the page.
+        if (placedSurfaceKey !== null && surfaceEl?.contains(document.activeElement)) {
+          returnLostFocus(placedSectionKey, frameInvoker);
+        }
+        placedSurfaceKey = null;
+        surfacePlacement = null;
+        return;
+      }
+      placedSectionKey = surfaceKey;
+      const opening = id !== placedSurfaceKey;
+      if (opening) {
+        placedSurfaceKey = id;
+        surfaceAnchor = null;
+        surfaceHeight = 0;
+        surfaceInFlow =
+          surfaceKind === "composer" && (live === null || live.width <= 0 || live.height <= 0);
+      }
+      if (!isSurfaceAreaUsable(area)) surfaceInFlow = true;
+      if (live !== null) surfaceAnchor = live;
+      if (surfaceInFlow || area === null) {
+        surfacePlacement = null;
+        return;
+      }
+      surfacePlacement = placeSurface(
+        surfaceAnchor,
+        area,
+        size,
+        surfaceKind === "composer" ? "composer" : "thread",
+        opening ? 0 : natural,
+        // The first side is a guess until the surface is measured.
+        opening || natural === 0 ? null : (surfacePlacement?.side ?? null),
+      );
+    });
+  });
 
   // Notify host of orphan partition changes and politely announce newly orphaned
   // threads. In frame mode `framePartition.orphaned` only receives a thread once
@@ -774,6 +965,10 @@
       threadIds.push(thread.threadId);
       entries.push({ handle: threadIds.length - 1, sectionKey: thread.sectionKey });
     }
+    // Last, so that a full watch drops the block being commented, never a thread.
+    if (draftSectionKey !== null) {
+      entries.push({ handle: DRAFT_HANDLE, sectionKey: draftSectionKey });
+    }
     const admission = source.setWatch(entries);
     const accepted = new Set(admission.accepted.map((entry) => entry.handle));
     const nextHandles = new Map<string, number>();
@@ -791,6 +986,9 @@
     const node = frameWrapperEl;
     const source = anchorSource;
     if (node === undefined || source == null) return;
+    const floating = threadsFloat;
+    // The part of the frame that is on screen, less what an on-screen keyboard covers.
+    const visual = floating ? window.visualViewport : null;
     const measure = () => {
       const size = untrack(() => frameSize);
       const width = node.clientWidth;
@@ -798,16 +996,116 @@
       if (width !== size.width || height !== size.height) {
         frameSize = { width, height };
       }
+      if (!floating) return;
+      const box = node.getBoundingClientRect();
+      const left = (visual?.offsetLeft ?? 0) - box.left;
+      const top = (visual?.offsetTop ?? 0) - box.top;
+      const next: SurfaceArea = {
+        left: Math.max(0, left) + SURFACE_INSET_PX,
+        top: Math.max(0, top) + SURFACE_INSET_PX,
+        right: Math.min(width, left + (visual?.width ?? window.innerWidth)) - SURFACE_INSET_PX,
+        bottom: Math.min(height, top + (visual?.height ?? window.innerHeight)) - SURFACE_INSET_PX,
+      };
+      const area = untrack(() => frameArea);
+      if (
+        area === null ||
+        (["left", "top", "right", "bottom"] as const).some((edge) => area[edge] !== next[edge])
+      ) {
+        frameArea = next;
+      }
     };
     measure();
     const observer =
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
     observer?.observe(node);
     window.addEventListener("resize", measure, { passive: true });
+    if (floating) {
+      window.addEventListener("scroll", measure, { capture: true, passive: true });
+      visual?.addEventListener("resize", measure);
+      visual?.addEventListener("scroll", measure);
+    }
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure, { capture: true });
+      visual?.removeEventListener("resize", measure);
+      visual?.removeEventListener("scroll", measure);
     };
+  });
+
+  $effect(() => {
+    if (!threadsFloat || typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(pointer: coarse)");
+    const update = () => {
+      coarsePointer = query.matches;
+    };
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  });
+
+  // Height the surface wants: its own, plus what its messages scroll.
+  $effect(() => {
+    const node = surfaceEl;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      let height = node.offsetHeight;
+      for (const part of node.querySelectorAll<HTMLElement>("[data-surface-scroll]")) {
+        height += part.scrollHeight - part.clientHeight;
+      }
+      surfaceHeight = height;
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  });
+
+  // A surface takes the focus once, when it opens (the composer focuses its own field).
+  $effect(() => {
+    const node = surfaceEl;
+    const id = surfaceId;
+    if (id === null) {
+      focusedSurfaceId = null;
+      return;
+    }
+    if (!node || id === focusedSurfaceId) return;
+    focusedSurfaceId = id;
+    if (surfaceKind === "composer") return;
+    focusSurface();
+    // A thread chosen in the panel or by the host may be out of view.
+    if (surfaceThread !== null && untrack(() => liveSurfaceAnchor) === null) goToPassage();
+  });
+
+  // Escape closes the surface from inside it or from its pin.
+  $effect(() => {
+    const node = layerEl;
+    if (!node || surfaceKind === null) return;
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || confirmDiscardOpen) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeSurface();
+    };
+    node.addEventListener("keydown", onKeydown);
+    return () => node.removeEventListener("keydown", onKeydown);
+  });
+
+  $effect(() => {
+    const created = createdThread;
+    if (created === null) return;
+    const added = framePartition.attached.filter(
+      (thread) => thread.sectionKey === created.sectionKey && !created.known.has(thread.threadId),
+    );
+    const own = added.find(
+      (thread) => thread.comments[0]?.authorship.author.actorId === currentUser.actorId,
+    );
+    const thread = own ?? added.at(-1);
+    if (thread === undefined) return;
+    untrack(() => {
+      createdThread = null;
+      openFrameKey = null;
+      handleSelectThread(thread.threadId);
+    });
   });
 
   $effect(() => {
@@ -826,16 +1124,35 @@
     return () => scope.removeEventListener("keydown", onKeydown);
   });
 
+  /**
+   * Starts a comment as the "Add comment" button does: the reader picks a block
+   * in the frame. For a host that shows its own button (`controls="none"`).
+   */
+  export function startCapture(): void {
+    const active = layerEl?.ownerDocument.activeElement ?? null;
+    leaveSurface(() => void startFrameCapture(active));
+  }
+
   async function startFrameCapture(target: EventTarget | null) {
     const invoker = target as HTMLElement | null;
     const source = anchorSource;
     if (source == null || !canComment || mode !== "review" || frameArmed) return;
+    if (threadsFloat) {
+      createdThread = null;
+      openFrameKey = null;
+      if (effectiveActiveThreadId != null) handleSelectThread(null);
+      // The sheet of a narrow screen would cover the page to pick in.
+      if (effectivePanelOpen && isPanelSheet()) handlePanelClose();
+    }
     frameCaptureStale = false;
     frameArmed = true;
     frameInvoker = invoker;
     const pick = await source.capture(artifactVersion);
     frameArmed = false;
-    if (pick === null) return;
+    if (pick === null) {
+      if (threadsFloat) returnLostFocus(null, invoker);
+      return;
+    }
     const payload = decodeAnchor(pick.sectionKey);
     if (payload === null) {
       frameCaptureStale = true;
@@ -843,6 +1160,10 @@
     }
     openClusterId = null;
     openComposerForAnchor(payload, invoker, 0, 0);
+    if (composerSession && threadsFloat) {
+      const { x, y, width, height } = pick.rect;
+      composerSession.pick = { left: x, top: y, width, height };
+    }
   }
 
   function cancelFrameCapture() {
@@ -869,7 +1190,142 @@
     }, 900);
   }
 
+  // ---- Floating surface: opening, leaving, closing ----
+  function isPanelSheet(): boolean {
+    if (panelCompact !== undefined) return panelCompact;
+    return window.matchMedia?.("(max-width: 47.999rem)").matches ?? false;
+  }
+
+  function framePinButton(sectionKey: string | null): HTMLElement | null {
+    const slots = frameWrapperEl?.querySelectorAll<Element>(".st-review-layer__pin-slot") ?? [];
+    for (const slot of slots) {
+      if (slot.getAttribute("data-pin-section-key") === sectionKey) {
+        return slot.querySelector<HTMLElement>("button");
+      }
+    }
+    return null;
+  }
+
+  function focusSurface() {
+    const first = surfaceEl?.querySelector<HTMLElement>(".st-review-layer__cluster-item");
+    (first ?? surfaceEl)?.focus({ preventScroll: true });
+  }
+
+  /** The element that had the focus is gone: its pin takes it, else what opened the surface. */
+  function returnLostFocus(sectionKey: string | null, invoker: HTMLElement | null) {
+    void tick().then(() => {
+      const doc = layerEl?.ownerDocument;
+      if (doc && (doc.activeElement === null || doc.activeElement === doc.body)) {
+        restoreFocusFallback(framePinButton(sectionKey) ?? invoker);
+      }
+    });
+  }
+
+  /** Runs `next` at once, or after the reader agreed to lose the comment being written. */
+  function leaveSurface(next: () => void) {
+    if (!threadsFloat || composerSession === null) {
+      next();
+      return;
+    }
+    if (draftBody.trim().length > 0) {
+      afterDiscard = next;
+      discardOnClose = true;
+      confirmDiscardOpen = true;
+      return;
+    }
+    composerSession = null;
+    draftBody = "";
+    next();
+  }
+
+  function closeSurface() {
+    const invoker = composerSession?.invoker ?? frameInvoker;
+    const sectionKey = surfaceKey;
+    leaveSurface(() => {
+      openFrameKey = null;
+      if (effectiveActiveThreadId != null) handleSelectThread(null);
+      void tick().then(() => {
+        restoreFocusFallback(framePinButton(sectionKey) ?? invoker);
+      });
+    });
+  }
+
+  function goToPassage() {
+    if (surfaceHandle !== null) anchorSource?.reveal(surfaceHandle);
+  }
+
+  function openFramePin(pin: FramePinCluster, invoker: HTMLElement | null) {
+    if (surfaceKind !== "composer" && surfaceKey === pin.sectionKey) {
+      closeSurface();
+      return;
+    }
+    leaveSurface(() => {
+      if (frameArmed) cancelFrameCapture();
+      createdThread = null;
+      frameInvoker = invoker;
+      if (pin.entries.length === 1) {
+        openFrameKey = null;
+        openFrameThread(pin.entries[0]!.thread.threadId);
+      } else {
+        if (effectiveActiveThreadId != null) handleSelectThread(null);
+        openFrameKey = pin.sectionKey;
+      }
+    });
+  }
+
+  function openFrameThread(threadId: string) {
+    handleSelectThread(threadId);
+    onMarkRead?.(threadId);
+    const handle = frameHandles.get(threadId);
+    if (handle !== undefined) anchorSource?.reveal(handle);
+  }
+
+  /** A thread that has a place in the page opens there; the others stay in the panel. */
+  function handlePanelSelect(threadId: string | null) {
+    if (!threadsFloat || !framePartition.attached.some((thread) => thread.threadId === threadId)) {
+      handleSelectThread(threadId);
+      return;
+    }
+    leaveSurface(() => {
+      createdThread = null;
+      openFrameKey = null;
+      if (isPanelSheet()) {
+        handlePanelClose();
+        // The closing sheet gives the focus back to its opener: the thread takes it after that.
+        void tick().then(tick).then(focusSurface);
+      }
+      handleSelectThread(threadId);
+    });
+  }
+
+  function togglePanel(invoker: EventTarget | null) {
+    if (effectivePanelOpen) {
+      handlePanelClose();
+      return;
+    }
+    frameInvoker = invoker as HTMLElement | null;
+    // Without this the panel would open on the detail of a thread without a place.
+    if (effectiveActiveThreadId != null && frameActiveThread === null) handleSelectThread(null);
+    if (panelOpen === undefined) panelRequested = true;
+    onPanelOpen?.();
+  }
+
+  function keepReplyDraft(threadId: string, body: string) {
+    if (body.length > 0) replyDrafts.set(threadId, body);
+    else replyDrafts.delete(threadId);
+  }
+
+  /** The panel announces its own changes; the floating thread does the same. */
+  async function announced(change: void | Promise<void>, sentence: string) {
+    await change;
+    liveAnnouncement = sentence;
+  }
+
   function handleFrameClusterActivate(cluster: FramePinCluster, event?: MouseEvent) {
+    if (threadsFloat) {
+      openFramePin(cluster, (event?.currentTarget as HTMLElement | null) ?? null);
+      return;
+    }
     if (cluster.entries.length === 1) {
       const item = cluster.entries[0]!;
       activateFrameThread(
@@ -902,6 +1358,8 @@
           active instanceof HTMLElement && !(overlayEl && overlayEl.contains(active))
             ? active
             : composerSession.invoker;
+        discardOnClose = false;
+        afterDiscard = null;
         confirmDiscardOpen = true;
       } else {
         clearTransientState();
@@ -1411,7 +1869,11 @@
     composerSession = null;
     draftBody = "";
     openClusterId = null;
+    openFrameKey = null;
+    createdThread = null;
     confirmDiscardOpen = false;
+    discardOnClose = false;
+    afterDiscard = null;
   }
 
   function openComposerForAnchor(
@@ -1512,6 +1974,11 @@
       id: target.id,
       sectionKey: createdSectionKey,
     };
+    const known = new Set(
+      threads
+        .filter((thread) => thread.sectionKey === createdSectionKey)
+        .map((thread) => thread.threadId),
+    );
     await onCreate?.({
       target: fullTarget,
       sectionKey: createdSectionKey,
@@ -1520,6 +1987,7 @@
     composerSession = null;
     draftBody = "";
     liveAnnouncement = copy.threadCreated;
+    if (threadsFloat) createdThread = { sectionKey: createdSectionKey, known };
 
     // Preserve focus after submit: keep any host-assigned focus, otherwise move focus
     // to the integrated ThreadPanel heading (SPEC-r6 §3), then the created pin, invoker, or layer.
@@ -1527,7 +1995,7 @@
     const doc = layerEl?.ownerDocument ?? (typeof document !== "undefined" ? document : null);
     const active = doc?.activeElement ?? null;
     if (active === null || active === doc?.body) {
-      const panelHeading = effectivePanelOpen
+      const panelHeading = effectivePanelOpen && !threadsFloat
         ? panelHostEl?.querySelector<HTMLElement>(".st-review-panel__heading, .st-drawer__title") ?? null
         : null;
       if (panelHeading) {
@@ -1538,6 +2006,9 @@
         );
         if (matchingPin) {
           matchingPin.focus();
+        } else if (threadsFloat) {
+          // The new thread opens here and takes the focus as soon as it is listed.
+          restoreFocusFallback(framePinButton(createdSectionKey) ?? invoker);
         } else {
           restoreFocusFallback(invoker);
         }
@@ -1546,6 +2017,10 @@
   }
 
   function handleComposerCancel() {
+    if (threadsFloat) {
+      closeSurface();
+      return;
+    }
     const invoker = composerSession?.invoker ?? null;
     composerSession = null;
     draftBody = "";
@@ -1567,6 +2042,7 @@
   function handlePanelClose() {
     if (panelOpen === undefined) {
       panelDismissed = true;
+      panelRequested = false;
     }
     // Virtual frame path: return focus to the activating pin or shell button.
     if (isFrameMode && frameInvoker?.isConnected === true) {
@@ -1606,6 +2082,13 @@
   }
 
   function handleKeepEditing() {
+    if (discardOnClose) {
+      confirmDiscardOpen = false;
+      discardOnClose = false;
+      afterDiscard = null;
+      surfaceEl?.querySelector<HTMLElement>("textarea")?.focus();
+      return;
+    }
     const returnTarget = confirmReturnFocus;
     confirmDiscardOpen = false;
     onModeChange?.("review");
@@ -1619,15 +2102,27 @@
 
   function handleDiscardDraft() {
     const returnTarget = confirmReturnFocus ?? composerSession?.invoker ?? null;
+    const next = afterDiscard;
     confirmReturnFocus = null;
     clearTransientState();
+    if (next !== null) {
+      next();
+      return;
+    }
     void tick().then(() => {
       restoreFocusFallback(returnTarget);
     });
   }
 
   const classes = $derived(
-    ["st-review-layer", `st-review-layer--${mode}`, className].filter(Boolean).join(" "),
+    [
+      "st-review-layer",
+      `st-review-layer--${mode}`,
+      threadsFloat ? "st-review-layer--floating" : undefined,
+      className,
+    ]
+      .filter(Boolean)
+      .join(" "),
   );
 </script>
 
@@ -1640,6 +2135,10 @@
         error: session.error,
         submit: handleComposerSubmit,
         cancel: handleComposerCancel,
+        draft: draftBody,
+        setDraft: (body) => {
+          draftBody = body;
+        },
       })}
     {:else}
       <CommentComposer
@@ -1651,6 +2150,7 @@
         })}
         labels={copy}
         anchorError={session.error}
+        layout={threadsFloat ? "floating" : "full"}
         autofocus={true}
         trapFocus={true}
         onSubmit={handleComposerSubmit}
@@ -1659,6 +2159,122 @@
           draftBody = next;
         }}
       />
+    {/if}
+  {/snippet}
+
+  {#snippet surfaceTools()}
+    {#if liveSurfaceAnchor === null && surfaceHandle !== null}
+      <LabelledIconButton
+        label={copy.goToPassage}
+        icon="target"
+        size="sm"
+        tooltipPlacement="bottom"
+        onclick={goToPassage}
+      />
+    {/if}
+    <LabelledIconButton
+      label={copy.surfaceClose}
+      icon="close"
+      size="sm"
+      tooltipPlacement="bottom"
+      onclick={closeSurface}
+    />
+  {/snippet}
+
+  {#snippet threadHeader(context: CommentThreadHeaderContext)}
+    {@const place = formatAnchorLabel(context.thread.anchor, {
+      labels: copy,
+      formatAnchorLabel: anchorFormatter,
+    })}
+    <div class="st-review-layer__surface-header">
+      {#if openFrameKey !== null}
+        <LabelledIconButton
+          label={copy.backToList}
+          icon="arrow-left"
+          size="sm"
+          tooltipPlacement="bottom"
+          onclick={() => handleSelectThread(null)}
+        />
+      {/if}
+      <p class="st-review-layer__surface-title" title={place}>{place}</p>
+      {#if context.state === "closed"}
+        <Badge size="sm" tone="success">{copy.stateResolved}</Badge>
+      {:else if onResolve}
+        <LabelledIconButton
+          label={copy.resolve}
+          icon="check"
+          size="sm"
+          tooltipPlacement="bottom"
+          disabled={context.pending}
+          onclick={context.resolve}
+        />
+      {/if}
+      {@render surfaceTools()}
+    </div>
+  {/snippet}
+
+  {#snippet surfaceContent()}
+    {#if composerSession}
+      {@render composerBody(composerSession)}
+    {:else if surfaceThread}
+      {#key surfaceThread.threadId}
+        {@const threadId = surfaceThread.threadId}
+        <CommentThread
+          thread={surfaceThread}
+          {currentUser}
+          {canModerate}
+          {readState}
+          labels={copy}
+          formatAnchorLabel={anchorFormatter}
+          layout="surface"
+          header={threadHeader}
+          replyDraft={replyDrafts.get(threadId) ?? ""}
+          onReplyDraftChange={(body) => keepReplyDraft(threadId, body)}
+          onReply={onReply ? (id, body) => announced(onReply(id, body), copy.replyPosted) : undefined}
+          onResolve={onResolve ? (id) => announced(onResolve(id), copy.threadResolved) : undefined}
+          onReopen={onReopen ? (id) => announced(onReopen(id), copy.threadReopened) : undefined}
+          {onEditComment}
+          {onDeleteComment}
+          {onReanchor}
+        />
+      {/key}
+    {:else}
+      <div class="st-review-layer__surface-header st-review-layer__surface-header--list">
+        <p class="st-review-layer__surface-title">
+          {fillLabel(copy.clusterThreadsMany, { count: surfaceCluster.length })}
+        </p>
+        {@render surfaceTools()}
+      </div>
+      <ul class="st-review-layer__cluster-list" data-surface-scroll="">
+        {#each surfaceCluster as thread (thread.threadId)}
+          {@const first = thread.comments[0]}
+          {@const count = thread.comments.length}
+          {@const unread = isUnread(thread, currentUser, readState)}
+          <li>
+            <button
+              type="button"
+              class="st-review-layer__cluster-item st-review-layer__cluster-item--thread"
+              data-thread-id={thread.threadId}
+              data-unread={unread ? "true" : "false"}
+              onclick={() => openFrameThread(thread.threadId)}
+            >
+              <span class="st-review-layer__cluster-author">
+                {first?.authorship.author.displayLabel ?? ""}
+                {#if unread}
+                  <span class="st-review-layer__unread-dot" role="img" aria-label={copy.unread}></span>
+                {/if}
+              </span>
+              <span class="st-review-layer__cluster-preview">{first?.body ?? ""}</span>
+              <span class="st-review-layer__cluster-count">
+                {fillLabel(count === 1 ? copy.commentCountOne : copy.commentCountMany, { count })}
+                {#if thread.state === "closed"}
+                  <Badge size="sm" tone="success">{copy.stateResolved}</Badge>
+                {/if}
+              </span>
+            </button>
+          </li>
+        {/each}
+      </ul>
     {/if}
   {/snippet}
 
@@ -1673,7 +2289,7 @@
         tabindex="-1"
       >
         <p class="st-review-layer__confirm-text">
-          {copy.discardMessage}
+          {discardOnClose ? copy.discardOnCloseMessage : copy.discardMessage}
         </p>
         <div class="st-review-layer__confirm-actions">
           <Button type="button" variant="secondary" size="sm" onclick={handleKeepEditing}>
@@ -1710,6 +2326,17 @@
           role="group"
           aria-label={copy.pinsLabel}
         >
+          {#if surfaceBlock}
+            <rect
+              class="st-review-layer__block-outline"
+              x={surfaceBlock.left}
+              y={surfaceBlock.top}
+              width={surfaceBlock.width}
+              height={surfaceBlock.height}
+              rx="6"
+              aria-hidden="true"
+            />
+          {/if}
           {#if flashBox}
             <rect
               class="st-review-layer__flash-rect"
@@ -1722,20 +2349,24 @@
             />
           {/if}
           {#each framePins as pin (pin.id)}
+            {@const opened = threadsFloat && surfaceKind !== null && surfaceKey === pin.sectionKey}
             <foreignObject
               class="st-review-layer__pin-slot"
+              class:st-review-layer__pin-slot--touch={framePinSlot > PIN_SLOT_HEIGHT_PX}
               x={pin.x}
               y={pin.y}
               width={pin.slotWidth}
-              height={FRAME_PIN_SLOT_HEIGHT}
+              height={framePinSlot}
               data-pin-placement={pin.placement}
+              data-pin-section-key={pin.sectionKey}
             >
               <CommentPin
                 index={pin.primaryIndex}
                 count={pin.totalComments}
                 unread={pin.unreadCount > 0}
                 resolved={pin.allResolved}
-                active={pin.anyActive}
+                active={pin.anyActive || opened}
+                expanded={threadsFloat ? opened : undefined}
                 label={pin.ariaLabel}
                 variant={pin.entries.length > 1 ? "cluster" : "element"}
                 onclick={(event) => handleFrameClusterActivate(pin, event)}
@@ -1743,9 +2374,112 @@
             </foreignObject>
           {/each}
         </svg>
+        {#if threadsFloat}
+          {#if controls === "overlay" && (canRequestPanel || (canComment && anchorSource))}
+            <div
+              class="st-review-layer__controls"
+              class:st-review-layer__controls--away={frameArmed ||
+                (surfaceKind !== null && surfacePlacement?.band === true)}
+            >
+              {#if canComment && anchorSource}
+                <LabelledIconButton
+                  label={copy.addComment}
+                  icon="comment-add"
+                  size="touch"
+                  variant="secondary"
+                  onclick={(event) => {
+                    const invoker = event.currentTarget;
+                    leaveSurface(() => void startFrameCapture(invoker));
+                  }}
+                />
+              {/if}
+              {#if canRequestPanel}
+                <LabelledIconButton
+                  label={unreadThreads > 0
+                    ? `${copy.allComments}, ${fillLabel(copy.panelUnreadCount, { count: unreadThreads })}`
+                    : copy.allComments}
+                  tooltipContent={copy.allComments}
+                  icon="panel-right"
+                  size="touch"
+                  variant="secondary"
+                  expanded={effectivePanelOpen}
+                  onclick={(event) => togglePanel(event.currentTarget)}
+                >
+                  {#snippet badge()}
+                    {#if unreadThreads > 0}
+                      <span class="st-review-layer__control-badge" aria-hidden="true">
+                        {unreadThreads}
+                      </span>
+                    {/if}
+                  {/snippet}
+                </LabelledIconButton>
+              {/if}
+            </div>
+          {/if}
+          {#if frameArmed || frameCaptureStale}
+            <div class="st-review-layer__notice" role="status">
+              <span class="st-review-layer__capture-text">
+                {frameArmed ? copy.capturePrompt : copy.captureError}
+              </span>
+              <LabelledIconButton
+                label={frameArmed ? copy.captureCancel : copy.surfaceClose}
+                icon="close"
+                size="sm"
+                onclick={() => {
+                  if (frameArmed) cancelFrameCapture();
+                  frameCaptureStale = false;
+                }}
+              />
+            </div>
+          {/if}
+          {#if surfaceKind !== null && surfacePlacement}
+            <!-- The two empty SVGs hold the surface at its place: their size
+                 comes from attributes, which a strict parent CSP allows. -->
+            <div class="st-review-layer__float" data-surface-side={surfacePlacement.side}>
+              <svg
+                class="st-review-layer__float-start"
+                width={surfacePlacement.insets.left}
+                height={surfacePlacement.insets.top}
+                aria-hidden="true"
+              ></svg>
+              <div
+                bind:this={surfaceEl}
+                class="st-review-layer__surface"
+                class:st-review-layer__surface--band={surfacePlacement.band}
+                class:st-review-layer__surface--end={surfacePlacement.align === "end"}
+                role="dialog"
+                aria-label={surfaceLabel}
+                data-surface-kind={surfaceKind}
+                tabindex="-1"
+              >
+                {@render surfaceContent()}
+              </div>
+              <svg
+                class="st-review-layer__float-end"
+                width={surfacePlacement.insets.right}
+                height={surfacePlacement.insets.bottom}
+                aria-hidden="true"
+              ></svg>
+            </div>
+          {/if}
+        {/if}
       {/if}
     </div>
-    {#if mode === "review"}
+    {#if mode === "review" && threadsFloat && surfaceKind !== null && surfacePlacement === null}
+      <!-- No usable place over the frame: the same surface, under it. -->
+      <div class="st-review-layer__flow">
+        <div
+          bind:this={surfaceEl}
+          class="st-review-layer__surface st-review-layer__surface--flow"
+          role="dialog"
+          aria-label={surfaceLabel}
+          data-surface-kind={surfaceKind}
+          tabindex="-1"
+        >
+          {@render surfaceContent()}
+        </div>
+      </div>
+    {:else if mode === "review" && !threadsFloat}
       <div class="st-review-layer__flow">
         {#if canComment && anchorSource}
           {#if frameArmed}
@@ -1960,12 +2694,16 @@
   {/if}
 
   {#if panelMounted}
-    <div bind:this={panelHostEl} class="st-review-layer__panel">
+    <div
+      bind:this={panelHostEl}
+      class="st-review-layer__panel"
+      class:st-review-layer__panel--open={effectivePanelOpen}
+    >
       <ThreadPanel
         threads={isFrameMode ? framePanelThreads : resolution.resolved.map((entry) => entry.thread)}
         orphaned={isFrameMode ? framePartition.orphaned : resolution.orphaned}
         {currentUser}
-        activeThreadId={effectiveActiveThreadId}
+        activeThreadId={threadsFloat && frameActiveThread ? null : effectiveActiveThreadId}
         filter={panelFilter}
         open={effectivePanelOpen}
         {readState}
@@ -1973,7 +2711,7 @@
         compact={panelCompact}
         labels={copy}
         formatAnchorLabel={anchorFormatter}
-        onSelect={handleSelectThread}
+        onSelect={handlePanelSelect}
         onFilterChange={onPanelFilterChange}
         onClose={handlePanelClose}
         {onReply}
@@ -2048,6 +2786,34 @@
     width: 100%;
   }
 
+  /* Coarse pointers: the slot grows to 44px, the drawn pin keeps its size in
+     the middle of it, and the whole slot answers the touch. */
+  .st-review-layer__pin-slot--touch > :global(.st-review-pin) {
+    display: flex;
+    height: 1.75rem;
+    margin: 0.5rem auto;
+    width: fit-content;
+  }
+
+  .st-review-layer__pin-slot--touch > :global(.st-review-pin)::before {
+    content: "";
+    height: 2.75rem;
+    left: 50%;
+    min-width: 2.75rem;
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
+  }
+
+  .st-review-layer__block-outline {
+    fill: none;
+    pointer-events: none;
+    stroke: var(--st-semantic-border-interactive, #2563eb);
+    stroke-dasharray: 5 4;
+    stroke-width: 1.5;
+  }
+
   .st-review-layer__flash-rect {
     fill: color-mix(
       in srgb,
@@ -2064,6 +2830,207 @@
     gap: var(--st-spacing-2, 0.5rem);
     justify-items: start;
     margin-top: var(--st-spacing-3, 0.75rem);
+  }
+
+  /* Floating threads. The surface sits in the middle cell of a 3 x 3 grid; the
+     first and last cells hold two empty SVGs whose width and height attributes
+     are its distances to the edges of the frame. */
+  .st-review-layer__float {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+    z-index: 3;
+  }
+
+  .st-review-layer__float-start,
+  .st-review-layer__float-end {
+    display: block;
+    visibility: hidden;
+  }
+
+  .st-review-layer__float-start {
+    grid-area: 1 / 1;
+  }
+
+  .st-review-layer__float-end {
+    grid-area: 3 / 3;
+  }
+
+  .st-review-layer__surface {
+    align-self: start;
+    background: var(--st-semantic-surface-raised, #ffffff);
+    border: 1px solid var(--st-semantic-border-subtle, #cbd5e1);
+    border-radius: var(--st-radius-md, 0.5rem);
+    box-shadow: 0 12px 32px rgb(15 23 42 / 0.2);
+    box-sizing: border-box;
+    color: var(--st-semantic-text-primary);
+    display: flex;
+    flex-direction: column;
+    grid-area: 2 / 2;
+    justify-self: start;
+    max-height: 100%;
+    min-height: 0;
+    pointer-events: auto;
+    /* SURFACE_WIDTH_PX: the placement counts in frame pixels. */
+    width: min(360px, 100%);
+  }
+
+  .st-review-layer__surface:focus-visible {
+    outline: 2px solid var(--st-semantic-border-interactive, #2563eb);
+    outline-offset: 1px;
+  }
+
+  .st-review-layer__surface--band {
+    width: 100%;
+  }
+
+  .st-review-layer__surface--end {
+    align-self: end;
+  }
+
+  .st-review-layer__surface--flow {
+    box-shadow: none;
+    max-height: none;
+  }
+
+  /* The surface draws the frame: whatever composer the host renders in it has none. */
+  .st-review-layer__surface > :global(.st-review-composer) {
+    background: transparent;
+    border: 0;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .st-review-layer__surface-header {
+    align-items: center;
+    display: flex;
+    flex: 1 1 auto;
+    /* 32px buttons, 44px targets: 12px apart they never overlap. */
+    gap: var(--st-spacing-3, 0.75rem);
+    min-width: 0;
+  }
+
+  .st-review-layer__surface-header--list {
+    border-bottom: 1px solid var(--st-semantic-border-subtle);
+    flex: 0 0 auto;
+    padding: var(--st-spacing-2, 0.5rem) var(--st-spacing-2, 0.5rem) var(--st-spacing-2, 0.5rem)
+      var(--st-spacing-3, 0.75rem);
+  }
+
+  .st-review-layer__surface-title {
+    color: var(--st-semantic-text-secondary);
+    flex: 1 1 auto;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The frame clips what leaves it: the last tooltips open towards the inside. */
+  .st-review-layer__surface-header > :global(.st-tooltip:last-child .st-tooltip__content),
+  .st-review-layer__controls > :global(.st-tooltip .st-tooltip__content),
+  .st-review-layer__notice > :global(.st-tooltip .st-tooltip__content) {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+
+  .st-review-layer__surface > .st-review-layer__cluster-list {
+    align-content: start;
+    min-height: 0;
+    overflow: auto;
+    padding: var(--st-spacing-1, 0.25rem);
+  }
+
+  .st-review-layer__controls {
+    bottom: var(--st-spacing-4, 1rem);
+    display: flex;
+    gap: var(--st-spacing-2, 0.5rem);
+    pointer-events: none;
+    position: absolute;
+    right: var(--st-spacing-4, 1rem);
+    z-index: 2;
+  }
+
+  .st-review-layer__controls > :global(.st-tooltip) {
+    border-radius: var(--st-component-iconButton-radius, 0.375rem);
+    box-shadow: 0 4px 14px rgb(15 23 42 / 0.18);
+    pointer-events: auto;
+  }
+
+  /* Hidden, not removed: the button that opened a surface can take the focus back. */
+  .st-review-layer__controls--away {
+    visibility: hidden;
+  }
+
+  .st-review-layer__control-badge {
+    background: var(--st-component-review-unreadDot, var(--st-semantic-feedback-info, #2563eb));
+    border: 1.5px solid var(--st-semantic-surface-raised, #ffffff);
+    border-radius: 999px;
+    box-sizing: border-box;
+    color: var(--st-semantic-text-inverse, #ffffff);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1;
+    min-width: 1.125rem;
+    padding: 0.1875rem 0.25rem;
+    position: absolute;
+    right: -0.375rem;
+    text-align: center;
+    top: -0.375rem;
+  }
+
+  .st-review-layer__notice {
+    align-items: center;
+    background: var(--st-semantic-surface-raised, #ffffff);
+    border: 1px solid var(--st-semantic-border-subtle, #cbd5e1);
+    border-radius: var(--st-radius-md, 0.5rem);
+    bottom: var(--st-spacing-4, 1rem);
+    box-shadow: 0 4px 14px rgb(15 23 42 / 0.18);
+    box-sizing: border-box;
+    display: flex;
+    gap: var(--st-spacing-3, 0.75rem);
+    left: 50%;
+    max-width: calc(100% - 2 * var(--st-spacing-4, 1rem));
+    padding: var(--st-spacing-2, 0.5rem) var(--st-spacing-2, 0.5rem) var(--st-spacing-2, 0.5rem)
+      var(--st-spacing-3, 0.75rem);
+    position: absolute;
+    transform: translateX(-50%);
+    width: max-content;
+    z-index: 2;
+  }
+
+  /* With floating threads the panel is a column beside the page, never over it. */
+  @media (min-width: 48rem) {
+    .st-review-layer--floating {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .st-review-layer--floating > .st-review-layer__frame,
+    .st-review-layer--floating > .st-review-layer__flow {
+      grid-column: 1;
+    }
+
+    .st-review-layer--floating > .st-review-layer__panel {
+      grid-area: 1 / 2;
+      max-height: 100%;
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .st-review-layer--floating > .st-review-layer__panel--open {
+      display: grid;
+      width: min(var(--st-component-review-panel-width, 24rem), 40vw);
+    }
   }
 
   .st-review-layer__capture {
@@ -2213,6 +3180,41 @@
   .st-review-layer__cluster-item:focus-visible {
     outline: 2px solid var(--st-semantic-border-interactive, #2563eb);
     outline-offset: 1px;
+  }
+
+  .st-review-layer__cluster-item--thread {
+    display: grid;
+    gap: 0.125rem;
+    justify-items: start;
+    min-height: 2.75rem;
+    padding: var(--st-spacing-2, 0.5rem) var(--st-spacing-3, 0.75rem);
+  }
+
+  .st-review-layer__cluster-author {
+    align-items: center;
+    display: inline-flex;
+    font-weight: 600;
+    gap: var(--st-spacing-2, 0.5rem);
+  }
+
+  .st-review-layer__cluster-item--thread .st-review-layer__cluster-preview {
+    max-width: 100%;
+  }
+
+  .st-review-layer__cluster-count {
+    align-items: center;
+    color: var(--st-semantic-text-secondary);
+    display: inline-flex;
+    font-size: 0.75rem;
+    gap: var(--st-spacing-2, 0.5rem);
+  }
+
+  .st-review-layer__unread-dot {
+    background: var(--st-component-review-unreadDot, var(--st-semantic-feedback-info, #2563eb));
+    border-radius: 999px;
+    display: inline-block;
+    height: 0.5rem;
+    width: 0.5rem;
   }
 
   .st-review-layer__cluster-index {
