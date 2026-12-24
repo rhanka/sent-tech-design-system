@@ -1,7 +1,7 @@
 {
   "componentId": "icon",
   "contractSource": "derived",
-  "digest": "sha256:74db1bd6c18fcc5b6bf66e719fa972ce94813063d7427f2ddf52b2824803e592",
+  "digest": "sha256:42826520c74b2b284968c6a04e6badc7ea4fef7825cd56c7908618e99b4a3a57",
   "entryDigest": "sha256:c93c65e53ace2718d28c7c2de3a73a863537466975d23f0c05273a494bba8936",
   "format": "component-contract/v1",
   "frameworks": {
@@ -4109,7 +4109,11 @@
               "history",
               "rotate-ccw",
               "user-plus",
-              "list-checks"
+              "list-checks",
+              "check",
+              "comment-add",
+              "panel-right",
+              "send"
             ]
           },
           "size": {

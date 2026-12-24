@@ -1,7 +1,7 @@
 {
   "componentId": "labelled-icon-button",
   "contractSource": "derived",
-  "digest": "sha256:e494d1c7046b73b2a9dec00a8dfa1ddef5e6b4e272742669b373993d2063cfbe",
+  "digest": "sha256:c4f67a00f53303b107e10a5e3ff0d10546b665657115034cd01867aa357092ce",
   "entryDigest": "sha256:934d6b8e863c9f1054d02554e6eec6bfb41aad00692477a3ce0dd9e4a94a0c47",
   "format": "component-contract/v1",
   "frameworks": {
@@ -176,7 +176,11 @@
               "history",
               "rotate-ccw",
               "user-plus",
-              "list-checks"
+              "list-checks",
+              "check",
+              "comment-add",
+              "panel-right",
+              "send"
             ]
           },
           "iconSize": {
