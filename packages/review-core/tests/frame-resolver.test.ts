@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   captureBlockAnchor,
@@ -7,6 +7,7 @@ import {
   measureBlockRect,
   resolveBlockTarget,
 } from "../src/index.js";
+import { findCoveringSurface, measureUncoveredRect } from "../src/frame-resolver.js";
 
 function mountRoot(html: string): Element {
   document.body.innerHTML = html;
@@ -158,6 +159,101 @@ describe("captureBlockAnchor", () => {
     const root2 = document.querySelector("[data-review-root]") as Element;
     const input = root2.querySelector("input") as Element;
     expect(captureBlockAnchor(root2, input)).toBe(null);
+  });
+});
+
+describe("a surface that covers the frame", () => {
+  const viewport = { width: 800, height: 600 };
+  const PAGE = `
+    <article data-review-root>
+      <p data-anchor-id="intro">First passage</p>
+      <section data-anchor-id="waves">
+        <figure data-anchor-id="figure">
+          <div class="drawing"><button>Full screen</button><p data-anchor-id="legend">Legend</p></div>
+          <figcaption>Caption</figcaption>
+        </figure>
+      </section>
+    </article>`;
+  const boxes = new Map<Element, [number, number, number, number]>();
+  const at = (element: Element, x: number, y: number, width: number, height: number): void => {
+    boxes.set(element, [x, y, width, height]);
+    element.getBoundingClientRect = () => {
+      const [left, top, w, h] = boxes.get(element)!;
+      return { x: left, y: top, left, top, width: w, height: h, right: left + w, bottom: top + h } as DOMRect;
+    };
+  };
+  const find = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
+
+  /** jsdom paints nothing: the test says which element is on top in the middle of the frame. */
+  function page(onTop: string, style: string, size = viewport): { root: Element; drawing: HTMLElement } {
+    const root = mountRoot(PAGE);
+    const drawing = find(".drawing");
+    drawing.setAttribute("style", style);
+    at(find('[data-anchor-id="intro"]'), 100, 40, 600, 60);
+    at(find('[data-anchor-id="waves"]'), 100, 120, 600, 80);
+    at(find('[data-anchor-id="figure"]'), 100, 130, 600, 50);
+    at(find('[data-anchor-id="legend"]'), 20, 500, 300, 40);
+    at(drawing, 0, 0, size.width, size.height);
+    Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => find(onTop) });
+    return { root, drawing };
+  }
+  afterEach(() => {
+    delete (document as unknown as Record<string, unknown>)["elementFromPoint"];
+    delete (document as unknown as Record<string, unknown>)["fullscreenElement"];
+    boxes.clear();
+  });
+  const rects = (root: Element, surface: Element | null): Record<string, unknown> =>
+    Object.fromEntries([...root.querySelectorAll("[data-anchor-id]")].map((element) =>
+      [element.getAttribute("data-anchor-id"), measureUncoveredRect(element, surface, viewport)]));
+  const FIXED = "position: fixed; background-color: rgb(255, 0, 0)";
+
+  it("hides the blocks behind it and gives its own block the place of the surface", () => {
+    const { root, drawing } = page(".drawing button", FIXED);
+    const surface = findCoveringSurface(root, viewport);
+    expect(surface).toBe(drawing);
+    expect(rects(root, surface)).toEqual({
+      intro: null,
+      // Its section is commented as a whole: only the figure goes with the drawing.
+      waves: null,
+      figure: { x: 0, y: 0, width: 800, height: 600 },
+      legend: { x: 20, y: 500, width: 300, height: 40 },
+    });
+  });
+
+  it("follows the element in full screen, whatever its style", () => {
+    const { root, drawing } = page(".drawing", "");
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, value: drawing });
+    expect(findCoveringSurface(root, viewport)).toBe(drawing);
+  });
+
+  it("measures every block when nothing covers the frame", () => {
+    for (const [onTop, style, size] of [
+      [".drawing", "position: absolute; background-color: rgb(255, 0, 0)", viewport],
+      [".drawing", "position: fixed", viewport],
+      [".drawing", "position: fixed; background-color: rgba(255, 0, 0, 0)", viewport],
+      [".drawing", FIXED, { width: 800, height: 300 }],
+      // Fixed behind the text: the middle of the frame shows the text.
+      ['[data-anchor-id="intro"]', FIXED, viewport],
+    ] as const) {
+      const { root } = page(onTop, style, size);
+      const surface = findCoveringSurface(root, viewport);
+      expect(surface, `${onTop} { ${style} }`).toBe(null);
+      expect(rects(root, surface)["intro"]).toEqual({ x: 100, y: 40, width: 600, height: 60 });
+    }
+    const { root } = page(".drawing", FIXED);
+    delete (document as unknown as Record<string, unknown>)["elementFromPoint"];
+    expect(findCoveringSurface(root, viewport)).toBe(null);
+  });
+
+  it("gives the surface to the blocks around it when none has a stable id", () => {
+    const root = mountRoot("<article data-review-root><figure><div class='drawing'></div></figure><p>Text</p></article>");
+    const drawing = find(".drawing");
+    at(drawing, 0, 0, 800, 600);
+    at(find("figure"), 100, 40, 600, 20);
+    at(find("p"), 100, 80, 600, 20);
+    expect(measureUncoveredRect(find("figure"), drawing, viewport)).toEqual({ x: 0, y: 0, width: 800, height: 600 });
+    expect(measureUncoveredRect(find("p"), drawing, viewport)).toBe(null);
+    expect(root.contains(drawing)).toBe(true);
   });
 });
 

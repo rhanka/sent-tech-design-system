@@ -226,6 +226,58 @@ export function captureBlockAnchor(root: Element, target: Element): CapturedBloc
   return { sel };
 }
 
+/** Share of the frame a surface takes to count as covering it: a scrollbar or a margin may stay. */
+const COVERING_SHARE = 0.9;
+
+/**
+ * The surface of the page that covers the whole frame, if one does: an
+ * element in full screen, or one fixed over the rest (what a figure falls back
+ * to when its frame may not go full screen). Blocks behind it keep their
+ * layout box, but nobody can see them. A transparent layer covers nothing.
+ */
+export function findCoveringSurface(
+  root: Element,
+  viewport: { width: number; height: number },
+): Element | null {
+  const doc = root.ownerDocument;
+  const view = doc?.defaultView ?? null;
+  if (view === null) return null;
+  if (doc.fullscreenElement) return doc.fullscreenElement;
+  if (typeof doc.elementFromPoint !== "function") return null;
+  let node = doc.elementFromPoint(viewport.width / 2, viewport.height / 2);
+  for (; node !== null; node = node.parentElement) {
+    const style = view.getComputedStyle(node);
+    if (style.position !== "fixed" || isTransparent(style.backgroundColor)) continue;
+    const box = node.getBoundingClientRect();
+    if (box.width >= viewport.width * COVERING_SHARE && box.height >= viewport.height * COVERING_SHARE) {
+      return node;
+    }
+  }
+  return null;
+}
+
+/** Computed colours write the alpha last: `rgba(0, 0, 0, 0)`, `oklch(1 0 0 / 0)`. */
+function isTransparent(color: string): boolean {
+  return color === "" || color === "transparent" || /^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(color);
+}
+
+/**
+ * Measures what a reader can see of a block while `surface` covers the frame:
+ * a block inside the surface as usual, the block a pick in the surface would
+ * land on (its nearest stable id) at the place of the surface, and nothing for
+ * the blocks behind it.
+ */
+export function measureUncoveredRect(
+  element: Element,
+  surface: Element | null,
+  viewport: { width: number; height: number },
+): ViewportRect | null {
+  if (surface === null || surface.contains(element)) return measureBlockRect(element, viewport);
+  const owner = surface.closest(`[${DATA_ANCHOR_ID_ATTR}]`);
+  const owns = owner === null ? element.contains(surface) : owner === element;
+  return owns ? measureBlockRect(surface, viewport) : null;
+}
+
 /**
  * Measures a block in child viewport CSS pixels, intersected with the frame.
  * Returns `null` when nothing would be visible (caller reports `hidden`).
