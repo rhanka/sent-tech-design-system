@@ -1275,6 +1275,28 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     unlabelled.container.remove();
   });
 
+  it("writes the dates in the language of the pack, else in that of the browser", () => {
+    const written = "2025-12-01T09:00:00.000Z";
+    const thread = buildThread("t-date", [{ id: "c-date", author: ALICE, body: "x" }], "open", TEXT_ANCHOR);
+    const shown = (labels?: Partial<ReviewLabels>) => {
+      const { container, unmount } = render(CommentThread, { props: { thread, currentUser: ALICE, labels } });
+      const time = container.querySelector("time")!;
+      expect(time.getAttribute("datetime")).toBe(written);
+      const text = time.textContent!.trim();
+      unmount();
+      return text;
+    };
+    const inLanguage = (tag?: string) =>
+      new Date(written).toLocaleString(tag, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+    expect(inLanguage("fr")).toMatch(/déc/);
+    expect(shown(REVIEW_LABELS_FR)).toBe(inLanguage("fr"));
+    expect(shown({ dateLocale: "de" })).toBe(inLanguage("de"));
+    expect(shown()).toBe(inLanguage());
+    // A tag that no platform accepts leaves the thread readable.
+    expect(shown({ dateLocale: "fr_CA" })).toBe(inLanguage());
+  });
+
   it("consumes a distinctive synthetic pack where French equals English (P1-3)", () => {
     expect(Object.keys(SYNTH_LABELS).sort()).toEqual(Object.keys(defaultReviewLabels).sort());
     // No synthetic value may coincide with its English default, otherwise the
