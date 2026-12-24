@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:b38f9be12b4df6365d1316ece1299671772d468cdd4b203b9c2cb2397d0f49c8",
+  "contractsRevision": "sha256:563bfdbae286ff47f5aaf654aa017c4f08ab435f0b400ef2abc1577490e9d469",
   "counts": {
     "byFramework": {
       "angular": {
@@ -307,7 +307,7 @@
         "vue": "complete"
       },
       "componentId": "button",
-      "contractDigest": "sha256:dbaf5827392ad1c137b05f0053a68e377938252e1e7ff13ca628ddcefa7ac5d1",
+      "contractDigest": "sha256:04627e2d4e751d4fa11dc0db72e106bd999b3d5d76daf70238051d2a4b26e5f5",
       "entryDigest": "sha256:d7efe3db1b62ae7887c91211564aa926932d5fece3823c2fdb5ebe26a9e61bda",
       "path": "contracts/button.json",
       "producerId": "sentropic-ds"
@@ -1386,7 +1386,7 @@
         "vue": "partial"
       },
       "componentId": "icon",
-      "contractDigest": "sha256:74db1bd6c18fcc5b6bf66e719fa972ce94813063d7427f2ddf52b2824803e592",
+      "contractDigest": "sha256:42826520c74b2b284968c6a04e6badc7ea4fef7825cd56c7908618e99b4a3a57",
       "entryDigest": "sha256:c93c65e53ace2718d28c7c2de3a73a863537466975d23f0c05273a494bba8936",
       "path": "contracts/icon.json",
       "producerId": "sentropic-ds"
@@ -1477,7 +1477,7 @@
         "vue": "partial"
       },
       "componentId": "labelled-icon-button",
-      "contractDigest": "sha256:e494d1c7046b73b2a9dec00a8dfa1ddef5e6b4e272742669b373993d2063cfbe",
+      "contractDigest": "sha256:c4f67a00f53303b107e10a5e3ff0d10546b665657115034cd01867aa357092ce",
       "entryDigest": "sha256:934d6b8e863c9f1054d02554e6eec6bfb41aad00692477a3ce0dd9e4a94a0c47",
       "path": "contracts/labelled-icon-button.json",
       "producerId": "sentropic-ds"
@@ -2712,7 +2712,7 @@
         "vue": "none"
       },
       "componentId": "time-series-line-chart",
-      "contractDigest": "sha256:f37fd54f8feb1e0c6e772a492c22b95111a6ea0e62ab676736c74f9f40c3d87f",
+      "contractDigest": "sha256:0007cda9a1099108b89fbea62101059a0c78f7a2befc89d0ef66f10ed742f8f6",
       "entryDigest": "sha256:360c124ae6ea84d8ba8de60c28fc93d9fdb5e90331c944cacea5260d07003411",
       "path": "contracts/time-series-line-chart.json",
       "producerId": "sentropic-ds"
@@ -3041,5 +3041,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "d4dffce09cb1a25048d9699f86bd47e6e06d1a24"
+  "sourceCommit": "5251d0100b768595b62e5ba9bc447fb95d7f7157"
 }
