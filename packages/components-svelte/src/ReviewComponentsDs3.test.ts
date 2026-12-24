@@ -790,6 +790,12 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       threadResolved: "Thread resolved.",
       threadSectionLabel: "Comment thread {threadId}",
       unread: "Unread",
+      // Floating surfaces (additive).
+      allComments: "All comments",
+      backToList: "Back to list",
+      discardOnCloseMessage: "You have an unsaved comment draft. Discard it?",
+      goToPassage: "Go to passage",
+      surfaceClose: "Close",
     });
     expect(resolveReviewLabels()).toBe(defaultReviewLabels);
   });

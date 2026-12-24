@@ -6,6 +6,7 @@ import { ICONS, ICON_NAMES, type IconName } from "./icons.js";
 // The catalogue maps to the package's own glyph components, so the identity
 // witnesses below compare against that same barrel.
 import {
+  Check,
   ChevronDown,
   ChevronRight,
   CircleDashed,
@@ -13,6 +14,9 @@ import {
   EyeOff,
   Layers,
   MessageSquare,
+  MessageSquarePlus,
+  PanelRight,
+  Send,
   Settings,
   Share2,
   Target,
@@ -46,9 +50,9 @@ const PRE_EXISTING: Array<[IconName, unknown]> = [
 
 describe("W-1.0 LabelledIconButton (CA-L1 fold-in)", () => {
   it("the icon catalogue keeps the eight pre-existing mappings and adds comment -> MessageSquare and circle-dashed -> CircleDashed", () => {
-    // Ten catalogue names, then the 62-name site marketing set and 10 UI
-    // action icons appended after them (H01c adds `share`).
-    expect(ICON_NAMES).toHaveLength(82);
+    // Ten catalogue names, then the 62-name site marketing set, 10 UI action
+    // icons (H01c adds `share`) and the 4 icons of the comment surfaces.
+    expect(ICON_NAMES).toHaveLength(86);
     expect(ICON_NAMES.slice(0, 10)).toContain("comment");
     for (const [name, glyph] of PRE_EXISTING) {
       expect(ICONS[name], `mapping for "${name}" changed`).toBe(glyph);
@@ -66,6 +70,13 @@ describe("W-1.0 LabelledIconButton (CA-L1 fold-in)", () => {
     for (const [name, glyph] of PRE_EXISTING) {
       expect(ICONS[name], `mapping for "${name}" changed`).toBe(glyph);
     }
+  });
+
+  it("the catalogue adds the four icons of the comment surfaces", () => {
+    expect(ICONS.check).toBe(Check);
+    expect(ICONS["comment-add"]).toBe(MessageSquarePlus);
+    expect(ICONS["panel-right"]).toBe(PanelRight);
+    expect(ICONS.send).toBe(Send);
   });
 
   it("renders exactly one button whose accessible name is exactly the label", () => {
