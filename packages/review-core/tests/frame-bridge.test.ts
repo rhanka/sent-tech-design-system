@@ -8,6 +8,7 @@ import {
   type HostPort,
   type InboundHostPort,
 } from "../src/index.js";
+import { geometryWaits, handlePageShow } from "../src/frame-agent.js";
 
 const ORIGIN = "https://pages-uuid.pages.sent-tech.ca";
 const RELEASE = "edition-2026-12-01";
@@ -379,8 +380,8 @@ describe("ReviewFrameHost picked consumption", () => {
 });
 
 describe("FrameAgent child side", () => {
-  function helloAgent(): { agent: FrameAgent; parentWindow: object; port: ReturnType<typeof agentPort>; nonce: string } {
-    const agent = new FrameAgent();
+  function helloAgent(now?: () => number): { agent: FrameAgent; parentWindow: object; port: ReturnType<typeof agentPort>; nonce: string } {
+    const agent = new FrameAgent({ now });
     const parentWindow = {};
     const hello = { protocol: "stp.review/1", kind: "hello", nonce: "abcdefghijklmnopqrstuv", release: RELEASE };
     const outcome = agent.handleWindowEvent({ source: parentWindow, origin: ORIGIN, data: hello, portCount: 0 }, parentWindow);
@@ -460,12 +461,14 @@ describe("FrameAgent child side", () => {
   });
 
   it("commits cross-edition aid anchors and leaves sel-only stale unattached", () => {
-    const { agent, port } = helloAgent();
+    let now = 0;
+    const { agent, port } = helloAgent(() => now);
     const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
     // DESIGN §45: a stale `aid` key commits by exact `aid` to block level.
     const staleAid = elementKey("#cle-pages", "cle-pages", "edition-2026-11-01");
     agent.handlePortText(JSON.stringify({ type: "watch", revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: staleAid }] }), ctx);
     expect(agent.hasCommittedHandles()).toBe(true);
+    now += 50;
     // A mixed chunk commits every valid entry; the sel-only stale key stays
     // unattached without failing the chunk.
     const selOnlyStale = elementKey("#cle-pages", null, "edition-2026-11-01");
@@ -497,24 +500,111 @@ describe("FrameAgent child side", () => {
     const port = agentPort();
     agent.bindPort(port, 1);
     const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
-    // Exhaust the burst of 4 with four distinct revisions at a frozen clock.
+    // Four distinct revisions at a frozen clock: the first one leaves, the others wait.
     for (let revision = 0; revision < 4; revision += 1) {
       agent.handlePortText(JSON.stringify({ type: "watch", revision, part: 0, final: true, entries: [{ handle: revision, sectionKey: elementKey(`#h-${revision}`, `h-${revision}`) }] }), ctx);
     }
     const sentBefore = port.posted.filter((text) => JSON.parse(text).type === "geometry").length;
-    expect(sentBefore).toBe(4);
-    // Fifth revision at the same instant is rate-limited: nothing is sent and the update stays pending.
+    expect(sentBefore).toBe(1);
+    expect(geometryWaits(agent)).toBe(true);
+    // A later revision at the same instant is rate-limited: nothing is sent and the update stays pending.
     agent.handlePortText(JSON.stringify({ type: "watch", revision: 4, part: 0, final: true, entries: [{ handle: 40, sectionKey: elementKey("#h-40", "h-40") }] }), ctx);
     const sentLimited = port.posted.filter((text) => JSON.parse(text).type === "geometry").length;
-    expect(sentLimited).toBe(4);
-    // After the budget refills the pending update is retried, not lost.
-    now += 1000;
-    agent.markGeometryDirty();
+    expect(sentLimited).toBe(1);
+    now += 49;
+    expect(agent.flushGeometry(ctx)).toBe(false);
+    // Once the budget is back the pending update is retried, not lost.
+    now += 1;
     expect(agent.flushGeometry(ctx)).toBe(true);
+    expect(geometryWaits(agent)).toBe(false);
     const sentAfter = port.posted.filter((text) => JSON.parse(text).type === "geometry").length;
-    expect(sentAfter).toBe(5);
+    expect(sentAfter).toBe(2);
     const last = JSON.parse(port.posted.filter((text) => JSON.parse(text).type === "geometry").at(-1) as string);
     expect(last.entries).toEqual([{ handle: 40, state: "missing" }]);
+  });
+
+  it("measures again after the clock was set back", () => {
+    let now = 5_000_000;
+    const { agent, port } = helloAgent(() => now);
+    const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
+    const watch = (revision: number) =>
+      agent.handlePortText(JSON.stringify({ type: "watch", revision, part: 0, final: true, entries: [{ handle: revision, sectionKey: elementKey() }] }), ctx);
+    watch(0);
+    now -= 3_600_000;
+    watch(1);
+    expect(port.posted.filter((text) => JSON.parse(text).type === "geometry")).toHaveLength(2);
+  });
+
+  it("waits for no budget once it is silenced or disposed", () => {
+    const { agent, port } = helloAgent();
+    const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
+    const watch = (revision: number) =>
+      agent.handlePortText(JSON.stringify({ type: "watch", revision, part: 0, final: true, entries: [{ handle: revision, sectionKey: elementKey() }] }), ctx);
+    agent.markGeometryDirty();
+    expect(geometryWaits(new FrameAgent())).toBe(false);
+    expect(geometryWaits(agent)).toBe(true);
+    handlePageShow(agent, true);
+    expect(geometryWaits(agent)).toBe(false);
+    watch(0);
+    expect(port.posted.filter((text) => JSON.parse(text).type === "geometry")).toEqual([]);
+    expect(geometryWaits(agent)).toBe(false);
+    agent.dispose();
+    expect(geometryWaits(agent)).toBe(false);
+  });
+
+  it("keeps the session of a shell that is busy while the page scrolls", () => {
+    let now = 0;
+    let top = 0;
+    // Updates of more than 64 blocks take two messages.
+    const blocks = Array.from({ length: 70 }, (_, index) => ({
+      getAttribute: (name: string) => (name === "data-anchor-id" ? `b-${index}` : null),
+      getBoundingClientRect: () => ({ x: 0, y: top + index, width: 100, height: 20 }),
+    }));
+    const root = { getAttribute: () => null, querySelectorAll: () => blocks, contains: () => true } as unknown as Element;
+    const ctx = { root, viewportWidth: 800, viewportHeight: 600 };
+    for (const { watched, busy } of [{ watched: 1, busy: 150 }, { watched: 70, busy: 100 }]) {
+      const sent: { at: number; text: string }[] = [];
+      const parentWindow = {};
+      const agent = new FrameAgent({ now: () => now });
+      const closed: string[] = [];
+      let bottom = 0;
+      const host = new ReviewFrameHost({
+        targetOrigin: ORIGIN, release: RELEASE, frameWindow: parentWindow, now: () => now,
+        onGeometry: ({ entries }) => { bottom = entries.at(-1)?.rect?.y ?? bottom; },
+        onClose: (reason) => closed.push(reason),
+      });
+      const hello = host.beginHandshake();
+      agent.handleWindowEvent({ source: parentWindow, origin: ORIGIN, data: hello, portCount: 0 }, parentWindow);
+      agent.handleWindowEvent({ source: parentWindow, origin: ORIGIN, data: { protocol: "stp.review/1", kind: "bind", nonce: hello.nonce }, portCount: 1 }, parentWindow);
+      host.handleWindowEvent({ source: parentWindow, origin: ORIGIN, data: { protocol: "stp.review/1", kind: "ready", nonce: hello.nonce }, portCount: 0 });
+      const port: InboundHostPort = { postMessage: (text) => agent.handlePortText(text, ctx), close: () => {}, onmessage: null };
+      host.attachPort(port, 1);
+      agent.bindPort({ postMessage: (text) => sent.push({ at: now, text }), close: () => {} }, 1);
+      const deliver = () => { for (const { text } of sent.splice(0)) port.onmessage?.({ data: text, ports: [] } as unknown as MessageEvent); };
+      deliver();
+      host.setViewport({ width: 800, height: 600 });
+      for (let part = 0; part * 8 < watched; part += 1) {
+        const entries = Array.from({ length: Math.min(8, watched - part * 8) }, (_, index) => ({
+          handle: part * 8 + index, sectionKey: elementKey(`#b-${part * 8 + index}`, `b-${part * 8 + index}`),
+        }));
+        expect(host.sendWatch({ revision: 0, part, final: (part + 1) * 8 >= watched, entries }).ok).toBe(true);
+      }
+      // Ten seconds at 60 frames a second; the shell stops for a moment every second.
+      for (let frame = 0; frame < 600; frame += 1) {
+        now += 1000 / 60;
+        top = frame % 200;
+        agent.markGeometryDirty();
+        agent.flushGeometry(ctx);
+        if (now % 1000 > busy) deliver();
+      }
+      for (let frame = 0; frame < 12 && geometryWaits(agent); frame += 1) {
+        now += 1000 / 60;
+        agent.flushGeometry(ctx);
+      }
+      deliver();
+      expect(closed, `${watched} blocks`).toEqual([]);
+      expect(bottom).toBe(top + watched - 1);
+    }
   });
 
   it("keeps SSR-safe imports with no DOM or port setup", async () => {
