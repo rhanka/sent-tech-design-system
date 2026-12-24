@@ -43,8 +43,11 @@
 <script lang="ts">
   import { tick, untrack } from "svelte";
   import Button from "./Button.svelte";
+  import CommentAction from "./CommentAction.svelte";
   import CommentAuthorship from "./CommentAuthorship.svelte";
-  import LabelledIconButton from "./LabelledIconButton.svelte";
+  import Icon from "./Icon.svelte";
+  import type { IconGlyph } from "./icons.js";
+  import { Send, X } from "./lucide/index.js";
   import { formatReviewError, handleFocusTrapKeydown } from "./review-markdown.js";
   import { resolveReviewLabels } from "./review-labels.js";
 
@@ -72,6 +75,9 @@
     onDraftChange,
     ...rest
   }: CommentComposerProps = $props();
+
+  // Icon declares `color` as nullable and the glyphs do not; it never sends one.
+  const sendGlyph = Send as IconGlyph;
 
   const copy = $derived(resolveReviewLabels(labelsProp));
   // Explicit props win; otherwise the label pack owns the copy so hosts can localize it.
@@ -245,10 +251,10 @@
   {/if}
 
   {#if layout === "reply"}
-    <LabelledIconButton
+    <CommentAction
       class="st-review-composer__send"
       label={submitText}
-      icon="send"
+      glyph={Send}
       variant="secondary"
       disabled={disabled || isBusy}
       onclick={() => void submitBody()}
@@ -260,9 +266,9 @@
     </span>
     <div class="st-review-composer__actions">
       {#if onCancel && layout === "floating"}
-        <LabelledIconButton
+        <CommentAction
           label={cancelText}
-          icon="close"
+          glyph={X}
           disabled={isBusy}
           onclick={handleCancel}
         />
@@ -281,9 +287,9 @@
         type="submit"
         variant="primary"
         size="sm"
-        icon={layout === "floating" ? "send" : undefined}
         disabled={disabled || isBusy}
       >
+        {#if layout === "floating"}<Icon glyph={sendGlyph} />{/if}
         {submitText}
       </Button>
     </div>
