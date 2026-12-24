@@ -160,10 +160,19 @@
       .join(" "),
   );
 
+  // Without a well-formed tag the dates follow the browser: a label never breaks a thread.
+  const dateLocales = $derived.by(() => {
+    try {
+      return Intl.getCanonicalLocales(copy.dateLocale);
+    } catch {
+      return undefined;
+    }
+  });
+
   function formatTimestamp(iso: string): string {
     const parsed = Date.parse(iso);
     if (!Number.isFinite(parsed)) return iso;
-    return new Date(parsed).toLocaleString(undefined, {
+    return new Date(parsed).toLocaleString(dateLocales, {
       month: "short",
       day: "numeric",
       hour: "2-digit",

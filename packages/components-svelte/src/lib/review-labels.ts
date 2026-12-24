@@ -199,6 +199,8 @@ export interface ReviewLabels {
   surfaceClose?: string;
   /** Discard question when the floating composer is left with a draft. */
   discardOnCloseMessage?: string;
+  /** Language of the dates, a BCP 47 tag such as `fr-CA`. Empty: that of the browser. */
+  dateLocale?: string;
 }
 
 export const defaultReviewLabels: ReviewLabels = {
@@ -307,6 +309,7 @@ export const defaultReviewLabels: ReviewLabels = {
   backToList: "Back to list",
   surfaceClose: "Close",
   discardOnCloseMessage: "You have an unsaved comment draft. Discard it?",
+  dateLocale: "",
 };
 
 /** The whole pack in French; a host overrides the words it prefers. */
@@ -417,6 +420,7 @@ export const REVIEW_LABELS_FR: Required<ReviewLabels> = {
   backToList: "Retour à la liste",
   surfaceClose: "Fermer",
   discardOnCloseMessage: "Votre commentaire n'est pas publié. L'abandonner ?",
+  dateLocale: "fr",
 };
 
 /** Merges a partial override over `defaultReviewLabels` (undefined entries keep the default). */

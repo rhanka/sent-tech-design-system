@@ -793,6 +793,7 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       // Floating surfaces (additive).
       allComments: "All comments",
       backToList: "Back to list",
+      dateLocale: "",
       discardOnCloseMessage: "You have an unsaved comment draft. Discard it?",
       goToPassage: "Go to passage",
       surfaceClose: "Close",
