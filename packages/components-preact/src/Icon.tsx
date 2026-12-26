@@ -2,6 +2,7 @@ import {
   ChevronDown,
   ChevronRight,
   CircleDashed,
+  createLucideIcon,
   Copy,
   Ellipsis,
   Eye,
@@ -29,6 +30,13 @@ import { classNames } from "./classNames.js";
 // attribute, leaving the node unfocusable.
 import "./runtime.js";
 
+// Original DS drawing on the same 24px grid as the catalog.
+const Pawn = createLucideIcon("Pawn", [
+  ["circle", { cx: "12", cy: "6", r: "3.5", key: "head" }],
+  ["path", { d: "M8 10h8", key: "collar" }],
+  ["path", { d: "M10 10c0 5-2 6-4 8v3h12v-3c-2-2-4-3-4-8", key: "body" }],
+]);
+
 // ── Icon — canonical DS icon set ──────────────────────────────────────────
 // The DS prescribes ONE icon set, addressed by DS-owned names via <Icon>. The
 // visual source is lucide (stroke-24, the de-facto internal standard); consumers
@@ -53,6 +61,7 @@ export const ICONS = {
   "rotate-ccw": RotateCcw,
   "user-plus": UserPlus,
   "list-checks": ListChecks,
+  pawn: Pawn,
 } as const;
 
 export type IconName = keyof typeof ICONS;

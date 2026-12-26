@@ -1,7 +1,7 @@
 {
   "componentId": "pagination",
   "contractSource": "derived",
-  "digest": "sha256:4ed69fa0a00017b2ab3b48f1060ac9e09304d0f6f5c3664263a5249afcbd1b36",
+  "digest": "sha256:a343a190e51a82eb25059c7166c1daa5a1374cf35057cf747bbbc036a3eb5314",
   "entryDigest": "sha256:643ca0f2eaedcf18b8bc4db5becbb302b5caf750b1b236c038104a0b99281aef",
   "format": "component-contract/v1",
   "frameworks": {
@@ -117,7 +117,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PaginationProps",

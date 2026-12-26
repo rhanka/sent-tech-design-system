@@ -93,6 +93,7 @@ The overview is collapsed. Expand any frame below for its static detail; the int
 - `@sentropic/design-system-tokens`: tokens foundation, semantic et component.
 - `@sentropic/design-system-themes`: thèmes Sent Tech, Forge, Entropic et white-label.
 - `@sentropic/design-system-svelte`: composants Svelte stylés par tokens.
+- [`@sentropic/sound`](packages/sound/README.md) propose un moteur Web Audio pour la musique et les effets des jeux.
 - `apps/docs`: documentation interactive type Carbon.
 
 ## Development

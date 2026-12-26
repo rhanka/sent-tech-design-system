@@ -1,7 +1,7 @@
 {
   "componentId": "dropdown",
   "contractSource": "derived",
-  "digest": "sha256:c41638761d6abb3df95f0ff6b569a747b12fbe557fdfd2feddf503503290ee6f",
+  "digest": "sha256:aa161799d1edcf99abad25a2d3371a675661b40bd8a3e03c4a74fa4a6959aff9",
   "entryDigest": "sha256:263087f007676fecfcd60777cf54cc73a0fb435ef61edb1825f8643c8b37a128",
   "format": "component-contract/v1",
   "frameworks": {
@@ -184,7 +184,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DropdownProps",
