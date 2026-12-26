@@ -34,7 +34,7 @@
       .join(" ");
 </script>
 
-<button {@attach DEV && process.env.NODE_ENV !== "production" ? watchButtonLabel : undefined} {...rest} class={classes()} {type} {disabled}>
+<button {@attach DEV ? watchButtonLabel : undefined} {...rest} class={classes()} {type} {disabled}>
   {#if icon}<Icon name={icon} />{/if}{@render children?.()}
 </button>
 

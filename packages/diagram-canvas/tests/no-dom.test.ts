@@ -250,8 +250,8 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const releases = [
       ["packages/diagram-canvas", "0.36.0", "diagram-canvas", "Diagram Canvas 0.36.0: shared notation adapters and headless decision dossier", "Diagram Canvas 0.36.0: shared notation adapters and headless decision dossier"],
       ["packages/elements", "0.26.0", "elements", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath"],
-      ["packages/components-svelte", "0.75.1", "svelte", "Design System Svelte 0.75.1", "svelte-v0.75.1"],
-      ["packages/components-vue", "0.68.0-next.0", "vue", "Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity", "Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity"],
+      ["packages/components-svelte", "0.75.2", "svelte", "Button labels", "Button labels"],
+      ["packages/components-vue", "0.68.1-next.0", "vue", "Button labels", "Button labels"],
       ["packages/diagram-core", "0.23.0", "diagram-core", "Diagram Core 0.23.0: retype command and placement size locks", "Diagram Core 0.23.0: retype command and placement size locks"],
       ["packages/diagram-codecs", "0.11.1", "diagram-codecs", "Diagram Codecs 0.11.1", "Diagram Codecs 0.11.1"],
       ["packages/dataviz-svelte", "0.8.0", "dataviz-svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
@@ -277,6 +277,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["0.24.3", "elements", "Diagram Canvas 0.34.0: legible ArchiMate sheets"],
       ["0.33.2", "diagram-canvas", "Folded Focus diagram labels"],
       ["0.24.2", "elements", "Folded Focus diagram labels"],
+      ["0.68.0-next.0", "vue", "Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity"],
     ] as const) {
       const changelog = section("CHANGELOG.md", "##", title);
       expect(changelog, `no CHANGELOG section titled ${title}`).toBeDefined();
@@ -294,7 +295,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["apps/docs", "dependencies", "@sentropic/design-system-vue", vue],
       ["packages/artifact-shell", "peerDependencies", "@sentropic/design-system-svelte", svelte],
       ["packages/artifact-shell", "devDependencies", "@sentropic/design-system-svelte", svelte],
-      ["packages/citation-svelte", "peerDependencies", "@sentropic/design-system-svelte", `^0.68.0 || ^0.72.0 || ^0.73.0 || ^0.74.0 || ^${svelte}`],
+      ["packages/citation-svelte", "peerDependencies", "@sentropic/design-system-svelte", "^0.68.0 || ^0.72.0 || ^0.73.0 || ^0.74.0 || ^0.75.1"],
       ["packages/components-svelte", "dependencies", manifest.name, canvas],
       ["packages/components-vue", "dependencies", manifest.name, canvas],
       ["packages/components-vue", "peerDependencies", "@sentropic/design-system-elements", elements],

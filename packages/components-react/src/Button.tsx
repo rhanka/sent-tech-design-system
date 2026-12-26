@@ -16,7 +16,7 @@ export type ButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "t
   icon?: IconName;
 };
 
-const useLabelRef = DEV && process.env.NODE_ENV !== "production"
+const useLabelRef = DEV
   ? function useLabelRef(ref: React.ForwardedRef<HTMLButtonElement>) {
       return useMemo(() => {
         let stopWatching: (() => void) | undefined;
