@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Toast.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Ephemeral success/error notification.",
     "fr": "Notification éphémère success/error."
   },
-  "digest": "sha256:4db129283c219879abe0842acb898216735868345869815de42f3fc05511ab83",
+  "digest": "sha256:ff3a73a61a6669006418b6df2acbfeae67050b1bd3863c4a600ade9cdbc395e9",
   "displayName": "Toast",
   "format": "component-entry/v1",
   "frameworks": [

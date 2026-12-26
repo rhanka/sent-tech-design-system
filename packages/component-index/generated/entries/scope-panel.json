@@ -5,15 +5,15 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:502794fa89a16aaa6e9255cf026c5a412e58d9cd92f1b74cb4f6fa4a2a553b82",
+      "digest": "sha256:49f385e513e14d343c1c392777f3c84a88c9db3fcc64ff23b775ad975e8c49c4",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ScopePanel.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
-      "digest": "sha256:b1a620b7f1e11acddc6a38a0d294cf53d218262df5a9728dafc21e5d53877826",
+      "digest": "sha256:96c13ab7afcde155d2530a43e8a4cbd581baecebacb0595e5bd43ea32b586aee",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ScopePanel.vue",
@@ -21,10 +21,10 @@
     }
   ],
   "description": {
-    "en": "Bottom panel with Décisions/Tracking tabs filtered by scope (portfolio, workspace, or agent), CONTROLLED state, empty distinct from unavailable.",
-    "fr": "Panneau bas à onglets Décisions/Tracking filtré par périmètre (portefeuille, workspace ou agent), état CONTRÔLÉ, vide distinct d'Indisponible."
+    "en": "Scope-filtered bottom panel with Decisions and Tracking tabs, decision dots, controlled state, and an unavailable-source view.",
+    "fr": "Panneau bas filtré par périmètre avec onglets Décisions et Tracking, points de décision, état contrôlé et vue pour une source indisponible."
   },
-  "digest": "sha256:9483c44973190514a25c364ab8b5f8528097c2299f18c13cecc2370589900965",
+  "digest": "sha256:de81cc339931059186d97a9691a81c31412228cf0475c101fda7ec5a355f18a8",
   "displayName": "ScopePanel",
   "format": "component-entry/v1",
   "frameworks": [

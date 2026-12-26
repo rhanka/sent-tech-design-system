@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-svelte",
-  "version": "0.75.0",
+  "version": "0.75.1",
   "license": "MIT",
   "type": "module",
   "publishConfig": {
@@ -111,6 +111,7 @@
     "icons:generate": "node scripts/generate-lucide-icons.mjs",
     "test": "vitest run src",
     "test:browser": "node tests/browser/frame-layer.browser.test.mjs",
+    "test:browser:pane-signs": "node tests/browser/pane-signs.browser.test.mjs",
     "test:browser:decision-dossier": "node tests/browser/decision-dossier.browser.test.mjs",
     "test:browser:floating-comments": "node tests/browser/floating-comments.browser.test.mjs",
     "test:browser:erd-docs": "node tests/browser/erd-docs.browser.test.mjs",

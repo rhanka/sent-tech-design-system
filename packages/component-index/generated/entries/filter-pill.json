@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/FilterPill.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Active filter pill: field, operator, value, and remove button.",
     "fr": "Pilule de filtre actif : champ, opérateur, valeur et bouton de retrait."
   },
-  "digest": "sha256:55a597941878f262c09f852d4b337d4e6177314d08a63c37ef9ac26f4d4a1ec3",
+  "digest": "sha256:94ba5d329cf9f4f7549ea94f2e96f0e17c44d7750c18986210c51004ee099772",
   "displayName": "FilterPill",
   "format": "component-entry/v1",
   "frameworks": [

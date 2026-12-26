@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DashboardGrid.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Analytics tile canvas positioned by grid coordinates, with accessible edit mode.",
     "fr": "Canvas de tuiles analytiques positionnées par grille, avec mode édition accessible."
   },
-  "digest": "sha256:f73f9b9caccbbbdad2ef2250e309be35feac1db17b2d55864c64c02796d2b242",
+  "digest": "sha256:f4a67b3bf643c776e89c06bc5c778cde15b301d6cba12104eb84019c23b817e5",
   "displayName": "DashboardGrid",
   "format": "component-entry/v1",
   "frameworks": [

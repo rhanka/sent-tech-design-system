@@ -1,8 +1,8 @@
 {
   "componentId": "agent-row",
   "contractSource": "derived",
-  "digest": "sha256:3f583b99f0b3f47c4f864f0bce9a9f8919463efde9a6fa820d8dac3ebfb76be2",
-  "entryDigest": "sha256:5b457a4c72b24fa01f8ed762816877d51fbe2beb19d9bafc2b1e5a8616846d4c",
+  "digest": "sha256:b63b5221dd6a72783c7b7fc418fbe8a5b314275062d5deb50e41bdc887e82987",
+  "entryDigest": "sha256:2d06025867056e6a69f633fc2c03c8c87b57e8c0bf904e234dc72ba74fb00782",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -74,6 +74,38 @@
         "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
       ],
       "props": {
+        "$defs": {
+          "PaneSignLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "awaiting": {
+                "type": "string"
+              },
+              "blocking": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              },
+              "halted": {
+                "type": "string"
+              },
+              "info": {
+                "type": "string"
+              },
+              "neutral": {
+                "type": "string"
+              },
+              "success": {
+                "type": "string"
+              },
+              "warning": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        },
         "additionalProperties": false,
         "properties": {
           "childCount": {
@@ -86,6 +118,7 @@
           "decision": {
             "description": "Most severe decision to surface on this line (bubbled from children when folded).",
             "enum": [
+              "halted",
               "blocking",
               "awaiting",
               null
@@ -119,8 +152,12 @@
             "description": "Selected state of the name button (owned by the parent tree).",
             "type": "boolean"
           },
+          "signLabels": {
+            "$ref": "#/$defs/PaneSignLabels",
+            "description": "Accessible names and tooltips, keyed by decision severity or status tone."
+          },
           "status": {
-            "description": "Agent liveness tone (StatusDot).",
+            "description": "Agent liveness tone, shown when there is no decision.",
             "enum": [
               "neutral",
               "info",
@@ -138,11 +175,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:847e78a6a9596dd25e087d3fe1ca5f2cf7ccdd3bc7b972c519b23c8496390762",
+        "declarationDigest": "sha256:e89c75b24067a1f10d58f03152a0ddad19b1c6f15ec63c3395f2d0016ff554f2",
         "declarationPath": "packages/components-svelte/dist/AgentRow.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AgentRowProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -215,6 +252,38 @@
         "Slot surface is not represented in Vue declaration types; slots list is declaration-derived only."
       ],
       "props": {
+        "$defs": {
+          "PaneSignLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "awaiting": {
+                "type": "string"
+              },
+              "blocking": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              },
+              "halted": {
+                "type": "string"
+              },
+              "info": {
+                "type": "string"
+              },
+              "neutral": {
+                "type": "string"
+              },
+              "success": {
+                "type": "string"
+              },
+              "warning": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        },
         "additionalProperties": false,
         "properties": {
           "childCount": {
@@ -227,6 +296,7 @@
           "decision": {
             "description": "Most severe decision to surface on this line (bubbled from children when folded).",
             "enum": [
+              "halted",
               "blocking",
               "awaiting",
               null
@@ -260,8 +330,12 @@
             "description": "Selected state of the name button (owned by the parent tree).",
             "type": "boolean"
           },
+          "signLabels": {
+            "$ref": "#/$defs/PaneSignLabels",
+            "description": "Accessible names and tooltips, keyed by decision severity or status tone."
+          },
           "status": {
-            "description": "Agent liveness tone (StatusDot).",
+            "description": "Agent liveness tone, shown when there is no decision.",
             "enum": [
               "neutral",
               "info",
@@ -279,7 +353,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2c42e16c8437be64314347c6b6199b7b8974308b9b40c95fb6562eab0b81c4e0",
+        "declarationDigest": "sha256:4530900a5eff1cc7b29ac2c731f13be4b51728c712e192029caf3e69cca701d2",
         "declarationPath": "packages/components-vue/dist/AgentRow.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AgentRowProps",

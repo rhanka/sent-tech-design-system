@@ -1,8 +1,8 @@
 {
   "componentId": "col",
   "contractSource": "derived",
-  "digest": "sha256:47ec8998eb277fe2cf28bfe24633ec43b58963687dcd9f7fa0624132b1fabe0b",
-  "entryDigest": "sha256:e464abb5d84e932eaf02125b863cc72495cfc85260143ea501ef196b78629bf4",
+  "digest": "sha256:19ebcfeb11fc80d459f3a8fb099d11d55fc60597e2a5be40319ebe80b3137b8a",
+  "entryDigest": "sha256:17bd9911eb27b1d39464ac4bddd7dc5bdfc5329a12b479e562b6e835ce827f53",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -250,7 +250,7 @@
         "declarationPath": "packages/components-svelte/dist/Col.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ColProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "complete",
       "unresolved": [],

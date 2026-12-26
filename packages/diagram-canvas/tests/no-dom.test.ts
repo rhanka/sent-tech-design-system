@@ -250,7 +250,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const releases = [
       ["packages/diagram-canvas", "0.36.0", "diagram-canvas", "Diagram Canvas 0.36.0: shared notation adapters and headless decision dossier", "Diagram Canvas 0.36.0: shared notation adapters and headless decision dossier"],
       ["packages/elements", "0.26.0", "elements", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath"],
-      ["packages/components-svelte", "0.75.0", "svelte", "Design System Svelte 0.75.0", "svelte-v0.75.0"],
+      ["packages/components-svelte", "0.75.1", "svelte", "Design System Svelte 0.75.1", "svelte-v0.75.1"],
       ["packages/components-vue", "0.68.0-next.0", "vue", "Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity", "Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity"],
       ["packages/diagram-core", "0.23.0", "diagram-core", "Diagram Core 0.23.0: retype command and placement size locks", "Diagram Core 0.23.0: retype command and placement size locks"],
       ["packages/diagram-codecs", "0.11.1", "diagram-codecs", "Diagram Codecs 0.11.1", "Diagram Codecs 0.11.1"],

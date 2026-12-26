@@ -1,8 +1,8 @@
 {
   "componentId": "error-summary",
   "contractSource": "derived",
-  "digest": "sha256:f6809ff5e3e414988c2cb640e3a6703e2236cb2a9ef3bbaa1627ab9de48192be",
-  "entryDigest": "sha256:0b49229433cc5b9c3d0a6f70fe6c8fe7ad9a8b4d1c284cea4f8d03c634f7f134",
+  "digest": "sha256:ce631a0e39d468686e03f774ac55017f696d5b890b6626343a89ece24415e0d1",
+  "entryDigest": "sha256:5a43ce0abee2b431f28bf81c3ee4b7b2c96e11970155bb2a813366890678663d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -180,7 +180,7 @@
         "declarationPath": "packages/components-svelte/dist/ErrorSummary.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ErrorSummaryProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "complete",
       "unresolved": [],

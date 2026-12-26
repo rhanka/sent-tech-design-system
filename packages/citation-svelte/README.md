@@ -18,8 +18,9 @@ npm install @sentropic/design-system-citation-svelte
 Peer dependencies:
 
 - `svelte` `^5.53.2` — the component runtime.
-- `@sentropic/design-system-svelte` — the viewer renders its controls
-  (`Button`, `ContentSwitcher`, `IconButton`, `Link`) from the design system.
+- `@sentropic/design-system-svelte` `^0.68.0 || ^0.72.0 || ^0.73.0 || ^0.74.0 || ^0.75.1`
+  — the viewer renders its controls (`Button`, `ContentSwitcher`, `IconButton`,
+  `Link`) from the design system.
 - `pdfjs-dist` `^4.10.38 || ^5.0.0` — **optional** (see below).
 
 Load a design system theme such as

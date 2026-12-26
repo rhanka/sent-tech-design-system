@@ -1,8 +1,8 @@
 {
   "componentId": "divergent-bar-chart",
   "contractSource": "derived",
-  "digest": "sha256:fea76331ff543d01a3bc9672a179e4486949c8faf9df3ef6ac860a012f23482c",
-  "entryDigest": "sha256:1ed4cdb094d62946e6e6456302d80c1c1f5a974fac7c4e26e32656caf9a44e8a",
+  "digest": "sha256:6faa36c0ae922668c2469097b98a737c30b6026627d298a5750e051a398eaccf",
+  "entryDigest": "sha256:2342f28ed3b2c6b911ec5db2e8ee2fbd6a8b5f2dc849713500b67d9d46e137bc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -286,7 +286,7 @@
         "declarationPath": "packages/components-svelte/dist/DivergentBarChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DivergentBarChartProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "partial",
       "unresolved": [],

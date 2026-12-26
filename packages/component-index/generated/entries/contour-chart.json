@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ContourChart.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Topographic contour: 2D grid painted as colour bands with isolines at level boundaries (data category1…8 scale).",
     "fr": "Contour topographique : grille 2D peinte en bandes de couleur avec isolignes aux ruptures de niveau (échelle data category1…8)."
   },
-  "digest": "sha256:25d5fb7e36330904175e6cf71b62dd91c78921d32642f5e30529d49ebbcaedde",
+  "digest": "sha256:7342f8c943643f2ddc77095bda3aeb8e4172aaeefd2cb98948339e12baf7b896",
   "displayName": "ContourChart",
   "format": "component-entry/v1",
   "frameworks": [

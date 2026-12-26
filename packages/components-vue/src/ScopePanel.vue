@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { classNames } from './classNames.js';
-import Badge from './Badge.vue';
+import type { AgentRowDecision } from './agent-row-decision.js';
+import PaneSign, { type DecisionSignLabels } from './PaneSign.vue';
 import EmptyState from './EmptyState.vue';
 import Tabs from './Tabs.vue';
 
@@ -18,7 +19,7 @@ export type ScopeRef = {
 /** Bottom-panel tab (CONTROLLED: owned by the parent drawer). */
 export type ScopeTab = "decisions" | "tracking";
 
-export type ScopeDecisionSeverity = "blocking" | "awaiting";
+export type ScopeDecisionSeverity = AgentRowDecision;
 
 export type ScopeDecision = {
   id: string;
@@ -42,6 +43,8 @@ export type ScopePanelProps = {
   activeTab: ScopeTab;
   /** Decisions already filtered for `scope`. */
   decisions?: ScopeDecision[];
+  /** Accessible names and tooltips, keyed by decision severity. */
+  decisionLabels?: DecisionSignLabels;
   /** Tracking items already filtered for `scope`. */
   tracking?: ScopeTrackingItem[];
   /** Source availability; an empty `ready` list is distinct from `unavailable`. */
@@ -159,10 +162,7 @@ function openDossier(id: string) {
               class="st-scopePanel__decision"
               :data-severity="decision.severity"
             >
-              <Badge v-if="decision.severity === 'blocking'" tone="error" class="st-scopePanel__severity"
-                >Bloquante</Badge
-              >
-              <Badge v-else tone="warning" class="st-scopePanel__severity">Attendue</Badge>
+              <PaneSign :state="decision.severity" :labels="props.decisionLabels" />
               <span class="st-scopePanel__decisionTitle">{{ decision.title }}</span>
               <button type="button" class="st-scopePanel__answer" :aria-label="`Répondre à « ${decision.title} »`" @click="answer(decision.id)">
                 Répondre

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DataImage.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Image resolved from a data row ({{field}} templates).",
     "fr": "Image résolue depuis une ligne de données (gabarits {{champ}})."
   },
-  "digest": "sha256:6c09906199a6f65805b817a8ff0bf73b4dcf514a8f8a52bd5a8cd88462b948b3",
+  "digest": "sha256:25ee52826853eca9d13552002cd4b9ecc3c52b73a29d888f838d14fb16800c85",
   "displayName": "DataImage (dataviz)",
   "format": "component-entry/v1",
   "frameworks": [

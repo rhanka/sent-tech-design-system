@@ -1,6 +1,6 @@
 <script lang="ts">
   import TabbedExample from "$lib/framework/TabbedExample.svelte";
-  import { Badge, CodeSnippet, ScopePanel } from "@sentropic/design-system-svelte";
+  import { Badge, CodeSnippet, ScopePanel, type ScopeDecision } from "@sentropic/design-system-svelte";
   import { t } from "$lib/i18n";
   import { locale } from "$lib/locale.svelte";
   import type { NodeSpec } from "$lib/framework/examples";
@@ -10,8 +10,12 @@
   // Interactive contract demo: answering removes the settled decision (host
   // refresh, same scope and tab) and the panel moves focus to the next
   // pending decision — or to the Decisions heading when none remains.
-  type DemoDecision = { id: string; title: string; severity: "blocking" | "awaiting" };
-  let demoDecisions = $state<DemoDecision[]>([
+  const decisionLabels = $derived({
+    halted: fr("Tout bloqué", "All work halted"),
+    blocking: fr("Partielle", "Partially blocked"),
+    awaiting: fr("Attendue", "Decision awaited")
+  });
+  let demoDecisions = $state<ScopeDecision[]>([
     { id: "d1", title: "Valider l’index", severity: "blocking" },
     { id: "d2", title: "Choisir le libellé", severity: "awaiting" }
   ]);
@@ -21,6 +25,7 @@
   scope={{ kind: "workspace", id: "opendb", label: "opendb" }}
   activeTab="decisions"
   decisions={decisions}
+  decisionLabels={decisionLabels}
   tracking={tracking}
   onTabChange={(tab) => (activeTab = tab)}
   onAnswer={(id) => {
@@ -34,6 +39,7 @@
   :scope="{ kind: 'workspace', id: 'opendb', label: 'opendb' }"
   active-tab="decisions"
   :decisions="decisions"
+  :decision-labels="decisionLabels"
   :tracking="tracking"
   @tab-change="activeTab = $event"
   @answer="answerDecision"
@@ -49,7 +55,9 @@
       props: {
         scope: { kind: "workspace", id: "opendb", label: "opendb" },
         activeTab: "decisions",
+        decisionLabels,
         decisions: [
+          { id: "d0", title: "Autoriser le lancement", severity: "halted" },
           { id: "d1", title: "Valider l’index", severity: "blocking" },
           { id: "d2", title: "Choisir le libellé", severity: "awaiting" }
         ],
@@ -129,8 +137,8 @@
     <h2>{fr("Exemples", "Examples")}</h2>
     <p class="section-desc">
       {fr(
-        "Onglet Décisions du workspace opendb : badges Bloquante / Attendue, réponse directe ou dossier.",
-        "opendb workspace Decisions tab: Bloquante / Attendue badges, direct answer or dossier."
+        "Chaque ligne de décision commence par un point rouge, orange ou jaune. Elle permet de répondre ou d’ouvrir le dossier.",
+        "Each decision row starts with a red, orange, or yellow dot. It offers a direct answer and access to the dossier."
       )}
     </p>
     <TabbedExample nodes={decisionsDemo} title={fr("Décisions du périmètre", "Scope decisions")} />
@@ -168,6 +176,7 @@
         scope={{ kind: "workspace", id: "opendb", label: "opendb" }}
         activeTab="decisions"
         decisions={demoDecisions}
+        {decisionLabels}
         tracking={[]}
         onAnswer={(id) => {
           lastReceipt = id;
@@ -208,7 +217,7 @@
         <tr><td><code>ScopeRef</code></td><td><code>label</code></td><td><code>string</code></td><td>{fr("Libellé d'affichage du périmètre.", "Scope display label.")}</td></tr>
         <tr><td><code>ScopeDecision</code></td><td><code>id</code></td><td><code>string</code></td><td>{fr("Identifiant exact de la décision (clé de réponse et de dossier).", "Exact decision id (answer and dossier key).")}</td></tr>
         <tr><td><code>ScopeDecision</code></td><td><code>title</code></td><td><code>string</code></td><td>{fr("Intitulé repris dans le nom accessible des boutons Répondre/Dossier.", "Title reused in the Répondre/Dossier buttons' accessible names.")}</td></tr>
-        <tr><td><code>ScopeDecision</code></td><td><code>severity</code></td><td><code>'blocking' | 'awaiting'</code></td><td>{fr("Urgence : Bloquante (rouge) ou Attendue (jaune), toujours libellée.", "Urgency: Bloquante (red) or Attendue (yellow), always labelled.")}</td></tr>
+        <tr><td><code>ScopeDecision</code></td><td><code>severity</code></td><td><code>'halted' | 'blocking' | 'awaiting'</code></td><td>{fr("Point de décision rouge pour halted, orange pour blocking et jaune pour awaiting.", "Decision dot in red for halted, orange for blocking, and yellow for awaiting.")}</td></tr>
         <tr><td><code>ScopeTrackingItem</code></td><td><code>id</code></td><td><code>string</code></td><td>{fr("Identifiant de l'item suivi.", "Tracked item id.")}</td></tr>
         <tr><td><code>ScopeTrackingItem</code></td><td><code>title</code></td><td><code>string</code></td><td>{fr("Intitulé de l'item.", "Item title.")}</td></tr>
         <tr><td><code>ScopeTrackingItem</code></td><td><code>state</code></td><td><code>string</code></td><td>{fr("État affiché à côté de l'intitulé.", "State shown next to the title.")}</td></tr>
@@ -231,6 +240,7 @@
         <tr><td><code>scope</code></td><td><code>ScopeRef</code></td><td>–</td><td>{fr("Périmètre actif (CONTRÔLÉ) avec ses listes déjà filtrées.", "Active scope (CONTROLLED) with its pre-filtered lists.")}</td></tr>
         <tr><td><code>activeTab</code></td><td><code>'decisions' | 'tracking'</code></td><td>–</td><td>{fr("Onglet actif (CONTRÔLÉ : le panneau ne bascule jamais seul).", "Active tab (CONTROLLED: the panel never switches alone).")}</td></tr>
         <tr><td><code>decisions</code></td><td><code>ScopeDecision[]</code></td><td><code>[]</code></td><td>{fr("Décisions de l'onglet actif pour ce périmètre.", "Active tab's decisions for this scope.")}</td></tr>
+        <tr><td><code>decisionLabels</code></td><td><code>Partial&lt;Record&lt;ScopeDecisionSeverity, string&gt;&gt;</code></td><td>–</td><td>{fr("Noms accessibles et infobulles par niveau. Les valeurs omises utilisent les libellés français.", "Accessible names and tooltips by level. Omitted values use the French defaults.")}</td></tr>
         <tr><td><code>tracking</code></td><td><code>ScopeTrackingItem[]</code></td><td><code>[]</code></td><td>{fr("Items suivis de l'onglet actif pour ce périmètre.", "Active tab's tracking items for this scope.")}</td></tr>
         <tr><td><code>sourceState</code></td><td><code>'ready' | 'unavailable'</code></td><td><code>'ready'</code></td><td>{fr("Disponibilité de la source ; « Indisponible » si unavailable.", "Source availability; “Indisponible” when unavailable.")}</td></tr>
         <tr><td><code>onTabChange</code></td><td><code>(tab) =&gt; void</code></td><td>–</td><td>{fr("Notifié au choix de l'autre onglet. Vue : événement tab-change.", "Notified when the other tab is picked. Vue: tab-change event.")}</td></tr>
@@ -240,8 +250,8 @@
     </table>
     <p class="section-desc">
       {fr(
-        "Compose Tabs, Badge et EmptyState. Accessibilité : onglets natifs (tablist/tab/tabpanel), boutons Répondre/Dossier natifs nommés par décision (« Répondre à … », « Ouvrir le dossier … »), badges toujours libellés en texte. Après une réponse, le focus reste dans la liste Décisions du même périmètre (prochaine décision, sinon intitulé « Décisions ») ; l'hôte annonce « Réponse enregistrée » dans une zone live polie et garde le brouillon du compositeur.",
-        "Composes Tabs, Badge, and EmptyState. Accessibility: native tabs (tablist/tab/tabpanel), native Répondre/Dossier buttons named per decision (“Répondre à …”, “Ouvrir le dossier …”), badges always carry text labels. After an answer, focus stays in the same scope's Decisions list (next decision, else the “Décisions” heading); the host announces “Answer recorded” in a polite live region and keeps the composer draft."
+        "Compose Tabs et EmptyState. Accessibilité : onglets natifs (tablist/tab/tabpanel), boutons Répondre/Dossier natifs nommés par décision (« Répondre à … », « Ouvrir le dossier … »), chaque signe porte un nom accessible et une infobulle. Après une réponse, le focus reste dans la liste Décisions du même périmètre (prochaine décision, sinon intitulé « Décisions ») ; l'hôte annonce « Réponse enregistrée » dans une zone live polie et garde le brouillon du compositeur.",
+        "Composes Tabs and EmptyState. Accessibility: native tabs (tablist/tab/tabpanel), native Répondre/Dossier buttons named per decision (“Répondre à …”, “Ouvrir le dossier …”), each sign has an accessible name and a tooltip. After an answer, focus stays in the same scope's Decisions list (next decision, else the “Décisions” heading); the host announces “Answer recorded” in a polite live region and keeps the composer draft."
       )}
     </p>
   </section>

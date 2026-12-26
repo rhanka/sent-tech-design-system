@@ -1,8 +1,8 @@
 {
   "componentId": "event-feed-panel",
   "contractSource": "derived",
-  "digest": "sha256:c5e1f6455b081e3656d4c2daed62c81bc6b09090bef374ef41f668684f00a4d1",
-  "entryDigest": "sha256:f983a459846e3416341b8329125ad5ddcfb2b09a3fff8d32f98f478cb0aff361",
+  "digest": "sha256:1344337a4c6ba8fcfc1dd777bb27be4f51f23914b007e3c220ba62d417ffeda6",
+  "entryDigest": "sha256:dd32621f5fc6c78c6d193ffcf51b422cd96b2129ec41d9a9a61cd50d4e33aa2f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -277,7 +277,7 @@
         "declarationPath": "packages/components-svelte/dist/EventFeedPanel.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "EventFeedPanelProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "complete",
       "unresolved": [],

@@ -9,14 +9,14 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ChatTerminalOutput.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     }
   ],
   "description": {
     "en": "Terminal output: command, exit status, copy and truncation.",
     "fr": "Sortie terminal : commande, code de sortie, copie et troncature."
   },
-  "digest": "sha256:19c0df8395846e1e431447ffbeaea688c637997e9b4a688ea938ac3536b4d49e",
+  "digest": "sha256:307f937a2c04e73e3dd5fc01f4ea306dd2920547ad802159de95c99182c3a6c0",
   "displayName": "ChatTerminalOutput",
   "format": "component-entry/v1",
   "frameworks": [
