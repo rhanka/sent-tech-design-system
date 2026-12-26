@@ -134,19 +134,28 @@ describe("ScopePanel", () => {
     expect(down.querySelector(".st-scopePanel__empty")).toBeNull();
   });
 
-  it("labels decision severity with text badges, never colour alone", () => {
+  it("puts one named dot at the start of each decision row", () => {
     const { container } = render(ScopePanel, {
       props: {
         scope: workspaceScope,
         activeTab: "decisions",
-        decisions: [...decisions],
-        tracking: []
+        decisions: [...decisions, { id: "d3", title: "Valider le lancement", severity: "halted" }],
+        decisionLabels: { awaiting: "Awaiting decision" }
       }
     });
-    const badges = [...container.querySelectorAll(".st-scopePanel__severity")].map(
-      (badge) => badge.textContent?.trim()
-    );
-    expect(badges).toEqual(["Bloquante", "Attendue"]);
+    const rows = [...container.querySelectorAll(".st-scopePanel__decision")];
+    expect(rows).toHaveLength(3);
+    expect(rows.map((row) => {
+      const signs = row.querySelectorAll(".st-paneSign");
+      expect(signs).toHaveLength(1);
+      const sign = signs[0];
+      expect(sign).toBe(row.firstElementChild);
+      expect(sign.getAttribute("role")).toBe("img");
+      expect(sign.textContent?.trim()).toBe("●");
+      expect(row.textContent).not.toMatch(/bloquante|tout bloqué|partielle|attendue|attente|awaiting decision/i);
+      expect(sign.getAttribute("title")).toBe(sign.getAttribute("aria-label"));
+      return sign.getAttribute("aria-label");
+    })).toEqual(["Partielle", "Awaiting decision", "Tout bloqué"]);
   });
 
   it("answers a decision directly or opens its full dossier", async () => {

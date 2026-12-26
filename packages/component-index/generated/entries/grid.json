@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Grid.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Simple CSS grid: fixed columns or responsive auto-fill.",
     "fr": "Grille CSS simple : colonnes fixes ou auto-fill responsive."
   },
-  "digest": "sha256:0ece1064bfbdbd0bdd378045cf910ec2681b6e1035ccc09c8920dff558a8f434",
+  "digest": "sha256:7569c9ec1eaae36feb89790f13e265ea0d1515f7cdcdd38e39b80945676d11ed",
   "displayName": "Grid",
   "format": "component-entry/v1",
   "frameworks": [

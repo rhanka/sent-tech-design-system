@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/NumberInput.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Numeric field with increment/decrement.",
     "fr": "Champ numérique avec incrément/décrément."
   },
-  "digest": "sha256:c5965c6d58a7e65f4f4c2559e78b4066f431c0fd7c765a5948d0a9dc24237fcb",
+  "digest": "sha256:417d7d9a5bdd3a1e7ef37081e369f4fbf264c56730700e50b5e9b6e2b65f0c82",
   "displayName": "NumberInput",
   "format": "component-entry/v1",
   "frameworks": [

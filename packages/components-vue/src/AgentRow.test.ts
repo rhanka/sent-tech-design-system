@@ -11,13 +11,13 @@ const toggleButton = (el: HTMLElement) =>
   el.querySelector<HTMLButtonElement>(".st-agentRow__toggle");
 
 describe("AgentRow", () => {
-  it("renders status dot, role label and ellipsed name on one compact line", () => {
+  it("renders the activity sign, role label and ellipsed name on one compact line", () => {
     const wrapper = mount(AgentRow, {
       props: { name: "opendb-d1", role: "conductor", status: "success" },
     });
     const el = wrapper.element as HTMLElement;
     expect(row(el)).toBeTruthy();
-    expect(el.querySelector(".st-statusDot__dot--success")).toBeTruthy();
+    expect(el.querySelector(".st-paneSign[data-sign=success]")).toBeTruthy();
     expect(el.querySelector(".st-agentRow__role")?.textContent).toBe("conductor");
     expect(el.querySelector(".st-agentRow__name")?.textContent).toBe("opendb-d1");
   });
@@ -48,33 +48,55 @@ describe("AgentRow", () => {
     expect(el.querySelector(".st-agentRow__count")).toBeNull();
   });
 
-  it("renders a blocking decision as a red badge with a text label (never colour alone)", () => {
-    const wrapper = mount(AgentRow, {
-      props: { name: "opendb-d1", role: "conductor", decision: "blocking" },
-    });
-    const el = wrapper.element as HTMLElement;
-    const badge = el.querySelector<HTMLElement>(".st-agentRow__decision");
-    expect(badge?.textContent?.trim()).toBe("Bloquante");
-    expect(badge?.classList.contains("st-badge--error")).toBe(true);
+  it.each([
+    ["halted", "Tout bloqué"] as const,
+    ["blocking", "Partielle"] as const,
+    ["awaiting", "Attendue"] as const
+  ])("uses one decision sign for %s and omits severity text", (decision, label) => {
+    const wrapper = mount(AgentRow, { props: { name: "Session", status: "success", decision } });
+    const container = wrapper.element as HTMLElement;
+    const signs = container.querySelectorAll(".st-paneSign");
+    expect(signs).toHaveLength(1);
+    const sign = signs[0];
+    expect(sign).toBe(mainButton(container)?.firstElementChild);
+    expect(sign.getAttribute("data-sign")).toBe(decision);
+    expect(sign.getAttribute("role")).toBe("img");
+    expect(sign.getAttribute("aria-label")).toBe(label);
+    expect(sign.getAttribute("title")).toBe(label);
+    expect(sign.textContent?.trim()).toBe("●");
+    expect(container.textContent).not.toMatch(/bloquante|tout bloqué|partielle|attendue|attente/i);
   });
 
-  it("renders an awaited decision as a yellow badge with a text label", () => {
-    const wrapper = mount(AgentRow, {
-      props: { name: "relecture", role: "reviewer", decision: "awaiting" },
-    });
-    const el = wrapper.element as HTMLElement;
-    const badge = el.querySelector<HTMLElement>(".st-agentRow__decision");
-    expect(badge?.textContent?.trim()).toBe("Attendue");
-    expect(badge?.classList.contains("st-badge--warning")).toBe(true);
+  it.each([
+    ["success", "▶", "En cours"] as const,
+    ["neutral", "○", "Inactif"] as const,
+    ["info", "◐", "En attente"] as const,
+    ["warning", "■", "En pause"] as const,
+    ["error", "✖", "Bloqué ou en échec"] as const
+  ])("maps activity %s to a single named glyph", (status, glyph, label) => {
+    const wrapper = mount(AgentRow, { props: { name: "Session", status } });
+    const container = wrapper.element as HTMLElement;
+    const signs = container.querySelectorAll(".st-paneSign");
+    expect(signs).toHaveLength(1);
+    expect(signs[0].textContent?.trim()).toBe(glyph);
+    expect(signs[0].getAttribute("aria-label")).toBe(label);
+    expect(signs[0].getAttribute("title")).toBe(label);
   });
 
-  it("renders no decision badge without a decision", () => {
-    const wrapper = mount(AgentRow, { props: { name: "schema" } });
-    const el = wrapper.element as HTMLElement;
-    expect(el.querySelector(".st-agentRow__decision")).toBeNull();
+  it("uses the localized label for the displayed sign", () => {
+    const wrapper = mount(AgentRow, { props: {
+      name: "Session", decision: "halted", status: "success",
+      signLabels: { halted: "All work halted", success: "Running" }
+    } });
+    const container = wrapper.element as HTMLElement;
+    const sign = container.querySelector(".st-paneSign");
+    expect(sign?.getAttribute("aria-label")).toBe("All work halted");
+    expect(sign?.getAttribute("title")).toBe("All work halted");
+    expect(container.textContent).not.toContain("All work halted");
   });
 
-  it("bubbles the most severe child decision up (red over yellow)", () => {
+  it("bubbles the most severe child decision up (red, orange, yellow)", () => {
+    expect(mostSevereDecision(["blocking", "halted", "awaiting"])).toBe("halted");
     expect(mostSevereDecision(["awaiting", "blocking", "awaiting"])).toBe("blocking");
     expect(mostSevereDecision(["awaiting", null, undefined])).toBe("awaiting");
     expect(mostSevereDecision([null, undefined])).toBeNull();
@@ -150,7 +172,7 @@ describe("AgentRow", () => {
     });
     const el = wrapper.element as HTMLElement;
     expect(el.querySelector(".st-agentRow__role")?.textContent).toBe("conductor");
-    expect(el.querySelector(".st-statusDot__dot--success")).toBeTruthy();
+    expect(el.querySelector(".st-paneSign[data-sign=success]")).toBeTruthy();
     expect(el.querySelector(".st-agentRow__name")?.textContent).toBe(longName);
   });
 

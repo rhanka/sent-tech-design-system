@@ -131,6 +131,10 @@ jobs:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
           DOSSIER_ARTIFACTS: ${{ runner.temp }}/diagram-first-paint/decision-dossier
         run: npm run test:browser:decision-dossier -w @sentropic/design-system-svelte
+      - name: Pane signs (Svelte and Vue, 390 px, light and dark)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: npm run test:browser:pane-signs -w @sentropic/design-system-svelte
       - name: Floating comments (two origins, strict policy, 1440 px and 412 px)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}

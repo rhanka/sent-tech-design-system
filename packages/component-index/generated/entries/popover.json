@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Popover.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact contextual content anchored to a trigger.",
     "fr": "Contenu contextuel compact ancré à un déclencheur."
   },
-  "digest": "sha256:ca4aac0f396e0ce8d271e2ef262bd952b40123bd97f2999c8109d89e63354add",
+  "digest": "sha256:17960ba2cfcc3b35565f50d23943d09606c48a93a478fb926d387e22c2afdb6d",
   "displayName": "Popover",
   "format": "component-entry/v1",
   "frameworks": [

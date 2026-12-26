@@ -1,8 +1,8 @@
 {
   "componentId": "chat-session-list",
   "contractSource": "derived",
-  "digest": "sha256:8164b01f6ba5ae943cbc4388ff6e9a0c259693ab63511406560bd5216edc46bc",
-  "entryDigest": "sha256:d01a1ac50998ef9e8bdb7a6c256dc04e4edd0243a0c78fd0feba341cc8affc82",
+  "digest": "sha256:ac5bed9d74cf33c8c366c7f1e3ce22f14fb4791098d020dd45680d484756ef1b",
+  "entryDigest": "sha256:306a72f815661083095ecd0b188ca56ed347b7895829d8a8efe050fc0aac305f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -304,7 +304,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatSessionList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatSessionListProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -321,7 +321,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6fce624800647d5d100f2a37d0901eebb188903b1b0afe5d15f75f16d82888a7",
+        "declarationDigest": "sha256:8700d1ad177bc600d2cfa7011589359f5fd2224da0b0613641a710fc8b28ae8a",
         "declarationPath": "packages/components-vue/dist/ChatSessionList.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatSessionListProps",

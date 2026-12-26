@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Collapsible.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Clickable header revealing a collapsible content region.",
     "fr": "En-tête cliquable révélant une région de contenu repliable."
   },
-  "digest": "sha256:891b17536407013f06356582de3e497e6072c75a81040d4bf1de8747983d6a43",
+  "digest": "sha256:c253e26bca8611efeeaa898e539d9114a1b6a748dcfd725097cfd32bbadd8896",
   "displayName": "Collapsible",
   "format": "component-entry/v1",
   "frameworks": [

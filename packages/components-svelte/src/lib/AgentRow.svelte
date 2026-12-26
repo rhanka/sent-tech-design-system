@@ -1,11 +1,11 @@
 <script lang="ts" module>
+  import type { PaneSignLabels } from "./PaneSign.svelte";
   import type { StatusDotTone } from "./StatusDot.svelte";
 
-  /** Decision severity carried by an agent row. `blocking` suspends the work,
-   * `awaiting` expects an answer while the work can continue. */
-  export type AgentRowDecision = "blocking" | "awaiting";
+  /** Decision severity, from halted (red) to blocking (orange) to awaiting (yellow). */
+  export type AgentRowDecision = "halted" | "blocking" | "awaiting";
 
-  /** Liveness tone of the agent, rendered via StatusDot. */
+  /** Liveness tone of the agent. */
   export type AgentRowStatus = StatusDotTone;
 
   export type AgentRowProps = {
@@ -13,12 +13,14 @@
     name: string;
     /** Declared role (`conductor`, `builder`, `archi`, `reviewer`…). Defaults to `agent`. */
     role?: string;
-    /** Agent liveness tone (StatusDot). */
+    /** Agent liveness tone, shown when there is no decision. */
     status?: AgentRowStatus;
     /** Compact folded-children counter, shown only when greater than zero. */
     childCount?: number;
     /** Most severe decision to surface on this line (bubbled from children when folded). */
     decision?: AgentRowDecision | null;
+    /** Accessible names and tooltips, keyed by decision severity or status tone. */
+    signLabels?: PaneSignLabels;
     /** Pin marker for automatic resume. */
     pinned?: boolean;
     /** Fold state. The chevron toggles it locally (bindable). */
@@ -47,11 +49,12 @@
 
   /**
    * Bubble the most severe child decision up to a folded parent.
-   * Red (`blocking`) wins over yellow (`awaiting`); no decision yields null.
+   * Red wins over orange, then yellow. No decision yields null.
    */
   export function mostSevereDecision(
     values: ReadonlyArray<AgentRowDecision | null | undefined>
   ): AgentRowDecision | null {
+    if (values.includes("halted")) return "halted";
     if (values.includes("blocking")) return "blocking";
     if (values.includes("awaiting")) return "awaiting";
     return null;
@@ -60,7 +63,7 @@
 
 <script lang="ts">
   import Badge from "./Badge.svelte";
-  import StatusDot from "./StatusDot.svelte";
+  import PaneSign from "./PaneSign.svelte";
 
   let {
     name,
@@ -68,6 +71,7 @@
     status = "neutral",
     childCount = 0,
     decision = null,
+    signLabels,
     pinned = false,
     expanded = $bindable(false),
     selected = false,
@@ -89,9 +93,6 @@
     openConversationLabel?.trim()
       ? openConversationLabel
       : `Ouvrir la conversation ${name}`
-  );
-  const decisionTone = $derived(
-    decision === "blocking" ? "error" : "warning"
   );
 
   function toggle(): void {
@@ -132,18 +133,13 @@
     {disabled}
     onclick={activate}
   >
-    <StatusDot tone={status} />
+    <PaneSign state={decision ?? status} labels={signLabels} />
     <span class="st-agentRow__role">{roleLabel}</span>
     <span class="st-agentRow__name" title={name}>{name}</span>
     {#if showCount}
       <Badge shape="circle" size="sm" class="st-agentRow__count" aria-label={countLabel}>
         {childCount}
       </Badge>
-    {/if}
-    {#if decision === "blocking"}
-      <Badge tone={decisionTone} class="st-agentRow__decision">Bloquante</Badge>
-    {:else if decision === "awaiting"}
-      <Badge tone={decisionTone} class="st-agentRow__decision">Attendue</Badge>
     {/if}
     {#if pinned}
       <span class="st-agentRow__pin" role="img" aria-label={`Pinned ${name}`}>

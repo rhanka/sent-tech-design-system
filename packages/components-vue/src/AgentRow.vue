@@ -3,9 +3,10 @@ import { computed, ref, watch } from 'vue';
 import { classNames } from './classNames.js';
 import type { AgentRowDecision } from './agent-row-decision.js';
 import Badge from './Badge.vue';
-import StatusDot, { type StatusDotTone } from './StatusDot.vue';
+import PaneSign, { type PaneSignLabels } from './PaneSign.vue';
+import type { StatusDotTone } from './StatusDot.vue';
 
-/** Liveness tone of the agent, rendered via StatusDot. */
+/** Liveness tone of the agent. */
 export type AgentRowStatus = StatusDotTone;
 
 export type AgentRowProps = {
@@ -13,12 +14,14 @@ export type AgentRowProps = {
   name: string;
   /** Declared role (`conductor`, `builder`, `archi`, `reviewer`…). Defaults to `agent`. */
   role?: string;
-  /** Agent liveness tone (StatusDot). */
+  /** Agent liveness tone, shown when there is no decision. */
   status?: AgentRowStatus;
   /** Compact folded-children counter, shown only when greater than zero. */
   childCount?: number;
   /** Most severe decision to surface on this line (bubbled from children when folded). */
   decision?: AgentRowDecision | null;
+  /** Accessible names and tooltips, keyed by decision severity or status tone. */
+  signLabels?: PaneSignLabels;
   /** Pin marker for automatic resume. */
   pinned?: boolean;
   /** Fold state. The chevron toggles it locally; syncs via `update:expanded` (v-model:expanded). */
@@ -83,7 +86,6 @@ const countLabel = computed(() => `${props.childCount} sub-agents`);
 const toggleLabel = computed(() =>
   internalExpanded.value ? `Collapse ${props.name}` : `Expand ${props.name}`,
 );
-const decisionTone = computed(() => (props.decision === "blocking" ? "error" : "warning"));
 const hasConversation = computed(() => typeof props.onOpenConversation === "function");
 const conversationLabel = computed(() =>
   props.openConversationLabel?.trim()
@@ -128,7 +130,7 @@ function openConversation() {
       :disabled="props.disabled"
       @click="activate"
     >
-      <StatusDot :tone="props.status" />
+      <PaneSign :state="props.decision ?? props.status" :labels="props.signLabels" />
       <span class="st-agentRow__role">{{ roleLabel }}</span>
       <span class="st-agentRow__name" :title="props.name">{{ props.name }}</span>
       <Badge
@@ -138,12 +140,6 @@ function openConversation() {
         class="st-agentRow__count"
         :aria-label="countLabel"
         >{{ props.childCount }}</Badge
-      >
-      <Badge v-if="props.decision === 'blocking'" :tone="decisionTone" class="st-agentRow__decision"
-        >Bloquante</Badge
-      >
-      <Badge v-else-if="props.decision === 'awaiting'" :tone="decisionTone" class="st-agentRow__decision"
-        >Attendue</Badge
       >
       <span v-if="props.pinned" class="st-agentRow__pin" role="img" :aria-label="`Pinned ${props.name}`">
         <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">

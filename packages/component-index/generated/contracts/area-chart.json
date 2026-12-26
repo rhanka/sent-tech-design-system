@@ -1,8 +1,8 @@
 {
   "componentId": "area-chart",
   "contractSource": "derived",
-  "digest": "sha256:d9db41f1ef3f2bd2a8c898e48b9d162175b156f42e64f6047bedefc81e7beee2",
-  "entryDigest": "sha256:b4be76fa4ab82e72252ce8c8d3260156fe06bc483b2abeee7b4d2419a11a511b",
+  "digest": "sha256:2edc5450128fb97bad4a0656e831b90feccb5756436dacfab2dca76e0b24a346",
+  "entryDigest": "sha256:937e7a5f2a5affb321df62e2f7123a07f405f7a796b1cba196d61cc2f93694cb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1010,7 +1010,7 @@
         "declarationPath": "packages/components-svelte/dist/AreaChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AreaChartProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "partial",
       "unresolved": [],

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/NavSection.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Group header for a rail/drawer: small-caps label, count, section action, and a collapsible (disclosure) mode.",
     "fr": "En-tête de groupe d'un rail/drawer : libellé small-caps, compteur, action de section et mode repliable (disclosure)."
   },
-  "digest": "sha256:d034773e3ef1c6c52c6a48afc7795e9633b6982468e54b345acede9554005c9e",
+  "digest": "sha256:e1a7997f0459f069ceffa0311c935c82cbf0d1bb76f5d6363694c7cfbe3ec89e",
   "displayName": "NavSection",
   "format": "component-entry/v1",
   "frameworks": [
