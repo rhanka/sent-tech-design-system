@@ -1,7 +1,7 @@
 {
   "componentId": "time-picker",
   "contractSource": "derived",
-  "digest": "sha256:634b39e1f176f52dac25a01b44f746600afd5e44972412f83d565689bdbcbae2",
+  "digest": "sha256:964c5e71ef2da97ac8f8ea2f8a62277de0e41f371872f7f08e3f9bca20d2bf27",
   "entryDigest": "sha256:0a333f068ef22185971459dc0271e99e06b7d9660700fe9372de216ee6f745c7",
   "format": "component-contract/v1",
   "frameworks": {
@@ -156,7 +156,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TimePickerProps",

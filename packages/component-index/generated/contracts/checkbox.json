@@ -1,7 +1,7 @@
 {
   "componentId": "checkbox",
   "contractSource": "derived",
-  "digest": "sha256:6154058e9fe6a049e26273294b2d088163fd84a95b5a2195ba968e30452f6bcd",
+  "digest": "sha256:917b5422ca012be9d58eb77f46f9a9915c26c98933b5cee771cd1163c828eed8",
   "entryDigest": "sha256:ae30f6086de22df34f9f1d80a2e33ed053bfe184af1b50a0c4020af5211a9be4",
   "format": "component-contract/v1",
   "frameworks": {
@@ -146,7 +146,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CheckboxProps",

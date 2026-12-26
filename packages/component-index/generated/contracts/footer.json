@@ -1,7 +1,7 @@
 {
   "componentId": "footer",
   "contractSource": "derived",
-  "digest": "sha256:ef944fad266b8e7fb9acb1c4a11072b710e2f55ce28b965430148f1b8e73ea7f",
+  "digest": "sha256:126657bc314bf8a70170e4c197b1007832fb4bc35ef815b595f40ff9080b0fb4",
   "entryDigest": "sha256:dfc53076203d56d21de3c8c016c6634891e477321e8365250d0106166ed2049d",
   "format": "component-contract/v1",
   "frameworks": {
@@ -234,7 +234,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FooterProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "switch",
   "contractSource": "derived",
-  "digest": "sha256:6c72fbc63c84f7e358770044076e09b2330dcd509b6e72bc96bc1d32753aa111",
+  "digest": "sha256:2f517dfc1abc3a7d7ec9eaa988bae69f9eefad1b9c10b863e3cd86eec79151c3",
   "entryDigest": "sha256:852a8e0f1c9e4bf5e1432d9ebd8053247ace5bab3e469f618e40470f7c264e25",
   "format": "component-contract/v1",
   "frameworks": {
@@ -98,7 +98,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SwitchProps",

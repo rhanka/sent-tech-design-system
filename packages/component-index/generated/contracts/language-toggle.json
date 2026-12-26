@@ -1,7 +1,7 @@
 {
   "componentId": "language-toggle",
   "contractSource": "derived",
-  "digest": "sha256:ee813fca826f3e3ed81e8e329e234849f9b130cd7dff3d79751f97e768ad00c0",
+  "digest": "sha256:59419e354e49490116683cc87d2e9db0c86b10f17b3ce2a66de98f547797dd34",
   "entryDigest": "sha256:64f5c1a39c8d505c440f0f703f7f99f566f9154f363872dafeaeab22ffa729be",
   "format": "component-contract/v1",
   "frameworks": {
@@ -139,7 +139,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LanguageToggleProps",

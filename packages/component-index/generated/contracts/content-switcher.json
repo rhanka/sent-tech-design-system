@@ -1,7 +1,7 @@
 {
   "componentId": "content-switcher",
   "contractSource": "derived",
-  "digest": "sha256:8fd93af6803f86e492582b9dd704667c1832f9f48a355e8da27993c91e0e61aa",
+  "digest": "sha256:b9dcae317234c55b9bcf5cc83f7b18491159fcff17d19d416e98cdbc5296b726",
   "entryDigest": "sha256:f358c55ba8dd29a622c99a054d3ecb339c58623af84af68b2f2c5737ce79b758",
   "format": "component-contract/v1",
   "frameworks": {
@@ -171,7 +171,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ContentSwitcherProps",

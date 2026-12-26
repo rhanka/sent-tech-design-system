@@ -1,7 +1,7 @@
 {
   "componentId": "link",
   "contractSource": "derived",
-  "digest": "sha256:1c4b0bb28efa92d68327eb8b4a04b4535f7d3a0fa377fcad866b796bd7d5ca1f",
+  "digest": "sha256:789ec87158511a7da9ff7b75bf49a8d1bfde554cb76992cfbcdb38c88fe50053",
   "entryDigest": "sha256:3c7811fcac5d96ca2d2e3cb326a084e9bdd012d96dfb0b1289a4073883513c51",
   "format": "component-contract/v1",
   "frameworks": {
@@ -107,7 +107,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LinkProps",

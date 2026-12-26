@@ -1,7 +1,7 @@
 {
   "componentId": "message-status-badge",
   "contractSource": "derived",
-  "digest": "sha256:f1ae2061a3fbe0722aa5837d663429974326859f07b968c30dfa1b8d0d8d29fe",
+  "digest": "sha256:0ec8f902f602149e8fcb3310da5e5b7926835068a0acbd2a49194ddc5c199a08",
   "entryDigest": "sha256:d2a3fe0bcaa0f1e22c81f0388d9ee89eabd5c63b5415f8b8f473fa3887b1c006",
   "format": "component-contract/v1",
   "frameworks": {
@@ -118,7 +118,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MessageStatusBadgeProps",

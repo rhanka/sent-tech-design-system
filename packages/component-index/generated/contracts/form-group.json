@@ -1,7 +1,7 @@
 {
   "componentId": "form-group",
   "contractSource": "derived",
-  "digest": "sha256:599dbd94bef8026e53fe4a311e411f32b4006de22b7fd828c8a304f7f5aca8ec",
+  "digest": "sha256:439f0e2614b10635371c0c927d790b19307db4296a65b6369e654f3b7711ab1f",
   "entryDigest": "sha256:f11e41a3244af2579448725cfee39176d379d08bd8a9a64e7591633e721fa661",
   "format": "component-contract/v1",
   "frameworks": {
@@ -88,7 +88,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FormGroupProps",

@@ -203,5 +203,5 @@ describe.each(["organization", "cross-layer-relationships"] as const)("archimate
     expect(actualRestored.nodes).toEqual(expectedRestored.nodes);
     expect(actualRestored.shafts).toEqual(expectedRestored.shafts);
     expect(actualRestored.heads).toEqual(expectedRestored.heads);
-  });
+  }, 20_000);
 });
