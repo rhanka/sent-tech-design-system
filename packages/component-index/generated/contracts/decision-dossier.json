@@ -1,7 +1,7 @@
 {
   "componentId": "decision-dossier",
   "contractSource": "derived",
-  "digest": "sha256:d27d1c2aa78097949dc3343a448ac8af461346a745e2541a5a8cc073f3a6b731",
+  "digest": "sha256:e4e11034557595e76824e00dda44635f38312819b30b9f1dd53d5b795e7e4f7b",
   "entryDigest": "sha256:ab28169bfc7e4e21cd290f67a08436e88e9a7ff7954f6b603b63e843ea339758",
   "format": "component-contract/v1",
   "frameworks": {
@@ -692,7 +692,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8fdf0726f1201242de7abfb6307d9c6ab50348457f9e4bf45b7c4636662a66d8",
+        "declarationDigest": "sha256:8700d1ad177bc600d2cfa7011589359f5fd2224da0b0613641a710fc8b28ae8a",
         "declarationPath": "packages/components-vue/dist/DecisionDossier.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DecisionDossierProps",

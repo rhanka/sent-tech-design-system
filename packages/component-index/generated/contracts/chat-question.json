@@ -1,7 +1,7 @@
 {
   "componentId": "chat-question",
   "contractSource": "derived",
-  "digest": "sha256:4958dba9c8dbef63cf148753d4fe3af19835951cfe42603923e8bf8bf8d50d90",
+  "digest": "sha256:f67dd3c57590cf200777ad922dee146d3da8521897351b1b280579e41ac7e9be",
   "entryDigest": "sha256:2accb929278efe1fcdfbd944641c512dbce80ea238d6a2dab493787a9864a718",
   "format": "component-contract/v1",
   "frameworks": {
@@ -468,7 +468,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8fdf0726f1201242de7abfb6307d9c6ab50348457f9e4bf45b7c4636662a66d8",
+        "declarationDigest": "sha256:8700d1ad177bc600d2cfa7011589359f5fd2224da0b0613641a710fc8b28ae8a",
         "declarationPath": "packages/components-vue/dist/ChatQuestion.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatQuestionProps",
