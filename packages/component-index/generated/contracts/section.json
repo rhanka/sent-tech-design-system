@@ -1,7 +1,7 @@
 {
   "componentId": "section",
   "contractSource": "derived",
-  "digest": "sha256:38d30f9b7e14bdd013f341d9ea80ea9555a1ddded82d7f28ac1961778c896011",
+  "digest": "sha256:a583864241b1bb4e921ab8dd2a003ab7f875e9060422fc8b4a8b1e79ba0b7c81",
   "entryDigest": "sha256:ea1cd82d3c41d91116d0e916e115591b26e29bc829620d42ddc69c05c3c70105",
   "format": "component-contract/v1",
   "frameworks": {
@@ -152,7 +152,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8fdf0726f1201242de7abfb6307d9c6ab50348457f9e4bf45b7c4636662a66d8",
+        "declarationDigest": "sha256:8700d1ad177bc600d2cfa7011589359f5fd2224da0b0613641a710fc8b28ae8a",
         "declarationPath": "packages/components-vue/dist/Section.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SectionProps",

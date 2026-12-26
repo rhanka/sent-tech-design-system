@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:50d432a89ee66030b40f1f0842c78285682ffeb3c751210c65d2993c0e14d56e",
+  "contractsRevision": "sha256:c7b1e89acb8dbf755672d94869e19f44234cd9b09168642b4e5f673b74071583",
   "counts": {
     "byFramework": {
       "angular": {
@@ -385,7 +385,7 @@
         "vue": "none"
       },
       "componentId": "chat-code",
-      "contractDigest": "sha256:38cce1a678e36de594b2a34715b3c16066c0f9a02e30a5bb74a76902d19e5f4a",
+      "contractDigest": "sha256:4f536c4bff64bf7c41fadac5f2d03c3ef8ec2d4655b3cc859e1e98bdf09dd75e",
       "entryDigest": "sha256:e53a5ee1dbc4d7595f274657e8201080c7c0239239fb3f4d8cd3842ae243d6ce",
       "path": "contracts/chat-code.json",
       "producerId": "sentropic-ds"
@@ -424,7 +424,7 @@
         "vue": "none"
       },
       "componentId": "chat-permission-request",
-      "contractDigest": "sha256:10e5f62588c1c3ecba6ac5929ef07327d7b33b5b86e0fa0867cd184a4ad4809d",
+      "contractDigest": "sha256:8382f550b6586be0a79d57d935f4d829a7cc519b3b3fdf12d384e0b707aba11c",
       "entryDigest": "sha256:1df5142125edcd670b2cd9a822b6174d57c385d3f1c68a933c07f4610ed6f7c6",
       "path": "contracts/chat-permission-request.json",
       "producerId": "sentropic-ds"
@@ -437,7 +437,7 @@
         "vue": "none"
       },
       "componentId": "chat-question",
-      "contractDigest": "sha256:4958dba9c8dbef63cf148753d4fe3af19835951cfe42603923e8bf8bf8d50d90",
+      "contractDigest": "sha256:f67dd3c57590cf200777ad922dee146d3da8521897351b1b280579e41ac7e9be",
       "entryDigest": "sha256:2accb929278efe1fcdfbd944641c512dbce80ea238d6a2dab493787a9864a718",
       "path": "contracts/chat-question.json",
       "producerId": "sentropic-ds"
@@ -450,7 +450,7 @@
         "vue": "none"
       },
       "componentId": "chat-session-list",
-      "contractDigest": "sha256:24604ff033f5a2d1b875efe975410ebae60fbdc99313a0f1e8f891ebc531f120",
+      "contractDigest": "sha256:ac5bed9d74cf33c8c366c7f1e3ce22f14fb4791098d020dd45680d484756ef1b",
       "entryDigest": "sha256:306a72f815661083095ecd0b188ca56ed347b7895829d8a8efe050fc0aac305f",
       "path": "contracts/chat-session-list.json",
       "producerId": "sentropic-ds"
@@ -463,7 +463,7 @@
         "vue": "none"
       },
       "componentId": "chat-terminal-output",
-      "contractDigest": "sha256:398f776e231342733abd0cdaf52a4cbd959eaf8129cd990ef477e82ad20d925f",
+      "contractDigest": "sha256:5231aec6e0a30b689fd3c2270e824a14b1fe955a32a034fa6b468da1c9ec1b1f",
       "entryDigest": "sha256:307f937a2c04e73e3dd5fc01f4ea306dd2920547ad802159de95c99182c3a6c0",
       "path": "contracts/chat-terminal-output.json",
       "producerId": "sentropic-ds"
@@ -489,7 +489,7 @@
         "vue": "none"
       },
       "componentId": "chat-tool-call",
-      "contractDigest": "sha256:5bf0e202eb0cc35bec391b228955730952a7f9d6c9f49cf733dca6e1f11dfb12",
+      "contractDigest": "sha256:8b86f603b5f5f2bae93418e8e6630acf7f4a966f0a14d02bdf7f6cc1ab587d58",
       "entryDigest": "sha256:687265d0f29eb003d68ef36336e3c3d5bf4c0281711aa50831742b97f1a1c688",
       "path": "contracts/chat-tool-call.json",
       "producerId": "sentropic-ds"
@@ -827,7 +827,7 @@
         "vue": "none"
       },
       "componentId": "decision-dossier",
-      "contractDigest": "sha256:d27d1c2aa78097949dc3343a448ac8af461346a745e2541a5a8cc073f3a6b731",
+      "contractDigest": "sha256:e4e11034557595e76824e00dda44635f38312819b30b9f1dd53d5b795e7e4f7b",
       "entryDigest": "sha256:ab28169bfc7e4e21cd290f67a08436e88e9a7ff7954f6b603b63e843ea339758",
       "path": "contracts/decision-dossier.json",
       "producerId": "sentropic-ds"
@@ -1308,7 +1308,7 @@
         "vue": "none"
       },
       "componentId": "hero",
-      "contractDigest": "sha256:1f9ceecd2c378c4f2fe7f89592cbd5efdf86734cb54bf5e80fb236c14a4030d1",
+      "contractDigest": "sha256:2cf0f179a833345e3d2c500d1a12fe8a456e261f71bce15b7544d4f5fc30948f",
       "entryDigest": "sha256:5d80267b1fc5dbc28ed475ba79135fdef43fb6ea3e68e34510b17d22a2058fe9",
       "path": "contracts/hero.json",
       "producerId": "sentropic-ds"
@@ -1568,7 +1568,7 @@
         "vue": "none"
       },
       "componentId": "login-screen",
-      "contractDigest": "sha256:9ce98656ec42df59d600e9c8d9149d8265c8cd906d439099f14d0131b86101ce",
+      "contractDigest": "sha256:51c66efa455b882b5c0978460bb49fa52f1d4459574582d5d03efbb6dd8c5bcc",
       "entryDigest": "sha256:9de32f6e4d24e10b71fe5f8eb0d0d31058cd887ff06f47a29e1f15f87b53edf9",
       "path": "contracts/login-screen.json",
       "producerId": "sentropic-ds"
@@ -2244,7 +2244,7 @@
         "vue": "none"
       },
       "componentId": "section",
-      "contractDigest": "sha256:38d30f9b7e14bdd013f341d9ea80ea9555a1ddded82d7f28ac1961778c896011",
+      "contractDigest": "sha256:a583864241b1bb4e921ab8dd2a003ab7f875e9060422fc8b4a8b1e79ba0b7c81",
       "entryDigest": "sha256:ea1cd82d3c41d91116d0e916e115591b26e29bc829620d42ddc69c05c3c70105",
       "path": "contracts/section.json",
       "producerId": "sentropic-ds"
@@ -2712,7 +2712,7 @@
         "vue": "none"
       },
       "componentId": "time-series-line-chart",
-      "contractDigest": "sha256:2551dcb413aac2fa588ecbbf2e73fee76adc7e861739bbedffb4e27dab31c14e",
+      "contractDigest": "sha256:1eb000c895ea7085c2160b9d0f0df7519a4eaa4a638f0d2e2012c18b073a5617",
       "entryDigest": "sha256:360c124ae6ea84d8ba8de60c28fc93d9fdb5e90331c944cacea5260d07003411",
       "path": "contracts/time-series-line-chart.json",
       "producerId": "sentropic-ds"
@@ -2894,7 +2894,7 @@
         "vue": "none"
       },
       "componentId": "url-sync",
-      "contractDigest": "sha256:49d3ebbe24306a08a2a9ae01d824fc9b7022f0a5dd229e549d5ce923ca2ddef3",
+      "contractDigest": "sha256:020beda6c4f689fe1d77ead52a0c72502d44b250217b13464c08f9d3891bcfb8",
       "entryDigest": "sha256:5e46a54a9f6a62d07554d660a3d05f07e1fce1f5d99c18722da82d96a351f0ab",
       "path": "contracts/url-sync.json",
       "producerId": "sentropic-ds"
@@ -3041,5 +3041,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "ae4d18c0007a5b5043f8ec33172e46919c7c028b"
+  "sourceCommit": "332c4b872cf613460f204ad3353d8562cebcb071"
 }
