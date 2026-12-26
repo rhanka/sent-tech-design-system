@@ -48,7 +48,7 @@
     "@angular/core": "21.2.24",
     "@angular/platform-browser": "21.2.24",
     "typescript": "^5.9.3",
-    "vite": "^8.0.16",
+    "vite": "^8.3.7",
     "vitest": "^4.1.11"
   }
 }
