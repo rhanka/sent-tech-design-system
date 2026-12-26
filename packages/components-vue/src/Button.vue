@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<ButtonProps>(), {
 defineSlots<{ "default"?: () => unknown }>();
 
 let labelRef: string | undefined;
-if (DEV && process.env.NODE_ENV !== 'production') {
+if (DEV) {
   labelRef = 'labelButton';
   watch(useTemplateRef<HTMLButtonElement>(labelRef), (button, _, onCleanup) => {
     if (button) onCleanup(watchButtonLabel(button));

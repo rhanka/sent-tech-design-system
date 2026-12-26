@@ -33,6 +33,23 @@ describe("Button", () => {
     }
   });
 
+  it("should render and warn in development without a process global", () => {
+    const label = "Save all pending changes";
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      vi.stubGlobal("process", undefined);
+      try {
+        render(Button, { props: { children: text(label) } });
+      } finally {
+        vi.unstubAllGlobals();
+      }
+      expect(screen.getByRole("button", { name: label })).toBeTruthy();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(label));
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("forwards disabled state", () => {
     render(Button, { props: { disabled: true, children: text("Save") } });
     expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);

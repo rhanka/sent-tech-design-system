@@ -18,3 +18,23 @@ it('warns when a slot update produces a long label and preserves the whole text'
     warn.mockRestore();
   }
 });
+
+it('should render and warn in development without a process global', async () => {
+  const label = 'Save all pending changes';
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  let view: ReturnType<typeof mount> | undefined;
+  try {
+    vi.stubGlobal('process', undefined);
+    try {
+      view = mount(Button, { slots: { default: label } });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    await nextTick();
+    expect(view.get('button').text()).toBe(label);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(label));
+  } finally {
+    view?.unmount();
+    warn.mockRestore();
+  }
+});
