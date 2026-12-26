@@ -1,20 +1,27 @@
 Sent Tech Design System
+Copyright (c) 2026 Sentropic and contributors
 
-Apache-2.0 applies to the project-authored material in the following
-packages. Each package carries its own copyright notice.
+Apache-2.0 applies to the code authored for this project in:
 
-  packages/artifact-shell (@sentropic/design-system-artifact-shell)
-  packages/codemirror (@sentropic/design-system-codemirror)
-  packages/diagram-codecs (@sentropic/diagram-codecs)
-  packages/review-core (@sentropic/design-system-review-core)
-  packages/rich-text (@sentropic/design-system-rich-text)
-  packages/skills (@sentropic/design-system-skills)
-  packages/tokens (@sentropic/design-system-tokens)
+  packages/artifact-shell, packages/codemirror, packages/review-core,
+  packages/rich-text, packages/skills and packages/tokens
+  packages/components-{angular,preact,react,svelte,vue}, packages/elements
+  packages/dataviz-{angular,core,preact,react,svelte,vue}, packages/graph
+  packages/diagram-{canvas,codecs,core}, packages/citation-{core,svelte}
+  packages/sound, packages/compile-kit, packages/themes (the base package)
+  packages/component-index, packages/ui-ontology, packages/scene3d-converter
+  apps/docs, docs, scripts and tools, and the repository's build and CI code
 
-Third-party material is governed by its own terms. See the applicable
-LICENSE.THIRD-PARTY.md files and THIRD-PARTY-NOTICES.md for attribution
-and redistribution terms.
+Third-party material retains its own terms. The package NOTICE and
+LICENSE.THIRD-PARTY.md files, together with THIRD-PARTY-NOTICES.md, identify
+sources and applicable notices. This includes Lucide and Feather (ISC and
+MIT), the BPMN font (SIL OFL 1.1), Adobe AFM metrics (Adobe permission and
+notices), MIT ports and copies, and Mulberry32 (CC0-1.0). Vendored bundles,
+transcribed standards and reference data, and fixtures with their own
+licences retain their original terms.
 
-The rest of the repository is outside this grant. This includes the
-brand and public-sector theme packages, their tokens, logos, fonts and
-related assets wherever they appear, and the other packages and examples.
+The 151 brand and public-sector theme packages under packages/theme-*,
+their tokens, marks, logos, fonts and visuals wherever used, and other
+third-party brand assets are outside this grant. Standalone examples retain
+their existing terms, including the redistributed Apps Script demo and
+its embedded notices.

@@ -27,9 +27,8 @@ import { collectViolations } from "./verify-publishable-licensing.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
-// Not copied, by name. `node_modules` is linked back instead (below); the
-// others are build output the gate never reads - excluding them takes the copy
-// from ~250 MB to ~35 MB without changing a single thing the gate measures.
+// Only public workspace sources and the inputs to notice generation are
+// needed for these fixtures. Private workspaces stay outside the copy.
 const UNCOPIED_DIRS = new Set(["node_modules", ".git", ".svelte-kit", "build", "dist", "coverage"]);
 
 /**
@@ -39,11 +38,17 @@ const UNCOPIED_DIRS = new Set(["node_modules", ".git", ".svelte-kit", "build", "
 function makeTreeCopy() {
   const box = mkdtempSync(join(tmpdir(), "sent-tech-licensing-tree-"));
   const copy = join(box, "tree");
-  cpSync(root, copy, {
-    recursive: true,
-    verbatimSymlinks: true,
-    filter: (src) => src === root || !UNCOPIED_DIRS.has(basename(src)),
-  });
+  mkdirSync(join(copy, "scripts"), { recursive: true });
+  for (const file of ["package.json", "package-lock.json", "LICENSE", "scripts/third-party-sources.json"]) {
+    cpSync(join(root, file), join(copy, file));
+  }
+  for (const { dir } of publishableWorkspaces(root)) {
+    cpSync(join(root, dir), join(copy, dir), {
+      recursive: true,
+      verbatimSymlinks: true,
+      filter: (src) => !UNCOPIED_DIRS.has(basename(src)),
+    });
+  }
   // The generator reads upstream licence texts and lucide's path data out of
   // node_modules. Linking rather than copying keeps it byte-identical to what
   // the real run sees, and costs nothing.
@@ -162,6 +167,47 @@ test("the gate fails when a publishable package loses its third-party notices", 
       );
     },
   );
+});
+
+test("the gate fails when an Apache NOTICE is excluded from the tarball", () => {
+  withMutatedPackage(
+    "packages/tokens",
+    (absDir) => {
+      const path = join(absDir, "package.json");
+      const manifest = JSON.parse(readFileSync(path, "utf8"));
+      manifest.files = manifest.files.filter((file) => file !== "NOTICE");
+      writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
+    },
+    (violations) => {
+      assert.ok(violations.some((v) => v.includes("design-system-tokens") && v.includes("NOTICE is absent from the tarball")));
+    },
+  );
+});
+
+test("the gate fails when a port drops a declared component licence", () => {
+  withMutatedPackage(
+    "packages/sound",
+    (absDir) => rmSync(join(absDir, "LICENSE.MIT")),
+    (violations) => {
+      assert.ok(violations.some((v) => v.includes("@sentropic/sound") && v.includes("no non-empty LICENSE.MIT")));
+    },
+  );
+});
+
+test("the gate rejects an Apache claim on a private brand theme", () => {
+  const dir = join(copy, "packages/theme-fixture");
+  mkdirSync(dir);
+  try {
+    writeFileSync(join(dir, "package.json"), JSON.stringify({
+      name: "@sentropic/design-system-theme-fixture",
+      private: true,
+      license: "Apache-2.0",
+    }));
+    const { violations } = collectViolations(copy);
+    assert.ok(violations.some((v) => v.includes("theme-fixture") && v.includes("outside the Apache-2.0 grant")));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("the gate fails when a publishable package drops its license field", () => {

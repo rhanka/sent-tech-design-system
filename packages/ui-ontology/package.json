@@ -2,7 +2,7 @@
   "name": "@sentropic/ui-ontology",
   "version": "0.0.0",
   "private": true,
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "description": "DS-owned ui@1 ontology draft; publication and catalog registration gated.",
   "exports": {

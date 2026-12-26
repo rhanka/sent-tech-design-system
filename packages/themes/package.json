@@ -1,7 +1,7 @@
 {
   "name": "@sentropic/design-system-themes",
   "version": "0.23.3",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "publishConfig": {
     "access": "public"
@@ -31,6 +31,7 @@
     "./office/v1/manifest.json": "./office/v1/manifest.json"
   },
   "files": [
+    "NOTICE",
     "dist",
     "css",
     "schema",

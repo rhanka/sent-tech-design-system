@@ -112,16 +112,14 @@ export function workspaceDirs(rootDir = root) {
   return dirs.sort();
 }
 
-/**
- * The publishable workspaces: those whose manifest is not `private: true`.
- * This is the single definition of "publishable" the licensing gate uses, so a
- * twelfth package added tomorrow is in scope the moment its manifest is not
- * private - nothing to register by hand.
- */
-export function publishableWorkspaces(rootDir = root) {
+export function workspaceManifests(rootDir = root) {
   return workspaceDirs(rootDir)
-    .map((dir) => ({ dir, manifest: readJson(join(rootDir, dir, "package.json")) }))
-    .filter(({ manifest }) => manifest.private !== true);
+    .map((dir) => ({ dir, manifest: readJson(join(rootDir, dir, "package.json")) }));
+}
+
+/** A workspace enters the publication checks as soon as it goes public. */
+export function publishableWorkspaces(rootDir = root) {
+  return workspaceManifests(rootDir).filter(({ manifest }) => manifest.private !== true);
 }
 
 /**
@@ -565,7 +563,7 @@ export function renderNotices({ rootDir = root, lock, sources, scanners, upstrea
         "Les fichiers, leur empreinte SHA-256 et les écarts assumés sont dans " +
         "`TRANSPLANT.sha256`, vérifié à chaque exécution des tests par " +
         "`scripts/citation-core-transplant.test.mjs` ; la notice MIT de l'amont est " +
-        "reproduite dans `LICENSE`.",
+        "reproduite dans `LICENSE.MIT`.",
       "",
     );
   }

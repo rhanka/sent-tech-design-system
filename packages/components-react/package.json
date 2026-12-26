@@ -1,7 +1,7 @@
 {
   "name": "@sentropic/design-system-react",
   "version": "0.41.1",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "description": "React components for the Sentropic design system.",
   "type": "module",
   "publishConfig": {
@@ -25,6 +25,7 @@
     "./styles.css": "./dist/styles.css"
   },
   "files": [
+    "NOTICE",
     "dist"
   ],
   "scripts": {

@@ -2,7 +2,7 @@
   "name": "@sentropic/design-system-citation-svelte",
   "version": "0.1.0",
   "description": "Svelte viewer for cited PDF, Markdown and text sources",
-  "license": "MIT",
+  "license": "Apache-2.0 AND MIT",
   "type": "module",
   "publishConfig": { "access": "public" },
   "repository": {
@@ -18,7 +18,7 @@
     "./*.svelte": { "types": "./dist/*.svelte.d.ts", "svelte": "./dist/*.svelte", "default": "./dist/*.svelte" },
     "./*": { "types": "./dist/*.d.ts", "import": "./dist/*.js" }
   },
-  "files": ["dist", "!dist/**/*.map", "!dist/pdfjs-ambient.d.ts", "LICENSE", "TRANSPLANT.sha256"],
+  "files": ["NOTICE", "dist", "!dist/**/*.map", "!dist/pdfjs-ambient.d.ts", "LICENSE", "TRANSPLANT.sha256"],
   "scripts": {
     "build": "node prepare-viewer.mjs && svelte-package -i .svelte-kit/viewer",
     "check": "svelte-check --tsconfig tsconfig.json",

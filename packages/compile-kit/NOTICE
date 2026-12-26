@@ -1,0 +1,9 @@
+@sentropic/design-system-compile-kit
+Copyright (c) 2026 Sentropic
+
+Project-authored code is licensed under Apache-2.0.
+
+Vendored Acorn and renderer runtime code keeps its upstream terms and notices.
+See LICENSE.THIRD-PARTY.md and pack-assets/notices.txt.
+
+The previous MIT notice is preserved in LICENSE.MIT.

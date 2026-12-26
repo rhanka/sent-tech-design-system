@@ -6,13 +6,14 @@
     "access": "public"
   },
   "files": [
+    "NOTICE",
     "dist",
     "!dist/**/*.map",
     "!dist/.srchash",
     "contracts"
   ],
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rhanka/sent-tech-design-system.git",

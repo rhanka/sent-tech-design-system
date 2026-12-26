@@ -111,7 +111,7 @@
       "| --- | --- | --- |",
       "| `src/random.ts` | Mulberry32, Tommy Ettinger, 2017, <https://gist.github.com/tommyettinger/46a874533244883189143505d203312c> | [CC0-1.0](LICENSE.CC0-1.0) |",
       "",
-      "Le reste du code a été écrit pour stp-games (MIT). Tous les sons sont calculés ; le paquet ne contient aucun enregistrement, morceau ou échantillon externe."
+      "Le code porté de stp-games reste sous [MIT](LICENSE.MIT). Le code écrit pour ce dépôt est sous Apache-2.0. Tous les sons sont calculés et le paquet ne contient aucun enregistrement, morceau ou échantillon externe."
     ],
     "@sentropic/design-system-theme-dsfr": [
       "Cette section consigne l'attribution amont de ce paquet, puis ce qui, à son sujet, reste ouvert. Décision de l'owner : les trois thèmes d'État restent sous MIT et citent leur source. Vérifié le 2026-09-21.",

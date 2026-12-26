@@ -3,13 +3,14 @@
   "version": "0.5.1",
   "description": "Framework-agnostic engine for shared inter-view dashboard state: data model, observable immutable store, cross-filter, aggregation, bookmark serialisation.",
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0 AND MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rhanka/sent-tech-design-system.git",
     "directory": "packages/dataviz-core"
   },
   "files": [
+    "NOTICE",
     "dist",
     "LICENSE"
   ],
