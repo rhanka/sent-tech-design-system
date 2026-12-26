@@ -42,7 +42,7 @@
     "svelte": "^5.53.2",
     "svelte-check": "^4.3.4",
     "typescript": "^5.9.3",
-    "vite": "^8.0.16",
+    "vite": "^8.3.7",
     "vitest": "^4.1.11",
     "vue-compiler-sfc-classic": "npm:@vue/compiler-sfc@3.5.45"
   },
