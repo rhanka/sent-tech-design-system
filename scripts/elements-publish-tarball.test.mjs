@@ -21,7 +21,7 @@
 //      `sri.json` version field the browser build stamps at build time.
 //   2. The tarball shape (register entries AMB-1 and AMB-9 govern what else
 //      may be present, so this is required-present plus forbidden-absent,
-//      never an exact file list): LICENSE, LICENSE.THIRD-PARTY.md,
+//      never an exact file list): LICENSE, LICENSE.THIRD-PARTY.md, NOTICE,
 //      README.md, catalog.json, envelope.json, the three schemas/*.v1.json,
 //      dist/index.js, dist/index.d.ts, dist/browser/elements.js and
 //      dist/browser/sri.json are present; no src/, tests/, scripts/ or spec/
@@ -144,6 +144,7 @@ export function tarballUnlistedFiles(dir, sri) {
 export const TARBALL_REQUIRED_FILES = [
   "LICENSE",
   "LICENSE.THIRD-PARTY.md",
+  "NOTICE",
   "README.md",
   "catalog.json",
   "envelope.json",

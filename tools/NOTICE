@@ -1,0 +1,9 @@
+Sent Tech Design System tooling
+Copyright (c) 2026 Sentropic and contributors
+
+Project-authored tool code is licensed under Apache-2.0. Upstream code,
+dependencies, captures and fixtures keep their respective terms.
+
+The historical compiler benchmark bundles under compile-bench/control/vendor
+retain their upstream terms. See compile-bench/control/VENDOR.json and
+compile-bench/control/LICENSE.THIRD-PARTY.md for provenance and notices.

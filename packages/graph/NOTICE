@@ -1,0 +1,7 @@
+@sentropic/graph
+Copyright (c) 2026 Sentropic and contributors
+
+Project-authored code is licensed under Apache-2.0.
+
+Code imported from Graphify retains its MIT terms and Safi Shamsi copyright
+in LICENSE.MIT. See docs/graph-dataviz-m1-provenance.json in the repository.

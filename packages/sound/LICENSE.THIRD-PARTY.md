@@ -3,7 +3,7 @@
 
 # Notices de tiers — `@sentropic/sound`
 
-Licence de ce paquet : **MIT AND CC0-1.0** — voir `LICENSE`.
+Licence de ce paquet : **Apache-2.0 AND MIT AND CC0-1.0** — voir `LICENSE`.
 Ce fichier couvre le code **tiers**, et lui seul.
 
 Périmètre, littéralement : le code tiers recopié dans ce paquet (§1) et la
@@ -36,4 +36,4 @@ n'installe aucun code tiers de notre fait.
 | --- | --- | --- |
 | `src/random.ts` | Mulberry32, Tommy Ettinger, 2017, <https://gist.github.com/tommyettinger/46a874533244883189143505d203312c> | [CC0-1.0](LICENSE.CC0-1.0) |
 
-Le reste du code a été écrit pour stp-games (MIT). Tous les sons sont calculés ; le paquet ne contient aucun enregistrement, morceau ou échantillon externe.
+Le code porté de stp-games reste sous [MIT](LICENSE.MIT). Le code écrit pour ce dépôt est sous Apache-2.0. Tous les sons sont calculés et le paquet ne contient aucun enregistrement, morceau ou échantillon externe.

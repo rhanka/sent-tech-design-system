@@ -1,0 +1,7 @@
+@sentropic/dataviz-preact
+Copyright (c) 2026 Sentropic
+
+Project-authored code is licensed under Apache-2.0.
+
+Code carried over from the other Dataviz adapters retains the MIT terms in
+LICENSE.MIT and the upstream notices of those adapters.

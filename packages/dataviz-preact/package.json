@@ -2,7 +2,7 @@
   "name": "@sentropic/dataviz-preact",
   "version": "0.0.0-p6.0",
   "private": true,
-  "license": "MIT",
+  "license": "Apache-2.0 AND MIT",
   "description": "Preact + Signals adapter and dashboard components for @sentropic/dataviz-core, built on @sentropic/design-system-preact. JSX source of truth for the Preact and the emitted React builds (lot P6 scaffold; private until lot P8).",
   "type": "module",
   "repository": {
@@ -23,6 +23,7 @@
     }
   },
   "files": [
+    "NOTICE",
     "dist",
     "!dist/.srchash",
     "LICENSE"

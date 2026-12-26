@@ -2,7 +2,7 @@
   "name": "@sentropic/graph",
   "version": "0.5.0",
   "description": "Fast WebGL-oriented graph rendering primitives for known-position graphs.",
-  "license": "MIT",
+  "license": "Apache-2.0 AND MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rhanka/sent-tech-design-system.git",
@@ -58,6 +58,7 @@
     "./studio.css": "./src/studio/studio.css"
   },
   "files": [
+    "NOTICE",
     "dist",
     "README.md",
     "FEATURES.md",
