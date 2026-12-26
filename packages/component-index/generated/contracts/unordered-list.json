@@ -1,7 +1,7 @@
 {
   "componentId": "unordered-list",
   "contractSource": "derived",
-  "digest": "sha256:9d7781b6e9dd9a0f6797345ad37604bb4452a2e4e2af8c61bb84cecb51cef7a8",
+  "digest": "sha256:bab2313762456bf33a055ed00d63903f5912bf3fa8d867d448f66f62d50b8b48",
   "entryDigest": "sha256:f9ef485df19e3b96191ede45fc33ab54ee8e6f46b8df27583daa8b7790a1d1f1",
   "format": "component-contract/v1",
   "frameworks": {
@@ -117,7 +117,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "UnorderedListProps",

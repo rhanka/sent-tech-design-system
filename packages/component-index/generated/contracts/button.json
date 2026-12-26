@@ -1,7 +1,7 @@
 {
   "componentId": "button",
   "contractSource": "derived",
-  "digest": "sha256:04627e2d4e751d4fa11dc0db72e106bd999b3d5d76daf70238051d2a4b26e5f5",
+  "digest": "sha256:8c958154171a01bbc0f6afafdae179cb31e72f04e78e57464444c9431d9dece4",
   "entryDigest": "sha256:d7efe3db1b62ae7887c91211564aa926932d5fece3823c2fdb5ebe26a9e61bda",
   "format": "component-contract/v1",
   "frameworks": {
@@ -137,7 +137,8 @@
               "history",
               "rotate-ccw",
               "user-plus",
-              "list-checks"
+              "list-checks",
+              "pawn"
             ]
           },
           "size": {

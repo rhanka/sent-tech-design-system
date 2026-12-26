@@ -1,7 +1,7 @@
 {
   "componentId": "modal",
   "contractSource": "derived",
-  "digest": "sha256:42ba4e95256ef70d1764279dd755b17a1a8c8dbabf028c176f358312d943a50e",
+  "digest": "sha256:9c4eb15e1bab7c23118233552e35ab73c9b43078fc9e24fcc4997da25f73adcc",
   "entryDigest": "sha256:9b48994b4c76d6f1e8342c8de05fe0d1039b9fd70195169cac3114b58709b3d9",
   "format": "component-contract/v1",
   "frameworks": {
@@ -120,7 +120,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ModalProps",
