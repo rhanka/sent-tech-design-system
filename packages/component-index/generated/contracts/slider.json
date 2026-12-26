@@ -1,7 +1,7 @@
 {
   "componentId": "slider",
   "contractSource": "derived",
-  "digest": "sha256:279a0d1dab544c871bc97051a99fae8b472d761be5175c3ebe979a35d1c8550b",
+  "digest": "sha256:555b69c8cf6179a4e5636de7754bdc2a0c02233f0e063f1a855db4d2ffe10939",
   "entryDigest": "sha256:987b20afe271d0337351f2382d59386765286d71577d53e14e934b8cca8da7cf",
   "format": "component-contract/v1",
   "frameworks": {
@@ -166,7 +166,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SliderProps",

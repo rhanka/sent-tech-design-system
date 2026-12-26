@@ -1,7 +1,7 @@
 {
   "componentId": "empty-state",
   "contractSource": "derived",
-  "digest": "sha256:10670cc277f3955a88dbe9ede03073b42bd193ec4a000dd0e763d2762231dd43",
+  "digest": "sha256:bbbf7861ffee0d471d00677709dfdd3b1050adf1ce928b11e1b6b7923df68615",
   "entryDigest": "sha256:888b5252b778a300fcee44ec85286cc21ed35b75d3a69888e0b2a3d167c78a57",
   "format": "component-contract/v1",
   "frameworks": {
@@ -98,7 +98,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "EmptyStateProps",

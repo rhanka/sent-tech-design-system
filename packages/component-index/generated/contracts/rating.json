@@ -1,7 +1,7 @@
 {
   "componentId": "rating",
   "contractSource": "derived",
-  "digest": "sha256:953b02cc1aacd436688c3e4c22d387d93146c7b903f9da5b78edc864da843f81",
+  "digest": "sha256:477e9f7ba5c28e6260432d670b8060bf1fc802d2ec4197d512a22a32a8bf54ea",
   "entryDigest": "sha256:47829c03e722ce8e205b7205e3b37c87f27b009e53ba330cdfa09b182047c5c5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -137,7 +137,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RatingProps",

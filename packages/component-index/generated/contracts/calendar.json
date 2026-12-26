@@ -1,7 +1,7 @@
 {
   "componentId": "calendar",
   "contractSource": "derived",
-  "digest": "sha256:bde913647b216ed07f22340f1386f774843304911d550418a697a9d4ad6df29b",
+  "digest": "sha256:7570f6254d95a363dfe115a1b8dd9ab89ed571966610d759e0ac855520908737",
   "entryDigest": "sha256:f0b0887e31dd0fc7dfe4ac99f862f41256b1a52da1c4ab3ea1f440c194d6fb13",
   "format": "component-contract/v1",
   "frameworks": {
@@ -265,7 +265,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CalendarProps",

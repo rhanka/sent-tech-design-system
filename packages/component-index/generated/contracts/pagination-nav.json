@@ -1,7 +1,7 @@
 {
   "componentId": "pagination-nav",
   "contractSource": "derived",
-  "digest": "sha256:2e384b9c77e989273539d5b358abf19a389ac450cbc993388cd30c04d710938d",
+  "digest": "sha256:c0ed89ab1c90206fa02ddce0e87e7dc5474c6007f37df713c9e22f7a59602636",
   "entryDigest": "sha256:107a57474fd9d0d269a15dd9a5661a07bb4ff4cbba1c73c1f77efa3a586e7fae",
   "format": "component-contract/v1",
   "frameworks": {
@@ -120,7 +120,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PaginationNavProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "overflow-menu",
   "contractSource": "derived",
-  "digest": "sha256:0b7f57429a20f244471cf153c69e7e7192e111a575ae885812ba0f2c49d6d1c4",
+  "digest": "sha256:7c562558801c372a9fc7b053ee61f4b870abb69b383c08726cee864dda23ed67",
   "entryDigest": "sha256:34377e29193c0558a920c58c710c48383a95cb11475a913e3f1939313f06a0c5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -434,7 +434,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "OverflowMenuProps",
