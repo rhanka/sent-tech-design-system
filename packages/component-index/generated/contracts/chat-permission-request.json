@@ -1,8 +1,8 @@
 {
   "componentId": "chat-permission-request",
   "contractSource": "derived",
-  "digest": "sha256:8382f550b6586be0a79d57d935f4d829a7cc519b3b3fdf12d384e0b707aba11c",
-  "entryDigest": "sha256:1df5142125edcd670b2cd9a822b6174d57c385d3f1c68a933c07f4610ed6f7c6",
+  "digest": "sha256:0943d76271c9cd3df42cad9ccb8606f23f07bd9821191dc6843ed2513cd06974",
+  "entryDigest": "sha256:fe2e2aaddbc0cdd7c1cc08cb7b37b1245f1f0ec45355cd9ac8150dc1c0af27ac",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/ChatPermissionRequest.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ChatPermissionRequestProps",
-        "version": "0.41.1"
+        "version": "0.41.2"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/ChatPermissionRequest.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatPermissionRequestProps",
-        "version": "0.41.1"
+        "version": "0.41.2"
       },
       "status": "none",
       "unresolved": [],
@@ -622,7 +622,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatPermissionRequest.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatPermissionRequestProps",
-        "version": "0.75.1"
+        "version": "0.75.2"
       },
       "status": "complete",
       "unresolved": [],
@@ -643,7 +643,7 @@
         "declarationPath": "packages/components-vue/dist/ChatPermissionRequest.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatPermissionRequestProps",
-        "version": "0.68.0-next.0"
+        "version": "0.68.1-next.0"
       },
       "status": "none",
       "unresolved": [],
