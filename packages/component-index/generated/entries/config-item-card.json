@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ConfigItemCard.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Configuration item card: name, key, description, provenance badge and provenance-aware actions.",
     "fr": "Carte d'item de configuration : nom, clé, description, badge de provenance et actions selon la provenance."
   },
-  "digest": "sha256:16b6f4e4d952824c914cd95a36f883341496268afd6111b5100631849c06a02e",
+  "digest": "sha256:34af1a71fc6b271b8c9ed9b1a983f5a1f1c9116d6a24a919b540d1b8dc705d1a",
   "displayName": "ConfigItemCard",
   "format": "component-entry/v1",
   "frameworks": [

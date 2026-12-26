@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ScatterPlot.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Scatter plot (two numeric axes), tooltip and accessible value list.",
     "fr": "Nuage de points (deux axes numériques), tooltip et liste de valeurs accessible."
   },
-  "digest": "sha256:18a8cac4af82e277dfeba747997f23e7364a2eb6d12dbd749d05791f5adb874b",
+  "digest": "sha256:cfb340a6d1dd69c554aed44177c9fda77bde7d90f87670d849e6477f40179f96",
   "displayName": "ScatterPlot",
   "format": "component-entry/v1",
   "frameworks": [

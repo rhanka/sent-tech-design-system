@@ -1,8 +1,8 @@
 {
   "componentId": "menu-trigger-button",
   "contractSource": "derived",
-  "digest": "sha256:97b41ee22a8abea64ab218f07b5a13cad1e794720bd4b1d2d48637e11f373f35",
-  "entryDigest": "sha256:7abc14d79cf2ddc6377f6efa7339435b33b2df1d4a6b42966f7ac643ee02da78",
+  "digest": "sha256:707303e4a4ecc116564ae663fac710e7d7d2a32db1cc2be2d4ef228dbd93eba2",
+  "entryDigest": "sha256:b2c9a809bf59c73af660f1a28571b1a834c2f2d2772dfc3d817ca1f13d048704",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -179,7 +179,7 @@
         "declarationPath": "packages/components-svelte/dist/MenuTriggerButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MenuTriggerButtonProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "complete",
       "unresolved": [],

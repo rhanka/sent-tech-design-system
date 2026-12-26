@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Modal.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Centered modal dialog.",
     "fr": "Dialogue modal recentré."
   },
-  "digest": "sha256:9b48994b4c76d6f1e8342c8de05fe0d1039b9fd70195169cac3114b58709b3d9",
+  "digest": "sha256:a4d056a21c92f4c9fbc747a72a1f62f7f5c3e9948a925ed9f7d79f7c12828cc4",
   "displayName": "Modal",
   "format": "component-entry/v1",
   "frameworks": [

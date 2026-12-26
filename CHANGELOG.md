@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Design System Svelte 0.75.1: pane signs
+
+- `AgentRow` and `ScopePanel` replace visible decision severity words with colored signs. `AgentRow` also uses signs for agent liveness. Accessible names and tooltips retain text and can be localized. The Svelte and Vue packages export `PaneSign`, `DecisionSignLabels` and `PaneSignLabels`.
+- `@sentropic/design-system-svelte` moves from `0.75.0` to `0.75.1` (tag `svelte-v0.75.1`, patch).
+
 ## Unreleased — floating comments, and pins that follow the page
 
 - `@sentropic/design-system-svelte` `CommentLayer`, virtual frame path: `threadSurface="popover"` opens a comment and its thread beside the commented block, over the frame, and the side panel only when the reader asks for it. The default `"panel"` keeps the previous behaviour. Under 480px the thread is a band of the frame, clear of its pin when there is room. Pins that meet at the right edge of a narrow frame keep the order of their blocks, above the buttons of the layer. The layer is then a grid: the host gives it a height and the frame `height: 100%`.

@@ -76,6 +76,10 @@ Publish `vue-v0.68.0-next.0` (`vue-publish.yml`, dist-tag `next`) after `core-v0
 
 Publish `react-v0.41.1` (`react-publish.yml`) and `angular-v0.41.1` (`angular-publish.yml`) after `core-v0.23.3` propagates. Both pin `@sentropic/design-system-themes` `0.23.3` and ship the `ThemeProvider` value validator and base typography review fix; Angular also ships the `Accordion` compiled-dist chevron fix.
 
+### svelte-v0.75.1: pane signs
+
+Patch bump of `@sentropic/design-system-svelte` for the pane signs in `AgentRow` and `ScopePanel`. Publish `svelte-v0.75.1` with `svelte-publish.yml` using the same dependencies as `0.75.0`. Exact pins move to `0.75.1` in `apps/docs`, `packages/artifact-shell`, `packages/dataviz-svelte`, `packages/elements` and `package-lock.json`. Elements `0.26.0` and Vue `0.68.0-next.0` in the release orders below now follow `svelte-v0.75.1`.
+
 ### svelte-v0.75.0: studio views (Graph 0.5.0, Citation Svelte 0.1.0)
 
 Minor bump of `@sentropic/design-system-svelte` (`0.74.0` → `0.75.0`, tag `svelte-v0.75.0`). It ships the commits merged since `svelte-v0.74.0` (including #514 Portrait 9:16/folding and #515 ArchiMate routing), among them the opt-in `./ontology-studio` entry, the diagram-editor editing capability, the chat code mode and the login screen. Its exact pins are `@sentropic/graph` `0.5.0`, `@sentropic/diagram-canvas` `0.36.0`, `@sentropic/design-system-themes` `0.23.3`, `@sentropic/design-system-review-core` `0.2.1`, `@sentropic/design-system-rich-text` `0.1.1` and, as a devDependency, `@sentropic/design-system-theme-dsfr` `0.2.2`.

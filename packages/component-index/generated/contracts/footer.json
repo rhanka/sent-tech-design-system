@@ -1,8 +1,8 @@
 {
   "componentId": "footer",
   "contractSource": "derived",
-  "digest": "sha256:5c26d3171eb9758fc4f1a5b380294355c47ef162b810619d847c5efcd2c26bc8",
-  "entryDigest": "sha256:589aa9ed81c2e5f4e551354a525123ecbcc74cbc88dd053af099b9ace9b89846",
+  "digest": "sha256:ef944fad266b8e7fb9acb1c4a11072b710e2f55ce28b965430148f1b8e73ea7f",
+  "entryDigest": "sha256:dfc53076203d56d21de3c8c016c6634891e477321e8365250d0106166ed2049d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -329,7 +329,7 @@
         "declarationPath": "packages/components-svelte/dist/Footer.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FooterProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "partial",
       "unresolved": [],

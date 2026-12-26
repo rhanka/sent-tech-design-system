@@ -1,8 +1,8 @@
 {
   "componentId": "chat-code",
   "contractSource": "derived",
-  "digest": "sha256:87756e856a8a8ce8d07a1ff409fba440b55e5ff914490bd629992e73e92f0cde",
-  "entryDigest": "sha256:464f08ac7ef5c608f5b619bbf1bffab60f620e05e22f182e9ab070ff125e7f81",
+  "digest": "sha256:38cce1a678e36de594b2a34715b3c16066c0f9a02e30a5bb74a76902d19e5f4a",
+  "entryDigest": "sha256:e53a5ee1dbc4d7595f274657e8201080c7c0239239fb3f4d8cd3842ae243d6ce",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -530,7 +530,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatCodeWorkspace.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatCodeWorkspaceProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "partial",
       "unresolved": [
@@ -560,7 +560,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6fce624800647d5d100f2a37d0901eebb188903b1b0afe5d15f75f16d82888a7",
+        "declarationDigest": "sha256:8fdf0726f1201242de7abfb6307d9c6ab50348457f9e4bf45b7c4636662a66d8",
         "declarationPath": "packages/components-vue/dist/ChatCodeWorkspace.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatCodeWorkspaceProps",

@@ -1,8 +1,8 @@
 {
   "componentId": "chat-permission-request",
   "contractSource": "derived",
-  "digest": "sha256:22a4faf10fe7bb1f8c20cc5b7d7df364ae3c858685db481c05a8b8a57014fdbb",
-  "entryDigest": "sha256:07e7832bb23934645d490d7a15607db1c46dc33f0f9a7fc77e120fb421713d86",
+  "digest": "sha256:10e5f62588c1c3ecba6ac5929ef07327d7b33b5b86e0fa0867cd184a4ad4809d",
+  "entryDigest": "sha256:1df5142125edcd670b2cd9a822b6174d57c385d3f1c68a933c07f4610ed6f7c6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -622,7 +622,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatPermissionRequest.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatPermissionRequestProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "complete",
       "unresolved": [],
@@ -639,7 +639,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6fce624800647d5d100f2a37d0901eebb188903b1b0afe5d15f75f16d82888a7",
+        "declarationDigest": "sha256:8fdf0726f1201242de7abfb6307d9c6ab50348457f9e4bf45b7c4636662a66d8",
         "declarationPath": "packages/components-vue/dist/ChatPermissionRequest.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatPermissionRequestProps",
