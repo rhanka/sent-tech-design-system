@@ -6,6 +6,9 @@ function labelText(node: Node): string {
 
 /** Client-only diagnostic for slot content, including subsequent label changes. */
 export function watchButtonLabel(button: HTMLButtonElement): () => void {
+  const Observer = button.ownerDocument?.defaultView?.MutationObserver;
+  if (!Observer) return () => {};
+
   let previous: string | undefined;
   const check = () => {
     const label = Array.from(button.childNodes, labelText).join("").replace(/\s+/gu, " ").trim();
@@ -15,7 +18,7 @@ export function watchButtonLabel(button: HTMLButtonElement): () => void {
     previous = label;
   };
   check();
-  const observer = new MutationObserver(check);
+  const observer = new Observer(check);
   observer.observe(button, {
     childList: true, characterData: true, subtree: true,
     attributes: true, attributeFilter: ["hidden", "aria-hidden"],

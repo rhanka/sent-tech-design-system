@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { DEV } from 'esm-env';
 import { useTemplateRef, watch } from 'vue';
-import { watchButtonLabel } from './button-label.js';
+import { buttonLabelDiagnosticsEnabled, watchButtonLabel } from './button-label.js';
 import Icon from './Icon.vue';
 import type { IconName } from './icon-data.js';
 import { classNames } from './classNames.js';
@@ -26,7 +25,7 @@ const props = withDefaults(defineProps<ButtonProps>(), {
 defineSlots<{ "default"?: () => unknown }>();
 
 let labelRef: string | undefined;
-if (DEV) {
+if (buttonLabelDiagnosticsEnabled()) {
   labelRef = 'labelButton';
   watch(useTemplateRef<HTMLButtonElement>(labelRef), (button, _, onCleanup) => {
     if (button) onCleanup(watchButtonLabel(button));

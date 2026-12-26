@@ -25,12 +25,12 @@
         "lot": "P1",
         "reactSource": "Button.tsx",
         "reactLines": 26,
-        "preactLines": 31,
+        "preactLines": 54,
         "total": 163,
         "touched": 6,
-        "emissionRewrites": 1,
-        "tests": 7,
-        "testLines": 117
+        "emissionRewrites": 2,
+        "tests": 8,
+        "testLines": 131
       },
       {
         "module": "Input",
@@ -126,12 +126,12 @@
     ],
     "totals": {
       "reactLines": 631,
-      "preactLines": 968,
+      "preactLines": 991,
       "total": 3521,
       "touched": 241,
-      "emissionRewrites": 16,
-      "tests": 72,
-      "testLines": 1615
+      "emissionRewrites": 17,
+      "tests": 73,
+      "testLines": 1629
     },
     "shared": {
       "src/internal.ts": 171,
@@ -140,7 +140,7 @@
       "preactAdapters": 334,
       "reactTwins": 115,
       "scripts/emit-react.mjs": 174,
-      "vitest.react.config.ts": 171
+      "vitest.react.config.ts": 172
     }
   },
   "rate": {
