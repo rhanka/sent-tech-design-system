@@ -1,0 +1,8 @@
+@sentropic/sound
+Copyright (c) 2026 Sentropic
+
+Project-authored code is licensed under Apache-2.0.
+
+Code ported from stp-games retains its MIT terms in LICENSE.MIT. Mulberry32
+(src/random.ts, Tommy Ettinger) remains CC0-1.0 under LICENSE.CC0-1.0.
+See LICENSE.THIRD-PARTY.md for provenance.

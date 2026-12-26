@@ -38,4 +38,4 @@ In a pattern, a number is a degree of the chord or of the scale, and `a` to `d` 
 
 - `effect` and `hold` make no sound file inside a frame: one that is not ready yet is left out.
 - Every sound is frozen, to the bit, by `tests/frozen.test.ts`; the noise by `tests/random.test.ts`. A change that is heard is a new minor version, said in its notes.
-- The engine is licensed under [MIT](LICENSE). The Mulberry32 generator is covered by [CC0 1.0](LICENSE.CC0-1.0) and credited in [the third-party notices](LICENSE.THIRD-PARTY.md).
+- Code authored for this project is licensed under [Apache-2.0](LICENSE). Code ported from stp-games retains its [MIT licence](LICENSE.MIT). The Mulberry32 generator is covered by [CC0 1.0](LICENSE.CC0-1.0). See [NOTICE](NOTICE) and the [third-party notices](LICENSE.THIRD-PARTY.md).

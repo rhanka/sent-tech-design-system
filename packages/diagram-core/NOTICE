@@ -1,0 +1,10 @@
+@sentropic/diagram-core
+Copyright (c) 2026 rhanka
+
+Project-authored code is licensed under Apache-2.0.
+
+The ArchiMate 3.2 catalogue and matrix transcribed from The Open Group's
+standard in src/profiles/archimate-matrix.ts, and upstream notation and
+reference material, retain their original terms and attribution.
+
+The previous MIT notice is preserved in LICENSE.MIT.

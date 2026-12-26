@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "description": "Private dependency-free 3D asset converter and st-gltf/1 conformance oracle (lot R1).",
   "repository": {
     "type": "git",
@@ -22,6 +22,7 @@
     "st-gltf-convert": "./dist/cli.js"
   },
   "files": [
+    "NOTICE",
     "dist",
     "!dist/**/*.map"
   ],
