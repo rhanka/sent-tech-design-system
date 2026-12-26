@@ -50,8 +50,8 @@ test("citation-core is a publishable, licensed workspace", () => {
   const manifest = JSON.parse(read(packageDir, "package.json"));
   assert.equal(manifest.name, PACKAGE_NAME);
   assert.equal(manifest.private, undefined, "a publishable package must not be private: true");
-  assert.equal(manifest.license, "MIT");
-  for (const file of ["LICENSE", "LICENSE.THIRD-PARTY.md"]) {
+  assert.equal(manifest.license, "Apache-2.0 AND MIT");
+  for (const file of ["LICENSE", "NOTICE", "LICENSE.THIRD-PARTY.md"]) {
     assert.ok(existsSync(join(packageDir, file)), `${file} is missing from packages/citation-core`);
   }
   const publishable = collectViolations(root).packages.map(({ manifest: m }) => m.name);
