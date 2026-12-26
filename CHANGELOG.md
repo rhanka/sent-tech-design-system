@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Button labels
+
+- Keep visible Button labels to 20 characters. Angular, Preact, React (including Preact's React build), Svelte and Vue warn in development when a rendered label exceeds 20 characters. The label stays intact.
+- The repository checks static labels in docs, examples, and Focus and dossier renderers. French and English examples use shorter labels where needed.
+- Patch versions for Angular and React (`0.41.2`), Preact (`0.2.2`), Svelte (`0.75.2`) and the Vue next channel (`0.68.1-next.0`). Exact workspace pins move with them.
+
 ## Unreleased — Design System Svelte 0.75.1: pane signs
 
 - `AgentRow` and `ScopePanel` replace visible decision severity words with colored signs. `AgentRow` also uses signs for agent liveness. Accessible names and tooltips retain text and can be localized. The Svelte and Vue packages export the `DecisionSignLabels` and `PaneSignLabels` types.

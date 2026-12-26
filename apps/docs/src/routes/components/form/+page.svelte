@@ -26,7 +26,7 @@
       helper: "Tous les champs sont requis.",
       success: "Message envoyé, merci.",
       errorExplicit: "Le service est momentanément indisponible.",
-      triggerFail: "Tenter une soumission en échec"
+      triggerFail: "Déclencher un échec"
     },
     en: {
       intro:
@@ -48,7 +48,7 @@
       helper: "All fields are required.",
       success: "Message sent, thank you.",
       errorExplicit: "The service is temporarily unavailable.",
-      triggerFail: "Try a failing submission"
+      triggerFail: "Trigger failure"
     }
   } as const;
 

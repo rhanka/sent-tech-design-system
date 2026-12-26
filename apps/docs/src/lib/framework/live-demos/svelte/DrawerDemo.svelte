@@ -17,7 +17,7 @@
 <div class="ld-row">
   <Button variant="secondary" onclick={() => (rightOpen = true)}>{fr("Ouvrir à droite", "Open right")}</Button>
   <Button variant="secondary" onclick={() => (leftOpen = true)}>{fr("Ouvrir à gauche", "Open left")}</Button>
-  <Button onclick={() => (footerOpen = true)}>{fr("Configurer le service", "Configure service")}</Button>
+  <Button onclick={() => (footerOpen = true)}>{fr("Configurer", "Configure service")}</Button>
 
   <Drawer
     bind:open={rightOpen}

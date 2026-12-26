@@ -32,7 +32,7 @@
   //    the owner validates, so its labels stay in French on purpose.
   const copy = {
     fr: {
-      stop: "Arrêter tout le contrôle à distance",
+      stop: "Arrêter le contrôle",
       stopped: "Contrôle à distance arrêté",
       demo: "Démo",
       account: "Compte",
@@ -86,10 +86,10 @@
       questionFallbackTitle: "Repli — type de champ non pris en charge",
       lastAnswer: "Dernière intention émise",
       replay: "Rejouer",
-      uncertain: "Simuler une transmission incertaine"
+      uncertain: "Livraison incertaine"
     },
     en: {
-      stop: "Stop all remote control",
+      stop: "Stop remote control",
       stopped: "Remote control stopped",
       demo: "Demo",
       account: "Account",
@@ -143,7 +143,7 @@
       questionFallbackTitle: "Fallback — unsupported field type",
       lastAnswer: "Last emitted intent",
       replay: "Replay",
-      uncertain: "Simulate an uncertain delivery"
+      uncertain: "Uncertain delivery"
     }
   } as const;
   const text = () => copy[locale.value];
@@ -634,7 +634,7 @@
     </div>
     <p class="chat-code-meta">
       {text().lastChoice} : <code>{lastChoice ?? text().none}</code>
-      <Button variant="ghost" size="sm" onclick={replayRun}>Rejouer l'appel d'outil</Button>
+      <Button variant="ghost" size="sm" onclick={replayRun}>Rejouer l'appel</Button>
     </p>
   </section>
 

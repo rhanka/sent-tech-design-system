@@ -108,7 +108,7 @@
               props: { class: "wt-actions" },
               children: [
                 { comp: "Button", props: { variant: "secondary", size: "sm" }, children: [fr ? "Ajouter un article" : "Add item"] },
-                { comp: "Button", props: { variant: "primary", size: "sm" }, children: [fr ? "Valider la préparation" : "Confirm picking"] }
+                { comp: "Button", props: { variant: "primary", size: "sm" }, children: [fr ? "Valider" : "Confirm picking"] }
               ]
             }
           ]

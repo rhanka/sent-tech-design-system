@@ -102,8 +102,8 @@
   <footer>
     <Button variant="ghost" onclick={() => passwordVariant = !passwordVariant}>
       {passwordVariant
-        ? fr ? "Connexion par passkey" : "Passkey sign-in"
-        : fr ? "Variante par e-mail et mot de passe" : "Email and password variant"}
+        ? fr ? "Connexion passkey" : "Passkey sign-in"
+        : fr ? "Avec mot de passe" : "Use password"}
     </Button>
   </footer>
 </div>

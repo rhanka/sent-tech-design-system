@@ -127,7 +127,7 @@
       )}
     </p>
     <div class="docs-demo">
-      <Button variant="secondary" onclick={() => (dockOpen = true)}>{fr("Rouvrir le tiroir borné", "Reopen the bounded drawer")}</Button>
+      <Button variant="secondary" onclick={() => (dockOpen = true)}>{fr("Rouvrir le tiroir", "Reopen drawer")}</Button>
       <div
         style="position: relative; width: 520px; max-width: 100%; height: 26rem; overflow: hidden; border: 1px solid var(--st-semantic-border-subtle); border-radius: 0.5rem; margin-block-start: 1rem;"
       >

@@ -69,6 +69,14 @@
   </section>
 
   <section class="docs-section">
+    <h2>{fr("Longueur du libellé", "Label length")}</h2>
+    <p>{fr(
+      "Limitez le libellé visible à 20 caractères, espaces compris. Choisissez un à trois mots courts qui indiquent l’action. Un libellé plus long s’affiche en entier et déclenche un avertissement dans la console en développement.",
+      "Keep the visible label to 20 characters, including spaces. Choose one to three short words that name the action. Longer labels display in full and trigger a console warning in development."
+    )}</p>
+  </section>
+
+  <section class="docs-section">
     <h2>{fr("Variantes", "Variants")}</h2>
     <p>
       {fr(

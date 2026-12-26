@@ -186,7 +186,7 @@
       Sous 480 px de cadre, la scène passe en portrait : cartes étroites, zoom au plancher
       de lisibilité, défilement dans le cadre.
       <button type="button" class="sceneButton" onclick={scene.togglePhone}>
-        {scene.phone ? "Revenir à la largeur bureau" : "Simuler un cadre de téléphone"}
+        {scene.phone ? "Mode bureau" : "Mode téléphone"}
       </button>
     </p>
 

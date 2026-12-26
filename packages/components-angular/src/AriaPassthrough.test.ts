@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import "@angular/compiler";
-import { Component } from "@angular/core";
+import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { BrowserDynamicTestingModule, platformBrowserDynamicTesting } from "@angular/platform-browser-dynamic/testing";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { Button } from "../dist/Button.js";
 import { Checkbox } from "../dist/Checkbox.js";
@@ -30,6 +30,11 @@ Component({ standalone: true, imports: [Button], template: `<st-button [aria-lab
 
 class ButtonBareHost {}
 Component({ standalone: true, imports: [Button], template: `<st-button>X</st-button>` })(ButtonBareHost);
+
+class ButtonDynamicLabelHost {
+  label = signal("Save");
+}
+Component({ standalone: true, imports: [Button], template: `<st-button><span>{{ label() }}</span></st-button>` })(ButtonDynamicLabelHost);
 
 class ButtonPressedTrueHost {}
 Component({ standalone: true, imports: [Button], template: `<st-button [aria-pressed]="true">X</st-button>` })(ButtonPressedTrueHost);
@@ -104,6 +109,25 @@ describe("AriaPassthrough (angular)", () => {
 
     const bare = render(ButtonBareHost).querySelector("button")!;
     expect(bare.querySelector("svg.st-icon")).toBeNull();
+  });
+
+  it("Button warns for long projected text and renders it in full", async () => {
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const fixture = TestBed.createComponent(ButtonDynamicLabelHost);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const button = fixture.nativeElement.querySelector("button");
+      expect(warning).not.toHaveBeenCalled();
+      const label = "Enregistrer les modifications";
+      fixture.componentInstance.label.set(label);
+      await fixture.whenStable();
+      await vi.waitFor(() => expect(warning).toHaveBeenCalledWith(expect.stringContaining(label)));
+      expect(button.textContent.trim()).toBe(label);
+      fixture.destroy();
+    } finally {
+      warning.mockRestore();
+    }
   });
 
   it("Input renders aria-label on the inner input when provided, omits it when omitted", () => {
