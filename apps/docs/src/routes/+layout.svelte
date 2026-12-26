@@ -3632,8 +3632,8 @@
           aria-expanded={isSidebarOpen}
           aria-controls="docs-sidebar"
         >
-          <span>{isSidebarOpen ? "▲" : "▼"}</span>
-          <span>{isSidebarOpen ? (locale.value === "fr" ? "Masquer le sommaire" : "Hide table of contents") : (locale.value === "fr" ? "Sommaire / Table des matières" : "Table of contents")}</span>
+          <span aria-hidden="true">{isSidebarOpen ? "▲" : "▼"}</span>
+          <span>{isSidebarOpen ? (locale.value === "fr" ? "Masquer le sommaire" : "Hide contents") : (locale.value === "fr" ? "Sommaire" : "Table of contents")}</span>
         </button>
       </div>
       <aside class="docs-sidebar" id="docs-sidebar" class:docs-sidebar--open={isSidebarOpen}>

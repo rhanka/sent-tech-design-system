@@ -43,6 +43,18 @@ function mount(component: VaporComponent, props: Record<string, unknown>, intero
   const vm = app.mount(root); return { root, vm };
 }
 
+it('warns on a long rendered Button label in native Vapor', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const { root } = mount(Button, {});
+  await nextTick();
+  expect(warn).not.toHaveBeenCalled();
+  const label = 'Save all pending changes';
+  const button = root.querySelector('button')!;
+  button.append(label);
+  await vi.waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining(label)));
+  expect(button.textContent).toBe(label);
+});
+
 it('should apply the V8 attribute, tooltip, fallback and icon contracts in native Vapor', async () => {
   const clicked = vi.fn(), table = mount(DataTable, { columns: [{ key: 'name' }], rows: [{ id: 'one', name: 'Ada' }], id: 'users', onClick: clicked });
   expect(table.root.querySelectorAll('#users')).toHaveLength(1);

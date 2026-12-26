@@ -190,5 +190,24 @@ Glyphes amont concernés (une chaîne partagée par plusieurs glyphes les nomme 
 
 ## 2. Dépendances installées avec ce paquet
 
-Aucune. Ce paquet ne déclare aucune dépendance tierce : installer ce paquet
-n'installe aucun code tiers de notre fait.
+Fermeture **transitive** de `dependencies` et `optionalDependencies`, dérivée
+de `package-lock.json` : 1 paquet(s), 1 famille(s) de licences.
+Ces paquets ne sont pas recopiés dans notre tarball — npm les récupère du
+registre avec leurs propres fichiers de licence. Ils sont recensés ici parce
+qu'ils arrivent dans le `node_modules` du consommateur de notre fait.
+
+| Paquet | Version | Licence déclarée |
+|---|---|---|
+| `esm-env` | 1.2.2 | MIT |
+
+### Textes de notice
+
+#### `esm-env` 1.2.2 — MIT
+
+> Copyright 2022 Benjamin McCann
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-svelte",
-  "version": "0.75.1",
+  "version": "0.75.2",
   "license": "MIT",
   "type": "module",
   "publishConfig": {
@@ -77,6 +77,7 @@
     "!dist/flow-fixtures/**"
   ],
   "dependencies": {
+    "esm-env": "^1.2.2",
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-rich-text": "0.1.1",
     "@sentropic/design-system-themes": "0.23.3",

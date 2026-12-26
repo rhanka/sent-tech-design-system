@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { DEV } from "esm-env";
+  import { watchButtonLabel } from "./button-label.js";
   import type { Snippet } from "svelte";
   import type { HTMLButtonAttributes } from "svelte/elements";
   import Icon from "./Icon.svelte";
@@ -32,7 +34,7 @@
       .join(" ");
 </script>
 
-<button {...rest} class={classes()} {type} {disabled}>
+<button {@attach DEV && process.env.NODE_ENV !== "production" ? watchButtonLabel : undefined} {...rest} class={classes()} {type} {disabled}>
   {#if icon}<Icon name={icon} />{/if}{@render children?.()}
 </button>
 

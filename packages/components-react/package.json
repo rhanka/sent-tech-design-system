@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-react",
-  "version": "0.41.1",
+  "version": "0.41.2",
   "license": "MIT",
   "description": "React components for the Sentropic design system.",
   "type": "module",
@@ -35,6 +35,7 @@
     "test:dev-mount": "node ../../scripts/consumer-witness/dev-mount.mjs --framework react"
   },
   "dependencies": {
+    "esm-env": "^1.2.2",
     "@sentropic/design-system-themes": "0.23.3",
     "lucide-react": "^0.562.0"
   },
