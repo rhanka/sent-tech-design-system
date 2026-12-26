@@ -143,7 +143,7 @@ function isRegistrySpec(spec) {
 // The tarball contract, in one place: `files` must be exactly this list. A new
 // packaged directory, a broadened negation or a dropped notice fails here and
 // has to be added deliberately.
-const FILES_ALLOWLIST = ["dist", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PARTY.md"];
+const FILES_ALLOWLIST = ["NOTICE", "dist", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PARTY.md"];
 // The main barrel, component stylesheet and opt-in Studio subpath.
 const EXPORTS = {
   ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
@@ -191,14 +191,17 @@ export function checkPackaging(dir = packageDir) {
 
   // Licence declared and filed. The repository licensing gate re-derives the
   // notices from package-lock.json and the installed upstreams, and measures
-  // the tarball; this guard only asserts the two files a consumer receives are
-  // there at all, so it fails in the package's own `npm test` as well.
+  // the tarball. Check for the licensing files here so a missing file fails
+  // the package's own `npm test` as well.
   if (typeof manifest.license !== "string" || manifest.license.trim() === "") {
     violations.push(`package.json: manifest declares no usable "license" field.`);
   }
   const licenseSize = fileSize(join(dir, "LICENSE"));
   if (licenseSize === null || licenseSize < MIN_LICENSE_BYTES) {
     violations.push(`LICENSE: missing or placeholder (${licenseSize ?? "absent"} bytes, floor ${MIN_LICENSE_BYTES}).`);
+  }
+  if (!fileSize(join(dir, "NOTICE"))) {
+    violations.push("NOTICE: missing or empty.");
   }
   const noticesSize = fileSize(join(dir, "LICENSE.THIRD-PARTY.md"));
   if (noticesSize === null || noticesSize < MIN_NOTICES_BYTES) {
