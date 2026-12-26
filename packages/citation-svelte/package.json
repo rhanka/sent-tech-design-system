@@ -32,5 +32,5 @@
     "svelte": "^5.53.2"
   },
   "peerDependenciesMeta": { "pdfjs-dist": { "optional": true } },
-  "devDependencies": { "@sveltejs/package": "^2.5.8", "pdfjs-dist": "^5.0.0" }
+  "devDependencies": { "@sveltejs/package": "^2.5.8", "pdfjs-dist": "^6.2.108" }
 }
