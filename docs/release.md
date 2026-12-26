@@ -1,6 +1,6 @@
 # Release
 
-Sent Tech Design System publishes twenty-six public npm packages from this private workspace root:
+Sent Tech Design System releases public npm packages from this private workspace root:
 
 - `@sentropic/design-system-tokens`, `@sentropic/design-system-themes` (tag `core-v<version>`, published tokens first, then themes, via the `core-v` run of `npm-publish.yml`)
 - `@sentropic/design-system-svelte`
@@ -15,6 +15,7 @@ Sent Tech Design System publishes twenty-six public npm packages from this priva
 - `@sentropic/design-system-theme-latex`
 - `@sentropic/design-system-codemirror`
 - `@sentropic/graph` (tag `graph-v<version>`)
+- `@sentropic/sound` (tag `sound-v<version>`, independent of the other DS packages)
 - `@sentropic/dataviz-core`, `@sentropic/dataviz-svelte`, `@sentropic/dataviz-react`, `@sentropic/dataviz-vue`, `@sentropic/dataviz-angular` (family tag `dataviz-v<version>`, independent adapter tags `dataviz-svelte-v<version>` and `dataviz-vue-v<version>`)
 - `@sentropic/design-system-rich-text` (tag `rich-text-v<version>`)
 - `@sentropic/design-system-review-core` (tag `review-core-v<version>`, before `svelte`)
@@ -25,6 +26,12 @@ Sent Tech Design System publishes twenty-six public npm packages from this priva
 - `@sentropic/diagram-codecs` (tag `diagram-codecs-v<version>`, after `diagram-canvas`)
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
+
+### Sound
+
+`sound-publish.yml` uses npm Trusted Publishing with provenance. In the npm package settings, configure the GitHub Actions trusted publisher for `rhanka/sent-tech-design-system` and `sound-publish.yml` with permission to publish. For a new package name, an npm scope maintainer first creates the package through an authenticated public release so its settings are available. If the maintainer uses a prerelease for this setup, the stable `0.1.1` version can still be published by the workflow with provenance.
+
+Once the trusted publisher is configured, use `sound-v0.1.1` on a default-branch commit whose `packages/sound/package.json` version is `0.1.1`. The workflow builds and tests Sound, checks licensing and packed imports, and installs the released version from npm to check its public entry points. Sound has no runtime dependencies.
 
 ### r7 arrows release train (#519)
 
