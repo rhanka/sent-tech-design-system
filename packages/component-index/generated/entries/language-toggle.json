@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/LanguageToggle.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Controlled language toggle, as a desktop select or mobile accordion.",
     "fr": "Bascule de langue contrôlée, en select desktop ou accordéon mobile."
   },
-  "digest": "sha256:a2936d616a8ef62164762a29dbf51fb8cafb311808b33e9341641737b7021457",
+  "digest": "sha256:64f5c1a39c8d505c440f0f703f7f99f566f9154f363872dafeaeab22ffa729be",
   "displayName": "LanguageToggle",
   "format": "component-entry/v1",
   "frameworks": [

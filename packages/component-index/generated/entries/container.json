@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Container.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Centered container with bounded max width (sm…full).",
     "fr": "Conteneur centré à largeur maximale bornée (sm…full)."
   },
-  "digest": "sha256:4be3996a673bc2f18b72d934e72b4cf4611f5ca1ebb7068de41e19da944291b2",
+  "digest": "sha256:974e0b51edb08a391749044e1ce2f1d62a7d61e7d9e5aabb89b5a608ad0cb197",
   "displayName": "Container",
   "format": "component-entry/v1",
   "frameworks": [

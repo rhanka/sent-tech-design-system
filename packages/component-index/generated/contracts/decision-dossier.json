@@ -1,8 +1,8 @@
 {
   "componentId": "decision-dossier",
   "contractSource": "derived",
-  "digest": "sha256:7df34847d0636951ec471d6092b9c1aff4bbb79f097fbc339051894b90b8ac68",
-  "entryDigest": "sha256:7c59ebfe35d678d910058b4d1684c28c11d849f8ec38b422a2ed2b692743b6a2",
+  "digest": "sha256:d27d1c2aa78097949dc3343a448ac8af461346a745e2541a5a8cc073f3a6b731",
+  "entryDigest": "sha256:ab28169bfc7e4e21cd290f67a08436e88e9a7ff7954f6b603b63e843ea339758",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -671,7 +671,7 @@
         "declarationPath": "packages/components-svelte/dist/DecisionDossier.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DecisionDossierProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -692,7 +692,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6fce624800647d5d100f2a37d0901eebb188903b1b0afe5d15f75f16d82888a7",
+        "declarationDigest": "sha256:8fdf0726f1201242de7abfb6307d9c6ab50348457f9e4bf45b7c4636662a66d8",
         "declarationPath": "packages/components-vue/dist/DecisionDossier.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DecisionDossierProps",

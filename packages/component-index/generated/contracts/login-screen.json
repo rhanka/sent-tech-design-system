@@ -1,8 +1,8 @@
 {
   "componentId": "login-screen",
   "contractSource": "derived",
-  "digest": "sha256:3c555eaa977f93072a996553675cd4610cb1419b8c01bb4afa410800f81abf72",
-  "entryDigest": "sha256:8b23e0c376b56a145cac0f38662ce15d7e05da15b08abeaf388adfca9215f211",
+  "digest": "sha256:9ce98656ec42df59d600e9c8d9149d8265c8cd906d439099f14d0131b86101ce",
+  "entryDigest": "sha256:9de32f6e4d24e10b71fe5f8eb0d0d31058cd887ff06f47a29e1f15f87b53edf9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -154,7 +154,7 @@
         "declarationPath": "packages/components-svelte/dist/LoginScreen.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LoginScreenProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "partial",
       "unresolved": [],
@@ -171,7 +171,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6fce624800647d5d100f2a37d0901eebb188903b1b0afe5d15f75f16d82888a7",
+        "declarationDigest": "sha256:8fdf0726f1201242de7abfb6307d9c6ab50348457f9e4bf45b7c4636662a66d8",
         "declarationPath": "packages/components-vue/dist/LoginScreen.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LoginScreenProps",

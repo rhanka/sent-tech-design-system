@@ -1,8 +1,8 @@
 {
   "componentId": "hlc-chart",
   "contractSource": "derived",
-  "digest": "sha256:94720f0216608affbb786f021851dc3ede3f0383125bc0efc8a8de2bcdb1acd8",
-  "entryDigest": "sha256:90e961329a106ec399c106e616b1567f79f2137b2d380ef21fc086fb723e2f3b",
+  "digest": "sha256:adb29a24aa9ab96a9f718593ff8df0c7705c8e8e839f21de9799a560432af282",
+  "entryDigest": "sha256:e15955caa4c89b67111aeef8e828cd5d1c602650e643a7e816a5b26ed3efd6ca",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -223,7 +223,7 @@
         "declarationPath": "packages/components-svelte/dist/HLCChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HLCChartProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "complete",
       "unresolved": [],

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/VennChart.svelte",
-      "version": "0.75.0"
+      "version": "0.75.1"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Venn / Euler diagram: 2 or 3 sets as overlapping circles with labeled intersections; radius scales with √(set size).",
     "fr": "Diagramme de Venn / Euler : 2 ou 3 ensembles en cercles superposés, intersections étiquetées ; rayon ∝ √(taille de l'ensemble)."
   },
-  "digest": "sha256:f2571b7d702bc0ab5a5db5cdc252ddb8b03b5c2802526d06e8bed90746147db9",
+  "digest": "sha256:f3b8b2dac44096831d222d2db1e4138869e85a32079bcc71ca700bce3d8321fe",
   "displayName": "VennChart",
   "format": "component-entry/v1",
   "frameworks": [

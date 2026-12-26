@@ -1,8 +1,8 @@
 {
   "componentId": "autosave",
   "contractSource": "derived",
-  "digest": "sha256:417334e7e788dbd3c521b54558b0a68b6ad81b58a66d3ee2414232995e1fdaf6",
-  "entryDigest": "sha256:1694bb3211577e6be75ba133bc83a8e44114f6ccf2f951bd4711b4ba8c4b70b3",
+  "digest": "sha256:038c394c2f48613688cf412477461c08243aaf428512fe636e29f6b72384f5e9",
+  "entryDigest": "sha256:89578da3e70b8d025b1257af2acdd7acbc7a77b50f193ec08d158c9475687b95",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -288,7 +288,7 @@
         "declarationPath": "packages/components-svelte/dist/Autosave.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AutosaveProps",
-        "version": "0.75.0"
+        "version": "0.75.1"
       },
       "status": "partial",
       "unresolved": [],
