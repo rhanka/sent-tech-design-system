@@ -1,7 +1,7 @@
 {
   "componentId": "chat-thread",
   "contractSource": "derived",
-  "digest": "sha256:f658dcba69299fd9223c984280f2e270a0eef6f7f3fd124c1be1f300ee3ecb58",
+  "digest": "sha256:b04f9c96d6c7cf1ba0558665fb91534201c4bb0ba8824a46e46e155e1c046552",
   "entryDigest": "sha256:ad4c589fbd7888b1d559f5c324d38add022590422fb5af057a4f2a57816cde31",
   "format": "component-contract/v1",
   "frameworks": {
@@ -171,7 +171,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatThreadProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "select",
   "contractSource": "derived",
-  "digest": "sha256:a8ebd2d9b2fe8d2536bb8784119eafc5ecb383d7a7409d0dbfe4949b8ac654e7",
+  "digest": "sha256:41d5100f4839f05ecc9e73d447a54424a0e09c55a6f086f80dd17e298e3729c6",
   "entryDigest": "sha256:27590013e0fb7ba22e19db1e6cdf1af8d15d005e1b6acd525ef63580377cb94f",
   "format": "component-contract/v1",
   "frameworks": {
@@ -203,7 +203,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SelectProps",

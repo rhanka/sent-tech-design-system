@@ -1,7 +1,7 @@
 {
   "componentId": "number-input",
   "contractSource": "derived",
-  "digest": "sha256:b6ebba97ff12a4ead32a8e3ae66112d767ab7b16d0e7612a5ceee1055d8ab294",
+  "digest": "sha256:946f93911ee136700786cc5b2f552c122c3002dc3b7e4fb9b082838da68a41be",
   "entryDigest": "sha256:c5965c6d58a7e65f4f4c2559e78b4066f431c0fd7c765a5948d0a9dc24237fcb",
   "format": "component-contract/v1",
   "frameworks": {
@@ -226,7 +226,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "NumberInputProps",
