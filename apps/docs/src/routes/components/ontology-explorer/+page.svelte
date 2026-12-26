@@ -268,7 +268,7 @@
         <Button variant="secondary">{fr("Survol tronqué", "Trimmed hover")}</Button>
       </HoverCard>
       <HoverCard payload={hover.silent} labels={hoverLabels}>
-        <Button variant="ghost">{fr("Rien à décrire", "Nothing to describe")}</Button>
+        <Button variant="ghost">{fr("Tester à vide", "Test empty card")}</Button>
       </HoverCard>
     </div>
     <p class="ontologyNote">

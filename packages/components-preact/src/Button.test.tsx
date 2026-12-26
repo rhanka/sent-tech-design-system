@@ -41,9 +41,14 @@ describe("Button (Preact)", () => {
   it("warns for updated labels and ignores decorative content", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const { rerender } = render(<Button><span aria-hidden="true">A long decorative caption</span>Save</Button>);
+      const { rerender } = render(
+        <Button aria-label="Save your draft for later">
+          <span aria-hidden="true">A long decorative caption</span>
+          Save your draft
+        </Button>
+      );
       expect(warn).not.toHaveBeenCalled();
-      const label = "Save all pending changes";
+      const label = "Save your drafts";
       rerender(<Button><span>{label}</span></Button>);
       await waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining(label)));
       expect(screen.getByRole("button").textContent).toBe(label);

@@ -141,8 +141,8 @@
             { comp: "OrderedList", props: { items: OPERATIONS } },
             {
               comp: "Button",
-              props: { variant: "secondary", size: "sm" },
-              children: [fr ? "+ Nouvelle opération" : "+ Add operation"]
+              props: { variant: "secondary", size: "sm", "aria-label": fr ? "Ajouter une opération" : "Add operation" },
+              children: [fr ? "Ajouter" : "Add operation"]
             }
           ]
         },

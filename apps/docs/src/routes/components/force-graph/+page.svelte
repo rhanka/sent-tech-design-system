@@ -27,8 +27,8 @@
       selectedPlural: "Sélectionnés",
       focus: "Focus",
       opened: "Entité ouverte",
-      reset: "Vider la sélection",
-      mergeBtn: "Fusionner les nœuds",
+      reset: "Désélectionner",
+      mergeBtn: "Fusionner",
       merged: "Fusionné",
       mergedSuffix: "retiré des données après l'animation.",
       defaultLabel: "Par défaut",
@@ -52,7 +52,7 @@
       focus: "Focus",
       opened: "Opened entity",
       reset: "Reset selection",
-      mergeBtn: "Merge Globex → Acme",
+      mergeBtn: "Merge into Acme",
       merged: "Merged",
       mergedSuffix: "removed from data after the animation.",
       defaultLabel: "Default",
@@ -200,7 +200,7 @@
       />
     </div>
     <div class="docs-selection-status" aria-live="polite">
-      <button class="docs-selection-reset" onclick={playMerge}>
+      <button class="docs-selection-reset" aria-label={locale.value === "fr" ? "Fusionner Globex dans Acme" : "Merge into Acme from Globex"} onclick={playMerge}>
         {text().mergeBtn}
       </button>
       {#if mergedAway}

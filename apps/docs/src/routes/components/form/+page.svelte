@@ -26,7 +26,7 @@
       helper: "Tous les champs sont requis.",
       success: "Message envoyé, merci.",
       errorExplicit: "Le service est momentanément indisponible.",
-      triggerFail: "Déclencher un échec"
+      triggerFail: "Simuler l’échec"
     },
     en: {
       intro:

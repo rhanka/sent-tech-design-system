@@ -32,7 +32,8 @@
   //    the owner validates, so its labels stay in French on purpose.
   const copy = {
     fr: {
-      stop: "Arrêter le contrôle",
+      stop: "Arrêter",
+      stopAccessible: "Arrêter le contrôle à distance",
       stopped: "Contrôle à distance arrêté",
       demo: "Démo",
       account: "Compte",
@@ -86,10 +87,11 @@
       questionFallbackTitle: "Repli — type de champ non pris en charge",
       lastAnswer: "Dernière intention émise",
       replay: "Rejouer",
-      uncertain: "Livraison incertaine"
+      uncertain: "Simuler l’aléa"
     },
     en: {
-      stop: "Stop remote control",
+      stop: "Stop control",
+      stopAccessible: "Stop control of the remote session",
       stopped: "Remote control stopped",
       demo: "Demo",
       account: "Account",
@@ -143,7 +145,7 @@
       questionFallbackTitle: "Fallback — unsupported field type",
       lastAnswer: "Last emitted intent",
       replay: "Replay",
-      uncertain: "Uncertain delivery"
+      uncertain: "Simulate risk"
     }
   } as const;
   const text = () => copy[locale.value];
@@ -538,7 +540,7 @@
   {#if stopped}
     <span role="status">{text().stopped}</span>
   {:else}
-    <Button variant="danger" size="sm" onclick={stopAllRemote}>{text().stop}</Button>
+    <Button variant="danger" size="sm" aria-label={text().stopAccessible} onclick={stopAllRemote}>{text().stop}</Button>
   {/if}
 {/snippet}
 
@@ -549,7 +551,7 @@
         {#if stopped}
           <span role="status">{text().stopped}</span>
         {:else}
-          <Button variant="danger" size="sm" onclick={() => (stopped = true)}>{text().stop}</Button>
+          <Button variant="danger" size="sm" aria-label={text().stopAccessible} onclick={() => (stopped = true)}>{text().stop}</Button>
         {/if}
       </div>
     {/snippet}
@@ -811,7 +813,7 @@
       <p class="chat-code-desc">{text().lastAnswer}{fr() ? " :" : ":"} <code>{lastAnswer ? JSON.stringify(lastAnswer) : text().none}</code></p>
       <div class="chat-code-actions">
         <Button variant="ghost" size="sm" onclick={replayQuestion}>{text().replay}</Button>
-        <Button variant="ghost" size="sm" onclick={() => (simulateUncertain = !simulateUncertain)} aria-pressed={simulateUncertain}>
+        <Button variant="ghost" size="sm" aria-label={fr() ? "Simuler l’aléa de livraison" : "Simulate risk of uncertain delivery"} onclick={() => (simulateUncertain = !simulateUncertain)} aria-pressed={simulateUncertain}>
           {text().uncertain}
         </Button>
       </div>

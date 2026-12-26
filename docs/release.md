@@ -29,7 +29,7 @@ The release model follows Graphify: GitHub Actions verifies the repo, packs the 
 
 ### Button labels
 
-The development warning for visible Button labels longer than 20 characters ships in `angular-v0.41.2`, `react-v0.41.2`, `preact-v0.2.2`, `svelte-v0.75.2` and `vue-v0.68.1-next.0` (dist-tag `next`). Publish `svelte-v0.75.2` before `elements-v0.26.0`, which pins it.
+The development warning for visible Button labels longer than 15 characters ships in `angular-v0.41.2`, `react-v0.41.2`, `preact-v0.2.2`, `svelte-v0.75.2` and `vue-v0.68.1-next.0` (dist-tag `next`). Publish `svelte-v0.75.2` before `elements-v0.26.0`, which pins it.
 
 ### Sound
 

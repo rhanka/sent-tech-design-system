@@ -45,13 +45,13 @@ export function createModalDemo(
       { className: "ld-row" },
       h(
         Button,
-        { onClick: () => setConfirmOpen(true), key: "open-confirm" },
-        tr("Ouvrir le dialogue", "Open dialog")
+        { "aria-label": tr("Ouvrir le dialogue", "Open dialog"), onClick: () => setConfirmOpen(true), key: "open-confirm" },
+        tr("Ouvrir", "Open dialog")
       ),
       h(
         Button,
         { variant: "secondary", onClick: () => setFooterOpen(true), key: "open-footer" },
-        tr("Ouvrir avec actions", "Open with actions")
+        tr("Voir les choix", "Show actions")
       ),
       h(Modal, {
         key: "confirm",

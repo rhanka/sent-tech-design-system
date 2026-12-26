@@ -111,7 +111,7 @@
           props: { label: fr ? "Navigation de l'assistant" : "Wizard navigation", class: "gr-nav" },
           children: [
             { comp: "Button", props: { variant: "secondary" }, children: [fr ? "Précédent" : "Previous"] },
-            { comp: "Button", props: { variant: "primary" }, children: [fr ? "Valider la réception" : "Confirm receipt"] }
+            { comp: "Button", props: { variant: "primary", "aria-label": fr ? "Valider la réception" : "Confirm receipt" }, children: [fr ? "Valider" : "Confirm receipt"] }
           ]
         }
       ]

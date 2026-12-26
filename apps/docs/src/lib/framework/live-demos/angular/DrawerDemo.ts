@@ -31,7 +31,7 @@ export function createDrawerDemoNodes(
         {
           comp: "Button",
           props: { onClick: () => setState({ footerOpen: true }) },
-          children: [tr("Configurer", "Configure service")]
+          children: [tr("Configurer", "Configure")]
         },
         {
           comp: "Drawer",

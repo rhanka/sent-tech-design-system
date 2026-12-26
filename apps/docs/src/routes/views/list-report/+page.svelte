@@ -85,7 +85,7 @@
                       props: { class: "lr-titlebar-actions" },
                       children: [
                         { comp: "Button", props: { variant: "secondary", size: "sm" }, children: [fr ? "Exporter" : "Export"] },
-                        { comp: "Button", props: { variant: "primary", size: "sm" }, children: [fr ? "Nouvelle facture" : "New invoice"] }
+                        { comp: "Button", props: { variant: "primary", size: "sm", "aria-label": fr ? "Créer une facture" : "New invoice" }, children: [fr ? "Créer" : "New invoice"] }
                       ]
                     }
                   ]

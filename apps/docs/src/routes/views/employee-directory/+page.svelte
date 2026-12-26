@@ -70,7 +70,7 @@
           { value: "inactive", label: fr ? "Inactif" : "Inactive" }
         ]}},
         { comp: "Combobox", props: { label: fr ? "Département" : "Department", placeholder: fr ? "Tous les départements" : "All departments", options: DEPTS.slice(1).map((d) => ({ value: d(), label: d() })) }},
-        { comp: "Button", props: { variant: "primary", size: "sm" }, children: [fr ? "Ajouter un employé" : "Add employee"] }
+        { comp: "Button", props: { variant: "primary", size: "sm", "aria-label": fr ? "Ajouter un employé" : "Add employee" }, children: [fr ? "Ajouter" : "Add employee"] }
       ]},
       { el: "div", props: { class: "ed-table-head" }, children: [
         fr ? "Employé" : "Employee", fr ? "Département" : "Department",

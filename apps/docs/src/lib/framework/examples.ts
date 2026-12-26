@@ -7243,7 +7243,7 @@ import { Popover, Button } from "@sentropic/design-system-vue";
 
 <Popover open={bottomOpen} label="Bottom detail" placement="bottom">
   {#snippet trigger()}
-    <Button variant="secondary" onclick={() => (bottomOpen = !bottomOpen)}>Bottom (default)</Button>
+    <Button variant="secondary" onclick={() => (bottomOpen = !bottomOpen)}>Open below</Button>
   {/snippet}
   <p>Content appears below the trigger.</p>
 </Popover>
@@ -7280,7 +7280,7 @@ export function Demo() {
   return (
     <>
       <Popover open={bottomOpen} label="Bottom detail" placement="bottom">
-        <Button variant="secondary" onClick={() => setBottomOpen(o => !o)}>Bottom (default)</Button>
+        <Button variant="secondary" onClick={() => setBottomOpen(o => !o)}>Open below</Button>
         <p>Content appears below the trigger.</p>
       </Popover>
 
@@ -7313,7 +7313,7 @@ const leftOpen = ref(false);
 
 <template>
   <Popover :open="bottomOpen" label="Bottom detail" placement="bottom">
-    <Button variant="secondary" @click="bottomOpen = !bottomOpen">Bottom (default)</Button>
+    <Button variant="secondary" @click="bottomOpen = !bottomOpen">Open below</Button>
     <p>Content appears below the trigger.</p>
   </Popover>
 

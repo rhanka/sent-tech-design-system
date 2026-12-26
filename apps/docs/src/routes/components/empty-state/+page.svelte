@@ -52,7 +52,7 @@
         message={fr("Créez le premier service avant de publier l'espace du tenant.", "Create the first service before publishing the tenant workspace.")}
       >
         {#snippet action()}
-          <Button>{fr("Créer un service", "Create service")}</Button>
+          <Button aria-label={fr("Créer un service", "Create service")}>{fr("Créer", "Create service")}</Button>
         {/snippet}
       </EmptyState>
     </div>
@@ -79,7 +79,7 @@
       >
         <p><Link href="/components/data-table">{fr("Voir la documentation des tables", "See table documentation")}</Link></p>
         {#snippet action()}
-          <Button>{fr("Connecter une source", "Connect a source")}</Button>
+          <Button>{fr("Lier une source", "Connect source")}</Button>
         {/snippet}
       </EmptyState>
     </div>
