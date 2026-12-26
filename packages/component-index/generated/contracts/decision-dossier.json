@@ -1,8 +1,8 @@
 {
   "componentId": "decision-dossier",
   "contractSource": "derived",
-  "digest": "sha256:e4e11034557595e76824e00dda44635f38312819b30b9f1dd53d5b795e7e4f7b",
-  "entryDigest": "sha256:ab28169bfc7e4e21cd290f67a08436e88e9a7ff7954f6b603b63e843ea339758",
+  "digest": "sha256:ad8278e0414a995eced38c383289b0954b93ca60c18c815b7344c0f03c6c54c8",
+  "entryDigest": "sha256:fc9edf22ae5e64d20c9a2e737d10a68e240376e4e4855a789429994f5bc421bb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/DecisionDossier.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DecisionDossierProps",
-        "version": "0.41.1"
+        "version": "0.41.2"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/DecisionDossier.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DecisionDossierProps",
-        "version": "0.41.1"
+        "version": "0.41.2"
       },
       "status": "none",
       "unresolved": [],
@@ -671,7 +671,7 @@
         "declarationPath": "packages/components-svelte/dist/DecisionDossier.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DecisionDossierProps",
-        "version": "0.75.1"
+        "version": "0.75.2"
       },
       "status": "partial",
       "unresolved": [],
@@ -696,7 +696,7 @@
         "declarationPath": "packages/components-vue/dist/DecisionDossier.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DecisionDossierProps",
-        "version": "0.68.0-next.0"
+        "version": "0.68.1-next.0"
       },
       "status": "none",
       "unresolved": [],
