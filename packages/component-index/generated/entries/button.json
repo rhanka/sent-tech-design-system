@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:48d51f9335a220171eefecf5c1273e206b18f7f0fa2ab493456f613c6e5f8947",
+      "digest": "sha256:b31f7be4bdfb94060316bea5c05391725741acea4be25ac10a718bcdb21e5990",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Button.svelte",
@@ -13,7 +13,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:5f424365e8d27b9f114701841cc774f1a6c618511bb11c6b0aae511dc72bf5a0",
+      "digest": "sha256:19353f04ab8f2f8446e553d36aa0431da8f775c69049b0638300d61ce3468a28",
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/Button.tsx",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:b3b08894291ea584da1082b31c15e755ccf56692c2fb157b67a556019900159b",
+      "digest": "sha256:71205b62f2be51d15bf0e2114328100a141dc410ad73217ecc4be1280cce306f",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Button.vue",
@@ -40,7 +40,7 @@
     "en": "Primary, secondary, ghost, or destructive action.",
     "fr": "Action primaire, secondaire, fantôme ou destructive."
   },
-  "digest": "sha256:bcd75025ba82e89f1569d52ea40ca39f715c302b326c4bd8078d18fe1c36c888",
+  "digest": "sha256:77badbf12324089b0c48c5a3f29ed76f0a82db9789a9482023f097268b237061",
   "displayName": "Button",
   "format": "component-entry/v1",
   "frameworks": [

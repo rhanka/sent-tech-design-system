@@ -1,7 +1,6 @@
 import React from "react";
-import { DEV } from "esm-env";
 import { useMemo } from "react";
-import { watchButtonLabel } from "./button-label.js";
+import { buttonLabelDiagnosticsEnabled, watchButtonLabel } from "./button-label.js";
 import { classNames } from "./classNames.js";
 import { Icon, type IconName } from "./Icon.js";
 
@@ -16,7 +15,7 @@ export type ButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "t
   icon?: IconName;
 };
 
-const useLabelRef = DEV
+const useLabelRef = buttonLabelDiagnosticsEnabled()
   ? function useLabelRef(ref: React.ForwardedRef<HTMLButtonElement>) {
       return useMemo(() => {
         let stopWatching: (() => void) | undefined;

@@ -1,12 +1,9 @@
 import type { ButtonHTMLAttributes } from "preact";
-import { DEV } from "esm-env";
 import { useMemo } from "preact/hooks";
-import { watchButtonLabel } from "./button-label.js";
+import { buttonLabelDiagnosticsEnabled, watchButtonLabel } from "./button-label.js";
 import { classNames } from "./classNames.js";
 import { Icon, type IconName } from "./Icon.js";
 import { forwardRef, type ForwardedRef } from "./runtime.js";
-
-declare const process: { env: { NODE_ENV?: string } };
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
@@ -19,7 +16,7 @@ export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> 
   icon?: IconName;
 };
 
-const useLabelRef = DEV
+const useLabelRef = buttonLabelDiagnosticsEnabled()
   ? function useLabelRef(ref: ForwardedRef<HTMLButtonElement>) {
       return useMemo(() => {
         let stopWatching: (() => void) | undefined;
