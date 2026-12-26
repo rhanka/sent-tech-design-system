@@ -40,7 +40,7 @@ export function createDrawerDemo(Vue: VueModule, ds: DsVue, fr: boolean): unknow
           h(
             Button as never,
             { onClick: () => (footerOpen.value = true) },
-            { default: () => tr("Configurer le service", "Configure service") }
+            { default: () => tr("Configurer", "Configure service") }
           ),
           h(
             Drawer as never,

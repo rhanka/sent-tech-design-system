@@ -41,11 +41,11 @@
     "@sentropic/design-system-tokens": "0.23.3"
   },
   "peerDependencies": {
-    "@sentropic/design-system-svelte": "0.75.1",
+    "@sentropic/design-system-svelte": "0.75.2",
     "svelte": "^5.53.2"
   },
   "devDependencies": {
-    "@sentropic/design-system-svelte": "0.75.1",
+    "@sentropic/design-system-svelte": "0.75.2",
     "@sentropic/design-system-themes": "0.23.3",
     "@sentropic/design-system-tokens": "0.23.3",
     "@sveltejs/package": "^2.5.0",

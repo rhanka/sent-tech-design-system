@@ -1,8 +1,8 @@
 {
   "componentId": "step-line-chart",
   "contractSource": "derived",
-  "digest": "sha256:319ec99268663cc8c02ff0c9b1b006ecab71500fbc136ad2ccf0f3e78d300106",
-  "entryDigest": "sha256:5426ca8e1377ea1e8f253d9dc6759b6a3f7f23352cca0675cc67d447dfd892a7",
+  "digest": "sha256:3b08924698b3b10ef04318a25014a4ae9612542bf07c71791da6e4f0a583af2c",
+  "entryDigest": "sha256:50af01bef6634a4123cdcd16f479a12406497c5918ecb6a0ca4fe04fd275f11b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -80,7 +80,7 @@
         "declarationPath": "packages/components-angular/dist/StepLineChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "StepLineChartProps",
-        "version": "0.41.1"
+        "version": "0.41.2"
       },
       "status": "complete",
       "unresolved": [],
@@ -171,7 +171,7 @@
         "declarationPath": "packages/components-react/dist/StepLineChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StepLineChartProps",
-        "version": "0.41.1"
+        "version": "0.41.2"
       },
       "status": "complete",
       "unresolved": [],
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/StepLineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StepLineChartProps",
-        "version": "0.75.1"
+        "version": "0.75.2"
       },
       "status": "complete",
       "unresolved": [],
@@ -342,7 +342,7 @@
         "declarationPath": "packages/components-vue/dist/StepLineChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StepLineChartProps",
-        "version": "0.68.0-next.0"
+        "version": "0.68.1-next.0"
       },
       "status": "complete",
       "unresolved": [],

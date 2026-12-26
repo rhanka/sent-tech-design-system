@@ -38,6 +38,7 @@ function emittedReactModules(): Plugin {
 
 /** Existing `components-react` test files that exercise an emitted module. */
 const reactTests = [
+  "Button", // dev label warning and forwarded native ref
   "ChoiceSearchExtensions", // emitted Checkbox (description/trailing) + Search (fluid)
   "behavior", // Tabs keyboard, Modal focus trap / scroll lock / Escape
   "catalog", // Tabs, Modal, ChatComposer, Button in the catalogue render

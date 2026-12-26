@@ -27,6 +27,10 @@ Sent Tech Design System releases public npm packages from this private workspace
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Button labels
+
+The development warning for visible Button labels longer than 20 characters ships in `angular-v0.41.2`, `react-v0.41.2`, `preact-v0.2.2`, `svelte-v0.75.2` and `vue-v0.68.1-next.0` (dist-tag `next`). Publish `svelte-v0.75.2` before `elements-v0.26.0`, which pins it.
+
 ### Sound
 
 `sound-publish.yml` uses npm Trusted Publishing with provenance. In the npm package settings, configure the GitHub Actions trusted publisher for `rhanka/sent-tech-design-system` and `sound-publish.yml` with permission to publish. For a new package name, an npm scope maintainer first creates the package through an authenticated public release so its settings are available. If the maintainer uses a prerelease for this setup, the stable `0.1.1` version can still be published by the workflow with provenance.

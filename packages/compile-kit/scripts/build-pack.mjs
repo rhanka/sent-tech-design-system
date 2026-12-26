@@ -137,6 +137,8 @@ function bundleReal(entry, externals, label) {
     bundle: true,
     format: "esm",
     platform: "browser",
+    // Resolve conditional development helpers to their production entries.
+    conditions: ["production"],
     target: "es2022",
     jsx: "automatic",
     jsxImportSource: "preact",

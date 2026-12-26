@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-preact",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "license": "MIT",
   "description": "Preact + Signals components for the Sentropic design system. JSX source of truth for the Preact and the emitted React builds.",
   "type": "module",
@@ -76,7 +76,7 @@
     "@babel/core": "7.29.7",
     "@preact/preset-vite": "2.10.6",
     "@preact/signals": "2.11.4",
-    "@sentropic/design-system-react": "0.41.1",
+    "@sentropic/design-system-react": "0.41.2",
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
     "@testing-library/preact": "3.2.6",
     "@testing-library/react": "16.3.2",

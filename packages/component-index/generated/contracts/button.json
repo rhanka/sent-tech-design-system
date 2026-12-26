@@ -1,8 +1,8 @@
 {
   "componentId": "button",
   "contractSource": "derived",
-  "digest": "sha256:c0b3342192d4101333f40f750b2e4f58055765ea4b1ff5398368e644d91a788e",
-  "entryDigest": "sha256:8917e5adb334e42751d1b7edf1699bd31d2135a051d12bb63d5aab954870c59d",
+  "digest": "sha256:cdb4f394055fccc2971e16c74fa61d1ad29d76e5b297933572b7e9c2318aef68",
+  "entryDigest": "sha256:77badbf12324089b0c48c5a3f29ed76f0a82db9789a9482023f097268b237061",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -91,11 +91,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:6c5827d3437e82a77ce093402d3742a5360bf15e230fdc6ae9c790759bef74a4",
+        "declarationDigest": "sha256:9e0200212c379cc91db0084086bdd242051c163e3fadae895049309f2a64e1cb",
         "declarationPath": "packages/components-angular/dist/Button.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ButtonProps",
-        "version": "0.41.1"
+        "version": "0.41.2"
       },
       "status": "complete",
       "unresolved": [],
@@ -173,7 +173,7 @@
         "declarationPath": "packages/components-react/dist/Button.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ButtonProps",
-        "version": "0.41.1"
+        "version": "0.41.2"
       },
       "status": "complete",
       "unresolved": [],
@@ -330,7 +330,7 @@
         "declarationPath": "packages/components-svelte/dist/Button.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ButtonProps",
-        "version": "0.75.1"
+        "version": "0.75.2"
       },
       "status": "complete",
       "unresolved": [],
@@ -425,7 +425,7 @@
         "declarationPath": "packages/components-vue/dist/Button.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ButtonProps",
-        "version": "0.68.0-next.0"
+        "version": "0.68.1-next.0"
       },
       "status": "complete",
       "unresolved": [],

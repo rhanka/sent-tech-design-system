@@ -50,7 +50,7 @@
           { value: "system",   label: fr ? "Système" : "System",   content: "" }
         ]}},
         { el: "div", props: { class: "nc-actions" }, children: [
-          { comp: "Button", props: { variant: "ghost", size: "sm" }, children: [fr ? "Tout marquer comme lu" : "Mark all as read"] },
+          { comp: "Button", props: { variant: "ghost", size: "sm" }, children: [fr ? "Tout marquer lu" : "Mark all as read"] },
           { comp: "OverflowMenu", props: { label: fr ? "Filtrer" : "Filter", triggerLabel: fr ? "Filtrer" : "Filter", placement: "bottom-end", items: [
             { value: "unread", label: fr ? "Non lus seulement" : "Unread only" },
             { value: "mentions", label: fr ? "Mentions" : "Mentions" },

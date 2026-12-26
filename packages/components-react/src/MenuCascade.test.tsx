@@ -475,11 +475,11 @@ describe("control review regressions", () => {
     }
   });
 
-  it("ships the React cascade minor release with consistent local version metadata", () => {
+  it("ships the React release with consistent local version metadata", () => {
     const pkg = JSON.parse(readFileSync(join(here, "../package.json"), "utf8"));
     const lock = JSON.parse(readFileSync(join(here, "../../../package-lock.json"), "utf8"));
     const docs = JSON.parse(readFileSync(join(here, "../../../apps/docs/package.json"), "utf8"));
-    expect(pkg.version).toBe("0.41.1");
+    expect(pkg.version).toBe("0.41.2");
     expect(lock.packages["packages/components-react"].version).toBe(pkg.version);
     expect(docs.dependencies[pkg.name]).toBe(pkg.version);
     expect(lock.packages["apps/docs"].dependencies[pkg.name]).toBe(pkg.version);

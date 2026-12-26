@@ -142,7 +142,7 @@
             {
               comp: "Button",
               props: { variant: "secondary", size: "sm" },
-              children: [fr ? "+ Ajouter une opération" : "+ Add operation"]
+              children: [fr ? "+ Nouvelle opération" : "+ Add operation"]
             }
           ]
         },

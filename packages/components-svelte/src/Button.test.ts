@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { render, screen } from "@testing-library/svelte";
+import { render, screen, waitFor } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { compile } from "svelte/compiler";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Button from "./lib/Button.svelte";
 
 const text = (value: string) => createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
@@ -17,6 +17,37 @@ describe("Button", () => {
   it("renders slotted text", () => {
     render(Button, { props: { variant: "primary", children: text("Save") } });
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  });
+
+  it("warns on long slotted text and preserves the whole label", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const view = render(Button, { props: { children: text("É".repeat(20)) } });
+      expect(warn).not.toHaveBeenCalled();
+      const label = "Déclencher une longue action";
+      await view.rerender({ children: text(label) });
+      await waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining(label)));
+      expect(screen.getByRole("button").textContent).toBe(label);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("should render and warn in development without a process global", () => {
+    const label = "Save all pending changes";
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      vi.stubGlobal("process", undefined);
+      try {
+        render(Button, { props: { children: text(label) } });
+      } finally {
+        vi.unstubAllGlobals();
+      }
+      expect(screen.getByRole("button", { name: label })).toBeTruthy();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(label));
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("forwards disabled state", () => {

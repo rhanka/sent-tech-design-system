@@ -41,7 +41,7 @@
   },
   "dependencies": {
     "@sentropic/dataviz-core": "0.5.1",
-    "@sentropic/design-system-preact": "0.2.1",
+    "@sentropic/design-system-preact": "0.2.2",
     "@sentropic/design-system-themes": "0.16.1",
     "jspdf": "^4.2.1",
     "svg2pdf.js": "^2.7.0"
@@ -55,7 +55,7 @@
     "@preact/preset-vite": "2.10.6",
     "@preact/signals": "2.11.4",
     "@sentropic/dataviz-react": "0.5.1",
-    "@sentropic/design-system-react": "0.41.1",
+    "@sentropic/design-system-react": "0.41.2",
     "@testing-library/preact": "3.2.6",
     "@testing-library/react": "16.3.2",
     "@types/react": "19.3.0",

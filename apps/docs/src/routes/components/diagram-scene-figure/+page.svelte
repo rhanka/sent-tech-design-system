@@ -208,7 +208,7 @@
     <p>
       Sous 480 px de cadre, la scène passe à une colonne et la disposition se recalcule.<br />
       <button type="button" class="sceneButton" onclick={togglePhone}>
-        {phone ? "Revenir à la largeur bureau" : "Simuler un cadre de téléphone"}
+        {phone ? "Mode bureau" : "Mode téléphone"}
       </button>
     </p>
 

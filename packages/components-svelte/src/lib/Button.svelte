@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { buttonLabelDiagnosticsEnabled, watchButtonLabel } from "./button-label.js";
   import type { Snippet } from "svelte";
   import type { HTMLButtonAttributes } from "svelte/elements";
   import Icon from "./Icon.svelte";
@@ -32,7 +33,7 @@
       .join(" ");
 </script>
 
-<button {...rest} class={classes()} {type} {disabled}>
+<button {@attach buttonLabelDiagnosticsEnabled() ? watchButtonLabel : undefined} {...rest} class={classes()} {type} {disabled}>
   {#if icon}<Icon name={icon} />{/if}{@render children?.()}
 </button>
 
