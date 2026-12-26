@@ -670,7 +670,6 @@ export { default as AgentRow } from './AgentRow.vue';
 export type { AgentRowProps, AgentRowStatus } from './AgentRow.vue';
 export type { AgentRowDecision } from './agent-row-decision.js';
 export { mostSevereDecision } from './agent-row-decision.js';
-export { default as PaneSign } from './PaneSign.vue';
 export type { DecisionSignLabels, PaneSignLabels } from './PaneSign.vue';
 export { default as ScopePanel } from './ScopePanel.vue';
 export type {

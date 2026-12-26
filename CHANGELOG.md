@@ -2,7 +2,7 @@
 
 ## Unreleased — Design System Svelte 0.75.1: pane signs
 
-- `AgentRow` and `ScopePanel` replace visible decision severity words with colored signs. `AgentRow` also uses signs for agent liveness. Accessible names and tooltips retain text and can be localized. The Svelte and Vue packages export `PaneSign`, `DecisionSignLabels` and `PaneSignLabels`.
+- `AgentRow` and `ScopePanel` replace visible decision severity words with colored signs. `AgentRow` also uses signs for agent liveness. Accessible names and tooltips retain text and can be localized. The Svelte and Vue packages export the `DecisionSignLabels` and `PaneSignLabels` types.
 - `@sentropic/design-system-svelte` moves from `0.75.0` to `0.75.1` (tag `svelte-v0.75.1`, patch).
 
 ## Unreleased — floating comments, and pins that follow the page
