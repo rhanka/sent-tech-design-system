@@ -1,4 +1,6 @@
 <script lang="ts" module>
+  import type { AgentRowDecision } from "./AgentRow.svelte";
+  import type { DecisionSignLabels } from "./PaneSign.svelte";
   /** Scope level filtered by the bottom panel. */
   export type ScopeKind = "portfolio" | "workspace" | "agent";
 
@@ -12,7 +14,7 @@
   /** Bottom-panel tab (CONTROLLED: owned by the parent drawer). */
   export type ScopeTab = "decisions" | "tracking";
 
-  export type ScopeDecisionSeverity = "blocking" | "awaiting";
+  export type ScopeDecisionSeverity = AgentRowDecision;
 
   export type ScopeDecision = {
     id: string;
@@ -36,6 +38,8 @@
     activeTab: ScopeTab;
     /** Decisions already filtered for `scope`. */
     decisions?: ScopeDecision[];
+    /** Accessible names and tooltips, keyed by decision severity. */
+    decisionLabels?: DecisionSignLabels;
     /** Tracking items already filtered for `scope`. */
     tracking?: ScopeTrackingItem[];
     /** Source availability; an empty `ready` list is distinct from `unavailable`. */
@@ -62,7 +66,7 @@
 </script>
 
 <script lang="ts">
-  import Badge from "./Badge.svelte";
+  import PaneSign from "./PaneSign.svelte";
   import EmptyState from "./EmptyState.svelte";
   import Tabs from "./Tabs.svelte";
 
@@ -70,6 +74,7 @@
     scope,
     activeTab,
     decisions = [],
+    decisionLabels,
     tracking = [],
     sourceState = "ready",
     onTabChange,
@@ -127,11 +132,7 @@
     <ul class="st-scopePanel__list" aria-label="Décisions du périmètre">
       {#each visibleDecisions as decision (decision.id)}
         <li class="st-scopePanel__decision" data-severity={decision.severity}>
-          {#if decision.severity === "blocking"}
-            <Badge tone="error" class="st-scopePanel__severity">Bloquante</Badge>
-          {:else}
-            <Badge tone="warning" class="st-scopePanel__severity">Attendue</Badge>
-          {/if}
+          <PaneSign state={decision.severity} labels={decisionLabels} />
           <span class="st-scopePanel__decisionTitle">{decision.title}</span>
           <button
             type="button"

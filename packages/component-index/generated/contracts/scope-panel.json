@@ -1,8 +1,8 @@
 {
   "componentId": "scope-panel",
   "contractSource": "derived",
-  "digest": "sha256:eb0af6658a75222013c6636080b108193043e2dbf1bdf1d94f0160d4435905b4",
-  "entryDigest": "sha256:9483c44973190514a25c364ab8b5f8528097c2299f18c13cecc2370589900965",
+  "digest": "sha256:f1b38d3f5747131d8f78f5e3aef58176829d89c7a28acc8fada94e8c0601694a",
+  "entryDigest": "sha256:ae3a3dc0f64f62cf9953b64be6bebc0424db57c672c3edea1d9b07a94f289d39",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -82,6 +82,21 @@
       ],
       "props": {
         "$defs": {
+          "DecisionSignLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "awaiting": {
+                "type": "string"
+              },
+              "blocking": {
+                "type": "string"
+              },
+              "halted": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "ScopeDecision": {
             "additionalProperties": false,
             "properties": {
@@ -90,6 +105,7 @@
               },
               "severity": {
                 "enum": [
+                  "halted",
                   "blocking",
                   "awaiting"
                 ]
@@ -162,6 +178,10 @@
           "class": {
             "type": "string"
           },
+          "decisionLabels": {
+            "$ref": "#/$defs/DecisionSignLabels",
+            "description": "Accessible names and tooltips, keyed by decision severity."
+          },
           "decisions": {
             "description": "Decisions already filtered for `scope`.",
             "items": {
@@ -197,7 +217,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:dba68a6803f5e6140edca62f439aaaa83e2b690f84650804ee7e5cf839063182",
+        "declarationDigest": "sha256:d22f6c1a32427b513ff813e7f36f0781bcefea18544975f4bedc9ee563688c84",
         "declarationPath": "packages/components-svelte/dist/ScopePanel.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ScopePanelProps",
@@ -279,6 +299,21 @@
       ],
       "props": {
         "$defs": {
+          "DecisionSignLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "awaiting": {
+                "type": "string"
+              },
+              "blocking": {
+                "type": "string"
+              },
+              "halted": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "ScopeDecision": {
             "additionalProperties": false,
             "properties": {
@@ -287,6 +322,7 @@
               },
               "severity": {
                 "enum": [
+                  "halted",
                   "blocking",
                   "awaiting"
                 ]
@@ -359,6 +395,10 @@
           "class": {
             "type": "string"
           },
+          "decisionLabels": {
+            "$ref": "#/$defs/DecisionSignLabels",
+            "description": "Accessible names and tooltips, keyed by decision severity."
+          },
           "decisions": {
             "description": "Decisions already filtered for `scope`.",
             "items": {
@@ -394,7 +434,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9ea168a30b154a99ad6f4c3e123e86725148a7aa78c25233c5cb7674b600a898",
+        "declarationDigest": "sha256:b43d7bb2106d866674c09d86f08a7781aa272c74d10e02020ab3255685fa500e",
         "declarationPath": "packages/components-vue/dist/ScopePanel.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ScopePanelProps",
