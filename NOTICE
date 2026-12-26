@@ -1,0 +1,20 @@
+Sent Tech Design System
+
+Apache-2.0 applies to the project-authored material in the following
+packages. Each package carries its own copyright notice.
+
+  packages/artifact-shell (@sentropic/design-system-artifact-shell)
+  packages/codemirror (@sentropic/design-system-codemirror)
+  packages/diagram-codecs (@sentropic/diagram-codecs)
+  packages/review-core (@sentropic/design-system-review-core)
+  packages/rich-text (@sentropic/design-system-rich-text)
+  packages/skills (@sentropic/design-system-skills)
+  packages/tokens (@sentropic/design-system-tokens)
+
+Third-party material is governed by its own terms. See the applicable
+LICENSE.THIRD-PARTY.md files and THIRD-PARTY-NOTICES.md for attribution
+and redistribution terms.
+
+The rest of the repository is outside this grant. This includes the
+brand and public-sector theme packages, their tokens, logos, fonts and
+related assets wherever they appear, and the other packages and examples.

@@ -49,18 +49,10 @@ Dénombrement exact, mesuré sur l'arbre : **11 manifestes publiables**, dont
 racine et `apps/docs` sont `private`, donc non publiables. Sur 134 paquets sous
 `packages/`, 123 sont des thèmes privés hors périmètre de publication.
 
-À la racine, il n'y a délibérément **ni fichier `LICENSE`, ni champ `license`
-dans le manifeste**. L'arbre contient 123 clones mesurés de marques privées et
-des emblèmes d'État suivis ; MIT accorde le droit de sous-licencier et de
-vendre, et ce droit n'est pas le nôtre sur ces fichiers.
-
-Le champ `license` de `package.json` méritait d'être retiré au même titre que le
-fichier, et ne l'avait pas été. Il est inerte pour npm — le manifeste racine est
-`private: true`, il n'est jamais publié — mais il ne l'est pas pour les lecteurs
-de métadonnées : la détection de licence de GitHub et les outils de SBOM lisent
-`package.json`. Le laisser à `MIT` réintroduisait sous forme lisible par machine
-exactement la revendication que le retrait du `LICENSE` racine venait d'écarter.
-« Rien à la racine » inclut ce champ.
+Le `LICENSE` racine contient le texte Apache-2.0. Le `NOTICE` racine en
+définit le périmètre par une liste de paquets. Le manifeste racine reste
+sans champ `license` car l’arbre réunit des œuvres sous plusieurs régimes.
+Chaque paquet couvert fournit son propre `LICENSE` et son `NOTICE`.
 
 ## 3. Redistribution au niveau des sources — lucide
 
