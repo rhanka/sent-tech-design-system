@@ -5,12 +5,12 @@ import Button from './Button.vue';
 
 it('warns when a slot update produces a long label and preserves the whole text', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const label = ref('Save');
+  const label = ref('Save your draft');
   const view = mount(Button, { slots: { default: () => h('span', label.value) } });
   try {
     await nextTick();
     expect(warn).not.toHaveBeenCalled();
-    label.value = 'Save all pending changes';
+    label.value = 'Save your drafts';
     await vi.waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining(label.value)));
     expect(view.get('button').text()).toBe(label.value);
   } finally {
@@ -20,7 +20,7 @@ it('warns when a slot update produces a long label and preserves the whole text'
 });
 
 it('should render and warn in development without a process global', async () => {
-  const label = 'Save all pending changes';
+  const label = 'Save your drafts';
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   let view: ReturnType<typeof mount> | undefined;
   try {

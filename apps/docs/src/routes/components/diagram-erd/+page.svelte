@@ -111,8 +111,8 @@
       d'où son peu d'intérêt ici — la commande reste branchée.
     </p>
     <p>
-      <button type="button" class="sceneButton" onclick={scene.toggleLegend}>
-        Légende : {scene.legend === "right" ? "masquer" : "afficher"}
+      <button type="button" class="sceneButton" onclick={scene.toggleLegend} aria-label={scene.legend === "right" ? "Cacher la légende" : undefined}>
+        {scene.legend === "right" ? "Cacher" : "Voir la légende"}
       </button>
     </p>
 

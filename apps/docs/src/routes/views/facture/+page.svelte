@@ -71,7 +71,7 @@
               children: [
                 { comp: "Button", props: { variant: "secondary", size: "sm" }, children: [fr ? "Imprimer" : "Print"] },
                 { comp: "Button", props: { variant: "secondary", size: "sm" }, children: [fr ? "Envoyer" : "Send"] },
-                { comp: "Button", props: { variant: "primary", size: "sm" }, children: [fr ? "Saisir un paiement" : "Register payment"] }
+                { comp: "Button", props: { variant: "primary", size: "sm", "aria-label": fr ? "Noter le paiement" : "Record payment" }, children: [fr ? "Noter" : "Record payment"] }
               ]
             }
           ]

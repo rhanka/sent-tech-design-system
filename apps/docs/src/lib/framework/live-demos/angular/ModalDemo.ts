@@ -19,13 +19,13 @@ export function createModalDemoNodes(
       children: [
         {
           comp: "Button",
-          props: { onClick: () => setState({ confirmOpen: true }) },
-          children: [tr("Ouvrir le dialogue", "Open dialog")]
+          props: { "aria-label": tr("Ouvrir le dialogue", "Open dialog"), onClick: () => setState({ confirmOpen: true }) },
+          children: [tr("Ouvrir", "Open dialog")]
         },
         {
           comp: "Button",
           props: { variant: "secondary", onClick: () => setState({ footerOpen: true }) },
-          children: [tr("Ouvrir avec actions", "Open with actions")]
+          children: [tr("Voir les choix", "Show actions")]
         },
         {
           comp: "Modal",

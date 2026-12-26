@@ -124,7 +124,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
     // Step 1: invalid email shows validation error and stays on enrollment
     const emailInput = getByLabelText(/Adresse e-mail/i) as HTMLInputElement;
     await fireEvent.input(emailInput, { target: { value: "not-an-email" } });
-    await fireEvent.click(getByRole("button", { name: /Recevoir mon lien/i }));
+    await fireEvent.click(getByRole("button", { name: /Obtenir le lien/i }));
     expect(getByText(/adresse e-mail valide/i)).toBeTruthy();
     expect(onrequestlink).not.toHaveBeenCalled();
 
@@ -132,7 +132,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
     await fireEvent.input(emailInput, { target: { value: "alice@devmtl.ca" } });
     const companyInput = getByLabelText(/Entreprise/i) as HTMLInputElement;
     await fireEvent.input(companyInput, { target: { value: "Studio Nord" } });
-    await fireEvent.click(getByRole("button", { name: /Recevoir mon lien/i }));
+    await fireEvent.click(getByRole("button", { name: /Obtenir le lien/i }));
 
     await waitFor(() =>
       expect(onrequestlink).toHaveBeenCalledWith({
@@ -175,7 +175,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
     expect(onsubmit).not.toHaveBeenCalled();
 
     // Explicit complete submit
-    await fireEvent.click(getByRole("button", { name: /Envoyer mes réponses/i }));
+    await fireEvent.click(getByRole("button", { name: /Envoyer le tout/i }));
 
     await waitFor(() => expect(onsubmit).toHaveBeenCalledTimes(1));
     const payload = onsubmit.mock.calls[0][0] as SurveySubmitPayload;
@@ -194,7 +194,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
 
     // Step 4: Thank-you screen + optional passkey
     expect(getByText(/Merci pour vos réponses/i)).toBeTruthy();
-    expect(queryByText(/Envoyer mes réponses/i)).toBeNull();
+    expect(queryByText(/Envoyer le tout/i)).toBeNull();
 
     await fireEvent.click(getByRole("button", { name: /Ajouter une clé d’accès/i }));
     expect(onregisterpasskey).toHaveBeenCalledTimes(1);
@@ -407,7 +407,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
 
     // Answer only Q2, omit requiredForSubmit Q1 -> ErrorSummary shown
     await fireEvent.click(getByLabelText("Alpha Tool"));
-    await fireEvent.click(getByRole("button", { name: /Submit my answers/i }));
+    await fireEvent.click(getByRole("button", { name: /Submit answers/i }));
 
     expect(onsubmit).not.toHaveBeenCalled();
     expect(getByText(/Please review your answers/i)).toBeTruthy();
@@ -438,7 +438,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
     await fireEvent.input(getByLabelText(/Adresse e-mail/i), {
       target: { value: "alice@devmtl.ca" },
     });
-    await fireEvent.click(getByRole("button", { name: /Recevoir mon lien/i }));
+    await fireEvent.click(getByRole("button", { name: /Obtenir le lien/i }));
     expect(offlineReq).not.toHaveBeenCalled();
     expect(queryByText(/Un lien vient de partir/i)).toBeNull();
     expect(loadSurveyDraft("demo-c", "alice@devmtl.ca")).toBeNull();
@@ -463,7 +463,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
     await fireEvent.input(r2.getByLabelText(/Adresse e-mail/i), {
       target: { value: "alice@devmtl.ca" },
     });
-    const sendBtn = r2.getByRole("button", { name: /Recevoir mon lien/i }) as HTMLButtonElement;
+    const sendBtn = r2.getByRole("button", { name: /Obtenir le lien/i }) as HTMLButtonElement;
     await fireEvent.click(sendBtn);
     expect(sendBtn.disabled).toBe(true);
     rejectFn(new Error("auth_down"));
@@ -487,7 +487,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
     await fireEvent.input(r3.getByLabelText(/Entreprise/i), {
       target: { value: "Secret Org" },
     });
-    await fireEvent.click(r3.getByRole("button", { name: /Recevoir mon lien/i }));
+    await fireEvent.click(r3.getByRole("button", { name: /Obtenir le lien/i }));
     await waitFor(() => expect(r3.getByText(/Un lien vient de partir/i)).toBeTruthy());
     expect(r3.queryByRole("button", { name: /Ouvrir le sondage/i })).toBeNull();
     // P2-6: display:"never" company_name is NOT sent alongside raw email in onrequestlink
@@ -582,7 +582,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
     await fireEvent.input(getByLabelText(/Entreprise/i), {
       target: { value: "Alice Secret Inc" },
     });
-    await fireEvent.click(getByRole("button", { name: /Recevoir mon lien/i }));
+    await fireEvent.click(getByRole("button", { name: /Obtenir le lien/i }));
     await waitFor(() => expect(getByRole("button", { name: /Ouvrir le sondage/i })).toBeTruthy());
     await fireEvent.click(getByRole("button", { name: /Ouvrir le sondage/i }));
     await fireEvent.click(getByLabelText("Startup"));
@@ -596,7 +596,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
 
     // User B enrolls without company_name and submits -> must NOT inherit Alice's company_name or answers
     await fireEvent.input(emailAfterLeave, { target: { value: "bob@devmtl.ca" } });
-    await fireEvent.click(getByRole("button", { name: /Recevoir mon lien/i }));
+    await fireEvent.click(getByRole("button", { name: /Obtenir le lien/i }));
     await waitFor(() => expect(getByRole("button", { name: /Changer d’e-mail/i })).toBeTruthy());
     // Also verify Changer d'e-mail clears inputs
     await fireEvent.click(getByRole("button", { name: /Changer d’e-mail/i }));
@@ -605,7 +605,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
     await fireEvent.input(getByLabelText(/Adresse e-mail/i), {
       target: { value: "bob@devmtl.ca" },
     });
-    await fireEvent.click(getByRole("button", { name: /Recevoir mon lien/i }));
+    await fireEvent.click(getByRole("button", { name: /Obtenir le lien/i }));
     await waitFor(() => expect(getByRole("button", { name: /Ouvrir le sondage/i })).toBeTruthy());
     await fireEvent.click(getByRole("button", { name: /Ouvrir le sondage/i }));
     await fireEvent.click(getByLabelText("Manufacturier"));
@@ -700,7 +700,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
     await fireEvent.click(r1.getByLabelText("Startup"));
     await fireEvent.click(r1.getByRole("button", { name: /Suivant/i }));
     await fireEvent.click(r1.getByLabelText("Outil Alpha"));
-    await fireEvent.click(r1.getByRole("button", { name: /Envoyer mes réponses/i }));
+    await fireEvent.click(r1.getByRole("button", { name: /Envoyer le tout/i }));
 
     expect(onsubmit).not.toHaveBeenCalled();
     // Error must reference question 2, not hardcoded "question 1"
@@ -724,7 +724,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
       props: { survey: allAtOnceSurvey, locale: "en", onsubmit },
     });
     await fireEvent.click(r2.getByLabelText("Alpha Tool"));
-    await fireEvent.click(r2.getByRole("button", { name: /Submit my answers/i }));
+    await fireEvent.click(r2.getByRole("button", { name: /Submit answers/i }));
 
     expect(onsubmit).not.toHaveBeenCalled();
     const summary = r2.container.querySelector(".st-error-summary") as HTMLElement;
@@ -795,7 +795,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
 
     // Answer Q2 only, omit required Q1, submit -> Q1's SurveyQuestionCard must expose data-invalid="true"
     await fireEvent.click(container.querySelector('input[value="t1"]') as HTMLInputElement);
-    await fireEvent.click(getByRole("button", { name: /Envoyer mes réponses/i }));
+    await fireEvent.click(getByRole("button", { name: /Envoyer le tout/i }));
 
     const cards = container.querySelectorAll(".st-surveyQuestionCard");
     expect(cards[0]?.getAttribute("data-invalid")).toBe("true");
@@ -838,7 +838,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
       props: { survey: summarySurvey, locale: "fr", onsubmit: vi.fn() },
     });
     await fireEvent.click(rSummary.getByLabelText("Outil Alpha"));
-    await fireEvent.click(rSummary.getByRole("button", { name: /Envoyer mes réponses/i }));
+    await fireEvent.click(rSummary.getByRole("button", { name: /Envoyer le tout/i }));
     const summaryLinks = Array.from(rSummary.container.querySelectorAll(".st-error-summary a"));
     expect(summaryLinks.length).toBe(2);
     expect(summaryLinks[0].textContent).toMatch(/Quel type d’organisation/i);
@@ -950,7 +950,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
     await fireEvent.input(r1.getByLabelText(/Adresse e-mail/i), {
       target: { value: "bob@devmtl.ca" },
     });
-    await fireEvent.click(r1.getByRole("button", { name: /Recevoir mon lien/i }));
+    await fireEvent.click(r1.getByRole("button", { name: /Obtenir le lien/i }));
     await waitFor(() => expect(r1.getByText(/Un lien vient de partir/i)).toBeTruthy());
     expect(loadSurveyDraft("demo-c", "bob@devmtl.ca")).toBeNull();
 
@@ -979,7 +979,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
     await fireEvent.input(r2.getByLabelText(/Entreprise/i), {
       target: { value: "Studio Nord" },
     });
-    await fireEvent.click(r2.getByRole("button", { name: /Recevoir mon lien/i }));
+    await fireEvent.click(r2.getByRole("button", { name: /Obtenir le lien/i }));
     await waitFor(() => expect(r2.getByText(/Un lien vient de partir/i)).toBeTruthy());
     await fireEvent.click(r2.getByRole("button", { name: /Changer d’e-mail/i }));
     await fireEvent.input(r2.getByLabelText(/Adresse e-mail/i), {
@@ -1036,7 +1036,7 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
     expect(r3.queryByText(/Quels outils utilisez-vous/i)).toBeNull();
 
     // Requesting link calls onrequestlink and stays on link_sent (no bypass when allowSimulatedLinkOpen=false)
-    await fireEvent.click(r3.getByRole("button", { name: /Recevoir mon lien/i }));
+    await fireEvent.click(r3.getByRole("button", { name: /Obtenir le lien/i }));
     await waitFor(() => expect(onrequestlink3).toHaveBeenCalledTimes(1));
     expect(r3.getByText(/Un lien vient de partir/i)).toBeTruthy();
     expect(r3.queryByRole("button", { name: /Ouvrir le sondage/i })).toBeNull();
@@ -1345,7 +1345,7 @@ describe("SurveyForm v2 — two entry screens, orientation toggle, ai_effect & P
     await fireEvent.input(textarea, { target: { value: "Plus d'exemples sur les specs." } });
     expect(getByText(/30 \/ 280/)).toBeTruthy();
 
-    await fireEvent.click(getByRole("button", { name: /Envoyer mes réponses/i }));
+    await fireEvent.click(getByRole("button", { name: /Envoyer le tout/i }));
     await waitFor(() => expect(onsubmit).toHaveBeenCalledTimes(1));
 
     const payload = onsubmit.mock.calls[0][0] as SurveySubmitPayload;
@@ -1402,7 +1402,7 @@ describe("SurveyForm v2 — two entry screens, orientation toggle, ai_effect & P
     // Milestone after core questions: select only "Usine & outils" (uncheck "Décision")
     expect(getByText(/Thèmes d’approfondissement/i)).toBeTruthy();
     await fireEvent.click(getByLabelText(/Décision/i));
-    await fireEvent.click(getByRole("button", { name: /Continuer l’approfondissement/i }));
+    await fireEvent.click(getByRole("button", { name: /Approfondir/i }));
 
     // Deep question from "usine" renders; "spec" from "decision" is skipped
     expect(getByText(/Maturité du cycle/i)).toBeTruthy();
@@ -1413,7 +1413,7 @@ describe("SurveyForm v2 — two entry screens, orientation toggle, ai_effect & P
     expect(getByText(/Question ouverte/i)).toBeTruthy();
 
     // Leave open question blank -> still complete submit!
-    await fireEvent.click(getByRole("button", { name: /Envoyer mes réponses/i }));
+    await fireEvent.click(getByRole("button", { name: /Envoyer le tout/i }));
     await waitFor(() => expect(onsubmit).toHaveBeenCalledTimes(1));
 
     const payload = onsubmit.mock.calls[0][0] as SurveySubmitPayload;
@@ -1594,7 +1594,7 @@ describe("SurveyForm v2 — two entry screens, orientation toggle, ai_effect & P
     await fireEvent.input(r1.getByLabelText(/Adresse e-mail/i), {
       target: { value: "alice@devmtl.ca" },
     });
-    await fireEvent.click(r1.getByRole("button", { name: /Recevoir mon lien/i }));
+    await fireEvent.click(r1.getByRole("button", { name: /Obtenir le lien/i }));
     await waitFor(() => expect(r1.getByText(/Un lien vient de partir/i)).toBeTruthy());
 
     const savedPreLink = loadSurveyDraft("devmtl-v2", "alice@devmtl.ca");
@@ -1792,7 +1792,7 @@ describe("SurveyForm v2 — two entry screens, orientation toggle, ai_effect & P
     expect(queryByRole("button", { name: /Envoyer seulement celles-ci/i })).toBeNull();
 
     // Complete submit succeeds
-    await fireEvent.click(getByRole("button", { name: /Envoyer mes réponses/i }));
+    await fireEvent.click(getByRole("button", { name: /Envoyer le tout/i }));
     await waitFor(() => expect(onsubmit).toHaveBeenCalledTimes(1));
     expect(queryByText(/question 1/i)).toBeNull();
   });

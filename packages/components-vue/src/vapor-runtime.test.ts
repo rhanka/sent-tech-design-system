@@ -48,7 +48,7 @@ it('warns on a long rendered Button label in native Vapor', async () => {
   const { root } = mount(Button, {});
   await nextTick();
   expect(warn).not.toHaveBeenCalled();
-  const label = 'Save all pending changes';
+  const label = 'Save your drafts';
   const button = root.querySelector('button')!;
   button.append(label);
   await vi.waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining(label)));

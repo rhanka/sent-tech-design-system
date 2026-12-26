@@ -11,12 +11,19 @@ test("reads Svelte slots, locale alternatives and neighboring inline text", () =
   </script>
   <Button><span aria-hidden="true">→</span>{text().action}</Button>
   <Button>{fr("Configurer le service", "Configure service")}</Button>
+  <Button>Save your draft</Button>
+  <Button>Save your drafts</Button>
   <Button>{#if saved}Saved{:else}Save <strong>the &amp; file</strong>{/if}</Button>`;
   assert.deepEqual(labels("Example.svelte", source), [
-    "Supprimer le fichier", "Delete the file", "Configurer le service", "Configure service", "Saved", "Save the & file",
+    "Supprimer le fichier", "Delete the file", "Configurer le service", "Configure service", "Save your draft", "Save your drafts", "Saved", "Save the & file",
   ]);
   const over = buttonLabels("Example.svelte", source).filter(label => label.length > maxButtonLabelLength);
-  assert.deepEqual(over.map(labelViolation), ['Example.svelte:6: "Configurer le service" (21/20)']);
+  assert.deepEqual(over.map(labelViolation), [
+    'Example.svelte:5: "Supprimer le fichier" (20/15)',
+    'Example.svelte:6: "Configurer le service" (21/15)',
+    'Example.svelte:6: "Configure service" (17/15)',
+    'Example.svelte:8: "Save your drafts" (16/15)',
+  ]);
 });
 
 test("reads JSX, Vue slots, Angular templates, Markdown and NodeSpec demos", () => {
@@ -39,7 +46,7 @@ test("reads hardcoded text assignments to native Focus renderer buttons", () => 
   assert.deepEqual(labels("focus-renderer.ts", source), ["Hide details", "Show details"]);
 });
 
-test("docs, demos and dossier renderers keep static Button labels within 20 characters", () => {
+test("docs, demos and dossier renderers keep static Button labels within 15 characters", () => {
   const entries = auditButtonLabels();
   assert.ok(entries.some(entry => entry.file.startsWith("apps/docs/")), "Docs were scanned");
   assert.ok(entries.some(entry => entry.file.startsWith("examples/")), "Demos were scanned");

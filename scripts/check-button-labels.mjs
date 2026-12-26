@@ -6,7 +6,7 @@ import { NodeTypes, parse as parseHtml } from "@vue/compiler-dom";
 import { parse as parseSvelte } from "svelte/compiler";
 import ts from "typescript";
 
-export const maxButtonLabelLength = 20;
+export const maxButtonLabelLength = 15;
 const root = fileURLToPath(new URL("../", import.meta.url));
 const buttonTag = /^(?:[\w.]+\.)?Button$|^(?:st-)?button$/u;
 const tagHint = /<(?:(?:[\w.]+\.)?Button\b|(?:st-)?button\b)/u;

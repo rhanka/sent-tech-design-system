@@ -30,7 +30,7 @@
         "touched": 6,
         "emissionRewrites": 2,
         "tests": 8,
-        "testLines": 131
+        "testLines": 136
       },
       {
         "module": "Input",
@@ -131,7 +131,7 @@
       "touched": 241,
       "emissionRewrites": 17,
       "tests": 73,
-      "testLines": 1629
+      "testLines": 1634
     },
     "shared": {
       "src/internal.ts": 171,

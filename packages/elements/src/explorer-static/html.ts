@@ -113,7 +113,7 @@ export function reading(model: Reader, scope: string, anchors: boolean, enhanced
   }).join("");
   const rail = `<aside>${inspect}<details class="rail" open><summary>Entity records</summary><p class="choice">All records</p>` +
     records.map(e => `<div data-record="${e.key}"><b>${esc(e.label)}</b>${facts(e)}${incidents(e,false)}${e.hover ? description(e.hover) : ""}</div>`).join("") +
-    (enhanced ? '<button type="button" class="return" hidden>Return to selection</button>' : "") + back + "</details></aside>";
+    (enhanced ? '<button type="button" class="return" hidden aria-label="Return to item selection">Return to item</button>' : "") + back + "</details></aside>";
   const index = `<div class="index"><div class="levels">${sections}</div>${rail}</div>`;
   const full = `<section class="records"><h2>Full records (${records.length})</h2><p>PK primary key · FK foreign key · UK unique key · NN not nullable</p>` +
     records.map(e => record(e,prefix,back,incidents(e,false))).join("") + "</section>";

@@ -32,7 +32,7 @@ class ButtonBareHost {}
 Component({ standalone: true, imports: [Button], template: `<st-button>X</st-button>` })(ButtonBareHost);
 
 class ButtonDynamicLabelHost {
-  label = signal("Save");
+  label = signal("Save your draft");
 }
 Component({ standalone: true, imports: [Button], template: `<st-button><span>{{ label() }}</span></st-button>` })(ButtonDynamicLabelHost);
 
@@ -119,7 +119,7 @@ describe("AriaPassthrough (angular)", () => {
       await fixture.whenStable();
       const button = fixture.nativeElement.querySelector("button");
       expect(warning).not.toHaveBeenCalled();
-      const label = "Enregistrer les modifications";
+      const label = "Save your drafts";
       fixture.componentInstance.label.set(label);
       await fixture.whenStable();
       await vi.waitFor(() => expect(warning).toHaveBeenCalledWith(expect.stringContaining(label)));

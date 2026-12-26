@@ -63,7 +63,7 @@
               props: { class: "ff-actions" },
               children: [
                 { comp: "Button", props: { variant: "secondary", size: "sm" }, children: [fr ? "Exporter" : "Export"] },
-                { comp: "Button", props: { variant: "primary", size: "sm" }, children: [fr ? "Déposer une facture" : "Upload invoice"] }
+                { comp: "Button", props: { variant: "primary", size: "sm", "aria-label": fr ? "Déposer une facture" : "Upload invoice" }, children: [fr ? "Déposer" : "Upload invoice"] }
               ]
             }
           ]

@@ -17,8 +17,8 @@
       autoScrollLabel: "Auto-défilement actif (autoScroll)",
       emptyIllustrationTitle: "Fil de discussion vierge",
       emptyIllustrationDesc: "Saisissez un message ci-dessous pour démarrer une session interactive enrichie.",
-      addSystemBtn: "Injecter log système",
-      addToolBtn: "Injecter log outil",
+      addSystemBtn: "Ajouter un log",
+      addToolBtn: "Tracer l’outil",
       clearBtn: "Vider le fil",
       composerPlaceholder: "Écrire une question à l'IA...",
       systemMessageAdded: "Log Système injecté.",
@@ -56,9 +56,9 @@
       autoScrollLabel: "Auto-scroll active (autoScroll)",
       emptyIllustrationTitle: "Empty Conversation Log",
       emptyIllustrationDesc: "Type a message in the composer below to begin a live interactive session.",
-      addSystemBtn: "Inject System Log",
+      addSystemBtn: "Add system log",
       addToolBtn: "Inject Tool Log",
-      clearBtn: "Clear conversation",
+      clearBtn: "Clear chat",
       composerPlaceholder: "Ask the AI helper a question...",
       systemMessageAdded: "System log injected.",
       toolMessageAdded: "Tool log injected.",
@@ -80,7 +80,7 @@
       controlsHeading: "Commands & Events",
       eventInjectionLabel: "Event Injection",
       threadActionsLabel: "Thread Actions",
-      resetConversationBtn: "Reset conversation",
+      resetConversationBtn: "Reset chat",
       typicalStructureLabel: "Typical thread structure",
       codeModeLink: "See the code mode: tool calls, permissions, terminal and sessions (chat-code)"
     }
@@ -345,11 +345,11 @@
           <span class="control-label">{text().eventInjectionLabel}</span>
           <p class="control-help-text">Simulez des retours asynchrones d'infrastructure ou de traitement au milieu du thread.</p>
           <div class="btn-stack">
-            <button type="button" class="injection-btn secondary-btn" onclick={injectSystemLog}>
+            <button type="button" class="injection-btn secondary-btn" aria-label={locale.value === "fr" ? "Ajouter un log système" : "Add system log"} onclick={injectSystemLog}>
               <ShieldAlert size={14} />
               <span>{text().addSystemBtn}</span>
             </button>
-            <button type="button" class="injection-btn secondary-btn" onclick={injectToolLog}>
+            <button type="button" class="injection-btn secondary-btn" aria-label={locale.value === "fr" ? "Tracer l’outil en ajoutant un log" : "Inject Tool Log"} onclick={injectToolLog}>
               <Wrench size={14} />
               <span>{text().addToolBtn}</span>
             </button>

@@ -12,10 +12,10 @@ describe("LoginScreen", () => {
     expect(screen.getByRole("separator").textContent).toContain("ou");
     expect(screen.queryByRole("textbox")).toBeNull();
     const actions = [
-      screen.getByRole("button", { name: "Se connecter avec WebAuthn" }),
+      screen.getByRole("button", { name: "Utiliser la clé" }),
       screen.getByRole("link", { name: "J'ai perdu mon appareil" }),
       screen.getByRole("link", { name: "Pas encore de compte ? S'inscrire" }),
-      screen.getByRole("button", { name: "Continuer avec Google" })
+      screen.getByRole("button", { name: "Choisir Google" })
     ];
     expect([...container.querySelectorAll("button,a")]).toEqual(actions);
     for (const action of actions) await fireEvent.click(action);
@@ -82,7 +82,7 @@ describe("LoginScreen", () => {
       { id: "acme", label: "" }, { id: "acme", label: "First" }, { id: "acme", label: "Second" }
     ] } });
     expect(screen.getAllByRole("button")).toHaveLength(2);
-    expect(screen.getByRole("button", { name: "Continuer avec First" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choisir First" })).toBeTruthy();
   });
 
   it("leaves transport and WebAuthn to the host", () => {

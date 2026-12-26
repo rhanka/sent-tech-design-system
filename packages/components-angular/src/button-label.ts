@@ -9,11 +9,12 @@ export function watchButtonLabel(button: HTMLButtonElement): () => void {
   const Observer = button.ownerDocument?.defaultView?.MutationObserver;
   if (!Observer) return () => {};
 
+  const maxLabelLength = 15;
   let previous: string | undefined;
   const check = () => {
     const label = Array.from(button.childNodes, labelText).join("").replace(/\s+/gu, " ").trim();
-    if (label !== previous && Array.from(label).length > 20) {
-      console.warn(`[Button] Label exceeds 20 characters: ${JSON.stringify(label)}`);
+    if (label !== previous && Array.from(label).length > maxLabelLength) {
+      console.warn(`[Button] Label exceeds ${maxLabelLength} characters: ${JSON.stringify(label)}`);
     }
     previous = label;
   };

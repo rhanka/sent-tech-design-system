@@ -57,7 +57,7 @@ export function createDrawerDemo(
       h(
         Button,
         { onClick: () => setFooterOpen(true), key: "open-footer" },
-        tr("Configurer", "Configure service")
+        tr("Configurer", "Configure")
       ),
       h(Drawer, {
         key: "right",

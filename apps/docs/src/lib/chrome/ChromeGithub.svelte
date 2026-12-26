@@ -122,11 +122,12 @@
           class="gh-search"
           aria-label={locale.value === "fr" ? "Rechercher" : "Search"}
           aria-haspopup="dialog"
+          aria-keyshortcuts="/"
           onclick={onSearchOpen}
         >
           <SearchIcon size={16} strokeWidth={2} aria-hidden="true" />
           <span class="gh-search__placeholder">
-            {locale.value === "fr" ? "Rechercher…" : "Search or jump to…"}
+            {locale.value === "fr" ? "Rechercher…" : "Search…"}
           </span>
           <kbd class="gh-search__kbd">/</kbd>
         </button>

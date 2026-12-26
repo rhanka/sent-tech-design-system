@@ -15,8 +15,8 @@
       : "The page you are looking for could not be found or has moved."}
   >
     {#snippet action()}
-      <Button variant="primary" onclick={() => history.back()}>
-        {fr ? "Retour à l'accueil" : "Back to home"}
+      <Button variant="primary" aria-label={fr ? "Revenir à l’accueil" : "Back to home"} onclick={() => history.back()}>
+        {fr ? "Revenir" : "Back to home"}
       </Button>
     {/snippet}
   </EmptyState>

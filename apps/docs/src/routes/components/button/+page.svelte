@@ -21,10 +21,10 @@
     { comp: "Button", props: { size: "lg" }, children: ["Large"] }
   ];
   const disabledDemo: NodeSpec[] = [
-    { comp: "Button", props: { disabled: true }, children: ["Primary disabled"] },
-    { comp: "Button", props: { variant: "secondary", disabled: true }, children: ["Secondary disabled"] },
-    { comp: "Button", props: { variant: "ghost", disabled: true }, children: ["Ghost disabled"] },
-    { comp: "Button", props: { variant: "danger", disabled: true }, children: ["Danger disabled"] }
+    { comp: "Button", props: { disabled: true }, children: ["Save"] },
+    { comp: "Button", props: { variant: "secondary", disabled: true }, children: ["Cancel"] },
+    { comp: "Button", props: { variant: "ghost", disabled: true }, children: ["Preview"] },
+    { comp: "Button", props: { variant: "danger", disabled: true }, children: ["Delete"] }
   ];
   const asyncDemo: NodeSpec[] = [
     { comp: "Button", children: ["Enregistrer"] },
@@ -71,8 +71,8 @@
   <section class="docs-section">
     <h2>{fr("Longueur du libellé", "Label length")}</h2>
     <p>{fr(
-      "Limitez le libellé visible à 20 caractères, espaces compris. Choisissez un à trois mots courts qui indiquent l’action. Un libellé plus long s’affiche en entier et déclenche un avertissement dans la console en développement.",
-      "Keep the visible label to 20 characters, including spaces. Choose one to three short words that name the action. Longer labels display in full and trigger a console warning in development."
+      "Limitez le libellé visible à 15 caractères, espaces compris. Commencez par un verbe. Au besoin, précisez l’action dans un nom accessible plus long qui reprend le texte visible. Un libellé plus long s’affiche en entier et déclenche un avertissement dans la console en développement.",
+      "Keep the visible label to 15 characters, including spaces. Start with a verb. If more context is needed, use a longer accessible name that includes the visible label. Longer labels display in full and trigger a console warning in development."
     )}</p>
   </section>
 

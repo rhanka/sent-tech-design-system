@@ -22,9 +22,9 @@ describe("Button", () => {
   it("warns on long slotted text and preserves the whole label", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const view = render(Button, { props: { children: text("É".repeat(20)) } });
+      const view = render(Button, { props: { children: text("É".repeat(15)) } });
       expect(warn).not.toHaveBeenCalled();
-      const label = "Déclencher une longue action";
+      const label = "Save your drafts";
       await view.rerender({ children: text(label) });
       await waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining(label)));
       expect(screen.getByRole("button").textContent).toBe(label);
@@ -34,7 +34,7 @@ describe("Button", () => {
   });
 
   it("should render and warn in development without a process global", () => {
-    const label = "Save all pending changes";
+    const label = "Save your drafts";
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       vi.stubGlobal("process", undefined);
