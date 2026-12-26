@@ -1,6 +1,6 @@
 # @sentropic/sound
 
-Music written as data, and short sounds, all computed on the device with Web Audio. No audio file, no dependency, no network, no storage. Not published yet.
+Music written as data, and short sounds, all computed on the device with Web Audio. No audio file, no dependency, no network, no storage.
 
 ```ts
 import { createEngine, type Effect, type Piece } from '@sentropic/sound/engine';
@@ -38,4 +38,4 @@ In a pattern, a number is a degree of the chord or of the scale, and `a` to `d` 
 
 - `effect` and `hold` make no sound file inside a frame: one that is not ready yet is left out.
 - Every sound is frozen, to the bit, by `tests/frozen.test.ts`; the noise by `tests/random.test.ts`. A change that is heard is a new minor version, said in its notes.
-- Licence: MIT. The noise generator is CC0-1.0: see `THIRD-PARTY.md`.
+- The engine is licensed under [MIT](LICENSE). The Mulberry32 generator is covered by [CC0 1.0](LICENSE.CC0-1.0) and credited in [the third-party notices](LICENSE.THIRD-PARTY.md).

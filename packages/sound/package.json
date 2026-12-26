@@ -1,7 +1,6 @@
 {
   "name": "@sentropic/sound",
   "version": "0.1.1",
-  "private": true,
   "type": "module",
   "license": "MIT AND CC0-1.0",
   "description": "Music written as data, and short sounds, computed on the device with Web Audio: no audio file, no dependency.",
@@ -18,7 +17,10 @@
     "./synthesis": { "types": "./dist/synthesis.d.ts", "import": "./dist/synthesis.js" },
     "./testing": { "types": "./dist/testing.d.ts", "import": "./dist/testing.js" }
   },
-  "files": ["dist", "README.md", "LICENSE", "THIRD-PARTY.md"],
+  "files": ["dist", "README.md", "LICENSE", "LICENSE.CC0-1.0", "LICENSE.THIRD-PARTY.md"],
+  "publishConfig": {
+    "access": "public"
+  },
   "sideEffects": false,
   "scripts": {
     "build": "tsc -p tsconfig.json",
