@@ -1,7 +1,7 @@
 {
   "componentId": "highlight",
   "contractSource": "derived",
-  "digest": "sha256:3a680564fe0ab9935647797f0a1a401b0212eb7af3e767687bc5ce1fab10a014",
+  "digest": "sha256:94a3d2a2dd96399214ba2119405c7d88372655b88f02a893855d4182d6cf1629",
   "entryDigest": "sha256:52ffca658fb86f363612f3c737018d888debb85788006e7c7f104100ec173a5c",
   "format": "component-contract/v1",
   "frameworks": {
@@ -91,7 +91,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "HighlightProps",

@@ -55,6 +55,16 @@ describe("P4c group 1 edges (Icon, Overline: signals at the edges, post-mount mu
     expect(screen.getByTestId("m-overline").className).not.toContain("x-overline");
   });
 
+  it("renders the pawn in the shell's current color on the 24px icon grid", () => {
+    render(<Icon name="pawn" size={24} title="Pawn" />);
+    const pawn = screen.getByRole("img", { name: "Pawn" });
+    expect(pawn.getAttribute("viewBox")).toBe("0 0 24 24");
+    expect(pawn.getAttribute("width")).toBe("24");
+    expect(pawn.getAttribute("stroke")).toBe("currentColor");
+    expect(pawn.getAttribute("fill")).toBe("none");
+    expect(pawn.querySelectorAll("circle")).toHaveLength(1);
+  });
+
   it("Icon renders svg defaults, title naming and glyph precedence", async () => {
     const { container, unmount } = render(<Icon name="settings" data-testid="t-icon" />);
     const svg = container.querySelector("svg") as SVGElement;

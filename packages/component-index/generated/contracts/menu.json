@@ -1,7 +1,7 @@
 {
   "componentId": "menu",
   "contractSource": "derived",
-  "digest": "sha256:8052d563ab2210befa1cac3a7f029393a6b924e3580fe6d67aa92fa44bab3731",
+  "digest": "sha256:b0cf589e555b4adf30ed4a8a89c8d818c376caa19306cfcacf48594ddd2ce585",
   "entryDigest": "sha256:91b23dc406a23ff969b8af136cc981a646a5db5e7664e5e7b21caeb5560da8f9",
   "format": "component-contract/v1",
   "frameworks": {
@@ -390,7 +390,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MenuProps",

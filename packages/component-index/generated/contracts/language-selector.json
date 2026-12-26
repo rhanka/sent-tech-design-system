@@ -1,7 +1,7 @@
 {
   "componentId": "language-selector",
   "contractSource": "derived",
-  "digest": "sha256:d8debd4533f2bcd6ac7568bfd5bf2dd45b0e5dae1892fc99108f85b09340a409",
+  "digest": "sha256:6360d17f29dd965c2992929fb69706c0e79ab076d195c65032e76c052a2518cd",
   "entryDigest": "sha256:789710b1b1f9dc2811061ceedea1ef41c28e6f366192b8b1c5429e2d95116722",
   "format": "component-contract/v1",
   "frameworks": {
@@ -148,7 +148,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LanguageSelectorProps",

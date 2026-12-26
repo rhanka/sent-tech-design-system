@@ -1,0 +1,30 @@
+{
+  "name": "@sentropic/sound",
+  "version": "0.1.1",
+  "type": "module",
+  "license": "MIT AND CC0-1.0",
+  "description": "Music written as data, and short sounds, computed on the device with Web Audio: no audio file, no dependency.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rhanka/sent-tech-design-system.git",
+    "directory": "packages/sound"
+  },
+  "exports": {
+    "./engine": { "types": "./dist/engine.d.ts", "import": "./dist/engine.js" },
+    "./instruments": { "types": "./dist/instruments.d.ts", "import": "./dist/instruments.js" },
+    "./notes": { "types": "./dist/notes.d.ts", "import": "./dist/notes.js" },
+    "./score": { "types": "./dist/score.d.ts", "import": "./dist/score.js" },
+    "./synthesis": { "types": "./dist/synthesis.d.ts", "import": "./dist/synthesis.js" },
+    "./testing": { "types": "./dist/testing.d.ts", "import": "./dist/testing.js" }
+  },
+  "files": ["dist", "README.md", "LICENSE", "LICENSE.CC0-1.0", "LICENSE.THIRD-PARTY.md"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.check.json",
+    "test": "vitest run"
+  }
+}
