@@ -16,6 +16,7 @@ const smokePackWorkspaces = new Set([
   "@sentropic/design-system-vue",
   "@sentropic/design-system-angular",
   "@sentropic/graph",
+  "@sentropic/scene",
   "@sentropic/design-system-rich-text",
   "@sentropic/design-system-review-core",
   "@sentropic/design-system-citation-core",
