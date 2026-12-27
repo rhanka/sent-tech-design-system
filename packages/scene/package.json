@@ -1,0 +1,182 @@
+{
+  "name": "@sentropic/scene",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "A dependency-free WebGL2 engine for procedural 3D scenes and 2D overlays.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rhanka/sent-tech-design-system.git",
+    "directory": "packages/scene"
+  },
+  "exports": {
+    "./atlas": {
+      "types": "./dist/atlas.d.ts",
+      "import": "./dist/atlas.js"
+    },
+    "./bake": {
+      "types": "./dist/bake.d.ts",
+      "import": "./dist/bake.js"
+    },
+    "./camera": {
+      "types": "./dist/camera.d.ts",
+      "import": "./dist/camera.js"
+    },
+    "./canvas": {
+      "types": "./dist/canvas.d.ts",
+      "import": "./dist/canvas.js"
+    },
+    "./color": {
+      "types": "./dist/color.d.ts",
+      "import": "./dist/color.js"
+    },
+    "./faces": {
+      "types": "./dist/faces.d.ts",
+      "import": "./dist/faces.js"
+    },
+    "./flat": {
+      "types": "./dist/flat.d.ts",
+      "import": "./dist/flat.js"
+    },
+    "./fluid": {
+      "types": "./dist/fluid.d.ts",
+      "import": "./dist/fluid.js"
+    },
+    "./fluidMeter": {
+      "types": "./dist/fluidMeter.d.ts",
+      "import": "./dist/fluidMeter.js"
+    },
+    "./geometry": {
+      "types": "./dist/geometry.d.ts",
+      "import": "./dist/geometry.js"
+    },
+    "./hazards": {
+      "types": "./dist/hazards.d.ts",
+      "import": "./dist/hazards.js"
+    },
+    "./loft": {
+      "types": "./dist/loft.d.ts",
+      "import": "./dist/loft.js"
+    },
+    "./materials": {
+      "types": "./dist/materials.d.ts",
+      "import": "./dist/materials.js"
+    },
+    "./matrix": {
+      "types": "./dist/matrix.d.ts",
+      "import": "./dist/matrix.js"
+    },
+    "./moods": {
+      "types": "./dist/moods.d.ts",
+      "import": "./dist/moods.js"
+    },
+    "./offscreen": {
+      "types": "./dist/offscreen.d.ts",
+      "import": "./dist/offscreen.js"
+    },
+    "./options": {
+      "types": "./dist/options.d.ts",
+      "import": "./dist/options.js"
+    },
+    "./picking": {
+      "types": "./dist/picking.d.ts",
+      "import": "./dist/picking.js"
+    },
+    "./plate": {
+      "types": "./dist/plate.d.ts",
+      "import": "./dist/plate.js"
+    },
+    "./program": {
+      "types": "./dist/program.d.ts",
+      "import": "./dist/program.js"
+    },
+    "./quality": {
+      "types": "./dist/quality.d.ts",
+      "import": "./dist/quality.js"
+    },
+    "./random": {
+      "types": "./dist/random.d.ts",
+      "import": "./dist/random.js"
+    },
+    "./renderer": {
+      "types": "./dist/renderer.d.ts",
+      "import": "./dist/renderer.js"
+    },
+    "./scaled": {
+      "types": "./dist/scaled.d.ts",
+      "import": "./dist/scaled.js"
+    },
+    "./scene": {
+      "types": "./dist/scene.d.ts",
+      "import": "./dist/scene.js"
+    },
+    "./shaders": {
+      "types": "./dist/shaders.d.ts",
+      "import": "./dist/shaders.js"
+    },
+    "./shadows": {
+      "types": "./dist/shadows.d.ts",
+      "import": "./dist/shadows.js"
+    },
+    "./shapes": {
+      "types": "./dist/shapes.d.ts",
+      "import": "./dist/shapes.js"
+    },
+    "./solid": {
+      "types": "./dist/solid.d.ts",
+      "import": "./dist/solid.js"
+    },
+    "./stage": {
+      "types": "./dist/stage.d.ts",
+      "import": "./dist/stage.js"
+    },
+    "./stepped": {
+      "types": "./dist/stepped.d.ts",
+      "import": "./dist/stepped.js"
+    },
+    "./stuffs": {
+      "types": "./dist/stuffs.d.ts",
+      "import": "./dist/stuffs.js"
+    },
+    "./surfaces": {
+      "types": "./dist/surfaces.d.ts",
+      "import": "./dist/surfaces.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    },
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "import": "./dist/theme.js"
+    },
+    "./turning": {
+      "types": "./dist/turning.d.ts",
+      "import": "./dist/turning.js"
+    },
+    "./types": {
+      "types": "./dist/types.d.ts",
+      "import": "./dist/types.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "LICENSE.THIRD-PARTY.md",
+    "LICENSE.STP-GAMES-MIT",
+    "LICENSE.CC0-1.0",
+    "PROVENANCE.md"
+  ],
+  "sideEffects": [
+    "./dist/fluidMeter.js"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/compact-shaders.mjs",
+    "check": "tsc -p tsconfig.check.json",
+    "test": "vitest run"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

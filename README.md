@@ -94,6 +94,7 @@ The overview is collapsed. Expand any frame below for its static detail; the int
 - `@sentropic/design-system-themes`: thèmes Sent Tech, Forge, Entropic et white-label.
 - `@sentropic/design-system-svelte`: composants Svelte stylés par tokens.
 - [`@sentropic/sound`](packages/sound/README.md) propose un moteur Web Audio pour la musique et les effets des jeux.
+- [`@sentropic/scene`](packages/scene/README.md) propose un moteur WebGL2 pour les scènes 3D et les calques 2D.
 - `apps/docs`: documentation interactive type Carbon.
 
 ## Development
