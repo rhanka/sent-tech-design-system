@@ -8,6 +8,9 @@
   export interface IdentityMenuProps {
     /** Identité connectée (contrôlé). `null` quand anonyme. */
     user?: IdentityUser | null;
+    actions?: { label: string; onclick: () => void; icon?: import("svelte").Component<any> }[];
+    accountLabel?: string;
+    defaultOpen?: boolean;
     /** État d'authentification (contrôlé : aucun état auth interne). */
     isAuthenticated?: boolean;
     /**
@@ -72,17 +75,20 @@
 </script>
 
 <script lang="ts">
-  import { ChevronDown } from "./lucide/index.js";
+  import { ChevronDown, LogOut } from "./lucide/index.js";
 
   let {
     user = null,
+    accountLabel = "Compte",
+    defaultOpen = false,
+    actions = [],
     isAuthenticated = false,
     open = $bindable(),
     onOpenChange,
     onLogin,
     onLogout,
-    devicesHref = "#",
-    settingsHref = "#",
+    devicesHref,
+    settingsHref,
     loginLabel = "Se connecter",
     devicesLabel = "Appareils",
     settingsLabel = "Paramètres",
@@ -98,7 +104,7 @@
 
   // Pattern contrôlé/non-contrôlé, IDENTIQUE aux 3 fw : si `open` est fourni en
   // prop, le parent contrôle ; sinon un état interne prend le relais.
-  let internalOpen = $state(false);
+  let internalOpen = $state(defaultOpen);
   const isOpen = $derived(open ?? internalOpen);
   // Quel item focuser à la prochaine ouverture : "first" (défaut) ou "last"
   // (ArrowUp depuis le trigger). Lu par l'$effect d'ouverture.
@@ -147,6 +153,7 @@
   }
 
   function onTriggerKeydown(event: KeyboardEvent) {
+    if (variant === "accordion" && event.key === "Escape") return;
     if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       pendingFocus = "first";
@@ -169,6 +176,7 @@
   }
 
   function onMenuKeydown(event: KeyboardEvent) {
+    if (variant === "accordion" && event.key === "Escape") return;
     const items = getMenuItems();
     const current = items.indexOf(document.activeElement as HTMLElement);
     if (event.key === "ArrowDown") {
@@ -227,7 +235,7 @@
   // À l'ouverture : focus le 1er item (ou le dernier sur ArrowUp). Client-only
   // (guard typeof document). Restaure `pendingFocus` à "first" ensuite.
   $effect(() => {
-    if (isOpen && typeof document !== "undefined") {
+    if (isOpen && variant !== "accordion" && typeof document !== "undefined") {
       const which = pendingFocus;
       queueMicrotask(() => focusItem(which === "last" ? -1 : 0));
       pendingFocus = "first";
@@ -237,7 +245,7 @@
 
 <svelte:window
   onpointerdown={(e) => {
-    if (isOpen && root && e.target instanceof Node && !root.contains(e.target)) {
+    if (variant === "dropdown" && isOpen && root && e.target instanceof Node && !root.contains(e.target)) {
       // Clic extérieur : ferme ET restaure le focus sur le trigger.
       setOpen(false);
       triggerEl?.focus();
@@ -257,7 +265,7 @@
       bind:this={triggerEl}
       aria-haspopup="menu"
       aria-expanded={isOpen}
-      aria-label={`Compte de ${displayName}`}
+      aria-label={`${accountLabel} · ${displayName}`}
       onclick={toggle}
       onkeydown={onTriggerKeydown}
     >
@@ -282,9 +290,17 @@
         class="st-identityMenu__menu"
         role="menu"
         tabindex="-1"
-        aria-label={`Menu de ${displayName}`}
+        aria-label={`${accountLabel} · ${displayName}`}
         onkeydown={onMenuKeydown}
       >
+        {#if compact}
+          <div class="st-identityMenu__summary">
+            <strong class="st-identityMenu__name">{displayName}</strong>
+            {#if user.email}<span class="st-identityMenu__email">{user.email}</span>{/if}
+          </div>
+          <div class="st-identityMenu__divider" role="separator" aria-hidden="true"></div>
+        {/if}
+        {#if devicesHref}
         <a
           href={devicesHref}
           class="st-identityMenu__item"
@@ -295,6 +311,8 @@
         >
           {devicesLabel}
         </a>
+        {/if}
+        {#if settingsHref}
         <a
           href={settingsHref}
           class="st-identityMenu__item"
@@ -305,15 +323,22 @@
         >
           {settingsLabel}
         </a>
-        <div class="st-identityMenu__divider" role="separator" aria-hidden="true"></div>
+        {/if}
+        {#each actions as action}
+          <button type="button" class="st-identityMenu__item" role="menuitem" tabindex="-1"
+            onclick={() => { closeAndFocusTrigger(); action.onclick(); }}>
+            {#if action.icon}<action.icon size={16} aria-hidden="true" />{/if}
+            {action.label}
+          </button>
+        {/each}
         <button
           type="button"
-          class="st-identityMenu__item st-identityMenu__item--danger"
+          class="st-identityMenu__item"
           role="menuitem"
           tabindex="-1"
           onclick={handleLogout}
         >
-          {logoutLabel}
+          <LogOut size={16} aria-hidden="true" />{logoutLabel}
         </button>
       </div>
     {/if}
@@ -359,7 +384,7 @@
   .st-identityMenu--compact .st-identityMenu__trigger {
     background: var(--st-semantic-surface-default);
     border: 1px solid var(--st-semantic-border-subtle);
-    border-radius: var(--st-radius-sm, 0.375rem);
+    border-radius: var(--st-radius-md, 0.375rem);
     color: var(--st-semantic-text-secondary);
     height: 2.25rem;
     justify-content: center;
@@ -383,8 +408,8 @@
   .st-identityMenu--compact .st-identityMenu__trigger:focus-visible,
   .st-identityMenu--compact .st-identityMenu__trigger[aria-expanded="true"] {
     background: var(--st-semantic-surface-subtle);
-    border-color: var(--st-semantic-border-interactive);
-    box-shadow: none;
+    border-color: var(--st-semantic-action-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-semantic-action-primary) 14%, transparent);
     color: var(--st-semantic-text-primary);
     outline: none;
   }
@@ -392,7 +417,7 @@
   /* Avatar compact = carré gris (surface-subtle + radius-sm), pas cercle primary. */
   .st-identityMenu--compact .st-identityMenu__avatar {
     background: var(--st-semantic-surface-subtle);
-    border-radius: var(--st-radius-sm, 0.375rem);
+    border-radius: var(--st-radius-md, 0.375rem);
     color: var(--st-semantic-text-primary);
     font-size: 0.6875rem;
     font-weight: 700;
@@ -404,7 +429,7 @@
     align-items: center;
     background: transparent;
     border: 0;
-    border-radius: var(--st-radius-sm, 0.375rem);
+    border-radius: var(--st-radius-md, 0.375rem);
     color: var(--st-semantic-text-primary);
     cursor: pointer;
     display: inline-flex;
@@ -502,13 +527,29 @@
     width: 100%;
   }
 
+  .st-identityMenu__summary {
+    display: grid;
+    gap: 2px;
+    padding: 8px 12px;
+    font-size: .875rem;
+  }
+  .st-identityMenu--accordion .st-identityMenu__avatar {
+    background: var(--st-semantic-surface-subtle);
+    border-radius: var(--st-radius-md);
+    color: var(--st-semantic-text-primary);
+    font-weight: 700;
+    font-size: .8125rem;
+  }
+
   .st-identityMenu__item {
     background: transparent;
     border: 0;
-    border-radius: var(--st-radius-sm, 0.375rem);
+    border-radius: var(--st-radius-md, 0.375rem);
     color: var(--st-semantic-text-primary);
     cursor: pointer;
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 10px;
     font: inherit;
     font-family: var(--st-font-sans);
     font-size: 0.875rem;
@@ -572,7 +613,7 @@
     align-items: center;
     background: var(--st-semantic-surface-default);
     border: 1px solid var(--st-semantic-border-subtle);
-    border-radius: var(--st-radius-sm, 0.375rem);
+    border-radius: var(--st-radius-md, 0.375rem);
     color: var(--st-semantic-text-secondary);
     cursor: pointer;
     display: inline-flex;
