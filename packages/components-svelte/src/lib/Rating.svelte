@@ -15,6 +15,8 @@
     onChange?: (value: number) => void;
     /** Affichage seul : ni clic ni clavier n'émettent. */
     readonly?: boolean;
+    /** Compact inline presentation for read-only ratings. */
+    compact?: boolean;
     /** Autorise les demi-étoiles (sélection au demi-point). */
     allowHalf?: boolean;
     size?: RatingSize;
@@ -30,6 +32,7 @@
     max = 5,
     onChange,
     readonly = false,
+    compact = false,
     allowHalf = false,
     size = "md",
     name,
@@ -38,10 +41,12 @@
     ...rest
   }: RatingProps = $props();
 
-  const iconSize = $derived(size === "sm" ? 16 : size === "lg" ? 28 : 22);
+  const inline = $derived(readonly && compact);
+  const readonlyTag = $derived(inline ? "span" : "div");
+  const iconSize = $derived(inline ? 12 : size === "sm" ? 16 : size === "lg" ? 28 : 22);
 
   const classes = $derived(
-    ["st-rating", `st-rating--${size}`, readonly && "st-rating--readonly", className]
+    ["st-rating", `st-rating--${size}`, readonly && "st-rating--readonly", inline && "st-rating--compact", className]
       .filter(Boolean)
       .join(" ")
   );
@@ -141,7 +146,8 @@
 
 {#if readonly}
   <!-- Readonly : pas d'éléments interactifs disabled — on expose la note via aria-label sur le groupe. -->
-  <div
+  <svelte:element
+    this={readonlyTag}
     {...rest}
     class={classes}
     role="img"
@@ -162,7 +168,7 @@
         {/if}
       </span>
     {/each}
-  </div>
+  </svelte:element>
 {:else if allowHalf}
   <!-- allowHalf : slider ARIA — valeurs fractionnaires (0.5 step), plus fidèle que radiogroup. -->
   <div
@@ -274,6 +280,14 @@
 
   .st-rating--readonly .st-rating__star {
     cursor: default;
+  }
+
+  .st-rating--compact {
+    gap: 1px;
+  }
+
+  .st-rating--compact .st-rating__star {
+    padding: 0;
   }
 
   /* Mode allowHalf : le slider (conteneur) doit afficher un focus-visible. */

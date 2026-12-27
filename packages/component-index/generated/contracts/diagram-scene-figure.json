@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:e5c079a72f67d49a1cad5d9ff9c2e3613e76d1b0e10cc4ba19838aa34378e158",
+  "digest": "sha256:0c488040f1b2324cc602741a7aac6ee1c05cd7e58b31cc401de0c8745f1b369e",
   "entryDigest": "sha256:03bd08b43d3e4b535a429dba1c2fad2936951a37e5412791aff0ac290cee50c5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
         "declarationPath": "packages/components-react/dist/DiagramSceneFigure.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramSceneFigureProps",

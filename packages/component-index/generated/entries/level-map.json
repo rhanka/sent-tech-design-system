@@ -1,0 +1,54 @@
+{
+  "category": "navigation",
+  "componentId": "level-map",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:6dc9cde2cbfe147214a09267ba1689f5c89edbf5847541ee596cdbcea56b7ef5",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/LevelMap.svelte",
+      "version": "0.75.2"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:2ce74939091a554bc63b3e7deeefd0716ce63b3e9e9f4130afac4545adced5c3",
+      "framework": "react",
+      "package": "@sentropic/design-system-react",
+      "path": "packages/components-react/src/LevelMap.tsx",
+      "version": "0.41.2"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:8ffb299ce1025a9ad33a674bf7302b8aa229b63d5fc958ef45f4016af359408a",
+      "framework": "vue",
+      "package": "@sentropic/design-system-vue",
+      "path": "packages/components-vue/src/LevelMap.vue",
+      "version": "0.68.1-next.0"
+    }
+  ],
+  "description": {
+    "en": "Accessible chapter-based level selection with progress, rewards and finite or endless navigation.",
+    "fr": "Carte de niveaux accessible par chapitre, avec progression, récompenses et navigation finie ou continue."
+  },
+  "digest": "sha256:cf03fe437400443051e9e7bfc9b9444ff0d4287782ffcfbc8e81fad194ffcb90",
+  "displayName": "LevelMap",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte",
+    "react",
+    "vue"
+  ],
+  "parity": {
+    "angular": "missing",
+    "react": "match",
+    "svelte": "source-of-truth",
+    "vue": "match"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}

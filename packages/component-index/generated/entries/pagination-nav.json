@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:e0eb5fa36a548851bb52c73a7eb3ec0dc8a290a7b9c9d68b8b270ba618f96f90",
+      "digest": "sha256:57b1289821a61a1c711dad67346ba81229614fd1fd2dd1a2e0145870af9bb300",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/PaginationNav.svelte",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:9ea91646722370daefa8c39f2cded3c9b76e838509d9b8b614b0dc21a5964792",
+      "digest": "sha256:2a7971816fd34189c01d54b9707bb69a83594e2a483322dcfaf504d9fcaafec7",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/PaginationNav.vue",
@@ -37,10 +37,10 @@
     }
   ],
   "description": {
-    "en": "Extended pagination with numbered pages and ellipses.",
-    "fr": "Pagination étendue avec page numérotée et ellipses."
+    "en": "Pagination with numbered pages and ellipses or arrow-only navigation.",
+    "fr": "Pagination avec pages numérotées et ellipses ou navigation par flèches."
   },
-  "digest": "sha256:0d87ad129d1fb07fb5b9a18166027874d59c1b7bd966565b37f9cd1b5f420127",
+  "digest": "sha256:2220622633f0dc826531a372adf4166b1e2652013e4fc00fae3e1fb5f9c30557",
   "displayName": "PaginationNav",
   "format": "component-entry/v1",
   "frameworks": [

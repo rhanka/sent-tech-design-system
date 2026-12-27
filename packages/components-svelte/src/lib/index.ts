@@ -283,6 +283,8 @@ export { default as NumberInput } from "./NumberInput.svelte";
 export { default as OrderedList } from "./OrderedList.svelte";
 export { default as OverflowMenu } from "./OverflowMenu.svelte";
 export { default as Pagination } from "./Pagination.svelte";
+export { default as LevelMap } from "./LevelMap.svelte";
+export type { LevelMapChapter, LevelMapLabels, LevelMapLevel, LevelMapProps, LevelMapReward } from "./LevelMap.svelte";
 export { default as PaginationNav } from "./PaginationNav.svelte";
 export { default as PasswordInput } from "./PasswordInput.svelte";
 export { default as Popover } from "./Popover.svelte";

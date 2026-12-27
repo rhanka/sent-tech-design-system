@@ -388,7 +388,8 @@ test("K1b: every contract and the contract index validate their v1 schemas", () 
   // The chat code mode adds ChatCodeWorkspace, ChatToolCall, ChatPermissionRequest,
   // ChatTerminalOutput and ChatSessionList. The question form adds ChatQuestion.
   // DecisionDossier has its own contract, apart from the st-decision-dossier element.
-  assert.equal(paths.length, 230, `the reviewed population is 230 contracts, found ${paths.length}`);
+  // LevelMap adds the chapter selection contract.
+  assert.equal(paths.length, 231, `the reviewed population is 231 contracts, found ${paths.length}`);
   for (const path of paths) {
     const document = JSON.parse(readFileSync(path, "utf8"));
     assert.equal(
