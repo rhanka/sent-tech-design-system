@@ -54,6 +54,7 @@
     "test:browser": "node tests/browser/screens.browser.test.mjs",
     "test:browser:a11y": "node tests/browser/search-a11y.browser.test.mjs",
     "test:browser:typography": "node tests/browser/base-typography.browser.test.mjs",
+    "test:browser:level-map": "node tests/browser/level-map.browser.test.mjs",
     "test:browser:diagram": "node tests/browser/diagram.browser.test.mjs",
     "probe:preact": "node scripts/probe-preact-major.mjs --write"
   },
