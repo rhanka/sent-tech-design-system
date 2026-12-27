@@ -127,7 +127,7 @@ const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggreg
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
 import { anatomyCardGeometry, anatomyZoneGeometry, CARD_GEOMETRY, cardMeasureFromLines, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
 import {
-  bundledLegendLabel,
+  authoredLinkLabel,
   collectLegendEntityMarks,
   findLegendPocket,
   inferLegendLocale,
@@ -1831,7 +1831,7 @@ function layoutMeasuredPass(
       const occurrence = projected.relationOccurrences[edge.occurrence];
       if (occurrence === undefined) continue;
       const semantic = document.relations[occurrence.relation];
-      if (semantic?.profile === "erd@1" || semantic?.type === "flow-step") continue;
+      if (semantic?.profile === "erd@1" || semantic?.profile === ARCHIMATE2_PROFILE_ID || semantic?.type === "flow-step") continue;
       const relStyle = presentation.relations?.[occurrence.id] ?? presentation.relations?.[occurrence.relation];
       const rawStroke = occurrence.strokeStyle ?? relStyle?.strokeStyle;
       const resolvedStroke = rawStroke === undefined ? undefined : resolveDashPattern(rawStroke)?.style;
@@ -1839,13 +1839,12 @@ function layoutMeasuredPass(
       const resolvedArrow = rawArrow === undefined ? undefined : resolveArrowhead(rawArrow)?.canonicalKind;
       const rawEmphasis = occurrence.emphasis ?? relStyle?.emphasis;
       const resolvedEmphasis = rawEmphasis === undefined ? undefined : resolveLinkEmphasis(rawEmphasis)?.emphasis;
-      const bundle = edgeBundles[edge.occurrence];
       legendEdges.push({
         ...(r7Routing && resolvedStroke !== undefined && resolvedStroke !== "solid" ? { strokeStyle: resolvedStroke } : {}),
         ...(r7Routing && resolvedArrow !== undefined && resolvedArrow !== "arrow" ? { arrowhead: resolvedArrow } : {}),
         ...(r7Routing && resolvedEmphasis === "emphasis" ? { emphasis: resolvedEmphasis } : {}),
         ...(r7Routing && resolvedStroke === "dotted"
-          ? { authoredLabel: bundle === undefined ? edgeLabelOf(document, occurrence.relation) : bundledLegendLabel(bundle) }
+          ? { authoredLabel: authoredLinkLabel(edgeLabelOf(document, occurrence.relation), edgeBundles[edge.occurrence]) }
           : {}),
       });
     }

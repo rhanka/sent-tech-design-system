@@ -33,7 +33,7 @@ for (const locale of legendWordLocales) {
     expect(Array.from(legend?.querySelectorAll(".st-diagramSceneFigure-legendLabel") ?? [], (row) => row.textContent)).toEqual(rows);
     expect(Boolean(legend)).toBe(rows.length > 0);
     if (authored) {
-      expect(legend?.textContent).toContain("Core Services");
+      expect(container.querySelector(".st-diagramSceneFigure-legendKey")?.textContent).toBe("Core Services");
       expect(container.querySelector("[data-scene-legend]")).toBeNull();
     }
   });
@@ -169,13 +169,13 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
       "dotted:arrow:default",
     ]);
 
-    // Fold the nested zone: only 1 cross-boundary edge remains -> single style -> legend disappears.
+    // The surviving cross-boundary connector keeps its proposed-link row.
     const [, ontology] = fixture.zones as [string, string];
     const toggle = () => view.container.querySelector<HTMLButtonElement>(`[data-scene-occurrence="${ontology}"] button[aria-expanded]`)!;
     await fireEvent.click(toggle());
     await tick();
     expect(view.container.querySelectorAll("path[data-scene-edge]")).toHaveLength(1);
-    expect(legendEl()).toBeNull();
+    expect(legendEl()?.querySelector("[data-legend-style]")?.textContent?.trim()).toBe("Emphasis · Proposed link");
     const foldedEdge = edgeEl(crossEdge);
     expect(foldedEdge.getAttribute("stroke-dasharray")).toBe("8 6");
     expect(foldedEdge.getAttribute("data-edge-stroke")).toBe("dashed");
@@ -219,7 +219,7 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     expect(label.textContent).toBe(text);
   });
 
-  it("should omit the automatic link legend for single-style scenes and when legend='none'", async () => {
+  it("should omit the legend for standard connectors alone and when legend='none'", async () => {
     const fixture = nestedZoneFixture({ outside: true });
     const single = render(DiagramSceneFigure, propsOf(fixture));
     await tick();

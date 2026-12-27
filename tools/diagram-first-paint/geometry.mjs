@@ -337,24 +337,23 @@ export function linkStrokeWidthFindings({ paths, defaultWidth = 3.5, relatedWidt
 
 /**
  * DE-2 legend gate: verifies canonical style order, expected styles, right
- * anchor outside functional boxes, and omission when fewer than two styles
- * are visible (e.g. after fold).
+ * anchor outside functional boxes, and omission when the fixture expects no rows.
  */
 export function legendFindings({ legend, nodes, expectedAnchor = 'right', expectedStyles, tolerance = 0.5 }) {
   const findings = [];
-  if (expectedStyles !== undefined && expectedStyles.length < 2) {
-    if (legend !== null) findings.push(`legend must be omitted for ${expectedStyles.length} visible style(s)`);
+  if (expectedStyles?.length === 0) {
+    if (legend !== null) findings.push('legend must be omitted when there are no rows');
     return findings;
   }
   if (legend === null) {
-    findings.push('legend missing for multi-style scene');
+    findings.push('legend missing for expected connector rows');
     return findings;
   }
   if (legend.anchor !== expectedAnchor) {
     findings.push(`legend anchor ${legend.anchor} != ${expectedAnchor}`);
   }
-  if (!Array.isArray(legend.styles) || legend.styles.length < 2) {
-    findings.push(`legend must list at least two styles, got ${legend.styles?.length ?? 0}`);
+  if (!Array.isArray(legend.styles) || legend.styles.length === 0) {
+    findings.push('legend must list an expected connector row');
   } else {
     let prevRank = -1;
     for (const style of legend.styles) {

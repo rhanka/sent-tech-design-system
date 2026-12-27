@@ -3,6 +3,7 @@ import {
   DIAGRAM_PRESENTATION_CONTRACT_PIN,
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   entityRef,
+  enumeration,
   lowerLayoutHintsV2,
   m3ProfileRegistry,
   occurrenceRef,
@@ -1273,6 +1274,29 @@ it.each([
   const document: SemanticDocument = { ...doc, profileRefs: ["archimate@2"], relations: {
     [rel.id]: { ...rel, profile: "archimate@2", type, attributes: {} },
   } };
+  expect(sceneTextRows(scene, document)).toContain("Alpha → Gamma · " + type);
+  expect(sceneTextRows({ ...scene, locale: "en" }, document)).toContain("Alpha → Gamma · " + en);
   expect(sceneTextRows(scene, document, resolveSceneLabels("en"))).toContain("Alpha → Gamma · " + en);
   expect(sceneTextRows(scene, document, resolveSceneLabels("fr"))).toContain("Alpha → Gamma · " + fr);
+});
+
+it("paints the same ArchiMate card with default, explicit or host English", () => {
+  const { document: base } = multiStyleFixture();
+  const id = entityRef("a");
+  const alpha = base.entities[id]!;
+  const document: SemanticDocument = { ...base, profileRefs: ["archimate@2"], relations: {}, entities: {
+    [id]: { ...alpha, profile: "archimate@2", type: "application-component",
+      attributes: { ...alpha.attributes, layer: enumeration("application"), aspect: enumeration("active") } },
+  } };
+  const input = { document, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, measureLines, collapsed: [],
+    presentation: { ...multiStyleFixture().presentation, entities: {
+      "occurrence:e.a": { form: "card" as const, text: { title: "Alpha", body: "Request intake" } },
+    } },
+  };
+  const original = renderSceneSvg(input);
+  expect(original.svg).toContain(">Alpha</text>");
+  for (const language of [{ locale: "en" }, { hostLocale: "en-CA" }]) {
+    const localized = renderSceneSvg({ ...input, ...language });
+    expect(localized.svg.replace(' lang="en"', '')).toBe(original.svg);
+  }
 });

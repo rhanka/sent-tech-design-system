@@ -1,6 +1,5 @@
 import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
 import { DEFAULT_FLOW_STRINGS } from "./flowModel.js";
-import { ARCHIMATE_CATALOGUE } from "@sentropic/diagram-core";
 import type { LegendLocale } from "./linkLegend.js";
 
 // Published French terms from ArchiLanguagePack-fr and the French Visual
@@ -120,8 +119,12 @@ export const DEFAULT_SCENE_LABELS: ResolvedLabels = Object.freeze({
   collapse: (title: string) => `Collapse ${title}`,
   contains: "includes",
   legend: "Legend",
-  archimateRelationshipTypes: englishArchimateRelationships,
 });
+
+const ENGLISH_SCENE_LABELS: ResolvedLabels = {
+  ...DEFAULT_SCENE_LABELS,
+  archimateRelationshipTypes: englishArchimateRelationships,
+};
 
 const FRENCH_SCENE_LABELS: ResolvedLabels = Object.freeze({
   "navigator": "Navigation du parcours",
@@ -173,7 +176,7 @@ export function resolveSceneLocale(
 }
 
 export function resolveSceneLabels(locale?: LegendLocale, overrides?: Partial<DiagramSceneFigureLabels>): ResolvedLabels {
-  const defaults = locale === "fr" ? FRENCH_SCENE_LABELS : DEFAULT_SCENE_LABELS;
+  const defaults = locale === "fr" ? FRENCH_SCENE_LABELS : locale === "en" ? ENGLISH_SCENE_LABELS : DEFAULT_SCENE_LABELS;
   if (overrides === undefined) return defaults;
   const { portrait, ...custom } = overrides;
   return {
@@ -225,10 +228,4 @@ export function presentationLabels(locale: LegendLocale | undefined, overrides: 
     archimateElementTypes: { ...defaults.archimateElementTypes, ...overrides.archimateElementTypes },
     ...(archimateElement === undefined ? {} : { archimateElement }),
   };
-}
-
-export function englishArchimateElement(type: string): string {
-  return ARCHIMATE_CATALOGUE.some(({ id }) => id === type)
-    ? type[0]!.toUpperCase() + type.slice(1).replaceAll("-", " ")
-    : "ArchiMate element";
 }

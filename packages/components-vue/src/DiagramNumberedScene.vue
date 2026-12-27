@@ -418,6 +418,6 @@ const scenarioId = useId();
         </div>
       </div>
     </div>
-    <DiagramSceneFallback :scene="scene" :document="props.document" :labels="strings" />
+    <DiagramSceneFallback :scene="scene" :document="props.document" :labels="props.labels" />
   </figure>
 </template>

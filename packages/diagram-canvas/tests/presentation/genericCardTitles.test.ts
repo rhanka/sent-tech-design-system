@@ -10,6 +10,7 @@ import {
   type SemanticDocument,
 } from "@sentropic/diagram-core";
 import { cardLineMeasurer, type CardLayout } from "../../src/presentation/diagramCardModel.js";
+import { renderCardSvgFromPresentation } from "../../src/presentation/renderCardSvg.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 
 it.each([
@@ -72,4 +73,27 @@ it("leaves a short title's presentation free of an automatic completeTitle pin",
   });
   expect(rendered.scene.nodes[0]?.presentation).not.toHaveProperty("completeTitle");
   expect(rendered.svg).toContain(">Store</text>");
+});
+
+it("gives the rewrapped body room between a recovered title and the footer in direct SVG", () => {
+  const title = "InterdepartmentalRequestCoordinationAndEscalationAcrossSeveralOperatingRegions"
+    + "IncludingSupplementaryReviewForDisputedDecisionsAndRequestsThatRequireWrittenAuthorization"
+    + "FromTheSupervisingOfficeBeforeTheyCanBeResolved";
+  const body = "Check every request for policy exceptions before agreeing on a response with the local team.";
+  const card = { form: "card", text: { title, body, footer: "Service desk" } } as const;
+  const render = (profile?: string) => {
+    const output = renderCardSvgFromPresentation(card, { entityId: "entity:desk", profile });
+    if (output.kind !== "card" || output.result.kind !== "rendered") throw new Error("Expected a rendered card");
+    return output.result;
+  };
+  const original = render();
+  const recovered = render("generic@2");
+  expect(original.diagnostics).toContainEqual(expect.objectContaining({ slot: "title", reason: "truncated" }));
+  expect(recovered.layout.headerBlockHeight).toBeGreaterThan(original.layout.headerBlockHeight);
+  expect(recovered.layout.body.length).toBeGreaterThan(original.layout.body.length);
+  expect(recovered.layout.title.map(({ text }) => text).join("")).toBe(title);
+  expect(recovered.layout.body.map(({ text }) => text).join(" ")).toBe(body);
+  expect(recovered.layout.bodyBottom).toBeLessThan(recovered.layout.ruleY!);
+  expect(recovered.svg).toContain(">Service desk</text>");
+  expect(recovered.diagnostics).not.toContainEqual(expect.objectContaining({ code: "card-overflow" }));
 });

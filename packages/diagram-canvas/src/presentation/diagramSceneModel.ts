@@ -35,7 +35,7 @@ import type { FlowArrow, FlowBundle, FlowVisibleTarget } from "../layout/flows.j
 import { rectContainsRect, rectFromPoints } from "../geometry.js";
 import { type Visible } from "./flowModel.js";
 import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
-import { englishArchimateElement, languageOf, presentationLabels, resolveSceneLocale, resolveSceneLabels, type ScenePresentationLabels } from "./diagramSceneLabels.js";
+import { languageOf, presentationLabels, resolveSceneLocale, resolveSceneLabels, type ScenePresentationLabels } from "./diagramSceneLabels.js";
 export { resolveSceneEditorLabels } from "./diagramSceneEditorLabels.js";
 export { DEFAULT_SCENE_LABELS, resolveSceneLocale, resolveSceneLabels, sceneLabelOptions } from "./diagramSceneLabels.js";
 import type { ErdCard } from "./erd.js";
@@ -104,8 +104,8 @@ import {
 import { archimateMarkFor, getArchimateGlyph, getDiagramGlyph } from "./registry.js";
 import { anatomyZoneGeometry, lineBoxHeight, ZONE_GEOMETRY } from "./diagramCardModel.js";
 import {
+  authoredLinkLabel,
   buildSceneLinkLegend,
-  bundledLegendLabel,
   collectLegendEntityMarks,
   findLegendPocket,
   inferLegendLocale,
@@ -119,7 +119,6 @@ import {
   type AuthoredCombinedLegend,
   type AuthoredLegendKeySwatch,
   type LinkLegendAnchor,
-  type LinkLegendEdgeInput,
   type SceneLinkLegend,
 } from "./linkLegend.js";
 import { attachPortraitLabels, clearSceneLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
@@ -343,8 +342,7 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
       return [id, withViewAnatomy(id, entry)];
     }
     if (entity?.profile === "archimate@2" && !entry.fixedComponent && entry.text.kicker === undefined) {
-      const kicker = labelForType(labels.archimateElementTypes, entity.type) ?? labels.archimateElement
-        ?? (locale === "en" ? englishArchimateElement(entity.type) : undefined);
+      const kicker = labelForType(labels.archimateElementTypes, entity.type) ?? labels.archimateElement;
       if (kicker !== undefined) entry = { ...entry, text: { ...entry.text, kicker } };
     }
     const binding = bindings[entity === undefined ? "" : entity.profile + ":" + entity.type] ?? bindings[entity?.type ?? ""];
@@ -736,6 +734,8 @@ export interface SceneEdgeModel {
   readonly r7?: true;
   /** Closed dash-pattern word from the view/presentation (`solid | dashed | dotted`). */
   readonly strokeStyle?: StrokeStyle;
+  /** Authored label shared by the link or every member of its bundle. */
+  readonly authoredLabel?: string | undefined;
   /** Closed arrowhead word from the view/presentation (`arrow | none`). */
   readonly arrowhead?: ArrowheadKind;
   /** archimate@2 relation: its notation line style and heads, painted by the Sparx-faithful painter. */
@@ -816,9 +816,8 @@ export interface SceneModel {
    */
   readonly connectorCutouts: readonly Rect[];
   /**
-   * Automatic legend of the visible link styles actually used in this fold
-   * state, anchored on an edge strip outside the functional zones (`undefined`
-   * when fewer than two distinct styles are visible or `legend: "none"`).
+   * Automatic legend for visible marks with meaning in the current fold state.
+   * Omitted when there are no rows or when `legend` is `"none"`.
    */
   readonly linkLegend?: SceneLinkLegend;
   readonly locale?: LegendLocale;
@@ -1278,6 +1277,9 @@ export function resolveSceneAtZoom(
       ...(flow === undefined ? {} : { flow }),
       ...(bundle === undefined ? {} : { bundle }),
       ...(isR7Edge && resolvedStrokeStyle !== undefined && resolvedStrokeStyle !== "solid" ? { strokeStyle: resolvedStrokeStyle } : {}),
+      ...(isR7Edge && resolvedStrokeStyle === "dotted"
+        ? { authoredLabel: authoredLinkLabel(edgeLabelOf(input.document, occurrence.relation), result.edgeBundles?.[id]) }
+        : {}),
       ...(archimateSpec !== undefined ? { archimate: archimateSpec, arrowhead: "none" as const } : isR7Edge && effectiveArrowhead !== undefined && effectiveArrowhead !== "arrow" ? { arrowhead: effectiveArrowhead } : {}),
       ...(isR7Edge && resolvedEmphasis === "emphasis" ? { emphasis: resolvedEmphasis } : {}),
     });
@@ -1514,7 +1516,7 @@ export function resolveSceneAtZoom(
         ? {
             labels: placeArchitectureLabels(labels, connectors, shapes,
               (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE,
-              !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true),
+              !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true, liveMeasure !== undefined),
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
@@ -1774,19 +1776,10 @@ export function resolveSceneAtZoom(
   const entityMarks = r7Connectors
     ? collectLegendEntityMarks(nodes, resolved.presentation, legendLocale, input.legendMarks)
     : [];
-  const legendEdges = (): LinkLegendEdgeInput[] => edges.map((edge) => {
-    if (edge.strokeStyle !== "dotted") return edge;
-    const occurrence = view.relationOccurrences[edge.occurrence]!;
-    const bundle = result.edgeBundles?.[edge.occurrence];
-    return {
-      ...edge,
-      authoredLabel: bundle === undefined ? edgeLabelOf(input.document, occurrence.relation) : bundledLegendLabel(bundle),
-    };
-  });
   const authoredCombinedMeasure =
     r7Connectors && hasVisibleAuthoredLegend
       ? measureSceneLinkLegend({
-          edges: legendEdges(),
+          edges,
           measureLines: input.measureLines,
           ...(input.legendTitle === undefined ? {} : { title: input.legendTitle }),
           ...(input.legendLabels === undefined ? {} : { labels: input.legendLabels }),
@@ -1873,7 +1866,7 @@ export function resolveSceneAtZoom(
             })()
           : result.linkLegend)
       : buildSceneLinkLegend({
-          edges: legendEdges(),
+          edges,
           contentBounds: bounds,
           measureLines: input.measureLines,
           nodes: nodes.map((n) => n.rect),

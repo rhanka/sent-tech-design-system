@@ -81,7 +81,7 @@ for (const host of ["base", "numbered-flow"] as const) {
       expect(Array.from(legend?.querySelectorAll(".st-diagramSceneFigure-legendLabel") ?? [], (row) => row.textContent)).toEqual(rows);
       expect(Boolean(legend)).toBe(rows.length > 0);
       if (authored) {
-        expect(legend?.textContent).toContain("Core Services");
+        expect(container.querySelector(".st-diagramSceneFigure-legendKey")?.textContent).toBe("Core Services");
         expect(container.querySelector("[data-scene-legend]")).toBeNull();
       }
     });
@@ -180,7 +180,7 @@ for (const host of ["base", "numbered-flow"] as const) {
       await fireEvent.click(toggle());
       await tick();
       expect(view.container.querySelectorAll("path[data-scene-edge]")).toHaveLength(1);
-      expect(legendEl()).toBeNull();
+      expect(legendEl()?.querySelector("[data-legend-style]")?.textContent?.trim()).toBe("Emphasis · Proposed link");
       const foldedEdge = edgeEl(crossEdge);
       expect(foldedEdge.getAttribute("stroke-dasharray")).toBe("8 6");
       expect(foldedEdge.getAttribute("data-edge-stroke")).toBe("dashed");

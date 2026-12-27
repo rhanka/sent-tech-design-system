@@ -254,14 +254,18 @@ it("fits the live font inside architecture pills when browser advances exceed th
   }
 });
 
-it("moves a measured architecture pill to a callout when its straight run overlaps a foreign shaft", () => {
+it("moves a measured architecture pill to a callout only when allowed to leave its straight run", () => {
   const id = occurrenceRef("r.measured");
-  const [label] = placeArchitectureLabels([{
+  const labels = [{
     occurrence: id, lines: ["Service publication"], box: { x: 20, y: 40, width: 140, height: 22 },
-  }], [
+  }];
+  const links = [
     { occurrence: id, pairKey: "a-b", points: [{ x: 20, y: 50 }, { x: 160, y: 50 }], strokeWidth: 3.5, cornerRadius: 16 },
     { occurrence: "occurrence:r.foreign", pairKey: "c-d", points: [{ x: 0, y: 52 }, { x: 180, y: 52 }], strokeWidth: 3.5, cornerRadius: 16 },
-  ], [], 1, false, false, cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)));
+  ] as const;
+  const measure = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
+  expect(placeArchitectureLabels(labels, links, [], 1, false, false, measure)[0]?.onRoute).toBe(true);
+  const [label] = placeArchitectureLabels(labels, links, [], 1, false, false, measure, false, false, true);
   expect(label?.onRoute).toBeUndefined();
   expect(label?.leader).toBeDefined();
   const { x, y, width, height } = label!.box;
