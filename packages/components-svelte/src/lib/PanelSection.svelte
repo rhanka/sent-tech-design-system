@@ -32,7 +32,7 @@
   // auto-collapse measures whichever section is CURRENTLY primary by its
   // header height specifically — see PanelStack.svelte's `register` doc.
   let headerEl: HTMLElement | null = $state(null);
-  let trigger: HTMLButtonElement;
+  let trigger = $state<HTMLButtonElement>();
   export function focus() {
     trigger?.focus({ preventScroll: true });
   }

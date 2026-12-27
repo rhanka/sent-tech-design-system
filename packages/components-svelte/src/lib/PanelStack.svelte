@@ -147,7 +147,8 @@
         );
       }
     });
-    const observer = shape === "independent" ? null : ensureResizeObserver();
+    // Do not subscribe the child's registration effect to parent prop updates.
+    const observer = untrack(() => shape === "independent" ? null : ensureResizeObserver());
     observer?.observe(el);
     return () => {
       observer?.unobserve(el);
