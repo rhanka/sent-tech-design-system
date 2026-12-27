@@ -168,9 +168,10 @@ describe("presentation/process.ts and renderSceneSvg dispatch (L1c)", () => {
     expect(box.width).toBe(160);
     expect(box.height).toBe(90);
     expect(box.titleLines.length).toBeLessThanOrEqual(2);
-    expect(box.subtitleLines.length).toBeLessThanOrEqual(1);
+    expect(box.subtitleLines).toHaveLength(2);
     expect(box.titleLines.join(" ")).toContain("…");
-    expect(box.subtitleLines[0]).toContain("…");
+    expect(box.subtitleLines[0]).toBe("Automated");
+    expect(box.subtitleLines[1]).toMatch(/…$/);
     const innerWidth = box.width - 16 * 2;
     for (const line of box.titleLines) {
       expect(Array.from(line).length * 14 * 0.56).toBeLessThanOrEqual(innerWidth + 10);

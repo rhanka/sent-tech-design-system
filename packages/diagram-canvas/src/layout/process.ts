@@ -190,11 +190,12 @@ function measureProcessTextLines(
   subtitle: string | undefined,
   innerWidth: number,
   measureLines?: LineMeasurer,
+  subtitleLines = 1,
 ): Pick<MeasuredProcessStepBox, "titleLines" | "subtitleLines"> {
   const b = PROCESS_BOX_BOUNDS;
   return {
     titleLines: wrapLines(title, innerWidth, 2, b.titleSize, measureLines),
-    subtitleLines: subtitle ? wrapLines(subtitle, innerWidth, 1, b.subtitleSize, measureLines) : [],
+    subtitleLines: subtitle ? wrapLines(subtitle, innerWidth, subtitleLines, b.subtitleSize, measureLines) : [],
   };
 }
 
@@ -249,7 +250,8 @@ export function measureProcessCardBox(
   const subW = subtitle ? approxTextWidth(subtitle, b.subtitleSize) : 0;
   const width = processCardWidth(idealWidth ?? Math.max(titleW, subW) + b.paddingX * 2);
   const innerWidth = Math.max(40, width - b.paddingX * 2);
-  return { width, height: processCardHeight(width), ...measureProcessTextLines(title, subtitle, innerWidth, measureLines) };
+  // Two title lines and two subtitle lines fit even the 144 × 81 card.
+  return { width, height: processCardHeight(width), ...measureProcessTextLines(title, subtitle, innerWidth, measureLines, 2) };
 }
 
 interface ProcessEdge {
