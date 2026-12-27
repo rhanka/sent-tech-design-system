@@ -134,10 +134,10 @@ if(process.argv.includes('cards')){
   save('comparaison-cartes',cards)
   for(const mode of ['light','dark']){
     // Keep one image pixel per CSS pixel across all three product widths.
-    const questions=make(1574,724)
+    const questions=make(1574,768)
     for(const [device,x,w] of [['desktop',10,816],['phone360',844,336],['phone',1198,366]]){
       const left=device==='desktop'?472:12
-      for(const [state,y,h] of [['question',8,288],['question-answered',308,40],['question-details',360,152],['single',516,204]]){
+      for(const [state,y,h] of [['question',8,288],['question-answered',308,40],['question-details',360,184],['single',556,204]]){
         const top=state==='single'&&device==='desktop'?246:262
         copy(from(state+'-'+device+'-'+mode),questions,x,y,w,h,left,top-2)
       }
