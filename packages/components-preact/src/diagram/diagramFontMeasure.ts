@@ -3,7 +3,7 @@ import { CARD_GEOMETRY, createCardMeasure,
   type CardLineMeasure } from './diagramCardModel.js';
 import type { SceneModel } from '@sentropic/diagram-canvas/diagramSceneModel';
 
-export function measureRenderedSceneFont(frame: HTMLElement, _scene: SceneModel, _previous: CardLineMeasure): CardLineMeasure | undefined {
+export function measureRenderedSceneFont(frame: HTMLElement, scene: SceneModel, _previous: CardLineMeasure): CardLineMeasure | undefined {
   const card = frame.querySelector<HTMLElement>('.st-diagramCard, .st-diagramZone--expanded');
   if (card === null) return undefined;
   const context = frame.ownerDocument.createElement('canvas').getContext('2d');
@@ -11,6 +11,9 @@ export function measureRenderedSceneFont(frame: HTMLElement, _scene: SceneModel,
   const root = getComputedStyle(card);
   const selectors = { kicker: '.st-diagramCard-kicker', title: '.st-diagramCard-title',
     body: '.st-diagramCard-line, .st-diagramZone-subtitle', footer: '.st-diagramCard-footer, .st-diagramZone-footer' };
+  // A folded container can paint its title at 24px. Complete leaf titles
+  // wrap at the card's base size before layout applies a smaller type size.
+  const completeTitle = scene.nodes.some((node) => node.presentation?.completeTitle === true);
   const fonts = Object.fromEntries(Object.entries(selectors).map(([role, selector]) => {
     const element = frame.querySelector<HTMLElement>(selector);
     const geometry = CARD_GEOMETRY[role as keyof typeof selectors];
@@ -19,7 +22,13 @@ export function measureRenderedSceneFont(frame: HTMLElement, _scene: SceneModel,
       spacing: role === 'kicker' ? 0.04 * geometry.size : 0,
     }];
     const style = getComputedStyle(element);
-    return [role, { font: style.font || (style.fontWeight || geometry.weight) + ' ' +
+    const baseTitleSize = role === 'title' && completeTitle
+      ? style.getPropertyValue('--st-component-diagramCard-titleFontSize').trim() || geometry.size + 'px'
+      : undefined;
+    const actualFont = baseTitleSize !== undefined && baseTitleSize !== style.fontSize
+      ? (style.fontWeight || geometry.weight) + ' ' + baseTitleSize + ' ' + (style.fontFamily || root.fontFamily)
+      : style.font;
+    return [role, { font: actualFont || (style.fontWeight || geometry.weight) + ' ' +
       (style.fontSize || geometry.size + 'px') + ' ' + (style.fontFamily || root.fontFamily || 'Inter, system-ui, sans-serif'),
       spacing: parseFloat(style.letterSpacing) || (role === 'kicker' ? 0.04 * geometry.size : 0) }];
   })) as Record<keyof typeof selectors, { font: string; spacing: number }>;
