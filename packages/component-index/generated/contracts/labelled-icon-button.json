@@ -1,7 +1,7 @@
 {
   "componentId": "labelled-icon-button",
   "contractSource": "derived",
-  "digest": "sha256:dbe18f7a2238efec58f00edab0f4bf2a4040d72d5d3292fa92009ae15173e760",
+  "digest": "sha256:e54b5b842281ab7144cb973777345e16d82c9e80b4faff6221e32ab30113ed2d",
   "entryDigest": "sha256:341378f9626b02d9e7245acd09849edde9d601eb8b066d3234b8997bddc08fda",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
         "declarationPath": "packages/components-angular/dist/LabelledIconButton.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "LabelledIconButtonProps",

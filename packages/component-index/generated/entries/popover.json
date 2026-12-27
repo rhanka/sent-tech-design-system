@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:425f3f1d34be5290121d5ce38e1676af4edd1b167b05f9e1155125d025cbe906",
+      "digest": "sha256:f93b4096be74b3e0b7eb6bde5fed43ad5b414089243d04b82672a8fef503b16e",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Popover.ts",
@@ -40,7 +40,7 @@
     "en": "Compact contextual content anchored to a trigger.",
     "fr": "Contenu contextuel compact ancré à un déclencheur."
   },
-  "digest": "sha256:8b9b7e732a065b1b7e1cac75a068b3fb01711a01f945465566399d0489022d9f",
+  "digest": "sha256:6ecfad817050ad986dfe3272eb8cdec5063aafc67c4b7bcaac9d821845a309cf",
   "displayName": "Popover",
   "format": "component-entry/v1",
   "frameworks": [

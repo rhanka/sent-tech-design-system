@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:8ac7d90321b484f98872e5deecd31c357bb1a51a89dbd483731516e9bc76f67a",
+  "digest": "sha256:d39b19a949d1adc7c96ad6db5c9bb158ef0c8a2bf381128aa74b6ca7c046b32d",
   "entryDigest": "sha256:31114cc4815ac786be05d13588b50a2ae9945c60f05466a5c7588f0d7d41a182",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
         "declarationPath": "packages/components-angular/dist/DiagramZone.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramZoneProps",

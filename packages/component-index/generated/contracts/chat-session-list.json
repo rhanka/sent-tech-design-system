@@ -1,7 +1,7 @@
 {
   "componentId": "chat-session-list",
   "contractSource": "derived",
-  "digest": "sha256:c179b38a5e8a89f6af5ed64443a2622c96bcc3034c77892e04e393fdc8b5e49d",
+  "digest": "sha256:54347edbf3f00d9f6f1b70f19e6415b43471dbf886197d5739ae611f13ed8424",
   "entryDigest": "sha256:21e0f0a8f51f427fe93b5c4308119bd93b99df7cf6986a3834bb2a5f52fb6f5a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
         "declarationPath": "packages/components-angular/dist/ChatSessionList.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ChatSessionListProps",
@@ -321,7 +321,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a3b756d24bbf7d7e2f00203b3cd69627d8075b5fea9fc4057c34142c33ebbd7d",
+        "declarationDigest": "sha256:78dafbdd572ab0ca9eb720368fdf4cef04ce1e88655a545024766c9625c71538",
         "declarationPath": "packages/components-vue/dist/ChatSessionList.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatSessionListProps",

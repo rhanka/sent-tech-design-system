@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:61994f518e88d398506fbf8eaeadd49545c0219766978b742f5029c2289457ab",
+  "digest": "sha256:45f6e9b200e7a25480b3ec1b7b0cc885417daffe2e0c969c1aa6db12acdaafa7",
   "entryDigest": "sha256:0a4b471f445b014ad5cd83cc27241ba7d26dc76196b2a6101be01edac211c9f1",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
         "declarationPath": "packages/components-angular/dist/DiagramCard.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramCardProps",

@@ -142,6 +142,9 @@
 </script>
 
 <svelte:window onkeydown={onWindowKeydown} />
+<svelte:document onkeydown={(event) => {
+  if (!event.bubbles && event.key === "Escape" && event.target === document) onWindowKeydown(event);
+}} />
 
 {#if open}
   <div

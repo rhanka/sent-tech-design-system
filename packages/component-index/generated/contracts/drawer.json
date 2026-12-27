@@ -1,8 +1,8 @@
 {
   "componentId": "drawer",
   "contractSource": "derived",
-  "digest": "sha256:e3fd10f5d7fd864b2fb469e45f5ffc32b4af4dfe3e3498b5c4b08421ef891510",
-  "entryDigest": "sha256:e8e7f401b6c6c34e2fbd6aa97d2af76cb3dc5ac20c97561b46c6610083ffdecb",
+  "digest": "sha256:5748aa14bd4690e116d86a8db308be2861c3381c08bcacdb6d363b617784337d",
+  "entryDigest": "sha256:bc2c88a3361cc7f04dd87ee2e2277fd92491d8fee824cf81c7d1d4c50c185ad9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -29,6 +29,9 @@
             "type": "string"
           },
           "footer": {},
+          "fullBleed": {
+            "type": "boolean"
+          },
           "open": {
             "type": "boolean"
           },
@@ -38,6 +41,9 @@
               "right",
               "bottom"
             ]
+          },
+          "siteBar": {
+            "type": "boolean"
           },
           "title": {
             "type": "string"
@@ -62,7 +68,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ebcd897150b8cb74aa3b7f5fdc0da1bbfb7a62b80e9ab28624a4a2ebaef0d189",
+        "declarationDigest": "sha256:5ec13d04bf997cee41854de505f43d34f38ecf7923e4832b6df325ed27a5f0b8",
         "declarationPath": "packages/components-angular/dist/Drawer.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DrawerProps",

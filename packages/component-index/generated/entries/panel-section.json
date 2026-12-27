@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:04027a1be48b2629cd41a50132fdfd6d857386e4fdc15424609f8c5104935912",
+      "digest": "sha256:8d2a89bfa5a606483a2dad47505a74736369dcc1f6efe733ff6c08b3fa63914b",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/PanelSection.ts",
@@ -40,7 +40,7 @@
     "en": "One PanelStack section: collapsible header and scroll-owning body.",
     "fr": "Section d'un PanelStack : en-tête repliable et corps propriétaire du défilement."
   },
-  "digest": "sha256:4f0d3cc90e11b2788764307762e60c6c6d9e517b97286794c7734a0fe6aafaf9",
+  "digest": "sha256:f48c27c4d7f2738cb75d26a9f4c19db7dceb96600806394d6372c93ff8a5f261",
   "displayName": "PanelSection",
   "format": "component-entry/v1",
   "frameworks": [

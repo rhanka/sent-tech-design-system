@@ -1,7 +1,7 @@
 {
   "componentId": "composer-editor",
   "contractSource": "derived",
-  "digest": "sha256:58d385267aadbabc099166c7277985c7c63ed86eb680cfc0323b4e7614a1068b",
+  "digest": "sha256:e159f8a2cc75989f9a82807c20cbe3b46301929ba00c48dffa46331f994b9771",
   "entryDigest": "sha256:6991abac7e899acd91088afdf6b5aee0a83501b21fe8f247d7800fea4db0c243",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
         "declarationPath": "packages/components-angular/dist/ComposerEditor.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ComposerEditorProps",

@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:b78564e76d93d43f6572a282e2f872274b4e5efb93c50c9b2dbe01cb448366f7",
+      "digest": "sha256:09babb80aca9ed9406c874756491ce16eae801532f217d62fe17a20b0fa3a7e6",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Menu.ts",
@@ -40,7 +40,7 @@
     "en": "Contextual actions menu.",
     "fr": "Menu d’actions contextuel."
   },
-  "digest": "sha256:2e69f882c19a0eb6a33114ab32b8abd12cac1f93be55d3ecf53500dbe040b7af",
+  "digest": "sha256:d46ffe5570d22acc64be1ec72f35d1f0bc895785fe6e1d28600e0587ece03c9a",
   "displayName": "Menu",
   "format": "component-entry/v1",
   "frameworks": [

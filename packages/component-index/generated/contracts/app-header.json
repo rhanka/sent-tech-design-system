@@ -1,14 +1,18 @@
 {
   "componentId": "app-header",
   "contractSource": "derived",
-  "digest": "sha256:6dd66f3b4f8c2db2c9f6c05146e5d141ef68226169a3071e82162ce8abd3be20",
-  "entryDigest": "sha256:643550abf96c7ada8f5aa0ecafffe7fc8f787fac1133aee16d18c12893b47605",
+  "digest": "sha256:27750545f30c63388195986fcf6682a3fc7012dda457f17e26ac5c801cd7ee6c",
+  "entryDigest": "sha256:be4f34cf942627de52971fad33cb5abbd07f746da38158e72d9f2722ec2274c4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
       "bindable": [],
       "dropped": [],
-      "events": [],
+      "events": [
+        {
+          "name": "menuToggle"
+        }
+      ],
       "limitations": [
         "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
       ],
@@ -45,8 +49,20 @@
           "menuOpen": {
             "type": "boolean"
           },
+          "navAlign": {
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
+          "navLabel": {
+            "type": "string"
+          },
           "productName": {
             "type": "string"
+          },
+          "siteBar": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -54,20 +70,26 @@
       "replaced": [],
       "slots": [
         {
-          "name": "[slot=actions]"
-        },
-        {
-          "name": "[slot=logo]"
-        },
-        {
-          "name": "[slot=navigation]"
+          "name": "actions"
         },
         {
           "name": "default"
+        },
+        {
+          "name": "drawer"
+        },
+        {
+          "name": "logo"
+        },
+        {
+          "name": "nav"
+        },
+        {
+          "name": "navigation"
         }
       ],
       "source": {
-        "declarationDigest": "sha256:feeaa2ef1611ac447735ab45664a0ce68566ab499b6809d2616221ebf5de679d",
+        "declarationDigest": "sha256:0621f07751e25697fd8290f40140efd3c80252e0054ce751fd63f140147f9702",
         "declarationPath": "packages/components-angular/dist/AppHeader.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "AppHeaderProps",
@@ -75,11 +97,7 @@
       },
       "status": "complete",
       "unresolved": [],
-      "warnings": [
-        "ng-content selector recorded verbatim: [slot=actions]",
-        "ng-content selector recorded verbatim: [slot=logo]",
-        "ng-content selector recorded verbatim: [slot=navigation]"
-      ]
+      "warnings": []
     },
     "react": {
       "bindable": [],

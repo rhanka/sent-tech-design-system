@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:e776ceffc4653e02ca2fdfeee38ef3dd0d695e12a1ab044a86a3d831a4a68699",
+      "digest": "sha256:9f137c564ce9406e6516a458e1f2d9fd5ccdb5e2a1a1061b1a172a14674c3906",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/AppChrome.ts",
@@ -40,7 +40,7 @@
     "en": "Full, parameterized navigation shell: brand, nav, controls (theme, color mode, language, GitHub, identity) and mobile drawer.",
     "fr": "Coque de navigation complète et paramétrable : marque, nav, contrôles (thème, mode couleur, langue, GitHub, identité) et tiroir mobile."
   },
-  "digest": "sha256:cb6441f90cc22e09991a89db56db3110cf4b26dc5b2647a26733b78574b0206f",
+  "digest": "sha256:19f04da15207ab6cc89e81d699cb086bd182764a16f43d88baba5e6022f0e121",
   "displayName": "AppChrome",
   "format": "component-entry/v1",
   "frameworks": [

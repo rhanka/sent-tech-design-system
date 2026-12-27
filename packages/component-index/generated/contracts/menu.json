@@ -1,8 +1,8 @@
 {
   "componentId": "menu",
   "contractSource": "derived",
-  "digest": "sha256:76f5ff37fe9dad026c32d6d4a6ae5c0920b6ef1e07159f26e3839f3e62ff6a15",
-  "entryDigest": "sha256:2e69f882c19a0eb6a33114ab32b8abd12cac1f93be55d3ecf53500dbe040b7af",
+  "digest": "sha256:bb9b8fd17ae7bc1ba9718203bdfe15c29dc79e7e6b7e052e9913ea72da4ecd09",
+  "entryDigest": "sha256:d46ffe5570d22acc64be1ec72f35d1f0bc895785fe6e1d28600e0587ece03c9a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

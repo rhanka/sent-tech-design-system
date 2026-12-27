@@ -170,6 +170,10 @@ export function partitionPropsType(
   typeNode: ts.TypeNode | undefined,
 ): Partition {
   const checker = state.checker;
+  if (typeNode && ts.isUnionTypeNode(typeNode)) {
+    const variants = domVariants(checker, typeNode);
+    if (variants) return variants;
+  }
   if (typeNode !== undefined && ts.isIntersectionTypeNode(typeNode)) {
     const ownMembers: ts.Symbol[] = [];
     let passthrough: Passthrough | undefined;
@@ -207,18 +211,34 @@ export function partitionPropsType(
 // href?: never | href: string becomes an optional string. Only combine
 // branches with identical omissions and properties present in every arm.
 function domVariants(checker: ts.TypeChecker, node: ts.TypeNode): Partition | undefined {
-  if (!ts.isParenthesizedTypeNode(node) || !ts.isUnionTypeNode(node.type)) return;
+  const variants = ts.isParenthesizedTypeNode(node) ? node.type : node;
+  if (!ts.isUnionTypeNode(variants)) return;
   const bases: string[] = [];
   let omitted: string[] | undefined;
   const names = new Set<string>();
-  for (const arm of node.type.types) {
+  for (const arm of variants.types) {
     const branch = ts.isParenthesizedTypeNode(arm) ? arm.type : arm;
-    if (!ts.isIntersectionTypeNode(branch) || branch.types.length !== 2) return;
-    const [base, fields] = branch.types;
-    if (!base || !fields || !ts.isTypeLiteralNode(fields)) return;
-    const parsed = parseOmitLike(checker, base);
+    let parsed: OmitLike | undefined;
+    if (ts.isIntersectionTypeNode(branch) && branch.types.length === 2) {
+      const [base, fields] = branch.types;
+      if (!base || !fields || !ts.isTypeLiteralNode(fields)) return;
+      parsed = parseOmitLike(checker, base);
+      for (const field of checker.getPropertiesOfType(checker.getTypeFromTypeNode(fields))) names.add(field.name);
+    } else if (ts.isTypeReferenceNode(branch)) {
+      // Named interfaces keep large native-attribute unions tractable for Svelte consumers.
+      const type = checker.getTypeFromTypeNode(branch);
+      const declaration = type.symbol?.declarations?.find(ts.isInterfaceDeclaration);
+      if (!declaration) return;
+      const bases = declaration.heritageClauses?.flatMap(clause => [...clause.types]) ?? [];
+      const native = bases.filter(base => base.expression.getText() === "Omit");
+      if (native.length !== 1 || !native[0]) return;
+      parsed = parseOmitLike(checker, native[0]);
+      const inherited = checker.getTypeAtLocation(native[0]);
+      for (const field of type.getProperties()) {
+        if (!inherited.getProperty(field.name)) names.add(field.name);
+      }
+    } else return;
     if (!parsed || !isDomBaseType(checker, parsed.baseType)) return;
-    for (const field of checker.getPropertiesOfType(checker.getTypeFromTypeNode(fields))) names.add(field.name);
     if (omitted && JSON.stringify(omitted) !== JSON.stringify(parsed.omitted)) return;
     bases.push(parsed.baseText);
     omitted = parsed.omitted;
@@ -249,8 +269,8 @@ function typeReferenceName(node: ts.TypeNode): string | undefined {
 }
 
 function parseOmitLike(checker: ts.TypeChecker, node: ts.TypeNode): OmitLike | undefined {
-  if (!ts.isTypeReferenceNode(node)) return undefined;
-  const name = typeReferenceName(node);
+  if (!ts.isTypeReferenceNode(node) && !ts.isExpressionWithTypeArguments(node)) return undefined;
+  const name = ts.isExpressionWithTypeArguments(node) ? node.expression.getText() : typeReferenceName(node);
   if (name === undefined) return undefined;
   const baseArg = node.typeArguments?.[0];
   if (baseArg === undefined) return undefined;
@@ -281,6 +301,10 @@ function stringLiterals(checker: ts.TypeChecker, node: ts.TypeNode): string[] {
   if ((type.flags & ts.TypeFlags.Union) !== 0) {
     const values: string[] = [];
     for (const part of (type as ts.UnionType).types) {
+      if (part.flags & ts.TypeFlags.TemplateLiteral) {
+        values.push(checker.typeToString(part));
+        continue;
+      }
       const value = (part as unknown as { value?: unknown }).value;
       if (typeof value !== "string") return [];
       values.push(value);

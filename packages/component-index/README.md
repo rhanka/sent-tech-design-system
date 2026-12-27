@@ -72,6 +72,25 @@ documents describe declaration-derived surfaces (props as JSON Schema,
 slots, events, bindable names) with explicit losses, not executable or
 hosted behavior.
 
+## React, Preact and Angular parity
+
+`tests/port-parity.test.ts` reads the three source entry points with TypeScript.
+It follows re-exports, including React's shared catalog, and checks components
+outside the generated index too. The published four-key map stays unchanged.
+
+The test compares JSX props with Angular input aliases and outputs, including
+required flags, scalar choices and the fields of site actions and rail items.
+It treats React nodes and Angular templates as content, unwraps Preact signals
+and counts native JSX attributes when Angular forwards them explicitly.
+Callback signatures and arbitrary nested model types need separate tests.
+
+Each row of `port-parity-2026-12-27.json` records an existing difference.
+Prop columns are ordered React / Preact / Angular. A dash means absent.
+When closing a gap, delete its row and run the component-index tests.
+The test rejects stale rows and additions to the list already in Git.
+The unsharded verification job runs it for every PR and checks out the first
+parent of the merge commit to compare against the base branch.
+
 ## Svelte only, Vue follows
 
 Presence parity is four-valued: a name missing from a framework barrel

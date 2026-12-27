@@ -1,9 +1,12 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AppShell } from "./AppShell.js";
 import { AppChrome } from "./AppChrome.js";
 import { IdentityMenu } from "./IdentityMenu.js";
 import { OverflowMenu } from "./OverflowMenu.js";
+import { Drawer } from "./Drawer.js";
+import { Popover } from "./Popover.js";
 import { Modal } from "./Modal.js";
 import { NavRail } from "./NavRail.js";
 import { PanelStack } from "./PanelStack.js";
@@ -44,6 +47,17 @@ describe("Site bar and workspace", () => {
     expect(onClick).toHaveBeenCalledTimes(3);
   });
 
+  it("names the wide rail and keeps keyboard resizing available without automatic folding", () => {
+    const { container } = render(<AppShell primaryRail="Tools" primaryRailLabel="Workspace" panelCollapse="none"
+      panelResize panelResizeStep={8} navigationResizeLabel="Width" navigationPanel="Files" />);
+    expect(container.querySelector('[data-panel-collapse="none"]')).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Workspace" })).toBeTruthy();
+    const handle = screen.getByRole("separator", { name: "Width" });
+    const width = Number(handle.getAttribute("aria-valuenow"));
+    fireEvent.keyDown(handle, { key: "ArrowRight" });
+    expect(handle.getAttribute("aria-valuenow")).toBe(String(width + 8));
+  });
+
   it("keeps independent bodies mounted, including when every section is closed", () => {
     const changed = vi.fn();
     const { container } = render(<PanelStack banded shape="independent" defaultOpenSections={["a", "b"]} onOpenSectionsChange={changed}>
@@ -80,6 +94,24 @@ describe("Site bar and workspace", () => {
     expect(select).toHaveBeenCalledWith("b", expect.objectContaining({ detail: 0 }));
     expect(container.querySelector(".st-navShell--flush .st-textarea--bare")).toBeTruthy();
     expect(container.querySelector(".st-codeSnippet.compact")).toBeTruthy();
+  });
+
+  it("keeps consumer handlers when a popover handles Escape inside a drawer", () => {
+    const onClick = vi.fn(), onKeyDown = vi.fn(), onClose = vi.fn();
+    render(<Drawer open fullBleed title="Tools" onKeyDown={onKeyDown} onClose={onClose}>
+      <Popover trigger={<button>Details</button>} onClick={onClick}><button>More</button></Popover>
+    </Drawer>);
+    const trigger = screen.getByRole("button", { name: "Details" });
+    fireEvent.click(trigger);
+    expect(onClick).toHaveBeenCalledOnce();
+    const item = screen.getByRole("button", { name: "More" });
+    item.focus();
+    fireEvent.keyDown(item, { key: "Escape" });
+    expect(onKeyDown).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.keyDown(trigger, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("dismisses the flat menu before the enclosing drawer", () => {

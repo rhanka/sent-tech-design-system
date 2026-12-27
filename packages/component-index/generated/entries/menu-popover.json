@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:6fb7e2766972acc6e33dae0cbc9578b4c046508e2d12947ca97797cc8ab93c3e",
+      "digest": "sha256:2e5d04654d341a572bc6448d0dd539a175e56e680a18e0f4bbc3342a25f133ce",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/MenuPopover.ts",
@@ -40,7 +40,7 @@
     "en": "Floating panel anchored to an external trigger, with placement, outside-click, and Escape close.",
     "fr": "Panneau flottant ancré à un déclencheur externe, avec placement, fermeture extérieure et Escape."
   },
-  "digest": "sha256:644851505f2cbe0ed9cab7c8b99bbc20d78fb8772ce538ef215c21bafdb2d5ab",
+  "digest": "sha256:10b472e0ac1bdd88c1476c927de827d0124a4415cc4233aeef854d887db222f3",
   "displayName": "MenuPopover",
   "format": "component-entry/v1",
   "frameworks": [

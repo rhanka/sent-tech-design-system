@@ -1,4 +1,4 @@
-// Canonical source for all four packages. Run node scripts/sync-modal-layer.mjs after edits.
+// Canonical source for all five packages. Run node scripts/sync-modal-layer.mjs after edits.
 type Layer = {
   dialog: HTMLElement;
   opener: HTMLElement | null;
@@ -11,6 +11,7 @@ type Stack = {
   previous: Map<Element, string | null>;
   observer: MutationObserver;
   listener: (event: KeyboardEvent) => void;
+  documentListener: (event: KeyboardEvent) => void;
   trap: (event: KeyboardEvent) => void;
   overflow?: string;
 };
@@ -115,8 +116,9 @@ function tabStops(dialog: HTMLElement) {
   return { stops, gaps };
 }
 
-function listenEscape(host: HTMLElement, target: Document | Window, close: () => void) {
+function listenEscape(host: HTMLElement, target: Document | Window, close: () => void, directOnly = false) {
   function onKey(event: Event) {
+    if (directOnly && (event.bubbles || event.target !== target)) return;
     if (!("key" in event) || event.key !== "Escape" || event.defaultPrevented) return;
     if (!host.isConnected || host.closest("[inert]")) return;
     event.preventDefault();
@@ -145,12 +147,21 @@ export function listenPopoverEscape(host: HTMLElement, close: () => void) {
 }
 
 export function listenDrawerEscape(panel: HTMLElement, close: () => void) {
-  return listenEscape(panel, panel.ownerDocument.defaultView!, close);
+  const doc = panel.ownerDocument;
+  const stop = listenEscape(panel, doc.defaultView!, close);
+  // A document shortcut may be dispatched without bubbling to window.
+  const stopDirect = listenEscape(panel, doc, close, true);
+  return () => { stopDirect(); stop(); };
+}
+
+function onDocumentEscape(event: KeyboardEvent) {
+  if (!event.bubbles && event.target === event.currentTarget) onEscape(event);
 }
 
 function onEscape(event: KeyboardEvent) {
   if (event.key !== "Escape" || event.defaultPrevented) return;
-  const doc = (event.currentTarget as Window).document as ModalDocument;
+  const target = event.currentTarget as Window | Document;
+  const doc: ModalDocument = "document" in target ? target.document : target;
   if (!doc[stackKey]?.layers.at(-1)?.dismiss()) return;
   event.preventDefault();
   event.stopPropagation();
@@ -161,7 +172,11 @@ function trapTab(event: KeyboardEvent) {
   const doc = (event.currentTarget as Window).document as ModalDocument;
   const top = doc[stackKey]?.layers.at(-1);
   if (!top) return;
-  const { dialog } = top;
+  trapDialogTab(event, top.dialog);
+}
+
+export function trapDialogTab(event: KeyboardEvent, dialog: HTMLElement) {
+  const doc = dialog.ownerDocument;
   const { stops, gaps } = tabStops(dialog);
   const active = activeElement(doc);
   if (!stops.length || !contains(dialog, active) || active === dialog ||
@@ -195,9 +210,10 @@ export function enterModal(dialog: HTMLElement, dismiss: () => boolean, lockScro
         sync(doc, current, records);
       }
     });
-    doc[stackKey] = { layers: [], previous: new Map(), observer, listener: onEscape, trap: trapTab };
+    doc[stackKey] = { layers: [], previous: new Map(), observer, listener: onEscape, documentListener: onDocumentEscape, trap: trapTab };
     // Let inner controls consume Escape on the way up, but capture Tab for the trap.
     view.addEventListener("keydown", trapTab, true);
+    doc.addEventListener("keydown", onDocumentEscape);
     view.addEventListener("keydown", onEscape);
   }
   const stack = doc[stackKey];
@@ -243,6 +259,7 @@ export function enterModal(dialog: HTMLElement, dismiss: () => boolean, lockScro
       sync(doc, stack);
       if (!stack.layers.length) {
         view.removeEventListener("keydown", stack.trap, true);
+        doc.removeEventListener("keydown", stack.documentListener);
         view.removeEventListener("keydown", stack.listener);
         delete doc[stackKey];
       }

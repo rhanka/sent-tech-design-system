@@ -24,3 +24,17 @@ export type OtherShape = {
   label?: string;
 };
 export declare const Fallback: Component<OtherShape, {}, "">;
+
+import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
+interface ActionBase { label: string }
+type ActionKey = "href" | "disabled" | `data-${string}`;
+interface ActionButton extends ActionBase, Omit<HTMLButtonAttributes, ActionKey> {
+  disabled?: boolean;
+  href?: never;
+}
+interface ActionLink extends ActionBase, Omit<HTMLAnchorAttributes, ActionKey> {
+  disabled?: never;
+  href: string;
+}
+export type ActionProps = ActionButton | ActionLink;
+export declare const Action: Component<ActionProps, {}, "">;

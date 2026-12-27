@@ -30,6 +30,6 @@ const classes = () => classNames('st-iconButton', `st-iconButton--${props.size}`
 </script>
 
 <template>
-  <a v-if="props.href !== undefined && !props.disabled" v-bind="$attrs" :href="props.href" :class="classes()"><slot /></a>
+  <a v-if="props.href !== undefined && !props.disabled" v-bind="$attrs" :href="props.href" :class="[classes(), 'st-iconLink']"><slot /></a>
   <button v-else v-bind="$attrs" :class="classes()" :type="props.type" :disabled="props.disabled"><slot /></button>
 </template>
