@@ -34,6 +34,11 @@
     label: string;
     icon: import("svelte").Component<any>;
     count?: number;
+    /** Keep this action beside the phone menu trigger, outside the drawer. */
+    mobileBar?: boolean;
+    indicator?: Snippet;
+    description?: string;
+    opensDialog?: boolean;
     onclick?: () => void;
     items?: ChromeAction[];
   };
@@ -176,6 +181,7 @@
   }: AppChromeProps = $props();
 
   let serviceMenu = $state("");
+  const drawerServices = $derived(services.filter(service => !service.mobileBar));
   let isThemeOpen = $state(false);
   let isLocaleOpen = $state(false);
 
@@ -389,16 +395,17 @@
 {/snippet}
 
 <!-- ── Zone de contrôles utilitaires (droite) ─────────────────────────────── -->
-{#snippet utilityNav()}
-  <div class="st-appChrome__utilityNav">
-    {#each services as service (service.label)}
+{#snippet serviceControl(service: ChromeAction)}
       <div class="st-appChrome__service st-appChrome__menuWrap">
         <button type="button" class="st-appHeader__control" class:st-appChrome__iconControl={!service.count}
           title={service.label} aria-label={service.label + (service.count ? " (" + service.count + ")" : "")}
+          aria-description={service.description}
+          aria-haspopup={service.opensDialog ? "dialog" : undefined}
           aria-expanded={service.items ? serviceMenu === service.label : undefined}
           onclick={() => { serviceMenu = service.items && serviceMenu !== service.label ? service.label : ""; service.onclick?.(); }}>
           <service.icon size={16} aria-hidden="true" />
           {#if service.count}{service.count}{/if}
+          {#if service.indicator}<span class="st-appChrome__indicator" aria-hidden="true">{@render service.indicator()}</span>{/if}
         </button>
         {#if service.items && serviceMenu === service.label}
           <div class="st-appChrome__menu">
@@ -410,6 +417,11 @@
           </div>
         {/if}
       </div>
+{/snippet}
+{#snippet utilityNav()}
+  <div class="st-appChrome__utilityNav">
+    {#each services as service (service.label)}
+      {@render serviceControl(service)}
     {/each}
     {#if extraSelectors}<div class="st-appChrome__extraSelectors">{@render extraSelectors()}</div>{/if}
     {#if showThemeSelector}{@render themeSelector()}{/if}
@@ -423,6 +435,10 @@
 <!-- ── Actions desktop (nav + contrôles dans une barre, burger mobile) ─────── -->
 {#snippet actions()}
   {@render utilityNav()}
+  <div class="st-appChrome__phoneActions">
+  {#each services.filter(entry => entry.mobileBar) as service (service.label)}
+    {@render serviceControl(service)}
+  {/each}
   <button
     type="button"
     class="st-appChrome__burgerTrigger st-appHeader__control st-appHeader__control--icon"
@@ -433,6 +449,7 @@
   >
     <Menu size={20} aria-hidden="true" />
   </button>
+  </div>
 {/snippet}
 
 <div class={classes()}>
@@ -449,7 +466,7 @@
   <Drawer open={mobileMenuOpen} side="right" title={menuLabel} {closeLabel} onclose={onMobileMenuToggle}>
     {#snippet children()}
     <nav id={drawerId} class="st-appChrome__drawer" aria-label={navLabel}>
-      {#if visibleNav.length || services.length}
+      {#if visibleNav.length || drawerServices.length}
       <div class="st-appChrome__drawerSection">
         {#each visibleNav as item (item.href)}
           <a
@@ -466,7 +483,7 @@
             {item.label}
           </a>
         {/each}
-        {#each services.flatMap(service => service.items ?? [service]) as entry}
+        {#each drawerServices.flatMap(service => service.items ?? [service]) as entry}
           <button class="st-appChrome__drawerLink" type="button" onclick={() => { onMobileMenuToggle?.(); entry.onclick?.(); }}>
             <entry.icon size={17} aria-hidden="true" />{entry.label + (entry.count ? " (" + entry.count + ")" : "")}
           </button>
@@ -604,6 +621,8 @@
   }
 
   .st-appChrome__identity { display: flex; }
+  .st-appChrome__phoneActions { display: none; align-items: center; gap: var(--st-spacing-2, .5rem); }
+  .st-appChrome__indicator { position: absolute; display: flex; inset-block-start: -1px; inset-inline-end: -2px; }
   :global([data-color-mode="dark"]) .st-appChrome__brandMark { filter: brightness(0) invert(1); }
   .st-appChrome__control {
     font-size: 0.75rem;
@@ -781,9 +800,10 @@
       display: none;
     }
 
-    .st-appChrome__burgerTrigger {
+    .st-appChrome__phoneActions, .st-appChrome__burgerTrigger {
       display: inline-flex;
     }
+    .st-appChrome__phoneActions .st-appHeader__control::after { content: ""; position: absolute; inset: -4px; }
 
     :global(.st-appChrome__header .st-appHeader__bar) {
       height: calc(4rem - 1px);

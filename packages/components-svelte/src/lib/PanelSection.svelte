@@ -7,6 +7,10 @@
     children?: Snippet;
     /** Optional header-trailing controls (buttons, counts…). */
     actions?: Snippet;
+    /** Dense heading and a flush flex column for pane content. */
+    compact?: boolean;
+    /** Reserve this much space for an expanded section in a split layout. */
+    basis?: string;
     class?: string;
   };
 </script>
@@ -16,7 +20,7 @@
   import { ChevronDown } from "./lucide/index.js";
   import { PANEL_STACK_KEY, type PanelStackContext } from "./PanelStack.svelte";
 
-  let { id, label, children, actions, class: className }: PanelSectionProps = $props();
+  let { id, label, children, actions, compact = false, basis, class: className }: PanelSectionProps = $props();
 
   // A PanelSection outside a PanelStack (no context) falls back to a fully
   // expanded, scroll-owning, non-primary section so it still renders sanely in
@@ -28,6 +32,10 @@
   // auto-collapse measures whichever section is CURRENTLY primary by its
   // header height specifically — see PanelStack.svelte's `register` doc.
   let headerEl: HTMLElement | null = $state(null);
+  let trigger: HTMLButtonElement;
+  export function focus() {
+    trigger?.focus({ preventScroll: true });
+  }
 
   // Register with the parent stack (mount order) so it can fall back to "the
   // first section" whenever nothing else designates a scroll owner (unset or
@@ -66,7 +74,9 @@
   );
 </script>
 
-<div class={rootClasses} data-panel-section-id={id} bind:this={rootEl}>
+<div class={rootClasses} data-panel-section-id={id} bind:this={rootEl}
+  class:st-panelSection--compact={compact}
+  style:flex={expanded && basis ? `0 1 ${basis}` : undefined}>
   <div class="st-panelSection__header" bind:this={headerEl}>
     <h3 class="st-panelSection__heading">
       {#if isPrimary}
@@ -75,6 +85,7 @@
         </span>
       {:else}
         <button
+          bind:this={trigger}
           type="button"
           class="st-panelSection__trigger"
           aria-expanded={expanded ? "true" : "false"}
@@ -213,12 +224,7 @@
     padding: 0 0.5rem 0.875rem;
   }
 
-  /* THE single scroll owner across the whole stack: at any moment exactly one
-     PanelSection body carries this class (see PanelStack.svelte's context
-     contract, which is the only place deciding who gets it) — every other
-     body stays `overflow: hidden`, content-sized or collapsed to zero.
-
-     `min-block-size` is the floor split-primary's auto-collapse protects (see
+  /* `min-block-size` is the floor split-primary's auto-collapse protects (see
      PanelStack.svelte's `primaryMinHeight` prop): PanelStack emits that prop,
      live, as this very custom property on its own root, so the JS threshold
      and this CSS floor read the SAME number and can never drift apart. The
@@ -240,4 +246,33 @@
     padding-block: 0;
     visibility: hidden;
   }
+
+  .st-panelSection--compact > .st-panelSection__header {
+    block-size: 2.5rem;
+    padding-block-start: 3px;
+  }
+  .st-panelSection--compact > .st-panelSection__header .st-panelSection__trigger {
+    color: var(--st-semantic-text-primary);
+    font: 700 .96875rem/normal var(--st-font-sans);
+    letter-spacing: -.3px;
+    padding: 0 .75rem;
+    block-size: calc(2.5rem - 3px);
+    gap: .375rem;
+    justify-content: flex-start;
+  }
+  .st-panelSection--compact > .st-panelSection__header .st-panelSection__title { flex: initial; }
+  .st-panelSection--compact > .st-panelSection__header .st-panelSection__actions { padding-inline-end: .625rem; }
+  .st-panelSection--compact > .st-panelSection__header .st-panelSection__icon {
+    inline-size: .875rem;
+    transform: rotate(-90deg);
+  }
+  .st-panelSection--compact > .st-panelSection__header .st-panelSection__icon--expanded { transform: none; }
+  .st-panelSection--compact > .st-panelSection__body {
+    display: flex;
+    flex-direction: column;
+    color: inherit;
+    line-height: inherit;
+    padding: 0;
+  }
+  .st-panelSection--compact > .st-panelSection__body--collapsed { display: none; }
 </style>

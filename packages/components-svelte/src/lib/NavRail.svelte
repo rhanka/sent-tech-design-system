@@ -9,10 +9,13 @@
     disabled?: boolean;
     badge?: string | number;
     icon?: Snippet;
+    indicator?: Snippet;
+    description?: string;
   }
 
   export interface NavRailProps {
     items?: NavRailItem[];
+    iconOnly?: boolean;
     label?: string;
     activeItemId?: string;
     onItemSelect?: (id: string) => void;
@@ -25,6 +28,7 @@
 <script lang="ts">
   let {
     items = [],
+    iconOnly = false,
     label = "Primary navigation",
     activeItemId,
     onItemSelect,
@@ -34,6 +38,11 @@
   }: NavRailProps = $props();
 
   const classes = $derived(["st-navRail", className].filter(Boolean).join(" "));
+  let rail: HTMLElement;
+  export function focusItem(id: string) {
+    const index = items.findIndex(item => item.id === id);
+    rail.querySelectorAll<HTMLElement>(".st-navRail__item")[index]?.focus();
+  }
 
   function isActive(item: NavRailItem) {
     return item.active === true || item.id === activeItemId;
@@ -44,20 +53,24 @@
   }
 </script>
 
-<nav class={classes} aria-label={label}>
+{#snippet content(item: NavRailItem)}
+  {#if item.icon}<span class="st-navRail__icon">{@render item.icon()}</span>{/if}
+  {#if !iconOnly}<span class="st-navRail__label">{item.label}</span>{/if}
+  {#if item.indicator}<span class="st-navRail__indicator" aria-hidden="true">{@render item.indicator()}</span>{/if}
+  {#if item.badge != null}<span class="st-navRail__badge">{item.badge}</span>{/if}
+{/snippet}
+<nav bind:this={rail} class={classes} class:st-navRail--icons={iconOnly} aria-label={label}>
   <div class="st-navRail__items">
     {#each items as item (item.id)}
       {#if item.href && !item.disabled}
-        <a class="st-navRail__item" class:st-navRail__item--active={isActive(item)} href={item.href} aria-current={isActive(item) ? "page" : undefined} title={item.label} onclick={() => selectItem(item)}>
-          {#if item.icon}<span class="st-navRail__icon">{@render item.icon()}</span>{/if}
-          <span class="st-navRail__label">{item.label}</span>
-          {#if item.badge != null}<span class="st-navRail__badge">{item.badge}</span>{/if}
+        <a class="st-navRail__item" class:st-navRail__item--active={isActive(item)} href={item.href} aria-current={isActive(item) ? "page" : undefined} title={item.label} onclick={() => selectItem(item)}
+          aria-label={iconOnly ? item.label : undefined} aria-description={item.description}>
+          {@render content(item)}
         </a>
       {:else}
-        <button class="st-navRail__item" class:st-navRail__item--active={isActive(item)} type="button" disabled={item.disabled} aria-current={isActive(item) ? "page" : undefined} title={item.label} onclick={() => selectItem(item)}>
-          {#if item.icon}<span class="st-navRail__icon">{@render item.icon()}</span>{/if}
-          <span class="st-navRail__label">{item.label}</span>
-          {#if item.badge != null}<span class="st-navRail__badge">{item.badge}</span>{/if}
+        <button class="st-navRail__item" class:st-navRail__item--active={isActive(item)} type="button" disabled={item.disabled} aria-current={isActive(item) ? "page" : undefined} title={item.label} onclick={() => selectItem(item)}
+          aria-label={iconOnly ? item.label : undefined} aria-description={item.description}>
+          {@render content(item)}
         </button>
       {/if}
     {/each}
@@ -126,6 +139,9 @@
     cursor: not-allowed;
     opacity: 0.5;
   }
+  .st-navRail--icons .st-navRail__item { justify-content: center; }
+  .st-navRail--icons .st-navRail__icon { display: flex; }
+  .st-navRail__indicator { position: absolute; inset-block-start: .375rem; inset-inline-end: .25rem; display: flex; }
 
   .st-navRail__label {
     font-size: 0.6875rem;
