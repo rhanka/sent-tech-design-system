@@ -20,12 +20,15 @@
     id: string;
     title: string;
     severity: ScopeDecisionSeverity;
+    context?: string;
   };
 
   export type ScopeTrackingItem = {
     id: string;
     title: string;
     state: string;
+    context?: string;
+    sign?: import("./PaneSign.svelte").PaneSignState;
   };
 
   /** `ready` renders lists (or an empty state); `unavailable` renders « Indisponible ». */
@@ -39,6 +42,7 @@
     /** Decisions already filtered for `scope`. */
     decisions?: ScopeDecision[];
     /** Accessible names and tooltips, keyed by decision severity. */
+    words?: { answer?: string; noDecisions?: string; noTracking?: string; decisions?: string; tracking?: string; activityTabs?: string; kindLabel?: string };
     decisionLabels?: DecisionSignLabels;
     /** Tracking items already filtered for `scope`. */
     tracking?: ScopeTrackingItem[];
@@ -66,6 +70,7 @@
 </script>
 
 <script lang="ts">
+  import ChevronRight from "./lucide/chevron-right.svelte";
   import PaneSign from "./PaneSign.svelte";
   import EmptyState from "./EmptyState.svelte";
   import Tabs from "./Tabs.svelte";
@@ -74,7 +79,7 @@
     scope,
     activeTab,
     decisions = [],
-    decisionLabels,
+    words, decisionLabels,
     tracking = [],
     sourceState = "ready",
     onTabChange,
@@ -85,7 +90,7 @@
 
   const asScopeTab = (value: unknown) => value as ScopeTab;
 
-  const kindLabel = $derived(KIND_LABELS[scope.kind] ?? scope.kind);
+  const kindLabel = $derived(words?.kindLabel ?? KIND_LABELS[scope.kind] ?? scope.kind);
   const unavailable = $derived(sourceState === "unavailable");
   const visibleDecisions = $derived(decisions);
   const visibleTracking = $derived(tracking);
@@ -122,6 +127,8 @@
   </h3>
   {#if unavailable}
     <p class="st-scopePanel__unavailable">Indisponible</p>
+  {:else if !visibleDecisions.length && words}
+    <p class="st-scopePanel__empty">{words.noDecisions}</p>
   {:else if visibleDecisions.length === 0}
     <EmptyState
       title="Aucune décision"
@@ -129,9 +136,19 @@
       class="st-scopePanel__empty"
     />
   {:else}
-    <ul class="st-scopePanel__list" aria-label="Décisions du périmètre">
+    <ul class="st-scopePanel__list" aria-label={words?.decisions ?? "Décisions du périmètre"}>
       {#each visibleDecisions as decision (decision.id)}
         <li class="st-scopePanel__decision" data-severity={decision.severity}>
+          {#if words}
+            <button class="st-scopePanel__answer st-scopePanel__line" type="button"
+              aria-label={words.answer + " · " + decision.title} onclick={() => answer(decision.id)}>
+              <PaneSign state={decision.severity} labels={decisionLabels} />
+              <span class="st-scopePanel__decisionTitle">{decision.title}
+                {#if decision.context}<small>{decision.context}</small>{/if}
+              </span>
+              <ChevronRight size={15} aria-hidden="true" />
+            </button>
+          {:else}
           <PaneSign state={decision.severity} labels={decisionLabels} />
           <span class="st-scopePanel__decisionTitle">{decision.title}</span>
           <button
@@ -150,6 +167,7 @@
           >
             Dossier
           </button>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -159,6 +177,8 @@
 {#snippet trackingPanel()}
   {#if unavailable}
     <p class="st-scopePanel__unavailable">Indisponible</p>
+  {:else if !visibleTracking.length && words}
+    <p class="st-scopePanel__empty">{words.noTracking}</p>
   {:else if visibleTracking.length === 0}
     <EmptyState
       title="Aucun suivi"
@@ -169,8 +189,11 @@
     <ul class="st-scopePanel__list">
       {#each visibleTracking as item (item.id)}
         <li class="st-scopePanel__track">
-          <span class="st-scopePanel__trackTitle">{item.title}</span>
-          <span class="st-scopePanel__trackState">{item.state}</span>
+          {#if item.sign}<PaneSign state={item.sign} labels={decisionLabels}/>{/if}
+          <span class="st-scopePanel__trackTitle">{item.title}
+            {#if item.context}<small>{item.context}</small>{/if}
+          </span>
+          {#if item.state}<span class="st-scopePanel__trackState">{item.state}</span>{/if}
         </li>
       {/each}
     </ul>
@@ -180,6 +203,7 @@
 <section
   bind:this={panelEl}
   class={["st-scopePanel", className].filter(Boolean).join(" ")}
+  class:st-scopePanel--dense={!!words}
   aria-label={`${kindLabel} ${scope.label}`}
 >
   <p class="st-scopePanel__scope">
@@ -187,13 +211,13 @@
     <span class="st-scopePanel__label">{scope.label}</span>
   </p>
   <Tabs
-    label="Décisions ou suivi du périmètre"
+    label={words?.activityTabs ?? "Décisions ou suivi du périmètre"}
     activeValue={activeTab}
     controlled
     onchange={(value) => onTabChange?.(asScopeTab(value))}
     items={[
-      { value: "decisions", label: "Décisions", content: decisionsPanel },
-      { value: "tracking", label: "Tracking", content: trackingPanel }
+      { value: "decisions", label: words?.decisions ?? "Décisions", content: decisionsPanel },
+      { value: "tracking", label: words?.tracking ?? "Tracking", content: trackingPanel }
     ]}
   />
 </section>
@@ -301,4 +325,21 @@
     font-style: italic;
     margin: 0;
   }
+  .st-scopePanel--dense { padding: 0; font-size: .875rem; gap: 4px; --st-component-tabs-panelBackground: transparent; }
+  .st-scopePanel--dense .st-scopePanel__scope { display: grid; gap: 0; }
+  .st-scopePanel--dense .st-scopePanel__kind { font-size: .75rem; font-weight: 500; }
+  .st-scopePanel--dense .st-scopePanel__line {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    width: 100%; border: 0; text-align: left; padding: 4px 0; min-height: 30px; font-size: .875rem;
+  }
+  .st-scopePanel__line:hover { color: var(--st-semantic-action-primary); }
+  .st-scopePanel--dense .st-scopePanel__list { gap: 0; }
+  .st-scopePanel--dense .st-scopePanel__track { min-height: 30px; }
+  .st-scopePanel--dense small {
+    display: block; font-size: .765625rem; color: var(--st-semantic-text-secondary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .st-scopePanel--dense .st-scopePanel__track { margin-bottom: 6px; line-height: 1.4; }
+  .st-scopePanel--dense .st-scopePanel__empty { margin: 0; color: var(--st-semantic-text-secondary); font-size: .8125rem; }
+  .st-scopePanel--dense .st-scopePanel__unavailable { font-size: .8125rem; font-style: normal; }
 </style>
