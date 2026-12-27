@@ -1,0 +1,9 @@
+* { box-sizing: border-box }
+html,body { height:100%; margin:0; overflow:hidden; }
+body { background:var(--st-semantic-surface-default); color:var(--st-semantic-text-primary); font-family:var(--st-font-sans); }
+button, input, textarea, select { font:inherit; }
+button { cursor:pointer; }
+button:disabled { cursor:default; }
+button:focus-visible, a:focus-visible { outline:2px solid var(--st-semantic-border-interactive); outline-offset: -2px; }
+svg { flex:none; }
+::selection { background:color-mix(in srgb, var(--st-semantic-action-primary) 18%,transparent); }
