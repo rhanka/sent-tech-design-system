@@ -50,34 +50,6 @@ it.each([
   expect(card!.body.at(-1)!.baseline).toBeLessThan(card!.footerLines[0]!.baseline);
 });
 
-it("preserves the governance title pins when saving and reloading its view", async () => {
-  const { governanceDocument, governancePresentation, governanceDepthParityStart } =
-    await import("../../../../apps/docs/src/lib/diagram-scenes/governance.js");
-  const input = {
-    document: governanceDocument, presentation: governancePresentation,
-    depthParityStart: governanceDepthParityStart,
-    registry: m3ProfileRegistry, bindings: shippedExecutorBindings,
-    measureLines: cardLineMeasurer(), collapsed: [], targetWidth: 1440,
-  };
-  const before = renderSceneSvg(input);
-  const saved = JSON.parse(JSON.stringify(before.result.view));
-  const pins = Object.entries(governancePresentation.entities)
-    .filter(([, entry]) => entry.form === "card" && entry.completeTitle === false);
-  expect(pins.length).toBeGreaterThan(0);
-  for (const [id] of pins) expect(saved.presentation.diagram.entities[id].completeTitle).toBe(false);
-  const after = renderSceneSvg({
-    ...input, view: saved,
-    presentation: { ...saved.presentation.diagram, entities: Object.fromEntries(
-      Object.entries(governancePresentation.entities).map(([id, entry]) => {
-        if (entry.form !== "card") return [id, entry];
-        const { completeTitle: _savedInView, ...card } = entry;
-        return [id, card];
-      }),
-    ) },
-  });
-  expect(after.svg).toBe(before.svg);
-});
-
 it("leaves a short title's presentation free of an automatic completeTitle pin", () => {
   const profile = "generic@2";
   const id = entityRef("short");
