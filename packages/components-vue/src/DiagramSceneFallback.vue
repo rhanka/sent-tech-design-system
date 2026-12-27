@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { renderDataFlowTable, renderErdTable, renderProcessTable, renderStateTable } from '@sentropic/diagram-canvas';
-import { sceneTextRows, type SceneModel, type DiagramSceneFigureProps } from '@sentropic/diagram-canvas/diagramSceneModel';
-const props = defineProps<{ scene: SceneModel | undefined; document: DiagramSceneFigureProps['document']; containsLabel?: string; processTableSummary?: string }>();
+import { sceneTextRows, type SceneModel, type DiagramSceneFigureProps, type LegendLocale } from '@sentropic/diagram-canvas/diagramSceneModel';
+const props = defineProps<{ scene: SceneModel | undefined; document: DiagramSceneFigureProps['document']; containsLabel?: string; processTableSummary?: string; processTableLocale?: LegendLocale }>();
 const erdTable = computed(() => props.document.profileRefs.includes('erd@1') ? renderErdTable(props.document) : '');
-const processTable = computed(() => props.document.profileRefs.includes('process@1') ? renderProcessTable(props.document, props.processTableSummary) : '');
+const processTable = computed(() => props.document.profileRefs.includes('process@1') ? renderProcessTable(props.document, props.processTableSummary, props.processTableLocale) : '');
 const dataFlowTable = computed(() => props.document.profileRefs.includes('dataflow@1') ? renderDataFlowTable(props.document) : '');
 const stateTable = computed(() => props.document.profileRefs.includes('state@1') ? renderStateTable(props.document) : '');
 const rows = computed(() => props.scene === undefined ? [] : sceneTextRows(props.scene, props.document, props.containsLabel === undefined ? undefined : { contains: props.containsLabel }));

@@ -30,6 +30,7 @@ import {
   DEFAULT_EDGE_LABEL_SIZE,
   DEFAULT_SCENE_LABELS,
   DEFAULT_SCENE_TARGET_WIDTH,
+  defaultLegendTitle,
   displayedRects,
   foldTransitionMs,
   parseCssLengthPx,
@@ -134,6 +135,10 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   }
 
   const figureRef = useRef<HTMLElement>(null);
+  const [language, setLanguage] = useState<string | null>();
+  useLayoutEffect(() => {
+    setLanguage(figureRef.current?.closest("[lang]")?.getAttribute("lang"));
+  }, []);
   const controlsRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -166,7 +171,8 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
 
   /* ── layout ────────────────────────────────────────────────────── */
 
-  const strings = { ...DEFAULT_SCENE_LABELS, ...props.labels };
+  const locale = /^fr(?:-|$)/i.test(language ?? "") ? "fr" as const : undefined;
+  const strings = { ...DEFAULT_SCENE_LABELS, legend: defaultLegendTitle(locale), ...props.labels };
   const fullscreen = state.nativeFullscreen || state.fallbackFullscreen;
   const { frameWidth, viewAll } = state;
   const archimate = isArchimateDocument(source);
@@ -209,6 +215,8 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     depthParityStart: props.depthParityStart,
     legend: props.legend,
     legendTitle: strings.legend,
+    archimateGroupingLabel: strings.archimateGrouping,
+    locale,
     memberCount: strings.memberCount,
     legendLabels: props.legendLabels,
     palette: props.palette,
@@ -230,7 +238,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   // new object on every render and must not lay the scene out again.
   const contentKey = JSON.stringify([
     props.authoredGeometry, hints, props.rowPack, props.iconBindings, props.strictIcons, props.depthParityStart,
-    props.legend, strings.legend, strings.memberCount, props.legendLabels, props.palette,
+    props.legend, strings.legend, strings.archimateGrouping, locale, strings.memberCount, props.legendLabels, props.palette,
   ]);
   const layoutKeys = [
     source, source.revision, view, presentation, props.registry, props.bindings, props.resolveGlyph, props.layoutCache,

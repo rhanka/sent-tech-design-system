@@ -102,6 +102,52 @@ function buildPureArchimateScene() {
 }
 
 describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
+  it.each([
+    { lang: 'fr', expected: 'REGROUPEMENT' },
+    { lang: 'en', expected: 'GROUPING' },
+    { lang: 'fr-CA', expected: 'ENSEMBLE', labels: { archimateGrouping: 'Ensemble' } },
+    { lang: 'fr', expected: 'PÉRIMÈTRE', authoredKicker: 'Périmètre' },
+  ])('paints the grouping kicker $expected in a $lang page', async ({ lang, expected, labels, authoredKicker }) => {
+    const parent = document.createElement('main');
+    parent.lang = lang;
+    document.body.append(parent);
+    const { document: archimate, presentation } = buildPureArchimateScene();
+    const group = presentation.entities['occurrence:e.grp']!;
+    const props = {
+      document: archimate,
+      presentation: {
+        ...presentation,
+        entities: {
+          ...presentation.entities,
+          'occurrence:e.grp': { ...group, text: { title: 'Applications', ...(authoredKicker ? { kicker: authoredKicker } : {}) } },
+        },
+      },
+      registry: shippedSceneRegistry,
+      bindings: shippedSceneBindings,
+      ...(labels === undefined ? {} : { labels }),
+    };
+    const vue = mount(VueFigure, { props, attachTo: parent });
+    const svelte = render(SvelteFigure, { props, target: parent });
+    try {
+      await nextTick();
+      await tick();
+      const figures = parent.querySelectorAll('figure');
+      expect(figures).toHaveLength(2);
+      for (const figure of figures) {
+        expect(figure.querySelector('[data-scene-occurrence="occurrence:e.grp"] [data-archimate-role="kicker"]')?.textContent).toBe(expected);
+      }
+      const layout = vue.emitted('layout')?.at(-1)?.[0] as import('@sentropic/diagram-canvas').LayoutResult | undefined;
+      expect(layout?.status).toBe('laid-out');
+      const placed = layout?.view?.presentation?.diagram?.entities['occurrence:e.grp'];
+      expect(placed?.text).toEqual({ title: 'Applications', ...(authoredKicker ? { kicker: authoredKicker } : {}) });
+      expect(placed).not.toHaveProperty('archimateGroupingLabel');
+    } finally {
+      vue.unmount();
+      svelte.unmount();
+      parent.remove();
+    }
+  });
+
   it('keeps ArchiMate CSS selectors and rules in DiagramDrawing.vue aligned with Svelte without overriding the ghost button', () => {
     const styleOf = (path: string) => readFileSync(path, 'utf8').split('<style>')[1]!.split('</style>')[0]!;
     const rules = (css: string) =>

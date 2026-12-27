@@ -1375,11 +1375,12 @@ function layoutMeasuredPass(
     const occ = representativeOf(id), ent = archimateEntityOf(document, id), hdr = presentation.entities[occ];
     if (!usesArchimateNotation(ent, hdr?.fixedComponent)) return undefined;
     const s = slotTexts(document, presentation, occ, id);
+    const kicker = s.kicker ?? hdr?.archimateGroupingLabel;
     return getProfilePainter("archimate").archimateZoneTab({
       ...(hdr?.align ? { align: hdr.align } : {}), ...(hdr?.foldSide ? { foldSide: hdr.foldSide } : {}),
       ...(archimatePhone ? { phoneInset: true } : {}),
       document, entity: id, width, height, zone: true, measure: tabMeasure,
-      text: { title: s.title ?? "", ...(s.kicker === undefined ? {} : { kicker: s.kicker }), ...(full ? { ...(s.subtitle === undefined ? {} : { subtitle: s.subtitle }), ...(s.detail === undefined ? {} : { detail: s.detail }), ...(s.body === undefined ? {} : { body: s.body }) } : {}) },
+      text: { title: s.title ?? "", ...(kicker === undefined ? {} : { kicker }), ...(full ? { ...(s.subtitle === undefined ? {} : { subtitle: s.subtitle }), ...(s.detail === undefined ? {} : { detail: s.detail }), ...(s.body === undefined ? {} : { body: s.body }) } : {}) },
     });
   };
   const archimateTabFloor = (id: EntityRef): number => {

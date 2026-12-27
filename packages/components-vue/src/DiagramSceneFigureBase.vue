@@ -12,7 +12,7 @@ import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
 import DiagramLinkLayer from './DiagramLinkLayer.vue';
 import DiagramControlGlyph from './DiagramControlGlyph.vue';
-import { collapsedOccurrencesOf, connectorDashPaint, connectorMarkerIds, DEFAULT_EDGE_CORNER_RADIUS, displayedRects, foldTransitionMs, linkLegendBoxStyle, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, resolveSceneLabels, sameRects, sceneLabelPillStyle, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
+import { collapsedOccurrencesOf, connectorDashPaint, connectorMarkerIds, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, defaultLegendTitle, displayedRects, foldTransitionMs, inferLegendLocale, linkLegendBoxStyle, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneLabelPillStyle, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
 import type { DiagramSceneFigureProps as SceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCamera, SceneCollapsedOccurrences } from './DiagramSceneFigure.types.js';
 export type DiagramSceneFigureProps = SceneFigureProps;
 const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true });
@@ -61,7 +61,9 @@ const { figureEl, controlsEl, frameEl, viewportEl, measure, measureForCard, meas
             const result = layoutResult.value;
             return result.status === "laid-out" && result.fit.erdPhone === true;
         });
-const strings = computed(() => resolveSceneLabels(props.labels, figureEl.value?.closest('[lang]')?.getAttribute('lang')));
+const language = computed(() => figureEl.value?.closest('[lang]')?.getAttribute('lang'));
+const locale = computed(() => /^fr(?:-|$)/i.test(language.value ?? '') ? 'fr' as const : undefined);
+const strings = computed(() => ({ ...DEFAULT_SCENE_LABELS, legend: defaultLegendTitle(locale.value), ...props.labels }));
 defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera });
 const folds = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));
 const collapsedNow = computed(() => props.collapsed ?? folds.value);
@@ -88,6 +90,8 @@ const layoutKeys = computed(() => [
         props.bindings,
         props.legend,
         strings.value.legend,
+        strings.value.archimateGrouping,
+        locale.value,
         strings.value.memberCount?.one,
         strings.value.memberCount?.other,
         props.legendLabels,
@@ -108,6 +112,8 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
         ...(effectiveHints.value === undefined ? {} : { hints: effectiveHints.value }),
         ...(props.legend === undefined ? {} : { legend: props.legend }),
         ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
+        archimateGroupingLabel: strings.value.archimateGrouping,
+        locale: locale.value,
         ...(strings.value.memberCount === undefined ? {} : { memberCount: strings.value.memberCount }),
         ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
         ...(props.palette === undefined ? {} : { palette: props.palette }),
@@ -152,6 +158,8 @@ const scene = computed(() => layoutResult.value.status === 'laid-out'
         ...(props.depthParityStart === undefined ? {} : { depthParityStart: props.depthParityStart }),
         ...(props.legend === undefined ? {} : { legend: props.legend }),
         ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
+        archimateGroupingLabel: strings.value.archimateGrouping,
+        locale: locale.value,
         ...(strings.value.memberCount === undefined ? {} : { memberCount: strings.value.memberCount }),
         ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
         ...(props.palette === undefined ? {} : { palette: props.palette }),
@@ -469,7 +477,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
         </div>
       </div>
     </div>
-  <DiagramSceneFallback :scene="scene" :document="props.document" :contains-label="strings.contains" :process-table-summary="strings.processTableSummary" />
+  <DiagramSceneFallback :scene="scene" :document="props.document" :contains-label="strings.contains" :process-table-summary="strings.processTableSummary" :process-table-locale="inferLegendLocale(strings.legend, locale)" />
   <div v-if="sequenceTable !== ''" class="st-diagramSequence-fallback" v-html="sequenceTable" />
   </figure>
 </template>

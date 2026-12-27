@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:a557a0808bbbfd7bb65f9eb652b781bdc88cd423b4a872044cc65a47717c8fbc",
-  "entryDigest": "sha256:0a4b471f445b014ad5cd83cc27241ba7d26dc76196b2a6101be01edac211c9f1",
+  "digest": "sha256:12334d38a1690f431e13b9ec06581c9ee0e7d32b92d66b66cb18f199b5eaddec",
+  "entryDigest": "sha256:a50c026f30d0665f6160f49fe187ce1c571c35a03eccaf3d6ca5df3d7dcdec06",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -314,6 +314,10 @@
           },
           "completeText": {
             "description": "Wrap every populated slot and grow the card vertically for portrait layout.",
+            "type": "boolean"
+          },
+          "completeTitle": {
+            "description": "Wrap the full title of a scene card, growing its height if needed.",
             "type": "boolean"
           },
           "detailCount": {
@@ -738,6 +742,10 @@
           },
           "completeText": {
             "description": "Wrap every populated slot and grow the card vertically for portrait layout.",
+            "type": "boolean"
+          },
+          "completeTitle": {
+            "description": "Wrap the full title of a scene card, growing its height if needed.",
             "type": "boolean"
           },
           "detailCount": {

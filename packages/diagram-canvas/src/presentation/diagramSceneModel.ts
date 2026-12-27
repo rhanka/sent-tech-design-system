@@ -103,7 +103,6 @@ import { anatomyZoneGeometry, lineBoxHeight, ZONE_GEOMETRY } from "./diagramCard
 import {
   buildSceneLinkLegend,
   collectLegendEntityMarks,
-  defaultLegendTitle,
   findLegendPocket,
   inferLegendLocale,
   LINK_LEGEND_GAP,
@@ -113,6 +112,7 @@ import {
   type AuthoredCombinedLegend,
   type AuthoredLegendKeySwatch,
   type LinkLegendAnchor,
+  type LegendLocale,
   type SceneLinkLegend,
 } from "./linkLegend.js";
 import { attachPortraitLabels, clearSceneLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
@@ -288,8 +288,10 @@ export const ROLE_ICONS: Readonly<Record<string, string>> = { card: "base", zone
 
 export function resolveScenePresentation(document: SceneDocument, presentation: ScenePresentation,
   bindings: SceneIconBindings = {}, strict = true, view?: SceneView, resolveGlyph: (name: string) => import("./diagramCardModel.js").DiagramGlyphPaths | undefined = getDiagramGlyph,
-  options: Pick<SceneLayoutInput, "depthParityStart" | "memberCount"> & { readonly collapsed?: readonly SceneOccurrenceRef[] } = {}) {
+  options: Pick<SceneLayoutInput, "depthParityStart" | "memberCount" | "archimateGroupingLabel" | "legendTitle" | "locale"> & { readonly collapsed?: readonly SceneOccurrenceRef[] } = {}) {
   const missing: string[] = [];
+  const groupingLabel = options.archimateGroupingLabel
+    ?? (inferLegendLocale(options.legendTitle, options.locale) === "fr" ? "Regroupement" : undefined);
   /**
    * View-level anatomy default (DE-1): a view pins `diagram-anatomy/v1 | v2`
    * and its boxes inherit the pin unless they carry their own. Absent
@@ -323,6 +325,10 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
     const entity = document.entities[entityId];
     if (entity?.profile === "generic@2" && entry.form === "card" && !entry.fixedComponent && !entry.titlePriority) {
       entry = { ...entry, completeTitle: true };
+    }
+    if (entity?.profile === "archimate@2" && entity.type === "grouping"
+      && !entry.fixedComponent && entry.text.kicker === undefined && groupingLabel !== undefined) {
+      entry = { ...entry, archimateGroupingLabel: groupingLabel };
     }
     if (entity?.profile === "erd@1" || entity?.profile === "process@1" || entity?.profile === "dataflow@1" || entity?.profile === "state@1") {
       return [id, withViewAnatomy(id, entry)];
@@ -471,6 +477,10 @@ export interface SceneLayoutInput {
   readonly legend?: LinkLegendAnchor;
   /** Heading for the automatic link-style legend strip (defaults to `"Legend"`). */
   readonly legendTitle?: string;
+  /** Language of automatically generated labels. */
+  readonly locale?: LegendLocale | undefined;
+  /** Fallback kicker for ArchiMate groupings. */
+  readonly archimateGroupingLabel?: string | undefined;
   /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
   readonly legendLabels?: Readonly<Record<string, string>>;
   /** Singular and plural templates for generated container footers. */
@@ -515,7 +525,7 @@ export interface SceneLayoutInput {
  */
 export function layoutScene(input: SceneLayoutInput): LayoutResult {
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, input.view, input.resolveGlyph,
-    { memberCount: input.memberCount, collapsed: input.legacyConnectors ? [] : input.collapsed, ...(input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart }) });
+    { ...input, collapsed: input.legacyConnectors ? [] : input.collapsed });
   const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation, input.legacyConnectors);
   const hasAuthoredLegend =
     (architecture || isR7ConnectorPresentation(resolved.presentation, input.view, input.document)) &&
@@ -808,7 +818,7 @@ function edgeLabelOf(document: SceneDocument, relation: string): string | undefi
     : undefined;
 }
 
-type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "memberCount" | "legendLabels" | "palette" | "compactPortrait" | "foldableCards" | "onRouteLabels">;
+type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "locale" | "archimateGroupingLabel" | "memberCount" | "legendLabels" | "palette" | "compactPortrait" | "foldableCards" | "onRouteLabels">;
 
 /**
  * The drawable scene of one laid-out result: nodes at emitted geometry,
@@ -856,7 +866,7 @@ export function resolveSceneAtZoom(
   const view = result.view;
   const foldedOccurrences = collapsedOccurrencesOf(view);
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, view, input.resolveGlyph,
-    { memberCount: input.memberCount, collapsed: input.legacyConnectors ? [] : foldedOccurrences, ...(input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart }) });
+    { ...input, collapsed: input.legacyConnectors ? [] : foldedOccurrences });
   const frame = buildScene({ document: input.document, views: { [view.viewId]: view } }, view.viewId);
   const bundledMembers = new Set(Object.values(result.edgeBundles ?? {}).flatMap(bundle => bundle.members.slice(1)));
   const items = frame.items.filter(item => item.kind !== "edge" || !bundledMembers.has(item.occurrence));
@@ -962,7 +972,10 @@ export function resolveSceneAtZoom(
     return tokenEntry?.token;
   };
   const nodes: SceneNodeModel[] = rawNodes.map((node) => {
-    const presentation = resolved.presentation.entities[node.occurrence];
+    const entry = resolved.presentation.entities[node.occurrence];
+    const presentation = entry?.archimateGroupingLabel === undefined
+      ? entry
+      : { ...entry, text: { ...entry.text, kicker: entry.archimateGroupingLabel } };
     const form = presentation?.form;
     const titled = presentation?.text.title !== undefined && presentation.text.title !== "";
     const entity = input.document.entities[node.entity];
@@ -1877,7 +1890,7 @@ export function resolveSceneAtZoom(
         };
       });
       processLegend = {
-        title: legendLocale === "fr" ? "Rôles" : "Roles",
+        title: (input.locale ?? legendLocale) === "fr" ? "Rôles" : "Roles",
         rect,
         anchor: "right",
         entries,
@@ -1967,17 +1980,6 @@ export const DEFAULT_SCENE_LABELS: DiagramSceneFigureLabels & {
   contains: "includes",
   legend: "Legend",
 });
-
-/** Apply inherited page language to localized defaults, then apply host labels. */
-export function resolveSceneLabels(labels?: Partial<DiagramSceneFigureLabels>, language?: string | null) {
-  const locale = inferLegendLocale(labels?.legend, /^fr(?:-|$)/i.test(language ?? "") ? "fr" : undefined);
-  return {
-    ...DEFAULT_SCENE_LABELS,
-    legend: defaultLegendTitle(locale),
-    ...(locale === "fr" ? { processTableSummary: "Étapes et transitions du processus" } : {}),
-    ...labels,
-  };
-}
 
 /** Full presentation text retained alongside the textual relations (A14, DE-1b). */
 export function sceneTextRows(

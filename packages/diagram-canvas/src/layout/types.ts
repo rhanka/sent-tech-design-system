@@ -239,6 +239,7 @@ export interface LayoutOptions {
       readonly concept?: string;
       readonly surfaceTint?: boolean;
       readonly completeTitle?: boolean;
+      readonly archimateGroupingLabel?: string;
     } & AnatomyPinned & AlignPinned & DepthPinned & TitlePriorityPinned & LegacyFooterCaption>>;
     /**
      * Word-addressed connector styles keyed by relation occurrence id or

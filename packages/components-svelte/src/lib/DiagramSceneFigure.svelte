@@ -53,6 +53,9 @@
     connectorMarkerIds,
     DEFAULT_EDGE_CORNER_RADIUS,
     DEFAULT_EDGE_LABEL_SIZE,
+    DEFAULT_SCENE_LABELS,
+    defaultLegendTitle,
+    inferLegendLocale,
     parseCssLengthPx,
     resolveEdgeLabelSizeToken,
     sceneContentSize,
@@ -67,7 +70,6 @@
     parseEasing,
     parseScale,
     rectsOf,
-    resolveSceneLabels,
     resolveSceneAtPaintZoom,
     resolveZoom,
     sameRects,
@@ -377,7 +379,9 @@
   let publishedSize: DiagramSceneSize | undefined;
 
   let figureEl = $state<HTMLElement>();
-  const strings = $derived(resolveSceneLabels(labels, figureEl?.closest("[lang]")?.getAttribute("lang")));
+  const language = $derived(figureEl?.closest("[lang]")?.getAttribute("lang"));
+  const locale = $derived(/^fr(?:-|$)/i.test(language ?? "") ? "fr" as const : undefined);
+  const strings = $derived({ ...DEFAULT_SCENE_LABELS, legend: defaultLegendTitle(locale), ...labels });
   const flowOptions = $derived({ ...flows, countTemplate: strings.count });
   let flowTokens = $state.raw<FlowTokens>(DEFAULT_FLOW_TOKENS);
 
@@ -636,6 +640,8 @@
     bindings,
     legend,
     strings.legend,
+    strings.archimateGrouping,
+    locale,
     strings.memberCount?.one,
     strings.memberCount?.other,
     legendLabels,
@@ -661,6 +667,8 @@
     ...(effectiveHints === undefined ? {} : { hints: effectiveHints }),
     ...(legend === undefined ? {} : { legend }),
     ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
+    archimateGroupingLabel: strings.archimateGrouping,
+    locale,
     ...(strings.memberCount === undefined ? {} : { memberCount: strings.memberCount }),
     ...(legendLabels === undefined ? {} : { legendLabels }),
     ...(palette === undefined ? {} : { palette }),
@@ -769,6 +777,8 @@
       ...(depthParityStart === undefined ? {} : { depthParityStart }),
       ...(legend === undefined ? {} : { legend }),
       ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
+      archimateGroupingLabel: strings.archimateGrouping,
+      locale,
       ...(strings.memberCount === undefined ? {} : { memberCount: strings.memberCount }),
       ...(legendLabels === undefined ? {} : { legendLabels }),
       ...(palette === undefined ? {} : { palette }),
@@ -1647,7 +1657,7 @@
 
   const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? getProfilePainter("erd").renderErdTable(semanticDocument) : "");
   const processTable = $derived(semanticDocument.profileRefs.includes("process@1")
-    ? getProfilePainter("process").renderProcessTable(semanticDocument, strings.processTableSummary) : "");
+    ? getProfilePainter("process").renderProcessTable(semanticDocument, strings.processTableSummary, inferLegendLocale(strings.legend, locale)) : "");
   const dataFlowTable = $derived(semanticDocument.profileRefs.includes("dataflow@1") ? getProfilePainter("process").renderDataFlowTable(semanticDocument) : "");
   const sequenceGeometryFor = $derived(isSequence ? getProfilePainter("sequence").sequenceGeometry(semanticDocument, (request) => ({ width: lineMeasurer(request).width })) : undefined);
   const sequenceSvg = $derived(
