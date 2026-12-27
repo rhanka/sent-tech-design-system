@@ -701,8 +701,8 @@
 
   const narrowCardsFit = $derived(layoutResult.status === "laid-out" && layoutResult.fit.narrowCards === true);
   const narrowLayout = $derived(narrowCardsFit || (layoutResult.status === "laid-out" && layoutResult.fit.erdPhone === true));
-  // The header must also fit narrow frames that retain a wide or self-sized drawing.
-  const stackedHeader = $derived(narrowLayout || (frameWidth !== undefined && isNarrowLayoutWidth(frameWidth)));
+  // Narrow drawings already stack their header through data-layout-target.
+  const stackedHeader = $derived(!narrowLayout && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth));
 
   let viewWidth = $state<number>();
   let windowHeight = $state<number>();
@@ -2028,10 +2028,10 @@
     margin: 0;
     min-width: 0;
   }
-  .st-diagramSceneFigure--stackedHeader {
+  .st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .st-diagramSceneFigure--stackedHeader .st-diagramSceneFigure-controls {
+  .st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader) .st-diagramSceneFigure-controls {
     grid-column: 1;
     justify-content: flex-start;
   }
@@ -2092,10 +2092,10 @@
   .st-diagramSceneFigure:fullscreen:has(.st-diagramSceneFigure-flowNavigator) {
     grid-template-rows: auto auto minmax(0, 1fr);
   }
-  .st-diagramSceneFigure--stackedHeader:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
+  .st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader):is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
     grid-template-rows: auto auto minmax(0, 1fr);
   }
-  .st-diagramSceneFigure--stackedHeader:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
+  .st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader):is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
     grid-template-rows: auto auto auto minmax(0, 1fr);
   }
   .st-diagramSceneFigure--fullscreenFallback {
