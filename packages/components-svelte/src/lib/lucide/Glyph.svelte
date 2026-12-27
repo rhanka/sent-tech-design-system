@@ -8,7 +8,7 @@
   export type GlyphProps = Omit<SVGAttributes<SVGSVGElement>, "children"> & {
     /** Canonical lucide name, used for the `lucide-<name>` class only. */
     name?: string;
-    color?: string;
+    color?: string | null;
     size?: number | string;
     strokeWidth?: number | string;
     /**
@@ -68,7 +68,7 @@
   {...props}
   width={size}
   height={size}
-  stroke={color}
+  stroke={color ?? "currentColor"}
   stroke-width={absoluteStrokeWidth ? (Number(strokeWidth) * 24) / Number(size) : strokeWidth}
   class={["lucide-icon lucide", name && `lucide-${name}`, props.class].filter(Boolean).join(" ")}
 >

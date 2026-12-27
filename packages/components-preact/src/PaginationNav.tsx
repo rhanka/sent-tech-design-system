@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Ellipsis } from "lucide-preact";
 import type { HTMLAttributes } from "preact";
+import { Icon } from "./Icon.js";
 import { classNames } from "./classNames.js";
 import { useValue } from "./signals.js";
 import type { MaybeSignal } from "./signals.js";
@@ -11,6 +12,8 @@ export type PaginationNavProps = HTMLAttributes<HTMLElement> & {
   /** Total page count (Svelte-canonical). `totalPages` is accepted as alias. */
   pageCount?: number;
   totalPages?: number;
+  /** Render only previous and next. Without a count this mode has no upper bound. */
+  mode?: "numbered" | "adjacent";
   siblings?: number;
   locale?: string;
   label?: string;
@@ -63,6 +66,7 @@ function paginationSlots(page: number, pageCount: number, siblings: number): Pag
 
 export function PaginationNav({
   page: pageInput = 1,
+  mode = "numbered",
   pageCount,
   totalPages,
   siblings = 1,
@@ -80,19 +84,20 @@ export function PaginationNav({
   const isFr = (locale ?? "fr-FR").toLowerCase().startsWith("fr");
   const resolvedPreviousLabel = previousLabel ?? (isFr ? "Page précédente" : "Previous page");
   const resolvedNextLabel = nextLabel ?? (isFr ? "Page suivante" : "Next page");
-  const pages = pageCount ?? totalPages ?? 1;
-  const slots = paginationSlots(page, pages, siblings);
+  const adjacent = mode === "adjacent";
+  const pages = pageCount ?? totalPages ?? (adjacent ? Infinity : 1);
+  const slots = adjacent ? [] : paginationSlots(page, pages, siblings);
   const go = (target: number) => {
     if (target < 1 || target > pages || target === page) return;
     onPageChange?.(target);
   };
   return (
-    <nav {...rest} className={classNames("st-paginationNav", className)} aria-label={label}>
+    <nav {...rest} className={classNames("st-paginationNav", adjacent && "st-paginationNav--adjacent", className)} aria-label={label}>
       <ul className="st-paginationNav__list">
         <li>
-          {previousHref ? (
+          {previousHref && (!adjacent || page > 1 && pages > 0) ? (
             <a href={previousHref} className="st-paginationNav__nav" aria-label={resolvedPreviousLabel}>
-              <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+              <Icon glyph={ChevronLeft} size={16} strokeWidth={2} />
             </a>
           ) : (
             <button
@@ -102,7 +107,7 @@ export function PaginationNav({
               disabled={page <= 1 || pages <= 0}
               onClick={() => go(page - 1)}
             >
-              <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+              <Icon glyph={ChevronLeft} size={16} strokeWidth={2} />
             </button>
           )}
         </li>
@@ -126,9 +131,9 @@ export function PaginationNav({
           </li>
         ))}
         <li>
-          {nextHref ? (
+          {nextHref && (!adjacent || page < pages) ? (
             <a href={nextHref} className="st-paginationNav__nav" aria-label={resolvedNextLabel}>
-              <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+              <Icon glyph={ChevronRight} size={16} strokeWidth={2} />
             </a>
           ) : (
             <button
@@ -138,7 +143,7 @@ export function PaginationNav({
               disabled={page >= pages || pages <= 0}
               onClick={() => go(page + 1)}
             >
-              <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+              <Icon glyph={ChevronRight} size={16} strokeWidth={2} />
             </button>
           )}
         </li>

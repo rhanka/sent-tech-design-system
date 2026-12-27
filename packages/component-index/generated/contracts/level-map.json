@@ -1,0 +1,662 @@
+{
+  "componentId": "level-map",
+  "contractSource": "derived",
+  "digest": "sha256:8c11e6f19fffedf1ddbf9ddcaab3a0d352ec82cc3f52612c5e1226a84978ea6f",
+  "entryDigest": "sha256:cf03fe437400443051e9e7bfc9b9444ff0d4287782ffcfbc8e81fad194ffcb90",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"LevelMap\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationPath": "packages/components-angular/dist/LevelMap.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "LevelMapProps",
+        "version": "0.41.2"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-angular/src/index.ts), not a declaration"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [
+        {
+          "kind": "node",
+          "name": "LevelMapReward.artwork",
+          "reason": "renderable-node surface has no JSON Schema form",
+          "sourceType": "ReactElement<unknown, string | JSXElementConstructor<any>>"
+        }
+      ],
+      "events": [
+        {
+          "name": "onBack"
+        },
+        {
+          "name": "onChapterChange",
+          "payload": {
+            "type": "number"
+          }
+        },
+        {
+          "name": "onLevelActivate",
+          "payload": {
+            "type": "string"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "$defs": {
+          "LevelMapChapter": {
+            "additionalProperties": false,
+            "properties": {
+              "number": {
+                "type": "number"
+              },
+              "summaryLabel": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "number",
+              "summaryLabel",
+              "title"
+            ],
+            "type": "object"
+          },
+          "LevelMapLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "back": {
+                "description": "Supply alongside onBack. Keep the visible label within 15 characters.",
+                "type": "string"
+              },
+              "navigation": {
+                "type": "string"
+              },
+              "next": {
+                "type": "string"
+              },
+              "previous": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "navigation",
+              "next",
+              "previous"
+            ],
+            "type": "object"
+          },
+          "LevelMapLevel": {
+            "additionalProperties": false,
+            "properties": {
+              "accessibleName": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "number": {
+                "type": "number"
+              },
+              "stars": {
+                "description": "Required in star mode. Open and locked levels carry zero stars.",
+                "enum": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              "status": {
+                "enum": [
+                  "passed",
+                  "open",
+                  "locked"
+                ]
+              }
+            },
+            "required": [
+              "accessibleName",
+              "id",
+              "number",
+              "status"
+            ],
+            "type": "object"
+          },
+          "LevelMapReward": {
+            "additionalProperties": false,
+            "properties": {
+              "accessibleName": {
+                "type": "string"
+              },
+              "earned": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "accessibleName",
+              "earned",
+              "id"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "autoFocus": {
+            "description": "Override keyboard-opener detection when the host replaces or manages the opener.",
+            "type": "boolean"
+          },
+          "chapter": {
+            "$ref": "#/$defs/LevelMapChapter"
+          },
+          "chapterCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currentLevelId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "labels": {
+            "$ref": "#/$defs/LevelMapLabels"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/$defs/LevelMapLevel"
+            },
+            "type": "array"
+          },
+          "rewards": {
+            "items": {
+              "$ref": "#/$defs/LevelMapReward"
+            },
+            "type": "array"
+          },
+          "scoring": {
+            "enum": [
+              "stars",
+              "tiered"
+            ]
+          }
+        },
+        "required": [
+          "chapter",
+          "chapterCount",
+          "currentLevelId",
+          "labels",
+          "levels",
+          "rewards",
+          "scoring"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:36118e020b9ad90ece44e60992ba7e1e9ea1d1a998cdea33b340845b88d6896f",
+        "declarationPath": "packages/components-react/dist/LevelMap.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "LevelMapProps",
+        "version": "0.41.2"
+      },
+      "status": "partial",
+      "unresolved": [],
+      "warnings": []
+    },
+    "svelte": {
+      "bindable": [],
+      "dropped": [
+        {
+          "kind": "snippet",
+          "name": "LevelMapReward.artwork",
+          "reason": "render-function surface has no JSON Schema form",
+          "sourceType": "Snippet<[]>"
+        }
+      ],
+      "events": [
+        {
+          "name": "onBack"
+        },
+        {
+          "name": "onChapterChange",
+          "payload": {
+            "type": "number"
+          }
+        },
+        {
+          "name": "onLevelActivate",
+          "payload": {
+            "type": "string"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "$defs": {
+          "LevelMapChapter": {
+            "additionalProperties": false,
+            "properties": {
+              "number": {
+                "type": "number"
+              },
+              "summaryLabel": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "number",
+              "summaryLabel",
+              "title"
+            ],
+            "type": "object"
+          },
+          "LevelMapLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "back": {
+                "description": "Supply alongside onBack. Keep the visible label within 15 characters.",
+                "type": "string"
+              },
+              "navigation": {
+                "type": "string"
+              },
+              "next": {
+                "type": "string"
+              },
+              "previous": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "navigation",
+              "next",
+              "previous"
+            ],
+            "type": "object"
+          },
+          "LevelMapLevel": {
+            "additionalProperties": false,
+            "properties": {
+              "accessibleName": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "number": {
+                "type": "number"
+              },
+              "stars": {
+                "description": "Required in star mode. Open and locked levels carry zero stars.",
+                "enum": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              "status": {
+                "enum": [
+                  "open",
+                  "passed",
+                  "locked"
+                ]
+              }
+            },
+            "required": [
+              "accessibleName",
+              "id",
+              "number",
+              "status"
+            ],
+            "type": "object"
+          },
+          "LevelMapReward": {
+            "additionalProperties": false,
+            "properties": {
+              "accessibleName": {
+                "type": "string"
+              },
+              "earned": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "accessibleName",
+              "earned",
+              "id"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "autoFocus": {
+            "description": "Override keyboard-opener detection when the host replaces or manages the opener.",
+            "type": "boolean"
+          },
+          "chapter": {
+            "$ref": "#/$defs/LevelMapChapter"
+          },
+          "chapterCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currentLevelId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "labels": {
+            "$ref": "#/$defs/LevelMapLabels"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/$defs/LevelMapLevel"
+            },
+            "type": "array"
+          },
+          "rewards": {
+            "items": {
+              "$ref": "#/$defs/LevelMapReward"
+            },
+            "type": "array"
+          },
+          "scoring": {
+            "enum": [
+              "stars",
+              "tiered"
+            ]
+          }
+        },
+        "required": [
+          "chapter",
+          "chapterCount",
+          "currentLevelId",
+          "labels",
+          "levels",
+          "rewards",
+          "scoring"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:04424c073833d4fbbfc22f817c79de433942fd58c913620d15a2a4a38ca46214",
+        "declarationPath": "packages/components-svelte/dist/LevelMap.svelte.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "LevelMapProps",
+        "version": "0.75.2"
+      },
+      "status": "partial",
+      "unresolved": [],
+      "warnings": []
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [
+        {
+          "kind": "function",
+          "name": "LevelMapReward.artwork",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "FunctionalComponent<any, {}, any, {}>"
+        },
+        {
+          "kind": "function",
+          "name": "onBack",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "onChapterChange",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(chapter: number) => void"
+        },
+        {
+          "kind": "function",
+          "name": "onLevelActivate",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(id: string) => void"
+        }
+      ],
+      "events": [
+        {
+          "name": "onBack"
+        },
+        {
+          "name": "onChapterChange",
+          "payload": {
+            "type": "number"
+          }
+        },
+        {
+          "name": "onLevelActivate",
+          "payload": {
+            "type": "string"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile).",
+        "Slot surface is not represented in Vue declaration types; slots list is declaration-derived only."
+      ],
+      "props": {
+        "$defs": {
+          "LevelMapChapter": {
+            "additionalProperties": false,
+            "properties": {
+              "number": {
+                "type": "number"
+              },
+              "summaryLabel": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "number",
+              "summaryLabel",
+              "title"
+            ],
+            "type": "object"
+          },
+          "LevelMapLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "back": {
+                "description": "Supply alongside onBack. Keep the visible label within 15 characters.",
+                "type": "string"
+              },
+              "navigation": {
+                "type": "string"
+              },
+              "next": {
+                "type": "string"
+              },
+              "previous": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "navigation",
+              "next",
+              "previous"
+            ],
+            "type": "object"
+          },
+          "LevelMapLevel": {
+            "additionalProperties": false,
+            "properties": {
+              "accessibleName": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "number": {
+                "type": "number"
+              },
+              "stars": {
+                "description": "Required in star mode. Open and locked levels carry zero stars.",
+                "enum": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              "status": {
+                "enum": [
+                  "open",
+                  "passed",
+                  "locked"
+                ]
+              }
+            },
+            "required": [
+              "accessibleName",
+              "id",
+              "number",
+              "status"
+            ],
+            "type": "object"
+          },
+          "LevelMapReward": {
+            "additionalProperties": false,
+            "properties": {
+              "accessibleName": {
+                "type": "string"
+              },
+              "earned": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "accessibleName",
+              "earned",
+              "id"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "autoFocus": {
+            "description": "Override keyboard-opener detection when the host replaces or manages the opener.",
+            "type": "boolean"
+          },
+          "chapter": {
+            "$ref": "#/$defs/LevelMapChapter"
+          },
+          "chapterCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currentLevelId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "labels": {
+            "$ref": "#/$defs/LevelMapLabels"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/$defs/LevelMapLevel"
+            },
+            "type": "array"
+          },
+          "rewards": {
+            "items": {
+              "$ref": "#/$defs/LevelMapReward"
+            },
+            "type": "array"
+          },
+          "scoring": {
+            "enum": [
+              "stars",
+              "tiered"
+            ]
+          }
+        },
+        "required": [
+          "chapter",
+          "chapterCount",
+          "currentLevelId",
+          "labels",
+          "levels",
+          "rewards",
+          "scoring"
+        ],
+        "type": "object"
+      },
+      "replaced": [
+        {
+          "name": "LevelMapReward.artwork",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "ComponentOptions<any, any, any, ComputedOptions, MethodOptions, any, any, any, string, {}, {}, string, {}, {}, {}, string, ComponentProvideOptions>"
+        }
+      ],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:d9b85f71a429de7aa08fe24fcfd86a69080038a6173146b30e37b36899072298",
+        "declarationPath": "packages/components-vue/dist/LevelMap.vue.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "LevelMapProps",
+        "version": "0.68.1-next.0"
+      },
+      "status": "partial",
+      "unresolved": [],
+      "warnings": []
+    }
+  },
+  "producerId": "sentropic-ds"
+}

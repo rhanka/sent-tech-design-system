@@ -1,8 +1,8 @@
 {
   "componentId": "rating",
   "contractSource": "derived",
-  "digest": "sha256:a7e646aa455767de7870ec0cedc85575da620d76c2e29d4c97bd15f8a0b09f20",
-  "entryDigest": "sha256:f3764f9aaf524eb9219586d33c326297f62d0ae8eb54b9cc30ac89cad42dd237",
+  "digest": "sha256:35649e0734e6b67b1cc92c23143cf7a36e8d1ba76b8a4f9121ba55639c6081a5",
+  "entryDigest": "sha256:f1d0036a01178c11a703e8580ad68f420d93f4a523c9521c8dd9dec50979e31e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -104,6 +104,10 @@
           "className": {
             "type": "string"
           },
+          "compact": {
+            "description": "Compact inline presentation for read-only ratings.",
+            "type": "boolean"
+          },
           "label": {
             "description": "Étiquette accessible du groupe.",
             "type": "string"
@@ -137,7 +141,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
+        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RatingProps",
@@ -178,6 +182,10 @@
           "class": {
             "type": "string"
           },
+          "compact": {
+            "description": "Compact inline presentation for read-only ratings.",
+            "type": "boolean"
+          },
           "label": {
             "description": "Étiquette accessible du groupe.",
             "type": "string"
@@ -211,7 +219,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:98103169dfa1f4d791455732a87d2eaa003d5e28a1db958dff317828e15fd37d",
+        "declarationDigest": "sha256:ed2de0693c4fc9bbff992da7c2489565731117c74b24aa0c5e2ba1e63a99afa4",
         "declarationPath": "packages/components-svelte/dist/Rating.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RatingProps",
@@ -271,6 +279,10 @@
           "class": {
             "type": "string"
           },
+          "compact": {
+            "description": "Compact inline presentation for read-only ratings.",
+            "type": "boolean"
+          },
           "label": {
             "description": "Étiquette accessible du groupe.",
             "type": "string"
@@ -304,7 +316,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:07eea9a6202a4ef6c287f5f239118ec88261d38327706d26625dc8cbc3fd75ca",
+        "declarationDigest": "sha256:25209f491fb912d13e746faad3145f13a5293a10dfdd98b479c7f248e22cb7eb",
         "declarationPath": "packages/components-vue/dist/Rating.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RatingProps",

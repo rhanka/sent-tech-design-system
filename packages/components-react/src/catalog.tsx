@@ -5451,6 +5451,8 @@ export type PaginationNavProps = React.HTMLAttributes<HTMLElement> & {
   /** Total page count (Svelte-canonical). `totalPages` is accepted as alias. */
   pageCount?: number;
   totalPages?: number;
+  /** Render only previous and next. Without a count this mode has no upper bound. */
+  mode?: "numbered" | "adjacent";
   siblings?: number;
   locale?: string;
   label?: string;
@@ -5501,6 +5503,7 @@ function paginationSlots(page: number, pageCount: number, siblings: number): Pag
 }
 export function PaginationNav({
   page = 1,
+  mode = "numbered",
   pageCount,
   totalPages,
   siblings = 1,
@@ -5517,23 +5520,24 @@ export function PaginationNav({
   const isFr = (locale ?? "fr-FR").toLowerCase().startsWith("fr");
   const resolvedPreviousLabel = previousLabel ?? (isFr ? "Page précédente" : "Previous page");
   const resolvedNextLabel = nextLabel ?? (isFr ? "Page suivante" : "Next page");
-  const pages = pageCount ?? totalPages ?? 1;
-  const slots = paginationSlots(page, pages, siblings);
+  const adjacent = mode === "adjacent";
+  const pages = pageCount ?? totalPages ?? (adjacent ? Infinity : 1);
+  const slots = adjacent ? [] : paginationSlots(page, pages, siblings);
   const go = (target: number) => {
     if (target < 1 || target > pages || target === page) return;
     onPageChange?.(target);
   };
   return (
-    <nav {...rest} className={classNames("st-paginationNav", className)} aria-label={label}>
+    <nav {...rest} className={classNames("st-paginationNav", adjacent && "st-paginationNav--adjacent", className)} aria-label={label}>
       <ul className="st-paginationNav__list">
         <li>
-          {previousHref ? (
+          {previousHref && (!adjacent || page > 1 && pages > 0) ? (
             <a href={previousHref} className="st-paginationNav__nav" aria-label={resolvedPreviousLabel}>
-              <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+              <Icon glyph={ChevronLeft} size={16} strokeWidth={2} />
             </a>
           ) : (
             <button type="button" className="st-paginationNav__nav" aria-label={resolvedPreviousLabel} disabled={page <= 1 || pages <= 0} onClick={() => go(page - 1)}>
-              <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+              <Icon glyph={ChevronLeft} size={16} strokeWidth={2} />
             </button>
           )}
         </li>
@@ -5557,13 +5561,13 @@ export function PaginationNav({
           </li>
         ))}
         <li>
-          {nextHref ? (
+          {nextHref && (!adjacent || page < pages) ? (
             <a href={nextHref} className="st-paginationNav__nav" aria-label={resolvedNextLabel}>
-              <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+              <Icon glyph={ChevronRight} size={16} strokeWidth={2} />
             </a>
           ) : (
             <button type="button" className="st-paginationNav__nav" aria-label={resolvedNextLabel} disabled={page >= pages || pages <= 0} onClick={() => go(page + 1)}>
-              <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+              <Icon glyph={ChevronRight} size={16} strokeWidth={2} />
             </button>
           )}
         </li>
@@ -6816,6 +6820,8 @@ export type RatingProps = Omit<React.HTMLAttributes<HTMLDivElement>, "className"
   onChange?: (value: number) => void;
   /** Affichage seul : ni clic ni clavier n'émettent. */
   readonly?: boolean;
+  /** Compact inline presentation for read-only ratings. */
+  compact?: boolean;
   /** Autorise les demi-étoiles (sélection au demi-point). */
   allowHalf?: boolean;
   size?: RatingSize;
@@ -6865,6 +6871,7 @@ export function Rating({
   max = 5,
   onChange,
   readonly = false,
+  compact = false,
   allowHalf = false,
   size = "md",
   name,
@@ -6873,7 +6880,7 @@ export function Rating({
   ...rest
 }: RatingProps) {
   const [current, setCurrent] = useControlled(value, value ?? 0, onChange);
-  const iconSize = size === "sm" ? 16 : size === "lg" ? 28 : 22;
+  const iconSize = readonly && compact ? 12 : size === "sm" ? 16 : size === "lg" ? 28 : 22;
   const stars = Array.from({ length: max }, (_, i) => i + 1);
   // L'étoile « focusable » (tabindex 0) suit la valeur ; à 0 c'est la première.
   // En mode entier, focusedStar est toujours >= 1 (pas de radio "0").
@@ -6970,35 +6977,32 @@ export function Rating({
 
   // Readonly : rendu non interactif avec role="img" et aria-label global.
   if (readonly) {
-    return (
-      <div
-        {...rest}
-        className={classNames("st-rating", `st-rating--${size}`, "st-rating--readonly", className)}
-        role="img"
-        aria-label={label ? `${label} : ${valueText}` : valueText}
-      >
-        {stars.map((star) => {
-          const state = fill(star);
-          return (
-            <span
-              key={star}
-              className={classNames(
-                "st-rating__star",
-                state === "full" && "st-rating__star--full",
-                state === "half" && "st-rating__star--half",
-              )}
-              aria-hidden="true"
-            >
-              {state === "half" ? (
-                <StarHalfIcon size={iconSize} />
-              ) : (
-                <StarIcon size={iconSize} fill={state === "full" ? "currentColor" : "none"} />
-              )}
-            </span>
-          );
-        })}
-      </div>
-    );
+    const marks = stars.map((star) => {
+      const state = fill(star);
+      return (
+        <span
+          key={star}
+          className={classNames(
+            "st-rating__star",
+            state === "full" && "st-rating__star--full",
+            state === "half" && "st-rating__star--half",
+          )}
+          aria-hidden="true"
+        >
+          {state === "half" ? (
+            <StarHalfIcon size={iconSize} />
+          ) : (
+            <StarIcon size={iconSize} fill={state === "full" ? "currentColor" : "none"} />
+          )}
+        </span>
+      );
+    });
+    return React.createElement(compact ? "span" : "div", {
+      ...rest,
+      className: classNames("st-rating", `st-rating--${size}`, "st-rating--readonly", compact && "st-rating--compact", className),
+      role: "img",
+      "aria-label": label ? `${label} : ${valueText}` : valueText,
+    }, marks);
   }
 
   // allowHalf : slider ARIA — valeurs fractionnaires (0.5 step).
