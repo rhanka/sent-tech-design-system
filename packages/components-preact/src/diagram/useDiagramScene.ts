@@ -180,7 +180,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   }, []);
   const locale = resolveSceneLocale(source.profileRefs, props.locale, props.hostLocale ?? pageLanguage);
   const strings = resolveSceneLabels(locale, props.labels);
-  const textOptions = sceneLabelOptions(props.labels, props.locale, props.hostLocale ?? pageLanguage);
+  const textOptions = sceneLabelOptions(source.profileRefs, props.labels, props.locale, props.hostLocale ?? pageLanguage);
   const fullscreen = state.nativeFullscreen || state.fallbackFullscreen;
   const { frameWidth, viewAll } = state;
   const archimate = isArchimateDocument(source);

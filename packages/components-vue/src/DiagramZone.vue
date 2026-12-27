@@ -45,7 +45,7 @@ export interface DiagramZoneProps extends DiagramZoneData {
     /** One call per zone diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: ZoneDiagnostic) => void;
 }
-const { autoSize = true, completeText, entityId, containerPadding, kicker, title, subtitle, description, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, foldedWidth, measure = defaultCardMeasure, drawing, } = defineProps<DiagramZoneProps>();
+const { autoSize = true, completeText, entityId, containerPadding, kicker, title, subtitle, description, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, foldedWidth, measure, drawing, } = defineProps<DiagramZoneProps>();
 const zoneGeometry = computed(() => anatomyZoneGeometry(anatomy));
 const effectiveAlign = computed(() => resolveDiagramAlign(anatomy, align));
 const resolvedTonePaint = computed(() => tonePaint ?? resolveDirectDiagramTone(tone));
@@ -105,7 +105,7 @@ const zoneProps = computed(() => ({
 }));
 // Children geometry is host layout data (§6.1): the Svelte zone paints
 // around the supplied box, so the layout pass sees no child specs.
-const layout = computed(() => layoutZone(zoneProps.value, measure, []));
+const layout = computed(() => layoutZone(zoneProps.value, measure ?? defaultCardMeasure, []));
 const cardProps = computed(() => toggleLabel === undefined
     ? zoneCollapsedCardProps(zoneProps.value)
     : {

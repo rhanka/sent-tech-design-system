@@ -24,7 +24,7 @@ export function useDiagramSceneLabels(
 
   const locale = computed(() => resolveSceneLocale(props.document.profileRefs, props.locale, props.hostLocale ?? pageLanguage.value));
   const strings = computed(() => resolveSceneLabels(locale.value, props.labels));
-  const textOptions = computed(() => sceneLabelOptions(props.labels, props.locale, props.hostLocale ?? pageLanguage.value));
+  const textOptions = computed(() => sceneLabelOptions(props.document.profileRefs, props.labels, props.locale, props.hostLocale ?? pageLanguage.value));
   const figureLanguage = computed(() => props.locale !== undefined || props.hostLocale !== undefined || locale.value === "fr" ? locale.value : undefined);
   return { strings, textOptions, figureLanguage };
 }

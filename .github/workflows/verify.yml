@@ -278,9 +278,13 @@ jobs:
       # form exits 0 when the glob resolves to nothing; the runner asserts a floor
       # on the number of guard files first. See its header for the measurement.
       - name: Dist import closure (all publishable packages)
-        # The editor entry and its canvas subpath develop together. Publish jobs
-        # still exercise the registry dependency without the checkout override.
-        run: npm run dist:import-closure -- --local-sibling=@sentropic/design-system-svelte:@sentropic/diagram-canvas
+        # The figure hosts and canvas share a release boundary. Publish jobs
+        # exercise registry dependencies without checkout overrides.
+        run: >-
+          npm run dist:import-closure --
+          --local-sibling=@sentropic/design-system-svelte:@sentropic/diagram-canvas
+          --local-sibling=@sentropic/design-system-vue:@sentropic/diagram-canvas
+          --local-sibling=@sentropic/design-system-preact:@sentropic/diagram-canvas
 
       - name: Repository guards (scripts/*.test.mjs)
         run: node scripts/run-script-guards.mjs

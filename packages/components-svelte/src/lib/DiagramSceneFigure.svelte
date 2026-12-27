@@ -360,7 +360,7 @@
   });
   const resolvedLocale = $derived(resolveSceneLocale(semanticDocument.profileRefs, locale, hostLocale ?? pageLanguage));
   const strings = $derived(resolveSceneLabels(resolvedLocale, labels));
-  const textOptions = $derived(sceneLabelOptions(labels, locale, hostLocale ?? pageLanguage));
+  const textOptions = $derived(sceneLabelOptions(semanticDocument.profileRefs, labels, locale, hostLocale ?? pageLanguage));
   const flowOptions = $derived({ ...flows, countTemplate: strings.count });
   let flowTokens = $state.raw<FlowTokens>(DEFAULT_FLOW_TOKENS);
 
