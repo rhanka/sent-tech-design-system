@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:2ecb424ef9534990662e9157654ed5cd137490678937d9de11d6fa60dc663dd1",
+  "digest": "sha256:c605b90c0ec3cf08b3da18a5a74c95a01caa36a58188c5af41e247c433054068",
   "entryDigest": "sha256:152ca06d6128df471f7c1f51139d2a9291c5f9909de7437be31ac497fa4853cb",
   "format": "component-contract/v1",
   "frameworks": {
@@ -5786,7 +5786,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:45fdb2568d7fa8ddb923776deb5711ee2ae5b78d9c13ae5e8aada91982dc6236",
+        "declarationDigest": "sha256:1b03349c1828bbfe42d1b320c5668f7615c4070a4597f2dad1483215751a5737",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
@@ -12162,7 +12162,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:76c6b3e3fe98f0eeb0113b47985c32bc47eb5060a0f3276b0381d371e6b9f494",
+        "declarationDigest": "sha256:b9c9734b0771bf779eccf2a8d6ff0fb6260ff468a573f19ccf2e30dcb8983c8d",
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
