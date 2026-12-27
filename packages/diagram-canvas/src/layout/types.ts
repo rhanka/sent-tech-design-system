@@ -238,6 +238,7 @@ export interface LayoutOptions {
       readonly layerLegend?: boolean;
       readonly concept?: string;
       readonly surfaceTint?: boolean;
+      /** Set false to retain the authored card's original title layout. */
       readonly completeTitle?: boolean;
       readonly archimateGroupingLabel?: string;
     } & AnatomyPinned & AlignPinned & DepthPinned & TitlePriorityPinned & LegacyFooterCaption>>;
