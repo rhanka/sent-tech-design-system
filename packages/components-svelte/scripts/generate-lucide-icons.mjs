@@ -44,7 +44,7 @@ const NAMES = [
   "DollarSign", "Ellipsis", "ExternalLink", "Eye", "EyeOff", "Factory", "FileCheck", "FileIcon",
   "FileText", "FileUser", "FlaskConical", "Github", "Globe", "GraduationCap", "Handshake", "Heart",
   "History", "Landmark", "Layers", "LayoutGrid", "Lightbulb", "Link", "Link2", "Linkedin",
-  "ListChecks", "LoaderCircle", "LockOpen", "Mail", "Map", "MapPin", "Maximize2", "Menu",
+  "ListChecks", "LoaderCircle", "Lock", "LockOpen", "Mail", "Map", "MapPin", "Maximize2", "Menu",
   "MessageSquare", "MessageSquarePlus", "Minimize2", "Minus", "Moon", "Network", "Newspaper", "Package", "Palette",
   "PanelRight", "Pencil", "Phone", "Plus", "Receipt", "Rocket", "RotateCcw", "Scan", "ScanSearch", "Scale",
   "Search", "Send", "Settings", "Share2", "Shield", "ShieldCheck", "Ship", "Siren", "Sparkles",

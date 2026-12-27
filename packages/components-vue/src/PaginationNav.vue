@@ -8,6 +8,8 @@ export type PaginationNavProps = {
   page?: number;
   pageCount?: number;
   totalPages?: number;
+  /** Render only previous and next. Without a count this mode has no upper bound. */
+  mode?: 'numbered' | 'adjacent';
   siblings?: number;
   label?: string;
   previousLabel?: string;
@@ -59,15 +61,16 @@ function paginationSlots(page: number, pageCount: number, siblings: number): Pag
 
 defineOptions({ name: 'PaginationNav', inheritAttrs: false });
 const props = withDefaults(defineProps<PaginationNavProps>(), {
-  page: 1, pageCount: undefined, totalPages: undefined, siblings: 1, label: 'Pagination',
+  page: 1, mode: 'numbered', pageCount: undefined, totalPages: undefined, siblings: 1, label: 'Pagination',
   previousLabel: 'Previous page', nextLabel: 'Next page', previousHref: undefined, nextHref: undefined,
   class: undefined,
 });
 const emit = defineEmits<{ 'page-change': [page: number] }>();
 
 const page = computed(() => props.page ?? 1);
-const pages = computed(() => props.pageCount ?? props.totalPages ?? 1);
-const slots = computed(() => paginationSlots(page.value, pages.value, props.siblings ?? 1));
+const adjacent = computed(() => props.mode === 'adjacent');
+const pages = computed(() => props.pageCount ?? props.totalPages ?? (adjacent.value ? Infinity : 1));
+const slots = computed(() => adjacent.value ? [] : paginationSlots(page.value, pages.value, props.siblings ?? 1));
 
 function go(target: number) {
   if (target < 1 || target > pages.value || target === page.value) return;
@@ -76,10 +79,10 @@ function go(target: number) {
 </script>
 
 <template>
-  <nav v-bind="{ ...($attrs), class: (classNames('st-paginationNav', props.class)) }"  :aria-label="props.label">
+  <nav v-bind="{ ...($attrs), class: (classNames('st-paginationNav', adjacent && 'st-paginationNav--adjacent', props.class)) }"  :aria-label="props.label">
     <ul class="st-paginationNav__list">
       <li>
-        <a v-if="props.previousHref" :href="props.previousHref" class="st-paginationNav__nav" :aria-label="props.previousLabel">
+        <a v-if="props.previousHref && (!adjacent || page > 1 && pages > 0)" :href="props.previousHref" class="st-paginationNav__nav" :aria-label="props.previousLabel">
           <Icon name="chevron-left" :size="16" />
         </a>
         <button
@@ -107,7 +110,7 @@ function go(target: number) {
         >{{ String(slot) }}</button>
       </li>
       <li>
-        <a v-if="props.nextHref" :href="props.nextHref" class="st-paginationNav__nav" :aria-label="props.nextLabel">
+        <a v-if="props.nextHref && (!adjacent || page < pages)" :href="props.nextHref" class="st-paginationNav__nav" :aria-label="props.nextLabel">
           <Icon name="chevron-right" :size="16" />
         </a>
         <button

@@ -1,7 +1,7 @@
 {
   "componentId": "tabs",
   "contractSource": "derived",
-  "digest": "sha256:15a32012e155d51daeb8344670cf63f121992e918f457fd309f359c0f746e61d",
+  "digest": "sha256:419022e1bf0a96aab711f684683668a2ea848847b283fd78ee1a332a4050bbf2",
   "entryDigest": "sha256:6a5fb167c31a5c69df0d4740127e7628f10962398c7aa19f89aee15718c457ef",
   "format": "component-contract/v1",
   "frameworks": {
@@ -183,7 +183,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
+        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TabsProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "rich-text-editor",
   "contractSource": "derived",
-  "digest": "sha256:88472e1b057fbd01d1b32dd7949ed43f213ec6348d94855283a56d0993b13b4c",
+  "digest": "sha256:1a6bf59b0888db140620bee9197bc7c67f2074e64149571fe0e2f43192be72b2",
   "entryDigest": "sha256:caab749ad641a019773ea6bbce9b62adea0575d54480acfedfdbe27cacc81a00",
   "format": "component-contract/v1",
   "frameworks": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
         "declarationPath": "packages/components-react/dist/RichTextEditor.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RichTextEditorProps",
@@ -3091,10 +3091,10 @@
               "kind": {
                 "enum": [
                   "type",
+                  "delete",
                   "split",
                   "merge",
                   "paste",
-                  "delete",
                   "undo",
                   "redo",
                   "composition-commit"
