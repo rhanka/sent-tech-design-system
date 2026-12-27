@@ -462,7 +462,7 @@ export function renderProcessCardSvg(box: ProcessBoxModel): string {
 }
 
 /** Accessible HTML step table fallback shared by static SVG dossiers and framework hosts. */
-export function renderProcessTable(document: SemanticDocument): string {
+export function renderProcessTable(document: SemanticDocument, summary = "Process steps and transitions"): string {
   const e = escapeProcessXml;
   const entities = Object.values(document.entities).sort((a, b) => byCodeUnit(a.id, b.id));
   const steps = entities.filter((entity) => entity.type === "step");
@@ -527,7 +527,7 @@ export function renderProcessTable(document: SemanticDocument): string {
   }
 
   return (
-    `<details class="st-diagramProcessTable"><summary>Process steps and transitions</summary>` +
+    `<details class="st-diagramProcessTable"><summary>${e(summary)}</summary>` +
     `<table><caption>Process flow</caption><thead><tr><th scope="col">Step</th><th scope="col">Lane</th><th scope="col">Action</th><th scope="col">Next / Condition</th></tr></thead><tbody>${rows}</tbody></table>` +
     `</details>`
   );

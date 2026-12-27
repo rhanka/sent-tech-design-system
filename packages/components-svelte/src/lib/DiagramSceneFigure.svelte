@@ -53,7 +53,6 @@
     connectorMarkerIds,
     DEFAULT_EDGE_CORNER_RADIUS,
     DEFAULT_EDGE_LABEL_SIZE,
-    DEFAULT_SCENE_LABELS,
     parseCssLengthPx,
     resolveEdgeLabelSizeToken,
     sceneContentSize,
@@ -68,6 +67,7 @@
     parseEasing,
     parseScale,
     rectsOf,
+    resolveSceneLabels,
     resolveSceneAtPaintZoom,
     resolveZoom,
     sameRects,
@@ -315,7 +315,6 @@
     editing?: DiagramSceneEditingCapability;
   }
 
-  const DEFAULT_LABELS = DEFAULT_SCENE_LABELS;
 
   const TOKEN_MAX_DISPLAY_SCALE = "--st-component-diagramScene-maxDisplayScale";
   const TOKEN_MIN_READABLE_SCALE = "--st-component-diagramScene-minReadableScale";
@@ -377,7 +376,8 @@
   const ownedCache = createLayoutCache();
   let publishedSize: DiagramSceneSize | undefined;
 
-  const strings = $derived({ ...DEFAULT_LABELS, ...labels });
+  let figureEl = $state<HTMLElement>();
+  const strings = $derived(resolveSceneLabels(labels, figureEl?.closest("[lang]")?.getAttribute("lang")));
   const flowOptions = $derived({ ...flows, countTemplate: strings.count });
   let flowTokens = $state.raw<FlowTokens>(DEFAULT_FLOW_TOKENS);
 
@@ -953,7 +953,6 @@
 
   /* ── measured frame and tokens (client only) ───────────────────── */
 
-  let figureEl = $state<HTMLElement>();
   let controlsEl = $state<HTMLElement>();
   let frameEl = $state<HTMLElement>();
   let viewportEl = $state<HTMLElement>();
@@ -1647,7 +1646,8 @@
   });
 
   const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? getProfilePainter("erd").renderErdTable(semanticDocument) : "");
-  const processTable = $derived(semanticDocument.profileRefs.includes("process@1") ? getProfilePainter("process").renderProcessTable(semanticDocument) : "");
+  const processTable = $derived(semanticDocument.profileRefs.includes("process@1")
+    ? getProfilePainter("process").renderProcessTable(semanticDocument, strings.processTableSummary) : "");
   const dataFlowTable = $derived(semanticDocument.profileRefs.includes("dataflow@1") ? getProfilePainter("process").renderDataFlowTable(semanticDocument) : "");
   const sequenceGeometryFor = $derived(isSequence ? getProfilePainter("sequence").sequenceGeometry(semanticDocument, (request) => ({ width: lineMeasurer(request).width })) : undefined);
   const sequenceSvg = $derived(

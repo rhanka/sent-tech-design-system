@@ -103,6 +103,7 @@ import { anatomyZoneGeometry, lineBoxHeight, ZONE_GEOMETRY } from "./diagramCard
 import {
   buildSceneLinkLegend,
   collectLegendEntityMarks,
+  defaultLegendTitle,
   findLegendPocket,
   inferLegendLocale,
   LINK_LEGEND_GAP,
@@ -1963,6 +1964,17 @@ export const DEFAULT_SCENE_LABELS: DiagramSceneFigureLabels & {
   contains: "includes",
   legend: "Legend",
 });
+
+/** Apply inherited page language to localized defaults, then apply host labels. */
+export function resolveSceneLabels(labels?: Partial<DiagramSceneFigureLabels>, language?: string | null) {
+  const locale = inferLegendLocale(labels?.legend, /^fr(?:-|$)/i.test(language ?? "") ? "fr" : undefined);
+  return {
+    ...DEFAULT_SCENE_LABELS,
+    legend: defaultLegendTitle(locale),
+    ...(locale === "fr" ? { processTableSummary: "Étapes et transitions du processus" } : {}),
+    ...labels,
+  };
+}
 
 /** Full presentation text retained alongside the textual relations (A14, DE-1b). */
 export function sceneTextRows(

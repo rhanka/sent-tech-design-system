@@ -42,6 +42,8 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     contains?: string;
     /** Heading for the automatic link-style legend strip (DE-2). */
     legend?: string;
+    /** Summary of the expandable process steps table. */
+    processTableSummary?: string;
   }
 
   export interface DiagramSceneCamera {
