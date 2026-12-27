@@ -336,6 +336,8 @@ export interface LayoutOptions {
   readonly legend?: import("../presentation/linkLegend.js").LinkLegendAnchor;
   readonly legendTitle?: string;
   readonly legendLabels?: Readonly<Record<string, string>>;
+  readonly legendLocale?: import("../presentation/linkLegend.js").LegendLocale;
+  readonly legendMarks?: Readonly<Partial<Record<import("../presentation/linkLegend.js").LegendEntityMarkKind, string>>>;
 }
 
 /** The outcome of the L-R5 / L-R7 decision for one call. Derived, never persisted. */

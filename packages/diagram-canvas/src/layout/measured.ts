@@ -1856,6 +1856,7 @@ function layoutMeasuredPass(
         }
         return undefined;
       })(),
+    options.legendLocale,
   );
   const visibleEntityMarks = r7Routing
     ? collectLegendEntityMarks(
@@ -1873,6 +1874,7 @@ function layoutMeasuredPass(
           }),
         presentation,
         legendLocale,
+        options.legendMarks,
       )
     : [];
   const stateMeasuredLegend =

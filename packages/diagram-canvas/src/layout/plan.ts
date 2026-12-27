@@ -445,6 +445,8 @@ export function buildLayoutKeyRecord(args: {
               : { anchor: options.legend ?? (args.r7Routing ? "auto" : "right") }),
             title: options.legendTitle ?? "Legend",
             labels: options.legendLabels ?? {},
+            ...(options.legendLocale === undefined ? {} : { locale: options.legendLocale }),
+            ...(options.legendMarks === undefined ? {} : { marks: options.legendMarks }),
           },
         }),
   };
@@ -517,7 +519,7 @@ export function computeCompositionPlanKey(
       }),
     );
     const baseMeasurer = digestOf(canonicalise({ version: options.measureLines.version, probe }));
-    const legendProbe = measureLegendProbe(options.measureLines, options.legendTitle, options.legendLabels);
+    const legendProbe = measureLegendProbe(options.measureLines, options.legendTitle, options.legendLabels, options.legendLocale, options.legendMarks);
     mDigest = baseMeasurer + digestOf(canonicalise(legendProbe));
   }
   return digestOf(encoded.text) + mDigest;

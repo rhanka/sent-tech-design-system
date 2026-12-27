@@ -698,6 +698,21 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     expect(multi.svg).toContain('data-legend-mark="proposed"');
     expect(multi.svg).toContain('data-legend-mark="folded-zone"');
 
+    const french = renderSceneSvg({
+      document: docWithSecondOutsideLink,
+      presentation: proposedAndFoldedPres,
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      measureLines,
+      collapsed: [occurrenceRef("e.zone")],
+      locale: "fr",
+      legendTitle: "Key",
+      legendMarks: { proposed: "En projet" },
+    });
+    expect(french.scene.linkLegend?.title).toBe("Key");
+    expect(french.scene.linkLegend?.entries.map((entry) => entry.label)).toContain("Pointillés");
+    expect(french.scene.linkLegend?.entityMarks?.map((mark) => mark.label)).toEqual(["En projet", "Zone repliée [+]"]);
+
     // Pure collector check when 1 style vs >=2 styles: marks must never trigger a legend alone.
     const marks = collectLegendEntityMarks(multi.scene.nodes, proposedAndFoldedPres, "en");
     expect(marks.map((m) => m.kind)).toEqual(["proposed", "folded-zone"]);

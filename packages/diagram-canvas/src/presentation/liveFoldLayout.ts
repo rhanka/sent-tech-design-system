@@ -62,6 +62,7 @@ export function createLiveFoldLayout(
   let revision = 0;
   let inputs: readonly unknown[] | undefined;
   let documentId: string | undefined;
+  let locale: SceneLayoutInput["locale"];
   let narrowLayout = false;
   let orientations: SceneOrientations | undefined;
   let current: LayoutResult | undefined;
@@ -193,8 +194,9 @@ export function createLiveFoldLayout(
       measured.length = 0;
     }
     const narrow = isNarrowLayoutWidth(input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH);
-    if (documentId !== input.document.documentId || narrowLayout !== narrow) {
+    if (documentId !== input.document.documentId || narrowLayout !== narrow || locale !== input.locale) {
       documentId = input.document.documentId;
+      locale = input.locale;
       narrowLayout = narrow;
       current = undefined;
       orientations = undefined;

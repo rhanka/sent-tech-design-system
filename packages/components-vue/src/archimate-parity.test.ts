@@ -391,3 +391,56 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
     }
   });
 });
+
+it("resolves the page language for automatic ArchiMate labels across Svelte and both Vue hosts", async () => {
+  const { document: source, presentation } = buildPureArchimateScene();
+  const props = {
+    document: source,
+    presentation: {
+      ...presentation,
+      entities: {
+        ...presentation.entities,
+        "occurrence:e.grp": { form: "container", anatomy: "v2", text: { title: "Application Layer" } },
+        "occurrence:e.app": { form: "card", anatomy: "v2", text: { title: "Core CRM" } },
+      },
+    } satisfies ScenePresentation,
+    registry: shippedSceneRegistry,
+    bindings: shippedSceneBindings,
+    labels: { fit: "Cadrage" },
+  };
+  const previous = document.documentElement.lang;
+  document.documentElement.lang = "fr-CA";
+  const svelteView = render(SvelteFigure, props);
+  const vueStandard = mount(VueFigure, { props, attachTo: document.body });
+  const vueNumbered = mount(VueFigure, { props: { ...props, flows: {} }, attachTo: document.body });
+  try {
+    await tick();
+    await nextTick();
+    for (const figure of [svelteView.container, vueStandard.element, vueNumbered.element]) {
+      const kicker = (id: string) => Array.from(
+        figure.querySelectorAll(`[data-scene-occurrence="occurrence:e.${id}"] [data-archimate-role="kicker"]`), (node) => node.textContent,
+      ).join(" ");
+      expect(figure.querySelector('[aria-label="Diagramme"]')).toBeTruthy();
+      expect(figure.querySelector('[aria-label="Zoom avant"]')).toBeTruthy();
+      expect(figure.textContent).toContain("Cadrage");
+      expect(figure.textContent).toContain("Tout voir");
+      expect(kicker("app")).toBe("COMPOSANT APPLICATIF");
+      expect(kicker("svc")).toBe("APPLICATION SERVICE");
+      expect(kicker("grp")).toBe("REGROUPEMENT");
+      expect(figure.querySelector(".st-diagramSceneFigure-fallback")?.textContent).toContain("réalisation");
+      expect(figure.textContent).toContain("Core CRM");
+    }
+    await svelteView.rerender({ ...props, locale: "en-GB" });
+    await vueStandard.setProps({ locale: "en-GB" });
+    await vueNumbered.setProps({ locale: "en-GB" });
+    for (const figure of [svelteView.container, vueStandard.element, vueNumbered.element]) {
+      expect(figure.querySelector('[aria-label="Zoom in"]')).toBeTruthy();
+      expect(figure.querySelector('[aria-label="Zoom avant"]')).toBeNull();
+    }
+  } finally {
+    svelteView.unmount();
+    vueStandard.unmount();
+    vueNumbered.unmount();
+    document.documentElement.lang = previous;
+  }
+});

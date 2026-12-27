@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDiagramSceneLabels } from "./useDiagramSceneLabels.js";
 import DiagramSceneFallback from "./DiagramSceneFallback.vue";
 defineOptions({ name: 'DiagramSceneFigureBase' });
 import { useLiveDiagramLayout } from './useLiveDiagramLayout.js';
@@ -12,7 +13,7 @@ import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
 import DiagramLinkLayer from './DiagramLinkLayer.vue';
 import DiagramControlGlyph from './DiagramControlGlyph.vue';
-import { collapsedOccurrencesOf, connectorDashPaint, connectorMarkerIds, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, displayedRects, foldTransitionMs, linkLegendBoxStyle, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneLabelPillStyle, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
+import { collapsedOccurrencesOf, connectorDashPaint, connectorMarkerIds, DEFAULT_EDGE_CORNER_RADIUS, displayedRects, foldTransitionMs, linkLegendBoxStyle, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneLabelPillStyle, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
 import type { DiagramSceneFigureProps as SceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCamera, SceneCollapsedOccurrences } from './DiagramSceneFigure.types.js';
 export type DiagramSceneFigureProps = SceneFigureProps;
 const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true });
@@ -38,8 +39,6 @@ const emit = defineEmits<{
         camera: DiagramSceneCamera
     ];
 }>();
-const defaults = DEFAULT_SCENE_LABELS;
-const strings = computed(() => ({ ...defaults, ...props.labels }));
 const hostId = useId();
 const arrowId = 'diagram-arrow-' + hostId;
 const markerIds = connectorMarkerIds(arrowId);
@@ -63,6 +62,7 @@ const { figureEl, controlsEl, frameEl, viewportEl, measure, measureForCard, meas
             const result = layoutResult.value;
             return result.status === "laid-out" && result.fit.erdPhone === true;
         });
+const { strings, textOptions, figureLanguage } = useDiagramSceneLabels(props, figureEl);
 defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera });
 const folds = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));
 const collapsedNow = computed(() => props.collapsed ?? folds.value);
@@ -88,9 +88,7 @@ const layoutKeys = computed(() => [
         props.resolveGlyph,
         props.bindings,
         props.legend,
-        strings.value.legend,
-        strings.value.memberCount?.one,
-        strings.value.memberCount?.other,
+        JSON.stringify(textOptions.value),
         props.legendLabels,
         JSON.stringify(props.palette ?? null),
 ]);
@@ -108,8 +106,7 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
         ...(props.authoredGeometry === undefined ? {} : { authoredGeometry: props.authoredGeometry }),
         ...(effectiveHints.value === undefined ? {} : { hints: effectiveHints.value }),
         ...(props.legend === undefined ? {} : { legend: props.legend }),
-        ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
-        ...(strings.value.memberCount === undefined ? {} : { memberCount: strings.value.memberCount }),
+        ...textOptions.value,
         ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
         ...(props.palette === undefined ? {} : { palette: props.palette }),
         metrics: effectiveMetrics.value,
@@ -152,8 +149,7 @@ const scene = computed(() => layoutResult.value.status === 'laid-out'
         strictIcons: props.strictIcons ?? true,
         ...(props.depthParityStart === undefined ? {} : { depthParityStart: props.depthParityStart }),
         ...(props.legend === undefined ? {} : { legend: props.legend }),
-        ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
-        ...(strings.value.memberCount === undefined ? {} : { memberCount: strings.value.memberCount }),
+        ...textOptions.value,
         ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
         ...(props.palette === undefined ? {} : { palette: props.palette }),
         resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
@@ -326,7 +322,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
 
 <template>
   <figure ref="figureEl" :class="['st-diagramSceneFigure', { 'st-diagramSceneFigure--compact': compact, 'st-diagramSceneFigure--fitToWindow': fitToWindow, 'st-diagramSceneFigure--fullscreen': fullscreen, 'st-diagramSceneFigure--fullscreenFallback': fallbackFullscreen, 'st-diagramSceneFigure--stackedHeader': stackedHeader }]"
-    :aria-label="label ?? title" :data-zoom="zoom" :data-zoom-readout="readout"
+    :lang="figureLanguage" :aria-label="label ?? title" :data-zoom="zoom" :data-zoom-readout="readout"
     :data-layout-target="narrowLayout ? 'narrow' : undefined"
     :data-fit-to-window="fitToWindow ? 'true' : undefined"
     :data-view-all="viewAll ? 'true' : undefined" :data-fullscreen="fullscreenMode"
@@ -338,7 +334,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
       <button type="button" class="st-iconButton st-iconButton--sm st-iconButton--secondary" :aria-label="strings.zoomOut" :disabled="zoom <= fit.minZoom" @click="zoomOut">
         <DiagramControlGlyph size="var(--st-component-button-anatomy-density-sm-fontSize)" />
       </button>
-      <output class="st-diagramSceneFigure-readout" aria-live="polite" :aria-label="strings.zoomLevel(readout)">{{ readout }} %</output>
+      <output class="st-diagramSceneFigure-readout" aria-live="polite" :aria-label="strings.zoomLevel(readout)">{{ strings.zoomReadout(readout) }}</output>
       <button type="button" class="st-iconButton st-iconButton--sm st-iconButton--secondary" :aria-label="strings.zoomIn" :disabled="zoom >= fit.maxZoom" @click="zoomIn">
         <DiagramControlGlyph plus size="var(--st-component-button-anatomy-density-sm-fontSize)" />
       </button>
@@ -356,7 +352,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
       </button>
     </div>
     <div ref="frameEl" class="st-diagramSceneFigure-frame">
-      <p v-if="layoutResult.status === 'refused'" class="st-diagramSceneFigure-refused" role="alert">Diagram unavailable ({{ layoutResult.refusals[0]?.code ?? 'refused' }})</p>
+      <p v-if="layoutResult.status === 'refused'" class="st-diagramSceneFigure-refused" role="alert">{{ strings.unavailable(layoutResult.refusals[0]?.code ?? 'refused') }}</p>
       <div ref="viewportEl" class="st-diagramSceneFigure-viewport" role="group" tabindex="0"
         :aria-label="strings.viewport" aria-keyshortcuts="+ - 0" :aria-busy="animating || layoutPass.pending"
         :data-pans="placement.overflowX || placement.overflowY ? 'true' : 'false'" :style="viewportStyle"
@@ -470,7 +466,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
         </div>
       </div>
     </div>
-  <DiagramSceneFallback :scene="scene" :document="props.document" :contains-label="strings.contains" />
+  <DiagramSceneFallback :scene="scene" :document="props.document" :labels="strings" />
   <div v-if="sequenceTable !== ''" class="st-diagramSequence-fallback" v-html="sequenceTable" />
   </figure>
 </template>
