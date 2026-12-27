@@ -323,7 +323,9 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
     if (entry.form !== "card" && entry.form !== "container" && entry.form !== "legend") return [id, withViewAnatomy(id, entry)];
     const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
     const entity = document.entities[entityId];
-    if (entity?.profile === "generic@2" && entry.form === "card" && !entry.fixedComponent && !entry.titlePriority) {
+    // Archived caption cards retain their original typography and slot budgets.
+    if (entity?.profile === "generic@2" && entry.form === "card" && entry.completeTitle === undefined
+      && !entry.fixedComponent && !entry.titlePriority && !entry.legacyFooterCaption) {
       entry = { ...entry, completeTitle: true };
     }
     if (entity?.profile === "archimate@2" && entity.type === "grouping"

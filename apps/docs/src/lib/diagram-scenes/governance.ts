@@ -106,6 +106,8 @@ export const governancePresentation = {
           {
             ...entry,
             ...(token === undefined ? {} : { categoryRef: token }),
+            // Preserve the owner-approved leaf typography in the R7 contract.
+            ...(entry.form === "card" ? { completeTitle: false } : {}),
             anatomy: presentationSource.anatomy,
             align: presentationSource.align,
             text:
