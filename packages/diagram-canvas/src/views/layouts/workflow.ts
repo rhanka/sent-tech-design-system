@@ -10,7 +10,7 @@ const COLUMN_GAP = 84, ROOT_GAP = 104, ROW_GAP = 30;
 
 interface Placed { readonly boxes: Map<string, Rect>; readonly headers: Map<string, Side> }
 
-export const workflow: Layout = {
+const flow: Layout = {
   /** Columns are read on the whole process: folding a lane never reorders the others. */
   prepare(graph) {
     const h = hierarchy(graph);
@@ -134,7 +134,12 @@ export const workflow: Layout = {
       let cursor = top + frame.top;
       const nested = h.children(card.id).filter((child) => h.band(child) || input.size(child.id).elastic);
       // Next to a full-width strip, the arrow and its label need more air.
-      const air = (h.card(card.parent ?? "") === undefined ? h.roots : h.children(card.parent!)).some((other) => input.size(other.id).elastic && other.id !== card.id && card.parent !== undefined) ? 62 : 26;
+      const siblings = card.parent === undefined ? h.roots : h.children(card.parent);
+      const foldedSibling = siblings.some(other => input.size(other.id).elastic && other.id !== card.id);
+      const adjacent = input.gap === 0 && card.type === "lane" && siblings.some(other => other.type === "lane" && other.id !== card.id);
+      const air = adjacent && (card.parent === undefined || foldedSibling)
+        ? Math.max(68, ...graph.links.filter(l => l.label).map(l => input.labelSize(l).height + 28))
+        : foldedSibling && card.parent !== undefined ? 62 : 26;
       if (nested.length === 0) {
         // The steps stay in the middle of a lane that its header makes taller.
         const tall = row(card.id, cursor + air), spare = where === "left" ? Math.max(0, frame.least - frame.top - frame.bottom - tall - 2 * air) / 2 : 0;
@@ -210,5 +215,40 @@ export const workflow: Layout = {
       guides.push({ role: "axis", from: { x: from, y: -26 }, to: { x: to, y: -26 } }, { role: "text", at: { x: from, y: -40 }, text: phase.label, size: 24, anchor: "start", strong: true, muted: true });
     }
     return { boxes, headers, guides, routes, grow: stack.flatMap(function deep(card): string[] { return h.band(card) ? [card.id, ...h.children(card.id).flatMap(deep)] : input.size(card.id).elastic ? [card.id] : []; }) };
+  },
+};
+
+export const workflow: Layout = {
+  prepare: flow.prepare!,
+  place(input: LayoutInput) {
+    // Boundary events share a step's column and sit on its lower edge.
+    const groups = new Map<string, Card[]>();
+    for (const card of input.graph.cards) {
+      const host = input.size(card.id).boundary;
+      if (typeof host !== "string" || !input.graph.cards.some(c => c.id === host)) continue;
+      groups.set(host, [...(groups.get(host) ?? []), card]);
+    }
+    if (groups.size === 0) return flow.place(input);
+    const attached = new Set([...groups.values()].flat().map(c => c.id));
+    const graph = {
+      ...input.graph, cards: input.graph.cards.filter(c => !attached.has(c.id)),
+      links: input.graph.links.filter(l => !attached.has(l.from) && !attached.has(l.to)),
+    };
+    const plan = flow.place({ ...input, graph, margin(id) {
+      const original = input.margin(id);
+      const events = groups.get(id);
+      return events ? { ...original, bottom: original.bottom + Math.max(...events.map(c => input.size(c.id).height / 2 + input.margin(c.id).bottom)) } : original;
+    } });
+    const boxes = new Map(plan.boxes);
+    for (const [id, events] of groups) {
+      const host = plan.boxes.get(id);
+      if (!host) continue;
+      events.forEach((event, index) => {
+        const { width, height } = input.size(event.id);
+        const cx = host.x + host.width * (events.length === 1 ? 0.7 : (index + 0.5) / events.length);
+        boxes.set(event.id, { x: cx - width / 2, y: host.y + host.height - height / 2, width, height });
+      });
+    }
+    return { ...plan, boxes };
   },
 };

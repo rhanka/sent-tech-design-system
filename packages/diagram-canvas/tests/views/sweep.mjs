@@ -27,13 +27,39 @@ try {
   const page = await open(resolve(folder, "index.html"));
   const proto = reference && await open(reference);
   await page.evaluate(inspect);
-  const pairs = await page.evaluate(() => gallery.names.flatMap(id => gallery.modes.map(mode => [id, mode])));
+  const pairs = await page.evaluate(() => gallery.names.flatMap(id => (["commande","relance"].includes(id) ? ["bpmn"] : gallery.modes).map(mode => [id, mode])));
   const results = [];
   for(const [id, mode] of pairs.filter(p => new RegExp(pattern).test(p.join("/")))) {
+    if (id === "commande" && mode === "bpmn") {
+      const replay = await page.evaluate(async () => {
+        const stage = document.querySelector("main");
+        const features = [...document.querySelectorAll("#example optgroup option")];
+        for (const { value } of features) {
+          const { facts, containers } = await gallery.show(value, "bpmn");
+          const faults = INSPECT.drawing(stage, facts, containers);
+          if (faults.length) throw Error(value + " " + faults.join(", "));
+        }
+        await gallery.show("feature-open-call", "bpmn");
+        const call = stage.querySelector("[data-call]");
+        call.focus();
+        call.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+        if (!document.querySelector("output").textContent.includes("payment")) throw Error("Call action");
+        await gallery.show("commande", "bpmn");
+        const button = document.querySelector("#arrange");
+        const tree = stage.querySelector("svg").outerHTML;
+        if (button.hidden || button.textContent !== "Ranger") throw Error("Missing Arrange");
+        await button.onclick();
+        if (tree === stage.querySelector("svg").outerHTML) throw Error("Arrange");
+        await button.onclick();
+        if (tree !== stage.querySelector("svg").outerHTML) throw Error("Restore positions");
+        return features.length;
+      });
+      console.log(replay, "BPMN features, call action, arrange and restore");
+    }
     const svg = proto && await proto.evaluate(([id, notation]) => {
-      const stage = DOSSIER.stages.find(s => s.host.dataset.content === id);
+      const stage = DOSSIER.stages.find(s => s.host.dataset.content === id.replace(/-arranged$/, ''));
       if (!stage) return;
-      stage.set({ notation: id === "erd" ? "atlas" : notation, layout: id === "order" ? "workflow" : id });
+      stage.set({ notation: id === "erd" && notation === "archimate" ? "atlas" : notation, layout: id === "order" || id.endsWith("-arranged") ? "workflow" : ["commande", "relance"].includes(id) ? "file" : id });
       return stage.markup();
     }, [id, mode]);
     for (const width of [1440,390]) {
@@ -44,20 +70,21 @@ try {
           document.documentElement.dataset.colorMode = theme;
           const root = document.querySelector("main"), faults = [];
           let count = 0;
-          const run = async (closed = [], stress) => {
-            const { facts, markup, containers } = await gallery.show(id, mode, closed, stress);
+          const run = async (folds, stress) => {
+            const { facts, markup, containers, closed } = await gallery.show(id.replace(/-arranged$/, ''), mode, folds, stress, id.endsWith('-arranged') ? 'workflow' : undefined);
             count++;
-            for (const fault of new Set([...INSPECT.geometry(facts, markup), ...INSPECT.drawing(root, facts, containers)]))
+            for (const fault of new Set([...INSPECT.geometry(facts, markup, mode), ...INSPECT.drawing(root, facts, containers)]))
               faults.push([closed, stress, fault]);
             if (document.documentElement.scrollWidth > innerWidth) faults.push("horizontal scroll");
-            return { markup, containers };
+            return { markup, containers, closed };
           };
           const initial = await run();
           if (theme === "light") {
             for (const container of initial.containers) {
-              const folded = await run([container]);
+              const folded = await run(initial.closed.includes(container) ? initial.closed.filter(k => k !== container) : [...initial.closed, container]);
               if (folded.markup === initial.markup) faults.push("fold " + container);
             }
+            if (initial.closed.length) await run([]);
             if (initial.containers.length > 1) await run(initial.containers);
             if (["workflow", "dataflow", "architecture", "lifecycle", "tree", "timeline"].includes(id))
               for (const closed of [[], ["accounts","prepare"]]) for (const long of [true, false]) await run(closed, long);

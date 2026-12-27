@@ -43,6 +43,7 @@ export interface Card {
 export interface CardRow { readonly key?: string; readonly name: string; readonly type?: string; readonly section?: string }
 
 export interface Link {
+  readonly colour?: string | undefined;
   /** Cardinalities of an entity relationship. */
   readonly ends?: readonly [string, string] | undefined;
   readonly id: string;
@@ -70,7 +71,11 @@ export interface Insets { readonly top: number; readonly right: number; readonly
  *  the header is on top, a height when it is at the left. A layout never guesses the length of a text. */
 export interface Frame extends Insets { readonly least: number }
 /** `elastic`: the layout may stretch the card in width (a closed BPMN pool). */
-export interface CardSize extends Size { readonly elastic?: boolean | undefined }
+export interface CardSize extends Size {
+  readonly elastic?: boolean | undefined;
+  /** Host whose lower edge carries this symbol in an automatic flow. */
+  readonly boundary?: string;
+}
 /** A title drawn next to its shape (event, gateway, junction, data): the layout keeps room for it. */
 export interface Outside extends Size { readonly lines: readonly string[]; readonly size: number; readonly line: number; readonly weight: number; readonly ink: string; /** The same title on more lines, for a crowded place. */ readonly narrow?: Outside | undefined }
 
@@ -126,9 +131,12 @@ export interface RoutedLink { readonly link: Link; readonly points: readonly Vec
 export interface ArrowPlan { readonly shaft: readonly Shape[]; readonly heads: readonly Shape[] }
 
 export interface NotationAdapter {
-  readonly id: "atlas" | "archimate" | "simple";
-  /** Room between two open containers of the same row or column. */
+  readonly id: "atlas" | "archimate" | "bpmn" | "simple";
+  readonly defaultGatewayTitle?: boolean;
   prepare?(card: Card): Card;
+  /** Reconcile outlines once neighbours are known, before building the ordered shape tree. */
+  finish?(card: Card, box: Rect, plan: CardPlan, cards: readonly Card[], boxes: ReadonlyMap<string, Rect>): CardPlan;
+  /** Room between two open containers of the same row or column. */
   readonly gap: number;
   /** Size of a leaf or of a folded container, asked before the layout runs. */
   measure(card: Card, folded: boolean): CardSize;

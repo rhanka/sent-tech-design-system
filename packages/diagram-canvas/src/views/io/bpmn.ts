@@ -1,0 +1,104 @@
+// A BPMN 2.0 file read into the shared model: cards, links, and the positions of the file.
+// Nothing here knows how a card is painted.
+import type { Card, Graph, Link, Rect, Vec } from "../model.js";
+import { banded, type FilePositions } from "../layouts/imported.js";
+import { readElements, type XmlNode } from "./xml.js";
+import { K } from "../notations/bpmn.js";
+
+const TYPE: Readonly<Record<string, string>> = {
+  startEvent: "event-start", endEvent: "event-end", intermediateCatchEvent: "event-catch", intermediateThrowEvent: "event-throw", boundaryEvent: "event-boundary",
+  task: "task", userTask: "user-task", serviceTask: "service-task", sendTask: "send-task", receiveTask: "receive-task", manualTask: "manual-task", scriptTask: "script-task", businessRuleTask: "rule-task",
+  callActivity: "call", subProcess: "subprocess", transaction: "transaction", adHocSubProcess: "subprocess",
+  exclusiveGateway: "choice", parallelGateway: "parallel", inclusiveGateway: "inclusive", eventBasedGateway: "event-gateway", complexGateway: "complex",
+  dataObjectReference: "data", dataStoreReference: "store", dataInput: "data-input", dataOutput: "data-output", textAnnotation: "annotation", group: "group", participant: "pool", lane: "lane",
+};
+const TRIGGER: Readonly<Record<string, string>> = {
+  messageEventDefinition: "message", timerEventDefinition: "timer", errorEventDefinition: "error", signalEventDefinition: "signal", terminateEventDefinition: "terminate",
+  conditionalEventDefinition: "condition", linkEventDefinition: "link", escalationEventDefinition: "escalation", compensateEventDefinition: "compensation",
+};
+const PREFIX = { document: "[Reference]", component: "[Component]" } as const;
+
+export interface BpmnFile { readonly graph: Graph; readonly positions: FilePositions; /** Sub-processes the file keeps closed. */ readonly closed: readonly string[] }
+
+export function readBpmn(xml: string): BpmnFile {
+  const all = readElements(xml);
+  const kids = (el: XmlNode, name: string) => el.children.filter(child => child.localName === name);
+  const attr = (el: XmlNode, name: string) => el.attributes.get(name);
+  const metric = (el: XmlNode, name: string) => {
+    const n = Number(attr(el, name)) * K;
+    if (!Number.isFinite(n) || ((name === "width" || name === "height") && n <= 0)) throw new Error("Invalid DI " + name);
+    return n;
+  };
+  const colour = (el: XmlNode, local: string) => [...el.attributes].find(([key]) => key.endsWith(":" + local))?.[1];
+  const boxes = new Map<string, Rect>(), closed: string[] = [], colours = new Map<string, { fill?: string; stroke?: string; label?: string }>();
+  for (const shape of all.filter((el) => el.localName === "BPMNShape")) {
+    const b = kids(shape, "Bounds")[0], id = attr(shape, "bpmnElement")!;
+    if (!b) continue;
+    const n = (name: string) => metric(b, name);
+    boxes.set(id, { x: n("x"), y: n("y"), width: n("width"), height: n("height") });
+    if (attr(shape, "isExpanded") === "false") closed.push(id);
+    const fill = colour(shape, "fill") ?? colour(shape, "background-color");
+    const stroke = colour(shape, "stroke") ?? colour(shape, "border-color");
+    const label = kids(shape, "BPMNLabel")[0];
+    const ink = label && (colour(label, "color") ?? colour(label, "fill"));
+    if (fill || stroke || ink) colours.set(id, { ...(fill && { fill }), ...(stroke && { stroke }), ...(ink && { label: ink }) });
+  }
+  const ways = new Map<string, Vec[]>(all.filter((el) => el.localName === "BPMNEdge").map((edge) => [attr(edge, "bpmnElement")!, kids(edge, "waypoint").map((p) => ({ x: metric(p, "x"), y: metric(p, "y") }))]));
+
+  const edgeColors = new Map(all.filter(el => el.localName === "BPMNEdge").map(el =>
+    [attr(el, "bpmnElement"), colour(el, "stroke") ?? colour(el, "border-color")]));
+  const pools = all.filter((el) => el.localName === "participant"), lanes = all.filter((el) => el.localName === "lane");
+  const inLane = new Map<string, string>(lanes.flatMap((lane) => kids(lane, "flowNodeRef").map((ref) => [ref.textContent!.trim(), lane.id] as const)));
+  const poolOf = (key: string) => pools.find((pool) => attr(pool, "processRef") === key)?.id;
+  const values = new Map(all.filter((el) => el.localName === "categoryValue").map((el) => [el.id, attr(el, "value")]));
+  const cards: Card[] = [], links: Link[] = [];
+  const ownerProcess = (el: XmlNode): XmlNode => { let at = el; while (at.parent && at.localName !== "process") at = at.parent; return at; };
+  const within = (id: string | undefined, box: Rect) => { const lane = lanes.find((item) => { const b = boxes.get(item.id); return b && box.x >= b.x && box.y >= b.y && box.x + box.width <= b.x + b.width && box.y + box.height <= b.y + b.height; }); return lane?.id ?? id; };
+
+  for (const el of [...pools, ...lanes, ...all.filter((item) => Object.hasOwn(TYPE, item.localName) && !["participant", "lane"].includes(item.localName))]) {
+    const base = TYPE[el.localName]!, id = el.id, box = boxes.get(id);
+    const step = el.parent!, inside = ["subProcess", "transaction", "adHocSubProcess"].includes(step.localName) ? step.id : undefined;
+    if (!box && boxes.size && inside === undefined) continue;
+    const text = base === "annotation" ? kids(el, "text")[0]?.textContent ?? "" : base === "group" ? values.get(attr(el, "categoryValueRef") ?? "") ?? "" : attr(el, "name") ?? "";
+    const type = text.startsWith(PREFIX.document) ? "document" : text.startsWith(PREFIX.component) ? "component" : base === "subprocess" && attr(el, "triggeredByEvent") === "true" ? "event-subprocess" : base;
+    const trigger = [...el.children].map((child) => TRIGGER[child.localName]).find(Boolean);
+    const pool = poolOf(ownerProcess(el).id);
+    const parent = base === "pool" ? undefined : base === "lane" ? (step.parent?.localName === "lane" ? step.parent.id : pool) : inside ?? inLane.get(id) ?? (box ? within(pool, box) : pool);
+    const pins: Record<string, unknown> = {
+      ...(base === "call" && { calledElement: attr(el, "calledElement") ?? id }),
+      ...(base === "event-boundary" && { boundary: attr(el, "attachedToRef") }),
+      ...(box && base !== "pool" && base !== "lane" ? { fileSize: { width: box.width, height: box.height } } : {}),
+      ...(trigger ? { trigger } : {}),
+      ...(attr(el, "cancelActivity") === "false" || attr(el, "isInterrupting") === "false" ? { interrupting: false } : {}),
+      ...(colours.has(id) ? { colour: colours.get(id) } : {}),
+    };
+    const container = base === "pool" ? attr(el, "processRef") !== undefined : base === "lane" || base === "group" || ["subprocess", "transaction"].includes(base);
+    cards.push({ id, type, title: text.replace(/^\[(Reference|Component)\]\s*/, ""), ...(parent ? { parent } : {}), ...(container && base !== "group" ? { container: true } : {}), pins });
+  }
+  const known = new Map(cards.map((card) => [card.id, card]));
+  const add = (id: string, from: string | undefined, to: string | undefined, type: string, label?: string) => { if (from && to && known.has(from) && known.has(to)) links.push({ id, from, to, colour: edgeColors.get(id), type, ...(label ? { label } : {}) }); };
+  const defaults = new Set(all.map((el) => attr(el, "default")).filter(Boolean));
+  for (const el of all) {
+    const ref = (name: string) => attr(el, name) ?? kids(el, name)[0]?.textContent?.trim();
+    if (el.localName === "sequenceFlow") add(el.id, attr(el, "sourceRef"), attr(el, "targetRef"), defaults.has(el.id) ? "default" : kids(el, "conditionExpression").length ? "conditional" : "flow", attr(el, "name"));
+    if (el.localName === "messageFlow") add(el.id, attr(el, "sourceRef"), attr(el, "targetRef"), "message", attr(el, "name"));
+    if (el.localName === "association") add(el.id, attr(el, "sourceRef"), attr(el, "targetRef"), [attr(el,"sourceRef"), attr(el,"targetRef")].some(key => key && known.get(key)?.type === "document") ? "reference" : "association");
+    if (el.localName === "dataInputAssociation") add(el.id, ref("sourceRef"), el.parent!.id, "data");
+    if (el.localName === "dataOutputAssociation") add(el.id, el.parent!.id, ref("targetRef"), "data");
+  }
+  // [Component] annotations: the component is attached to its activity, the note and its link are gone.
+  const hosts = new Map<string, string>();
+  for (const link of links) { if (known.get(link.to)?.type === "component") hosts.set(link.to, link.from); if (known.get(link.from)?.type === "component") hosts.set(link.from, link.to); }
+  const drawn = cards.map((card): Card => { const host = hosts.get(card.id); return host ? { id: card.id, type: card.type, title: card.title, attach: host, pins: card.pins?.colour ? { colour: card.pins.colour } : {} } : card; });
+  // A group is a frame around cards: it contains the cards the file drew inside it.
+  const holds = (group: Rect, box: Rect) => box !== group && box.x >= group.x && box.y >= group.y && box.x + box.width <= group.x + group.width && box.y + box.height <= group.y + group.height;
+  for (const group of drawn.filter((card) => card.type === "group")) {
+    const frame = boxes.get(group.id);
+    if (!frame) continue;
+    const mine = drawn.filter((card) => card !== group && !card.attach && !["pool", "lane"].includes(card.type) && boxes.has(card.id) && holds(frame, boxes.get(card.id)!));
+    if (mine.length === 0) continue;
+    drawn[drawn.indexOf(group)] = { ...group, container: true, pins: {} };
+    for (const card of mine) drawn[drawn.indexOf(card)] = { ...card, parent: group.id };
+  }
+  return { graph: { cards: drawn.map(banded), links: links.filter((link) => !hosts.has(link.from) && !hosts.has(link.to)) }, positions: { boxes, routes: ways, ends: new Map(links.map((link) => [link.id, [link.from, link.to]])) }, closed };
+}

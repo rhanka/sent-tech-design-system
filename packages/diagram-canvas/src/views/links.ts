@@ -23,6 +23,7 @@ export interface Node {
   readonly halo: number;
 }
 export interface LinkInput {
+  readonly contiguous?: boolean;
   readonly plan: LayoutPlan; readonly links: readonly Link[]; readonly text: number;
   readonly nodes: readonly Node[];
   /** Header of each open container, and the width its title takes. */
@@ -69,7 +70,16 @@ export function routeLinks(input: LinkInput): LinkOutput {
   const routes = new Map<string, Route>();
   const sizeOf = (link: Link): (Size & { readonly lines: readonly string[] }) | undefined => (link.label && !plan.plain?.has(link.id) ? labelSize(link.label, text) : undefined);
   const byId = new Map(links.map((link) => [link.id, link]));
-  const set = (link: Link, points: readonly Vec[], box?: Rect) => { const size = sizeOf(link); routes.set(link.id, { points, ...(size ? { label: { box: box ?? seatLabel(points, size), lines: size.lines } } : {}) }); };
+  const set = (link: Link, points: readonly Vec[], box?: Rect) => {
+    const size = sizeOf(link);
+    if (!size) { routes.set(link.id, { points }); return; }
+    // A router seat can describe one line even when the measured title wraps.
+    // Keep its centre on the path and use the actual pill in clearance tests.
+    const seat = box && input.contiguous && size.lines.length > 1
+      ? { x: box.x + (box.width - size.width) / 2, y: box.y + (box.height - size.height) / 2, width: size.width, height: size.height }
+      : box ?? seatLabel(points, size);
+    routes.set(link.id, { points, label: { box: seat, lines: size.lines } });
+  };
   const docked = (link: Link, points: readonly Vec[]) => { const a = at.get(link.from)!, b = at.get(link.to)!; return dock(dock(points, a.rect, a.outline, "start"), b.rect, b.outline, "end"); };
 
   // ---- the routes of the layout
@@ -248,6 +258,31 @@ export function routeLinks(input: LinkInput): LinkOutput {
     if (moved) routes.set(id, { points, ...(label ? { label } : {}) });
   }
 
+  // A shared edge leaves no route between two folded bands. Bring these
+  // links around the outside, placing longer spans beyond shorter ones.
+  if (input.contiguous) {
+    const pairs = links.filter(link => strip(link.from) && strip(link.to));
+    const centre = (id: string) => { const box = at.get(id)!.rect; return box.y + box.height / 2; };
+    const span = (l: Link) => Math.abs(centre(l.from) - centre(l.to));
+    const tracks: Rect[] = [];
+    for (const link of pairs.sort((a, b) => span(a) - span(b))) {
+      const a = at.get(link.from)!.rect, b = at.get(link.to)!.rect;
+      const size = sizeOf(link);
+      const gap = Math.max(a.y, b.y) - Math.min(a.y + a.height, b.y + b.height);
+      if (gap >= (size?.height ?? 0) + 32 && !strips.some(n => n.rect.y > Math.min(a.y,b.y) && n.rect.y < Math.max(a.y,b.y))) continue;
+      const down = a.y < b.y;
+      const y1 = a.y + a.height * (down ? 0.6 : 0.4), y2 = b.y + b.height * (down ? 0.4 : 0.6);
+      const top = Math.min(y1, y2), bottom = Math.max(y1, y2);
+      const width = size?.width ?? 24;
+      const start = Math.max(...nodes.map(n => n.rect.x + n.rect.width)) + 32;
+      const left = Math.max(start, ...tracks.filter(t => t.y < bottom && top < t.y + t.height).map(t => t.x + t.width + 24));
+      tracks.push({ x: left, y: top, width, height: bottom - top });
+      const x = left + width / 2;
+      set(link, [{ x: a.x + a.width, y: y1 }, { x, y: y1 }, { x, y: y2 }, { x: b.x + b.width, y: y2 }],
+        size && { x: left, y: (y1 + y2 - size.height) / 2, width, height: size.height });
+    }
+  }
+
   // ---- labels: on their own line, in the first place that is free
   const bodies = [...solid.map((item) => item.rect), ...strips.map((node) => node.rect), ...hung.map((item) => item.rect)];
   const fault = (id: string, box: Rect): number => {
@@ -258,7 +293,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
       if (known.label && overlaps(known.label.box, box, 6)) sum += 30;
       if (crosses(known.points, box, 3)) sum += 12;
     }
-    for (const node of open) if (overlaps(node.rect, box, 5) && !within(box, node.rect, 5)) sum += 5;
+    for (const node of open) if (overlaps(node.rect, box, 5) && !within(box, node.rect, 5)) sum += input.contiguous ? 60 : 5;
     return sum;
   };
   for (let round = 0; round < 3; round += 1) for (const [id, route] of routes) {
@@ -277,6 +312,20 @@ export function routeLinks(input: LinkInput): LinkOutput {
         if (cost < best.cost) best = { cost, box: seat };
       }
     });
+    // A pill may straddle an elbow while its centre stays on the link.
+    // Check the remaining seats only when the straight spans were too short.
+    if (input.contiguous && best.cost >= 10) {
+      route.points.forEach((q, i) => {
+        if (!i) return;
+        const p = route.points[i - 1]!, count = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 4));
+        for (let n = 0; n <= count; ++n) {
+          const part = n / count;
+          const seat = { ...box, x: p.x + (q.x - p.x) * part - box.width / 2, y: p.y + (q.y - p.y) * part - box.height / 2 };
+          const cost = fault(id, seat) + Math.abs(part - 0.5);
+          if (cost < best.cost) best = { cost, box: seat };
+        }
+      });
+    }
     if (best.box !== box) routes.set(id, { ...route, label: { ...route.label, box: best.box } });
   }
   return { routes, repaired };

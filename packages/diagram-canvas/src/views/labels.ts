@@ -3,6 +3,9 @@ import type { DiagramSceneFigureLabels } from "../presentation/diagramSceneTypes
 
 export interface ViewLabels extends Partial<DiagramSceneFigureLabels> {
   linkCount?: string;
+  arrange?: string;
+  restorePositions?: string;
+  openCall?: (title: string) => string;
   fieldCount?: (n: number) => string;
   layerNames?: Readonly<Record<string, string>>;
   gatewayNames?: Readonly<Record<string, string>>;
@@ -24,6 +27,9 @@ export function viewLabels(locale?: string, overrides?: ViewLabels) {
     : { parallel: "Parallel", choice: "Choice", inclusive: "One or more", "event-gateway": "Event-based", complex: "Complex choice" };
   return {
     ...labels,
+    arrange: overrides?.arrange ?? (fr ? "Ranger" : "Arrange"),
+    restorePositions: overrides?.restorePositions ?? (fr ? "Revenir au fichier" : "Restore file positions"),
+    openCall: overrides?.openCall ?? ((title: string) => (fr ? "Ouvrir " : "Open ") + title),
     members(n: number) {
       const form = n === 1 ? "one" : "other";
       return (labels.memberCount?.[form] ?? (n === 1 ? "{n} element" : "{n} elements")).replace("{n}", String(n));

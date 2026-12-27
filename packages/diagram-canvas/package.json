@@ -23,6 +23,7 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./views/bpmn.css": "./contracts/bpmn.css",
     "./views": {
       "types": "./dist/views/index.d.ts",
       "import": "./dist/views/index.js"

@@ -40,9 +40,11 @@ export const grid = (options: GridOptions = {}): Layout => ({
     // A gap also holds the frame of two neighbouring groups.
     const grouped = groups.length > 0 ? 2 * pad + input.gap + 34 : 0;
     const head = groups.length > 0 ? Math.max(...groups.map((group) => input.frame(group.id, "top").top)) : 0;
+    // On a contiguous grid, make room for both domain insets and the pill.
+    const room = groups.length && input.gap === 0 ? 2 * pad + 24 : 52;
     const cols = tracks([...cells].map(([id, cell]) => ({ at: cell.col, extent: extent(input, id).x })));
     const rows = tracks([...cells].map(([id, cell]) => ({ at: cell.row, extent: extent(input, id).y })));
-    const x = centres(cols, (from) => Math.max(grouped, labelGap(input, graph.links, (link) => { const { a, b } = at(link); return a !== undefined && b !== undefined && a.col !== b.col && Math.min(a.col, b.col) === from; }, options.columnGap ?? 96, options.labelRoom ?? 52)));
+    const x = centres(cols, (from) => Math.max(grouped, labelGap(input, graph.links, (link) => { const { a, b } = at(link); return a !== undefined && b !== undefined && a.col !== b.col && Math.min(a.col, b.col) === from; }, options.columnGap ?? 96, options.labelRoom ?? room)));
     const y = centres(rows, (from) => Math.max(groups.length > 0 ? 2 * pad + input.gap + head + 30 : 0, options.rowGap ?? 96, ...graph.links.filter((link) => { const { a, b } = at(link); return link.label !== undefined && a !== undefined && b !== undefined && a.row !== b.row && Math.min(a.row, b.row) === from; }).map((link) => input.labelSize(link).height + 72)));
     const boxes = new Map<string, Rect>([...cells].map(([id, cell]) => [id, boxAt(input, id, x.at.get(cell.col)!, y.at.get(cell.row)!)]));
     const headers = new Map<string, Side>();

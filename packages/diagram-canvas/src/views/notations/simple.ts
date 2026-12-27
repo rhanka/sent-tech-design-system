@@ -114,6 +114,7 @@ function measureLeaf(card: Card, folded: boolean): Size {
 }
 
 export const simple: NotationAdapter = {
+  defaultGatewayTitle: true,
   id: "simple", gap: 18,
   measure: (card, folded) => (card.pins?.size as Size | undefined) ?? (card.pins?.band === true && !folded ? { width: G.width, height: 92, elastic: true } : undefined) ?? (isTable(card) ? measureTable(card, folded) : card.rows && !folded ? measureRows(card) : measureLeaf(card, folded)),
   frame,

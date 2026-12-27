@@ -1,3 +1,5 @@
+export { bpmnFixtures } from "./bpmn.js";
+export { files } from "./files.js";
 export { long as stressGraph } from "./stress.js";
 import type { Graph, LayoutId, NotationId } from "../index.js";
 import { order } from "./order.js";
@@ -10,7 +12,7 @@ export interface ViewFixture {
   readonly label: number;
   readonly graph: Graph;
 }
-export const fixtureNotations: readonly NotationId[] = ["simple", "atlas", "archimate"];
+export const fixtureNotations: readonly NotationId[] = ["simple", "atlas", "archimate", "bpmn"];
 export const viewFixtures: readonly ViewFixture[] = [
   { id: "workflow", title: "Agent avec outils", graph: agentFlow, layout: "workflow", label: 22 },
   { id: "dataflow", title: "Mesure d’audience", graph: analytics, layout: "dataflow", label: 22 },

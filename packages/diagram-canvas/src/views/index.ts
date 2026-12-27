@@ -20,13 +20,19 @@ const layouts = {
   architecture: async () => (await import("./layouts/architecture.js")).architecture,
 };
 const notations = {
+  bpmn: async (labels: ReturnType<typeof viewLabels>, view: ViewOptions) =>
+    (await import("./notations/bpmn.js")).createBpmn(view.bpmn, labels.openCall),
   simple: async () => (await import("./notations/simple.js")).simple,
   atlas: async () => (await import("./notations/atlas.js")).atlas,
   archimate: async (labels: ReturnType<typeof viewLabels>) => (await import("./notations/archimate.js")).archimate(labels),
 };
 export type NotationId = keyof typeof notations;
-export type LayoutId = keyof typeof layouts;
+export type LayoutId = keyof typeof layouts | "file";
+export type { BpmnFile } from "./io/bpmn.js";
+export type { BpmnTokens } from "./notations/tokens.js";
+export async function readBpmn(xml: string) { return (await import("./io/bpmn.js")).readBpmn(xml); }
 export interface ViewOptions {
+  readonly bpmn?: import("./notations/tokens.js").BpmnTokens;
   readonly notation?: NotationId;
   readonly layout?: LayoutId;
   readonly title: string;
@@ -60,12 +66,20 @@ function validate(graph: Graph) {
 }
 
 /** The opt-in view boundary. No changes to the semantic document or to the persisted view schema. */
-export async function planView(source: Graph | DocumentSource, view: ViewOptions): Promise<ViewPlan> {
-  const graph = "document" in source ? projectGraph(source) : source;
+export async function planView(source: Graph | DocumentSource | import("./io/bpmn.js").BpmnFile, view: ViewOptions): Promise<ViewPlan> {
+  const file = "positions" in source ? source : undefined;
+  const graph = "document" in source ? projectGraph(source) : "graph" in source ? source.graph : source;
   validate(graph);
   const fallback = defaults("document" in source ? source.document.profileRefs : []);
   const labels = viewLabels(view.locale, view.labels);
-  const adapter: NotationAdapter = await notations[view.notation ?? fallback.notation](labels);
-  const layout: Layout = await layouts[view.layout ?? fallback.layout]();
-  return planScene(graph, { adapter, layout, labels, title: view.title, prefix: view.prefix, label: view.label, collapsed: new Set(view.collapsed) });
+  const selected = view.notation ?? (file ? "bpmn" : fallback.notation);
+  const adapter: NotationAdapter = await notations[selected](labels, view);
+  const positioned = file && file.positions.boxes.size > 0;
+  const initial = file ? (selected === "bpmn" && positioned ? "file" : "workflow") : fallback.layout;
+  const id = view.layout === "file" && selected !== "bpmn" && file ? "workflow" : view.layout ?? initial;
+  if (id === "file" && !positioned) throw new Error("File positions required");
+  const layout: Layout = id === "file" ? (await import("./layouts/imported.js")).imported(file!.positions) : await layouts[id]();
+  const plan = planScene(graph, { adapter, layout, labels, title: view.title, prefix: view.prefix, label: view.label, collapsed: new Set(view.collapsed ?? file?.closed) });
+  if (!positioned || selected !== "bpmn") return plan;
+  return { ...plan, commands: [id === "file" ? { layout: "workflow", label: labels.arrange } : { layout: "file", label: labels.restorePositions }] };
 }

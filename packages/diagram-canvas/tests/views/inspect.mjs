@@ -11,7 +11,7 @@ export function inspect() {
   const away = (points, p) => { let best = Infinity; for (let i = 1; i < points.length; i += 1) { const a = points[i - 1], b = points[i], l = (b.x - a.x) ** 2 + (b.y - a.y) ** 2, t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / l)) : 0; best = Math.min(best, Math.hypot(a.x + t * (b.x - a.x) - p.x, a.y + t * (b.y - a.y) - p.y)); } return best; };
   const BAND = new Set(["lane", "pool"]);
   globalThis.INSPECT = {
-    geometry(facts, markup) {
+    geometry(facts, markup, mode) {
       const faults = [], { boxes, links } = facts, byId = new Map(boxes.map((box) => [box.id, box]));
       if (/NaN|undefined|Infinity/.test(markup)) faults.push("valeur non numérique dans le dessin");
       if (boxes.length < (boxes.some((box) => box.folded) ? 1 : 2)) faults.push("dessin vide");
@@ -35,6 +35,17 @@ export function inspect() {
         if (Math.max(...near) > 6 && !link.joined) faults.push(`${link.id} n'atteint pas sa boîte (${Math.round(Math.max(...near))})`);
         if (!link.label) continue;
         const { box, lines, text } = link.label, centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        if (mode === "bpmn") {
+          for (const other of boxes.filter(b => b.container)) {
+            const r = other.rect, { w, h } = inter(box, r);
+            if (w > -1 && h > -1 && (box.x < r.x + 1 || box.y < r.y + 1 || box.x + box.width > r.x + r.width - 1 || box.y + box.height > r.y + r.height - 1))
+              faults.push(`libellé de ${link.id} sur le cadre de ${other.id}`);
+          }
+          for (const title of facts.texts) {
+            const { w, h } = inter(box, title.box);
+            if (w > 0 && h > 0) faults.push(`libellé de ${link.id} sur le nom de ${title.id}`);
+          }
+        }
         if (away(link.points, centre) > 3) faults.push(`libellé hors de sa ligne : ${link.id} (${Math.round(away(link.points, centre))})`);
         if (text === undefined) { faults.push(`libellé sans texte : ${link.id}`); continue; }
         const words = text.split(/\s+/).filter(Boolean), drawn = lines.join(" ").split(/\s+/).filter(Boolean);

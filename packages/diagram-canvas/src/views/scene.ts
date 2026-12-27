@@ -28,7 +28,9 @@ export interface SceneFacts {
   /** The links of a sequence end on the line under a card. */
   readonly lifelines?: boolean | undefined;
 }
-export interface ViewPlan { readonly root: Shape; readonly width: number; readonly height: number; readonly containers: readonly string[]; readonly facts: SceneFacts }
+export interface ViewPlan {
+  readonly commands: readonly { readonly layout: "file" | "workflow"; readonly label: string }[];
+  readonly root: Shape; readonly width: number; readonly height: number; readonly containers: readonly string[]; readonly facts: SceneFacts }
 
 
 /** Folding changes the content, not the paint: the card becomes a leaf and its links move to it. */
@@ -73,7 +75,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const attached = new Map<string, Card[]>();
   for (const card of folded.cards) if (card.attach) attached.set(card.attach, [...(attached.get(card.attach) ?? []), card]);
   const cards: Card[] = folded.cards.filter((card) => !card.attach).map(marked).map(item => {
-    const named = item.title ? item : { ...item, title: labels.gateway(item.type) };
+    const named = item.title || !adapter.defaultGatewayTitle ? item : { ...item, title: labels.gateway(item.type) };
     const base = adapter.prepare?.(named) ?? named;
     const card = tables.has(base.id) ? { ...base, pins: { ...base.pins, fieldCount: labels.fieldCount } } : base;
     const mine = attached.get(card.id);
@@ -128,7 +130,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const elastic = (item: Card) => sizes.get(item.id)?.elastic === true, stretched = (item: Card) => elastic(item) && (plan.boxes.get(item.id)!.width > sizes.get(item.id)!.width + 4 || drawn.every((other) => other.parent !== undefined || elastic(other)));
   const titles = open.flatMap((item) => { const box = plan.boxes.get(item.id)!; return plans.get(item.id)!.text.filter((line) => line.rotate === undefined && line.text !== "").map((line) => { const w = textWidth(line.text, "title", line.size); return { owner: item.id, rect: { x: box.x + (line.anchor === "middle" ? line.x - w / 2 : line.anchor === "end" ? line.x - w : line.x), y: box.y + line.y - line.size, width: w, height: line.size * 1.3 } }; }); });
   const { routes: routed, repaired } = routeLinks({
-    plan, links: visible, text, headers,
+    plan, links: visible, text, headers, contiguous: adapter.gap === 0,
     nodes: drawn.map((item) => { const rect = plan.boxes.get(item.id)!, { outline } = plans.get(item.id)!; return { id: item.id, rect, outline, open: isOpen(item), parents: parentsOf(item.id), parent: item.parent, strip: !isOpen(item) && stretched(item), band: BAND.has(item.type), halo: outline !== "rect" && rect.width < 60 ? 24 : 0 }; }),
     titles,
     hung: [...hung].flatMap(([host, boxes]) => { const box = plan.boxes.get(host)!; return [...boxes.values()].map((part) => ({ host, rect: { ...part, x: part.x + box.x, y: part.y + box.y } })); }),
@@ -137,7 +139,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   // ---- a link that goes around the last column stays inside the bands
   if (plan.grow && plan.grow.length > 0) {
     const edge = Math.min(...plan.grow.map((id) => { const box = plan.boxes.get(id)!; return box.x + box.width; }));
-    const reach = Math.max(...[...routed.values()].flatMap((route) => [...route.points.map((p) => p.x), ...(route.label ? [route.label.box.x + route.label.box.width] : [])]), 0);
+    const reach = Math.max(...visible.filter(link => !(elastic(card.get(link.from)!) && elastic(card.get(link.to)!))).flatMap(link => routed.get(link.id) ?? []).flatMap((route) => [...route.points.map((p) => p.x), ...(route.label ? [route.label.box.x + route.label.box.width] : [])]), 0);
     const last = Math.max(...drawn.filter((item) => !plan.grow!.includes(item.id)).map((item) => { const box = plan.boxes.get(item.id)!; return box.x + box.width; }));
     if (reach > last + 4 && reach + 22 > edge) for (const id of plan.grow) {
       const box = plan.boxes.get(id)!;
@@ -181,7 +183,9 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const nested = (item: Card) => parentsOf(item.id).length;
   const shapesFor = (item: Card): Shape[] => {
     const rect = plan.boxes.get(item.id)!, boxes = hung.get(item.id);
-    const body = cardShape(plans.get(item.id)!, rect, item.id, options.prefix, toggleFor(item));
+    const base = plans.get(item.id)!;
+    const final = adapter.finish?.(item, rect, base, drawn, plan.boxes) ?? base;
+    const body = cardShape(final, rect, item.id, options.prefix, toggleFor(item));
     if (!boxes) return [body];
     return [body, ...attached.get(item.id)!.map(part => {
       const at = boxes.get(part.id)!;
@@ -225,7 +229,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     children: [{ tag: "title", attrs: {}, content: options.title }, ...body],
   };
   return {
-    root, width, height, containers,
+    root, width, height, containers, commands: [],
     facts: {
       boxes: [
         ...drawn.map((item) => ({ id: item.id, type: item.type, rect: plan.boxes.get(item.id)!, outline: plans.get(item.id)!.outline, ...(isOpen(item) && { headerSide: headerSide(item.id) }), container: isOpen(item), folded: collapsed.has(item.id), toggle: plans.get(item.id)!.toggle !== undefined, strip: !isOpen(item) && stretched(item), parents: parentsOf(item.id) })),

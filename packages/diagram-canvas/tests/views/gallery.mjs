@@ -1,9 +1,16 @@
-import { planView, serializeView } from "../../src/views/index.ts";
-import { viewFixtures, fixtureNotations, stressGraph } from "../../src/views/fixtures/index.ts";
+import { planView, readBpmn, serializeView } from "../../src/views/index.ts";
+import { files, bpmnFixtures, viewFixtures, fixtureNotations, stressGraph } from "../../src/views/fixtures/index.ts";
 
 const stage = document.querySelector("main");
 const example = document.querySelector("#example"), notation = document.querySelector("#notation");
 for (const { id, title } of viewFixtures) example.add(new Option(title, id));
+const imported = Object.keys(files);
+for (const id of imported) example.add(new Option(id + ".bpmn", id));
+const features = document.createElement("optgroup");
+features.label = "BPMN";
+for (const { id } of bpmnFixtures) features.append(new Option(id, "feature-" + id));
+example.append(features);
+const arrange = document.querySelector("#arrange");
 for (const name of fixtureNotations) notation.add(new Option(({ simple: "Simple", atlas: "Atlas", archimate: "ArchiMate", bpmn: "BPMN" })[name], name));
 
 function element({ tag, attrs, content, children }) {
@@ -14,38 +21,59 @@ function element({ tag, attrs, content, children }) {
   return el;
 }
 
-let current, closed = [], serial = 0;
-async function show(id = example.value, mode = notation.value, folds = [], stress) {
+let current, placement, closed = [], serial = 0;
+async function show(id = example.value, mode = notation.value, folds, stress, requested) {
   const n = ++serial;
   example.value = id;
   notation.value = mode;
-  const { title, layout, label, graph } = viewFixtures.find(f => f.id === id);
+  const file = imported.includes(id) ? await readBpmn(files[id]) : undefined;
+  const feature = bpmnFixtures.find(f => "feature-" + f.id === id);
+  const fixture = viewFixtures.find(f => f.id === id);
+  const title = fixture?.title ?? id, label = fixture?.label ?? 22;
+  const graph = file ?? feature?.graph ?? fixture?.graph;
+  const layout = requested ?? fixture?.layout ?? (feature ? "workflow" : undefined);
+  folds ??= feature?.collapsed ?? file?.closed ?? [];
   const plan = await planView(stress === undefined ? graph : stressGraph(stress), {
-    title, notation: mode, layout, label: stress === undefined ? label : 22, prefix: "demo-", locale: "fr", collapsed: folds,
+    title, notation: mode, layout, bpmn: feature?.bpmn, label: stress === undefined ? label : 22, prefix: "demo-", locale: "fr", collapsed: folds,
   });
   if (n !== serial) return;
-  closed = folds;
+  placement = requested;
+  arrange.hidden = !plan.commands.length;
+  arrange.textContent = plan.commands[0]?.label ?? "";
+  document.querySelector("output").textContent = "";
+  closed = [...folds];
   current = plan;
   const svg = element(plan.root);
   stage.replaceChildren(svg);
   document.querySelector("#fold").hidden = !plan.containers.length;
   document.querySelector("#fold").textContent = folds.length ? "Tout déplier" : "Tout replier";
-  return { facts: plan.facts, containers: plan.containers, markup: serializeView(plan) };
+  return { closed, facts: plan.facts, containers: plan.containers, markup: serializeView(plan) };
 }
-example.onchange = notation.onchange = () => show();
+example.onchange = () => {
+  if (imported.includes(example.value) || example.value.startsWith("feature-")) notation.value = "bpmn";
+  show();
+};
+notation.onchange = () => show();
+arrange.onclick = () => show(example.value, notation.value, closed, undefined, current.commands[0].layout);
 document.querySelector("#theme").onclick = () => {
   const page = document.documentElement;
   page.dataset.colorMode = page.dataset.colorMode === "dark" ? "light" : "dark";
 };
-document.querySelector("#fold").onclick = () => show(example.value, notation.value, closed.length ? [] : current.containers);
+document.querySelector("#fold").onclick = () => show(example.value, notation.value, closed.length ? [] : current.containers, undefined, placement);
 document.querySelector("#large").onclick = () => stage.classList.toggle("large");
 async function activate(event) {
+  const call = event.target.closest("[data-call]");
+  if (call) {
+    event.preventDefault();
+    document.querySelector("output").textContent = call.getAttribute("aria-label") + " (" + call.dataset.call + ")";
+    return;
+  }
   const id = event.target.closest("[data-toggle]")?.closest("[data-card]")?.dataset.card;
   if (!id) return;
   event.preventDefault();
-  await show(example.value, notation.value, closed.includes(id) ? closed.filter(k => k !== id) : [...closed, id]);
+  await show(example.value, notation.value, closed.includes(id) ? closed.filter(k => k !== id) : [...closed, id], undefined, placement);
   if (event.type === "keydown") stage.querySelector(`[data-card="${CSS.escape(id)}"] [data-toggle]`)?.focus();
 }
 stage.onclick = activate;
 stage.onkeydown = e => { if (e.key === "Enter" || e.key === " ") activate(e); };
-globalThis.gallery = { show, ready: show(), names: viewFixtures.map(f => f.id), modes: fixtureNotations };
+globalThis.gallery = { show, ready: show(), names: [...viewFixtures.map(f => f.id), ...imported, ...imported.map(id => id + '-arranged')], modes: fixtureNotations };

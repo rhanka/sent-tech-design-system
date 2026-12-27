@@ -59,7 +59,12 @@ export const timeline: Layout = {
         const height = Math.max(input.frame(row.id, "left").least, events(h.children(row.id), y));
         headers.set(row.id, "left"); boxes.set(row.id, { x: 0, y, width: end, height });
         y += height + input.gap;
-      } else { const size = input.size(row.id); boxes.set(row.id, { x: 0, y: y + 12, ...size }); y += size.height + 24 + input.gap; }
+      } else {
+        const size = input.size(row.id);
+        const inset = size.elastic ? 0 : 12;
+        boxes.set(row.id, { x: 0, y: y + inset, width: size.elastic ? end : size.width, height: size.height });
+        y += size.height + 2 * inset + input.gap;
+      }
     }
     if (free.length > 0) y += events(free, y);
     else y -= input.gap;

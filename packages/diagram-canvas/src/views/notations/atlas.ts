@@ -207,6 +207,7 @@ function stripPlan(card: Card, box: Size, label: string | undefined): CardPlan {
 const own = (card: Card): Card => (pin(card, "native") === true ? card : { ...card, pins: { completeText: true, anatomy: "v2", ...card.pins } });
 
 export const atlas: NotationAdapter = {
+  defaultGatewayTitle: true,
   id: "atlas", gap: 18,
   measure(card, folded) {
     if (card.pins?.size) return card.pins.size as Size;

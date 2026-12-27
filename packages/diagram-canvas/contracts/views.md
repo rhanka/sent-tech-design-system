@@ -77,3 +77,35 @@ for attributes and operations and `implements` for a shared contract trunk.
 For `erd`, group table cards under domain cards. Each table uses its existing
 engine document and entity reference in `pins`. The table and domain fold
 independently. A collapsed table keeps its measured frame and header detail.
+
+## Read-only BPMN
+
+Load `@sentropic/diagram-canvas/views/bpmn.css` for the light and dark colours.
+For dark mode set `data-color-mode="dark"` on an ancestor. Read a trusted BPMN
+2.0 XML string with the async `readBpmn` export from the views entry. Keep
+the result, including the original DI map and closed sub-process ids.
+
+```ts
+const file = await readBpmn(xml);
+const options = { title: "Commande", prefix: "order-", locale: "fr" };
+const initial = await planView(file, options);
+const arranged = await planView(file, { ...options, layout: "workflow" });
+```
+
+* On opening, omit layout and collapsed ids. DI coordinates use 2.2 world units
+  per BPMN pixel. Keep the original file as the source across commands.
+  Expose each entry of `plan.commands` as a button using its localized label.
+  On activation, replan with that entry's layout and the current folds.
+  The file layout restores positions. Use `file.closed` to reset the folds too.
+* A call arrow with `data-call` carries the called element id, falling back to
+  the card id. On click, Enter or Space pass that id to the host's navigation
+  action. Use the supplied accessible label. Command and call labels can be
+  overridden with `arrange`, `restorePositions` and `openCall`.
+* Each host replays `files` in both positions and each `bpmnFixtures` entry
+  with its graph, collapsed ids and token overrides, notation `bpmn` and
+  layout `workflow`. Check adjacent lane frames and separate pools in the
+  serialized export and in the live tree. Colours in the file have priority.
+  Pass metric and paint overrides in `ViewOptions.bpmn` before measurement.
+* This reader targets horizontal collaborations with DI, including the
+  `[Component]` and `[Reference]` annotation conventions. It skips unknown
+  element types and rejects DTDs. It provides no XML editing or validation.
