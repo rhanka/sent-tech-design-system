@@ -63,6 +63,9 @@ test("package exposes the short design binary", () => {
 test("design init --extract generates DESIGN.md from real css tokens", async () => {
   const dir = mkdtempSync(join(tmpdir(), "sent-tech-extract-"));
   try {
+    // Keep project discovery inside the fixture when TMPDIR is in a checkout.
+    writeFileSync(join(dir, "package.json"), "{}\n");
+    mkdirSync(join(dir, "packages"));
     writeFileSync(
       join(dir, "theme.css"),
       ":root{--st-foundation-color-blue-500:#1d4ed8;--st-semantic-text-primary:var(--st-foundation-color-blue-500);}",
