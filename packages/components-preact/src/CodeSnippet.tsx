@@ -7,6 +7,7 @@ import type { MaybeSignal } from "./signals.js";
 type AnyRecord = Record<string, unknown>;
 
 export type CodeSnippetProps = HTMLAttributes<HTMLPreElement> & {
+  compact?: boolean;
   code: string;
   language?: string;
   /** Plain value, or a signal in the Preact build (read at the edge). */
@@ -18,6 +19,7 @@ export type CodeSnippetProps = HTMLAttributes<HTMLPreElement> & {
 };
 
 export function CodeSnippet({
+  compact = false,
   code,
   language,
   inline: inlineInput = false,
@@ -38,7 +40,7 @@ export function CodeSnippet({
   }
   return (
     <div className="st-codeSnippet__wrapper">
-      <pre {...(rest as AnyRecord)} className={classNames("st-codeSnippet", className)} data-language={language}>
+      <pre {...(rest as AnyRecord)} className={classNames("st-codeSnippet", compact && "compact", className)} data-language={language}>
         <code className="st-codeSnippet__code">{code}</code>
       </pre>
       {copyable ? (

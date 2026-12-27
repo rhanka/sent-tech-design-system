@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:432f78ef9dfaf000619f007efbc4e7a9d457839d2a3b865a3853f2a84fd53686",
+      "digest": "sha256:9f7fbd4019ab203b0c1abdb532e8d76d017b37a93eb3eada95aa86ec77e88a31",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Textarea.svelte",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:f0ed3b708d43feac3395e534e8c73ac3cf60089ec26993aadfdb01c2cb4c2b13",
+      "digest": "sha256:17b956ceda7f8d1584d5e8d30c2008300d095efb79a9d5e14528aac6a2f164d9",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Textarea.vue",
@@ -40,7 +40,7 @@
     "en": "Multi-line text field.",
     "fr": "Champ texte multi-ligne."
   },
-  "digest": "sha256:d662a2d1631b785248f5b06301fd8f9a1b4ac304098e37dec31b6a3272d70e03",
+  "digest": "sha256:f9c2966ce045b9e9a1df024036a95bc83bc4e4697bf90088ccbae11f12067575",
   "displayName": "Textarea",
   "format": "component-entry/v1",
   "frameworks": [

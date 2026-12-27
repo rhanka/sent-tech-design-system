@@ -31,14 +31,15 @@ export class StChatPermissionRequest extends ChatCodeElement {
   private review: OpenReview | undefined;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly view = (() => {
-    const card = h("div", "st-chatPermission");
+    const card = h("div", "st-chatPermission st-chatRequest");
+    card.dataset.kind = "permission";
     card.setAttribute("role", "group");
     card.setAttribute("aria-labelledby", "title");
-    const header = h("div", "st-chatPermission__header");
-    const glyph = h("span", "st-chatPermission__icon");
+    const header = h("div", "st-chatPermission__header st-chatRequest__header");
+    const glyph = h("span", "st-chatPermission__icon st-chatRequest__icon");
     glyph.append(icon("shield", 18));
-    const heading = h("div", "st-chatPermission__heading");
-    const title = h("p", "st-chatPermission__title");
+    const heading = h("div", "st-chatPermission__heading st-chatRequest__heading");
+    const title = h("p", "st-chatPermission__title st-chatRequest__title");
     title.id = "title";
     title.tabIndex = -1;
     const tool = h("p", "st-chatPermission__tool");
@@ -82,7 +83,7 @@ export class StChatPermissionRequest extends ChatCodeElement {
     const reviewChoice = h("strong");
     reviewTitle.append(reviewText, reviewChoice);
     const terms = h("dl", "st-chatPermission__terms");
-    const reviewActions = h("div", "st-chatPermission__actions");
+    const reviewActions = h("div", "st-chatPermission__actions st-chatRequest__actions");
     reviewActions.setAttribute("role", "group");
     const back = h("button", "st-button st-button--secondary st-button--sm");
     back.type = "button";
@@ -94,7 +95,7 @@ export class StChatPermissionRequest extends ChatCodeElement {
     confirm.onclick = () => this.confirm();
     reviewActions.append(back, confirm);
     review.append(reviewTitle, terms, reviewActions);
-    const actions = h("div", "st-chatPermission__actions");
+    const actions = h("div", "st-chatPermission__actions st-chatRequest__actions");
     actions.setAttribute("role", "group");
     // The review section is attached only while open: a fallback card holds no button at all.
     card.append(header, desc, status, error, fallback, actions);
@@ -261,7 +262,7 @@ export class StChatPermissionRequest extends ChatCodeElement {
     }
     const review = this.review;
     const toolName = this.toolName ?? this.toolCallId ?? "";
-    v.card.className = "st-chatPermission" + (final ? " st-chatPermission--resolved" : "");
+    v.card.className = "st-chatPermission st-chatRequest" + (final ? " st-chatPermission--resolved resolved" : "");
     if (this.toolCallId) v.card.dataset.toolCallId = this.toolCallId;
     else delete v.card.dataset.toolCallId;
     if (this.approvalId) v.card.dataset.approvalId = this.approvalId;

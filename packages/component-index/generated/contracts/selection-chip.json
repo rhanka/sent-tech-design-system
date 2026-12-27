@@ -1,7 +1,7 @@
 {
   "componentId": "selection-chip",
   "contractSource": "derived",
-  "digest": "sha256:d0cc737360e2bb3b9ee253ddc2e1de4c5f32f7eaad65fdba92dd6f86902abc70",
+  "digest": "sha256:8fec248756158aae541b5a50b8f49350877f5067733bda9d966fc31d23aea248",
   "entryDigest": "sha256:2df99ea2bb013f42ec736f36c774202c4735ed7adfb3d9cc8e23e08040a1b7cb",
   "format": "component-contract/v1",
   "frameworks": {
@@ -109,7 +109,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SelectionChipProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "tree-view",
   "contractSource": "derived",
-  "digest": "sha256:42eb1c27559a95eb62000a94130acb4fefb3fb10049233229d37ebdd505d4dd6",
+  "digest": "sha256:2ef71fca0e4de2a501b494676fd390b2830f94fed0744cff300610a01ce71817",
   "entryDigest": "sha256:0d2228bc97e2f0ab84d3f2a6247f34279e297513f70739d03107539a4a8479dd",
   "format": "component-contract/v1",
   "frameworks": {
@@ -216,7 +216,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TreeViewProps",

@@ -50,6 +50,7 @@ it("emits one composed intent for the exact target, locks at once and never sets
   expect(root.querySelector('[role="status"]')?.textContent).toBe("Waiting for the agent");
   element.value = "allow-once";
   expect(root.querySelector('[role="status"]')?.textContent).toBe("Decision: Allow once");
+  expect(root.querySelector(".st-chatPermission__actions")?.classList.contains("st-chatRequest__actions")).toBe(true);
   expect(root.querySelector<HTMLElement>(".st-chatPermission__actions")?.hidden).toBe(true);
 });
 

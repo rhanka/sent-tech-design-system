@@ -1,7 +1,7 @@
 import React from "react";
 import { classNames } from "./classNames.js";
 
-export type PanelStackShape = "split-primary" | "sticky-item";
+export type PanelStackShape = "split-primary" | "sticky-item" | "independent";
 
 /**
  * Bound ratified by the chat consumer lane: beyond 4 sections, stacking
@@ -19,6 +19,9 @@ export type PanelStackProps = {
       "split-primary": the `primary` section is always expanded and owns the scroll;
       the others are content-sized disclosures. */
   shape?: PanelStackShape;
+  openSections?: string[];
+  defaultOpenSections?: string[];
+  onOpenSectionsChange?: (ids: string[]) => void;
   /** Accessible name for the stack region. */
   label?: string;
   /** sticky-item, controlled: id of the expanded section. */
@@ -141,6 +144,9 @@ const PRIMARY_MIN_BLOCK_SIZE_PX = 160;
  */
 export function PanelStack({
   shape = "sticky-item",
+  openSections,
+  defaultOpenSections = [],
+  onOpenSectionsChange,
   label,
   expanded,
   defaultExpanded = null,
@@ -219,6 +225,8 @@ export function PanelStack({
 
   const [version, forceRender] = React.useReducer((n: number) => n + 1, 0);
 
+  const [localSections, setLocalSections] = React.useState(defaultOpenSections);
+  const sections = openSections ?? localSections;
   const controlled = expanded !== undefined;
 
   function getOrderedEntries(): Entry[] {
@@ -283,6 +291,7 @@ export function PanelStack({
   }
 
   function isExpanded(id: string): boolean {
+    if (shape === "independent") return sections.includes(id);
     if (shape === "split-primary") {
       if (id === computeEffectivePrimary()) return true;
       return openSecondaryRef.current.has(id) && !autoCollapsedRef.current.has(id);
@@ -291,6 +300,7 @@ export function PanelStack({
   }
 
   function isScrollOwner(id: string): boolean {
+    if (shape === "independent") return isExpanded(id);
     return shape === "split-primary" ? id === computeEffectivePrimary() : id === computeEffectiveExpandedId();
   }
 
@@ -395,6 +405,12 @@ export function PanelStack({
   }
 
   function toggle(id: string) {
+    if (shape === "independent") {
+      const next = isExpanded(id) ? sections.filter(key => key !== id) : [...sections, id];
+      if (openSections === undefined) setLocalSections(next);
+      onOpenSectionsChange?.(next);
+      return;
+    }
     if (shape === "split-primary") {
       if (id === computeEffectivePrimary()) return; // primary has no disclosure button; guard anyway.
       // Toggle acts on what's currently RENDERED (isExpanded), not the raw
@@ -530,6 +546,13 @@ export function PanelStack({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [primary, shape]);
 
+  // Memoized children also need to read the new disclosure state.
+  const previous = React.useRef(sections);
+  const sectionVersion = React.useRef(0);
+  if (previous.current !== sections) {
+    previous.current = sections;
+    sectionVersion.current++;
+  }
   const classes = classNames("st-panelStack", className);
 
   // `primaryMinHeight` is the single source of truth for both the JS
@@ -538,13 +561,13 @@ export function PanelStack({
   // reads via `var(--st-component-panelStack-primaryMinBlockSize, 160px)`, so
   // the two can no longer drift apart.
   const stackStyle = {
-    "--st-component-panelStack-primaryMinBlockSize": `${primaryMinHeight}px`,
+    "--st-component-panelStack-primaryMinBlockSize": shape === "independent" ? "0px" : `${primaryMinHeight}px`,
   } as React.CSSProperties;
 
   return (
     <div className={classes} role="group" aria-label={label} ref={stackElRef} style={stackStyle}>
       <PanelStackContext.Provider value={contextObjRef.current}>
-        <PanelStackVersionContext.Provider value={version}>{children}</PanelStackVersionContext.Provider>
+        <PanelStackVersionContext.Provider value={version + sectionVersion.current}>{children}</PanelStackVersionContext.Provider>
       </PanelStackContext.Provider>
     </div>
   );

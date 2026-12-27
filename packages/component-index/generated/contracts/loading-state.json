@@ -1,7 +1,7 @@
 {
   "componentId": "loading-state",
   "contractSource": "derived",
-  "digest": "sha256:efe927c618d2b1a84f476cb89444f305e0c772be0688d580777458ba35839e6c",
+  "digest": "sha256:22ebe7ce709d068dc6ba63303fc2870b7ffc0849a95ae24d35eb12fe5e1942f3",
   "entryDigest": "sha256:7f39719f91bacd128ba091501c67782ce519ab62e8b23d49d3b696b4b2e6f163",
   "format": "component-contract/v1",
   "frameworks": {
@@ -82,7 +82,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LoadingStateProps",

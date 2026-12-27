@@ -1,3 +1,4 @@
+import { Drawer, Menu as ChoiceMenu } from "./catalog.js";
 import React from "react";
 import { AppHeader } from "./catalog.js";
 import { classNames } from "./classNames.js";
@@ -7,6 +8,7 @@ export interface AppChromeNavItem {
   href: string;
   /** Marqué actif (souligné, aria-current=page). */
   active?: boolean;
+  titleOnly?: boolean;
   /** Roles autorisés à voir l'item. Vide/undefined = visible par tous. */
   roles?: string[];
   /** Alias pratique pour un seul rôle autorisé. */
@@ -27,7 +29,25 @@ export interface AppChromeThemeOption {
 export type AppChromeColorMode = "light" | "dark" | "auto";
 export type AppChromeLocale = "fr" | "en";
 
+export interface ChromeAction {
+  label: string;
+  icon: React.ReactNode;
+  count?: number;
+  mobileBar?: boolean;
+  indicator?: React.ReactNode;
+  description?: string;
+  opensDialog?: boolean;
+  onClick?: () => void;
+  items?: ChromeAction[];
+}
+
 export interface AppChromeProps {
+  siteBar?: boolean;
+  services?: ChromeAction[];
+  mobileIdentity?: React.ReactNode;
+  modeLabel?: string;
+  closeLabel?: string;
+  navAlign?: "start" | "center";
   // Marque
   brandName?: string;
   productName?: string;
@@ -132,6 +152,7 @@ function MenuIcon({ size = 20 }: { size?: number }) {
 let appChromeIdCounter = 0;
 
 export function AppChrome({
+  siteBar, services, mobileIdentity, modeLabel = "Appearance", closeLabel = "Close", navAlign,
   brandName = "Sentropic",
   productName,
   logoSrc,
@@ -162,19 +183,24 @@ export function AppChrome({
 }: AppChromeProps) {
   const reactId = React.useId();
   const drawerId = React.useMemo(() => `st-appChrome-drawer-${++appChromeIdCounter}-${reactId}`, [reactId]);
+  const bar = siteBar || services != null || mobileIdentity != null;
+  const [serviceMenu, setServiceMenu] = React.useState("");
   const [isThemeOpen, setThemeOpen] = React.useState(false);
   const [isLocaleOpen, setLocaleOpen] = React.useState(false);
   const rootRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
-    if (!isThemeOpen && !isLocaleOpen) return;
+    if (!isThemeOpen && !isLocaleOpen && !serviceMenu) return;
     function onDocClick(e: MouseEvent) {
       const target = e.target as Element | null;
+      if (!target?.closest(".st-appChrome__service")) setServiceMenu("");
       if (target && !target.closest(".st-appChrome__themeWrap")) setThemeOpen(false);
       if (target && !target.closest(".st-appChrome__localeWrap")) setLocaleOpen(false);
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        focusServiceTrigger(e.target);
+        setServiceMenu("");
         setThemeOpen(false);
         setLocaleOpen(false);
       }
@@ -185,7 +211,7 @@ export function AppChrome({
       document.removeEventListener("click", onDocClick);
       document.removeEventListener("keydown", onKey);
     };
-  }, [isThemeOpen, isLocaleOpen]);
+  }, [isThemeOpen, isLocaleOpen, serviceMenu]);
 
   const activeTheme = themes.find((t) => t.id === theme) ?? themes[0];
   const showThemeSelector = themes.length > 0;
@@ -221,6 +247,7 @@ export function AppChrome({
     return allowed.length === 0 || allowed.some((role) => userRoles.includes(role));
   });
   const renderNavLink = (item: AppChromeNavItem) => {
+    if (item.titleOnly) return <span key={item.href} className="st-appChrome__documentTitle">{item.label}</span>;
     const disabled = item.disabled ?? false;
     return (
       <a
@@ -243,8 +270,40 @@ export function AppChrome({
   };
   const navContent = visibleNav.map(renderNavLink);
 
+  function focusServiceTrigger(target: EventTarget | null) {
+    if (!(target instanceof Element)) return;
+    target.closest(".st-appChrome__service")?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus();
+  }
+
+  function serviceControl(service: ChromeAction, index: number, phone: boolean) {
+    const descriptionId = drawerId + (phone ? "-phone-" : "-action-") + index;
+    const expanded = serviceMenu === service.label;
+    return (
+      <div key={service.label} className="st-appChrome__service st-appChrome__menuWrap">
+        <button type="button" className={classNames("st-appHeader__control", !service.count && "st-appChrome__iconControl")}
+          title={service.label} aria-label={service.label + (service.count ? " (" + service.count + ")" : "")}
+          aria-describedby={service.description ? descriptionId : undefined}
+          aria-haspopup={service.opensDialog ? "dialog" : undefined}
+          aria-expanded={service.items ? expanded : undefined}
+          onClick={() => { setServiceMenu(service.items && !expanded ? service.label : ""); service.onClick?.(); }}>
+          {service.icon}{service.count || null}
+          {service.indicator != null && <span className="st-appChrome__indicator" aria-hidden="true">{service.indicator}</span>}
+          {service.description && <span hidden id={descriptionId}>{service.description}</span>}
+        </button>
+        {service.items && expanded && <div className="st-appChrome__menu">
+          {service.items.map(entry => (
+            <button type="button" key={entry.label} className="st-appChrome__menuItem"
+              onClick={event => { focusServiceTrigger(event.currentTarget); setServiceMenu(""); entry.onClick?.(); }}>{entry.icon}{entry.label}</button>
+          ))}
+        </div>}
+      </div>
+    );
+  }
+  const extras = extraSelectors ? <div className="st-appChrome__extraSelectors">{extraSelectors}</div> : null;
   const utilityNav = (
     <div className="st-appChrome__utilityNav">
+      {services?.map((service, index) => serviceControl(service, index, false))}
+      {bar && extras}
       {showThemeSelector ? (
         <div className="st-appChrome__themeWrap st-appChrome__menuWrap">
           <button
@@ -284,7 +343,7 @@ export function AppChrome({
       {showColorMode ? (
         <button
           type="button"
-          className="st-appChrome__control st-appChrome__iconControl st-appHeader__control"
+          className="st-appChrome__control st-appChrome__iconControl st-appHeader__control st-appChrome__colorMode"
           onClick={cycleColorMode}
           aria-label={colorModeAriaLabel}
         >
@@ -300,6 +359,7 @@ export function AppChrome({
             onClick={() => setLocaleOpen((v) => !v)}
             aria-expanded={isLocaleOpen}
             aria-haspopup="true"
+            style={bar ? { minWidth: "4.8rem", justifyContent: "center" } : undefined}
             aria-label={localeLabel}
           >
             <GlobeIcon />
@@ -341,16 +401,14 @@ export function AppChrome({
       ) : null}
 
       {identity ? <div className="st-appChrome__identity">{identity}</div> : null}
-      {extraSelectors ? <div className="st-appChrome__extraSelectors">{extraSelectors}</div> : null}
+      {!bar && extras}
     </div>
   );
 
-  const actions = (
-    <>
-      {utilityNav}
+  const menuTrigger = (
       <button
         type="button"
-        className="st-appChrome__burgerTrigger"
+        className={classNames("st-appChrome__burgerTrigger", bar && "st-appHeader__control st-appHeader__control--icon")}
         onClick={onMobileMenuToggle}
         aria-expanded={mobileMenuOpen}
         aria-controls={drawerId}
@@ -358,111 +416,150 @@ export function AppChrome({
       >
         <MenuIcon />
       </button>
+  );
+  const actions = (
+    <>
+      {utilityNav}
+      {bar ? (
+        <div className="st-appChrome__phoneActions">
+          {services?.filter(action => action.mobileBar).map((service, index) => serviceControl(service, index, true))}
+          {menuTrigger}
+        </div>
+      ) : menuTrigger}
     </>
   );
 
+  const drawerContent = mobileMenuOpen && (
+    <nav id={drawerId} className="st-appChrome__drawer" aria-label={navLabel}>
+      <div className="st-appChrome__drawerSection">
+        {visibleNav.map((item) => {
+          const disabled = item.disabled ?? false;
+          return (
+            <a
+              key={item.href}
+              className={classNames("st-appChrome__drawerLink", disabled ? "st-appChrome__navLink--disabled" : undefined)}
+              href={disabled ? undefined : item.href}
+              aria-current={item.active ? "page" : undefined}
+              aria-disabled={disabled ? "true" : undefined}
+              aria-label={item.ariaLabel}
+              target={disabled ? undefined : item.target}
+              rel={disabled ? undefined : item.rel ?? (item.target === "_blank" ? "noreferrer" : undefined)}
+              onClick={(event) => {
+                if (disabled) event.preventDefault();
+                item.onClick?.(event);
+                if (!disabled) onMobileMenuToggle?.();
+              }}
+            >
+              {item.label}
+            </a>
+          );
+        })}
+        {services?.filter(service => !service.mobileBar).flatMap(service => service.items ?? [service]).map(entry => (
+          <button type="button" key={entry.label} className="st-appChrome__drawerLink"
+            onClick={() => { onMobileMenuToggle?.(); entry.onClick?.(); }}>
+            {entry.icon}{entry.label + (entry.count ? " (" + entry.count + ")" : "")}
+          </button>
+        ))}
+      </div>
+
+      {showThemeSelector ? (
+        <div className="st-appChrome__drawerSection">
+          <span className="st-appChrome__drawerLabel">{themeLabel}</span>
+          <div className="st-appChrome__drawerSwitcher">
+            {themes.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                className={classNames("st-appChrome__drawerBtn", theme === option.id ? "is-active" : undefined)}
+                onClick={() => {
+                  onThemeChange?.(option.id);
+                  onMobileMenuToggle?.();
+                }}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {showColorMode && bar ? (
+        <div className="st-appChrome__drawerSection">
+          <span className="st-appChrome__drawerLabel">{modeLabel}</span>
+          <ChoiceMenu aria-label={modeLabel} items={(["light", "dark", "auto"] as AppChromeColorMode[]).map(value => ({
+            value, label: colorModeLabels[value], selected: colorMode === value,
+            icon: colorMode === value ? "✓" : undefined, onClick: () => onColorModeChange?.(value),
+          }))} />
+        </div>
+      ) : showColorMode ? (
+        <div className="st-appChrome__drawerSection">
+          <span className="st-appChrome__drawerLabel">{colorModeLabels.light} / {colorModeLabels.dark}</span>
+          <div className="st-appChrome__drawerSwitcher">
+            {(["light", "dark", "auto"] as AppChromeColorMode[]).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={classNames("st-appChrome__drawerBtn", colorMode === mode ? "is-active" : undefined)}
+                onClick={() => onColorModeChange?.(mode)}
+              >
+                {mode === "light" ? colorModeLabels.light : mode === "dark" ? colorModeLabels.dark : colorModeLabels.auto}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {showLocaleSelector && bar ? (
+        <div className="st-appChrome__drawerSection">
+          <span className="st-appChrome__drawerLabel">{localeLabel}</span>
+          <ChoiceMenu aria-label={localeLabel} items={(["fr", "en"] as AppChromeLocale[]).map(value => ({
+            value, label: value === "fr" ? "Français" : "English", selected: locale === value,
+            icon: locale === value ? "✓" : undefined, onClick: () => onLocaleChange?.(value),
+          }))} />
+        </div>
+      ) : showLocaleSelector ? (
+        <div className="st-appChrome__drawerSection">
+          <span className="st-appChrome__drawerLabel">{localeLabel}</span>
+          <div className="st-appChrome__drawerSwitcher">
+            {(["fr", "en"] as AppChromeLocale[]).map((value) => (
+              <button
+                key={value}
+                type="button"
+                className={classNames("st-appChrome__drawerBtn", locale === value ? "is-active" : undefined)}
+                onClick={() => {
+                  onLocaleChange?.(value);
+                  onMobileMenuToggle?.();
+                }}
+              >
+                {value === "fr" ? "Français" : "English"}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {showGithub || (!bar && identity) ? (
+        <div className="st-appChrome__drawerSection">
+          {showGithub ? (
+            <a className="st-appChrome__drawerLink" href={githubHref} rel="noreferrer" target="_blank">
+              {githubLabel}
+            </a>
+          ) : null}
+          {!bar && identity ? <div className="st-appChrome__identity">{identity}</div> : null}
+        </div>
+      ) : null}
+    </nav>
+  );
+
   return (
-    <div className={classNames("st-appChrome", className)} ref={rootRef}>
-      <AppHeader className="st-appChrome__header" brandHref={brandHref} brandLabel={brandLabel} logo={brand} nav={navContent} actions={actions} />
+    <div className={classNames("st-appChrome", bar && "st-appChrome--siteBar", className)} ref={rootRef}>
+      <AppHeader siteBar={bar} navAlign={navAlign ?? (bar ? "center" : "start")} navLabel={navLabel} className="st-appChrome__header" brandHref={brandHref} brandLabel={brandLabel} logo={brand} nav={navContent} actions={actions} />
 
       {mobileMenuOpen ? (
-        <nav id={drawerId} className="st-appChrome__drawer" aria-label={navLabel}>
-          <div className="st-appChrome__drawerSection">
-            {visibleNav.map((item) => {
-              const disabled = item.disabled ?? false;
-              return (
-                <a
-                  key={item.href}
-                  className={classNames("st-appChrome__drawerLink", disabled ? "st-appChrome__navLink--disabled" : undefined)}
-                  href={disabled ? undefined : item.href}
-                  aria-current={item.active ? "page" : undefined}
-                  aria-disabled={disabled ? "true" : undefined}
-                  aria-label={item.ariaLabel}
-                  target={disabled ? undefined : item.target}
-                  rel={disabled ? undefined : item.rel ?? (item.target === "_blank" ? "noreferrer" : undefined)}
-                  onClick={(event) => {
-                    if (disabled) event.preventDefault();
-                    item.onClick?.(event);
-                    if (!disabled) onMobileMenuToggle?.();
-                  }}
-                >
-                  {item.label}
-                </a>
-              );
-            })}
-          </div>
-
-          {showThemeSelector ? (
-            <div className="st-appChrome__drawerSection">
-              <span className="st-appChrome__drawerLabel">{themeLabel}</span>
-              <div className="st-appChrome__drawerSwitcher">
-                {themes.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className={classNames("st-appChrome__drawerBtn", theme === option.id ? "is-active" : undefined)}
-                    onClick={() => {
-                      onThemeChange?.(option.id);
-                      onMobileMenuToggle?.();
-                    }}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          {showColorMode ? (
-            <div className="st-appChrome__drawerSection">
-              <span className="st-appChrome__drawerLabel">{colorModeLabels.light} / {colorModeLabels.dark}</span>
-              <div className="st-appChrome__drawerSwitcher">
-                {(["light", "dark", "auto"] as AppChromeColorMode[]).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    className={classNames("st-appChrome__drawerBtn", colorMode === mode ? "is-active" : undefined)}
-                    onClick={() => onColorModeChange?.(mode)}
-                  >
-                    {mode === "light" ? colorModeLabels.light : mode === "dark" ? colorModeLabels.dark : colorModeLabels.auto}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          {showLocaleSelector ? (
-            <div className="st-appChrome__drawerSection">
-              <span className="st-appChrome__drawerLabel">{localeLabel}</span>
-              <div className="st-appChrome__drawerSwitcher">
-                {(["fr", "en"] as AppChromeLocale[]).map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className={classNames("st-appChrome__drawerBtn", locale === value ? "is-active" : undefined)}
-                    onClick={() => {
-                      onLocaleChange?.(value);
-                      onMobileMenuToggle?.();
-                    }}
-                  >
-                    {value === "fr" ? "Français" : "English"}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          {showGithub || identity ? (
-            <div className="st-appChrome__drawerSection">
-              {showGithub ? (
-                <a className="st-appChrome__drawerLink" href={githubHref} rel="noreferrer" target="_blank">
-                  {githubLabel}
-                </a>
-              ) : null}
-              {identity ? <div className="st-appChrome__identity">{identity}</div> : null}
-            </div>
-          ) : null}
-        </nav>
+        bar ? (
+          <Drawer siteBar open placement="right" title={menuLabel} closeLabel={closeLabel} onClose={onMobileMenuToggle}
+            footer={mobileIdentity ?? identity}>{drawerContent}</Drawer>
+        ) : drawerContent
       ) : null}
     </div>
   );

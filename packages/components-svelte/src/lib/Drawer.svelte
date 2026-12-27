@@ -19,6 +19,7 @@
     contained?: boolean;
     /** Allow a navigation surface to supply its own heading and close control. */
     fullBleed?: boolean;
+    siteBar?: boolean;
     closeLabel?: string;
     class?: string;
     children?: Snippet;
@@ -33,6 +34,7 @@
     side = "right",
     contained = false,
     fullBleed = false,
+    siteBar = false,
     closeLabel = "Close",
     class: className,
     children,
@@ -173,7 +175,7 @@
           aria-label={closeLabel}
           onclick={close}
         >
-          <X size={18} aria-hidden="true" />
+          {#if siteBar}<X size={18} aria-hidden="true" />{:else}<span aria-hidden="true">x</span>{/if}
         </button>
       </header>
       {/if}

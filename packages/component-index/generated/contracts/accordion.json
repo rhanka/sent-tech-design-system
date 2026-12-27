@@ -1,7 +1,7 @@
 {
   "componentId": "accordion",
   "contractSource": "derived",
-  "digest": "sha256:7c2f125940c9ace3ea01924c37058f37188cb40312fbe169b3e1ce450e76a589",
+  "digest": "sha256:e921ef3b59bf64b8ee5a83980612d7e26ffe769db66e0d9a7df2388d2e133423",
   "entryDigest": "sha256:7dc6a8ed7dcf85bc0b89d6289431ec336b78e1f054e6e3f774a2e56c7088fc57",
   "format": "component-contract/v1",
   "frameworks": {
@@ -221,7 +221,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AccordionProps",

@@ -1141,6 +1141,7 @@ const panelDepths = computed(() => [
           :class="rowClass(row, depth)"
           type="button"
           role="menuitem"
+          :aria-current="row.action?.selected ? 'true' : undefined"
           :data-item-index="row.index"
           :aria-disabled="row.action!.disabled ? 'true' : undefined"
           :disabled="row.action!.disabled"

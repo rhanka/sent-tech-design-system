@@ -1,8 +1,8 @@
 {
   "componentId": "app-header",
   "contractSource": "derived",
-  "digest": "sha256:31ad5bc8c89bb75674452ace02fba0c812c0b2956d94d817fa21028d5064228f",
-  "entryDigest": "sha256:892532f3cd4c0e8e8c05358defa9581539004b239b88d53cfd0e8761c33fc6a5",
+  "digest": "sha256:3e0a5cec6dac7a03ff000d53b34fd662e76b34945ae7f5d057afd827f70ad576",
+  "entryDigest": "sha256:643550abf96c7ada8f5aa0ecafffe7fc8f787fac1133aee16d18c12893b47605",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -156,6 +156,12 @@
           "menuOpen": {
             "type": "boolean"
           },
+          "navAlign": {
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
           "navLabel": {
             "description": "aria-label for the primary nav element.",
             "type": "string"
@@ -163,6 +169,9 @@
           "productName": {
             "description": "Sous-titre produit affiché sous le nom (ex. « Design System », « dataviz »).",
             "type": "string"
+          },
+          "siteBar": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -170,7 +179,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AppHeaderProps",
@@ -248,11 +257,13 @@
             "type": "boolean"
           },
           "navAlign": {
-            "description": "Alignement de la nav desktop.\n- `\"start\"` (défaut) : la nav occupe l'espace restant et pousse les actions à droite.\n- `\"center\"` : la nav est centrée absolument entre le logo et les actions.",
             "enum": [
               "start",
               "center"
             ]
+          },
+          "navLabel": {
+            "type": "string"
           },
           "productName": {
             "description": "Sous-titre produit affiché sous le nom (ex. « Design System », « dataviz »).",
@@ -269,6 +280,10 @@
               "medium",
               "wide"
             ]
+          },
+          "siteBar": {
+            "description": "Alignement de la nav desktop.\n- `\"start\"` (défaut) : la nav occupe l'espace restant et pousse les actions à droite.\n- `\"center\"` : la nav est centrée absolument entre le logo et les actions.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -292,7 +307,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:35aa491663e7c914b238fa078f2d98b6f7c02572b53016ebd5e0a3a564076045",
+        "declarationDigest": "sha256:b5b89c62fc2bacc81ff7ea4f7adb5c2b646f0b1f7fb543f7b9c84d24a0204b72",
         "declarationPath": "packages/components-svelte/dist/AppHeader.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AppHeaderProps",
@@ -355,9 +370,21 @@
           "menuOpen": {
             "type": "boolean"
           },
+          "navAlign": {
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
+          "navLabel": {
+            "type": "string"
+          },
           "productName": {
             "description": "Sous-titre produit affiché sous le nom (ex. « Design System », « dataviz »).",
             "type": "string"
+          },
+          "siteBar": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -378,7 +405,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:324f74398b60ab2a4304cbd5d0e4b85c1b7dc60e58748d9828717849cca93e1b",
+        "declarationDigest": "sha256:9768ee807f5f3e1b01b6dc84de99d68405bd23d60ce639bea6a00bc567fdfb38",
         "declarationPath": "packages/components-vue/dist/AppHeader.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AppHeaderProps",

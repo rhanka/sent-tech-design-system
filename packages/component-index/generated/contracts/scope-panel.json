@@ -1,8 +1,8 @@
 {
   "componentId": "scope-panel",
   "contractSource": "derived",
-  "digest": "sha256:cc3cd4acf382c6210cbdaf85c8ac76c34551c150eeb7167bdf2479a61f149449",
-  "entryDigest": "sha256:d54b25d62801d90eb991b767ec0606bf37933a62c12c7bb412422bde85a5121e",
+  "digest": "sha256:2eeb00a33191c1d36d8b5d83aa89277ed9b5f058dfd4536932a751210143bfe1",
+  "entryDigest": "sha256:d4f6986ae814a1e8a638e321611230426d0843b15c4cb7dc7dbec7af2bb377a6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
+        "declarationDigest": "sha256:49276bbe0d3c7e1a0767c3cf6d33d5299dd832d30d197573ab1006a88cd63dcc",
         "declarationPath": "packages/components-react/dist/ScopePanel.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ScopePanelProps",
@@ -82,16 +82,43 @@
       ],
       "props": {
         "$defs": {
-          "DecisionSignLabels": {
+          "PaneSignLabels": {
             "additionalProperties": false,
             "properties": {
               "awaiting": {
                 "type": "string"
               },
+              "background": {
+                "type": "string"
+              },
               "blocking": {
                 "type": "string"
               },
+              "done": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              },
               "halted": {
+                "type": "string"
+              },
+              "info": {
+                "type": "string"
+              },
+              "loop": {
+                "type": "string"
+              },
+              "neutral": {
+                "type": "string"
+              },
+              "paused": {
+                "type": "string"
+              },
+              "success": {
+                "type": "string"
+              },
+              "warning": {
                 "type": "string"
               }
             },
@@ -100,6 +127,9 @@
           "ScopeDecision": {
             "additionalProperties": false,
             "properties": {
+              "context": {
+                "type": "string"
+              },
               "id": {
                 "type": "string"
               },
@@ -148,8 +178,27 @@
           "ScopeTrackingItem": {
             "additionalProperties": false,
             "properties": {
+              "context": {
+                "type": "string"
+              },
               "id": {
                 "type": "string"
+              },
+              "sign": {
+                "enum": [
+                  "done",
+                  "background",
+                  "loop",
+                  "paused",
+                  "neutral",
+                  "info",
+                  "success",
+                  "warning",
+                  "error",
+                  "halted",
+                  "blocking",
+                  "awaiting"
+                ]
               },
               "state": {
                 "type": "string"
@@ -179,8 +228,7 @@
             "type": "string"
           },
           "decisionLabels": {
-            "$ref": "#/$defs/DecisionSignLabels",
-            "description": "Accessible names and tooltips, keyed by decision severity."
+            "$ref": "#/$defs/PaneSignLabels"
           },
           "decisions": {
             "description": "Decisions already filtered for `scope`.",
@@ -206,6 +254,34 @@
               "$ref": "#/$defs/ScopeTrackingItem"
             },
             "type": "array"
+          },
+          "words": {
+            "additionalProperties": false,
+            "description": "Accessible names and tooltips, keyed by decision severity.",
+            "properties": {
+              "activityTabs": {
+                "type": "string"
+              },
+              "answer": {
+                "type": "string"
+              },
+              "decisions": {
+                "type": "string"
+              },
+              "kindLabel": {
+                "type": "string"
+              },
+              "noDecisions": {
+                "type": "string"
+              },
+              "noTracking": {
+                "type": "string"
+              },
+              "tracking": {
+                "type": "string"
+              }
+            },
+            "type": "object"
           }
         },
         "required": [
@@ -217,7 +293,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d22f6c1a32427b513ff813e7f36f0781bcefea18544975f4bedc9ee563688c84",
+        "declarationDigest": "sha256:76770cf44ad4e41506577fd64416aceb9cecdcb1a1126413d5de01443d931cb6",
         "declarationPath": "packages/components-svelte/dist/ScopePanel.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ScopePanelProps",
@@ -299,16 +375,43 @@
       ],
       "props": {
         "$defs": {
-          "DecisionSignLabels": {
+          "PaneSignLabels": {
             "additionalProperties": false,
             "properties": {
               "awaiting": {
                 "type": "string"
               },
+              "background": {
+                "type": "string"
+              },
               "blocking": {
                 "type": "string"
               },
+              "done": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              },
               "halted": {
+                "type": "string"
+              },
+              "info": {
+                "type": "string"
+              },
+              "loop": {
+                "type": "string"
+              },
+              "neutral": {
+                "type": "string"
+              },
+              "paused": {
+                "type": "string"
+              },
+              "success": {
+                "type": "string"
+              },
+              "warning": {
                 "type": "string"
               }
             },
@@ -317,6 +420,9 @@
           "ScopeDecision": {
             "additionalProperties": false,
             "properties": {
+              "context": {
+                "type": "string"
+              },
               "id": {
                 "type": "string"
               },
@@ -365,8 +471,27 @@
           "ScopeTrackingItem": {
             "additionalProperties": false,
             "properties": {
+              "context": {
+                "type": "string"
+              },
               "id": {
                 "type": "string"
+              },
+              "sign": {
+                "enum": [
+                  "done",
+                  "background",
+                  "loop",
+                  "paused",
+                  "neutral",
+                  "info",
+                  "success",
+                  "warning",
+                  "error",
+                  "halted",
+                  "blocking",
+                  "awaiting"
+                ]
               },
               "state": {
                 "type": "string"
@@ -396,7 +521,7 @@
             "type": "string"
           },
           "decisionLabels": {
-            "$ref": "#/$defs/DecisionSignLabels",
+            "$ref": "#/$defs/PaneSignLabels",
             "description": "Accessible names and tooltips, keyed by decision severity."
           },
           "decisions": {
@@ -423,6 +548,33 @@
               "$ref": "#/$defs/ScopeTrackingItem"
             },
             "type": "array"
+          },
+          "words": {
+            "additionalProperties": false,
+            "properties": {
+              "activityTabs": {
+                "type": "string"
+              },
+              "answer": {
+                "type": "string"
+              },
+              "decisions": {
+                "type": "string"
+              },
+              "kindLabel": {
+                "type": "string"
+              },
+              "noDecisions": {
+                "type": "string"
+              },
+              "noTracking": {
+                "type": "string"
+              },
+              "tracking": {
+                "type": "string"
+              }
+            },
+            "type": "object"
           }
         },
         "required": [
@@ -434,7 +586,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:b43d7bb2106d866674c09d86f08a7781aa272c74d10e02020ab3255685fa500e",
+        "declarationDigest": "sha256:bae38e9023712bd86987b3d3604943ea1ec2fd3b50c7758f5519b5a682cdeba3",
         "declarationPath": "packages/components-vue/dist/ScopePanel.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ScopePanelProps",

@@ -1,8 +1,8 @@
 {
   "componentId": "drawer",
   "contractSource": "derived",
-  "digest": "sha256:165129985860599d91bda3323b9e9588e0d3d6683b59642f2c5789e0f0845057",
-  "entryDigest": "sha256:e66c1cf7395ed995eda95374a3d6ae2d4d79606bd61b462fa5e7c66ab2a89905",
+  "digest": "sha256:8e77cbbf72df2c017b45d41dd7b5fc9f18f239e7e63d695788ef32b70a6afd62",
+  "entryDigest": "sha256:0b4eac5afc34fd8c8b90875db46d06a0ecf8dd79cee0ee5baa0078884ddc8bea",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -112,6 +112,9 @@
           "closeLabel": {
             "type": "string"
           },
+          "fullBleed": {
+            "type": "boolean"
+          },
           "open": {
             "type": "boolean"
           },
@@ -121,6 +124,9 @@
               "right",
               "bottom"
             ]
+          },
+          "siteBar": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -128,7 +134,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DrawerProps",
@@ -173,6 +179,10 @@
           "description": {
             "type": "string"
           },
+          "fullBleed": {
+            "description": "Allow a navigation surface to supply its own heading and close control.",
+            "type": "boolean"
+          },
           "open": {
             "type": "boolean"
           },
@@ -182,6 +192,9 @@
               "right",
               "bottom"
             ]
+          },
+          "siteBar": {
+            "type": "boolean"
           },
           "title": {
             "type": "string"
@@ -202,7 +215,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ee905b5065c9d01d5cfff5c4dec77797fe42e626a3e3bd43cd3771ed897b15e8",
+        "declarationDigest": "sha256:b43c24fe874a3ed2fe8a758109ccdf3f783479b5c543e36c0042f40ddd63e79e",
         "declarationPath": "packages/components-svelte/dist/Drawer.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DrawerProps",
@@ -242,6 +255,9 @@
           "description": {
             "type": "string"
           },
+          "fullBleed": {
+            "type": "boolean"
+          },
           "open": {
             "type": "boolean"
           },
@@ -251,6 +267,9 @@
               "right",
               "bottom"
             ]
+          },
+          "siteBar": {
+            "type": "boolean"
           },
           "title": {
             "type": "string"
@@ -268,7 +287,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9c9b348dff6145a45770760e3a4c59a78934616b32d2ebb0f384955c01d8cb8f",
+        "declarationDigest": "sha256:335cd4790e019e2b86fe36f023b2d27c8428c1eeb410887f6553c0d05fe50363",
         "declarationPath": "packages/components-vue/dist/Drawer.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DrawerProps",

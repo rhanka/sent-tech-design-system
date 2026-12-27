@@ -39,4 +39,5 @@ export function main(args = process.argv.slice(2)) {
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   main();
+  if (process.exitCode === 0 && process.argv.length === 2) await import("./build-modal.mjs");
 }

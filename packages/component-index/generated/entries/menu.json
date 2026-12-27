@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:221520c5a279de847623c79c835bb836199161a55196aafc1c39a2075a94ba97",
+      "digest": "sha256:9db05cdc1c58194fdcd701030e85bb61330bd8bb9fdf9147edc08d1c5be5961d",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Menu.svelte",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:76035df5d9d7b81ab0f7a7ec42f2eda74205d2894ec113cc939fe00c63ae70e3",
+      "digest": "sha256:1f5d7e9bb15a1909a7a3b657833773933bfeadf5f8fd03ecbf83bf417c52fee0",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Menu.vue",
@@ -40,7 +40,7 @@
     "en": "Contextual actions menu.",
     "fr": "Menu d’actions contextuel."
   },
-  "digest": "sha256:1018dfc0681f96dd260f30ce298519063cf4f4c37c771a4d08d5a4daab9225c6",
+  "digest": "sha256:3cbc05982db4370e76a6ccbfb96770a0bb480809210ad2710f67eb77e196b7a6",
   "displayName": "Menu",
   "format": "component-entry/v1",
   "frameworks": [

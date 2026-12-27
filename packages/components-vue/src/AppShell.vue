@@ -10,7 +10,7 @@ export type AppShellUtilityMode = "reserve" | "overlay" | "floating";
 
 export type AppShellUtilitySide = "left" | "right" | "bottom";
 
-export type AppShellPanelCollapse = "stack" | "accordion";
+export type AppShellPanelCollapse = "stack" | "accordion" | "none";
 
 export type AppShellPanelKey = "navigationPanel" | "contextPanel" | "utilityPanel";
 
@@ -36,6 +36,8 @@ export type AppShellProps = {
   panelCollapse?: AppShellPanelCollapse;
   /** Disclosure label for `primaryRail` when `panelCollapse="accordion"`. */
   primaryRailLabel?: string;
+  navigationResizeLabel?: string;
+  panelResizeStep?: number;
   /** Disclosure label for `navigationPanel` when `panelCollapse="accordion"`. Defaults to `navigationLabel`. */
   navigationPanelLabel?: string;
   /** Disclosure label for `contextPanel` when `panelCollapse="accordion"`. Defaults to `contextLabel`. */
@@ -60,7 +62,7 @@ defineOptions({ name: 'AppShell', inheritAttrs: false });
 const slots = useSlots();
 const panelSlotAliases = { primaryRail: 'primary-rail', navigationPanel: 'navigation-panel', contextPanel: 'context-panel', utilityPanel: 'utility-panel' } as const;
 function panelSlotName(key: keyof typeof panelSlotAliases) { const kebab = panelSlotAliases[key]; return slots[kebab] ? kebab : key; }
-const props = withDefaults(defineProps<AppShellProps>(), { variant: "workspace", mainId: "main", navigationLabel: "Workspace navigation", contextLabel: "Context panel", utilityLabel: "Utility panel", utilityMode: "reserve", utilitySide: "right", panelCollapse: "stack", primaryRailLabel: "Primary rail", navigationPanelLabel: undefined, contextPanelLabel: undefined, utilityPanelLabel: undefined, panelResize: false, panelWidths: undefined, defaultPanelWidths: undefined, onPanelResize: undefined, panelMinWidth: 180, panelMaxWidth: 640, class: undefined });
+const props = withDefaults(defineProps<AppShellProps>(), { variant: "workspace", mainId: "main", navigationLabel: "Workspace navigation", contextLabel: "Context panel", utilityLabel: "Utility panel", utilityMode: "reserve", utilitySide: "right", panelCollapse: "stack", primaryRailLabel: "Primary rail", navigationPanelLabel: undefined, contextPanelLabel: undefined, utilityPanelLabel: undefined, panelResize: false, panelResizeStep: 16, panelWidths: undefined, defaultPanelWidths: undefined, onPanelResize: undefined, panelMinWidth: 180, panelMaxWidth: 640, class: undefined });
 defineSlots<{
   default?: () => unknown; main?: () => unknown;
   'top-chrome'?: () => unknown;
@@ -228,10 +230,10 @@ const PANEL_NOMINAL_PX: Record<AppShellPanelKey, number> = {
       let next: number;
       switch (event.key) {
         case "ArrowLeft":
-          next = current + (positive ? -16 : 16);
+          next = current + (positive ? -props.panelResizeStep : props.panelResizeStep);
           break;
         case "ArrowRight":
-          next = current + (positive ? 16 : -16);
+          next = current + (positive ? props.panelResizeStep : -props.panelResizeStep);
           break;
         case "Home":
           next = props.panelMinWidth;
@@ -249,7 +251,7 @@ type PanelKey = 'primaryRail' | AppShellPanelKey;
 function togglePanel(key: PanelKey) { const state = { primaryRail: primaryRailPanelOpen, navigationPanel: navigationPanelOpen, contextPanel: contextPanelOpen, utilityPanel: utilityPanelOpen }; state[key].value = !state[key].value; }
 function setPanelEl(key: PanelKey, el: Element | ComponentPublicInstance | null) { const node = el as HTMLElement | null; if (key === 'navigationPanel') navigationPanelEl.value = node; else if (key === 'contextPanel') contextPanelEl.value = node; else if (key === 'utilityPanel') utilityPanelEl.value = node; }
 const panels = computed(() => [
-  { key: 'primaryRail' as const, asideClass: 'st-appShell__primaryRail', ariaLabel: 'Primary rail', label: props.primaryRailLabel, open: primaryRailPanelOpen.value, resizeKey: undefined, positive: true },
+  { key: 'primaryRail' as const, asideClass: 'st-appShell__primaryRail', ariaLabel: props.primaryRailLabel, label: props.primaryRailLabel, open: primaryRailPanelOpen.value, resizeKey: undefined, positive: true },
   { key: 'navigationPanel' as const, asideClass: 'st-appShell__navigationPanel', ariaLabel: props.navigationLabel, label: props.navigationPanelLabel ?? props.navigationLabel, open: navigationPanelOpen.value, resizeKey: 'navigationPanel' as const, positive: true },
   { key: 'contextPanel' as const, asideClass: 'st-appShell__contextPanel', ariaLabel: props.contextLabel, label: props.contextPanelLabel ?? props.contextLabel, open: contextPanelOpen.value, resizeKey: 'contextPanel' as const, positive: false },
   { key: 'utilityPanel' as const, asideClass: 'st-appShell__utilityPanel', ariaLabel: props.utilityLabel, label: props.utilityPanelLabel ?? props.utilityLabel, open: utilityPanelOpen.value, resizeKey: 'utilityPanel' as const, positive: props.utilitySide !== 'right' },
@@ -263,12 +265,12 @@ const panelStyle = computed(() => { if (!props.panelResize) return undefined; co
     <div v-if="($slots['top-chrome'] || $slots.topChrome)" class="st-appShell__topChrome"><slot name="top-chrome"><slot name="topChrome" /></slot></div><div class="st-appShell__body">
       <template v-for="panel in panels.slice(0, 2)" :key="panel.key"><aside v-if="$slots[panelSlotName(panel.key)]" :ref="(el) => setPanelEl(panel.key, el)" :class="panel.asideClass" :aria-label="panel.ariaLabel">
   <template v-if="props.panelCollapse === 'accordion'"><button type="button" class="st-appShell__panelDisclosure" :aria-expanded="panel.open ? 'true' : 'false'" :aria-controls="`st-appShell-${panel.key}-region`" :id="`st-appShell-${panel.key}-trigger`" @click="togglePanel(panel.key)"><span class="st-appShell__panelDisclosureLabel">{{ panel.label }}</span><span :class="classNames('st-appShell__panelDisclosureIcon', panel.open && 'st-appShell__panelDisclosureIcon--expanded')"><Icon name="chevron-down" bare :size="16" :stroke-width="2" aria-hidden="true" /></span></button><div :class="classNames('st-appShell__panelRegion', !panel.open && 'st-appShell__panelRegion--collapsed')" :id="`st-appShell-${panel.key}-region`" role="region" :aria-labelledby="`st-appShell-${panel.key}-trigger`"><slot :name="panelSlotName(panel.key)" /></div></template><slot v-else :name="panelSlotName(panel.key)" />
-  <div v-if="panel.resizeKey && props.panelResize && (panel.key !== 'utilityPanel' || props.utilitySide !== 'bottom')" class="st-appShell__resizeHandle" role="separator" aria-orientation="vertical" :tabindex="0" :aria-valuenow="displayWidth(panel.resizeKey)" :aria-valuemin="props.panelMinWidth" :aria-valuemax="props.panelMaxWidth" :aria-label="`Resize ${panel.ariaLabel}`" @pointerdown="onHandlePointerDown($event, panel.resizeKey, panel.positive)" @pointermove="onHandlePointerMove" @pointerup="onHandlePointerUp" @pointercancel="onHandlePointerUp" @keydown="onHandleKeydown($event, panel.resizeKey, panel.positive)" />
+  <div v-if="panel.resizeKey && props.panelResize && (panel.key !== 'utilityPanel' || props.utilitySide !== 'bottom')" class="st-appShell__resizeHandle" role="separator" aria-orientation="vertical" :tabindex="0" :aria-valuenow="displayWidth(panel.resizeKey)" :aria-valuemin="props.panelMinWidth" :aria-valuemax="props.panelMaxWidth" :aria-label="(panel.key === 'navigationPanel' ? props.navigationResizeLabel : undefined) ?? `Resize ${panel.ariaLabel}`" @pointerdown="onHandlePointerDown($event, panel.resizeKey, panel.positive)" @pointermove="onHandlePointerMove" @pointerup="onHandlePointerUp" @pointercancel="onHandlePointerUp" @keydown="onHandleKeydown($event, panel.resizeKey, panel.positive)" />
 </aside></template>
       <main class="st-appShell__main" :id="props.mainId"><slot v-if="$slots.main" name="main" /><slot v-else /></main>
       <template v-for="panel in panels.slice(2)" :key="panel.key"><aside v-if="$slots[panelSlotName(panel.key)]" :ref="(el) => setPanelEl(panel.key, el)" :class="panel.asideClass" :aria-label="panel.ariaLabel">
   <template v-if="props.panelCollapse === 'accordion'"><button type="button" class="st-appShell__panelDisclosure" :aria-expanded="panel.open ? 'true' : 'false'" :aria-controls="`st-appShell-${panel.key}-region`" :id="`st-appShell-${panel.key}-trigger`" @click="togglePanel(panel.key)"><span class="st-appShell__panelDisclosureLabel">{{ panel.label }}</span><span :class="classNames('st-appShell__panelDisclosureIcon', panel.open && 'st-appShell__panelDisclosureIcon--expanded')"><Icon name="chevron-down" bare :size="16" :stroke-width="2" aria-hidden="true" /></span></button><div :class="classNames('st-appShell__panelRegion', !panel.open && 'st-appShell__panelRegion--collapsed')" :id="`st-appShell-${panel.key}-region`" role="region" :aria-labelledby="`st-appShell-${panel.key}-trigger`"><slot :name="panelSlotName(panel.key)" /></div></template><slot v-else :name="panelSlotName(panel.key)" />
-  <div v-if="panel.resizeKey && props.panelResize && (panel.key !== 'utilityPanel' || props.utilitySide !== 'bottom')" class="st-appShell__resizeHandle" role="separator" aria-orientation="vertical" :tabindex="0" :aria-valuenow="displayWidth(panel.resizeKey)" :aria-valuemin="props.panelMinWidth" :aria-valuemax="props.panelMaxWidth" :aria-label="`Resize ${panel.ariaLabel}`" @pointerdown="onHandlePointerDown($event, panel.resizeKey, panel.positive)" @pointermove="onHandlePointerMove" @pointerup="onHandlePointerUp" @pointercancel="onHandlePointerUp" @keydown="onHandleKeydown($event, panel.resizeKey, panel.positive)" />
+  <div v-if="panel.resizeKey && props.panelResize && (panel.key !== 'utilityPanel' || props.utilitySide !== 'bottom')" class="st-appShell__resizeHandle" role="separator" aria-orientation="vertical" :tabindex="0" :aria-valuenow="displayWidth(panel.resizeKey)" :aria-valuemin="props.panelMinWidth" :aria-valuemax="props.panelMaxWidth" :aria-label="(panel.key === 'navigationPanel' ? props.navigationResizeLabel : undefined) ?? `Resize ${panel.ariaLabel}`" @pointerdown="onHandlePointerDown($event, panel.resizeKey, panel.positive)" @pointermove="onHandlePointerMove" @pointerup="onHandlePointerUp" @pointercancel="onHandlePointerUp" @keydown="onHandleKeydown($event, panel.resizeKey, panel.positive)" />
 </aside></template>
     </div><section v-if="($slots['bottom-panel'] || $slots.bottomPanel)" class="st-appShell__bottomPanel" aria-label="Workspace tools"><slot name="bottom-panel"><slot name="bottomPanel" /></slot></section>
   </div>

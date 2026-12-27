@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:1d2102a5824c71f75598f638796864efb1552f9bed3aa7bc05a4c5871a6dbe4c",
+      "digest": "sha256:f3203cdc96f9b2adf4ea3204ba3b75efd0a508a7bf155cb9c410ca690f8a5e61",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/CodeSnippet.svelte",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:35db2780271894d424a4ab16d038c9b3fb5010f3a877b2fe07ef49d500d207fe",
+      "digest": "sha256:5cbd1f96f343f75de02d5b19f9312abeae449c867a229e00c32efcf7e2168a15",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/CodeSnippet.vue",
@@ -40,7 +40,7 @@
     "en": "Inline or block code snippet, with copy.",
     "fr": "Extrait de code inline ou bloc, avec copie."
   },
-  "digest": "sha256:ef572c6b286a89c3ebed69bb632512ed81c043dbf9687e69d57581040ac8fbf6",
+  "digest": "sha256:b7580d1406d45ba45d778f35db32892b6ed37f59025ae8b196050a492df92a66",
   "displayName": "CodeSnippet",
   "format": "component-entry/v1",
   "frameworks": [

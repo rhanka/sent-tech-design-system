@@ -1,7 +1,7 @@
 {
   "componentId": "donut-chart",
   "contractSource": "derived",
-  "digest": "sha256:11a980d1afe5598d1f51af25f3556569e833de3caec9e902de55b9256015da1e",
+  "digest": "sha256:41e7d0b137e2482758ad41734dff5ceab74f04f050e9908a7ec2d93c088bfcf8",
   "entryDigest": "sha256:345dc557e4e7726f12d9c698cbfbac7be09b4c41890a284ff41b930629dcfcb0",
   "format": "component-contract/v1",
   "frameworks": {
@@ -202,10 +202,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -444,10 +444,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },

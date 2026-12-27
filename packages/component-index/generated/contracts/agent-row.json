@@ -1,8 +1,8 @@
 {
   "componentId": "agent-row",
   "contractSource": "derived",
-  "digest": "sha256:ac3c857bf02394cc3e79f8753732acef8f9c8cbc4bc3f3b97670b847b0cceb7d",
-  "entryDigest": "sha256:aa38d065f417a969f41345fba9d916a7fe18a5a8b182c30dda42763e72fc85d0",
+  "digest": "sha256:62a88283ef1896679fb2bd82aecf3d832b59ea9f585ef5f285f1bee21847de31",
+  "entryDigest": "sha256:9c73afda02f1d4288cf62082810b678cf2125ac425289186e1d4612669e7d0f3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
+        "declarationDigest": "sha256:49276bbe0d3c7e1a0767c3cf6d33d5299dd832d30d197573ab1006a88cd63dcc",
         "declarationPath": "packages/components-react/dist/AgentRow.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AgentRowProps",
@@ -81,7 +81,13 @@
               "awaiting": {
                 "type": "string"
               },
+              "background": {
+                "type": "string"
+              },
               "blocking": {
+                "type": "string"
+              },
+              "done": {
                 "type": "string"
               },
               "error": {
@@ -93,7 +99,13 @@
               "info": {
                 "type": "string"
               },
+              "loop": {
+                "type": "string"
+              },
               "neutral": {
+                "type": "string"
+              },
+              "paused": {
                 "type": "string"
               },
               "success": {
@@ -108,12 +120,29 @@
         },
         "additionalProperties": false,
         "properties": {
+          "activity": {
+            "enum": [
+              "done",
+              "background",
+              "loop",
+              "paused",
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "error"
+            ]
+          },
           "childCount": {
             "description": "Compact folded-children counter, shown only when greater than zero.",
             "type": "number"
           },
           "class": {
             "type": "string"
+          },
+          "compact": {
+            "description": "Compact tree presentation keeps tool and status at the trailing edge.",
+            "type": "boolean"
           },
           "decision": {
             "description": "Most severe decision to surface on this line (bubbled from children when folded).",
@@ -173,9 +202,13 @@
         "type": "object"
       },
       "replaced": [],
-      "slots": [],
+      "slots": [
+        {
+          "name": "tool"
+        }
+      ],
       "source": {
-        "declarationDigest": "sha256:e89c75b24067a1f10d58f03152a0ddad19b1c6f15ec63c3395f2d0016ff554f2",
+        "declarationDigest": "sha256:f0b847ba8a599826008fa1b85b760ec0fde04e83c9a748df7aacf3050f199c70",
         "declarationPath": "packages/components-svelte/dist/AgentRow.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AgentRowProps",
@@ -248,8 +281,7 @@
         }
       ],
       "limitations": [
-        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile).",
-        "Slot surface is not represented in Vue declaration types; slots list is declaration-derived only."
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
       ],
       "props": {
         "$defs": {
@@ -259,7 +291,13 @@
               "awaiting": {
                 "type": "string"
               },
+              "background": {
+                "type": "string"
+              },
               "blocking": {
+                "type": "string"
+              },
+              "done": {
                 "type": "string"
               },
               "error": {
@@ -271,7 +309,13 @@
               "info": {
                 "type": "string"
               },
+              "loop": {
+                "type": "string"
+              },
               "neutral": {
+                "type": "string"
+              },
+              "paused": {
                 "type": "string"
               },
               "success": {
@@ -286,12 +330,28 @@
         },
         "additionalProperties": false,
         "properties": {
+          "activity": {
+            "enum": [
+              "done",
+              "background",
+              "loop",
+              "paused",
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "error"
+            ]
+          },
           "childCount": {
             "description": "Compact folded-children counter, shown only when greater than zero.",
             "type": "number"
           },
           "class": {
             "type": "string"
+          },
+          "compact": {
+            "type": "boolean"
           },
           "decision": {
             "description": "Most severe decision to surface on this line (bubbled from children when folded).",
@@ -351,9 +411,13 @@
         "type": "object"
       },
       "replaced": [],
-      "slots": [],
+      "slots": [
+        {
+          "name": "tool"
+        }
+      ],
       "source": {
-        "declarationDigest": "sha256:4530900a5eff1cc7b29ac2c731f13be4b51728c712e192029caf3e69cca701d2",
+        "declarationDigest": "sha256:c566fe1d2283a77b27c42964c160da91042cef878a34c123e107bb87fcdc2c73",
         "declarationPath": "packages/components-vue/dist/AgentRow.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AgentRowProps",

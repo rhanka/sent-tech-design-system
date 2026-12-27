@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onUnmounted, useAttrs, watch } from 'vue';
+import { ref, useAttrs, watch } from 'vue';
+import Icon from './Icon.vue';
 import { classNames } from './classNames.js';
 
 export type DrawerPlacement = 'left' | 'right' | 'bottom';
@@ -17,6 +18,8 @@ export type DrawerProps = {
    * viewport-fixed behaviour (REQ-R7-28).
    */
   contained?: boolean;
+  fullBleed?: boolean;
+  siteBar?: boolean;
   class?: string;
   closeLabel?: string;
 };
@@ -43,7 +46,7 @@ const asideProps = () => {
   return {
     ...rest,
     ...(rawStyle !== undefined ? { style: rawStyle } : {}),
-    class: classNames('st-drawer', `st-drawer--${props.placement}`, props.class),
+    class: classNames('st-drawer', `st-drawer--${props.placement}`, props.fullBleed && 'st-drawer--fullBleed', props.class),
     role: 'dialog',
     'aria-modal': true,
     'aria-label': props.title || (attrs['aria-labelledby'] ? undefined : (attrs['aria-label'] as string | undefined) ?? 'Drawer'),
@@ -51,36 +54,38 @@ const asideProps = () => {
   };
 };
 
-const onKeyDown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') {
-    event.preventDefault();
-    emit('close');
-  }
-};
-
-let previousOverflow: string | undefined;
-function cleanup() {
-  if (typeof document === 'undefined' || previousOverflow === undefined) return;
-  document.body.style.overflow = previousOverflow;
-  previousOverflow = undefined;
-  document.removeEventListener('keydown', onKeyDown);
-}
-watch(
-  () => props.open,
-  (open) => {
-    if (typeof document === 'undefined') return;
-    if (open) {
-      previousOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      document.addEventListener('keydown', onKeyDown);
-    } else {
-      cleanup();
+const panel = ref<HTMLElement>();
+watch(panel, (element, _, cleanup) => {
+  if (!element) return;
+  const doc = element.ownerDocument;
+  const opener = doc.activeElement;
+  const previousOverflow = doc.body.style.overflow;
+  doc.body.style.overflow = 'hidden';
+  const focusStart = () => (element.querySelector<HTMLElement>('.st-drawer__close') ?? element).focus();
+  focusStart();
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.defaultPrevented || !panel.value) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      emit('close');
+    } else if (event.key === 'Tab') {
+      const stops = Array.from(panel.value.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]'))
+        .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[hidden], [inert]'));
+      const edge = event.shiftKey ? stops[0] : stops.at(-1);
+      if (!stops.length || doc.activeElement === edge || !panel.value.contains(doc.activeElement) || doc.activeElement === panel.value) {
+        event.preventDefault();
+        const target = event.shiftKey ? stops.at(-1) : stops[0];
+        (target ?? panel.value).focus();
+      }
     }
-  },
-  { immediate: true },
-);
-
-onUnmounted(cleanup);
+  }
+  doc.addEventListener('keydown', onKeyDown);
+  cleanup(() => {
+    doc.removeEventListener('keydown', onKeyDown);
+    doc.body.style.overflow = previousOverflow;
+    if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+  });
+}, { flush: 'sync' });
 
 const onBackdropClick = (event: MouseEvent) => {
   if (event.target === event.currentTarget) emit('close');
@@ -90,12 +95,12 @@ const onCloseClick = () => emit('close');
 
 <template>
   <div v-if="props.open" :class="classNames('st-drawer__backdrop', props.contained && 'st-drawer__backdrop--contained')" data-testid="st-drawer-backdrop" role="presentation" @click="onBackdropClick">
-    <aside v-bind="asideProps()">
-      <div class="st-drawer__header">
+    <aside ref="panel" v-bind="asideProps()">
+      <div v-if="!props.fullBleed" class="st-drawer__header">
         <h2 v-if="props.title" class="st-drawer__title">{{ props.title }}</h2>
-        <button type="button" class="st-drawer__close" :aria-label="props.closeLabel" @click="onCloseClick">x</button>
+        <button type="button" class="st-drawer__close" :aria-label="props.closeLabel" @click="onCloseClick"><Icon v-if="props.siteBar" name="x" :size="18" /><span v-else aria-hidden="true">x</span></button>
       </div>
-      <p v-if="props.description" class="st-drawer__description">{{ props.description }}</p>
+      <p v-if="!props.fullBleed && props.description" class="st-drawer__description">{{ props.description }}</p>
       <div class="st-drawer__body"><slot /></div>
       <div v-if="$slots.footer" class="st-drawer__footer"><slot name="footer" /></div>
     </aside>

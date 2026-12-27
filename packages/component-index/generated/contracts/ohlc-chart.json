@@ -1,7 +1,7 @@
 {
   "componentId": "ohlc-chart",
   "contractSource": "derived",
-  "digest": "sha256:6f884dcbdc5b27de772fe970428bfc9ecebe5000e510fe097e0cf347a12120a6",
+  "digest": "sha256:bd88ec170111ea2889682c573a7d7b26d864d4976f0527c34bd0c23e12de39f6",
   "entryDigest": "sha256:f20d207ef453a353bbf7ff1d34f3e56e24a1cf7d0adda3f2ddf77ea5f7d86efe",
   "format": "component-contract/v1",
   "frameworks": {
@@ -590,10 +590,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -1244,10 +1244,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },

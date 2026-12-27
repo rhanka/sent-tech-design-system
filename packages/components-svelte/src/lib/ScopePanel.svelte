@@ -43,7 +43,7 @@
     decisions?: ScopeDecision[];
     /** Accessible names and tooltips, keyed by decision severity. */
     words?: { answer?: string; noDecisions?: string; noTracking?: string; decisions?: string; tracking?: string; activityTabs?: string; kindLabel?: string };
-    decisionLabels?: DecisionSignLabels;
+    decisionLabels?: import("./PaneSign.svelte").PaneSignLabels;
     /** Tracking items already filtered for `scope`. */
     tracking?: ScopeTrackingItem[];
     /** Source availability; an empty `ready` list is distinct from `unavailable`. */
@@ -123,12 +123,12 @@
 
 {#snippet decisionsPanel()}
   <h3 class="st-scopePanel__listTitle" tabindex="-1" bind:this={listTitleEl}>
-    Décisions
+    {words?.decisions ?? "Décisions"}
   </h3>
   {#if unavailable}
     <p class="st-scopePanel__unavailable">Indisponible</p>
   {:else if !visibleDecisions.length && words}
-    <p class="st-scopePanel__empty">{words.noDecisions}</p>
+    <p class="st-scopePanel__empty">{words.noDecisions ?? "Aucune décision"}</p>
   {:else if visibleDecisions.length === 0}
     <EmptyState
       title="Aucune décision"
@@ -141,8 +141,8 @@
         <li class="st-scopePanel__decision" data-severity={decision.severity}>
           {#if words}
             <button class="st-scopePanel__answer st-scopePanel__line" type="button"
-              aria-label={words.answer + " · " + decision.title} onclick={() => answer(decision.id)}>
-              <PaneSign state={decision.severity} labels={decisionLabels} />
+              aria-label={(words.answer ?? "Répondre") + " · " + decision.title} onclick={() => answer(decision.id)}>
+              <PaneSign compact state={decision.severity} labels={decisionLabels} />
               <span class="st-scopePanel__decisionTitle">{decision.title}
                 {#if decision.context}<small>{decision.context}</small>{/if}
               </span>
@@ -178,7 +178,7 @@
   {#if unavailable}
     <p class="st-scopePanel__unavailable">Indisponible</p>
   {:else if !visibleTracking.length && words}
-    <p class="st-scopePanel__empty">{words.noTracking}</p>
+    <p class="st-scopePanel__empty">{words.noTracking ?? "Aucun suivi"}</p>
   {:else if visibleTracking.length === 0}
     <EmptyState
       title="Aucun suivi"
@@ -189,7 +189,7 @@
     <ul class="st-scopePanel__list">
       {#each visibleTracking as item (item.id)}
         <li class="st-scopePanel__track">
-          {#if item.sign}<PaneSign state={item.sign} labels={decisionLabels}/>{/if}
+          {#if item.sign}<PaneSign compact={!!words} state={item.sign} labels={decisionLabels}/>{/if}
           <span class="st-scopePanel__trackTitle">{item.title}
             {#if item.context}<small>{item.context}</small>{/if}
           </span>

@@ -1,3 +1,5 @@
+import { LogOut } from "lucide-react";
+import { enterModal } from "./modal-layer.js";
 import React from "react";
 import {
   Check,
@@ -540,6 +542,7 @@ export function Radio(props: ChoiceProps) {
 }
 
 export type CodeSnippetProps = React.HTMLAttributes<HTMLPreElement> & {
+  compact?: boolean;
   code: string;
   language?: string;
   inline?: boolean;
@@ -548,6 +551,7 @@ export type CodeSnippetProps = React.HTMLAttributes<HTMLPreElement> & {
   copiedLabel?: string;
 };
 export function CodeSnippet({
+  compact = false,
   code,
   language,
   inline = false,
@@ -566,7 +570,7 @@ export function CodeSnippet({
   }
   return (
     <div className="st-codeSnippet__wrapper">
-      <pre {...(rest as AnyRecord)} className={classNames("st-codeSnippet", className)} data-language={language}>
+      <pre {...(rest as AnyRecord)} className={classNames("st-codeSnippet", compact && "compact", className)} data-language={language}>
         <code className="st-codeSnippet__code">{code}</code>
       </pre>
       {copyable ? (
@@ -1164,17 +1168,22 @@ export type DrawerProps = React.HTMLAttributes<HTMLElement> & {
   title?: React.ReactNode;
   description?: React.ReactNode;
   footer?: React.ReactNode;
+  fullBleed?: boolean;
+  siteBar?: boolean;
   placement?: "left" | "right" | "bottom";
   onClose?: () => void;
   closeLabel?: string;
 };
-export function Drawer({ open = false, title, description, footer, placement = "right", onClose, closeLabel = "Close", children, className, ...rest }: DrawerProps) {
+export function Drawer({ open = false, title, description, footer, placement = "right", fullBleed = false, siteBar = false, onClose, closeLabel = "Close", children, className, ...rest }: DrawerProps) {
   const panelRef = React.useRef<HTMLElement>(null);
   const closeRef = React.useRef<HTMLButtonElement>(null);
   useBodyScrollLock(open);
   useEscape(open, onClose);
   React.useEffect(() => {
-    if (open) closeRef.current?.focus();
+    if (!open) return;
+    const opener = document.activeElement;
+    (closeRef.current ?? panelRef.current)?.focus();
+    return () => { if (opener instanceof HTMLElement && opener.isConnected) opener.focus(); };
   }, [open]);
   React.useEffect(() => {
     if (!open) return;
@@ -1195,20 +1204,20 @@ export function Drawer({ open = false, title, description, footer, placement = "
       <aside
         {...rest}
         ref={panelRef}
-        className={classNames("st-drawer", `st-drawer--${placement}`, className)}
+        className={classNames("st-drawer", `st-drawer--${placement}`, fullBleed && "st-drawer--fullBleed", className)}
         role="dialog"
         aria-modal="true"
         aria-label={text(title) || "Drawer"}
         tabIndex={-1}
         onKeyDown={(event) => trapTabKey(event, panelRef.current)}
       >
-        <div className="st-drawer__header">
+        {!fullBleed && <div className="st-drawer__header">
           {title ? <h2 className="st-drawer__title">{title}</h2> : null}
           <button ref={closeRef} type="button" className="st-drawer__close" onClick={onClose} aria-label={closeLabel}>
-            x
+            {siteBar ? <X size={18} aria-hidden="true" /> : "x"}
           </button>
-        </div>
-        {description ? <p className="st-drawer__description">{description}</p> : null}
+        </div>}
+        {!fullBleed && description ? <p className="st-drawer__description">{description}</p> : null}
         <div className="st-drawer__body">{children}</div>
         {footer ? <div className="st-drawer__footer">{footer}</div> : null}
       </aside>
@@ -3025,6 +3034,8 @@ function ChevronDownIcon({ size = 16, className }: { size?: number; className?: 
 }
 
 export type AppHeaderProps = {
+  siteBar?: boolean;
+  navAlign?: "start" | "center";
   compact?: boolean;
   menuOpen?: boolean;
   onMenuToggle?: () => void;
@@ -3058,7 +3069,7 @@ export type AppHeaderProps = {
   drawer?: React.ReactNode;
   className?: string;
 };
-export function AppHeader({ compact = false, menuOpen = false, onMenuToggle, menuLabel = "Menu", navLabel = "Primary", drawerId, brandName, productName, logoSrc, logoAlt = "", brandHref = "/", brandLabel, logo, nav, actions, drawer, className }: AppHeaderProps) {
+export function AppHeader({ siteBar = false, navAlign = "start", compact = false, menuOpen = false, onMenuToggle, menuLabel = "Menu", navLabel = "Primary", drawerId, brandName, productName, logoSrc, logoAlt = "", brandHref = "/", brandLabel, logo, nav, actions, drawer, className }: AppHeaderProps) {
   // Id stable du tiroir : prop fournie sinon useId (SSR-safe, sans crypto).
   const reactId = React.useId();
   const resolvedDrawerId = drawerId ?? `st-appHeader-drawer-${reactId}`;
@@ -3066,8 +3077,8 @@ export function AppHeader({ compact = false, menuOpen = false, onMenuToggle, men
   const resolvedBrandLabel = brandLabel ?? [brandName, productName].filter(Boolean).join(" ");
   return (
     <>
-      <header className={classNames("st-appHeader", className)}>
-        <div className="st-appHeader__bar">
+      <header className={classNames("st-appHeader", siteBar && "st-appHeader--siteBar", className)}>
+        <div className={classNames("st-appHeader__bar", navAlign === "center" && "st-appHeader__bar--navCenter")}>
           {logo ? (
             <div className="st-appHeader__logo">{logo}</div>
           ) : hasDefaultBrand ? (
@@ -3083,7 +3094,7 @@ export function AppHeader({ compact = false, menuOpen = false, onMenuToggle, men
           ) : null}
           {!compact ? (
             <>
-              <nav className="st-appHeader__nav" aria-label={navLabel}>
+              <nav className={classNames("st-appHeader__nav", navAlign === "center" && "st-appHeader__nav--center")} aria-label={navLabel}>
                 {nav}
               </nav>
               <div className="st-appHeader__actions">{actions}</div>
@@ -3173,6 +3184,12 @@ export function LanguageToggle({ locale = "fr", onLocaleChange, frLabel = "FR", 
 export type IdentityUser = { displayName: string; email?: string; id?: string };
 export type IdentityMenuProps = {
   user?: IdentityUser | null;
+  siteBar?: boolean;
+  actions?: { label: string; icon?: React.ReactNode; onClick: () => void }[];
+  accountLabel?: string;
+  defaultOpen?: boolean;
+  compact?: boolean;
+  size?: "default" | "touch";
   isAuthenticated?: boolean;
   /**
    * État ouvert du dropdown (optionnellement contrôlé). Si fourni, le parent
@@ -3196,11 +3213,13 @@ export function identityInitial(user: IdentityUser | null | undefined): string {
   const source = user?.displayName || user?.email || "U";
   return source.charAt(0).toUpperCase();
 }
-export function IdentityMenu({ user = null, isAuthenticated = false, open: controlledOpen, onOpenChange, onLogin, onLogout, devicesHref = "#", settingsHref = "#", loginLabel = "Se connecter", devicesLabel = "Appareils", settingsLabel = "Paramètres", logoutLabel = "Se déconnecter", variant = "dropdown", className }: IdentityMenuProps) {
+export function IdentityMenu({ siteBar, actions, accountLabel, defaultOpen = false, compact = false, size, user = null, isAuthenticated = false, open: controlledOpen, onOpenChange, onLogin, onLogout, devicesHref, settingsHref, loginLabel = "Se connecter", devicesLabel = "Appareils", settingsLabel = "Paramètres", logoutLabel = "Se déconnecter", variant = "dropdown", className }: IdentityMenuProps) {
   // Pattern contrôlé/non-contrôlé, IDENTIQUE aux 3 fw : si `open` est fourni en
   // prop, le parent contrôle ; sinon un état interne prend le relais. onOpenChange
   // est toujours notifié.
-  const [open, setOpen] = useControlled(controlledOpen, false, onOpenChange);
+  const bar = siteBar || actions != null || accountLabel != null || defaultOpen;
+  const inline = bar && variant === "accordion";
+  const [open, setOpen] = useControlled(controlledOpen, defaultOpen, onOpenChange);
   const rootRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   // Quel item focuser à la prochaine ouverture : "first" (défaut) ou "last".
@@ -3217,7 +3236,7 @@ export function IdentityMenu({ user = null, isAuthenticated = false, open: contr
   // Clic extérieur : ferme ET restaure le focus sur le trigger. (Client-only :
   // useEffect ne s'exécute jamais en SSR.)
   React.useEffect(() => {
-    if (!open) return;
+    if (!open || inline) return;
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null;
       if (rootRef.current && target && !rootRef.current.contains(target)) {
@@ -3227,17 +3246,25 @@ export function IdentityMenu({ user = null, isAuthenticated = false, open: contr
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open, setOpen]);
+  }, [open, inline, setOpen]);
 
   // À l'ouverture : focus le 1er item (ou le dernier sur ArrowUp). Client-only.
   React.useEffect(() => {
-    if (!open) return;
+    if (!open || inline) return;
     const which = pendingFocusRef.current;
     queueMicrotask(() => focusItem(which === "last" ? -1 : 0));
     pendingFocusRef.current = "first";
-  }, [open, focusItem]);
+  }, [open, inline, focusItem]);
 
   if (!(isAuthenticated && user)) {
+    if (compact) return (
+      <button type="button" className={classNames("st-identityMenu__loginCompact", bar && "st-identityMenu--siteBar", size === "touch" && "st-identityMenu--touch", className)}
+        aria-label={typeof loginLabel === "string" ? loginLabel : "Sign in"} onClick={onLogin}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+        </svg>
+      </button>
+    );
     return (
       <button type="button" className={classNames("st-identityMenu__login", variant === "accordion" && "st-identityMenu__login--accordion", className)} onClick={() => onLogin?.()}>
         {loginLabel}
@@ -3261,7 +3288,7 @@ export function IdentityMenu({ user = null, isAuthenticated = false, open: contr
       pendingFocusRef.current = "last";
       if (open) queueMicrotask(() => focusItem(-1));
       else setOpen(true);
-    } else if (event.key === "Escape" && open) {
+    } else if (!inline && event.key === "Escape" && open) {
       // Esc ferme aussi depuis le trigger (global au composant ouvert).
       event.preventDefault();
       closeAndFocusTrigger();
@@ -3287,7 +3314,7 @@ export function IdentityMenu({ user = null, isAuthenticated = false, open: contr
       if (!items.length) return;
       event.preventDefault();
       focusItem(current + (event.shiftKey ? -1 : 1));
-    } else if (event.key === "Escape") {
+    } else if (!inline && event.key === "Escape") {
       event.preventDefault();
       closeAndFocusTrigger();
     }
@@ -3306,35 +3333,50 @@ export function IdentityMenu({ user = null, isAuthenticated = false, open: contr
   };
 
   return (
-    <div ref={rootRef} className={classNames("st-identityMenu", variant === "accordion" && "st-identityMenu--accordion", className)}>
+    <div ref={rootRef} className={classNames("st-identityMenu", bar && "st-identityMenu--siteBar", compact && "st-identityMenu--compact", compact && size === "touch" && "st-identityMenu--touch", variant === "accordion" && "st-identityMenu--accordion", className)}>
       <button
         type="button"
         ref={triggerRef}
         className="st-identityMenu__trigger"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Compte de ${displayName}`}
+        aria-label={bar ? `${accountLabel ?? "Compte"} · ${displayName}` : `Compte de ${displayName}`}
         onClick={() => setOpen(!open)}
         onKeyDown={onTriggerKeyDown}
       >
-        <span className="st-identityMenu__avatar" aria-hidden="true">{identityInitial(user)}</span>
+        <span className="st-identityMenu__avatar" aria-hidden="true">{compact || bar ? displayName.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase() : identityInitial(user)}</span>
+        {!compact && <>
         <span className="st-identityMenu__meta">
           <span className="st-identityMenu__name">{displayName}</span>
           {variant === "accordion" && user.email ? <span className="st-identityMenu__email">{user.email}</span> : null}
         </span>
         <ChevronDownIcon className={classNames("st-identityMenu__chevron", open && "st-identityMenu__chevron--open")} />
+        </>}
       </button>
       {open ? (
-        <div className="st-identityMenu__menu" role="menu" tabIndex={-1} aria-label={`Menu de ${displayName}`} onKeyDown={onMenuKeyDown}>
-          <a href={devicesHref} className="st-identityMenu__item" role="menuitem" tabIndex={-1} onClick={selectAndClose} onKeyDown={onItemKeyDown}>
+        <div className="st-identityMenu__menu" role="menu" tabIndex={-1} aria-label={bar ? `${accountLabel ?? "Compte"} · ${displayName}` : `Menu de ${displayName}`} onKeyDown={onMenuKeyDown}>
+          {bar && compact && <>
+            <div className="st-identityMenu__summary">
+              <strong className="st-identityMenu__name">{displayName}</strong>
+              {user.email && <span className="st-identityMenu__email">{user.email}</span>}
+            </div>
+            <div className="st-identityMenu__divider" role="separator" aria-hidden="true" />
+          </>}
+          {(!bar || devicesHref) && <a href={devicesHref ?? "#"} className="st-identityMenu__item" role="menuitem" tabIndex={-1} onClick={selectAndClose} onKeyDown={onItemKeyDown}>
             {devicesLabel}
-          </a>
-          <a href={settingsHref} className="st-identityMenu__item" role="menuitem" tabIndex={-1} onClick={selectAndClose} onKeyDown={onItemKeyDown}>
+          </a>}
+          {(!bar || settingsHref) && <a href={settingsHref ?? "#"} className="st-identityMenu__item" role="menuitem" tabIndex={-1} onClick={selectAndClose} onKeyDown={onItemKeyDown}>
             {settingsLabel}
-          </a>
-          <div className="st-identityMenu__divider" role="separator" aria-hidden="true" />
-          <button type="button" className="st-identityMenu__item st-identityMenu__item--danger" role="menuitem" tabIndex={-1} onClick={() => { setOpen(false); triggerRef.current?.focus(); onLogout?.(); }}>
-            {logoutLabel}
+          </a>}
+          {!bar && <div className="st-identityMenu__divider" role="separator" aria-hidden="true" />}
+          {actions?.map(action => (
+            <button key={action.label} type="button" role="menuitem" tabIndex={-1} className="st-identityMenu__item"
+              onClick={() => { closeAndFocusTrigger(); action.onClick(); }}>
+              {action.icon}{action.label}
+            </button>
+          ))}
+          <button type="button" className={classNames("st-identityMenu__item", !bar && "st-identityMenu__item--danger")} role="menuitem" tabIndex={-1} onClick={() => { setOpen(false); triggerRef.current?.focus(); onLogout?.(); }}>
+            {bar && <LogOut size={16} aria-hidden="true" />}{logoutLabel}
           </button>
         </div>
       ) : null}
@@ -4425,6 +4467,7 @@ export function Menu({ items, dense = false, submenuSide = "auto", onSelect, cla
           className={classNames("st-menu__item", isDangerAction(item) && "st-menu__item--danger", selected && "st-menu__item--selected")}
           type="button"
           role="menuitem"
+          aria-current={item.selected ? "true" : undefined}
           data-item-index={index}
           aria-disabled={item.disabled ? "true" : undefined}
           disabled={item.disabled}
@@ -4936,24 +4979,21 @@ export type ModalProps = React.HTMLAttributes<HTMLElement> & {
   footer?: React.ReactNode;
   onClose?: () => void;
   closeLabel?: string;
+  dismissible?: boolean;
+  zIndex?: number;
 };
-export function Modal({ open = false, title, description, footer, onClose, closeLabel = "Close", children, className, ...rest }: ModalProps) {
+export function Modal({ open = false, title, description, footer, onClose, dismissible = true, zIndex, closeLabel = "Close", children, className, ...rest }: ModalProps) {
   const dialogRef = React.useRef<HTMLElement>(null);
-  const closeRef = React.useRef<HTMLButtonElement>(null);
-  useBodyScrollLock(open);
-  useEscape(open, onClose);
-  React.useEffect(() => {
-    if (open) closeRef.current?.focus();
-  }, [open]);
-  React.useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => trapTabKey(event, dialogRef.current);
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+  const dismiss = React.useRef<() => void>(() => {});
+  dismiss.current = () => { if (dismissible) onClose?.(); };
+  React.useLayoutEffect(() => {
+    if (open && dialogRef.current) return enterModal(dialogRef.current, () => dismiss.current());
   }, [open]);
   if (!open) return null;
   return (
-    <div className="st-modal__backdrop">
+    <div className="st-modal__backdrop" style={{ zIndex }} onClick={event => {
+      if (event.target === event.currentTarget) dismiss.current();
+    }}>
       <section
         {...rest}
         ref={dialogRef}
@@ -4965,7 +5005,7 @@ export function Modal({ open = false, title, description, footer, onClose, close
       >
         <div className="st-modal__header">
           {title ? <h2 className="st-modal__title">{title}</h2> : null}
-          <button ref={closeRef} type="button" className="st-modal__close" onClick={onClose} aria-label={closeLabel}>
+          <button type="button" className="st-modal__close" onClick={onClose} aria-label={closeLabel}>
             <X size={18} strokeWidth={2.25} aria-hidden="true" />
           </button>
         </div>
@@ -6343,15 +6383,16 @@ export function Tag({ tone = "neutral", size = "md", disabled = false, dismissib
 }
 
 export type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  bare?: boolean;
   label?: React.ReactNode;
   helperText?: React.ReactNode;
   errorText?: React.ReactNode;
   invalid?: boolean;
 };
-export function Textarea({ label, helperText, errorText, invalid, className, ...rest }: TextareaProps) {
+export function Textarea({ bare = false, label, helperText, errorText, invalid, className, ...rest }: TextareaProps) {
   return (
     <Field label={label} helperText={helperText} errorText={errorText} invalid={invalid} className={className}>
-      {(inputId, isInvalid) => <textarea {...rest} id={inputId} className="st-textarea st-control" aria-invalid={isInvalid ? "true" : undefined} />}
+      {(inputId, isInvalid) => <textarea {...rest} id={inputId} className={classNames("st-textarea st-control", bare && "st-textarea--bare")} aria-invalid={isInvalid ? "true" : undefined} />}
     </Field>
   );
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, useId } from 'vue';
 import { scalarContent } from './slotContent.js';
 import { classNames } from './classNames.js';
 
@@ -16,10 +17,13 @@ export interface NavRailItem {
 
   /** @slot item-icon */
   icon?: string | number;
+  indicator?: string | number;
+  description?: string;
 }
 
 export type NavRailProps = {
   items?: NavRailItem[];
+  iconOnly?: boolean;
   label?: string;
   activeItemId?: string;
   class?: string;
@@ -37,14 +41,22 @@ function isActive(item: NavRailItem) {
 function onItemClick(item: NavRailItem) {
   if (!item.disabled) emit('itemSelect', item.id);
 }
-defineSlots<{'item-icon'?: (scope: {item: NavRailItem}) => unknown; 'item-badge'?: (scope: {item: NavRailItem}) => unknown;
+const uid = useId();
+const rail = ref<HTMLElement>();
+defineExpose({
+  focusItem(id: string) {
+    const index = props.items.findIndex(item => item.id === id);
+    rail.value?.querySelectorAll<HTMLElement>('.st-navRail__item')[index]?.focus();
+  },
+});
+defineSlots<{'item-indicator'?: (scope: {item: NavRailItem}) => unknown; 'item-icon'?: (scope: {item: NavRailItem}) => unknown; 'item-badge'?: (scope: {item: NavRailItem}) => unknown;
 default?: () => unknown; footer?: () => unknown;
   'item-label'?: (scope: { item: NavRailItem }) => unknown;
 }>();
 </script>
 
 <template>
-  <nav v-bind="{ ...($attrs), class: (classNames('st-navRail', props.class)) }"  :aria-label="props.label">
+  <nav ref="rail" v-bind="{ ...($attrs), class: (classNames('st-navRail', props.iconOnly && 'st-navRail--icons', props.class)) }"  :aria-label="props.label">
     <div class="st-navRail__items">
       <template v-for="item in props.items" :key="item.id">
         <a
@@ -52,10 +64,15 @@ default?: () => unknown; footer?: () => unknown;
           :href="item.href"
           :class="classNames('st-navRail__item', isActive(item) && 'st-navRail__item--active')"
           :aria-current="isActive(item) ? 'page' : undefined"
+          :title="String(item.label ?? item.id)"
+          :aria-label="props.iconOnly ? String(item.label ?? item.id) : undefined"
+          :aria-describedby="item.description ? `${uid}-state-${item.id}` : undefined"
           @click="onItemClick(item)"
         >
           <span v-if="$slots['item-icon'] || item.icon" class="st-navRail__icon"><slot name="item-icon" :item="item">{{ scalarContent(item.icon) }}</slot></span>
-          <span class="st-navRail__label"><slot v-if="$slots['item-label']" name="item-label" :item="item" /><template v-else>{{ scalarContent(item.label) }}</template></span>
+          <span v-if="item.indicator != null || $slots['item-indicator']" class="st-navRail__indicator" aria-hidden="true"><slot name="item-indicator" :item="item">{{ scalarContent(item.indicator) }}</slot></span>
+          <span v-if="item.description" hidden :id="`${uid}-state-${item.id}`">{{ item.description }}</span>
+          <span v-if="!props.iconOnly" class="st-navRail__label"><slot v-if="$slots['item-label']" name="item-label" :item="item" /><template v-else>{{ scalarContent(item.label) }}</template></span>
           <span v-if="$slots['item-badge'] || item.badge != null" class="st-navRail__badge"><slot name="item-badge" :item="item">{{ scalarContent(item.badge) }}</slot></span>
         </a>
         <button
@@ -64,10 +81,15 @@ default?: () => unknown; footer?: () => unknown;
           :class="classNames('st-navRail__item', isActive(item) && 'st-navRail__item--active')"
           :aria-current="isActive(item) ? 'page' : undefined"
           :disabled="item.disabled"
+          :title="String(item.label ?? item.id)"
+          :aria-label="props.iconOnly ? String(item.label ?? item.id) : undefined"
+          :aria-describedby="item.description ? `${uid}-state-${item.id}` : undefined"
           @click="onItemClick(item)"
         >
           <span v-if="$slots['item-icon'] || item.icon" class="st-navRail__icon"><slot name="item-icon" :item="item">{{ scalarContent(item.icon) }}</slot></span>
-          <span class="st-navRail__label"><slot v-if="$slots['item-label']" name="item-label" :item="item" /><template v-else>{{ scalarContent(item.label) }}</template></span>
+          <span v-if="item.indicator != null || $slots['item-indicator']" class="st-navRail__indicator" aria-hidden="true"><slot name="item-indicator" :item="item">{{ scalarContent(item.indicator) }}</slot></span>
+          <span v-if="item.description" hidden :id="`${uid}-state-${item.id}`">{{ item.description }}</span>
+          <span v-if="!props.iconOnly" class="st-navRail__label"><slot v-if="$slots['item-label']" name="item-label" :item="item" /><template v-else>{{ scalarContent(item.label) }}</template></span>
           <span v-if="$slots['item-badge'] || item.badge != null" class="st-navRail__badge"><slot name="item-badge" :item="item">{{ scalarContent(item.badge) }}</slot></span>
         </button>
       </template>

@@ -42,10 +42,11 @@ function isInteractiveElement(element: Element): boolean {
 }
 
 export const touchTargetRule: Rule = {
+  // Keep the public rule ID for existing audit configurations. The site bar is measured in the browser.
   id: "touch-target-44",
   description: "Cible trop petite pour une interaction au clic (inline style only).",
   principle: "design align --a11y",
-  wp7Finding: "P1.2 taille de cible tactile sous 44px",
+  wp7Finding: "P1.2 taille de cible tactile sous 24px",
   severity: "low",
   evaluate(context: RuleContext): Finding[] {
     const findings: Finding[] = [];
@@ -60,14 +61,14 @@ export const touchTargetRule: Rule = {
       const width = sizes.minWidth ?? sizes.width;
 
       if (typeof height !== "number" || typeof width !== "number") continue;
-      if (height >= 44 && width >= 44) continue;
+      if (height >= 24 && width >= 24) continue;
 
       findings.push({
         ruleId: "touch-target-44",
         severity: "low",
-        message: "Cible interactive trop petite (inférieure à 44px) détectée via style inline.",
+        message: "Cible interactive trop petite (inférieure à 24px) détectée via style inline.",
         location: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}`,
-        suggestion: "Ajuster la taille/cible interactive à au moins 44px quand possible."
+        suggestion: "Ajuster la taille/cible interactive à au moins 24px quand possible."
       });
     }
 

@@ -3,6 +3,10 @@ const SIGNS = {
   halted: { glyph: "●", label: "Tout bloqué" },
   blocking: { glyph: "●", label: "Partielle" },
   awaiting: { glyph: "●", label: "Attendue" },
+  done: { glyph: "✕", label: "Terminé" },
+  background: { glyph: "•••", label: "En arrière-plan" },
+  loop: { glyph: "↻", label: "Reprise automatique" },
+  paused: { glyph: "Ⅱ", label: "En pause" },
   success: { glyph: "▶", label: "En cours" },
   neutral: { glyph: "○", label: "Inactif" },
   info: { glyph: "◐", label: "En attente" },
@@ -10,7 +14,7 @@ const SIGNS = {
   error: { glyph: "✖", label: "Bloqué ou en échec" }
 } as const;
 
-type PaneSignState = keyof typeof SIGNS;
+export type PaneSignState = keyof typeof SIGNS;
 
 export interface DecisionSignLabels {
   halted?: string;
@@ -19,6 +23,10 @@ export interface DecisionSignLabels {
 }
 
 export interface PaneSignLabels extends DecisionSignLabels {
+  done?: string;
+  background?: string;
+  loop?: string;
+  paused?: string;
   success?: string;
   neutral?: string;
   info?: string;
@@ -30,13 +38,13 @@ export interface PaneSignLabels extends DecisionSignLabels {
 <script setup lang="ts">
 import { computed } from 'vue';
 
-const props = defineProps<{ state: PaneSignState; labels?: PaneSignLabels }>();
+const props = defineProps<{ compact?: boolean; state: PaneSignState; labels?: PaneSignLabels }>();
 const sign = computed(() => SIGNS[props.state]);
-const label = computed(() => props.labels?.[props.state]?.trim() || sign.value.label);
+const label = computed(() => props.labels?.[props.state]?.trim() || (props.compact && props.state === "awaiting" ? "Réponse demandée" : sign.value.label));
 </script>
 
 <template>
-  <span class="st-paneSign" :data-sign="props.state" role="img" :aria-label="label" :title="label">
+  <span :class="['st-paneSign', { 'st-paneSign--compact': props.compact }]" :data-sign="props.state" role="img" :aria-label="label" :title="label">
     <span aria-hidden="true">{{ sign.glyph }}</span>
   </span>
 </template>

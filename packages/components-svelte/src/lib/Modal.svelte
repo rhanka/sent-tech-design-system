@@ -1,6 +1,6 @@
 <script lang="ts">
   import { X } from "./lucide/index.js";
-  import { tick } from "svelte";
+  import { enterModal } from "./modal-layer.js";
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
 
@@ -35,79 +35,16 @@
     ...rest
   }: ModalProps = $props();
 
-  let dialog: HTMLElement | undefined = $state();
-  let closeButton: HTMLButtonElement | undefined = $state();
-  let previousFocus: HTMLElement | null = null;
   const classes = () => ["st-modal", className].filter(Boolean).join(" ");
 
-  const focusableSelector = [
-    "a[href]",
-    "button:not([disabled])",
-    "input:not([disabled])",
-    "select:not([disabled])",
-    "textarea:not([disabled])",
-    "[tabindex]:not([tabindex='-1'])"
-  ].join(",");
-
-  $effect(() => {
-    if (!open) return;
-    previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    tick().then(() => closeButton?.focus());
-  });
-
-  function requestClose() {
-    onclose?.();
-    tick().then(() => previousFocus?.focus());
+  function layer(dialog: HTMLElement) {
+    return { destroy: enterModal(dialog, () => { if (dismissible) onclose?.(); }, false) };
   }
 
   function onBackdropClick(event: MouseEvent) {
-    if (dismissible && event.target === event.currentTarget) {
-      requestClose();
-    }
-  }
-
-  function trapFocus(event: KeyboardEvent) {
-    if (!dialog || event.key !== "Tab") return;
-    const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector));
-
-    if (focusable.length === 0) {
-      event.preventDefault();
-      dialog.focus();
-      return;
-    }
-
-    const first = focusable[0];
-    const last = focusable.at(-1);
-    const active = document.activeElement;
-
-    if (!dialog.contains(active)) {
-      event.preventDefault();
-      first.focus();
-      return;
-    }
-
-    if (event.shiftKey && active === first) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
-  function onWindowKeydown(event: KeyboardEvent) {
-    if (!open) return;
-    if (event.key === "Escape") {
-      if (!dismissible) return;
-      event.preventDefault();
-      requestClose();
-      return;
-    }
-    trapFocus(event);
+    if (dismissible && event.target === event.currentTarget) onclose?.();
   }
 </script>
-
-<svelte:window onkeydown={onWindowKeydown} />
 
 {#if open}
   <div
@@ -118,7 +55,7 @@
   >
     <section
       {...rest}
-      bind:this={dialog}
+      use:layer
       class={classes()}
       role="dialog"
       aria-modal="true"
@@ -131,11 +68,10 @@
           {#if description}<p class="st-modal__description">{description}</p>{/if}
         </div>
         <button
-          bind:this={closeButton}
           class="st-modal__close"
           type="button"
           aria-label={closeLabel}
-          onclick={requestClose}
+          onclick={onclose}
         >
           <X size={18} strokeWidth={2.25} aria-hidden="true" />
         </button>
