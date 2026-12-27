@@ -67,6 +67,7 @@ const reactTests = [
   "RangeSlider", // emitted P2 form module
   "MenuCascade", // emitted Menu cascade, hover-intent and safe-triangle behaviour
   "Shell", // emitted Menu exercised through the Shell suite
+  "Modal.ssr",
   "SiteBar", // service shortcuts, rail focus, folding and stacked dialogs
   "AppChrome", // emitted P4c group-2 chrome (role filter, theme/color/locale, drawer)
   "AppShell.panelCollapse", // emitted P4c group-2 shell (accordion disclosures)

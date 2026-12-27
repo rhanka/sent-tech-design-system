@@ -7,6 +7,9 @@ import { classNames } from './classNames.js';
 export type ModalProps = {
   open?: boolean;
   dismissible?: boolean;
+  closeOnOutsideClick?: boolean;
+  preventDismiss?: boolean;
+  lockScroll?: boolean;
   zIndex?: number;
   title?: string;
   description?: string;
@@ -16,7 +19,7 @@ export type ModalProps = {
 
 defineOptions({ name: 'Modal', inheritAttrs: false });
 const props = withDefaults(defineProps<ModalProps>(), {
-  open: false, dismissible: true, title: undefined, description: undefined, class: undefined, closeLabel: 'Close',
+  open: false, dismissible: true, closeOnOutsideClick: false, preventDismiss: false, lockScroll: true, title: undefined, description: undefined, class: undefined, closeLabel: 'Close',
 });
 const emit = defineEmits<{ close: [] }>();
 
@@ -30,12 +33,19 @@ const sectionProps = () => ({
 });
 
 const dialog = ref<HTMLElement>();
+let current: ReturnType<typeof enterModal> | undefined;
+function requestClose() {
+  if (!props.preventDismiss) current?.close(() => emit('close'));
+}
 watch(dialog, (element, _, cleanup) => {
-  if (element) cleanup(enterModal(element, () => { if (props.dismissible) emit('close'); }));
+  if (!element) return;
+  current = enterModal(element, () => { if (props.dismissible) requestClose(); }, props.lockScroll);
+  cleanup(current.destroy);
 }, { flush: 'sync' });
+watch(() => props.lockScroll, value => { if (dialog.value) current?.setLockScroll(value); });
 
 function onBackdropClick(event: MouseEvent) {
-  if (props.dismissible && event.target === event.currentTarget) emit('close');
+  if (props.dismissible && props.closeOnOutsideClick && event.target === event.currentTarget) requestClose();
 }
 defineSlots<{ "default"?: () => unknown; "footer"?: () => unknown }>();
 </script>
@@ -45,7 +55,7 @@ defineSlots<{ "default"?: () => unknown; "footer"?: () => unknown }>();
     <section ref="dialog" v-bind="{ ...$attrs, ...sectionProps() }">
       <div class="st-modal__header">
         <h2 v-if="props.title" class="st-modal__title">{{ props.title }}</h2>
-        <button type="button" class="st-modal__close" :aria-label="props.closeLabel" @click="emit('close')">
+        <button v-if="!props.preventDismiss" type="button" class="st-modal__close" :aria-label="props.closeLabel" @click="requestClose">
           <Icon name="x" :size="18" />
         </button>
       </div>

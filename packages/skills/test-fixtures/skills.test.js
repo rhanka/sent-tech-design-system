@@ -3,7 +3,7 @@ import assert from "node:assert";
 import { copyFileSync, existsSync, readFileSync, writeFileSync, rmSync, mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { audit, defaultRules } from "../dist/index.js";
+import { audit, defaultRules, touchTarget24Rule } from "../dist/index.js";
 import { runCommand } from "../dist/cli.js";
 
 function parseCommandReport(output, label) {
@@ -44,7 +44,7 @@ test("audit inline html successfully", async () => {
 });
 
 test("cli supports the WP8 design audit contract", async () => {
-  const result = await runCliCommand(["audit", "<button style='width: 23px; height: 24px'>x</button>"]);
+  const result = await runCliCommand(["audit", "<button style='width: 24px; height: 24px'>x</button>"]);
 
   assert.strictEqual(result.status, 1);
   const report = parseCommandReport(result, "design audit");
@@ -52,11 +52,6 @@ test("cli supports the WP8 design audit contract", async () => {
   assert.ok(Array.isArray(report.findings));
   assert.ok(report.findings.some((finding) => finding.ruleId === "touch-target-44"));
   assert.match(result.stderr, /sentech-design:/);
-});
-
-test("the general target rule accepts 24 px without forcing the site bar size", async () => {
-  const report = await audit({ kind: "html", value: "<button style='width:24px;height:24px'>Run</button>" });
-  assert.ok(!report.findings.some(finding => finding.ruleId === "touch-target-44"));
 });
 
 test("package exposes the short design binary", () => {
@@ -113,7 +108,7 @@ test("cli supports design check technical and heuristics aliases", async () => {
   const technical = await runCliCommand([
     "check",
     "--technical",
-    "<button style='width: 23px; height: 24px'>x</button>"
+    "<button style='width: 24px; height: 24px'>x</button>"
   ]);
 
   assert.strictEqual(technical.status, 1);
@@ -1170,5 +1165,16 @@ test("design diagram refuses an altered valid.json through the fixture digest ga
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("44 px remains the default and the separate 24 px floor is opt-in", async () => {
+  for (const width of [23, 24, 36, 43, 44]) {
+    const target = { kind: "html", value: `<button style="width:${width}px;height:44px">Action</button>` };
+    const standard = await audit(target);
+    assert.equal(standard.findings.some(f => f.ruleId === "touch-target-44"), width < 44);
+    assert.ok(!standard.findings.some(f => f.ruleId === "touch-target-24"));
+    const floor = await audit(target, { rules: [touchTarget24Rule] });
+    assert.equal(floor.findings.some(f => f.ruleId === "touch-target-24"), width < 24);
   }
 });

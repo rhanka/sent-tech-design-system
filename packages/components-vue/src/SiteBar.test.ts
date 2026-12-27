@@ -114,3 +114,21 @@ it("returns drawer focus to its opener and supports a custom full-bleed heading"
   expect(document.activeElement).toBe(launcher);
   launcher.remove();
 });
+
+it("retains the default Escape and scroll policies and opts into outside clicks", async () => {
+  const modal = mount(Modal, { attachTo: document.body, props: { open: true } });
+  const backdrop = modal.get(".st-modal__backdrop");
+  await backdrop.trigger("click");
+  expect(modal.emitted("close")).toBeUndefined();
+  expect(document.body.style.overflow).toBe("hidden");
+  await backdrop.trigger("keydown", { key: "Escape" });
+  await modal.setProps({ closeOnOutsideClick: true, lockScroll: false });
+  await backdrop.trigger("click");
+  expect(document.body.style.overflow).toBe("");
+  expect(modal.emitted("close")).toHaveLength(2);
+  await modal.setProps({ preventDismiss: true });
+  await backdrop.trigger("click");
+  await backdrop.trigger("keydown", { key: "Escape" });
+  expect(modal.find("button").exists()).toBe(false);
+  expect(modal.emitted("close")).toHaveLength(2);
+});

@@ -27,6 +27,6 @@
   {#if footer != null}<div style="display: contents" use:content={footer}></div>{/if}
 {/snippet}
 
-<Modal {...dialogOptions} onclose={dismiss} footer={footer == null ? undefined : actions}>
+<Modal {...dialogOptions} lockScroll={dialogOptions.lockScroll ?? true} onclose={dismiss} footer={footer == null ? undefined : actions}>
   {#if body != null}<div style="display: contents" use:content={body}></div>{/if}
 </Modal>

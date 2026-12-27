@@ -7,6 +7,9 @@ export interface ModalOptions {
   description?: string;
   closeLabel?: string;
   dismissible?: boolean;
+  closeOnOutsideClick?: boolean;
+  preventDismiss?: boolean;
+  lockScroll?: boolean;
   zIndex?: number;
   class?: string;
   /** Strings are plain text. Supplied nodes move into the dialog with their listeners. */
@@ -27,13 +30,14 @@ export interface ModalHandle {
 export function mountModal(target: Element, initial: ModalOptions): ModalHandle {
   const host = mount(ModalHost, { target, props: { initial } });
   flushSync();
+  let disposed: Promise<void> | undefined;
   function update(next: Partial<ModalOptions>) {
-    flushSync(() => host.update(next));
+    if (!disposed) flushSync(() => host.update(next));
   }
   return {
     open: next => update({ ...next, open: true }),
     update,
     close: () => update({ open: false }),
-    unmount: () => unmount(host),
+    unmount: () => disposed ??= unmount(host),
   };
 }

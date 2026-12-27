@@ -377,3 +377,26 @@ describe("overlay and feedback components", () => {
     expect(screen.queryByRole("button", { name: /Copy/ })).toBeNull();
   });
 });
+
+it("preserves Svelte defaults and allows independent scroll and dismissal settings", async () => {
+  const onclose = vi.fn();
+  const props = { open: true, title: "Test", onclose };
+  const { rerender } = render(Modal, { props });
+  const backdrop = screen.getByRole("dialog").parentElement!;
+  await fireEvent.click(backdrop);
+  expect(onclose).toHaveBeenCalledTimes(1);
+  expect(document.body.style.overflow).toBe("");
+  await rerender({ ...props, closeOnOutsideClick: false, lockScroll: true });
+  await fireEvent.click(backdrop);
+  expect(onclose).toHaveBeenCalledTimes(1);
+  expect(document.body.style.overflow).toBe("hidden");
+  await fireEvent.keyDown(window, { key: "Escape" });
+  await rerender({ ...props, dismissible: false });
+  await fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(onclose).toHaveBeenCalledTimes(3);
+  await rerender({ ...props, preventDismiss: true });
+  await fireEvent.click(backdrop);
+  await fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(onclose).toHaveBeenCalledTimes(3);
+});
