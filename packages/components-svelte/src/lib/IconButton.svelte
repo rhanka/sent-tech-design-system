@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import type { HTMLButtonAttributes } from "svelte/elements";
+  import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 
   /**
    * Icon-only button primitive with a mandatory `aria-label` and a >= 44 x 44 px
@@ -11,15 +11,24 @@
    * prefer {@link LabelledIconButton} so the tooltip and accessible name stay
    * paired.
    */
-  type IconButtonProps = Omit<HTMLButtonAttributes, "class" | "type" | "aria-label"> & {
+  type IconButtonProps = {
     "aria-label": string;
     size?: "sm" | "md" | "lg" | "touch";
     variant?: "ghost" | "secondary" | "danger";
-    type?: "button" | "submit" | "reset";
-    disabled?: boolean;
     class?: string;
     children: Snippet;
-  };
+  } & (
+    | (Omit<HTMLButtonAttributes, "class" | "type" | "aria-label"> & {
+        href?: never;
+        type?: "button" | "submit" | "reset";
+        disabled?: boolean;
+      })
+    | (Omit<HTMLAnchorAttributes, "class" | "type" | "aria-label"> & {
+        href: string;
+        type?: never;
+        disabled?: never;
+      })
+  );
 
   let {
     "aria-label": ariaLabel,
@@ -38,15 +47,15 @@
       .join(" ");
 </script>
 
-<button
-  {...rest}
-  class={classes()}
-  {type}
-  {disabled}
-  aria-label={ariaLabel}
->
-  {@render children()}
-</button>
+{#if rest.href !== undefined}
+  <a {...rest} class={classes()} aria-label={ariaLabel}>
+    {@render children()}
+  </a>
+{:else}
+  <button {...rest} class={classes()} {type} {disabled} aria-label={ariaLabel}>
+    {@render children()}
+  </button>
+{/if}
 
 <style>
   .st-iconButton {
@@ -66,6 +75,10 @@
       background-color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease),
       border-color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease),
       color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease);
+  }
+
+  a.st-iconButton {
+    text-decoration: none;
   }
 
   .st-iconButton::before {

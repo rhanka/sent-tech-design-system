@@ -20,3 +20,10 @@ export type BoxProps<T = string> = {
 export type RawProps<T> = {
   value?: T;
 };
+
+interface ButtonAttributes { native?: string; type?: string }
+interface AnchorAttributes { native?: string; type?: string }
+export type ShortcutProps = { size?: string } & (
+  | (Omit<ButtonAttributes, "type"> & { href?: never; disabled?: boolean })
+  | (Omit<AnchorAttributes, "type"> & { href: string; disabled?: never })
+);

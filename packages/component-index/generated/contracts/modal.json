@@ -1,8 +1,8 @@
 {
   "componentId": "modal",
   "contractSource": "derived",
-  "digest": "sha256:4b086a51ff64eb8e04dab2b87ab85d6e38dc8e40e56287174c206b748728d046",
-  "entryDigest": "sha256:b7f2fb62831ec8417d1fd66126926293664b2c3e61cd25ecb41bb1961ffda16a",
+  "digest": "sha256:afdb861d7a8cfdbd1c2cfbc1d90569642855c54ee33f16774a09862bde5f014b",
+  "entryDigest": "sha256:350215d2aac1a34364b93ad5776ccaeff767ca25a1d47e6f9516f311294d5820",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -111,10 +111,19 @@
           "closeLabel": {
             "type": "string"
           },
+          "closeOnOutsideClick": {
+            "type": "boolean"
+          },
           "dismissible": {
             "type": "boolean"
           },
+          "lockScroll": {
+            "type": "boolean"
+          },
           "open": {
+            "type": "boolean"
+          },
+          "preventDismiss": {
             "type": "boolean"
           },
           "zIndex": {
@@ -126,7 +135,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
+        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ModalProps",
@@ -162,6 +171,9 @@
           "closeLabel": {
             "type": "string"
           },
+          "closeOnOutsideClick": {
+            "type": "boolean"
+          },
           "description": {
             "type": "string"
           },
@@ -169,7 +181,13 @@
             "description": "Ferme sur clic du fond + Échap (défaut true). `false` = modale « statique »\n(étape obligatoire, wizard) que seul un bouton explicite peut fermer.",
             "type": "boolean"
           },
+          "lockScroll": {
+            "type": "boolean"
+          },
           "open": {
+            "type": "boolean"
+          },
+          "preventDismiss": {
             "type": "boolean"
           },
           "title": {
@@ -195,7 +213,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:a757af8745632665779d23501397b2bcc02c315b76dae3cbc1b1df85aa803e73",
+        "declarationDigest": "sha256:7c99b398aee039a0a83ed9a4b91ac69455d603b085af4619f22553bd56a45aa4",
         "declarationPath": "packages/components-svelte/dist/Modal.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ModalProps",
@@ -228,13 +246,22 @@
           "closeLabel": {
             "type": "string"
           },
+          "closeOnOutsideClick": {
+            "type": "boolean"
+          },
           "description": {
             "type": "string"
           },
           "dismissible": {
             "type": "boolean"
           },
+          "lockScroll": {
+            "type": "boolean"
+          },
           "open": {
+            "type": "boolean"
+          },
+          "preventDismiss": {
             "type": "boolean"
           },
           "title": {
@@ -256,7 +283,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:f737fabaa45d6acdfa8bc9436e83a6fb6652df3f580fe3f37c2628e906eb4de2",
+        "declarationDigest": "sha256:4cdc20a103fd6f0d6ce4b355575cb5ff9c0dd6a711f8fe93b16f731d60a6219b",
         "declarationPath": "packages/components-vue/dist/Modal.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ModalProps",

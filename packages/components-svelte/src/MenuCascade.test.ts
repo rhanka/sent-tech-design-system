@@ -944,6 +944,26 @@ describe("Menu cascade — outside (AC-15)", () => {
 });
 
 describe("Menu cascade — hosts (AC-14, AC-33, AC-34, AC-35)", () => {
+  it("dismisses a flat overflow menu before the surrounding drawer receives Escape", async () => {
+    const { container } = render(OverflowMenu, {
+      props: { triggerLabel: "Options", items: [{ label: "Expand all", value: "all" }] }
+    });
+    container.setAttribute("aria-modal", "true");
+    const trigger = screen.getByRole("button", { name: "Options" });
+    await fireEvent.click(trigger);
+    const item = screen.getByRole("menuitem", { name: "Expand all" });
+    const drawerKey = vi.fn();
+    window.addEventListener("keydown", drawerKey);
+    try {
+      await fireEvent.keyDown(item, { key: "Escape" });
+    } finally {
+      window.removeEventListener("keydown", drawerKey);
+    }
+    expect(drawerKey).not.toHaveBeenCalled();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it("AC-14: OverflowMenu Esc closes the sub-menu, then everything with trigger focus", async () => {
     render(OverflowMenu, {
       props: { triggerLabel: "Row actions", items: cascadeItems }

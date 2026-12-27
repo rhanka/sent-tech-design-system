@@ -1,7 +1,7 @@
 {
   "componentId": "combobox",
   "contractSource": "derived",
-  "digest": "sha256:89b7984c08c6b9f98603304a766541346f3d7f2a42f28837bf028d8d45a17394",
+  "digest": "sha256:2025963d17aa2b3f36ea6626db7c67683a927a1121a432d8cf59d54dcd93b924",
   "entryDigest": "sha256:fd74dc4f24c2f71b155319dac7dc13752bc322c4c1e61f398a314cc574111674",
   "format": "component-contract/v1",
   "frameworks": {
@@ -257,7 +257,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
+        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ComboboxProps",

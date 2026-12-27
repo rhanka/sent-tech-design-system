@@ -1,7 +1,7 @@
 {
   "componentId": "tooltip",
   "contractSource": "derived",
-  "digest": "sha256:294126968d7d89def64533af53c933229cf82644662640a93d0e5728a816a010",
+  "digest": "sha256:ea6f40a2d80fc76b5058ad67b640d5448fd3e19752352f4c54c70df4def82d64",
   "entryDigest": "sha256:3ed1787de07f8d461ce1dd5dd80b216a33abd5e3ba38ce76103620d6f57c1b22",
   "format": "component-contract/v1",
   "frameworks": {
@@ -90,7 +90,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
+        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TooltipProps",

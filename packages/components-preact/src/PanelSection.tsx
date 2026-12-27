@@ -59,6 +59,7 @@ export const PanelSection = forwardRef<{ focus(): void }, PanelSectionProps>(fun
   const regionId = `st-panelSection-region-${id}`;
 
   const isPrimary = stack?.isPrimary(id) ?? false;
+  const banded = stack?.banded && !isPrimary;
   const expanded = stack?.isExpanded(id) ?? true;
   const scrollOwner = stack?.isScrollOwner(id) ?? true;
 
@@ -79,7 +80,7 @@ export const PanelSection = forwardRef<{ focus(): void }, PanelSectionProps>(fun
 
   return (
     <div className={rootClasses} style={expanded && basis ? { flex: `0 1 ${basis}` } : undefined} data-panel-section-id={id} ref={rootRef}>
-      <div className="st-panelSection__header" ref={headerRef}>
+      <div className={classNames("st-panelSection__header", banded && "st-panelSection__header--banded")} ref={headerRef}>
         <h3 className="st-panelSection__heading">
           {isPrimary ? (
             <span className="st-panelSection__title st-panelSection__title--primary" id={triggerId}>
@@ -94,13 +95,14 @@ export const PanelSection = forwardRef<{ focus(): void }, PanelSectionProps>(fun
               id={triggerId}
               onClick={onTriggerClick}
             >
+              {banded && <span className="st-panelSection__disclosure" aria-hidden="true" />}
               <span className="st-panelSection__title">{label}</span>
-              <span
+              {!banded && <span
                 className={classNames("st-panelSection__icon", expanded && "st-panelSection__icon--expanded")}
                 aria-hidden="true"
               >
                 <ChevronDown size={18} strokeWidth={2.25} aria-hidden="true" />
-              </span>
+              </span>}
             </button>
           )}
         </h3>

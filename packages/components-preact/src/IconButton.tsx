@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "preact";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "preact";
 import { classNames } from "./classNames.js";
 
 type Size = "sm" | "md" | "lg";
@@ -11,14 +11,15 @@ type Size = "sm" | "md" | "lg";
  * (icon-first rule), pair the icon with a tooltip and accessible name rather
  * than rendering an unnamed icon.
  */
-export type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+export type IconButtonProps = {
   size?: Size;
   variant?: "secondary" | "danger" | "ghost";
-};
-export function IconButton({ size = "md", variant = "ghost", type = "button", className, children, ...rest }: IconButtonProps) {
-  return (
-    <button {...rest} type={type} className={classNames("st-iconButton", `st-iconButton--${size}`, `st-iconButton--${variant}`, className)}>
-      {children}
-    </button>
-  );
+} & (
+  | (ButtonHTMLAttributes<HTMLButtonElement> & { href?: never })
+  | (AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; disabled?: never })
+);
+export function IconButton({ size = "md", variant = "ghost", className, children, ...rest }: IconButtonProps) {
+  const classes = classNames("st-iconButton", `st-iconButton--${size}`, `st-iconButton--${variant}`, className);
+  if (rest.href !== undefined) return <a {...rest} className={classes}>{children}</a>;
+  return <button {...rest} type={rest.type ?? "button"} className={classes}>{children}</button>;
 }

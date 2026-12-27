@@ -26,6 +26,7 @@ export type PanelStackProps = {
       the others are content-sized disclosures. */
   shape?: PanelStackShape;
   openSections?: string[];
+  banded?: boolean;
   defaultOpenSections?: string[];
   onOpenSectionsChange?: (ids: string[]) => void;
   /** Accessible name for the stack region. */
@@ -357,6 +358,7 @@ function toggle(id: string) {
   setExpanded(id);
 }
 provide<PanelStackContext>(PANEL_STACK_KEY, {
+  get banded() { return props.banded; },
   isPrimary,
   isExpanded,
   isScrollOwner,

@@ -855,6 +855,10 @@
     order: 10;
   }
 
+  .st-appShell__primaryRail:has(> :global(.st-navRail--icons)) {
+    inline-size: var(--st-component-navRail-iconOnlyWidth, 3rem);
+  }
+
   .st-appShell__navigationPanel {
     inline-size: var(--st-appShell-navigation-width);
     order: 20;

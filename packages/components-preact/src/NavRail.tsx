@@ -1,8 +1,9 @@
+import { IconButton } from "./IconButton.js";
 import { useId, useRef, useImperativeHandle } from "preact/hooks";
 import { forwardRef } from "./runtime.js";
 import type { HTMLAttributes } from "preact";
 import { classNames } from "./classNames.js";
-import type { ComponentChildren } from "./runtime.js";
+import type { ComponentChildren, TargetedMouseEvent } from "./runtime.js";
 import { useValue } from "./signals.js";
 import type { MaybeSignal } from "./signals.js";
 
@@ -23,7 +24,7 @@ export type NavRailProps = HTMLAttributes<HTMLElement> & {
   iconOnly?: boolean;
   label?: string;
   activeItemId?: MaybeSignal<string>;
-  onItemSelect?: (id: string) => void;
+  onItemSelect?: (id: string, event?: TargetedMouseEvent<HTMLElement>) => void;
   footer?: ComponentChildren;
 };
 
@@ -54,6 +55,16 @@ export const NavRail = forwardRef<{ focusItem(id: string): void }, NavRailProps>
             {descriptionId && <span hidden id={descriptionId}>{item.description}</span>}
             {item.badge != null && <span className="st-navRail__badge">{item.badge}</span>}
           </>;
+          if (iconOnly) {
+            const shortcut = item.href && !item.disabled ? { href: item.href } : { disabled: item.disabled };
+            return (
+              <IconButton key={item.id} {...attributes} {...shortcut} className="st-navRail__item"
+                size="sm" variant="ghost" aria-current={active ? "page" : undefined}
+                onClick={(event: TargetedMouseEvent<HTMLElement>) => { if (!item.disabled) onItemSelect?.(item.id, event); }}>
+                {content}
+              </IconButton>
+            );
+          }
           return item.href && !item.disabled ? (
             <a key={item.id} {...attributes} className={classNames("st-navRail__item", active && "st-navRail__item--active")} href={item.href} aria-current={active ? "page" : undefined} onClick={() => onItemSelect?.(item.id)}>{content}</a>
           ) : (

@@ -4,16 +4,16 @@ Use the [header bar contract](principles/header-bar.md) to choose the controls f
 
 ## Component availability
 
-The table lists all changed public components. A dash means that the library has no counterpart. The React column includes the standalone React package. The Preact package also emits a React build.
+The table lists all changed public components. A “missing” entry means the library has no counterpart. The React column includes the standalone React package. The Preact package also emits a React build.
 
 | Components | Svelte | Vue | React | Preact |
 | --- | --- | --- | --- | --- |
 | AppChrome, AppHeader, IdentityMenu, Menu | Yes | Yes | Yes | Yes |
-| AppShell, NavShell, NavRail, Drawer | Yes | Yes | Yes | Yes |
+| AppShell, NavShell, NavRail, IconButton, Drawer | Yes | Yes | Yes | Yes |
 | PanelStack, PanelSection | Yes | Yes | Yes | Yes |
 | Modal, Textarea, CodeSnippet | Yes | Yes | Yes | Yes |
-| AgentRow, PaneSign, ScopePanel | Yes | Yes | — | — |
-| ChatQuestion, ChatPermissionRequest | Yes | — | — | — |
+| AgentRow, PaneSign, ScopePanel | Yes | Yes | missing | missing |
+| ChatQuestion, ChatPermissionRequest | Yes | missing | missing | missing |
 
 `PaneSign` is now a named export in the two libraries that implement it. `ChatRequestCard` and `ChatRequestActions` are private Svelte layout helpers shared by the two request components. `ModalHost` is the internal adapter for the DOM entry point. `PanelStackFixture` is a test fixture. The generated Lucide glyphs are icon assets. The chat custom elements continue to consume the shared request styles.
 
@@ -47,9 +47,11 @@ Give each action a localized `label` and an `icon` (a component in Svelte, a nod
 | AppShell `panelResizeStep` | Number of pixels per keyboard resize step. Defaults to 16. |
 | AppShell `navigationResizeLabel`, `primaryRailLabel` | Name the navigation splitter and primary rail landmark. The supplied rail label now also applies to the wide layout. |
 | NavShell `flush` | Remove the surrounding spacing so the pane can meet its container edges. |
-| NavRail `iconOnly` | Keep each action's accessible name while hiding the visible label. Supply icons for the items. |
+| IconButton `href` | Render a native link with the same icon, accessible name and hit area. Omit `href` for a button. |
+| NavRail `iconOnly` | Keep each action's accessible name while hiding the visible label. Supply icons for the items. Uses small ghost IconButtons with separate touch areas. Icon shortcuts pass the activation event as a second argument to `onItemSelect` (Vue `itemSelect`). A keyboard click has `detail === 0`. Labelled items keep their single argument. |
 | NavRail `items[].indicator`, `items[].description` | Draw a status next to the icon and associate its text with the item using `aria-describedby`. Call `focusItem(id)` on the component reference to restore focus after folding. |
 | Drawer `siteBar`, `fullBleed` | Use `siteBar` for the site close icon. With `fullBleed`, omit the built-in heading and close button and remove body padding. Keep the dialog title for assistive technology and supply a visible close action. |
+| PanelStack `banded` | Give collapsible headers a leading disclosure triangle and a full-width click target and focus ring. Trailing actions stay independent. The fixed primary heading stays plain. |
 | PanelStack `shape="independent"` | Allow any combination of sections to be open, including none. Toggling one section leaves the rest unchanged. |
 | PanelStack `openSections` | Array of expanded IDs for independent mode, initially empty. Use `bind:openSections` in Svelte, `v-model:openSections` in Vue or `openSections` with `onOpenSectionsChange` in JSX. Use `defaultOpenSections` to initialize uncontrolled Vue or JSX state. Vue also emits `openSectionsChange`. |
 | PanelSection `compact`, `basis` | Reduce header spacing and optionally give the expanded section a CSS flex basis such as `14rem`. Call `focus()` on the section reference to focus its disclosure button. |
@@ -115,7 +117,7 @@ Supplying a node moves it from its original parent and preserves listeners. Clos
 - A mounted open Modal makes sibling subtrees inert, including new siblings. Mark a small host surface such as a toast portal with `data-st-modal-allow` to keep it usable. Position interactive portals above the backdrop. Live regions with `role="status"`, `role="alert"`, `role="log"` or an active `aria-live` value stay available. Other branches beside a nested exception remain inert. Keep unrelated controls out of these surfaces.
 - Only the top dialog handles Escape and Tab. Tab navigation includes open shadow roots and editable content. Isolation and scroll locking start on the client at hydration. Mount stacked dialogs in separate hosts. The layer temporarily enables an initially inert mount point, then restores host inert values, including changes made while open.
 - Update controlled state in response to the close event. Closing restores the opener unless focus moved elsewhere, including in the close handler.
-- An open drawer moves focus into the panel and restores it when closed. Only the site drawer changes its close glyph. A selected menu item now announces its current state. AppShell honours a customized rail label on desktop.
+- An open drawer moves focus into the panel and restores it when closed. Only the site drawer changes its close glyph. In a drawer, Escape closes a focused flat menu and returns focus to its trigger before a second Escape closes the drawer. A selected menu item now announces its current state. AppShell honours a customized rail label on desktop.
 - Existing layouts keep their alignment and density until a site or compact option is supplied. Existing services and account handlers remain host-owned.
 
 For automated checks, declare `colorMode` as a bar control and `stop` as a review action in identity. Supply the review selector and a submission counter to the browser check. The former `safety` expectation is supported for explicitly checking legacy bars. The default inline audit and `align --a11y` keep their 44 px target. For an explicit 24 px check, pass `{ rules: [touchTarget24Rule] }` to `audit`. This separate rule does not replace HB-2. The header probe checks 36 px frames and samples four points around each touch control to estimate its 44 px hit area. Overlays or gaps between samples can affect this estimate.

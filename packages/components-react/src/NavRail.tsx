@@ -1,3 +1,4 @@
+import { IconButton } from "./IconButton.js";
 import React from "react";
 import { classNames } from "./classNames.js";
 
@@ -18,7 +19,7 @@ export type NavRailProps = React.HTMLAttributes<HTMLElement> & {
   iconOnly?: boolean;
   label?: string;
   activeItemId?: string;
-  onItemSelect?: (id: string) => void;
+  onItemSelect?: (id: string, event?: React.MouseEvent<HTMLElement>) => void;
   footer?: React.ReactNode;
 };
 
@@ -48,6 +49,16 @@ export const NavRail = React.forwardRef<{ focusItem(id: string): void }, NavRail
             {descriptionId && <span hidden id={descriptionId}>{item.description}</span>}
             {item.badge != null && <span className="st-navRail__badge">{item.badge}</span>}
           </>;
+          if (iconOnly) {
+            const shortcut = item.href && !item.disabled ? { href: item.href } : { disabled: item.disabled };
+            return (
+              <IconButton key={item.id} {...attributes} {...shortcut} className="st-navRail__item"
+                size="sm" variant="ghost" aria-current={active ? "page" : undefined}
+                onClick={(event: React.MouseEvent<HTMLElement>) => { if (!item.disabled) onItemSelect?.(item.id, event); }}>
+                {content}
+              </IconButton>
+            );
+          }
           return item.href && !item.disabled ? (
             <a key={item.id} {...attributes} className={classNames("st-navRail__item", active && "st-navRail__item--active")} href={item.href} aria-current={active ? "page" : undefined} onClick={() => onItemSelect?.(item.id)}>{content}</a>
           ) : (

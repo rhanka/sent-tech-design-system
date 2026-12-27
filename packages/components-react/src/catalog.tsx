@@ -3494,16 +3494,17 @@ export function Icon({ name, glyph, size = 18, strokeWidth, title, className, ..
  * (icon-first rule), pair the icon with a tooltip and accessible name rather
  * than rendering an unnamed icon.
  */
-export type IconButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+export type IconButtonProps = {
   size?: Size;
   variant?: "secondary" | "danger" | "ghost";
-};
-export function IconButton({ size = "md", variant = "ghost", type = "button", className, children, ...rest }: IconButtonProps) {
-  return (
-    <button {...rest} type={type} className={classNames("st-iconButton", `st-iconButton--${size}`, `st-iconButton--${variant}`, className)}>
-      {children}
-    </button>
-  );
+} & (
+  | (React.ButtonHTMLAttributes<HTMLButtonElement> & { href?: never })
+  | (React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; disabled?: never })
+);
+export function IconButton({ size = "md", variant = "ghost", className, children, ...rest }: IconButtonProps) {
+  const classes = classNames("st-iconButton", `st-iconButton--${size}`, `st-iconButton--${variant}`, className);
+  if (rest.href !== undefined) return <a {...rest} className={classes}>{children}</a>;
+  return <button {...rest} type={rest.type ?? "button"} className={classes}>{children}</button>;
 }
 
 export type InlineLoadingProps = React.HTMLAttributes<HTMLDivElement> & {
@@ -4294,7 +4295,14 @@ export function Menu({ items, dense = false, submenuSide = "auto", onSelect, cla
   }
 
   function onLevelKeyDown(event: React.KeyboardEvent, depth: number) {
-    if (!hasCascade) return;
+    if (!hasCascade) {
+      if (event.key === "Escape" && hostContext && event.currentTarget.closest('[aria-modal="true"]')) {
+        event.preventDefault();
+        event.stopPropagation();
+        hostContext.requestClose({ focusTrigger: true });
+      }
+      return;
+    }
     if (event.key === "Escape") {
       if (depth >= 1) {
         // Esc closes the deepest open level only, one level per press,
@@ -4502,6 +4510,10 @@ export function Menu({ items, dense = false, submenuSide = "auto", onSelect, cla
         role={role ?? "menu"}
         id={rootId}
         data-menu-level="0"
+        onKeyDown={(event) => {
+          rest.onKeyDown?.(event);
+          if (!event.defaultPrevented) onLevelKeyDown(event, 0);
+        }}
       >
         {renderRows(rows0, 0)}
       </div>
