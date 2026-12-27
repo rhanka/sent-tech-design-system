@@ -1,5 +1,6 @@
 // One contract on the published entry points of Preact, Svelte, React and Vue.
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -328,8 +329,16 @@ try {
   console.log("PASS docs demo: victory bar, opener focus and saved difficulty");
 } finally {
   await page?.close();
-  await browser?.disconnect();
-  child?.kill();
+  const childExited = child && child.exitCode === null && child.signalCode === null
+    ? once(child, "exit")
+    : undefined;
+  if (childExited && browser?.connected) {
+    await browser.close();
+  } else {
+    await browser?.disconnect();
+    child?.kill();
+  }
+  await childExited;
   server?.close();
-  rmSync(work, { recursive: true, force: true });
+  rmSync(work, { recursive: true, force: true, maxRetries: 5 });
 }
