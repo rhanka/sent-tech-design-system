@@ -1,0 +1,149 @@
+/** Helpers for the tests of what draws with the engine. They need neither a DOM nor WebGL. */
+import type { Color, SceneTheme } from './types.js';
+import type { Shape } from './geometry.js';
+import { type Batch, INSTANCE_FLOATS, type Model, Scene, type SceneStats, trianglesOf } from './scene.js';
+import { type Material, MATERIALS } from './materials.js';
+import type { Level } from './quality.js';
+import type { Mesh } from './shapes.js';
+import type { Renderer3D, Vec3 } from './types.js';
+
+/** Greys: no colour of a site. */
+export const testTheme: SceneTheme = { dark: false, background: [0.95, 0.95, 0.95, 1], inverse: [0.15, 0.15, 0.15, 1], raised: [1, 1, 1, 1] };
+
+/** What can be recorded: anything that draws one frame. */
+export interface Drawn { render3d?(r3: Renderer3D): void }
+
+/** One shape as it lies in the world, with every group applied. */
+export interface RecordedShape {
+  /** A box with cut edges is a `box` too. Two different meshes differ by their size. */
+  shape: Exclude<Shape, 'bevelBox'> | 'mesh' | 'halo';
+  /** Centre, in metres. */
+  position: Vec3;
+  /** Width, height and depth before the scale and the rotation of the groups. */
+  size: Vec3;
+  /** What the groups make of its width, its height and its depth. */
+  scale: Vec3;
+  /** Corner radius in metres, or the cut of the edges of a box. */
+  radius: number;
+  color: Color;
+  /** Where the local y axis points, with the scale of the groups: [0, 1, 0] for an upright shape. */
+  up: Vec3;
+  material: Material;
+  seed: number;
+  glow: number;
+  triangles: number;
+}
+
+export interface RecordingRenderer3DInit {
+  width?: number;
+  height?: number;
+  reducedMotion?: boolean;
+  theme?: SceneTheme;
+  /** What the device can afford. Default: `high`. */
+  level?: Level;
+}
+
+type Rows = ArrayLike<number>;
+/** A matrix of three rows after another one. */
+const after = (a: Rows, b: Rows): number[] => [0, 4, 8].flatMap((row) => [0, 1, 2, 3].map((column) =>
+  a[row] * b[column] + a[row + 1] * b[column + 4] + a[row + 2] * b[column + 8] + (column === 3 ? a[row + 3] : 0)));
+
+const meshes = new WeakMap<RecordedShape, Mesh>();
+/** The mesh of a recorded shape. Beside it, not in it: a shape is often written as text to be compared. */
+export const meshOf = (shape: RecordedShape): Mesh | undefined => meshes.get(shape);
+
+/** What a batch holds, one shape after the other. */
+const recorded = (batch: Batch, group?: Rows, light = 0) => Array.from({ length: batch.count }, (_, index): RecordedShape => {
+  const { shape, data } = batch;
+  const own = data.subarray(index * INSTANCE_FLOATS, (index + 1) * INSTANCE_FLOATS);
+  const m = group ? after(group, own) : own;
+  const made: RecordedShape = {
+    shape: own[23] > 0 ? 'halo' : shape === 'bevelBox' ? 'box' : shape as Exclude<Shape, 'bevelBox'> | 'mesh',
+    position: [m[3], m[7], m[11]],
+    size: [own[12], own[13], own[14]],
+    scale: [0, 1, 2].map((axis) => Math.fround(Math.hypot(m[axis], m[axis + 4], m[axis + 8]))) as unknown as Vec3,
+    radius: own[15],
+    color: [own[16], own[17], own[18], own[19]],
+    up: [m[1], m[5], m[9]],
+    material: MATERIALS[own[20]],
+    seed: own[21],
+    glow: own[22] + light,
+    triangles: trianglesOf(batch).count / 3,
+  };
+  if (batch.mesh) meshes.set(made, batch.mesh);
+  return made;
+});
+
+/** The real scene, without the graphics card. It throws on a non-finite number or a negative size. */
+export class RecordingRenderer3D extends Scene {
+  /** What each model is made of. */
+  private readonly made = new Map<Model, readonly Batch[]>();
+
+  constructor({ width = 360, height = 480, reducedMotion = false, theme = testTheme, level }: RecordingRenderer3DInit = {}) {
+    super({ view: { width, height }, theme, reducedMotion, level });
+  }
+
+  /** Runs `render3d` for one new frame, then checks that it chose a camera and closed its groups. */
+  record(game: Drawn): this {
+    this.reset();
+    if (!game.render3d) throw new Error('Nothing to record: no render3d');
+    game.render3d(this);
+    if (!this.camera) throw new Error('render3d did not call begin');
+    for (const { projection, view } of this.camera.views) {
+      if (![...projection, ...view].every(Number.isFinite)) throw new Error('camera: non-finite number');
+    }
+    if (this.depth !== 0) throw new Error('render3d left a group open: push without pop');
+    return this;
+  }
+
+  /** The shapes of the last frame, or those of one kind, with those of the models. Not in the order of the calls. */
+  shapes(kind?: RecordedShape['shape']): RecordedShape[] {
+    return this.batches.flatMap((batch) => {
+      const parts = batch.model && this.made.get(batch.model);
+      if (!parts) return recorded(batch);
+      return Array.from({ length: batch.count }, (_, i) => batch.data.subarray(i * INSTANCE_FLOATS, (i + 1) * INSTANCE_FLOATS))
+        .flatMap((group) => parts.flatMap((part) => recorded(part, group, group[22])));
+    }).filter(({ shape }) => !kind || shape === kind);
+  }
+
+  /** The real one, but nothing is baked: a test sees every shape of a model. */
+  override still(name: string, _bake: unknown, draw: (renderer: Renderer3D) => void, state?: unknown) {
+    super.still(name, (all) => {
+      const batches = all.filter(({ count }) => count > 0);
+      for (const { shape, data, count } of batches) {
+        const used = data.subarray(0, count * INSTANCE_FLOATS);
+        if (!used.every((value, i) => Number.isFinite(value) && (i % INSTANCE_FLOATS < 12 || i % INSTANCE_FLOATS > 14 || value >= 0))) {
+          throw new Error(`still: ${name} has a ${shape} with a non-finite number or a negative size`);
+        }
+      }
+      const model: Model = {
+        vertices: new Float32Array(0),
+        indices: new Uint32Array(batches.reduce((sum, batch) => sum + batch.count * trianglesOf(batch).count, 0)),
+      };
+      this.made.set(model, batches);
+      return model;
+    }, draw, state);
+  }
+
+  /** `still`: those of the triangles that belong to models. */
+  override stats(): SceneStats & { still: number } {
+    const models = this.batches.filter(({ model }) => model);
+    return { ...super.stats(), still: models.reduce((sum, { model, count }) => sum + (count * model!.indices.length) / 3, 0) };
+  }
+
+  protected override write(batch: Batch, ...values: [
+    x: number, y: number, z: number, width: number, height: number, depth: number, radius: number, color: Color,
+  ]) {
+    const color = values[7];
+    const numbers = values.slice(0, 7) as number[];
+    if (![...numbers, ...color].every(Number.isFinite)) throw new Error(`${batch.shape}: non-finite number`);
+    if (numbers.slice(3).some((size) => size < 0)) throw new Error(`${batch.shape}: negative size`);
+    super.write(batch, ...values);
+    if (batch.count > 0 && !batch.data.subarray((batch.count - 1) * INSTANCE_FLOATS, batch.count * INSTANCE_FLOATS).every(Number.isFinite)) {
+      throw new Error(`${batch.shape}: non-finite group`);
+    }
+  }
+}
+
+/** Pass the size of the view of a game to get what it draws. */
+export const createRecordingRenderer3D = (init?: RecordingRenderer3DInit): RecordingRenderer3D => new RecordingRenderer3D(init);
