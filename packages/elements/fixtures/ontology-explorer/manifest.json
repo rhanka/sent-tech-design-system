@@ -3,7 +3,9 @@
   "policy": "preview script authorization inherited from host",
   "modules": [
     "citations.js",
+    "compact.js",
     "controller.js",
+    "delivery.js",
     "evidence.js",
     "evidenceShape.js",
     "html.js",

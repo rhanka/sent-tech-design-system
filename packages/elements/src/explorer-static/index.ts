@@ -9,6 +9,7 @@ import { disclosure, esc, reading, record } from "./html.js";
 import { ZOOM_STEP_RATIO } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { citationViews, type CitationOptions } from "./citations.js";
 import type { CitationOwner } from "./evidenceShape.js";
+import { delivery } from "./delivery.js";
 import { shell, type ShellOptions } from "./shell.js";
 export { renderExplorerPage, type ShellOptions } from "./shell.js";
 import { stylesheet } from "./style.js";
@@ -85,7 +86,15 @@ export function prepareExplorerShell(document: unknown, options: ShellOptions = 
   return shell(model,scope,plan,options,displayPath);
 }
 
-function prepare(document: unknown, options: ExplorerOptions, page?: ShellOptions) {
+/** Fragment-free M6 exports. Serve module assets beside the page under their exact names. */
+export function renderExplorerDelivery(document:unknown, mode:"preview"|"module", options:Omit<ShellOptions,"control">={}) {
+  const settings = {...options,control:true,format:"m3" as const};
+  const {plan,model,scope} = prepare(document,settings,settings,true);
+  const page = shell(model,scope,plan,settings,displayPath,true);
+  return delivery(page,mode);
+}
+
+function prepare(document: unknown, options: ExplorerOptions, page?: ShellOptions, compact=false) {
   const requested = options.format ?? (options.collapsedBands || options.collapsedEntities || options.shownLevels ? "m3" : undefined);
   const model = readLineage(document,options.gaps,false,options.gapManifest,requested);
   const {source,joined} = model.inputSource;
@@ -105,7 +114,7 @@ function prepare(document: unknown, options: ExplorerOptions, page?: ShellOption
       ...(joined ? {joined} : {}),
       ...(page?.headerOnly ? {headerOnly:true} : {}),
       omissions:links.map(l=>l.direct.gaps),
-    },{scope,indexOnly: indexOnly || !!page?.control,locale:page?.locale === "fr" ? "fr" : "en"});
+    },{scope,indexOnly: !compact && (indexOnly || !!page?.control),locale:page?.locale === "fr" ? "fr" : "en"});
   }
   const figure = m3 ? prepare(shownLevels) : undefined;
   const alternate = figure && model.optional.length && shownLevels===undefined
