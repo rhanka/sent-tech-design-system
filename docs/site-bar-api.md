@@ -88,7 +88,7 @@ const dialog = mountModal(document.querySelector("#dialogs"), {
 
 document.querySelector("#review").onclick = () => dialog.open()
 confirm.onclick = () => {
-  dialog.update({ body: "Stopping…" })
+  dialog.update({ body: "Stopping…", preventDismiss: true, footer: undefined })
   stopSession().then(() => dialog.close())
 }
 // When the host is removed, await dialog.unmount()
@@ -96,13 +96,26 @@ confirm.onclick = () => {
 
 `mountModal(target, options)` requires a `title` and opens immediately unless `open` is false. `description` adds supporting text, `class` adds dialog classes and `closeLabel` names the explicit close button. `body` and `footer` accept a string or a Node. Strings are text. `open(patch?)` and `update(patch)` preserve unspecified options. `close()` hides the dialog for reuse. Only a user dismissal calls `onclose`. Await `unmount()` to dispose of the host.
 
-All four component libraries support `dismissible` (default true) and `zIndex` (override the backdrop stacking level). False disables dismissal by Escape and the backdrop. The close button remains available. Mount nested reviews in a separate host above the current dialog. An initially inert mount point is active only for the lifetime of its dialog.
+The standalone entry bundles its Svelte runtime and styles. The package retains its required Svelte peer so component consumers still get dependency warnings. Package managers may therefore install Svelte even for DOM-only use.
+
+Supplying a node moves it from its original parent and preserves listeners. Closing, replacing content or unmounting does not put it back. Keep a reference if you need to reattach it. Never pass the target or an ancestor of the target as content. After disposal starts, calls to `open`, `update` and `close` are ignored and repeat calls to `unmount` return the same promise.
+
+### Modal options
+
+| Option | Svelte default | Vue, React and Preact default | DOM default | Effect |
+| --- | --- | --- | --- | --- |
+| `closeOnOutsideClick` | true | false | true | Request close on a click directly on the backdrop. |
+| `dismissible` | true | true | true | Set to false to disable Escape and backdrop dismissal while keeping the explicit close button. |
+| `preventDismiss` | false | false | false | Disable Escape and backdrop dismissal and remove the close button. Takes precedence over both options above. Provide an accessible way to complete the step. The host can still close the dialog. |
+| `lockScroll` | false | true | true | Lock body scrolling while any open layer requests it. |
+| `zIndex` | theme | theme | theme | Override the backdrop stacking level. |
 
 ## Effects on existing consumers
 
-- An open Modal makes sibling subtrees inert. New siblings are covered too. Only the top dialog handles Escape and Tab. The original inert values, opener focus and any existing scroll lock are restored on close or unmount. Header actions are unavailable while the review is open. Update controlled state in response to the close event.
-- Vue, React and Preact accept backdrop dismissal like Svelte. Set `dismissible` to false for a mandatory review. Give the explicit close button the appropriate accessible label.
+- A mounted open Modal makes sibling subtrees inert, including new siblings. Mark a small host surface such as a toast portal with `data-st-modal-allow` to keep it usable. Position interactive portals above the backdrop. Live regions with `role="status"`, `role="alert"`, `role="log"` or an active `aria-live` value stay available. Other branches beside a nested exception remain inert. Keep unrelated controls out of these surfaces.
+- Only the top dialog handles Escape and Tab. Tab navigation includes open shadow roots and editable content. Isolation and scroll locking start on the client at hydration. Mount stacked dialogs in separate hosts. The layer temporarily enables an initially inert mount point, then restores host inert values, including changes made while open.
+- Update controlled state in response to the close event. Closing restores the opener unless focus moved elsewhere, including in the close handler.
 - An open drawer moves focus into the panel and restores it when closed. Only the site drawer changes its close glyph. A selected menu item now announces its current state. AppShell honours a customized rail label on desktop.
 - Existing layouts keep their alignment and density until a site or compact option is supplied. Existing services and account handlers remain host-owned.
 
-For automated checks, declare `colorMode` as a bar control and `stop` as a review action in identity. Supply the review selector and a submission counter to the browser check. The former `safety` expectation is supported for explicitly checking legacy bars. The inline size audit keeps its historical rule ID and checks 24 px targets. The header probe checks 36 px frames and 44 px touch areas. The alignment command no longer writes a 44 px minimum onto every button.
+For automated checks, declare `colorMode` as a bar control and `stop` as a review action in identity. Supply the review selector and a submission counter to the browser check. The former `safety` expectation is supported for explicitly checking legacy bars. The default inline audit and `align --a11y` keep their 44 px target. For an explicit 24 px check, pass `{ rules: [touchTarget24Rule] }` to `audit`. This separate rule does not replace HB-2. The header probe checks 36 px frames and samples four points around each touch control to estimate its 44 px hit area. Overlays or gaps between samples can affect this estimate.

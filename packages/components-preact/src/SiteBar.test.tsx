@@ -74,6 +74,25 @@ describe("Site bar and workspace", () => {
     expect(container.querySelector(".st-codeSnippet.compact")).toBeTruthy();
   });
 
+  it("keeps backdrop dismissal opt-in and supports a mandatory, unlocked dialog", () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<Modal open onClose={onClose} />);
+    const backdrop = screen.getByRole("dialog").parentElement!;
+    fireEvent.click(backdrop);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.body.style.overflow).toBe("hidden");
+    fireEvent.keyDown(document, { key: "Escape" });
+    rerender(<Modal open onClose={onClose} closeOnOutsideClick lockScroll={false} />);
+    fireEvent.click(backdrop);
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(document.body.style.overflow).toBe("");
+    rerender(<Modal open onClose={onClose} closeOnOutsideClick preventDismiss />);
+    fireEvent.click(backdrop);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
   it("isolates two dialogs, closes only the top and restores the opener", () => {
     const closeA = vi.fn(), closeB = vi.fn();
     const view = (a: boolean, b: boolean) => <>

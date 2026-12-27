@@ -13,6 +13,9 @@
     /** Ferme sur clic du fond + Échap (défaut true). `false` = modale « statique »
      *  (étape obligatoire, wizard) que seul un bouton explicite peut fermer. */
     dismissible?: boolean;
+    closeOnOutsideClick?: boolean;
+    preventDismiss?: boolean;
+    lockScroll?: boolean;
     /** Override d'empilement (z-index du fond) — pour superposer une modale au-dessus
      *  d'un tiroir/une autre modale. Défaut = token `--st-component-overlay-zIndex`. */
     zIndex?: number;
@@ -28,6 +31,9 @@
     closeLabel = "Close",
     class: className,
     dismissible = true,
+    closeOnOutsideClick = true,
+    preventDismiss = false,
+    lockScroll = false,
     zIndex,
     children,
     footer,
@@ -37,12 +43,19 @@
 
   const classes = () => ["st-modal", className].filter(Boolean).join(" ");
 
-  function layer(dialog: HTMLElement) {
-    return { destroy: enterModal(dialog, () => { if (dismissible) onclose?.(); }, false) };
+  let current: ReturnType<typeof enterModal> | undefined;
+
+  function requestClose() {
+    if (!preventDismiss && onclose) current?.close(onclose);
+  }
+
+  function layer(dialog: HTMLElement, lock: boolean) {
+    current = enterModal(dialog, () => { if (dismissible) requestClose(); }, lock);
+    return { destroy: current.destroy, update: current.setLockScroll };
   }
 
   function onBackdropClick(event: MouseEvent) {
-    if (dismissible && event.target === event.currentTarget) onclose?.();
+    if (dismissible && closeOnOutsideClick && event.target === event.currentTarget) requestClose();
   }
 </script>
 
@@ -55,7 +68,7 @@
   >
     <section
       {...rest}
-      use:layer
+      use:layer={lockScroll}
       class={classes()}
       role="dialog"
       aria-modal="true"
@@ -67,14 +80,16 @@
           <h2 class="st-modal__title">{title}</h2>
           {#if description}<p class="st-modal__description">{description}</p>{/if}
         </div>
-        <button
-          class="st-modal__close"
-          type="button"
-          aria-label={closeLabel}
-          onclick={onclose}
-        >
-          <X size={18} strokeWidth={2.25} aria-hidden="true" />
-        </button>
+        {#if !preventDismiss}
+          <button
+            class="st-modal__close"
+            type="button"
+            aria-label={closeLabel}
+            onclick={requestClose}
+          >
+            <X size={18} strokeWidth={2.25} aria-hidden="true" />
+          </button>
+        {/if}
       </header>
       <div class="st-modal__body">
         {@render children?.()}

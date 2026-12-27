@@ -1,7 +1,7 @@
 import { enterModal } from "./modal-layer.js";
 import { X } from "lucide-preact";
 import type { HTMLAttributes } from "preact";
-import { useLayoutEffect, useRef } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { classNames } from "./classNames.js";
 import { text } from "./internal.js";
 import type { ComponentChildren } from "./runtime.js";
@@ -17,8 +17,13 @@ export type ModalProps = HTMLAttributes<HTMLElement> & {
   onClose?: () => void;
   closeLabel?: string;
   dismissible?: boolean;
+  closeOnOutsideClick?: boolean;
+  preventDismiss?: boolean;
+  lockScroll?: boolean;
   zIndex?: number;
 };
+
+const useModalEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function Modal({
   open: openInput = false,
@@ -26,22 +31,33 @@ export function Modal({
   description,
   footer,
   onClose,
-  dismissible = true, zIndex, closeLabel = "Close",
+  dismissible = true, closeOnOutsideClick = false, preventDismiss = false, lockScroll = true, zIndex, closeLabel = "Close",
   children,
   className,
   ...rest
 }: ModalProps) {
   const open = useValue(openInput);
   const dialogRef = useRef<HTMLElement>(null);
+  const layer = useRef<ReturnType<typeof enterModal> | null>(null);
   const dismiss = useRef<() => void>(() => {});
-  dismiss.current = () => { if (dismissible) onClose?.(); };
-  useLayoutEffect(() => {
-    if (open && dialogRef.current) return enterModal(dialogRef.current, () => dismiss.current());
+  function requestClose() {
+    if (!preventDismiss && onClose) layer.current?.close(onClose);
+  }
+  dismiss.current = () => { if (dismissible) requestClose(); };
+  useModalEffect(() => {
+    if (!open || !dialogRef.current) return;
+    const current = enterModal(dialogRef.current, () => dismiss.current(), lockScroll);
+    layer.current = current;
+    return () => {
+      layer.current = null;
+      current.destroy();
+    };
   }, [open]);
+  useModalEffect(() => { layer.current?.setLockScroll(lockScroll); }, [lockScroll]);
   if (!open) return null;
   return (
     <div className="st-modal__backdrop" style={{ zIndex }} onClick={event => {
-      if (event.target === event.currentTarget) dismiss.current();
+      if (closeOnOutsideClick && event.target === event.currentTarget) dismiss.current();
     }}>
       <section
         {...rest}
@@ -54,9 +70,9 @@ export function Modal({
       >
         <div className="st-modal__header">
           {title ? <h2 className="st-modal__title">{title}</h2> : null}
-          <button type="button" className="st-modal__close" onClick={onClose} aria-label={closeLabel}>
+          {!preventDismiss && <button type="button" className="st-modal__close" onClick={requestClose} aria-label={closeLabel}>
             <X size={18} strokeWidth={2.25} aria-hidden="true" />
-          </button>
+          </button>}
         </div>
         {description ? <p className="st-modal__description">{description}</p> : null}
         <div className="st-modal__body">{children}</div>

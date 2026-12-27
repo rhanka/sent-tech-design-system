@@ -19,6 +19,7 @@ try {
     const { mountModal } = await import(url);
     URL.revokeObjectURL(url);
     const action = document.createElement("button");
+    window.action = action;
     action.id = "confirm";
     action.textContent = "Confirm";
     window.clicks = 0;
@@ -80,8 +81,84 @@ try {
   await restored();
 
   await page.click("#launch");
+  assert.equal(await page.$eval("body", node => node.style.overflow), "hidden");
+  await page.evaluate(() => {
+    const portal = document.createElement("div");
+    portal.id = "toast";
+    portal.setAttribute("data-st-modal-allow", "");
+    portal.style.cssText = "position:fixed;top:0;right:0;z-index:200";
+    portal.innerHTML = '<button onclick="window.toasted = true">Undo</button>';
+    document.body.append(portal);
+    document.querySelector("header").insertAdjacentHTML("beforeend", `
+      <div id="announcers">
+        <div role="alert">Offline</div><div role="status">Ready</div>
+        <div role="log">Log</div><div aria-live="polite">Progress</div>
+        <div data-st-modal-allow><button>Nested</button></div><button>Other</button>
+      </div>`);
+  });
+  await page.click("#toast button");
+  assert.equal(await page.evaluate(() => window.toasted), true);
+  await buttons(["Undo", "Nested", "Close", "Confirm"]);
+  const tree = await client.send("Accessibility.getFullAXTree");
+  for (const message of ["Offline", "Ready", "Log", "Progress"]) {
+    assert.ok(tree.nodes.some(n => !n.ignored && n.name?.value === message), message);
+  }
+  await page.evaluate(() => {
+    document.querySelector("#toast").remove();
+    document.querySelector("#announcers").remove();
+    window.first.update({ preventDismiss: true, lockScroll: false });
+  });
+  assert.equal(await page.$eval("body", node => node.style.overflow), "");
+  await page.mouse.click(2, 2);
+  await page.keyboard.press("Escape");
+  await buttons(["Confirm"]);
+  await page.evaluate(() => {
+    const host = document.createElement("div");
+    host.id = "shadow";
+    host.attachShadow({ mode: "open" }).innerHTML = '<button>Shadow</button>';
+    const footer = document.createElement("div");
+    footer.innerHTML = '<div id="edit" contenteditable="">Edit</div><div style="display:none"><button>Hidden</button></div>';
+    window.first.update({ body: host, footer });
+    document.querySelector("#edit").focus();
+  });
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement.shadowRoot?.activeElement?.textContent), "Shadow");
+  await page.keyboard.down("Shift");
+  await page.keyboard.press("Tab");
+  await page.keyboard.up("Shift");
+  assert.equal(await focused(), "edit");
+  await page.evaluate(() => {
+    document.querySelector("aside").setAttribute("inert", "host");
+    document.querySelector("#next").removeAttribute("inert");
+    window.first.close();
+  });
+  assert.equal(await page.$eval("aside", n => n.getAttribute("inert")), "host");
+  assert.equal(await page.$eval("#next", n => n.hasAttribute("inert")), false);
+  await page.evaluate(() => {
+    document.querySelector("aside").setAttribute("inert", "prior");
+    document.querySelector("#next").setAttribute("inert", "sleeping");
+    document.querySelector("#launch").focus();
+    window.first.open({
+      preventDismiss: false, body: "Review", footer: window.action, lockScroll: true,
+      onclose: () => document.querySelector("#account").focus()
+    });
+  });
+  await page.mouse.click(2, 2);
+  assert.equal(await focused(), "account");
+  await page.evaluate(() => window.first.update({ onclose: undefined }));
+  await page.click("#launch");
   await page.click("#confirm");
-  await page.evaluate(() => window.first.unmount());
+  assert.equal(await page.evaluate(async () => {
+    const pending = window.first.unmount();
+    window.first.open();
+    window.first.update({ title: "Disposed" });
+    window.first.close();
+    const same = pending === window.first.unmount();
+    await pending;
+    window.first.open();
+    await window.first.unmount();
+    return same && !document.querySelector("#host [role=dialog]");
+  }), true);
   await buttons(["Cancel"]);
   await page.evaluate(() => window.second.unmount());
   await restored();
