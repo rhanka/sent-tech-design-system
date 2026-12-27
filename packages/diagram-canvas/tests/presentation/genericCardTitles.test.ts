@@ -7,6 +7,7 @@ import {
   m3ProfileRegistry,
   shippedExecutorBindings,
   text,
+  type SemanticDocument,
 } from "@sentropic/diagram-core";
 import { cardLineMeasurer, type CardLayout } from "../../src/presentation/diagramCardModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
@@ -17,7 +18,7 @@ it.each([
 ])("paints the whole generic@2 card title %s inside its laid-out box", (title, separator) => {
   const profile = "generic@2";
   const id = entityRef("coordination");
-  const document = {
+  const document: SemanticDocument = {
     ...createDocument({ documentId: documentRef("generic-title"), profileRefs: [profile] }),
     entities: { [id]: { id, profile, type: "node", attributes: { name: text(title) } } },
   };
