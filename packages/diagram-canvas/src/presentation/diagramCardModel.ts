@@ -237,6 +237,7 @@ export interface CardPresentationInput extends LegacyFooterCaption, AnatomyPinne
     readonly footer?: string;
   };
   readonly icon?: string;
+  readonly completeTitle?: boolean;
   readonly categoryRef?: string;
   /** Neutral status prop: drawn as a dashed border, independent of tint. */
   readonly proposed?: boolean;
@@ -329,6 +330,8 @@ export interface DiagramCardTonePaint {
 export interface DiagramCardProps extends LegacyFooterCaption {
   /** Wrap every populated slot and grow the card vertically for portrait layout. */
   readonly completeText?: boolean;
+  /** Wrap the full title of a scene card, growing its height if needed. */
+  readonly completeTitle?: boolean;
   /** Fold a leaf card to its header-only box (same width, body and footer hidden). */
   readonly collapsed?: boolean;
   /** Legacy sizing hints; component cards keep the fixed token geometry (A14). */
@@ -464,6 +467,7 @@ export function projectCardProps(
         : { kicker: presentation.text.kicker }),
       title,
       body: bodyLines,
+      ...(presentation.completeTitle ? { completeTitle: true } : {}),
       ...(presentation.fixedComponent ? { preferAtomic: true } : {}),
       ...(detailCount === 0 ? {} : { detailCount }),
       ...(presentation.text.footer === undefined || presentation.text.footer === ""
@@ -1261,6 +1265,7 @@ function layoutCardAt(
   anatomy: DiagramAnatomy | undefined,
   align: "left" | "center",
   originSlot = false,
+  completeTitle?: { readonly bodyLines: number; readonly size: number },
 ): CardLayout {
   const icon = props.icon ?? "base";
   const suppressed = icon === "none";
@@ -1270,10 +1275,15 @@ function layoutCardAt(
   let base: CardGeometry = anatomyCardGeometry(anatomy);
   const fixedSize = supportsAuthoredGeometry ? props.fixedSize : undefined;
   if (fixedSize) base = { ...base, width: fixedSize.width, height: fixedSize.height };
+  const normal = base;
   if (originSlot) {
     // Two body lines and two origin lines fit beneath the 70-unit header.
-    const normal = base;
     base = { ...base, body: { ...base.body, size: 18 }, footer: { ...base.footer, size: 18 } };
+  }
+  if (completeTitle !== undefined && completeTitle.size !== base.title.size) {
+    base = { ...base, title: { ...base.title, size: completeTitle.size } };
+  }
+  if (base !== normal) {
     const original = measure;
     measure = (text, role, width, lines) => {
       const scale = base[role].size / normal[role].size;
@@ -1390,7 +1400,9 @@ function layoutCardAt(
     }
     titleBudget = budgetWith(reservedBodyLines - yieldedBodyLines, kickerTexts.length - yieldedKickerLines);
   }
-  const titleTexts = fitSlot(props.title, "title", headerTextWidth, titleBudget);
+  const titleTexts = completeTitle === undefined
+    ? fitSlot(props.title, "title", headerTextWidth, titleBudget)
+    : wrapCompleteSlot(props.title, "title", headerTextWidth, measure);
   // Re-fit the yielding slots against their reduced budgets so they ellipsize
   // instead of overflowing into the title's lines.
   const fittedKickerTexts = yieldedKickerLines > 0
@@ -1445,13 +1457,15 @@ function layoutCardAt(
   const bodySlot = subtitleMode ? "collapsed-subtitle" : "body";
   const bodySourceText = props.body.join("\n");
   const completeBody = !collapsed && props.completeText ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
-  const completeHeight = bodyY + (completeBody?.length ?? 0) * bodyHeight
+  const completeHeight = bodyY + (completeBody?.length ?? completeTitle?.bodyLines ?? 0) * bodyHeight
     + (props.footer === undefined
       ? g.borderWidth + g.padding
       : footerReserve + extraFooterLines * footerHeight);
   const height = collapsed
     ? contentTop + headerBlockHeight + g.padding + g.borderWidth
-    : fixedSize?.height ?? (props.completeText ? Math.max(g.height, props.height ?? 0, completeHeight) : g.height + extraFooterLines * footerHeight);
+    : fixedSize?.height ?? (props.completeText
+      ? Math.max(g.height, props.height ?? 0, completeHeight)
+      : Math.max(g.height + extraFooterLines * footerHeight, completeTitle === undefined ? 0 : Math.ceil(completeHeight)));
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin
@@ -1561,6 +1575,29 @@ function layoutCardAt(
  * 0.41.5) on overflow instead of dropping slots.
  */
 export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
+  const layout = layoutCardWithinAnatomy(props, measure);
+  if (!props.completeTitle || (supportsAuthoredGeometry && props.fixedSize)
+    || !layout.diagnostics.some((diagnostic) => diagnostic.slot === "title" && diagnostic.reason === "truncated")) return layout;
+
+  // Keep the ordinary compact-to-full fallback and the space for any body
+  // lines it painted. Fit slightly smaller type before growing a card, since
+  // changing its footprint can reflow the diagram and move its routes.
+  const anatomy = layout.anatomyFallback ?? props.anatomy;
+  const align = layout.anatomyFallback ? "left" : resolveDiagramAlign(anatomy, props.align);
+  const atSize = (size: number) => layoutCardAt(props, measure, anatomy, align, false, { bodyLines: layout.body.length, size });
+  let complete = atSize(anatomyCardGeometry(anatomy).title.size);
+  if (complete.box.height > layout.box.height || complete.headerBlockHeight > layout.headerBlockHeight) {
+    for (const size of [28, 24, 20, 16]) {
+      const candidate = atSize(size);
+      if (candidate.box.height > layout.box.height || candidate.headerBlockHeight > layout.headerBlockHeight) continue;
+      complete = candidate;
+      break;
+    }
+  }
+  return layout.anatomyFallback ? { ...complete, anatomyFallback: layout.anatomyFallback } : complete;
+}
+
+function layoutCardWithinAnatomy(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const primary = layoutCardAt(props, measure, props.anatomy, align);
   if (supportsAuthoredGeometry && props.fixedSize) return primary;
