@@ -127,6 +127,7 @@ const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggreg
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
 import { anatomyCardGeometry, anatomyZoneGeometry, CARD_GEOMETRY, cardMeasureFromLines, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
 import {
+  bundledLegendLabel,
   collectLegendEntityMarks,
   findLegendPocket,
   inferLegendLocale,
@@ -1838,10 +1839,14 @@ function layoutMeasuredPass(
       const resolvedArrow = rawArrow === undefined ? undefined : resolveArrowhead(rawArrow)?.canonicalKind;
       const rawEmphasis = occurrence.emphasis ?? relStyle?.emphasis;
       const resolvedEmphasis = rawEmphasis === undefined ? undefined : resolveLinkEmphasis(rawEmphasis)?.emphasis;
+      const bundle = edgeBundles[edge.occurrence];
       legendEdges.push({
         ...(r7Routing && resolvedStroke !== undefined && resolvedStroke !== "solid" ? { strokeStyle: resolvedStroke } : {}),
         ...(r7Routing && resolvedArrow !== undefined && resolvedArrow !== "arrow" ? { arrowhead: resolvedArrow } : {}),
         ...(r7Routing && resolvedEmphasis === "emphasis" ? { emphasis: resolvedEmphasis } : {}),
+        ...(r7Routing && resolvedStroke === "dotted"
+          ? { authoredLabel: bundle === undefined ? edgeLabelOf(document, occurrence.relation) : bundledLegendLabel(bundle) }
+          : {}),
       });
     }
   }
