@@ -2,7 +2,7 @@
 type Layer = {
   dialog: HTMLElement;
   opener: HTMLElement | null;
-  dismiss: () => void;
+  dismiss: () => boolean;
   lockScroll: boolean;
 };
 
@@ -11,13 +11,17 @@ type Stack = {
   previous: Map<Element, string | null>;
   observer: MutationObserver;
   listener: (event: KeyboardEvent) => void;
+  trap: (event: KeyboardEvent) => void;
   overflow?: string;
 };
 
 // Standalone mounts and different framework bundles can share one document.
 const stackKey = Symbol.for("@sentropic/modal-stack/v1");
 type ModalDocument = Document & { [stackKey]?: Stack };
-const allow = '[data-st-modal-allow],[role="status"],[role="alert"],[role="log"],[aria-live]:not([aria-live="off"])';
+const modal = '[aria-modal="true"]';
+const surfaces = '[data-st-modal-allow],[role="status"],[role="alert"],[role="log"],[aria-live]:not([aria-live="off"])';
+// Exclude the entire lower dialog even when deciding whether to split an ancestor.
+const allow = `:is(${surfaces}):not(${modal}, ${modal} *)`;
 
 function sync(doc: ModalDocument, stack: Stack, records = stack.observer.takeRecords(), release = false) {
   const { layers, previous, observer } = stack;
@@ -32,7 +36,11 @@ function sync(doc: ModalDocument, stack: Stack, records = stack.observer.takeRec
   const state = new Map<Element, boolean>();
   // Split branches containing announcers or host portals so their siblings stay inert.
   function isolate(element: Element) {
-    if (element.matches(allow)) return;
+    if (element.matches(allow)) {
+      // Even a marked portal may also contain a lower dialog.
+      for (const dialog of element.querySelectorAll(modal)) state.set(dialog, true);
+      return;
+    }
     if (!element.querySelector(allow)) state.set(element, true);
     else for (const child of Array.from(element.children)) isolate(child);
   }
@@ -56,7 +64,7 @@ function sync(doc: ModalDocument, stack: Stack, records = stack.observer.takeRec
     element.toggleAttribute("inert", inert);
   }
   if (layers.length) observer.observe(doc.body, {
-    childList: true, subtree: true, attributeFilter: ["inert", "role", "aria-live", "data-st-modal-allow"]
+    childList: true, subtree: true, attributeFilter: ["inert", "role", "aria-live", "aria-modal", "data-st-modal-allow"]
   });
   if (layers.some(layer => layer.lockScroll)) {
     stack.overflow ??= doc.body.style.overflow;
@@ -84,41 +92,89 @@ function contains(dialog: HTMLElement, node: Element | null): boolean {
 function tabStops(dialog: HTMLElement) {
   const view = dialog.ownerDocument.defaultView!;
   const stops: HTMLElement[] = [];
-  function visit(element: Element) {
+  // Opacity alone does not remove a control from native sequential navigation.
+  // Remember which adjacent visible stops would otherwise have a hidden stop between them.
+  const gaps = new Set<number>();
+  function visit(element: Element, transparent = false) {
     if (element.matches("[hidden],[inert]")) return;
     const style = view.getComputedStyle(element);
     if (style.display === "none" || style.contentVisibility === "hidden") return;
+    transparent ||= style.opacity === "0";
     if (element instanceof view.HTMLElement &&
         (element.tabIndex >= 0 || element.matches('[contenteditable]:not([contenteditable="false"]):not([tabindex])')) &&
         !element.matches(":disabled,input[type=hidden]") && style.visibility === "visible" &&
-        element.checkVisibility?.({ visibilityProperty: true }) !== false) stops.push(element);
+        element.checkVisibility?.({ visibilityProperty: true }) !== false) {
+      if (transparent) gaps.add(stops.length);
+      else stops.push(element);
+    }
     const assigned = element instanceof view.HTMLSlotElement
       ? element.assignedElements({ flatten: true }) : [];
-    for (const child of assigned.length ? assigned : Array.from((element.shadowRoot ?? element).children)) visit(child);
+    for (const child of assigned.length ? assigned : Array.from((element.shadowRoot ?? element).children)) visit(child, transparent);
   }
   for (const child of Array.from(dialog.children)) visit(child);
-  return stops;
+  return { stops, gaps };
 }
 
-function onKey(event: KeyboardEvent) {
+function listenEscape(host: HTMLElement, target: Document | Window, close: () => void) {
+  function onKey(event: Event) {
+    if (!("key" in event) || event.key !== "Escape" || event.defaultPrevented) return;
+    if (!host.isConnected || host.closest("[inert]")) return;
+    event.preventDefault();
+    close();
+  }
+  target.addEventListener("keydown", onKey);
+  return () => target.removeEventListener("keydown", onKey);
+}
+
+// A nested menu runs after its items, before the enclosing window handler.
+// Standalone menus retain their window shortcut and their own focus policy.
+export function listenMenuEscape(host: HTMLElement, close: (inDialog: boolean) => void) {
+  const doc = host.ownerDocument;
+  const inDialog = !!host.closest(modal);
+  return listenEscape(host, inDialog ? doc : doc.defaultView!, () => close(inDialog));
+}
+
+export function listenPopoverEscape(host: HTMLElement, close: () => void) {
+  return listenEscape(host, host.ownerDocument, () => {
+    if (host.closest(modal)) {
+      host.querySelector<HTMLElement>('button, a[href], input, select, textarea, [tabindex]')?.focus();
+    }
+    // Focus can itself open a hover popover. Dismiss after its focus handler runs.
+    close();
+  });
+}
+
+export function listenDrawerEscape(panel: HTMLElement, close: () => void) {
+  return listenEscape(panel, panel.ownerDocument.defaultView!, close);
+}
+
+function onEscape(event: KeyboardEvent) {
+  if (event.key !== "Escape" || event.defaultPrevented) return;
+  const doc = (event.currentTarget as Window).document as ModalDocument;
+  if (!doc[stackKey]?.layers.at(-1)?.dismiss()) return;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+function trapTab(event: KeyboardEvent) {
+  if (event.key !== "Tab" || event.defaultPrevented) return;
   const doc = (event.currentTarget as Window).document as ModalDocument;
   const top = doc[stackKey]?.layers.at(-1);
-  if (!top || event.defaultPrevented) return;
-  if (event.key === "Escape") {
-    event.preventDefault();
-    event.stopPropagation();
-    top.dismiss();
-    return;
-  }
-  if (event.key !== "Tab") return;
+  if (!top) return;
   const { dialog } = top;
-  const stops = tabStops(dialog);
+  const { stops, gaps } = tabStops(dialog);
   const active = activeElement(doc);
   if (!stops.length || !contains(dialog, active) || active === dialog ||
       active === (event.shiftKey ? stops[0] : stops.at(-1))) {
     event.preventDefault();
     const target = event.shiftKey ? stops.at(-1) : stops[0];
     (target ?? dialog).focus();
+  } else if (active && gaps.size) {
+    const index = stops.indexOf(active);
+    if (index >= 0 && gaps.has(event.shiftKey ? index : index + 1)) {
+      event.preventDefault();
+      stops[index + (event.shiftKey ? -1 : 1)]?.focus();
+    }
   }
 }
 
@@ -127,7 +183,7 @@ function focusDialog(dialog: HTMLElement) {
 }
 
 /** Install once per open interval. Dispose on actual close or unmount, even out of order. */
-export function enterModal(dialog: HTMLElement, dismiss: () => void, lockScroll: boolean) {
+export function enterModal(dialog: HTMLElement, dismiss: () => boolean, lockScroll: boolean) {
   const doc: ModalDocument = dialog.ownerDocument;
   const view = doc.defaultView!;
   if (!doc[stackKey]) {
@@ -139,8 +195,10 @@ export function enterModal(dialog: HTMLElement, dismiss: () => void, lockScroll:
         sync(doc, current, records);
       }
     });
-    doc[stackKey] = { layers: [], previous: new Map(), observer, listener: onKey };
-    view.addEventListener("keydown", onKey, true);
+    doc[stackKey] = { layers: [], previous: new Map(), observer, listener: onEscape, trap: trapTab };
+    // Let inner controls consume Escape on the way up, but capture Tab for the trap.
+    view.addEventListener("keydown", trapTab, true);
+    view.addEventListener("keydown", onEscape);
   }
   const stack = doc[stackKey];
   const active = activeElement(doc);
@@ -184,7 +242,8 @@ export function enterModal(dialog: HTMLElement, dismiss: () => void, lockScroll:
       stack.layers.splice(index, 1);
       sync(doc, stack);
       if (!stack.layers.length) {
-        view.removeEventListener("keydown", stack.listener, true);
+        view.removeEventListener("keydown", stack.trap, true);
+        view.removeEventListener("keydown", stack.listener);
         delete doc[stackKey];
       }
       if (next) return;

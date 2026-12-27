@@ -1,7 +1,7 @@
 {
   "componentId": "tile-group",
   "contractSource": "derived",
-  "digest": "sha256:39b59e4cbd4878d4446632845f0f5da1d30b8ee47760cb9b3a45daf707235c67",
+  "digest": "sha256:7ac50b31e892b5641d278ca8f56a8b09dc050cdadb83111489f04196db912886",
   "entryDigest": "sha256:8a19c122e257fe69b957d4a8d1d12b792d65d716e6927d7a85de78329fdf577a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -199,7 +199,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
+        "declarationDigest": "sha256:e8f3c3c543bb6ad69d6974d9a4c90c409346697b377311628269718e2341f377",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TileGroupProps",

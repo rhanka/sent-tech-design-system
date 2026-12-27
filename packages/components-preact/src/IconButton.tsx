@@ -20,6 +20,11 @@ export type IconButtonProps = {
 );
 export function IconButton({ size = "md", variant = "ghost", className, children, ...rest }: IconButtonProps) {
   const classes = classNames("st-iconButton", `st-iconButton--${size}`, `st-iconButton--${variant}`, className);
-  if (rest.href !== undefined) return <a {...rest} className={classes}>{children}</a>;
-  return <button {...rest} type={rest.type ?? "button"} className={classes}>{children}</button>;
+  // JavaScript callers can pass both props despite the exclusive union.
+  if (rest.disabled || rest.href === undefined) {
+    const { href: _href, ...button } = rest;
+    return <button {...button} type={button.type ?? "button"} className={classes}>{children}</button>;
+  }
+  const { disabled: _disabled, ...link } = rest;
+  return <a {...link} className={classes}>{children}</a>;
 }

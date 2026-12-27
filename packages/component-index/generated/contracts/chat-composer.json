@@ -1,7 +1,7 @@
 {
   "componentId": "chat-composer",
   "contractSource": "derived",
-  "digest": "sha256:d3b19bfe2238865329aa5d73594e4f96f2a99d8fcd1e418a3344839ed0b61a15",
+  "digest": "sha256:b93102c0f98d135b86b7a210b6add4bb1bef1206ecb3a7661abc077924eaf4c5",
   "entryDigest": "sha256:0cd9b2abc5bd276409fcd74c9e1698dfe744da10f41a281003ca20fcedf284ec",
   "format": "component-contract/v1",
   "frameworks": {
@@ -128,7 +128,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
+        "declarationDigest": "sha256:e8f3c3c543bb6ad69d6974d9a4c90c409346697b377311628269718e2341f377",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatComposerProps",

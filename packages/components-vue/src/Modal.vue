@@ -39,7 +39,11 @@ function requestClose() {
 }
 watch(dialog, (element, _, cleanup) => {
   if (!element) return;
-  current = enterModal(element, () => { if (props.dismissible) requestClose(); }, props.lockScroll);
+  current = enterModal(element, () => {
+    if (!props.dismissible || props.preventDismiss) return false;
+    requestClose();
+    return true;
+  }, props.lockScroll);
   cleanup(current.destroy);
 }, { flush: 'sync' });
 watch(() => props.lockScroll, value => { if (dialog.value) current?.setLockScroll(value); });

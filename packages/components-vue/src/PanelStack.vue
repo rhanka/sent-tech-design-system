@@ -63,6 +63,7 @@ function sortByDom(list: Entry[]): Entry[] {
 defineOptions({ name: 'PanelStack', inheritAttrs: false });
 const props = withDefaults(defineProps<PanelStackProps>(), {
   shape: 'sticky-item',
+  banded: false,
   label: undefined,
   expanded: undefined,
   defaultExpanded: null,

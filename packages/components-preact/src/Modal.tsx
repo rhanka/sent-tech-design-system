@@ -1,9 +1,9 @@
 import { enterModal } from "./modal-layer.js";
 import { X } from "lucide-preact";
 import type { HTMLAttributes } from "preact";
-import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import { useRef } from "preact/hooks";
 import { classNames } from "./classNames.js";
-import { text } from "./internal.js";
+import { text, useOverlayEffect } from "./internal.js";
 import type { ComponentChildren } from "./runtime.js";
 import { useValue } from "./signals.js";
 import type { MaybeSignal } from "./signals.js";
@@ -23,8 +23,6 @@ export type ModalProps = HTMLAttributes<HTMLElement> & {
   zIndex?: number;
 };
 
-const useModalEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-
 export function Modal({
   open: openInput = false,
   title,
@@ -39,12 +37,16 @@ export function Modal({
   const open = useValue(openInput);
   const dialogRef = useRef<HTMLElement>(null);
   const layer = useRef<ReturnType<typeof enterModal> | null>(null);
-  const dismiss = useRef<() => void>(() => {});
+  const dismiss = useRef<() => boolean>(() => false);
   function requestClose() {
     if (!preventDismiss && onClose) layer.current?.close(onClose);
   }
-  dismiss.current = () => { if (dismissible) requestClose(); };
-  useModalEffect(() => {
+  dismiss.current = () => {
+    if (!dismissible || preventDismiss || !onClose) return false;
+    requestClose();
+    return true;
+  };
+  useOverlayEffect(() => {
     if (!open || !dialogRef.current) return;
     const current = enterModal(dialogRef.current, () => dismiss.current(), lockScroll);
     layer.current = current;
@@ -53,7 +55,7 @@ export function Modal({
       current.destroy();
     };
   }, [open]);
-  useModalEffect(() => { layer.current?.setLockScroll(lockScroll); }, [lockScroll]);
+  useOverlayEffect(() => { layer.current?.setLockScroll(lockScroll); }, [lockScroll]);
   if (!open) return null;
   return (
     <div className="st-modal__backdrop" style={{ zIndex }} onClick={event => {

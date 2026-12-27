@@ -113,8 +113,10 @@ describe("Site bar and workspace", () => {
     expect(document.body.style.overflow).toBe("");
     rerender(<Modal open onClose={onClose} closeOnOutsideClick preventDismiss />);
     fireEvent.click(backdrop);
-    fireEvent.keyDown(document, { key: "Escape" });
+    expect(fireEvent.keyDown(document, { key: "Escape" })).toBe(true);
     expect(screen.queryByRole("button")).toBeNull();
+    rerender(<Modal open onClose={onClose} dismissible={false} />);
+    expect(fireEvent.keyDown(document, { key: "Escape" })).toBe(true);
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 

@@ -1,5 +1,5 @@
 import { LogOut } from "lucide-react";
-import { enterModal } from "./modal-layer.js";
+import { enterModal, listenDrawerEscape, listenMenuEscape, listenPopoverEscape } from "./modal-layer.js";
 import React from "react";
 import {
   Check,
@@ -156,6 +156,8 @@ function useOutsideMouseDown(active: boolean, ref: React.RefObject<HTMLElement |
     return () => document.removeEventListener("mousedown", onMouseDown);
   }, [active, onOutside, ref]);
 }
+
+const useOverlayEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
 function useEscape(active: boolean, onClose?: () => void): void {
   React.useEffect(() => {
@@ -1178,7 +1180,9 @@ export function Drawer({ open = false, title, description, footer, placement = "
   const panelRef = React.useRef<HTMLElement>(null);
   const closeRef = React.useRef<HTMLButtonElement>(null);
   useBodyScrollLock(open);
-  useEscape(open, onClose);
+  useOverlayEffect(() => {
+    if (open && panelRef.current && onClose) return listenDrawerEscape(panelRef.current, onClose);
+  }, [open, onClose]);
   React.useEffect(() => {
     if (!open) return;
     const opener = document.activeElement;
@@ -3503,8 +3507,13 @@ export type IconButtonProps = {
 );
 export function IconButton({ size = "md", variant = "ghost", className, children, ...rest }: IconButtonProps) {
   const classes = classNames("st-iconButton", `st-iconButton--${size}`, `st-iconButton--${variant}`, className);
-  if (rest.href !== undefined) return <a {...rest} className={classes}>{children}</a>;
-  return <button {...rest} type={rest.type ?? "button"} className={classes}>{children}</button>;
+  // JavaScript callers can pass both props despite the exclusive union.
+  if (rest.disabled || rest.href === undefined) {
+    const { href: _href, ...button } = rest;
+    return <button {...button} type={button.type ?? "button"} className={classes}>{children}</button>;
+  }
+  const { disabled: _disabled, ...link } = rest;
+  return <a {...link} className={classes}>{children}</a>;
 }
 
 export type InlineLoadingProps = React.HTMLAttributes<HTMLDivElement> & {
@@ -4667,9 +4676,7 @@ export function MenuPopover({
     rootMenuIdRef.current = `st-menupopover-${menuPopoverInstanceCounter}`;
   }
   const rootMenuId = rootMenuIdRef.current;
-  // Reported by an inner `Menu` in `children` mode via the host context and
-  // reset when items lose their cascade: Esc returns focus to the trigger
-  // for cascade menus only, flat menus keep their previous behaviour (§3.6).
+  // The inner Menu reports cascade changes. Outside dialogs only cascades restore focus.
   const [reportedCascade, setReportedCascade] = React.useState(false);
   const panelRef = React.useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = React.useState({ top: 0, left: 0, maxHeight: 0, alignEnd: false, alignCenter: false, flipped: false });
@@ -4840,7 +4847,7 @@ export function MenuPopover({
     };
   }, [open, computePosition, showTopLayer, hideTopLayer]);
 
-  React.useEffect(() => {
+  useOverlayEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
       // A nested menu level already consumed this event (D4).
@@ -4850,22 +4857,13 @@ export function MenuPopover({
       if (menuPopoverIsWithin(event, trigger)) return;
       setOpen(false);
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      // A nested menu level already consumed this key (D4).
-      if (event.defaultPrevented) return;
-      if (!closeOnEscape) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        // Keyboard closes return focus to the trigger for cascade menus
-        // only (the inner Menu reports and resets `hasCascade`, §3.6).
-        requestClose({ focusTrigger: cascade });
-      }
-    };
+    const stopEscape = closeOnEscape && panelRef.current
+      ? listenMenuEscape(panelRef.current, inDialog => requestClose({ focusTrigger: cascade || inDialog }))
+      : undefined;
     window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
+      stopEscape?.();
     };
   }, [open, closeOnOutside, closeOnEscape, trigger, setOpen, requestClose, cascade]);
 
@@ -4997,17 +4995,20 @@ export type ModalProps = React.HTMLAttributes<HTMLElement> & {
   lockScroll?: boolean;
   zIndex?: number;
 };
-const useModalEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
 export function Modal({ open = false, title, description, footer, onClose, dismissible = true, closeOnOutsideClick = false, preventDismiss = false, lockScroll = true, zIndex, closeLabel = "Close", children, className, ...rest }: ModalProps) {
   const dialogRef = React.useRef<HTMLElement>(null);
   const layer = React.useRef<ReturnType<typeof enterModal> | null>(null);
-  const dismiss = React.useRef<() => void>(() => {});
+  const dismiss = React.useRef<() => boolean>(() => false);
   function requestClose() {
     if (!preventDismiss && onClose) layer.current?.close(onClose);
   }
-  dismiss.current = () => { if (dismissible) requestClose(); };
-  useModalEffect(() => {
+  dismiss.current = () => {
+    if (!dismissible || preventDismiss || !onClose) return false;
+    requestClose();
+    return true;
+  };
+  useOverlayEffect(() => {
     if (!open || !dialogRef.current) return;
     const current = enterModal(dialogRef.current, () => dismiss.current(), lockScroll);
     layer.current = current;
@@ -5016,7 +5017,7 @@ export function Modal({ open = false, title, description, footer, onClose, dismi
       current.destroy();
     };
   }, [open]);
-  useModalEffect(() => { layer.current?.setLockScroll(lockScroll); }, [lockScroll]);
+  useOverlayEffect(() => { layer.current?.setLockScroll(lockScroll); }, [lockScroll]);
   if (!open) return null;
   return (
     <div className="st-modal__backdrop" style={{ zIndex }} onClick={event => {
@@ -5418,7 +5419,7 @@ export function OverflowMenu({ items, label = "More", open: controlledOpen, onOp
     if (!cascade) setOpen(false);
   }
 
-  React.useEffect(() => {
+  useOverlayEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
       // A nested menu level already consumed this event (D4).
@@ -5427,21 +5428,13 @@ export function OverflowMenu({ items, label = "More", open: controlledOpen, onOp
       if (menuPopoverIsWithin(event, hostRef.current)) return;
       setOpen(false);
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      // A nested menu level already consumed this key (D4).
-      if (event.defaultPrevented) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        // Keyboard closes return focus to the trigger for cascade menus
-        // only; flat menus keep their previous behaviour (§3.6, AC-01).
-        requestClose({ focusTrigger: cascade });
-      }
-    };
+    const stopEscape = hostRef.current
+      ? listenMenuEscape(hostRef.current, inDialog => requestClose({ focusTrigger: cascade || inDialog }))
+      : undefined;
     window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
+      stopEscape?.();
     };
   }, [open, items, requestClose, setOpen]);
 
@@ -5672,17 +5665,20 @@ export type PopoverProps = Omit<React.HTMLAttributes<HTMLElement>, "content"> & 
   trigger?: React.ReactNode;
   content?: React.ReactNode;
   open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   label?: string;
   placement?: "top" | "right" | "bottom" | "left";
 };
-export function Popover({ trigger, content, open: controlledOpen, label: labelProp, placement = "bottom", children, className, ...rest }: PopoverProps) {
+export function Popover({ trigger, content, open: controlledOpen, onOpenChange, label: labelProp, placement = "bottom", children, className, ...rest }: PopoverProps) {
   const hostRef = React.useRef<HTMLSpanElement>(null);
-  const [open, setOpen] = useControlled(controlledOpen, false);
+  const [open, setOpen] = useControlled(controlledOpen, false, onOpenChange);
   const triggerNode = trigger ?? children;
   const contentNode = content ?? (trigger ? children : null);
   const label = labelProp ?? (text(React.isValidElement(triggerNode) ? (triggerNode.props as { children?: React.ReactNode }).children : triggerNode) || "Popover");
   useOutsideMouseDown(open, hostRef, () => setOpen(false));
-  useEscape(open, () => setOpen(false));
+  useOverlayEffect(() => {
+    if (open && hostRef.current) return listenPopoverEscape(hostRef.current, () => setOpen(false));
+  }, [open, setOpen]);
 
   return (
     <span {...rest} ref={hostRef} className={classNames("st-popover-host", className)} onClick={() => setOpen(true)}>

@@ -1,7 +1,7 @@
 {
   "componentId": "toggletip",
   "contractSource": "derived",
-  "digest": "sha256:717f8ac23c638efc762ce054e7a16f09f7bca93fa05eba782f8f4b0e0dcc61e0",
+  "digest": "sha256:54de7a3b0d412349cc732e72994de36e40a020461f7bbd140d1648afa9c4f356",
   "entryDigest": "sha256:ddc4342ade12b9747052749806c6ed80b3bdfd4399d61439443858a728039085",
   "format": "component-contract/v1",
   "frameworks": {
@@ -116,7 +116,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
+        "declarationDigest": "sha256:e8f3c3c543bb6ad69d6974d9a4c90c409346697b377311628269718e2341f377",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ToggletipProps",

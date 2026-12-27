@@ -1,7 +1,8 @@
+import { listenMenuEscape } from "./modal-layer.js";
 import type { CSSProperties, HTMLAttributes } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { classNames } from "./classNames.js";
-import { mergeStyle, useControlled } from "./internal.js";
+import { mergeStyle, useControlled, useOverlayEffect } from "./internal.js";
 import { Menu, treeHasCascade, type MenuActionItem, type MenuItem, type MenuSubmenuSide } from "./Menu.js";
 import { MenuHostContext, type MenuHostCloseOptions, type MenuHostContextValue } from "./menu-cascade.js";
 import type { ComponentChildren } from "./runtime.js";
@@ -95,9 +96,7 @@ export function MenuPopover({
     rootMenuIdRef.current = `st-menupopover-${menuPopoverInstanceCounter}`;
   }
   const rootMenuId = rootMenuIdRef.current;
-  // Reported by an inner `Menu` in `children` mode via the host context and
-  // reset when items lose their cascade: Esc returns focus to the trigger
-  // for cascade menus only, flat menus keep their previous behaviour (§3.6).
+  // The inner Menu reports cascade changes. Outside dialogs only cascades restore focus.
   const [reportedCascade, setReportedCascade] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState({ top: 0, left: 0, maxHeight: 0, alignEnd: false, alignCenter: false, flipped: false });
@@ -268,7 +267,7 @@ export function MenuPopover({
     }
   }, [open, computePosition, showTopLayer, hideTopLayer]);
 
-  useEffect(() => {
+  useOverlayEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
       // A nested menu level already consumed this event (D4).
@@ -278,22 +277,13 @@ export function MenuPopover({
       if (menuPopoverIsWithin(event, trigger)) return;
       setOpen(false);
     }
-    const onKeyDown = (event: KeyboardEvent) => {
-      // A nested menu level already consumed this key (D4).
-      if (event.defaultPrevented) return;
-      if (!closeOnEscape) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        // Keyboard closes return focus to the trigger for cascade menus
-        // only (the inner Menu reports and resets `hasCascade`, §3.6).
-        requestClose({ focusTrigger: cascade });
-      }
-    }
+    const stopEscape = closeOnEscape && panelRef.current
+      ? listenMenuEscape(panelRef.current, inDialog => requestClose({ focusTrigger: cascade || inDialog }))
+      : undefined;
     window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
+      stopEscape?.();
     }
   }, [open, closeOnOutside, closeOnEscape, trigger, setOpen, requestClose, cascade]);
 

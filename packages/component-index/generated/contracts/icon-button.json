@@ -1,8 +1,8 @@
 {
   "componentId": "icon-button",
   "contractSource": "derived",
-  "digest": "sha256:b175b64f26660765e124d97a9c5a88e5bc91ac5ce708bd7a86488d9b0f855713",
-  "entryDigest": "sha256:049b0b3ce2565898a287679751a8ad85c69e7af8aab9e912c700d6cb50aedbe5",
+  "digest": "sha256:9d2f5b9939075484045559998435086c91d5575900cde9d5278ea09c9d815323",
+  "entryDigest": "sha256:29426301a21cbcb41fde52d5277078c1900c8c42f22e9f0031650d1bb9822b41",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -105,7 +105,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
+        "declarationDigest": "sha256:e8f3c3c543bb6ad69d6974d9a4c90c409346697b377311628269718e2341f377",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconButtonProps",
