@@ -220,6 +220,15 @@ const erd = (scene: unknown) => {
 function r7ContractScenes(): BaselineScene[] {
   const lab = buildFoldClickScene();
   const { request } = docs;
+  const governance = {
+    ...docs.governance,
+    presentation: {
+      ...docs.governance.presentation,
+      // The live governance scene keeps the approved title layout on leaf cards.
+      entities: Object.fromEntries(Object.entries(docs.governance.presentation.entities)
+        .map(([id, entry]) => [id, entry.form === "card" ? { ...entry, completeTitle: false } : entry])),
+    },
+  };
   const emphasis = r7ConnectorsFixture(true) as unknown as { presentation: { relations: Record<string, { emphasis?: string }> } };
   for (const id of ["relation:r-dashed", "relation:r-dotted"]) emphasis.presentation.relations[id]!.emphasis = "emphasis";
   const compact = {
@@ -232,9 +241,9 @@ function r7ContractScenes(): BaselineScene[] {
     direct("r7-contract/compact-foldable-cards", "atlas", { document: request.document, presentation: compact }, true),
     direct("r7-contract/styles", "atlas", r7ConnectorsFixture(true) as unknown as Props),
     direct("r7-contract/emphasis", "atlas", emphasis as unknown as Props),
-    direct("r7-contract/governance", "atlas", docs.governance),
+    direct("r7-contract/governance", "atlas", governance),
     direct("r7-contract/lab", "atlas", lab as unknown as Props),
-    direct("r7-contract/governance-bridges", "atlas", { ...docs.governance, linkBridges: "on" }),
+    direct("r7-contract/governance-bridges", "atlas", { ...governance, linkBridges: "on" }),
   ];
 }
 

@@ -316,10 +316,15 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
       ? ({ ...entry, proposed: true } as T)
       : entry;
   const entities = Object.fromEntries(Object.entries(presentation.entities).map(([id, raw]) => {
-    const entry = withProposedStatus(raw);
+    let entry = withProposedStatus(raw);
     if (entry.form !== "card" && entry.form !== "container" && entry.form !== "legend") return [id, withViewAnatomy(id, entry)];
     const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
     const entity = document.entities[entityId];
+    // Archived caption cards retain their original typography and slot budgets.
+    if (entity?.profile === "generic@2" && entry.form === "card" && entry.completeTitle === undefined
+      && !entry.fixedComponent && !entry.titlePriority && !entry.legacyFooterCaption) {
+      entry = { ...entry, completeTitle: true };
+    }
     if (entity?.profile === "erd@1" || entity?.profile === "process@1" || entity?.profile === "dataflow@1" || entity?.profile === "state@1") {
       return [id, withViewAnatomy(id, entry)];
     }
