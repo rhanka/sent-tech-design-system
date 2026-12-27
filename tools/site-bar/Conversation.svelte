@@ -1,5 +1,11 @@
 <script>
+  import {tick} from 'svelte'
   import ChatComposer from '@chat/components/ChatComposer.svelte'
+  import ModelSelector from '@chat/components/ModelSelector.svelte'
+  import ReasoningSelector from '@chat/components/ReasoningSelector.svelte'
+  import MessageActions from '@chat/components/MessageActions.svelte'
+  import {formatModelSelectionKey,groupModelsByProvider,computeModelSelectorWidthCh} from '@chat/utils/model-selection.ts'
+  import {modelsForTool,composerLabels} from './models.js'
   import ChatComposerActions from '@chat/components/ChatComposerActions.svelte'
   import ChatTimeline from '@chat/components/ChatTimeline.svelte'
   import ChatThread from '@ds/ChatThread.svelte'
@@ -13,10 +19,42 @@
   import Square from '@ds/lucide/square.svelte'
   import {PERMISSION_LABELS_FR} from '@ds/chat-code.ts'
   import ToolMark from './ToolMark.svelte'
-  let {session,t,locale,words,chats,working,done}=$props()
+  let {session,t,locale,words,chats,working,done,preferences,drafts}=$props()
   const key=$derived(session.key)
   const writing=$derived(t('Écrire un message…','Write a message…'))
-  const drafts=$state({})
+  const strings=$derived(composerLabels(t))
+  const labels=name=>strings[name]
+  const models=$derived(modelsForTool[session.toolId])
+  const model=$derived(models.find(m=>m.model_id===preferences[key]?.modelId)??models[0])
+  const groups=$derived(groupModelsByProvider([{
+    provider_id:model.provider_id, label:labels('chat.model.selector.label'), status:'ready'
+  }],models))
+  const level=$derived(model.levels.includes(preferences[key]?.level)
+    ? preferences[key].level : model.levels.includes('medium')?'medium':model.levels[0])
+  let composer=$state(), copied=$state.raw()
+  async function copy(message){
+    try {
+      await navigator.clipboard.writeText(message.content)
+    } catch {
+      // Some file viewers deny the async clipboard API in a child frame.
+      const write=event=>{
+        event.clipboardData.setData('text/plain',message.content)
+        event.preventDefault()
+      }
+      document.addEventListener('copy',write,{once:true})
+      try { if(!document.execCommand('copy'))return }
+      finally { document.removeEventListener('copy',write) }
+    }
+    const flash=setTimeout(()=>{if(copied?.flash===flash)copied=undefined},1500)
+    copied={message,flash}
+  }
+  async function edit(content){
+    drafts[key]=content
+    await tick()
+    const field=composer.querySelector('textarea')
+    field.focus()
+    field.setSelectionRange(content.length,content.length)
+  }
   const dialog=$derived(session.toolId===3?'npm run build':session.toolId===2?'src/app.ts':session.toolId===0?'npm run test:unit':'cargo test --workspace')
   const initial=$derived.by(()=>{
     if(key.startsWith('new'))return []
@@ -51,7 +89,7 @@
   function send(){
     if(working[key]||!drafts[key]?.trim())return
     chats[key]??=[]
-    chats[key].push({role:'user',content:drafts[key]})
+    chats[key].push({role:'user',content:drafts[key],modelId:model.model_id,reasoning:level})
     drafts[key]=''
     stream(key,t('J’ai vérifié le menu sur les deux formats. La sélection reste en place quand on replie puis rouvre le dépôt. Sur téléphone, le volet se ferme dès qu’une conversation est choisie.','I checked the menu in both layouts. The selection stays in place when the repository is collapsed and reopened. On a phone, the pane closes as soon as a conversation is selected.'),true)
   }
@@ -73,7 +111,18 @@
       </ol>
     </Collapsible>
   {/if}
-  <ChatMessage role={item.message.role} content={item.message.content||'…'}/>
+  {#if item.message.role==='user'}
+    <ChatMessage role="user" content={item.message.content} data-model={item.message.modelId} data-reasoning={item.message.reasoning}>
+      {#snippet actions()}
+        {#key locale}
+          <MessageActions compact role="user" {labels} isCopied={copied?.message===item.message}
+            onCopy={()=>copy(item.message)} onEdit={()=>edit(item.message.content)}/>
+        {/key}
+      {/snippet}
+    </ChatMessage>
+  {:else}
+    <ChatMessage role="assistant" content={item.message.content||'…'}/>
+  {/if}
 {/snippet}
 {#snippet nothing()}{/snippet}
 <div class="column">
@@ -109,7 +158,17 @@
   <div class="compose">
     <ChatComposer mode="ai" value={drafts[key]??''} ariaLabel={writing} surfaceRole="group" tabIndex={-1} maxHeight={152}
       onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}}
-      renderFloatingLayer={nothing} renderLeftControls={nothing}>
+      bind:composerElement={composer} renderFloatingLayer={nothing}>
+      {#snippet renderLeftControls()}
+        {#key locale}
+          <ModelSelector compact {models} {groups} {labels}
+            widthCh={computeModelSelectorWidthCh(groups,models,model.provider_id,model.model_id)}
+            value={formatModelSelectionKey(model.provider_id,model.model_id)}
+            onChange={({modelId})=>preferences[key]={modelId,level}}/>
+          <ReasoningSelector compact {labels} levels={model.levels} value={level}
+            onChange={next=>preferences[key]={modelId:model.model_id,level:next}}/>
+        {/key}
+      {/snippet}
       {#snippet renderComposerSurface()}
         <Textarea bare rows={1} placeholder={writing} aria-label={writing} value={drafts[key]??''} oninput={e=>drafts[key]=e.currentTarget.value}/>
       {/snippet}

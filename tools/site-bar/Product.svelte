@@ -24,6 +24,7 @@
   let selected=$state('reviewer'), current=$state('reviewer'), tab=$state('decisions')
   let expanded=$state([...initialBranches]), inactive=$state(false), filter=$state('')
   let done=$state({}), working=$state({}), chats=$state({}), extras=$state([])
+  const preferences=$state({}), drafts=$state({})
   let actors=$state(Object.fromEntries(sessions.map(row=>[row[0],row])))
   const user={displayName:'Fabien Antoine',email:'fabien.antoine@example.com'}
   const t = (fr,en) => locale==='fr'?fr:en
@@ -174,7 +175,7 @@
             </Button>
           </div>
         {/if}
-        <Conversation {session} {t} {locale} {words} {chats} {working} {done} />
+        <Conversation {session} {t} {locale} {words} {chats} {working} {done} {preferences} {drafts}/>
       </div>
     </main>
   {/if}
