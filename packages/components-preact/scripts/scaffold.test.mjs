@@ -8,7 +8,7 @@ import { BASE_REF } from "./port-metrics.mjs";
 import { checkManifest, readManifest, sourceModules } from "./coverage-manifest.mjs";
 import { checkPackaging } from "./package-guard.mjs";
 
-test("coverage manifest owns the spike modules plus lots P1, P2, P3, P4a, P4b, P4c and P5, no more", () => {
+test("coverage manifest owns the spike modules plus the component delivery lots", () => {
   const { manifest } = readManifest();
   assert.deepEqual(manifest.modules.map((row) => row.module).sort(), [
     "Accordion",
@@ -116,6 +116,7 @@ test("coverage manifest owns the spike modules plus lots P1, P2, P3, P4a, P4b, P
     "KpiCard",
     "LanguageSelector",
     "LanguageToggle",
+    "LevelMap",
     "LineChart",
     "Link",
     "ListReportPage",
@@ -239,6 +240,7 @@ test("coverage manifest lots are W3 conversion lots; hard set overlaps P5", () =
   const lots = new Map(manifest.modules.map((row) => [row.module, row.lot]));
   assert.deepEqual(lots.get("Button"), "P1");
   assert.deepEqual(lots.get("Hero"), "P1");
+  assert.deepEqual(lots.get("LevelMap"), "P8");
   assert.deepEqual(lots.get("Input"), "P2");
   assert.deepEqual(lots.get("SelectableRow"), "P2");
   assert.deepEqual(lots.get("Modal"), "P3");

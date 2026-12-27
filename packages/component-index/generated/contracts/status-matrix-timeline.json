@@ -1,7 +1,7 @@
 {
   "componentId": "status-matrix-timeline",
   "contractSource": "derived",
-  "digest": "sha256:fb93f9edf2d355a0c81b85a2e1442e0c7c61ee75f23730294386555885e232c9",
+  "digest": "sha256:c1e19dca4f4b03be6ba8a242e96e76d930f67c7dbee2f740178fb1d98b398ca9",
   "entryDigest": "sha256:7596b3e0bf4d3ace1c88df417c14eb374f23468dc5daa7b455c3ef20d5d857b5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
         "declarationPath": "packages/components-react/dist/StatusMatrixTimeline.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StatusMatrixTimelineProps",

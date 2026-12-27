@@ -46,6 +46,7 @@
         page: 1,
         pageCount: 3,
         totalPages: 3,
+        mode: "adjacent",
         label: locale.value === "fr" ? "Pagination compacte" : "Compact pagination",
         previousLabel: locale.value === "fr" ? "Page précédente" : "Previous page",
         nextLabel: locale.value === "fr" ? "Page suivante" : "Next page"
@@ -87,6 +88,7 @@
 
     <TabbedExample
       nodes={compactDemo}
+      frameworks={["svelte", "react", "vue"]}
       title={locale.value === "fr" ? "Bornes désactivées" : "Disabled boundaries"}
     />
     <p class="docs-demo-note">
@@ -102,7 +104,8 @@
       </thead>
       <tbody>
         <tr><td><code>page</code></td><td><code>number</code> (<code>$bindable</code>)</td><td><code>1</code></td></tr>
-        <tr><td><code>pageCount</code></td><td><code>number</code></td><td><em>requis</em></td></tr>
+        <tr><td><code>pageCount</code></td><td><code>number</code></td><td><code>1</code> (numbered) / ∞ (adjacent)</td></tr>
+        <tr><td><code>mode</code></td><td><code>"numbered" | "adjacent"</code></td><td><code>"numbered"</code></td></tr>
         <tr><td><code>siblings</code></td><td><code>number</code></td><td><code>1</code></td></tr>
         <tr><td><code>label</code></td><td><code>string</code></td><td><code>"Pagination"</code></td></tr>
         <tr><td><code>previousLabel</code></td><td><code>string</code></td><td><code>"Previous page"</code></td></tr>
@@ -111,6 +114,9 @@
         <tr><td><code>class</code></td><td><code>string</code></td><td><em>optionnel</em></td></tr>
       </tbody>
     </table>
+    <p>{locale.value === "fr"
+      ? "En mode adjacent, le composant garde les deux flèches et délègue le changement de page au parent. Omettez pageCount pour une navigation sans dernière page."
+      : "Adjacent mode keeps both arrows and delegates page changes to the parent. Omit pageCount for navigation without a last page."}</p>
     <p>
       Le composant rend une <code>&lt;nav aria-label&gt;</code> contenant une
       liste <code>&lt;ul&gt;</code> de boutons. La page active reçoit

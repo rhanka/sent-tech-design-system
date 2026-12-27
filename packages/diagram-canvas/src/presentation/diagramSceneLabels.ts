@@ -153,7 +153,7 @@ export function resolveSceneLocale(
   explicit?: string,
   pageLanguage?: string,
 ): LegendLocale | undefined {
-  if (profileRefs.includes("process@1") || !profileRefs.some((profile) => profile === "generic@2" || profile === "archimate@2")) {
+  if (profileRefs.length === 0 || !profileRefs.every((profile) => profile === "generic@2" || profile === "archimate@2")) {
     return undefined;
   }
   return languageOf(explicit) ?? languageOf(pageLanguage) ?? "en";

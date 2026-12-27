@@ -80,6 +80,8 @@ export { default as OrderedList } from './OrderedList.vue';
 export type { OrderedListProps, OrderedListItem, OrderedListInput } from './OrderedList.vue';
 export { default as Pagination } from "./Pagination.vue";
 export type { PaginationProps } from "./Pagination.vue";
+export { default as LevelMap } from "./LevelMap.vue";
+export type { LevelMapChapter, LevelMapLabels, LevelMapLevel, LevelMapProps, LevelMapReward } from "./LevelMap.vue";
 export { default as PaginationNav } from "./PaginationNav.vue";
 export type { PaginationNavProps } from "./PaginationNav.vue";
 export { default as PasswordInput } from "./PasswordInput.vue";

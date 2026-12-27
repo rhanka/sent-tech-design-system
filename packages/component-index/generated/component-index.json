@@ -1,11 +1,11 @@
 {
   "counts": {
     "byRenderable": {
-      "doc-only": 232,
+      "doc-only": 233,
       "https": 0,
       "mcp": 0
     },
-    "entries": 232
+    "entries": 233
   },
   "entries": [
     {
@@ -1818,7 +1818,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:a2aba604f8c0481a82170924dcea87058c4f3ba28b70cd67a21de16acc778f1f",
+      "digest": "sha256:cc62d9343d25aefb5a3460a5e89d7ab244b03eeda08d5aa7b10eaafabeb10687",
       "frameworks": [
         "svelte",
         "vue"
@@ -3099,6 +3099,32 @@
       "visibility": "public"
     },
     {
+      "category": "navigation",
+      "componentId": "level-map",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:cf03fe437400443051e9e7bfc9b9444ff0d4287782ffcfbc8e81fad194ffcb90",
+      "frameworks": [
+        "svelte",
+        "react",
+        "vue"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "match",
+        "svelte": "source-of-truth",
+        "vue": "match"
+      },
+      "path": "entries/level-map.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
       "category": "data",
       "componentId": "line-chart",
       "dataClass": "public-safe",
@@ -3829,7 +3855,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:0d87ad129d1fb07fb5b9a18166027874d59c1b7bd966565b37f9cd1b5f420127",
+      "digest": "sha256:2220622633f0dc826531a372adf4166b1e2652013e4fc00fae3e1fb5f9c30557",
       "frameworks": [
         "svelte",
         "react",
@@ -4315,7 +4341,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:f3764f9aaf524eb9219586d33c326297f62d0ae8eb54b9cc30ac89cad42dd237",
+      "digest": "sha256:f1d0036a01178c11a703e8580ad68f420d93f4a523c9521c8dd9dec50979e31e",
       "frameworks": [
         "svelte",
         "react",
@@ -6208,6 +6234,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:03956f3650e80ba4b97a6a202b6bc3a64eb0d1d366160ac45c935d894afa5138",
-  "sourceCommit": "e2b9b4c838c4d8181406f4bb844bcbb7a2dd3f60"
+  "registryRevision": "sha256:d7355e474bd7c64d704afb4854a7f90446e81ac832b2e09e68c16ae12cd85d6a",
+  "sourceCommit": "9a5cdd2537fcffa55b35746da6be84e2d7870a69"
 }
