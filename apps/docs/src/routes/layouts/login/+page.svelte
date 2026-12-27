@@ -100,10 +100,11 @@
     </LoginDemo>
   {/if}
   <footer>
-    <Button variant="ghost" onclick={() => passwordVariant = !passwordVariant}>
-      {passwordVariant
-        ? fr ? "Connexion par passkey" : "Passkey sign-in"
-        : fr ? "Variante par e-mail et mot de passe" : "Email and password variant"}
+    <span id="login-alternative">{passwordVariant
+      ? fr ? "Clé d’accès" : "Passkey"
+      : fr ? "Mot de passe" : "Password"}</span>
+    <Button variant="ghost" aria-describedby="login-alternative" onclick={() => passwordVariant = !passwordVariant}>
+      {fr ? "Changer de mode" : "Switch method"}
     </Button>
   </footer>
 </div>

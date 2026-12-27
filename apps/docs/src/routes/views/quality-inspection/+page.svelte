@@ -116,7 +116,7 @@
           props: { class: "qi-actions" },
           children: [
             { comp: "Button", props: { variant: "secondary" }, children: [fr ? "Précédent" : "Previous"] },
-            { comp: "Button", props: { variant: "primary" }, children: [fr ? "Valider le contrôle" : "Sign off inspection"] }
+            { comp: "Button", props: { variant: "primary", "aria-label": fr ? "Valider le contrôle" : "Approve" }, children: [fr ? "Valider" : "Approve"] }
           ]
         }
       ]

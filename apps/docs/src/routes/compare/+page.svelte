@@ -134,7 +134,7 @@
       tag: "Étiquette", badge: "Nouveau",
       alertTitle: "Information", alertMessage: "Votre demande a bien été enregistrée.",
       accordion: [
-        { id: "a", title: "Première section", content: "Contenu de la première section." },
+        { id: "a", title: "Lire la section", content: "Contenu de la première section." },
         { id: "b", title: "Deuxième section", content: "Contenu de la deuxième section." }
       ],
       crumbs: [

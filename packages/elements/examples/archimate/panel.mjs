@@ -78,8 +78,8 @@ export function renderPanel(view, result) {
     <details><summary>Version texte</summary>${alternative(view)}</details>
     <details><summary>Captures</summary><div class="proofs">${proofs}</div></details></div>
     <figure><figcaption><strong>${title}</strong><span>${Object.keys(scene.entities).length} éléments · ${count} liens</span></figcaption>
-    <div class="tools"><button class="zoom" aria-pressed="false">Taille de lecture</button><button class="fold" aria-pressed="false">Replier</button>
-    ${Object.keys(scene.relations).some(id => scene.relations[id].type !== "groupingContainment") && result.wide.expandedSvg.includes("data-scene-label=") ? '<button class="labels" aria-pressed="true">Libellés des liens</button>' : ""}
+    <div class="tools"><button class="zoom" aria-pressed="false">Agrandir</button><button class="fold" aria-pressed="false">Replier</button>
+    ${Object.keys(scene.relations).some(id => scene.relations[id].type !== "groupingContainment") && result.wide.expandedSvg.includes("data-scene-label=") ? '<button class="labels" aria-pressed="true">Voir les noms</button>' : ""}
     <span class="scroll">Défilement horizontal ↔</span></div>
     <label class="jump">Colonne <select>${navigation}</select></label>
     <div class="pan" tabindex="0" role="region" aria-label="${esc(title)}">${variants}</div>

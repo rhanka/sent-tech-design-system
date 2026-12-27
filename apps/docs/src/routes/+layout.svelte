@@ -3631,9 +3631,10 @@
           onclick={() => (isSidebarOpen = !isSidebarOpen)}
           aria-expanded={isSidebarOpen}
           aria-controls="docs-sidebar"
+          aria-label={locale.value === "fr" && isSidebarOpen ? "Fermer le sommaire" : undefined}
         >
-          <span>{isSidebarOpen ? "▲" : "▼"}</span>
-          <span>{isSidebarOpen ? (locale.value === "fr" ? "Masquer le sommaire" : "Hide table of contents") : (locale.value === "fr" ? "Sommaire / Table des matières" : "Table of contents")}</span>
+          <span aria-hidden="true">{isSidebarOpen ? "▲" : "▼"}</span>
+          <span>{isSidebarOpen ? (locale.value === "fr" ? "Fermer" : "Hide contents") : (locale.value === "fr" ? "Sommaire" : "Show contents")}</span>
         </button>
       </div>
       <aside class="docs-sidebar" id="docs-sidebar" class:docs-sidebar--open={isSidebarOpen}>

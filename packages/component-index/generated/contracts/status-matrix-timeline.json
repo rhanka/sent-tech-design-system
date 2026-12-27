@@ -1,8 +1,8 @@
 {
   "componentId": "status-matrix-timeline",
   "contractSource": "derived",
-  "digest": "sha256:2dc0c3aaa3ffbaec45b20cf908de6e73880d963e6391d3987c667353bf14ca67",
-  "entryDigest": "sha256:690e9e9fc69c254658cfeac11282bd873ea503eab266a67bf7f5abcd75fd2e49",
+  "digest": "sha256:fb93f9edf2d355a0c81b85a2e1442e0c7c61ee75f23730294386555885e232c9",
+  "entryDigest": "sha256:7596b3e0bf4d3ace1c88df417c14eb374f23468dc5daa7b455c3ef20d5d857b5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/StatusMatrixTimeline.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "StatusMatrixTimelineProps",
-        "version": "0.41.1"
+        "version": "0.41.2"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/StatusMatrixTimeline.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StatusMatrixTimelineProps",
-        "version": "0.41.1"
+        "version": "0.41.2"
       },
       "status": "none",
       "unresolved": [],
@@ -254,7 +254,7 @@
         "declarationPath": "packages/components-svelte/dist/timelineStatus.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StatusMatrixTimelineProps",
-        "version": "0.75.1"
+        "version": "0.75.2"
       },
       "status": "complete",
       "unresolved": [],
@@ -464,7 +464,7 @@
         "declarationPath": "packages/components-vue/dist/StatusMatrixTimeline.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StatusMatrixTimelineProps",
-        "version": "0.68.0-next.0"
+        "version": "0.68.1-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -28,7 +28,7 @@
       apiTitle: "API du Composant",
       apiDesc: "Le composant émet un événement `onsubmit` contenant la valeur saisie et sa provenance (clic ou touche Enter).",
       attachmentsText: "📎 2 fichiers sélectionnés (PDF, Image)",
-      localActionText: "Ajouter un fichier",
+      localActionText: "Joindre",
       apiProp1: "Propriété",
       apiProp2: "Type",
       apiProp3: "Description",
@@ -205,7 +205,7 @@
 
             {#if showActionsLeft}
               {#snippet actionsLeft()}
-                <button type="button" class="docs-composer-action-btn">
+                <button type="button" class="docs-composer-action-btn" aria-label={locale.value === "fr" ? "Joindre un fichier" : "Add attachment"}>
                   <Plus size={14} aria-hidden="true" />
                   <span>{text().localActionText}</span>
                 </button>

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/AgentRow.svelte",
-      "version": "0.75.1"
+      "version": "0.75.2"
     },
     {
       "channel": "source",
@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/AgentRow.vue",
-      "version": "0.68.0-next.0"
+      "version": "0.68.1-next.0"
     }
   ],
   "description": {
     "en": "Compact pane agent row with an activity or decision sign, declared role, ellipsed name, child counter, pin, and chevron.",
     "fr": "Ligne agent compacte du volet avec un signe d’activité ou de décision, le rôle déclaré, le nom ellipsé, le compteur d’enfants, l’épingle et le chevron."
   },
-  "digest": "sha256:2d06025867056e6a69f633fc2c03c8c87b57e8c0bf904e234dc72ba74fb00782",
+  "digest": "sha256:aa38d065f417a969f41345fba9d916a7fe18a5a8b182c30dda42763e72fc85d0",
   "displayName": "AgentRow",
   "format": "component-entry/v1",
   "frameworks": [

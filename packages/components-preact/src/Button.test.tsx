@@ -38,6 +38,25 @@ describe("Button (Preact)", () => {
     expect(callbackRef).toHaveBeenCalledWith(screen.getByRole("button", { name: "Two" }));
   });
 
+  it("warns for updated labels and ignores decorative content", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { rerender } = render(
+        <Button aria-label="Save your draft for later">
+          <span aria-hidden="true">A long decorative caption</span>
+          Save your draft
+        </Button>
+      );
+      expect(warn).not.toHaveBeenCalled();
+      const label = "Save your drafts";
+      rerender(<Button><span>{label}</span></Button>);
+      await waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining(label)));
+      expect(screen.getByRole("button").textContent).toBe(label);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("passes native attributes and events through", () => {
     const onClick = vi.fn();
     render(

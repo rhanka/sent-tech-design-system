@@ -107,7 +107,7 @@ export const COMPARE_MANIFEST = {
     Accordion: {
       component: "Accordion", scenario: "default", state: "rest",
       ourSelector: ".st-accordion__trigger", refSelector: ".fr-accordion__btn", lang: "fr",
-      refMarkup: `<section class="fr-accordion"><h3 class="fr-accordion__title"><button class="fr-accordion__btn" aria-expanded="false" aria-controls="dacc">Première section</button></h3><div class="fr-collapse" id="dacc"><p>Contenu de la première section.</p></div></section>`,
+      refMarkup: `<section class="fr-accordion"><h3 class="fr-accordion__title"><button class="fr-accordion__btn" aria-expanded="false" aria-controls="dacc" aria-label="Lire la section 1">Lire la section</button></h3><div class="fr-collapse" id="dacc"><p>Contenu de la première section.</p></div></section>`,
     },
     Breadcrumb: {
       component: "Breadcrumb", scenario: "default", state: "rest",

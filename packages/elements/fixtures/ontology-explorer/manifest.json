@@ -129,16 +129,16 @@
         "sha256": "bae4dbd5cbae78820c4932d134ba3fe849f82a89d1ccf688ba13c3941a546471"
       },
       "outer": {
-        "raw": 13160,
-        "gzip9": 2759,
-        "sha256": "88d304e26472cdf22ef118cde1aa9cafafd89c06af0a74e3c7294d00e78d500c"
+        "raw": 13193,
+        "gzip9": 2769,
+        "sha256": "d9c6af4a9ef39cdbb83b7c112139205ee32175bd9fe51dec020cd57a45146d84"
       },
       "html": {
-        "raw": 39278,
-        "gzip9": 8201,
-        "sha256": "dcf1ccb96734aa35b201752edd8fe76a2b38cfa5697c78ee80eaf19d3580695e"
+        "raw": 39311,
+        "gzip9": 8211,
+        "sha256": "65234e55e3076d7063a9c88a858c7eb3d1a6ce9b998e919c50b427dea324b191"
       },
-      "gzip6": 8205
+      "gzip6": 8214
     }
   }
 }

@@ -1,7 +1,10 @@
-import { Component, Input as NgInput } from "@angular/core";
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, Input as NgInput } from "@angular/core";
 
+import { watchButtonLabel } from "./button-label.js";
 import { classNames } from "./classNames.js";
 import { Icon, type IconName } from "./Icon.js";
+
+declare const ngDevMode: boolean | object | undefined;
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -50,6 +53,16 @@ export class Button {
   @NgInput("aria-label") ariaLabel?: string;
   @NgInput("aria-pressed") ariaPressed?: boolean | string;
   @NgInput("class") classInput?: string;
+
+  constructor(host?: ElementRef<HTMLElement>) {
+    if ((typeof ngDevMode === "undefined" || ngDevMode) && host) {
+      const destroy = inject(DestroyRef);
+      afterNextRender(() => {
+        const button = host.nativeElement.querySelector("button");
+        if (button) destroy.onDestroy(watchButtonLabel(button));
+      });
+    }
+  }
 
   get hostClass(): string {
     return classNames(

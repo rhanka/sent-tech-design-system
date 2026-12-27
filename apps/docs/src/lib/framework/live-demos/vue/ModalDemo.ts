@@ -28,13 +28,13 @@ export function createModalDemo(Vue: VueModule, ds: DsVue, fr: boolean): unknown
         h("div", { class: "ld-row" }, [
           h(
             Button as never,
-            { onClick: () => (confirmOpen.value = true) },
-            { default: () => tr("Ouvrir le dialogue", "Open dialog") }
+            { "aria-label": tr("Ouvrir le dialogue", "Open dialog"), onClick: () => (confirmOpen.value = true) },
+            { default: () => tr("Ouvrir", "Open dialog") }
           ),
           h(
             Button as never,
             { variant: "secondary", onClick: () => (footerOpen.value = true) },
-            { default: () => tr("Ouvrir avec actions", "Open with actions") }
+            { default: () => tr("Voir les choix", "Show actions") }
           ),
           h(
             Modal as never,
