@@ -195,11 +195,16 @@ export type ScenePresentationLabels = Pick<DiagramSceneFigureLabels,
   "memberCount" | "containerTypes" | "archimateElementTypes" | "archimateElement">;
 
 /** Serialisable subset used both by the layout worker and the live scene painter. */
-export function sceneLabelOptions(labels: Partial<DiagramSceneFigureLabels> | undefined, locale?: string, hostLocale?: string) {
+export function sceneLabelOptions(
+  profileRefs: readonly string[], labels: Partial<DiagramSceneFigureLabels> | undefined, locale?: string, hostLocale?: string,
+) {
+  const localizable = resolveSceneLocale(profileRefs) !== undefined;
+  const figureLanguage = localizable ? languageOf(locale) : undefined;
+  const hostLanguage = localizable ? languageOf(hostLocale) : undefined;
   const { legend, legendMarks, memberCount, containerTypes, archimateElementTypes, archimateElement } = labels ?? {};
   return {
-    ...(locale === undefined ? {} : { locale }),
-    ...(hostLocale === undefined ? {} : { hostLocale }),
+    ...(figureLanguage === undefined ? {} : { locale: figureLanguage }),
+    ...(hostLanguage === undefined ? {} : { hostLocale: hostLanguage }),
     ...(legend === undefined ? {} : { legendTitle: legend }),
     ...(legendMarks === undefined ? {} : { legendMarks }),
     ...(memberCount === undefined ? {} : { memberCount }),

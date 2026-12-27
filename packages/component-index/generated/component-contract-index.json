@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:d00eac6fd268d91858948c322f84d03dbf1ed8a057371fe257308f026cbb027c",
+  "contractsRevision": "sha256:ae7dcdd4eb93b2506f0a1af8825db8b886db4748f5c0e31a8a01268ebf6a0d97",
   "counts": {
     "byFramework": {
       "angular": {
@@ -879,8 +879,8 @@
         "vue": "partial"
       },
       "componentId": "diagram-card",
-      "contractDigest": "sha256:69f5cba74f1be0fd7e7860499ec36975afb6db51f562983573400d3809ed5c6d",
-      "entryDigest": "sha256:a50c026f30d0665f6160f49fe187ce1c571c35a03eccaf3d6ca5df3d7dcdec06",
+      "contractDigest": "sha256:377508685746d10ac1e1986946c15588c9fd68cdd9d4b80aeee4778b8086439d",
+      "entryDigest": "sha256:2136135018a2da06e996ddeec0f5ab3bc1b96e49e084210f924fd8ef53b303bb",
       "path": "contracts/diagram-card.json",
       "producerId": "sentropic-ds"
     },
@@ -892,8 +892,8 @@
         "vue": "partial"
       },
       "componentId": "diagram-scene-figure",
-      "contractDigest": "sha256:d964dbecc1f56658411532bb8d42b40510a2bf79514c0676ddafb0b33f33ccb3",
-      "entryDigest": "sha256:4e48c6f2d9d397410544ae8fc3a4dc3395e6313b969b17d1a75aba9710aa2991",
+      "contractDigest": "sha256:2ecb424ef9534990662e9157654ed5cd137490678937d9de11d6fa60dc663dd1",
+      "entryDigest": "sha256:152ca06d6128df471f7c1f51139d2a9291c5f9909de7437be31ac497fa4853cb",
       "path": "contracts/diagram-scene-figure.json",
       "producerId": "sentropic-ds"
     },
@@ -905,8 +905,8 @@
         "vue": "partial"
       },
       "componentId": "diagram-zone",
-      "contractDigest": "sha256:b494ead04dcebcde73c86e329f6139568bc1d7e5355f1018c178a85effd4d804",
-      "entryDigest": "sha256:31114cc4815ac786be05d13588b50a2ae9945c60f05466a5c7588f0d7d41a182",
+      "contractDigest": "sha256:8c1c62adf5082c4fd6b6b98603fb73246f12745451d58d40ecd984050949e6ba",
+      "entryDigest": "sha256:04063067cad92a26b1285716ef08112ad6e7be8a32a94df67554fa2b69a996e9",
       "path": "contracts/diagram-zone.json",
       "producerId": "sentropic-ds"
     },
@@ -3054,5 +3054,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "bc7f18a20c60940c8ab3e556123cc483ca7e3961"
+  "sourceCommit": "ab4ac6e97c8ffc07afb9731485972bdb53bcae63"
 }
