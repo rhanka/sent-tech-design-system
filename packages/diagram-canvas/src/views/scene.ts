@@ -18,7 +18,7 @@ export interface SceneOptions {
 }
 /** Geometry of the drawing, for the sweep. */
 export interface SceneFacts {
-  readonly boxes: readonly { readonly id: string; readonly type: string; readonly rect: Rect; readonly outline: string; readonly container: boolean; readonly folded: boolean; readonly toggle: boolean; /** Folded lane or closed pool, drawn over the whole width. */ readonly strip?: boolean; readonly parents: readonly string[]; readonly hung?: string | undefined }[];
+  readonly boxes: readonly { readonly id: string; readonly type: string; readonly rect: Rect; readonly outline: string; readonly headerSide?: "top" | "left"; readonly container: boolean; readonly folded: boolean; readonly toggle: boolean; /** Folded lane or closed pool, drawn over the whole width. */ readonly strip?: boolean; readonly parents: readonly string[]; readonly hung?: string | undefined }[];
   readonly links: readonly { readonly id: string; readonly from: string; readonly to: string; readonly points: readonly Vec[]; readonly joined?: boolean; readonly label?: { readonly box: Rect; readonly lines: readonly string[]; readonly text: string } | undefined }[];
   readonly texts: readonly { readonly id: string; readonly box: Rect; readonly side: string }[];
   /** Horizontal text of the open containers. */
@@ -58,7 +58,9 @@ const BAND = new Set(["lane", "pool"]);
 const ZERO: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const { adapter, labels, layout, label: text = 18 } = options;
-  const raw = layout.prepare?.(source) ?? source;
+  const parentIds = new Set(source.cards.map(card => card.parent));
+  const normalized = { ...source, cards: source.cards.map(card => ({ ...card, container: parentIds.has(card.id) })) };
+  const raw = layout.prepare?.(normalized) ?? normalized;
   const parents = new Set(raw.cards.map(card => card.parent));
   const prepared = { ...raw, cards: raw.cards.map(card => ({ ...card, container: parents.has(card.id) })) };
   const known = new Set(prepared.cards.map((card) => card.id));
@@ -225,7 +227,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     root, width, height, containers,
     facts: {
       boxes: [
-        ...drawn.map((item) => ({ id: item.id, type: item.type, rect: plan.boxes.get(item.id)!, outline: plans.get(item.id)!.outline, container: isOpen(item), folded: collapsed.has(item.id), toggle: plans.get(item.id)!.toggle !== undefined, strip: !isOpen(item) && stretched(item), parents: parentsOf(item.id) })),
+        ...drawn.map((item) => ({ id: item.id, type: item.type, rect: plan.boxes.get(item.id)!, outline: plans.get(item.id)!.outline, ...(isOpen(item) && { headerSide: headerSide(item.id) }), container: isOpen(item), folded: collapsed.has(item.id), toggle: plans.get(item.id)!.toggle !== undefined, strip: !isOpen(item) && stretched(item), parents: parentsOf(item.id) })),
         ...[...hung].flatMap(([id, boxes]) => { const host = plan.boxes.get(id)!; return [...boxes].map(([part, box]) => ({ id: part, type: "component", rect: { ...box, x: box.x + host.x, y: box.y + host.y }, outline: "rect", container: false, folded: false, toggle: false, parents: parentsOf(id), hung: id })); }),
       ],
       links: visible.filter((link) => routed.has(link.id)).map((link) => { const route = routed.get(link.id)!; return { id: link.id, from: link.from, to: link.to, points: route.points, ...(plan.joins?.has(link.id) ? { joined: true } : {}), ...(route.label ? { label: { ...route.label, text: link.label! } } : {}) }; }),

@@ -24,7 +24,7 @@ export function projectGraph({ document, view }: DocumentSource): Graph {
     : Object.values(document.relations).map(relation => ({ id: String(relation.id), relation, ends: relation.endpoints }));
   for (const { id, relation, ends } of relations.sort((a, b) => compare("step")(a.relation, b.relation))) {
     const end = (...roles: string[]) => ends.find(e => roles.includes(e.role))?.target;
-    const parent = end("parent", "lane", "container"), child = end("child", "step", "member");
+    const parent = end("parent", "lane", "stage", "container"), child = end("child", "step", "node", "member");
     if (parent && child) { parents.set(child, parent); continue; }
     const from = end("source", "from"), to = end("target", "to");
     if (!from || !to) continue;
@@ -43,6 +43,7 @@ export function projectGraph({ document, view }: DocumentSource): Graph {
       id, type: entity.type === "step" ? steps[attr(entity, "kind") ?? "task"] ?? "task" : entity.type, title: attr(entity, "name") ?? entity.id, parent: parents.get(id),
       subtitle: attr(entity, "subtitle") ?? attr(entity, "format") ?? attr(entity, "description"), kicker: attr(entity, "kicker"),
       order: order(entity, "order"), tone: attr(entity, "tone"),
+      pins: entity.profile === "state@1" ? { mark: attr(entity, "kind") } : undefined,
       marker: number ? { kind: "number", value: number } : icon ? { kind: "icon", name: icon } : undefined,
     });
   }

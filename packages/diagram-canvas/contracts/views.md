@@ -57,3 +57,13 @@ From diagram-canvas after building diagram-core, run
 `node tests/views/build.mjs <output-directory>`, then
 `CHROME=<chromium-executable> node tests/views/sweep.mjs <output-directory> <filter-regexp> [reference-html]`.
 The generated index is self-contained. PNGs and comparison results go alongside it.
+
+## Choosing a layout
+
+Set `layout` independently of `notation`. Process defaults to `workflow`
+(lanes as rows), dataflow to `dataflow` (stages as columns) and state to
+`lifecycle` (normal path and exceptions). Use `architecture` for nested zones.
+The graph's `rank` and `order` supply stage and position. `parent` alone defines
+containment. The layout selects each open frame's `headerSide` before the
+adapter measures the available room. The host receives fully placed shapes.
+Replan from the original source on every fold so the initial order survives.
