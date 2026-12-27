@@ -422,9 +422,10 @@ export function convertR7Scene(scene: R7Scene) {
       Math.ceil(maxLabelChars * LEGEND_CHAR_WIDTH_HEURISTIC + LEGEND_SWATCH_RESERVE + 2 * LEGEND_INSET),
     );
     const keysHeight = categories.length * LEGEND_KEY_HEIGHT + Math.max(0, categories.length - 1) * LEGEND_KEY_GAP;
-    // Reserve space for combined link-style rows rendered below category keys
-    // when >= 2 connector styles appear (matching `diagramSceneModel.ts` + `linkLegend.ts`).
-    const combinedRowCount = linkStyleKeys.size >= 2 ? linkStyleKeys.size + (hasProposed ? 1 : 0) : 0;
+    // This format maps its connectors to solid and proposed styles. A lone
+    // standard style needs no row, while proposed elements get their own row.
+    const linkRows = linkStyleKeys.size === 1 && linkStyleKeys.has("solid:arrow:default") ? 0 : linkStyleKeys.size;
+    const combinedRowCount = linkRows + Number(hasProposed);
     const combinedExtra = combinedRowCount > 0
       ? LINK_LEGEND_PADDING + combinedRowCount * LINK_LEGEND_ROW_HEIGHT + Math.max(0, combinedRowCount - 1) * LINK_LEGEND_ROW_GAP
       : 0;

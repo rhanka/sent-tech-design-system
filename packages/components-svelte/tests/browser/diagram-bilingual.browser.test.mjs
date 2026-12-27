@@ -97,8 +97,8 @@ try {
           assert.deepEqual(result.pills.map((pill) => pill.text).sort(),
             lang === "fr" ? ["proposé", "vérification"] : ["audit", "proposed"], name);
           assert.deepEqual(result.rows.map((row) => row.text), lang === "fr"
-            ? ["Proposé (tirets)", "Pointillés", "Proposé", "Zone repliée [+]"]
-            : ["Proposed (dashed)", "Dotted", "Proposed", "Folded zone [+]"], name);
+            ? ["Lien proposé", "vérification", "Élément proposé", "Zone repliée [+]"]
+            : ["Proposed link", "audit", "Proposed element", "Folded zone [+]"], name);
           for (const pill of result.pills) {
             if (!pill.fits) failures.push(`${name} pill ${JSON.stringify(pill)}`);
           }

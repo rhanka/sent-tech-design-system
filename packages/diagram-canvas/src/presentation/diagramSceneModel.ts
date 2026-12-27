@@ -105,6 +105,7 @@ import { archimateMarkFor, getArchimateGlyph, getDiagramGlyph } from "./registry
 import { anatomyZoneGeometry, lineBoxHeight, ZONE_GEOMETRY } from "./diagramCardModel.js";
 import {
   buildSceneLinkLegend,
+  bundledLegendLabel,
   collectLegendEntityMarks,
   findLegendPocket,
   inferLegendLocale,
@@ -118,6 +119,7 @@ import {
   type AuthoredCombinedLegend,
   type AuthoredLegendKeySwatch,
   type LinkLegendAnchor,
+  type LinkLegendEdgeInput,
   type SceneLinkLegend,
 } from "./linkLegend.js";
 import { attachPortraitLabels, clearSceneLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
@@ -1772,10 +1774,19 @@ export function resolveSceneAtZoom(
   const entityMarks = r7Connectors
     ? collectLegendEntityMarks(nodes, resolved.presentation, legendLocale, input.legendMarks)
     : [];
+  const legendEdges = (): LinkLegendEdgeInput[] => edges.map((edge) => {
+    if (edge.strokeStyle !== "dotted") return edge;
+    const occurrence = view.relationOccurrences[edge.occurrence]!;
+    const bundle = result.edgeBundles?.[edge.occurrence];
+    return {
+      ...edge,
+      authoredLabel: bundle === undefined ? edgeLabelOf(input.document, occurrence.relation) : bundledLegendLabel(bundle),
+    };
+  });
   const authoredCombinedMeasure =
     r7Connectors && hasVisibleAuthoredLegend
       ? measureSceneLinkLegend({
-          edges,
+          edges: legendEdges(),
           measureLines: input.measureLines,
           ...(input.legendTitle === undefined ? {} : { title: input.legendTitle }),
           ...(input.legendLabels === undefined ? {} : { labels: input.legendLabels }),
@@ -1862,7 +1873,7 @@ export function resolveSceneAtZoom(
             })()
           : result.linkLegend)
       : buildSceneLinkLegend({
-          edges,
+          edges: legendEdges(),
           contentBounds: bounds,
           measureLines: input.measureLines,
           nodes: nodes.map((n) => n.rect),

@@ -11,6 +11,7 @@ import {
 } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 import {
+  ALL_LINK_LEGEND_STYLES,
   buildSceneLinkLegend,
   collectLegendEntityMarks,
   collectLinkLegendStyles,
@@ -36,8 +37,33 @@ import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../sr
 import { layoutScene, resolveScene, resolveSceneLabels, sceneFit, sceneTextRows, type SceneLayoutInput, type ScenePresentation } from "../../src/presentation/diagramSceneModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import { r7AuthoredLegendFixture } from "../../test-support/r7AuthoredLegendFixture.js";
+import { legendWordLocales, legendWordsCases } from "../../test-support/legendWordsFixture.js";
 
 const measureLines = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
+
+for (const locale of legendWordLocales) {
+  it(`${locale}: the full generated vocabulary uses meaning`, () => {
+    const labels = [
+      ...ALL_LINK_LEGEND_STYLES.map((style) => defaultLinkStyleLabel(style, locale)),
+      defaultLegendMarkLabel("proposed", locale),
+      defaultLegendMarkLabel("folded-zone", locale),
+    ];
+    for (const label of labels) {
+      expect(label ?? "").not.toMatch(/dashed|dotted|tirets|pointillés/i);
+    }
+  });
+
+  it.each(legendWordsCases(locale))(`${locale} SVG: $name`, ({ props, rows, authored }) => {
+    const { svg, scene, result } = renderSceneSvg(props);
+    expect(result.status).toBe("laid-out");
+    const legend = authored ? scene.nodes.find((node) => node.combinedLegend)?.combinedLegend : scene.linkLegend;
+    expect([...(legend?.entries ?? []), ...(legend?.entityMarks ?? [])].map((row) => row.label)).toEqual(rows);
+    for (const text of rows) expect(svg).toContain(`>${text}</text>`);
+    expect(svg.includes("data-scene-legend=")).toBe(rows.length > 0 && !authored);
+    expect(svg.includes("data-authored-legend=")).toBe(authored);
+    if (authored) expect(svg).toContain(">Core Services</text>");
+  });
+}
 
 function multiStyleFixture() {
   const document = {
@@ -90,10 +116,10 @@ function multiStyleFixture() {
 }
 
 describe("automatic link-style legend (DE-2 step 4)", () => {
-  it("omits the legend for zero edges or a single distinct link style", () => {
+  it("omits the legend for zero edges or only standard connectors", () => {
     expect(collectLinkLegendStyles([])).toEqual([]);
-    expect(collectLinkLegendStyles([{}, { strokeStyle: "solid", arrowhead: "arrow" }, { arrowhead: "arrow", emphasis: "default" }])).toEqual([]);
-    expect(collectLinkLegendStyles([{ strokeStyle: "dashed" }, { strokeStyle: "dashed", arrowhead: "arrow" }])).toEqual([]);
+    expect(collectLinkLegendStyles([{}, { strokeStyle: "solid", arrowhead: "arrow" }, { arrowhead: "arrow", emphasis: "default" }]))
+      .toMatchObject([{ key: "solid:arrow:default", count: 3 }]);
 
     // ERD and flow edges are not counted as link-style legend entries.
     expect(collectLinkLegendStyles([{ strokeStyle: "dashed", markers: "<path/>" }, { strokeStyle: "dotted", directed: true }])).toEqual([]);
@@ -134,8 +160,8 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     ]);
     expect(reversed.map((e) => e.key)).toEqual(forward.map((e) => e.key));
     expect(defaultLinkStyleLabel(forward[0]!)).toBe("Link");
-    expect(defaultLinkStyleLabel(forward[2]!)).toBe("Proposed (dashed)");
-    expect(defaultLinkStyleLabel(forward[4]!)).toBe("Dotted");
+    expect(defaultLinkStyleLabel(forward[2]!)).toBe("Proposed link");
+    expect(defaultLinkStyleLabel(forward[4]!)).toBeUndefined();
 
     const swatch = linkLegendSwatchGeometry(forward[4]!);
     expect(swatch.dashArray).toBe("2 5");
@@ -196,14 +222,14 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     const fitWithout = sceneFit({ bounds: suppressed.bounds!, viewWidth: 1440, windowHeight: 900 });
     expect(fitWithLegend.zoomFit).toBeLessThanOrEqual(fitWithout.zoomFit);
 
-    // Fold the zone: 3 internal styled links hide, only 1 cross-boundary dashed link remains -> single style -> NO legend!
+    // Fold the zone: 3 internal styled links hide, leaving the proposed link and the folded zone.
     const foldedInput = { ...baseInput, collapsed: [occurrenceRef("e.zone")] };
     const foldedResult = layoutScene(foldedInput);
     expect(foldedResult.status).toBe("laid-out");
     if (foldedResult.status !== "laid-out") return;
     const foldedScene = resolveScene(foldedResult, foldedInput);
     expect(foldedScene.edges).toHaveLength(1);
-    expect(foldedScene.linkLegend).toBeUndefined();
+    expect(foldedScene.linkLegend?.entries.map((entry) => entry.label)).toEqual(["Proposed link"]);
 
     // Unfold again from retained view: all 4 styles and right-anchored legend return deterministically.
     const refoldedInput = { ...baseInput, view: foldedResult.view, collapsed: [] as never[], legend: "right" as const };
@@ -628,10 +654,10 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     // French localization preserves canonical meanings.
     expect(defaultLegendTitle("fr")).toBe("Légende");
     expect(defaultLinkStyleLabel({ strokeStyle: "solid", arrowhead: "arrow", emphasis: "default" }, "fr")).toBe("Lien");
-    expect(defaultLinkStyleLabel({ strokeStyle: "dashed", arrowhead: "arrow", emphasis: "default" }, "fr")).toBe("Proposé (tirets)");
-    expect(defaultLinkStyleLabel({ strokeStyle: "dotted", arrowhead: "arrow", emphasis: "default" }, "fr")).toBe("Pointillés");
+    expect(defaultLinkStyleLabel({ strokeStyle: "dashed", arrowhead: "arrow", emphasis: "default" }, "fr")).toBe("Lien proposé");
+    expect(defaultLinkStyleLabel({ strokeStyle: "dotted", arrowhead: "arrow", emphasis: "default" }, "fr")).toBeUndefined();
     expect(defaultLinkStyleLabel({ strokeStyle: "solid", arrowhead: "none", emphasis: "emphasis" }, "fr")).toBe("Principal · Non orienté");
-    expect(defaultLegendMarkLabel("proposed", "fr")).toBe("Proposé");
+    expect(defaultLegendMarkLabel("proposed", "fr")).toBe("Élément proposé");
     expect(defaultLegendMarkLabel("folded-zone", "fr")).toBe("Zone repliée [+]");
 
     const frRendered = renderSceneSvg({
@@ -646,12 +672,12 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     expect(frRendered.scene.linkLegend!.title).toBe("Légende");
     expect(frRendered.scene.linkLegend!.entries.map((e) => e.label)).toEqual([
       "Lien",
-      "Proposé (tirets)",
-      "Pointillés",
+      "Lien proposé",
+      "observes",
     ]);
   });
 
-  it("DE3-L1b: emits conditional proposed/[+] marks only when >= 2 link styles exist, never on 1-style scenes", () => {
+  it("DE3-L1b: emits conditional proposed/[+] marks even without connector rows", () => {
     const { document, presentation } = multiStyleFixture();
     const docWithSecondOutsideLink = {
       ...document,
@@ -710,10 +736,9 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       legendMarks: { proposed: "En projet" },
     });
     expect(french.scene.linkLegend?.title).toBe("Key");
-    expect(french.scene.linkLegend?.entries.map((entry) => entry.label)).toContain("Pointillés");
+    expect(french.scene.linkLegend?.entries.map((entry) => entry.label)).toContain("sync");
     expect(french.scene.linkLegend?.entityMarks?.map((mark) => mark.label)).toEqual(["En projet", "Zone repliée [+]"]);
 
-    // Pure collector check when 1 style vs >=2 styles: marks must never trigger a legend alone.
     const marks = collectLegendEntityMarks(multi.scene.nodes, proposedAndFoldedPres, "en");
     expect(marks.map((m) => m.kind)).toEqual(["proposed", "folded-zone"]);
     const oneStylePres = {
@@ -735,8 +760,9 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       measureLines,
       collapsed: [occurrenceRef("e.zone")],
     });
-    expect(single.scene.linkLegend).toBeUndefined();
-    expect(single.svg).not.toContain("data-scene-legend");
+    expect(single.scene.linkLegend?.entries).toEqual([]);
+    expect(single.scene.linkLegend?.entityMarks?.map((mark) => mark.kind)).toEqual(["proposed", "folded-zone"]);
+    expect(single.svg).toContain("data-scene-legend");
   });
 
   it("DE3-L1b: auto anchor selects a >= 24 px clear interior pocket on uncomposed r7 scenes and falls back to right otherwise", () => {
@@ -1199,7 +1225,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     expect(cardSvg("entity:b")).not.toContain("data-proposed");
     expect(cardSvg("entity:b")).not.toContain("stroke-dasharray");
     expect(collectLegendEntityMarks(rendered.scene.nodes, presWithStatus, "fr").map((mark) => mark.label))
-      .toEqual(["Proposé"]);
+      .toEqual(["Élément proposé"]);
   });
 });
 

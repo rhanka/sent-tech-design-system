@@ -9,6 +9,7 @@ import {
 } from "../../../diagram-canvas/tests/scene-host-fixtures.js";
 import { expectConnectorPaint, scenePaintOrder } from "../../../diagram-canvas/tests/host-support/connectorHostContract.js";
 import { flowFixture, flowMeasure } from "../../../diagram-canvas/test-support/flowFixture.js";
+import { legendWordLocales, legendWordsCases } from "../../../diagram-canvas/test-support/legendWordsFixture.js";
 import { nestedZoneFixture } from "../../../diagram-canvas/test-support/nestedZoneFixture.js";
 import { r7AuthoredLegendFixture } from "../../../diagram-canvas/test-support/r7AuthoredLegendFixture.js";
 import { r7CategoryToneFixture } from "../../../diagram-canvas/test-support/r7CategoryToneFixture.js";
@@ -23,6 +24,20 @@ beforeEach(() => {
   Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 1280 });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth; });
+
+for (const locale of legendWordLocales) {
+  it.each(legendWordsCases(locale))(`${locale} Svelte: $name`, async ({ props, rows, authored }) => {
+    const { container } = render(DiagramSceneFigure, props);
+    await tick();
+    const legend = container.querySelector(authored ? "[data-authored-legend]" : "[data-scene-legend]");
+    expect(Array.from(legend?.querySelectorAll(".st-diagramSceneFigure-legendLabel") ?? [], (row) => row.textContent)).toEqual(rows);
+    expect(Boolean(legend)).toBe(rows.length > 0);
+    if (authored) {
+      expect(legend?.textContent).toContain("Core Services");
+      expect(container.querySelector("[data-scene-legend]")).toBeNull();
+    }
+  });
+}
 
 function propsOf(fixture: ReturnType<typeof nestedZoneFixture>): DiagramSceneFigureProps {
   return { document: fixture.document, view: fixture.view, registry: fixture.registry, bindings: fixture.bindings,

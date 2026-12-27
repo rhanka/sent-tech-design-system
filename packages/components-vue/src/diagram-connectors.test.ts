@@ -17,6 +17,7 @@ import {
 } from "../../diagram-canvas/tests/scene-host-fixtures.js";
 import { expectConnectorPaint, scenePaintOrder } from "../../diagram-canvas/tests/host-support/connectorHostContract.js";
 import { flowFixture, flowMeasure } from "../../diagram-canvas/test-support/flowFixture.js";
+import { legendWordLocales, legendWordsCases } from "../../diagram-canvas/test-support/legendWordsFixture.js";
 import { nestedZoneFixture } from "../../diagram-canvas/test-support/nestedZoneFixture.js";
 import { r7AuthoredLegendFixture } from "../../diagram-canvas/test-support/r7AuthoredLegendFixture.js";
 import { r7CategoryToneFixture } from "../../diagram-canvas/test-support/r7CategoryToneFixture.js";
@@ -71,6 +72,20 @@ it("switches link bridges without moving an architecture endpoint", async () => 
 // selected by an explicit `flows` input. Both follow the same paint order.
 for (const host of ["base", "numbered-flow"] as const) {
   const hostProps = (props: DiagramSceneFigureProps): DiagramSceneFigureProps => host === "base" ? props : { ...props, flows: { fanOutMax: 4 } };
+
+  for (const locale of legendWordLocales) {
+    it.each(legendWordsCases(locale))(`${locale} Vue ${host}: $name`, async ({ props, rows, authored }) => {
+      const { container } = render(hostProps(props));
+      await tick();
+      const legend = container.querySelector(authored ? "[data-authored-legend]" : "[data-scene-legend]");
+      expect(Array.from(legend?.querySelectorAll(".st-diagramSceneFigure-legendLabel") ?? [], (row) => row.textContent)).toEqual(rows);
+      expect(Boolean(legend)).toBe(rows.length > 0);
+      if (authored) {
+        expect(legend?.textContent).toContain("Core Services");
+        expect(container.querySelector("[data-scene-legend]")).toBeNull();
+      }
+    });
+  }
 
   describe(`DiagramSceneFigure connectors in nested zones — Vue ${host} host`, () => {
     for (const outside of [false, true]) {

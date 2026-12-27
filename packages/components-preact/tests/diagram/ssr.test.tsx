@@ -8,6 +8,7 @@
  */
 import { options, render, type VNode } from "preact";
 import { expect, it } from "vitest";
+import { legendWordLocales, legendWordsCases } from "../../../diagram-canvas/test-support/legendWordsFixture.js";
 import { DiagramSceneFigure } from "../../src/index.js";
 import { scenes } from "./scenes.js";
 
@@ -49,6 +50,20 @@ function renderOnServer(vnode: VNode) {
     delete scope.document;
   }
   return root.all();
+}
+
+for (const locale of legendWordLocales) {
+  it.each(legendWordsCases(locale))(`${locale} Preact: $name`, ({ props, rows, authored }) => {
+    const nodes = renderOnServer(<DiagramSceneFigure {...props} />);
+    const legend = nodes.find((node) => (authored ? "data-authored-legend" : "data-scene-legend") in node.attributes);
+    const text = (node: ServerNode) => node.all().map((child) => child.data).join("");
+    expect(legend?.all().filter((node) => node.attributes.class === "st-diagramSceneFigure-legendLabel").map(text) ?? []).toEqual(rows);
+    expect(Boolean(legend)).toBe(rows.length > 0);
+    if (authored) {
+      expect(text(legend!)).toContain("Core Services");
+      expect(nodes.some((node) => "data-scene-legend" in node.attributes)).toBe(false);
+    }
+  });
 }
 
 it.each(["request", "governance", "archimate organization"])("%s: renders the laid-out scene without a browser", (name) => {
