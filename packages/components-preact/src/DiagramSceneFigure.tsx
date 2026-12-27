@@ -23,6 +23,7 @@ import {
   sceneLabelPillStyle,
   sceneNodesOnPlane,
   sceneTextRows,
+  resolveSceneLabels,
   type DiagramSceneCamera,
   type DiagramSceneFigureLabels,
   type DiagramSceneFigureProps as SceneFigureContract,
@@ -131,13 +132,13 @@ export const DiagramSceneFigure = forwardRef<DiagramSceneFigureHandle, DiagramSc
   return (
     <figure className="st-diagramSceneFigure" aria-label={label ?? title} data-scene-refused={refusal}>
       {title === undefined ? null : <figcaption className="st-diagramSceneFigure-title">{title}</figcaption>}
-      <div className="st-diagramSceneFigure-frame"><Refusal code={refusal} /></div>
+      <div className="st-diagramSceneFigure-frame"><Refusal message={resolveSceneLabels(undefined, resolved.labels).unavailable(refusal)} /></div>
     </figure>
   );
 });
 
-function Refusal({ code }: { code: string }) {
-  return <p className="st-diagramSceneFigure-refused" role="alert">Diagram unavailable ({code})</p>;
+function Refusal({ message }: { message: string }) {
+  return <p className="st-diagramSceneFigure-refused" role="alert">{message}</p>;
 }
 
 const GLYPH_SIZE = "var(--st-component-button-anatomy-density-sm-fontSize)";
@@ -192,7 +193,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
     pinch.current = undefined;
   }
 
-  const rows = useMemo(() => (scene === undefined ? [] : sceneTextRows(scene, figure.document, strings)), [scene, figure.document, strings.contains]);
+  const rows = useMemo(() => (scene === undefined ? [] : sceneTextRows(scene, figure.document, strings)), [scene, figure.document, strings.contains, strings.relationTypes, strings.archimateRelationshipTypes, strings.archimateRelationship]);
 
   return (
     <figure
@@ -205,6 +206,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
         state.fallbackFullscreen && "st-diagramSceneFigure--fullscreenFallback",
         state.stackedHeader && "st-diagramSceneFigure--stackedHeader",
       )}
+      lang={state.figureLanguage}
       aria-label={figure.label ?? figure.title}
       data-zoom={zoom}
       data-zoom-readout={readout}
@@ -221,7 +223,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
         <IconButton size="sm" variant="secondary" aria-label={strings.zoomOut} disabled={zoom <= fit.minZoom} onClick={zoomOut}>
           <Minus size={GLYPH_SIZE} aria-hidden="true" />
         </IconButton>
-        <output className="st-diagramSceneFigure-readout" aria-live="polite" aria-label={strings.zoomLevel(readout)}>{`${readout} %`}</output>
+        <output className="st-diagramSceneFigure-readout" aria-live="polite" aria-label={strings.zoomLevel(readout)}>{strings.zoomReadout(readout)}</output>
         <IconButton size="sm" variant="secondary" aria-label={strings.zoomIn} disabled={zoom >= fit.maxZoom} onClick={zoomIn}>
           <Plus size={GLYPH_SIZE} aria-hidden="true" />
         </IconButton>
@@ -241,7 +243,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
         </IconButton>
       </div>
       <div ref={state.frameRef} className="st-diagramSceneFigure-frame">
-        {layout.status === "refused" ? <Refusal code={layout.refusals[0]?.code ?? "refused"} /> : null}
+        {layout.status === "refused" ? <Refusal message={strings.unavailable(layout.refusals[0]?.code ?? "refused")} /> : null}
         {/* Focusable, so the keyboard reaches both the scroll (arrow keys) and the camera (+, −, 0). */}
         <div
           ref={state.viewportRef}

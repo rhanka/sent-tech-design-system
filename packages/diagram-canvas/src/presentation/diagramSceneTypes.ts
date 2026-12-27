@@ -1,7 +1,7 @@
 import type { LayoutOptions, LayoutHints, LayoutMetrics, LayoutResult, LineMeasurer, RowPackOptions } from '../index.js';
 import type { CardLineMeasure, DiagramGlyphPaths } from './diagramCardModel.js';
 import type { StepChange, EffectiveTarget } from './flowModel.js';
-import type { LinkLegendAnchor } from './linkLegend.js';
+import type { LegendEntityMarkKind, LinkLegendAnchor } from './linkLegend.js';
 import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, SceneLayoutCache, DiagramSceneSize } from './diagramSceneModel.js';
   export interface DiagramSceneFigureLabels {
     "navigator": string;
@@ -21,7 +21,7 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     /** Visible text of the whole-scene fit control (« Tout voir »). */
     viewAll?: string;
     /** Visible text of the portrait phone-layout control (« Portrait 9:16 »). */
-    portrait?: string;
+    portrait?: string | true;
     /** Accessible name of the fullscreen control (« Plein écran »). */
     fullscreen?: string;
     /** Visible text of the Edit control, shown only for an enabled editing capability (V01). */
@@ -37,11 +37,29 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     expand: (title: string) => string;
     collapse: (title: string) => string;
     /** Templates for a generated folded footer. {n} is the direct member count. */
-    memberCount?: { one: string; other: string };
+    memberCount?: { one?: string; other?: string };
     /** Localized fallback label for containment relations without an explicit edge label (DE-1b). */
     contains?: string;
     /** Heading for the automatic link-style legend strip (DE-2). */
     legend?: string;
+    /** Override individual conditional status rows in the automatic link legend. */
+    legendMarks?: Readonly<Partial<Record<LegendEntityMarkKind, string>>>;
+    /** Captions for generated atlas container kickers, keyed by semantic type. */
+    containerTypes?: Readonly<Record<string, string>>;
+    /** Captions for atlas relationships without an authored label, keyed by type ID. */
+    relationTypes?: Readonly<Record<string, string>>;
+    /** Captions for ArchiMate elements without an authored kicker, keyed by type ID. */
+    archimateElementTypes?: Readonly<Record<string, string>>;
+    /** Captions for ArchiMate relationships without an authored label, keyed by type ID. */
+    archimateRelationshipTypes?: Readonly<Record<string, string>>;
+    /** Generic captions for ArchiMate types with no verified term in the selected locale. */
+    archimateElement?: string;
+    archimateRelationship?: string;
+    /** Visible alert for a layout refusal. The diagnostic code remains available to the host. */
+    unavailable?: (code: string) => string;
+    zoomReadout?: (percent: number) => string;
+    editorEntryUnavailable?: string;
+    editorSlotUnavailable?: string;
   }
 
   export interface DiagramSceneCamera {
@@ -112,6 +130,8 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     compact?: boolean;
     /** Opt-in fit-to-window host framing (`max-height: calc(100vh - 24px)`, `max-width: 100%`, centred; DE-2 ask 9). Default `false` preserves `Z-3 / AC-23`. */
     fitToWindow?: boolean;
+    /** Language of generated labels. Accepts en/fr language tags and defaults to the page language, then English. */
+    locale?: string;
     labels?: Partial<DiagramSceneFigureLabels>;
     resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined;
     onFoldChange?: (

@@ -249,6 +249,7 @@ export function collectLegendEntityMarks(
   }[],
   presentation?: { readonly entities?: Readonly<Record<string, unknown>> },
   locale: LegendLocale = "en",
+  labels?: Readonly<Partial<Record<LegendEntityMarkKind, string>>>,
 ): readonly { readonly kind: LegendEntityMarkKind; readonly label: string }[] {
   let hasProposed = false;
   let hasFoldedZone = false;
@@ -259,8 +260,8 @@ export function collectLegendEntityMarks(
     if (node.kind === "zone" && node.collapsed === true) hasFoldedZone = true;
   }
   const marks: { readonly kind: LegendEntityMarkKind; readonly label: string }[] = [];
-  if (hasProposed) marks.push({ kind: "proposed", label: defaultLegendMarkLabel("proposed", locale) });
-  if (hasFoldedZone) marks.push({ kind: "folded-zone", label: defaultLegendMarkLabel("folded-zone", locale) });
+  if (hasProposed) marks.push({ kind: "proposed", label: labels?.proposed ?? defaultLegendMarkLabel("proposed", locale) });
+  if (hasFoldedZone) marks.push({ kind: "folded-zone", label: labels?.["folded-zone"] ?? defaultLegendMarkLabel("folded-zone", locale) });
   return marks;
 }
 
@@ -368,13 +369,17 @@ export function measureLegendProbe(
   measureLines: LineMeasurer,
   title?: string,
   labels?: Readonly<Record<string, string>>,
+  locale: LegendLocale = "en",
+  marks?: Readonly<Partial<Record<LegendEntityMarkKind, string>>>,
 ): readonly number[] {
-  const resolvedTitle = title ?? "Legend";
+  const resolvedTitle = title ?? defaultLegendTitle(locale);
   return [
     measureLegendLineWidth(measureLines, resolvedTitle),
     ...ALL_LINK_LEGEND_STYLES.map((style) =>
-      measureLegendLineWidth(measureLines, labels?.[style.key] ?? defaultLinkStyleLabel(style)),
+      measureLegendLineWidth(measureLines, labels?.[style.key] ?? defaultLinkStyleLabel(style, locale)),
     ),
+    ...(locale === "en" && marks === undefined ? [] : (["proposed", "folded-zone"] as const).map((kind) =>
+      measureLegendLineWidth(measureLines, marks?.[kind] ?? defaultLegendMarkLabel(kind, locale)))),
   ];
 }
 

@@ -28,7 +28,9 @@ import {
   collapsedOccurrencesOf,
   DEFAULT_EDGE_CORNER_RADIUS,
   DEFAULT_EDGE_LABEL_SIZE,
-  DEFAULT_SCENE_LABELS,
+  resolveSceneLabels,
+  resolveSceneLocale,
+  sceneLabelOptions,
   DEFAULT_SCENE_TARGET_WIDTH,
   displayedRects,
   foldTransitionMs,
@@ -166,7 +168,19 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
 
   /* ── layout ────────────────────────────────────────────────────── */
 
-  const strings = { ...DEFAULT_SCENE_LABELS, ...props.labels };
+  const [pageLanguage, setPageLanguage] = useState<string>();
+  useLayoutEffect(() => {
+    const root = figureRef.current?.ownerDocument.documentElement;
+    if (root === undefined) return;
+    const update = () => setPageLanguage(root.lang);
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(root, { attributes: true, attributeFilter: ["lang"] });
+    return () => observer.disconnect();
+  }, []);
+  const locale = resolveSceneLocale(source.profileRefs, props.locale, pageLanguage);
+  const strings = resolveSceneLabels(locale, props.labels);
+  const textOptions = sceneLabelOptions(locale, strings);
   const fullscreen = state.nativeFullscreen || state.fallbackFullscreen;
   const { frameWidth, viewAll } = state;
   const archimate = isArchimateDocument(source);
@@ -208,8 +222,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     strictIcons: props.strictIcons ?? true,
     depthParityStart: props.depthParityStart,
     legend: props.legend,
-    legendTitle: strings.legend,
-    memberCount: strings.memberCount,
+    ...textOptions,
     legendLabels: props.legendLabels,
     palette: props.palette,
     compactPortrait: portraitActive || undefined,
@@ -230,7 +243,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   // new object on every render and must not lay the scene out again.
   const contentKey = JSON.stringify([
     props.authoredGeometry, hints, props.rowPack, props.iconBindings, props.strictIcons, props.depthParityStart,
-    props.legend, strings.legend, strings.memberCount, props.legendLabels, props.palette,
+    props.legend, textOptions, props.legendLabels, props.palette,
   ]);
   const layoutKeys = [
     source, source.revision, view, presentation, props.registry, props.bindings, props.resolveGlyph, props.layoutCache,
@@ -740,6 +753,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
 
   return {
     figureRef, controlsRef, frameRef, viewportRef, instance, strings,
+    figureLanguage: props.locale === undefined ? undefined : locale,
     scene, layout, pending, architecture, metrics, edgeCornerRadius, measures, resolveGlyph,
     narrowCards, stackedHeader, portraitActive, fullscreen, fallbackFullscreen: state.fallbackFullscreen,
     fullscreenMode: state.nativeFullscreen ? "native" : state.fallbackFullscreen ? "fallback" : undefined,
