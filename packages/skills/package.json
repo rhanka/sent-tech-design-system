@@ -2,7 +2,7 @@
   "name": "@sentropic/design-system-skills",
   "version": "0.4.0",
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "publishConfig": {
     "access": "public"
   },
@@ -32,7 +32,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "NOTICE"
   ],
   "dependencies": {
     "jsdom": "^27.2.0"

@@ -3,7 +3,7 @@
 
 # Notices de tiers — `@sentropic/design-system-citation-svelte`
 
-Licence de ce paquet : **MIT** — voir `LICENSE`.
+Licence de ce paquet : **Apache-2.0 AND MIT** — voir `LICENSE`.
 Ce fichier couvre le code **tiers**, et lui seul.
 
 Périmètre, littéralement : le code tiers recopié dans ce paquet (§1) et la
@@ -22,7 +22,7 @@ Ce qui n'a **pas** été cherché : tout amont non déclaré dans
 de ces données-là, et non un constat d'absence générale de code tiers dans
 ce paquet.
 
-Hors de ces deux sections, et déclaré dans le dépôt lui-même : **9 fichier(s) de ce paquet sont une copie à l'identique** d'un paquet amont MIT du même propriétaire (`rhanka/sentropic`). Les fichiers, leur empreinte SHA-256 et les écarts assumés sont dans `TRANSPLANT.sha256`, vérifié à chaque exécution des tests par `scripts/citation-core-transplant.test.mjs` ; la notice MIT de l'amont est reproduite dans `LICENSE`.
+Hors de ces deux sections, et déclaré dans le dépôt lui-même : **9 fichier(s) de ce paquet sont une copie à l'identique** d'un paquet amont MIT du même propriétaire (`rhanka/sentropic`). Les fichiers, leur empreinte SHA-256 et les écarts assumés sont dans `TRANSPLANT.sha256`, vérifié à chaque exécution des tests par `scripts/citation-core-transplant.test.mjs` ; la notice MIT de l'amont est reproduite dans `LICENSE.MIT`.
 
 ## 2. Dépendances installées avec ce paquet
 

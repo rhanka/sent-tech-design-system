@@ -8,13 +8,21 @@ const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind
 const { decode, decodeQueue } = await import("data:text/javascript;base64," + Buffer.from(js.outputText).toString("base64"));
 import manifest from "../src/lib/studio/manifest.json" with { type: "json" };
 
-test("reject a moved release and changes in content, kind, path or size", () => {
-  assert.throws(() => checkTag("other"));
+function readStagedAsset(entry) {
+  return readFile(new URL("../static/studio-data/mystery/" + manifest.revision + "/" + entry.path, import.meta.url));
+}
+
+test("reject a moved release and changes in content, kind, path or size", async () => {
+  assert.throws(() => checkTag("1324512273eaa6ad1e8c54b60217308cfe4f49ce"));
   checkTag(manifest.revision);
   const entry = manifest.assets[0];
-  for (const change of [{}, { kind: "extra" }, { path: "../graph.json" }, { size: 1 }]) {
-    assert.throws(() => verifyAsset({ ...entry, ...change }, Buffer.alloc(entry.size)));
+  const bytes = await readStagedAsset(entry);
+  verifyAsset(entry, bytes);
+  for (const change of [{ kind: "extra" }, { path: "../graph.json" }, { size: 1 }]) {
+    assert.throws(() => verifyAsset({ ...entry, ...change }, bytes));
   }
+  bytes[0] ^= 1;
+  assert.throws(() => verifyAsset(entry, bytes));
 });
 
 test("queue identity comes from the response and only a valid zero total means empty", () => {
@@ -41,8 +49,7 @@ test("queue identity comes from the response and only a valid zero total means e
 test("the staged pack joins all sidecars and the complete citation thread", async () => {
   const files = {};
   for (const entry of manifest.assets) {
-    const url = new URL("../static/studio-data/mystery/" + manifest.revision + "/" + entry.path, import.meta.url);
-    const bytes = await readFile(url);
+    const bytes = await readStagedAsset(entry);
     verifyAsset(entry, bytes);
     files[entry.kind] = JSON.parse(bytes);
   }

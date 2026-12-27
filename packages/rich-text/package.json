@@ -1,7 +1,7 @@
 {
   "name": "@sentropic/design-system-rich-text",
   "version": "0.1.1",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "publishConfig": {
     "access": "public"
   },
@@ -31,6 +31,7 @@
   },
   "files": [
     "dist",
+    "NOTICE",
     "fixtures/canvas-live-raw-chunk-vectors.v1.json"
   ],
   "peerDependencies": {

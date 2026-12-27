@@ -3,13 +3,14 @@
   "version": "0.5.1",
   "description": "React adapter for @sentropic/dataviz-core, built on @sentropic/design-system-react.",
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0 AND MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rhanka/sent-tech-design-system.git",
     "directory": "packages/dataviz-react"
   },
   "files": [
+    "NOTICE",
     "dist",
     "LICENSE"
   ],

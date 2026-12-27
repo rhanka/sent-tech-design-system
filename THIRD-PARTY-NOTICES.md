@@ -49,18 +49,23 @@ Dénombrement exact, mesuré sur l'arbre : **11 manifestes publiables**, dont
 racine et `apps/docs` sont `private`, donc non publiables. Sur 134 paquets sous
 `packages/`, 123 sont des thèmes privés hors périmètre de publication.
 
-À la racine, il n'y a délibérément **ni fichier `LICENSE`, ni champ `license`
-dans le manifeste**. L'arbre contient 123 clones mesurés de marques privées et
-des emblèmes d'État suivis ; MIT accorde le droit de sous-licencier et de
-vendre, et ce droit n'est pas le nôtre sur ces fichiers.
+Le `LICENSE` racine contient le texte Apache-2.0. Le `NOTICE` racine définit
+les répertoires où la licence couvre le code écrit pour ce projet. Chaque
+espace de travail couvert fournit son propre `LICENSE` et son `NOTICE`.
+Le manifeste racine reste sans champ `license` car l’arbre réunit des œuvres
+sous plusieurs régimes. La porte de publication vérifie aussi la présence
+du `NOTICE` et des textes de licence des composants déclarés dans les archives.
 
-Le champ `license` de `package.json` méritait d'être retiré au même titre que le
-fichier, et ne l'avait pas été. Il est inerte pour npm — le manifeste racine est
-`private: true`, il n'est jamais publié — mais il ne l'est pas pour les lecteurs
-de métadonnées : la détection de licence de GitHub et les outils de SBOM lisent
-`package.json`. Le laisser à `MIT` réintroduisait sous forme lisible par machine
-exactement la revendication que le retrait du `LICENSE` racine venait d'écarter.
-« Rien à la racine » inclut ce champ.
+Les textes MIT des ports Dataviz, Graphify, Citation et stp-games sont
+conservés dans les `LICENSE.MIT` des paquets concernés. Mulberry32 conserve
+son texte CC0-1.0 dans le paquet Sound. Les fichiers de provenance et les
+avis d’origine restent applicables aux copies et adaptations amont. Les
+bundles de compilation conservent les conditions de leurs sources.
+
+Le catalogue et la matrice ArchiMate transcrits de la spécification de
+The Open Group (`packages/diagram-core/src/profiles/archimate-matrix.ts`),
+les référentiels externes de l’ontologie, les données de thème empruntées
+et les fixtures 3D marquées MIT gardent leurs conditions d’origine.
 
 ## 3. Redistribution au niveau des sources — lucide
 
@@ -219,10 +224,10 @@ Ce qui reste ouvert :
 
 ### `apps/docs`
 
-`apps/docs` est `private` et n'est pas publié sur npm ; il est distribué par
-GitHub Pages. C'est une voie de distribution distincte, avec ses propres
-obligations, que ni ce document ni `licensing:check` ne couvrent. **Sujet
-séparé**, à traiter pour lui-même.
+`apps/docs` est `private` et est distribué par GitHub Pages. Son `NOTICE`
+décrit la portée de la licence sur le code du projet. Les polices, visuels
+de marque et autres éléments tiers restent soumis à leurs conditions.
+`licensing:check` contrôle les fichiers Apache du paquet dans le dépôt.
 
 ## 6. Avant tout embarquement d'une dépendance de diagramme
 

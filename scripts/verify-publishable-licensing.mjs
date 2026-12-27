@@ -15,7 +15,7 @@
 //   4. The notices are current: re-derived from package-lock.json and from the
 //      installed upstreams, they match what is committed. A dependency added,
 //      bumped or dropped without regenerating fails here.
-//   5. BOTH files are really inside the tarball npm would publish. This is
+//   5. Both files and any Apache NOTICE are inside the tarball npm would publish. This is
 //      measured with `npm pack --dry-run --json`, not assumed from the
 //      force-include rules - the rule that makes it work (npm-packlist
 //      force-includes `/license{,.*}`) is npm's, can change, and a package
@@ -23,25 +23,26 @@
 //
 // SCOPE, STATED SO IT IS NOT MISREAD
 // The root manifest is `private: true`: it is never packed, so a LICENSE or a
-// notices file at the repository root would ship in nothing. That is why the
-// gate is per package, and why the repository root deliberately carries
-// neither a LICENSE file nor a `license` field - the tree holds measured
-// clones of private brands and tracked state emblems that are not ours to
-// relicense, and the manifest field, though inert for npm, is exactly what
-// GitHub's licence detection and SBOM tools read.
-// apps/docs is likewise private here; it is distributed through GitHub Pages,
-// which is a separate question this gate does not answer.
+// notices file at the repository root would ship in nothing. The root LICENSE
+// and NOTICE define the grant for project-authored code. Apache workspaces,
+// including private ones such as apps/docs, carry their own LICENSE and NOTICE.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { generateAll, NOTICES_FILENAME, publishableWorkspaces } from "./generate-third-party-notices.mjs";
+import { generateAll, NOTICES_FILENAME, workspaceManifests } from "./generate-third-party-notices.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
 const LICENSE_FILENAME = "LICENSE";
+const APACHE_NOTICE_FILENAME = "NOTICE";
+const APACHE_LICENSE = /\bApache-2\.0\b/;
+const COMPONENT_LICENSE_FILES = [
+  [/\bMIT\b/, "LICENSE.MIT"],
+  [/\bCC0-1\.0\b/, "LICENSE.CC0-1.0"],
+];
 // Below this, a "licence file" is a placeholder, not a licence. The shortest
 // real OSI text in common use (ISC) is ~750 bytes.
 const MIN_LICENSE_BYTES = 300;
@@ -100,11 +101,42 @@ function packedFileLists(rootDir, names) {
 
 export function collectViolations(rootDir = root) {
   const violations = [];
-  const packages = publishableWorkspaces(rootDir);
+  const workspaces = workspaceManifests(rootDir);
+  const packages = workspaces.filter(({ manifest }) => manifest.private !== true);
 
   if (packages.length === 0) {
     violations.push("No publishable workspace found - the gate would pass vacuously.");
     return { violations, packages };
+  }
+
+  const apache = readFileSync(join(rootDir, LICENSE_FILENAME));
+  const apacheFilesByDir = new Map();
+  for (const { dir, manifest } of workspaces) {
+    if (typeof manifest.license !== "string" || !APACHE_LICENSE.test(manifest.license)) continue;
+    const label = `${manifest.name} (${dir})`;
+    if (dir.startsWith("packages/theme-")) {
+      violations.push(`${label}: brand theme packages are outside the Apache-2.0 grant.`);
+      continue;
+    }
+
+    const path = join(rootDir, dir, LICENSE_FILENAME);
+    const size = fileSize(path);
+    if (size !== null && !readFileSync(path).equals(apache)) {
+      violations.push(`${label}: ${LICENSE_FILENAME} differs from the repository Apache-2.0 text.`);
+    } else if (size === null && manifest.private === true) {
+      violations.push(`${label}: no ${LICENSE_FILENAME} file at the package root.`);
+    }
+
+    const required = [APACHE_NOTICE_FILENAME];
+    for (const [expression, name] of COMPONENT_LICENSE_FILES) {
+      if (expression.test(manifest.license)) required.push(name);
+    }
+    apacheFilesByDir.set(dir, required);
+    for (const name of required) {
+      if (!fileSize(join(rootDir, dir, name))) {
+        violations.push(`${label}: no non-empty ${name} file at the package root.`);
+      }
+    }
   }
 
   for (const { dir, manifest } of packages) {
@@ -161,7 +193,7 @@ export function collectViolations(rootDir = root) {
       violations.push(`${manifest.name} (${dir}): npm pack --dry-run returned no entry for this package.`);
       continue;
     }
-    for (const required of [LICENSE_FILENAME, NOTICES_FILENAME]) {
+    for (const required of [LICENSE_FILENAME, NOTICES_FILENAME, ...(apacheFilesByDir.get(dir) ?? [])]) {
       if (!files.has(required)) {
         violations.push(
           `${manifest.name} (${dir}): ${required} is absent from the tarball npm would publish (${files.size} files packed).`,
@@ -181,7 +213,8 @@ function main() {
     for (const violation of violations) console.error(`  - ${violation}`);
     console.error(
       "\nEvery publishable package must declare a license, carry a LICENSE file, and carry" +
-        `\nup-to-date ${NOTICES_FILENAME} - all of them inside the published tarball.`,
+        `\nup-to-date ${NOTICES_FILENAME}. Apache workspaces must also carry their NOTICE and\n` +
+        "declared component licence texts. These files must ship in publishable packages.",
     );
     process.exitCode = 1;
     return;
@@ -189,7 +222,8 @@ function main() {
 
   console.log(
     `Licensing gate OK: ${packages.length} publishable packages carry a license field, ` +
-      `a ${LICENSE_FILENAME}, and up-to-date ${NOTICES_FILENAME}, all present in their tarballs.`,
+      `a ${LICENSE_FILENAME}, and up-to-date ${NOTICES_FILENAME}. Apache notices and declared ` +
+      "component licence texts are checked too.",
   );
   for (const { dir, manifest } of packages) {
     console.log(`  ${manifest.license.padEnd(6)} ${manifest.name} (${dir})`);

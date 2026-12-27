@@ -2,7 +2,7 @@
   "name": "@sentropic/design-system-review-core",
   "version": "0.3.0",
   "description": "Framework-neutral core for artifact review comments: 1:1 packages/comments contract view models, CommentsAdapter interface, authorship fallback, thread grouping, filters, unread rules, pin layout, sectionKey anchors, and the cross-origin frame bridge (parent controller plus separately loadable browser agent). Zero runtime dependencies.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "publishConfig": {
     "access": "public"
   },
@@ -28,6 +28,7 @@
   },
   "files": [
     "dist",
+    "NOTICE",
     "!dist/**/*.map",
     "!dist/.srchash",
     "!dist/**/*.test.*"

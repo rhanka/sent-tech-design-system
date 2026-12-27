@@ -3,7 +3,7 @@
 
 # Notices de tiers — `@sentropic/design-system-artifact-shell`
 
-Licence de ce paquet : **MIT** — voir `LICENSE`.
+Licence de ce paquet : **Apache-2.0** — voir `LICENSE`.
 Ce fichier couvre le code **tiers**, et lui seul.
 
 Périmètre, littéralement : le code tiers recopié dans ce paquet (§1) et la

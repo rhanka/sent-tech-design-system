@@ -15,11 +15,12 @@ function fixture(overrides = {}) {
   const work = mkdtempSync(join(tmpdir(), "preact-guard-"));
   mkdirSync(join(work, "dist"), { recursive: true });
   writeFileSync(join(work, "LICENSE"), LICENSE);
+  writeFileSync(join(work, "NOTICE"), "Sentropic Design System\n");
   writeFileSync(join(work, "LICENSE.THIRD-PARTY.md"), LICENSE);
   const manifest = {
     name: "@sentropic/design-system-preact",
     version: "0.1.0",
-    license: "MIT",
+    license: "Apache-2.0",
     publishConfig: { access: "public" },
     main: "./dist/index.js",
     types: "./dist/index.d.ts",
@@ -28,7 +29,7 @@ function fixture(overrides = {}) {
       "./styles.css": "./dist/styles.css",
       "./ontology-studio": { types: "./dist/ontology-studio/index.d.ts", import: "./dist/ontology-studio/index.js" },
     },
-    files: ["dist", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PARTY.md"],
+    files: ["NOTICE", "dist", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PARTY.md"],
     sideEffects: ["./dist/runtime.js", "./dist/signals.js", "./dist/styles.css"],
     dependencies: { "@sentropic/design-system-themes": "0.16.1", "lucide-preact": "0.562.0" },
     peerDependencies: { preact: "^10.29.8", "@preact/signals": "^2.11.4", "@sentropic/graph": ">=0.5.0" },
@@ -106,12 +107,25 @@ test("malformed semantic versions are rejected, valid ones accepted", () => {
 
 test("the tarball allowlist is exact: no extra packaged directory, no broadened negation", () => {
   for (const files of [
-    ["dist", "src", "LICENSE", "LICENSE.THIRD-PARTY.md"],
-    ["dist", "!dist/.srchash", "LICENSE", "README.md"],
-    ["dist", "LICENSE", "LICENSE.THIRD-PARTY.md"],
-    ["dist", "!**/*.map", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PARTY.md"],
+    ["NOTICE", "dist", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PARTY.md", "src"],
+    ["NOTICE", "dist", "!dist/.srchash", "LICENSE", "README.md"],
+    ["NOTICE", "dist", "LICENSE", "LICENSE.THIRD-PARTY.md"],
+    ["NOTICE", "dist", "!**/*.map", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PARTY.md"],
+    ["dist", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PARTY.md"],
   ]) {
     assert.match(violationsFor({ files }).join("\n"), /"files" must be exactly/, JSON.stringify(files));
+  }
+});
+
+test("the packed NOTICE must exist and have content", () => {
+  const work = fixture();
+  try {
+    writeFileSync(join(work, "NOTICE"), "");
+    assert.match(checkPackaging(work).violations.join("\n"), /NOTICE: missing or empty/);
+    rmSync(join(work, "NOTICE"));
+    assert.match(checkPackaging(work).violations.join("\n"), /NOTICE: missing or empty/);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
   }
 });
 

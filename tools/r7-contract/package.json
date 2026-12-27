@@ -1,5 +1,6 @@
 {
   "name": "r7-contract",
+  "license": "Apache-2.0",
   "private": true,
   "dependencies": {
     "@lucide/svelte": "0.562.0",

@@ -1,0 +1,8 @@
+@sentropic/dataviz-angular
+Copyright (c) 2026 rhanka
+
+Project-authored code is licensed under Apache-2.0.
+
+The code imported from the Dataviz repositories retains its MIT terms in
+LICENSE.MIT. See docs/graph-dataviz-m1-provenance.json in the repository for
+upstream revisions and file provenance.

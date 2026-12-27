@@ -15,11 +15,12 @@
     }
   },
   "files": [
+    "NOTICE",
     "dist",
     "fixtures",
     "!dist/**/*.map"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "main": "./dist/index.js",
   "name": "@sentropic/design-system-compile-kit",
   "private": true,

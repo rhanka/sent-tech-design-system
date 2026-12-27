@@ -1,0 +1,11 @@
+@sentropic/design-system-elements
+Copyright (c) 2026 Sentropic
+
+Project-authored code is licensed under Apache-2.0.
+
+The bundled BPMN font retains SIL OFL 1.1. Adobe AFM metrics retain their
+original permission, copyright, trademark and modification notices. See
+LICENSE.THIRD-PARTY.md for both. Bundled icon paths retain the ISC and MIT
+terms documented by the source packages.
+
+The previous MIT notice is preserved in LICENSE.MIT.

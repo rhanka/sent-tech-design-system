@@ -1,7 +1,7 @@
 {
   "name": "@sentropic/design-system-vue",
   "version": "0.68.0-next.0",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "description": "Vue 3 components for the Sentropic design system.",
   "type": "module",
   "publishConfig": {
@@ -73,6 +73,7 @@
     }
   },
   "files": [
+    "NOTICE",
     "dist",
     "!dist/.srchash"
   ],
