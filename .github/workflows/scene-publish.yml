@@ -1,0 +1,122 @@
+name: Scene Publish
+
+# npm Trusted Publisher: rhanka/sent-tech-design-system + scene-publish.yml.
+on:
+  push:
+    tags: ["scene-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: Verify Scene package
+        run: |
+          npm --workspace @sentropic/scene run build
+          npm --workspace @sentropic/scene run check
+          npm --workspace @sentropic/scene run test -- --pool=threads --maxWorkers=1
+      - name: Check packed licenses
+        run: npm run licensing:check
+
+  release-guard:
+    needs: verify
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/scene-v')
+    env:
+      RELEASE_BRANCH: ${{ github.event.repository.default_branch }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Verify tag is merged into default branch
+        run: |
+          git fetch origin "${RELEASE_BRANCH}:refs/remotes/origin/${RELEASE_BRANCH}"
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/${RELEASE_BRANCH}"; then
+            echo "::error::Refusing to publish ${TAG}: ${GITHUB_SHA} is not merged into origin/${RELEASE_BRANCH}."
+            exit 1
+          fi
+      - name: Verify Scene version matches tag
+        run: |
+          EXPECTED="${TAG#scene-v}"
+          ACTUAL=$(node -p "require('./packages/scene/package.json').version")
+          if [ "$EXPECTED" != "$ACTUAL" ]; then
+            echo "::error::Tag ${TAG} expects ${EXPECTED} but packages/scene is ${ACTUAL}."
+            exit 1
+          fi
+
+  publish:
+    needs: release-guard
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/scene-v')
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Upgrade npm
+        run: npm install -g npm@11.6.2
+      - name: Install and build
+        run: |
+          npm ci
+          npm --workspace @sentropic/scene run build
+      - name: Verify packed imports
+        run: npm run dist:import-closure -- --workspaces=@sentropic/scene
+      - name: Publish Scene package
+        run: npm publish --workspace @sentropic/scene --access public --provenance
+
+  post-publish-check:
+    needs: publish
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/scene-v')
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Wait for npm propagation
+        run: |
+          VERSION="${TAG#scene-v}"
+          for attempt in {1..20}; do
+            if npm view "@sentropic/scene@${VERSION}" version --silent > /dev/null 2>&1; then
+              echo "@sentropic/scene@${VERSION} is available from npm."
+              exit 0
+            fi
+            echo "Waiting for npm propagation, attempt ${attempt}/20..."
+            sleep 15
+          done
+          echo "::error::Timed out waiting for npm propagation."
+          exit 1
+      - name: Install and verify published package
+        run: |
+          VERSION="${TAG#scene-v}"
+          mkdir "$RUNNER_TEMP/sent-tech-scene-consumer"
+          cd "$RUNNER_TEMP/sent-tech-scene-consumer"
+          npm init -y --silent
+          npm install "@sentropic/scene@${VERSION}"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+
+          const manifest = JSON.parse(readFileSync('node_modules/@sentropic/scene/package.json', 'utf8'));
+          assert.equal(manifest.version, process.env.TAG.slice('scene-v'.length));
+          const entries = Object.keys(manifest.exports);
+          assert.ok(entries.length > 0, 'Scene must expose public subpaths');
+          for (const entry of entries) {
+            await import(manifest.name + entry.slice(1));
+          }
+          NODE
