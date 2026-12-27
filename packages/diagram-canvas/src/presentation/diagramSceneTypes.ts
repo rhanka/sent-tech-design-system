@@ -44,6 +44,8 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     legend?: string;
     /** Summary of the expandable process steps table. */
     processTableSummary?: string;
+    /** Default ArchiMate grouping kicker when the presentation supplies none. */
+    archimateGrouping?: string;
   }
 
   export interface DiagramSceneCamera {

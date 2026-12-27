@@ -40,6 +40,22 @@ function mount(props: Partial<DiagramSceneFigureProps> = {}) {
   };
 }
 
+it("paints the default ArchiMate grouping kicker in French", () => {
+  const { defaultFolds: _, ...scene } = scenes["archimate cross-layer"];
+  const grouping = Object.values(scene.document.entities).find((entity) => entity.type === "grouping")!;
+  const occurrence = grouping.id.replace("entity:", "occurrence:e.");
+  const entry = scene.presentation.entities[occurrence]!;
+  const { container } = render(
+    <main lang="fr">
+      <DiagramSceneFigure {...scene} presentation={{
+        ...scene.presentation,
+        entities: { ...scene.presentation.entities, [occurrence]: { ...entry, text: { title: "Applications" } } },
+      }} />
+    </main>,
+  );
+  expect(container.querySelector(`[data-scene-occurrence="${occurrence}"] [data-archimate-role="kicker"]`)?.textContent).toBe("REGROUPEMENT");
+});
+
 describe("folds", () => {
   it("starts from `defaultFolds`, unfolds a container on click and folds it back", () => {
     const onFoldChange = vi.fn();
