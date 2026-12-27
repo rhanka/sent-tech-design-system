@@ -7373,10 +7373,10 @@
   margin: 0;
   min-width: 0;
 }
-.st-diagramSceneFigure[data-layout-target="narrow"] {
+.st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader) {
   grid-template-columns: minmax(0, 1fr);
 }
-.st-diagramSceneFigure[data-layout-target="narrow"] .st-diagramSceneFigure-controls {
+.st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader) .st-diagramSceneFigure-controls {
   grid-column: 1;
   justify-content: flex-start;
 }
@@ -7437,10 +7437,10 @@
 .st-diagramSceneFigure:fullscreen:has(.st-diagramSceneFigure-flowNavigator) {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
-.st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
+.st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader):is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
-.st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
+.st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader):is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
   grid-template-rows: auto auto auto minmax(0, 1fr);
 }
 .st-diagramSceneFigure--fullscreenFallback {
