@@ -21,11 +21,11 @@ it('never rasterises text below the requested size, up to the limit', () => {
 });
 
 it('writes the two fonts of the theme in the only weight that each one has', () => {
-  const families = { fontFamily: 'system-ui', titleFamily: 'Caprasimo, serif', labelFamily: 'Gabarito, sans-serif' };
+  const families = { fontFamily: 'system-ui', titleFamily: 'Georgia, serif', labelFamily: 'Arial, sans-serif' };
   expect(fontOf(families, 'normal', 12)).toBe('400 12px system-ui');
   expect(fontOf(families, 'bold', 12)).toBe('700 12px system-ui');
-  expect(fontOf(families, 'title', 24)).toBe('400 24px Caprasimo, serif');
-  expect(fontOf(families, 'label', 14)).toBe('700 14px Gabarito, sans-serif');
+  expect(fontOf(families, 'title', 24)).toBe('400 24px Georgia, serif');
+  expect(fontOf(families, 'label', 14)).toBe('700 14px Arial, sans-serif');
 });
 
 it('forgets its letters when a font comes late, once, and stops listening at the end', () => {
