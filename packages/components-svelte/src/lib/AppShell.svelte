@@ -5,7 +5,7 @@
   export type AppShellVariant = "site" | "workspace";
   export type AppShellUtilityMode = "reserve" | "overlay" | "floating";
   export type AppShellUtilitySide = "left" | "right" | "bottom";
-  export type AppShellPanelCollapse = "stack" | "accordion";
+  export type AppShellPanelCollapse = "stack" | "accordion" | "none";
   export type AppShellPanelKey = "navigationPanel" | "contextPanel" | "utilityPanel";
 
   export type AppShellProps = {
@@ -34,6 +34,7 @@
      * columns. Panel content is mounted once regardless of mode/breakpoint;
      * collapsing hides/sizes the region rather than destroying it, so stateful
      * widgets (maps, live panels…) mounted in a panel never remount.
+     * "none" leaves breakpoint and drawer handling to the host.
      */
     panelCollapse?: AppShellPanelCollapse;
     /** Disclosure label for `primaryRail` when `panelCollapse="accordion"`. */
@@ -46,6 +47,8 @@
     utilityPanelLabel?: string;
     /** Enables drag-to-resize handles on side panels above 48rem. Default false — zero regression. */
     panelResize?: boolean;
+    panelResizeStep?: number;
+    navigationResizeLabel?: string;
     /** Controlled panel widths in px. When provided the component never mutates width itself. */
     panelWidths?: Partial<Record<AppShellPanelKey, number>>;
     /** Seeds uncontrolled widths in px. */
@@ -124,6 +127,8 @@
     contextPanelLabel,
     utilityPanelLabel,
     panelResize = false,
+    panelResizeStep = 16,
+    navigationResizeLabel,
     panelWidths,
     defaultPanelWidths,
     onPanelResize,
@@ -247,10 +252,10 @@
     let next: number;
     switch (event.key) {
       case "ArrowLeft":
-        next = current + (positive ? -16 : 16);
+        next = current + (positive ? -panelResizeStep : panelResizeStep);
         break;
       case "ArrowRight":
-        next = current + (positive ? 16 : -16);
+        next = current + (positive ? panelResizeStep : -panelResizeStep);
         break;
       case "Home":
         next = panelMinWidth;
@@ -443,7 +448,7 @@
     {/if}
     <div class="st-appShell__body">
       {#if primaryRail}
-        <aside class="st-appShell__primaryRail" aria-label="Primary rail">
+        <aside class="st-appShell__primaryRail" aria-label={primaryRailLabel}>
           {#if panelCollapse === "accordion"}
             <button
               type="button"
@@ -512,7 +517,7 @@
               aria-valuenow={displayWidth("navigationPanel")}
               aria-valuemin={panelMinWidth}
               aria-valuemax={panelMaxWidth}
-              aria-label={`Resize ${navigationLabel}`}
+              aria-label={navigationResizeLabel ?? `Resize ${navigationLabel}`}
               onpointerdown={(event) => onHandlePointerDown(event, "navigationPanel", true)}
               onpointermove={onHandlePointerMove}
               onpointerup={onHandlePointerUp}
@@ -1045,14 +1050,12 @@
   }
 
   @media (max-width: 48rem) {
-    .st-appShell__body {
+    .st-appShell:not([data-panel-collapse="none"]) .st-appShell__body {
       flex-flow: column nowrap;
     }
 
-    .st-appShell__primaryRail,
-    .st-appShell__navigationPanel,
-    .st-appShell__contextPanel,
-    .st-appShell__utilityPanel {
+    .st-appShell:not([data-panel-collapse="none"]) :is(.st-appShell__primaryRail, .st-appShell__navigationPanel,
+      .st-appShell__contextPanel, .st-appShell__utilityPanel) {
       border-inline: 0;
       border-block-end: 1px solid var(--st-component-appShell-border, var(--st-semantic-border-subtle));
       inline-size: auto;
@@ -1061,7 +1064,7 @@
 
     /* Resize is desktop-only (>48rem) — panels stack/accordion below this
        breakpoint instead, where a drag handle has no meaning. */
-    .st-appShell__resizeHandle {
+    .st-appShell:not([data-panel-collapse="none"]) .st-appShell__resizeHandle {
       display: none;
     }
 
