@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:e5c079a72f67d49a1cad5d9ff9c2e3613e76d1b0e10cc4ba19838aa34378e158",
-  "entryDigest": "sha256:03bd08b43d3e4b535a429dba1c2fad2936951a37e5412791aff0ac290cee50c5",
+  "digest": "sha256:dce058c7867e94e46b54a7b54e5743595c3a0cf456a850035e87d342ef223999",
+  "entryDigest": "sha256:a2aba604f8c0481a82170924dcea87058c4f3ba28b70cd67a21de16acc778f1f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -5221,6 +5221,10 @@
               "on"
             ]
           },
+          "locale": {
+            "description": "Generated labels use this language tag, then the page language, then English.",
+            "type": "string"
+          },
           "measureLines": {
             "additionalProperties": false,
             "description": "Layout line measurer. Defaults to the bridge over `measure`.",
@@ -5694,8 +5698,8 @@
         {
           "name": "presentation.entities",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"card\",\"legend\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"bandLayer\":{\"enum\":[\"application\",\"motivation\",\"strategy\",\"business\"]},\"columnCount\":{\"type\":\"number\"},\"concept\":{\"type\":\"string\"},\"foldSide\":{\"enum\":[\"left\",\"right\"]},\"groupingEdge\":{\"enum\":[\"left\",\"right\"]},\"joinNext\":{\"type\":\"boolean\"},\"layerLegend\":{\"type\":\"boolean\"},\"stageShape\":{\"const\":\"chevron\"},\"surfaceTint\":{\"type\":\"boolean\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"fixedComponent\":{\"type\":\"boolean\",\"description\":\"Host requests the fixed component footprint, including any origin text.\"},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"titlePriority\":{\"type\":\"boolean\"},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
-          "sourceType": "Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | \"right\" | undefined; ... 5 more ...; readonly surfaceTint?: boolean | undefined; } & ... 4 more ... & LegacyFooterCaption>>"
+          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"card\",\"legend\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"bandLayer\":{\"enum\":[\"application\",\"motivation\",\"strategy\",\"business\"]},\"columnCount\":{\"type\":\"number\"},\"completeTitle\":{\"type\":\"boolean\"},\"concept\":{\"type\":\"string\"},\"foldSide\":{\"enum\":[\"left\",\"right\"]},\"groupingEdge\":{\"enum\":[\"left\",\"right\"]},\"joinNext\":{\"type\":\"boolean\"},\"layerLegend\":{\"type\":\"boolean\"},\"stageShape\":{\"const\":\"chevron\"},\"surfaceTint\":{\"type\":\"boolean\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"fixedComponent\":{\"type\":\"boolean\",\"description\":\"Host requests the fixed component footprint, including any origin text.\"},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"titlePriority\":{\"type\":\"boolean\"},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
+          "sourceType": "Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | \"right\" | undefined; ... 6 more ...; readonly completeTitle?: boolean | undefined; } & ... 4 more ... & LegacyFooterCaption>>"
         },
         {
           "name": "presentation.legends",
@@ -5778,7 +5782,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9b254b34859dc9a985ac81e5470a522dfab63883948f36d9ddf63de6161c83e1",
+        "declarationDigest": "sha256:45fdb2568d7fa8ddb923776deb5711ee2ae5b78d9c13ae5e8aada91982dc6236",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
@@ -5790,7 +5794,7 @@
           "kind": "other",
           "name": "entities",
           "reason": "intersection members disagree",
-          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | ... 1 more ... | undefined; ... 5 more ...; readonly surfaceTint?: boolean | undefined; } & ... 4 more ... & LegacyFooter..."
+          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | ... 1 more ... | undefined; ... 6 more ...; readonly completeTitle?: boolean | undefined; } & ... 4 more ... & LegacyFoot..."
         }
       ],
       "warnings": []
@@ -11545,6 +11549,10 @@
               "on"
             ]
           },
+          "locale": {
+            "description": "Language of generated labels. Accepts en/fr language tags and defaults to the page language, then English.",
+            "type": "string"
+          },
           "measureLines": {
             "additionalProperties": false,
             "description": "Layout line measurer. Defaults to the bridge over `measure`.",
@@ -12062,8 +12070,8 @@
         {
           "name": "presentation.entities",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"legend\",\"card\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"bandLayer\":{\"enum\":[\"application\",\"motivation\",\"strategy\",\"business\"]},\"columnCount\":{\"type\":\"number\"},\"concept\":{\"type\":\"string\"},\"foldSide\":{\"enum\":[\"left\",\"right\"]},\"groupingEdge\":{\"enum\":[\"left\",\"right\"]},\"joinNext\":{\"type\":\"boolean\"},\"layerLegend\":{\"type\":\"boolean\"},\"stageShape\":{\"const\":\"chevron\"},\"surfaceTint\":{\"type\":\"boolean\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"fixedComponent\":{\"type\":\"boolean\",\"description\":\"Host requests the fixed component footprint, including any origin text.\"},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"titlePriority\":{\"type\":\"boolean\"},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
-          "sourceType": "Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | \"right\" | undefined; ... 5 more ...; readonly surfaceTint?: boolean | undefined; } & ... 4 more ... & LegacyFooterCaption>>"
+          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"legend\",\"card\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"bandLayer\":{\"enum\":[\"application\",\"motivation\",\"strategy\",\"business\"]},\"columnCount\":{\"type\":\"number\"},\"completeTitle\":{\"type\":\"boolean\"},\"concept\":{\"type\":\"string\"},\"foldSide\":{\"enum\":[\"left\",\"right\"]},\"groupingEdge\":{\"enum\":[\"left\",\"right\"]},\"joinNext\":{\"type\":\"boolean\"},\"layerLegend\":{\"type\":\"boolean\"},\"stageShape\":{\"const\":\"chevron\"},\"surfaceTint\":{\"type\":\"boolean\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"fixedComponent\":{\"type\":\"boolean\",\"description\":\"Host requests the fixed component footprint, including any origin text.\"},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"titlePriority\":{\"type\":\"boolean\"},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
+          "sourceType": "Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | \"right\" | undefined; ... 6 more ...; readonly completeTitle?: boolean | undefined; } & ... 4 more ... & LegacyFooterCaption>>"
         },
         {
           "name": "presentation.legends",
@@ -12158,7 +12166,7 @@
           "kind": "other",
           "name": "entities",
           "reason": "intersection members disagree",
-          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | ... 1 more ... | undefined; ... 5 more ...; readonly surfaceTint?: boolean | undefined; } & ... 4 more ... & LegacyFooter..."
+          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | ... 1 more ... | undefined; ... 6 more ...; readonly completeTitle?: boolean | undefined; } & ... 4 more ... & LegacyFoot..."
         }
       ],
       "warnings": [
