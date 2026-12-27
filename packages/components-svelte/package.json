@@ -115,6 +115,7 @@
     "test:browser:decision-dossier": "node tests/browser/decision-dossier.browser.test.mjs",
     "test:browser:floating-comments": "node tests/browser/floating-comments.browser.test.mjs",
     "test:browser:erd-docs": "node tests/browser/erd-docs.browser.test.mjs",
+    "test:browser:diagram-bilingual": "node tests/browser/diagram-bilingual.browser.test.mjs",
     "test:browser:diagram-title": "node tests/browser/diagram-title.browser.test.mjs",
     "test:browser:ontology-docs": "node tests/browser/ontology-docs.browser.test.mjs",
     "test:dist": "node --conditions=svelte --test \"tests/packaging/*.test.mjs\"",

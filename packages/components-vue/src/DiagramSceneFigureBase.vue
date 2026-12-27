@@ -344,7 +344,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
         <span>{{ strings.viewAll }}</span>
       </button>
       <button v-if="strings.portrait !== undefined" type="button" class="st-button st-button--secondary st-button--sm st-diagramSceneFigure-portrait" :aria-pressed="portraitActive" @click="togglePortrait">
-        <DiagramControlGlyph kind="phone" size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" />
+        <DiagramControlGlyph :kind="scene?.processConnectors ? 'phone' : 'smartphone'" size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" />
         <span>{{ strings.portrait }}</span>
       </button>
       <button type="button" class="st-iconButton st-iconButton--sm st-iconButton--secondary st-diagramSceneFigure-fullscreen" :aria-label="strings.fullscreen" :aria-pressed="fullscreen" @click="toggleFullscreen">

@@ -98,6 +98,7 @@ export { default as Shield } from "./shield.svelte";
 export { default as ShieldCheck } from "./shield-check.svelte";
 export { default as Ship } from "./ship.svelte";
 export { default as Siren } from "./siren.svelte";
+export { default as Smartphone } from "./smartphone.svelte";
 export { default as Sparkles } from "./sparkles.svelte";
 export { default as Square } from "./square.svelte";
 export { default as Star } from "./star.svelte";

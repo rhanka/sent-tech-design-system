@@ -16,7 +16,13 @@ for (const [host, measure] of [['Svelte', svelteMeasure], ['Vue', vueMeasure]] a
     frame.innerHTML = '<div class="st-diagramCard" style="font:400 24px Noto Sans"></div>';
     // The recorded probe has a 24px text box inside a 22px chip: one
     // pixel overshoot on each side, i.e. 0.62px at the desktop zoom.
-    const context = { font: '', measureText: () => ({ width: 600, fontBoundingBoxAscent: 25, fontBoundingBoxDescent: 7 }) };
+    const context = {
+      font: '',
+      measureText() {
+        const connectorSize = this.font.includes('18px');
+        return { width: connectorSize ? 450 : 600, fontBoundingBoxAscent: connectorSize ? 18 : 25, fontBoundingBoxDescent: connectorSize ? 6 : 7 };
+      },
+    };
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
     const measured = sceneCardMeasure(measure(frame, scene, sceneCardMeasure(defaultCardMeasure))!);
     const layout = cardLineMeasurer(measured)({ text: label.lines.join(' '), role: 'edge-label', availableWidth: 400, allocatedLines: 1 });
