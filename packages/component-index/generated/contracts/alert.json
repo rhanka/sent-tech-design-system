@@ -1,7 +1,7 @@
 {
   "componentId": "alert",
   "contractSource": "derived",
-  "digest": "sha256:f17368991118a99d289ef42d3055c16f553f264da8dd391ca38c6f43347ca28a",
+  "digest": "sha256:7a43d62d9041fc34cfe2046f3eecab191a4f6f89613417cdf568323037ff1eb6",
   "entryDigest": "sha256:1d5fbd9495d20dc011e5144a93789524e138d06d7efd3a97907317900c2550af",
   "format": "component-contract/v1",
   "frameworks": {
@@ -118,7 +118,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AlertProps",

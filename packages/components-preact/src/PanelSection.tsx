@@ -1,3 +1,5 @@
+import { useImperativeHandle } from "preact/hooks";
+import { forwardRef } from "./runtime.js";
 import { ChevronDown } from "lucide-preact";
 import { useContext, useEffect, useRef } from "preact/hooks";
 import { classNames } from "./classNames.js";
@@ -8,6 +10,8 @@ import type { MaybeSignal } from "./signals.js";
 export type PanelSectionProps = {
   id: string;
   label: string;
+  compact?: boolean;
+  basis?: string;
   children?: ComponentChildren;
   /** Optional header-trailing controls (buttons, counts…). */
   actions?: ComponentChildren;
@@ -25,7 +29,9 @@ export type PanelSectionProps = {
  * or any other stateful widget rendered here survives collapse/expand
  * without remounting.
  */
-export function PanelSection({ id, label, children, actions, className }: PanelSectionProps) {
+export const PanelSection = forwardRef<{ focus(): void }, PanelSectionProps>(function PanelSection(
+  { id, label, children, actions, compact = false, basis, className }, ref
+) {
   const stack = useContext(PanelStackContext);
   // Subscribe to the stack's version so this section re-renders (and
   // recomputes isPrimary/isExpanded/isScrollOwner) on every registration /
@@ -34,6 +40,9 @@ export function PanelSection({ id, label, children, actions, className }: PanelS
   useContext(PanelStackVersionContext);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  useImperativeHandle(ref, () => ({
+    focus: () => headerRef.current?.querySelector("button")?.focus({ preventScroll: true })
+  }), []);
   const headerRef = useRef<HTMLDivElement | null>(null);
 
   // Register with the parent stack (mount order) so it can fall back to
@@ -57,7 +66,7 @@ export function PanelSection({ id, label, children, actions, className }: PanelS
     stack?.toggle(id);
   }
 
-  const rootClasses = classNames("st-panelSection", scrollOwner && "st-panelSection--scrollOwner", className);
+  const rootClasses = classNames("st-panelSection", compact && "st-panelSection--compact", scrollOwner && "st-panelSection--scrollOwner", className);
 
   const bodyClasses = classNames(
     "st-panelSection__body",
@@ -69,7 +78,7 @@ export function PanelSection({ id, label, children, actions, className }: PanelS
   );
 
   return (
-    <div className={rootClasses} data-panel-section-id={id} ref={rootRef}>
+    <div className={rootClasses} style={expanded && basis ? { flex: `0 1 ${basis}` } : undefined} data-panel-section-id={id} ref={rootRef}>
       <div className="st-panelSection__header" ref={headerRef}>
         <h3 className="st-panelSection__heading">
           {isPrimary ? (
@@ -104,6 +113,6 @@ export function PanelSection({ id, label, children, actions, className }: PanelS
       </div>
     </div>
   );
-}
+});
 
 PanelSection.displayName = "PanelSection";

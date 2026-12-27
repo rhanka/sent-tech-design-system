@@ -1,7 +1,7 @@
 {
   "componentId": "line-chart",
   "contractSource": "derived",
-  "digest": "sha256:068ab378422fd54716076bafe95ef9795fe489e5a3d04f780e4db05af4efd9c2",
+  "digest": "sha256:2d703e87df7e3fda82f75376930f2b3fa0702d30aae1bdee6a9a7a00c461feea",
   "entryDigest": "sha256:4d30d39d7af1b8dc9a0846b178fee8fb84b30b821bdc7270417f1301511dbd1a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -804,10 +804,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -1766,10 +1766,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },

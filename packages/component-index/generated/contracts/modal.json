@@ -1,8 +1,8 @@
 {
   "componentId": "modal",
   "contractSource": "derived",
-  "digest": "sha256:9a2b5bbd80aa7003c1ed11923a864f8e86c15de456211fe51b6d527ce599db48",
-  "entryDigest": "sha256:4177411166d6d8dccfb42d7afd1ff311c4a3896201121aff491d2382cfb1c842",
+  "digest": "sha256:4b086a51ff64eb8e04dab2b87ab85d6e38dc8e40e56287174c206b748728d046",
+  "entryDigest": "sha256:b7f2fb62831ec8417d1fd66126926293664b2c3e61cd25ecb41bb1961ffda16a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -111,8 +111,14 @@
           "closeLabel": {
             "type": "string"
           },
+          "dismissible": {
+            "type": "boolean"
+          },
           "open": {
             "type": "boolean"
+          },
+          "zIndex": {
+            "type": "number"
           }
         },
         "type": "object"
@@ -120,7 +126,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ModalProps",
@@ -225,11 +231,17 @@
           "description": {
             "type": "string"
           },
+          "dismissible": {
+            "type": "boolean"
+          },
           "open": {
             "type": "boolean"
           },
           "title": {
             "type": "string"
+          },
+          "zIndex": {
+            "type": "number"
           }
         },
         "type": "object"
@@ -244,7 +256,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:6c8fe33561f17fb76f016c3a4fc625265454b12528cf60ad8aa961590f083877",
+        "declarationDigest": "sha256:f737fabaa45d6acdfa8bc9436e83a6fb6652df3f580fe3f37c2628e906eb4de2",
         "declarationPath": "packages/components-vue/dist/Modal.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ModalProps",

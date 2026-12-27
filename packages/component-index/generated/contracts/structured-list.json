@@ -1,7 +1,7 @@
 {
   "componentId": "structured-list",
   "contractSource": "derived",
-  "digest": "sha256:db678c73258238123989a88e5d98fd4cb1b69472f923549d6839705ca945b4cf",
+  "digest": "sha256:c522fe6ae106c713d885819ef664a501776304678d288bc45477009a9b9e96a6",
   "entryDigest": "sha256:8d1a49d36ea8e1437969fb731fcf46249644bf1bc865957a1ab5cb0accfcd9c5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -148,7 +148,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StructuredListProps",

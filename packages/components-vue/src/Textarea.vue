@@ -8,6 +8,7 @@ export type TextareaProps = {
   helperText?: string | number;
   errorText?: string | number;
   invalid?: boolean;
+  bare?: boolean;
   modelValue?: string;
   placeholder?: string;
   disabled?: boolean;
@@ -49,7 +50,7 @@ function onChange(event: Event) {
 const controlProps = () => ({
 
   id: inputId.value,
-  class: 'st-textarea st-control',
+  class: classNames('st-textarea st-control', props.bare && 'st-textarea--bare'),
   'aria-invalid': isInvalid() ? ('true' as const) : undefined,
   value: props.modelValue,
   placeholder: props.placeholder,

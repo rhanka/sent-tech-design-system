@@ -4,6 +4,7 @@ export type { AppHeaderProps } from "./AppHeader.svelte";
 export { default as AppChrome } from "./AppChrome.svelte";
 export type {
   AppChromeProps,
+  ChromeAction,
   AppChromeNavItem,
   AppChromeThemeOption,
   AppChromeColorMode,
@@ -192,7 +193,7 @@ export { default as AgentRow } from "./AgentRow.svelte";
 export { mostSevereDecision } from "./AgentRow.svelte";
 export type { AgentRowDecision, AgentRowStatus, AgentRowProps } from "./AgentRow.svelte";
 export { default as PaneSign } from "./PaneSign.svelte";
-export type { DecisionSignLabels, PaneSignLabels } from "./PaneSign.svelte";
+export type { DecisionSignLabels, PaneSignLabels, PaneSignState } from "./PaneSign.svelte";
 export { default as ScopePanel } from "./ScopePanel.svelte";
 export type {
   ScopeKind,

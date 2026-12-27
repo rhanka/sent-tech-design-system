@@ -1,7 +1,7 @@
 {
   "componentId": "force-graph",
   "contractSource": "derived",
-  "digest": "sha256:393057238c4faed2e1fe59ecdb9c7b71c197eba8e6d763024d419a574e729248",
+  "digest": "sha256:2adc9b6beafd0db8a2297097501cb43f48a2fd0c49b2f4dee56d7c12bf1eea9e",
   "entryDigest": "sha256:7b87afc2412f6f18b6ad185423985295b786bf52945f3f595178c5f581a52863",
   "format": "component-contract/v1",
   "frameworks": {
@@ -648,7 +648,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ForceGraphProps",

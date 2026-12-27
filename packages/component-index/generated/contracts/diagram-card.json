@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:c076afffb846d86c4bfd39b0e4ad9c32fd377df2424fda5e1f0faef7da472617",
+  "digest": "sha256:61994f518e88d398506fbf8eaeadd49545c0219766978b742f5029c2289457ab",
   "entryDigest": "sha256:0a4b471f445b014ad5cd83cc27241ba7d26dc76196b2a6101be01edac211c9f1",
   "format": "component-contract/v1",
   "frameworks": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
+        "declarationDigest": "sha256:49276bbe0d3c7e1a0767c3cf6d33d5299dd832d30d197573ab1006a88cd63dcc",
         "declarationPath": "packages/components-react/dist/DiagramCard.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramCardProps",

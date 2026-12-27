@@ -1,7 +1,7 @@
 {
   "componentId": "lock-presence-badge",
   "contractSource": "derived",
-  "digest": "sha256:119db50d7811c3845c06bcdcf17014a81a87d297a25dc47917f6c94c11872566",
+  "digest": "sha256:796b441fc05293d42fa513a7f55251394d338b5f6a91fb1ef5483563129109e6",
   "entryDigest": "sha256:e1f4bf5586708f0d2bfb6f92650fde00e2c5710bdbbdffe94e25ac720e371eb5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
+        "declarationDigest": "sha256:49276bbe0d3c7e1a0767c3cf6d33d5299dd832d30d197573ab1006a88cd63dcc",
         "declarationPath": "packages/components-react/dist/LockPresenceBadge.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LockPresenceBadgeProps",

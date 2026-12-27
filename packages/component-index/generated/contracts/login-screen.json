@@ -1,7 +1,7 @@
 {
   "componentId": "login-screen",
   "contractSource": "derived",
-  "digest": "sha256:639fa8555889554acd18c91556c5edb30cdf5e2fa434368c882c6de52a0bca50",
+  "digest": "sha256:c71b5e59c8738bb1c9be78dfc709a45a0bd0b3a9e5bbacd9d7fbab6f5f3e92aa",
   "entryDigest": "sha256:09a2be84c7e33dbb198627947c36f26b2fdb1212e54e9a74817b0e9200641d8e",
   "format": "component-contract/v1",
   "frameworks": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
+        "declarationDigest": "sha256:49276bbe0d3c7e1a0767c3cf6d33d5299dd832d30d197573ab1006a88cd63dcc",
         "declarationPath": "packages/components-react/dist/LoginScreen.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LoginScreenProps",
@@ -171,7 +171,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9b5c4fa038213447a9693c44111f54c56c8562feb113007abe938272bbe9a45a",
+        "declarationDigest": "sha256:a3b756d24bbf7d7e2f00203b3cd69627d8075b5fea9fc4057c34142c33ebbd7d",
         "declarationPath": "packages/components-vue/dist/LoginScreen.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LoginScreenProps",

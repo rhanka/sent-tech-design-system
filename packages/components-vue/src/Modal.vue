@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import Icon from './Icon.vue';
-import { onUnmounted, useAttrs, watch } from 'vue';
+import { ref, useAttrs, watch } from 'vue';
+import { enterModal } from './modal-layer.js';
 import { classNames } from './classNames.js';
 
 export type ModalProps = {
   open?: boolean;
+  dismissible?: boolean;
+  zIndex?: number;
   title?: string;
   description?: string;
   class?: string;
@@ -13,14 +16,12 @@ export type ModalProps = {
 
 defineOptions({ name: 'Modal', inheritAttrs: false });
 const props = withDefaults(defineProps<ModalProps>(), {
-  open: false, title: undefined, description: undefined, class: undefined, closeLabel: 'Close',
+  open: false, dismissible: true, title: undefined, description: undefined, class: undefined, closeLabel: 'Close',
 });
 const emit = defineEmits<{ close: [] }>();
 
-
 const attrs = useAttrs();
 const sectionProps = () => ({
-
   class: classNames('st-modal', props.class),
   role: 'dialog',
   'aria-modal': 'true' as const,
@@ -28,42 +29,20 @@ const sectionProps = () => ({
   tabindex: -1,
 });
 
-function onKeyDown(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
-    event.preventDefault();
-    emit('close');
-  }
-}
+const dialog = ref<HTMLElement>();
+watch(dialog, (element, _, cleanup) => {
+  if (element) cleanup(enterModal(element, () => { if (props.dismissible) emit('close'); }));
+}, { flush: 'sync' });
 
-let previousOverflow: string | undefined;
-function cleanup() {
-  if (typeof document === 'undefined' || previousOverflow === undefined) return;
-  document.body.style.overflow = previousOverflow;
-  previousOverflow = undefined;
-  document.removeEventListener('keydown', onKeyDown);
+function onBackdropClick(event: MouseEvent) {
+  if (props.dismissible && event.target === event.currentTarget) emit('close');
 }
-watch(
-  () => props.open,
-  (open) => {
-    if (typeof document === 'undefined') return;
-    if (open) {
-      previousOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      document.addEventListener('keydown', onKeyDown);
-    } else {
-      cleanup();
-    }
-  },
-  { immediate: true },
-);
-
-onUnmounted(cleanup);
 defineSlots<{ "default"?: () => unknown; "footer"?: () => unknown }>();
 </script>
 
 <template>
-  <div v-if="props.open" class="st-modal__backdrop">
-    <section v-bind="{ ...$attrs, ...sectionProps() }">
+  <div v-if="props.open" class="st-modal__backdrop" :style="{ zIndex: props.zIndex }" @click="onBackdropClick">
+    <section ref="dialog" v-bind="{ ...$attrs, ...sectionProps() }">
       <div class="st-modal__header">
         <h2 v-if="props.title" class="st-modal__title">{{ props.title }}</h2>
         <button type="button" class="st-modal__close" :aria-label="props.closeLabel" @click="emit('close')">

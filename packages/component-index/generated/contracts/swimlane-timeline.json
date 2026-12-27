@@ -1,7 +1,7 @@
 {
   "componentId": "swimlane-timeline",
   "contractSource": "derived",
-  "digest": "sha256:bf0ee58d7db3c9bb70a061f6483b888597357303bae75c7f749e13752e97af76",
+  "digest": "sha256:f36aa1920d86dc0317d1640fe11ed91256be4b20ddd8e8fef0d8558649790b5c",
   "entryDigest": "sha256:034e2b981b6303f75b129261d8843eb9659b4e1137c0ffa993861b55ccef5ebc",
   "format": "component-contract/v1",
   "frameworks": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
+        "declarationDigest": "sha256:49276bbe0d3c7e1a0767c3cf6d33d5299dd832d30d197573ab1006a88cd63dcc",
         "declarationPath": "packages/components-react/dist/SwimlaneTimeline.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SwimlaneTimelineProps",

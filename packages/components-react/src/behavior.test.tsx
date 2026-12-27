@@ -120,10 +120,10 @@ describe("React behavioral parity", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onModalClose).toHaveBeenCalledTimes(1);
-    expect(onDrawerClose).toHaveBeenCalledTimes(1);
+    expect(onDrawerClose).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId("st-drawer-backdrop"));
-    expect(onDrawerClose).toHaveBeenCalledTimes(2);
+    expect(onDrawerClose).toHaveBeenCalledTimes(1);
   });
 
   it("opens menu surfaces, supports roving focus, selection, placement, and outside click", () => {

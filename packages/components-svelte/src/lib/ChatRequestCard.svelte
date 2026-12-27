@@ -81,6 +81,15 @@
     gap: var(--st-spacing-2, .5rem);
     border-color: var(--st-semantic-border-interactive, var(--st-semantic-border-subtle));
   }
+  .st-chatRequest[data-kind="question"]:not(.compact) {
+    background: var(--st-semantic-surface-default);
+    border-radius: var(--st-radius-md, .5rem);
+    margin: 0;
+  }
+  .st-chatRequest[data-kind="question"]:not(.compact) .st-chatRequest__header { flex-wrap: wrap; }
+  .st-chatRequest[data-kind="question"]:not(.compact) .st-chatRequest__title { font-weight: 600; }
+  .st-chatRequest[data-kind="question"]:not(.compact) .st-chatRequest__heading { gap: var(--st-spacing-2, .5rem); }
+  .st-chatRequest[data-kind="question"]:not(.compact) .st-chatRequest__icon { color: var(--st-semantic-text-secondary); padding: 0; }
   .st-chatRequest.resolved, .st-chatRequest[data-fallback] {
     border-color: var(--st-component-chatPermission-resolvedBorder, var(--st-semantic-border-subtle));
   }

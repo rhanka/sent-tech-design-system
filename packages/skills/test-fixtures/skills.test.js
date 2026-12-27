@@ -44,7 +44,7 @@ test("audit inline html successfully", async () => {
 });
 
 test("cli supports the WP8 design audit contract", async () => {
-  const result = await runCliCommand(["audit", "<button style='width: 24px; height: 24px'>x</button>"]);
+  const result = await runCliCommand(["audit", "<button style='width: 23px; height: 24px'>x</button>"]);
 
   assert.strictEqual(result.status, 1);
   const report = parseCommandReport(result, "design audit");
@@ -52,6 +52,11 @@ test("cli supports the WP8 design audit contract", async () => {
   assert.ok(Array.isArray(report.findings));
   assert.ok(report.findings.some((finding) => finding.ruleId === "touch-target-44"));
   assert.match(result.stderr, /sentech-design:/);
+});
+
+test("the general target rule accepts 24 px without forcing the site bar size", async () => {
+  const report = await audit({ kind: "html", value: "<button style='width:24px;height:24px'>Run</button>" });
+  assert.ok(!report.findings.some(finding => finding.ruleId === "touch-target-44"));
 });
 
 test("package exposes the short design binary", () => {
@@ -108,7 +113,7 @@ test("cli supports design check technical and heuristics aliases", async () => {
   const technical = await runCliCommand([
     "check",
     "--technical",
-    "<button style='width: 24px; height: 24px'>x</button>"
+    "<button style='width: 23px; height: 24px'>x</button>"
   ]);
 
   assert.strictEqual(technical.status, 1);

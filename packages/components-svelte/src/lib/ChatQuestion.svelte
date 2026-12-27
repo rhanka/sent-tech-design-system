@@ -347,9 +347,9 @@
   }
   .st-chatQuestion__recommended { color: var(--st-semantic-text-secondary); font-weight: 600; }
   :global(.st-chatRequest.compact) legend { margin-block-end: .25rem; }
-  label.st-chatQuestion__row { cursor: pointer; flex-wrap: nowrap; }
-  label.st-chatQuestion__row .st-chatQuestion__stack { gap: .125rem; }
-  label.st-chatQuestion__row input { flex: none; margin: .125rem 0 0; accent-color: var(--st-semantic-action-primary); }
+  :global(.st-chatRequest.compact) label.st-chatQuestion__row { cursor: pointer; flex-wrap: nowrap; }
+  :global(.st-chatRequest.compact) label.st-chatQuestion__row .st-chatQuestion__stack { gap: .125rem; }
+  :global(.st-chatRequest.compact) label.st-chatQuestion__row input { flex: none; margin: .125rem 0 0; accent-color: var(--st-semantic-action-primary); }
   :global(.st-chatRequest.compact) .st-chatQuestion__title,
   :global(.st-chatRequest.compact) .st-chatQuestion__input { font-size: .75rem; }
   :global(.st-chatRequest.compact) .st-chatQuestion__meta { font-size: .6875rem; }

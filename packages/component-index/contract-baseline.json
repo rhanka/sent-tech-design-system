@@ -1924,7 +1924,9 @@
     "status": "partial",
     "props": [
      "closeLabel",
-     "open"
+     "dismissible",
+     "open",
+     "zIndex"
     ],
     "slots": [],
     "events": [
@@ -1938,8 +1940,10 @@
      "class",
      "closeLabel",
      "description",
+     "dismissible",
      "open",
-     "title"
+     "title",
+     "zIndex"
     ],
     "slots": [
      "default",

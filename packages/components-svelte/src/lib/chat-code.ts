@@ -799,7 +799,8 @@ export interface ChatQuestionLabelOverrides {
   errorMaxLength?: string;
 }
 
-export type ChatQuestionLabels = Required<ChatQuestionLabelOverrides>;
+export type ChatQuestionLabels = Required<Omit<ChatQuestionLabelOverrides, "recommended">> &
+  Pick<ChatQuestionLabelOverrides, "recommended">;
 
 export const DEFAULT_CHAT_QUESTION_LABELS: ChatQuestionLabels = {
   title: "Agent question",

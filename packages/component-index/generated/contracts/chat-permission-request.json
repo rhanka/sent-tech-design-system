@@ -1,8 +1,8 @@
 {
   "componentId": "chat-permission-request",
   "contractSource": "derived",
-  "digest": "sha256:beb7908635c73088263365c36067b8f112b4a175d9004de1ba97bfb450adc00c",
-  "entryDigest": "sha256:fe2e2aaddbc0cdd7c1cc08cb7b37b1245f1f0ec45355cd9ac8150dc1c0af27ac",
+  "digest": "sha256:01f5ec08641d483760a7b2bd9388182fc54761a3b3de9d0caf3604e772356300",
+  "entryDigest": "sha256:ac8c1abd7f0cb141aff1887a843c9e838cb870c6445059bd7255e0ac8bf74089",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
+        "declarationDigest": "sha256:49276bbe0d3c7e1a0767c3cf6d33d5299dd832d30d197573ab1006a88cd63dcc",
         "declarationPath": "packages/components-react/dist/ChatPermissionRequest.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatPermissionRequestProps",
@@ -500,6 +500,10 @@
           "class": {
             "type": "string"
           },
+          "compact": {
+            "description": "Compact conversation card with a one-line receipt after delivery.",
+            "type": "boolean"
+          },
           "controlled": {
             "type": "boolean"
           },
@@ -618,7 +622,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:4e0d71d5b68dbd31e0c334f0c49c0e27616e040012fc98bd759a11146e6261d3",
+        "declarationDigest": "sha256:3cec7bb1caef76a3385a01f78c72cdde972ba823779f73048153078723ccb1a2",
         "declarationPath": "packages/components-svelte/dist/ChatPermissionRequest.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatPermissionRequestProps",
@@ -639,7 +643,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9b5c4fa038213447a9693c44111f54c56c8562feb113007abe938272bbe9a45a",
+        "declarationDigest": "sha256:a3b756d24bbf7d7e2f00203b3cd69627d8075b5fea9fc4057c34142c33ebbd7d",
         "declarationPath": "packages/components-vue/dist/ChatPermissionRequest.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatPermissionRequestProps",

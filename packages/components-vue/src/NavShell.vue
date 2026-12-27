@@ -7,6 +7,7 @@ export type NavShellSide = 'left' | 'right' | 'bottom';
 
 export type NavShellProps = {
   variant?: NavShellVariant;
+  flush?: boolean;
   title?: string;
   subtitle?: string;
   back?: boolean;
@@ -48,7 +49,7 @@ defineSlots<{ default?: () => unknown; search?: () => unknown; footer?: () => un
   </Drawer>
   <aside
     v-else
-    :class="classNames('st-navShell st-navShell--rail', props.class)"
+    :class="classNames('st-navShell st-navShell--rail', props.flush && 'st-navShell--flush', props.class)"
     :aria-label="props.label ?? props.title"
   >
     <header v-if="props.back || props.title || props.subtitle" class="st-navShell__header">

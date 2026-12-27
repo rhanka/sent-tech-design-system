@@ -850,6 +850,7 @@ export function Menu({ items, dense = false, submenuSide = "auto", onSelect, cla
           key={index}
           className={classNames("st-menu__item", isDangerAction(item) && "st-menu__item--danger", selected && "st-menu__item--selected")}
           type="button"
+          aria-current={item.selected ? "true" : undefined}
           role="menuitem"
           data-item-index={index}
           aria-disabled={item.disabled ? "true" : undefined}

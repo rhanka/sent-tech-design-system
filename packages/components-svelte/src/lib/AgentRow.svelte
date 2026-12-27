@@ -159,7 +159,7 @@
     {/if}
     {#if compact}
       <span class="st-agentRow__tool">{@render tool?.()}</span>
-      <PaneSign state={decision ?? activity ?? status} labels={signLabels} />
+      <PaneSign compact state={decision ?? activity ?? status} labels={signLabels} />
     {/if}
     {#if pinned && !compact}
       <span class="st-agentRow__pin" role="img" aria-label={`Pinned ${name}`}>

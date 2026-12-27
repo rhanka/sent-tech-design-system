@@ -1,0 +1,102 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AppChrome } from "./AppChrome.js";
+import { IdentityMenu } from "./IdentityMenu.js";
+import { Modal } from "./Modal.js";
+import { NavRail } from "./NavRail.js";
+import { PanelStack } from "./PanelStack.js";
+import { PanelSection } from "./PanelSection.js";
+import { Textarea } from "./Textarea.js";
+import { NavShell } from "./NavShell.js";
+import { CodeSnippet } from "./CodeSnippet.js";
+
+afterEach(cleanup);
+
+describe("Site bar and workspace", () => {
+  it("routes phone actions once, exposes counts and keeps account actions in the drawer", () => {
+    const onClick = vi.fn();
+    const onLocaleChange = vi.fn();
+    const { container } = render(<AppChrome mobileMenuOpen modeLabel="Mode" locale="en" colorMode="auto"
+      onLocaleChange={onLocaleChange} closeLabel="Dismiss" nav={[{ label: "Minutes", href: "/minutes", titleOnly: true }]}
+      services={[
+        { label: "Comments", icon: "#", count: 3, mobileBar: true, description: "Unread", indicator: "!", opensDialog: true, onClick },
+        { label: "More", icon: "+", items: [{ label: "Share", icon: ">", onClick }] }
+      ]}
+      mobileIdentity={<IdentityMenu defaultOpen accountLabel="Account" user={{ displayName: "Sam Fox" }}
+        isAuthenticated variant="accordion" actions={[{ label: "Stop", onClick }]} />}
+    />);
+    const phone = container.querySelector(".st-appChrome__phoneActions")!;
+    const trigger = phone.querySelector("button")!;
+    expect(trigger.getAttribute("aria-label")).toBe("Comments (3)");
+    expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(document.getElementById(trigger.getAttribute("aria-describedby")!)?.textContent).toBe("Unread");
+    expect(container.querySelector(".st-appChrome__documentTitle")?.textContent).toBe("Minutes");
+    const drawer = screen.getByRole("dialog");
+    expect(drawer.textContent).not.toContain("Comments");
+    expect(drawer.querySelectorAll("a")).toHaveLength(1);
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: /Share/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Français" }));
+    expect(onLocaleChange).toHaveBeenCalledWith("fr");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Stop" }));
+    expect(onClick).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps independent bodies mounted, including when every section is closed", () => {
+    const changed = vi.fn();
+    const { container } = render(<PanelStack shape="independent" defaultOpenSections={["a", "b"]} onOpenSectionsChange={changed}>
+      <PanelSection id="a" label="First" compact><input /></PanelSection>
+      <PanelSection id="b" label="Second" basis="30%">Second body</PanelSection>
+    </PanelStack>);
+    const field = container.querySelector("input");
+    expect(container.querySelectorAll(".st-panelSection--scrollOwner")).toHaveLength(2);
+    const second = screen.getByRole("button", { name: "Second" });
+    fireEvent.click(second);
+    expect(changed).toHaveBeenLastCalledWith(["a"]);
+    fireEvent.click(screen.getByRole("button", { name: "First" }));
+    expect(changed).toHaveBeenLastCalledWith([]);
+    expect(container.querySelectorAll(".st-panelSection--scrollOwner")).toHaveLength(0);
+    expect(container.querySelector("input")).toBe(field);
+    fireEvent.click(second);
+    expect(second.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("names icon-only links and buttons and exposes compact input styles", () => {
+    const { container } = render(<NavShell flush>
+      <NavRail iconOnly items={[{ id: "a", label: "Inbox", icon: "I", href: "/" },
+        { id: "b", label: "Tasks", description: "Waiting", indicator: "*", icon: "T" }]} />
+      <Textarea bare /><CodeSnippet code="example" compact copyable={false} />
+    </NavShell>);
+    expect(screen.getByRole("link", { name: "Inbox" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Tasks", description: "Waiting" })).toBeTruthy();
+    expect(container.querySelector(".st-navRail__label")).toBeNull();
+    expect(container.querySelector(".st-navShell--flush .st-textarea--bare")).toBeTruthy();
+    expect(container.querySelector(".st-codeSnippet.compact")).toBeTruthy();
+  });
+
+  it("isolates two dialogs, closes only the top and restores the opener", () => {
+    const closeA = vi.fn(), closeB = vi.fn();
+    const view = (a: boolean, b: boolean) => <>
+      <button type="button">Review</button>
+      <Modal title="First" open={a} onClose={closeA}><button type="button">Continue</button></Modal>
+      <Modal title="Second" open={b} onClose={closeB} zIndex={105} />
+    </>;
+    const { rerender } = render(view(false, false));
+    const launch = screen.getByText("Review");
+    launch.focus();
+    rerender(view(true, false));
+    const next = screen.getByText("Continue");
+    expect(launch.hasAttribute("inert")).toBe(true);
+    next.focus();
+    rerender(view(true, true));
+    expect(next.closest("[inert]")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(closeB).toHaveBeenCalledTimes(1);
+    expect(closeA).not.toHaveBeenCalled();
+    rerender(view(true, false));
+    expect(document.activeElement).toBe(next);
+    rerender(view(false, false));
+    expect(launch.hasAttribute("inert")).toBe(false);
+    expect(document.activeElement).toBe(launch);
+  });
+});

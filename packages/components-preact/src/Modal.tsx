@@ -1,8 +1,9 @@
+import { enterModal } from "./modal-layer.js";
 import { X } from "lucide-preact";
 import type { HTMLAttributes } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import { classNames } from "./classNames.js";
-import { text, trapTabKey, useBodyScrollLock, useEscape } from "./internal.js";
+import { text } from "./internal.js";
 import type { ComponentChildren } from "./runtime.js";
 import { useValue } from "./signals.js";
 import type { MaybeSignal } from "./signals.js";
@@ -15,6 +16,8 @@ export type ModalProps = HTMLAttributes<HTMLElement> & {
   footer?: ComponentChildren;
   onClose?: () => void;
   closeLabel?: string;
+  dismissible?: boolean;
+  zIndex?: number;
 };
 
 export function Modal({
@@ -23,28 +26,23 @@ export function Modal({
   description,
   footer,
   onClose,
-  closeLabel = "Close",
+  dismissible = true, zIndex, closeLabel = "Close",
   children,
   className,
   ...rest
 }: ModalProps) {
   const open = useValue(openInput);
   const dialogRef = useRef<HTMLElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useBodyScrollLock(open);
-  useEscape(open, onClose);
-  useEffect(() => {
-    if (open) closeRef.current?.focus();
-  }, [open]);
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => trapTabKey(event, dialogRef.current);
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+  const dismiss = useRef<() => void>(() => {});
+  dismiss.current = () => { if (dismissible) onClose?.(); };
+  useLayoutEffect(() => {
+    if (open && dialogRef.current) return enterModal(dialogRef.current, () => dismiss.current());
   }, [open]);
   if (!open) return null;
   return (
-    <div className="st-modal__backdrop">
+    <div className="st-modal__backdrop" style={{ zIndex }} onClick={event => {
+      if (event.target === event.currentTarget) dismiss.current();
+    }}>
       <section
         {...rest}
         ref={dialogRef}
@@ -56,7 +54,7 @@ export function Modal({
       >
         <div className="st-modal__header">
           {title ? <h2 className="st-modal__title">{title}</h2> : null}
-          <button ref={closeRef} type="button" className="st-modal__close" onClick={onClose} aria-label={closeLabel}>
+          <button type="button" className="st-modal__close" onClick={onClose} aria-label={closeLabel}>
             <X size={18} strokeWidth={2.25} aria-hidden="true" />
           </button>
         </div>

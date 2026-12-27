@@ -3,9 +3,9 @@ import { checkHeaderBar } from "../headerBar.js";
 
 export const headerBarRule: Rule = {
   id: "header-bar-order",
-  description: "Flags an AppChrome whose controls leave the order: navigation, services, safety, language, identity.",
+  description: "Checks navigation, services, colour mode, language and identity in that order.",
   principle: "docs/principles/header-bar.md HB-1",
-  wp7Finding: "Owner picture of the Remote header, 23 December 2026: controls right of the language, sign-out outside identity",
+  wp7Finding: "Controls after identity or stop and sign-out outside the identity menu",
   severity: "high",
   evaluate({ document }: RuleContext): Finding[] {
     return Array.from(document.querySelectorAll(".st-appChrome"))
