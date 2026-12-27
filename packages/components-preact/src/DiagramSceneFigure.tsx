@@ -203,6 +203,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
         figure.fitToWindow && "st-diagramSceneFigure--fitToWindow",
         state.fullscreen && "st-diagramSceneFigure--fullscreen",
         state.fallbackFullscreen && "st-diagramSceneFigure--fullscreenFallback",
+        state.stackedHeader && "st-diagramSceneFigure--stackedHeader",
       )}
       aria-label={figure.label ?? figure.title}
       data-zoom={zoom}

@@ -709,6 +709,8 @@
 
   const narrowCardsFit = $derived(layoutResult.status === "laid-out" && layoutResult.fit.narrowCards === true);
   const narrowLayout = $derived(narrowCardsFit || (layoutResult.status === "laid-out" && layoutResult.fit.erdPhone === true));
+  // Narrow drawings already stack their header through data-layout-target.
+  const stackedHeader = $derived(!narrowLayout && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth));
 
   let viewWidth = $state<number>();
   let windowHeight = $state<number>();
@@ -1700,6 +1702,7 @@
 <figure
   bind:this={figureEl}
   class={`st-diagramSceneFigure${compact ? " st-diagramSceneFigure--compact" : ""}${fitToWindow ? " st-diagramSceneFigure--fitToWindow" : ""}${fullscreen ? " st-diagramSceneFigure--fullscreen" : ""}${fallbackFullscreen ? " st-diagramSceneFigure--fullscreenFallback" : ""}`}
+  class:st-diagramSceneFigure--stackedHeader={stackedHeader}
   aria-label={label ?? title}
   data-zoom={zoom}
   data-layout-target={narrowLayout ? "narrow" : undefined}
@@ -2035,10 +2038,10 @@
     margin: 0;
     min-width: 0;
   }
-  .st-diagramSceneFigure[data-layout-target="narrow"] {
+  .st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .st-diagramSceneFigure[data-layout-target="narrow"] .st-diagramSceneFigure-controls {
+  .st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader) .st-diagramSceneFigure-controls {
     grid-column: 1;
     justify-content: flex-start;
   }
@@ -2099,10 +2102,10 @@
   .st-diagramSceneFigure:fullscreen:has(.st-diagramSceneFigure-flowNavigator) {
     grid-template-rows: auto auto minmax(0, 1fr);
   }
-  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
+  .st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader):is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
     grid-template-rows: auto auto minmax(0, 1fr);
   }
-  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
+  .st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader):is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
     grid-template-rows: auto auto auto minmax(0, 1fr);
   }
   .st-diagramSceneFigure--fullscreenFallback {

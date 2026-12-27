@@ -48,7 +48,7 @@ const ownedCache = createLayoutCache();
 // reads reactively, so the committed scale lands the moment the layout commits
 // — no re-evaluation gap between the layout pass and the camera.
 const committedScale = shallowRef<number>();
-const { figureEl, controlsEl, frameEl, viewportEl, measure, measureForCard, measureLines, effectiveMetrics, token, layoutWidth, architecture, portraitActive, togglePortrait, narrowCardsFit, narrowLayout, portraitScale, effectivePresentation, effectiveHints,
+const { figureEl, controlsEl, frameEl, viewportEl, measure, measureForCard, measureLines, effectiveMetrics, token, layoutWidth, architecture, portraitActive, togglePortrait, narrowCardsFit, narrowLayout, stackedHeader, portraitScale, effectivePresentation, effectiveHints,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -332,7 +332,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
 </script>
 
 <template>
-  <figure ref="figureEl" :class="['st-diagramSceneFigure', { 'st-diagramSceneFigure--compact': compact, 'st-diagramSceneFigure--fitToWindow': fitToWindow, 'st-diagramSceneFigure--fullscreen': fullscreen, 'st-diagramSceneFigure--fullscreenFallback': fallbackFullscreen }]"
+  <figure ref="figureEl" :class="['st-diagramSceneFigure', { 'st-diagramSceneFigure--compact': compact, 'st-diagramSceneFigure--fitToWindow': fitToWindow, 'st-diagramSceneFigure--fullscreen': fullscreen, 'st-diagramSceneFigure--fullscreenFallback': fallbackFullscreen, 'st-diagramSceneFigure--stackedHeader': stackedHeader }]"
     :aria-label="label ?? title" :data-zoom="zoom" :data-zoom-readout="readout"
     :data-layout-target="narrowLayout ? 'narrow' : undefined"
     :data-fit-to-window="fitToWindow ? 'true' : undefined"
@@ -495,10 +495,10 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     margin: 0;
     min-width: 0;
   }
-  .st-diagramSceneFigure[data-layout-target="narrow"] {
+  .st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .st-diagramSceneFigure[data-layout-target="narrow"] .st-diagramSceneFigure-controls {
+  .st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader) .st-diagramSceneFigure-controls {
     grid-column: 1;
     justify-content: flex-start;
   }
@@ -559,10 +559,10 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
   .st-diagramSceneFigure:fullscreen:has(.st-diagramSceneFigure-flowNavigator) {
     grid-template-rows: auto auto minmax(0, 1fr);
   }
-  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
+  .st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader):is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
     grid-template-rows: auto auto minmax(0, 1fr);
   }
-  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
+  .st-diagramSceneFigure:is([data-layout-target="narrow"], .st-diagramSceneFigure--stackedHeader):is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
     grid-template-rows: auto auto auto minmax(0, 1fr);
   }
   .st-diagramSceneFigure--fullscreenFallback {
