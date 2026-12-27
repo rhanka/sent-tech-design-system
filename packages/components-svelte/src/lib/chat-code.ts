@@ -691,6 +691,8 @@ export interface ChatQuestionOption {
   optionId: string;
   label: string;
   description?: string;
+  /** Informational only. Never selects the option on the user's behalf. */
+  recommended?: boolean;
 }
 
 export interface ChatQuestionField {
@@ -780,6 +782,7 @@ export interface ChatQuestionLabelOverrides {
   blocking?: string;
   required?: string;
   optional?: string;
+  recommended?: string;
   pending?: string;
   applied?: string;
   uncertain?: string;
@@ -803,6 +806,7 @@ export const DEFAULT_CHAT_QUESTION_LABELS: ChatQuestionLabels = {
   blocking: "The agent is waiting",
   required: "required",
   optional: "optional",
+  recommended: "Recommended",
   pending: "Sending",
   applied: "Answer delivered",
   uncertain: "Delivery uncertain: check the device",
@@ -822,6 +826,7 @@ export const CHAT_QUESTION_LABELS_FR: ChatQuestionLabels = {
   blocking: "L’agent attend",
   required: "obligatoire",
   optional: "facultatif",
+  recommended: "Recommandé",
   pending: "Envoi",
   applied: "Réponse transmise",
   uncertain: "Transmission incertaine : vérifie sur le poste",
