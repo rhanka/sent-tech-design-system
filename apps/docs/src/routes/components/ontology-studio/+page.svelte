@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from "$app/paths";
   import { locale } from "$lib/locale.svelte";
+  import manifest from "$lib/studio/manifest.json";
   const fr = $derived(locale.value === "fr");
   const usage = 'import { OntologyStudio } from "@sentropic/design-system-svelte/ontology-studio";';
 </script>
@@ -29,7 +30,7 @@
     : "Tab moves between controls. Enter opens an entity. With graph focus, Ctrl+Shift+X switches renderer. Escape closes a source. Reload to reset the selection."}</p>
   <p>{fr ? "Le jeu public contient les extraits, sans fichiers originaux ni index de recherche." :
     "The public bundle contains excerpts. Original documents and the retrieval index are unavailable."}</p>
-  <a href="https://github.com/rhanka/engram-examples/tree/studio-bundle-v1">Mystery Sagas · studio-bundle-v1</a>
+  <a href={`https://github.com/${manifest.repository}/tree/${manifest.tag}`}>Mystery Sagas · {manifest.tag}</a>
   <p><a href={base + "/components/ontology-explorer"}>OntologyExplorer</a> ·
     <a href={base + "/components/force-graph"}>ForceGraph</a></p>
 </article>
