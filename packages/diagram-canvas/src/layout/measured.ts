@@ -130,6 +130,7 @@ import {
   collectLegendEntityMarks,
   findLegendPocket,
   inferLegendLocale,
+  legendTitleLanguage,
   LINK_LEGEND_GAP,
   linkStyleKey,
   measureSceneLinkLegend,
@@ -920,6 +921,7 @@ function layoutMeasuredPass(
     let box = sceneBoxCache.get(key);
     if (box === undefined) {
       const rawEntry = presentation.entities[id];
+      const archimateEntity = document.entities[projected.entityOccurrences[id]?.entity!];
       const entry = rawEntry === undefined ? undefined : { ...rawEntry, anatomy: occurrenceAnatomy(id) };
       const kind = kinds.get(keyOf(id)!);
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
@@ -928,9 +930,8 @@ function layoutMeasuredPass(
       const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
         id, width, collapsed, measure, metrics.containerPadding, completeText, fixed?.get(keyOf(id)!)?.height,
-        foldableCard && kind === "leaf");
+        foldableCard && kind === "leaf", archimateEntity?.profile);
       // ArchiMate keeps one card size per sheet and 72 above the first row.
-      const archimateEntity = document.entities[projected.entityOccurrences[id]?.entity!];
       if (archimateEntity && usesArchimateNotation(archimateEntity, rawEntry?.fixedComponent)) {
         if (kind === "leaf" || collapsed) {
           const side = archimateEntity.type === "junction" ? ARCHIMATE_JUNCTION_SIZE : undefined;
@@ -1845,7 +1846,7 @@ function layoutMeasuredPass(
     }
   }
   const legendLocale = inferLegendLocale(
-    options.legendTitle ??
+    legendTitleLanguage(options.legendTitle) !== undefined ? options.legendTitle :
       (() => {
         for (const id of graph.nodes.keys()) {
           if (!visible(id)) continue;
@@ -1857,6 +1858,7 @@ function layoutMeasuredPass(
         return undefined;
       })(),
     options.legendLocale,
+    options.legendHostLocale,
   );
   const visibleEntityMarks = r7Routing
     ? collectLegendEntityMarks(

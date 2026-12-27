@@ -178,9 +178,9 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     observer.observe(root, { attributes: true, attributeFilter: ["lang"] });
     return () => observer.disconnect();
   }, []);
-  const locale = resolveSceneLocale(source.profileRefs, props.locale, pageLanguage);
+  const locale = resolveSceneLocale(source.profileRefs, props.locale, props.hostLocale ?? pageLanguage);
   const strings = resolveSceneLabels(locale, props.labels);
-  const textOptions = sceneLabelOptions(locale, strings);
+  const textOptions = sceneLabelOptions(props.labels, props.locale, props.hostLocale ?? pageLanguage);
   const fullscreen = state.nativeFullscreen || state.fallbackFullscreen;
   const { frameWidth, viewAll } = state;
   const archimate = isArchimateDocument(source);
@@ -753,7 +753,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
 
   return {
     figureRef, controlsRef, frameRef, viewportRef, instance, strings,
-    figureLanguage: props.locale === undefined ? undefined : locale,
+    figureLanguage: props.locale !== undefined || props.hostLocale !== undefined || locale === "fr" ? locale : undefined,
     scene, layout, pending, architecture, metrics, edgeCornerRadius, measures, resolveGlyph,
     narrowCards, stackedHeader, portraitActive, fullscreen, fallbackFullscreen: state.fallbackFullscreen,
     fullscreenMode: state.nativeFullscreen ? "native" : state.fallbackFullscreen ? "fallback" : undefined,

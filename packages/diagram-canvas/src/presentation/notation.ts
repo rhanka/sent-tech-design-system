@@ -232,7 +232,7 @@ export function sceneElement(
       ...paint, autoSize: !fixed, height, measure: collapsed ? context.measureFor(true) : context.measure,
     } };
   }
-  const projected = projectCardProps(node.presentation, options);
+  const projected = projectCardProps(node.presentation, { ...options, profile: document.entities[node.entity]?.profile });
   if (drawing === undefined && (node.kind !== "card" || projected.kind === "label")) return { role: "label" };
   const folds = notation.folds?.(node, document) ?? context.foldableCards;
   return { role: "card", props: {

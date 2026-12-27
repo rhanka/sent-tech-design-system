@@ -55,7 +55,9 @@
     DEFAULT_EDGE_LABEL_SIZE,
     resolveSceneLabels,
     resolveSceneLocale,
+    resolveSceneEditorLabels,
     sceneLabelOptions,
+    sceneUsesFlowConnectors,
     type DiagramSceneFigureLabels as SharedSceneLabels,
     parseCssLengthPx,
     resolveEdgeLabelSizeToken,
@@ -245,7 +247,9 @@
     /** Opt-in fit-to-window host framing (`max-height: calc(100vh - 24px)`, `max-width: 100%`, centred; DE-2 ask 9). Default `false` preserves `Z-3 / AC-23`. */
     fitToWindow?: boolean;
     /** Generated labels use this language tag, then the page language, then English. */
-    locale?: string;
+    locale?: string | undefined;
+    /** Host language available during SSR and hydration. */
+    hostLocale?: string | undefined;
     labels?: Partial<DiagramSceneFigureLabels>;
     iconBindings?: import("@sentropic/diagram-canvas/diagramSceneModel").SceneIconBindings;
     strictIcons?: boolean;
@@ -312,6 +316,7 @@
     compact = false,
     fitToWindow = false,
     locale,
+    hostLocale,
     labels,
     resolveGlyph = getDiagramGlyph,
     iconBindings,
@@ -353,13 +358,15 @@
     observer.observe(root, { attributes: true, attributeFilter: ["lang"] });
     return () => observer.disconnect();
   });
-  const resolvedLocale = $derived(resolveSceneLocale(semanticDocument.profileRefs, locale, pageLanguage));
+  const resolvedLocale = $derived(resolveSceneLocale(semanticDocument.profileRefs, locale, hostLocale ?? pageLanguage));
   const strings = $derived(resolveSceneLabels(resolvedLocale, labels));
-  const textOptions = $derived(sceneLabelOptions(resolvedLocale, strings));
+  const textOptions = $derived(sceneLabelOptions(labels, locale, hostLocale ?? pageLanguage));
   const flowOptions = $derived({ ...flows, countTemplate: strings.count });
   let flowTokens = $state.raw<FlowTokens>(DEFAULT_FLOW_TOKENS);
 
   /* ── editing capability (V01) and slot lifecycle (V02) ──────────── */
+
+  const editorStrings = $derived(resolveSceneEditorLabels(resolvedLocale, labels));
 
   // Effects never run on the server: this flag is the hydration witness that
   // gates the Edit control, so SSR and static markup stay byte-identical.
@@ -540,7 +547,7 @@
     }
     return rest as H;
   }
-  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
+  const isFlowScene = $derived(sceneUsesFlowConnectors(semanticDocument.profileRefs));
   // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
   // from the shared geometry so the live host and renderSceneSvg stay identical.
   const isSequence = $derived(semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "sequence@1");
@@ -1667,7 +1674,7 @@
   bind:this={figureEl}
   class={`st-diagramSceneFigure${compact ? " st-diagramSceneFigure--compact" : ""}${fitToWindow ? " st-diagramSceneFigure--fitToWindow" : ""}${fullscreen ? " st-diagramSceneFigure--fullscreen" : ""}${fallbackFullscreen ? " st-diagramSceneFigure--fullscreenFallback" : ""}`}
   class:st-diagramSceneFigure--stackedHeader={stackedHeader}
-  lang={locale === undefined ? undefined : resolvedLocale}
+  lang={locale !== undefined || hostLocale !== undefined || resolvedLocale === "fr" ? resolvedLocale : undefined}
   aria-label={label ?? title}
   data-zoom={zoom}
   data-layout-target={narrowLayout ? "narrow" : undefined}
@@ -1716,9 +1723,9 @@
     <!-- The Edit/Done controls sit outside the Zoom group: they are not camera
          controls and must not inherit its accessible name. -->
     {#if editorPhase === "active"}
-      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-done" onclick={finishEdit}>{strings.done}</Button>
+      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-done" onclick={finishEdit}>{editorStrings.done}</Button>
     {:else}
-      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-edit" disabled={editorPhase === "loading"} aria-busy={editorPhase === "loading"} onclick={requestEdit}>{strings.edit}</Button>
+      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-edit" disabled={editorPhase === "loading"} aria-busy={editorPhase === "loading"} onclick={requestEdit}>{editorStrings.edit}</Button>
     {/if}
   {/if}
   {#if flowSteps.length > 0}
@@ -1839,6 +1846,7 @@
                 data-scene-occurrence={node.occurrence}
                 data-scene-kind={node.kind}
                 data-authored-legend={scene.r7Connectors && node.presentation?.form === "legend" ? "" : undefined}
+                lang={node.presentation?.form === "legend" ? scene.legendLanguage : undefined}
                 data-flow-state={stateOf(node.occurrence)}
                 style={`left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px${entering(node) ? `;opacity:${eased}` : ""}`}
               >
@@ -1908,6 +1916,7 @@
               <aside
                 class="st-diagramSceneFigure-legend"
                 aria-label={scene.linkLegend.title}
+                lang={scene.legendLanguage}
                 data-scene-legend=""
                 data-legend-anchor={scene.linkLegend.anchor}
                 style={linkLegendBoxStyle(scene.linkLegend, animating ? eased : undefined)}
@@ -1956,7 +1965,7 @@
     <div class="st-diagramSceneFigure-editorSlot" bind:this={editorSlotEl}></div>
   {/if}
   {#if editorError !== undefined}
-    <p class="st-diagramSceneFigure-editorError" role="alert">{strings.editorError("text" in editorError ? editorError.text : strings[editorError.label])}</p>
+    <p class="st-diagramSceneFigure-editorError" role="alert">{editorStrings.editorError("text" in editorError ? editorError.text : editorStrings[editorError.label])}</p>
   {/if}
   {#if scene}<div class="st-diagramSceneFigure-fallback">{#each sceneTextRows(scene, semanticDocument, strings) as row}<p>{row}</p>{/each}</div>{/if}
   {#if erdTable}<div class="st-diagramErd-fallback">{@html erdTable}</div>{/if}

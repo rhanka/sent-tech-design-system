@@ -35,7 +35,8 @@ import type { FlowArrow, FlowBundle, FlowVisibleTarget } from "../layout/flows.j
 import { rectContainsRect, rectFromPoints } from "../geometry.js";
 import { type Visible } from "./flowModel.js";
 import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
-import { DEFAULT_SCENE_LABELS, type ScenePresentationLabels } from "./diagramSceneLabels.js";
+import { englishArchimateElement, languageOf, presentationLabels, resolveSceneLocale, resolveSceneLabels, type ScenePresentationLabels } from "./diagramSceneLabels.js";
+export { resolveSceneEditorLabels } from "./diagramSceneEditorLabels.js";
 export { DEFAULT_SCENE_LABELS, resolveSceneLocale, resolveSceneLabels, sceneLabelOptions } from "./diagramSceneLabels.js";
 import type { ErdCard } from "./erd.js";
 import type { ProcessBoxModel, ProcessCategorySwatch } from "./process.js";
@@ -107,10 +108,13 @@ import {
   collectLegendEntityMarks,
   findLegendPocket,
   inferLegendLocale,
+  localizeLegendTitle,
+  legendTitleLanguage,
   LINK_LEGEND_GAP,
   measureSceneLinkLegend,
   placeSceneLinkLegend,
   resolveLegendKeySwatch,
+  type LegendLocale,
   type AuthoredCombinedLegend,
   type AuthoredLegendKeySwatch,
   type LinkLegendAnchor,
@@ -289,8 +293,11 @@ export const ROLE_ICONS: Readonly<Record<string, string>> = { card: "base", zone
 
 export function resolveScenePresentation(document: SceneDocument, presentation: ScenePresentation,
   bindings: SceneIconBindings = {}, strict = true, view?: SceneView, resolveGlyph: (name: string) => import("./diagramCardModel.js").DiagramGlyphPaths | undefined = getDiagramGlyph,
-  options: Pick<SceneLayoutInput, "depthParityStart"> & ScenePresentationLabels & { readonly collapsed?: readonly SceneOccurrenceRef[] } = {}) {
+  options: Pick<SceneLayoutInput, "depthParityStart" | "locale" | "hostLocale"> & ScenePresentationLabels & { readonly collapsed?: readonly SceneOccurrenceRef[] } = {}) {
   const missing: string[] = [];
+  const locale = sceneInputLocale(document, options);
+  const explicitLocale = sceneInputLocale(document, { locale: options.locale });
+  const labels = presentationLabels(locale, options);
   /**
    * View-level anatomy default (DE-1): a view pins `diagram-anatomy/v1 | v2`
    * and its boxes inherit the pin unless they carry their own. Absent
@@ -322,16 +329,20 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
     if (entry.form !== "card" && entry.form !== "container" && entry.form !== "legend") return [id, withViewAnatomy(id, entry)];
     const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
     const entity = document.entities[entityId];
-    // Archived caption cards retain their original typography and slot budgets.
-    if (entity?.profile === "generic@2" && entry.form === "card" && entry.completeTitle === undefined
-      && !entry.fixedComponent && !entry.titlePriority && !entry.legacyFooterCaption) {
-      entry = { ...entry, completeTitle: true };
+    const saved = view?.presentation.diagram?.entities[id] as SceneEntityPresentation | undefined;
+    if (entry.form === "card" && entry.completeTitle === undefined && saved?.form === "card" && saved.completeTitle !== undefined) {
+      entry = { ...entry, completeTitle: saved.completeTitle };
+    }
+    if (entry.form === "legend") {
+      const title = localizeLegendTitle(entry.text.title, explicitLocale);
+      if (title !== undefined && title !== entry.text.title) entry = { ...entry, text: { ...entry.text, title } };
     }
     if (entity?.profile === "erd@1" || entity?.profile === "process@1" || entity?.profile === "dataflow@1" || entity?.profile === "state@1") {
       return [id, withViewAnatomy(id, entry)];
     }
     if (entity?.profile === "archimate@2" && !entry.fixedComponent && entry.text.kicker === undefined) {
-      const kicker = labelForType(options.archimateElementTypes, entity.type) ?? options.archimateElement;
+      const kicker = labelForType(labels.archimateElementTypes, entity.type) ?? labels.archimateElement
+        ?? (locale === "en" ? englishArchimateElement(entity.type) : undefined);
       if (kicker !== undefined) entry = { ...entry, text: { ...entry.text, kicker } };
     }
     const binding = bindings[entity === undefined ? "" : entity.profile + ":" + entity.type] ?? bindings[entity?.type ?? ""];
@@ -424,14 +435,14 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
     if (missingBody() && description) text.body = description;
     if (folds.has(id)) {
       const members = children.get(hasViewGroups ? id : entityId) ?? [];
-      const type = labelForType(options.containerTypes, entity.type) ?? entity.type;
+      const type = labelForType(labels.containerTypes, entity.type) ?? entity.type;
       if (!text.kicker?.trim()) text.kicker = type;
       if (missingBody()) {
         const preview = members.filter(Boolean).slice(0, 2);
         text.body = preview.join(" · ") || textOf("name") || type;
       }
       if (!text.footer?.trim()) {
-        const template = members.length === 1 ? options.memberCount?.one ?? "{n} element" : options.memberCount?.other ?? "{n} elements";
+        const template = members.length === 1 ? labels.memberCount?.one ?? "{n} element" : labels.memberCount?.other ?? "{n} elements";
         text.footer = template.replaceAll("{n}", String(members.length));
       }
     }
@@ -481,8 +492,10 @@ export interface SceneLayoutInput extends ScenePresentationLabels {
   readonly legendTitle?: string;
   /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
   readonly legendLabels?: Readonly<Record<string, string>>;
-  /** Explicit figure locale for automatic legend text. */
-  readonly locale?: import("./linkLegend.js").LegendLocale;
+  /** Locale for generated scene text. Accepts en/fr language tags. */
+  readonly locale?: string | undefined;
+  /** Host locale used for generated text when the figure does not specify one. */
+  readonly hostLocale?: string | undefined;
   readonly legendMarks?: DiagramSceneFigureLabels["legendMarks"];
   /** View-level category palette overrides (`category` -> palette slot, token, or CSS colour). */
   readonly palette?: Readonly<Record<string, string>>;
@@ -515,6 +528,16 @@ export interface SceneLayoutInput extends ScenePresentationLabels {
   readonly previousOrientation?: SceneOrientations;
 }
 
+/** The flow profiles share a connector painter and portrait glyph. */
+export function sceneUsesFlowConnectors(profileRefs: readonly string[]): boolean {
+  return profileRefs.length === 1 && (profileRefs[0] === "process@1" || profileRefs[0] === "dataflow@1" || profileRefs[0] === "state@1");
+}
+
+function sceneInputLocale(document: SceneDocument, input: Pick<SceneLayoutInput, "locale" | "hostLocale">) {
+  const language = languageOf(input.locale) ?? languageOf(input.hostLocale);
+  return language === undefined ? undefined : resolveSceneLocale(document.profileRefs, language);
+}
+
 /**
  * One full layout pass (§6.5: fold → measure → place → route, never patched).
  * Authored geometry skips packing. Otherwise an absent `rowPack` uses
@@ -531,6 +554,9 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     Object.values(resolved.presentation.entities).some((entry) => entry.form === "legend");
   const forwardLegendMeta = input.hints?.composition !== undefined || hasAuthoredLegend;
   const archimateLayoutMetrics = withArchimateMetrics(input.document, input.metrics);
+  const explicitLocale = sceneInputLocale(input.document, { locale: input.locale });
+  const legendTitle = localizeLegendTitle(input.legendTitle, explicitLocale);
+  const hostLocale = sceneInputLocale(input.document, { hostLocale: input.hostLocale });
   const options: LayoutOptions = {
     registry: input.registry,
     ...(supportsAuthoredGeometry && input.authoredGeometry !== undefined ? { authoredGeometry: input.authoredGeometry } : {}),
@@ -564,9 +590,10 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
     ...(input.hints?.composition !== undefined && input.legend !== undefined ? { legend: input.legend } : {}),
-    ...(forwardLegendMeta && input.legendTitle !== undefined ? { legendTitle: input.legendTitle } : {}),
+    ...(forwardLegendMeta && legendTitle !== undefined ? { legendTitle } : {}),
     ...(forwardLegendMeta && input.legendLabels !== undefined ? { legendLabels: input.legendLabels } : {}),
-    ...(forwardLegendMeta && input.locale !== undefined ? { legendLocale: input.locale } : {}),
+    ...(forwardLegendMeta && explicitLocale !== undefined ? { legendLocale: explicitLocale } : {}),
+    ...(forwardLegendMeta && hostLocale !== undefined ? { legendHostLocale: hostLocale } : {}),
     ...(forwardLegendMeta && input.legendMarks !== undefined ? { legendMarks: input.legendMarks } : {}),
   };
   const result = input.cache !== undefined
@@ -792,6 +819,8 @@ export interface SceneModel {
    * when fewer than two distinct styles are visible or `legend: "none"`).
    */
   readonly linkLegend?: SceneLinkLegend;
+  readonly locale?: LegendLocale;
+  readonly legendLanguage?: LegendLocale;
   /**
    * Role legend for `process@1` stage flows: one square swatch per distinct
    * step `category` resolved through the category palette (`undefined` when
@@ -819,7 +848,7 @@ function edgeLabelOf(document: SceneDocument, relation: string): string | undefi
     : undefined;
 }
 
-type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "locale" | "legendMarks" | "legendLabels" | "palette" | "compactPortrait" | "foldableCards" | "onRouteLabels"> & ScenePresentationLabels;
+type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "locale" | "hostLocale" | "legendMarks" | "legendLabels" | "palette" | "compactPortrait" | "foldableCards" | "onRouteLabels"> & ScenePresentationLabels;
 
 /**
  * The drawable scene of one laid-out result: nodes at emitted geometry,
@@ -863,7 +892,10 @@ export function resolveSceneAtZoom(
   paintZoom?: number,
 ): SceneModel {
   const archimateMetrics = withArchimateMetrics(rawInput.document, rawInput.metrics);
-  const input: SceneResolveInput = archimateMetrics === undefined ? rawInput : { ...rawInput, metrics: archimateMetrics };
+  const explicitLocale = sceneInputLocale(rawInput.document, { locale: rawInput.locale });
+  const locale = sceneInputLocale(rawInput.document, rawInput);
+  const legendTitle = localizeLegendTitle(rawInput.legendTitle, explicitLocale);
+  const input: SceneResolveInput = { ...rawInput, ...(legendTitle === undefined ? {} : { legendTitle }), ...(archimateMetrics === undefined ? {} : { metrics: archimateMetrics }) };
   const view = result.view;
   const foldedOccurrences = collapsedOccurrencesOf(view);
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, view, input.resolveGlyph,
@@ -882,7 +914,7 @@ export function resolveSceneAtZoom(
   const architecture = input.document.profileRefs.length === 1 &&
     (input.document.profileRefs[0] === "generic@1" || input.document.profileRefs[0] === "generic@2");
   const automatic = architecture && (!result.composition || result.fit.narrowCards);
-  const isFlowDoc = isProcessDoc || isDataflowDoc || isStateDoc;
+  const isFlowDoc = sceneUsesFlowConnectors(input.document.profileRefs);
   const processDirection: "left-to-right" | "top-to-bottom" =
     result.fit.direction === "top-to-bottom" ? "top-to-bottom" : "left-to-right";
   const processNumbered = isProcessDoc ? (parseProcessFlowExtension(input.document)?.numbered ?? true) : false;
@@ -1734,10 +1766,9 @@ export function resolveSceneAtZoom(
             || (result.linkLegend.anchor === "bottom" && bounds.y + bounds.height + LINK_LEGEND_GAP > result.linkLegend.rect.y)
           )
     );
-  const legendLocale = inferLegendLocale(
-    input.legendTitle ?? nodes.find((n) => n.presentation?.form === "legend")?.presentation?.text.title,
-    input.locale,
-  );
+  const authoredLegendTitle = nodes.find((node) => node.presentation?.form === "legend")?.presentation?.text.title;
+  const legendHint = legendTitleLanguage(input.legendTitle) ?? legendTitleLanguage(authoredLegendTitle);
+  const legendLocale = explicitLocale ?? legendHint ?? locale ?? "en";
   const entityMarks = r7Connectors
     ? collectLegendEntityMarks(nodes, resolved.presentation, legendLocale, input.legendMarks)
     : [];
@@ -1947,6 +1978,8 @@ export function resolveSceneAtZoom(
     ...(isFlowDoc ? { processConnectors: true as const } : {}),
     connectorCutouts,
     ...(linkLegend === undefined ? {} : { linkLegend }),
+    ...(locale === undefined ? {} : { locale }),
+    ...(legendLocale === "fr" || locale === "fr" ? { legendLanguage: legendLocale } : {}),
     ...(processLegend === undefined ? {} : { processLegend }),
     ...(finalBounds === undefined ? {} : { bounds: finalBounds }),
     orientations: result.orientations ?? {},
@@ -1963,7 +1996,8 @@ export function sceneTextRows(
   document: SceneDocument,
   labels?: Pick<Partial<DiagramSceneFigureLabels>, "contains" | "relationTypes" | "archimateRelationshipTypes" | "archimateRelationship">,
 ): readonly string[] {
-  const containsLabel = labels?.contains ?? DEFAULT_SCENE_LABELS.contains;
+  const defaults = resolveSceneLabels(scene.locale);
+  const containsLabel = labels?.contains ?? defaults.contains;
   const rows = scene.nodes.map(node => Object.values(node.presentation?.text ?? {}).filter(Boolean).join(" · "));
   for (const relation of Object.values(document.relations)) {
     const names = relation.endpoints.map(end => { const value = document.entities[end.target]?.attributes["name"]; return value?.kind === "text" ? String(value.value) : end.target; });
@@ -1971,10 +2005,11 @@ export function sceneTextRows(
     // W1-28: only replace the literal "contains" relation type so refined
     // containment subtypes (e.g. "owns" with baseType "contains") keep their name.
     const fallback = relation.profile === "archimate@2"
-      ? labelForType(labels?.archimateRelationshipTypes, relation.type) ?? labels?.archimateRelationship ?? relation.type
+      ? labelForType(labels?.archimateRelationshipTypes, relation.type) ?? labelForType(defaults.archimateRelationshipTypes, relation.type)
+        ?? labels?.archimateRelationship ?? defaults.archimateRelationship ?? relation.type
       : relation.type === "contains"
         ? containsLabel
-        : (relation.profile === "generic@2" ? labelForType(labels?.relationTypes, relation.type) : undefined) ?? relation.type;
+        : (relation.profile === "generic@2" ? labelForType(labels?.relationTypes, relation.type) ?? labelForType(defaults.relationTypes, relation.type) : undefined) ?? relation.type;
     rows.push(names.join(" → ") + " · " + (explicit ?? fallback));
   }
   return rows;

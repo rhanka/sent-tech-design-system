@@ -7,7 +7,7 @@ import {
 } from "@sentropic/diagram-canvas/diagramSceneModel";
 
 export function useDiagramSceneLabels(
-  props: Pick<DiagramSceneFigureProps, "document" | "locale" | "labels">,
+  props: Pick<DiagramSceneFigureProps, "document" | "locale" | "hostLocale" | "labels">,
   figure: ShallowRef<HTMLElement | undefined>,
 ) {
   const pageLanguage = shallowRef<string>();
@@ -22,9 +22,9 @@ export function useDiagramSceneLabels(
   });
   onUnmounted(() => observer?.disconnect());
 
-  const locale = computed(() => resolveSceneLocale(props.document.profileRefs, props.locale, pageLanguage.value));
+  const locale = computed(() => resolveSceneLocale(props.document.profileRefs, props.locale, props.hostLocale ?? pageLanguage.value));
   const strings = computed(() => resolveSceneLabels(locale.value, props.labels));
-  const textOptions = computed(() => sceneLabelOptions(locale.value, strings.value));
-  const figureLanguage = computed(() => props.locale === undefined ? undefined : locale.value);
+  const textOptions = computed(() => sceneLabelOptions(props.labels, props.locale, props.hostLocale ?? pageLanguage.value));
+  const figureLanguage = computed(() => props.locale !== undefined || props.hostLocale !== undefined || locale.value === "fr" ? locale.value : undefined);
   return { strings, textOptions, figureLanguage };
 }

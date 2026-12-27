@@ -1,5 +1,6 @@
 import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
 import { DEFAULT_FLOW_STRINGS } from "./flowModel.js";
+import { ARCHIMATE_CATALOGUE } from "@sentropic/diagram-core";
 import type { LegendLocale } from "./linkLegend.js";
 
 // Published French terms from ArchiLanguagePack-fr and the French Visual
@@ -69,17 +70,38 @@ const frenchArchimateElements: Readonly<Record<string, string>> = Object.freeze(
 });
 
 const frenchArchimateRelationships: Readonly<Record<string, string>> = Object.freeze({
+  access: "accès",
   aggregation: "agrégation",
+  assignment: "affectation",
   association: "association",
   composition: "composition",
   flow: "flux",
   "flow-step": "étape",
   groupingContainment: "comprend",
+  influence: "influence",
   realization: "réalisation",
+  serving: "service",
+  specialization: "spécialisation",
+  triggering: "déclenchement",
 });
 
-type OptionalDefault = "contains" | "viewAll" | "fullscreen" | "edit" | "done" | "editorError"
-  | "editorEntryUnavailable" | "editorSlotUnavailable" | "unavailable" | "zoomReadout";
+const englishArchimateRelationships: Readonly<Record<string, string>> = {
+  access: "Access",
+  aggregation: "Aggregation",
+  assignment: "Assignment",
+  association: "Association",
+  composition: "Composition",
+  flow: "Flow",
+  "flow-step": "Step",
+  groupingContainment: "Includes",
+  influence: "Influence",
+  realization: "Realization",
+  serving: "Serving",
+  specialization: "Specialization",
+  triggering: "Triggering",
+};
+
+type OptionalDefault = "contains" | "viewAll" | "fullscreen" | "unavailable" | "zoomReadout";
 type ResolvedLabels = Omit<DiagramSceneFigureLabels, "portrait"> & Required<Pick<DiagramSceneFigureLabels, OptionalDefault>> & { portrait?: string };
 
 export const DEFAULT_SCENE_LABELS: ResolvedLabels = Object.freeze({
@@ -90,11 +112,6 @@ export const DEFAULT_SCENE_LABELS: ResolvedLabels = Object.freeze({
   fit: "Fit",
   viewAll: "View all",
   fullscreen: "Fullscreen",
-  edit: "Edit",
-  done: "Done",
-  editorError: (message: string) => `Editing unavailable: ${message}`,
-  editorEntryUnavailable: "the editor entry resolved without an attach function",
-  editorSlotUnavailable: "the editor slot is unavailable",
   unavailable: (code: string) => `Diagram unavailable (${code})`,
   zoomLevel: (percent: number) => `Zoom ${percent} %`,
   zoomReadout: (percent: number) => `${percent} %`,
@@ -103,6 +120,7 @@ export const DEFAULT_SCENE_LABELS: ResolvedLabels = Object.freeze({
   collapse: (title: string) => `Collapse ${title}`,
   contains: "includes",
   legend: "Legend",
+  archimateRelationshipTypes: englishArchimateRelationships,
 });
 
 const FRENCH_SCENE_LABELS: ResolvedLabels = Object.freeze({
@@ -120,11 +138,6 @@ const FRENCH_SCENE_LABELS: ResolvedLabels = Object.freeze({
   fit: "Ajuster",
   viewAll: "Tout voir",
   fullscreen: "Plein écran",
-  edit: "Modifier",
-  done: "Terminer",
-  editorError: (message: string) => `Édition indisponible : ${message}`,
-  editorEntryUnavailable: "le point d’entrée de l’éditeur ne fournit aucune fonction de montage",
-  editorSlotUnavailable: "la zone de montage de l’éditeur est indisponible",
   unavailable: () => "Diagramme indisponible",
   zoomLevel: (percent: number) => `Zoom ${percent} %`,
   zoomReadout: (percent: number) => `${percent} %`,
@@ -142,8 +155,8 @@ const FRENCH_SCENE_LABELS: ResolvedLabels = Object.freeze({
   archimateRelationship: "relation ArchiMate",
 });
 
-function languageOf(tag?: string): LegendLocale | undefined {
-  const primary = tag?.trim().toLowerCase().split("-")[0];
+export function languageOf(tag?: string): LegendLocale | undefined {
+  const primary = tag?.trim().toLowerCase().split(/[-_]/)[0];
   return primary === "fr" || primary === "en" ? primary : undefined;
 }
 
@@ -182,14 +195,35 @@ export type ScenePresentationLabels = Pick<DiagramSceneFigureLabels,
   "memberCount" | "containerTypes" | "archimateElementTypes" | "archimateElement">;
 
 /** Serialisable subset used both by the layout worker and the live scene painter. */
-export function sceneLabelOptions(locale: LegendLocale | undefined, labels: DiagramSceneFigureLabels) {
+export function sceneLabelOptions(labels: Partial<DiagramSceneFigureLabels> | undefined, locale?: string, hostLocale?: string) {
+  const { legend, legendMarks, memberCount, containerTypes, archimateElementTypes, archimateElement } = labels ?? {};
   return {
     ...(locale === undefined ? {} : { locale }),
-    ...(labels.legend === undefined ? {} : { legendTitle: labels.legend }),
-    ...(labels.legendMarks === undefined ? {} : { legendMarks: labels.legendMarks }),
-    ...(labels.memberCount === undefined ? {} : { memberCount: labels.memberCount }),
-    ...(labels.containerTypes === undefined ? {} : { containerTypes: labels.containerTypes }),
-    ...(labels.archimateElementTypes === undefined ? {} : { archimateElementTypes: labels.archimateElementTypes }),
-    ...(labels.archimateElement === undefined ? {} : { archimateElement: labels.archimateElement }),
+    ...(hostLocale === undefined ? {} : { hostLocale }),
+    ...(legend === undefined ? {} : { legendTitle: legend }),
+    ...(legendMarks === undefined ? {} : { legendMarks }),
+    ...(memberCount === undefined ? {} : { memberCount }),
+    ...(containerTypes === undefined ? {} : { containerTypes }),
+    ...(archimateElementTypes === undefined ? {} : { archimateElementTypes }),
+    ...(archimateElement === undefined ? {} : { archimateElement }),
   };
+}
+
+/** Default sizing copy for an explicitly localized scene. */
+export function presentationLabels(locale: LegendLocale | undefined, overrides: ScenePresentationLabels): ScenePresentationLabels {
+  if (locale !== "fr") return overrides;
+  const defaults = FRENCH_SCENE_LABELS;
+  const archimateElement = overrides.archimateElement ?? defaults.archimateElement;
+  return {
+    memberCount: { ...defaults.memberCount, ...overrides.memberCount },
+    containerTypes: { ...defaults.containerTypes, ...overrides.containerTypes },
+    archimateElementTypes: { ...defaults.archimateElementTypes, ...overrides.archimateElementTypes },
+    ...(archimateElement === undefined ? {} : { archimateElement }),
+  };
+}
+
+export function englishArchimateElement(type: string): string {
+  return ARCHIMATE_CATALOGUE.some(({ id }) => id === type)
+    ? type[0]!.toUpperCase() + type.slice(1).replaceAll("-", " ")
+    : "ArchiMate element";
 }

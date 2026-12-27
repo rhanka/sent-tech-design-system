@@ -363,7 +363,7 @@ const scenarioId = useId();
               <template v-for="layer in paintLayers" :key="layer.plane">
               <DiagramLinkLayer v-if="layer.plane === 'connectors'" :scene="scene" :marker-ids="markerIds" :mask-id="maskId" :radius="edgeCornerRadius" :architecture="false" :named-leaders="{ r7: portrait, plain: portrait }" :state-of="stateOf" :flow-tokens="tokens" />
               <template v-else>
-              <div v-for="{ node, element } in layer.nodes" :key="node.occurrence" class="st-diagramSceneFigure-node" :data-scene-occurrence="node.occurrence" :data-scene-kind="node.kind" :data-authored-legend="scene.r7Connectors && node.presentation?.form === 'legend' ? '' : undefined" :data-flow-state="stateOf(node.occurrence)" :style="boxStyle(node.rect)">
+              <div v-for="{ node, element } in layer.nodes" :key="node.occurrence" class="st-diagramSceneFigure-node" :data-scene-occurrence="node.occurrence" :data-scene-kind="node.kind" :data-authored-legend="scene.r7Connectors && node.presentation?.form === 'legend' ? '' : undefined" :lang="node.presentation?.form === 'legend' ? scene.legendLanguage : undefined" :data-flow-state="stateOf(node.occurrence)" :style="boxStyle(node.rect)">
                 <SceneNode :node="node" :element="element" :link-widths="effectiveMetrics" :select="() => selectNode(node)" :toggle="() => toggle(node)" />
               </div>
               </template>
@@ -384,7 +384,7 @@ const scenarioId = useId();
                 </template>
                 <template v-else><template v-for="(line, index) in label.lines" :key="index">{{ label.spaceBefore?.[index] ? ' ' : '' }}<span>{{ line }}</span></template></template>
               </div>
-              <aside v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" :aria-label="scene.linkLegend.title" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor" :style="linkLegendBoxStyle(scene.linkLegend)">
+              <aside v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" :aria-label="scene.linkLegend.title" :lang="scene.legendLanguage" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor" :style="linkLegendBoxStyle(scene.linkLegend)">
                 <details open>
                   <summary class="st-diagramSceneFigure-legendTitle" :aria-label="scene.linkLegend.title">
                     <span>{{ scene.linkLegend.title }}</span>

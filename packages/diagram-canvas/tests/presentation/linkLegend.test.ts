@@ -33,7 +33,7 @@ import {
   resolveLegendKeySwatch,
 } from "../../src/index.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
-import { layoutScene, resolveScene, sceneFit, type ScenePresentation } from "../../src/presentation/diagramSceneModel.js";
+import { layoutScene, resolveScene, resolveSceneLabels, sceneFit, sceneTextRows, type SceneLayoutInput, type ScenePresentation } from "../../src/presentation/diagramSceneModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import { r7AuthoredLegendFixture } from "../../test-support/r7AuthoredLegendFixture.js";
 
@@ -628,7 +628,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     // French localization preserves canonical meanings.
     expect(defaultLegendTitle("fr")).toBe("Légende");
     expect(defaultLinkStyleLabel({ strokeStyle: "solid", arrowhead: "arrow", emphasis: "default" }, "fr")).toBe("Lien");
-    expect(defaultLinkStyleLabel({ strokeStyle: "dashed", arrowhead: "arrow", emphasis: "default" }, "fr")).toBe("Proposé (pointillés)");
+    expect(defaultLinkStyleLabel({ strokeStyle: "dashed", arrowhead: "arrow", emphasis: "default" }, "fr")).toBe("Proposé (tirets)");
     expect(defaultLinkStyleLabel({ strokeStyle: "dotted", arrowhead: "arrow", emphasis: "default" }, "fr")).toBe("Pointillés");
     expect(defaultLinkStyleLabel({ strokeStyle: "solid", arrowhead: "none", emphasis: "emphasis" }, "fr")).toBe("Principal · Non orienté");
     expect(defaultLegendMarkLabel("proposed", "fr")).toBe("Proposé");
@@ -646,7 +646,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     expect(frRendered.scene.linkLegend!.title).toBe("Légende");
     expect(frRendered.scene.linkLegend!.entries.map((e) => e.label)).toEqual([
       "Lien",
-      "Proposé (pointillés)",
+      "Proposé (tirets)",
       "Pointillés",
     ]);
   });
@@ -1201,4 +1201,52 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     expect(collectLegendEntityMarks(rendered.scene.nodes, presWithStatus, "fr").map((mark) => mark.label))
       .toEqual(["Proposé"]);
   });
+});
+
+it.each([
+  ["Légende", "en", undefined, "Lien"],
+  ["Legend", "en", "fr", "Lien"],
+  ["Legend", "fr", undefined, "Link"],
+  ["Key", "en", "fr_CA", "Lien"],
+])("uses the declared locale and title hint in order (%s, %s, %s)", (legendTitle, hostLocale, locale, row) => {
+  const rendered = renderSceneSvg({
+    ...multiStyleFixture(), registry: m3ProfileRegistry, bindings: shippedExecutorBindings,
+    measureLines, collapsed: [], legendTitle, hostLocale, locale,
+  } as SceneLayoutInput);
+  expect(rendered.scene.linkLegend?.entries.map(entry => entry.label)).toContain(row);
+  if (legendTitle === "Legend" && locale === "fr") expect(rendered.scene.linkLegend?.title).toBe("Légende");
+});
+
+it("localizes collapsed footers and text rows and replans localized copy with the same cache", () => {
+  const input = {
+    ...multiStyleFixture(), registry: m3ProfileRegistry, bindings: shippedExecutorBindings,
+    measureLines, collapsed: [occurrenceRef("e.zone")], cache: createLayoutCache(),
+  };
+  const english = renderSceneSvg({ ...input, locale: "en" });
+  const french = renderSceneSvg({ ...input, locale: "fr" });
+  expect(english.svg).toContain(">3 elements</text>");
+  expect(french.svg).toContain(">3 éléments</text>");
+  expect(french.svg).toContain('lang="fr"');
+  expect(sceneTextRows(french.scene, input.document)).toContain("Core → Alpha · comprend");
+  const custom = renderSceneSvg({ ...input, locale: "fr", memberCount: { other: "{n} unités" } });
+  expect(custom.svg).toContain(">3 unités</text>");
+  expect(input.cache.stats().misses).toBe(3);
+});
+
+it.each([
+  ["access", "Access", "accès"], ["assignment", "Assignment", "affectation"],
+  ["influence", "Influence", "influence"], ["serving", "Serving", "service"],
+  ["triggering", "Triggering", "déclenchement"], ["specialization", "Specialization", "spécialisation"],
+])("names the ArchiMate %s relationship in both languages", (type, en, fr) => {
+  const fixture = multiStyleFixture();
+  const { document: doc } = fixture;
+  const rel = doc.relations["relation:r-default"]!;
+  const { scene } = renderSceneSvg({
+    ...fixture, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, measureLines, collapsed: [],
+  });
+  const document = { ...doc, profileRefs: ["archimate@2"], relations: {
+    [rel.id]: { ...rel, profile: "archimate@2", type, attributes: {} },
+  } };
+  expect(sceneTextRows(scene, document, resolveSceneLabels("en"))).toContain("Alpha → Gamma · " + en);
+  expect(sceneTextRows(scene, document, resolveSceneLabels("fr"))).toContain("Alpha → Gamma · " + fr);
 });

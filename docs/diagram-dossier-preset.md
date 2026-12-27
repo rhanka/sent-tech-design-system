@@ -59,6 +59,14 @@ const hintsV2 = {
 };
 ```
 
+## Diagram language
+
+Svelte, Vue and Preact figures and `renderSceneSvg` accept `locale` for a single figure or `hostLocale` for a page-wide setting. For server-rendered pages, pass the same tag to the figure on the server and in the client hydration props. A French page can pass `hostLocale: "fr-CA"` to all its figures and use `locale: "en"` for an English figure. Both `fr-CA` and `fr_CA` resolve to French. This applies to generic@2 and ArchiMate 2 diagrams.
+
+With neither prop, a browser figure reads `<html lang>` after mounting. The server has no page element to read, so it uses the default English copy for the initial render. The language and text measurements can change once the browser reads the page.
+
+Automatic legend rows use the figure locale first, then a recognizable supplied or authored legend title, then the host or browser page language, then English. Authored names and custom label strings remain caller-supplied.
+
 ## `DiagramSceneFigure` props (`@sentropic/design-system-svelte`)
 
 Scene inputs — `document` (the scene), `view` (optional retained source view

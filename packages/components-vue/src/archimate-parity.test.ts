@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { mount } from '@vue/test-utils';
-import { computed, nextTick, ref, shallowRef } from 'vue';
+import { createSSRApp, h, computed, nextTick, ref, shallowRef } from 'vue';
+import { renderToString } from "@vue/server-renderer";
 import { render, cleanup } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -443,5 +444,27 @@ it("resolves the page language for automatic ArchiMate labels across Svelte and 
     vueStandard.unmount();
     vueNumbered.unmount();
     document.documentElement.lang = previous;
+  }
+});
+
+it("hydrates Vue in the declared host language before reading the page lang", async () => {
+  const props = { ...buildPureArchimateScene(), registry: shippedSceneRegistry, bindings: shippedSceneBindings, hostLocale: "fr_CA" };
+  const makeApp = () => createSSRApp({ render: () => h(VueFigure, props) });
+  const html = await renderToString(makeApp());
+  expect(html).toContain('aria-label="Zoom avant"');
+  const target = document.createElement("div");
+  target.innerHTML = html;
+  document.body.append(target);
+  const zoom = target.querySelector('button[aria-label="Zoom avant"]');
+  const app = makeApp();
+  app.mount(target);
+  try {
+    expect(target.querySelector('button[aria-label="Zoom avant"]')).toBe(zoom);
+    expect(target.querySelector("figure")?.lang).toBe("fr");
+    await nextTick();
+    expect(target.querySelector('button[aria-label="Zoom avant"]')).toBe(zoom);
+  } finally {
+    app.unmount();
+    target.remove();
   }
 });

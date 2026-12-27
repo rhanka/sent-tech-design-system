@@ -24,6 +24,7 @@ import {
   sceneNodesOnPlane,
   sceneTextRows,
   resolveSceneLabels,
+  sceneUsesFlowConnectors,
   type DiagramSceneCamera,
   type DiagramSceneFigureLabels,
   type DiagramSceneFigureProps as SceneFigureContract,
@@ -147,7 +148,7 @@ const CONTROL_GLYPH_SIZE = `var(--st-component-diagramScene-controlIconSize, ${G
 function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; handle: ForwardedRef<DiagramSceneFigureHandle> }) {
   const state = useDiagramScene(figure);
   const { strings, scene, layout, pending, placement, zoom, readout, fit, animating, eased } = state;
-  const PortraitGlyph = scene?.processConnectors ? Phone : Smartphone;
+  const PortraitGlyph = sceneUsesFlowConnectors(figure.document.profileRefs) ? Phone : Smartphone;
   const { setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera } = state;
   useImperativeHandle(handle, () => ({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera }));
 
@@ -326,6 +327,7 @@ function SceneWorld({ figure, state, scene, opacity }: SceneWorldProps) {
           className="st-diagramSceneFigure-legend"
           aria-label={scene.linkLegend.title}
           data-scene-legend=""
+          lang={scene.legendLanguage}
           data-legend-anchor={scene.linkLegend.anchor}
           style={css(linkLegendBoxStyle(scene.linkLegend, opacity))}
         >
@@ -379,6 +381,7 @@ function SceneNode({ figure, state, scene, node, opacity }: SceneWorldProps & { 
       data-scene-occurrence={node.occurrence}
       data-scene-kind={node.kind}
       data-authored-legend={authoredLegend ? "" : undefined}
+      lang={authoredLegend ? scene.legendLanguage : undefined}
       style={css(`left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px${entering ? `;opacity:${opacity}` : ""}`)}
     >
       {content}
@@ -419,7 +422,7 @@ function nodeContent(figure: ResolvedSceneFigureProps, state: DiagramSceneState,
     completeText: (state.narrowCards && !state.architecture && !state.portraitActive && authoredGeometry === undefined) || undefined,
   });
   if (node.kind === "card") {
-    const projected = projectCardProps(node.presentation, { entityId: node.entity, resolveGlyph });
+    const projected = projectCardProps(node.presentation, { entityId: node.entity, resolveGlyph, profile: figure.document.entities[node.entity]?.profile });
     return projected.kind !== "card" ? null : (
       <DiagramCard
         {...projected.props}

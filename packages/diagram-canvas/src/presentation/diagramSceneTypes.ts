@@ -131,7 +131,9 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     /** Opt-in fit-to-window host framing (`max-height: calc(100vh - 24px)`, `max-width: 100%`, centred; DE-2 ask 9). Default `false` preserves `Z-3 / AC-23`. */
     fitToWindow?: boolean;
     /** Language of generated labels. Accepts en/fr language tags and defaults to the page language, then English. */
-    locale?: string;
+    locale?: string | undefined;
+    /** Host language available during SSR and hydration, after the figure locale. */
+    hostLocale?: string | undefined;
     labels?: Partial<DiagramSceneFigureLabels>;
     resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined;
     onFoldChange?: (

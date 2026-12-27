@@ -9,6 +9,7 @@ import { computed, nextTick, onMounted, onUnmounted, shallowRef, useId, watch } 
 import { createLayoutCache, drawElement, sceneElement, type ElementContext, type Rect, type LayoutResult } from '@sentropic/diagram-canvas';
 import { renderSequenceSvg, renderSequenceTable, sequenceGeometry, sequenceSceneStyle } from '@sentropic/diagram-canvas';
 import { sceneContentSize, type DiagramSceneSize } from './diagramSceneModel.js';
+import { sceneUsesFlowConnectors } from "@sentropic/diagram-canvas/diagramSceneModel";
 import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
 import DiagramLinkLayer from './DiagramLinkLayer.vue';
@@ -42,6 +43,7 @@ const emit = defineEmits<{
 const hostId = useId();
 const arrowId = 'diagram-arrow-' + hostId;
 const markerIds = connectorMarkerIds(arrowId);
+const portraitUsesPhone = computed(() => sceneUsesFlowConnectors(props.document.profileRefs));
 const maskId = 'diagram-connector-mask-' + hostId;
 const ownedCache = createLayoutCache();
 // §6.1/§9: the scale a plan routed at (`fit.erdScale`) is the camera's default
@@ -344,7 +346,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
         <span>{{ strings.viewAll }}</span>
       </button>
       <button v-if="strings.portrait !== undefined" type="button" class="st-button st-button--secondary st-button--sm st-diagramSceneFigure-portrait" :aria-pressed="portraitActive" @click="togglePortrait">
-        <DiagramControlGlyph :kind="scene?.processConnectors ? 'phone' : 'smartphone'" size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" />
+        <DiagramControlGlyph :kind="portraitUsesPhone ? 'phone' : 'smartphone'" size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" />
         <span>{{ strings.portrait }}</span>
       </button>
       <button type="button" class="st-iconButton st-iconButton--sm st-iconButton--secondary st-diagramSceneFigure-fullscreen" :aria-label="strings.fullscreen" :aria-pressed="fullscreen" @click="toggleFullscreen">
@@ -364,7 +366,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
               <template v-for="layer in paintLayers" :key="layer.plane">
               <DiagramLinkLayer v-if="layer.plane === 'connectors'" :scene="scene" :marker-ids="markerIds" :mask-id="maskId" :radius="edgeCornerRadius" :link-bridges="props.linkBridges" :architecture="architecture" :named-leaders="{ r7: true, plain: narrowCardsFit }" :style="animating ? `opacity:${eased}` : undefined" />
               <template v-else>
-              <div v-for="{ node, element } in layer.nodes" :key="node.occurrence" class="st-diagramSceneFigure-node" :data-scene-occurrence="node.occurrence" :data-scene-kind="node.kind" :data-authored-legend="scene.r7Connectors && node.presentation?.form === 'legend' ? '' : undefined" :style="nodeStyle(node)">
+              <div v-for="{ node, element } in layer.nodes" :key="node.occurrence" class="st-diagramSceneFigure-node" :data-scene-occurrence="node.occurrence" :data-scene-kind="node.kind" :data-authored-legend="scene.r7Connectors && node.presentation?.form === 'legend' ? '' : undefined" :lang="node.presentation?.form === 'legend' ? scene.legendLanguage : undefined" :style="nodeStyle(node)">
                 <DiagramCard v-if="element.role === 'card'" v-bind="element.props" @select="emit('select', $event)" />
                 <template v-else-if="element.role === 'container'">
                   <DiagramZone v-bind="element.props" @select="emit('select', $event)" @toggle="toggleFold(node)" />
@@ -419,7 +421,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                 </template>
                 <template v-else><template v-for="(line, index) in edgeLabel.lines" :key="index">{{ edgeLabel.spaceBefore?.[index] ? ' ' : '' }}<span>{{ line }}</span></template></template>
               </div>
-              <aside v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" :aria-label="scene.linkLegend.title" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor"
+              <aside v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" :aria-label="scene.linkLegend.title" :lang="scene.legendLanguage" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor"
                 :style="linkLegendBoxStyle(scene.linkLegend, animating ? eased : undefined)">
                 <details open>
                   <summary class="st-diagramSceneFigure-legendTitle" :aria-label="scene.linkLegend.title">
