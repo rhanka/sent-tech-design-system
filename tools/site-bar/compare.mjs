@@ -107,7 +107,41 @@ for(const device of ['desktop','phone','phone360'])for(const mode of ['light','d
   check(tag+' tools',menu,old,0,head,w,47)
   check(tag+' tree',menu,old,0,treeTop,w,split-treeTop,
     (x,y)=>x>=w-49&&x<w-31&&[7,9,10].some(row=>Math.abs(y-treeTop-row*30-15)<=8))
+  if(process.argv.includes('cards')){
+    const current=from('remote-'+tag)
+    const earlier=read(resolve(dir,'../remote-'+tag))
+    check(tag+' Remote outside changed actions',current,earlier,0,0,current.width,current.height,
+      (x,y)=>desktop&&y>=348&&y<374&&x>=481&&x<1279)
+    const review=from('permissions-review-'+tag)
+    const oldReview=read(resolve(dir,'../permissions-review-'+tag))
+    check(tag+' file review composer',review,oldReview,0,review.height-94,review.width,94)
+  }
 }
 writeFileSync(resolve(dir,'pixels.json'),JSON.stringify(differences,null,2)+'\n')
 console.log('Differences',differences.filter(row=>row.changed))
 if(differences.some(row=>row.aboveTwo))process.exitCode=1
+if(process.argv.includes('cards')){
+  const cards=make(1598,408)
+  const owner=read(resolve(base,'maquette/owner-permission-card'))
+  copy(owner,cards,0,0,842,133,0,0,11/6)
+  for(const [i,mode] of ['light','dark'].entries()){
+    const y=140+i*134
+    for(const [device,x] of [['desktop',18],['phone360',866],['phone',1216]]){
+      const card=from('permission-file-'+device+'-'+mode)
+      copy(card,cards,x,y,card.width,card.height)
+    }
+  }
+  save('comparaison-cartes',cards)
+  for(const mode of ['light','dark']){
+    // Keep one image pixel per CSS pixel across all three product widths.
+    const questions=make(1574,724)
+    for(const [device,x,w] of [['desktop',10,816],['phone360',844,336],['phone',1198,366]]){
+      const left=device==='desktop'?472:12
+      for(const [state,y,h] of [['question',8,288],['question-answered',308,40],['question-details',360,152],['single',516,204]]){
+        const top=state==='single'&&device==='desktop'?246:262
+        copy(from(state+'-'+device+'-'+mode),questions,x,y,w,h,left,top-2)
+      }
+    }
+    save('comparaison-questions-'+mode,questions)
+  }
+}

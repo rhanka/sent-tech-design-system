@@ -1,7 +1,9 @@
 import { chromium } from 'playwright-core'
+import { build } from 'vite'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolve, dirname } from 'node:path'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../ds-lane/maquette')
@@ -9,8 +11,21 @@ const source = resolve(root, process.argv.includes('final') ? 'remote.html' : pr
 const file = pathToFileURL(source).href
 const captures = resolve(root, 'captures-2', process.argv.includes('cards') ? 'cartes' : '.')
 mkdirSync(captures,{recursive:true})
+// Read the reference independently of the preview's model filtering and sort.
+const catalogue = await build({
+  configFile:false, envFile:false, publicDir:false, logLevel:'error',
+  build: {write:false, lib:{entry:resolve(root,'../../worktrees/header-mobile/packages/llm-mesh/src/catalog.ts'),formats:['es']}}
+})
+const code = [catalogue].flat()[0].output.find(file=>file.type==='chunk').code
+const {listModelProfilesByProvider} = await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))
+const input=readFileSync(source)
+const sha256=createHash('sha256').update(input).digest('hex')
+const evidence=resolve(captures,'gestures.json')
+const report = process.argv.includes('resume') ? JSON.parse(readFileSync(evidence,'utf8'))
+  : { file: source, bytes: input.length, sha256, cases: [], errors: [], network: [] }
+assert.equal(report.file,source)
+assert.equal(report.sha256,sha256)
 const browser = await chromium.launch({ headless: true, args: ['--disable-background-networking'] })
-const report = { file: source, bytes: readFileSync(source).length, cases: [], errors: [], network: [] }
 const forbidden = /attendue|bloquante|claude|\bmuse\b|codex|openai|\bvibe\b|\bagy\b|gemini|anthropic|terminal|affichage mobile|atelier interface/i
 
 async function play(width, height, mode) {
@@ -123,6 +138,26 @@ async function play(width, height, mode) {
   const send = '[data-testid="chat-composer-send-button"]'
   const started = () => present(stop)
   const finished = () => l(stop).waitFor({state:'hidden',timeout:6000})
+  const actionLayout=async ()=>{
+    const dimensions=await l('.st-chatRequest__actions').evaluate(row=>{
+      const rect=row.getBoundingClientRect()
+      const controls=[...row.querySelectorAll('button')].map(b=>b.getBoundingClientRect())
+      return {width:rect.width, left:controls[0].left-rect.left, right:rect.right-controls.at(-1).right,
+        rows:new Set(controls.map(r=>r.y)).size}
+    })
+    assert.equal(dimensions.rows,1)
+    if(phone)assert.equal(dimensions.left,0)
+    else assert.ok(Math.abs(dimensions.left-dimensions.right)<1)
+    return dimensions
+  }
+  const receipt=async expected=>{
+    await present('.st-chatRequest summary')
+    const summary=l('.st-chatRequest__answer')
+    assert.match(await summary.innerText(),expected)
+    assert.ok((await summary.boundingBox()).height<=18)
+    assert.ok((await l('.st-chatRequest').boundingBox()).height<=38)
+    assert.equal(await l('.st-chatRequest details').getAttribute('open'),null)
+  }
   try {
     await page.goto(file)
     await present('.st-appChrome')
@@ -158,6 +193,7 @@ async function play(width, height, mode) {
       }
     })
     const info = result.conversation
+    result.permissionActions=await actionLayout()
     assert.equal(info.cardBorder,info.neutral)
     assert.notEqual(info.icon,info.neutral)
     assert.deepEqual([info.gap, info.padding, info.headingHeight],['12px','12px',24])
@@ -218,6 +254,7 @@ async function play(width, height, mode) {
       assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),names)
       assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.title)),names)
       assert.equal(await buttons.nth(1).locator('[data-sign=halted]').count(),1)
+      assert.equal(await buttons.nth(1).evaluate(el=>document.getElementById(el.getAttribute('aria-describedby'))?.textContent),'Attend ta réponse')
       assert.equal(await l('.st-navRail__label,.openPane').count(),0)
       if(phone) {
         assert.equal(await l('.st-navRail').count(),0)
@@ -365,29 +402,52 @@ async function play(width, height, mode) {
       await closeSite()
     }
     await mark('Recherche, aucun résultat, suivi, décisions, séparateurs et fermeture du volet')
-    for (const [key,name,provider] of [['ds','conductor · ds','anthropic'],['builder','builder · Construction','openai'],['archi','archi · Conception','muse'],['agent','agent · Vérification','mistral'],['reviewer','reviewer · Relecture','gemini']]) {
+    result.models={}
+    for (const [key,name,provider,newest] of [
+      ['ds','conductor · ds','anthropic','claude-opus-5-5'],
+      ['builder','builder · Construction','openai','gpt-6.3-astra'],
+      ['archi','archi · Conception','muse','muse-ember-1.1'],
+      ['agent','agent · Vérification','mistral','mistral-5-flash'],
+      ['reviewer','reviewer · Relecture','gemini','gemini-4-helium']
+    ]) {
       await session(key)
       assert.ok((await text('.column h1')).startsWith(name))
       const ids=await options(model)
-      assert.ok(ids.length>=2&&ids.every(id=>id.startsWith(provider+'::')))
-      await checkRow()
-      if (key==='agent') {
-        await present('.st-chatPermission__fallback')
-        await absent('#chat-reasoning-selection')
-        await model.selectOption('mistral::mistral-large-4')
-        assert.deepEqual(await options(reasoning),['low','medium','high'])
-        await model.selectOption('mistral::mistral-5-nano')
-        await absent('#chat-reasoning-selection')
-      } else if(key!=='reviewer')assert.deepEqual(await options(reasoning),['low','medium','high','xhigh','max'])
+      const profiles=listModelProfilesByProvider(provider)
+      assert.equal(ids[0],provider+'::'+newest)
+      assert.deepEqual(ids.slice().sort(),profiles.map(p=>provider+'::'+p.modelId).sort())
+      assert.doesNotMatch(await model.textContent(),/Claude|Muse|OpenAI|Gemini|Mistral|Anthropic/i)
+      if (key==='agent') await present('.st-chatPermission__fallback')
+      const previous=await model.inputValue(), previousLevel=await reasoning.count()?await reasoning.inputValue():null
+      if(key==='reviewer') {
+        assert.equal(previous,'gemini::gemini-4-argon')
+        assert.equal(previousLevel,'high')
+      }
+      result.models[provider]=[]
+      for(const id of ids) {
+        await model.selectOption(id)
+        assert.equal(await model.inputValue(),id)
+        const profile=profiles.find(p=>id===provider+'::'+p.modelId)
+        const levels=profile.capabilities.reasoning.supportedEfforts??[]
+        const [ch,labelLength]=await model.evaluate(el=>[el.style.width,el.selectedOptions[0].textContent.length])
+        assert.equal(ch,Math.max(labelLength+4,18)+'ch')
+        if(levels.length) assert.deepEqual(await options(reasoning),levels)
+        else await absent('#chat-reasoning-selection')
+        await checkRow()
+        result.models[provider].push({id:profile.modelId,levels})
+      }
+      await model.selectOption(previous)
+      if(previousLevel) await reasoning.selectOption(previousLevel)
     }
     assert.equal(await model.inputValue(),'gemini::gemini-4-argon')
     assert.equal(await reasoning.inputValue(),'high')
-    await mark('Ouvrir une conversation pour chacun des cinq outils')
+    await mark('Cinq outils, tous les modèles du catalogue et les niveaux de chacun')
     await menu()
     await click('.st-scopePanel__answer')
     await click('button[data-choice=yes]')
     await started()
     await present('.st-chatPermission[data-outcome=applied]')
+    await receipt(/Autoriser une fois/)
     await finished()
     assert.match(await text('.st-chatThread'),/Vérification terminée/)
     await shot('answered')
@@ -398,8 +458,10 @@ async function play(width, height, mode) {
     assert.equal(await attr(treeMain('ds')+' .st-paneSign','data-sign'),'awaiting')
     await toggle('ds')
     await session('archi')
+    await l('.st-chatPermission').screenshot({path:resolve(captures,'permission-file-'+tag+'.png'),animations:'disabled'})
     await click('button[data-choice=always]')
     await present('.st-chatPermission__review')
+    await actionLayout()
     await shot('permissions-review')
     await click('button[data-review=back]')
     await click('button[data-choice=always]')
@@ -408,28 +470,73 @@ async function play(width, height, mode) {
     await click('button[data-choice=always]')
     await click('button[data-review=confirm]')
     await present('.st-chatPermission[data-outcome=applied]')
+    await receipt(/Toujours autoriser/)
     await session('builder')
     await click('button[data-choice=no]')
     await present('.st-chatPermission[data-outcome=denied]')
+    await receipt(/Refuser/)
     await finished()
     assert.match(await text('.st-chatThread'),/Aucune commande/)
     await mark('Décision du volet, autorisation unique, retour, Échap, confirmation et refus')
     await session('ds')
     await shot('question')
+    result.questionActions=await actionLayout()
+    assert.equal(await l('.st-chatQuestion [data-field-id]').count(),3)
+    assert.equal(await l('.st-chatQuestion input:checked').count(),0)
+    assert.equal(await text('.st-chatQuestion__recommended'),'(Recommandé)')
+    assert.match(await text('[data-option-id=chat]'),/même endroit/)
+    assert.match(await text('[data-option-id=chat]'),/conversation \(Recommandé\)/)
     assert.equal((await text('.st-chatQuestion')).match(/facultatif/gi)?.length,1)
     assert.equal(await l('.st-chatQuestion').evaluate(el=>getComputedStyle(el).borderColor),info.neutral)
     await button('Répondre')
-    await present('.st-chatQuestion__error')
+    assert.equal(await l('.st-chatQuestion__error').count(),2)
+    await focus('[data-option-id=chat] input')
     await click('[data-option-id=menu] input')
     await click('[data-option-id=chat] input')
-    await type('.st-chatQuestion__input','Garder le dernier choix')
+    assert.ok(!await l('[data-option-id=menu] input').isChecked())
     await button('Répondre')
-    await present('.st-chatQuestion [role=status]')
-    assert.match(await text('.st-chatQuestion [role=status]'),/transmise/)
+    await focus('[data-option-id=portfolios] input')
+    await click('[data-option-id=decisions] input')
+    await click('[data-option-id=portfolios] input')
+    await click('[data-option-id=decisions] input')
+    await click('[data-option-id=decisions] input')
+    assert.equal(await l('input[type=checkbox]:checked').count(),2)
+    await type('.st-chatQuestion__input','Garder le dernier choix')
+    await shot('question-filled')
+    if (phone) await button('Répondre')
+    else await role('button','Répondre').press('Enter')
+    await receipt(/dernière conversation.*Portefeuilles et conversations, Décisions et suivi.*Garder le dernier choix.*transmise/)
+    if (!phone) await focus('.st-chatRequest summary')
     await started()
     await click(stop)
     await absent(stop)
-    await mark('Question obligatoire, choix, précision et accusé de réception')
+    await shot('question-answered')
+    await click('.st-chatRequest summary')
+    assert.equal(await l('.st-chatQuestion dd').count(),3)
+    assert.equal(await l('.st-chatQuestion dd').last().innerText(),'Garder le dernier choix')
+    await shot('question-details')
+    await l('.st-chatRequest summary').press('Enter')
+    await receipt(/Garder le dernier choix/)
+    await session('base')
+    await actionLayout()
+    assert.equal(await l('.st-chatQuestion [data-field-id]').count(),1)
+    await shot('single')
+    await locale('English','en')
+    assert.equal(await text('.st-chatQuestion__recommended'),'(Recommended)')
+    await shot('single-english')
+    await click('[data-option-id=sqlite] input')
+    await button('Answer')
+    await receipt(/SQLite.*Answer delivered/)
+    await finished()
+    await locale('Français','fr')
+    await receipt(/SQLite.*Réponse transmise/)
+    await shot('single-answered')
+    await session('ds')
+    await receipt(/dernière conversation.*Garder le dernier choix/)
+    if(!phone)await closePane()
+    assert.equal(await l('.st-appChrome__indicator,.st-navRail__indicator').count(),0)
+    if(!phone)await menu()
+    await mark('Réponses simple, multiple et libre, recommandation, validation et résumé après réouverture')
     await session('reviewer')
     await type(draft,'   ')
     assert.ok(await l(send).isDisabled())
@@ -614,12 +721,17 @@ try {
       if (process.argv.includes('desktop') && w<768) continue
       if (process.argv.includes('narrow') && w!==360) continue
       if (process.argv.includes('once') && mode==='dark') continue
+      if(report.cases.some(c=>c.width===w&&c.height===h&&c.tag.endsWith('-'+mode))) continue
       await play(w,h,mode)
+      assert.deepEqual(report.errors,[])
+      assert.deepEqual(report.network,[])
+      if(!process.argv.some(arg=>['desktop','narrow','once'].includes(arg))){
+        writeFileSync(evidence,JSON.stringify(report,null,2)+'\n')
+      }
     }
   }
   assert.deepEqual(report.errors,[])
   assert.deepEqual(report.network,[])
-  if (report.cases.length===6) writeFileSync(resolve(captures,'gestures.json'), JSON.stringify(report,null,2)+'\n')
   console.log('OK',report.cases.length,'cases, zero console errors, zero network requests')
 } finally {
   await browser.close()
