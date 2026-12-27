@@ -1178,3 +1178,16 @@ test("44 px remains the default and the separate 24 px floor is opt-in", async (
     assert.equal(floor.findings.some(f => f.ruleId === "touch-target-24"), width < 24);
   }
 });
+
+test("cli align a11y keeps the 44 px minimum for classed buttons", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "align-target-"));
+  const target = join(dir, "buttons.html");
+  try {
+    writeFileSync(target, '<button class="action">Open</button>');
+    const result = await runCliCommand(["align", target, "--a11y"]);
+    assert.strictEqual(result.status, 0);
+    assert.match(readFileSync(target, "utf8"), /min-height: 44px; min-width: 44px;/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
