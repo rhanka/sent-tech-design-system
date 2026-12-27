@@ -1,7 +1,7 @@
 {
   "componentId": "skeleton-text",
   "contractSource": "derived",
-  "digest": "sha256:701046710f45c76e74de608b6843657a83cb062d49bb8238ac5ca74a1c6556d4",
+  "digest": "sha256:188a2cfca9053a49967e17bdf098a4dea1d7b2df001e73fd0a2298f994fb4a8c",
   "entryDigest": "sha256:f77b2cc6d5a35825e2a8681c7e6efaf349521217ef50d7d3d946fdb8b32a162c",
   "format": "component-contract/v1",
   "frameworks": {
@@ -90,7 +90,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
+        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SkeletonTextProps",

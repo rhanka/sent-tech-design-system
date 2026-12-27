@@ -513,12 +513,13 @@ export interface CardMeasuredText {
   readonly lineHeight?: number;
 }
 
-export type CardLineMeasure = ((
-  text: string,
-  role: "kicker" | "title" | "body" | "footer",
-  availableWidth: number,
-  allocatedLines: number,
-) => CardMeasuredText) & {
+export type CardLineMeasure = {
+  (
+    text: string,
+    role: "kicker" | "title" | "body" | "footer",
+    availableWidth: number,
+    allocatedLines: number,
+  ): CardMeasuredText;
   /** Mounted scene hosts can measure the connector face at its base size. */
   readonly edgeLabel?: (text: string, availableWidth: number, allocatedLines: number) => CardMeasuredText;
 };

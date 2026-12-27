@@ -64,6 +64,7 @@ export { default as Link2 } from "./link-2.svelte";
 export { default as Linkedin } from "./linkedin.svelte";
 export { default as ListChecks } from "./list-checks.svelte";
 export { default as LoaderCircle } from "./loader-circle.svelte";
+export { default as Lock } from "./lock.svelte";
 export { default as LockOpen } from "./lock-open.svelte";
 export { default as Mail } from "./mail.svelte";
 export { default as Map } from "./map.svelte";
